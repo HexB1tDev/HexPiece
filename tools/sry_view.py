@@ -52,16 +52,19 @@ def read(path):
         pos = np.zeros((nv, 3))
         uv = np.zeros((nv, 2))
         col = np.ones((nv, 3))
+        nrm = np.zeros((nv, 3))
         for v in range(nv):
             pos[v] = np.array(take(">3h")) / 32767.0 * 128.0
             uv[v] = np.array(take(">2H")) / 65535.0
-            take(">3b")
+            nrm[v] = np.array(take(">3b"), float)
             take(">4H" if version >= 3 else ">4B")
             take(">4B")
             if version >= 2:
                 col[v] = np.array(take(">3B")) / 255.0
         quads = np.array([take(">4H") for _ in range(nq)], dtype=np.int64).reshape(-1, 4)
-        parts.append((name, kind, pos, uv, col, quads))
+        nl = np.linalg.norm(nrm, axis=1, keepdims=True)
+        nl[nl < 1e-3] = 1.0
+        parts.append((name, kind, pos, uv, col, quads, nrm / nl))
     return bones, parts
 
 
@@ -69,8 +72,11 @@ VIEWS = {"front": (0.0, 0.0), "three": (35.0, 10.0), "side": (90.0, 0.0), "back"
          "threeback": (145.0, 15.0)}
 
 
-def render(parts, atlas, yaw, pitch, size):
-    tris, cols, depth = [], [], []
+def render(parts, atlas, yaw, pitch, size, ss=2):
+    """4.0.5: drawn as the game draws it: every quad whole (both its triangles: the tubes' quads are true quads), hidden by a depth
+    buffer (not painted back to front: that showed the rows of feathers through each other), each corner its own colour times the
+    atlas, shaded as client/itsumade/ItsuFx shades it (the body by its normal against the light, the fire and the ribbon unshaded),
+    drawn {ss} times finer and averaged."""
     ay, ap = math.radians(yaw), math.radians(pitch)
     cy, sy, cp, sp = math.cos(ay), math.sin(ay), math.cos(ap), math.sin(ap)
     light = np.array([0.35, 0.8, -0.45])
@@ -79,42 +85,58 @@ def render(parts, atlas, yaw, pitch, size):
     centre = (allp.max(0) + allp.min(0)) / 2
     span = (allp.max(0) - allp.min(0)).max()
     ah, aw, _ = atlas.shape
-    for name, kind, pos, uv, col, quads in parts:
+    n = size * ss
+    img = np.empty((n, n, 3), np.float32)
+    img[:] = np.array([196, 206, 214], np.float32) / 255.0
+    zbuf = np.full((n, n), np.inf, np.float32)
+    k = n * 0.9 / span
+    for name, kind, pos, uv, col, quads, nrm in parts:
         p = pos - centre
-        # turn about +y by yaw (the face toward -z seen from the front), then tilt
         x = p[:, 0] * cy + p[:, 2] * sy
         z = -p[:, 0] * sy + p[:, 2] * cy
         y = p[:, 1] * cp - z * sp
         z = p[:, 1] * sp + z * cp
-        q = quads[:, :3]
-        a, b, c = np.stack([x, y, z], 1)[q[:, 0]], np.stack([x, y, z], 1)[q[:, 1]], np.stack([x, y, z], 1)[q[:, 2]]
-        n = np.cross(b - a, c - a)
-        nl = np.linalg.norm(n, axis=1, keepdims=True)
-        nl[nl == 0] = 1
-        n /= nl
-        wn = np.cross(pos[q[:, 1]] - pos[q[:, 0]], pos[q[:, 2]] - pos[q[:, 0]])
-        wl = np.linalg.norm(wn, axis=1, keepdims=True)
-        wl[wl == 0] = 1
-        shade = 0.55 + 0.45 * np.abs((wn / wl) @ light)
-        mu = uv[q].mean(1)
-        tex = atlas[np.clip((mu[:, 1] * ah).astype(int), 0, ah - 1), np.clip((mu[:, 0] * aw).astype(int), 0, aw - 1)] / 255.0
-        cc = col[q].mean(1) * tex * shade[:, None]
-        if kind == 2:
-            cc = np.clip(cc * 1.15, 0, 1)
-        for i in range(len(q)):
-            tris.append((a[i], b[i], c[i]))
-            cols.append(cc[i])
-            depth.append(a[i][2] + b[i][2] + c[i][2])
-    order = np.argsort(depth)[::-1]
-    img = Image.new("RGB", (size, size), (196, 206, 214))
-    d = ImageDraw.Draw(img)
-    s = size * 0.9 / span
-    for i in order:
-        t = tris[i]
-        pts = [(size / 2 + v[0] * s * -1, size / 2 - v[1] * s) for v in t]
-        cc = cols[i]
-        d.polygon(pts, fill=(int(cc[0] * 255), int(cc[1] * 255), int(cc[2] * 255)))
-    return img
+        sx = n / 2 - x * k
+        sy_ = n / 2 - y * k
+        tex = atlas[np.clip((uv[:, 1] * ah).astype(int), 0, ah - 1), np.clip((uv[:, 0] * aw).astype(int), 0, aw - 1)] / 255.0
+        # a part painted from the atlas (the head's face) is sampled per pixel as the game samples it; the rest are corner colours
+        painted = bool(np.any(np.abs(uv - uv[0]) > 1e-4))
+        if kind in (2, 3):
+            lit = np.full(len(pos), 1.1 if kind == 2 else 1.0)
+        else:
+            lit = 0.55 + 0.45 * np.clip((nrm @ light) / 1.035, 0, 1)
+        vc = np.clip(col * (1.0 if painted else tex) * lit[:, None], 0, 1)
+        tris = [quads[:, [0, 1, 2]], quads[:, [0, 2, 3]][quads[:, 3] != quads[:, 2]]]
+        for t in np.concatenate(tris):
+            xa, ya, za = sx[t], sy_[t], z[t]
+            x0, x1 = int(max(0, math.floor(xa.min()))), int(min(n - 1, math.ceil(xa.max())))
+            y0, y1 = int(max(0, math.floor(ya.min()))), int(min(n - 1, math.ceil(ya.max())))
+            if x1 < x0 or y1 < y0:
+                continue
+            area = (xa[1] - xa[0]) * (ya[2] - ya[0]) - (ya[1] - ya[0]) * (xa[2] - xa[0])
+            if abs(area) < 1e-9:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            w0 = ((xa[1] - gx) * (ya[2] - gy) - (ya[1] - gy) * (xa[2] - gx)) / area
+            w1 = ((xa[2] - gx) * (ya[0] - gy) - (ya[2] - gy) * (xa[0] - gx)) / area
+            w2 = 1.0 - w0 - w1
+            inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+            if not inside.any():
+                continue
+            zz = w0 * za[0] + w1 * za[1] + w2 * za[2]
+            zb = zbuf[y0:y1 + 1, x0:x1 + 1]
+            m = inside & (zz < zb)
+            if not m.any():
+                continue
+            zb[m] = zz[m]
+            c = w0[..., None] * vc[t[0]] + w1[..., None] * vc[t[1]] + w2[..., None] * vc[t[2]]
+            if painted:
+                u_ = w0 * uv[t[0], 0] + w1 * uv[t[1], 0] + w2 * uv[t[2], 0]
+                v_ = w0 * uv[t[0], 1] + w1 * uv[t[1], 1] + w2 * uv[t[2], 1]
+                c = c * atlas[np.clip((v_ * ah).astype(int), 0, ah - 1), np.clip((u_ * aw).astype(int), 0, aw - 1)] / 255.0
+            img[y0:y1 + 1, x0:x1 + 1][m] = c[m]
+    out = (np.clip(img, 0, 1) * 255).astype(np.uint8).reshape(size, ss, size, ss, 3).mean(axis=(1, 3)).astype(np.uint8)
+    return Image.fromarray(out)
 
 
 def main():

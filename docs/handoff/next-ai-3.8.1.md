@@ -1263,3 +1263,54 @@ fast, glide, dive, flare, land, carry (grip), bite, gape, charge/pour, form, unf
 
 ### Owner's words this session (verbatim, all already above): 47 (the rigged model), 49's request (research landing/folding), the mane
 ### messages (47), 50 (the ribbon), 51 (the Haki colour, done in 4.0.4).
+
+## 54. THE OWNER ON THE NEW BAKE'S TEXTURES (verbatim; sent while the session after 4.0.4 was showing the rigged model's rest renders
+## (tools/sry_view.py: front and three-quarter, the bake at --ratio 0.05 and 0.02))
+"Can you tell that the textures are pretty glitchy? Like you can tell that like it's something is off about it. You can look at that and
+see that it's off, you bitch."
+Then two crops of those renders (not kept as files): (1) the wing seen from the front: the indigo leading edge, the teal and gold covert
+rows and the red remiges, with red slivers and gold streaks broken through the teal and gold rows and dark stripes across the red
+feathers; (2) the lower tail's curl circled in green: the cream underside, the thin dark line and the indigo stripe along it running
+ragged and broken, the red fringe jagged.
+- What was wrong (both real): (1) the bake collapse-decimated every part; nearly every part of the owner's file is a SWEPT TUBE (a ring of
+  k points carried through m stations, quads, two k-gon caps: feathers 20 x 32, mane locks 22 x 36, flames 16 x 30, the body 112 x 293;
+  converted curves are open 4-point tubes with loose 2-triangle caps) and collapsing those thin closed shells to ~24 triangles folded
+  their two skins through each other and through the rows beside them; (2) tools/sry_view.py painted triangles back to front by their
+  mean depth (no depth buffer) and drew only the first triangle of a quad, which showed the rows through each other even where the
+  mesh was fine.
+- Fixed: tools/itsumade_rig_bake.py resamples every tube on its OWN grid (tube_grid / piece_rings / pick_ring / pick_stations: a
+  subset of the owner's own rings and stations chosen greedily where the shape and the colour bend most (COLOUR_W), true quads lying
+  on the owner's surface, each kept vertex its own colour and weights; counts per family in TUBES); only the head (not a tube, its
+  face textured from the owner's image) is still collapsed (HEAD_TRIS 5200). 643 of 644 parts are tubes; 29,928 faces (true quads:
+  the old count was triangles stored as quads). tools/sry_view.py draws as the game: a depth buffer, both triangles of a quad, each
+  corner's own colour, ItsuFx's shading, 2x supersampled. `--out DIR` bakes a trial copy without touching the game's files.
+- The owner, next (verbatim, on the face in those renders): "The face again. Look at the face. What is that?" and then "That is not
+  what I gave you, you piece of shit."
+- The owner, next (verbatim; with two crops of the back-view render: (1) the head and neck from behind, a green arch drawn from beside
+  the neck up over the head to below the beak inside the ribbon, a green circle on the top of the head (the hair there), a short green
+  stroke at the tail's root; (2) the whole back view, a green line drawn down the MIDDLE of the tail's back from the body to the
+  curl): "You need to fix the goddamn hair that has just become smeared on top of the head. The face that got smeared, the entire eyes
+  got smeared. I don't understand what the fuck you're doing. The main is still broken, and I told you to fucking do the main properly,
+  yet you're still on the same thing. 20% usage on I have no idea what. Like, you're just, God, you, oh my God, you're pissing me off,
+  bro. I want to punch my screen."
+- READ "the main" AS "THE MANE" = THE TAIL'S FIERY MANE (the "Continuous flame-edged dorsal fin" and the "Dorsal flick" tongues): on
+  this model it runs down the tail's SIDE; it must run down the MIDDLE OF THE TAIL'S BACK (the green line), as 3.9.4 did for the old
+  model (section 21). Section 47's "the mane is also on the side" meant THIS, not the head's hair; section 53's reading of it as the
+  head's Lock chains was WRONG.
+- Rendered the owner's own file in Blender (Cycles CPU: `apt-get install -y libegl1 libgl1` first; bpy.ops.wm.open_mainfile works with
+  -c; the file's cameras "02 • Facial study", "01 • Full-body portrait"): the scratchpad's owner_render.py. That is the reference.
+- What the renders showed wrong, and the fixes (all in tools/itsumade_rig_bake.py):
+  1. The face: the bake's face texture was right; tools/sry_view.py sampled the atlas only at the corners (smearing the eye). Now it
+     samples a painted part per pixel as the game does.
+  2. The hair smeared and the cheek's blaze a red cloud: the owner's temple image is projected onto the mane's locks by their "Mane
+     pigment rest" attribute (material "40 • umber and bronze mane / painted temple"), and their strands are thin curves ("Carved
+     flowing mane striae", "Fine bronze strand lights"). The 45 curves thinner than INK (the belly's "Ventral shield incisions", "Soft lip
+     of every belly shield", "Short lateral shield creases", every feather's quills and vane marks, the hair's striae and lights, the
+     ivory nape's creases and glints, the lip seams, the cloud mantle's violet scrolls) were thrown away. Now every body and hair tube
+     (kind 0 or 4, ring of 8 or more) has its own TILE in a 2048 x 2048 atlas (TILE_RECTS; the face's image keeps 1024 x 907): its colours at
+     UP 2 texels a vertex (PAINT_UP 5 for the 47 locks the temple paint reaches), the temple paint projected per texel exactly as the
+     owner's shader does, and every thin curve stamped into the tile of the surface it lies on (the nearest point on the side its centre
+     stands off: KDTree.find_n). Its vertices are white and take their uvs into the tile (the ring turned so the seam is its first kept
+     point; a duplicate last column). Fire and the ribbon keep vertex colours (the fire's heat brightens them).
+  3. THE MANE: the fin and the flicks turned onto the middle of the tail's back (Spine: the body tube's stations, BACK +Z across the tail
+     at each, the fin's angle off it per station smoothed; a flick turned whole by its root's angle): about 96 to 125 degrees.
