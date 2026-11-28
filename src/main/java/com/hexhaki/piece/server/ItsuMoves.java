@@ -233,11 +233,51 @@ public final class ItsuMoves {
      * its head well up and ahead along the look.
      */
     static Vec3 mouth(ServerPlayer player) {
-        Vec3 look = player.m_20154_();
-        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
-        flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
-        double up = player.m_20096_() ? 6.2 : 5.0;
-        return player.m_20182_().m_82549_(flat.m_82490_(5.0)).m_82520_(0.0, up + look.f_82480_ * 2.0, 0.0);
+        // 4.0.8 (the owner: "the yokai beam is still off"): the beak where the game draws it (ItsuForm.mouthOffset on the same model),
+        // turned by the player's facing as client/itsumade/ItsuFx turns it; the old guess (5 ahead, 6.2 up) was the old model's
+        float[] o = beak(player.m_20096_(), player.m_146909_());
+        if (o == null) {
+            Vec3 look = player.m_20154_();
+            Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+            flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
+            return player.m_20182_().m_82549_(flat.m_82490_(5.0)).m_82520_(0.0, player.m_20096_() ? 6.2 : 5.0, 0.0);
+        }
+        double a = Math.toRadians(180.0 - player.m_146908_());
+        double c = Math.cos(a);
+        double sn = Math.sin(a);
+        return player.m_20182_().m_82520_(c * o[0] + sn * o[2], o[1], -sn * o[0] + c * o[2]);
+    }
+
+    /** The model (read once from the jar, as client/itsumade/ItsuFx reads it) and a pose of it, for the beak's place. */
+    private static com.hexhaki.piece.dragon.DragonModel beakModel;
+    private static ItsuForm.Shape beakShape;
+    private static com.hexhaki.piece.dragon.DragonPose beakPose;
+    private static float beakChest;
+    private static boolean beakFailed;
+
+    /** Its mouth's offset from the player's feet, unturned (blocks), standing or in the air, looking {@code look}; null if no model. */
+    static synchronized float[] beak(boolean ground, float look) {
+        if (beakModel == null && !beakFailed) {
+            try (java.io.InputStream in = ItsuMoves.class.getResourceAsStream("/assets/hexhaki/itsumade/itsumade.sry")) {
+                if (in == null) {
+                    throw new java.io.IOException("assets/hexhaki/itsumade/itsumade.sry is missing");
+                }
+                com.hexhaki.piece.dragon.DragonModel m = com.hexhaki.piece.dragon.DragonModel.read(in);
+                beakShape = new ItsuForm.Shape(m);
+                beakPose = new com.hexhaki.piece.dragon.DragonPose(m);
+                beakChest = ItsuForm.chestHeight(m, beakShape);
+                beakModel = m;
+            } catch (java.io.IOException | RuntimeException e) {
+                beakFailed = true;
+                return null;
+            }
+        }
+        if (beakModel == null) {
+            return null;
+        }
+        float[] out = new float[6];
+        ItsuForm.mouthOffset(beakModel, beakShape, beakPose, ground, look, beakChest, out);
+        return out;
     }
 
     // ------------------------------------------------------------------------------------------------------ each tick

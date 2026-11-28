@@ -654,6 +654,8 @@ public final class ItsuForm {
         public float turnRate;
         public float climb;
         public Springs springs = new Springs();
+        /** 4.0.6: the beat's phase (in beats; -1: seconds x the rate), as the springs carry it on (Springs.beat). */
+        public float beat = -1.0F;
     }
 
     /** 4.0.5: the tail's and the mane's swing, carried from one moment to the next (one per creature). */
@@ -669,6 +671,9 @@ public final class ItsuForm {
         float lastTurn;
         float lastClimb;
         float lastSpeed;
+        /** 4.0.6: the beat's phase (in beats) now and a tick ago, carried on at the rate of the moment. */
+        public float beat;
+        public float beatO;
     }
 
     /** How far the tail swings out per degree a second of turning, the most, and how quickly each joint follows the one before it. */
@@ -689,6 +694,14 @@ public final class ItsuForm {
     public static void step(Motion mo, float dt) {
         Springs sp = mo.springs;
         dt = Math.max(0.0F, Math.min(0.1F, dt));
+        // the beat carried on at its rate now (kept small: a whole flap-glide pattern taken off both ends together)
+        sp.beatO = sp.beat;
+        sp.beat += (BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed) * dt;
+        float period = FLAP_BEATS + GLIDE_BEATS;
+        if (sp.beat > period * 64.0F) {
+            sp.beat -= period * 64.0F;
+            sp.beatO -= period * 64.0F;
+        }
         float air = 1.0F - mo.perch;
         float yawGoal = clampf(-mo.turnRate * TAIL_SWING * (0.4F + 0.6F * air), -TAIL_SWING_MOST, TAIL_SWING_MOST);
         float pitchGoal = clampf(mo.climb * 3.0F * air, -18.0F, 18.0F);
@@ -734,9 +747,9 @@ public final class ItsuForm {
     static final float BEAT_SLOW = 0.5F;
     static final float BEAT_FAST = 0.62F;
     static final float DOWN_PART = 0.55F;
-    /** Flap-gliding when cruising: this many beats, then a glide this long (seconds). */
+    /** Flap-gliding when cruising: this many beats, then a glide as long as this many beats (whole: the beats come back at a stroke's top). */
     static final float FLAP_BEATS = 3.0F;
-    static final float GLIDE_SECONDS = 2.6F;
+    static final float GLIDE_BEATS = 2.0F;
     /** How high the body heaves on each downstroke (units). */
     static final float HEAVE = 0.18F;
     /** Its body upright as the human's (the change, before it takes its own shape): the body's pitch (degrees). */
@@ -754,34 +767,42 @@ public final class ItsuForm {
      * The flap-glide: how much of the beat is beating now (1) or held out in a glide (0) at {@code seconds}, cruising {@code cruise} (0:
      * always beating, as hovering or climbing).
      */
-    static float beating(float seconds, float rate, float cruise) {
+    static float beating(float beat, float cruise) {
         if (cruise <= 0.0F) {
             return 1.0F;
         }
-        float flap = FLAP_BEATS / rate;
-        float period = flap + GLIDE_SECONDS;
-        float u = seconds % period;
+        float period = FLAP_BEATS + GLIDE_BEATS;
+        float u = beat % period;
         if (u < 0.0F) {
             u += period;
         }
-        // the glide sets in as the last downstroke ends (the wings held out level) and the beats come back from there
-        float into = smooth((u - flap + 0.15F) / 0.5F) * (1.0F - smooth((u - period + 0.35F) / 0.35F));
+        // the glide sets in as the last downstroke ends (the wings held out level) and the beats come back from the top of a stroke
+        float into = smooth((u - FLAP_BEATS + 0.1F) / 0.3F) * (1.0F - smooth((u - period + 0.2F) / 0.2F));
         return 1.0F - cruise * into;
+    }
+
+    /**
+     * 4.0.6 (the owner: "Fly animation is completely busted, the wings flap uncontrollably fast"): the beat's phase now (in beats): the
+     * creature's own, carried on tick by tick by {@link #step} ({@link Motion#beat}); with none (a preview, a test) seconds x the rate.
+     * Seconds x a rate that eased with the speed, with seconds the game's whole running clock (thousands), jumped the wings to another
+     * point of their beat at every small change of speed, every frame.
+     */
+    static float beatOf(Motion mo, float seconds) {
+        return mo.beat >= 0.0F ? mo.beat : seconds * (BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed);
     }
 
     /** The body's rise (units) on the beat now: up through the downstroke, settling through the recovery. */
     public static float heave(Motion mo, float seconds) {
         float air = 1.0F - mo.perch;
-        float rate = BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed;
-        float beat = seconds * rate;
-        float flap = air * flapping(mo, seconds, rate);
+        float beat = beatOf(mo, seconds);
+        float flap = air * flapping(mo, beat);
         return flap * HEAVE * (1.0F - 0.4F * mo.speed) * (float) Math.sin((beat - 0.12F) * Math.PI * 2.0);
     }
 
     /** How hard it beats now (0 gliding or perched, 1 full beats). */
-    static float flapping(Motion mo, float seconds, float rate) {
+    static float flapping(Motion mo, float beat) {
         float cruise = smooth((mo.speed - 0.3F) / 0.25F) * (1.0F - mo.flare) * (1.0F - mo.dive);
-        float beats = beating(seconds, rate, cruise) * (1.0F - mo.glide) * (1.0F - 0.85F * mo.dive);
+        float beats = beating(beat, cruise) * (1.0F - mo.glide) * (1.0F - 0.85F * mo.dive);
         return Math.max(beats, mo.flare * 0.85F);
     }
 
@@ -817,10 +838,9 @@ public final class ItsuForm {
         pose.rest();
         float t = seconds;
         float air = 1.0F - mo.perch;
-        float rate = BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed;
-        float beat = t * rate;
+        float beat = beatOf(mo, t);
         float cyc = beat - (float) Math.floor(beat);
-        float flap = air * flapping(mo, t, rate);
+        float flap = air * flapping(mo, beat);
         float glide = air * (1.0F - flap) * (1.0F - mo.flare);
         // ---- the body's pitch
         float pitchAir = lerp(PITCH_HOVER, PITCH_FLY, smooth(mo.speed * 1.5F));
@@ -896,6 +916,12 @@ public final class ItsuForm {
         float yaw = -follow * 0.85F - jerkYaw - swayYaw;
         float pitch = -look * 0.75F - jerkPitch + swayPitch + wave + 6.0F * mo.perch - lunge * 4.0F;
         float roll = mo.perch * twitch(t);
+        // 4.0.8 (the owner: "the yokai beam is still off"): gathering and pouring the Yokai Beam the beak points exactly where the beam
+        // goes (the look, wholly), held still
+        float aim = mo.charge > 0.0F || mo.pour > 0.0F ? 1.0F : 0.0F;
+        yaw = lerp(yaw, -clampf(mo.turn, -100.0F, 100.0F), aim);
+        pitch = lerp(pitch, -clampf(mo.look, -85.0F, 85.0F), aim);
+        roll *= 1.0F - aim;
         // the head's wanted frame: the rest beak turned ahead, rolled (the twitch), pitched and turned to the look
         float[] g = qMul(qAxis(0, 1, 0, yaw), qMul(qAxis(1, 0, 0, pitch), qMul(qAxis(0, 0, 1, roll), qAxis(0, 1, 0, BEAK_TURN))));
         float[] c = globalQ(pose, sh.chest);
@@ -1343,7 +1369,7 @@ public final class ItsuForm {
         float pz = g[sh.tail[0] * 12 + 11];
         float[] prev = null;
         Springs sp = mo.springs;
-        float wave = (float) (t * (1.1 + 1.3 * mo.speed));
+        float wave = t * 1.7F; // steady (seconds x a rate that eased with the speed jumped it about)
         float crawl = mo.stride * 1.2F + t * 0.5F;
         for (int i = 0; i < n; i++) {
             int b = sh.tail[i];
@@ -1690,6 +1716,44 @@ public final class ItsuForm {
         float w = q[3];
         return new float[] {1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z),
             2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)};
+    }
+
+    /**
+     * 4.0.8 (the owner: "the yokai beam is still off"): where its mouth is from the point the game anchors it at (the player's feet: on
+     * the ground the ground under its toes, in the air {@link #chestHeight} under its chest, as client/itsumade/ItsuFx places it), in
+     * blocks along its own axes (+x its right, +y up, -z ahead; turn it by the body's facing), and the beak's way, posed as it pours the
+     * Yokai Beam ({@code ground}, looking {@code look} degrees, the game's: + down). The server starts the beam there, so what burns and
+     * blows up is where the beak is drawn (it guessed 5 ahead and 6.2 up: the old model's).
+     */
+    public static void mouthOffset(DragonModel m, Shape sh, DragonPose pose, boolean ground, float look, float chestHeight, float[] out) {
+        Motion mo = new Motion();
+        mo.perch = ground ? 1.0F : 0.0F;
+        mo.look = look;
+        mo.pour = 1.0F;
+        pose(m, sh, pose, mo, 0.0F);
+        float[] mouth = new float[6];
+        mouth(sh, pose, mouth);
+        float ax;
+        float ay;
+        float az;
+        if (ground) {
+            float[] f = new float[3];
+            footing(sh, pose, f);
+            ax = f[0];
+            ay = f[1];
+            az = f[2];
+        } else {
+            float[] g = pose.global;
+            ax = g[sh.chest * 12 + 3];
+            ay = g[sh.chest * 12 + 7] - heave(mo, 0.0F) - chestHeight;
+            az = g[sh.chest * 12 + 11];
+        }
+        out[0] = (mouth[0] - ax) * SCALE;
+        out[1] = (mouth[1] - ay) * SCALE;
+        out[2] = (mouth[2] - az) * SCALE;
+        out[3] = mouth[3];
+        out[4] = mouth[4];
+        out[5] = mouth[5];
     }
 
     // ------------------------------------------------------------------------------------------------------------------ alive

@@ -1410,3 +1410,34 @@ ragged and broken, the red fringe jagged.
   limite de uso enquanto você trabalhava, mas ele já foi reiniciado. Por favor, continue de onde parou." (= "I hit my usage limit
   while you were working, but it has been reset. Please continue from where you left off."): continued, 4.0.7 released.
 - NEXT: the newest push's runs green; then the owner's word on 4.0.5-4.0.7 in game comes first.
+
+## 60. THE OWNER AFTER 4.0.7 (verbatim)
+"continue, the neck of the bird still feels stiff, the yokai beam is still off, X move untransformed is not fun to use"
+- So, in order: (1) the form's neck freer (it "still feels stiff"); (2) the Yokai Beam (transformed V) "still off"; (3) the human's X,
+  Gorosei Stare, "not fun to use".
+- The owner, next (verbatim): "Fly animation is completely busted, the wings flap uncontrollably fast"
+- CAUSE (found by reading, it never shows in the previews): the beat's phase was seconds x rate, with seconds the client's whole running
+  clock (thousands of seconds in game) and rate easing with the speed: every small change of speed jumped the wings to another point of
+  their beat every frame. The same flaw in the tail's wave (seconds x (1.1 + 1.3 speed)) and the flap-glide window (seconds mod a
+  period that changed with the rate). The fix: the beat's phase accumulated per creature (Springs, stepped each tick) and drawn from
+  that.
+- Measured with a scratch simulation (a speed that wanders as a player's does): the old phase moved a wingtip 2.7 units a frame on
+  average (7.9 at worst) and reversed 359 times in 10 seconds; the carried phase moves it 0.11 (0.27 at worst), 26 reversals (the real
+  beats). ItsuForm: Motion.beat (-1: seconds x rate, the previews), Springs.beat/beatO (stepped in ItsuForm.step), beatOf(), the flap
+  and glide window on the carried beat (FLAP_BEATS 3 then GLIDE_BEATS 2), the tail's wave on seconds x 1.7 (one rate: no jumps).
+  client/itsumade/ItsuFx.draw hands the springs' beat in (interpolated by the partial tick).
+
+## 61. 4.0.8: the wing beat fixed; the Yokai Beam out of the beak
+- The beat: 60's fix.
+- The Yokai Beam "still off": CAUSE: the server burnt from server/ItsuMoves.mouth, a guess made for the old model (5 blocks ahead, 6.2
+  up), while the new, bigger bird's beak (SCALE 1.8) is about 12 blocks ahead and 7 up: what burnt and blew up started 7 blocks behind
+  the drawn beam. Now ItsuForm.mouthOffset poses the same model as it pours (on the ground or in the air, the look's pitch) and gives the
+  beak's place from the player's feet (the anchor client/itsumade/ItsuFx uses), turned by the player's facing; the server reads the
+  model once (ItsuMoves.beak) and starts the beam there (also the bite's jaws and the beam's sounds). Off from the drawn beak by about 0.2
+  blocks (the head's sway). And while it charges and pours, the head points exactly along the look (the beam's way), held still.
+- tools/preview/ItsuPreview: --look=DEG and --turn=DEG for every shot; state pourground; with charge/pour states it draws the server's
+  beam (yellow start, red dots along the look) and the drawn beak (cyan). Rendered at looks 0, +35, -35, on the ground and in the air:
+  the beam leaves from between the open jaws near the beak's tip, along the look.
+- Still to do from 60: (1) the neck "still feels stiff"; (3) the human's X, Gorosei Stare, "not fun to use".
+- The owner, while 4.0.8 was built (verbatim): "when flying the neck should also be stretched forward" (with 60's "the neck of the
+  bird still feels stiff": the next version, 4.0.9, is the neck: stretched out forward in flight, freer everywhere).

@@ -33,6 +33,8 @@ public final class ItsuPreview {
     static final java.util.List<String> ONLY = new java.util.ArrayList<>();
     static final java.util.List<String> SKIP = new java.util.ArrayList<>();
     static final float[] LIGHT = norm3(0.35F, 0.8F, -0.45F);
+    static float LOOK;
+    static float TURN;
 
     public static void main(String[] args) throws Exception {
         try (FileInputStream in = new FileInputStream(args[0])) {
@@ -59,6 +61,12 @@ public final class ItsuPreview {
             } else if (args[i].startsWith("--only=")) {
                 // 4.0.5: only the parts whose names hold one of these (to see a wing alone)
                 ONLY.addAll(java.util.Arrays.asList(args[i].substring(7).split(",")));
+            } else if (args[i].startsWith("--look=")) {
+                // 4.0.8: the look's pitch (degrees, + down) and turn from the body (+ right) for every shot; with the Yokai Beam's
+                // states the beam is drawn (red) from where the server starts it (yellow: ItsuForm.mouthOffset) along the look
+                LOOK = Float.parseFloat(args[i].substring(7));
+            } else if (args[i].startsWith("--turn=")) {
+                TURN = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
@@ -96,6 +104,8 @@ public final class ItsuPreview {
     /** The motion of a preview state at t seconds. */
     static ItsuForm.Motion motion(String state, float t) {
         ItsuForm.Motion mo = new ItsuForm.Motion();
+        mo.look = LOOK;
+        mo.turn = TURN;
         switch (state) {
             case "hover" -> mo.speed = 0.0F;
             case "fly" -> mo.speed = 0.45F;
@@ -161,6 +171,10 @@ public final class ItsuPreview {
             }
             case "pour" -> {
                 mo.speed = 0.2F;
+                mo.pour = 1.0F;
+            }
+            case "pourground" -> {
+                mo.perch = 1.0F;
                 mo.pour = 1.0F;
             }
             case "form" -> {
@@ -306,6 +320,45 @@ public final class ItsuPreview {
                 col[v * 4 + 3] = heat;
             }
             ra.mesh(part, wp, col);
+        }
+        if (mo.pour > 0.0F || mo.charge > 0.0F) {
+            // 4.0.8: the beam as the server burns it: from ItsuForm.mouthOffset (yellow) along the look (red); and the drawn beak's
+            // place (ItsuForm.mouth on this pose: cyan)
+            float[] off = new float[6];
+            ItsuForm.mouthOffset(model, shape, new DragonPose(model), ground, mo.look, ItsuForm.chestHeight(model, shape), off);
+            double ax;
+            double ay;
+            double az;
+            if (ground) {
+                float[] f = new float[3];
+                ItsuForm.footing(shape, pose, f);
+                ax = f[0] * s;
+                ay = 0.0;
+                az = f[2] * s;
+            } else {
+                float[] g = pose.global;
+                ax = g[shape.chest * 12 + 3] * s;
+                ay = 7.0 - ItsuForm.chestHeight(model, shape) * s - ItsuForm.heave(mo, t) * s;
+                az = g[shape.chest * 12 + 11] * s;
+            }
+            double[] o = {ax + off[0], ay + off[1], az + off[2]};
+            double pr = Math.toRadians(mo.look);
+            double tr = Math.toRadians(mo.turn);
+            double[] d = {Math.sin(tr) * Math.cos(pr), -Math.sin(pr), -Math.cos(tr) * Math.cos(pr)};
+            for (int k = 1; k < 40; k++) {
+                double u = k * 0.6;
+                ra.box(o[0] + d[0] * u - 0.06, o[1] + d[1] * u - 0.06, o[2] + d[2] * u - 0.06, o[0] + d[0] * u + 0.06,
+                    o[1] + d[1] * u + 0.06, o[2] + d[2] * u + 0.06, 0xE02020);
+            }
+            ra.box(o[0] - 0.15, o[1] - 0.15, o[2] - 0.15, o[0] + 0.15, o[1] + 0.15, o[2] + 0.15, 0xFFE000);
+            float[] m = new float[6];
+            ItsuForm.mouth(shape, pose, m);
+            double mx = m[0] * s;
+            double my = m[1] * s + lift;
+            double mz = m[2] * s;
+            ra.box(mx - 0.1, my - 0.1, mz - 0.1, mx + 0.1, my + 0.1, mz + 0.1, 0x20E0E0);
+            System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1], o[2],
+                mx, my, mz);
         }
         return ra.image(W, H);
     }

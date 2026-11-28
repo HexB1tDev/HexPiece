@@ -718,6 +718,8 @@ public final class ItsuFx {
         mo.springs = b.springs;
         mo.turnRate = b.turnRate;
         mo.climb = b.climb;
+        // 4.0.6: the beat's own phase, between the last tick's and this one's (never seconds x a rate: that jumped the wings)
+        mo.beat = b.springs.beatO + (b.springs.beat - b.springs.beatO) * partial;
         ItsuForm.change(entry.phase, t, mo);
         float seconds = (clock + partial) / 20.0F + (id % 17) * 0.31F;
         ItsuForm.pose(m, shape, entry.pose, mo, seconds);
