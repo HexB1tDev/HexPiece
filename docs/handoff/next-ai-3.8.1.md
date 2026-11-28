@@ -1127,3 +1127,10 @@ whatever it needs rotating, I assume. Just get started. Don't disappoint me agai
 - LEGS IN FLIGHT: tucked up against the rump and under the tail in cruising flight (the feet trailing back), lowered when slowing or
   hovering, swung forward and spread for landing or a strike. Sources: featheredphotography.com/blog/2015/11/25/ (harriers) ;
   sora.unm.edu Jenkins 1976 J Raptor Res 10:89 ; raptor.umn.edu/about-us/news/best-foot-forward (the toe-locking tendons of the grip).
+
+## 50. THE OWNER ON THE RIBBON (verbatim, with a drawing kept as input/itsumade/rigged/ribbon_shape.png: one clean arch, a smooth
+## round top, its two sides falling straight down, the right a little longer than the left)
+"The Ribbon should have ALWAYS A PERFECT SHAPE"
+- So: the black ribbon (the Aura bones: Aura, Aura.L.01-05, Aura.R.01-05) ALWAYS holds that arch over the head, rigid in its shape as
+  modelled (no bending of its bones, no wobble that changes its outline; it may only follow the body as one piece); any life in it is
+  in its flames' surface flicker, never its shape.
