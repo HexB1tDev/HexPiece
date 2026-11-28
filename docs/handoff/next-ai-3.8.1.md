@@ -1060,3 +1060,46 @@ change it?"
   exactly as it is, even if it seems to be in the way of what they asked.
 - 4.0.3: ItsuArt.pillar and ItsuArt.engulf put back exactly as in 4.0.1 (git b8d34ee); only the trip stays (up into the sky, put over
   the far circle, coming down slowly onto it: FALL longer).
+
+## 47. THE OWNER'S RIGGED ITSUMADE (verbatim; the file kept as sent: input/itsumade/rigged/Saint_Marcus_Mars_Itsumade.blend)
+"There you go. All you have to do in this model is animate it properly. I gave every fucking bone a fucking bending thing. I give bones
+on the wings, on the tail, on the mouth, on the head. All you have to do is give it hair physics, proper flight animations, proper
+talon animations for grabbing, walking, whatsoever to adapt to the ground. And properly put the beams and like the abilities on the
+body. You have so much shit to do, but it should be way simpler now. Like you got all the bones. All you have to do is just rotate
+whatever it needs rotating, I assume. Just get started. Don't disappoint me again."
+- So: the form work of 43 (PARKED by 44) starts on THIS model: hair physics, flight, talons grabbing, walking adapting to the ground,
+  the moves placed on the body (the beams from the beak). Use the owner's bones and weights as they are; rotate them.
+- The owner, while the rigged file was being opened (verbatim): "And for the like being on the floor animation on the wings, please
+  research how birds fucking land and how they are like how the wings coil when they're on the floor because you just can't clearly
+  make that you're making that shit up."
+- Then (verbatim): "I forgot to mention, but the tail, remember the mane, like the mane of the bird that we had before? We're going to
+  need to adapt it to this one as well because the mane is also on the side."
+- Then (verbatim, correcting how their mane note was read): "It does not carry over this fucking model. That's not what I said. I said,
+  you got to do the same one to this model. Get rid of the previous one. Don't make me say that shit again, bro."
+- So: the landing and the folded wings on the ground from real birds (research it, cite it, then pose it); THE PREVIOUS MODEL IS GONE
+  ENTIRELY (nothing of it carried over): this rigged model replaces it, and the same mane is made for THIS model (hair down its sides,
+  swaying as before).
+
+## 48. The rigged Itsumade: what the file is, and the plan (in progress)
+- READING IT: bpy 5.3 (/tmp/bpy: python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy) ABORTS ("InitGoogleLogging() twice") when
+  run as `python script.py`; the same code run as `/tmp/bpy/bin/python -c "$(cat script.py)"` works. open_mainfile works too that way;
+  the tools load the objects with bpy.data.libraries.load(link=False) and link them into an empty scene.
+- The file: 759 objects (676 meshes, 69 curves, 1 armature "ITSUMADE  |  Pose Rig", 5 empties, lights, cameras), 470k faces, 33
+  materials. 2349 bones: ~1063 deforming (the rest: 766 "guide." helpers with an ARMATURE constraint "Wing bend and camber" etc. blending
+  them over the main bones, 520 "local." helpers COPY_TRANSFORMS of a feather). The main skeleton (154): Body.Root, Spine.01, Chest,
+  Neck.01-11, Head, Jaw, Wing.Shoulder/Upper/Elbow/Forearm/Wrist/Palm/Finger/Tip.L/R + Wing.Camber.01-08.L/R, Aura + Aura.L/R.01-05 (the
+  black ribbon), Thigh/Shank/Foot.L/R, Inner/Middle/Outer/Hallux.01-03 + .Claw.L/R, Tail.01-15, Tail.Flame.base/tip, Shoulder.01-10.01/02.L/R.
+  Feathers and hair: Flight.* (276), Saffron.* (138), Celadon.* (132), DorsalGold.* (92), DorsalMint.* (88), Lock.* (177 hair locks),
+  Mane.* (6), Inner/Middle/Outer wing rows. 498 meshes skinned (armature modifier), 27 kinds of part parented to bones (tail plates,
+  claws, jaw, head), 84 unskinned (the teeth: "Lower tooth  /  port 01" ...), curves (mane striae, cloud collar commas).
+- The head: ONE mesh "Unified head  /  skull, hooked beak and mandible" (80k faces, uv "Anime profile", images "Head  /  continuous
+  crown and orbital pigments" 3030x2685 and "Head  /  temple over the bronze mane"); the rest coloured per vertex ("Pigment").
+- PLAN: tools/itsumade_rig_bake.py (new; the old tools/itsumade_bake.py and the old model are retired: "Get rid of the previous one"):
+  every deforming bone kept (guide parents resolved to their strongest constraint target), each vertex its top 4 weights from the
+  owner's groups, bone-parented parts rigid on their bone, unskinned parts the weights of the nearest skinned surface, colours per
+  vertex + the head's images in an atlas, decimated to a phone budget; DragonModel version 3 (u16 bone ids: Part.bone16; DragonPose
+  skins with it). Then itsumade/ItsuForm rewritten on these bones: flight (slow strokes and glides, from real birds), the wings folded
+  on the ground and the landing (researched: cite it in the code), walking with the feet on the ground, the talons gripping, the neck
+  free, the head looking, hair physics on the Lock and Mane bones (springs), the tail's physics in flight (a spring chain turning with
+  the player), the ribbon (Aura) alive; the moves placed on the body (the beam from the beak: Head/Jaw). Render everything
+  (ItsuPreview) and judge it.
