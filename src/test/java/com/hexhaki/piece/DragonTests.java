@@ -1070,6 +1070,8 @@ public final class DragonTests {
                     pose.skin(p, pos, nrm);
                     com.hexhaki.piece.itsumade.ItsuForm.fold(sh, pose, mo, i, pos, nrm);
                     com.hexhaki.piece.itsumade.ItsuForm.flow(sh, i, pos, nrm, t, 0, 1, 0, 0, 0, 1, 0.5F, 1.0F);
+                    // 4.1.2: the ribbon fitted round the head as the game draws it (ItsuForm.fit through ribbonGrown)
+                    com.hexhaki.piece.itsumade.ItsuForm.ribbonGrown(sh, pose, i, pos, 1.0F);
                     for (float c : pos) {
                         Check.that(Float.isFinite(c), st + ": " + p.name + " finite");
                     }
@@ -1093,6 +1095,12 @@ public final class DragonTests {
                         int rings = p.vertices() / com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING;
                         float[] now = ringMiddles(pos, rings);
                         float[] was = ringMiddles(p.pos, rings);
+                        // 4.1.2: at its fitted size (ItsuForm.fit: drawn in across, up and front to back, as one piece)
+                        for (int r = 0; r < rings; r++) {
+                            was[r * 3] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SX;
+                            was[r * 3 + 1] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SY;
+                            was[r * 3 + 2] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SZ;
+                        }
                         for (int a = 0; a < rings; a++) {
                             int b = (a * 31 + 17) % rings;
                             bent = Math.max(bent, Math.abs(len(now, a, b) - len(was, a, b)));

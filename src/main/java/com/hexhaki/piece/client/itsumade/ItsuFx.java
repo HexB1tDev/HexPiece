@@ -121,6 +121,8 @@ public final class ItsuFx {
         /** Its mouth this frame (world) and points on its skin (world, 3 a point) for the Bow's bolts. */
         final double[] mouth = new double[3];
         final double[] mouthWay = new double[3];
+        /** 4.1.2: how wide the beak gapes (blocks), for the charge's ball. */
+        double gape;
         double[] skin = new double[0];
         /** 4.0.5: points of its fire and of its black ribbon (world, 3 a point) as drawn last, for the change's particles. */
         double[] fire = new double[0];
@@ -769,8 +771,9 @@ public final class ItsuFx {
             ItsuForm.ribbonGrown(shape, entry.pose, i, entry.pos[i], mo.grown[ItsuForm.G_RIBBON]);
             emit(out, i, part, entry.pos[i], entry.nrm[i], mat, up, light, seconds, alive);
         }
-        record(entry, m, camera);
         entry.drawnScale = s;
+        record(entry, m, camera);
+        entry.gape = ItsuForm.gape(shape, entry.pose) * s;
         entry.alive = alive;
         entry.shown = true;
     }
@@ -987,8 +990,9 @@ public final class ItsuFx {
                 if (entry.chargeFrom >= 0) {
                     any = true;
                     double c = Math.min(1.0, (now - entry.chargeFrom) / 80.0);
-                    com.hexhaki.piece.itsumade.ItsuArt.ball(SINK, mx, my, mz, s * (0.25 + 0.7 * c), now, e.getKey(), entry.mouthWay[0],
-                        entry.mouthWay[1], entry.mouthWay[2]);
+                    // 4.1.2 (the owner: "the beam is still off too"): in the open beak, its sun no wider than the gape
+                    com.hexhaki.piece.itsumade.ItsuArt.ball(SINK, mx, my, mz, com.hexhaki.piece.itsumade.ItsuArt.ballRadius(s, c, entry.gape), now, e.getKey(),
+                        entry.mouthWay[0], entry.mouthWay[1], entry.mouthWay[2]);
                 }
                 if (entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife + 6) {
                     any = true;

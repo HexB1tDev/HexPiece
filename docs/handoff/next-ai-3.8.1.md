@@ -1521,3 +1521,50 @@ pure black (tubes still)"
 - Rendered: docs/images/conqueror-red-4.1.1.png (the release's bolts over the shoulder through BoltMesh: black bolts with a red rim
   light in a thick vivid red glow, needle tips, as the owner's picture); the blast; the start menu's four pages
   (docs/images/creation-ryou-4.1.1.png). The Itsumade's blue-teal unchanged.
+
+## 66. THE OWNER AFTER 4.1.1, IN GAME (verbatim, with two screenshots, not kept as files)
+- Screenshot 1 (flying, seen from behind and above): the black ribbon wide and high over the head, its legs splayed far out past the
+  neck; the owner drew a GREEN ARCH where it should be: a narrow, tall arch hugging the head (its top just over the mane's top, its
+  sides straight down close either side of the head and the neck, its legs ending at the fiery collar at the neck's base). With it:
+  "also look at the ribbon it's completely off, and I need a take off animation it's poor currently."
+- Screenshot 2 (flying, seen from behind and below): the legs hanging straight down under the body, the talons spread; the owner drew
+  GREEN LINES back from the feet: "and the talons should go back when flying"
+- Next (verbatim): "grab also needs an animation (M2)"
+- So, in order: (1) the ribbon sized and placed as the green arch (narrow, tall, framing the head, legs to the collar; its shape as one
+  rigid piece still, 50); (2) a take-off animation; (3) in flight the legs and talons swept back under the tail, never hanging down;
+  (4) the grab (M2, the talons) animated.
+- The owner, next (verbatim), with a screenshot (in game, the Itsumade charging the Yokai Beam seen from the FRONT: the charge's ball,
+  white-hot with an orange halo, its rays and lens streaks, sits over the upper half of the head, the face and the beak hidden behind
+  it, not in the open beak): "the beam is still off too"
+- The owner, next (verbatim, interrupting the talons' work): "the body overall is stiff and unpolishes PLEASE adapt it to the reference,
+  search Itsumade one piece, something is clearly off about the model itself."
+- Work in progress when it came: (1) the ribbon fitted round the head as the green arch (ItsuForm.fit: RIBBON_SX 0.5, SY 0.7, SZ 0.65,
+  its mantle's top RIBBON_OVER 1.7 over the head's joint, centred on the head, its legs' tips kept above the ground; DragonTests
+  checks the fitted arch rigid); (2) the Yokai Beam's ball in the open beak (ItsuForm.mouth now the middle of the gape: MOUTH_IN at
+  rest, carried by the head and by the Jaw, halfway; ItsuForm.gape; ItsuArt.ballRadius: its sun no wider than 0.85 of the gape);
+  (3) the talons in flight: measured (fly: Thigh.L 0.51,4.44,-1.09; Shank.L 0.81,4.48,0.07; Foot.L 0.71,3.45,0.36): the shank hangs
+  straight down from the knee and the foot is held level, so the talons dangle under the body; to fix: the tarsus and toes laid back
+  along the body under the tail in flight.
+
+## 67. 4.1.2: the ribbon fitted round the head (66 item 1); the Yokai Beam's ball in the open beak ("the beam is still off too")
+- The ribbon: ItsuForm.fit (through ribbonGrown, after skinning, game and preview): every ribbon part but the cream Cloud collar,
+  as one rigid piece: across x RIBBON_SX 0.5 about its middle, put over the head's joint (RIBBON_SHIFT 0); up x RIBBON_SY 0.7 from its
+  mantle's top, put RIBBON_OVER 1.7 over the head's joint (just over the mane, whatever the neck does); front to back x RIBBON_SZ
+  0.65; its legs' tips lifted clear of the ground. Shape.ribbonMidX, ribbonMidZ, ribbonTop, collar[]. Rendered from the owner's
+  camera (behind and above, flying, hovering, standing) and the side and front: the arch hugs the head as their green arch
+  (docs/images/itsumade-ribbon-fit-4.1.2.png). DragonTests: ribbonGrown in the pass; the arch's line compared at the fitted size.
+- The beam: CAUSE: the charge's ball (ItsuArt.ball: sun 0.55 r, halo 1.6 r, r = s x (0.25 + 0.7 c), up to 1.7 blocks) sat on the
+  old mouth point (MOUTH: at the beak's tip, at the closed jaws' line: with the jaw open, the upper beak's tip), so seen from the front
+  it covered the forehead (the owner's screenshot). Now ItsuForm.mouth is the middle of the gape: MOUTH_IN (2.62, 7.57, -1.74 at rest,
+  60% along the lower jaw from its hinge) carried by the head and by the Jaw, halfway between (it opens with the jaw); ItsuForm.gape;
+  ItsuArt.ballRadius caps the ball so its sun is no wider than 0.85 of the gape. Every move from the mouth (the beam, the fire, the
+  server's ItsuForm.mouthOffset) starts there. ItsuPreview --ball draws the game's ball. Rendered front, 3/4 and side at charge 0.2
+  and 1 and pouring: the ball in the open beak between the jaws (docs/images/itsumade-ball-4.1.2.png).
+- REFERENCE FOUND (the owner: "search Itsumade one piece"; the web's wiki hosts are not reachable from the cloud session, but the
+  owner's own input/itsumade/Reference.zip has the anime: "Yokai Beam.gif", "Haki_Color.gif", "Haki_and_Portalfire.gif", and
+  input/itsumade/pictures/head_from_above_manga.png): in the anime it HOVERS UPRIGHT: the body vertical, the head on top in the
+  small black ribbon arch, the wings enormous, spread wide and high (the arm raised: the leading edge arching up from the shoulder to a
+  high wrist, then the long primaries sweeping down and out: an M), dark with pale coverts at the shoulders; the tail hanging
+  straight down, thin and serpentine, its fire at the end. In the manga's flight the long neck is held in an S, the beak down and
+  ahead, the mane streaming back, the huge wing's primaries long and fingered, the tail coiled like a snake's. Next: adapt the body
+  to it (66's talons, take-off and grab with it).

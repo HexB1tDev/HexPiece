@@ -35,6 +35,7 @@ public final class ItsuPreview {
     static final float[] LIGHT = norm3(0.35F, 0.8F, -0.45F);
     static float LOOK;
     static float TURN;
+    static boolean BALL;
 
     public static void main(String[] args) throws Exception {
         try (FileInputStream in = new FileInputStream(args[0])) {
@@ -65,6 +66,8 @@ public final class ItsuPreview {
                 // 4.0.8: the look's pitch (degrees, + down) and turn from the body (+ right) for every shot; with the Yokai Beam's
                 // states the beam is drawn (red) from where the server starts it (yellow: ItsuForm.mouthOffset) along the look
                 LOOK = Float.parseFloat(args[i].substring(7));
+            } else if (args[i].equals("--ball")) {
+                BALL = true;
             } else if (args[i].startsWith("--turn=")) {
                 TURN = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--size=")) {
@@ -372,6 +375,22 @@ public final class ItsuPreview {
             ra.box(mx - 0.1, my - 0.1, mz - 0.1, mx + 0.1, my + 0.1, mz + 0.1, 0x20E0E0);
             System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1], o[2],
                 mx, my, mz);
+            if (BALL) {
+                // 4.1.2: the charge's ball as the game draws it (client/itsumade/ItsuFx: ItsuArt.ball at the beak, s x (0.25 + 0.7 c))
+                double c = mo.charge > 0.0F ? mo.charge : 1.0;
+                double[] e = ra.eye;
+                com.hexhaki.piece.itsumade.ItsuArt.ball((xyz, argb) -> {
+                    double[] q = new double[16];
+                    for (int k = 0; k < 4; k++) {
+                        q[k * 3] = xyz[k * 3] + e[0];
+                        q[k * 3 + 1] = xyz[k * 3 + 1] + e[1];
+                        q[k * 3 + 2] = xyz[k * 3 + 2] + e[2];
+                        q[12 + k] = argb[k];
+                    }
+                    ra.blend(q);
+                }, mx - e[0], my - e[1], mz - e[2], com.hexhaki.piece.itsumade.ItsuArt.ballRadius(s, c, ItsuForm.gape(shape, pose) * s),
+                    t * 20.0, 7, m[3], m[4], m[5]);
+            }
         }
         return ra.image(W, H);
     }

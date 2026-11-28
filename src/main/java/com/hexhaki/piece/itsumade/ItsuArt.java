@@ -84,6 +84,16 @@ public final class ItsuArt {
      * The Yokai fire gathering (in the jaws, in the hand): its sun growing, black flames licking round it, and (once it is big) the
      * orange halo of the reference round it facing ({@code wx, wy, wz}) the way it will pour.
      */
+    /**
+     * 4.1.2 (the owner: "the beam is still off too": the ball over the forehead): the charge's ball's size ({@code s} the drawn scale,
+     * {@code c} the charge, {@code gape} the beak's gape in blocks, ItsuForm.gape): growing with the charge, its sun (0.55 of it) never
+     * wider than 0.85 of the gape, so it sits in the open beak.
+     */
+    public static double ballRadius(double s, double c, double gape) {
+        double r = s * (0.25 + 0.7 * c);
+        return gape > 0.0 ? Math.min(r, gape * 0.85 / (2.0 * 0.55)) : r;
+    }
+
     public static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double time, int seed) {
         ball(sink, x, y, z, radius, time, seed, 0.0, 0.0, 0.0);
     }

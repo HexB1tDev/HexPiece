@@ -322,6 +322,36 @@ public final class ItsuForm {
                 }
             }
             this.ribbonLow = ribbon == Float.MAX_VALUE || this.halo < 0 ? 0.0F : ribbon - ry(this.halo);
+            // 4.1.2: the arch's middle across and front to back (its mantle's extent; relative to its bone at rest), and the cream
+            // cloud collar's parts (left where they are: ItsuForm.fit)
+            float lo = Float.MAX_VALUE;
+            float hi = -Float.MAX_VALUE;
+            float zlo = Float.MAX_VALUE;
+            float zhi = -Float.MAX_VALUE;
+            this.collar = new boolean[m.parts.length];
+            for (int i = 0; i < m.parts.length; i++) {
+                DragonModel.Part part = m.parts[i];
+                this.collar[i] = part.kind == RIBBON && part.name.startsWith("Cloud collar");
+                if (part.kind == RIBBON && part.name.startsWith("Black cloud")) {
+                    for (int v = 0; v < part.vertices(); v++) {
+                        lo = Math.min(lo, part.pos[v * 3]);
+                        hi = Math.max(hi, part.pos[v * 3]);
+                        zlo = Math.min(zlo, part.pos[v * 3 + 2]);
+                        zhi = Math.max(zhi, part.pos[v * 3 + 2]);
+                    }
+                }
+            }
+            float top = -Float.MAX_VALUE;
+            for (DragonModel.Part part : m.parts) {
+                if (part.kind == RIBBON && part.name.startsWith("Black cloud")) {
+                    for (int v = 0; v < part.vertices(); v++) {
+                        top = Math.max(top, part.pos[v * 3 + 1]);
+                    }
+                }
+            }
+            this.ribbonTop = top == -Float.MAX_VALUE || this.halo < 0 ? 0.0F : top - ry(this.halo);
+            this.ribbonMidX = lo == Float.MAX_VALUE || this.halo < 0 ? 0.0F : (lo + hi) * 0.5F - rx(this.halo);
+            this.ribbonMidZ = zlo == Float.MAX_VALUE || this.halo < 0 ? 0.0F : (zlo + zhi) * 0.5F - rz(this.halo);
             int mantle = -1;
             for (int i = 0; i < m.parts.length; i++) {
                 if (m.parts[i].kind == RIBBON && m.parts[i].name.contains("continuous open mantle")
@@ -337,6 +367,11 @@ public final class ItsuForm {
          * the owner's tube), -1 if none: its surface burns round its line, its line never moves.
          */
         public final int mantle;
+        /** 4.1.2: the ribbon arch's middle across and front to back (relative to its bone at rest); the cream cloud collar's parts. */
+        public final float ribbonMidX;
+        public final float ribbonMidZ;
+        public final float ribbonTop;
+        public final boolean[] collar;
 
         /**
          * The wing's feathers (its remiges and coverts) carried by the camber bone behind each arm bone instead of the arm bone itself
@@ -1677,7 +1712,11 @@ public final class ItsuForm {
      * only its size).
      */
     public static void ribbonGrown(Shape sh, DragonPose pose, int part, float[] pos, float k) {
-        if (k >= 1.0F || sh.kind[part] != RIBBON) {
+        if (sh.kind[part] != RIBBON) {
+            return;
+        }
+        fit(sh, pose, part, pos);
+        if (k >= 1.0F) {
             return;
         }
         float[] g = pose.global;
@@ -1690,6 +1729,48 @@ public final class ItsuForm {
             pos[v * 3 + 2] = cz + (pos[v * 3 + 2] - cz) * k;
         }
     }
+
+    /**
+     * 4.1.2 (the owner, of the ribbon in flight seen from behind: "also look at the ribbon it's completely off", with a green arch drawn
+     * where it belongs: narrow and tall, hugging the head, its top just over the mane, its sides straight down close by the head and the
+     * neck, its legs ending at the fiery collar): the arch (every ribbon part but the cream cloud collar) drawn in, as one rigid piece:
+     * narrowed by {@link #RIBBON_SX} about its middle, which is put over the head, shortened by {@link #RIBBON_SY} from its top, which is
+     * put {@link #RIBBON_OVER} over the head (whatever the neck does), thinned front to back by {@link #RIBBON_SZ}. Its shape is still its own, only its size.
+     */
+    static void fit(Shape sh, DragonPose pose, int part, float[] pos) {
+        if (sh.collar[part]) {
+            return;
+        }
+        float[] g = pose.global;
+        int h = sh.halo;
+        float midX = g[h * 12 + 3] + sh.ribbonMidX;
+        float topY = g[h * 12 + 7] + sh.ribbonTop;
+        float midZ = g[h * 12 + 11] + sh.ribbonMidZ;
+        float toX = g[sh.head * 12 + 3] + RIBBON_SHIFT;
+        float toY = g[sh.head * 12 + 7] + RIBBON_OVER;
+        // its legs' tips never into the ground (lifted whole)
+        float[] f = new float[3];
+        footing(sh, pose, f);
+        float low = toY + (sh.ribbonLow - sh.ribbonTop) * RIBBON_SY;
+        if (low < f[1] + RIBBON_CLEAR) {
+            toY += f[1] + RIBBON_CLEAR - low;
+        }
+        for (int v = 0; v < pos.length / 3; v++) {
+            pos[v * 3] = toX + (pos[v * 3] - midX) * RIBBON_SX;
+            pos[v * 3 + 1] = toY + (pos[v * 3 + 1] - topY) * RIBBON_SY;
+            pos[v * 3 + 2] = midZ + (pos[v * 3 + 2] - midZ) * RIBBON_SZ;
+        }
+    }
+
+    /**
+     * 4.1.2: the ribbon's arch drawn in: across, up, front to back; its middle's shift across from the head; its top (its mantle's) this
+     * far over the head's joint (just over the mane's top).
+     */
+    public static float RIBBON_SX = 0.5F;
+    public static float RIBBON_SY = 0.7F;
+    public static float RIBBON_SZ = 0.65F;
+    static float RIBBON_SHIFT = 0.0F;
+    static float RIBBON_OVER = 1.7F;
 
     static void scale(DragonPose pose, int bone, float s) {
         s = Math.max(0.001F, s);
@@ -1740,19 +1821,51 @@ public final class ItsuForm {
      * near the beak's tip (0..2, model space) and the beak's way (3..5, unit): every move from the mouth comes out of the beak.
      */
     public static void mouth(Shape sh, DragonPose pose, float[] out) {
-        float[] g = pose.global;
-        int h = sh.head;
-        float[] hq = globalQ(pose, h);
-        float[] o = qRotate(hq, new float[] {MOUTH[0] - sh.rx(h), MOUTH[1] - sh.ry(h), MOUTH[2] - sh.rz(h)});
-        float sc = (float) Math.sqrt(g[h * 12] * g[h * 12] + g[h * 12 + 4] * g[h * 12 + 4] + g[h * 12 + 8] * g[h * 12 + 8]);
-        out[0] = g[h * 12 + 3] + o[0] * sc;
-        out[1] = g[h * 12 + 7] + o[1] * sc;
-        out[2] = g[h * 12 + 11] + o[2] * sc;
+        // 4.1.2 (the owner: "the beam is still off too", their screenshot: the charge's ball over the forehead, not in the beak): the
+        // middle of the gape, between the upper beak and the open lower jaw (each carried by its own bone), set back from the tip into
+        // the mouth (MOUTH_IN): it opens with the jaw, so the ball and the beam sit in the open beak
+        float[] up = new float[3];
+        float[] low = new float[3];
+        carried(sh, pose, sh.head, MOUTH_IN, up);
+        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, MOUTH_IN, low);
+        out[0] = (up[0] + low[0]) * 0.5F;
+        out[1] = (up[1] + low[1]) * 0.5F;
+        out[2] = (up[2] + low[2]) * 0.5F;
+        float[] hq = globalQ(pose, sh.head);
         float[] d = qRotate(hq, BEAK);
         out[3] = d[0];
         out[4] = d[1];
         out[5] = d[2];
     }
+
+    /** 4.1.2: how wide the beak gapes now at the mouth's middle (model units: the upper beak to the lower jaw there). */
+    public static float gape(Shape sh, DragonPose pose) {
+        float[] up = new float[3];
+        float[] low = new float[3];
+        carried(sh, pose, sh.head, MOUTH_IN, up);
+        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, MOUTH_IN, low);
+        float dx = up[0] - low[0];
+        float dy = up[1] - low[1];
+        float dz = up[2] - low[2];
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** Where the rest point {@code p} (model space) is now, carried by {@code bone} as posed. */
+    static void carried(Shape sh, DragonPose pose, int bone, float[] p, float[] out) {
+        float[] g = pose.global;
+        float[] q = globalQ(pose, bone);
+        float[] o = qRotate(q, new float[] {p[0] - sh.rx(bone), p[1] - sh.ry(bone), p[2] - sh.rz(bone)});
+        float sc = (float) Math.sqrt(g[bone * 12] * g[bone * 12] + g[bone * 12 + 4] * g[bone * 12 + 4] + g[bone * 12 + 8] * g[bone * 12 + 8]);
+        out[0] = g[bone * 12 + 3] + o[0] * sc;
+        out[1] = g[bone * 12 + 7] + o[1] * sc;
+        out[2] = g[bone * 12 + 11] + o[2] * sc;
+    }
+
+    /**
+     * 4.1.2: the mouth's middle at rest: about 60% of the way along the lower jaw from its hinge (Jaw at 1.35, 7.68, -1.39; its teeth out
+     * to 3.14, 7.35, -2.26), between the lower and the upper teeth's rows.
+     */
+    static final float[] MOUTH_IN = {2.62F, 7.57F, -1.74F};
 
     // ------------------------------------------------------------------------------------------------------------------ the fold
 
