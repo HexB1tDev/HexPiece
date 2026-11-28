@@ -1103,3 +1103,27 @@ whatever it needs rotating, I assume. Just get started. Don't disappoint me agai
   free, the head looking, hair physics on the Lock and Mane bones (springs), the tail's physics in flight (a spring chain turning with
   the player), the ribbon (Aura) alive; the moves placed on the body (the beam from the beak: Head/Jaw). Render everything
   (ItsuPreview) and judge it.
+
+## 49. RESEARCH: how real birds fold their wings, land, flap and carry their legs (the owner: "research how birds fucking land and
+## how ... the wings coil when they're on the floor ... you're making that shit up"). Every pose of the form is built on this.
+- FOLDED (on the ground): the elbow is a hinge held flexed at rest; the wrist bends far one way only, so the hand lies back along the
+  forearm; elbow and wrist flex TOGETHER (a coupling found in all 61 species studied); the humerus lies against the body, the forearm
+  runs forward, the hand back again: the folded wing covers the flank in a broad Z, the primaries tucked under the secondaries and
+  tertials, only their tips showing past them, crossing as a point over the rump/tail. The folding is held by the flexor muscles.
+  Sources: birdfact.com/anatomy-and-physiology/wings-and-flight/bird-wing-anatomy ; sicb.org/?p=12414 (wrist-elbow coupling) ;
+  pmc.ncbi.nlm.nih.gov/articles/PMC6810231 (61 species) ; birdsoutsidemywindow.org/2009/12/04/anatomy-secondaries-and-tertials/ ;
+  en.wikipedia.org/wiki/Bird_wing.
+- LANDING (raptors, a steppe eagle filmed): three phases: a GLIDE in, a PITCH-UP (the body tips nose-up, the wings swept forward, the
+  underwing coverts lift, the alula out), then a DEEP STALL: the bird spread-eagled like a parachute (wings wide, primaries splayed, the
+  tail spread and pressed down as a brake), high drag; the legs swing FORWARD before touchdown and the joints flex to take the impact;
+  a few braking beats; then the wings fold. Sources: Carruthers et al. 2007, J Exp Biol 210:4136 (cob.silverchair.com/jeb/article/
+  210/23/4136/17202) ; academy.allaboutbirds.org/golden-eagle-landing/ ; sicb.org/?p=29948 (legs forward before landing) ;
+  sora.unm.edu (Goslow 1971, Auk 88:815: wings and tail in maximal braking, legs extended at impact).
+- FLAPPING: large birds beat slowly (a golden eagle about 2.5 beats a second) and flap-glide: a few strong beats, then a glide with the
+  wings held out (losing little height); the downstroke with the wing fully spread, the upstroke with the wrist flexed (the hand
+  folded in, less drag); the wingtips curve up in soaring. Sources: arxiv.org/html/2412.00231v2 (2.5 Hz golden eagle) ;
+  academy.allaboutbirds.org/?p=138343 (Philippine eagle: two beats, then a glide) ; link.springer.com/article/10.1007/
+  s10336-022-01978-1 (flap-gliding).
+- LEGS IN FLIGHT: tucked up against the rump and under the tail in cruising flight (the feet trailing back), lowered when slowing or
+  hovering, swung forward and spread for landing or a strike. Sources: featheredphotography.com/blog/2015/11/25/ (harriers) ;
+  sora.unm.edu Jenkins 1976 J Raptor Res 10:89 ; raptor.umn.edu/about-us/news/best-foot-forward (the toe-locking tendons of the grip).
