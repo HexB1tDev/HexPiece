@@ -25,6 +25,11 @@ follow this same exact idea"). Every fruit's models, effects and animations are 
 With the Conqueror's Haki and Ryou on, every move of every fruit throws the Conqueror's lightning (visual only, no stun): a move that
 ends in an explosion throws it outward from that explosion, not from its beam ("not optional"). The handoff keeps both as POINT ONE.
 
+RULE: the Conqueror's Haki colour (the owner: "from now on the conqueror haki color picking is removed and from now on EVERY conqueror
+haki but the Itsumade will be red with the core pure black (tubes still)"). No Haki colour is ever chosen again; every Conqueror's Haki
+is haki/HakiColour.RED (pure black core, red rim light and a thick red glow, the release's 3D tubes); only the Itsumade eater's is its own
+(vivid blue into teal-green).
+
 RULE: the Imu fruit (the Devil Devil fruit) is gone for good. The owner: "Get rid of the Imu fruit (Devil Devil fruit) Get rid of it ENTIRELY,
 but keep it's assets, for future use on other things." Its assets (`textures/item/black_soul.png`, `models/item/black_soul.json`, the
 "Black Soul" name) stay in the jar, unregistered; `build.py` (`check_imu`) fails if any code, text or file name names it again.

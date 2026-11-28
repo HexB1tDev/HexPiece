@@ -59,10 +59,13 @@ public final class RyouServer {
         }
     }
 
-    /** The player's Ryou colour (ARGB), or 0 while they have none (3.9.7: the Itsumade's for its eater). */
+    /**
+     * The player's Haki (and Ryou rim) colour (ARGB). 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from
+     * now on EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes still)"): the Conqueror's red
+     * (haki/HakiColour.CONQUEROR) for every player, whatever they once chose or were given; the Itsumade's for its eater (3.9.7).
+     */
     public static int color(ServerPlayer player) {
-        int own = ProfileServer.root(player).m_128451_(COLOR);
-        return own != 0 && itsumade(player) ? ITSU_COLOR : own;
+        return itsumade(player) ? ITSU_COLOR : com.hexhaki.piece.haki.HakiColour.CONQUEROR;
     }
 
     /**
@@ -72,28 +75,20 @@ public final class RyouServer {
      * given once and kept for good.
      */
     static int ensure(ServerPlayer player) {
+        // 4.1.1: the Conqueror's red for everyone (the colour once chosen on the start menu or given at random, kept in their data,
+        // replaced once: every client told)
         CompoundTag root = ProfileServer.root(player);
-        int color = root.m_128451_(COLOR);
-        if (color == 0) {
-            color = RyouPalette.pick(player.m_217043_().m_188503_(RyouPalette.COLORS.length));
+        int color = com.hexhaki.piece.haki.HakiColour.CONQUEROR;
+        if (root.m_128451_(COLOR) != color) {
             root.m_128405_(COLOR, color);
-            PieceNetwork.around(player, new S2CRyou(player.m_19879_(), color, aura(player)));
+            root.m_128473_(OLD_CHOICE);
+            tell(player);
         }
         return color;
     }
 
-    /**
-     * 3.6.0 (the owner: "in the starter menu ... we'll add an option to choose haki colour"): the colour chosen on the start menu is the
-     * player's Haki colour for good: its rim is their Ryou colour everywhere it was used (every client told at once), its body and glow
-     * go with it (haki/HakiColour, client/haki/HakiBolts through haki/Bolt and BoltMesh).
-     */
-    public static void choose(ServerPlayer player, com.hexhaki.piece.haki.HakiColour colour) {
-        CompoundTag root = ProfileServer.root(player);
-        root.m_128405_(ProfileServer.HAKI_COLOUR, colour.code());
-        int color = 0xFF000000 | colour.rim;
-        root.m_128405_(COLOR, color);
-        PieceNetwork.around(player, new S2CRyou(player.m_19879_(), color, aura(player)));
-    }
+    /** 3.6.0's saved Haki colour choice (the start menu's), dropped (4.1.1: no more choosing). */
+    static final String OLD_CHOICE = "HakiColour";
 
     /** 3.6.0: the Ryou colour chosen on the start menu (haki/RyouColour.code; 0: not chosen yet). */
     static final String AURA = "RyouAura";

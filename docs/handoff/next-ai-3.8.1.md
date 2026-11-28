@@ -1493,3 +1493,31 @@ ragged and broken, the red fringe jagged.
   or its eyes: seen()), scored by its angle plus 0.04 a block of distance. ItsuKit's text says so. Its look (the anim, the smoke drawn in,
   the hit's particles, the Conqueror's lightning with Ryou) unchanged. NOTE: ConquerorRelease.throwBack (the Conqueror's release's own
   throw) has the same freeze; not touched (not asked).
+
+## 64. THE OWNER ON THE CONQUEROR'S HAKI COLOUR (verbatim; a picture sent with it, not kept as a file: anime frame, Luffy and Doflamingo
+## clashing, jagged lightning bolts all round them: each bolt a PURE BLACK core inside a thick vivid RED glow, the red brightest at the
+## edges against the blue background)
+"from now on the conqueror haki color picking is removed and from now on EVERY conqueror haki but the Itsumade will be red with the core
+pure black (tubes still)"
+- So: no more choosing the Conqueror's Haki colour (the menu's colour picking goes); every Conqueror's Haki (every user, every look of it:
+  the release's bolts, the sparks, the clashes, the auras) is RED with a PURE BLACK core, the bolts still the release's 3D tubes; the
+  Itsumade eater's stays its own (vivid blue into teal-green, 51-52).
+- 4.1.1 (done, below in 65).
+
+## 65. 4.1.1: no more Haki colour choosing; every Conqueror's Haki red with a pure black core (64)
+- haki/HakiColour: one set, RED ("Red and Black": body 0, rim and glow 0xFF1A2E), CONQUEROR (its ARGB), blackCore(rgb) (the red at any
+  brightness: a body stroke carries it very dark); the six other sets, code/byCode and nearest are gone. The Itsumade's ITSU_* stay.
+- server/RyouServer.color: the Conqueror's red for every player (whatever they chose or were given), the Itsumade's for its eater;
+  ensure() rewrites a player's stored colour to the red once (and drops 3.6.0's saved "HakiColour" choice), every client told;
+  choose() is gone. The Ryou colour (RyouColour, the glow band) is still chosen (not asked to change).
+- The start menu (ui/CreationView): four pages, the Haki colour's page gone (RYOU = 3, the last); the colour cards are the Ryou ones;
+  a player who set sail before the Ryou choice gets its page alone. network/C2SCreate: no colour field. server/ProfileServer.create:
+  no colour; coloured() is the Ryou colour chosen.
+- haki/BoltMesh: blackCoreShade for the red (the EDGE tube, a BODY, a CORE): pure black wherever it faces the eye (no sheen of the
+  colour, no glossy highlight), the red rising round its sides to the silhouette (wrap past 0.18, power 1.5), a little brighter at the
+  very edge (never toward white); its glow as wide and bright as the Itsumade's (halo body x4.2, never dimmed under the sky below 0.9).
+- Tests: RyouTests (one red set, black body, blackCore true for the red at any brightness and false for the Itsumade's and others; the
+  four-page menu), LightningTests.solid3d (a black-cored tube's middle pure black and more than 8 shades round it; others still 12).
+- Rendered: docs/images/conqueror-red-4.1.1.png (the release's bolts over the shoulder through BoltMesh: black bolts with a red rim
+  light in a thick vivid red glow, needle tips, as the owner's picture); the blast; the start menu's four pages
+  (docs/images/creation-ryou-4.1.1.png). The Itsumade's blue-teal unchanged.

@@ -13,12 +13,13 @@ import com.hexhaki.piece.style.StyleMove;
  * you fight (the four styles, their moves). Back and Next under it; the last page's Next is "Set Sail".
  */
 public final class CreationView {
-    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?", "What colour is your Haki?",
-        "What colour is your Ryou?"};
-    /** 3.6.0: the last page, the Haki colour (the owner: "in the starter menu ... we'll add an option to choose haki colour"). */
-    public static final int COLOUR = 3;
-    /** 3.6.0: the Ryou colour's page (the owner: "also add a menu to pick the Ryou color"), the last. */
-    public static final int RYOU = 4;
+    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?", "What colour is your Ryou?"};
+    /**
+     * 3.6.0: the Ryou colour's page (the owner: "also add a menu to pick the Ryou color"), the last. 4.1.1 (the owner: "from now on the
+     * conqueror haki color picking is removed"): the Haki colour's page (3.6.0's fourth) is gone: every Conqueror's Haki is red with a
+     * pure black core (haki/HakiColour), the Itsumade's its own.
+     */
+    public static final int RYOU = 3;
 
     /** What is picked so far and which page is open. */
     public static final class State {
@@ -26,11 +27,9 @@ public final class CreationView {
         public Gender gender = Gender.UNSET;
         public Faction faction = Faction.UNSET;
         public FightingStyle style = FightingStyle.NONE;
-        /** 3.6.0: the Haki colour (null until picked). */
-        public com.hexhaki.piece.haki.HakiColour colour;
         /** 3.6.0: the Ryou colour (null until picked). */
         public com.hexhaki.piece.haki.RyouColour ryou;
-        /** 3.6.0: a player who set sail before the choice existed: the colour page alone. */
+        /** 3.6.0: a player who set sail before the choice existed: the Ryou colour's page alone. */
         public boolean colourOnly;
 
         public boolean pageDone() {
@@ -38,16 +37,15 @@ public final class CreationView {
                 case 0 -> this.gender.choice();
                 case 1 -> this.faction.choice();
                 case 2 -> this.style.choice();
-                case COLOUR -> this.colour != null;
                 default -> this.ryou != null;
             };
         }
 
-        /** 3.6.0: the colour page alone (for a player who already set sail). */
+        /** 3.6.0: the Ryou colour's page alone (for a player who already set sail). */
         public static State colourOnly() {
             State state = new State();
             state.colourOnly = true;
-            state.step = COLOUR;
+            state.step = RYOU;
             return state;
         }
     }
@@ -78,9 +76,9 @@ public final class CreationView {
             return new int[] {this.x1 - 102, this.y1 - 24, this.x1 - 12, this.y1 - 8};
         }
 
-        /** 3.6.0: the Haki colours' cards: four over three, the lower row centred. */
+        /** 3.6.0: the Ryou colours' cards: four over three, the lower row centred. */
         int[][] colourCards() {
-            int count = com.hexhaki.piece.haki.HakiColour.values().length;
+            int count = com.hexhaki.piece.haki.RyouColour.values().length;
             int gap = 8;
             int left = this.x0 + 14;
             int right = this.x1 - 14;
@@ -134,7 +132,7 @@ public final class CreationView {
         if (inside(layout.next(), x, y)) {
             return "next";
         }
-        int[][] cards = state.step >= COLOUR ? layout.colourCards() : layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
+        int[][] cards = state.step >= RYOU ? layout.colourCards() : layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
         for (int i = 0; i < cards.length; i++) {
             if (inside(cards[i], x, y)) {
                 return "pick:" + i;
@@ -149,7 +147,7 @@ public final class CreationView {
             return false;
         }
         if (what.equals("back")) {
-            state.step = Math.max(state.colourOnly ? COLOUR : 0, state.step - 1);
+            state.step = Math.max(state.colourOnly ? RYOU : 0, state.step - 1);
         } else if (what.equals("next")) {
             if (!state.pageDone()) {
                 return false;
@@ -164,8 +162,6 @@ public final class CreationView {
                 case 0 -> state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
                 case 1 -> state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
                 case 2 -> state.style = FightingStyle.choices()[Math.max(0, Math.min(FightingStyle.choices().length - 1, index))];
-                case COLOUR -> state.colour = com.hexhaki.piece.haki.HakiColour.values()[Math.max(0,
-                    Math.min(com.hexhaki.piece.haki.HakiColour.values().length - 1, index))];
                 default -> state.ryou = com.hexhaki.piece.haki.RyouColour.values()[Math.max(0,
                     Math.min(com.hexhaki.piece.haki.RyouColour.values().length - 1, index))];
             }
@@ -183,7 +179,7 @@ public final class CreationView {
         // the title over the scroll
         c.bigCentered("SET SAIL", l.width / 2, Math.max(4, l.y0 - 24), PirateUi.GOLD, true, 2.0F);
         PirateUi.parchment(c, l.x0, l.y0, l.x1, l.y1);
-        // the page header: four steps along a rope (3.6.0: the Haki colour the fourth)
+        // the page header: four steps along a rope (the Ryou colour the fourth)
         int stepsY = l.y0 + 8;
         int span = (l.x1 - l.x0 - 60) / STEPS.length;
         for (int i = 0; i < STEPS.length; i++) {
@@ -202,16 +198,14 @@ public final class CreationView {
             case 0 -> genders(c, l, state, hover);
             case 1 -> flags(c, l, state, hover, time);
             case 2 -> styles(c, l, state, hover);
-            case COLOUR -> colours(c, l, state, hover, time);
             default -> ryous(c, l, state, hover, time);
         }
         int[] back = l.back();
         int[] next = l.next();
-        PirateUi.ropeButton(c, back[0], back[1], back[2], back[3], "Back", "back".equals(hover), state.step > (state.colourOnly ? COLOUR : 0));
+        PirateUi.ropeButton(c, back[0], back[1], back[2], back[3], "Back", "back".equals(hover), state.step > (state.colourOnly ? RYOU : 0));
         PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == RYOU ? (state.colourOnly ? "Choose" : "Set Sail!") : "Next",
             "next".equals(hover), state.pageDone());
-        String colour = "Haki " + (state.colour == null ? "?" : state.colour.display) + "  /  Ryou " + (state.ryou == null ? "?"
-            : state.ryou.display);
+        String colour = "Ryou " + (state.ryou == null ? "?" : state.ryou.display);
         String summary = state.colourOnly ? colour : (state.gender.choice() ? state.gender.display() : "?") + "  /  "
             + (state.faction.choice() ? state.faction.display() : "?") + "  /  " + (state.style.choice() ? state.style.display() : "?")
             + "  /  " + colour;
@@ -319,88 +313,6 @@ public final class CreationView {
     }
 
     /**
-     * 3.6.0: the seven Haki colours (haki/HakiColour), each a card with its name and a bolt of lightning drawn in it as the game draws
-     * one: the glow, the black ink, the rim, the body (black, or the colour's own).
-     */
-    static void colours(UiCanvas c, Layout l, State state, String hover, double time) {
-        com.hexhaki.piece.haki.HakiColour[] options = com.hexhaki.piece.haki.HakiColour.values();
-        int[][] cards = l.colourCards();
-        for (int i = 0; i < options.length; i++) {
-            int[] b = cards[i];
-            com.hexhaki.piece.haki.HakiColour colour = options[i];
-            boolean picked = state.colour == colour;
-            PirateUi.card(c, b[0], b[1], b[2], b[3], picked, ("pick:" + i).equals(hover), 0xFF000000 | colour.rim);
-            int cx = (b[0] + b[2]) / 2;
-            c.centered(c.fit(colour.display, b[2] - b[0] - 6), cx, b[1] + 6, PirateUi.INK, false);
-            // the night behind the bolt, so its colours read as they do in the game
-            int top = b[1] + 18;
-            int bottom = b[3] - 6;
-            c.gradient(b[0] + 5, top, b[2] - 5, bottom, 0xFF141821, 0xFF262B36);
-            swatch(c, b[0] + 9, top + 4, b[2] - 9, bottom - 4, colour, i * 7 + (int) Math.floor(time * 3.0));
-        }
-    }
-
-    /**
-     * A bolt across the box from the upper left to the lower right, kinked hard every short step as the Conqueror's lightning (the
-     * owner: "more croocked, its going too straight"), with a fork: glow, ink, rim, body.
-     */
-    static void swatch(UiCanvas c, int x0, int y0, int x1, int y1, com.hexhaki.piece.haki.HakiColour colour, int seed) {
-        java.util.SplittableRandom random = new java.util.SplittableRandom(seed * 0x9E3779B97F4A7C15L + 11);
-        float ax = x0;
-        float ay = y0 + (y1 - y0) * 0.15F;
-        float bx = x1;
-        float by = y1 - (y1 - y0) * 0.15F;
-        float len = (float) Math.hypot(bx - ax, by - ay);
-        float dx = (bx - ax) / len;
-        float dy = (by - ay) / len;
-        float nx = -dy;
-        float ny = dx;
-        float amp = Math.min(x1 - x0, y1 - y0) * 0.17F;
-        int n = 13;
-        float[] xs = new float[n];
-        float[] ys = new float[n];
-        // uneven runs, each kinked off the last at its own sharp angle (a random walk about the line, pulled back toward it)
-        float[] along = new float[n];
-        float total = 0.0F;
-        for (int k = 1; k < n; k++) {
-            total += (float) (0.4 + random.nextDouble());
-            along[k] = total;
-        }
-        float off = 0.0F;
-        for (int k = 0; k < n; k++) {
-            if (k > 0 && k < n - 1) {
-                off = off * 0.35F + (float) random.nextDouble(-1.0, 1.0) * amp;
-            } else {
-                off = 0.0F;
-            }
-            float u = along[k] / total;
-            xs[k] = ax + dx * len * u + nx * off;
-            ys[k] = ay + dy * len * u + ny * off;
-        }
-        // a fork off the third kink, three short kinked runs away from the main line
-        int at = 3;
-        float[] fx = new float[4];
-        float[] fy = new float[4];
-        fx[0] = xs[at];
-        fy[0] = ys[at];
-        float side = (xs[at] - (ax + dx * len * at / (n - 1))) * nx + (ys[at] - (ay + dy * len * at / (n - 1))) * ny >= 0 ? 1.0F : -1.0F;
-        for (int k = 1; k < 4; k++) {
-            float step = len * 0.09F;
-            float bend = (k % 2 == 0 ? -0.5F : 0.9F) * side;
-            fx[k] = fx[k - 1] + (dx * 0.55F + nx * bend) * step;
-            fy[k] = fy[k - 1] + (dy * 0.55F + ny * bend) * step;
-        }
-        int body = colour.body == 0 ? 0xFF0A080C : 0xFF000000 | colour.body;
-        for (float[][] line : new float[][][] {{fx, fy}, {xs, ys}}) {
-            float thin = line[0] == fx ? 0.6F : 1.0F;
-            stroke(c, line[0], line[1], 7.0F * thin, 0x55000000 | colour.glow);
-            stroke(c, line[0], line[1], 4.6F * thin, 0xFF07020A);
-            stroke(c, line[0], line[1], 3.4F * thin, 0xFF000000 | colour.rim);
-            stroke(c, line[0], line[1], 1.8F * thin, body);
-        }
-    }
-
-    /**
      * 3.6.0: the seven Ryou colours (haki/RyouColour), each a card with its name and a coated fist in it as the game draws one: glossy
      * black, a hot rim at its edge, the band in the colour, the haze beyond (Purple & Black's black smoke, Red & Orange's orange).
      */
@@ -460,19 +372,4 @@ public final class CreationView {
         }
     }
 
-    /** A polyline {@code width} wide: a quad a piece, a square on each joint. */
-    static void stroke(UiCanvas c, float[] xs, float[] ys, float width, int argb) {
-        float h = width / 2.0F;
-        for (int k = 0; k + 1 < xs.length; k++) {
-            float dx = xs[k + 1] - xs[k];
-            float dy = ys[k + 1] - ys[k];
-            float len = (float) Math.max(1.0E-3, Math.hypot(dx, dy));
-            float nx = -dy / len * h;
-            float ny = dx / len * h;
-            c.polygon(new float[] {xs[k] + nx, xs[k + 1] + nx, xs[k + 1] - nx, xs[k] - nx},
-                new float[] {ys[k] + ny, ys[k + 1] + ny, ys[k + 1] - ny, ys[k] - ny}, argb);
-            c.polygon(new float[] {xs[k + 1] - h, xs[k + 1] + h, xs[k + 1] + h, xs[k + 1] - h},
-                new float[] {ys[k + 1] - h, ys[k + 1] - h, ys[k + 1] + h, ys[k + 1] + h}, argb);
-        }
-    }
 }

@@ -25,9 +25,10 @@ the head or unused limbs, a first-person hand move per move); with the Conqueror
 Conqueror's lightning, out of its end explosion when it has one; ONE Haki lightning in the game, the Conqueror's release's (3D tubes with
 needle tips): a bolt between two points is ConquerorStorm.between (never wifi/strike strokes). Never add another lightning look,
 never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/vanilla_sounds.py), except explosions and Haki. The
-Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4).
+Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
+Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check 4.1.0's runs (Build and Release) are green; (2) the owner's word on 4.0.5-4.1.0 in game comes first (sections 60-63: the beat, the beam, the neck, the burning ribbon, the Stare)
+Do next, in this order: (1) check 4.1.1's runs (Build and Release) are green; (2) the owner's word on 4.0.5-4.1.1 in game comes first (sections 60-65: the beat, the beam, the neck, the burning ribbon, the Stare, the red Haki)
 (write it verbatim into the handoff, fix, render, release). Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD
 (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
 
@@ -45,5 +46,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.1.1 next); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.1.2 next); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

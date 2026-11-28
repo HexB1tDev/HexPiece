@@ -1110,7 +1110,11 @@ public final class LightningTests {
             }
             Check.that(solid > 60, set.display + ": the blast's bolts are built as tubes (" + solid + " quads)");
             Check.that(bodies == 0, set.display + ": the storm's body stroke is drawn whole by its rim stroke (nothing under it)");
-            Check.that(shades.size() > 12, set.display + ": the tubes are shaded round (" + shades.size() + " shades), not flat bands");
+            // 4.1.1 (the owner: "red with the core pure black (tubes still)"): its middle pure black, the red rising round its sides
+            Check.that(!com.hexhaki.piece.haki.HakiColour.blackCore(set.rim) || shades.contains(0),
+                set.display + ": the tubes' middle pure black");
+            Check.that(shades.size() > (com.hexhaki.piece.haki.HakiColour.blackCore(set.rim) ? 8 : 12),
+                set.display + ": the tubes are shaded round (" + shades.size() + " shades), not flat bands");
         }
         java.util.List<com.hexhaki.piece.haki.Bolt> strike = com.hexhaki.piece.haki.ConquerorStorm.strike(new double[] {0, 1, 0},
             new double[] {3, 2, 1}, 0.2F, 0.3F, 0xFF1A2E, 0, 6, 0, 9L);

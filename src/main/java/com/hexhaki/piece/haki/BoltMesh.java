@@ -423,7 +423,8 @@ public final class BoltMesh {
                     double body = Math.max(w[i] * 0.5 * BODY * scale, 1.3 * pixel * dist[i] * fade * tip[i]);
                     rim[i] = body * 1.07 + 1.2 * pixel * dist[i] * fade * tip[i];
                     ink[i] = rim[i] + outline(rim[i], pixel, dist[i], fade) * tip[i];
-                    halo[i] = HakiColour.fades(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
+                    // 4.0.4 the Itsumade's, 4.1.1 the Conqueror's red (the owner's picture: a thick vivid red glow): wide
+                    halo[i] = HakiColour.fades(color) || HakiColour.blackCore(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
                     inkLift[i] = -push(1.0, dist[i]);
                 }
                 // 3.6.0: the Haki colour's own glow (Green, Cyan and Black: cyan round a green rim)
@@ -432,6 +433,10 @@ public final class BoltMesh {
                     // 4.0.4: the Itsumade's: brighter, its blue fading into teal-green
                     double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
                     glowFade(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), k, sink);
+                } else if (HakiColour.blackCore(color)) {
+                    // 4.1.1: the Conqueror's red glow as bright as the Itsumade's (never dimmed under the sky)
+                    double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
+                    glowBand(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), sink);
                 } else {
                     glowBand(p, count, side, ink, halo, glowColor, sink);
                 }
@@ -561,6 +566,10 @@ public final class BoltMesh {
 
     /** 2.2.6: a coloured core: shadowed on the far side from the light, lit, white-hot down its middle, a hard highlight. */
     static Shade coreShade(int color, double bright, double flash) {
+        if (HakiColour.blackCore(color)) {
+            // 4.1.1: the Conqueror's red: its core pure black, the red at its edge and in its glow
+            return blackCoreShade(hue(color), bright, flash);
+        }
         int lit = scale(color, bright);
         int deep = scale(color, 0.56 * bright);
         int hot = mix(color, 0xFFFFFFFF, 0.78);
@@ -580,6 +589,9 @@ public final class BoltMesh {
      */
     static Shade rimLitShade(int color, double bright, double flash) {
         int hue = hue(color);
+        if (HakiColour.blackCore(color)) {
+            return blackCoreShade(hue, bright, flash);
+        }
         // the set's own body (Gold and Yellow, Purple, Green, Blue, Red and Light Red: HakiColour.body), else black
         int own = HakiColour.bodyFor(color & 0xFFFFFF);
         int black = own == 0 ? mix(0xFF050407, hue, 0.04) : mix(0xFF050407, 0xFF000000 | own, 0.55);
@@ -661,8 +673,29 @@ public final class BoltMesh {
         };
     }
 
+    /**
+     * 4.1.1 (the owner: "EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes still)"; their picture: black
+     * bolts in a thick vivid red glow): the round tube pure black wherever it faces the eye (no sheen of the colour on its lit side, no
+     * glossy highlight on it), the red wrapping its silhouette only, deepest red at the very edge (never toward white); the red glow
+     * beyond is the stroke's own.
+     */
+    static Shade blackCoreShade(int hue, double bright, double flash) {
+        int red = scale(hue, Math.min(1.0, bright + 0.15));
+        int edge = mix(red, 0xFFFFFFFF, 0.12);
+        return (facing, lambert, spec) -> {
+            double wrap = 1.0 - facing;
+            // black wherever it faces the eye (wrap under about a fifth), the red rising round its sides to the silhouette
+            double k = Math.max(0.0, (wrap - 0.18) / 0.82);
+            int c = mix(0xFF000000, red, Math.min(1.0, Math.pow(k, 1.5) + 0.15 * flash));
+            return mix(c, edge, Math.min(1.0, Math.pow(wrap, 6.0)));
+        };
+    }
+
     /** 2.2.6: the black body: glossy black, a dark sheen of its colour where the light falls, edge-lit in its colour. */
     static Shade bodyShade(int hue, double bright, double flash) {
+        if (HakiColour.blackCore(hue)) {
+            return blackCoreShade(hue, bright, flash);
+        }
         int black = mix(0xFF050407, hue, 0.03);
         int sheen = mix(0xFF0A090D, hue, 0.2);
         int gloss = scale(mix(hue, 0xFFFFFFFF, 0.55), 0.55);
