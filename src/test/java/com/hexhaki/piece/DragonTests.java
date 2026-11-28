@@ -1068,6 +1068,7 @@ public final class DragonTests {
                     float[] pos = new float[p.vertices() * 3];
                     float[] nrm = new float[p.vertices() * 3];
                     pose.skin(p, pos, nrm);
+                    com.hexhaki.piece.itsumade.ItsuForm.fold(sh, pose, mo, i, pos, nrm);
                     com.hexhaki.piece.itsumade.ItsuForm.flow(sh, i, pos, nrm, t, 0, 1, 0, 0, 0, 1, 0.5F, 1.0F);
                     for (float c : pos) {
                         Check.that(Float.isFinite(c), st + ": " + p.name + " finite");

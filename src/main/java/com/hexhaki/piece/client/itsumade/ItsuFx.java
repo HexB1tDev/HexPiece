@@ -652,6 +652,7 @@ public final class ItsuFx {
         for (int i = 0; i < m.parts.length; i++) {
             DragonModel.Part part = m.parts[i];
             entry.pose.skin(part, entry.pos[i], entry.nrm[i]);
+            ItsuForm.fold(shape, entry.pose, mo, i, entry.pos[i], entry.nrm[i]);
             ItsuForm.flow(shape, i, entry.pos[i], entry.nrm[i], seconds, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, wind, alive);
             ItsuForm.ribbonGrown(shape, entry.pose, i, entry.pos[i], mo.grown[ItsuForm.G_RIBBON]);
             emit(out, i, part, entry.pos[i], entry.nrm[i], mat, up, light, seconds, alive);

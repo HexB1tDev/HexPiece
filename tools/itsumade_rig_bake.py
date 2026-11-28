@@ -729,6 +729,7 @@ def main():
     total = 0
     tubes = 0
     tiles = []  # (texels (h x w x 3), the piece's full grid positions (m x k x 3), up)
+    tile_owner = []  # each tile's part's name
     for o in objects:
         tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
         if tris == 0:
@@ -898,6 +899,7 @@ def main():
                     tile = len(tiles)
                     N = np.roll(np.array([[wn[v.index] for v in ring] for ring in piece]), 0, axis=1)
                     tiles.append([tex, P, up, N])
+                    tile_owner.append(o.name)
                 grid = {}
                 for i in I:
                     for j in J + ([k_] if textured else []):
@@ -965,7 +967,12 @@ def main():
         tree.insert(tiles[t][1][i, j], n)
     tree.balance()
     stamped = 0
+    # 4.0.5: a feather's marks land only on its own family (a covert's vane marks fell on the remex just under it: gold specks on red)
+    FAMILIES = (("backgold", ("dorsal golden covert",)), ("backmint", ("dorsal green covert",)), ("gold", ("saffron", "golden covert")),
+                ("mint", ("celadon", "green covert")), ("red", ("remex",)), ("purple", ("shoulder covert",)))
+    tile_names = [names for names in tile_owner]
     for o in inks:
+        family = next((fam for key, fam in FAMILIES if o.name.split("/")[-1].strip().startswith(key)), None)
         radius = o.data.bevel_depth * max(o.matrix_world.to_scale())
         mat = next((sl.material for sl in o.material_slots if sl.material), None)
         colour = srgb(material_base(mat))
@@ -974,10 +981,12 @@ def main():
                 # the nearest point of a surface the line lies ON (on its outer side: a feather is so thin that its underside is as
                 # near as its top, and the line belongs to the side its own centre stands off)
                 n = None
-                for co, cand, dist in tree.find_n(q, 12):
+                for co, cand, dist in tree.find_n(q, 40):
                     if dist > max(0.05, 3.0 * radius):
                         break
                     t, i, j = where[cand]
+                    if family is not None and not any(f in tile_names[t] for f in family):
+                        continue
                     if (q - tiles[t][1][i, j]) @ tiles[t][3][i, j] > -0.25 * radius:
                         n = cand
                         break

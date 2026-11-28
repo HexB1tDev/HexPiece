@@ -177,6 +177,14 @@ public final class ItsuForm {
         final float[][][] heading = new float[2][4][];
         /** Each camber's feathers' rest splay off straight back (degrees, + out along the span), each side. */
         final float[][] fan = new float[2][8];
+        /** Each camber's feathers' mean rest way (unit, model space: root to tip, the rest wing's sweep in it), each side. */
+        final float[][][] featherWay = new float[2][8][];
+        /**
+         * 4.0.5: each feather part's fold (null for the rest): {side, row (its camber, 0 to 7), its root vertex (nearest the arm)} and
+         * its rest way (root to tip, unit).
+         */
+        final int[][] feather;
+        final float[][] featherDir;
         final float[] thighLen = new float[2];
         final float[] shankLen = new float[2];
 
@@ -281,6 +289,8 @@ public final class ItsuForm {
                 float back = -sgn * (float) Math.toRadians(8.0);
                 this.heading[s][3] = new float[] {(float) Math.sin(back), (float) Math.cos(back)};
             }
+            this.feather = new int[m.parts.length][];
+            this.featherDir = new float[m.parts.length][];
             feathers(m);
             splay(m);
             this.kind = new int[m.parts.length];
@@ -338,6 +348,74 @@ public final class ItsuForm {
                         part.bone[i] = (byte) (int) c;
                     }
                 }
+                // and each feather whole on the camber carrying most of it: a feather is rigid and slides over its neighbours (blended
+                // over cambers turned different ways, the forearm's remiges bent and stood up over the back when folded)
+                float[] w = new float[m.bones()];
+                for (int i = 0; i < part.bone16.length; i++) {
+                    w[part.bone16[i] & 0xFFFF] += part.weight[i];
+                }
+                int best = -1;
+                for (int s = 0; s < 2; s++) {
+                    for (int k = 0; k < 8; k++) {
+                        int c = this.camber[s][k];
+                        if (c >= 0 && (best < 0 || w[c] > w[best])) {
+                            best = c;
+                        }
+                    }
+                }
+                if (best >= 0 && w[best] > 0.0F) {
+                    int side = -1;
+                    int row = 0;
+                    for (int s = 0; s < 2; s++) {
+                        for (int k = 0; k < 8; k++) {
+                            if (this.camber[s][k] == best) {
+                                side = s;
+                                row = k;
+                            }
+                        }
+                    }
+                    int nv = part.vertices();
+                    int root = 0;
+                    float near = Float.MAX_VALUE;
+                    for (int v = 0; v < nv; v++) {
+                        float dd = armDistance(side, part.pos[v * 3], part.pos[v * 3 + 1], part.pos[v * 3 + 2]);
+                        if (dd < near) {
+                            near = dd;
+                            root = v;
+                        }
+                    }
+                    int tip = root;
+                    float far = -1.0F;
+                    for (int v = 0; v < nv; v++) {
+                        float dx = part.pos[v * 3] - part.pos[root * 3];
+                        float dy = part.pos[v * 3 + 1] - part.pos[root * 3 + 1];
+                        float dz = part.pos[v * 3 + 2] - part.pos[root * 3 + 2];
+                        if (dx * dx + dy * dy + dz * dz > far) {
+                            far = dx * dx + dy * dy + dz * dz;
+                            tip = v;
+                        }
+                    }
+                    // a feather lying along the span (the outer primaries): its root is the end nearer the body (its tip is as near the
+                    // arm's line); one hanging down keeps the end nearest the arm
+                    float spanX = Math.abs(part.pos[tip * 3] - part.pos[root * 3]);
+                    float spanY = Math.abs(part.pos[tip * 3 + 1] - part.pos[root * 3 + 1]);
+                    if (spanX > spanY && Math.abs(part.pos[tip * 3]) < Math.abs(part.pos[root * 3]) - 0.1F) {
+                        int swap = root;
+                        root = tip;
+                        tip = swap;
+                    }
+                    int index = java.util.Arrays.asList(m.parts).indexOf(part);
+                    this.feather[index] = new int[] {side, row, root};
+                    this.featherDir[index] = norm(part.pos[tip * 3] - part.pos[root * 3], part.pos[tip * 3 + 1] - part.pos[root * 3 + 1],
+                        part.pos[tip * 3 + 2] - part.pos[root * 3 + 2]);
+                    for (int v = 0; v < part.vertices(); v++) {
+                        for (int k = 0; k < 4; k++) {
+                            part.bone16[v * 4 + k] = (short) best;
+                            part.bone[v * 4 + k] = (byte) best;
+                            part.weight[v * 4 + k] = k == 0 ? 1.0F : 0.0F;
+                        }
+                    }
+                }
             }
         }
 
@@ -349,6 +427,7 @@ public final class ItsuForm {
         void splay(DragonModel m) {
             float[][] sum = new float[2][8];
             int[][] count = new int[2][8];
+            float[][][] way = new float[2][8][3];
             for (DragonModel.Part part : m.parts) {
                 if (!part.name.contains("remex") || part.bone16 == null) {
                     continue;
@@ -396,6 +475,11 @@ public final class ItsuForm {
                 }
                 float dx = part.pos[tip * 3] - part.pos[root * 3];
                 float dy = part.pos[tip * 3 + 1] - part.pos[root * 3 + 1];
+                float dz = part.pos[tip * 3 + 2] - part.pos[root * 3 + 2];
+                float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                way[s][k][0] += dx / dl;
+                way[s][k][1] += dy / dl;
+                way[s][k][2] += dz / dl;
                 float out = s == 0 ? dx : -dx;
                 sum[s][k] += (float) Math.toDegrees(Math.atan2(out, -dy));
                 count[s][k]++;
@@ -404,15 +488,18 @@ public final class ItsuForm {
                 for (int k = 0; k < 8; k++) {
                     if (count[s][k] > 0) {
                         this.fan[s][k] = sum[s][k] / count[s][k];
+                        this.featherWay[s][k] = norm(way[s][k][0], way[s][k][1], way[s][k][2]);
                     } else {
                         // none of its own: the nearest camber's
                         for (int d = 1; d < 8; d++) {
                             if (k - d >= 0 && count[s][k - d] > 0) {
                                 this.fan[s][k] = sum[s][k - d] / count[s][k - d];
+                                this.featherWay[s][k] = norm(way[s][k - d][0], way[s][k - d][1], way[s][k - d][2]);
                                 break;
                             }
                             if (k + d < 8 && count[s][k + d] > 0) {
                                 this.fan[s][k] = sum[s][k + d] / count[s][k + d];
+                                this.featherWay[s][k] = norm(way[s][k + d][0], way[s][k + d][1], way[s][k + d][2]);
                                 break;
                             }
                         }
@@ -948,42 +1035,91 @@ public final class ItsuForm {
             float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
             float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
             float[] hb = level(bk);
-            float[] hand = mix(hb, 1.0F, bk, 0.25F, ot, 0.1F);
-            // only the hand lifted toward its way (the humerus and forearm kept as the turns lay them: set exactly, the feathers
-            // blended between the forearm's and the hand's cambers tore)
-            settle(pose, sh, w[4], sh.dir(w[4], w[7]), hand, settle * HAND_SETTLE);
-        }
-        // folded, the feathers kept trailing back: each camber aimed so the feathers it carries lie straight back along the body (each
-        // row a little further out and lower than the one before: layered, the primaries outermost), whatever the arm under them did
-        float fold = Math.max(p, air * 0.5F * mo.dive) * (1.0F - mo.spread) * (1.0F - gw);
-        if (fold > 0.0F) {
-            float[] rq = globalQ(pose, sh.root);
-            float[] body = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
-            float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
-            float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
-            // back along the body on the ground nearly level (the hand's way), in a dive along the body
-            float[] bk = mix(level(body), p, body, 0.35F + (1.0F - p), ot, 0.0F);
-            for (int k = 0; k < 8; k++) {
-                int c = sh.camber[s][k];
-                if (c < 0) {
-                    continue;
-                }
-                float fan = (float) Math.toRadians(sh.fan[s][k]);
-                float[] rest = {sgn * (float) Math.sin(fan), -(float) Math.cos(fan), 0.0F};
-                float o = FOLD_OUT + 0.025F * k;
-                float d = FOLD_DOWN - 0.03F * k;
-                float[] want = {bk[0] + ot[0] * o + dn[0] * d, bk[1] + ot[1] * o + dn[1] * d, bk[2] + ot[2] * o + dn[2] * d};
-                float[] pq = globalQ(pose, sh.parent[c]);
-                float[] local = qRotate(qConj(pq), want);
-                float[] q = onto(rest[0], rest[1], rest[2], local[0], local[1], local[2]);
-                float[] was = {pose.q[c * 4], pose.q[c * 4 + 1], pose.q[c * 4 + 2], pose.q[c * 4 + 3]};
-                System.arraycopy(nlerp(was, q, fold), 0, pose.q, c * 4, 4);
-            }
+            // the Z flat along the flank, level whatever the body's lean: the humerus back and a little down, the forearm forward
+            // beside it, the hand back again beside that (along the body's slope the forearm rose and stood the feathers up as a wall)
+            float[] down = {0.0F, -1.0F, 0.0F};
+            float[] humerus = mix(hb, 1.0F, down, 0.25F, ot, 0.12F);
+            float[] forearm = mix(hb, -1.0F, down, 0.04F, ot, 0.22F);
+            float[] hand = mix(hb, 1.0F, down, -HAND_UP, ot, 0.06F);
+            // each segment set on its way (every feather rides one bone whole and is laid by fold(): nothing blended tears)
+            settleSegment(pose, sh, w[1], w[2], humerus, settle * HAND_SETTLE);
+            settleSegment(pose, sh, w[2], w[4], forearm, settle * HAND_SETTLE);
+            settleSegment(pose, sh, w[4], w[7], hand, settle * HAND_SETTLE);
         }
     }
 
-    /** How far the folded hand is lifted from where the turns lay it toward its own way (nearly level back). */
-    static float HAND_SETTLE = 0.3F;
+    /** How far the folded arm's segments are set on their ways (1: exactly). */
+    static float HAND_SETTLE = 1.0F;
+    /** The folded hand's rise over level back (a share of up): it lies high along the flank, its tip over the rump. */
+    static float HAND_UP = 0.1F;
+
+    /**
+     * The turn (model space) taking a rest frame onto a wanted one: the way {@code a} onto {@code a2} exactly and the side {@code n} as
+     * near {@code n2} as it can lie across it.
+     */
+    static float[] frame(float[] a, float[] n, float[] a2, float[] n2) {
+        float[][] from = basis(a, n);
+        float[][] to = basis(a2, n2);
+        float[] m = new float[9];
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                m[r * 3 + c] = to[0][r] * from[0][c] + to[1][r] * from[1][c] + to[2][r] * from[2][c];
+            }
+        }
+        return fromMatrix(m);
+    }
+
+    static float[][] basis(float[] a, float[] n) {
+        float[] x = norm(a[0], a[1], a[2]);
+        float d = n[0] * x[0] + n[1] * x[1] + n[2] * x[2];
+        float[] y = {n[0] - x[0] * d, n[1] - x[1] * d, n[2] - x[2] * d};
+        float yl = (float) Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]);
+        if (yl < 1.0E-5F) {
+            y = Math.abs(x[1]) < 0.9F ? new float[] {0, 1, 0} : new float[] {1, 0, 0};
+            d = y[0] * x[0] + y[1] * x[1] + y[2] * x[2];
+            y = new float[] {y[0] - x[0] * d, y[1] - x[1] * d, y[2] - x[2] * d};
+            yl = (float) Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]);
+        }
+        y = new float[] {y[0] / yl, y[1] / yl, y[2] / yl};
+        float[] z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
+        return new float[][] {x, y, z};
+    }
+
+    /** A rotation matrix (row-major 3 x 3) as a quaternion (x, y, z, w). */
+    static float[] fromMatrix(float[] m) {
+        float tr = m[0] + m[4] + m[8];
+        float x;
+        float y;
+        float z;
+        float w;
+        if (tr > 0.0F) {
+            float s = (float) Math.sqrt(tr + 1.0F) * 2.0F;
+            w = 0.25F * s;
+            x = (m[7] - m[5]) / s;
+            y = (m[2] - m[6]) / s;
+            z = (m[3] - m[1]) / s;
+        } else if (m[0] > m[4] && m[0] > m[8]) {
+            float s = (float) Math.sqrt(1.0F + m[0] - m[4] - m[8]) * 2.0F;
+            w = (m[7] - m[5]) / s;
+            x = 0.25F * s;
+            y = (m[1] + m[3]) / s;
+            z = (m[2] + m[6]) / s;
+        } else if (m[4] > m[8]) {
+            float s = (float) Math.sqrt(1.0F + m[4] - m[0] - m[8]) * 2.0F;
+            w = (m[2] - m[6]) / s;
+            x = (m[1] + m[3]) / s;
+            y = 0.25F * s;
+            z = (m[5] + m[7]) / s;
+        } else {
+            float s = (float) Math.sqrt(1.0F + m[8] - m[0] - m[4]) * 2.0F;
+            w = (m[3] - m[1]) / s;
+            x = (m[2] + m[6]) / s;
+            y = (m[5] + m[7]) / s;
+            z = 0.25F * s;
+        }
+        float l = (float) Math.sqrt(x * x + y * y + z * z + w * w);
+        return new float[] {x / l, y / l, z / l, w / l};
+    }
 
     /** A way made level (its height dropped, unit); straight up or down (the change's upright body): straight back. */
     static float[] level(float[] d) {
@@ -1001,23 +1137,24 @@ public final class ItsuForm {
     }
 
     /**
-     * A bone turned by the least turn that brings its way (rest {@code rest}, as posed now) onto {@code want} (model space), by {@code k}
-     * (0 none, 1 all): the way set exactly, its roll about it kept.
+     * The bone {@code from} turned by the least turn that brings the segment from it to {@code to} (where the pose puts that joint now,
+     * the bones between included) onto {@code want}, by {@code k}.
      */
-    static void settle(DragonPose pose, Shape sh, int bone, float[] rest, float[] want, float k) {
-        float[] pq = globalQ(pose, sh.parent[bone]);
-        float[] q = {pose.q[bone * 4], pose.q[bone * 4 + 1], pose.q[bone * 4 + 2], pose.q[bone * 4 + 3]};
-        float[] now = qRotate(q, rest);
-        float[] local = qRotate(qConj(pq), want);
-        float[] fix = onto(now[0], now[1], now[2], local[0], local[1], local[2]);
-        System.arraycopy(nlerp(q, qMul(fix, q), k), 0, pose.q, bone * 4, 4);
+    static void settleSegment(DragonPose pose, Shape sh, int from, int to, float[] want, float k) {
+        pose.solve();
+        float[] g = pose.global;
+        float[] now = norm(g[to * 12 + 3] - g[from * 12 + 3], g[to * 12 + 7] - g[from * 12 + 7], g[to * 12 + 11] - g[from * 12 + 11]);
+        float[] pq = globalQ(pose, sh.parent[from]);
+        float[] a = qRotate(qConj(pq), now);
+        float[] b = qRotate(qConj(pq), want);
+        float[] fix = onto(a[0], a[1], a[2], b[0], b[1], b[2]);
+        float[] q = {pose.q[from * 4], pose.q[from * 4 + 1], pose.q[from * 4 + 2], pose.q[from * 4 + 3]};
+        System.arraycopy(nlerp(q, qMul(fix, q), k), 0, pose.q, from * 4, 4);
     }
 
     /** The folded feathers' way: a little out from the flank and down from straight back (shares of the body's across and down). */
     static float FOLD_OUT = -0.12F;
-    static float FOLD_DOWN = 0.05F;
-
-
+    static float FOLD_DOWN = 0.0F;
 
     // ------------------------------------------------------------------------------------------------------------------ the legs
 
@@ -1482,6 +1619,77 @@ public final class ItsuForm {
         out[3] = d[0];
         out[4] = d[1];
         out[5] = d[2];
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the fold
+
+    /**
+     * 4.0.5: a folded wing's feather laid as a real bird's (49): after skinning, its root kept exactly where the rig puts it on the folded
+     * arm, the feather itself rigid, its shaft back along the flank (each row a little further out and lower than the one before:
+     * layered, the primaries outermost; the shoulder's rows along the back's slope, the rest level), its upper side out. Blended in by how
+     * folded the wings are (on the ground; half in a dive; not in the change's spread or the gust). One rigid bone cannot do it: each
+     * camber carries several feathers hung at different offsets, and turned it swung their roots off the arm. Nothing else is touched.
+     */
+    public static void fold(Shape sh, DragonPose pose, Motion mo, int part, float[] pos, float[] nrm) {
+        int[] f = sh.feather[part];
+        if (f == null) {
+            return;
+        }
+        float fold = Math.max(mo.perch, (1.0F - mo.perch) * 0.5F * mo.dive) * (1.0F - mo.spread) * (1.0F - gustWeight(mo.gust));
+        if (fold <= 0.0F) {
+            return;
+        }
+        float sgn = f[0] == 0 ? 1.0F : -1.0F;
+        int k = f[1];
+        int root = f[2];
+        float[] rq = globalQ(pose, sh.root);
+        float[] body = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+        float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
+        float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
+        float[] bk = mix(level(body), mo.perch, body, 0.35F + (1.0F - mo.perch), ot, 0.0F);
+        float slope = k == 0 ? 0.7F : k == 1 ? 0.35F : 0.0F;
+        float[] way = mix(bk, 1.0F - slope, body, slope, ot, 0.0F);
+        float o = FOLD_OUT + 0.025F * k;
+        float d = FOLD_DOWN + 0.018F * k;
+        float[] want = mix(way, 1.0F, ot, o, dn, d);
+        float[] r = rotation(frame(sh.featherDir[part], new float[] {0.0F, 0.0F, 1.0F}, want, ot));
+        DragonModel.Part pt = pose.part(part);
+        float rx = pos[root * 3];
+        float ry = pos[root * 3 + 1];
+        float rz = pos[root * 3 + 2];
+        float ox = pt.pos[root * 3];
+        float oy = pt.pos[root * 3 + 1];
+        float oz = pt.pos[root * 3 + 2];
+        for (int v = 0; v < pt.vertices(); v++) {
+            float x = pt.pos[v * 3] - ox;
+            float y = pt.pos[v * 3 + 1] - oy;
+            float z = pt.pos[v * 3 + 2] - oz;
+            float nx = rx + r[0] * x + r[1] * y + r[2] * z;
+            float ny = ry + r[3] * x + r[4] * y + r[5] * z;
+            float nz = rz + r[6] * x + r[7] * y + r[8] * z;
+            pos[v * 3] += (nx - pos[v * 3]) * fold;
+            pos[v * 3 + 1] += (ny - pos[v * 3 + 1]) * fold;
+            pos[v * 3 + 2] += (nz - pos[v * 3 + 2]) * fold;
+            float ax = pt.nrm[v * 3];
+            float ay = pt.nrm[v * 3 + 1];
+            float az = pt.nrm[v * 3 + 2];
+            float mx = r[0] * ax + r[1] * ay + r[2] * az;
+            float my = r[3] * ax + r[4] * ay + r[5] * az;
+            float mz = r[6] * ax + r[7] * ay + r[8] * az;
+            nrm[v * 3] += (mx - nrm[v * 3]) * fold;
+            nrm[v * 3 + 1] += (my - nrm[v * 3 + 1]) * fold;
+            nrm[v * 3 + 2] += (mz - nrm[v * 3 + 2]) * fold;
+        }
+    }
+
+    /** A quaternion as a rotation matrix (row-major 3 x 3). */
+    static float[] rotation(float[] q) {
+        float x = q[0];
+        float y = q[1];
+        float z = q[2];
+        float w = q[3];
+        return new float[] {1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z),
+            2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)};
     }
 
     // ------------------------------------------------------------------------------------------------------------------ alive

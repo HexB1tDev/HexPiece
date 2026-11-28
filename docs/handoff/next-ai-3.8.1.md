@@ -1367,3 +1367,31 @@ ragged and broken, the red fringe jagged.
 2. The owner's word on 4.0.5 in game comes first: write it verbatim here, fix, render, release.
 3. The fold's defects above (from behind: the flaring lower edge; the ragged top edge), then 43's item 9 (transformation particles).
 4. Never: the Leopard, the Imu fruit (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
+
+## 57. The owner after 4.0.5 was pushed (verbatim)
+"Why the fuck did you stop? Continue."
+- STANDING (as section 11's "Never stop i mean it"): keep working down the list without stopping for a reply: 4.0.5's runs, then the
+  fold's defects (55), then 43's item 9 (transformation particles), releasing each step.
+
+## 58. 4.0.6: the fold (55's defects)
+- 4.0.5's runs: Build #310 and Release #196 GREEN.
+- What was wrong with the fold, found by measuring (scratchpad dbg/Fold2.java, CamDbg.java, Wide.java, WayDbg.java):
+  1. The flare seen from behind was mostly the owner's own RUMP PLUMES (Spine.01, rigid; asymmetric in the file: the right set spreads
+     to x -2.3): left as modelled (CLAUDE.md: never alter the owner's work).
+  2. A feather blended across cambers turned different ways bends (remex 11: Camber.05 .52, 03 .25, 04 .16, 02 .07): now each remex
+     and covert rides its main camber WHOLE (Shape.feathers, in memory; at rest and in flight the cambers are never turned, so a feather
+     moves rigidly with its arm bone: the worst stretch fell from 0.86 to 0.63).
+  3. One camber cannot lay its feathers: it carries several hung at different offsets, and turned 90 degrees it swung their roots up to 4
+     units off the arm. Now ItsuForm.fold() (after skinning, before flow: ItsuFx, ItsuPreview, DragonTests all call it) lays each
+     feather part rigidly: its root vertex where the rig puts it on the folded arm, its rest way (root to tip; Shape.featherDir; the
+     root the end nearest the arm, or for a feather lying along the span the end nearer the body) onto its row's way (frame(): the
+     upper side, rest +z, out), blended by how folded (on the ground; half in a dive).
+  4. The arm's segments are set exactly (settleSegment(): from where the solved pose puts the next joint, the bones between included;
+     the old settle() measured one bone's way and the hand crossed over the back): humerus level back and a little down, forearm forward
+     beside it, hand back level and a little up (HAND_UP 0.1), all level whatever the body's lean (along the slope the forearm rose).
+     Rows: FOLD_OUT -0.12 + 0.025 k out, FOLD_DOWN 0 + 0.018 k down, the shoulder's two rows along the back's slope.
+  5. The bake: a feather family's ink marks land only on that family (the "gold"/"backgold" marks on the gold coverts, "mint"/"backmint"
+     on the teal, "red" on the remiges, "purple" on the shoulder coverts): gold specks had landed on the red remiges.
+- Measured: nothing but the toes under the ground (worst 0.05 standing/walking), worst stretch 0.63. Renders: docs/images/
+  itsumade-fold-4.0.6.png (side, behind, front). Flight unchanged; the dive half-folds.
+- Still open: 43's item 9 (transformation particles).

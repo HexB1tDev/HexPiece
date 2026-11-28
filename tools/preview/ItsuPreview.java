@@ -31,6 +31,7 @@ public final class ItsuPreview {
     static final double[] BEAK = new double[7];
     static final java.util.Set<Integer> HIDE = new java.util.HashSet<>();
     static final java.util.List<String> ONLY = new java.util.ArrayList<>();
+    static final java.util.List<String> SKIP = new java.util.ArrayList<>();
     static final float[] LIGHT = norm3(0.35F, 0.8F, -0.45F);
 
     public static void main(String[] args) throws Exception {
@@ -52,6 +53,9 @@ public final class ItsuPreview {
                 for (String k : args[i].substring(7).split(",")) {
                     HIDE.add(Integer.parseInt(k));
                 }
+            } else if (args[i].startsWith("--skip=")) {
+                // 4.0.5: the parts whose names hold one of these left out
+                SKIP.addAll(java.util.Arrays.asList(args[i].substring(7).split(",")));
             } else if (args[i].startsWith("--only=")) {
                 // 4.0.5: only the parts whose names hold one of these (to see a wing alone)
                 ONLY.addAll(java.util.Arrays.asList(args[i].substring(7).split(",")));
@@ -207,6 +211,7 @@ public final class ItsuPreview {
             float[] nrm = new float[part.vertices() * 3];
             pose.skin(part, pos, nrm);
             if (!rest) {
+                ItsuForm.fold(shape, pose, mo, i, pos, nrm);
                 float wind = (1.0F - mo.perch) * (0.3F + 0.7F * mo.speed);
                 ItsuForm.flow(shape, i, pos, nrm, t, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, wind, mo.grown[ItsuForm.G_FIRE]);
                 ItsuForm.ribbonGrown(shape, pose, i, pos, mo.grown[ItsuForm.G_RIBBON]);
@@ -276,7 +281,8 @@ public final class ItsuPreview {
             float[] nrm = skinned.get(i * 2 + 1);
             float[] col = new float[part.vertices() * 4];
             int kind = shape.kind[i];
-            if (HIDE.contains(kind) || !ONLY.isEmpty() && ONLY.stream().noneMatch(part.name::contains)) {
+            if (HIDE.contains(kind) || !ONLY.isEmpty() && ONLY.stream().noneMatch(part.name::contains)
+                || SKIP.stream().anyMatch(part.name::contains)) {
                 continue;
             }
             for (int v = 0; v < part.vertices(); v++) {
