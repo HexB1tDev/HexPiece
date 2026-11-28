@@ -44,8 +44,8 @@ public final class ItsuServer {
     static final String MARK = "HexPieceItsuFlight";
 
     /** The change's sounds: the ticks the bones crack (FORMING, UNFORMING), the scream's. */
-    static final long[] CRACKS = {3, 7, 12, 16, 21, 25, 30, 34, 39, 44};
-    static final long[] CRACKS_BACK = {2, 8, 13, 19, 24};
+    public static final long[] CRACKS = {3, 7, 12, 16, 21, 25, 30, 34, 39, 44};
+    public static final long[] CRACKS_BACK = {2, 8, 13, 19, 24};
     static final long SCREAM = 49;
     /** 3.9.6: its bones cracking (Minecraft's bone block breaking, pitched down: tools/vanilla_sounds.py ITSU). */
     public static final String CRACK = "piece.itsu.crack";

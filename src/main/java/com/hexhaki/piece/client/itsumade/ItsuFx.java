@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -121,6 +122,9 @@ public final class ItsuFx {
         final double[] mouth = new double[3];
         final double[] mouthWay = new double[3];
         double[] skin = new double[0];
+        /** 4.0.5: points of its fire and of its black ribbon (world, 3 a point) as drawn last, for the change's particles. */
+        double[] fire = new double[0];
+        double[] ribbon = new double[0];
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -340,9 +344,115 @@ public final class ItsuFx {
                 continue;
             }
             follow(e.getValue(), player);
+            changing(level, e.getValue(), player);
             if (clock - e.getValue().gustFrom == ItsuMoves.GUST_AT) {
                 gust(level, player);
             }
+        }
+    }
+
+    /**
+     * 4.0.5 (the owner, of the transformation: "There's no particles on the transformation"): the change seen, beat by beat, as short
+     * bursts (never a cloud left round it): the convulsing human smoking, embers flicking off it; at every crack of its bones (every
+     * lurch) a burst of black smoke off the body; at the swap the creature tearing out of a great eruption of smoke; the black ribbon
+     * smoking as it snaps alight; flames licking up off all its fire as it catches; at the scream a breath of smoke out of the beak; going
+     * back, the fire dying into smoke and the body collapsing in bursts of smoke at each crack. Minecraft's own particles.
+     */
+    static void changing(ClientLevel level, Entry entry, Player player) {
+        if (entry.phase != ItsuForm.FORMING && entry.phase != ItsuForm.UNFORMING) {
+            return;
+        }
+        long t = clock - entry.start;
+        java.util.Random random = new java.util.Random(clock * 31L + player.m_19879_());
+        double x = player.m_20185_();
+        double y = player.m_20186_();
+        double z = player.m_20189_();
+        boolean forming = entry.phase == ItsuForm.FORMING;
+        float human = ItsuForm.humanScale(entry.phase, t);
+        boolean hidden = ItsuForm.humanHidden(entry.phase, t);
+        long[] cracks = forming ? com.hexhaki.piece.server.ItsuServer.CRACKS : com.hexhaki.piece.server.ItsuServer.CRACKS_BACK;
+        boolean crack = false;
+        for (long c : cracks) {
+            crack |= c == t;
+        }
+        // the human convulsing: smoke wisps rising off it, an ember now and then
+        if (!hidden && t % 2 == 0) {
+            double h = 1.8 * human;
+            for (int i = 0; i < 3; i++) {
+                double a = random.nextDouble() * Math.PI * 2.0;
+                double r = 0.3 * human;
+                level.m_7106_(ParticleTypes.f_123762_, x + Math.cos(a) * r, y + random.nextDouble() * h, z + Math.sin(a) * r,
+                    Math.cos(a) * 0.02, 0.05 + random.nextDouble() * 0.04, Math.sin(a) * 0.02);
+            }
+            if (random.nextInt(3) == 0) {
+                level.m_7106_(ParticleTypes.f_175834_, x + (random.nextDouble() - 0.5) * 0.6 * human, y + random.nextDouble() * h,
+                    z + (random.nextDouble() - 0.5) * 0.6 * human, 0.0, 0.04, 0.0);
+            }
+        }
+        // every crack of its bones: a burst of black smoke off the body (the human's, or the creature's skin)
+        if (crack) {
+            burst(level, random, hidden ? entry.skin : null, x, y + 1.0 * human, z, 0.6 * human, 18, 0.12);
+        }
+        // the swap (and the way back's unswap): the creature tears out of a great eruption of smoke
+        if (forming && t == (long) ItsuForm.SWAP || !forming && t == (long) ItsuForm.UNSWAP) {
+            double size = ItsuForm.SCALE * ItsuForm.SWAP_SIZE * 4.0;
+            for (int i = 0; i < 60; i++) {
+                double a = random.nextDouble() * Math.PI * 2.0;
+                double up = random.nextDouble();
+                double sp = 0.15 + random.nextDouble() * 0.25;
+                level.m_7106_(i % 3 == 0 ? ParticleTypes.f_123796_ : ParticleTypes.f_123755_, x + Math.cos(a) * 0.8, y + up * size,
+                    z + Math.sin(a) * 0.8, Math.cos(a) * sp, 0.04 + up * 0.08, Math.sin(a) * sp);
+            }
+        }
+        // the black ribbon smoking as it snaps alight
+        if (forming && t >= 34 && t < 46 && entry.ribbon.length >= 3) {
+            for (int i = 0; i < 4; i++) {
+                int k = random.nextInt(entry.ribbon.length / 3) * 3;
+                level.m_7106_(ParticleTypes.f_123755_, entry.ribbon[k], entry.ribbon[k + 1], entry.ribbon[k + 2],
+                    (random.nextDouble() - 0.5) * 0.04, 0.03 + random.nextDouble() * 0.04, (random.nextDouble() - 0.5) * 0.04);
+            }
+        }
+        // the fire catching: flames licking up off all of it; going back, dying into smoke
+        if (entry.fire.length >= 3 && (forming && t >= 42 && t < 58 || !forming && t < 10)) {
+            for (int i = 0; i < (forming ? 7 : 5); i++) {
+                int k = random.nextInt(entry.fire.length / 3) * 3;
+                level.m_7106_(forming ? ParticleTypes.f_175834_ : ParticleTypes.f_123762_, entry.fire[k], entry.fire[k + 1],
+                    entry.fire[k + 2], (random.nextDouble() - 0.5) * 0.03, 0.05 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.03);
+            }
+        }
+        // the scream: a breath of smoke out of the beak
+        if (forming && t >= 48 && t < 56 && t % 2 == 0) {
+            for (int i = 0; i < 6; i++) {
+                double sp = 0.25 + random.nextDouble() * 0.3;
+                level.m_7106_(ParticleTypes.f_123755_, entry.mouth[0], entry.mouth[1], entry.mouth[2],
+                    entry.mouthWay[0] * sp + (random.nextDouble() - 0.5) * 0.08, entry.mouthWay[1] * sp + (random.nextDouble() - 0.5) * 0.08,
+                    entry.mouthWay[2] * sp + (random.nextDouble() - 0.5) * 0.08);
+            }
+        }
+    }
+
+    /** A burst of black smoke off points of its skin (or round a point when there are none yet), thrown outward. */
+    static void burst(ClientLevel level, java.util.Random random, double[] skin, double x, double y, double z, double r, int count,
+                      double speed) {
+        for (int i = 0; i < count; i++) {
+            double px;
+            double py;
+            double pz;
+            if (skin != null && skin.length >= 3) {
+                int k = random.nextInt(skin.length / 3) * 3;
+                px = skin[k];
+                py = skin[k + 1];
+                pz = skin[k + 2];
+            } else {
+                double a = random.nextDouble() * Math.PI * 2.0;
+                px = x + Math.cos(a) * r;
+                py = y + (random.nextDouble() - 0.3) * r * 2.0;
+                pz = z + Math.sin(a) * r;
+            }
+            double dx = px - x;
+            double dz = pz - z;
+            double dl = Math.max(0.2, Math.sqrt(dx * dx + dz * dz));
+            level.m_7106_(ParticleTypes.f_123755_, px, py, pz, dx / dl * speed, 0.02 + random.nextDouble() * 0.05, dz / dl * speed);
         }
     }
 
@@ -688,16 +798,26 @@ public final class ItsuFx {
         for (int r = 0; r < 3; r++) {
             entry.mouthWay[r] /= wl;
         }
-        if (entry.bowUntil < clock) {
+        boolean changing = entry.phase == ItsuForm.FORMING || entry.phase == ItsuForm.UNFORMING;
+        if (entry.bowUntil < clock && !changing) {
             return;
         }
+        entry.skin = points(entry, m, camera, ItsuForm.BODY, SKIN_EVERY);
+        if (changing) {
+            entry.fire = points(entry, m, camera, ItsuForm.FIRE, 11);
+            entry.ribbon = points(entry, m, camera, ItsuForm.RIBBON, 23);
+        }
+    }
+
+    /** Points of its parts of one kind as drawn now (world, 3 a point): every {@code every}th vertex. */
+    static double[] points(Entry entry, DragonModel m, Vec3 camera, int kind, int every) {
         java.util.List<double[]> points = new java.util.ArrayList<>();
         for (int i = 0; i < m.parts.length; i++) {
-            if (shape.kind[i] != ItsuForm.BODY) {
+            if (shape.kind[i] != kind) {
                 continue;
             }
             float[] pos = entry.pos[i];
-            for (int v = (i * 13) % SKIN_EVERY; v < pos.length / 3; v += SKIN_EVERY) {
+            for (int v = (i * 13) % every; v < pos.length / 3; v += every) {
                 double[] w = new double[3];
                 for (int r = 0; r < 3; r++) {
                     w[r] = PLACE[r * 4] * pos[v * 3] + PLACE[r * 4 + 1] * pos[v * 3 + 1] + PLACE[r * 4 + 2] * pos[v * 3 + 2] + PLACE[r * 4 + 3]
@@ -706,11 +826,11 @@ public final class ItsuFx {
                 points.add(w);
             }
         }
-        double[] skin = new double[points.size() * 3];
+        double[] out = new double[points.size() * 3];
         for (int k = 0; k < points.size(); k++) {
-            System.arraycopy(points.get(k), 0, skin, k * 3, 3);
+            System.arraycopy(points.get(k), 0, out, k * 3, 3);
         }
-        entry.skin = skin;
+        return out;
     }
 
     /**

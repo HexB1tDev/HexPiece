@@ -1395,3 +1395,18 @@ ragged and broken, the red fringe jagged.
 - Measured: nothing but the toes under the ground (worst 0.05 standing/walking), worst stretch 0.63. Renders: docs/images/
   itsumade-fold-4.0.6.png (side, behind, front). Flight unchanged; the dive half-folds.
 - Still open: 43's item 9 (transformation particles).
+
+## 59. 4.0.7: the transformation's particles (43 item 9); the owner's "Stop", then "continue"
+- 4.0.6's runs: Build #311 and Release #197 GREEN (4.0.5's: Build #310, Release #196 GREEN).
+- client/itsumade/ItsuFx.changing() (each client tick while FORMING/UNFORMING; Minecraft's own particles, short bursts, never a cloud
+  left round it): the convulsing human smoking (SMOKE) with embers (SMALL_FLAME); a burst of LARGE_SMOKE off the body at every
+  ItsuServer.CRACKS / CRACKS_BACK tick (made public); a great eruption (LARGE_SMOKE + CLOUD) at SWAP and at UNSWAP; LARGE_SMOKE off the
+  ribbon as it snaps alight (34-46); SMALL_FLAME off all the fire as it catches (42-58), SMOKE as it dies going back (0-10); a breath of
+  LARGE_SMOKE out of the beak at the scream (48-56). record() keeps the fire's and the ribbon's world points while changing
+  (Entry.fire, Entry.ribbon). verify/srg-shapes.txt refreshed (f_123755_ LARGE_SMOKE = S, f_175834_ SMALL_FLAME = aD: checked in
+  MCPConfig's 1.20.1 joined.tsrg). Not seen on screen: the preview cannot draw Minecraft's particle sprites; their places come from the
+  same skin, fire and ribbon points the renderer draws.
+- The owner, while 4.0.7 was being checked (verbatim): "Stop". Then, after their usage limit was reset (verbatim, Portuguese): "Atingi meu
+  limite de uso enquanto você trabalhava, mas ele já foi reiniciado. Por favor, continue de onde parou." (= "I hit my usage limit
+  while you were working, but it has been reset. Please continue from where you left off."): continued, 4.0.7 released.
+- NEXT: the newest push's runs green; then the owner's word on 4.0.5-4.0.7 in game comes first.
