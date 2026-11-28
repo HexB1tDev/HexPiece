@@ -1134,3 +1134,14 @@ whatever it needs rotating, I assume. Just get started. Don't disappoint me agai
 - So: the black ribbon (the Aura bones: Aura, Aura.L.01-05, Aura.R.01-05) ALWAYS holds that arch over the head, rigid in its shape as
   modelled (no bending of its bones, no wobble that changes its outline; it may only follow the body as one piece); any life in it is
   in its flames' surface flicker, never its shape.
+
+## 51. THE OWNER ON THE ITSUMADE'S HAKI COLOUR (verbatim; two pictures sent with it, not kept as files: (1) anime frame, two jagged
+## lightning bolts over grey storm clouds, each a thin DARK navy core inside a thick, very bright vivid royal-blue glow, one bolt's end
+## going teal-green at the bottom left; (2) anime frame, the Itsumade's open beak with a bolt across it: saturated electric blue,
+## fading into a teal/green at its lower left end)
+"Also, the hockey color is clearly vivid blue with like green parts to it. We need to recolor them so it's brighter, like way
+brighter, and like with the greenish tint to it as well, like a fade sort of. Like it's that tone of green that I want."
+("hockey" is the speech-to-text of "Haki".)
+- So: the Itsumade eater's Haki (server/RyouServer.ITSU_COLOR, ITSU_AURA; itsumade/ItsuArt.HAKI and every Itsumade Haki look) goes
+  from 3.9.7's deep indigo/violet to a WAY brighter vivid electric blue, its glow fading into that teal-green (not a separate green
+  spark: a fade along it). Only the colour changes; the bolts' shape stays the release's.
