@@ -435,6 +435,10 @@ public final class ItsuFx {
         }
         float turn = wrap(look - entry.yaw);
         entry.yaw += turn * (ground ? 0.25F : 0.35F);
+        // 4.0.5: how fast it turns and climbs, for its tail and its mane to swing after (ItsuForm.step)
+        mo.turnRate += (wrap(entry.yaw - entry.yawO) * 20.0F - mo.turnRate) * 0.5F;
+        mo.climb += ((float) entry.vy * 20.0F - mo.climb) * 0.5F;
+        ItsuForm.step(mo, 0.05F);
         entry.bankO = entry.bank;
         float bankTarget = Math.max(-35.0F, Math.min(35.0F, -turn * 0.9F * (0.3F + 0.7F * mo.speed) * (1.0F - mo.perch)));
         entry.bank += (bankTarget - entry.bank) * 0.18F;
@@ -518,6 +522,8 @@ public final class ItsuFx {
 
     private static final ItsuForm.Motion NOW = new ItsuForm.Motion();
     private static final float[] PLACE = new float[12];
+    private static final float[] FOOT = new float[3];
+    private static final float[] MOUTH = new float[6];
 
     /** The Itsumades, after the entities. */
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -599,6 +605,9 @@ public final class ItsuFx {
         mo.grip = entry.grip;
         mo.charge = entry.chargeFrom < 0 ? 0.0F : Math.min(1.0F, (now - entry.chargeFrom) / 80.0F);
         mo.pour = entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife ? 1.0F : 0.0F;
+        mo.springs = b.springs;
+        mo.turnRate = b.turnRate;
+        mo.climb = b.climb;
         ItsuForm.change(entry.phase, t, mo);
         float seconds = (clock + partial) / 20.0F + (id % 17) * 0.31F;
         ItsuForm.pose(m, shape, entry.pose, mo, seconds);
@@ -616,11 +625,11 @@ public final class ItsuFx {
         // the anchor (3.9.5, the owner: "when you're landing, you go into the ground"): on the ground its feet's middle on the player's
         // feet; in the air its chest held chestHeight over the player's feet (its heave left to show), so it lands on its feet
         float[] g = entry.pose.global;
-        int toeL = shape.leg[0][2];
-        int toeR = shape.leg[1][2];
-        float footY = Math.min(g[toeL * 12 + 7] - (shape.ry(toeL) - shape.feet), g[toeR * 12 + 7] - (shape.ry(toeR) - shape.feet));
-        float ax = (g[toeL * 12 + 3] + g[toeR * 12 + 3]) * 0.5F;
-        float az = (g[toeL * 12 + 11] + g[toeR * 12 + 11]) * 0.5F;
+        // 4.0.5: under its talons (ItsuForm.footing: the ground its toes stand on)
+        ItsuForm.footing(shape, entry.pose, FOOT);
+        float footY = FOOT[1];
+        float ax = FOOT[0];
+        float az = FOOT[2];
         float cx = g[shape.chest * 12 + 3];
         float cy = g[shape.chest * 12 + 7] - ItsuForm.heave(mo, seconds) - chestHeight;
         float cz = g[shape.chest * 12 + 11];
@@ -658,19 +667,16 @@ public final class ItsuFx {
 
     /** 3.9.7: where its mouth is (its head bone's place, out along the beak) and points of its skin, in the world, as drawn now. */
     static void record(Entry entry, DragonModel m, Vec3 camera) {
-        float[] g = entry.pose.global;
-        int head = shape.head;
-        double hx = g[head * 12 + 3];
-        double hy = g[head * 12 + 7];
-        double hz = g[head * 12 + 11];
-        // the beak points along the head's -Z (the face toward -Z at rest), turned as the head is
-        double fx = -g[head * 12 + 2];
-        double fy = -g[head * 12 + 6];
-        double fz = -g[head * 12 + 10];
+        // 4.0.5 (the owner: "The moves are not centered. Like, they're not in the beak"): between its jaws near the beak's tip,
+        // out along the beak (ItsuForm.mouth)
+        ItsuForm.mouth(shape, entry.pose, MOUTH);
+        double mx = MOUTH[0];
+        double my = MOUTH[1];
+        double mz = MOUTH[2];
+        double fx = MOUTH[3];
+        double fy = MOUTH[4];
+        double fz = MOUTH[5];
         double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fy * fy + fz * fz));
-        double mx = hx + fx / fl * 1.1;
-        double my = hy + fy / fl * 1.1 - 0.15;
-        double mz = hz + fz / fl * 1.1;
         for (int r = 0; r < 3; r++) {
             entry.mouth[r] = PLACE[r * 4] * mx + PLACE[r * 4 + 1] * my + PLACE[r * 4 + 2] * mz + PLACE[r * 4 + 3] + (r == 0 ? camera.f_82479_
                 : r == 1 ? camera.f_82480_ : camera.f_82481_);

@@ -961,29 +961,44 @@ public final class DragonTests {
      * the effect budget beside the model; 3.7.0: it opens out of the human turned to fire, grows slowly to its size, and closes back into it.
      */
     /**
-     * 3.9.4: the Itsumade: its rig found whole; its triangles within the phone's budget (the model, and its glow's shells); every pose
-     * of every state, at many moments, finite and torn nowhere (the owner, of the black ribbon: "HOW DOES THIS PASS": no triangle's
-     * edge longer than at rest by more than STRETCH units in any of them); the change grows from nothing to its full size never
-     * shrinking, and goes back down to nothing.
+     * 3.9.4: the Itsumade: its rig found whole; its faces within the budget; every pose of every state, at many moments, finite and torn
+     * nowhere (the owner, of the black ribbon: "HOW DOES THIS PASS": no edge longer than at rest by more than STRETCH units in any of
+     * them); the change grows from nothing to its full size never shrinking, and goes back down to nothing. 4.0.5 (the owner's rigged
+     * model): its own bones (the 15-joint tail, the eleven-joint neck, the mane's locks, the wings' cambers); the black ribbon's arch
+     * keeps its exact shape in every pose (the owner: "The Ribbon should have ALWAYS A PERFECT SHAPE"); nothing but its toes goes under
+     * the ground it stands on; its mouth is at its beak and the beak looks ahead.
      */
     static void itsumade(com.hexhaki.piece.dragon.DragonModel m) {
         com.hexhaki.piece.itsumade.ItsuForm.Shape sh = new com.hexhaki.piece.itsumade.ItsuForm.Shape(m);
-        Check.that(sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.tail.length == 14 && sh.wing[0][3] >= 0 && sh.wing[1][3] >= 0
-            && sh.leg[0][2] >= 0 && sh.leg[1][2] >= 0, "the Itsumade's rig is whole");
+        Check.that(sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.halo >= 0 && sh.tail.length == 15 && sh.neck.length == 11
+            && sh.wing[0][7] >= 0 && sh.wing[1][7] >= 0 && sh.camber[0][7] >= 0 && sh.camber[1][7] >= 0 && sh.leg[0][2] >= 0
+            && sh.leg[1][2] >= 0 && sh.toes[0][3][3] >= 0 && sh.toes[1][3][3] >= 0 && sh.mane.length == 6 && sh.locks.length >= 50,
+            "the Itsumade's rig is whole (" + sh.tail.length + " tail joints, " + sh.locks.length + " locks)");
         int faces = 0;
         for (com.hexhaki.piece.dragon.DragonModel.Part part : m.parts) {
             faces += part.quads.length / 4;
-            Check.that(part.col != null, part.name + ": a colour a vertex (version 2)");
+            Check.that(part.col != null && part.bone16 != null, part.name + ": a colour a vertex, 16-bit bones (version 3)");
         }
-        Check.that(faces <= 20000, "the Itsumade within the phone's budget (" + faces + " faces)");
-        String[] states = {"stand", "walk", "hover", "fly", "fast", "glide", "dive", "flare", "land", "bite", "form", "unform"};
+        Check.that(faces <= ITSU_FACES, "the Itsumade within its budget (" + faces + " faces)");
+        String[] states = {"stand", "walk", "hover", "fly", "fast", "glide", "dive", "flare", "land", "bite", "carry", "gape", "turn", "form",
+            "unform"};
         com.hexhaki.piece.dragon.DragonPose pose = new com.hexhaki.piece.dragon.DragonPose(m);
+        com.hexhaki.piece.dragon.DragonPose rest = new com.hexhaki.piece.dragon.DragonPose(m);
+        rest.solve();
         float worst = 0.0F;
         String where = "";
+        float sunk = 0.0F;
+        String sunkWhere = "";
+        float bent = 0.0F;
+        float[] foot = new float[3];
+        float[] mouth = new float[6];
         for (String st : states) {
+            com.hexhaki.piece.itsumade.ItsuForm.Motion mo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
             for (int f = 0; f < 16; f++) {
                 float t = f * 0.41F;
-                com.hexhaki.piece.itsumade.ItsuForm.Motion mo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
+                mo.speed = mo.glide = mo.dive = mo.perch = mo.walk = mo.flare = mo.land = mo.bite = mo.grip = 0.0F;
+                mo.mouth = -1.0F;
+                mo.turnRate = 0.0F;
                 switch (st) {
                     case "stand" -> mo.perch = 1;
                     case "walk" -> {
@@ -1014,6 +1029,18 @@ public final class DragonTests {
                         mo.perch = 1;
                         mo.bite = f / 16.0F;
                     }
+                    case "carry" -> {
+                        mo.speed = 0.45F;
+                        mo.grip = 1;
+                    }
+                    case "gape" -> {
+                        mo.perch = 1;
+                        mo.mouth = 1;
+                    }
+                    case "turn" -> {
+                        mo.speed = 0.6F;
+                        mo.turnRate = f < 8 ? 80.0F : -60.0F;
+                    }
                     case "form" -> {
                         mo.perch = 1;
                         com.hexhaki.piece.itsumade.ItsuForm.change(com.hexhaki.piece.itsumade.ItsuForm.FORMING, f * 4.0F, mo);
@@ -1023,8 +1050,19 @@ public final class DragonTests {
                         com.hexhaki.piece.itsumade.ItsuForm.change(com.hexhaki.piece.itsumade.ItsuForm.UNFORMING, f * 2.0F, mo);
                     }
                 }
+                for (int k = 0; k < 8; k++) {
+                    com.hexhaki.piece.itsumade.ItsuForm.step(mo, 0.05F); // the springs swung by the turn
+                }
                 com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, pose, mo, t);
                 boolean grown = !st.equals("form") && !st.equals("unform");
+                boolean ground = mo.perch > 0.5F && grown;
+                com.hexhaki.piece.itsumade.ItsuForm.footing(sh, pose, foot);
+                com.hexhaki.piece.itsumade.ItsuForm.mouth(sh, pose, mouth);
+                Check.that(Float.isFinite(mouth[0] + mouth[1] + mouth[2] + mouth[3] + mouth[4] + mouth[5]), st + ": the mouth finite");
+                if (grown && !st.equals("bite") && !st.equals("dive")) {
+                    // the beak looks ahead (the model faces -z): its way never turned back past the side
+                    Check.that(mouth[5] < 0.2F, st + ": the beak looks ahead (" + mouth[3] + ", " + mouth[4] + ", " + mouth[5] + ")");
+                }
                 for (int i = 0; i < m.parts.length; i++) {
                     com.hexhaki.piece.dragon.DragonModel.Part p = m.parts[i];
                     float[] pos = new float[p.vertices() * 3];
@@ -1038,9 +1076,9 @@ public final class DragonTests {
                         continue; // growing, the parts scale from nothing: their edges shrink, they never tear
                     }
                     for (int q = 0; q < p.quads.length; q += 4) {
-                        for (int k = 0; k < 3; k++) {
+                        for (int k = 0; k < 4; k++) {
                             int a = p.quads[q + k];
-                            int b = p.quads[q + (k + 1) % 3];
+                            int b = p.quads[q + (k + 1) % 4];
                             float d = len(pos, a, b) - len(p.pos, a, b);
                             if (d > worst) {
                                 worst = d;
@@ -1048,10 +1086,30 @@ public final class DragonTests {
                             }
                         }
                     }
+                    if (sh.kind[i] == com.hexhaki.piece.itsumade.ItsuForm.RIBBON && p.name.startsWith("Black cloud")) {
+                        // the arch rigid: its points as far apart as modelled, every pair along it
+                        int nv = p.vertices();
+                        for (int a = 0; a < nv; a += 7) {
+                            int b = (a * 31 + 17) % nv;
+                            bent = Math.max(bent, Math.abs(len(pos, a, b) - len(p.pos, a, b)));
+                        }
+                    }
+                    if (ground && !(p.name.contains("digit") || p.name.contains("talon") || p.name.contains("hallux")
+                        || p.name.contains("toe pad") || p.name.contains("scutella"))) {
+                        for (int v = 0; v < p.vertices(); v++) {
+                            float d = foot[1] - pos[v * 3 + 1];
+                            if (d > sunk) {
+                                sunk = d;
+                                sunkWhere = st + " " + p.name;
+                            }
+                        }
+                    }
                 }
             }
         }
         Check.that(worst <= ITSU_STRETCH, "the Itsumade torn nowhere: worst stretch " + worst + " (" + where + ")");
+        Check.that(bent < 0.01F, "the black ribbon's arch always its arch (bent " + bent + ")");
+        Check.that(sunk <= ITSU_SUNK, "nothing but its toes under the ground: " + sunk + " (" + sunkWhere + ")");
         float last = 0.0F;
         for (float t = 0; t <= com.hexhaki.piece.itsumade.ItsuForm.FORM_TICKS; t += 0.5F) {
             float s = com.hexhaki.piece.itsumade.ItsuForm.size(com.hexhaki.piece.itsumade.ItsuForm.FORMING, t);
@@ -1063,7 +1121,32 @@ public final class DragonTests {
             com.hexhaki.piece.itsumade.ItsuForm.UNFORM_TICKS) == 0.0F, "gone at the way back's end");
         Check.that(!com.hexhaki.piece.itsumade.ItsuForm.humanHidden(com.hexhaki.piece.itsumade.ItsuForm.FORMING, 10.0F)
             && com.hexhaki.piece.itsumade.ItsuForm.humanHidden(com.hexhaki.piece.itsumade.ItsuForm.ITSU, 0.0F), "the human hidden only once out");
+        // 4.0.5: the tail swings out against a turn and comes back when the turning stops
+        com.hexhaki.piece.itsumade.ItsuForm.Motion spin = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
+        spin.speed = 0.6F;
+        spin.turnRate = 90.0F;
+        for (int k = 0; k < 60; k++) {
+            com.hexhaki.piece.itsumade.ItsuForm.step(spin, 0.05F);
+        }
+        com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, pose, spin, 1.0F);
+        float swungX = pose.global[sh.tail[sh.tail.length - 1] * 12 + 3];
+        spin.turnRate = 0.0F;
+        for (int k = 0; k < 120; k++) {
+            com.hexhaki.piece.itsumade.ItsuForm.step(spin, 0.05F);
+        }
+        com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, pose, spin, 1.0F);
+        float backX = pose.global[sh.tail[sh.tail.length - 1] * 12 + 3];
+        Check.that(Math.abs(swungX - backX) > 0.8F, "the tail swings after a turn and comes back (" + swungX + " vs " + backX + ")");
     }
+
+    /**
+     * 4.0.5: the Itsumade's faces (true quads now: each tube of the owner's resampled on its own grid, tools/itsumade_rig_bake.py): the
+     * dragon is about 10k; the owner's rigged model keeps its head whole (its painted eyes) and its ribbon's outline (its perfect arch),
+     * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model).
+     */
+    static final int ITSU_FACES = 30000;
+    /** The most anything but its toes may go under the ground it stands on (units: a third of a block at its size). */
+    static final float ITSU_SUNK = 0.2F;
 
     /** The most a triangle's edge may grow in any pose (units). */
     static final float ITSU_STRETCH = 0.9F;

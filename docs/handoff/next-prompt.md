@@ -2,12 +2,14 @@ Continue HexPiece (repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf: fetc
 requests).
 
 Read CLAUDE.md, then docs/handoff/next-ai-3.8.1.md WHOLE (the owner's messages verbatim and every version since 3.8.1). Its newest
-sections matter most: 43 THE OWNER'S LIST ON THE ITSUMADE IN GAME (verbatim), 44-46 (the human's moves, 4.0.2, the rebuke: change ONLY
-what the owner asks), 47 THE OWNER'S RIGGED ITSUMADE (input/itsumade/rigged/Saint_Marcus_Mars_Itsumade.blend) and their words on it,
-48 the rig, 49 THE BIRD RESEARCH (folding, landing, flapping, legs, with sources), 50 THE RIBBON RULE (always its perfect arch, with
-their drawing input/itsumade/rigged/ribbon_shape.png), 51-52 the Haki colour (released in 4.0.4), and 53 WHERE THE WORK STANDS: the
-bake (tools/itsumade_rig_bake.py, fixed and committed; its outputs NOT committed), the new skeleton's facts, and the plan for the new
-itsumade/ItsuForm. Then docs/handoff/next-ai-3.7.6.md and the older handoffs it names as needed.
+sections matter most: 43 THE OWNER'S LIST ON THE ITSUMADE IN GAME (verbatim), 44-46 (the rebuke: change ONLY what the owner asks), 47
+THE OWNER'S RIGGED ITSUMADE and their words on it, 49 THE BIRD RESEARCH, 50 THE RIBBON RULE (always its perfect arch), 51-52 the Haki
+colour, 53 the skeleton's facts (BUT its reading of "the mane is also on the side" as the head's hair was WRONG: see 54), 54 THE OWNER
+ON THE BAKE'S TEXTURES AND THE MANE (verbatim: "the textures are pretty glitchy", "The face again", "fix the goddamn hair ... The main is
+still broken": "the main" = THE TAIL'S FIERY MANE, now down the middle of the tail's back) and how the bake was fixed (every tube
+resampled on its own grid, per-tube texture tiles with the owner's temple paint and thin ink curves), 55 4.0.5 (the new ItsuForm on the
+owner's bones: every constant, the tools, the tests, the defects still seen) and 56 what to do next. Then docs/handoff/next-ai-3.7.6.md
+and the older handoffs it names as needed.
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
 every weapon comes with a category, made with its category's animations: Katana (as the katanas are now), Saber (more aggressive than
@@ -23,22 +25,24 @@ needle tips): a bolt between two points is ConquerorStorm.between (never wifi/st
 never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/vanilla_sounds.py), except explosions and Haki. The
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4).
 
-Do next, in this order: (1) check 4.0.4's runs are green (they were at the end of the last session) and the newest push's; (2) the
-owner's word on 4.0.4 in game comes first (write it verbatim into the handoff, fix, render, release); (3) the rigged Itsumade (53):
-re-run the bake, write the new ItsuForm on the new skeleton by the plan in 53 (the research in 49: the Z-folded wings on the ground,
-slow beats with glides, the deep-stall landing, legs tucked in flight, walking with planted feet, talons gripping, the neck free, the
-jaw, hair physics on the mane's lock chains down both sides, tail physics following the player's turns, the ribbon ALWAYS its rigid
-arch, the fire alive), re-hook client/itsumade/ItsuFx (the anchor on the claws, the mouth from the Head bone out along the beak so
-every move comes from the beak), tools/preview/ItsuPreview and DragonTests (tail 15 bones; the face budget: 45,676 now against 20,000),
-render and judge every state, then commit the new model with the code as 4.0.5 with release notes. THE LEOPARD AND THE IMU FRUIT ARE
-GONE FOR GOOD (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
+Do next, in this order: (1) check 4.0.5's runs (Build and Release) are green; (2) the owner's word on 4.0.5 in game comes first (write it
+verbatim into the handoff, fix, render, release); (3) the defects 55 names (from behind the folded wings' lower edge flares; the folded
+wing's top edge ragged at the shoulder), then 43's item 9 (transformation particles). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD
+(CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
+
+To work on the Itsumade: bpy (python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy pillow zstandard numpy; run the bake from the
+repo root as /tmp/bpy/bin/python -c "$(cat tools/itsumade_rig_bake.py)" [--out DIR for a trial]); to render the OWNER'S OWN file
+(the reference: always compare against it): apt-get install -y libegl1 libgl1, then bpy.ops.wm.open_mainfile + Cycles CPU through the
+file's cameras ("02 • Facial study", "01 • Full-body portrait"). Compile the form and the preview alone for fast work:
+javac -d DIR src/main/java/com/hexhaki/piece/dragon/*.java src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
+tools/preview/ItsuPreview.java, then java -cp DIR ItsuPreview <sry> <png> out.png [--hide=3,4] [--only=name] [--f=FIELD=v]
+state:seconds:yaw:pitch:dist:c:0:0.
 
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done (the owner: "How does this shit
-pass your tests and you have the balls to say that they pass?"): tools/preview/ItsuPreview for the form, tools/sry_view.py for a bake
-at rest, tools/anim_preview.py for clips, tools/preview/FxPreview (ItsuArt: iball, ibeam, iring, iwave, iclouds, iburst, ipenta,
-ipillar, iengulf), SparkPreview "<out> itsu" for its bolts, UiPreview "<dir> gates" for its menu, tools/archipelago_preview.py for the
-world; never key the head or unused limbs; everything alpha-blended, never additive, and never a see-through glow over something
-drawn after it; versions roll over at 9 (4.0.5 next); a push is done only when GitHub's runs are green; at 98% weekly usage write the
-handoff and this prompt first, commit, push and stop without checking CI.
+pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
+previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
+sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.0.6 next); a push is done only when
+GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

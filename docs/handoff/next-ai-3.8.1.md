@@ -1314,3 +1314,56 @@ ragged and broken, the red fringe jagged.
      point; a duplicate last column). Fire and the ribbon keep vertex colours (the fire's heat brightens them).
   3. THE MANE: the fin and the flicks turned onto the middle of the tail's back (Spine: the body tube's stations, BACK +Z across the tail
      at each, the fin's angle off it per station smoothed; a flick turned whole by its root's angle): about 96 to 125 degrees.
+
+## 55. 4.0.5: the rigged Itsumade animated (itsumade/ItsuForm rewritten on the owner's skeleton)
+- The bake (54) committed with the game: assets/hexhaki/itsumade/itsumade.sry (version 3, 297 bones, 644 parts, 29,928 faces) and
+  textures/piece/itsumade/itsumade.png (2048 x 2048). The bake also: a part with no bone of its own never borrows weights from a point
+  the WING carries (the flank's ink line by the shoulder took the patagium's and tore off when the wing folded).
+- itsumade/ItsuForm (pure; the old one is gone): Shape finds Body.Root, Spine.01, Chest, Neck.01-11, Head, Jaw, Aura (halo), Tail.01-15,
+  the flame bones, the wings' eight bones and eight cambers a side, Thigh/Shank/Foot, the toes (Inner/Middle/Outer/Hallux x 01/02/03/Claw),
+  the six Mane.Sway roots and their 51 three-bone locks; the fire's reach/phase from geometry (Shape.flame). IN MEMORY it moves every
+  remex and covert vertex from its arm bone onto that bone's camber (Shape.feathers: identical motion while the cambers are unturned).
+  Shape.splay measures each camber's feathers' rest splay (root = nearest the arm line).
+  - Body: Body.Root pitched (GROUND_PITCH -64 standing; PITCH_HOVER -42, PITCH_FLY -80, PITCH_FAST -88, PITCH_DIVE -112, PITCH_STALL -22),
+    the chest lifted 6 standing, heave on the downstroke.
+  - Legs: two-bone IK (ik(): the joint bent back +z), targets: standing under the hips at GROUND 2.1 + FOOT_LIFT; the stride (STANCE 0.6,
+    STEP 0.75, LIFT 0.55); flight tucked back along the body; the stall thrown forward; carrying lowered. foot(): the Foot bone held level,
+    each toe's joints aimed along its heading (the front fan turned ahead, TOE_OUT/TOE_FAN; the hallux back) pitched by curl/spread.
+  - Neck: the head's wanted frame (beak turned BEAK_TURN 58 ahead, the look, jerks, sway, twitch) shared over the neck about one axis
+    (NECK_SHARE), plus an S (NECK_S), the standing lift (NECK_LIFT 10 on the lower five, the same back on the upper six), the head the
+    exact remainder.
+  - Wings: shoulder sweep (+level: the rest's lift undone) then elevation about the body's axis; elbow/wrist flex in the wing plane
+    (split 0.7/0.3 and 0.65/0.35); the tip curl. Flight: DOWN_PART 0.55, BEAT_SLOW 0.5 / BEAT_FAST 0.62 Hz, flap-glide (FLAP_BEATS 3 then
+    GLIDE_SECONDS 2.6, beating()). Ground fold: FOLD_SWEEP -78, FOLD_ELBOW 150, FOLD_WRIST -150, FOLD_DROP -78, the hand lifted toward
+    level back (settle(), HAND_SETTLE 0.3), each camber AIMED so its feathers lie straight back (FOLD_OUT -0.12, FOLD_DOWN 0.05). Tried
+    and rejected: setting humerus/forearm exactly (the feathers blended between the forearm's and hand's cambers tore).
+  - Tail: each joint aimed along a planned way (air: back along the body, TAIL_DROP, a wave; ground: down to the ground and along it in an
+    S, TAIL_S; never below the ground: each segment clamped, the flame end carried clear), plus the springs (Springs.tailYaw/tailPitch
+    from Motion.turnRate/climb, stepped by ItsuForm.step: the swing runs down the tail and settles).
+  - Mane: the springs on the six roots; each lock's joints aimed at its carried way + HAIR_HANG x (down, wind back HAIR_WIND) + a small
+    idle sway (HAIR_SWAY 0.05) ALL THE MANE TOGETHER: the "Mane / flowing undercoat" is woven between locks of different roots and tore
+    (1.35 units) when they swayed out of step.
+  - Ribbon: Aura's rotation = the chest's undone (upright), placed at the top of the neck plus the rest offset (the head framed in the
+    arch, as the file has it), lifted whole to keep RIBBON_CLEAR over the ground; its bones never bent (DragonTests checks it).
+  - footing() (the ground under the toes), mouth() (between the jaws near the beak's tip, out along the beak), chestHeight(), flow()/heat()
+    (fire only; the ribbon never moves; the hair moves by its bones). SCALE 1.8 (ribbon top 11.6 blocks, head 9.4, span 31).
+- client/itsumade/ItsuFx: the anchor from footing(), the mouth from mouth(), Motion.turnRate/climb from the body's yaw change and vy each
+  tick and ItsuForm.step; NOW.springs = the entry's. DragonPose.parents() added.
+- tools/preview/ItsuPreview: --hide=kinds, --only=name parts, a shot's target "c:up:fwd" (aimed at the chest), states turn/climb, the
+  springs stepped over 3 s before a shot, the feet from footing(). Scratchpad tools (not committed): dbg/Stretch.java, Ground.java,
+  FoldDbg.java, LockDbg.java, NanDbg.java, Height.java; itsuprev.sh.
+- DragonTests.itsumade: the new rig; ITSU_FACES 30,000 (true quads; justified there); every state x 16 moments: finite, no edge growing
+  past ITSU_STRETCH 0.9 (4 edges a quad now), the "Black cloud" arch rigid (< 0.01), nothing but toes under the ground (ITSU_SUNK 0.2),
+  the beak ahead, the mouth finite; the tail swings after a turn and comes back. All 15 suites pass.
+- Renders (judged): docs/images/itsumade-rigged-4.0.5.png (stand, side, walk, fly, glide, flare, bite, charge, dive),
+  itsumade-flight-4.0.5.png (6 s of flight: three beats then a glide), itsumade-face-4.0.5.png (the owner's facial study vs the bake),
+  itsumade-bake-4.0.5.png (rest, front and back: the mane down the middle of the tail's back).
+- DEFECTS STILL SEEN (named, not fixed): from behind, the folded wings' lower edge flares out; the folded wing's top edge is ragged at
+  the shoulder (covert tips); in the bite/charge the ribbon's lower ends come close to the ground (kept 0.15 over it). Not done from
+  43: transformation particles (item 9).
+
+## 56. What to do next (in order)
+1. Check 4.0.5's runs (Build and Release) are green.
+2. The owner's word on 4.0.5 in game comes first: write it verbatim here, fix, render, release.
+3. The fold's defects above (from behind: the flaring lower edge; the ragged top edge), then 43's item 9 (transformation particles).
+4. Never: the Leopard, the Imu fruit (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).

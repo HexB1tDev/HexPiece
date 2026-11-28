@@ -16,7 +16,7 @@ import javax.imageio.ImageIO;
  *
  * <p>java -cp prev:build/classes ItsuPreview itsumade.sry itsumade.png out.png|dir/ [--size=WxH] shot ...
  * a shot: {@code state:seconds:yaw:pitch:dist[:tx:ty:tz]}; states: rest, hover, fly, fast, glide, dive, flare, land, stand, walk, bite,
- * shut, gape.
+ * shut, gape, gust, gustair, carry, charge, pour, form, unform, turn, climb.
  */
 public final class ItsuPreview {
     static int W = 480;
@@ -29,6 +29,8 @@ public final class ItsuPreview {
     static double OY;
     static double OZ;
     static final double[] BEAK = new double[7];
+    static final java.util.Set<Integer> HIDE = new java.util.HashSet<>();
+    static final java.util.List<String> ONLY = new java.util.ArrayList<>();
     static final float[] LIGHT = norm3(0.35F, 0.8F, -0.45F);
 
     public static void main(String[] args) throws Exception {
@@ -45,6 +47,14 @@ public final class ItsuPreview {
                 java.lang.reflect.Field f = ItsuForm.class.getDeclaredField(kv[0]);
                 f.setAccessible(true);
                 f.setFloat(null, Float.parseFloat(kv[1]));
+            } else if (args[i].startsWith("--hide=")) {
+                // 4.0.5: kinds left out of the render (3 the ribbon, 4 the mane: to see what they cover)
+                for (String k : args[i].substring(7).split(",")) {
+                    HIDE.add(Integer.parseInt(k));
+                }
+            } else if (args[i].startsWith("--only=")) {
+                // 4.0.5: only the parts whose names hold one of these (to see a wing alone)
+                ONLY.addAll(java.util.Arrays.asList(args[i].substring(7).split(",")));
             } else if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
@@ -132,6 +142,15 @@ public final class ItsuPreview {
                 mo.speed = 0.45F;
                 mo.grip = 1.0F;
             }
+            case "turn" -> {
+                // 4.0.5: flying, banking into a turn for two seconds, then straight again (the tail and the mane swing after)
+                mo.speed = 0.55F;
+                mo.turnRate = t % 4.0F < 2.0F ? 70.0F : 0.0F;
+            }
+            case "climb" -> {
+                mo.speed = 0.5F;
+                mo.climb = t % 3.0F < 1.5F ? 6.0F : -2.0F;
+            }
             case "charge" -> {
                 mo.perch = 1.0F;
                 mo.charge = Math.min(1.0F, t / 4.0F);
@@ -165,6 +184,15 @@ public final class ItsuPreview {
             pose.rest();
             pose.solve();
         } else {
+            // 4.0.5: the tail's and the mane's springs run from a second before the shot (the turns and climbs the state gives)
+            float dt = 0.05F;
+            for (float u = Math.max(0.0F, t - 3.0F); u < t; u += dt) {
+                ItsuForm.Motion at = motion(state, u);
+                mo.turnRate = at.turnRate;
+                mo.climb = at.climb;
+                mo.speed = at.speed;
+                ItsuForm.step(mo, dt);
+            }
             ItsuForm.pose(model, shape, pose, mo, t);
         }
         boolean change = state.equals("form") || state.equals("unform");
@@ -185,11 +213,13 @@ public final class ItsuPreview {
             }
             skinned.add(pos);
             skinned.add(nrm);
-            if (part.name.contains("digit") || part.name.contains("talon") || part.name.contains("hallux") || part.name.contains("toe pad")) {
-                for (int v = 0; v < part.vertices(); v++) {
-                    low = Math.min(low, pos[v * 3 + 1]);
-                }
-            }
+        }
+        if (!rest) {
+            float[] f = new float[3];
+            ItsuForm.footing(shape, pose, f);
+            low = f[1];
+        } else {
+            low = shape.feet;
         }
         boolean ground = mo.perch > 0.5F || rest;
         if (s < 0.001F) {
@@ -218,7 +248,12 @@ public final class ItsuPreview {
         double pitch = Math.toRadians(Double.parseDouble(p[3]));
         double dist = Double.parseDouble(p[4]);
         double[] target = {(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
-        if (p.length >= 8) {
+        if (p.length >= 8 && p[5].equals("c")) {
+            // 4.0.5: aimed at its chest (the shot's last two numbers raise the aim and bring it forward, in blocks)
+            float[] g = pose.global;
+            target = new double[] {g[shape.chest * 12 + 3] * s, g[shape.chest * 12 + 7] * s + lift + Double.parseDouble(p[6]),
+                g[shape.chest * 12 + 11] * s - Double.parseDouble(p[7])};
+        } else if (p.length >= 8) {
             target = new double[] {Double.parseDouble(p[5]), Double.parseDouble(p[6]), Double.parseDouble(p[7])};
         }
         double[] eye = {target[0] + dist * Math.cos(pitch) * Math.sin(yaw), target[1] + dist * Math.sin(pitch),
@@ -241,6 +276,9 @@ public final class ItsuPreview {
             float[] nrm = skinned.get(i * 2 + 1);
             float[] col = new float[part.vertices() * 4];
             int kind = shape.kind[i];
+            if (HIDE.contains(kind) || !ONLY.isEmpty() && ONLY.stream().noneMatch(part.name::contains)) {
+                continue;
+            }
             for (int v = 0; v < part.vertices(); v++) {
                 float cr = part.col == null ? 1.0F : part.col[v * 3];
                 float cg = part.col == null ? 1.0F : part.col[v * 3 + 1];

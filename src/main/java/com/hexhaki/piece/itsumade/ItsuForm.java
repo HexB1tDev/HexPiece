@@ -4,16 +4,24 @@ import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 
 /**
- * 3.9.4 (the owner: "New Fruit ... Rarity: Mythical Type: Zoan ... Animations needed: Open/Close Mouth, Ambient Animation, Landing
- * Animation, Walk animation (scary/disturbing), Flying slow, Flying really fast, Glide, Bite ... All fire should feel alive, not
- * particles, the actual model should act like Tori Tori No Mi (only on the firey mane, black ribbon, tail and cheeks"; then "Fruit
- * "????" Renamed to "Itsumade"" and "Size: 10 blocks tall, big wing span"): the owner's Itsumade (tools/itsumade_bake.py: its 36-bone
- * rig) posed, its flames, its black ribbon and its mane alive all the time. Pure (no Minecraft API): the game's renderer
- * (client/itsumade/ItsuFx), the previews (tools/preview/ItsuPreview) and the tests share it.
+ * 4.0.5: the owner's RIGGED Itsumade (input/itsumade/rigged/Saint_Marcus_Mars_Itsumade.blend, tools/itsumade_rig_bake.py; the owner: "All
+ * you have to do in this model is animate it properly. I gave every fucking bone a fucking bending thing ... give it hair physics, proper
+ * flight animations, proper talon animations for grabbing, walking, whatsoever to adapt to the ground. And properly put the beams and
+ * like the abilities on the body"), posed on its own bones. Pure (no Minecraft API): the game's renderer (client/itsumade/ItsuFx), the
+ * previews (tools/preview/ItsuPreview) and the tests share it.
  *
- * <p>The model's space: +Y up, the face toward -Z, its left wing toward +X; units the file's ({@link #SCALE} blocks a unit). Every bone's
- * rest frame is the model's own axes (the bake builds the rig so), so a bone turned about an axis of its parent's frame is turned about
- * the model's axes before its parents turn it.
+ * <p>The model's space: +Y up, the face toward -Z, +X the creature's right (".L" bones, the owner's naming); units the file's
+ * ({@link #SCALE} blocks a unit). Every bone's rest frame is the model's own axes (the bake builds it so), so a bone turned about an axis
+ * of its parent's frame is turned about the model's axes before its parents turn it, and a chain's equal turns about one axis add up.
+ *
+ * <p>How real birds move (the research the owner asked for: docs/handoff/next-ai-3.8.1.md section 49): on the ground the wing is folded in
+ * a Z (the humerus back along the flank, the forearm forward over it, the hand back again, the elbow and wrist flexed together), its upper
+ * side out, the primaries' tips crossing over the rump (birdfact.com bird-wing-anatomy; sicb.org/?p=12414; PMC6810231). Large birds beat
+ * slowly and flap-glide, a few strong beats then a glide with the wings held out (arxiv 2412.00231: a golden eagle ~2.5 Hz; Philippine
+ * eagle: two beats, then a glide); the downstroke with the wing spread, the upstroke with the wrist flexed and the hand drawn in. Landing:
+ * a glide in, a pitch up, then a deep stall, spread-eagled, the tail pressed down, the legs swung forward before touchdown (Carruthers et
+ * al. 2007, J Exp Biol 210:4136). The legs are tucked back under the tail in cruising flight, lowered to slow, thrown forward to land or
+ * strike (Jenkins 1976; the toe-locking tendons of the grip).
  */
 public final class ItsuForm {
     private ItsuForm() {
@@ -27,58 +35,32 @@ public final class ItsuForm {
     public static final int FORM_TICKS = 64;
     public static final int UNFORM_TICKS = 34;
 
-    /**
-     * Blocks a model unit: the owner's "10 blocks tall", then "the monster is way too small": standing on its talons, mantling, its
-     * crown about 10 blocks up; the file's whole height (its tail's lowest curl to the ring's top) 15.5 blocks.
-     */
-    public static final float SCALE = 1.2F;
+    /** Blocks a model unit (the owner: "10 blocks tall", then "the monster is way too small"): its crown about 10 blocks up standing. */
+    public static final float SCALE = 1.8F;
 
-    /** The parts' kinds (the bake's): the body, fire (alive), the black ribbon (alive), the mane's hair (swaying). */
+    /** The parts' kinds (the bake's): the body, fire (alive), the black ribbon (rigid: its arch is always its arch), the mane's hair. */
     public static final int BODY = 0;
     public static final int FIRE = 2;
     public static final int RIBBON = 3;
     public static final int HAIR = 4;
-
-    /**
-     * The neck's and the head's turn (degrees about the up axis) that bring the face from where the owner's file turns it (toward its
-     * own left, 57.7 degrees off ahead) to straight ahead: the neck swings the head before the chest, the head turns the rest.
-     */
-    static final float NECK_FRONT = 44.4F;
-    static final float HEAD_FRONT = 13.3F;
-    /** The jaw's hinge (the head's frame: the file's head empty's own across axis) and how far from the file's (open 31 degrees). */
-    static final float[] JAW_AXIS = {-0.535F, 0.0F, -0.845F};
-    static final float JAW_SHUT = -28.0F;
-    static final float JAW_WIDE = 16.0F;
-    /** The black ribbon held this far ahead of where the file has it (units): clear in front of the wings' roots (the owner's rule). */
-    static final float RIBBON_AHEAD = 0.45F;
-    /** The body's pitch on the ground (degrees, forward): leaning forward on its legs as a great bird stands. */
-    static float GROUND_PITCH = -52.0F;
-    /** The most a tail joint bends from the one before it (degrees). */
-    static final float TAIL_BEND = 24.0F;
-    /** The most the neck and head turn back against the body's forward pitch to hold the head level (degrees). */
-    static final float LEVEL_MOST = 58.0F;
 
     // ------------------------------------------------------------------------------------------------------------------ the change
 
     /**
      * The change (the owner: "Z - Transforms (DIsturbing progressive transformation)"; then, of the creature growing out of the human:
      * "it's just growing out of me. Instead of like the player progressively transforming"): the human's own body transforms. First the
-     * human convulses (the clip itsu_form: jerks, the back arching, the arms wrenched round, thrown wide, shuddering) and swells in jolts
-     * ({@link #humanScale}: to {@link #HUMAN_BIG} its height); at {@link #SWAP} that swollen body IS the Itsumade, the same height
-     * ({@link #SWAP_SIZE}), standing upright as the human stood, its arms thrown wide now its wings spread wide ({@link Motion#spread});
-     * from there it keeps swelling in jolts to its own size while its body bends over into the bird's, the neck stretching the head up, the
-     * tail unrolling joint by joint, the talons coming, the black ribbon snapping alight, the fire catching last; the jaw thrown open in a
-     * scream, the wings folded at the end. Going back: the fire out, the ribbon gone, the whole shrinking in lurches, its body straightening
-     * upright, until at {@link #UNSWAP} it is the swollen human again, doubled over, shrinking back to itself.
+     * human convulses (the clip itsu_form) and swells in jolts ({@link #humanScale}: to {@link #HUMAN_BIG} its height); at {@link #SWAP}
+     * that swollen body IS the Itsumade, the same height ({@link #SWAP_SIZE}), upright as the human stood, its arms thrown wide now its
+     * wings spread wide ({@link Motion#spread}); from there it keeps swelling in jolts to its own size while its body bends over into the
+     * bird's, the neck stretching, the tail unrolling joint by joint, the talons coming, the black ribbon snapping alight, the fire
+     * catching last; the jaw thrown open in a scream, the wings folded at the end. Going back: the fire out, the ribbon gone, the whole
+     * shrinking in lurches, its body straightening upright, until at {@link #UNSWAP} it is the swollen human again.
      */
     public static final float SWAP = 24.0F;
     public static final float UNSWAP = 20.0F;
-    /** How far the human swells (its height) before it is the creature; the creature's size then (the same height, upright). */
     public static final float HUMAN_BIG = 1.7F;
     public static final float SWAP_SIZE = 0.6F;
-    /** When it is full grown (FORMING ticks). */
     static final float FULL = 54.0F;
-    /** Kept for the server's timings: the human hidden from the swap (FORMING), back at the unswap (UNFORMING). */
     public static final float HUMAN_GONE = SWAP;
     public static final float HUMAN_BACK = UNSWAP;
 
@@ -116,10 +98,9 @@ public final class ItsuForm {
             mo.grown[G_LEGS] = lurch((ticks - SWAP) / 16.0F, 2);
             mo.grown[G_FIRE] = smooth((ticks - 42.0F) / 12.0F);
             mo.form = smooth((ticks - 28.0F) / 24.0F);
-            // the arms thrown wide are its wings spread wide, held through the growth and the scream, folded at the end
             mo.spread = smooth((ticks - SWAP + 4.0F) / 4.0F) * (1.0F - smooth((ticks - 57.0F) / 7.0F));
             float scream = smooth((ticks - 48.0F) / 4.0F) * (1.0F - smooth((ticks - 58.0F) / 6.0F));
-            mo.mouth = Math.max(0.12F, scream);
+            mo.mouth = Math.max(0.05F, scream);
         } else if (phase == UNFORMING) {
             mo.grown[G_FIRE] = 1.0F - smooth(ticks / 6.0F);
             mo.grown[G_RIBBON] = 1.0F - lurch(ticks / 10.0F, 2);
@@ -139,10 +120,7 @@ public final class ItsuForm {
         }
     }
 
-    /**
-     * 0 to 1 over t in jolts: {@code steps} quick surges (each a hard ease out, stopping dead) with a stall between: the disturbing
-     * growth that never runs smooth (and never shrinks back).
-     */
+    /** 0 to 1 over t in jolts: {@code steps} quick surges (each a hard ease out, stopping dead) with a stall between. */
     public static float lurch(float t, int steps) {
         t = clamp(t);
         if (t >= 1.0F) {
@@ -151,7 +129,6 @@ public final class ItsuForm {
         float x = t * steps;
         int k = (int) Math.floor(x);
         float f = x - k;
-        // each surge in the first 45% of its step, stopping dead (never settling back: it never shrinks), held the rest
         float u = clamp(f / 0.45F);
         float surge = 1.0F - (float) Math.pow(1.0F - u, 4);
         return Math.min(1.0F, (k + surge) / steps);
@@ -159,71 +136,153 @@ public final class ItsuForm {
 
     // ------------------------------------------------------------------------------------------------------------------ the shape
 
-    /** The rig's bones found once, their rest places, each part's kind and each flowing vertex's reach and phase. */
+    /** The rig's bones found once, their rest places and directions, each part's kind and each flame vertex's reach and phase. */
     public static final class Shape {
         public final int root;
+        public final int spine;
         public final int chest;
-        public final int neck1;
-        public final int neck2;
+        public final int[] neck;
         public final int head;
         public final int jaw;
+        /** The black ribbon's root bone ("Aura"). */
         public final int halo;
-        public final int pelvis;
         public final int[] tail;
-        /** [side][shoulder, elbow, wrist, finger]: side 0 its left (+X), 1 its right. */
+        public final int flameBase;
+        public final int flameTip;
+        /** [side][Shoulder, Upper, Elbow, Forearm, Wrist, Palm, Finger, Tip]: side 0 ".L" (+X), 1 ".R". */
         public final int[][] wing;
-        /** [side][hip, ankle, toes]. */
+        /** [side][Camber.01 .. 08]. */
+        public final int[][] camber;
+        /** [side][Thigh, Shank, Foot]. */
         public final int[][] leg;
+        /** [side][Inner, Middle, Outer, Hallux][01, 02, 03, Claw]. */
+        public final int[][][] toes;
+        /** The mane's six roots on the head, and its locks (each its three bones, root first). */
+        public final int[] mane;
+        public final int[][] locks;
         /** Each bone's rest place (model space), 3 a bone. */
         public final float[] rest;
         public final int[] parent;
-        /** The tail's end (past its last bone, along the last segment). */
-        final float[] tailEnd;
-        /** Each part's kind; for a flowing part each vertex's reach (0 at its root, 1 at its tips) and phase (0 to 1). */
+        /** Each part's kind; for a fire part each vertex's reach (0 at its root, 1 at its tips) and phase (0 to 1). */
         public final int[] kind;
         public final float[][] reach;
         public final float[][] phase;
-        /** The lowest point of the feet at rest (model y), and the tail's thickness at its root and its tip (units). */
+        /** The lowest point of its toes at rest (model y). */
         public final float feet;
+        /** How far the black ribbon's arch reaches below its root bone (units, its lowest point's height less the root's). */
+        final float ribbonLow;
+        /** The wing's rest lift off level, each side (degrees about the body's back axis), undone in every pose. */
+        final float[] level = new float[2];
+        /** The front toes' headings at rest turned so their fan points ahead (x, z unit), each side, each toe; the hallux back. */
+        final float[][][] heading = new float[2][4][];
+        /** Each camber's feathers' rest splay off straight back (degrees, + out along the span), each side. */
+        final float[][] fan = new float[2][8];
+        final float[] thighLen = new float[2];
+        final float[] shankLen = new float[2];
+
         public Shape(DragonModel m) {
-            this.root = m.bone("root");
-            this.chest = m.bone("chest");
-            this.neck1 = m.bone("neck1");
-            this.neck2 = m.bone("neck2");
-            this.head = m.bone("head");
-            this.jaw = m.bone("jaw");
-            this.halo = m.bone("halo");
-            this.pelvis = m.bone("pelvis");
+            this.root = m.bone("Body.Root");
+            this.spine = m.bone("Spine.01");
+            this.chest = m.bone("Chest");
+            this.neck = new int[11];
+            for (int i = 0; i < 11; i++) {
+                this.neck[i] = m.bone(String.format("Neck.%02d", i + 1));
+            }
+            this.head = m.bone("Head");
+            this.jaw = m.bone("Jaw");
+            this.halo = m.bone("Aura");
             int n = 0;
-            while (m.bone("tail" + (n + 1)) >= 0) {
+            while (m.bone(String.format("Tail.%02d", n + 1)) >= 0) {
                 n++;
             }
             this.tail = new int[n];
             for (int i = 0; i < n; i++) {
-                this.tail[i] = m.bone("tail" + (i + 1));
+                this.tail[i] = m.bone(String.format("Tail.%02d", i + 1));
             }
+            this.flameBase = m.bone("Tail.Flame.base");
+            this.flameTip = m.bone("Tail.Flame.tip");
             String[] sides = {"L", "R"};
-            this.wing = new int[2][4];
+            String[] arm = {"Shoulder", "Upper", "Elbow", "Forearm", "Wrist", "Palm", "Finger", "Tip"};
+            String[] toe = {"Inner", "Middle", "Outer", "Hallux"};
+            String[] seg = {"01", "02", "03", "Claw"};
+            this.wing = new int[2][8];
+            this.camber = new int[2][8];
             this.leg = new int[2][3];
+            this.toes = new int[2][4][4];
             for (int s = 0; s < 2; s++) {
-                this.wing[s] = new int[] {m.bone("shoulder" + sides[s]), m.bone("elbow" + sides[s]), m.bone("wrist" + sides[s]),
-                    m.bone("finger" + sides[s])};
-                this.leg[s] = new int[] {m.bone("hip" + sides[s]), m.bone("ankle" + sides[s]), m.bone("toes" + sides[s])};
+                for (int k = 0; k < 8; k++) {
+                    this.wing[s][k] = m.bone("Wing." + arm[k] + "." + sides[s]);
+                    this.camber[s][k] = m.bone(String.format("Wing.Camber.%02d.%s", k + 1, sides[s]));
+                }
+                this.leg[s] = new int[] {m.bone("Thigh." + sides[s]), m.bone("Shank." + sides[s]), m.bone("Foot." + sides[s])};
+                for (int c = 0; c < 4; c++) {
+                    for (int k = 0; k < 4; k++) {
+                        this.toes[s][c][k] = m.bone(toe[c] + "." + seg[k] + "." + sides[s]);
+                    }
+                }
             }
             this.parent = m.parent;
             this.rest = new float[m.bones() * 3];
             for (int b = 0; b < m.bones(); b++) {
-                // the inverse bind of a bone whose rest frame is the model's axes: a translation by minus its rest place
                 this.rest[b * 3] = -m.inverseBind[b * 12 + 3];
                 this.rest[b * 3 + 1] = -m.inverseBind[b * 12 + 7];
                 this.rest[b * 3 + 2] = -m.inverseBind[b * 12 + 11];
             }
-            int last = this.tail[n - 1];
-            int prev = this.tail[n - 2];
-            this.tailEnd = new float[3];
-            for (int k = 0; k < 3; k++) {
-                this.tailEnd[k] = this.rest[last * 3 + k] + (this.rest[last * 3 + k] - this.rest[prev * 3 + k]) * 0.9F;
+            // the mane: the head's "Mane.Sway" roots and the three-bone locks under them
+            java.util.List<Integer> roots = new java.util.ArrayList<>();
+            java.util.List<int[]> chains = new java.util.ArrayList<>();
+            for (int b = 0; b < m.bones(); b++) {
+                if (m.names[b].startsWith("Mane.Sway")) {
+                    roots.add(b);
+                }
             }
+            for (int b = 0; b < m.bones(); b++) {
+                String name = m.names[b];
+                if (name.startsWith("Lock.") && name.endsWith(".01")) {
+                    String stem = name.substring(0, name.length() - 3);
+                    chains.add(new int[] {b, m.bone(stem + ".02"), m.bone(stem + ".03")});
+                }
+            }
+            this.mane = roots.stream().mapToInt(Integer::intValue).toArray();
+            this.locks = chains.toArray(new int[0][]);
+            for (int s = 0; s < 2; s++) {
+                float sgn = s == 0 ? 1.0F : -1.0F;
+                int[] w = this.wing[s];
+                // the rest wing raised off level (toward the head) in the body's frontal plane: undone about the back axis
+                float dx = rx(w[7]) - rx(w[0]);
+                float dy = ry(w[7]) - ry(w[0]);
+                this.level[s] = -(float) Math.toDegrees(Math.atan2(dy, Math.abs(dx)));
+                int[] l = this.leg[s];
+                this.thighLen[s] = dist(l[0], l[1]);
+                this.shankLen[s] = dist(l[1], l[2]);
+                // the front toes' fan turned so its middle points ahead, a little out; the hallux straight back, a little in
+                float[][] raw = new float[3][];
+                float mx = 0.0F;
+                float mz = 0.0F;
+                for (int c = 0; c < 3; c++) {
+                    int[] t = this.toes[s][c];
+                    float hx = rx(t[3]) - rx(t[0]);
+                    float hz = rz(t[3]) - rz(t[0]);
+                    float hl = (float) Math.sqrt(hx * hx + hz * hz);
+                    raw[c] = new float[] {hx / hl, hz / hl};
+                    mx += hx / hl;
+                    mz += hz / hl;
+                }
+                float fan = (float) Math.atan2(mx, -mz);
+                float want = sgn * (float) Math.toRadians(TOE_OUT);
+                float turn = want - fan;
+                for (int c = 0; c < 3; c++) {
+                    float a = (float) Math.atan2(raw[c][0], -raw[c][1]) + turn;
+                    // spread the fan a little wider than the rest's (a raptor's toes splayed on the ground)
+                    float spread = (a - want) * TOE_FAN;
+                    a = want + spread;
+                    this.heading[s][c] = new float[] {(float) Math.sin(a), -(float) Math.cos(a)};
+                }
+                float back = -sgn * (float) Math.toRadians(8.0);
+                this.heading[s][3] = new float[] {(float) Math.sin(back), (float) Math.cos(back)};
+            }
+            feathers(m);
+            splay(m);
             this.kind = new int[m.parts.length];
             this.reach = new float[m.parts.length][];
             this.phase = new float[m.parts.length][];
@@ -231,23 +290,220 @@ public final class ItsuForm {
             for (int i = 0; i < m.parts.length; i++) {
                 DragonModel.Part part = m.parts[i];
                 this.kind[i] = part.kind;
-                if (part.kind == FIRE || part.kind == RIBBON || part.kind == HAIR) {
-                    int nv = part.vertices();
-                    this.reach[i] = new float[nv];
-                    this.phase[i] = new float[nv];
-                    for (int v = 0; v < nv; v++) {
-                        // the bake's code: inside the atlas's white square (8 texels), u = (0.5 + 7 reach) / 1024, v the same for the phase
-                        this.reach[i][v] = clamp((part.uv[v * 2] * 1024.0F - 0.5F) / 7.0F);
-                        this.phase[i][v] = clamp((part.uv[v * 2 + 1] * 1024.0F - 0.5F) / 7.0F);
-                    }
+                if (part.kind == FIRE) {
+                    flame(m, part, i);
                 }
-                if (part.name.contains("digit") || part.name.contains("talon") || part.name.contains("hallux") || part.name.contains("toe pad")) {
+                if (part.name.contains("digit") || part.name.contains("talon") || part.name.contains("hallux")) {
                     for (int v = 0; v < part.vertices(); v++) {
                         low = Math.min(low, part.pos[v * 3 + 1]);
                     }
                 }
             }
-            this.feet = low == Float.MAX_VALUE ? 2.24F : low;
+            this.feet = low == Float.MAX_VALUE ? 2.7F : low;
+            float ribbon = Float.MAX_VALUE;
+            for (DragonModel.Part part : m.parts) {
+                if (part.kind == RIBBON && part.name.startsWith("Black cloud")) {
+                    for (int v = 0; v < part.vertices(); v++) {
+                        ribbon = Math.min(ribbon, part.pos[v * 3 + 1]);
+                    }
+                }
+            }
+            this.ribbonLow = ribbon == Float.MAX_VALUE || this.halo < 0 ? 0.0F : ribbon - ry(this.halo);
+        }
+
+        /**
+         * The wing's feathers (its remiges and coverts) carried by the camber bone behind each arm bone instead of the arm bone itself
+         * (in memory only: the file is never changed). A camber turned no way moves exactly as its arm bone (it hangs from it at its
+         * rest offset), so nothing changes at rest or in a beat; folded, each camber is turned back by its arm bone's fold
+         * ({@link #wing}), so the feathers keep trailing back along the body as a real bird's do while the arm folds in its Z under
+         * them (the owner's wing is a banner of feathers off the whole arm: turned with the arm they stood up over the back).
+         */
+        void feathers(DragonModel m) {
+            java.util.Map<Integer, Integer> to = new java.util.HashMap<>();
+            for (int s = 0; s < 2; s++) {
+                for (int k = 0; k < 8; k++) {
+                    if (this.wing[s][k] >= 0 && this.camber[s][k] >= 0) {
+                        to.put(this.wing[s][k], this.camber[s][k]);
+                    }
+                }
+            }
+            for (DragonModel.Part part : m.parts) {
+                if (!(part.name.contains("remex") || part.name.contains("covert")) || part.bone16 == null) {
+                    continue;
+                }
+                for (int i = 0; i < part.bone16.length; i++) {
+                    Integer c = to.get(part.bone16[i] & 0xFFFF);
+                    if (c != null) {
+                        part.bone16[i] = (short) (int) c;
+                        part.bone[i] = (byte) (int) c;
+                    }
+                }
+            }
+        }
+
+        /**
+         * The splay of the feathers each camber carries at rest: for each remex whose most weight is on a camber, the way from its root
+         * (its point nearest the arm) to its tip, the angle off straight back (-Y) out along the span; each camber the mean of its own,
+         * the cambers with none the nearest's. Folded, it is undone too, so the outer primaries lie back with the rest.
+         */
+        void splay(DragonModel m) {
+            float[][] sum = new float[2][8];
+            int[][] count = new int[2][8];
+            for (DragonModel.Part part : m.parts) {
+                if (!part.name.contains("remex") || part.bone16 == null) {
+                    continue;
+                }
+                int s = part.name.startsWith("L") ? 0 : part.name.startsWith("R") ? 1 : -1;
+                if (s < 0) {
+                    continue;
+                }
+                float[] w = new float[m.bones()];
+                int nv = part.vertices();
+                for (int v = 0; v < nv * 4; v++) {
+                    w[part.bone16[v] & 0xFFFF] += part.weight[v];
+                }
+                int k = -1;
+                float best = 0.0F;
+                for (int c = 0; c < 8; c++) {
+                    if (this.camber[s][c] >= 0 && w[this.camber[s][c]] > best) {
+                        best = w[this.camber[s][c]];
+                        k = c;
+                    }
+                }
+                if (k < 0) {
+                    continue;
+                }
+                // its root: its point nearest the arm (the line through the arm's joints)
+                int root = 0;
+                float near = Float.MAX_VALUE;
+                for (int v = 0; v < nv; v++) {
+                    float dd = armDistance(s, part.pos[v * 3], part.pos[v * 3 + 1], part.pos[v * 3 + 2]);
+                    if (dd < near) {
+                        near = dd;
+                        root = v;
+                    }
+                }
+                int tip = 0;
+                float far = -1.0F;
+                for (int v = 0; v < nv; v++) {
+                    float dx = part.pos[v * 3] - part.pos[root * 3];
+                    float dy = part.pos[v * 3 + 1] - part.pos[root * 3 + 1];
+                    float d = dx * dx + dy * dy;
+                    if (d > far) {
+                        far = d;
+                        tip = v;
+                    }
+                }
+                float dx = part.pos[tip * 3] - part.pos[root * 3];
+                float dy = part.pos[tip * 3 + 1] - part.pos[root * 3 + 1];
+                float out = s == 0 ? dx : -dx;
+                sum[s][k] += (float) Math.toDegrees(Math.atan2(out, -dy));
+                count[s][k]++;
+            }
+            for (int s = 0; s < 2; s++) {
+                for (int k = 0; k < 8; k++) {
+                    if (count[s][k] > 0) {
+                        this.fan[s][k] = sum[s][k] / count[s][k];
+                    } else {
+                        // none of its own: the nearest camber's
+                        for (int d = 1; d < 8; d++) {
+                            if (k - d >= 0 && count[s][k - d] > 0) {
+                                this.fan[s][k] = sum[s][k - d] / count[s][k - d];
+                                break;
+                            }
+                            if (k + d < 8 && count[s][k + d] > 0) {
+                                this.fan[s][k] = sum[s][k + d] / count[s][k + d];
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /** How far a rest point lies from the arm's line (its joints from the shoulder to the tip). */
+        float armDistance(int s, float x, float y, float z) {
+            float best = Float.MAX_VALUE;
+            for (int k = 0; k < 7; k++) {
+                int a = this.wing[s][k];
+                int b = this.wing[s][k + 1];
+                float ex = rx(b) - rx(a);
+                float ey = ry(b) - ry(a);
+                float ez = rz(b) - rz(a);
+                float ee = ex * ex + ey * ey + ez * ez;
+                float u = ee < 1.0E-9F ? 0.0F : clamp(((x - rx(a)) * ex + (y - ry(a)) * ey + (z - rz(a)) * ez) / ee);
+                float qx = x - rx(a) - ex * u;
+                float qy = y - ry(a) - ey * u;
+                float qz = z - rz(a) - ez * u;
+                best = Math.min(best, qx * qx + qy * qy + qz * qz);
+            }
+            return best;
+        }
+
+        /**
+         * A fire part's reach and phase from its own shape (the bake keeps no code in its uvs now): each vertex's distance from the line
+         * of the bone carrying it most (that bone to its child), 0 at the part's nearest and 1 at its farthest (a tongue's root to its
+         * tip); the phase a hash of the part and its place, so neighbouring tongues flicker out of step.
+         */
+        void flame(DragonModel m, DragonModel.Part part, int index) {
+            int nv = part.vertices();
+            float[] d = new float[nv];
+            float lo = Float.MAX_VALUE;
+            float hi = -Float.MAX_VALUE;
+            short[] wide = part.bone16;
+            for (int v = 0; v < nv; v++) {
+                int best = 0;
+                for (int k = 1; k < 4; k++) {
+                    if (part.weight[v * 4 + k] > part.weight[v * 4 + best]) {
+                        best = k;
+                    }
+                }
+                int b = wide != null ? wide[v * 4 + best] & 0xFFFF : part.bone[v * 4 + best] & 0xFF;
+                int c = childOf(m, b);
+                float px = part.pos[v * 3];
+                float py = part.pos[v * 3 + 1];
+                float pz = part.pos[v * 3 + 2];
+                float ax = rx(b);
+                float ay = ry(b);
+                float az = rz(b);
+                float ex = c >= 0 ? rx(c) - ax : 0.0F;
+                float ey = c >= 0 ? ry(c) - ay : 0.0F;
+                float ez = c >= 0 ? rz(c) - az : 0.0F;
+                float ee = ex * ex + ey * ey + ez * ez;
+                float u = ee < 1.0E-9F ? 0.0F : clamp(((px - ax) * ex + (py - ay) * ey + (pz - az) * ez) / ee);
+                float qx = px - (ax + ex * u);
+                float qy = py - (ay + ey * u);
+                float qz = pz - (az + ez * u);
+                d[v] = (float) Math.sqrt(qx * qx + qy * qy + qz * qz);
+                lo = Math.min(lo, d[v]);
+                hi = Math.max(hi, d[v]);
+            }
+            float[] r = new float[nv];
+            float[] ph = new float[nv];
+            float base = (hash(index * 7919) + 1.0F) * 0.5F;
+            for (int v = 0; v < nv; v++) {
+                r[v] = hi - lo < 1.0E-6F ? 0.0F : (d[v] - lo) / (hi - lo);
+                float wobble = 0.5F + 0.5F * (float) Math.sin(part.pos[v * 3] * 3.1 + part.pos[v * 3 + 1] * 2.3 + part.pos[v * 3 + 2] * 1.7);
+                ph[v] = (base + 0.15F * wobble) % 1.0F;
+            }
+            this.reach[index] = r;
+            this.phase[index] = ph;
+        }
+
+        static int childOf(DragonModel m, int b) {
+            for (int c = b + 1; c < m.bones(); c++) {
+                if (m.parent[c] == b) {
+                    return c;
+                }
+            }
+            return -1;
+        }
+
+        float dist(int a, int b) {
+            float x = rx(b) - rx(a);
+            float y = ry(b) - ry(a);
+            float z = rz(b) - rz(a);
+            return (float) Math.sqrt(x * x + y * y + z * z);
         }
 
         public float rx(int bone) {
@@ -260,6 +516,15 @@ public final class ItsuForm {
 
         public float rz(int bone) {
             return this.rest[bone * 3 + 2];
+        }
+
+        /** A bone's rest direction toward another (unit, model space). */
+        float[] dir(int from, int to) {
+            float x = rx(to) - rx(from);
+            float y = ry(to) - ry(from);
+            float z = rz(to) - rz(from);
+            float l = (float) Math.sqrt(x * x + y * y + z * z);
+            return l < 1.0E-6F ? new float[] {0, -1, 0} : new float[] {x / l, y / l, z / l};
         }
     }
 
@@ -275,58 +540,97 @@ public final class ItsuForm {
         public float perch;
         public float walk;
         public float stride;
-        /** Braking to land (wings flared, legs reaching), the touchdown's dip (0 to 1 and back). */
+        /** Braking to land (the deep stall: wings spread and swept forward, tail pressed down, legs thrown ahead), the touchdown's give. */
         public float flare;
         public float land;
-        /** The mouth: 0 shut, 1 wide (the ambient's breath opens it now and then); the bite: 0 none, its run from 0 to 1. */
+        /** The mouth: 0 shut, 1 wide (-1: its own breath); the bite: 0 none, its run from 0 to 1. */
         public float mouth = -1.0F;
         public float bite;
-        /** The look's pitch (degrees, negative up) the head follows; how far the look is turned from where the body faces (degrees). */
+        /** The look's pitch (degrees, the game's: + down); how far the look is turned from where the body faces (degrees, + right). */
         public float look;
         public float turn;
-        /** 3.9.4 the change: how far it has its own shape (0: the human's, 1: its own); each group's growth (FORMING / UNFORMING). */
+        /** The change: how far it has its own shape (0: the human's upright, 1: its own); each group's growth. */
         public float form = 1.0F;
         public final float[] grown = {1, 1, 1, 1, 1, 1};
-        /** 3.9.5: its wings spread wide (the change's arms thrown wide; 0 folded as a bird's on the ground). */
+        /** Its wings thrown wide (the change). */
         public float spread;
-        /** 3.9.7: the Wind Gust's run (-1 none, else 0 to 1), the talons closed on what they carry (0 to 1), the Yokai Beam's charge
-         * gathering in the jaws (0 to 1) and its pouring out (0 or 1). */
+        /** The Wind Gust's run (-1 none, else 0 to 1), the talons closed on what they carry, the Yokai Beam's charge and pour. */
         public float gust = -1.0F;
         public float grip;
         public float charge;
         public float pour;
+        /**
+         * 4.0.5: how fast its body turns (degrees a second, + right) and climbs (blocks a second, + up), for its tail and its mane to
+         * swing after (the owner: "The tail also has no physics when flying ... instead of turning with the player"; "the hair ... is
+         * stiff"); and their springs (stepped by {@link #step}).
+         */
+        public float turnRate;
+        public float climb;
+        public Springs springs = new Springs();
     }
+
+    /** 4.0.5: the tail's and the mane's swing, carried from one moment to the next (one per creature). */
+    public static final class Springs {
+        /** Each tail joint's swing to the side and up (degrees), lagging the one before it: the turn running down the tail. */
+        final float[] tailYaw = new float[24];
+        final float[] tailPitch = new float[24];
+        /** Each mane root's swing (degrees: about the head's across axis, about its fore-and-aft axis) and their speeds. */
+        final float[] hairX = new float[8];
+        final float[] hairZ = new float[8];
+        final float[] hairVX = new float[8];
+        final float[] hairVZ = new float[8];
+        float lastTurn;
+        float lastClimb;
+        float lastSpeed;
+    }
+
+    /** How far the tail swings out per degree a second of turning, the most, and how quickly each joint follows the one before it. */
+    static final float TAIL_SWING = 0.22F;
+    static final float TAIL_SWING_MOST = 34.0F;
+    static final float TAIL_FOLLOW = 7.0F;
+    /** The mane's springs: stiffness, damping, and how hard the turns and climbs throw it. */
+    static final float HAIR_K = 38.0F;
+    static final float HAIR_D = 5.5F;
+    static final float HAIR_TURN = 0.9F;
+    static final float HAIR_CLIMB = 70.0F;
 
     /**
-     * 3.9.7: the Wind Gust's wing lift (degrees, + up) {@code u} through its run (server/ItsuMoves GUST_AT of GUST_TICKS): raised high
-     * and spread over its slow wind-up, brought down in one huge flap, then let back.
+     * 4.0.5: the tail's and the mane's swing carried on by {@code dt} seconds: the tail's first joint swings out against the turn and the
+     * climb, each joint after follows the one before (so the swing runs down to its flame as a wave and settles back when the turning
+     * stops); each mane root is a damped spring thrown by the turn's and the climb's changes and by the speed's (blown back).
      */
-    public static final float GUST_RAISE = 0.35F;
-    public static final float GUST_FLAP = 0.5F;
-
-    static final float GUST_HIGH = 62.0F;
-    static final float GUST_LOW = -78.0F;
-
-    static float gustLift(float u) {
-        if (u < GUST_RAISE) {
-            return GUST_HIGH * smooth(u / GUST_RAISE);
+    public static void step(Motion mo, float dt) {
+        Springs sp = mo.springs;
+        dt = Math.max(0.0F, Math.min(0.1F, dt));
+        float air = 1.0F - mo.perch;
+        float yawGoal = clampf(-mo.turnRate * TAIL_SWING * (0.4F + 0.6F * air), -TAIL_SWING_MOST, TAIL_SWING_MOST);
+        float pitchGoal = clampf(mo.climb * 3.0F * air, -18.0F, 18.0F);
+        float k = 1.0F - (float) Math.exp(-TAIL_FOLLOW * dt);
+        for (int i = sp.tailYaw.length - 1; i > 0; i--) {
+            sp.tailYaw[i] += (sp.tailYaw[i - 1] - sp.tailYaw[i]) * k;
+            sp.tailPitch[i] += (sp.tailPitch[i - 1] - sp.tailPitch[i]) * k;
         }
-        if (u < GUST_FLAP) {
-            return GUST_HIGH + (GUST_LOW - GUST_HIGH) * outQuad((u - GUST_RAISE) / (GUST_FLAP - GUST_RAISE));
+        sp.tailYaw[0] += (yawGoal - sp.tailYaw[0]) * k;
+        sp.tailPitch[0] += (pitchGoal - sp.tailPitch[0]) * k;
+        float dTurn = dt > 0.0F ? (mo.turnRate - sp.lastTurn) : 0.0F;
+        float dClimb = dt > 0.0F ? (mo.climb - sp.lastClimb) : 0.0F;
+        float dSpeed = dt > 0.0F ? (mo.speed - sp.lastSpeed) : 0.0F;
+        sp.lastTurn = mo.turnRate;
+        sp.lastClimb = mo.climb;
+        sp.lastSpeed = mo.speed;
+        for (int r = 0; r < sp.hairX.length; r++) {
+            float kick = 1.0F;
+            // the turn throws it out to the side (the turning's change), the climb's and the speed's changes back and forth
+            float fz = -dTurn * HAIR_TURN * kick - mo.turnRate * 0.05F;
+            float fx = (dClimb * HAIR_CLIMB + dSpeed * 120.0F) * kick;
+            sp.hairVX[r] += (fx - HAIR_K * sp.hairX[r] * dt - HAIR_D * sp.hairVX[r] * dt);
+            sp.hairVZ[r] += (fz - HAIR_K * sp.hairZ[r] * dt - HAIR_D * sp.hairVZ[r] * dt);
+            sp.hairX[r] = clampf(sp.hairX[r] + sp.hairVX[r] * dt, -30.0F, 30.0F);
+            sp.hairZ[r] = clampf(sp.hairZ[r] + sp.hairVZ[r] * dt, -30.0F, 30.0F);
         }
-        // held down low a moment (the air driven out), then let back
-        return GUST_LOW * (1.0F - smooth((u - GUST_FLAP - 0.12F) / (1.0F - GUST_FLAP - 0.12F)));
     }
 
-    /** How much of its pose the gust takes {@code u} through it (fading back in at the end). */
-    static float gustWeight(float u) {
-        if (u < 0.0F || u > 1.0F) {
-            return 0.0F;
-        }
-        return Math.min(smooth(u / 0.12F), 1.0F - smooth((u - 0.8F) / 0.2F));
-    }
-
-    // ------------------------------------------------------------------------------------------------------------------ the pose
+    // ------------------------------------------------------------------------------------------------------------------ timings
 
     /** Groups that grow out in the change (Motion.grown). */
     public static final int G_RIBBON = 0;
@@ -337,379 +641,608 @@ public final class ItsuForm {
     public static final int G_FIRE = 5;
 
     /**
-     * 3.9.5 (the owner: "the wings are way too fast. He looks like a fucking mosquito"): the beat's rate (beats a second), hovering and
-     * at its fastest: a bird this big beats slowly and heavily (a condor's or a great eagle's pace, slower still); the part of a beat the
-     * downstroke takes (the power stroke, slower than the recovery).
+     * The beat (the owner: "the wings are way too fast. He looks like a fucking mosquito"): beats a second hovering and at its fastest (a
+     * great eagle ~2.5 Hz at a tenth of this size; this one slower still), the share of a beat the downstroke takes.
      */
-    static final float BEAT_SLOW = 0.42F;
-    static final float BEAT_FAST = 0.6F;
-    static final float DOWN_PART = 0.56F;
+    static final float BEAT_SLOW = 0.5F;
+    static final float BEAT_FAST = 0.62F;
+    static final float DOWN_PART = 0.55F;
+    /** Flap-gliding when cruising: this many beats, then a glide this long (seconds). */
+    static final float FLAP_BEATS = 3.0F;
+    static final float GLIDE_SECONDS = 2.6F;
     /** How high the body heaves on each downstroke (units). */
-    static final float HEAVE = 0.22F;
-    /** Its body upright as the human's (the change, before it takes its own shape): the chest's pitch (degrees). */
-    static final float UPRIGHT = 2.0F;
+    static final float HEAVE = 0.18F;
+    /** Its body upright as the human's (the change, before it takes its own shape): the body's pitch (degrees). */
+    static final float UPRIGHT = 0.0F;
+    /** The body's pitch on the ground (degrees, forward: the owner: "ITS A BIRD LIKE MONSTER": leaning forward over its legs). */
+    static float GROUND_PITCH = -64.0F;
+    /** The body's pitch in the air: hovering, cruising, fast, diving, in the landing's deep stall (degrees). */
+    static float PITCH_HOVER = -42.0F;
+    static float PITCH_FLY = -80.0F;
+    static float PITCH_FAST = -88.0F;
+    static float PITCH_DIVE = -112.0F;
+    static float PITCH_STALL = -22.0F;
+
+    /**
+     * The flap-glide: how much of the beat is beating now (1) or held out in a glide (0) at {@code seconds}, cruising {@code cruise} (0:
+     * always beating, as hovering or climbing).
+     */
+    static float beating(float seconds, float rate, float cruise) {
+        if (cruise <= 0.0F) {
+            return 1.0F;
+        }
+        float flap = FLAP_BEATS / rate;
+        float period = flap + GLIDE_SECONDS;
+        float u = seconds % period;
+        if (u < 0.0F) {
+            u += period;
+        }
+        // the glide sets in as the last downstroke ends (the wings held out level) and the beats come back from there
+        float into = smooth((u - flap + 0.15F) / 0.5F) * (1.0F - smooth((u - period + 0.35F) / 0.35F));
+        return 1.0F - cruise * into;
+    }
 
     /** The body's rise (units) on the beat now: up through the downstroke, settling through the recovery. */
     public static float heave(Motion mo, float seconds) {
         float air = 1.0F - mo.perch;
         float rate = BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed;
         float beat = seconds * rate;
-        float flap = air * (1.0F - 0.9F * mo.glide) * (1.0F - 0.5F * mo.flare);
-        return flap * HEAVE * (1.0F - 0.5F * mo.speed) * (float) Math.sin((beat - 0.12F) * Math.PI * 2.0);
+        float flap = air * flapping(mo, seconds, rate);
+        return flap * HEAVE * (1.0F - 0.4F * mo.speed) * (float) Math.sin((beat - 0.12F) * Math.PI * 2.0);
     }
 
+    /** How hard it beats now (0 gliding or perched, 1 full beats). */
+    static float flapping(Motion mo, float seconds, float rate) {
+        float cruise = smooth((mo.speed - 0.3F) / 0.25F) * (1.0F - mo.flare) * (1.0F - mo.dive);
+        float beats = beating(seconds, rate, cruise) * (1.0F - mo.glide) * (1.0F - 0.85F * mo.dive);
+        return Math.max(beats, mo.flare * 0.85F);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the pose
+
+    /** Degrees the rest beak turns to face ahead (the file turns the head 58 degrees to its right). */
+    static final float BEAK_TURN = 58.0F;
+    /** The beak's rest way (unit, model space) and the mouth's rest place (model space): where its fire comes from. */
+    static final float[] BEAK = norm(0.847F, 0.007F, -0.53F);
+    static final float[] MOUTH = {3.05F, 7.47F, -2.25F};
+    /** The jaw's hinge (unit, the head's frame) and how far it opens (degrees). */
+    static final float[] JAW_AXIS = norm(0.53F, 0.0F, 0.85F);
+    static float JAW_WIDE = -38.0F;
+    /** How far the front toes' fan is turned out (degrees) and spread more than the rest's. */
+    static final float TOE_OUT = 8.0F;
+    static final float TOE_FAN = 1.15F;
+    /** The ground under the feet standing (model y), the Foot joint's height over it, the most the legs reach. */
+    static float GROUND = 2.1F;
+    static final float FOOT_LIFT = 0.28F;
+    static final float REACH = 0.97F;
+    /** Walking: the part of a stride a foot is down, how far a foot travels either way (units), how high it lifts. */
+    public static final float STANCE = 0.6F;
+    public static final float STEP = 0.75F;
+    static final float LIFT = 0.55F;
+
     /**
-     * Poses the rig for {@code mo} at {@code seconds} (the creature's own time: its breath, its beats, its twitches): the chest pitched
-     * into the flight (upright hovering, levelled flying, flat out gliding and fast) or leaning forward on its legs on the ground; the
-     * neck alive (an S that sways and breathes, turning after the look, the head snapping between looks as a bird's, thrust forward
-     * with each step) and the head held level; the wings beating as a bird's (the downstroke with the wing spread, the recovery with it
-     * folded at the elbow and the wrist), gliding spread, flared to land, folded against the body on the ground; the legs tucked in
-     * flight, reaching to land, stalking on the ground; the tail laid along a line by {@link #tail}; the jaw; the black ribbon swaying.
+     * Poses the rig for {@code mo} at {@code seconds}: its body pitched as it stands, flies, dives or stalls to land; its neck free and
+     * its head level, looking where the player looks; the wings beating as a great bird's (or folded in a Z on the ground); the legs on
+     * the ground by their reach (tucked in flight, thrown forward to land, the talons closed to grip); the tail laid along the ground or
+     * streaming behind and swinging after the turns; the mane hanging, blown and swinging; the black ribbon held as its arch.
      */
     public static void pose(DragonModel m, Shape sh, DragonPose pose, Motion mo, float seconds) {
         pose.rest();
-        float air = 1.0F - mo.perch;
         float t = seconds;
+        float air = 1.0F - mo.perch;
         float rate = BEAT_SLOW + (BEAT_FAST - BEAT_SLOW) * mo.speed;
         float beat = t * rate;
         float cyc = beat - (float) Math.floor(beat);
-        float flap = air * (1.0F - 0.9F * mo.glide) * (1.0F - 0.5F * mo.flare);
-        // ---- the chest: its pitch into the flight
-        float pitchAir = lerp(-30.0F, -70.0F, smooth(mo.speed * 1.6F));
-        pitchAir = lerp(pitchAir, -84.0F, smooth((mo.speed - 0.6F) / 0.4F));
-        pitchAir = lerp(pitchAir, -80.0F, mo.glide);
-        pitchAir = lerp(pitchAir, -105.0F, mo.dive);
-        pitchAir = lerp(pitchAir, -14.0F, mo.flare);
-        // on the ground (the owner: "ITS A BIRD LIKE MONSTER"): leaning forward on its legs as a great bird stands, more as it walks;
-        // the change: upright as the human was until it takes its own shape
+        float flap = air * flapping(mo, t, rate);
+        float glide = air * (1.0F - flap) * (1.0F - mo.flare);
+        // ---- the body's pitch
+        float pitchAir = lerp(PITCH_HOVER, PITCH_FLY, smooth(mo.speed * 1.5F));
+        pitchAir = lerp(pitchAir, PITCH_FAST, smooth((mo.speed - 0.6F) / 0.4F));
+        pitchAir = lerp(pitchAir, PITCH_DIVE, mo.dive);
+        pitchAir = lerp(pitchAir, PITCH_STALL, mo.flare);
         float groundPitch = lerp(UPRIGHT, GROUND_PITCH - 6.0F * mo.walk, mo.form);
-        float chestPitch = lerp(groundPitch, pitchAir, air);
-        // the downstroke rocks the body a little nose up, the recovery nose down; the body rises with it (heave)
-        chestPitch += flap * 3.0F * (float) Math.sin((beat - 0.05F) * Math.PI * 2.0);
-        pose.t[sh.root * 3 + 1] += heave(mo, t);
-        // on the ground: the breath, each step's lurch and roll, the body dipping as each foot takes the weight
+        float pitch = lerp(groundPitch, pitchAir, air);
+        pitch += flap * 3.5F * (float) Math.sin((beat - 0.05F) * Math.PI * 2.0);
         float breath = (float) Math.sin(t * 1.3);
-        chestPitch += mo.perch * (1.2F * breath + mo.walk * 3.0F * (float) Math.sin(mo.stride * 2.0F));
-        float roll = mo.perch * mo.walk * 4.0F * (float) Math.sin(mo.stride);
-        pose.t[sh.root * 3 + 1] -= mo.perch * mo.walk * 0.12F * (0.5F + 0.5F * (float) Math.cos(mo.stride * 2.0F));
-        // 3.9.7: the Wind Gust: it rears up (on the ground as a bird does to beat its wings, in the air braking) so the flap drives down
-        // and forward, rocking a little forward with the flap
+        pitch += mo.perch * (1.0F * breath + mo.walk * 2.5F * (float) Math.sin(mo.stride * 2.0F));
         float gw = gustWeight(mo.gust);
         if (gw > 0.0F) {
-            float rear = mo.perch * 40.0F + air * 30.0F;
-            float rock = mo.gust < GUST_RAISE ? 0.0F : -10.0F * smooth((mo.gust - GUST_RAISE) / 0.15F);
-            chestPitch += gw * (rear * smooth(mo.gust / 0.25F) + rock);
+            float rear = mo.perch * 34.0F + air * 26.0F;
+            float rock = mo.gust < GUST_RAISE ? 0.0F : -9.0F * smooth((mo.gust - GUST_RAISE) / 0.15F);
+            pitch += gw * (rear * smooth(mo.gust / 0.25F) + rock);
         }
-        turn(pose, sh.chest, chestPitch, 1, 0, 0);
-        turn(pose, sh.chest, roll, 0, 0, 1);
-        float dip = mo.land;
-        // ---- the neck and the head (the owner: "His neck is too stiff"): held level whatever the chest's pitch, turned after the look,
-        // an S that sways slowly and breathes, the head snapping between still looks as a bird's (on the ground), thrust forward with
-        // each step (a pigeon's bob, on a monster), undulating with the beats in the air
-        float level = Math.min(LEVEL_MOST, -chestPitch) * mo.form;
-        float look = clampf(mo.look, -50.0F, 50.0F);
-        float follow = clampf(mo.turn, -70.0F, 70.0F);
-        float twitch = mo.perch * twitch(t);
-        float jerkYaw = mo.perch * (jerk(t, 0.9F) * (22.0F - 10.0F * mo.walk));
-        float jerkPitch = mo.perch * jerk(t + 37.0F, 1.3F) * 8.0F;
-        float swayYaw = 10.0F * (float) Math.sin(t * 0.37) + 4.0F * (float) Math.sin(t * 0.91 + 1.3);
-        // (diving, the neck held straight down the dive: bent more there, its ruff tore)
-        float swayPitch = 7.0F * (float) Math.sin(t * 0.6) * (0.6F + 0.4F * mo.perch) * (1.0F - 0.85F * mo.dive);
-        float wave = flap * 6.0F * (float) Math.sin((beat - 0.25F) * Math.PI * 2.0) * (1.0F - mo.dive);
-        float thrust = mo.perch * mo.walk * thrust(mo.stride * 2.0F);
-        float bob = thrust * 14.0F + jerkPitch;
-        float lunge = biteLunge(mo.bite);
-        quat(pose, sh.neck1, NECK_FRONT + follow * 0.35F + swayYaw * 0.6F + jerkYaw * 0.3F,
-            level * 0.5F - look * 0.25F + bob * 0.5F + swayPitch + wave - lunge * 22.0F - 6.0F * dip);
-        quat(pose, sh.neck2, follow * 0.3F - swayYaw * 0.25F,
-            level * 0.3F - look * 0.25F + bob * 0.3F - swayPitch * 0.8F - wave * 0.7F - lunge * 18.0F);
-        quat(pose, sh.head, HEAD_FRONT + follow * 0.3F + jerkYaw * 0.7F + swayYaw * 0.15F,
-            level * 0.2F - look * 0.5F + lunge * 14.0F - swayPitch * 0.3F);
-        turn(pose, sh.head, twitch, 0, 0, 1);
-        // ---- the jaw: the mouth as asked, else the breath opening it now and then (on the ground a slow, hungry gape)
+        turn(pose, sh.root, pitch, 1, 0, 0);
+        turn(pose, sh.root, mo.perch * mo.walk * 3.0F * (float) Math.sin(mo.stride), 0, 0, 1);
+        pose.t[sh.root * 3 + 1] += heave(mo, t) - mo.perch * mo.walk * 0.1F * (0.5F + 0.5F * (float) Math.cos(mo.stride * 2.0F))
+            - mo.land * 0.35F;
+        // the chest swelling with the breath, lifted a little over the hips standing (a raptor's proud chest)
+        turn(pose, sh.chest, mo.perch * (6.0F + 1.5F * breath) * mo.form, 1, 0, 0);
+        pose.solve();
+        // ---- the legs (on the ground first: everything below the hips stands on them)
+        for (int s = 0; s < 2; s++) {
+            leg(pose, sh, s, mo, air, t);
+        }
+        // ---- the neck and the head
+        neck(pose, sh, mo, t, flap, beat);
+        // ---- the jaw
         float mouth = mo.mouth >= 0.0F ? mo.mouth : ambientMouth(t, mo.perch);
         mouth = Math.max(mouth, biteMouth(mo.bite));
-        // 3.9.7: the Yokai Beam: the jaws opening as the fire gathers in them, thrown wide as it pours out
-        mouth = Math.max(mouth, Math.max(0.45F + 0.4F * mo.charge, mo.pour) * (mo.charge > 0.0F || mo.pour > 0.0F ? 1.0F : 0.0F));
-        turn(pose, sh.jaw, lerp(JAW_SHUT, JAW_WIDE, mouth), JAW_AXIS[0], JAW_AXIS[1], JAW_AXIS[2]);
-        // ---- the black ribbon: swaying with the breath and the wind
-        turn(pose, sh.halo, 3.0F * (float) Math.sin(t * 0.9) + 6.0F * mo.speed * air, 1, 0, 0);
-        turn(pose, sh.halo, 2.5F * (float) Math.sin(t * 0.7 + 1.0), 0, 0, 1);
-        pose.t[sh.halo * 3 + 2] -= RIBBON_AHEAD;
+        if (mo.charge > 0.0F || mo.pour > 0.0F) {
+            mouth = Math.max(mouth, Math.max(0.45F + 0.4F * mo.charge, mo.pour));
+        }
+        turn(pose, sh.jaw, JAW_WIDE * mouth, JAW_AXIS[0], JAW_AXIS[1], JAW_AXIS[2]);
         // ---- the wings
         for (int s = 0; s < 2; s++) {
-            wing(pose, sh, s, mo, cyc, flap, air, t);
+            wing(pose, sh, s, mo, cyc, flap, glide, air, t);
         }
-        // ---- the legs (the body's lean on the ground undone at the hips: they stand upright under it)
-        for (int s = 0; s < 2; s++) {
-            leg(pose, sh, s, mo, air, t, -groundPitch);
-        }
-        // ---- the change: each group grown (Motion.grown: 0 none, 1 full)
-        if (mo.form < 1.0F || mo.grown[G_WINGS] < 1.0F || mo.grown[G_TAIL] < 1.0F) {
+        // ---- the change: each group grown
+        if (mo.form < 1.0F || mo.grown[G_WINGS] < 1.0F || mo.grown[G_TAIL] < 1.0F || mo.grown[G_NECK] < 1.0F
+            || mo.grown[G_LEGS] < 1.0F || mo.grown[G_RIBBON] < 1.0F) {
             grow(pose, sh, mo);
         }
         pose.solve();
-        // ---- the tail along its line (the chest and the pelvis placed first)
+        // ---- the tail, the mane, the ribbon (each placed from what is posed before them)
         tail(sh, pose, mo, air, t);
+        hair(sh, pose, mo, t);
+        ribbon(sh, pose);
         pose.solve();
     }
 
+    // ------------------------------------------------------------------------------------------------------------------ the neck
+
     /**
-     * 3.9.5 (the owner: "when you're landing, you go into the ground"): how high its chest stands over its feet on the ground (units). In
-     * the air the player's feet are held that far under its chest (client/itsumade/ItsuFx), so it comes down onto its feet, never into
-     * the ground, and its feet stay where the player's are when it lands.
+     * The neck free (the owner: "The neck should be more free, and it's still like a stiff fucking stick"): the head's wanted turn (level,
+     * the beak toward the look; snapping between still looks as a bird's head does on the ground, thrust forward with each step, a slow
+     * sway, the twitch) is shared out along the eleven neck joints about one axis (so they add up exactly), the lower neck carrying more;
+     * an S drawn into it (the base reaching forward, the top curling back up) and the bite's lunge on top; the head takes the rest.
      */
-    public static float chestHeight(DragonModel m, Shape sh) {
-        DragonPose pose = new DragonPose(m);
-        Motion mo = new Motion();
-        mo.perch = 1.0F;
-        pose(m, sh, pose, mo, 0.0F);
-        float[] g = pose.global;
-        float foot = Float.MAX_VALUE;
-        for (int s = 0; s < 2; s++) {
-            int toe = sh.leg[s][2];
-            foot = Math.min(foot, g[toe * 12 + 7] - (sh.ry(toe) - sh.feet));
+    static void neck(DragonPose pose, Shape sh, Motion mo, float t, float flap, float beat) {
+        float look = clampf(mo.look, -55.0F, 55.0F);
+        float follow = clampf(mo.turn, -80.0F, 80.0F);
+        float jerkYaw = mo.perch * jerk(t, 0.9F) * (16.0F - 8.0F * mo.walk);
+        float jerkPitch = mo.perch * jerk(t + 37.0F, 1.3F) * 6.0F;
+        float swayYaw = 7.0F * (float) Math.sin(t * 0.37) + 3.0F * (float) Math.sin(t * 0.91 + 1.3);
+        float swayPitch = 4.0F * (float) Math.sin(t * 0.6) * (1.0F - 0.8F * mo.dive);
+        float thrust = mo.perch * mo.walk * thrust(mo.stride * 2.0F);
+        float lunge = biteLunge(mo.bite);
+        float wave = flap * 4.0F * (float) Math.sin((beat - 0.25F) * Math.PI * 2.0);
+        float yaw = -follow * 0.85F - jerkYaw - swayYaw;
+        float pitch = -look * 0.75F - jerkPitch + swayPitch + wave + 6.0F * mo.perch - lunge * 4.0F;
+        float roll = mo.perch * twitch(t);
+        // the head's wanted frame: the rest beak turned ahead, rolled (the twitch), pitched and turned to the look
+        float[] g = qMul(qAxis(0, 1, 0, yaw), qMul(qAxis(1, 0, 0, pitch), qMul(qAxis(0, 0, 1, roll), qAxis(0, 1, 0, BEAK_TURN))));
+        float[] c = globalQ(pose, sh.chest);
+        float[] need = qMul(qConj(c), g);
+        float[] aa = axisAngle(need);
+        int n = sh.neck.length;
+        // the S: the neck's base reaching forward and down, its top curling back up under the head (about the body's across axis)
+        float s = mo.form * (NECK_S + 6.0F * mo.perch * thrust + lunge * 9.0F - 8.0F * mo.dive);
+        for (int i = 0; i < n; i++) {
+            float u = i / (float) (n - 1);
+            float share = NECK_SHARE * (1.6F - 1.2F * u) / n / 1.0F;
+            float[] q = qAxis(aa[0], aa[1], aa[2], aa[3] * share);
+            float bend = s * (u < 0.5F ? 1.0F : -1.0F) * (float) Math.sin(Math.PI * (u < 0.5F ? u * 2.0F : u * 2.0F - 1.0F));
+            // the lift's lower joints raised, its upper joints curling back down by as much (so the head's own joint stays near its
+            // rest: the undercoat and the nape are woven between the head and the neck and tore when the head took it all)
+            float lift = NECK_LIFT * mo.form * mo.perch * (u < 0.45F ? 1.0F : -LIFT_LOWER / (float) (n - LIFT_LOWER));
+            q = qMul(qAxis(1, 0, 0, -bend + lift), q);
+            int o = sh.neck[i] * 4;
+            System.arraycopy(q, 0, pose.q, o, 4);
         }
-        return g[sh.chest * 12 + 7] - foot;
+        // the head exactly as wanted, whatever the neck did
+        float[] parent = globalQ(pose, sh.neck[n - 1]);
+        float[] q = qMul(qConj(parent), g);
+        System.arraycopy(q, 0, pose.q, sh.head * 4, 4);
     }
 
-    /**
-     * 3.9.5 (the owner: "This is not how wings pose of a bird. Please research how a fucking bird uses his wings"): on the ground a
-     * bird's wings are FOLDED against its body: the upper arm laid back and down along the flank ({@link #FOLD_DOWN}, onto the back by
-     * {@link #FOLD_ONTO}), the forearm folded forward beside it at the elbow ({@link #FOLD_ELBOW}), the hand folded back at the wrist
-     * ({@link #FOLD_WRIST}) so the long flight feathers lie along the back and their tips reach past the hips. Degrees, the left wing's
-     * (the right mirrored): about the fore and aft axis (+ up), about the across axis (+ onto the back... - off it), about the up axis
-     * within the wing's own plane (+ the tip forward).
-     */
-    static float FOLD_DOWN = -78.0F;
-    static float FOLD_ONTO = -16.0F;
-    static float FOLD_ELBOW = 78.0F;
-    static float FOLD_WRIST = -118.0F;
-    static float FOLD_FINGER = -18.0F;
+    /** The share of the head's turn the neck carries (the rest by the head), and the S drawn into it (degrees a joint at its most). */
+    static float NECK_SHARE = 0.92F;
+    static float NECK_S = 7.0F;
+    /** Standing, the neck's lower joints lifted back (degrees each): the neck reaching up and forward, the head carried high. */
+    static float NECK_LIFT = 10.0F;
+    /** How many of the neck's joints (from its base) are lifted (u < 0.45 of eleven). */
+    static final int LIFT_LOWER = 5;
+    /** How far the ribbon's lowest point keeps over the ground (units). */
+    static final float RIBBON_CLEAR = 0.15F;
+
+    // ------------------------------------------------------------------------------------------------------------------ the wings
 
     /**
-     * A wing, as a bird's (the owner, 3.9.5). In the air: the DOWNSTROKE (the first {@link #DOWN_PART} of a beat, the power stroke) with
-     * the wing fully spread, swept from high over the back to low under the body, a little forward, its tip bending up under the load; the
-     * RECOVERY (the rest) with the wing folded at the elbow and the wrist (the hand swept back, the feathers turned to slip through the
-     * air) as it is drawn up close and back, opening again at the top. Fast: shallower, swept back; gliding: spread and still with a
-     * dihedral; diving: half folded; flaring to land: thrown up and spread, the beats braking. On the ground folded ({@link #FOLD_DOWN} and
-     * on), breathing with the body, shrugged now and then, rousing (a shake) now and then; walking, lifted a little for balance; the change's
-     * spread ({@link Motion#spread}): thrown wide and up.
+     * Folded on the ground, the Z of a real bird's wing (the elbow and the wrist flexed together): the humerus swept back along the body
+     * ({@link #FOLD_SWEEP}), the forearm folded forward over it ({@link #FOLD_ELBOW}), the hand folded back ({@link #FOLD_WRIST}), then
+     * the whole wing lowered onto the flank ({@link #FOLD_DROP}) with its upper side out; the tips crossing over the rump.
      */
-    static void wing(DragonPose pose, Shape sh, int s, Motion mo, float cyc, float flap, float air, float t) {
+    static float FOLD_SWEEP = -78.0F;
+    static float FOLD_ELBOW = 150.0F;
+    static float FOLD_WRIST = -150.0F;
+    static float FOLD_DROP = -78.0F;
+    static float FOLD_TWIST = 0.0F;
+
+    /**
+     * A wing. In the air: the DOWNSTROKE (the first {@link #DOWN_PART} of a beat) with the wing fully spread, from high over the back to low
+     * under the body; the UPSTROKE with the wrist flexed and the hand drawn in, swept back, opening again at the top. Gliding: held out
+     * level with a dihedral, the tips curled up. The landing's deep stall: raised and swept forward, beating to brake. Diving: half folded,
+     * swept back. On the ground: folded in the Z, breathing, now and then shrugged or roused; the change's spread: thrown wide.
+     */
+    static void wing(DragonPose pose, Shape sh, int s, Motion mo, float cyc, float flap, float glide, float air, float t) {
         float sgn = s == 0 ? 1.0F : -1.0F;
         int[] w = sh.wing[s];
-        // ---- the air: the stroke
-        float amp = lerp(1.0F, 0.72F, mo.speed);
-        float high = 50.0F * amp;
-        float low = -36.0F * amp;
-        float lift;
+        // ---- the stroke (elevation + up, sweep + forward, the elbow and wrist flexing in the wing's plane: + forward)
+        float amp = lerp(1.0F, 0.75F, mo.speed);
+        float high = 48.0F * amp;
+        float low = -38.0F * amp;
+        float elev;
         float flex;
-        float fwd;
-        float tip;
+        float sweep;
         if (cyc < DOWN_PART) {
             float u = cyc / DOWN_PART;
-            lift = high + (low - high) * smooth(u);
+            elev = high + (low - high) * smooth(u);
             flex = 0.0F;
-            fwd = 9.0F * (float) Math.sin(Math.PI * u);
-            tip = 10.0F * (float) Math.sin(Math.PI * u);
+            sweep = 8.0F * (float) Math.sin(Math.PI * u);
         } else {
             float u = (cyc - DOWN_PART) / (1.0F - DOWN_PART);
-            lift = low + (high - low) * smooth(u);
-            flex = (float) Math.sin(Math.PI * Math.min(1.0F, u * 1.15F));
-            fwd = -14.0F * flex;
-            tip = -12.0F * flex;
+            elev = low + (high - low) * smooth(u);
+            flex = (float) Math.sin(Math.PI * Math.min(1.0F, u * 1.1F));
+            sweep = -12.0F * flex;
         }
-        lift *= flap;
-        flex *= flap;
-        fwd *= flap;
-        tip *= flap;
-        float sweep = 24.0F * smooth((mo.speed - 0.4F) / 0.6F) * air * (1.0F - mo.flare) + 16.0F * mo.dive;
-        float glide = mo.glide * air * (1.0F - mo.flare);
-        float aLift = lift + air * (4.0F + glide * (3.0F + 2.0F * (float) Math.sin(t * 0.8 + s))) + mo.flare * 28.0F;
-        float aSweep = fwd - sweep + mo.flare * 4.0F;
-        float diveFold = 0.45F * mo.dive;
-        float aElbow = 40.0F * flex + 60.0F * diveFold;
-        float aWrist = -72.0F * flex - 80.0F * diveFold;
-        float aFinger = -24.0F * flex;
-        float aTip = tip;
-        // ---- the ground: folded, breathing, shrugging and rousing now and then, lifted a little with the steps for balance
-        float breath = 2.0F * (float) Math.sin(t * 1.3);
-        float shrug = 8.0F * smooth(((float) Math.sin(t * 0.43 + s * 0.6) - 0.78F) / 0.22F);
+        float aElev = elev * flap + glide * (6.0F + 1.5F * (float) Math.sin(t * 0.8 + s)) + mo.flare * 30.0F;
+        float back = 22.0F * smooth((mo.speed - 0.4F) / 0.6F) * (1.0F - mo.flare) + 30.0F * mo.dive;
+        float aSweep = sweep * flap - back + mo.flare * 16.0F;
+        float aElbow = -26.0F * flex * flap + 50.0F * mo.dive * 0.5F;
+        float aWrist = 40.0F * flex * flap - 50.0F * mo.dive * 0.5F;
+        float aTip = (10.0F * (cyc < DOWN_PART ? (float) Math.sin(Math.PI * cyc / DOWN_PART) : 0.0F) * flap) + glide * 9.0F
+            + mo.flare * 12.0F;
+        // ---- the ground: the Z fold, breathing, shrugged now and then, roused (a shake) now and then, lifted a little walking
+        float breath = 1.5F * (float) Math.sin(t * 1.3);
+        float shrug = 6.0F * smooth(((float) Math.sin(t * 0.43 + s * 0.6) - 0.8F) / 0.2F);
         float rouse = smooth(((float) Math.sin(t * 0.19 + 2.0) - 0.9F) / 0.1F);
-        float shake = rouse * 5.0F * (float) Math.sin(t * 34.0 + s);
-        float balance = mo.walk * 6.0F * Math.max(0.0F, (float) Math.sin(mo.stride + (s == 0 ? Math.PI : 0.0)));
-        float gLift = FOLD_DOWN + breath + shrug + shake + balance + rouse * 10.0F;
-        float gOnto = FOLD_ONTO;
-        float gElbow = FOLD_ELBOW - rouse * 12.0F;
-        float gWrist = FOLD_WRIST + rouse * 18.0F + balance * 1.5F;
-        float gFinger = FOLD_FINGER;
-        // the change's spread: thrown out wide to the sides (as the human's arms were), a great bird's spread, shaking
+        float shake = rouse * 4.0F * (float) Math.sin(t * 30.0 + s);
+        float balance = mo.walk * 5.0F * Math.max(0.0F, (float) Math.sin(mo.stride + (s == 0 ? Math.PI : 0.0)));
+        float gElev = FOLD_DROP + breath + shrug + shake + balance + rouse * 8.0F;
+        float gSweep = FOLD_SWEEP;
+        float gElbow = FOLD_ELBOW - rouse * 14.0F;
+        float gWrist = FOLD_WRIST + rouse * 18.0F;
+        float gTip = 0.0F;
+        // the change's spread: thrown out wide and up, shaking
         float sp = mo.spread;
-        float spShake = sp * 3.0F * (float) Math.sin(t * 29.0 + s * 1.7);
-        gLift = lerp(gLift, 8.0F + spShake, sp);
-        gOnto = lerp(gOnto, 0.0F, sp);
-        gElbow = lerp(gElbow, 4.0F, sp);
-        gWrist = lerp(gWrist, -4.0F + spShake, sp);
-        gFinger = lerp(gFinger, 0.0F, sp);
+        float spShake = sp * 2.5F * (float) Math.sin(t * 29.0 + s * 1.7);
+        gElev = lerp(gElev, 14.0F + spShake, sp);
+        gSweep = lerp(gSweep, 4.0F, sp);
+        gElbow = lerp(gElbow, 0.0F, sp);
+        gWrist = lerp(gWrist, spShake, sp);
         float p = mo.perch;
-        float shoulderLift = lerp(aLift, gLift, p);
-        float shoulderOnto = lerp(0.0F, gOnto, p);
-        float shoulderSweep = lerp(aSweep, 0.0F, p);
+        float elevNow = lerp(aElev, gElev, p);
+        float sweepNow = lerp(aSweep, gSweep, p);
         float elbow = lerp(aElbow, gElbow, p);
         float wrist = lerp(aWrist, gWrist, p);
-        float finger = lerp(aFinger, gFinger, p);
-        float tipBend = lerp(aTip, 0.0F, p);
-        // 3.9.7: the Wind Gust: the wings opened full and raised, then brought down in one huge flap, a little forward
+        float tip = lerp(aTip, gTip, p);
+        // the Wind Gust: opened full and raised, then brought down in one huge flap, a little forward
         float gw = gustWeight(mo.gust);
         if (gw > 0.0F) {
             float u = mo.gust;
             float flapping = u >= GUST_RAISE && u < GUST_FLAP + 0.1F ? 1.0F : 0.0F;
-            shoulderLift = lerp(shoulderLift, gustLift(u), gw);
-            shoulderOnto = lerp(shoulderOnto, 0.0F, gw);
-            shoulderSweep = lerp(shoulderSweep, 6.0F * flapping - 10.0F * (1.0F - flapping), gw);
+            elevNow = lerp(elevNow, gustLift(u), gw);
+            sweepNow = lerp(sweepNow, 8.0F * flapping - 6.0F * (1.0F - flapping), gw);
             elbow = lerp(elbow, 0.0F, gw);
-            wrist = lerp(wrist, -6.0F * flapping, gw);
-            finger = lerp(finger, 0.0F, gw);
-            tipBend = lerp(tipBend, 14.0F * flapping, gw);
+            wrist = lerp(wrist, 0.0F, gw);
+            tip = lerp(tip, 14.0F * flapping, gw);
         }
-        turn(pose, w[0], sgn * shoulderLift, 0, 0, 1);
-        turn(pose, w[0], shoulderOnto, 1, 0, 0);
-        turn(pose, w[0], sgn * shoulderSweep, 0, 1, 0);
-        turn(pose, w[1], sgn * elbow, 0, 1, 0);
-        turn(pose, w[2], sgn * wrist, 0, 1, 0);
-        turn(pose, w[2], sgn * tipBend, 0, 0, 1);
-        turn(pose, w[3], sgn * finger, 0, 1, 0);
-        turn(pose, w[3], sgn * tipBend * 0.6F, 0, 0, 1);
+        // shoulder: the rest's lift undone, swept in the wing's plane, then raised or lowered about the body's long axis
+        turn(pose, w[0], sgn * (sweepNow + sh.level[s]), 0, 0, 1);
+        turn(pose, w[0], -sgn * elevNow, 0, 1, 0);
+        // elbow and wrist flexing in the wing's plane (shared over the forearm's two bones and the hand's first two)
+        turn(pose, w[2], sgn * elbow * 0.7F, 0, 0, 1);
+        turn(pose, w[3], sgn * elbow * 0.3F, 0, 0, 1);
+        turn(pose, w[4], sgn * wrist * 0.65F, 0, 0, 1);
+        turn(pose, w[5], sgn * wrist * 0.35F, 0, 0, 1);
+        // the tip bending up (under the downstroke's load, the glide's curl)
+        turn(pose, w[6], -sgn * tip * 0.6F, 0, 1, 0);
+        turn(pose, w[7], -sgn * tip, 0, 1, 0);
+        // folded: each segment of the arm set exactly on its way in the body's frame (the turns above land 15 to 20 degrees off: the
+        // owner's rest wing is swept back and its forearm rises), by the least turn from where the turns put it (keeping its roll): the
+        // humerus back and down along the flank, the forearm forward over it, the hand back nearly level so its tip crosses over the rump
+        float settle = p * (1.0F - mo.spread) * (1.0F - gw);
+        if (settle > 0.0F) {
+            float[] rq = globalQ(pose, sh.root);
+            float[] bk = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+            float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
+            float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
+            float[] hb = level(bk);
+            float[] hand = mix(hb, 1.0F, bk, 0.25F, ot, 0.1F);
+            // only the hand lifted toward its way (the humerus and forearm kept as the turns lay them: set exactly, the feathers
+            // blended between the forearm's and the hand's cambers tore)
+            settle(pose, sh, w[4], sh.dir(w[4], w[7]), hand, settle * HAND_SETTLE);
+        }
+        // folded, the feathers kept trailing back: each camber aimed so the feathers it carries lie straight back along the body (each
+        // row a little further out and lower than the one before: layered, the primaries outermost), whatever the arm under them did
+        float fold = Math.max(p, air * 0.5F * mo.dive) * (1.0F - mo.spread) * (1.0F - gw);
+        if (fold > 0.0F) {
+            float[] rq = globalQ(pose, sh.root);
+            float[] body = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+            float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
+            float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
+            // back along the body on the ground nearly level (the hand's way), in a dive along the body
+            float[] bk = mix(level(body), p, body, 0.35F + (1.0F - p), ot, 0.0F);
+            for (int k = 0; k < 8; k++) {
+                int c = sh.camber[s][k];
+                if (c < 0) {
+                    continue;
+                }
+                float fan = (float) Math.toRadians(sh.fan[s][k]);
+                float[] rest = {sgn * (float) Math.sin(fan), -(float) Math.cos(fan), 0.0F};
+                float o = FOLD_OUT + 0.025F * k;
+                float d = FOLD_DOWN - 0.03F * k;
+                float[] want = {bk[0] + ot[0] * o + dn[0] * d, bk[1] + ot[1] * o + dn[1] * d, bk[2] + ot[2] * o + dn[2] * d};
+                float[] pq = globalQ(pose, sh.parent[c]);
+                float[] local = qRotate(qConj(pq), want);
+                float[] q = onto(rest[0], rest[1], rest[2], local[0], local[1], local[2]);
+                float[] was = {pose.q[c * 4], pose.q[c * 4 + 1], pose.q[c * 4 + 2], pose.q[c * 4 + 3]};
+                System.arraycopy(nlerp(was, q, fold), 0, pose.q, c * 4, 4);
+            }
+        }
     }
 
-    /** The part of a stride a foot is on the ground (a walk: each foot down more than half the time). */
-    static final float STANCE = 0.6F;
-    /** The hip's swing either way walking (degrees). */
-    static final float HIP_SWING = 30.0F;
+    /** How far the folded hand is lifted from where the turns lay it toward its own way (nearly level back). */
+    static float HAND_SETTLE = 0.3F;
+
+    /** A way made level (its height dropped, unit); straight up or down (the change's upright body): straight back. */
+    static float[] level(float[] d) {
+        float l = (float) Math.sqrt(d[0] * d[0] + d[2] * d[2]);
+        return l < 1.0E-3F ? new float[] {0.0F, 0.0F, 1.0F} : new float[] {d[0] / l, 0.0F, d[2] / l};
+    }
+
+    /** a x ka + b x kb + c x kc, made unit. */
+    static float[] mix(float[] a, float ka, float[] b, float kb, float[] c, float kc) {
+        float x = a[0] * ka + b[0] * kb + c[0] * kc;
+        float y = a[1] * ka + b[1] * kb + c[1] * kc;
+        float z = a[2] * ka + b[2] * kb + c[2] * kc;
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return new float[] {x / l, y / l, z / l};
+    }
 
     /**
-     * A leg (the owner: "his feet don't move when he walks"). Walking, a bird's stride: the foot planted flat and drawn back under the
-     * body from ahead to behind (the STANCE part of the stride), then lifted: the tarsus folding up behind, the toes clenching shut,
-     * swung forward high, thrown out and spread just before it plants again; the body dipping as each foot takes the weight (pose()).
-     * Standing: the toes flat on the ground, the weight shifting from foot to foot, now and then one foot lifted, its talons clenching
-     * and opening (scratching at the ground). In the air: tucked under the body, the toes curled; reaching down and ahead, the talons
-     * spread, to land; the touchdown's give. {@code stand}: the body's lean on the ground (degrees, undone at the hips).
+     * A bone turned by the least turn that brings its way (rest {@code rest}, as posed now) onto {@code want} (model space), by {@code k}
+     * (0 none, 1 all): the way set exactly, its roll about it kept.
      */
-    static void leg(DragonPose pose, Shape sh, int s, Motion mo, float air, float t, float stand) {
+    static void settle(DragonPose pose, Shape sh, int bone, float[] rest, float[] want, float k) {
+        float[] pq = globalQ(pose, sh.parent[bone]);
+        float[] q = {pose.q[bone * 4], pose.q[bone * 4 + 1], pose.q[bone * 4 + 2], pose.q[bone * 4 + 3]};
+        float[] now = qRotate(q, rest);
+        float[] local = qRotate(qConj(pq), want);
+        float[] fix = onto(now[0], now[1], now[2], local[0], local[1], local[2]);
+        System.arraycopy(nlerp(q, qMul(fix, q), k), 0, pose.q, bone * 4, 4);
+    }
+
+    /** The folded feathers' way: a little out from the flank and down from straight back (shares of the body's across and down). */
+    static float FOLD_OUT = -0.12F;
+    static float FOLD_DOWN = 0.05F;
+
+
+
+    // ------------------------------------------------------------------------------------------------------------------ the legs
+
+    /**
+     * A leg by its reach (the owner: "talon animations for grabbing, walking, whatsoever to adapt to the ground"): the foot set where it
+     * should be and the two bones (the drumstick and the scaly tarsus) solved to it, their joint bent BACK as a bird's; the foot level and
+     * each toe laid along the ground, the talons curving into it. Walking: each foot planted and drawn back under the body, then lifted
+     * and swung forward, the toes closing as it lifts and spreading to plant. Standing: the weight shifting, now and then a foot lifted,
+     * its talons clenching. In the air: tucked back under the tail, the toes closed; thrown forward and spread to land (the deep stall);
+     * the talons shut round what they carry.
+     */
+    static void leg(DragonPose pose, Shape sh, int s, Motion mo, float air, float t) {
         int[] l = sh.leg[s];
-        float sideSign = s == 0 ? 1.0F : -1.0F;
-        // ---- the air
-        float tuck = air * (1.0F - mo.flare) * (38.0F + 20.0F * mo.speed);
-        float reach = mo.flare * -30.0F;
-        float airAnkle = air * (1.0F - mo.flare) * 30.0F + mo.flare * -10.0F;
-        float airToes = air * (1.0F - mo.flare) * -45.0F + mo.flare * 20.0F;
-        // ---- the ground: the stride (+ hip: the foot ahead)
+        float sgn = s == 0 ? 1.0F : -1.0F;
+        float[] g = pose.global;
+        float hx = g[l[0] * 12 + 3];
+        float hy = g[l[0] * 12 + 7];
+        float hz = g[l[0] * 12 + 11];
+        float len = sh.thighLen[s] + sh.shankLen[s];
+        // ---- the ground: the stride
         float step = mo.perch * mo.walk;
         double ph = mo.stride + (s == 0 ? 0.0 : Math.PI);
         float c = (float) (ph / (Math.PI * 2.0));
         c -= (float) Math.floor(c);
-        float hip;
-        float ankle;
-        float toes;
+        float along;
+        float lift;
+        float curl;
         if (c < STANCE) {
             float u = c / STANCE;
-            hip = HIP_SWING - 2.0F * HIP_SWING * u;
-            ankle = -12.0F * (float) Math.sin(Math.PI * u);
-            toes = -(hip + ankle); // planted flat
+            along = STEP - 2.0F * STEP * u;
+            lift = 0.0F;
+            curl = 0.0F;
         } else {
             float u = (c - STANCE) / (1.0F - STANCE);
-            float up = (float) Math.sin(Math.PI * u);
-            hip = -HIP_SWING + 2.0F * HIP_SWING * smooth(u);
-            ankle = -78.0F * up;
-            // clenched shut as it lifts, thrown open as it reaches to plant
-            float open = smooth((u - 0.65F) / 0.35F);
-            toes = 70.0F * up * (1.0F - open) - (hip + ankle) * open;
+            along = -STEP + 2.0F * STEP * smooth(u);
+            lift = LIFT * (float) Math.sin(Math.PI * u);
+            float open = smooth((u - 0.6F) / 0.4F);
+            curl = (float) Math.sin(Math.PI * Math.min(1.0F, u * 1.4F)) * (1.0F - open);
         }
-        hip *= step;
-        ankle *= step;
-        toes *= step;
-        float splay = step * 5.0F;
-        // ---- standing: the weight shifting, a foot lifted now and then, the talons flexing
+        along *= step;
+        lift *= step;
+        curl *= step;
+        // standing: the weight shifting, a foot lifted now and then and its talons flexing (scratching at the ground)
         float still = mo.perch * (1.0F - mo.walk);
-        float shift = still * 3.0F * (float) Math.sin(t * 0.9 + s * Math.PI);
-        float raise = still * smooth(((float) Math.sin(t * 0.47 + s * 2.4) - 0.8F) / 0.2F);
-        float clench = still * (0.5F + 0.5F * (float) Math.sin(t * 5.0 + s)) * raise;
-        hip += shift + 22.0F * raise;
-        ankle += -36.0F * raise;
-        toes += 50.0F * clench + (14.0F * raise - shift) * (1.0F - clench);
-        // 3.9.7: carrying: the legs reached down under it, the talons clenched round what they hold
-        hip -= 24.0F * mo.grip * air;
-        ankle -= 10.0F * mo.grip * air;
-        toes += 55.0F * mo.grip;
-        // the touchdown's give: the knees folding under the weight
-        float give = mo.land * 22.0F;
-        float upright = mo.perch * stand;
-        turn(pose, l[0], tuck + reach + upright + hip - give * 0.6F, 1, 0, 0);
-        turn(pose, l[0], sideSign * (splay + 3.0F * still), 0, 0, 1);
-        turn(pose, l[1], ankle + airAnkle - give, 1, 0, 0);
-        turn(pose, l[2], toes + airToes + give * 1.6F, 1, 0, 0);
+        float raise = still * smooth(((float) Math.sin(t * 0.47 + s * 2.4) - 0.82F) / 0.18F);
+        float clench = raise * (0.5F + 0.5F * (float) Math.sin(t * 5.0 + s));
+        lift += 0.45F * raise;
+        curl = Math.max(curl, clench);
+        float gx = hx + sgn * 0.22F;
+        float gz = hz - 0.25F - along;
+        float gy = GROUND + FOOT_LIFT + lift - mo.land * 0.25F;
+        // ---- the air: tucked back under the tail; thrown forward and down to land; reached down to carry
+        float tuck = air * (1.0F - mo.flare) * (1.0F - mo.grip);
+        float[] rq = globalQ(pose, sh.root);
+        float[] bk = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+        float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
+        float ax = hx + sgn * 0.2F + bk[0] * 1.7F + dn[0] * 0.45F;
+        float ay = hy + bk[1] * 1.7F + dn[1] * 0.45F;
+        float az = hz + bk[2] * 1.7F + dn[2] * 0.45F;
+        float fx = hx + sgn * 0.35F;
+        float fy = hy - len * 0.92F;
+        float fz = hz - 0.9F;
+        float cx = hx + sgn * 0.25F;
+        float cy = hy - len * 0.88F;
+        float cz = hz - 0.2F;
+        float reachDown = air * mo.flare;
+        float carry = air * mo.grip * (1.0F - mo.flare);
+        float tx = lerp(gx, ax, tuck) + (fx - gx) * reachDown + (cx - gx) * carry;
+        float ty = lerp(gy, ay, tuck) + (fy - gy) * reachDown + (cy - gy) * carry;
+        float tz = lerp(gz, az, tuck) + (fz - gz) * reachDown + (cz - gz) * carry;
+        // the joint between bends back (+z), a little out
+        ik(pose, sh, s, hx, hy, hz, tx, ty, tz, sgn * 0.25F, 0.0F, 1.0F);
+        // ---- the foot level and its toes: flat on the ground; curled in flight; spread to land; shut round what it carries
+        float toeCurl = Math.max(curl, air * (1.0F - mo.flare) * (0.55F + 0.45F * mo.grip));
+        toeCurl = Math.max(toeCurl, mo.grip);
+        float spread = air * mo.flare;
+        foot(pose, sh, s, toeCurl, spread, mo.perch, mo.grip);
+    }
+
+    /** The two leg bones solved so the foot's joint lands on (tx, ty, tz), their joint bent toward (px, py, pz). */
+    static void ik(DragonPose pose, Shape sh, int s, float hx, float hy, float hz, float tx, float ty, float tz, float px, float py,
+                   float pz) {
+        int[] l = sh.leg[s];
+        float a = sh.thighLen[s];
+        float b = sh.shankLen[s];
+        float dx = tx - hx;
+        float dy = ty - hy;
+        float dz = tz - hz;
+        float d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float most = (a + b) * REACH;
+        float least = Math.abs(a - b) + 0.05F;
+        float dd = clampf(d, least, most);
+        float nx = dx / Math.max(d, 1.0E-6F);
+        float ny = dy / Math.max(d, 1.0E-6F);
+        float nz = dz / Math.max(d, 1.0E-6F);
+        float pd = px * nx + py * ny + pz * nz;
+        float ux = px - nx * pd;
+        float uy = py - ny * pd;
+        float uz = pz - nz * pd;
+        float ul = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+        ux /= ul;
+        uy /= ul;
+        uz /= ul;
+        float cosA = clampf((a * a + dd * dd - b * b) / (2.0F * a * dd), -1.0F, 1.0F);
+        float sinA = (float) Math.sqrt(1.0F - cosA * cosA);
+        float jx = hx + (nx * cosA + ux * sinA) * a;
+        float jy = hy + (ny * cosA + uy * sinA) * a;
+        float jz = hz + (nz * cosA + uz * sinA) * a;
+        float ex = hx + nx * dd;
+        float ey = hy + ny * dd;
+        float ez = hz + nz * dd;
+        aim(pose, sh, l[0], sh.dir(l[0], l[1]), jx - hx, jy - hy, jz - hz);
+        aim(pose, sh, l[1], sh.dir(l[1], l[2]), ex - jx, ey - jy, ez - jz);
     }
 
     /**
-     * The tail laid along a line: each segment turned (the least turn) so it points where its line goes. In the air it streams back
-     * from the pelvis, a little low, a slow wave running down it (smaller and quicker the faster it flies, all but straight gliding); on
-     * the ground it goes down to the ground and drags behind, crawling in an S that runs back along it as the creature walks, its tip
-     * curling.
+     * The foot: level (its toes' bases in the ground's plane), each front toe laid out along its heading, its joints pitched down by
+     * {@code curl} (0 flat, the talons into the ground; 1 shut), the fan spread wider by {@code spread} (reaching to land); the hallux back.
+     */
+    static void foot(DragonPose pose, Shape sh, int s, float curl, float spread, float perch, float grip) {
+        int foot = sh.leg[s][2];
+        // the foot bone held level (as at rest, turned no way): its toes are laid by their own bones
+        float[] parentQ = globalQ(pose, sh.parent[foot]);
+        System.arraycopy(qConj(parentQ), 0, pose.q, foot * 4, 4);
+        float sgn = s == 0 ? 1.0F : -1.0F;
+        for (int c = 0; c < 4; c++) {
+            int[] bones = sh.toes[s][c];
+            float[] h = sh.heading[s][c];
+            float hx = h[0];
+            float hz = h[1];
+            if (spread > 0.0F && c < 3) {
+                float a = (float) Math.atan2(hx, -hz);
+                float want = sgn * (float) Math.toRadians(TOE_OUT);
+                a = want + (a - want) * (1.0F + 0.5F * spread);
+                hx = (float) Math.sin(a);
+                hz = -(float) Math.cos(a);
+            }
+            // pitch down at each joint (degrees): flat on the ground, the talons hooked into it; shut: curled right under
+            float[] flat = c == 3 ? new float[] {8, 4, 6, 30} : new float[] {6, 0, 4, 32};
+            float[] shut = c == 3 ? new float[] {25, 70, 110, 150} : new float[] {35, 75, 115, 150};
+            float[] open = c == 3 ? new float[] {-8, -6, 0, 30} : new float[] {-14, -8, -2, 35};
+            for (int k = 0; k < 3; k++) {
+                float pd = lerp(lerp(flat[k], open[k], spread), shut[k], curl);
+                float pr = (float) Math.toRadians(pd);
+                float dx = hx * (float) Math.cos(pr);
+                float dy = -(float) Math.sin(pr);
+                float dz = hz * (float) Math.cos(pr);
+                aim(pose, sh, bones[k], sh.dir(bones[k], bones[k + 1]), dx, dy, dz);
+            }
+            // the claw itself hooked down off the last joint
+            float claw = lerp(lerp(flat[3], open[3], spread), shut[3], curl) - lerp(lerp(flat[2], open[2], spread), shut[2], curl);
+            float ax = -hz;
+            float az = hx;
+            float[] pq = globalQ(pose, bones[2]);
+            float[] local = qRotate(qConj(pq), new float[] {ax, 0.0F, az});
+            turn(pose, bones[3], -claw, local[0], local[1], local[2]);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the tail
+
+    /** The most a tail joint bends from the one before it (degrees); its droop in the air (the way's y). */
+    static final float TAIL_BEND = 26.0F;
+    static float TAIL_DROP = -0.04F;
+    /** The S it lies in along the ground (the way's sideways share at its widest). */
+    static float TAIL_S = 0.55F;
+
+    /**
+     * The tail laid along a line, each joint aimed down its own way: in the air streaming straight back from the body, a slow wave down
+     * it, swinging out against the turns and the climbs (the springs); in the landing's stall pressed down as a brake; on the ground going
+     * down to the ground behind the legs and along it, swaying slowly, crawling in an S as it walks, the flame end lifted.
      */
     static void tail(Shape sh, DragonPose pose, Motion mo, float air, float t) {
         int n = sh.tail.length;
-        // the pelvis's global frame (its rotation as a 3 x 3 and its place)
         float[] g = pose.global;
-        int pb = sh.pelvis;
-        float[] rot = {g[pb * 12], g[pb * 12 + 1], g[pb * 12 + 2], g[pb * 12 + 4], g[pb * 12 + 5], g[pb * 12 + 6], g[pb * 12 + 8],
-            g[pb * 12 + 9], g[pb * 12 + 10]};
-        orthonormal(rot);
-        float[] at = {g[sh.tail[0] * 12 + 3], g[sh.tail[0] * 12 + 7], g[sh.tail[0] * 12 + 11]};
-        // the ground: under the feet as they stand now (their toes' joints, less the talons' reach below them at rest)
-        float floor = Float.MAX_VALUE;
-        for (int side = 0; side < 2; side++) {
-            int toe = sh.leg[side][2];
-            floor = Math.min(floor, g[toe * 12 + 7] - (sh.ry(toe) - sh.feet));
-        }
-        floor += 0.05F;
-        float wave = (float) (t * (1.2 + 1.5 * mo.speed));
-        float px = 0.0F;
-        float py = -1.0F;
-        float pz = 0.0F;
-        float crawl = mo.stride * 1.3F + t * 0.6F;
+        // the body's backward way (its rest -Y as the root turns it now) and its across way
+        float[] rq = globalQ(pose, sh.root);
+        float[] backDir = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+        float[] upDir = qRotate(rq, new float[] {0.0F, 0.0F, 1.0F});
+        // the ground where its toes stand now (the body bobs with each step: a fixed height let the tail sink)
+        float[] f = new float[3];
+        footing(sh, pose, f);
+        float floor = f[1] + 0.08F;
+        float px = g[sh.tail[0] * 12 + 3];
+        float py = g[sh.tail[0] * 12 + 7];
+        float pz = g[sh.tail[0] * 12 + 11];
+        float[] prev = null;
+        Springs sp = mo.springs;
+        float wave = (float) (t * (1.1 + 1.3 * mo.speed));
+        float crawl = mo.stride * 1.2F + t * 0.5F;
         for (int i = 0; i < n; i++) {
             int b = sh.tail[i];
-            float[] next = i + 1 < n ? new float[] {sh.rx(sh.tail[i + 1]), sh.ry(sh.tail[i + 1]), sh.rz(sh.tail[i + 1])} : sh.tailEnd;
-            float rdx = next[0] - sh.rx(b);
-            float rdy = next[1] - sh.ry(b);
-            float rdz = next[2] - sh.rz(b);
-            float len = (float) Math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
+            int next = i + 1 < n ? sh.tail[i + 1] : sh.flameBase;
+            float len = sh.dist(b, next);
             float u = i / (float) (n - 1);
-            // where the line goes: in the air, back and a little down with the wave; on the ground, down to it then back along it
-            float ax = 0.22F * u * (float) Math.sin(wave * 0.7 - u * 4.0);
-            float ay = -0.22F + (0.38F - 0.22F * mo.speed) * (0.35F + u) * (float) Math.sin(wave - u * 6.5) * (1.0F - 0.7F * mo.glide);
-            float az = 1.0F;
             float radius = 0.55F - 0.35F * u;
-            float gx;
+            // ---- the air: back along the body, a little low, a slow wave; pressed down in the stall
+            float swingYaw = (float) Math.toRadians(sp.tailYaw[Math.min(i * sp.tailYaw.length / n, sp.tailYaw.length - 1)]);
+            float swingPitch = (float) Math.toRadians(sp.tailPitch[Math.min(i * sp.tailPitch.length / n, sp.tailPitch.length - 1)]);
+            float side = (0.1F + 0.22F * u) * (float) Math.sin(wave * 0.7 - u * 4.5) * (1.0F - 0.6F * mo.glide);
+            float drop = TAIL_DROP - 0.5F * mo.flare + 0.1F * (0.3F + u) * (float) Math.sin(wave - u * 6.0) * (1.0F - 0.7F * mo.glide);
+            float ax = backDir[0] + side;
+            float ay = backDir[1] * 0.4F + drop;
+            float az = backDir[2];
+            // the swing after the turns (about the world's up) and the climbs
+            float cy = (float) Math.cos(swingYaw);
+            float sy = (float) Math.sin(swingYaw);
+            float rx = ax * cy + az * sy;
+            float rz = -ax * sy + az * cy;
+            ax = rx;
+            az = rz;
+            ay += (float) Math.sin(swingPitch) * -1.0F;
+            // ---- the ground: down behind the legs to the ground, then along it; swaying, crawling in an S walking
+            float sway = (0.3F + 0.5F * u) * (mo.walk * (float) Math.sin(crawl - u * 7.0) + (1.0F - mo.walk) * 0.45F * (float) Math.sin(t * 0.5
+                - u * 3.5)) + TAIL_S * (float) Math.sin(u * Math.PI * 1.6);
+            float gx = sway;
             float gy;
-            float gz;
-            // on the ground (the owner's line): back from the hips nearly level, sloping down to the ground about half way along, then
-            // along it; standing, swaying slowly from side to side; walking, crawling in an S that runs back along it; the tip flicking
-            float side = (0.35F + 0.5F * u) * (mo.walk * (float) Math.sin(crawl - u * 7.5)
-                + (1.0F - mo.walk) * 0.55F * (float) Math.sin(t * 0.55 - u * 3.5));
-            if (at[1] > floor + radius + 0.1F) {
-                gx = side;
-                gy = -(0.3F + 0.45F * u);
-                gz = 1.0F;
+            float gz = 1.0F;
+            if (py > floor + radius + 0.08F) {
+                gy = -(0.55F + 0.6F * (1.0F - u));
             } else {
-                gx = side;
-                gy = 0.8F * (floor + radius - at[1]);
-                gz = 1.0F;
+                gy = 0.9F * (floor + radius - py);
             }
             if (i >= n - 3) {
-                gy += 0.18F * (i - (n - 4)) * Math.max(0.0F, (float) Math.sin(t * 2.3)); // the tip flicking up and curling
-                gx += 0.15F * (i - (n - 4)) * (float) Math.sin(t * 3.1);
+                gy += 0.22F * (i - (n - 4)) * (0.6F + 0.4F * (float) Math.sin(t * 1.9)); // the flame end lifted, curling
             }
             float tx = lerp(gx, ax, air);
             float ty = lerp(gy, ay, air);
@@ -718,68 +1251,160 @@ public final class ItsuForm {
             tx /= tl;
             ty /= tl;
             tz /= tl;
-            // never bent more than TAIL_BEND from the segment before (a sharper turn pinches the skin and swings the tail's fire off)
-            if (i > 0) {
-                float c = tx * px + ty * py + tz * pz;
+            if (prev != null) {
+                float cos = tx * prev[0] + ty * prev[1] + tz * prev[2];
                 float lim = (float) Math.cos(Math.toRadians(TAIL_BEND));
-                if (c < lim) {
-                    // the target turned back toward the previous direction, onto the cone's edge
-                    float ox = tx - px * c;
-                    float oy = ty - py * c;
-                    float oz = tz - pz * c;
+                if (cos < lim) {
+                    float ox = tx - prev[0] * cos;
+                    float oy = ty - prev[1] * cos;
+                    float oz = tz - prev[2] * cos;
                     float ol = (float) Math.sqrt(ox * ox + oy * oy + oz * oz);
                     float sn = (float) Math.sin(Math.toRadians(TAIL_BEND));
                     if (ol > 1.0E-6F) {
-                        tx = px * lim + ox / ol * sn;
-                        ty = py * lim + oy / ol * sn;
-                        tz = pz * lim + oz / ol * sn;
+                        tx = prev[0] * lim + ox / ol * sn;
+                        ty = prev[1] * lim + oy / ol * sn;
+                        tz = prev[2] * lim + oz / ol * sn;
                     }
                 }
             }
-            px = tx;
-            py = ty;
-            pz = tz;
-            // the bone's local turn: its rest direction (model axes) onto the target seen from its parent's frame
-            float lx = rot[0] * tx + rot[3] * ty + rot[6] * tz;
-            float ly = rot[1] * tx + rot[4] * ty + rot[7] * tz;
-            float lz = rot[2] * tx + rot[5] * ty + rot[8] * tz;
-            float[] q = onto(rdx / len, rdy / len, rdz / len, lx, ly, lz);
-            int o = b * 4;
-            pose.q[o] = q[0];
-            pose.q[o + 1] = q[1];
-            pose.q[o + 2] = q[2];
-            pose.q[o + 3] = q[3];
-            // its frame now: the parent's times its own turn; the next joint along the target
-            rot = mulRot(rot, toRot(q));
-            at[0] += tx * len;
-            at[1] += ty * len;
-            at[2] += tz * len;
+            // never through the ground: a segment heading down ends on it at the lowest (its thickness over it)
+            float lowest = floor + radius * 0.6F + (i >= n - 3 ? 0.18F * (i - (n - 4)) : 0.0F); // the flame end carried clear
+            if (py + ty * len < lowest) {
+                float ny = Math.max(-1.0F, Math.min(1.0F, (lowest - py) / len));
+                float hz = (float) Math.sqrt(Math.max(0.0F, 1.0F - ny * ny));
+                float hh = (float) Math.sqrt(tx * tx + tz * tz);
+                if (hh > 1.0E-6F) {
+                    tx = tx / hh * hz;
+                    tz = tz / hh * hz;
+                } else {
+                    tz = hz;
+                }
+                ty = ny;
+            }
+            prev = new float[] {tx, ty, tz};
+            aim(pose, sh, b, sh.dir(b, next), tx, ty, tz);
+            px += tx * len;
+            py += ty * len;
+            pz += tz * len;
         }
+        // the flame at its end licking up (and streaming back in the wind)
+        float wind = air * (0.4F + 0.6F * mo.speed);
+        float[] back = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+        aim(pose, sh, sh.flameBase, sh.dir(sh.flameBase, sh.flameTip), back[0] * wind * 1.4F + 0.08F * (float) Math.sin(t * 3.1),
+            1.0F - wind * 0.4F, back[2] * wind * 1.4F + 0.08F * (float) Math.cos(t * 2.7));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the mane
+
+    /**
+     * The mane's hair alive (the owner: "the hair, again, is stiff instead of having animations that I specifically asked for multiple
+     * times"): each lock hangs by its weight whatever the head does (each joint drawn more toward the world's down the further down the
+     * lock), blown back by the wind of its going, its root a spring thrown by the turns, the climbs and the speed's changes, and a slow
+     * sway running down each lock out of step with its neighbours.
+     */
+    static void hair(Shape sh, DragonPose pose, Motion mo, float t) {
+        Springs sp = mo.springs;
+        float air = 1.0F - mo.perch;
+        float wind = (air * (0.35F + 0.65F * mo.speed) + mo.perch * mo.walk * 0.25F) * (1.0F - 0.45F * mo.dive);
+        for (int r = 0; r < sh.mane.length; r++) {
+            int root = sh.mane[r];
+            float sx = sp.hairX[r % sp.hairX.length];
+            float sz = sp.hairZ[r % sp.hairZ.length];
+            turn(pose, root, sx, 1, 0, 0);
+            turn(pose, root, sz, 0, 0, 1);
+        }
+        // the world's down and the wind (backward: the body's travel) in model space
+        float[] rq = globalQ(pose, sh.root);
+        float[] back = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
+        for (int k = 0; k < sh.locks.length; k++) {
+            int[] lock = sh.locks[k];
+            // the whole mane sways as one (its undercoat is woven between locks of different roots: out of step they tore it),
+            // each lock only a little its own
+            int root = 0;
+            for (int r = 0; r < sh.mane.length; r++) {
+                if (sh.mane[r] == sh.parent[lock[0]]) {
+                    root = r;
+                }
+            }
+            float ph = 0.08F * hash(k * 131 + 17) + 0.0F * root;
+            for (int j = 0; j < 3; j++) {
+                int b = lock[j];
+                int to = j < 2 ? lock[j + 1] : -1;
+                float[] rest = to >= 0 ? sh.dir(b, to) : sh.dir(sh.parent[b], b);
+                float[] pq = globalQ(pose, sh.parent[b]);
+                float[] carried = qRotate(pq, rest);
+                float wgt = HAIR_HANG[j];
+                float sway = HAIR_SWAY * (j + 1) * (float) Math.sin(t * 1.7 + ph - j * 0.9);
+                float swayZ = HAIR_SWAY * 0.7F * (j + 1) * (float) Math.sin(t * 1.1 + ph * 1.3 - j * 0.7);
+                // in the air the wind of its going lays the mane back along the neck; standing it hangs
+                float fall = 1.0F - 0.75F * air;
+                float blow = wind * HAIR_WIND;
+                float dx = carried[0] + wgt * (back[0] * blow) + sway;
+                float dy = carried[1] + wgt * (-fall + back[1] * blow);
+                float dz = carried[2] + wgt * (back[2] * blow) + swayZ;
+                aim(pose, sh, b, rest, dx, dy, dz);
+            }
+        }
+    }
+
+    /** How much each joint of a lock is drawn to the world's down (and the wind): its root least. */
+    static final float[] HAIR_HANG = {0.1F, 0.22F, 0.36F};
+    /** How hard the wind of its flight blows the mane back. */
+    static float HAIR_WIND = 2.4F;
+    /** The mane's idle sway (a lock's last joint about three times this: a few degrees, all the mane together). */
+    static float HAIR_SWAY = 0.05F;
+
+    // ------------------------------------------------------------------------------------------------------------------ the ribbon
+
+    /**
+     * The black ribbon (the owner: "The Ribbon should have ALWAYS A PERFECT SHAPE", with the drawing of its one clean arch): never bent,
+     * never moved apart; the whole arch held upright as modelled (the body's pitch undone at its root), its place carried with the top of
+     * the neck at the rest offset from it, so the head stays framed in it as the owner's file has it (and so in front of the wings).
+     */
+    static void ribbon(Shape sh, DragonPose pose) {
+        int a = sh.halo;
+        int anchor = sh.neck[sh.neck.length - 1];
+        float[] g = pose.global;
+        float[] cq = globalQ(pose, sh.parent[a]);
+        float[] q = qConj(cq);
+        System.arraycopy(q, 0, pose.q, a * 4, 4);
+        // where it stands: the neck's base as posed, plus the rest offset from it
+        float wx = g[anchor * 12 + 3] + (sh.rx(a) - sh.rx(anchor));
+        float wy = g[anchor * 12 + 7] + (sh.ry(a) - sh.ry(anchor));
+        float wz = g[anchor * 12 + 11] + (sh.rz(a) - sh.rz(anchor));
+        // never into the ground (lifted whole: its arch stays its arch): its lowest point clear of where its toes stand
+        float[] f = new float[3];
+        footing(sh, pose, f);
+        wy = Math.max(wy, f[1] + RIBBON_CLEAR - sh.ribbonLow);
+        int p = sh.parent[a];
+        float[] d = qRotate(qConj(cq), new float[] {wx - g[p * 12 + 3], wy - g[p * 12 + 7], wz - g[p * 12 + 11]});
+        float sc = (float) Math.sqrt(g[p * 12] * g[p * 12] + g[p * 12 + 4] * g[p * 12 + 4] + g[p * 12 + 8] * g[p * 12 + 8]);
+        pose.t[a * 3] = d[0] / Math.max(sc, 1.0E-4F);
+        pose.t[a * 3 + 1] = d[1] / Math.max(sc, 1.0E-4F);
+        pose.t[a * 3 + 2] = d[2] / Math.max(sc, 1.0E-4F);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the change
 
-    /** Each group grown in the change (Motion.grown): the ribbon alight from nothing, the wings, the neck and the legs to their size, the
-     * tail unrolling joint by joint. */
+    /** Each group grown in the change: the ribbon alight from nothing, the wings, the neck and the legs to their size, the tail unrolling. */
     static void grow(DragonPose pose, Shape sh, Motion mo) {
-        scale(pose, sh.halo, mo.grown[G_RIBBON]);
         float wings = 0.72F + 0.28F * mo.grown[G_WINGS];
         scale(pose, sh.wing[0][0], wings);
         scale(pose, sh.wing[1][0], wings);
         int n = sh.tail.length;
         for (int i = 0; i < n; i++) {
             float k = clamp(mo.grown[G_TAIL] * (n + 3) - i);
-            scale(pose, sh.tail[i], 0.2F + 0.8F * k);
+            scale(pose, sh.tail[i], 0.25F + 0.75F * k);
         }
-        scale(pose, sh.neck1, 0.55F + 0.45F * mo.grown[G_NECK]);
+        scale(pose, sh.neck[0], 0.6F + 0.4F * mo.grown[G_NECK]);
         float legs = 0.75F + 0.25F * mo.grown[G_LEGS];
         scale(pose, sh.leg[0][0], legs);
         scale(pose, sh.leg[1][0], legs);
     }
 
     /**
-     * The black ribbon drawn in toward the ring's centre (the halo bone) by {@code k} (0 gone, 1 itself): it snaps alight in the change
-     * (Motion.grown[G_RIBBON]); its wisps are skinned to the chest and the neck too, so the halo's own scale cannot hide them.
+     * The black ribbon drawn in toward its root by {@code k} (0 gone, 1 itself): it snaps alight in the change as a whole (its shape kept,
+     * only its size).
      */
     public static void ribbonGrown(Shape sh, DragonPose pose, int part, float[] pos, float k) {
         if (k >= 1.0F || sh.kind[part] != RIBBON) {
@@ -803,24 +1428,75 @@ public final class ItsuForm {
         pose.s[bone * 3 + 2] = s;
     }
 
+    // ------------------------------------------------------------------------------------------------------------------ places
+
+    /**
+     * Where it stands (model space): under its feet (the lowest of its toes' joints, less a toe's depth: the ground) at the middle
+     * between its two feet. In the air the same point, under its talons.
+     */
+    public static void footing(Shape sh, DragonPose pose, float[] out) {
+        float[] g = pose.global;
+        float low = Float.MAX_VALUE;
+        for (int s = 0; s < 2; s++) {
+            for (int c = 0; c < 4; c++) {
+                for (int k = 0; k < 3; k++) {
+                    low = Math.min(low, g[sh.toes[s][c][k] * 12 + 7]);
+                }
+            }
+        }
+        int a = sh.leg[0][2];
+        int b = sh.leg[1][2];
+        out[0] = (g[a * 12 + 3] + g[b * 12 + 3]) * 0.5F;
+        out[1] = low - TOE_DEPTH;
+        out[2] = (g[a * 12 + 11] + g[b * 12 + 11]) * 0.5F;
+    }
+
+    /** How far a toe's underside lies below its joints (units). */
+    static final float TOE_DEPTH = 0.2F;
+
+    /** How high its chest stands over its feet on the ground (units): in the air its feet are kept that far under its chest. */
+    public static float chestHeight(DragonModel m, Shape sh) {
+        DragonPose pose = new DragonPose(m);
+        Motion mo = new Motion();
+        mo.perch = 1.0F;
+        pose(m, sh, pose, mo, 0.0F);
+        float[] f = new float[3];
+        footing(sh, pose, f);
+        return pose.global[sh.chest * 12 + 7] - f[1];
+    }
+
+    /**
+     * Its mouth now (the owner: "The moves are not centered. Like, they're not in the beak"): {@code out} gets the point between its jaws
+     * near the beak's tip (0..2, model space) and the beak's way (3..5, unit): every move from the mouth comes out of the beak.
+     */
+    public static void mouth(Shape sh, DragonPose pose, float[] out) {
+        float[] g = pose.global;
+        int h = sh.head;
+        float[] hq = globalQ(pose, h);
+        float[] o = qRotate(hq, new float[] {MOUTH[0] - sh.rx(h), MOUTH[1] - sh.ry(h), MOUTH[2] - sh.rz(h)});
+        float sc = (float) Math.sqrt(g[h * 12] * g[h * 12] + g[h * 12 + 4] * g[h * 12 + 4] + g[h * 12 + 8] * g[h * 12 + 8]);
+        out[0] = g[h * 12 + 3] + o[0] * sc;
+        out[1] = g[h * 12 + 7] + o[1] * sc;
+        out[2] = g[h * 12 + 11] + o[2] * sc;
+        float[] d = qRotate(hq, BEAK);
+        out[3] = d[0];
+        out[4] = d[1];
+        out[5] = d[2];
+    }
+
     // ------------------------------------------------------------------------------------------------------------------ alive
 
-    /** The parts' kinds that move on their own: their vertices' reach (from the bake) makes the tips move most. */
+    /** Whether a part moves on its own (its fire). */
     public static boolean flowing(Shape sh, int part) {
         return sh.reach[part] != null;
     }
 
     /**
-     * The flowing parts alive (the owner: "All fire should feel alive, not particles, the actual model should act like Tori Tori No Mi"):
-     * after skinning, each vertex of a flowing part moved by its reach (its tips most, its root not at all) in the model's space:
-     * <ul>
-     *   <li>fire (the fiery mane down the back, the collar and ruff at the neck, the tail's fire, the cheeks' blazes): licking up (the
-     *       world's up, {@code upX..upZ} in the model's space), rippling out along its normal in waves that run out to the tips, each
-     *       tongue flickering out of step;</li>
-     *   <li>the black ribbon: rolling waves running round its ring, its wisps curling out and back like smoke;</li>
-     *   <li>the mane's hair: swaying, blown back by the wind of the flight ({@code windX..windZ}: the flight's backward, model space).</li>
-     * </ul>
-     * {@code alive} scales it (0 still: the change grows the fire in).
+     * The fire alive (the owner: "All fire should feel alive, not particles, the actual model should act like Tori Tori No Mi"): after
+     * skinning, each vertex of a fire part (the tail's mane down its back, its flicks, the ruff and the collar's flames, the tail's end)
+     * licks up the world's up ({@code upX..upZ} in model space), ripples out along its normal in waves running out to the tips and
+     * flickers out of step with its neighbours, its root still, its tips most; blown back by the wind of the flight. The black ribbon is
+     * never moved (its arch is always its arch) and the mane moves by its bones. {@code alive} scales it (the change lights it).
      */
     public static void flow(Shape sh, int part, float[] pos, float[] nrm, float seconds, float upX, float upY, float upZ, float windX,
                             float windY, float windZ, float wind, float alive) {
@@ -829,7 +1505,6 @@ public final class ItsuForm {
             return;
         }
         float[] ph = sh.phase[part];
-        int kind = sh.kind[part];
         int nv = reach.length;
         float t = seconds;
         for (int v = 0; v < nv; v++) {
@@ -841,38 +1516,13 @@ public final class ItsuForm {
             float nx = nrm[v * 3];
             float ny = nrm[v * 3 + 1];
             float nz = nrm[v * 3 + 2];
-            float dx;
-            float dy;
-            float dz;
-            if (kind == FIRE) {
-                float k = r * (float) Math.sqrt(r);
-                float lick = 0.16F + 0.12F * (float) Math.sin(t * 7.3 + p * 31.0 - r * 4.0);
-                float ripple = 0.09F * (float) Math.sin(t * 11.0 + p * 17.0 - r * 7.0);
-                float flick = 0.05F * (float) Math.sin(t * 17.0 + p * 53.0 + r * 3.0);
-                dx = (upX * lick + nx * ripple + windX * wind * 0.12F) * k + flick * k * nz;
-                dy = (upY * lick + ny * ripple + windY * wind * 0.12F) * k;
-                dz = (upZ * lick + nz * ripple + windZ * wind * 0.12F) * k - flick * k * nx;
-            } else if (kind == RIBBON) {
-                // 3.9.5 (the owner: "The ribbon is completely broken. It doesn't resemble flames anymore"): its tongues keep their shape,
-                // only licking up and fluttering out to their tips, quick and small as a flame's
-                float k = (float) Math.pow(r, 1.4);
-                float flutter = 0.06F * (float) Math.sin(t * 5.3 - r * 6.0 + p * 19.0);
-                float lick = 0.05F + 0.04F * (float) Math.sin(t * 3.9 + p * 11.0 - r * 4.0);
-                dx = (nx * flutter + upX * lick + windX * wind * 0.1F) * k;
-                dy = (ny * flutter + upY * lick + windY * wind * 0.1F) * k;
-                dz = (nz * flutter + upZ * lick + windZ * wind * 0.1F) * k;
-            } else {
-                // 3.9.5 (the owner: "His hair doesn't move"): the mane's hair swaying in waves that run out to its tips, in gusts,
-                // blown back by the wind of its going (walking too)
-                float k = r * r;
-                float gust = 0.65F + 0.35F * (float) Math.sin(t * 0.9 + p * 5.0);
-                float sway = 0.26F * gust * (float) Math.sin(t * 2.3 + p * 23.0 - r * 3.5);
-                float side = 0.14F * gust * (float) Math.sin(t * 1.7 + p * 13.0 - r * 2.5);
-                float blow = 0.5F * wind;
-                dx = (nx * sway + side + windX * blow) * k;
-                dy = (ny * sway * 0.5F + windY * blow) * k;
-                dz = (nz * sway + windZ * blow) * k;
-            }
+            float k = r * (float) Math.sqrt(r);
+            float lick = 0.11F + 0.08F * (float) Math.sin(t * 7.3 + p * 31.0 - r * 4.0);
+            float ripple = 0.06F * (float) Math.sin(t * 11.0 + p * 17.0 - r * 7.0);
+            float flick = 0.035F * (float) Math.sin(t * 17.0 + p * 53.0 + r * 3.0);
+            float dx = (upX * lick + nx * ripple + windX * wind * 0.1F) * k + flick * k * nz;
+            float dy = (upY * lick + ny * ripple + windY * wind * 0.1F) * k;
+            float dz = (upZ * lick + nz * ripple + windZ * wind * 0.1F) * k - flick * k * nx;
             pos[v * 3] += dx * alive;
             pos[v * 3 + 1] += dy * alive;
             pos[v * 3 + 2] += dz * alive;
@@ -887,16 +1537,42 @@ public final class ItsuForm {
         }
         float r = reach[v];
         float band = 0.5F + 0.5F * (float) Math.sin(seconds * 6.0 - r * 9.0 + sh.phase[part][v] * 20.0);
-        return clamp((1.0F - r) * 0.35F + band * band * band * 0.55F * (0.3F + 0.7F * r));
+        return clamp((1.0F - r) * 0.3F + band * band * band * 0.5F * (0.3F + 0.7F * r));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the gust
+
+    public static final float GUST_RAISE = 0.35F;
+    public static final float GUST_FLAP = 0.5F;
+    static final float GUST_HIGH = 60.0F;
+    static final float GUST_LOW = -70.0F;
+
+    /** The Wind Gust's wing lift (degrees, + up) {@code u} through its run: raised high and spread, one huge flap down, let back. */
+    static float gustLift(float u) {
+        if (u < GUST_RAISE) {
+            return GUST_HIGH * smooth(u / GUST_RAISE);
+        }
+        if (u < GUST_FLAP) {
+            return GUST_HIGH + (GUST_LOW - GUST_HIGH) * outQuad((u - GUST_RAISE) / (GUST_FLAP - GUST_RAISE));
+        }
+        return GUST_LOW * (1.0F - smooth((u - GUST_FLAP - 0.12F) / (1.0F - GUST_FLAP - 0.12F)));
+    }
+
+    /** How much of its pose the gust takes {@code u} through it (fading back in at the end). */
+    static float gustWeight(float u) {
+        if (u < 0.0F || u > 1.0F) {
+            return 0.0F;
+        }
+        return Math.min(smooth(u / 0.12F), 1.0F - smooth((u - 0.8F) / 0.2F));
     }
 
     // ------------------------------------------------------------------------------------------------------------------ timings
 
-    /** The ambient mouth on the ground or hovering: shut, opening slowly now and then (a hungry, silent gape), shutting again. */
+    /** The ambient mouth: shut, opening slowly now and then (a hungry, silent gape), shutting again. */
     static float ambientMouth(float t, float perch) {
         float cycle = (float) ((t * 0.16) % 1.0);
         float gape = smooth((cycle - 0.55F) / 0.15F) * (1.0F - smooth((cycle - 0.82F) / 0.12F));
-        return 0.12F + 0.6F * gape * (0.6F + 0.4F * perch);
+        return 0.45F * gape * (0.6F + 0.4F * perch);
     }
 
     /** The bite's lunge (0 to 1 and back over its run: the neck thrown forward). */
@@ -916,15 +1592,12 @@ public final class ItsuForm {
         return bite < 0.4F ? smooth(bite / 0.3F) : bite < 0.55F ? 1.0F - outQuad((bite - 0.4F) / 0.15F) : 0.15F * (1.0F - smooth((bite - 0.6F) / 0.4F));
     }
 
-    /**
-     * The disturbing twitch on the ground: now and then the head snaps over to one side (an owl's tilt, too far), holds, and snaps back;
-     * degrees of roll.
-     */
+    /** The disturbing twitch on the ground: now and then the head snaps over to one side (an owl's tilt, too far), holds, snaps back. */
     static float twitch(float t) {
         float c = (float) ((t * 0.21) % 1.0);
         float side = ((int) Math.floor(t * 0.21) & 1) == 0 ? 1.0F : -1.0F;
-        float snap = smoothStep((c - 0.70F) / 0.04F) * (1.0F - smoothStep((c - 0.86F) / 0.05F));
-        return side * 38.0F * snap + 4.0F * (float) Math.sin(t * 23.0) * snap;
+        float snap = smooth((c - 0.70F) / 0.04F) * (1.0F - smooth((c - 0.86F) / 0.05F));
+        return side * 30.0F * snap + 3.0F * (float) Math.sin(t * 23.0) * snap;
     }
 
     /** A jerk: the head's look snapping between still angles (no glide between them), -1 to 1. */
@@ -933,10 +1606,10 @@ public final class ItsuForm {
         float c = t / every - k;
         float a = hash(k);
         float b = hash(k + 1);
-        return a + (b - a) * smoothStep((c - 0.85F) / 0.1F);
+        return a + (b - a) * smooth((c - 0.85F) / 0.1F);
     }
 
-    /** The pigeon's head bob over one step (phase radians): held back most of the step, then thrust forward fast; -1 to 1. */
+    /** The pigeon's head bob over one step: held back most of the step, then thrust forward fast; -1 to 1. */
     static float thrust(float phase) {
         float c = (float) ((phase / (Math.PI * 2.0)) % 1.0);
         if (c < 0) {
@@ -964,15 +1637,98 @@ public final class ItsuForm {
         pose.bend(bone, degrees, ax / l, ay / l, az / l);
     }
 
-    /** A bone's turn set to: yaw about the parent's up, then pitch about its across (degrees). */
-    static void quat(DragonPose pose, int bone, float yaw, float pitch) {
-        turn(pose, bone, yaw, 0, 1, 0);
-        turn(pose, bone, pitch, 1, 0, 0);
+    /** A bone's turn set so its rest way {@code rest} (model axes) points along (dx, dy, dz) in model space, its parent as posed now. */
+    static void aim(DragonPose pose, Shape sh, int bone, float[] rest, float dx, float dy, float dz) {
+        if (bone < 0) {
+            return;
+        }
+        float[] pq = globalQ(pose, sh.parent[bone]);
+        float[] local = qRotate(qConj(pq), new float[] {dx, dy, dz});
+        float[] q = onto(rest[0], rest[1], rest[2], local[0], local[1], local[2]);
+        System.arraycopy(q, 0, pose.q, bone * 4, 4);
     }
 
-    /** The least turn (quaternion x, y, z, w) taking unit a onto unit b. */
+    /** A bone's turn in model space now (its parents' turns and its own, the pose's quaternions multiplied down the chain). */
+    static float[] globalQ(DragonPose pose, int bone) {
+        float[] q = {0, 0, 0, 1};
+        int[] parent = pose.parents();
+        while (bone >= 0) {
+            float[] l = {pose.q[bone * 4], pose.q[bone * 4 + 1], pose.q[bone * 4 + 2], pose.q[bone * 4 + 3]};
+            q = qMul(l, q);
+            bone = parent[bone];
+        }
+        return q;
+    }
+
+    static float[] qAxis(float ax, float ay, float az, float degrees) {
+        float l = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+        if (l < 1.0E-9F) {
+            return new float[] {0, 0, 0, 1};
+        }
+        float h = (float) Math.toRadians(degrees) * 0.5F;
+        float s = (float) Math.sin(h) / l;
+        return new float[] {ax * s, ay * s, az * s, (float) Math.cos(h)};
+    }
+
+    static float[] qMul(float[] a, float[] b) {
+        return new float[] {
+            a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+            a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+            a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+            a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]};
+    }
+
+    static float[] nlerp(float[] a, float[] b, float t) {
+        float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+        float sg = dot < 0.0F ? -1.0F : 1.0F;
+        float[] o = new float[4];
+        float l = 0.0F;
+        for (int i = 0; i < 4; i++) {
+            o[i] = a[i] + (b[i] * sg - a[i]) * t;
+            l += o[i] * o[i];
+        }
+        l = (float) Math.sqrt(l);
+        for (int i = 0; i < 4; i++) {
+            o[i] /= l;
+        }
+        return o;
+    }
+
+    static float[] qConj(float[] q) {
+        return new float[] {-q[0], -q[1], -q[2], q[3]};
+    }
+
+    static float[] qRotate(float[] q, float[] v) {
+        float[] p = qMul(qMul(q, new float[] {v[0], v[1], v[2], 0.0F}), qConj(q));
+        return new float[] {p[0], p[1], p[2]};
+    }
+
+    /** A rotation as (axis x, y, z, degrees), the short way round. */
+    static float[] axisAngle(float[] q) {
+        float w = q[3];
+        float x = q[0];
+        float y = q[1];
+        float z = q[2];
+        if (w < 0.0F) {
+            w = -w;
+            x = -x;
+            y = -y;
+            z = -z;
+        }
+        float s = (float) Math.sqrt(x * x + y * y + z * z);
+        if (s < 1.0E-7F) {
+            return new float[] {0, 1, 0, 0};
+        }
+        float angle = (float) Math.toDegrees(2.0 * Math.atan2(s, w));
+        return new float[] {x / s, y / s, z / s, angle};
+    }
+
+    /** The least turn (quaternion x, y, z, w) taking unit a onto b. */
     static float[] onto(float ax, float ay, float az, float bx, float by, float bz) {
         float bl = (float) Math.sqrt(bx * bx + by * by + bz * bz);
+        if (bl < 1.0E-9F) {
+            return new float[] {0, 0, 0, 1};
+        }
         bx /= bl;
         by /= bl;
         bz /= bl;
@@ -982,11 +1738,10 @@ public final class ItsuForm {
         float cz = ax * by - ay * bx;
         float w = 1.0F + d;
         if (w < 1.0E-5F) {
-            // opposite: half a turn about any axis across a
             float px = Math.abs(ax) < 0.9F ? 1.0F : 0.0F;
             float py = px == 1.0F ? 0.0F : 1.0F;
-            cx = ay * 0 - az * py;
-            cy = az * px - ax * 0;
+            cx = -az * py;
+            cy = az * px;
             cz = ax * py - ay * px;
             w = 0.0F;
         }
@@ -994,35 +1749,9 @@ public final class ItsuForm {
         return new float[] {cx / l, cy / l, cz / l, w / l};
     }
 
-    static float[] toRot(float[] q) {
-        float x = q[0];
-        float y = q[1];
-        float z = q[2];
-        float w = q[3];
-        return new float[] {1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z),
-            2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)};
-    }
-
-    static float[] mulRot(float[] a, float[] b) {
-        float[] o = new float[9];
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 3; c++) {
-                o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
-            }
-        }
-        return o;
-    }
-
-    /** A rotation's columns made unit and square (a pose's global carries the bones' scale). */
-    static void orthonormal(float[] m) {
-        for (int c = 0; c < 3; c++) {
-            float l = (float) Math.sqrt(m[c] * m[c] + m[3 + c] * m[3 + c] + m[6 + c] * m[6 + c]);
-            if (l > 1.0E-6F) {
-                m[c] /= l;
-                m[3 + c] /= l;
-                m[6 + c] /= l;
-            }
-        }
+    static float[] norm(float x, float y, float z) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return new float[] {x / l, y / l, z / l};
     }
 
     static float lerp(float a, float b, float t) {
@@ -1040,10 +1769,6 @@ public final class ItsuForm {
     static float smooth(float t) {
         t = clamp(t);
         return t * t * (3.0F - 2.0F * t);
-    }
-
-    static float smoothStep(float t) {
-        return smooth(t);
     }
 
     static float outQuad(float t) {

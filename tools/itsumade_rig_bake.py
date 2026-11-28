@@ -670,11 +670,12 @@ def main():
             if m.type == "ARMATURE":
                 m.show_viewport = False
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    skin_pts, skin_w, skin_hair = [], [], []
+    skin_pts, skin_w, skin_hair, skin_feather = [], [], [], []
     for o in objects:
         if not any(m.type == "ARMATURE" for m in o.modifiers):
             continue
         hair = kind_of(o.name, [s.material for s in o.material_slots]) == 4
+        feather = "remex" in o.name or "covert" in o.name
         groups = {g.index: rig.expand(g.name) for g in o.vertex_groups}
         me = o.data
         mw = o.matrix_world
@@ -690,15 +691,21 @@ def main():
                 skin_pts.append(tuple(mw @ v.co))
                 skin_w.append(ws)
                 skin_hair.append(hair)
+                # carried mostly by the wing (a feather, the patagium, the leading edge): never lent to a part with no bone of its
+                # own (none of those is the wing's: the flank's ink line by the shoulder took the patagium's and tore off folding)
+                skin_feather.append(feather or max(ws.items(), key=lambda kv: kv[1])[0].startswith("Wing."))
     skin_np = np.array(skin_pts)
     no_hair = ~np.array(skin_hair)
+    # 4.0.5: nor a point the wing carries
+    no_lend = no_hair & ~np.array(skin_feather)
     print(f"{len(skin_pts)} skinned points for the unskinned parts")
 
     def nearest_weights(p, hair=False):
-        """The weights of the skinned point nearest {p} (a hair lock's only for hair: the teeth never swing with the mane)."""
+        """The weights of the skinned point nearest {p} (a hair lock's only for hair: the teeth never swing with the mane; never a
+        wing feather's)."""
         d = np.sum((skin_np - np.array(p)) ** 2, axis=1)
         if not hair:
-            d = np.where(no_hair, d, np.inf)
+            d = np.where(no_lend, d, np.inf)
         return dict(skin_w[int(np.argmin(d))])
 
     # ---- 4.0.5: the tail's back (the body tube's indigo stripe) and the fin's angle off it

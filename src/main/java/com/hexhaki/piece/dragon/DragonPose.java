@@ -28,6 +28,11 @@ public final class DragonPose {
         rest();
     }
 
+    /** 4.0.5: each bone's parent (-1 for a root), for poses that walk the chain (itsumade/ItsuForm). */
+    public int[] parents() {
+        return this.model.parent;
+    }
+
     /** Every bone at rest. */
     public void rest() {
         System.arraycopy(this.model.restT, 0, this.t, 0, this.t.length);
