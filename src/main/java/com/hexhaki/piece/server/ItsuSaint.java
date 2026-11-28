@@ -45,13 +45,22 @@ public final class ItsuSaint {
     public static final int BODY_BOLT = 457;
     public static final int PULSE = 458;
 
-    /** Gorosei Stare: how far it sees a target, how long the glare takes to land (ticks), how hard it throws, how long they are down. */
+    /** Gorosei Stare: how far it sees a target, how long the glare takes to land (ticks), how long they are down. */
     static final double STARE_RANGE = 48.0;
     public static final int STARE_AT = 8;
-    static final double STARE_THROW = 6.0;
     static final int STARE_STUN = 50;
     static final float STARE_DAMAGE = 6.0F;
     static final int STARE_COOL = 160;
+    /**
+     * 4.1.0 (the owner: "X move untransformed is not fun to use"): the foe nearest the crosshair within this many degrees of the look (in
+     * clear sight) is the one stared at, not only one the eye's line touches; and the throw: how fast they are sent back and up (blocks
+     * a tick: about 30 blocks back and 7 up), knocked down only once they land (or after STARE_FLIGHT ticks): knocked down at once, the
+     * original's forced stun held them where they stood (it zeroes a downed body's motion every tick), so they never flew.
+     */
+    static final double STARE_CONE = 10.0;
+    static final double STARE_FLING = 3.0;
+    static final double STARE_LIFT = 1.15;
+    static final int STARE_FLIGHT = 60;
     /** Enormous Presence: how long (ticks), its pressure (how often, how far, how long each is held down), its bolts (how far, how long). */
     public static final int PRESENCE_TICKS = 200;
     static final int PRESENCE_EVERY = 40;
@@ -88,6 +97,9 @@ public final class ItsuSaint {
     static final class State {
         long stareAt = -1;
         int stared;
+        /** 4.1.0: the body the glare sent flying (-1 none) and when: knocked down where it lands. */
+        int flung = -1;
+        long flungAt;
         long presenceUntil = -1;
         long nextBolt;
         long chargeFrom = -1;
@@ -200,7 +212,14 @@ public final class ItsuSaint {
         }
         Vec3 at = StyleCombat.middle(body);
         MaguMoves.hurt(player, body, STARE_DAMAGE);
-        ConquerorRelease.throwBack(player, level, body, STARE_THROW, STARE_STUN);
+        // 4.1.0: sent flying, straight back from the one glaring and high, and knocked down where it lands (tick)
+        Vec3 away = body.m_20182_().m_82546_(player.m_20182_());
+        away = new Vec3(away.f_82479_, 0.0, away.f_82481_);
+        away = away.m_82556_() < 1.0E-6 ? player.m_20154_() : away.m_82541_();
+        Vec3 thrown = away.m_82490_(STARE_FLING).m_82520_(0.0, STARE_LIFT, 0.0);
+        com.hexhaki.fx.Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, thrown));
+        s.flung = body.m_19879_();
+        s.flungAt = level.m_46467_();
         Vec3 way = at.m_82546_(player.m_146892_());
         way = way.m_82556_() < 1.0E-6 ? player.m_20154_() : way.m_82541_();
         ItoMoves.fx(player, STARE, body.m_19879_(), at, way, 1, 0, 0, 0);
@@ -208,26 +227,52 @@ public final class ItsuSaint {
         ConquerorAura.mixed(player, at, 2.5, 6, -1.0);
     }
 
-    /** The first foe on the eye's line (within {@code range}, not behind a block), or null. */
+    /**
+     * The foe stared at (within {@code range}, not behind a block), or null: 4.1.0 (the owner: "X move untransformed is not fun to use"):
+     * the one nearest the crosshair within {@link #STARE_CONE} degrees of the look, or whose body the eye's line passes (with a little
+     * leeway round it), in clear sight of the eye; the nearer to the crosshair (and a little, the nearer) the better.
+     */
     static LivingEntity sighted(ServerPlayer player, double range) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 eye = player.m_146892_();
-        Vec3 end = eye.m_82549_(player.m_20154_().m_82490_(range));
-        BlockHitResult wall = level.m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 to = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : end;
+        Vec3 look = player.m_20154_();
+        Vec3 end = eye.m_82549_(look.m_82490_(range));
+        double cone = Math.cos(Math.toRadians(STARE_CONE));
+        // every foe the cone could hold: a box round the eye's line as wide as the cone at its far end
+        double wide = range * Math.tan(Math.toRadians(STARE_CONE)) + 2.0;
         LivingEntity best = null;
-        double bestAlong = 2.0;
-        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, to).m_82400_(1.5),
+        double bestScore = Double.MAX_VALUE;
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, end).m_82400_(wide),
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
-            double along = WaterServer.closest(eye, to, StyleCombat.middle(body));
-            Vec3 point = eye.m_82549_(to.m_82546_(eye).m_82490_(along));
-            // a little leeway round the body: a glare need not be pixel-true
-            if (along < bestAlong && body.m_20191_().m_82400_(0.9).m_82390_(point)) {
-                bestAlong = along;
+            Vec3 middle = StyleCombat.middle(body);
+            Vec3 to = middle.m_82546_(eye);
+            double d = to.m_82553_();
+            if (d > range || d < 1.0E-6) {
+                continue;
+            }
+            double dot = to.m_82490_(1.0 / d).m_82526_(look);
+            boolean onLine = body.m_20191_().m_82400_(0.9).m_82390_(eye.m_82549_(look.m_82490_(Math.max(0.0, to.m_82526_(look)))));
+            if (dot < cone && !onLine) {
+                continue;
+            }
+            // in clear sight: no block between the eye and its middle (or its head)
+            if (!seen(level, player, eye, middle) && !seen(level, player, eye, body.m_146892_())) {
+                continue;
+            }
+            double angle = onLine ? 0.0 : Math.toDegrees(Math.acos(Math.min(1.0, dot)));
+            double score = angle + d * 0.04;
+            if (score < bestScore) {
+                bestScore = score;
                 best = body;
             }
         }
         return best;
+    }
+
+    /** True if no block stands between {@code from} and {@code to}. */
+    static boolean seen(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
+        BlockHitResult wall = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return wall.m_6662_() != HitResult.Type.BLOCK;
     }
 
     // ------------------------------------------------------------------------------------------------------ C: Enormous Presence
@@ -472,6 +517,16 @@ public final class ItsuSaint {
             s.stareAt = -1;
             glare(player, level, s);
         }
+        if (s.flung >= 0) {
+            // 4.1.0: the one sent flying is knocked down where it lands (or after STARE_FLIGHT, if it never does)
+            long age = now - s.flungAt;
+            if (!(level.m_6815_(s.flung) instanceof LivingEntity body) || !body.m_6084_()) {
+                s.flung = -1;
+            } else if (age > 8 && body.m_20096_() || age >= STARE_FLIGHT) {
+                s.flung = -1;
+                HakiFalls.knockDown(level, body, STARE_STUN, false);
+            }
+        }
         if (s.presenceUntil > now) {
             long left = s.presenceUntil - now;
             if (left % PRESENCE_EVERY == 0) {
@@ -511,6 +566,10 @@ public final class ItsuSaint {
         State s = STATES.remove(player.m_20148_());
         if (s != null) {
             long now = player.m_9236_().m_46467_();
+            if (s.flung >= 0 && player.m_9236_() instanceof ServerLevel level && level.m_6815_(s.flung) instanceof LivingEntity body
+                && body.m_6084_()) {
+                HakiFalls.knockDown(level, body, STARE_STUN, false);
+            }
             stopHuman(player, s, now);
             if (s.stormFrom >= 0) {
                 ItoMoves.fx(player, STORM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);

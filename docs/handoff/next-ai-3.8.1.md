@@ -1479,3 +1479,17 @@ ragged and broken, the red fringe jagged.
   horns licking, violet glints at their tips, the arch's line still).
 - tools/preview/ItsuPreview: states glance, glancefly, pourground; --look, --turn (61).
 - Next: the human's X, Gorosei Stare, "not fun to use" (60); the owner's word on 4.0.8/4.0.9 in game first.
+
+## 63. 4.1.0: the human's Gorosei Stare (X) made to work as its spec says (60: "X move untransformed is not fun to use")
+- CAUSE (found by reading the original's bytecode): the glare threw the target (ConquerorRelease.throwBack: Impact.hit HEAVY) and in the
+  same call knocked it down (HakiFalls.knockDown), and the original's forced stun (HakiEvents, "HexHakiForcedConquerorStunUntil")
+  sets a downed body's motion to (0, down, 0) every tick: the throw was cancelled at once, the target dropped where it stood. The spec
+  ("Focus your sight on a target and send them flying") never flew. Also it needed the eye's line exactly on the body (with 0.9 of
+  leeway) or the press did nothing.
+- Now (server/ItsuSaint): glare() sends the target flying itself (Impact.hit HEAVY along away x STARE_FLING 3.0 + up STARE_LIFT 1.15:
+  about 31 blocks back and 7.6 up over 28 ticks under the game's drag and gravity) and State.flung knocks it down where it lands
+  (age > 8 ticks and on the ground, or STARE_FLIGHT 60; at forget() too), as UoMoves.blowAway does. sighted(): the foe nearest the
+  crosshair within STARE_CONE 10 degrees of the look (or on the eye's line, with the old leeway), in clear sight of the eye (its middle
+  or its eyes: seen()), scored by its angle plus 0.04 a block of distance. ItsuKit's text says so. Its look (the anim, the smoke drawn in,
+  the hit's particles, the Conqueror's lightning with Ryou) unchanged. NOTE: ConquerorRelease.throwBack (the Conqueror's release's own
+  throw) has the same freeze; not touched (not asked).

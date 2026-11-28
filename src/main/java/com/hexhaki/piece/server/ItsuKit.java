@@ -19,7 +19,8 @@ public final class ItsuKit extends FruitKit {
             + " into you. The sea takes it away.");
     // 3.9.8: as a human (the owner's spec)
     public static final FruitMove STARE = new FruitMove("Gorosei Stare", "[X]", 0, "itsu_stare",
-        "Fix your sight on a foe and glare: a moment later it is thrown far back and felled, as if struck.");
+        "Fix your sight on a foe (the one nearest your crosshair, in clear sight) and glare: a moment later it is sent flying far back and"
+            + " high, and felled where it lands.");
     public static final FruitMove PRESENCE = new FruitMove("Enormous Presence", "[C]", 0, "itsu_presence",
         "For 10 seconds your body lets out the Conqueror's Haki on its own: waves of it press down whoever is near, and now and then a bolt"
             + " of its lightning leaps out of you, stunning whatever it touches.");
