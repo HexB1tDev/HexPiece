@@ -156,7 +156,7 @@ public final class SparkPreview {
                     q[k + 1] += 34.0;
                     q[k + 2] += sz;
                 }
-                storm.add(new Bolt(q, b.widths, 0x2B3FD8, b.kind, b.delay + i * 3.0F, b.duration, b.crawl, b.seed, b.dance));
+                storm.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.ITSU_RIM, b.kind, b.delay + i * 3.0F, b.duration, b.crawl, b.seed, b.dance));
             }
         }
         List<Bolt> presence = new ArrayList<>();
@@ -171,7 +171,7 @@ public final class SparkPreview {
                     q[k + 1] += from[1];
                     q[k + 2] += from[2];
                 }
-                presence.add(new Bolt(q, b.widths, 0x2B3FD8, b.kind, b.delay + i * 4.0F, b.duration, b.crawl, b.seed, b.dance));
+                presence.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.ITSU_RIM, b.kind, b.delay + i * 4.0F, b.duration, b.crawl, b.seed, b.dance));
             }
         }
         double[] ages = {1, 2.5, 4, 7, 10, 14};

@@ -52,6 +52,22 @@ public final class RyouTests {
         Check.that(com.hexhaki.piece.haki.HakiColour.nearest(0xFFD93A) == com.hexhaki.piece.haki.HakiColour.GOLD_YELLOW
             && com.hexhaki.piece.haki.HakiColour.nearest(0x2E9BFF) == com.hexhaki.piece.haki.HakiColour.BLUE,
             "an old colour's nearest set");
+        // 4.0.4 (the owner: "vivid blue with like green parts to it ... way brighter ... like a fade"): the Itsumade's Haki is its own,
+        // a vivid electric blue at full brightness whose glow fades into teal-green; no set of the menu fades
+        int itsu = com.hexhaki.piece.server.RyouServer.ITSU_COLOR;
+        Check.that(com.hexhaki.piece.haki.HakiColour.fades(itsu) && com.hexhaki.piece.haki.HakiColour.byRim(itsu) == null,
+            "the Itsumade's Haki is its own, fading");
+        for (com.hexhaki.piece.haki.HakiColour c : all) {
+            Check.that(!com.hexhaki.piece.haki.HakiColour.fades(c.rim), c.display + ": no fade");
+        }
+        int r = (itsu >> 16) & 255;
+        int g = (itsu >> 8) & 255;
+        int b = itsu & 255;
+        Check.that(b == 255 && b > 2 * g && g > r, "the Itsumade's rim a vivid blue at full brightness");
+        int fade = com.hexhaki.piece.haki.HakiColour.ITSU_FADE;
+        Check.that(((fade >> 8) & 255) > 200 && ((fade >> 8) & 255) > (fade & 255) && (fade & 255) > ((fade >> 16) & 255),
+            "it fades into a bright teal-green");
+        Check.that((com.hexhaki.piece.server.RyouServer.ITSU_AURA & 0xFFFFFF) == fade, "its Ryou glow that teal-green");
     }
 
     /** 3.6.0: the start menu's fourth page is the Haki colour; a player who set sail before it gets that page alone. */

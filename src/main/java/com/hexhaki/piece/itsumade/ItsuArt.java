@@ -12,12 +12,15 @@ import java.util.Random;
 public final class ItsuArt {
     /** Its black flames (soot black to a deep violet). */
     public static final int[] YOKAI_BLACK = {0x040205, 0x0A050D, 0x120917, 0x1B0D22, 0x26112E, 0x33163B, 0x431B4A, 0x56225C};
-    /** Its Haki's light (dark to light): near-black indigo, indigo, violet, pale violet, green-white (server/RyouServer.ITSU_COLOR). */
-    public static final int[] HAKI = {0x07051A, 0x120C3A, 0x1E1A66, 0x2B3FD8, 0x4A52F0, 0x7E6CF5, 0xA9F5D2, 0xEFFFF7};
+    /**
+     * Its Haki's light (dark to light; 4.0.4: way brighter): navy, deep blue, vivid electric blue, bright blue, the teal-green it fades
+     * into, green-white (server/RyouServer.ITSU_COLOR).
+     */
+    public static final int[] HAKI = {0x040A2E, 0x0A1C66, 0x1636B8, 0x2A55F2, 0x3D62FF, 0x4C8CFF, 0x2BF0A8, 0xDDFFF2};
     /** Thy Death's clouds: soot black with a violet cast. */
     public static final int[] STORM = {0x050408, 0x09070E, 0x0E0B15, 0x14101D, 0x1A1526, 0x221B30, 0x2B233B, 0x352C47};
-    public static final int INDIGO = 0x2B3FD8;
-    public static final int GREEN = 0x22E08A;
+    public static final int INDIGO = com.hexhaki.piece.haki.HakiColour.ITSU_RIM;
+    public static final int GREEN = com.hexhaki.piece.haki.HakiColour.ITSU_FADE;
     public static final int NIGHT = 0x07051A;
 
     private ItsuArt() {

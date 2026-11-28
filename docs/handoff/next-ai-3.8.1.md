@@ -1145,3 +1145,19 @@ brighter, and like with the greenish tint to it as well, like a fade sort of. Li
 - So: the Itsumade eater's Haki (server/RyouServer.ITSU_COLOR, ITSU_AURA; itsumade/ItsuArt.HAKI and every Itsumade Haki look) goes
   from 3.9.7's deep indigo/violet to a WAY brighter vivid electric blue, its glow fading into that teal-green (not a separate green
   spark: a fade along it). Only the colour changes; the bolts' shape stays the release's.
+
+## 52. 4.0.4 (released): the Itsumade's Haki colour (51)
+- haki/HakiColour: ITSU_RIM 0x3D62FF (vivid electric blue, full brightness), ITSU_GLOW 0x4C7CFF, ITSU_FADE 0x2BF0A8 (the teal-green),
+  fades(rgb). Not a set of the menu (the owner's seven stay seven). server/RyouServer.ITSU_COLOR = ITSU_RIM, ITSU_AURA = ITSU_FADE.
+- haki/BoltMesh: for a fading rim, the EDGE bolt's halo is wider (body x4.2) and never dimmer than 0.9 of full under the sky; its glow is
+  glowFade(): blue for the first 40% of the bolt, then fading toward the teal-green (85% of the way at its end), and where it has gone
+  green a teal-green fringe past the blue (so the green is a fade, never an outline the whole way). The CORE glow the same.
+- itsumade/ItsuArt.HAKI (and ItsuSaintFx.HAKI) palettes: navy to vivid blue to the teal-green to green-white.
+- RyouTests: the Itsumade's colour its own, fading, blue at full brightness, fading into a bright teal-green, its Ryou glow that green.
+- Rendered and judged: docs/images/itsu-haki-4.0.4.png (SparkPreview "<out> itsu": Thy Death far, Presence close). Seen: the close
+  bolts thick bright blue fading to teal-green at their ends; the far ones blue-glowing in daylight; the tube itself still the release's
+  glossy black lit in the blue (its highlights a pale periwinkle). Burst (FxPreview iburst): blue puff, teal heart.
+- The new rig's bake (tools/itsumade_rig_bake.py) changed in the same commit but its OUTPUTS are not committed yet (the old model is
+  still in the jar until ItsuForm is rewritten): the feathers (Flight, Saffron, Celadon, Dorsal*, Shoulder.*) hang from guides whose
+  last ARMATURE constraint blends the wing's bones; the bake now gives their vertices that blend and leaves the feather bones out (297
+  game bones). The new outputs wait in the session scratchpad; re-run the bake to get them (1m20s).

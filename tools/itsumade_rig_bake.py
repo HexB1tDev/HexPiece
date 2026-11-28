@@ -11,10 +11,13 @@ Run it from the repository's root with Blender's own Python module (CI does not 
 It writes src/main/resources/assets/hexhaki/itsumade/itsumade.sry and src/main/resources/assets/hexhaki/textures/piece/itsumade/itsumade.png.
 
 What it keeps of the owner's file, exactly:
-- every DEFORMING bone of the rig "ITSUMADE  |  Pose Rig" (the "guide." and "local." helpers are not bones of the game: a bone hung
-  from a guide hangs in the game from the bone that guide follows most: its ARMATURE constraint's heaviest target), at its own head;
-- every vertex's own weights from the owner's vertex groups (its four heaviest, normalised); a part the file hangs off a bone, rigid on
-  that bone; a part the file left unskinned (the teeth), the weights of the nearest point of a skinned surface (the lower teeth move
+- every DEFORMING bone of the rig "ITSUMADE  |  Pose Rig" (the "guide." and "local." helpers are not bones of the game), at its own
+  head, EXCEPT the feathers' (Flight, Saffron, Celadon, Dorsal*, Shoulder.*): each of those hangs from a guide whose ARMATURE
+  constraints carry it as a blend of the wing's bones (its last constraint: Wing.Shoulder 0.52 and Wing.Camber.01 0.44, ...; the
+  first, its own local bone, is still at rest), so in the game its vertices take that blend directly (the same deformation the
+  owner's rig gives them) and the feather bone itself is left out;
+- every vertex's own weights from the owner's vertex groups (its four heaviest, normalised, after the feathers' blends); a part the
+  file hangs off a bone, rigid on that bone; a part the file left unskinned (the teeth), the weights of the nearest point of a skinned surface (the lower teeth move
   with the jaw);
 - every part's own colours: the "Pigment" colour attribute (or the material's colour); the mane's paint (the temple image projected
   by its "Mane pigment rest" attribute, over the pigment by the image's alpha) evaluated at each vertex; the head's painted face (the
@@ -141,9 +144,40 @@ class Rig:
             return name
 
         self.resolve = resolve
+        # the feathers: a deforming bone hung from a guide with ARMATURE constraints is carried by its LAST one's blend of the wing's
+        # bones (the earlier, its local bone, is at rest); it is no bone of the game, its vertices take the blend
+        self.blend = {}
+        for b in self.deform:
+            g = b.parent
+            if g is None or not g.name.startswith("guide."):
+                continue
+            arms = [c for c in arm.pose.bones[g.name].constraints if c.type == "ARMATURE" and len(c.targets)]
+            if not arms:
+                continue
+            mix = {}
+            for t in arms[-1].targets:
+                n = resolve(t.subtarget)
+                if n and t.weight > 1e-3:
+                    mix[n] = mix.get(n, 0.0) + t.weight
+            total = sum(mix.values())
+            if total > 0:
+                self.blend[b.name] = {n: w / total for n, w in mix.items()}
+        # a blend's targets that are feathers themselves are opened up in turn (none in the owner's file: the wing's bones)
+        for _ in range(4):
+            for k, mix in self.blend.items():
+                if any(n in self.blend for n in mix):
+                    out = {}
+                    for n, w in mix.items():
+                        for m, v in (self.blend[n].items() if n in self.blend else ((n, 1.0),)):
+                            out[m] = out.get(m, 0.0) + w * v
+                    self.blend[k] = out
+        self.deform = [b for b in self.deform if b.name not in self.blend]
+        kept = {b.name for b in self.deform}
         parent = {}
         for b in self.deform:
             p = resolve(b.parent.name) if b.parent else None
+            if p in self.blend:
+                p = max(self.blend[p].items(), key=lambda kv: kv[1])[0]
             if p is None and b.name != "Body.Root":
                 p = "Body.Root"
             parent[b.name] = p
@@ -162,6 +196,17 @@ class Rig:
                 raise SystemExit("a loop in the bones' parents: " + ", ".join(rest[:5]))
             pending = rest
         self.names = order
+
+        def expand(name):
+            """A vertex group's bone as the game's bones and their weights (a feather's: its wing blend)."""
+            n = resolve(name)
+            if n is None:
+                return {}
+            if n in self.blend:
+                return dict(self.blend[n])
+            return {n: 1.0} if n in kept else {}
+
+        self.expand = expand
         self.index = {n: i for i, n in enumerate(order)}
         self.parent = [self.index[parent[n]] if parent[n] else -1 for n in order]
         world = arm.matrix_world
@@ -256,7 +301,7 @@ def main():
     for o in objects:
         if not any(m.type == "ARMATURE" for m in o.modifiers):
             continue
-        groups = {g.index: rig.resolve(g.name) for g in o.vertex_groups}
+        groups = {g.index: rig.expand(g.name) for g in o.vertex_groups}
         me = o.data
         mw = o.matrix_world
         step = max(1, len(me.vertices) // 400)
@@ -264,9 +309,9 @@ def main():
             v = me.vertices[vi]
             ws = {}
             for g in v.groups:
-                n = groups.get(g.group)
-                if n and g.weight > 1e-4:
-                    ws[n] = ws.get(n, 0.0) + g.weight
+                if g.weight > 1e-4:
+                    for n, bw in groups.get(g.group, {}).items():
+                        ws[n] = ws.get(n, 0.0) + g.weight * bw
             if ws:
                 skin_pts.append(tuple(mw @ v.co))
                 skin_w.append(ws)
@@ -312,12 +357,12 @@ def main():
             mane_attr = bm.verts.layers.float_vector.get(mane[0])
         to_world = o.matrix_world
         normal_world = to_world.to_3x3().inverted().transposed()
-        groups = {g.index: rig.resolve(g.name) for g in o.vertex_groups}
+        groups = {g.index: rig.expand(g.name) for g in o.vertex_groups}
         rigid = None
         if not any(m.type == "ARMATURE" for m in o.modifiers):
             bone = o.parent_bone if o.parent_type == "BONE" else o.get("curve_bone", "")
             if bone:
-                rigid = {rig.resolve(bone): 1.0}
+                rigid = rig.expand(bone) or {"Body.Root": 1.0}
             else:
                 centre = sum((to_world @ v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
                 rigid = nearest_weights(centre)
@@ -360,9 +405,9 @@ def main():
                         ws = {}
                         if deform is not None:
                             for gi, wt in v[deform].items():
-                                nm = groups.get(gi)
-                                if nm and wt > 1e-4:
-                                    ws[nm] = ws.get(nm, 0.0) + wt
+                                if wt > 1e-4:
+                                    for nm, bw in groups.get(gi, {}).items():
+                                        ws[nm] = ws.get(nm, 0.0) + wt * bw
                         if not ws:
                             ws = nearest_weights(to_world @ v.co)
                     vindex[key] = len(verts)

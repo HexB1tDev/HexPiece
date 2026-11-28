@@ -198,6 +198,7 @@ public final class DragonPose {
     public void skin(DragonModel.Part part, float[] restPos, float[] restNrm, float[] pos, float[] nrm) {
         float[] sk = this.skin;
         int nv = part.vertices();
+        short[] wide = part.bone16; // 4.0.4: version 3's 16-bit bone ids
         for (int v = 0; v < nv; v++) {
             float m0 = 0, m1 = 0, m2 = 0, m3 = 0, m4 = 0, m5 = 0, m6 = 0, m7 = 0, m8 = 0, m9 = 0, m10 = 0, m11 = 0;
             for (int k = 0; k < 4; k++) {
@@ -205,7 +206,7 @@ public final class DragonPose {
                 if (wt <= 0.0F) {
                     continue;
                 }
-                int o = (part.bone[v * 4 + k] & 0xFF) * 12;
+                int o = (wide != null ? wide[v * 4 + k] & 0xFFFF : part.bone[v * 4 + k] & 0xFF) * 12;
                 m0 += sk[o] * wt;
                 m1 += sk[o + 1] * wt;
                 m2 += sk[o + 2] * wt;

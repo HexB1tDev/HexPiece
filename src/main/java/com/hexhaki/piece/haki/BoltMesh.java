@@ -423,12 +423,18 @@ public final class BoltMesh {
                     double body = Math.max(w[i] * 0.5 * BODY * scale, 1.3 * pixel * dist[i] * fade * tip[i]);
                     rim[i] = body * 1.07 + 1.2 * pixel * dist[i] * fade * tip[i];
                     ink[i] = rim[i] + outline(rim[i], pixel, dist[i], fade) * tip[i];
-                    halo[i] = body * 2.3 + 0.12 * tip[i];
+                    halo[i] = HakiColour.fades(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
                     inkLift[i] = -push(1.0, dist[i]);
                 }
                 // 3.6.0: the Haki colour's own glow (Green, Cyan and Black: cyan round a green rim)
                 int glowColor = scale(0xFF000000 | HakiColour.glowFor(color), (0.6 * bright * fade + 0.35 * flash) * shine);
-                glowBand(p, count, side, ink, halo, glowColor, sink);
+                if (HakiColour.fades(color)) {
+                    // 4.0.4: the Itsumade's: brighter, its blue fading into teal-green
+                    double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
+                    glowFade(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), k, sink);
+                } else {
+                    glowBand(p, count, side, ink, halo, glowColor, sink);
+                }
                 inked(p, count, side, ink, inkLift, pointed, pixel, dist, sink);
                 tube3d(p, count, side, rim, lift, rimLitShade(color, bright, flash), pixel, dist, sink);
             }
@@ -463,12 +469,19 @@ public final class BoltMesh {
                     inkLift[i] = lift[i] - push(1.0, dist[i]);
                 }
                 int glowColor = scale(color, (0.75 * bright * fade + 0.3 * flash) * shine);
+                boolean fades = HakiColour.fades(color);
                 // far away a bolt is a few pixels wide: what would not show is left out (the glow under two pixels, the crackle under
                 // one), so a field of distant lightning stays cheap to draw
                 int middleAt = count / 2;
                 double corePx = core[middleAt] / (pixel * dist[middleAt]);
                 if (halo[middleAt] / (pixel * dist[middleAt]) >= 2.0) {
-                    glow(p, count, side, halo, glowColor, sink);
+                    if (fades) {
+                        // 4.0.4: the Itsumade's blue fading into teal-green toward the end
+                        double k = Math.min(1.0, (bright * fade + 0.3 * flash) * Math.max(shine, 0.9));
+                        glowFade(p, count, side, null, halo, scale(0xFF000000 | HakiColour.ITSU_GLOW, k), k, sink);
+                    } else {
+                        glow(p, count, side, halo, glowColor, sink);
+                    }
                 }
                 inked(p, count, side, ink, inkLift, pointed, pixel, dist, sink);
                 tube3d(p, count, side, core, lift, coreShade(color, bright, flash), pixel, dist, sink);
@@ -1187,6 +1200,58 @@ public final class BoltMesh {
                 corner(p, side, i, s * outer[i] * m[i], -0.02, 1.0, v, 9);
                 c[0] = color;
                 c[1] = color;
+                c[2] = none;
+                c[3] = none;
+                emit(true, v, c, sink);
+            }
+        }
+    }
+
+    /**
+     * 4.0.4 (the owner: "vivid blue with like green parts to it ... with the greenish tint to it as well, like a fade sort of"): the
+     * Itsumade's glow from {@code inner} (null: the path itself) out to {@code outer}: {@code blue} for the first part of the bolt,
+     * fading into {@link HakiColour#ITSU_FADE} along it toward its end; there, past the blue, a fringe of the teal-green half as wide
+     * again, so the green comes in as a fade, outward and along, never an outline the whole way. {@code strength} (0 to 1) is the blue's
+     * brightness, as the sky lets it show (never under 0.9 of it: "way brighter").
+     */
+    static void glowFade(double[] p, int count, double[] side, double[] inner, double[] outer, int blue, double strength, Sink sink) {
+        if ((blue & 0xFFFFFF) == 0 || count < 2) {
+            return;
+        }
+        double[] v = S.d(12);
+        int[] c = S.i(4);
+        int none = blue & 0xFF000000;
+        double[] m = mitres(p, count, side);
+        int green = scale(0xFF000000 | HakiColour.ITSU_FADE, strength);
+        for (int i = 0; i + 1 < count; i++) {
+            // along the bolt: blue for its first part, then fading toward the teal-green (most of the way at its end)
+            double a0 = smooth(0.4, 1.0, i / (double) (count - 1));
+            double a1 = smooth(0.4, 1.0, (i + 1) / (double) (count - 1));
+            int c0 = mix(blue, green, 0.85 * a0);
+            int c1 = mix(blue, green, 0.85 * a1);
+            int fringe = scale(0xFF000000 | HakiColour.ITSU_FADE, 0.6 * strength * Math.max(a0, a1));
+            for (int s = -1; s <= 1; s += 2) {
+                double in0 = inner == null ? 0.0 : inner[i];
+                double in1 = inner == null ? 0.0 : inner[i + 1];
+                corner(p, side, i, s * in0 * m[i], -0.02, 1.0, v, 0);
+                corner(p, side, i + 1, s * in1 * m[i + 1], -0.02, 1.0, v, 3);
+                corner(p, side, i + 1, s * outer[i + 1] * m[i + 1], -0.02, 1.0, v, 6);
+                corner(p, side, i, s * outer[i] * m[i], -0.02, 1.0, v, 9);
+                c[0] = c0;
+                c[1] = c1;
+                c[2] = none;
+                c[3] = none;
+                emit(true, v, c, sink);
+                if ((fringe & 0xFFFFFF) == 0) {
+                    continue;
+                }
+                // the fringe: teal-green from the blue's edge, half as wide again (only where the bolt has gone green)
+                corner(p, side, i, s * outer[i] * 0.8 * m[i], -0.02, 1.0, v, 0);
+                corner(p, side, i + 1, s * outer[i + 1] * 0.8 * m[i + 1], -0.02, 1.0, v, 3);
+                corner(p, side, i + 1, s * outer[i + 1] * 1.5 * m[i + 1], -0.02, 1.0, v, 6);
+                corner(p, side, i, s * outer[i] * 1.5 * m[i], -0.02, 1.0, v, 9);
+                c[0] = fringe;
+                c[1] = fringe;
                 c[2] = none;
                 c[3] = none;
                 emit(true, v, c, sink);

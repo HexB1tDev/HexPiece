@@ -44,10 +44,12 @@ public final class RyouServer {
      * 3.9.7 (the owner's Itsumade: "changes color to the exact color scheme of the reference I attached in the ZIP called Haki_color. This
      * changes every color of the user's haki including ryou to be a greeish/blueish scary tone"): an Itsumade eater's Haki wears the
      * reference's colours (its lightning a deep blue-indigo, its glow a sick green) whatever they chose; their own choice comes back with
-     * the fruit gone.
+     * the fruit gone. 4.0.4 (the owner: "clearly vivid blue with like green parts to it ... way brighter ... with the greenish tint to
+     * it as well, like a fade sort of"): its lightning a vivid electric blue whose glow fades into teal-green (haki/HakiColour.ITSU_RIM,
+     * ITSU_FADE), its Ryou glow that teal-green.
      */
-    public static final int ITSU_COLOR = 0xFF2B3FD8;
-    public static final int ITSU_AURA = 0xFF22E08A;
+    public static final int ITSU_COLOR = 0xFF000000 | com.hexhaki.piece.haki.HakiColour.ITSU_RIM;
+    public static final int ITSU_AURA = 0xFF000000 | com.hexhaki.piece.haki.HakiColour.ITSU_FADE;
 
     static boolean itsumade(ServerPlayer player) {
         try {

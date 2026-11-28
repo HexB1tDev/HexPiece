@@ -56,6 +56,21 @@ public enum HakiColour {
         return null;
     }
 
+    /**
+     * 4.0.4 (the owner, of the Itsumade's Haki: "clearly vivid blue with like green parts to it ... brighter, like way brighter, and like
+     * with the greenish tint to it as well, like a fade sort of. Like it's that tone of green that I want"): the Itsumade eater's Haki,
+     * no set of the menu's: its rim a vivid electric blue, its glow a brighter blue that fades into a teal-green along the bolt toward
+     * its end and past the blue at its edge ({@link #fades}; haki/BoltMesh).
+     */
+    public static final int ITSU_RIM = 0x3D62FF;
+    public static final int ITSU_GLOW = 0x4C7CFF;
+    public static final int ITSU_FADE = 0x2BF0A8;
+
+    /** 4.0.4: whether a rim of {@code rgb} is the Itsumade's (its glow fading into {@link #ITSU_FADE}). */
+    public static boolean fades(int rgb) {
+        return (rgb & 0xFFFFFF) == ITSU_RIM;
+    }
+
     /** The lightning's body colour (RGB) for a rim of {@code rgb}: the set's own, else 0 (black, edge-lit in the rim's hue). */
     public static int bodyFor(int rgb) {
         HakiColour colour = byRim(rgb);
@@ -64,6 +79,9 @@ public enum HakiColour {
 
     /** The lightning's glow colour (RGB) for a rim of {@code rgb}: the set's own, else the rim's. */
     public static int glowFor(int rgb) {
+        if (fades(rgb)) {
+            return ITSU_GLOW;
+        }
         HakiColour colour = byRim(rgb);
         return colour == null ? rgb & 0xFFFFFF : colour.glow;
     }
