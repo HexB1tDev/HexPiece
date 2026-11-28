@@ -1161,3 +1161,105 @@ brighter, and like with the greenish tint to it as well, like a fade sort of. Li
   still in the jar until ItsuForm is rewritten): the feathers (Flight, Saffron, Celadon, Dorsal*, Shoulder.*) hang from guides whose
   last ARMATURE constraint blends the wing's bones; the bake now gives their vertices that blend and leaves the feather bones out (297
   game bones). The new outputs wait in the session scratchpad; re-run the bake to get them (1m20s).
+
+## 53. WHERE THE RIGGED ITSUMADE STANDS (end of the 4.0.4 session; pick up HERE)
+State: 4.0.4 released and green (Build and Release). The jar still carries the OLD Itsumade model and the OLD itsumade/ItsuForm.java.
+The owner's rigged model is baked correctly by tools/itsumade_rig_bake.py (committed, with every fix below) but its outputs are NOT
+committed: the old ItsuForm cannot pose the new skeleton (DragonTests crashes in ItsuForm.Shape), so committing them alone breaks CI.
+NEXT: re-run the bake, rewrite ItsuForm for the new skeleton, re-hook ItsuFx/ItsuPreview/DragonTests, render and judge, release 4.0.5.
+
+### Re-run the bake (about 1 min 20 s)
+    python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy pillow zstandard numpy
+    cd <repo root> && /tmp/bpy/bin/python -c "$(cat tools/itsumade_rig_bake.py)"
+(bpy aborts with "InitGoogleLogging() twice" if run as a script FILE, and also when the shell's cwd is the scratchpad: run it from
+the repo root with -c.) It writes src/main/resources/assets/hexhaki/itsumade/itsumade.sry (version 3: 16-bit bone ids) and
+textures/piece/itsumade/itsumade.png. Expect: "297 deforming bones ... 644 parts, 45676 faces ... 297 bones, 531 KB".
+Check it with tools/sry_view.py model atlas out.png --views front,three,side,back (rest views).
+The game already reads version 3 (dragon/DragonModel.bone16, dragon/DragonPose 16-bit skinning; committed in 4.0.4).
+
+### What the bake fixed this session (all in tools/itsumade_rig_bake.py)
+1. The feathers (Flight, Saffron, Celadon, DorsalGold, DorsalMint, Shoulder.* : 766 bones) hang in the owner's rig from "guide." bones
+   with two ARMATURE constraints: the first targets their own "local." bone (at rest), the LAST blends the wing's bones (e.g.
+   guide.Flight.03.04.L: Wing.Shoulder.L 0.52, Wing.Camber.01.L 0.44, Wing.Camber.02.L 0.02, Wing.Upper.L 0.02). The first bake hung
+   them from Body.Root (they would never have followed the wings). Now each feather vertex takes its guide's blend of wing bones
+   (exactly the owner's deformation at rest) and the feather bones are left out: 1063 -> 297 game bones.
+2. The head mesh "Unified head  /  skull, hooked beak and mandible" has NO armature modifier: it is OBJECT-parented to the empty
+   "Head  /  turn" (bone-parented to Head) with a HOOK modifier to the empty "Lower jaw  /  hinge" (bone-parented to Jaw) on its vertex
+   group "Lower jaw". The first bake gave it a nearest point's weights (89% Neck.11!). Now: parent chains are followed to the bone
+   (bone_of), the hook's group goes to the Jaw by its weight: the head is 75% Head, 25% Jaw. Lower teeth and the tongue hang from the
+   jaw's hinge (Jaw 1.0), upper teeth from the head's turn (Head 1.0); before, they had a HAIR LOCK's weights.
+3. The rig is evaluated at its REST position (arm.data.pose_position = "REST").
+4. Parts hung from no bone (the leg's "knuckle and tarsus scutella", the collar's commas, the flank's boundary, a tail flame) take, per
+   vertex, the nearest skinned point's weights, never a hair lock's (unless the part is hair).
+
+### The new skeleton (game model space: +Y up, face toward -Z, its LEFT is +X; every bone's rest frame = the model's axes)
+- Body.Root (0, 4.10, 0.38) -> Spine.01 (-0.51, 4.82) -> Chest (-0.24, 5.71) -> Neck.01 (6.60) ... Neck.05 (8.45) ... Neck.07 (0.57,
+  8.80, -0.65) ... Neck.11 (1.59, 7.83, -1.43) -> Head (1.28, 7.91, -1.35) -> Jaw (1.35, 7.68, -1.39). The neck rises, then curls
+  forward and down to its LEFT: the head faces 58 degrees to the model's left. In Blender the Head bone runs head->tail along the beak:
+  game direction (0.847, 0.007, -0.53) = the beak's way at rest (the mouth for the beams: out along it from the Head bone; the beak tip
+  is near (3.4, 7.5, -2.3)). The Jaw bone runs (1.35,7.68,-1.39) -> (3.02,7.37,-2.45); its hinge axis is about (0.53, 0, 0.85).
+- Under Head: 6 mane roots "Mane.Sway.Near temple/curtain/nape", "Mane.Sway.Far nape/curtain/temple", each with lock chains
+  Lock.Deep.NN.01-03 (28), Lock.Surface.NN.01-03 (23), Lock.Framing.NN.01-03 (8): THE MANE (hair down both sides of the neck, to y~5).
+  Hair physics goes on these chains (the owner: "the mane ... is also on the side"; "Get rid of the previous one").
+- Wings (L at +X, R at -X), parent Chest: Wing.Shoulder, .Upper, .Elbow, .Forearm, .Wrist, .Palm, .Finger, .Tip (.L/.R), and
+  Wing.Camber.01-08 (one child of each arm bone, just behind it: they carry the feather sheets: rotate them to fan/fold the feathers).
+  L: Shoulder (0.57,6.29,0.24) ... Tip (7.51,6.98,1.46); R: Shoulder (-0.57,6.29,0.24) ... Tip (-7.55, 8.79, 1.02): THE REST IS NOT
+  SYMMETRIC (the right wing is raised ~20 degrees, the left ~7): level each side first. At rest the wings are spread in the body's
+  frontal plane, feathers hanging toward the tail (-Y): the flight wing of an upright body. Feather parts are weighted to arm bones
+  plus cambers (e.g. a remex: Elbow .35, Camber.04 .32, Upper .17, Forearm .06): watch the linear-blend collapse when folding 150+
+  degrees; counter-rotate the cambers.
+- Legs, parent Spine.01: Thigh.L (0.51,5.58,0.16) -> Shank.L (0.93,4.51,-0.19) -> Foot.L (1.38,3.55,-0.38) -> toes Inner/Middle/Outer
+  .01-.03 + .Claw (forward-down), Hallux.01-.03 + .Claw (back/up). R: Thigh (-0.79,5.70) -> Shank (-1.21,4.63) -> Foot (-1.91,3.83).
+  The rest legs hang (claws ~2.7-3.1), the left and right posed differently. Thigh->Shank is the drumstick, Shank->Foot the scaly
+  tarsus: the joint between bends with its point BACK (a bird's "knee").
+- Tail, parent Body.Root: Tail.01 (-0.51,4.82,0.44) ... Tail.15 (-3.41,-1.03,0.89) -> Tail.Flame.base -> Tail.Flame.tip. At rest it
+  hangs BELOW THE FEET (to y -2.25) in an S: it must be laid back along/over the ground standing and trail behind in flight.
+  (DragonTests checks tail.length == 14: now 15.)
+- The black ribbon: Aura (0.26,9.36,0.83, parent Chest) -> Aura.L.01-05 and Aura.R.01-05 (the arch's two sides; top y~10, sides down
+  to y~5.3). Its parts are kind 3; RULE (50): it keeps its arch exactly: never bend its bones, never move its vertices; it may only
+  follow the body as one piece. Plan: hold it upright (undo the body's pitch at Aura) at its rest offset over the chest.
+- Kinds: 0 body (31,756 faces), 2 fire (4,450), 3 ribbon (2,894), 4 hair (6,576). 45,676 faces: DragonTests' budget is 20,000 (the
+  phone): cut it (FLOORS in the bake: the ~280 feather parts and ~180 hair locks keep 50-60 triangles each) or justify a new budget.
+- The new bake puts every non-face vertex's uv on the white square's centre: the OLD flow()/heat() read each vertex's reach and phase
+  from its uv: they no longer exist. Compute them in Shape from geometry (reach: distance from the vertex's weighted bones' rest origin,
+  normalised per part; phase: a per-part hash plus a smooth term of the rest position), FIRE only. Hair moves by its bones now; the
+  ribbon not at all.
+
+### The plan for the new ItsuForm (agreed with the owner's words and the research in 49; nothing of it written yet but a header)
+Keep the API the rest of the game uses: HUMAN/FORMING/ITSU/UNFORMING, FORM_TICKS, UNFORM_TICKS, SCALE, BODY/FIRE/RIBBON/HAIR,
+G_RIBBON..G_FIRE, size(), humanScale(), humanHidden(), change(), lurch(), Motion (all fields), heave(), chestHeight(), flow(), heat(),
+ribbonGrown(), biteLunge/biteMouth. The change block (lines 60-159 of the old file) is kept as is. Shape gets the new bones (above).
+DragonPose.bend(bone, deg, axis) turns a bone in its PARENT's frame (q = b * q); with identity rests a chain's equal local turns about
+one axis compose exactly.
+1. Body (Body.Root): pitched forward on the ground (~-30: an eagle perched leans), about -90 flying (horizontal), more upright
+   hovering, -110 diving, back up to ~-30 in the landing's deep stall; heave on the downstroke; breath.
+2. Legs: two-bone IK (Thigh, Shank; the joint's pole BACK) to planted foot targets on the ground; toes aimed flat with the claws
+   curving down, the hallux back; walking: stance/swing with the foot lifted at the tarsal joint; flight: legs tucked back under the
+   tail, toes closed; landing: legs swung forward, toes spread open; grip (carry): toes curled shut, legs lowered forward.
+3. Neck and head: the head's wanted GLOBAL frame (level, toward the look; rest face (0.847,0,-0.53), up +Y) relative to the chest's,
+   split as one rotation over Neck.01-11 and Head by weights (same axis: they compose exactly), plus a living S-wave, bird head jerks,
+   the step's head thrust. Jaw about its hinge (mouth, bite, Yokai Beam charge/pour). ItsuFx's mouth point: from the Head bone out
+   along the beak (rest offset/direction above), so moves come "from the beak" (43).
+4. Wings: on the ground the Z fold (49: humerus back along the flank, forearm forward over it, hand back, primaries under the
+   secondaries, tips crossing over the rump): rotations about the wing-plane normal (shoulder about -80, elbow +160, wrist -160 for L;
+   R mirrored: negate the turns about Y and Z), then the folded wing laid on the flank (about +60 about the body's long axis for L),
+   the cambers counter-turned so the feathers lie back toward the tail. Flight: slow heavy beats (BEAT_SLOW/FAST), downstroke spread,
+   upstroke with the wrist flexed and the hand folded in; flap-glide (a few beats, then a glide spread with a dihedral and the tips up);
+   the deep stall to land: wings raised and swept forward, primaries splayed, braking beats; the change's spread.
+5. Tail: a planned polyline in model space each frame (standing: down from the rump to the ground and back along it in a slow S, the
+   flame end raised; flying: straight back with a gentle wave), each Tail bone aimed down its segment; the turn's wave: a history of
+   the body's yaw rate sampled later down the tail (it swings out and follows the player's turns: 43 "tail physics turning with the
+   player"); never under the ground.
+6. Hair: a damped spring per mane root (two angles), driven by the head's turn rate and the body's acceleration, hanging toward the
+   world's down whatever the head's pitch, each lock's three bones bending it more toward the tip, an idle sway out of step per lock.
+   Needs per-player state: add a Springs object to Motion (ItsuFx: one per Entry, stepped each tick; previews: stepped through a run).
+7. Ribbon rigid and upright over the chest (above). Fire alive (flow/heat on kind 2 only).
+8. SCALE about 1.5 (standing crown/ribbon top ~10 blocks over the talons; span ~25 blocks). ItsuFx's anchor: the claws' lowest point
+   (claw bones) on the ground; chestHeight from the standing pose.
+9. Transformation particles (43) and the form's points of 43 come after the poses.
+Render every state with tools/preview/ItsuPreview (update it: it reads shape.chest, kind, flow, heat, ribbonGrown and finds the feet
+by part names "digit/talon/hallux": the new parts are "L  /  digit 1..3", "L  /  hallux") and JUDGE: rest, stand, walk, hover, fly,
+fast, glide, dive, flare, land, carry (grip), bite, gape, charge/pour, form, unform; GIFs for walk, fly and land.
+
+### Owner's words this session (verbatim, all already above): 47 (the rigged model), 49's request (research landing/folding), the mane
+### messages (47), 50 (the ribbon), 51 (the Haki colour, done in 4.0.4).

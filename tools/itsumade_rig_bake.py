@@ -263,11 +263,31 @@ def curve_as_mesh(o):
     return m
 
 
+def bone_of(o, arm):
+    """The rig's bone an object hangs from, through any empties between (the head hangs from "Head  /  turn", an empty on the Head
+    bone; the lower teeth and the tongue from "Lower jaw  /  hinge", an empty on the Jaw bone), or None."""
+    seen = 0
+    while o is not None and seen < 16:
+        if o.get("curve_bone", ""):
+            return o["curve_bone"]
+        if o.parent is arm and o.parent_type == "BONE" and o.parent_bone:
+            return o.parent_bone
+        if o.get("curve_parent", "") and o.parent is None:
+            o = bpy.data.objects.get(o["curve_parent"])
+        else:
+            o = o.parent
+        seen += 1
+    return None
+
+
 def main():
     ratio = args()
     load()
     from PIL import Image
     arm = bpy.data.objects[RIG]
+    # the rig at its rest (whatever pose the file was saved in): every object hung from a bone placed as the bind has it
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
     rig = Rig(arm)
     print(f"{len(rig.names)} deforming bones")
     face = image_rgba(FACE_IMAGE)
@@ -297,10 +317,11 @@ def main():
             if m.type == "ARMATURE":
                 m.show_viewport = False
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    skin_pts, skin_w = [], []
+    skin_pts, skin_w, skin_hair = [], [], []
     for o in objects:
         if not any(m.type == "ARMATURE" for m in o.modifiers):
             continue
+        hair = kind_of(o.name, [s.material for s in o.material_slots]) == 4
         groups = {g.index: rig.expand(g.name) for g in o.vertex_groups}
         me = o.data
         mw = o.matrix_world
@@ -315,11 +336,16 @@ def main():
             if ws:
                 skin_pts.append(tuple(mw @ v.co))
                 skin_w.append(ws)
+                skin_hair.append(hair)
     skin_np = np.array(skin_pts)
+    no_hair = ~np.array(skin_hair)
     print(f"{len(skin_pts)} skinned points for the unskinned parts")
 
-    def nearest_weights(p):
+    def nearest_weights(p, hair=False):
+        """The weights of the skinned point nearest {p} (a hair lock's only for hair: the teeth never swing with the mane)."""
         d = np.sum((skin_np - np.array(p)) ** 2, axis=1)
+        if not hair:
+            d = np.where(no_hair, d, np.inf)
         return dict(skin_w[int(np.argmin(d))])
 
     parts = []
@@ -359,13 +385,21 @@ def main():
         normal_world = to_world.to_3x3().inverted().transposed()
         groups = {g.index: rig.expand(g.name) for g in o.vertex_groups}
         rigid = None
+        hooks = {}
         if not any(m.type == "ARMATURE" for m in o.modifiers):
-            bone = o.parent_bone if o.parent_type == "BONE" else o.get("curve_bone", "")
+            bone = bone_of(o, arm)
             if bone:
                 rigid = rig.expand(bone) or {"Body.Root": 1.0}
             else:
-                centre = sum((to_world @ v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
-                rigid = nearest_weights(centre)
+                # hung from no bone (the leg's scales, the collar's commas): each vertex the weights of the skinned point nearest it
+                print(f"  {o.name}: no bone, each vertex the nearest skinned point's weights")
+            # a HOOK to an empty on a bone (the head's "Lower jaw" group, hooked to the Jaw's hinge): that group's vertices on that
+            # bone by their weight, the rest on the object's own
+            for m in o.modifiers:
+                if m.type == "HOOK" and m.object is not None and m.vertex_group and m.vertex_group in o.vertex_groups:
+                    hb = bone_of(m.object, arm)
+                    if hb and rig.expand(hb):
+                        hooks[o.vertex_groups[m.vertex_group].index] = (rig.expand(hb), m.strength)
         mat_cols = [srgb(material_base(m)) for m in mats] or [np.array([0.8, 0.8, 0.8])]
         verts = []
         vindex = {}
@@ -400,7 +434,15 @@ def main():
                             base = rgb if mane[4] else srgb(mane[3])
                             rgb = base * (1 - tex[3]) + tex[:3] * tex[3]
                     if rigid is not None:
-                        ws = rigid
+                        ws = dict(rigid)
+                        if hooks and deform is not None:
+                            for gi, wt in v[deform].items():
+                                if gi in hooks and wt > 1e-4:
+                                    to, strength = hooks[gi]
+                                    k = min(1.0, wt * strength)
+                                    ws = {bn: bw_ * (1.0 - k) for bn, bw_ in ws.items()}
+                                    for bn, bw_ in to.items():
+                                        ws[bn] = ws.get(bn, 0.0) + bw_ * k
                     else:
                         ws = {}
                         if deform is not None:
@@ -409,7 +451,7 @@ def main():
                                     for nm, bw in groups.get(gi, {}).items():
                                         ws[nm] = ws.get(nm, 0.0) + wt * bw
                         if not ws:
-                            ws = nearest_weights(to_world @ v.co)
+                            ws = nearest_weights(to_world @ v.co, kind == 4)
                     vindex[key] = len(verts)
                     verts.append((p, uv, n, rgb, sorted(ws.items(), key=lambda kv: -kv[1])[:4]))
                 ids.append(vindex[key])
