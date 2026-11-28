@@ -1087,12 +1087,15 @@ public final class DragonTests {
                             }
                         }
                     }
-                    if (sh.kind[i] == com.hexhaki.piece.itsumade.ItsuForm.RIBBON && p.name.startsWith("Black cloud")) {
-                        // the arch rigid: its points as far apart as modelled, every pair along it
-                        int nv = p.vertices();
-                        for (int a = 0; a < nv; a += 7) {
-                            int b = (a * 31 + 17) % nv;
-                            bent = Math.max(bent, Math.abs(len(pos, a, b) - len(p.pos, a, b)));
+                    if (i == sh.mantle) {
+                        // the arch rigid: its line (each ring's middle) as modelled, every pair along it as far apart (4.0.9: its
+                        // surface burns as the mane's fire does, its line never moves)
+                        int rings = p.vertices() / com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING;
+                        float[] now = ringMiddles(pos, rings);
+                        float[] was = ringMiddles(p.pos, rings);
+                        for (int a = 0; a < rings; a++) {
+                            int b = (a * 31 + 17) % rings;
+                            bent = Math.max(bent, Math.abs(len(now, a, b) - len(was, a, b)));
                         }
                     }
                     if (ground && !(p.name.contains("digit") || p.name.contains("talon") || p.name.contains("hallux")
@@ -1109,6 +1112,7 @@ public final class DragonTests {
             }
         }
         Check.that(worst <= ITSU_STRETCH, "the Itsumade torn nowhere: worst stretch " + worst + " (" + where + ")");
+        Check.that(sh.mantle >= 0, "the black ribbon's mantle found (rings of " + com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING + ")");
         Check.that(bent < 0.01F, "the black ribbon's arch always its arch (bent " + bent + ")");
         Check.that(sunk <= ITSU_SUNK, "nothing but its toes under the ground: " + sunk + " (" + sunkWhere + ")");
         float last = 0.0F;
@@ -1151,6 +1155,20 @@ public final class DragonTests {
 
     /** The most a triangle's edge may grow in any pose (units). */
     static final float ITSU_STRETCH = 0.9F;
+
+    /** 4.0.9: the middle of each of the ribbon mantle's rings (its line), 3 a ring. */
+    static float[] ringMiddles(float[] pos, int rings) {
+        int k = com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING;
+        float[] out = new float[rings * 3];
+        for (int r = 0; r < rings; r++) {
+            for (int u = 0; u < k; u++) {
+                for (int c = 0; c < 3; c++) {
+                    out[r * 3 + c] += pos[(r * k + u) * 3 + c] / k;
+                }
+            }
+        }
+        return out;
+    }
 
     static float len(float[] p, int a, int b) {
         float dx = p[a * 3] - p[b * 3];

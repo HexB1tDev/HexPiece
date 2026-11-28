@@ -1441,3 +1441,41 @@ ragged and broken, the red fringe jagged.
 - Still to do from 60: (1) the neck "still feels stiff"; (3) the human's X, Gorosei Stare, "not fun to use".
 - The owner, while 4.0.8 was built (verbatim): "when flying the neck should also be stretched forward" (with 60's "the neck of the
   bird still feels stiff": the next version, 4.0.9, is the neck: stretched out forward in flight, freer everywhere).
+- The owner, next (verbatim, after 4.0.8 was pushed): "the ribbon is fucked" (the black ribbon: 50's rule, always its perfect rigid
+  arch, upright, the head framed in it, in front of the wings).
+- The owner, with a crop of the preview from above (the glance strip) circling the ribbon's LEFT END: [the ribbon's end, a jagged clump].
+  Found: the owner's file ends the ribbon in big smooth spiral curls (Cloud mantle / involute 01-11, 560 vertices each) and lines it
+  with smooth curved horns (fork, tapering wisp: 480 each); the bake kept 6 x 9 of each tube (54 vertices): the spirals collapsed into
+  jagged clumps, the horns into flat ragged leaves.
+- The owner, next (verbatim): "also the black flame ribbon has to ACTUALLY look like flames, it currently doesnt"
+- The owner, next (verbatim): "I meant animate the ribbon not change it" and "give it the same fire animation as the mane etc". So the
+  ribbon's model stays exactly as baked (the trial re-bake keeping more of its spirals was dropped, no separate flames added): it gets
+  the fire's animation the mane's flames have (ItsuForm.flow and the flames' flicker), its arch's outline kept (50).
+
+## 62. 4.0.9: the neck stretched out in flight and freer; the ribbon burning as the mane does
+- The neck (60: "still feels stiff"; "when flying the neck should also be stretched forward"). Seen before (side renders): in flight
+  the neck rose off the chest and hooked down, the head hanging under the chest (the rest's question-mark curl, the look's pitch
+  bent into its base). Now (ItsuForm.neck):
+  - In the air each neck joint is laid (settleSegment) along a long low arc straight out ahead of the body: the body's line (its chest's
+    up), its rise clamped to NECK_LOWEST -18 .. NECK_HIGHEST 22 degrees, NECK_ARC 14 more at the base, NECK_DROOP 10 down at the top;
+    bending toward the look (NECK_FOLLOWS 0.55 of the turn, NECK_BOWS 0.45 of the pitch, more toward the top), a slow wave running down it
+    (NECK_WAVE 3) and a give against each beat (NECK_GIVE 4); the landing's stall takes half of it back (NECK_STALL). The head is then
+    set exactly to its wanted frame (the beak level along the look).
+  - Everywhere: the head leads and the neck's base follows (Springs.neckTurn/neckLook catch up with the look at NECK_FOLLOW 3.2 a
+    second; the lower joints turn toward where the base has got to, the upper toward the head's look). Standing, the upright neck
+    swings out toward the look's side (NECK_SWING 0.55 degrees of lean per degree of turn, its top curled back by half): turning an
+    upright neck only twisted it before (a head turning on a still post). headFrame() builds the head's wanted frame.
+  - Rendered (side, 3/4, front, from above; glance and glancefly: the look thrown 60 degrees each way every 2.5 s): the neck straight
+    out ahead in fly, fast, glide, hover (more upright), dive (down and forward); the head framed in the ribbon in flight seen from the
+    front; the neck trailing the head after a snap and swinging out to the side standing. docs/images/itsumade-neck-ribbon-4.0.9.png.
+- The ribbon ("the ribbon is fucked"; "the black flame ribbon has to ACTUALLY look like flames"; "I meant animate the ribbon not change
+  it"; "give it the same fire animation as the mane etc"): its model unchanged. Its fire parts (the mantle, its horns, wisps and
+  curls; not the cream Cloud collar) get the mane's flames' animation: Shape.flame() reach/phase and ItsuForm.flow (licking up,
+  rippling out to the tips, flickering, blown back in flight), and the heat's bands running along each tongue as a thin violet glint
+  (ItsuForm.heat for RIBBON: only the band, none at the roots; RIBBON_GLOW; client/itsumade/ItsuFx.emit and ItsuPreview add it). Its
+  arch never bent (50): the mantle (Shape.mantle, rings of MANTLE_RING 12 as the bake keeps the owner's tube) burns round its line:
+  each ring's mean move is taken back off it (hold()). DragonTests checks the arch's LINE (each ring's middle, every pair as far apart
+  as modelled, under 0.01) instead of every surface point. docs/images/itsumade-ribbon-fire-4.0.9.png (the ribbon alone: black, its
+  horns licking, violet glints at their tips, the arch's line still).
+- tools/preview/ItsuPreview: states glance, glancefly, pourground; --look, --turn (61).
+- Next: the human's X, Gorosei Stare, "not fun to use" (60); the owner's word on 4.0.8/4.0.9 in game first.

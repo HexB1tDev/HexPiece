@@ -16,7 +16,7 @@ import javax.imageio.ImageIO;
  *
  * <p>java -cp prev:build/classes ItsuPreview itsumade.sry itsumade.png out.png|dir/ [--size=WxH] shot ...
  * a shot: {@code state:seconds:yaw:pitch:dist[:tx:ty:tz]}; states: rest, hover, fly, fast, glide, dive, flare, land, stand, walk, bite,
- * shut, gape, gust, gustair, carry, charge, pour, form, unform, turn, climb.
+ * shut, gape, gust, gustair, carry, charge, pour, pourground, form, unform, turn, climb, glance, glancefly.
  */
 public final class ItsuPreview {
     static int W = 480;
@@ -173,6 +173,12 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
+            case "glance", "glancefly" -> {
+                // 4.0.9: the look thrown 60 degrees right and left every 2.5 seconds (the neck's base following after the head)
+                mo.perch = state.equals("glance") ? 1.0F : 0.0F;
+                mo.speed = state.equals("glance") ? 0.0F : 0.45F;
+                mo.turn = (t % 5.0F) < 2.5F ? 60.0F : -60.0F;
+            }
             case "pourground" -> {
                 mo.perch = 1.0F;
                 mo.pour = 1.0F;
@@ -208,6 +214,8 @@ public final class ItsuPreview {
                 ItsuForm.Motion at = motion(state, u);
                 mo.turnRate = at.turnRate;
                 mo.climb = at.climb;
+                mo.turn = at.turn;
+                mo.look = at.look;
                 mo.speed = at.speed;
                 ItsuForm.step(mo, dt);
             }
@@ -310,6 +318,11 @@ public final class ItsuPreview {
                     heat = rest ? 0.0F : 0.55F * ItsuForm.heat(shape, i, v, t);
                 } else if (kind == ItsuForm.RIBBON) {
                     lit = 1.0F;
+                    // 4.0.9: the black fire's violet glow along its tongues (as client/itsumade/ItsuFx.emit adds it)
+                    float glow = rest ? 0.0F : ItsuForm.heat(shape, i, v, t);
+                    cr = Math.min(1.0F, cr + glow * ItsuForm.RIBBON_GLOW[0]);
+                    cg = Math.min(1.0F, cg + glow * ItsuForm.RIBBON_GLOW[1]);
+                    cb = Math.min(1.0F, cb + glow * ItsuForm.RIBBON_GLOW[2]);
                 } else {
                     float d = nrm[v * 3] * LIGHT[0] + nrm[v * 3 + 1] * LIGHT[1] + nrm[v * 3 + 2] * LIGHT[2];
                     lit = 0.55F + 0.5F * Math.max(0.0F, d);

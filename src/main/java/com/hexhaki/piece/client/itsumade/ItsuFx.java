@@ -860,7 +860,13 @@ public final class ItsuFx {
                 r = Math.min(1.0F, r * 1.1F * lit2 + heat);
                 g = Math.min(1.0F, g * 1.1F * lit2 * lit2 + heat * 0.8F);
                 b = Math.min(1.0F, b * 1.1F * lit2 * lit2 + heat * 0.35F);
-            } else if (kind != ItsuForm.RIBBON) {
+            } else if (kind == ItsuForm.RIBBON) {
+                // 4.0.9: the black fire's glow running along its tongues as the mane's heat runs along its flames
+                float heat = alive * ItsuForm.heat(shape, index, k, seconds);
+                r = Math.min(1.0F, r + heat * ItsuForm.RIBBON_GLOW[0]);
+                g = Math.min(1.0F, g + heat * ItsuForm.RIBBON_GLOW[1]);
+                b = Math.min(1.0F, b + heat * ItsuForm.RIBBON_GLOW[2]);
+            } else {
                 float d = nrm[k * 3] * LIGHT[0] + nrm[k * 3 + 1] * LIGHT[1] + nrm[k * 3 + 2] * LIGHT[2];
                 float shade = SHADE + (1.0F - SHADE) * Math.max(0.0F, d / 1.035F);
                 r *= shade;

@@ -300,7 +300,10 @@ public final class ItsuForm {
             for (int i = 0; i < m.parts.length; i++) {
                 DragonModel.Part part = m.parts[i];
                 this.kind[i] = part.kind;
-                if (part.kind == FIRE) {
+                // 4.0.9 (the owner: "the black flame ribbon has to ACTUALLY look like flames"; "I meant animate the ribbon not change
+                // it"; "give it the same fire animation as the mane etc"): the black ribbon's fire (its mantle, its horns, its wisps and
+                // its curls) alive as the mane's flames are; its cream cloud collar is cloud, not fire
+                if (part.kind == FIRE || part.kind == RIBBON && !part.name.startsWith("Cloud collar")) {
                     flame(m, part, i);
                 }
                 if (part.name.contains("digit") || part.name.contains("talon") || part.name.contains("hallux")) {
@@ -319,7 +322,21 @@ public final class ItsuForm {
                 }
             }
             this.ribbonLow = ribbon == Float.MAX_VALUE || this.halo < 0 ? 0.0F : ribbon - ry(this.halo);
+            int mantle = -1;
+            for (int i = 0; i < m.parts.length; i++) {
+                if (m.parts[i].kind == RIBBON && m.parts[i].name.contains("continuous open mantle")
+                    && m.parts[i].vertices() % MANTLE_RING == 0) {
+                    mantle = i;
+                }
+            }
+            this.mantle = mantle;
         }
+
+        /**
+         * 4.0.9: the black ribbon's arch (its mantle: rings of {@link #MANTLE_RING} round its line, one after another, as the bake keeps
+         * the owner's tube), -1 if none: its surface burns round its line, its line never moves.
+         */
+        public final int mantle;
 
         /**
          * The wing's feathers (its remiges and coverts) carried by the camber bone behind each arm bone instead of the arm bone itself
@@ -674,7 +691,17 @@ public final class ItsuForm {
         /** 4.0.6: the beat's phase (in beats) now and a tick ago, carried on at the rate of the moment. */
         public float beat;
         public float beatO;
+        /**
+         * 4.0.9 (the owner: "the neck of the bird still feels stiff"): the look (its turn and its pitch, degrees) as the neck's base
+         * has caught up with it: the head leads, the neck follows after it. Unset (a pose without springs): the look itself.
+         */
+        float neckTurn;
+        float neckLook;
+        boolean neckOn;
     }
+
+    /** How quickly the neck's base catches up with the head's look (per second). */
+    static float NECK_FOLLOW = 3.2F;
 
     /** How far the tail swings out per degree a second of turning, the most, and how quickly each joint follows the one before it. */
     static final float TAIL_SWING = 0.22F;
@@ -703,6 +730,15 @@ public final class ItsuForm {
             sp.beatO -= period * 64.0F;
         }
         float air = 1.0F - mo.perch;
+        // 4.0.9: the neck's base after the head's look
+        float nk = 1.0F - (float) Math.exp(-NECK_FOLLOW * dt);
+        if (!sp.neckOn) {
+            sp.neckTurn = mo.turn;
+            sp.neckLook = mo.look;
+            sp.neckOn = true;
+        }
+        sp.neckTurn += (mo.turn - sp.neckTurn) * nk;
+        sp.neckLook += (mo.look - sp.neckLook) * nk;
         float yawGoal = clampf(-mo.turnRate * TAIL_SWING * (0.4F + 0.6F * air), -TAIL_SWING_MOST, TAIL_SWING_MOST);
         float pitchGoal = clampf(mo.climb * 3.0F * air, -18.0F, 18.0F);
         float k = 1.0F - (float) Math.exp(-TAIL_FOLLOW * dt);
@@ -904,8 +940,6 @@ public final class ItsuForm {
      * an S drawn into it (the base reaching forward, the top curling back up) and the bite's lunge on top; the head takes the rest.
      */
     static void neck(DragonPose pose, Shape sh, Motion mo, float t, float flap, float beat) {
-        float look = clampf(mo.look, -55.0F, 55.0F);
-        float follow = clampf(mo.turn, -80.0F, 80.0F);
         float jerkYaw = mo.perch * jerk(t, 0.9F) * (16.0F - 8.0F * mo.walk);
         float jerkPitch = mo.perch * jerk(t + 37.0F, 1.3F) * 6.0F;
         float swayYaw = 7.0F * (float) Math.sin(t * 0.37) + 3.0F * (float) Math.sin(t * 0.91 + 1.3);
@@ -913,40 +947,113 @@ public final class ItsuForm {
         float thrust = mo.perch * mo.walk * thrust(mo.stride * 2.0F);
         float lunge = biteLunge(mo.bite);
         float wave = flap * 4.0F * (float) Math.sin((beat - 0.25F) * Math.PI * 2.0);
-        float yaw = -follow * 0.85F - jerkYaw - swayYaw;
-        float pitch = -look * 0.75F - jerkPitch + swayPitch + wave + 6.0F * mo.perch - lunge * 4.0F;
-        float roll = mo.perch * twitch(t);
         // 4.0.8 (the owner: "the yokai beam is still off"): gathering and pouring the Yokai Beam the beak points exactly where the beam
         // goes (the look, wholly), held still
         float aim = mo.charge > 0.0F || mo.pour > 0.0F ? 1.0F : 0.0F;
-        yaw = lerp(yaw, -clampf(mo.turn, -100.0F, 100.0F), aim);
-        pitch = lerp(pitch, -clampf(mo.look, -85.0F, 85.0F), aim);
-        roll *= 1.0F - aim;
-        // the head's wanted frame: the rest beak turned ahead, rolled (the twitch), pitched and turned to the look
-        float[] g = qMul(qAxis(0, 1, 0, yaw), qMul(qAxis(1, 0, 0, pitch), qMul(qAxis(0, 0, 1, roll), qAxis(0, 1, 0, BEAK_TURN))));
+        // 4.0.9 (the owner: "the neck of the bird still feels stiff"): the head leads, the neck's base follows after it (Springs)
+        Springs sp = mo.springs;
+        float baseTurn = sp.neckOn ? lerp(sp.neckTurn, mo.turn, aim) : mo.turn;
+        float baseLook = sp.neckOn ? lerp(sp.neckLook, mo.look, aim) : mo.look;
+        float roll = mo.perch * twitch(t) * (1.0F - aim);
+        float[] g = headFrame(mo.turn, mo.look, jerkYaw, jerkPitch, swayYaw, swayPitch, wave, lunge, roll, aim, mo.perch);
+        float[] gBase = headFrame(baseTurn, baseLook, jerkYaw * 0.4F, jerkPitch * 0.4F, swayYaw, swayPitch, wave, lunge, roll, aim,
+            mo.perch);
         float[] c = globalQ(pose, sh.chest);
-        float[] need = qMul(qConj(c), g);
-        float[] aa = axisAngle(need);
+        float[] aa = axisAngle(qMul(qConj(c), g));
+        float[] ab = axisAngle(qMul(qConj(c), gBase));
         int n = sh.neck.length;
         // the S: the neck's base reaching forward and down, its top curling back up under the head (about the body's across axis)
         float s = mo.form * (NECK_S + 6.0F * mo.perch * thrust + lunge * 9.0F - 8.0F * mo.dive);
         for (int i = 0; i < n; i++) {
             float u = i / (float) (n - 1);
             float share = NECK_SHARE * (1.6F - 1.2F * u) / n / 1.0F;
-            float[] q = qAxis(aa[0], aa[1], aa[2], aa[3] * share);
+            // the lower joints turned toward where the neck's base has got to, the upper toward where the head looks now
+            float[] q = nlerp(qAxis(ab[0], ab[1], ab[2], ab[3] * share), qAxis(aa[0], aa[1], aa[2], aa[3] * share), smooth(u));
             float bend = s * (u < 0.5F ? 1.0F : -1.0F) * (float) Math.sin(Math.PI * (u < 0.5F ? u * 2.0F : u * 2.0F - 1.0F));
             // the lift's lower joints raised, its upper joints curling back down by as much (so the head's own joint stays near its
             // rest: the undercoat and the nape are woven between the head and the neck and tore when the head took it all)
             float lift = NECK_LIFT * mo.form * mo.perch * (u < 0.45F ? 1.0F : -LIFT_LOWER / (float) (n - LIFT_LOWER));
             q = qMul(qAxis(1, 0, 0, -bend + lift), q);
+            // 4.0.9: the upright neck swung out toward the look's side (turning an upright neck only twisted it: the head turned on a
+            // still post), its base after the head; its top curled back the other way a little, the slow sway in it too
+            float side = mo.form * mo.perch * (1.0F - aim) * (-clampf(baseTurn, -80.0F, 80.0F) * NECK_SWING - swayYaw * 0.4F)
+                * (u < 0.6F ? 1.0F : -0.5F) / n;
+            q = qMul(qAxis(0, 0, 1, side), q);
             int o = sh.neck[i] * 4;
             System.arraycopy(q, 0, pose.q, o, 4);
         }
+        // 4.0.9 (the owner: "when flying the neck should also be stretched forward"): in the air the neck reaches straight out ahead of
+        // the body in a long low arc (each joint laid along it, the base a little raised off the body's line), bending toward the look
+        // (the base after it, the top with it), alive: a slow wave running down it and a give against each beat
+        float stretch = mo.form * (1.0F - mo.perch) * (1.0F - NECK_STALL * mo.flare) * mo.grown[G_NECK];
+        if (stretch > 0.0F) {
+            pose.solve();
+            float[] axis = qRotate(c, new float[] {0.0F, 1.0F, 0.0F});
+            float hl = (float) Math.sqrt(axis[0] * axis[0] + axis[2] * axis[2]);
+            float hx = hl > 1.0E-4F ? axis[0] / hl : 0.0F;
+            float hz = hl > 1.0E-4F ? axis[2] / hl : -1.0F;
+            if (axis[1] < -0.99F) {
+                hx = 0.0F;
+                hz = -1.0F;
+            }
+            float body = (float) Math.toDegrees(Math.asin(clampf(axis[1], -1.0F, 1.0F)));
+            float rise = clampf(body, NECK_LOWEST, NECK_HIGHEST);
+            for (int i = 0; i < n - 1; i++) {
+                float u = i / (float) (n - 2);
+                float turnU = lerp(baseTurn, mo.turn, smooth(u));
+                float lookU = lerp(baseLook, mo.look, smooth(u));
+                float yawU = -clampf(turnU, -80.0F, 80.0F) * NECK_FOLLOWS * u - swayYaw * 0.35F * u
+                    + NECK_WAVE * (float) Math.sin(t * 1.3F - u * 3.0F) * u;
+                float pitchU = rise + NECK_ARC * (1.0F - u) - NECK_DROOP * u * u - clampf(lookU, -55.0F, 55.0F) * NECK_BOWS * u
+                    - flap * NECK_GIVE * (float) Math.sin((beat - 0.1F) * Math.PI * 2.0) * (1.0F - u)
+                    + 2.0F * (float) Math.sin(t * 0.8F - u * 2.0F) * u;
+                double pr = Math.toRadians(pitchU);
+                double yr = Math.toRadians(yawU);
+                float fx = (float) (hx * Math.cos(yr) + hz * Math.sin(yr));
+                float fz = (float) (-hx * Math.sin(yr) + hz * Math.cos(yr));
+                float[] want = {(float) (fx * Math.cos(pr)), (float) Math.sin(pr), (float) (fz * Math.cos(pr))};
+                settleSegment(pose, sh, sh.neck[i], sh.neck[i + 1], want, stretch);
+            }
+        }
         // the head exactly as wanted, whatever the neck did
+        pose.solve();
         float[] parent = globalQ(pose, sh.neck[n - 1]);
         float[] q = qMul(qConj(parent), g);
         System.arraycopy(q, 0, pose.q, sh.head * 4, 4);
     }
+
+    /**
+     * The head's wanted frame (model space): the rest beak turned ahead, rolled (the twitch), pitched and turned to a look (turn from the
+     * body, + right; pitch, the game's: + down), with the snaps, the sway, the beat's wave and the bite's lunge; pointing exactly down the
+     * look while {@code aim} (the Yokai Beam).
+     */
+    static float[] headFrame(float turn, float lookPitch, float jerkYaw, float jerkPitch, float swayYaw, float swayPitch, float wave,
+        float lunge, float roll, float aim, float perch) {
+        float look = clampf(lookPitch, -55.0F, 55.0F);
+        float follow = clampf(turn, -80.0F, 80.0F);
+        float yaw = -follow * 0.85F - jerkYaw - swayYaw;
+        float pitch = -look * 0.75F - jerkPitch + swayPitch + wave + 6.0F * perch - lunge * 4.0F;
+        yaw = lerp(yaw, -clampf(turn, -100.0F, 100.0F), aim);
+        pitch = lerp(pitch, -clampf(lookPitch, -85.0F, 85.0F), aim);
+        return qMul(qAxis(0, 1, 0, yaw), qMul(qAxis(1, 0, 0, pitch), qMul(qAxis(0, 0, 1, roll), qAxis(0, 1, 0, BEAK_TURN))));
+    }
+
+    /**
+     * 4.0.9, the neck stretched out in flight: its base's rise off level, kept between these (degrees: the body's line, as steep as it
+     * is, clamped), the arc's extra lift at the base and droop at the top, the share of the look's turn and pitch it bends with, the
+     * running wave's sway and the give against each beat (degrees), and how much of it the landing's stall takes back (its neck raised).
+     */
+    static float NECK_LOWEST = -18.0F;
+    static float NECK_HIGHEST = 22.0F;
+    static float NECK_ARC = 14.0F;
+    static float NECK_DROOP = 10.0F;
+    static float NECK_FOLLOWS = 0.55F;
+    static float NECK_BOWS = 0.45F;
+    static float NECK_WAVE = 3.0F;
+    static float NECK_GIVE = 4.0F;
+    static float NECK_STALL = 0.5F;
+    /** Standing, how far the neck swings out to the look's side (degrees of lean, all its joints together, per degree of turn). */
+    static float NECK_SWING = 0.55F;
 
     /** The share of the head's turn the neck carries (the rest by the head), and the S drawn into it (degrees a joint at its most). */
     static float NECK_SHARE = 0.92F;
@@ -1767,8 +1874,9 @@ public final class ItsuForm {
      * The fire alive (the owner: "All fire should feel alive, not particles, the actual model should act like Tori Tori No Mi"): after
      * skinning, each vertex of a fire part (the tail's mane down its back, its flicks, the ruff and the collar's flames, the tail's end)
      * licks up the world's up ({@code upX..upZ} in model space), ripples out along its normal in waves running out to the tips and
-     * flickers out of step with its neighbours, its root still, its tips most; blown back by the wind of the flight. The black ribbon is
-     * never moved (its arch is always its arch) and the mane moves by its bones. {@code alive} scales it (the change lights it).
+     * flickers out of step with its neighbours, its root still, its tips most; blown back by the wind of the flight. 4.0.9: the black
+     * ribbon's fire the same (its horns and curls licking, its mantle's surface rippling; its arch as a whole never bent: the bones hold
+     * it rigid, only its surface burns); the mane moves by its bones. {@code alive} scales it (the change lights it).
      */
     public static void flow(Shape sh, int part, float[] pos, float[] nrm, float seconds, float upX, float upY, float upZ, float windX,
                             float windY, float windZ, float wind, float alive) {
@@ -1779,7 +1887,18 @@ public final class ItsuForm {
         float[] ph = sh.phase[part];
         int nv = reach.length;
         float t = seconds;
+        // 4.0.9: the ribbon's mantle burns round its line: each ring's mean move taken back off it (its arch never bent)
+        boolean held = part == sh.mantle;
+        float sx = 0.0F;
+        float sy = 0.0F;
+        float sz = 0.0F;
         for (int v = 0; v < nv; v++) {
+            if (held && v % MANTLE_RING == 0 && v > 0) {
+                hold(pos, v - MANTLE_RING, sx, sy, sz);
+                sx = 0.0F;
+                sy = 0.0F;
+                sz = 0.0F;
+            }
             float r = reach[v];
             if (r <= 0.0F) {
                 continue;
@@ -1798,19 +1917,49 @@ public final class ItsuForm {
             pos[v * 3] += dx * alive;
             pos[v * 3 + 1] += dy * alive;
             pos[v * 3 + 2] += dz * alive;
+            sx += dx * alive;
+            sy += dy * alive;
+            sz += dz * alive;
+        }
+        if (held && nv >= MANTLE_RING) {
+            hold(pos, nv - MANTLE_RING, sx, sy, sz);
         }
     }
 
-    /** The fire's heat at a vertex (0 to 1): bright bands running out along each flame to its tips (its colour toward white-gold). */
+    /** The ribbon mantle's tube: points a ring (the bake keeps 12 of the owner's). */
+    public static final int MANTLE_RING = 12;
+
+    /** A ring of the mantle from {@code from} moved back by its mean move (sum / ring). */
+    static void hold(float[] pos, int from, float sx, float sy, float sz) {
+        float k = 1.0F / MANTLE_RING;
+        for (int u = from; u < from + MANTLE_RING; u++) {
+            pos[u * 3] -= sx * k;
+            pos[u * 3 + 1] -= sy * k;
+            pos[u * 3 + 2] -= sz * k;
+        }
+    }
+
+    /**
+     * The fire's heat at a vertex (0 to 1): bright bands running out along each flame to its tips (its colour toward white-gold; 4.0.9:
+     * the black ribbon's toward its violet glow, {@link #RIBBON_GLOW}).
+     */
     public static float heat(Shape sh, int part, int v, float seconds) {
         float[] reach = sh.reach[part];
-        if (reach == null || sh.kind[part] != FIRE) {
+        if (reach == null || sh.kind[part] != FIRE && sh.kind[part] != RIBBON) {
             return 0.0F;
         }
         float r = reach[v];
         float band = 0.5F + 0.5F * (float) Math.sin(seconds * 6.0 - r * 9.0 + sh.phase[part][v] * 20.0);
+        if (sh.kind[part] == RIBBON) {
+            // black: only thin glints of its glow running out along its tongues, none at their roots
+            float b4 = band * band * band * band;
+            return clamp(b4 * 0.8F * r);
+        }
         return clamp((1.0F - r) * 0.3F + band * band * band * 0.5F * (0.3F + 0.7F * r));
     }
+
+    /** 4.0.9: the black fire's heat colour (r, g, b added at full heat): a deep violet glow running along its tongues. */
+    public static final float[] RIBBON_GLOW = {0.26F, 0.05F, 0.40F};
 
     // ------------------------------------------------------------------------------------------------------------------ the gust
 
