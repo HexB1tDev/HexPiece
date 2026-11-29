@@ -1644,3 +1644,7 @@ pure black (tubes still)"
   0.008/-0.2 (taken), 0/-0.16.
 - Still seen (not changed: the owner's own geometry): the red rump plumes and the purple crescents at the shoulders stand out to the
   sides from behind, as modelled.
+- The pass went on (renders judged, nothing changed): turning (the tail swinging after, the legs tucked), climbing, the landing's
+  touchdown, the change and its reverse from behind (the wings spreading as they grow, the tail unrolling, the fold; back into the
+  human). Still to look at next: the Bow (X), the Yokai Beam poured while hovering upright (ItsuForm.mouthOffset's air pose is now the
+  upright hover, which matches a hovering player; flying fast it is an approximation as before), the gust from the front.
