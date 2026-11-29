@@ -530,6 +530,8 @@ public final class ItsuFx {
         mo.perch += (perch - mo.perch) * (perch > mo.perch ? 0.25F : 0.18F);
         mo.walk += (walk - mo.walk) * 0.2F;
         mo.flare += (flare - mo.flare) * 0.2F;
+        // 4.1.3: how far the ground is below (the hanging tail trails down to it, never through it: ItsuForm.floor)
+        mo.below = ground ? 0.0F : (float) groundBelow(player, BELOW_REACH);
         entry.strideO = entry.stride;
         if (ground) {
             entry.stride += (float) (flat / STRIDE * 2.0 * Math.PI);
@@ -569,11 +571,19 @@ public final class ItsuFx {
 
     /** How far below the player's feet the ground is (blocks; more than 12: none near). */
     static double groundBelow(Player player) {
-        Vec3 from = player.m_20182_();
-        Vec3 to = from.m_82520_(0.0, -12.0, 0.0);
-        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? from.f_82480_ - hit.m_82450_().f_82480_ : 13.0;
+        return groundBelow(player, 12.0);
     }
+
+    /** 4.1.3: how far the ground is under the player's feet (blocks), looking {@code reach} down; reach + 1 when none is near. */
+    static double groundBelow(Player player, double reach) {
+        Vec3 from = player.m_20182_();
+        Vec3 to = from.m_82520_(0.0, -reach, 0.0);
+        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        return hit.m_6662_() == HitResult.Type.BLOCK ? from.f_82480_ - hit.m_82450_().f_82480_ : reach + 1.0;
+    }
+
+    /** 4.1.3: how far down the ground is looked for under it in the air (its tail hangs about 36 blocks). */
+    static final double BELOW_REACH = 40.0;
 
     /** The human hidden once the creature is out (or more than half out of it). */
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -720,6 +730,7 @@ public final class ItsuFx {
         mo.springs = b.springs;
         mo.turnRate = b.turnRate;
         mo.climb = b.climb;
+        mo.below = b.below; // 4.1.3: the ground below (ItsuForm.floor)
         // 4.0.6: the beat's own phase, between the last tick's and this one's (never seconds x a rate: that jumped the wings)
         mo.beat = b.springs.beatO + (b.springs.beat - b.springs.beatO) * partial;
         ItsuForm.change(entry.phase, t, mo);

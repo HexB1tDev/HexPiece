@@ -1568,3 +1568,36 @@ pure black (tubes still)"
   straight down, thin and serpentine, its fire at the end. In the manga's flight the long neck is held in an S, the beak down and
   ahead, the mane streaming back, the huge wing's primaries long and fingered, the tail coiled like a snake's. Next: adapt the body
   to it (66's talons, take-off and grab with it).
+
+## 68. THE OWNER: "set a auto wake up to 3:32, DO NOT stop working till the model is as perfect as possible, as in, the body animations
+## are fluid, theres nothing off, every part of the body is perfect and looks good, currently it's trash" (verbatim)
+- Wake-ups set (send_later): 03:32 Europe/Lisbon (03:32 UTC) and 03:32 America/Sao_Paulo (06:32 UTC) (their zone is not known).
+- The plan (the anime reference of 67; the owner's 66): (A) the hover upright, wings spread high (an M), the tail hanging down and
+  swaying like a serpent, the neck upright, the legs tucked; (B) flight: the neck forward with a gentle S, the tail streaming back in
+  a living serpentine wave, the legs swept straight back under the tail, the toes closed; (C) the glide; (D) the take-off; (E) the grab
+  (M2); (F) every transition fluid. Render and judge each from the owner's cameras (behind and above, the front as the clip).
+- Found: tail() kept every tail joint above the "floor" (ItsuForm.footing: in the air that is under the talons), so in the air the
+  tail could never hang below the feet: it bent flat at the talons' height (the hover's tail sticking straight back). Fix: the floor
+  only on the ground.
+
+## 69. 4.1.3: the body as the anime has it (68): the upright hover, the serpent tail, the legs swept back in flight
+- The hover (ItsuForm.hovering(mo) = in the air x (1 - smooth(speed / 0.45)) x not flaring x not diving): PITCH_HOVER -8 (was -42:
+  upright, as the anime's clip); the wings (wing(): blended by the hover) an M: HOVER_RAISE 34 (the sweep: upright it raises the arm in
+  the frontal plane), HOVER_ELBOW -20, HOVER_WRIST -20 (the hand let down: past about 25 the flight feathers over the wrist stand out
+  of the wing as slabs: seen at -35 and -60 and dropped), HOVER_BACK -6 and HOVER_STROKE 12 (slow strokes about the long axis), the
+  M breathing with the beat; the neck: no forward stretch hovering (only flying), the standing lift (NECK_LIFT) carries the head on
+  top. Rendered front, behind, side through the beat: wide wings, the feathers hanging as a cape, the tail hanging
+  (docs/images/itsumade-hover-4.1.3.png).
+- The tail: a serpent's wave running down it to the tip (TAIL_RUN_HOVER 1.4, TAIL_RUN_FLY 2.4 radians a second, TAIL_SNAKE 0.42 at the
+  tip, TAIL_WAVES 1.1 S along it; across, and half as much up and down), slower and wider hovering; hovering it hangs (the body's back
+  way, which upright is down). ItsuForm.floor: the real ground (on the ground under the toes; in the air Motion.below blocks under the
+  game's anchor), so it hangs to the ground and curls along it, never through it (it was kept over the talons in the air: the hover's
+  tail stuck straight back). client/itsumade/ItsuFx: mo.below from groundBelow(player, 40) each tick; passed to the drawn motion.
+  ItsuPreview --air=H (the chest H blocks up; the pose told the ground).
+- The legs (the owner: "the talons should go back when flying"): CAUSE: the flight's target was only 1.6 back and 0.7 down (a V: the
+  thigh back, the tarsus hanging) and the foot bone was held level to the world (the toes hanging off its end). Now flying the leg is
+  laid straight back (LEG_BACK 0.96 of its length along the body, LEG_UNDER 0.12 under its line), the foot follows the tarsus (foot(...,
+  follow): turned as the tarsus is turned from its rest) with the toes turned down along it (TOE_ALONG 80) and shut 85% (a fist):
+  trailing back under the tail; hovering drawn up folded under the belly. Rendered with the wings hidden (side, below; fly, glide,
+  fast, hover): docs/images/itsumade-legs-4.1.3.png. Landing (the flare) and carrying unchanged.
+- Next: the take-off (66 item 2), the grab M2 (item 4), then every state again for anything still off.

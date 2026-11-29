@@ -36,6 +36,8 @@ public final class ItsuPreview {
     static float LOOK;
     static float TURN;
     static boolean BALL;
+    static float AIR = 7.0F;
+    static float STAND = Float.NaN;
 
     public static void main(String[] args) throws Exception {
         try (FileInputStream in = new FileInputStream(args[0])) {
@@ -66,6 +68,9 @@ public final class ItsuPreview {
                 // 4.0.8: the look's pitch (degrees, + down) and turn from the body (+ right) for every shot; with the Yokai Beam's
                 // states the beam is drawn (red) from where the server starts it (yellow: ItsuForm.mouthOffset) along the look
                 LOOK = Float.parseFloat(args[i].substring(7));
+            } else if (args[i].startsWith("--air=")) {
+                // 4.1.3: how high its chest flies over the ground (blocks; 7 unless given): the pose told the ground's distance
+                AIR = Float.parseFloat(args[i].substring(6));
             } else if (args[i].equals("--ball")) {
                 BALL = true;
             } else if (args[i].startsWith("--turn=")) {
@@ -107,6 +112,11 @@ public final class ItsuPreview {
     /** The motion of a preview state at t seconds. */
     static ItsuForm.Motion motion(String state, float t) {
         ItsuForm.Motion mo = new ItsuForm.Motion();
+        if (Float.isNaN(STAND)) {
+            STAND = ItsuForm.chestHeight(model, shape);
+        }
+        // in the air: the ground AIR under its chest (the game's anchor: the player's feet STAND under the chest)
+        mo.below = Math.max(0.0F, AIR - STAND * ItsuForm.SCALE);
         mo.look = LOOK;
         mo.turn = TURN;
         switch (state) {
@@ -256,7 +266,7 @@ public final class ItsuPreview {
             s = 0.001F;
         }
         float chestY = pose.global[shape.chest * 12 + 7];
-        double lift = ground ? -low * s : 7.0 - chestY * s;
+        double lift = ground ? -low * s : AIR - chestY * s;
         double[] lo = {1e9, 1e9, 1e9};
         double[] hi = {-1e9, -1e9, -1e9};
         List<float[]> placed = new ArrayList<>();
@@ -354,7 +364,7 @@ public final class ItsuPreview {
             } else {
                 float[] g = pose.global;
                 ax = g[shape.chest * 12 + 3] * s;
-                ay = 7.0 - ItsuForm.chestHeight(model, shape) * s - ItsuForm.heave(mo, t) * s;
+                ay = AIR - ItsuForm.chestHeight(model, shape) * s - ItsuForm.heave(mo, t) * s;
                 az = g[shape.chest * 12 + 11] * s;
             }
             double[] o = {ax + off[0], ay + off[1], az + off[2]};

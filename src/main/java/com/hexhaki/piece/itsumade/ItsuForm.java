@@ -371,6 +371,9 @@ public final class ItsuForm {
         public final float ribbonMidX;
         public final float ribbonMidZ;
         public final float ribbonTop;
+        /** 4.1.3: how high its chest stands over its feet (ItsuForm.chestHeight, measured once on first use). */
+        float standHeight = Float.NaN;
+        boolean measuring;
         public final boolean[] collar;
 
         /**
@@ -708,6 +711,11 @@ public final class ItsuForm {
         public Springs springs = new Springs();
         /** 4.0.6: the beat's phase (in beats; -1: seconds x the rate), as the springs carry it on (Springs.beat). */
         public float beat = -1.0F;
+        /**
+         * 4.1.3: in the air, how far the ground is below where it stands (blocks: client/itsumade/ItsuFx, from the player's feet);
+         * far when none is near. The tail hangs and trails down to it, never through it.
+         */
+        public float below = 1000.0F;
     }
 
     /** 4.0.5: the tail's and the mane's swing, carried from one moment to the next (one per creature). */
@@ -828,7 +836,7 @@ public final class ItsuForm {
     /** The body's pitch on the ground (degrees, forward: the owner: "ITS A BIRD LIKE MONSTER": leaning forward over its legs). */
     static float GROUND_PITCH = -64.0F;
     /** The body's pitch in the air: hovering, cruising, fast, diving, in the landing's deep stall (degrees). */
-    static float PITCH_HOVER = -42.0F;
+    static float PITCH_HOVER = -8.0F;
     static float PITCH_FLY = -80.0F;
     static float PITCH_FAST = -88.0F;
     static float PITCH_DIVE = -112.0F;
@@ -960,7 +968,7 @@ public final class ItsuForm {
         }
         pose.solve();
         // ---- the tail, the mane, the ribbon (each placed from what is posed before them)
-        tail(sh, pose, mo, air, t);
+        tail(sh, pose, mo, air, t, floor(m, sh, pose, mo, t));
         hair(sh, pose, mo, t);
         ribbon(sh, pose);
         pose.solve();
@@ -1007,7 +1015,8 @@ public final class ItsuForm {
             float bend = s * (u < 0.5F ? 1.0F : -1.0F) * (float) Math.sin(Math.PI * (u < 0.5F ? u * 2.0F : u * 2.0F - 1.0F));
             // the lift's lower joints raised, its upper joints curling back down by as much (so the head's own joint stays near its
             // rest: the undercoat and the nape are woven between the head and the neck and tore when the head took it all)
-            float lift = NECK_LIFT * mo.form * mo.perch * (u < 0.45F ? 1.0F : -LIFT_LOWER / (float) (n - LIFT_LOWER));
+            // 4.1.3: hovering upright too (the anime: the head carried on top)
+            float lift = NECK_LIFT * mo.form * Math.min(1.0F, mo.perch + hovering(mo)) * (u < 0.45F ? 1.0F : -LIFT_LOWER / (float) (n - LIFT_LOWER));
             q = qMul(qAxis(1, 0, 0, -bend + lift), q);
             // 4.0.9: the upright neck swung out toward the look's side (turning an upright neck only twisted it: the head turned on a
             // still post), its base after the head; its top curled back the other way a little, the slow sway in it too
@@ -1020,7 +1029,8 @@ public final class ItsuForm {
         // 4.0.9 (the owner: "when flying the neck should also be stretched forward"): in the air the neck reaches straight out ahead of
         // the body in a long low arc (each joint laid along it, the base a little raised off the body's line), bending toward the look
         // (the base after it, the top with it), alive: a slow wave running down it and a give against each beat
-        float stretch = mo.form * (1.0F - mo.perch) * (1.0F - NECK_STALL * mo.flare) * mo.grown[G_NECK];
+        // 4.1.3: hovering upright (the anime) the neck rises from the body in its own S, the head on top: stretched only going somewhere
+        float stretch = mo.form * (1.0F - mo.perch) * (1.0F - NECK_STALL * mo.flare) * mo.grown[G_NECK] * (1.0F - hovering(mo));
         if (stretch > 0.0F) {
             pose.solve();
             float[] axis = qRotate(c, new float[] {0.0F, 1.0F, 0.0F});
@@ -1147,6 +1157,21 @@ public final class ItsuForm {
         float aWrist = 40.0F * flex * flap - 50.0F * mo.dive * 0.5F;
         float aTip = (10.0F * (cyc < DOWN_PART ? (float) Math.sin(Math.PI * cyc / DOWN_PART) : 0.0F) * flap) + glide * 9.0F
             + mo.flare * 12.0F;
+        // 4.1.3 (the anime: hovering upright, its wings spread wide and high as a cape: the arms raised, the hands and their long
+        // feathers angled down and out, an M): with the body upright the sweep raises the arm in the frontal plane and the wrist lets
+        // the hand down; slow, heavy strokes behind the body (the elevation about its long axis), the M breathing with them
+        float hv = hovering(mo) * (1.0F - gustWeight(mo.gust));
+        if (hv > 0.0F) {
+            double ph = cyc * Math.PI * 2.0;
+            float stroke = (float) Math.sin(ph);
+            float lift = (float) Math.cos(ph);
+            aElev = lerp(aElev, HOVER_BACK + HOVER_STROKE * stroke, hv);
+            aSweep = lerp(aSweep, HOVER_RAISE + 7.0F * lift, hv);
+            aElbow = lerp(aElbow, HOVER_ELBOW - 6.0F * lift, hv);
+            // (the wrist kept within about 25 degrees: bent further the flight feathers crowd over the joint and stand out as slabs)
+            aWrist = lerp(aWrist, HOVER_WRIST - 5.0F * Math.max(0.0F, -stroke), hv);
+            aTip = lerp(aTip, 6.0F + 8.0F * Math.max(0.0F, stroke), hv);
+        }
         // ---- the ground: the Z fold, breathing, shrugged now and then, roused (a shake) now and then, lifted a little walking
         float breath = 1.5F * (float) Math.sin(t * 1.3);
         float shrug = 6.0F * smooth(((float) Math.sin(t * 0.43 + s * 0.6) - 0.8F) / 0.2F);
@@ -1215,6 +1240,22 @@ public final class ItsuForm {
             settleSegment(pose, sh, w[4], w[7], hand, settle * HAND_SETTLE);
         }
     }
+
+    /** 4.1.3: how much it hovers (in the air, slow, not braking to land, not diving): upright, the wings an M. */
+    static float hovering(Motion mo) {
+        return (1.0F - mo.perch) * (1.0F - smooth(mo.speed / 0.45F)) * (1.0F - mo.flare) * (1.0F - mo.dive);
+    }
+
+    /**
+     * 4.1.3: the hover's wings (degrees): the arm raised in the frontal plane (the sweep, upright), the elbow and the wrist letting the
+     * forearm and the hand down (an M; each joint no more than about 25: past that the flight feathers over the wrist stand out of the
+     * wing as slabs), held a little in front of the body and stroked back and forth about that.
+     */
+    static float HOVER_RAISE = 34.0F;
+    static float HOVER_ELBOW = -20.0F;
+    static float HOVER_WRIST = -20.0F;
+    static float HOVER_BACK = -6.0F;
+    static float HOVER_STROKE = 12.0F;
 
     /** How far the folded arm's segments are set on their ways (1: exactly). */
     static float HAND_SETTLE = 1.0F;
@@ -1379,9 +1420,14 @@ public final class ItsuForm {
         float[] rq = globalQ(pose, sh.root);
         float[] bk = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
         float[] dn = qRotate(rq, new float[] {0.0F, 0.0F, -1.0F});
-        float ax = hx + sgn * 0.2F + bk[0] * 1.7F + dn[0] * 0.45F;
-        float ay = hy + bk[1] * 1.7F + dn[1] * 0.45F;
-        float az = hz + bk[2] * 1.7F + dn[2] * 0.45F;
+        // 4.1.3 (the owner: "the talons should go back when flying"): flying, the leg laid straight back along the body under the tail
+        // (the foot following the tarsus, the toes shut: foot()); hovering upright, drawn up folded under the belly
+        float hov = hovering(mo);
+        float backBy = lerp(len * LEG_BACK, len * 0.55F, hov);
+        float underBy = lerp(LEG_UNDER, 0.55F, hov);
+        float ax = hx + sgn * 0.2F + bk[0] * backBy + dn[0] * underBy;
+        float ay = hy + bk[1] * backBy + dn[1] * underBy;
+        float az = hz + bk[2] * backBy + dn[2] * underBy;
         float fx = hx + sgn * 0.35F;
         float fy = hy - len * 0.92F;
         float fz = hz - 0.9F;
@@ -1396,11 +1442,18 @@ public final class ItsuForm {
         // the joint between bends back (+z), a little out
         ik(pose, sh, s, hx, hy, hz, tx, ty, tz, sgn * 0.25F, 0.0F, 1.0F);
         // ---- the foot level and its toes: flat on the ground; curled in flight; spread to land; shut round what it carries
-        float toeCurl = Math.max(curl, air * (1.0F - mo.flare) * (0.55F + 0.45F * mo.grip));
+        float toeCurl = Math.max(curl, air * (1.0F - mo.flare) * (0.85F + 0.15F * mo.grip));
         toeCurl = Math.max(toeCurl, mo.grip);
         float spread = air * mo.flare;
-        foot(pose, sh, s, toeCurl, spread, mo.perch, mo.grip);
+        foot(pose, sh, s, toeCurl, spread, mo.perch, mo.grip, tuck);
     }
+
+    /** 4.1.3: following the tarsus in flight, the toes turned down along it (degrees) before it carries them back. */
+    static float TOE_ALONG = 80.0F;
+
+    /** 4.1.3: flying, the leg's reach back along the body (of its length) and how far under the body's line the foot rides (units). */
+    static float LEG_BACK = 0.96F;
+    static float LEG_UNDER = 0.12F;
 
     /** The two leg bones solved so the foot's joint lands on (tx, ty, tz), their joint bent toward (px, py, pz). */
     static void ik(DragonPose pose, Shape sh, int s, float hx, float hy, float hz, float tx, float ty, float tz, float px, float py,
@@ -1442,11 +1495,17 @@ public final class ItsuForm {
      * The foot: level (its toes' bases in the ground's plane), each front toe laid out along its heading, its joints pitched down by
      * {@code curl} (0 flat, the talons into the ground; 1 shut), the fan spread wider by {@code spread} (reaching to land); the hallux back.
      */
-    static void foot(DragonPose pose, Shape sh, int s, float curl, float spread, float perch, float grip) {
+    static void foot(DragonPose pose, Shape sh, int s, float curl, float spread, float perch, float grip, float follow) {
         int foot = sh.leg[s][2];
-        // the foot bone held level (as at rest, turned no way): its toes are laid by their own bones
+        // the foot bone held level (as at rest, turned no way): its toes are laid by their own bones. 4.1.3: tucked in flight it follows
+        // the tarsus instead (turned as the tarsus is turned from its rest), so the shut toes lie at its end as a fist, back along it
+        float[] g = pose.global;
+        int sk = sh.leg[s][1];
+        float[] now = norm(g[foot * 12 + 3] - g[sk * 12 + 3], g[foot * 12 + 7] - g[sk * 12 + 7], g[foot * 12 + 11] - g[sk * 12 + 11]);
+        float[] rest = sh.dir(sk, foot);
+        float[] follows = nlerp(new float[] {0, 0, 0, 1}, onto(rest[0], rest[1], rest[2], now[0], now[1], now[2]), Math.max(0.0F, follow));
         float[] parentQ = globalQ(pose, sh.parent[foot]);
-        System.arraycopy(qConj(parentQ), 0, pose.q, foot * 4, 4);
+        System.arraycopy(qMul(qConj(parentQ), follows), 0, pose.q, foot * 4, 4);
         float sgn = s == 0 ? 1.0F : -1.0F;
         for (int c = 0; c < 4; c++) {
             int[] bones = sh.toes[s][c];
@@ -1465,19 +1524,17 @@ public final class ItsuForm {
             float[] shut = c == 3 ? new float[] {25, 70, 110, 150} : new float[] {35, 75, 115, 150};
             float[] open = c == 3 ? new float[] {-8, -6, 0, 30} : new float[] {-14, -8, -2, 35};
             for (int k = 0; k < 3; k++) {
-                float pd = lerp(lerp(flat[k], open[k], spread), shut[k], curl);
+                // 4.1.3: following the tarsus, the toes turned down along it first (then the tarsus' turn takes them back with it)
+                float pd = lerp(lerp(flat[k], open[k], spread), shut[k], curl) + TOE_ALONG * Math.max(0.0F, follow);
                 float pr = (float) Math.toRadians(pd);
-                float dx = hx * (float) Math.cos(pr);
-                float dy = -(float) Math.sin(pr);
-                float dz = hz * (float) Math.cos(pr);
-                aim(pose, sh, bones[k], sh.dir(bones[k], bones[k + 1]), dx, dy, dz);
+                float[] d = qRotate(follows, new float[] {hx * (float) Math.cos(pr), -(float) Math.sin(pr), hz * (float) Math.cos(pr)});
+                aim(pose, sh, bones[k], sh.dir(bones[k], bones[k + 1]), d[0], d[1], d[2]);
             }
             // the claw itself hooked down off the last joint
             float claw = lerp(lerp(flat[3], open[3], spread), shut[3], curl) - lerp(lerp(flat[2], open[2], spread), shut[2], curl);
-            float ax = -hz;
-            float az = hx;
+            float[] across = qRotate(follows, new float[] {-hz, 0.0F, hx});
             float[] pq = globalQ(pose, bones[2]);
-            float[] local = qRotate(qConj(pq), new float[] {ax, 0.0F, az});
+            float[] local = qRotate(qConj(pq), across);
             turn(pose, bones[3], -claw, local[0], local[1], local[2]);
         }
     }
@@ -1487,25 +1544,53 @@ public final class ItsuForm {
     /** The most a tail joint bends from the one before it (degrees); its droop in the air (the way's y). */
     static final float TAIL_BEND = 26.0F;
     static float TAIL_DROP = -0.04F;
+    /** 4.1.3: the tail's serpent wave: how fast it runs (radians a second) hovering and flying, how wide at the tip, how many S along it. */
+    static float TAIL_RUN_HOVER = 1.4F;
+    static float TAIL_RUN_FLY = 2.4F;
+    static float TAIL_SNAKE = 0.42F;
+    static float TAIL_WAVES = 1.1F;
     /** The S it lies in along the ground (the way's sideways share at its widest). */
     static float TAIL_S = 0.55F;
 
     /**
-     * The tail laid along a line, each joint aimed down its own way: in the air streaming straight back from the body, a slow wave down
-     * it, swinging out against the turns and the climbs (the springs); in the landing's stall pressed down as a brake; on the ground going
+     * 4.1.3: the ground's height (model space) under it now: on the ground under its toes; in the air {@link Motion#below} under where
+     * the game stands it (its chest {@link #chestHeight} over the player's feet), so the tail hangs and trails down to the real ground
+     * (it was kept over its talons in the air: it could never hang below its feet).
+     */
+    static float floor(DragonModel m, Shape sh, DragonPose pose, Motion mo, float t) {
+        float[] f = new float[3];
+        footing(sh, pose, f);
+        if (mo.perch >= 0.5F) {
+            return f[1];
+        }
+        if (Float.isNaN(sh.standHeight)) {
+            if (sh.measuring) {
+                return f[1];
+            }
+            sh.measuring = true;
+            sh.standHeight = chestHeight(m, sh);
+            sh.measuring = false;
+        }
+        float stands = pose.global[sh.chest * 12 + 7] - heave(mo, t) - sh.standHeight;
+        return Math.min(f[1], stands - mo.below / SCALE);
+    }
+
+    /**
+     * The tail laid along a line, each joint aimed down its own way: in the air streaming back from the body (4.1.3: hanging, hovering), a serpent's wave
+     * running down it, swinging out against the turns and the climbs (the springs); in the landing's stall pressed down as a brake; on the ground going
      * down to the ground behind the legs and along it, swaying slowly, crawling in an S as it walks, the flame end lifted.
      */
-    static void tail(Shape sh, DragonPose pose, Motion mo, float air, float t) {
+    static void tail(Shape sh, DragonPose pose, Motion mo, float air, float t, float ground) {
         int n = sh.tail.length;
         float[] g = pose.global;
         // the body's backward way (its rest -Y as the root turns it now) and its across way
         float[] rq = globalQ(pose, sh.root);
         float[] backDir = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
         float[] upDir = qRotate(rq, new float[] {0.0F, 0.0F, 1.0F});
-        // the ground where its toes stand now (the body bobs with each step: a fixed height let the tail sink)
-        float[] f = new float[3];
-        footing(sh, pose, f);
-        float floor = f[1] + 0.08F;
+        // the ground where its toes stand now (the body bobs with each step: a fixed height let the tail sink); 4.1.3: in the air the
+        // real ground below (ItsuForm.floor)
+        float floor = ground + 0.08F;
+        float[] acrossDir = qRotate(rq, new float[] {1.0F, 0.0F, 0.0F});
         float px = g[sh.tail[0] * 12 + 3];
         float py = g[sh.tail[0] * 12 + 7];
         float pz = g[sh.tail[0] * 12 + 11];
@@ -1522,11 +1607,17 @@ public final class ItsuForm {
             // ---- the air: back along the body, a little low, a slow wave; pressed down in the stall
             float swingYaw = (float) Math.toRadians(sp.tailYaw[Math.min(i * sp.tailYaw.length / n, sp.tailYaw.length - 1)]);
             float swingPitch = (float) Math.toRadians(sp.tailPitch[Math.min(i * sp.tailPitch.length / n, sp.tailPitch.length - 1)]);
-            float side = (0.1F + 0.22F * u) * (float) Math.sin(wave * 0.7 - u * 4.5) * (1.0F - 0.6F * mo.glide);
-            float drop = TAIL_DROP - 0.5F * mo.flare + 0.1F * (0.3F + u) * (float) Math.sin(wave - u * 6.0) * (1.0F - 0.7F * mo.glide);
-            float ax = backDir[0] + side;
-            float ay = backDir[1] * 0.4F + drop;
-            float az = backDir[2];
+            // 4.1.3 (the owner: "the body overall is stiff"; the anime: its tail a thin serpent): a wave running down it to its tip,
+            // across and (less) up and down, growing toward the tip; slow and wide hovering (hanging), quicker and flatter flying
+            float hov = 1.0F - smooth(mo.speed / 0.5F);
+            float run = t * lerp(TAIL_RUN_FLY, TAIL_RUN_HOVER, hov);
+            float amp = (0.06F + TAIL_SNAKE * u) * lerp(0.75F, 1.25F, hov) * (1.0F - 0.5F * mo.glide);
+            float across = amp * (float) Math.sin(run - u * TAIL_WAVES * 6.2832F);
+            float upDown = 0.45F * amp * (float) Math.sin(run * 0.8F - u * TAIL_WAVES * 5.0F + 1.3F);
+            float drop = TAIL_DROP * (1.0F - hov) - 0.5F * mo.flare;
+            float ax = backDir[0] + acrossDir[0] * across + upDir[0] * upDown;
+            float ay = backDir[1] * lerp(0.4F, 1.0F, hov) + acrossDir[1] * across + upDir[1] * upDown + drop;
+            float az = backDir[2] + acrossDir[2] * across + upDir[2] * upDown;
             // the swing after the turns (about the world's up) and the climbs
             float cy = (float) Math.cos(swingYaw);
             float sy = (float) Math.sin(swingYaw);
