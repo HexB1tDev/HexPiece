@@ -2056,3 +2056,34 @@ too"
   head and neck (the body trails free: it passes through blocks and cannot be hit there); the hitbox does not grow with its size.
 - NEXT: the owner's word in game on 4.2.1-4.2.4 comes first. Possible later (not asked): the body following the path it swam (a spine
   that trails), hitboxes along the body (Forge PartEntity), the transition through a shorter in-between.
+
+## 88. THE OWNER'S NEXT REQUEST (verbatim)
+"We need a Yeah, we need an item for like a custom item, like admin only, that does not drop anywhere, named like the love kibble. I
+don't know, something weird like that. It's like some random ass 2D thing, like I mean, just like a random icon. I don't care what it
+is. That when you give to an NPC, they're instantly full relationship, instantly married to you, and like everything maxed. After that,
+we need to add more reactions to admirals. If you like progress into the Navy to reach admiral, we also need a command for becoming
+like max level or max like bounty, like to become king of the pirates. We need like reactions to every different like rank for every
+single thing. It's like a grand pirate, just being like, okay, yeah, fine. To just, just being a normal person, if you're neutral, I
+don't fucking know, bro. And we also gonna need a wanted system. This is gonna be hard, I know, but we're gonna need a wanted system
+like in GTA with like the stars, like somewhere in the menu, and like if you get away from the island that you're currently hunted on,
+like leave for a while and then come back, it's fine. If not, the marine just appear, not directly in front of the player, but like
+they just every time they see the player, they'll go hunt them. Same for like if you're like random events in the island. If you're like
+a pirate, like a pirate or a marine can be like killing a pirate that was like walking by. I also need pirates to like be like
+terrified of you, and I mean terrified if you reach admiral. You need like thousands, probably thousands of interactions, different
+interactions, like of everything. This is going to be a complex update. But I also need like NPCs to be scared of, sea kings. Yeah,
+just get to work. We got a lot of shit to cover with this one. And I also need you to find like a custom schematic that is free for
+use, it's completely public, of like a small like different villages, like schematics for villages that can be placed on islands with
+certain chances and where humans can spawn and pirates alike, with like bars and shit like that."
+- So, in order (each its own version, the owner testing each):
+  1. An admin-only item ("Love Kibble"; any 2D icon), never dropped or found anywhere: given to an NPC (right-click), it is at once at the
+     fullest trust, married to the giver, everything maxed.
+  2. A command to max one's standing: a pirate's bounty to the top (King of the Pirates), a Marine's rank to the top (admiral and over).
+  3. Reactions by rank to everything: every speaker's lines by the player's standing (a pirate's bounty tier, a Marine's rank, a
+     neutral's plain person), from a grand pirate's "okay, yeah, fine" to a normal person's; pirates TERRIFIED of an admiral; thousands of
+     lines.
+  4. NPCs scared of sea kings (the Lord of the Coast).
+  5. A wanted system like GTA's: stars on the HUD/menu; wanted on the island one is hunted on; leave it for a while and come back: clear;
+     else Marines come (never right in front of the player) and every Marine that sees the player hunts them.
+  6. Random events on the islands: e.g. a Marine (or pirate) killing a pirate walking by.
+  7. Villages from FREE-TO-USE (public) schematics, small and varied, placed on islands by chance, with humans and pirates living there
+     and bars ("and shit like that").
