@@ -16,6 +16,7 @@ public final class WorldTests {
         islands();
         wanted();
         events();
+        villages();
         Check.done("WorldTests");
     }
 
@@ -241,5 +242,52 @@ public final class WorldTests {
         Check.that(seen.size() == com.hexhaki.piece.world.IslandEvents.Kind.values().length, "every kind comes");
         Check.that(com.hexhaki.piece.world.IslandEvents.NEAR >= 12 && com.hexhaki.piece.world.IslandEvents.FAR > com.hexhaki.piece.world.IslandEvents.NEAR
             && com.hexhaki.piece.world.IslandEvents.HEARD > com.hexhaki.piece.world.IslandEvents.FAR, "near enough to see and hear, not on top of them");
+    }
+
+    /**
+     * 4.3.1 (the owner: "small like different villages ... placed on islands with certain chances and where humans can spawn and pirates
+     * alike, with like bars"): our own villages (tools/village_build.py: no free-to-use schematic could be found): the structure, its
+     * pool, its set and its biomes name one another and every village's file, each file a structure as the game saves one, with people in
+     * it, pirates among them, and a bar.
+     */
+    static void villages() {
+        String data = "src/main/resources/data/hexhaki/";
+        try {
+            String structure = read(data + "worldgen/structure/sea_village.json");
+            Check.that(structure.contains("\"minecraft:jigsaw\"") && structure.contains("\"hexhaki:village/start\"")
+                && structure.contains("\"#hexhaki:has_structure/sea_village\"") && structure.contains("\"absolute\": -1"),
+                "the village structure: one jigsaw piece from our pool, on our biomes, its ground the island's");
+            String set = read(data + "worldgen/structure_set/sea_villages.json");
+            Check.that(set.contains("\"hexhaki:sea_village\"") && set.contains("minecraft:random_spread"), "placed by chance");
+            Check.that(new java.io.File(data + "tags/worldgen/biome/has_structure/sea_village.json").isFile(), "its biomes");
+            String pool = read(data + "worldgen/template_pool/village/start.json");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"hexhaki:village/([a-z_]+)\"").matcher(pool);
+            int kinds = 0;
+            boolean pirates = false;
+            while (m.find()) {
+                kinds++;
+                java.io.File file = new java.io.File(data + "structures/village/" + m.group(1) + ".nbt");
+                Check.that(file.isFile(), "the pool's village has its file: " + m.group(1));
+                byte[] raw = java.nio.file.Files.readAllBytes(file.toPath());
+                Check.that(raw.length > 2 && (raw[0] & 0xFF) == 0x1F && (raw[1] & 0xFF) == 0x8B, "gzipped as the game saves it");
+                String inside;
+                try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(raw))) {
+                    inside = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+                }
+                Check.that(inside.contains("DataVersion") && inside.contains("palette") && inside.contains("blocks"), "a structure file");
+                Check.that(inside.contains("hexhaki:civilian") || inside.contains("hexhaki:pirate"), m.group(1) + ": people live there");
+                Check.that(inside.contains("HexPieceStays"), m.group(1) + ": and stay");
+                Check.that(inside.contains("minecraft:barrel") && inside.contains("minecraft:brewing_stand"), m.group(1) + ": a bar");
+                pirates |= inside.contains("hexhaki:pirate");
+            }
+            Check.that(kinds >= 5, "five kinds of village at least (" + kinds + ")");
+            Check.that(pirates, "pirates live in some");
+        } catch (java.io.IOException failure) {
+            Check.that(false, "the villages' files read: " + failure);
+        }
+    }
+
+    static String read(String path) throws java.io.IOException {
+        return new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(path)), java.nio.charset.StandardCharsets.UTF_8);
     }
 }

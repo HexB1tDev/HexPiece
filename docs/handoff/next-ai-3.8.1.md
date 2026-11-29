@@ -2220,7 +2220,7 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
   bars). Find schematics whose licence allows it (CC0 / public domain / explicitly free to use and redistribute); keep the licence and
   the source with them; if none can be found with a clear licence, build the village pieces ourselves in code and say so.
 
-## 96. Villages (88 item 7): the search for free-to-use schematics, and the plan (IN PROGRESS for 4.3.1)
+## 96. Villages (88 item 7): the search for free-to-use schematics, and the plan (done: 97)
 - Searched (web and GitHub's licence filter): no village schematic set with a clear free-to-use licence (CC0, public domain, or an
   explicit "free to use and redistribute") exists that could be found. The schematic sites (minecraftmaps, createmod, structmatic,
   mineschematic, planetminecraft) say "free to download" with no licence; the village datapacks on Modrinth/CurseForge are ARR, a custom
@@ -2232,3 +2232,20 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
   pirates in the bars; ForgeData HexPieceStays, PersistenceRequired); a jigsaw structure of one piece each
   (data/hexhaki/worldgen/structure, template_pool, structure_set random_spread, a biome tag of land biomes), in the formats of vanilla
   1.20.1's own files (misode/mcmeta 1.20.1-data). If the owner sends a schematic they know is free, it can go in as one more piece.
+
+## 97. 4.3.1: the villages (88 item 7; 96's plan)
+- tools/village_build.py: five villages (harbour, fisher, pirate_cove, orange_grove, market), each ~25-29 x 23-29, built from pieces
+  (house: cobblestone footing, plank floor, log corners, plank walls, glass-pane windows with their connections, a door, a gable roof of
+  stairs along z with an overhang, the walls' top plate under the eaves (a gap there was found in the first render and closed), gable
+  ends; cottage: bed, barrel, crafting table, table and lantern; tavern 11 x 9: counter of barrels with a way behind it, its keeper,
+  stools, tables with chairs, brewing stand and cauldron, lanterns, the pirate cove's flag; stall, well, lamp, orchard of "orange" trees
+  (honeycomb blocks as the fruit)). Written as gzipped NBT (DataVersion 3465), read back and checked block by block; every block, property
+  and value checked against 1.20.1 (misode/mcmeta 1.20.1-summary blocks and registries: 0 bad). Entities: hexhaki:civilian / pirate with
+  PersistenceRequired and ForgeData HexPieceStays (they set themselves up on their first tick: SeaFighter.restore, Civilian.restore).
+- data/hexhaki: worldgen/structure/sea_village.json (jigsaw, size 1, start_height absolute -1 so layer 0 is the ground, beard_thin,
+  WORLD_SURFACE_WG), template_pool/village/start.json (single_pool_element, minecraft:empty processors, weights 3/3/2/2/2),
+  structure_set/sea_villages.json (random_spread spacing 22 separation 8), tags/worldgen/biome/has_structure/sea_village.json (11 vanilla
+  land biomes, beach included): the formats of vanilla 1.20.1's own files.
+- Rendered and judged: docs/images/villages-4.3.1.png (isometric, people marked). Tests: WorldTests.villages.
+- Not checkable here: how the jigsaw places them on the archipelago's terrain in game (slopes, beaches running into the sea); the
+  owner's word decides. 88 is done after this: the owner's word on 4.2.5-4.3.1 comes next.
