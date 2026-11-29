@@ -1906,3 +1906,22 @@ What 79 asks: holding RIGHT CLICK with a gun puts the view in FIRST PERSON and Z
   before the shot (GunRules.AIM) shows nothing moving in first person.
 - NEXT: 4.2.1's runs green; then the owner's word in game on 4.2.1 (the aim), 4.2.0 (the family), 4.1.9 (the talk, the HUD, the
   skins, the civilians): write it verbatim here, fix, render, release.
+
+## 82. THE OWNER AFTER 4.2.1 (verbatim; with a screenshot, not kept as a file: in game, the keys panel at the top left on a dark
+## board: "SWORDSMAN combat mode off", then "R Combat mode", "LMB Draw (slow)", "RMB hold Charged cut", "Ctrl+LMB Quick draw", "Ctrl+R
+## Armament", "J Observation", "G King's Awakening (tap / hold)" (red), "K WiFi Haki" (red), "P Captain's Log"; the move lines greyed)
+"One more problem that I spotted real quick. Well, not one, a lot. First of all, why is there a mode? Like when you press R enough
+times, it says combat off. I don't need this. There's already control, like holding R toggles the powers. So why is this menu a thing?
+I never asked for this.
+
+Second of all, another problem that I've already mentioned is that when you activate the combat, right, and you're a swordsman, like
+your sword, regardless if you're holding it or not, like regardless if it's selected on the hotbar or not, you're still gonna use it.
+This is not meant to happen. It's only meant to be used when you actually select it in the hotbar. Like, otherwise, what's the point?
+Like, having swordsman on and not having the sword in your hand, then it shouldn't do anything. I mean, just normal Minecraft default
+shit. You know what I mean? Next thing I don't like is that the tap G, I don't like the circle that it forms. So I want you to rework
+the G to be instead of putting your hand forward and sending lightning. I want you to like the player to just like lean forward. So
+don't animate the legs, by the way. Just like lean forward and like look like straight at the target, like a stare, pretty much like
+Shank did against the Sea Beast. Um, yeah, just make it look more threatening, more epic. Maybe an explosion sound when it hits. The
+lightning goes further. I don't know. And also, don't want it to deal damage. I want it to be a pure stun and have a longer cooldown as
+well. Um,"
+("Shank" is Shanks; "the Sea Beast" is the Lord of the Coast he stared down with his Haki. The message ends mid-sentence: more may come.)
