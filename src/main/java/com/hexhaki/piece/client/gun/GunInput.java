@@ -22,7 +22,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 3.8.8: M1 with a gun in the main hand fires it (anyone's: a gun is no fighting style's), never a punch: the press is the gun's, with
  * the point under the crosshair (what the camera's centre line meets first, a block or a body, up to the gun's range) so the ball goes
- * where the player aims from over the shoulder ({@link C2SGun}; the server decides the rest).
+ * where the player aims from over the shoulder ({@link C2SGun}; the server decides the rest). 4.2.1: right click held is the aim
+ * ({@link GunAim}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GunInput {
@@ -33,7 +34,22 @@ public final class GunInput {
     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
-        if (player == null || minecraft.f_91080_ != null || !event.isAttack() || GunItem.of(player.m_21205_()) == null) {
+        if (player == null || minecraft.f_91080_ != null || GunItem.of(player.m_21205_()) == null) {
+            return;
+        }
+        if (event.isUseItem()) {
+            // 4.2.1: right click with a gun is its aim (GunAim, held). The first press at a block or a body still goes through (a door,
+            // a chest, a word with someone); pressed into the air, or repeated while it is held, it does nothing else (no door
+            // flapping open and shut under an aim)
+            HitResult aimed = minecraft.f_91077_;
+            boolean at = aimed != null && aimed.m_6662_() != HitResult.Type.MISS;
+            if (GunAim.useWasDown() || !at) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+            }
+            return;
+        }
+        if (!event.isAttack()) {
             return;
         }
         event.setCanceled(true);

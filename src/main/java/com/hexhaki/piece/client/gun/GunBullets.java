@@ -35,6 +35,8 @@ public final class GunBullets {
     static final double STREAK = 1.4;
     static final double HAKI_STREAK = 4.5;
     static final float WIDTH = 0.035F;
+    /** 4.2.1: one's own aimed shot leaves the first-person muzzle: the ball drawn from there, slid onto the server's line by then. */
+    static final double FROM_MUZZLE = 3.0;
 
     static final class Flight {
         double x;
@@ -49,6 +51,10 @@ public final class GunBullets {
         Vec3 stop;
         double stopTicks = Double.NaN;
         int struck;
+        /** Where it is drawn from rather than the server's start, fading over {@link #FROM_MUZZLE} ticks (blocks; 0: none). */
+        double ox;
+        double oy;
+        double oz;
     }
 
     private GunBullets() {
@@ -69,6 +75,14 @@ public final class GunBullets {
             f.vz = message.vz();
             f.haki = message.haki();
             f.born = level.m_46467_();
+            Minecraft minecraft = Minecraft.m_91087_();
+            double[] muzzle = minecraft.f_91074_ != null && message.shooter() == minecraft.f_91074_.m_19879_() && GunAim.aiming()
+                ? GunHand.muzzle(f.born) : null;
+            if (muzzle != null) {
+                f.ox = muzzle[0] - f.x;
+                f.oy = muzzle[1] - f.y;
+                f.oz = muzzle[2] - f.z;
+            }
             FLIGHTS.put(message.id(), f);
             return;
         }
@@ -86,10 +100,12 @@ public final class GunBullets {
         f.struck = (int) message.vx();
     }
 
-    /** The ball {@code ticks} into its flight. */
+    /** The ball {@code ticks} into its flight (4.2.1: from the first-person muzzle at first, for one's own aimed shot). */
     static Vec3 at(Flight f, double ticks) {
-        return new Vec3(GunRules.at(f.x, f.vx, ticks, f.haki, false), GunRules.at(f.y, f.vy, ticks, f.haki, true),
-            GunRules.at(f.z, f.vz, ticks, f.haki, false));
+        double fade = Math.max(0.0, 1.0 - ticks / FROM_MUZZLE);
+        fade = fade * fade * (3.0 - 2.0 * fade);
+        return new Vec3(GunRules.at(f.x, f.vx, ticks, f.haki, false) + f.ox * fade, GunRules.at(f.y, f.vy, ticks, f.haki, true) + f.oy * fade,
+            GunRules.at(f.z, f.vz, ticks, f.haki, false) + f.oz * fade);
     }
 
     /** Smoke out of a muzzle at {@code at}, the barrel's way {@code way} (GunLayer, once a shot). */

@@ -22,6 +22,19 @@ public final class AimDump {
         for (int t = 0; t <= GunRules.RELOAD; t += 2) {
             out.append(t == 0 ? "" : ", ").append(view("reload t" + t, GunAimView.view(1, GunAnims.RELOAD, t, slim, 0, 0)));
         }
+        // every half tick of the shot and the reload and every step of the rise, for the checks (tools/aim_preview.py)
+        out.append("], \"all\": [");
+        boolean first = true;
+        for (int i = 0; i <= 20; i++) {
+            out.append(first ? "" : ", ").append(view("aim " + i / 20.0, GunAimView.view(i / 20.0F, GunAnims.HOLD, 0, slim, 0, 0)));
+            first = false;
+        }
+        for (float t = 0; t <= GunAnims.FIRE_TICKS; t += 0.5F) {
+            out.append(", ").append(view("fire t" + t, GunAimView.view(1, fire, t, slim, 0, 0)));
+        }
+        for (float t = 0; t <= GunRules.RELOAD; t += 0.5F) {
+            out.append(", ").append(view("reload t" + t, GunAimView.view(1, GunAnims.RELOAD, t, slim, 0, 0)));
+        }
         System.out.println(out.append("]}"));
     }
 

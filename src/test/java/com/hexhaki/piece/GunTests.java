@@ -1,6 +1,8 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.client.gun.GunSight;
 import com.hexhaki.piece.gun.Gun;
+import com.hexhaki.piece.gun.GunAimView;
 import com.hexhaki.piece.gun.GunAnims;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.sword.Katana;
@@ -19,6 +21,8 @@ public final class GunTests {
         rules();
         anims();
         clips();
+        aim();
+        sight();
         Check.done("GunTests");
     }
 
@@ -88,6 +92,196 @@ public final class GunTests {
         Check.that(length(new File(folder, GunAnims.fireClip(3) + ".json")) == GunAnims.FIRE_TICKS, "a fire clip is the shot's length");
         Check.that(length(new File(folder, GunAnims.SPIN_DRAW + ".json")) == GunAnims.DRAW_TICKS, "the draw clip is the draw's length");
         Check.that(length(new File(folder, GunAnims.SPIN + ".json")) == GunAnims.SPIN_TICKS, "the spin clip is the spin's length");
+    }
+
+    /**
+     * 4.2.1: the gun aimed in first person (gun/GunAimView): the barrel on the crosshair's line far ahead, the muzzle just under the
+     * crosshair, the kick settled by the reload, the ball in the left fingertips reaching the muzzle's mouth when it goes in, every
+     * frame finite, and no arm's cut-off shoulder end ever on the screen (the first-person arm is a bare 12 px box).
+     */
+    static void aim() {
+        for (boolean slim : new boolean[] {false, true}) {
+            for (float age = 0; age < 200; age += 7.3F) {
+                GunAimView.View v = GunAimView.view(1.0F, GunAnims.HOLD, 0.0F, slim, 0.0F, age);
+                double[] m = v.muzzle();
+                double[] w = v.way();
+                // the barrel's line at the crosshair's distance CONVERGE ahead
+                double t = (GunAimView.CONVERGE + m[2]) / -w[2];
+                double off = Math.hypot(m[0] + w[0] * t, m[1] + w[1] * t);
+                Check.that(Math.toDegrees(Math.atan2(off, GunAimView.CONVERGE)) < 0.5, "the aimed barrel on the crosshair's line, breathing");
+                double below = Math.toDegrees(Math.atan2(-m[1], -m[2]));
+                double aside = Math.toDegrees(Math.atan2(Math.abs(m[0]), -m[2]));
+                Check.that(below > 0.5 && below < 8.5 && aside < 6.0, "the muzzle just under the crosshair (" + below + ", " + aside + ")");
+                finite(v, "aimed");
+            }
+        }
+        int fire = GunAnims.FIRE + GunAnims.bucket(0.0F);
+        Check.that(GunAimView.kick(fire, GunRules.AIM - 0.01F) == 0.0, "no kick before the shot");
+        Check.near(GunAimView.kick(fire, GunRules.AIM + 1.0F), 1.0, 1e-9, "the kick at its height a tick after the shot");
+        Check.that(GunAimView.kick(fire, GunAnims.FIRE_TICKS) < 0.035, "the kick settled when the reload takes over");
+        double last = 2.0;
+        for (float t = GunRules.AIM + 1.0F; t <= GunAnims.FIRE_TICKS; t += 0.25F) {
+            double k = GunAimView.kick(fire, t);
+            Check.that(k <= last, "the kick only settles");
+            last = k;
+        }
+        for (float t = 0; t <= GunAnims.FIRE_TICKS; t += 0.25F) {
+            finite(GunAimView.view(1.0F, fire, t, false, 0.0F, t), "the shot");
+        }
+        // the reload: the ball reaches the muzzle's mouth as it goes in, the hands come and go
+        GunAimView.View in = GunAimView.view(1.0F, GunAnims.RELOAD, GunAnims.BALL_AT - 0.001F, false, 0.0F, 0.0F);
+        Check.that(in.ball() != null, "the ball in the fingertips until it goes in");
+        double[] tip = {in.ball()[0][1], in.ball()[0][2], in.ball()[0][3]};
+        double[] mouth = {in.muzzle()[0] + in.way()[0] * 0.045, in.muzzle()[1] + in.way()[1] * 0.045, in.muzzle()[2] + in.way()[2] * 0.045};
+        Check.that(Math.hypot(Math.hypot(tip[0] - mouth[0], tip[1] - mouth[1]), tip[2] - mouth[2]) < 0.005, "the ball at the muzzle's mouth");
+        Check.that(GunAimView.view(1.0F, GunAnims.RELOAD, GunAnims.BALL_AT, false, 0.0F, 0.0F).ballIn() == 0.0F, "then in the muzzle");
+        Check.that(GunAimView.view(1.0F, GunAnims.RELOAD, 0.0F, false, 0.0F, 0.0F).left() == null
+            && GunAimView.view(1.0F, GunAnims.RELOAD, GunRules.RELOAD, false, 0.0F, 0.0F).left() == null, "no left hand outside the reload");
+        GunAimView.View end = GunAimView.view(1.0F, GunAnims.RELOAD, GunRules.RELOAD, false, 0.0F, 0.0F);
+        GunAimView.View aimed = GunAimView.view(1.0F, GunAnims.HOLD, 0.0F, false, 0.0F, 0.0F);
+        Check.that(Math.abs(end.muzzle()[1] - aimed.muzzle()[1]) < 1e-6 && Math.abs(end.muzzle()[2] - aimed.muzzle()[2]) < 1e-6,
+            "the reload ends back in the aim");
+        // every half tick of the rise, the shot and the reload: finite, and no arm's cut end on the screen
+        for (boolean slim : new boolean[] {false, true}) {
+            for (float a = 0; a <= 1.0001F; a += 0.05F) {
+                screen(GunAimView.view(a, GunAnims.HOLD, 0.0F, slim, 0.0F, 0.0F), slim, "rising " + a);
+            }
+            for (float t = 0; t <= GunAnims.FIRE_TICKS; t += 0.5F) {
+                screen(GunAimView.view(1.0F, fire, t, slim, 0.0F, 0.0F), slim, "the shot at " + t);
+            }
+            for (float t = 0; t <= GunRules.RELOAD; t += 0.5F) {
+                GunAimView.View v = GunAimView.view(1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);
+                finite(v, "the reload");
+                screen(v, slim, "the reload at " + t);
+            }
+        }
+        // the hand's field of view onto the world's: the same where they match, smaller where the world's is narrower
+        Check.near(GunAimView.fovScale(70.0, 70.0), 1.0, 1e-12, "no zoom, the same place");
+        Check.that(GunAimView.fovScale(70.0 * 0.78, 70.0) < 0.8, "zoomed in, the world's point nearer the middle");
+    }
+
+    static void finite(GunAimView.View v, String what) {
+        for (float[][] steps : new float[][][] {v.gun(), v.right(), v.left(), v.ball()}) {
+            if (steps != null) {
+                for (float[] s : steps) {
+                    for (float x : s) {
+                        Check.that(Float.isFinite(x), what + ": every step finite");
+                    }
+                }
+            }
+        }
+        for (double x : v.muzzle()) {
+            Check.that(Double.isFinite(x), what + ": the muzzle finite");
+        }
+    }
+
+    /** No arm's cut-off end (its box's shoulder face) in a 70 degree view, whatever the screen's shape: under its bottom or behind. */
+    static void screen(GunAimView.View v, boolean slim, String what) {
+        double edge = Math.tan(Math.toRadians(35.0)) + 0.02;
+        for (int side = 0; side < 2; side++) {
+            float[][] steps = side == 0 ? v.right() : v.left();
+            if (steps == null) {
+                continue;
+            }
+            boolean right = side == 0;
+            double[][] m = apply(steps);
+            double[] pivot = {right ? -5.0 : 5.0, slim ? 2.5 : 2.0, 0.0};
+            m = mul(m, move(pivot[0] / 16.0, pivot[1] / 16.0, pivot[2] / 16.0));
+            m = mul(m, turnZ(right ? 0.1 : -0.1));
+            double width = slim ? 3.0 : 4.0;
+            double x0 = right ? 1.0 - width : -1.0;
+            double x1 = right ? 1.0 : width - 1.0;
+            for (double x : new double[] {x0, x1}) {
+                for (double z : new double[] {-2.0, 2.0}) {
+                    double[] p = point(m, x / 16.0, -2.0 / 16.0, z / 16.0);
+                    double depth = -p[2];
+                    boolean off = depth <= 0.05 || p[1] / depth < -edge;
+                    Check.that(off, what + ": the " + (right ? "right" : "left") + " arm's cut end off the screen");
+                }
+            }
+        }
+    }
+
+    static double[][] apply(float[][] steps) {
+        double[][] m = move(0, 0, 0);
+        for (float[] s : steps) {
+            switch ((int) s[0]) {
+                case 0 -> m = mul(m, move(s[1], s[2], s[3]));
+                case 3 -> m = mul(m, turnZ(Math.toRadians(s[1])));
+                case 4 -> m = mul(m, axisAngle(Math.toRadians(s[1]), s[2], s[3], s[4]));
+                default -> throw new AssertionError("a step the aim never takes: " + s[0]);
+            }
+        }
+        return m;
+    }
+
+    static double[][] move(double x, double y, double z) {
+        return new double[][] {{1, 0, 0, x}, {0, 1, 0, y}, {0, 0, 1, z}, {0, 0, 0, 1}};
+    }
+
+    static double[][] turnZ(double a) {
+        return axisAngle(a, 0, 0, 1);
+    }
+
+    static double[][] axisAngle(double a, double x, double y, double z) {
+        double n = Math.sqrt(x * x + y * y + z * z);
+        x /= n;
+        y /= n;
+        z /= n;
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        double k = 1 - c;
+        return new double[][] {{c + x * x * k, x * y * k - z * s, x * z * k + y * s, 0}, {y * x * k + z * s, c + y * y * k, y * z * k - x * s, 0},
+            {z * x * k - y * s, z * y * k + x * s, c + z * z * k, 0}, {0, 0, 0, 1}};
+    }
+
+    static double[][] mul(double[][] a, double[][] b) {
+        double[][] r = new double[4][4];
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                for (int k = 0; k < 4; k++) {
+                    r[i][j] += a[i][k] * b[k][j];
+                }
+            }
+        }
+        return r;
+    }
+
+    static double[] point(double[][] m, double x, double y, double z) {
+        return new double[] {m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3], m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3],
+            m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3]};
+    }
+
+    /** 4.2.1 (the owner: "the crosshair needs to be fixed its a little broken"): the gun's sight symmetric about the middle pixel. */
+    static void sight() {
+        for (int size = 200; size < 1200; size += 7) {
+            Check.that(GunSight.middle(size) == (size - 15) / 2 + 7, "the game's own middle pixel");
+        }
+        for (int gap : new int[] {2, 4}) {
+            int cx = 100;
+            int cy = 60;
+            for (int grow = 0; grow < 2; grow++) {
+                int[][] r = GunSight.sight(cx, cy, gap, 4, grow);
+                // the dot: one pixel (grown, its outline) centred on the middle pixel
+                Check.that(r[0][0] + r[0][2] == 2 * cx + 1 && r[0][1] + r[0][3] == 2 * cy + 1, "the dot centred");
+                // left and right ticks mirror each other about the middle pixel, as do the upper and lower ones
+                Check.that(r[1][0] + r[2][2] == 2 * cx + 1 && r[1][2] + r[2][0] == 2 * cx + 1 && r[1][1] == r[2][1] && r[1][3] == r[2][3],
+                    "the side ticks mirrored");
+                Check.that(r[3][1] + r[4][3] == 2 * cy + 1 && r[3][3] + r[4][1] == 2 * cy + 1 && r[3][0] == r[4][0] && r[3][2] == r[4][2],
+                    "the upper and lower ticks mirrored");
+                Check.that(r[1][2] - r[1][0] == 4 + 2 * grow && r[3][3] - r[3][1] == 4 + 2 * grow, "every tick the same length");
+                Check.that(r[1][3] - r[1][1] == 1 + 2 * grow && r[3][2] - r[3][0] == 1 + 2 * grow, "every tick one pixel thick");
+                Check.that(cx - r[1][2] + (grow == 0 ? 0 : 1) == gap && cy - r[3][3] + (grow == 0 ? 0 : 1) == gap, "the gap");
+            }
+            // the outlines never overlap (an overlap would draw a darker spot)
+            int[][] o = GunSight.sight(cx, cy, gap, 4, 1);
+            for (int i = 0; i < o.length; i++) {
+                for (int j = i + 1; j < o.length; j++) {
+                    boolean overlap = o[i][0] < o[j][2] && o[j][0] < o[i][2] && o[i][1] < o[j][3] && o[j][1] < o[i][3];
+                    Check.that(!overlap, "outlines " + i + " and " + j + " apart");
+                }
+            }
+        }
     }
 
     static int length(File file) {

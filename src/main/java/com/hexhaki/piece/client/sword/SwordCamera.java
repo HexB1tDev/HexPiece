@@ -20,7 +20,8 @@ import net.minecraftforge.fml.common.Mod;
  * to {@link #SHOULDER} over the right shoulder, {@link #UP} higher and {@link #BACK} behind (the game's own is 4 straight back): the
  * blade's arc and what the crosshair is on both in view, never the back of the head over the target. Its place goes through the
  * original's camera hook (client/dragon/DragonCamera.position), stopped short of any block. 3.8.8: a gun in the hand too (the owner's
- * category Gun: aimed from over the shoulder, the crosshair where the ball goes: client/gun/GunInput).
+ * category Gun: aimed from over the shoulder, the crosshair where the ball goes: client/gun/GunInput). 4.2.1: but while a gun is
+ * aimed (right click held: client/gun/GunAim) the view is first person.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordCamera {
@@ -65,7 +66,16 @@ public final class SwordCamera {
         } catch (RuntimeException failure) {
             drawn = false;
         }
-        if (drawn && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+        // 4.2.1: right click held with a gun: the aim's first person (client/gun/GunAim), until the gun is down again
+        boolean aim;
+        try {
+            aim = com.hexhaki.piece.client.gun.GunAim.tick(minecraft, player);
+        } catch (RuntimeException failure) {
+            aim = false;
+        }
+        if (aim) {
+            // the shoulder's glide is kept as it is: back in third person the camera is where it was
+        } else if (drawn && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
             minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
             fromFirstPerson = true;
         } else if (!drawn && fromFirstPerson) {

@@ -3,7 +3,8 @@ package net.minecraftforge.client.gui.overlay;
 
 public enum VanillaGuiOverlay {
     FOOD_LEVEL,
-    CHAT_PANEL;
+    CHAT_PANEL,
+    CROSSHAIR;
 
     public NamedGuiOverlay type() { throw new UnsupportedOperationException(); }
 }

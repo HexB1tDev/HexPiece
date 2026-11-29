@@ -254,3 +254,9 @@ M net/minecraft/server/level/ServerLevel m_7328_ ()J                            
 C net/minecraftforge/event/level/LevelEvent$Load                                        # [forge] 1.20.1 event/level/LevelEvent.java (Load extends LevelEvent; posted as each ServerLevel is made)
 M net/minecraftforge/event/level/LevelEvent$Load getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] LevelEvent.getLevel
 M com/mojang/serialization/MapCodec unit (Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;   # [lib] DataFixerUpper (Mojang/DataFixerUpper, serialization/MapCodec.java "public static <A> MapCodec<A> unit(final A defaultValue)"; static since DFU 4, Minecraft 1.20.1 ships 6.0.8): vanilla's own unit density functions (DensityFunctions.BlendAlpha) are coded with it
+
+# --- 4.2.1: the gun aimed in first person: the game's crosshair hidden under the gun's sight (client/gun/GunSight.Hide) ------------------
+F net/minecraftforge/client/gui/overlay/VanillaGuiOverlay CROSSHAIR Lnet/minecraftforge/client/gui/overlay/VanillaGuiOverlay;   # [forge] 1.20.1 client/gui/overlay/VanillaGuiOverlay.java line 67: CROSSHAIR("crosshair", ...) (raw GitHub MinecraftForge 1.20.1)
+M net/minecraftforge/client/gui/overlay/VanillaGuiOverlay type ()Lnet/minecraftforge/client/gui/overlay/NamedGuiOverlay;   # [forge] 1.20.1 client/gui/overlay/VanillaGuiOverlay.java line 232: public NamedGuiOverlay type() (the overlay RenderGuiOverlayEvent.getOverlay hands over)
+C net/minecraftforge/client/gui/overlay/VanillaGuiOverlay   # [forge] 1.20.1 client/gui/overlay/VanillaGuiOverlay.java (public enum VanillaGuiOverlay)
+C net/minecraftforge/client/gui/overlay/NamedGuiOverlay     # [forge] 1.20.1 client/gui/overlay/NamedGuiOverlay.java (public record NamedGuiOverlay(ResourceLocation id, IGuiOverlay overlay)): compared by reference with getOverlay()

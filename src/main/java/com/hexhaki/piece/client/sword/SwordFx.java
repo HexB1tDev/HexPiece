@@ -149,11 +149,16 @@ public final class SwordFx {
     public static double[] world(Matrix4f matrix, float x, float y, float z) {
         Vector3f v = new Vector3f(x, y, z);
         matrix.transformPosition(v);
+        return fromView(v.x, v.y, v.z);
+    }
+
+    /** 4.2.1: a point of the view's own space (blocks: x right, y up, -z ahead of the camera) in the world. */
+    public static double[] fromView(double x, double y, double z) {
         Camera camera = Minecraft.m_91087_().f_91063_.m_109153_();
         Vec3 cam = camera.m_90583_();
-        double wx = VIEW[0][0] * v.x + VIEW[0][1] * v.y + VIEW[0][2] * v.z;
-        double wy = VIEW[1][0] * v.x + VIEW[1][1] * v.y + VIEW[1][2] * v.z;
-        double wz = VIEW[2][0] * v.x + VIEW[2][1] * v.y + VIEW[2][2] * v.z;
+        double wx = VIEW[0][0] * x + VIEW[0][1] * y + VIEW[0][2] * z;
+        double wy = VIEW[1][0] * x + VIEW[1][1] * y + VIEW[1][2] * z;
+        double wz = VIEW[2][0] * x + VIEW[2][1] * y + VIEW[2][2] * z;
         return new double[] {cam.f_82479_ + wx, cam.f_82480_ + wy, cam.f_82481_ + wz};
     }
 

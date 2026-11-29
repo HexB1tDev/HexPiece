@@ -162,12 +162,9 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
 
     /** Once a shot: a puff of the game's own cloud out of the muzzle, where this frame draws it. */
     static void smoke(PoseStack pose, AbstractClientPlayer player, int anim) {
-        int start = (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF) - GunRules.AIM;
-        Integer was = SMOKED.get(player.m_19879_());
-        if (was != null && Math.abs(was - start) < 4) {
+        if (!firstSmoke(player)) {
             return;
         }
-        SMOKED.put(player.m_19879_(), start);
         pose.m_85836_();
         pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
         Matrix4f m = pose.m_85850_().m_252922_();
@@ -175,6 +172,17 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
         double[] ahead = SwordFx.world(m, GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2] - 8.0F);
         pose.m_85849_();
         GunBullets.muzzleSmoke(at, new double[] {ahead[0] - at[0], ahead[1] - at[1], ahead[2] - at[2]});
+    }
+
+    /** Is this the first frame of {@code player}'s shot under way to let its smoke out (once a shot; 4.2.1: GunHand's too)? */
+    static boolean firstSmoke(AbstractClientPlayer player) {
+        int start = (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF) - GunRules.AIM;
+        Integer was = SMOKED.get(player.m_19879_());
+        if (was != null && Math.abs(was - start) < 4) {
+            return false;
+        }
+        SMOKED.put(player.m_19879_(), start);
+        return true;
     }
 
     /** The layer on both player renderers (wide and slim arms), as they are built. */

@@ -10,7 +10,8 @@ still broken": "the main" = THE TAIL'S FIERY MANE, now down the middle of the ta
 resampled on its own grid, per-tube texture tiles with the owner's temple paint and thin ink curves), 55 4.0.5 (the new ItsuForm on the
 owner's bones: every constant, the tools, the tests), 56 what to do next, 57 the owner's "Continue" (never stop between steps) 58
 4.0.6 (the fold done: each feather laid by ItsuForm.fold) and 59 (4.0.7: the transformation's particles; the owner's "Stop" and
-"continue"). Then docs/handoff/next-ai-3.7.6.md
+"continue"), and the newest: 75-78 (the talk and the family, 4.1.9-4.2.0) and 79-81 (the gun's first-person aim and the crosshair,
+4.2.1). Then docs/handoff/next-ai-3.7.6.md
 and the older handoffs it names as needed.
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
@@ -28,13 +29,11 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check the last push's runs (Build) are green (4.2.0's Build and Release were); (2) FINISH SECTION 80
-(the owner, 79: "Holding right click with a gun now focuses in first person and zooms a bit, the crosshair needs to be fixed its a little
-broken"): the half-written aim (gun/GunAimView, tools/aim_preview.py: render and judge it first), then GunAim, the camera, GunHand, the
-inputs, the ball out of the first-person muzzle, the symmetric crosshair, tests, renders, 4.2.1; (3) sections 77-78 (the family) and
-75-76 (the talk, the HUD, the skins, the civilians): the owner's word in game first; the owner's word in game comes first
-(write it verbatim into the handoff, fix, render, release). Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD
-(CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
+Do next, in this order: (1) check the last push's runs are green (4.2.1's Build and Release); (2) the owner's word in game comes
+first, on 4.2.1 (the gun's aim, section 81: tools/aim_preview.py renders it; GunTests guards it), 4.2.0 (the family, 77-78) and 4.1.9
+(the talk, the HUD, the skins, the civilians, 75-76): write it verbatim into the handoff, fix, render, release. Never stop between
+steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
+(docs/handoff/clothes-wip-3.9.7.patch).
 
 To work on the Itsumade: bpy (python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy pillow zstandard numpy; run the bake from the
 repo root as /tmp/bpy/bin/python -c "$(cat tools/itsumade_rig_bake.py)" [--out DIR for a trial]); to render the OWNER'S OWN file
@@ -50,5 +49,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.2.1 next); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.2.2 next); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

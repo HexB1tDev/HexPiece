@@ -1851,3 +1851,58 @@ What 79 asks: holding RIGHT CLICK with a gun puts the view in FIRST PERSON and Z
      sights under the crosshair, the kick back to 0, the reload's ball tip reaching the muzzle at BALL_AT, every frame finite), the
      renders judged, version 4.2.1, .github/release-notes-4.2.1.md, this section brought up to date, push, CI green.
 - Not asked (do not add unasked): other players seeing the aim (the server knows nothing of it: they still see the relaxed hold).
+
+## 81. 4.2.1: the gun aimed in first person and the crosshair fixed (79; section 80 FINISHED)
+- 4.2.0's handoff push: Build #329 GREEN.
+- THE LOOK, found by rendering (tools/aim_preview.py OUT_DIR [--slim]: the eye at 70 degrees, the arms now drawn in a plain skin's
+  colours (sleeve and skin: the old black "Haki" fist hid everything), side/above/behind views of the aim, aimed.png, aimed-phone.png
+  (20:9), rise/fire/reload sheets, sight.png, and a DEFECT line for any frame where an arm's cut-off shoulder end is on screen). What
+  was wrong with section 80's first numbers, in order: (1) the gun's chestnut rear 0.27 blocks from the eye and the fist box over the
+  rest (the gun seen end-on as a brown stub); (2) the 4 px fist box hides a gun held in its middle (GunLayer's third-person FINGER z
+  0.21: the stock's crest poked 0.3 px out of the fist's top all along it, a brown band in front of the eye); (3) an arm from a shoulder
+  well to the right is a rigid box 23 degrees off the barrel: the butt poked out of its side; (4) the reload tipped 55-62 degrees showed
+  a brass tube rising from the bottom with no hand, and the left arm was a slab across the view hiding the muzzle and the ball; (5) the
+  left arm's cut end floated on screen; (6) the rise showed the gun with no hand.
+- gun/GunAimView now (pure): AIM_TRIGGER {0.10, -0.24, -0.52}, AIM_SHOULDER {0.20, -0.34, 0.10} (the forearm nearly along the barrel:
+  a one-handed aim holds the arm out toward the target), the aim's own FINGER {0, 1.96, -1.6} (the trigger on the fist's TOP face: the
+  lock and barrel ride above the hand, only the grip in it; GunLayer's third-person FINGER is unchanged), CANT 14 (the gun's top rolled
+  left in the wrist: the lock shows), CONVERGE 30; LOW_TRIGGER {0.28, -0.58, -0.45} with LOW_DIP 62 (the rise from a muzzle-down
+  hold); kick KICK_UP 17, SETTLE 0.7 (settled to 3% when the reload takes over: no pop); the reload: RELOAD_TRIGGER {0.10, -0.34,
+  -0.52}, the barrel tipped RELOAD_UP 30 and RELOAD_LEFT 22 round the fist, the right forearm along the gun; the left forearm along
+  L_WAY {0.22, 0.78, -0.58} (up from below: solved by a sweep so its cut end stays under the view's bottom), its back L_BACK, the ball at
+  the fist's front corner (the aim's FINGERTIP {-2, 1.9, -1.9}: the fist beside the mouth, not over it), held OVER 0.13 above the mouth,
+  then into it and pressed PUSH 0.035; leftTip(), gunFrame(), canted(), armFrame(along, back), fovScale(world, hand).
+- client/gun/GunAim: wanted() (no screen, not a spectator, a GunItem in the main hand the server has as ours, the use key held); tick()
+  (from SwordCamera.tick, before its own forcing: remembers the camera, puts FIRST_PERSON, amount up IN 0.25 a tick, down OUT 1/3,
+  back to the remembered camera once down; with no gun left in the hand the first person stays); amount(partial) smoothstepped;
+  aiming(); ViewportEvent.ComputeFov at LOWEST: the world's fov x (1 - ZOOM 0.22 x amount), the last world and hand fovs kept.
+- client/sword/SwordCamera.tick: its drawn -> third person forcing skipped while GunAim.tick says the view is the aim's.
+- client/gun/GunHand: RenderHandEvent MAIN_HAND with a gun while aiming: cancelled; the gun (HolsterHand.apply + GunRenderer.draw), the
+  ball into the muzzle, GunLayer.flash on the shot's two ticks, the muzzle's smoke once a shot (GunLayer.firstSmoke, shared), the
+  right arm and in the reload the left arm and the ball (when the off hand is empty) through HolsterHand.arm (the skin, Armament's
+  coat). world(): a hand point mapped onto the world's narrower view (x k, y k, z; SwordFx.fromView, new); the muzzle's world place
+  kept each frame.
+- client/gun/GunBullets: one's own shot while aiming is drawn from the first-person muzzle (Flight.ox/oy/oz), slid onto the server's
+  line over FROM_MUZZLE 3 ticks.
+- client/gun/GunInput: right click with a gun: the first press at a block or a body goes through (doors, chests, talking), into the air
+  or repeated while held it is cancelled (no door flapping). (StyleInput never took right click with a gun: its ready() needs an empty
+  hand or a katana.)
+- client/gun/GunSight (the crosshair "a little broken"): it was centred on width / 2 with a 2 x 2 dot and the right/lower ticks a pixel
+  further out. Now middle(size) = (size - 15) / 2 + 7 (the game's own crosshair's middle pixel), sight(cx, cy, gap, length, grow): a 1 x 1
+  dot and four ticks LENGTH 4, GAP 2 (GAP_SHOT 4 just after a shot), every outline first then the ink, the outlines never overlapping;
+  the reload bar 19 px centred. Drawn in third person and while aiming in first person; GunSight.Hide cancels the game's CROSSHAIR
+  overlay while aiming (verify/api-allowlist.txt 4.2.1 block: VanillaGuiOverlay, CROSSHAIR, type(), NamedGuiOverlay; the stub has
+  CROSSHAIR).
+- GunTests (9928 checks): the aimed barrel within 0.5 degrees of the crosshair's line at CONVERGE while breathing, the muzzle 0.5-8.5
+  degrees under the crosshair, the kick (none before the shot, 1 a tick after, only settling, under 0.035 at the reload), every frame
+  finite, the ball at the muzzle's mouth as it goes in, no left hand outside the reload, the reload ending back in the aim, NO ARM'S CUT
+  END ON THE SCREEN at any half tick of the rise, the shot and the reload (wide and slim, any screen shape: under the bottom or behind),
+  fovScale, the sight symmetric, its outlines apart.
+- Renders judged: docs/images/gun-aim-4.2.1.png (the aim 16:9 and 20:9, the rise, the shot, the reload, the sight at GUI scale 2 and 3
+  on sky, grass and sand). Seen and accepted: the gun shows before the hand as it rises (the hand is under the frame's edge, as any
+  FPS raises a weapon; 4 ticks); the stock dominates the aim seen from behind (the owner's model); the muzzle sits on the crosshair
+  during the reload (the sight is dimmed then).
+- Not asked, not done: other players seeing the aim (the server knows nothing of it: they see the relaxed hold); the 3-tick raise
+  before the shot (GunRules.AIM) shows nothing moving in first person.
+- NEXT: 4.2.1's runs green; then the owner's word in game on 4.2.1 (the aim), 4.2.0 (the family), 4.1.9 (the talk, the HUD, the
+  skins, the civilians): write it verbatim here, fix, render, release.
