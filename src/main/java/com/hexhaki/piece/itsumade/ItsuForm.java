@@ -1477,8 +1477,11 @@ public final class ItsuForm {
     }
 
     /** The folded feathers' way: a little out from the flank and down from straight back (shares of the body's across and down). */
-    static float FOLD_OUT = -0.12F;
+    static float FOLD_OUT = -0.2F;
     static float FOLD_DOWN = 0.0F;
+    /** Each row's step out and down from the one before (shares): layered, the primaries outermost. */
+    static float FOLD_ROW_OUT = 0.008F;
+    static float FOLD_ROW_DOWN = 0.018F;
 
     // ------------------------------------------------------------------------------------------------------------------ the legs
 
@@ -2132,8 +2135,8 @@ public final class ItsuForm {
         float[] bk = mix(level(body), mo.perch, body, 0.35F + (1.0F - mo.perch), ot, 0.0F);
         float slope = k == 0 ? 0.7F : k == 1 ? 0.35F : 0.0F;
         float[] way = mix(bk, 1.0F - slope, body, slope, ot, 0.0F);
-        float o = FOLD_OUT + 0.025F * k;
-        float d = FOLD_DOWN + 0.018F * k;
+        float o = FOLD_OUT + FOLD_ROW_OUT * k;
+        float d = FOLD_DOWN + FOLD_ROW_DOWN * k;
         float[] want = mix(way, 1.0F, ot, o, dn, d);
         float[] r = rotation(frame(sh.featherDir[part], new float[] {0.0F, 0.0F, 1.0F}, want, ot));
         DragonModel.Part pt = pose.part(part);

@@ -1636,3 +1636,11 @@ pure black (tubes still)"
 - The hand-over from the hover to fast flight (ItsuPreview state "accel": the speed up over 3 s) rendered from the side: the body
   tips from upright to level smoothly, the neck reaching forward, the tail from hanging to streaming back, no pop
   (docs/images/itsumade-handover-4.1.6.png).
+
+## 73. 4.1.7: the folded wings hug the body from behind (55's old "the folded wings flare out a little at their lower edge")
+- Seen from behind standing: each row of folded feathers angled further out than the one before (0.025 a row), so the wing fanned out
+  like a skirt. Now FOLD_OUT -0.2, FOLD_ROW_OUT 0.008 (tunable), FOLD_ROW_DOWN 0.018: the rows nearly parallel, the fold hugging the
+  flank and the back (docs/images/itsumade-fold-back-4.1.7.png; checked from 3/4 too). Tried 0.025/-0.12 (the old), 0.008/-0.12,
+  0.008/-0.2 (taken), 0/-0.16.
+- Still seen (not changed: the owner's own geometry): the red rump plumes and the purple crescents at the shoulders stand out to the
+  sides from behind, as modelled.
