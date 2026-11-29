@@ -17,6 +17,7 @@ public abstract class Entity {
     /** hurtMarked */ public boolean f_19864_;
     /** hasImpulse */ public boolean f_19812_;
     /** noCulling (4.2.4) */ public boolean f_19811_;
+    /** hasPermissions(level) (4.2.5: only an operator feeds the Love Kibble) */ public boolean m_20310_(int level) { throw new UnsupportedOperationException(); }
     /** fallDistance */ public float f_19789_;
     /** 1.3.39: noPhysics */ public boolean f_19794_;
     /** 2.9.6: horizontalCollision, verticalCollision (the original's GiantGrab reads both, through LivingEntity) */ public boolean f_19862_;

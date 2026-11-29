@@ -163,6 +163,24 @@ public final class ProfileServer {
         sync(player);
     }
 
+    /**
+     * 4.2.6: {@code player}'s renown set to {@code value} (a pirate's bounty in berries, a marine's merit), the title or rank it gives
+     * announced; returns it (0 for a drifter, who has none).
+     */
+    public static long setRenown(ServerPlayer player, long value) {
+        PieceProfile profile = of(player);
+        if (!profile.faction().choice()) {
+            return 0L;
+        }
+        long after = Math.max(0L, value);
+        root(player).m_128356_("Renown", after);
+        String now = PieceRules.title(profile.faction(), after);
+        player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "Bounty: " + PieceRules.berries(after) + " berries. The world "
+            + "now calls you: " + now : "Merit: " + after + ". Your rank: " + now), false);
+        sync(player);
+        return after;
+    }
+
     /** 2.4.6: sets {@code player}'s alignment ({@link com.hexhaki.piece.Alignment}: -100 pure evil, 0 neutral, 100 pure good); returns it. */
     public static int setAlignment(ServerPlayer player, int value) {
         int alignment = com.hexhaki.piece.Alignment.clamp(value);

@@ -10,7 +10,9 @@ public final class PieceRules {
     /** A pirate's titles by bounty (berries) and a marine's ranks by merit: {threshold, name}. */
     static final Object[][] PIRATE_TITLES = {
         {0L, "Nobody"}, {1_000_000L, "Rookie"}, {30_000_000L, "Wanted Pirate"}, {100_000_000L, "Supernova"},
-        {300_000_000L, "Notorious Captain"}, {1_000_000_000L, "Warlord of the Sea"}, {3_000_000_000L, "Emperor of the Sea"}};
+        {300_000_000L, "Notorious Captain"}, {1_000_000_000L, "Warlord of the Sea"}, {3_000_000_000L, "Emperor of the Sea"},
+        // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates")
+        {5_564_800_000L, "King of the Pirates"}};
     static final Object[][] MARINE_RANKS = {
         {0L, "Seaman Recruit"}, {10L, "Seaman"}, {40L, "Petty Officer"}, {100L, "Ensign"}, {220L, "Lieutenant"},
         {400L, "Commander"}, {700L, "Captain"}, {1100L, "Commodore"}, {1700L, "Rear Admiral"}, {2500L, "Vice Admiral"},
@@ -58,6 +60,12 @@ public final class PieceRules {
             }
         }
         return -1;
+    }
+
+    /** 4.2.6: the renown a side's top title takes (King of the Pirates' bounty, the Fleet Admiral's merit); 0 for a drifter. */
+    public static long top(Faction faction) {
+        Object[][] table = faction == Faction.MARINE ? MARINE_RANKS : faction == Faction.PIRATE ? PIRATE_TITLES : null;
+        return table == null ? 0L : (Long) table[table.length - 1][0];
     }
 
     /** Renown for beating someone of the other side: their rank 0 (grunt), 1 (officer), 2 (captain), 3 a player. */

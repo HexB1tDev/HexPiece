@@ -22,7 +22,8 @@ import net.minecraftforge.fml.common.Mod;
  * {@code spawn pirate|marine [rank]} stands a fighter (0 grunt, 1 officer, 2 captain) where they are, who stays;
  * {@code patrol pirate|marine} sends a patrol nearby; 2.4.6: {@code alignment [value]} shows or sets the player's alignment
  * ({@link Alignment}: -100 pure evil, 0 neutral, 100 pure good); 3.4.8: {@code style mastery [0..1000]} shows or sets the mastery of the
- * player's own fighting style.
+ * player's own fighting style. 4.2.6: {@code max} (the top of the player's side, their style mastered), {@code renown <value>} (a
+ * pirate's bounty in millions, a marine's merit), {@code kibble [count]} (the Love Kibble).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class PieceCommands {
@@ -64,7 +65,54 @@ public final class PieceCommands {
             // then the number"): the player's own fighting style's mastery
             .then(Commands.m_82127_("style").then(Commands.m_82127_("mastery").executes(PieceCommands::mastery)
                 .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.PieceRules.MAX_MASTERY))
-                    .executes(context -> mastery(context, IntegerArgumentType.getInteger(context, "value")))))));
+                    .executes(context -> mastery(context, IntegerArgumentType.getInteger(context, "value"))))))
+            // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates"): the
+            // top of the player's side (King of the Pirates, Fleet Admiral) and their style mastered; any standing to test the ranks by
+            .then(Commands.m_82127_("max").executes(PieceCommands::max))
+            .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
+                .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
+            // 4.2.6: the Love Kibble (family/KibbleRules: admin only, never dropped anywhere)
+            .then(Commands.m_82127_("kibble").executes(context -> kibble(context, 1))
+                .then(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK))
+                    .executes(context -> kibble(context, IntegerArgumentType.getInteger(context, "count"))))));
+    }
+
+    /** 4.2.6: {@code /hexpiece max}: the top of the player's side (King of the Pirates, Fleet Admiral) and their own style mastered. */
+    static int max(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
+        if (!profile.faction().choice()) {
+            player.m_5661_(Component.m_237113_("No flag chosen yet: choose pirate or marine first (/hexpiece reset)."), false);
+            return 0;
+        }
+        ProfileServer.setRenown(player, com.hexhaki.piece.PieceRules.top(profile.faction()));
+        if (profile.style().choice()) {
+            ProfileServer.setMastery(player, profile.style(), com.hexhaki.piece.PieceRules.MAX_MASTERY);
+            player.m_5661_(Component.m_237113_(profile.style().display() + " mastered."), false);
+        }
+        return 1;
+    }
+
+    /** 4.2.6: {@code /hexpiece renown <value>}: a pirate's bounty in millions of berries, a marine's merit. */
+    static int renown(CommandContext<CommandSourceStack> context, int value) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        Faction side = ProfileServer.of(player).faction();
+        if (!side.choice()) {
+            player.m_5661_(Component.m_237113_("No flag chosen yet: choose pirate or marine first (/hexpiece reset)."), false);
+            return 0;
+        }
+        ProfileServer.setRenown(player, side == Faction.PIRATE ? value * 1_000_000L : value);
+        return 1;
+    }
+
+    /** 4.2.6: {@code /hexpiece kibble [count]}: Love Kibbles into the player's inventory. */
+    static int kibble(CommandContext<CommandSourceStack> context, int count) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.hexhaki.piece.PieceItems.LOVE_KIBBLE.get(), count);
+        boolean given = player.m_150109_().m_36054_(stack);
+        player.m_5661_(Component.m_237113_(given ? count + " " + com.hexhaki.piece.family.KibbleRules.NAME + (count == 1 ? "" : "s")
+            + ". Right-click one of the sea's people with it." : "No room in your inventory."), false);
+        return given ? 1 : 0;
     }
 
     /** 2.4.6: {@code /hexpiece alignment}: says where the player stands. */

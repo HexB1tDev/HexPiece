@@ -237,5 +237,8 @@
   "subtitles.hexhaki.piece.lord.snap": "Great jaws snap",
   "subtitles.hexhaki.piece.lord.bite": "Great jaws bite",
   "subtitles.hexhaki.piece.lord.splash": "The Lord of the Coast breaches",
-  "subtitles.hexhaki.piece.lord.spooked": "The Lord of the Coast recoils"
+  "subtitles.hexhaki.piece.lord.spooked": "The Lord of the Coast recoils",
+  "item.hexhaki.love_kibble": "Love Kibble",
+  "subtitles.hexhaki.piece.kibble.eat": "Love Kibble munched",
+  "subtitles.hexhaki.piece.kibble.love": "Head over heels"
 }

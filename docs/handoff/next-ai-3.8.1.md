@@ -2130,3 +2130,25 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
   turns about its middle (2 degrees a tick) to face the prey.
 - Tools: tools/lord_swim_preview.py (+ tools/preview/LordSwimDump.java: the renderer's own code along a set course, over the sea).
 - Next: 88's list from item 1 (the Love Kibble: 4.2.6), its two parked lines in 89.
+
+## 91. 4.2.6: the Love Kibble and max standing (88 items 1 and 2)
+- family/KibbleRules (pure: id love_kibble, STACK 16, ADMIN 2, DEVOTED "Kibble", ALL_TOPICS 0x3F, the told lines, the tooltip, SOUNDS);
+  family/KibbleItem (plain Item, RARE, its tooltip); PieceItems.LOVE_KIBBLE (in NO creative tab, no loot table, no recipe);
+  tools/kibble_icon.py draws textures/item/love_kibble.png (16 x 16: a heart biscuit lit from the top left, a pink glazed heart with its
+  shine, crumbs; judged enlarged and at slot size: docs/images/love-kibble-4.2.6.png); models/item/love_kibble.json; lang.
+- server/KibbleServer (EntityInteract at HIGH priority, before SeaTalkServer: cancels, so the talk does not open): an operator
+  (Entity.m_20310_(2), proven) with it in the main hand on a SeaFighter, Civilian or their own Child: the bond (SeaTalkServer.bond) Regard
+  SeaBonds.MOST, Asked, Learned all six, DEVOTED; adults FamilyServer.join(MARRIED) (whatever the genders: the family pages only open for
+  a man and a woman, as before); a fighter forgive() (grudge, its foe) and sail(player, follow); a townsperson calm(); a child master()
+  (every lesson ChildRules.MOST). Hearts (ParticleTypes.HEART f_123750_, proven by its order in joined.tsrg), piece.kibble.eat/love
+  (Minecraft's: entity.generic.eat, entity.fox.eat; entity.player.levelup, entity.villager.celebrate). One eaten unless creative.
+  Another's child: refused. Not an operator: refused (action bar).
+- DEVOTED: SeaTalkServer.context treats the player as the fighter's own side (so it talks, the ally and family pages open);
+  SeaFighter.ally counts its leader player and the fighters who sail with the same leader, whatever the flag.
+- PieceRules: PIRATE_TITLES tops with "King of the Pirates" at 5,564,800,000 (the creation menu's flag page says "from Rookie to King of
+  the Pirates", rendered and judged: it fits); PieceRules.top(faction). ProfileServer.setRenown (announced, synced).
+- Commands: /hexpiece max (the side's top renown and the player's own style at 1000), /hexpiece renown <value> (pirate: millions of
+  berries; marine: merit), /hexpiece kibble [count] (Inventory.add m_36054_, proven).
+- Tests: FamilyTests.kibble (files, no creative tab or data, the devoted married Marine's page), StyleTests (the new top, top()).
+- Next: 88 item 3 (reactions by rank to everything; pirates TERRIFIED of an admiral; thousands of lines) as 4.2.7, then item 4 (NPCs
+  scared of sea kings), 5 (the wanted stars), 6 (island events), 7 (villages).

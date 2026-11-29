@@ -326,6 +326,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (this.grudged(other)) {
             return false;
         }
+        // 4.2.6: the player it sails with is its ally whatever their flag (the Love Kibble: theirs, a Marine sailing with a pirate), and so
+        // are the others who sail with them
+        if (!this.leader.isEmpty() && (other instanceof ServerPlayer player && this.leader.equals(player.m_20148_().toString())
+            || other instanceof SeaFighter fighter && this.leader.equals(fighter.leader))) {
+            return true;
+        }
         if (other instanceof SeaFighter fighter) {
             return fighter.faction() == this.faction();
         }
@@ -495,6 +501,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (!this.leader.isEmpty()) {
             this.getPersistentData().m_128379_("HexPieceStays", true); // it does not vanish when no one is near any more
         }
+    }
+
+    /** 4.2.6: every grudge forgotten, its fight with whoever it fought over (the Love Kibble). */
+    public void forgive() {
+        this.grudge = "";
+        this.grudgeUntil = -1;
+        this.foe = null;
     }
 
     /** Fights {@code player} (flag or not) until {@code until}. */

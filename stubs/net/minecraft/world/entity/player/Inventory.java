@@ -6,4 +6,5 @@ public class Inventory {
     /** getContainerSize */ public int m_6643_() { throw new UnsupportedOperationException(); }
     /** getItem */ public net.minecraft.world.item.ItemStack m_8020_(int slot) { throw new UnsupportedOperationException(); }
     /** setItem */ public void m_6836_(int slot, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
+    /** add(stack) (4.2.6: /hexpiece kibble) */ public boolean m_36054_(net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
 }

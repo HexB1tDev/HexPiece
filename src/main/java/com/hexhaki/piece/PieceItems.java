@@ -26,6 +26,9 @@ public final class PieceItems {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.f_279569_, HexPiece.MODID);
     public static final Map<Katana, RegistryObject<Item>> KATANAS = new EnumMap<>(Katana.class);
     public static final Map<PieceArmor, RegistryObject<Item>> ARMOR = new EnumMap<>(PieceArmor.class);
+    /** 4.2.6: the Love Kibble ({@code hexhaki:love_kibble}): admin only, in no creative tab (family/KibbleRules). */
+    public static final RegistryObject<Item> LOVE_KIBBLE = ITEMS.register(com.hexhaki.piece.family.KibbleRules.ITEM,
+        com.hexhaki.piece.family.KibbleItem::new);
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 

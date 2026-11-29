@@ -2327,5 +2327,43 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "piece.kibble.eat": {
+    "subtitle": "subtitles.hexhaki.piece.kibble.eat",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.eat",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.1,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:entity.fox.eat",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.kibble.love": {
+    "subtitle": "subtitles.hexhaki.piece.kibble.love",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.levelup",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:entity.villager.celebrate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

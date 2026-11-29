@@ -142,6 +142,13 @@ public final class StyleTests {
         Check.that(PieceRules.title(Faction.MARINE, 0).equals("Seaman Recruit") && PieceRules.title(Faction.MARINE, 7000).equals("Fleet Admiral"),
             "marine ranks by merit");
         Check.that(PieceRules.nextTitle(Faction.PIRATE, 150_000_000L) == 300_000_000L, "the next title");
+        // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates")
+        Check.that(PieceRules.title(Faction.PIRATE, PieceRules.top(Faction.PIRATE)).equals("King of the Pirates")
+            && PieceRules.title(Faction.PIRATE, 3_000_000_000L).equals("Emperor of the Sea"), "the top bounty: King of the Pirates");
+        Check.that(PieceRules.title(Faction.MARINE, PieceRules.top(Faction.MARINE)).equals("Fleet Admiral"), "the top merit: Fleet Admiral");
+        Check.that(PieceRules.nextTitle(Faction.PIRATE, PieceRules.top(Faction.PIRATE)) == -1
+            && PieceRules.nextTitle(Faction.MARINE, PieceRules.top(Faction.MARINE)) == -1, "nothing over the top");
+        Check.that(PieceRules.top(Faction.UNSET) == 0L, "a drifter has no top");
         Check.that(PieceRules.renownFor(Faction.PIRATE, 2) > PieceRules.renownFor(Faction.PIRATE, 0), "a captain is worth more");
         Check.that(PieceRules.berries(1_234_000L).equals("1,234,000"), "berries print like a poster");
         Check.that(Faction.PIRATE.enemy() == Faction.MARINE && Faction.MARINE.enemy() == Faction.PIRATE, "the two sides");

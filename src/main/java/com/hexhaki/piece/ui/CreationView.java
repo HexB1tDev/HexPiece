@@ -251,7 +251,7 @@ public final class CreationView {
             y += 16;
             y = c.wrap(options[i].blurb(), b[0] + 8, y, b[2] - b[0] - 16, PirateUi.INK_SOFT, 10, 4) + 6;
             String[] perks = i == 0
-                ? new String[] {"Bounty: from Rookie to Emperor of the Sea", "Marines attack you on sight", "Your log is a wanted poster"}
+                ? new String[] {"Bounty: from Rookie to King of the Pirates", "Marines attack you on sight", "Your log is a wanted poster"}
                 : new String[] {"Rank: from Seaman Recruit to Fleet Admiral", "Pirates attack you on sight", "Your log is a service record"};
             for (String perk : perks) {
                 if (y + 10 > b[3] - 4) {

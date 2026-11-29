@@ -257,6 +257,10 @@ public final class SeaTalkServer {
         }
         int seed = npc.m_20148_().hashCode();
         CompoundTag bond = bond(npc, player, speaker, flag);
+        // 4.2.6: fed the Love Kibble by them: theirs whatever flag they fly (it talks with them as with its own side)
+        if (bond.m_128471_(com.hexhaki.piece.family.KibbleRules.DEVOTED) && (speaker == SeaTalk.Speaker.PIRATE || speaker == SeaTalk.Speaker.MARINE)) {
+            flag = speaker == SeaTalk.Speaker.MARINE ? Faction.MARINE : Faction.PIRATE;
+        }
         long day = day(player);
         boolean playerFemale = ProfileServer.of(player).gender().female();
         SeaTalk.Family family;

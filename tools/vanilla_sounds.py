@@ -172,6 +172,12 @@ LORD = {
     "piece.lord.spooked": [("entity.ravager.stunned", 1.0, 0.6)],
 }
 
+# 4.2.6: the Love Kibble fed (server/KibbleServer): a munch and a happy chime
+KIBBLE = {
+    "piece.kibble.eat": [("entity.generic.eat", 1.0, 1.1), ("entity.fox.eat", 1.0, 1.0)],
+    "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("entity.villager.celebrate", 1.0, 1.0)],
+}
+
 ITSU = {
     "piece.itsu.crack": [("block.bone_block.break", 1.0, 0.6), ("block.bone_block.break", 1.0, 0.5)],
     # 3.9.7: the passive: it vanishes in black smoke and stands again ten blocks away
@@ -203,9 +209,9 @@ def entry(sounds, subtitle, distance):
 def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
-    for name, sounds in list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()):
+    for name, sounds in list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items()):
         old = data.get(name)
-        if old is None and name not in MACE and name not in ITSU and name not in LORD:
+        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -213,7 +219,7 @@ def main():
                 if isinstance(s, dict) and "attenuation_distance" in s:
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
-                           distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else None))
+                           distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

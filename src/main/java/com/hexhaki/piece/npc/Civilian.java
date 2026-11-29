@@ -98,6 +98,12 @@ public class Civilian extends PathfinderMob {
         this.talkUntil = until;
     }
 
+    /** 4.2.6: it stops running (the Love Kibble). */
+    public void calm() {
+        this.runFrom = null;
+        this.runUntil = -1;
+    }
+
     /** Runs from {@code from} for a while (an insult it was scared by, a blow, a fight near it). */
     public void run(LivingEntity from, long now) {
         this.runFrom = from;

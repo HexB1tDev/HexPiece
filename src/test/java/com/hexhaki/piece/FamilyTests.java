@@ -1,6 +1,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.family.ChildRules;
+import com.hexhaki.piece.family.KibbleRules;
 import com.hexhaki.piece.family.Pregnancy;
 import com.hexhaki.piece.npc.SeaBonds;
 import com.hexhaki.piece.npc.SeaNames;
@@ -23,6 +24,7 @@ public final class FamilyTests {
         romance();
         child();
         scene();
+        kibble();
         Check.done("FamilyTests");
     }
 
@@ -261,5 +263,52 @@ public final class FamilyTests {
                 last = dark;
             }
         }
+    }
+
+    /**
+     * 4.2.6 (the owner: "an item ... admin only, that does not drop anywhere, named like the love kibble ... instantly full relationship,
+     * instantly married to you, and like everything maxed"): the Love Kibble: in no loot table nor creative tab, given only by command, its
+     * texture, model and name; fed, the trust at its most and every topic told, which a talk then shows (the fullest band, the family's
+     * pages for a married couple, its flag no bar).
+     */
+    static void kibble() {
+        String root = "src/main/resources/";
+        Check.that(new java.io.File(root + "assets/hexhaki/textures/item/love_kibble.png").isFile(), "the kibble's icon");
+        Check.that(new java.io.File(root + "assets/hexhaki/models/item/love_kibble.json").isFile(), "the kibble's model");
+        try {
+            String lang = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(root + "assets/hexhaki/lang/en_us.json")));
+            Check.that(lang.contains("\"item.hexhaki.love_kibble\": \"Love Kibble\""), "it is called the Love Kibble");
+            String items = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src/main/java/com/hexhaki/piece/PieceItems.java")));
+            int tabs = items.indexOf("public static final RegistryObject<CreativeModeTab> TAB");
+            Check.that(tabs > 0 && !items.substring(tabs).contains("LOVE_KIBBLE"), "in no creative tab");
+            java.io.File data = new java.io.File(root + "data");
+            Check.that(!data.exists() || !contains(data, KibbleRules.ITEM), "in no loot table, no recipe: it drops nowhere");
+        } catch (java.io.IOException failure) {
+            Check.that(false, "read the kibble's files: " + failure);
+        }
+        Check.that(KibbleRules.ALL_TOPICS == (1 << 6) - 1 && SeaTalk.Choice.TOPIC_6.topic() == 5, "every one of the six topics told");
+        Check.that(KibbleRules.ADMIN == 2, "an operator's level feeds it");
+        Check.that(SeaBonds.band(SeaBonds.MOST) == SeaBonds.Band.FRIEND, "fed: the fullest trust");
+        Check.that(KibbleRules.told("Ann", false).contains("Ann") && KibbleRules.told("Tom", true).contains("lesson"), "what the player is told");
+        // fed by a pirate, a Marine talks with them as with its own side: the family's pages open (married), never the insult
+        SeaTalk.Context married = new SeaTalk.Context(SeaTalk.Speaker.MARINE, SeaTalk.Temper.of(SeaTalk.Speaker.MARINE, 7), 1, true, "Ann", 7, null,
+            Faction.MARINE, SeaBonds.MOST, true, true, false, true, KibbleRules.ALL_TOPICS, false, false, true,
+            new SeaTalk.Family(true, 2, false, false, -1.0, false, null));
+        Check.that(SeaTalk.talks(married.speaker(), married.player(), married.regard()), "devoted: it talks");
+        java.util.List<SeaTalk.Choice> page = SeaTalk.open(married).choices();
+        Check.that(page.contains(SeaTalk.Choice.FAMILY) && !page.contains(SeaTalk.Choice.INSULT), "married: the family's page, no insult");
+    }
+
+    static boolean contains(java.io.File dir, String text) throws java.io.IOException {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) {
+            return false;
+        }
+        for (java.io.File f : files) {
+            if (f.isDirectory() ? contains(f, text) : new String(java.nio.file.Files.readAllBytes(f.toPath())).contains(text)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

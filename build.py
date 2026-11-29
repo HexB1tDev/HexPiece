@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "4.2.5"
+VERSION = "4.2.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -196,6 +196,9 @@ NEW_PREFIXES = (
     # 3.6.9: the Tori Tori no Mi, Model: Phoenix's item
     "assets/hexhaki/models/item/tori_tori_no_mi.json",
     "assets/hexhaki/textures/item/tori_tori_no_mi.png",
+    # 4.2.6: the Love Kibble (tools/kibble_icon.py)
+    "assets/hexhaki/models/item/love_kibble.json",
+    "assets/hexhaki/textures/item/love_kibble.png",
     # 3.9.4: the Itsumade's item
     "assets/hexhaki/models/item/itsu_itsu_no_mi.json",
     "assets/hexhaki/textures/item/itsu_itsu_no_mi.png",

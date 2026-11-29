@@ -159,6 +159,14 @@ public class Child extends PathfinderMob {
         return this.saved().m_128451_("TaughtDay") == day ? this.saved().m_128451_("Taught") : 0;
     }
 
+    /** 4.2.6: every lesson mastered at once (the Love Kibble from its parent). */
+    public void master() {
+        CompoundTag s = this.saved();
+        for (int i = 0; i < ChildRules.Lesson.values().length; i++) {
+            s.m_128405_("Lesson" + i, ChildRules.MOST);
+        }
+    }
+
     /** Taught lesson {@code index} on day {@code day}: a step further. */
     public void teach(int index, int day) {
         CompoundTag s = this.saved();
