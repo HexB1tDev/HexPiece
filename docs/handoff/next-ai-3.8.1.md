@@ -1987,3 +1987,27 @@ too"
 - Tests: LightningTests (the stare keys no leg and of the head only its pitch, 36 ticks; AT 8, RANGE >= 30, COOLDOWN > 2 x the old tap's;
   a held release's cooldown the original's formula; the tap is everyone's stare).
 - NEXT: 84, the Lord of the Coast (4.2.4).
+
+## 86. The Lord of the Coast (84): what the owner's file is, and the plan (IN PROGRESS for 4.2.4)
+- 4.2.3's runs: Build #332 and Release #214 GREEN.
+- THE FILE (input/lordofthecoast/Lord_of_the_Coast.bbmodel, Blockbench 5 "free" format): one armature "Lord of the Coast • skeleton" of 48
+  bones: master (world origin 15.52, 8.83, -4.59 px) -> coil_16..coil_29 -> tail_30..tail_42 (the body, coiled at rest) and master ->
+  neck_15..neck_06 -> nape_05..nape_01 -> skull -> mandible -> tongue, skull -> brow_R / brow_L. A bone's origin is its offset from its
+  parent's (px); rest rotations all 0. 27 meshes (23,092 vertices, 44,800 triangles): "Continuous hide" (6754 v), "Continuous dorsal sail"
+  (the striped teal sail), the head's parts (cranium, lower jaw, teeth, gums, orbits, brows, nostrils, scutes, tongue, palate, throat,
+  commissure membranes). EVERY vertex is weighted (bones' vertex_weights {"<mesh uuid first 6>:<vertex key>": weight}). One texture
+  "Coastal hide and striped sail.png" 1024 x 1024 (uv in px). Animations: idle_ambient 5.6 s loop, swim 3.2 s loop, bite 1.1 s, lunge 1.6
+  s, jump 2.4 s (catmull-rom keyframes; rotation on every bone, position on master).
+- CONVENTIONS, FOUND BY RENDERING (tools/lord_view.py OUT.png [--anim NAME --times a,b --views three,side,top,front,back,below]): Euler
+  ZYX (R = Rz Ry Rx), degrees; a keyframe's rotation and position ADDED TO THE REST AS THEY ARE (with Blockbench's Bedrock-group sign
+  flips, X and Y negated, the swim tied the body in knots; as they are it uncoils into the S-wave it was made as); linear blend skinning
+  by normalised weights. Seen: rest coiled with the neck arched; swim stretched flat in an S-wave 18.1 blocks long at 1:1 (the spine
+  17.2); idle coiled, swaying; bite the jaws gape and snap; lunge the head strikes out of the coil; jump the coil leaps and drops.
+- THE PLAN (the owner's words in 84): bake (tools/lord_bake.py) the mesh, weights, rest frames and the five animations sampled at 20 Hz
+  into assets/hexhaki/lord/; the owner's texture as is plus a few colour variants (hue turns) for "colors too"; size 1.0-1.5 (18-27
+  blocks); a pure lord/LordPose (the same math as lord_view.py) for client and server; npc/LordOfTheCoast (a PathfinderMob steering
+  itself through water, as the Itsumade's flight steers: no new vanilla AI classes needed), 750 HP, a bite 30 (15 hearts) at the bite's
+  snap, the lunge and the breach (jump); targets only players and people in the water or within a few blocks of it; never stunned
+  (effects and HakiFalls refused); a strong Conqueror's Haki (release or stare, high mastery) spooks it: it swims off and leaves;
+  every other mob near is pushed away from it (they "openly avoid it"); one in the world at a time (a server record: a second one that
+  loads is discarded); a spawner in deep ocean near players; vanilla sounds; /hexpiece spawn lordofthecoast; tests; renders.
