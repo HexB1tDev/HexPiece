@@ -186,6 +186,10 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
+            case "accel" -> {
+                // 4.1.6: from a hover to fast flight over 3 seconds (the speed easing up as the game eases it): the hand-over
+                mo.speed = Math.min(1.0F, t / 3.0F);
+            }
             case "grab", "grabcarry" -> {
                 // 4.1.4: the talons' strike in flight (grabcarry: it caught something: the grip easing in as the game eases it)
                 mo.speed = 0.35F;

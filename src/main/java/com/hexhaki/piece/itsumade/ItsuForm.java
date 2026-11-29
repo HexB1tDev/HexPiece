@@ -1181,8 +1181,10 @@ public final class ItsuForm {
         float aElev = elev * flap + glide * (6.0F + 1.5F * (float) Math.sin(t * 0.8 + s)) + mo.flare * 30.0F;
         float back = 22.0F * smooth((mo.speed - 0.4F) / 0.6F) * (1.0F - mo.flare) + 30.0F * mo.dive;
         float aSweep = sweep * flap - back + mo.flare * 16.0F;
-        float aElbow = -26.0F * flex * flap + 50.0F * mo.dive * 0.5F;
-        float aWrist = 40.0F * flex * flap - 50.0F * mo.dive * 0.5F;
+        // the upstroke's wrist drawn in (4.1.6: within about 25 degrees: further, the flight feathers over the wrist crowded and stood up
+        // in the middle of the wing, as the hover's did)
+        float aElbow = -18.0F * flex * flap + 50.0F * mo.dive * 0.5F;
+        float aWrist = 25.0F * flex * flap - 50.0F * mo.dive * 0.5F;
         float aTip = (10.0F * (cyc < DOWN_PART ? (float) Math.sin(Math.PI * cyc / DOWN_PART) : 0.0F) * flap) + glide * 9.0F
             + mo.flare * 12.0F;
         // 4.1.3 (the anime: hovering upright, its wings spread wide and high as a cape: the arms raised, the hands and their long

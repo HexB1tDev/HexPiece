@@ -1628,3 +1628,11 @@ pure black (tubes still)"
   the arch 2 units off the head. Now the real ground (Shape.floorNow: the pose's ItsuForm.floor, the tail's). Measured: dive head y
   1.78, arch -0.47..3.48 (was 3.51..7.46); rendered side and 3/4.
 - Seen fine in the pass: standing (folded wings), landing (the stall), the dive, fast, glide, the gust, the bite, the change.
+
+## 72. 4.1.6: the flight's upstroke (68's polish pass)
+- Seen through a beat from behind: on the upstroke the flight feathers crowded over the wrist and stood up in the middle of the wing
+  (the hover's slabs again: the wrist drawn in 40 degrees). Now the upstroke's flex: elbow -18, wrist 25 (within about 25 degrees).
+  Rendered through the upstroke from behind and the side: clean.
+- The hand-over from the hover to fast flight (ItsuPreview state "accel": the speed up over 3 s) rendered from the side: the body
+  tips from upright to level smoothly, the neck reaching forward, the tail from hanging to streaming back, no pop
+  (docs/images/itsumade-handover-4.1.6.png).
