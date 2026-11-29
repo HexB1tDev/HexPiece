@@ -123,12 +123,28 @@ public final class LordTests {
             Check.that(mouthZ > hi - 0.8 * LordRules.SIZE_LEAST, "swimming its jaws lead");
             Check.that(Math.abs(mouthZ) < LordRules.WIDTH, "swimming its jaws by its box (the head at the box: 4.2.5)");
         }
-        // the strikes reach ahead of it
-        pose.mix(a, 0, 0, 0, LordAnims.LUNGE, LordRules.LUNGE_AT / 20.0, 1);
-        double lunge = pose.place(pose.mouth(), 1.0, 0, 0)[2];
-        pose.mix(a, 0, 1.0, 0, -1, 0, 0);
-        double idle = pose.place(pose.mouth(), 1.0, 0, 0)[2];
-        Check.that(lunge > idle + 1.5, "the lunge strikes ahead (" + idle + " -> " + lunge + ")");
+        // 4.3.2: a strike moves the head alone (the owner's clips: the skull and the jaw), the body swimming on as it was
+        double[] swimOnly = new double[m.bones() * 6];
+        pose.mix(a, 1.0, 0, 0.7, -1, 0, 0);
+        System.arraycopy(pose.added, 0, swimOnly, 0, swimOnly.length);
+        int skull = m.bone("skull");
+        int mandible = m.bone("mandible");
+        for (int shot : new int[] {LordAnims.BITE, LordAnims.LUNGE, LordAnims.JUMP}) {
+            pose.mix(a, 1.0, 0, 0.7, shot, 0.5, 1.0);
+            Check.that(pose.coil == 0.0, "striking it is not coiled (" + shot + ")");
+            for (int b = 0; b < m.bones(); b++) {
+                boolean head = b == skull || b == mandible || m.parent[b] == skull || m.parent[b] == mandible;
+                for (int k = 0; k < 6; k++) {
+                    if (!head) {
+                        Check.near(pose.added[b * 6 + k], swimOnly[b * 6 + k], 1e-9, "a strike leaves the body swimming (" + m.names[b] + ")");
+                    }
+                }
+            }
+        }
+        pose.mix(a, 1.0, 0, 0.7, LordAnims.BITE, LordRules.BITE_AT / 20.0 * 0.5, 1.0);
+        double open = pose.added[mandible * 6];
+        pose.mix(a, 1.0, 0, 0.7, -1, 0, 0);
+        Check.that(Math.abs(open - pose.added[mandible * 6]) > 5.0, "the jaws open to bite (" + open + ")");
     }
 
     static void rules() {
@@ -162,7 +178,25 @@ public final class LordTests {
                 Check.that(radius >= LordRules.TURN_RADIUS * size * 0.99, "it turns no tighter than its body allows (" + radius + ")");
             }
         }
-        Check.that(LordRules.swimRate(0.0, 3.0) == 0.25 && LordRules.swimRate(5.0, 3.0) == 1.3, "the swim rate held between a quarter and 1.3");
+        Check.that(LordRules.swimRate(0.0, 3.0) == 0.45 && LordRules.swimRate(5.0, 3.0) == 1.5, "the swim rate held between 0.45 and 1.5");
+        // 4.3.2 (the owner: "its too slow ... hardly turns"): faster, turning within a little over its own size
+        Check.that(LordRules.ROAM >= 0.4 && LordRules.HUNT >= 0.9 && LordRules.TURN_RADIUS <= 1.5, "faster, turning readily");
+        Check.that(LordRules.turn(LordRules.HUNT, LordRules.SIZE_MOST) >= 4.0, "hunting it turns 4 degrees a tick or more");
+        // the strike's rear: up before it, down past level as the jaws close, none after; a breach rears nothing (it leaps)
+        for (int shot : new int[] {LordAnims.BITE, LordAnims.LUNGE}) {
+            int at = shot == LordAnims.BITE ? LordRules.BITE_AT : LordRules.LUNGE_AT;
+            int length = shot == LordAnims.BITE ? LordRules.BITE_TICKS : LordRules.LUNGE_TICKS;
+            Check.that(LordRules.rear(shot, 0) == 0.0 && LordRules.rear(shot, at * 0.6) > 0.9, "it rears back (" + shot + ")");
+            Check.that(LordRules.rear(shot, at) < 0.0, "it snaps down as the jaws close (" + shot + ")");
+            Check.that(Math.abs(LordRules.rear(shot, length - 0.01)) < 0.01 && LordRules.rear(shot, length + 5) == 0.0, "and is level again");
+            double last = 0;
+            for (double t = 0; t <= length; t += 0.25) {
+                double r = LordRules.rear(shot, t);
+                Check.that(Math.abs(r - last) < 0.25, "the rear moves smoothly (" + shot + " at " + t + ")");
+                last = r;
+            }
+        }
+        Check.that(LordRules.rear(LordAnims.JUMP, 20) == 0.0, "a breach leaps, it does not rear");
         Check.that(!LordRules.spooks(LordRules.SPOOK_MASTERY - 1) && LordRules.spooks(LordRules.SPOOK_MASTERY) && LordRules.spooks(1000),
             "only a strong Conqueror's Haki spooks it");
     }
@@ -225,5 +259,42 @@ public final class LordTests {
         // a jump clears the way
         c.add(500, 5, 500, 80);
         Check.that(c.count() == 1, "a jump clears the way");
+        // 4.3.2 (the owner's screenshot: the body standing up out of the sea): out of the water the way is not kept, so the body goes
+        // from the head down to where it last swam; past the way's end it goes on level, never climbing
+        com.hexhaki.piece.lord.LordLook look = new com.hexhaki.piece.lord.LordLook();
+        for (int tk = 0; tk < 40; tk++) {
+            look.tick(tk, 0, -3, tk * 0.5, 0, -3, tk * 0.5 - 0.5, 0, 1.0, true);
+        }
+        int kept = look.trail.count();
+        for (int tk = 40; tk < 70; tk++) {
+            double y = -3 + (tk - 40) * 0.8; // a leap: up out of the water
+            look.tick(tk, 0, y, 20, 0, y - 0.8, 20, 0, 1.0, false);
+        }
+        Check.that(look.trail.count() == kept, "a leap through the air is not kept");
+        look.trail.frame(0, 0, 0, 0, 20, 20, 0, 0, 1, 1.0, 40, 1.0, 0.0, 3.0, 3.0);
+        for (double u = 2; u <= 40; u += 2) {
+            look.trail.bend(0, 0, -u, 0, 1, 0, pos, nrm, 0);
+            Check.that(pos[1] <= 20.0 + 1e-3 && (u < 24 || pos[1] <= -3.0 + 0.5), "the body never above the head, back down where it swam ("
+                + u + ": " + pos[1] + ")");
+        }
+        LordTrail rising = new LordTrail();
+        for (double z = 0; z >= -20; z -= 0.5) {
+            rising.add(0, -z * 0.3, z, 80); // older points higher (a dive)
+        }
+        rising.frame(0, 0, 0, 0, 0, 0.5, 0, 0, 1, 1.0, 60, 1.0, 0.0, 3.0, 3.0);
+        rising.bend(0, 0, -50, 0, 1, 0, pos, nrm, 0);
+        Check.that(pos[1] <= 6.0 + 0.2, "past the way's end it goes on level (" + pos[1] + ")");
+        // the strike's rear lifts the head, less and less down the neck
+        LordTrail straight = new LordTrail();
+        for (double z = 0; z >= -60; z -= 0.25) {
+            straight.add(0, 0, z, 80);
+        }
+        straight.frame(0, 0, 0, 0, 0, 0.1, 0, 0, 1, 1.0, 50, 1.0, 4.0, 10.0, 3.0);
+        straight.bend(0, 0, 0, 0, 1, 0, pos, nrm, 0);
+        double h0 = pos[1];
+        straight.bend(0, 0, -5, 0, 1, 0, pos, nrm, 0);
+        double h5 = pos[1];
+        straight.bend(0, 0, -20, 0, 1, 0, pos, nrm, 0);
+        Check.that(Math.abs(h0 - 4.0) < 0.05 && h5 > 0.5 && h5 < h0 && Math.abs(pos[1]) < 0.05, "reared: the head up, the neck bending, the body level");
     }
 }

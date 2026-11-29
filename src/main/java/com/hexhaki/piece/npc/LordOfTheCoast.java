@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  *       at the water's edge and never swims up out of it; out of the water it falls as anything does. It never drowns.</li>
  *   <li>It goes after players and the sea's people (pirates, marines, townsfolk, children) within {@link LordRules#FOLLOW} who are in
  *       the water or within {@link LordRules#NEAR_WATER} blocks of it. The owner's bite, lunge and jump strike from the coil, so it hunts
- *       as a snake does: it swims in (the swim's S-wave), slows and coils when it is close ({@link #COIL_AT}), then lunges (the owner's
+ *       as a snake does: it swims in (the swim's S-wave), slows and coils when it is close (4.2.5; 4.3.2: it strikes as it swims), then lunges (the owner's
  *       lunge, a dash) or bites (the owner's bite): 15 hearts as the jaws close, where the mouth is in the pose; at someone just over
  *       the surface it breaches (the owner's jump).</li>
  *   <li>Every other mob near it swims away from it.</li>
@@ -59,10 +59,7 @@ public class LordOfTheCoast extends PathfinderMob {
     static final EntityDataAccessor<Integer> SHOT = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SHOT_START = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceLordSeed";
-    /** It stops and coils within this far of its prey (blocks, times its size: 4.2.5 5, its lunge's dash reaching that far; 4.2.4 7). */
-    static final double COIL_AT = 5.0;
-    /** 4.2.5: how long it coils before it strikes (ticks): its long body eased from the way it swam into the coil on every client. */
-    static final int COIL_TICKS = 36;
+    /** 4.2.5: within this far of its prey (blocks, times its size) it coiled to strike; 4.3.2: no more (it strikes as it swims). */
     /** The lunge's dash: from its tick DASH_FROM to the strike, this fast (blocks a tick, times its size). */
     static final int DASH_FROM = 6;
     static final double DASH = 0.45;
@@ -100,7 +97,6 @@ public class LordOfTheCoast extends PathfinderMob {
     private Vec3 cruise = Vec3.f_82478_;
     private long lastSwim = -10;
     private boolean turning;
-    private int coiling;
 
     public LordOfTheCoast(EntityType<? extends LordOfTheCoast> type, Level level) {
         super(type, level);
@@ -394,7 +390,11 @@ public class LordOfTheCoast extends PathfinderMob {
         double up = Math.toRadians(this.m_146909_());
         Vec3 ahead = new Vec3(-Math.sin(yaw) * Math.cos(up), -Math.sin(up), Math.cos(yaw) * Math.cos(up));
         boolean shore = shore(level, here, ahead, s);
-        Vec3 want = shore ? Vec3.f_82478_ : ahead.m_82490_(Math.min(speed, d * 0.25));
+        // 4.3.2: at the shore it slows and turns hard, never stopping dead (a stop curls the long body into its coil)
+        if (shore) {
+            face(way, LordRules.turn(speed, s) * 2.0F);
+        }
+        Vec3 want = ahead.m_82490_(Math.min(shore ? speed * 0.35 : speed, Math.max(d * 0.25, LordRules.ROAM * 0.5)));
         if (here.f_82480_ > ceiling && want.f_82480_ > -0.02) {
             want = new Vec3(want.f_82479_, -0.02, want.f_82481_);
         }
@@ -501,33 +501,42 @@ public class LordOfTheCoast extends PathfinderMob {
         LivingEntity t = this.target;
         double s = size();
         Vec3 aim = t.m_20182_().m_82520_(0.0, t.m_20206_() * 0.5, 0.0);
-        double toBody = aim.m_82554_(middle());
-        // close: it stops and coils (4.2.5: COIL_TICKS of it, every client easing its long body from the way it swam into the owner's
-        // coil, before it strikes from it), turning to face its prey; far: the swim's full speed, up to its prey
-        boolean close = toBody < COIL_AT * s;
-        this.coiling = close ? this.coiling + 1 : 0;
-        if (now >= this.nextStrike && close && this.coiling >= COIL_TICKS) {
+        Vec3 head = middle();
+        double toBody = aim.m_82554_(head);
+        // 4.3.2 (the owner: "horrible shit attack animation"): no stopping to coil; it swims at its prey and strikes as it comes: a
+        // snap when its jaws are on them, a lunge (a dash) when they are near ahead, a breach at someone just over the water
+        if (now >= this.nextStrike) {
             Vec3 bite = mouthAt(LordAnims.BITE, LordRules.BITE_AT);
             if (bite.m_82554_(aim) < LordRules.BITE_REACH * s) {
                 begin(LordAnims.BITE, now);
                 return;
             }
-            if (!t.m_20069_() && this.m_20069_() && nearSurface() && !this.m_9236_().m_6425_(BlockPos.m_274561_(aim.f_82479_, aim.f_82480_ - 2.0,
-                aim.f_82481_)).m_76178_()) {
+            boolean over = !t.m_20069_() && this.m_20069_() && nearSurface()
+                && !this.m_9236_().m_6425_(BlockPos.m_274561_(aim.f_82479_, aim.f_82480_ - 2.0, aim.f_82481_)).m_76178_();
+            if (over && toBody < LordRules.LUNGE_REACH * s * 0.6) {
                 begin(LordAnims.JUMP, now); // someone over the water (a boat, the edge): it breaches at them
                 return;
             }
-            if (toBody < LordRules.LUNGE_REACH * s) {
+            if (toBody < LordRules.LUNGE_REACH * s && ahead(aim, 50.0)) {
                 begin(LordAnims.LUNGE, now);
                 return;
             }
         }
         if (this.m_9236_() instanceof ServerLevel level) {
-            swim(level, aim, close ? 0.0 : LordRules.HUNT, now, true);
+            swim(level, aim, LordRules.HUNT, now, true);
         }
-        if (close) {
-            face(aim.m_82546_(middle()), 2.0F);
+    }
+
+    /** 4.3.2: whether {@code at} is within {@code degrees} of the way it faces (level). */
+    boolean ahead(Vec3 at, double degrees) {
+        Vec3 way = at.m_82546_(middle());
+        double flat = Math.hypot(way.f_82479_, way.f_82481_);
+        if (flat < 1.0E-3) {
+            return true;
         }
+        Vec3 facing = aheadLevel();
+        double cos = (way.f_82479_ * facing.f_82479_ + way.f_82481_ * facing.f_82481_) / flat;
+        return cos >= Math.cos(Math.toRadians(degrees));
     }
 
     void begin(int anim, long now) {
@@ -566,7 +575,12 @@ public class LordOfTheCoast extends PathfinderMob {
             this.m_20256_(ahead.m_82490_(LEAP_AHEAD * s).m_82520_(0.0, LEAP_UP * Math.pow(s, 0.25), 0.0));
             PieceSounds.play(this, "piece.lord.splash", 3.0F, 1.0F);
         } else if (this.shot != LordAnims.JUMP || this.m_20069_()) {
-            this.m_20256_(v.m_82490_(0.8)); // it holds still in the water as it strikes
+            // 4.3.2: it swims on as it strikes (it never holds still to strike)
+            if (t != null && t.m_6084_()) {
+                swim(level, t.m_20182_().m_82520_(0.0, t.m_20206_() * 0.5, 0.0), LordRules.HUNT * 0.8, now, true);
+            } else {
+                this.m_20256_(v.m_82490_(0.9));
+            }
         }
         if (!this.struck && age >= at) {
             this.struck = true;
@@ -597,8 +611,10 @@ public class LordOfTheCoast extends PathfinderMob {
         if (this.pose == null) {
             this.pose = new LordPose(model);
         }
-        this.pose.mix(anims, 0.0, 0.0, 0.0, anim, tick / 20.0, 1.0);
+        // 4.3.2: as it is drawn striking: swimming, the owner's head and jaw over it, reared as the strike rears it
+        this.pose.mix(anims, 1.0, 0.0, 0.0, anim, tick / 20.0, 1.0);
         double[] local = this.pose.place(this.pose.mouth(), size(), 0.0, LordRules.HEIGHT * 0.5);
+        local[1] += LordRules.rear(anim, tick) * LordRules.REAR * size();
         return world(local);
     }
 

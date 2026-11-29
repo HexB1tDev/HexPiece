@@ -27,12 +27,12 @@ public final class LordTrail {
     private double[] up = new double[0];
     private double[] ahead = new double[0];
     private int samples;
+    /** 4.3.2: where the table starts (blocks behind the head: under 0, ahead of it). */
+    private double from;
     private double ax;
     private double ay;
     private double az;
     private final double[] f = new double[3];
-    private final double[] fs = new double[3];
-    private final double[] fu = new double[3];
 
     public int count() {
         return this.count;
@@ -77,6 +77,16 @@ public final class LordTrail {
      */
     public void frame(double ox, double oy, double oz, double hx, double hy, double hz, double fx, double fy, double fz, double follow,
                       double length, double smooth) {
+        frame(ox, oy, oz, hx, hy, hz, fx, fy, fz, follow, length, smooth, 0.0, 1.0, 4.0);
+    }
+
+    /**
+     * As above, and 4.3.2: the head reared {@code rear} blocks up (down if under 0), the front of the body ({@code neck} blocks) bending
+     * with it; the table reaching {@code ahead} blocks before the head (the jaws). Past the way's end it goes on level (with the way kept
+     * only in the water, LordLook, no body stands up out of the sea: the owner's "what the fuck is this").
+     */
+    public void frame(double ox, double oy, double oz, double hx, double hy, double hz, double fx, double fy, double fz, double follow,
+                      double length, double smooth, double rear, double neck, double ahead) {
         double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
         if (fl < 1.0E-9) {
             fx = 0.0;
@@ -87,12 +97,12 @@ public final class LordTrail {
         this.f[0] = fx / fl;
         this.f[1] = fy / fl;
         this.f[2] = fz / fl;
-        basis(this.f, null, this.fs, this.fu);
         this.ax = hx;
         this.ay = hy;
         this.az = hz;
+        this.from = -Math.max(0.0, ahead);
         double w = Math.max(0.0, Math.min(1.0, follow));
-        int n = Math.max(2, (int) Math.ceil(Math.max(0.0, length) / SAMPLE) + 2);
+        int n = Math.max(3, (int) Math.ceil((Math.max(0.0, length) - this.from) / SAMPLE) + 2);
         if (this.place.length < n * 3) {
             this.place = new double[n * 3];
             this.side = new double[n * 3];
@@ -100,7 +110,7 @@ public final class LordTrail {
             this.ahead = new double[n * 3];
         }
         this.samples = n;
-        // the way, relative, the head first: its points and the length along it to each
+        // the way, relative, the head first: its points, the length along it to each
         int m = this.count + 1;
         double[] q = new double[m * 3];
         double[] along = new double[m];
@@ -113,25 +123,25 @@ public final class LordTrail {
             q[i * 3 + 2] = this.way[(i - 1) * 3 + 2] - oz;
             along[i] = along[i - 1] + dist(q[i * 3], q[i * 3 + 1], q[i * 3 + 2], q[i * 3 - 3], q[i * 3 - 2], q[i * 3 - 1]);
         }
-        double h = Math.max(SAMPLE, smooth);
         double[] a = new double[3];
-        double[] b = new double[3];
+        for (int i = 0; i < n; i++) {
+            double u = this.from + i * SAMPLE;
+            on(q, along, m, u, a); // (between its points the way is never higher than they are; past its end it goes on level)
+            double lift = rear * rearing(u, neck);
+            for (int k = 0; k < 3; k++) {
+                double straight = (k == 0 ? hx : k == 1 ? hy : hz) - u * this.f[k];
+                this.place[i * 3 + k] = straight + (a[k] - straight) * (u > 0.0 ? w : 1.0) + (k == 1 ? lift : 0.0);
+            }
+        }
+        // the heading at each: along the laid way (toward the head), taken over smooth blocks
+        int span = Math.max(1, (int) Math.round(Math.max(SAMPLE, smooth) / SAMPLE));
         double[] t = new double[3];
         double[] prevSide = null;
         for (int i = 0; i < n; i++) {
-            double u = i * SAMPLE;
-            on(q, along, m, u, a);
-            // straight on: the head's facing; along the way: where the head was
+            int i0 = Math.max(0, i - span);
+            int i1 = Math.min(n - 1, i + span);
             for (int k = 0; k < 3; k++) {
-                double straight = (k == 0 ? hx : k == 1 ? hy : hz) - u * this.f[k];
-                this.place[i * 3 + k] = straight + (a[k] - straight) * w;
-            }
-            on(q, along, m, u - h, a);
-            on(q, along, m, u + h, b);
-            double tl = dist(a[0], a[1], a[2], b[0], b[1], b[2]);
-            for (int k = 0; k < 3; k++) {
-                double wayT = tl < 1.0E-6 ? this.f[k] : (a[k] - b[k]) / tl;
-                t[k] = this.f[k] + (wayT - this.f[k]) * w;
+                t[k] = this.place[i0 * 3 + k] - this.place[i1 * 3 + k];
             }
             double l = Math.sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
             if (l < 1.0E-6) {
@@ -141,17 +151,27 @@ public final class LordTrail {
                 t[1] /= l;
                 t[2] /= l;
             }
-            double[] s = new double[3];
+            double[] sd = new double[3];
             double[] up3 = new double[3];
-            basis(t, prevSide, s, up3);
-            prevSide = s;
+            basis(t, prevSide, sd, up3);
+            prevSide = sd;
             System.arraycopy(t, 0, this.ahead, i * 3, 3);
-            System.arraycopy(s, 0, this.side, i * 3, 3);
+            System.arraycopy(sd, 0, this.side, i * 3, 3);
             System.arraycopy(up3, 0, this.up, i * 3, 3);
         }
     }
 
-    /** The point {@code u} blocks back along the way from the head (u under 0: straight on ahead; past its end: on along its last bit). */
+    /** 4.3.2: how much of the rear a point {@code u} behind the head takes: all of it at and before the head, none past the neck. */
+    static double rearing(double u, double neck) {
+        if (u <= 0.0) {
+            return 1.0;
+        }
+        double t = Math.min(1.0, u / Math.max(1.0E-6, neck));
+        double e = t * t * (3.0 - 2.0 * t);
+        return 1.0 - e;
+    }
+
+    /** The point {@code u} blocks back along the way from the head (u under 0: straight on ahead; past its end: on along its last bit, level). */
     private void on(double[] q, double[] along, int m, double u, double[] out) {
         if (u <= 0.0 || m < 2) {
             // ahead of the head, or no way yet: straight along the facing
@@ -165,18 +185,20 @@ public final class LordTrail {
             i++;
         }
         double seg = along[i] - along[i - 1];
-        if (u > along[i] && seg > 1.0E-9) {
-            // past its end: on along the last bit of the way
-            double over = (u - along[i]) / seg;
-            for (int k = 0; k < 3; k++) {
-                out[k] = q[i * 3 + k] + (q[i * 3 + k] - q[(i - 1) * 3 + k]) * over;
-            }
-            return;
-        }
         if (u > along[i]) {
-            out[0] = q[i * 3] - (u - along[i]) * this.f[0];
-            out[1] = q[i * 3 + 1] - (u - along[i]) * this.f[1];
-            out[2] = q[i * 3 + 2] - (u - along[i]) * this.f[2];
+            // past its end: on along the last bit of the way, level (never climbing out of the water)
+            double over = u - along[i];
+            double dx = seg > 1.0E-9 ? q[i * 3] - q[(i - 1) * 3] : -this.f[0];
+            double dz = seg > 1.0E-9 ? q[i * 3 + 2] - q[(i - 1) * 3 + 2] : -this.f[2];
+            double l = Math.sqrt(dx * dx + dz * dz);
+            if (l < 1.0E-9) {
+                dx = -this.f[0];
+                dz = -this.f[2];
+                l = Math.max(1.0E-9, Math.sqrt(dx * dx + dz * dz));
+            }
+            out[0] = q[i * 3] + dx / l * over;
+            out[1] = q[i * 3 + 1];
+            out[2] = q[i * 3 + 2] + dz / l * over;
             return;
         }
         double c = seg < 1.0E-9 ? 0.0 : (u - along[i - 1]) / seg;
@@ -190,49 +212,33 @@ public final class LordTrail {
      * this frame's table: into {@code pos} and {@code nrm} at {@code index} (relative to the world point the table was made from).
      */
     public void bend(double lx, double ly, double lz, double nx, double ny, double nz, float[] pos, float[] nrm, int index) {
-        double u = -lz;
+        double x = (-lz - this.from) / SAMPLE;
+        int last = this.samples - 1;
+        int i = (int) Math.floor(x);
         double px;
         double py;
         double pz;
-        double[] s;
-        double[] up3;
-        double[] t;
-        int o = 0;
-        if (u <= 0.0) {
-            px = this.ax - u * this.f[0];
-            py = this.ay - u * this.f[1];
-            pz = this.az - u * this.f[2];
-            s = this.fs;
-            up3 = this.fu;
-            t = this.f;
+        int o;
+        if (i < 0 || i >= last) {
+            // past the table either end: on along its end's heading
+            int e = i < 0 ? 0 : last;
+            double over = (x - e) * SAMPLE;
+            px = this.place[e * 3] - over * this.ahead[e * 3];
+            py = this.place[e * 3 + 1] - over * this.ahead[e * 3 + 1];
+            pz = this.place[e * 3 + 2] - over * this.ahead[e * 3 + 2];
+            o = e * 3;
         } else {
-            double x = u / SAMPLE;
-            int i = (int) x;
-            if (i >= this.samples - 1) {
-                // past the table: on along its last heading
-                int last = this.samples - 1;
-                double over = u - last * SAMPLE;
-                px = this.place[last * 3] - over * this.ahead[last * 3];
-                py = this.place[last * 3 + 1] - over * this.ahead[last * 3 + 1];
-                pz = this.place[last * 3 + 2] - over * this.ahead[last * 3 + 2];
-                s = this.side;
-                up3 = this.up;
-                t = this.ahead;
-                o = last * 3;
-            } else {
-                double c = x - i;
-                int a = i * 3;
-                int b = a + 3;
-                px = this.place[a] + (this.place[b] - this.place[a]) * c;
-                py = this.place[a + 1] + (this.place[b + 1] - this.place[a + 1]) * c;
-                pz = this.place[a + 2] + (this.place[b + 2] - this.place[a + 2]) * c;
-                // the nearer sample's frame (SAMPLE apart: the turn between two is small)
-                o = c < 0.5 ? a : b;
-                s = this.side;
-                up3 = this.up;
-                t = this.ahead;
-            }
+            double c = x - i;
+            int a = i * 3;
+            int b = a + 3;
+            px = this.place[a] + (this.place[b] - this.place[a]) * c;
+            py = this.place[a + 1] + (this.place[b + 1] - this.place[a + 1]) * c;
+            pz = this.place[a + 2] + (this.place[b + 2] - this.place[a + 2]) * c;
+            o = c < 0.5 ? a : b; // the nearer sample's frame (SAMPLE apart: the turn between two is small)
         }
+        double[] s = this.side;
+        double[] up3 = this.up;
+        double[] t = this.ahead;
         pos[index * 3] = (float) (px + lx * s[o] + ly * up3[o]);
         pos[index * 3 + 1] = (float) (py + lx * s[o + 1] + ly * up3[o + 1]);
         pos[index * 3 + 2] = (float) (pz + lx * s[o + 2] + ly * up3[o + 2]);

@@ -19,9 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lord_preview as lp  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TICKS = [76, 170, 250, 300, 350, 420, 480]
-LABELS = ["roaming deep, straight", "the long turn (deep)", "the turn's end (deep)", "hunting: coming up, turning back", "rising at its prey",
-          "at the surface, at its prey", "stopped at its prey (coiled)"]
+TICKS = [76, 170, 250, 290]
+LABELS = ["roaming deep, straight", "the turn (deep)", "hunting: up to its prey", "at the surface, at its prey"]
 WATER = np.array([38, 92, 138]) / 255.0
 LIGHT = np.array([0.36, 0.86, 0.36])
 LIGHT /= np.linalg.norm(LIGHT)
@@ -111,8 +110,9 @@ def render(game, pts, head, yaw_body, view, size=(560, 380)):
     return img
 
 
-STRIKE_TICKS = [440, 452, 464, 480, 492, 502, 512]
-STRIKE_LABELS = ["stopping at its prey", "coiling", "coiling", "coiled", "the lunge begins", "the lunge (its dash)", "the lunge strikes"]
+STRIKE_TICKS = [306, 310, 314, 342, 348, 354, 382, 388, 398]
+STRIKE_LABELS = ["bite: rearing, jaws opening", "bite: the snap", "bite: swimming on", "lunge: rearing back", "lunge: the dash, the strike",
+                 "lunge: after", "breach: up out of the water", "breach: at its height", "breach: back in"]
 
 
 def main():

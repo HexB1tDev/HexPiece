@@ -31,12 +31,25 @@ public final class LordRules {
     /** Whom it goes after: within this far, in the water or within NEAR_WATER blocks of it (4.2.5: 80, 4.2.4 48). */
     public static final double FOLLOW = 80.0;
     public static final int NEAR_WATER = 3;
-    /** Its speeds (blocks a tick): roaming, hunting, spooked (4.2.5: what it really swims, the water's drag made up for). */
-    public static final double ROAM = 0.25;
-    public static final double HUNT = 0.55;
-    public static final double FLEE = 0.8;
-    /** 4.2.5: its tightest turn (radius, blocks per size): a body this long bends round a wide circle, never folds on itself. */
-    public static final double TURN_RADIUS = 3.0;
+    /**
+     * Its speeds (blocks a tick): roaming, hunting, spooked (4.2.5: what it really swims, the water's drag made up for; 4.3.2, the owner:
+     * "its too slow": 0.4, 0.9, 1.1, before 0.25, 0.55, 0.8).
+     */
+    public static final double ROAM = 0.4;
+    public static final double HUNT = 0.9;
+    public static final double FLEE = 1.1;
+    /**
+     * Its tightest turn (radius, blocks per size; 4.3.2, the owner: "hardly turns": 1.2, before 3): it bends round, never folds on
+     * itself.
+     */
+    public static final double TURN_RADIUS = 1.2;
+    /**
+     * 4.3.2 (the owner: "horrible shit attack animation"): a strike as it swims: the head rears back (up to REAR blocks a size), the
+     * owner's own head and jaw (their bite and lunge clips move only the skull and the jaw) open, then snap forward as the jaws close; the
+     * front of the body (NECK blocks a size) bends with the head.
+     */
+    public static final double REAR = 0.6;
+    public static final double NECK = 3.0;
     /**
      * 4.2.5 (the owner: "it does not usually come to the surface unless its attacking something"): roaming, its head keeps at least
      * this far under the surface (blocks, plus DEEP_PER_SIZE a size): its back and crest well under the water. Hunting, it comes up.
@@ -53,11 +66,11 @@ public final class LordRules {
     public static final int LUNGE_TICKS = 32;
     public static final int LUNGE_AT = 18;
     public static final int JUMP_TICKS = 48;
-    /** How near the jaws must be to bite (blocks, times the size), and the lunge's reach ahead (blocks, times the size). */
+    /** How near the jaws must be to bite (blocks, times the size), and the lunge's reach ahead (blocks, times the size; 4.3.2: 5, its dash's). */
     public static final double BITE_REACH = 2.5;
-    public static final double LUNGE_REACH = 9.0;
+    public static final double LUNGE_REACH = 5.0;
     /** Ticks between its strikes. */
-    public static final int REST = 30;
+    public static final int REST = 24;
     /** A Conqueror's Haki this strong spooks it (the releaser's Conqueror's mastery, of 1000): it swims off and leaves. */
     public static final int SPOOK_MASTERY = 600;
     /** How long it flees before it is gone (ticks), and how far from every player it may leave sooner (blocks). */
@@ -98,13 +111,56 @@ public final class LordRules {
      */
     public static double swimRate(double speed, double size) {
         double rate = speed * 20.0 / (SLIP * WAVE * Math.max(0.1, size));
-        return Math.max(0.25, Math.min(1.3, rate));
+        return Math.max(0.45, Math.min(1.5, rate));
     }
 
     /** 4.2.5: the most it turns in a tick (degrees) swimming {@code speed} blocks a tick at {@code size}: never tighter than TURN_RADIUS. */
     public static float turn(double speed, double size) {
         double degrees = Math.toDegrees(Math.max(0.08, speed) / (TURN_RADIUS * Math.max(0.1, size)));
-        return (float) Math.max(0.3, Math.min(6.0, degrees));
+        return (float) Math.max(0.8, Math.min(8.0, degrees));
+    }
+
+    /**
+     * 4.3.2: how far the head is reared (a share of REAR: up before the strike, down past level as it snaps, back to none) {@code age}
+     * ticks into the strike {@code anim} (LordAnims.BITE or LUNGE; a breach rears nothing: it leaps).
+     */
+    public static double rear(int anim, double age) {
+        double at = anim == LordAnims.BITE ? BITE_AT : anim == LordAnims.LUNGE ? LUNGE_AT : -1;
+        double length = anim == LordAnims.BITE ? BITE_TICKS : anim == LordAnims.LUNGE ? LUNGE_TICKS : -1;
+        if (at < 0 || age <= 0.0 || age >= length) {
+            return 0.0;
+        }
+        double up = anim == LordAnims.LUNGE ? 1.2 : 1.0;
+        double down = anim == LordAnims.LUNGE ? -0.45 : -0.3;
+        double windup = at * 0.6;
+        if (age < windup) {
+            return up * ease(age / windup);
+        }
+        if (age < at) {
+            return up + (down - up) * ease((age - windup) / (at - windup));
+        }
+        return down * (1.0 - ease((age - at) / (length - at)));
+    }
+
+    /**
+     * 4.3.2: the way its head faces (fx, fy, fz) out of the water ({@code airborne}): mostly the way it is flying (its motion this tick),
+     * so a breach's head leads its neck up and back down; in the water, as it is.
+     */
+    public static double[] flight(double fx, double fy, double fz, double dx, double dy, double dz, boolean airborne) {
+        double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!airborne || l < 0.05) {
+            return new double[] {fx, fy, fz};
+        }
+        double x = fx * 0.25 + dx / l * 0.75;
+        double y = fy * 0.25 + dy / l * 0.75;
+        double z = fz * 0.25 + dz / l * 0.75;
+        double n = Math.sqrt(x * x + y * y + z * z);
+        return n < 1.0E-6 ? new double[] {fx, fy, fz} : new double[] {x / n, y / n, z / n};
+    }
+
+    static double ease(double t) {
+        t = Math.max(0.0, Math.min(1.0, t));
+        return t * t * (3.0 - 2.0 * t);
     }
 
     /** 4.2.5: how far under the surface its head keeps as it roams (blocks), at {@code size}: its back and crest under the water. */

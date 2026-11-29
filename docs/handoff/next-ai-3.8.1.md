@@ -2264,3 +2264,23 @@ animation".
   - the body never standing up out of the water (the way it is laid on must not follow a breach or a fall through the air);
   - faster; turning far more readily;
   - attacks that look right: no stopping to morph the whole body into the coil; it strikes as it swims.
+
+## 100. 4.3.2: the Lord fixed (99)
+- The screenshot's cause: the body is laid along the way the head swam (LordTrail), and that way had been kept through a breach (and any
+  fall through the air): the body followed it up. Now LordLook.tick(..., inWater) keeps the way only while the head is in the water and
+  not breaching (the renderer: lord.m_20069_() and shot != JUMP); past the way's end the body goes on level; out of the water the head
+  faces the way it flies (LordRules.flight), the neck sloping back down to where it last swam. (A clamp to "never higher than the way
+  has been" was tried and dropped: it cut the stretch from an airborne head to the water into a vertical column; rendered and seen.)
+- The attacks: the owner's bite and lunge clips move only the skull (25/18 degrees) and the mandible (50/43); the coil is the model's
+  rest; the jump also turns the master (53). So LordPose.mix now adds a strike's channels to the head's bones only (the skull and what
+  hangs from it) over the swim (coil = 1 - swim, never raised by a strike), and LordTrail.frame takes a rear (LordRules.rear: up 1.0 /
+  1.2 x REAR 0.6 blocks a size by 0.6 of the strike's tick, down -0.3 / -0.45 at it, level by its end) over the front NECK 3 sizes of the
+  body, and reaches 3 sizes ahead of the head. The server: no coil stop (COIL_AT, COIL_TICKS gone); hunting it swims at its prey at HUNT
+  and strikes as it comes (a bite when the jaws are within BITE_REACH, a breach at someone over the water within 0.6 x LUNGE_REACH, a
+  lunge within LUNGE_REACH 5 sizes when they are within 50 degrees ahead); during a strike it swims on (0.8 x HUNT), the lunge's dash and
+  the breach as before; mouthAt from the swimming pose with the strike's head and rear.
+- Speeds ROAM 0.4, HUNT 0.9, FLEE 1.1; TURN_RADIUS 1.2 sizes, turn() 0.8 to 8 degrees a tick; swimRate 0.45 to 1.5; REST 24; at a shore it
+  slows to 0.35 and turns at twice the rate (no stop, no coil morph).
+- Rendered and judged: docs/images/lord-swim-4.3.2.png, lord-strikes-4.3.2.png (bite, lunge, breach). Tests: LordTests (a strike leaves
+  the body swimming, the jaws open, the rear's shape, a leap not kept, level past the end, the rear along the neck, speeds and turning).
+- Next: 98 (the talk: more lines, more interactions) as 4.3.3, from the stash "4.3.3 talk: ...".

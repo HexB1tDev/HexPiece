@@ -30,6 +30,14 @@ public final class LordLook {
      * box's middle {@code lift} over its feet, its {@code size}.
      */
     public void tick(int tick, double x, double y, double z, double xo, double yo, double zo, double lift, double size) {
+        tick(tick, x, y, z, xo, yo, zo, lift, size, true);
+    }
+
+    /**
+     * As above; 4.3.2: the way is kept only while {@code inWater} (its head in the water, not breaching): the body is never laid along a
+     * leap or a fall through the air (the owner's "what the fuck is this": the body standing up out of the sea).
+     */
+    public void tick(int tick, double x, double y, double z, double xo, double yo, double zo, double lift, double size, boolean inWater) {
         if (tick == this.tick) {
             return;
         }
@@ -44,7 +52,9 @@ public final class LordLook {
         this.phaseO = this.phase;
         this.phase += LordRules.swimRate(speed, size) / 20.0;
         // where its head was a tick ago: the head drawn now is never behind the newest of the way
-        this.trail.add(xo, yo + lift, zo, LordRules.LENGTH * size + 8.0);
+        if (inWater) {
+            this.trail.add(xo, yo + lift, zo, LordRules.LENGTH * size + 8.0);
+        }
         this.tick = tick;
     }
 

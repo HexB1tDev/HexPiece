@@ -16,8 +16,24 @@ public final class LordPose {
     public double coil = 1.0;
     final LordModel model;
 
+    /** 4.3.2: the head's bones (the skull and what hangs from it), the only ones a strike moves, and a strike's channels. */
+    final int[] headBones;
+    final double[] shotScratch;
+
     public LordPose(LordModel model) {
         this.model = model;
+        this.shotScratch = new double[model.bones() * 6];
+        java.util.List<Integer> head = new java.util.ArrayList<>();
+        int skull = model.bone("skull");
+        for (int b = 0; b < model.bones(); b++) {
+            for (int p = b; p >= 0; p = model.parent[p]) {
+                if (p == skull) {
+                    head.add(b);
+                    break;
+                }
+            }
+        }
+        this.headBones = head.stream().mapToInt(Integer::intValue).toArray();
         this.added = new double[model.bones() * 6];
         this.rot = new double[model.bones() * 9];
         this.origin = new double[model.bones() * 3];
@@ -25,18 +41,27 @@ public final class LordPose {
 
     /**
      * The owner's clips mixed: {@code swim} (0..1) of the swim loop at {@code swimSeconds} over the coiled idle at {@code idleSeconds};
-     * over both the one-shot {@code shot} (LordAnims.BITE, LUNGE, JUMP; -1 none) at {@code shotSeconds} by {@code shotWeight}.
+     * over both the one-shot {@code shot} (LordAnims.BITE, LUNGE, JUMP; -1 none) at {@code shotSeconds} by {@code shotWeight}: 4.3.2,
+     * added to the head alone (the skull, the jaw), the body swimming on.
      */
     public void mix(LordAnims anims, double swim, double idleSeconds, double swimSeconds, int shot, double shotSeconds, double shotWeight) {
         java.util.Arrays.fill(added, 0.0);
         double s = Math.max(0.0, Math.min(1.0, swim));
         double w = shot >= 0 ? Math.max(0.0, Math.min(1.0, shotWeight)) : 0.0;
-        anims.sample(LordAnims.IDLE, idleSeconds, (1.0 - s) * (1.0 - w), added);
-        anims.sample(LordAnims.SWIM, swimSeconds, s * (1.0 - w), added);
+        anims.sample(LordAnims.IDLE, idleSeconds, 1.0 - s, added);
+        anims.sample(LordAnims.SWIM, swimSeconds, s, added);
         if (w > 0.0) {
-            anims.sample(shot, shotSeconds, w, added);
+            // 4.3.2 (the owner: "horrible shit attack animation"): the strike over the swim, not a coil: the owner's clips move the skull
+            // and the jaw (the jump the whole body too: only its head is taken), added to what the body does
+            java.util.Arrays.fill(shotScratch, 0.0);
+            anims.sample(shot, shotSeconds, w, shotScratch);
+            for (int b : headBones) {
+                for (int k = 0; k < 6; k++) {
+                    added[b * 6 + k] += shotScratch[b * 6 + k];
+                }
+            }
         }
-        coil = (1.0 - s) * (1.0 - w) + w;
+        coil = 1.0 - s;
         solve();
     }
 

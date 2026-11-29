@@ -105,7 +105,8 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
         double size = lord.size();
         double lift = LordRules.HEIGHT * 0.5;
         int tick = lord.f_19797_;
-        st.look.tick(tick, lord.m_20185_(), lord.m_20186_(), lord.m_20189_(), lord.f_19854_, lord.f_19855_, lord.f_19856_, lift, size);
+        st.look.tick(tick, lord.m_20185_(), lord.m_20186_(), lord.m_20189_(), lord.f_19854_, lord.f_19855_, lord.f_19856_, lift, size,
+            lord.m_20069_() && lord.shot() != LordAnims.JUMP);
         double swim = st.look.swim(partial);
         double seconds = (tick + partial) / 20.0;
         double swimSeconds = st.look.swimSeconds(partial);
@@ -113,12 +114,14 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
         int shot = lord.shot();
         double shotSeconds = 0.0;
         double weight = 0.0;
+        double rear = 0.0;
         if (shot >= 0 && shot < anims.names.length) {
             long now = lord.m_9236_().m_46467_() & 0x3FFFFFFF;
             double age = ((now - lord.shotStart()) & 0x3FFFFFFF) + partial;
             double length = anims.seconds(shot) * 20.0;
             shotSeconds = age / 20.0;
             weight = smooth(age / 3.0) * smooth((length - age) / 5.0);
+            rear = LordRules.rear(shot, age) * LordRules.REAR * size; // 4.3.2: the head rears and snaps as it strikes
         }
         LordPose pose = st.pose;
         pose.mix(anims, swim, seconds, swimSeconds, shot, shotSeconds, weight);
@@ -131,11 +134,18 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
         double fx = -Math.sin(yaw) * Math.cos(tilt);
         double fy = -Math.sin(tilt);
         double fz = Math.cos(yaw) * Math.cos(tilt);
+        // 4.3.2: out of the water (a breach), its head points the way it flies, the neck following it up and back down
+        double[] flight = LordRules.flight(fx, fy, fz, lord.m_20185_() - lord.f_19854_, lord.m_20186_() - lord.f_19855_, lord.m_20189_() - lord.f_19856_,
+            !lord.m_20069_());
+        fx = flight[0];
+        fy = flight[1];
+        fz = flight[2];
         double ox = lord.f_19854_ + (lord.m_20185_() - lord.f_19854_) * partial;
         double oy = lord.f_19855_ + (lord.m_20186_() - lord.f_19855_) * partial;
         double oz = lord.f_19856_ + (lord.m_20189_() - lord.f_19856_) * partial;
-        double follow = swim * (1.0 - weight);
-        st.look.trail.frame(ox, oy, oz, 0.0, lift, 0.0, fx, fy, fz, follow, LordRules.LENGTH * size + 4.0, LordTrail.SMOOTH * size);
+        double follow = swim; // 4.3.2: it strikes as it swims (the body stays on its way)
+        st.look.trail.frame(ox, oy, oz, 0.0, lift, 0.0, fx, fy, fz, follow, LordRules.LENGTH * size + 4.0, LordTrail.SMOOTH * size, rear,
+            LordRules.NECK * size, 3.0 * size);
         LordLook.lay(model, pose, size, st.pos, st.nrm, st.look.trail, st.out, st.outN);
         stack.m_85836_();
         float[] m = affine(stack.m_85850_().m_252922_());
