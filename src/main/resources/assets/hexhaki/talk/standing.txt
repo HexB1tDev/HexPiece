@@ -701,3 +701,45 @@ civilian topic5 m2,m3 * | The innkeeper's naming a drink after you, {title}.
 civilian topic5 m4,m5 * | And they're building a statue of you in the square, {title}! It's terrible! You'll love it!
 civilian topic5 m4,m5 * | Everyone's saying the {title} smiled at the baker. She hasn't stopped baking since.
 civilian topic5 n * | And now the gossip is the mysterious traveller. That's you!
+
+# ================================================================== 4.2.8: A SEA KING ABOUT (the Lord of the Coast near and in sight)
+#   (the owner: "I also need like NPCs to be scared of, sea kings"): whoever it is, it can think of nothing else; children too (child)
+pirate seaking * rowdy | SEA KING! SEA KING! Forget the rum, RUN!
+pirate seaking * rowdy | Did you SEE the size of that thing?! It ate a whole sloop last week!
+pirate seaking * rowdy | I'm not scared! I'm... strategically retreating! FAST!
+pirate seaking * cunning | A Lord of the Coast. No treasure on earth is worth staying near that. Move.
+pirate seaking * cunning | Keep your voice down. They hunt by sound. And by smell. And by being enormous.
+pirate seaking * cunning | We talk later. Somewhere very, very far from the water.
+pirate seaking * loyal | Get away from the water! Now! I'm not losing anyone else to one of those!
+pirate seaking * loyal | That's a Lord of the Coast. My old captain lost a leg to one. Get inland!
+pirate seaking * loyal | Stay behind me. ...Actually, stay in front. No! Just RUN!
+marine seaking * dutiful | A Sea King in the harbour! Civilians inland! That means you too!
+marine seaking * dutiful | Don't engage it! Nobody engages a Lord of the Coast without an Admiral!
+marine seaking * dutiful | Fall back from the shore! That thing could swallow a warship!
+marine seaking * stern | A Lord of the Coast. Stay away from the water. That is an order.
+marine seaking * stern | We do not fight what we cannot win. Fall back. Now.
+marine seaking * stern | Keep your eyes on the water and your feet on dry land.
+marine seaking * easy | Nope. Nope nope nope. I didn't sign up for Sea Kings.
+marine seaking * easy | Is that... is that a Sea King? Can I file for leave? Right now?
+marine seaking * easy | They don't pay me enough to stand this close to the water!
+civilian seaking * kind | Oh, please, come away from the water! There's a Sea King out there!
+civilian seaking * kind | Get the children inside! The Lord of the Coast is back!
+civilian seaking * kind | Don't go near the shore, dear. Not while that thing is out there.
+civilian seaking * timid | I-it's back! The monster's back! We're all going to be eaten!
+civilian seaking * timid | I'm hiding in the cellar! Don't follow me! Actually, do follow me!
+civilian seaking * timid | It's looking at us! It's LOOKING at us!
+civilian seaking * gruff | Sea King. Every few years one comes and eats the fishing boats. Get inland.
+civilian seaking * gruff | Don't just stand there gawking! That thing's bigger than the town!
+civilian seaking * gruff | I'm not running. I'm walking very quickly away.
+civilian seaking * chatty | Did you see it?! It's HUGE! Its head alone is bigger than my house! We have to run!
+civilian seaking * chatty | A Lord of the Coast! My grandmother saw one once! She never stopped talking about it! RUN!
+civilian seaking * chatty | Its teeth! Did you see its TEETH?! Come on, come on, inland!
+civilian seaking * shrewd | No business today. The Sea King's eaten my supply ship. Again.
+civilian seaking * shrewd | Close the shop! Close everything! There's no insurance for Sea Kings!
+civilian seaking * shrewd | Buy now, run later? ...No. Run now.
+child seaking * cheerful | A Sea King! It's SO big! ...Can we go home now? Please?
+child seaking * cheerful | Whoa! Did you see it?! I want to go home! But WHOA!
+child seaking * shy | I'm scared... hold my hand... please don't let it eat us...
+child seaking * shy | It's so big... I don't like it... can we go?
+child seaking * cheeky | I'm not scared! ...Okay I'm a little scared. A lot scared. Let's go!
+child seaking * cheeky | I bet you could beat it! ...Don't, though. Let's just run!

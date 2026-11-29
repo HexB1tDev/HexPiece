@@ -252,6 +252,11 @@ public class UiPreview {
                 new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "topic", 4},
             {"talk-marine-admiral", "marine_4", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY,
                 new com.hexhaki.piece.Standing(Faction.MARINE, 4500), "open", -1},
+            // 4.2.8: a sea king about
+            {"talk-seaking", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
+                com.hexhaki.piece.Standing.NONE, "seaking", -1},
+            {"talk-seaking-pirate", "pirate_9", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.LOYAL,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 40_000_000L), "seaking", -1},
         };
         for (Object[] shot : shots) {
             FACE_SKIN = ImageIO.read(new File(npc + shot[1] + ".png"));
@@ -272,6 +277,7 @@ public class UiPreview {
                     case "who" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.WHO).line();
                     case "news" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.NEWS).line();
                     case "topic" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.topic((Integer) shot[6])).line();
+                    case "seaking" -> com.hexhaki.piece.npc.SeaTalk.seaKing(c);
                     default -> com.hexhaki.piece.npc.SeaTalk.open(c).line();
                 };
                 if (said.length() > line.length()) {

@@ -49,6 +49,12 @@ public final class LordServer {
         return lord != null && lord.m_6084_() && !lord.m_213877_() ? lord : null;
     }
 
+    /** 4.2.8: a Lord of the Coast about {@code body} (one the sea's people there can see): its talk is afraid. */
+    public static boolean about(LivingEntity body) {
+        LordOfTheCoast lord = current();
+        return lord != null && lord.m_9236_() == body.m_9236_() && lord.about(body.m_20182_());
+    }
+
     /** It is gone (spooked off, left alone): another may come. */
     public static void gone(LordOfTheCoast lord) {
         if (current.get() == lord) {

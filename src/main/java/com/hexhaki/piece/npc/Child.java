@@ -159,6 +159,13 @@ public class Child extends PathfinderMob {
         return this.saved().m_128451_("TaughtDay") == day ? this.saved().m_128451_("Taught") : 0;
     }
 
+    /** 4.2.8: it runs from {@code from} for a while (a sea king, the Lord of the Coast, near). */
+    public void run(LivingEntity from, long now) {
+        this.runFrom = from;
+        this.runUntil = now + 100;
+        this.talkWith = null;
+    }
+
     /** 4.2.6: every lesson mastered at once (the Love Kibble from its parent). */
     public void master() {
         CompoundTag s = this.saved();

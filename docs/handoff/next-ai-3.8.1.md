@@ -2175,3 +2175,13 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - Tests: TalkTests.standing (every speaker, band, temper, situation it needs has lines, greetings two ways; every placeholder filled;
   1000+ distinct sentences over the bands' titles; the terror; the great let off; the crews by fame; a stranger greeted by band).
 - Next: 88 item 4 (NPCs scared of sea kings: the Lord of the Coast) as 4.2.8, then 5 (the wanted stars), 6 (island events), 7 (villages).
+
+## 93. 4.2.8: NPCs scared of sea kings (88 item 4)
+- npc/LordOfTheCoast.scares (every 10 ticks): SeaFighter.flee / Civilian.run / Child.run (new: runs 100 ticks) for every one of the
+  sea's people within SCARES 48 of its head while nearSurface(), SCARES_CLOSE 24 at any depth; seen(): alive and not itself fleeing.
+  about(at): within SCARES_CLOSE, or 96 while near the surface.
+- server/LordServer.about(body) -> SeaTalkServer.open: the first page's line is SeaTalk.seaKing(c) (standing.txt "seaking" lines, every
+  speaker and temper, children's "child" lines) while a Lord is about.
+- Rendered: docs/images/talk-seaking-4.2.8.png. Tests: TalkTests (every temper afraid, two ways at least).
+- Next: 88 item 5, the wanted stars (GTA style; per island; leaving for a while clears it; Marines come, never in front of the player,
+  every Marine that sees them hunts them) as 4.2.9; then 6 (island events), 7 (villages).

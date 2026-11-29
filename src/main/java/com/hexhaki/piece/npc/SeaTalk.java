@@ -223,6 +223,18 @@ public final class SeaTalk {
         return found.isEmpty() ? null : SeaLines.fill(pick(found.toArray(new String[0]), roll), c.standing(), c.given());
     }
 
+    /** 4.2.8: what it says with a sea king about (the Lord of the Coast near and in sight): afraid, whoever it is; null if it has nothing. */
+    public static String seaKing(Context c) {
+        String speaker = switch (c.speaker()) {
+            case PIRATE -> "pirate";
+            case MARINE -> "marine";
+            case CHILD -> "child";
+            default -> "civilian";
+        };
+        List<String> found = SeaLines.get().find(speaker, "seaking", c.standing().band(), c.temper().name());
+        return found.isEmpty() ? null : SeaLines.fill(pick(found.toArray(new String[0]), c.seed() + c.regard()), c.standing(), c.given());
+    }
+
     /**
      * 4.2.7: how much it must trust a player of its side before it sails with them, by their standing: a famous name asks less (a
      * Supernova or a captain FRIENDLY, an Emperor, the King, an Admiral or the Fleet Admiral anyone who does not dislike them).

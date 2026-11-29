@@ -72,6 +72,9 @@ public class LordOfTheCoast extends PathfinderMob {
     static final double LEAP_AHEAD = 0.5;
     /** The jump's jaws close on what is over the water at this tick. */
     static final int JUMP_AT = 22;
+    /** 4.2.8: the sea's people run from it within this far of its head (it at or near the surface), or this near at any depth. */
+    static final double SCARES = 48.0;
+    static final double SCARES_CLOSE = 24.0;
     /** No player within this far for LONELY_TICKS: it leaves. */
     static final double LONELY = 192.0;
     static final int LONELY_TICKS = 1200;
@@ -215,6 +218,9 @@ public class LordOfTheCoast extends PathfinderMob {
         if (now % 4 == 0) {
             avoided(level);
         }
+        if (now % 10 == 0) {
+            scares(level, now);
+        }
         if (now >= this.nextSound && this.m_217043_().m_188501_() < 0.01F) {
             this.nextSound = now + 160;
             PieceSounds.play(this, "piece.lord.ambient", 3.5F, 1.0F);
@@ -259,6 +265,40 @@ public class LordOfTheCoast extends PathfinderMob {
             mob.m_146922_(yaw);
             mob.f_20883_ = yaw;
         }
+    }
+
+    /**
+     * 4.2.8 (the owner: "I also need like NPCs to be scared of, sea kings"): the sea's people who see it (within SCARES blocks of its head
+     * while it is at or near the surface, within SCARES_CLOSE whatever its depth) run from it: pirates and marines leave their fights,
+     * townsfolk and children flee inland.
+     */
+    void scares(ServerLevel level, long now) {
+        if (!seen()) {
+            return;
+        }
+        Vec3 head = middle();
+        double reach = nearSurface() ? SCARES : SCARES_CLOSE;
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, this.m_20191_().m_82400_(reach), b -> b.m_6084_()
+            && b.m_20182_().m_82554_(head) < reach)) {
+            if (body instanceof SeaFighter fighter) {
+                fighter.flee(this, now);
+            } else if (body instanceof Civilian civilian) {
+                civilian.run(this, now);
+            } else if (body instanceof Child child) {
+                child.run(this, now);
+            }
+        }
+    }
+
+    /** 4.2.8: whether the sea's people can see it to fear it (alive, not fleeing off itself). */
+    boolean seen() {
+        return this.m_6084_() && this.fleeUntil < 0;
+    }
+
+    /** 4.2.8: whether it is about {@code at} (within SCARES of it, near the surface; within SCARES_CLOSE at any depth): the talk is afraid. */
+    public boolean about(Vec3 at) {
+        double d = at.m_82554_(middle());
+        return seen() && (d < SCARES_CLOSE || d < SCARES * 2.0 && nearSurface());
     }
 
     /** Whether it may go after {@code body}: alive, a player (not creative, not a spectator) or one of the sea's people, near, wet. */

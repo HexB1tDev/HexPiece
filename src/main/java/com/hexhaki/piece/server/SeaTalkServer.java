@@ -87,7 +87,10 @@ public final class SeaTalkServer {
         if (c == null || !SeaTalk.talks(c)) {
             return false;
         }
-        send(player, npc, c, SeaTalk.open(c), Mode.MAIN);
+        SeaTalk.Page page = SeaTalk.open(c);
+        // 4.2.8 (the owner: "NPCs to be scared of, sea kings"): a sea king about: it can think of nothing else
+        String scared = LordServer.about(npc) ? SeaTalk.seaKing(c) : null;
+        send(player, npc, c, scared == null ? page : new SeaTalk.Page(scared, page.choices(), page.labels()), Mode.MAIN);
         return true;
     }
 

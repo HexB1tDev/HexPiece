@@ -186,6 +186,7 @@ public final class TalkTests {
         return switch (speaker) {
             case "pirate" -> new String[] {"rowdy", "cunning", "loyal"};
             case "marine" -> new String[] {"dutiful", "stern", "easy"};
+            case "child" -> new String[] {"cheerful", "shy", "cheeky"};
             default -> new String[] {"kind", "timid", "gruff", "chatty", "shrewd"};
         };
     }
@@ -205,7 +206,8 @@ public final class TalkTests {
             return;
         }
         SeaLines.use(lines);
-        java.util.Set<String> speakers = java.util.Set.of(SeaLines.SPEAKERS);
+        java.util.Set<String> speakers = new java.util.HashSet<>(java.util.Set.of(SeaLines.SPEAKERS));
+        speakers.add("child"); // 4.2.8: a child's fear of a sea king
         java.util.Set<String> situations = java.util.Set.of(SeaLines.SITUATIONS);
         java.util.Set<String> distinct = new java.util.HashSet<>();
         for (SeaLines.Line line : lines.lines()) {
@@ -250,6 +252,15 @@ public final class TalkTests {
             }
         }
         Check.that(sentences.size() >= 1000, "thousands of things said (" + sentences.size() + " distinct)");
+        // 4.2.8: a sea king about: every speaker, every temper, whoever the player is, afraid
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            for (Standing st : new Standing[] {Standing.NONE, new Standing(Faction.PIRATE, 3_000_000_000L), new Standing(Faction.MARINE, 7000)}) {
+                SeaTalk.Context c = stood(temper.speaker, temper, st, 0, 5);
+                String scared = SeaTalk.seaKing(c);
+                Check.that(scared != null && lines.find(temper.speaker == SeaTalk.Speaker.CHILD ? "child" : temper.speaker.name().toLowerCase(Locale.ROOT),
+                    "seaking", st.band(), temper.name()).size() >= 2, temper + ": afraid of a sea king, more than one way");
+            }
+        }
         // the bands and titles
         Check.that(new Standing(Faction.PIRATE, 0).band().equals("p0") && new Standing(Faction.PIRATE, 150_000_000L).band().equals("p2")
             && new Standing(Faction.PIRATE, 150_000_000L).title().equals("Supernova"), "a pirate's band and title by bounty");
