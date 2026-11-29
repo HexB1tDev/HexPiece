@@ -161,6 +161,11 @@ public final class ItsuPreview {
                 mo.perch = 1.0F;
                 mo.gust = Math.min(1.0F, t / (34.0F / 20.0F));
             }
+            case "gusthover" -> {
+                // 4.1.8: the gust from a still hover (upright: raised high and back, one clap forward)
+                mo.speed = 0.0F;
+                mo.gust = Math.min(1.0F, t / (34.0F / 20.0F));
+            }
             case "gustair" -> {
                 mo.speed = 0.3F;
                 mo.gust = Math.min(1.0F, t / (34.0F / 20.0F));

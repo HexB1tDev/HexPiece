@@ -1648,3 +1648,12 @@ pure black (tubes still)"
   touchdown, the change and its reverse from behind (the wings spreading as they grow, the tail unrolling, the fold; back into the
   human). Still to look at next: the Bow (X), the Yokai Beam poured while hovering upright (ItsuForm.mouthOffset's air pose is now the
   upright hover, which matches a hovering player; flying fast it is an approximation as before), the gust from the front.
+
+## 74. 4.1.8: the Wind Gust (M1) from the upright hover
+- Seen: in the air the gust kept the level body's flap (elevation about the long axis: with the body upright that swings the wings
+  fore and aft) and reared the body back by 26 more (past upright): from the front the wings barely moved, the move did not read.
+- Now, blended by hovering(mo): the wings raised high and drawn back behind it (GUST_UP_RAISE 70 in the frontal plane, GUST_UP_BACK 45)
+  through the raise, one huge clap forward (to GUST_UP_CLAP -62, the raise down to 12, outQuad) at the flap (the wind thrown ahead, at
+  what it faces), back to the M after; no rearing while hovering. Flying, the level body's gust as before. ItsuPreview state gusthover.
+  Rendered front, side, 3/4 (docs/images/itsumade-gust-hover-4.1.8.png).
+- Also seen fine: the Yokai Beam poured hovering (the ball in the open beak, the wings wide), the bite from the front.

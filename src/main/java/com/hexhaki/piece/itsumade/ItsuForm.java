@@ -951,7 +951,8 @@ public final class ItsuForm {
         pitch += mo.perch * (1.0F * breath + mo.walk * 2.5F * (float) Math.sin(mo.stride * 2.0F));
         float gw = gustWeight(mo.gust);
         if (gw > 0.0F) {
-            float rear = mo.perch * 34.0F + air * 26.0F;
+            // (4.1.8: hovering it is upright already: no rearing past it)
+            float rear = mo.perch * 34.0F + air * 26.0F * (1.0F - hovering(mo));
             float rock = mo.gust < GUST_RAISE ? 0.0F : -9.0F * smooth((mo.gust - GUST_RAISE) / 0.15F);
             pitch += gw * (rear * smooth(mo.gust / 0.25F) + rock);
         }
@@ -1250,6 +1251,29 @@ public final class ItsuForm {
             elbow = lerp(elbow, 0.0F, gw);
             wrist = lerp(wrist, 0.0F, gw);
             tip = lerp(tip, 14.0F * flapping, gw);
+            // 4.1.8: hovering upright, the gust in the hover's terms: the wings raised high and drawn back behind it, then one huge clap
+            // forward (the wind thrown ahead, at what it faces), then back to the M
+            float hg = hovering(mo) * gw;
+            if (hg > 0.0F) {
+                float elevU;
+                float sweepU;
+                if (u < GUST_RAISE) {
+                    float k = smooth(u / GUST_RAISE);
+                    elevU = lerp(HOVER_BACK, GUST_UP_BACK, k);
+                    sweepU = lerp(HOVER_RAISE, GUST_UP_RAISE, k);
+                } else if (u < GUST_FLAP) {
+                    float k = outQuad((u - GUST_RAISE) / (GUST_FLAP - GUST_RAISE));
+                    elevU = lerp(GUST_UP_BACK, GUST_UP_CLAP, k);
+                    sweepU = lerp(GUST_UP_RAISE, 12.0F, k);
+                } else {
+                    float k = smooth((u - GUST_FLAP - 0.12F) / (1.0F - GUST_FLAP - 0.12F));
+                    elevU = lerp(GUST_UP_CLAP, HOVER_BACK, k);
+                    sweepU = lerp(12.0F, HOVER_RAISE, k);
+                }
+                elevNow = lerp(elevNow, elevU, hg);
+                sweepNow = lerp(sweepNow, sweepU, hg);
+                tip = lerp(tip, 10.0F * flapping, hg);
+            }
         }
         // shoulder: the rest's lift undone, swept in the wing's plane, then raised or lowered about the body's long axis
         turn(pose, w[0], sgn * (sweepNow + sh.level[s]), 0, 0, 1);
@@ -2319,6 +2343,10 @@ public final class ItsuForm {
     public static final float GUST_RAISE = 0.35F;
     public static final float GUST_FLAP = 0.5F;
     static final float GUST_HIGH = 60.0F;
+    /** 4.1.8: hovering, the gust's wings drawn back behind it and raised high, and the clap forward (degrees). */
+    static float GUST_UP_BACK = 45.0F;
+    static float GUST_UP_RAISE = 70.0F;
+    static float GUST_UP_CLAP = -62.0F;
     static final float GUST_LOW = -70.0F;
 
     /** The Wind Gust's wing lift (degrees, + up) {@code u} through its run: raised high and spread, one huge flap down, let back. */
