@@ -38,6 +38,10 @@ public final class PieceSounds {
             com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD}) {
             BY_NAME.put(explosion, SOUNDS.register(explosion, () -> SoundEvent.m_262824_(HexHaki.id(explosion))));
         }
+        // 4.2.4: the Lord of the Coast's (Minecraft's sounds, tools/vanilla_sounds.py LORD)
+        for (String name : com.hexhaki.piece.lord.LordRules.SOUNDS) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 3.9.6: the Itsumade's own (Minecraft's sounds, tools/vanilla_sounds.py)
         for (String name : com.hexhaki.piece.server.ItsuServer.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

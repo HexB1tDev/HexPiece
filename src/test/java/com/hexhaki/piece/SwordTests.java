@@ -650,7 +650,8 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.mochi.MochiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gun.GunSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.ironfist.IronSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
-                || java.util.Arrays.asList(com.hexhaki.piece.server.ItsuServer.SOUNDS).contains(event.group(1)),
+                || java.util.Arrays.asList(com.hexhaki.piece.server.ItsuServer.SOUNDS).contains(event.group(1))
+                || java.util.Arrays.asList(com.hexhaki.piece.lord.LordRules.SOUNDS).contains(event.group(1)),
                 event.group(1) + ": registered");
         }
         Set<String> used = new HashSet<>();

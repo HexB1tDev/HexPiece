@@ -45,7 +45,9 @@ public final class PieceCommands {
                     .then(Commands.m_82129_("rank", IntegerArgumentType.integer(0, 2))
                         .executes(context -> spawn(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "rank")))))
                 // 4.1.9: a townsperson (CivilianSpawner.place), to talk with
-                .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian)))
+                .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian))
+                // 4.2.4: the Lord of the Coast in the water before the player (one at a time: it takes the place of any about)
+                .then(Commands.m_82127_("lordofthecoast").executes(PieceCommands::lord)))
             // 4.2.0: testing a family: a pregnancy brought to its last seconds, children a day older, a player free again
             .then(Commands.m_82127_("family")
                 .then(Commands.m_82127_("hurry").executes(PieceCommands::familyHurry))
@@ -142,6 +144,15 @@ public final class PieceCommands {
             player.m_20189_() + Math.cos(yaw) * 3.0, level.m_213780_().m_188503_(com.hexhaki.piece.npc.CivilianRules.LOOKS.length), true);
         player.m_5661_(Component.m_237113_(made != null ? "A townsperson stands before you. Right-click to talk." : "No room to stand one there."),
             false);
+        return made != null ? 1 : 0;
+    }
+
+    /** 4.2.4: the Lord of the Coast in deep water before the player. */
+    static int lord(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        com.hexhaki.piece.npc.LordOfTheCoast made = LordServer.summon(player);
+        player.m_5661_(Component.m_237113_(made != null ? "The Lord of the Coast rises in the water before you." : "No deep water ahead (12 blocks or "
+            + "more under the surface, 12 to 40 blocks before you)."), false);
         return made != null ? 1 : 0;
     }
 

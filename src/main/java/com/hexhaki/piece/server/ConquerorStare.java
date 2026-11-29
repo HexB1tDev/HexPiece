@@ -160,6 +160,7 @@ public final class ConquerorStare {
             e -> takes(player, e) && StyleCombat.middle(e).m_82554_(hit) <= BURST + e.m_20205_() * 0.5));
         for (LivingEntity body : felled) {
             if (body.m_6084_()) {
+                LordServer.awed(player, body); // 4.2.4: a Lord of the Coast is spooked by a strong stare, never stunned (hold skips it)
                 ConquerorRelease.hold(level, body, ConquerorStun.TAP);
             }
         }

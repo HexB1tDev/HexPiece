@@ -2196,5 +2196,136 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "piece.lord.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.lord.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.elder_guardian.ambient_land",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.lord.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.ravager.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.death": {
+    "subtitle": "subtitles.hexhaki.piece.lord.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.roar": {
+    "subtitle": "subtitles.hexhaki.piece.lord.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.snap": {
+    "subtitle": "subtitles.hexhaki.piece.lord.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.bite": {
+    "subtitle": "subtitles.hexhaki.piece.lord.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.splash": {
+    "subtitle": "subtitles.hexhaki.piece.lord.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.lord.spooked": {
+    "subtitle": "subtitles.hexhaki.piece.lord.spooked",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.stunned",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

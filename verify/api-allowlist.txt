@@ -260,3 +260,10 @@ F net/minecraftforge/client/gui/overlay/VanillaGuiOverlay CROSSHAIR Lnet/minecra
 M net/minecraftforge/client/gui/overlay/VanillaGuiOverlay type ()Lnet/minecraftforge/client/gui/overlay/NamedGuiOverlay;   # [forge] 1.20.1 client/gui/overlay/VanillaGuiOverlay.java line 232: public NamedGuiOverlay type() (the overlay RenderGuiOverlayEvent.getOverlay hands over)
 C net/minecraftforge/client/gui/overlay/VanillaGuiOverlay   # [forge] 1.20.1 client/gui/overlay/VanillaGuiOverlay.java (public enum VanillaGuiOverlay)
 C net/minecraftforge/client/gui/overlay/NamedGuiOverlay     # [forge] 1.20.1 client/gui/overlay/NamedGuiOverlay.java (public record NamedGuiOverlay(ResourceLocation id, IGuiOverlay overlay)): compared by reference with getOverlay()
+
+# --- 4.2.4: the Lord of the Coast (npc/LordOfTheCoast): drawn whatever its small box shows (its body is 18 to 27 blocks long) -----------
+F net/minecraft/world/entity/Entity f_19811_ Z   # [srg] noCulling: yarn 1.20.1 Entity.mapping FIELD field_5985 ignoreCameraFrustum Z; intermediary 1.20.1.tiny FIELD bfj Z as field_5985; MCPConfig 1.20.1 joined.tsrg bfj (C_507_) "as f_19811_"
+F net/minecraft/world/entity/MobCategory WATER_CREATURE Lnet/minecraft/world/entity/MobCategory;   # [srg] MCPConfig 1.20.1 joined.tsrg bgc (C_528_ MobCategory) "f WATER_CREATURE" (enum constants keep their names; MONSTER, CREATURE already proven so)
+F net/minecraft/world/level/levelgen/Heightmap$Types WORLD_SURFACE Lnet/minecraft/world/level/levelgen/Heightmap$Types;   # [srg] joined.tsrg dhk$a (C_2190_$C_2191_) "b WORLD_SURFACE" (as MOTION_BLOCKING_NO_LEAVES, "f")
+F net/minecraft/world/level/levelgen/Heightmap$Types OCEAN_FLOOR Lnet/minecraft/world/level/levelgen/Heightmap$Types;   # [srg] joined.tsrg dhk$a "d OCEAN_FLOOR"
+M net/minecraft/client/renderer/entity/EntityRenderer <init> (Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;)V   # [srg] joined.tsrg fox (C_4331_; intermediary class_897 = EntityRenderer) "<init> (Lfoy$a;)V" (foy$a = EntityRendererProvider$Context, class_5617$class_5618)

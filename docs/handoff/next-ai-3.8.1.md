@@ -2011,3 +2011,48 @@ too"
   (effects and HakiFalls refused); a strong Conqueror's Haki (release or stare, high mastery) spooks it: it swims off and leaves;
   every other mob near is pushed away from it (they "openly avoid it"); one in the world at a time (a server record: a second one that
   loads is discarded); a spawner in deep ocean near players; vanilla sounds; /hexpiece spawn lordofthecoast; tests; renders.
+
+## 87. 4.2.4: the Lord of the Coast (84; 86's plan done)
+- tools/lord_bake.py (python3; reads the .bbmodel through tools/lord_view.py's Rig) -> src/main/resources/assets/hexhaki/lord/lord.bin
+  (HKLD v2: the swim's middle and forward, the coiled poses' middle and forward (the lunge's strike), the bite point in the skull's frame,
+  48 bones (parent, offset, rest rotation, rest world origin), 58,738 vertices (seams split: Blockbench gives each face corner its own
+  uv), position, normal, uv, top-4 weights (no vertex has more), 44,800 triangles with their part BODY/HEAD/INSIDE),
+  lord_anims.bin (HKLA: the five clips at 20 Hz, each bone's added rotation and position), textures/piece/lord/lord_0..3.png (0 the
+  owner's own; 1-3 hue turns (165, -25, 95 degrees) fading in with saturation, so the teeth and pale parts stay; the mouth's inside
+  masked by its own uv triangles and never turned). Measured: swim 18.1 blocks; the bite's jaws close at 0.50 s (tick 10 of 22); the
+  lunge strikes at 0.9 s (tick 18 of 32); the jump's head at its height ~1.05 s (JUMP_AT 22 of 48).
+- lord/LordModel, LordAnims, LordPose (pure; the viewer's math to 0.0 px: checked), LordRules (HEALTH 750, BITE 30, sizes 1-1.5,
+  VARIANTS 4, WIDTH 4.5 / HEIGHT 3 box, FOLLOW 48, NEAR_WATER 3, speeds ROAM .12 HUNT .32 FLEE .55, the clips' ticks, BITE_REACH 2.5,
+  LUNGE_REACH 9, REST 30, SPOOK_MASTERY 600, FLEE_TICKS 300, GONE 64, AVOID 20 / AVOID_PUSH .05, SOUNDS).
+  LordPose.place: the pose's forward (swim's or coiled, by its coil weight) turned to +Z, its middle (the points' mean: it sits near the
+  head, so the box is round the head and neck, where it is fought) at the box's middle, size x the owner's px, pitched.
+- npc/LordOfTheCoast (PathfinderMob, WATER_CREATURE; synced SEED (size, colour), SHOT, SHOT_START): its own swimming (velocity steering,
+  noGravity in water; never up out of the water, stops at the shore), roam / hunt (swims in, slows within COIL_AT 7 x size, then BITE
+  when the bite's mouth point is within reach, JUMP at someone over water, LUNGE within LUNGE_REACH with a DASH .45 x size from tick 6) /
+  strike (the jaws' world point from LordPose at the clip's hit tick: every wanted body there takes 30) / flee (spooked: away and down,
+  gone after FLEE_TICKS or out of everyone's GONE) / lonely (no player within 128 for 1200 ticks: it leaves) / stranded (ashore 100
+  ticks: back to the sea); unstunned() each tick (slowness, weakness, the original's "HexHakiForcedConquerorStunUntil"); refuses drown,
+  inWall, cramming damage; avoided() every 4 ticks pushes every other Mob within AVOID x size away; noCulling (Entity f_19811_, proven).
+- server/LordServer: current (a WeakReference; EntityJoinLevelEvent cancels a second one), gone(), immune() (HakiFalls.knockDown and
+  ConquerorRelease.hold skip it), awed() (a Conqueror's Haki reaching it: spook if the releaser's mastery >= 600: from
+  ConquerorRelease.target (the original's release), apply (a held release's reach + 8), ConquerorStare (the stare's burst/target)),
+  the spawner (PlayerTickEvent every 1200 ticks per player at 30%, overworld, 48-96 blocks off, water >= 12 deep), summon() for
+  /hexpiece spawn lordofthecoast, the death sound.
+- client/npc/LordRenderer (an EntityRenderer: <init> proven from joined.tsrg fox): per Lord the swim weight from its speed (eased .15 a
+  tick), the one-shot eased in 3 ticks and out over its last 5; LordPose.mix + skin on the CPU each frame; turned by its body yaw, pitched
+  (less as it coils), the model yaw and middle; every triangle a quad, shaded by its own light (SHADE .42) over the world's light; the
+  mouth's inside left out beyond 40 blocks. RenderType.m_110458_ with the variant's texture.
+- Sounds (tools/vanilla_sounds.py LORD, Minecraft's own, 64 blocks): ambient, hurt, death, roar, snap, bite, splash, spooked. Lang: the
+  name and 8 subtitles. PieceEntities.LORD (attributes: 750 HP, knockback resistance 1, armour 6).
+- Proven this version (verify/api-allowlist.txt 4.2.4 block): Entity f_19811_ noCulling, MobCategory WATER_CREATURE, Heightmap$Types
+  WORLD_SURFACE / OCEAN_FLOOR, EntityRenderer <init>(Context); srg-shapes refreshed (m_8024_, f_22284_).
+- Tests: LordTests (3.1 M checks: the owner's 48 bones and whole mesh, weights summing to one, the clips' lengths, every frame finite,
+  the swim loop closing, the rest skin exact, every mixed pose finite, swimming >= 15 blocks at the least size with the jaws leading,
+  the lunge reaching ahead, 750 HP, 30 a bite, sizes and every colour, only a strong Haki spooks). SwordTests knows the Lord's sounds.
+- Renders: docs/images/lord-of-the-coast-4.2.4.png (the colours; the game's placement: swimming at 1 and 1.5, diving, half coiled,
+  coiled, bite, lunge, jump, with its box, a player and the jaws' point), docs/images/lord-owner-animations-4.2.4.png (the owner's five
+  clips through tools/lord_view.py). tools/lord_preview.py OUT.png renders through the game's own LordPose (LordDump.java).
+- Seen and left (judged): the halfway blend between the swim and the coil (as it slows, ~15 ticks) makes a big loop; the box is round the
+  head and neck (the body trails free: it passes through blocks and cannot be hit there); the hitbox does not grow with its size.
+- NEXT: the owner's word in game on 4.2.1-4.2.4 comes first. Possible later (not asked): the body following the path it swam (a spine
+  that trails), hitboxes along the body (Forge PartEntity), the transition through a shorter in-between.

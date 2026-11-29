@@ -11,6 +11,7 @@
   "entity.hexhaki.pirate": "Pirate",
   "entity.hexhaki.marine": "Marine",
   "entity.hexhaki.civilian": "Townsperson",
+  "entity.hexhaki.lordofthecoast": "Lord of the Coast",
   "entity.hexhaki.child": "Child",
   "entity.hexhaki.black_knight": "Black Knight",
   "entity.hexhaki.astral_body": "Body",
@@ -228,5 +229,13 @@
   "subtitles.hexhaki.piece.itsu.gate_form": "A pentagram forms",
   "subtitles.hexhaki.piece.itsu.gate_hum": "A pentagram hums",
   "subtitles.hexhaki.piece.itsu.gate_go": "Black flames blast skyward",
-  "subtitles.hexhaki.piece.itsu.gate_land": "Black flames fall from the sky"
+  "subtitles.hexhaki.piece.itsu.gate_land": "Black flames fall from the sky",
+  "subtitles.hexhaki.piece.lord.ambient": "The Lord of the Coast rumbles",
+  "subtitles.hexhaki.piece.lord.hurt": "The Lord of the Coast hurts",
+  "subtitles.hexhaki.piece.lord.death": "The Lord of the Coast dies",
+  "subtitles.hexhaki.piece.lord.roar": "The Lord of the Coast roars",
+  "subtitles.hexhaki.piece.lord.snap": "Great jaws snap",
+  "subtitles.hexhaki.piece.lord.bite": "Great jaws bite",
+  "subtitles.hexhaki.piece.lord.splash": "The Lord of the Coast breaches",
+  "subtitles.hexhaki.piece.lord.spooked": "The Lord of the Coast recoils"
 }

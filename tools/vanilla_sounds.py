@@ -160,6 +160,18 @@ MACE = {
 
 
 # 3.9.6: the Itsumade's bones cracking as it changes (it borrowed the Gura's crack: that is breaking glass now)
+# 4.2.4: the Lord of the Coast (npc/LordOfTheCoast): a sea king's voice from the game's own deep ones, pitched down
+LORD = {
+    "piece.lord.ambient": [("entity.elder_guardian.ambient", 1.0, 0.55), ("entity.elder_guardian.ambient_land", 1.0, 0.5)],
+    "piece.lord.hurt": [("entity.elder_guardian.hurt", 1.0, 0.6), ("entity.ravager.hurt", 1.0, 0.55)],
+    "piece.lord.death": [("entity.elder_guardian.death", 1.0, 0.5), ("entity.ravager.death", 1.0, 0.5)],
+    "piece.lord.roar": [("entity.ravager.roar", 1.0, 0.55)],
+    "piece.lord.snap": [("entity.evoker_fangs.attack", 1.0, 0.5)],
+    "piece.lord.bite": [("entity.ravager.attack", 1.0, 0.55), ("entity.evoker_fangs.attack", 1.0, 0.45)],
+    "piece.lord.splash": [("entity.generic.splash", 1.0, 0.5), ("entity.player.splash.high_speed", 1.0, 0.6)],
+    "piece.lord.spooked": [("entity.ravager.stunned", 1.0, 0.6)],
+}
+
 ITSU = {
     "piece.itsu.crack": [("block.bone_block.break", 1.0, 0.6), ("block.bone_block.break", 1.0, 0.5)],
     # 3.9.7: the passive: it vanishes in black smoke and stands again ten blocks away
@@ -191,16 +203,17 @@ def entry(sounds, subtitle, distance):
 def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
-    for name, sounds in list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()):
+    for name, sounds in list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()):
         old = data.get(name)
-        if old is None and name not in MACE and name not in ITSU:
+        if old is None and name not in MACE and name not in ITSU and name not in LORD:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
             for s in old.get("sounds", []):
                 if isinstance(s, dict) and "attenuation_distance" in s:
                     distance = s["attenuation_distance"]
-        data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name), distance or (24 if name in MACE else 48 if name in ITSU else None))
+        data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
+                           distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

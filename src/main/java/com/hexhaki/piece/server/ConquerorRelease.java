@@ -286,6 +286,11 @@ public final class ConquerorRelease {
             }
             return;
         }
+        // 4.2.4: a Lord of the Coast in the release's reach: spooked by a strong one, never stunned
+        for (com.hexhaki.piece.npc.LordOfTheCoast lord : level.m_6443_(com.hexhaki.piece.npc.LordOfTheCoast.class,
+            player.m_20191_().m_82400_(radius + 8.0), lord -> lord.m_6084_())) {
+            LordServer.awed(player, lord);
+        }
         boolean evil = com.hexhaki.piece.Alignment.evil(r.alignment);
         Vec3 at = player.m_20182_();
         // 2.9.4 (the owner: "whenever an entity is in the radius, like close to the player, and gets like hit directly with Conqueror's
@@ -396,8 +401,8 @@ public final class ConquerorRelease {
      * it only stays down longer).
      */
     static void hold(ServerLevel level, LivingEntity body, int ticks) {
-        if (!body.m_6084_()) {
-            return;
+        if (!body.m_6084_() || LordServer.immune(body)) {
+            return; // 4.2.4: the Lord of the Coast is never stunned (a strong Haki spooks it instead: LordServer.awed)
         }
         body.m_21195_(MobEffects.f_19597_);
         body.m_21195_(MobEffects.f_19613_);
@@ -414,6 +419,10 @@ public final class ConquerorRelease {
     public static boolean target(ServerPlayer source, LivingEntity body) {
         if (ConquerorClash.busy(body)) {
             return false; // 3.8.2: two locked in a Conqueror's clash are beyond anyone else's release
+        }
+        if (LordServer.immune(body)) {
+            LordServer.awed(source, body); // 4.2.4: the original's release never stuns it; a strong one spooks it
+            return false;
         }
         Release r = active(source);
         if (r != null && (r.tap || ConquerorStun.fellsAll(r.alignment, r.full))) {
