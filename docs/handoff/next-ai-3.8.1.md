@@ -2087,3 +2087,12 @@ certain chances and where humans can spawn and pirates alike, with like bars and
   6. Random events on the islands: e.g. a Marine (or pirate) killing a pirate walking by.
   7. Villages from FREE-TO-USE (public) schematics, small and varied, placed on islands by chance, with humans and pirates living there
      and bars ("and shit like that").
+
+## 89. THE OWNER'S WORD ON 4.2.4 (verbatim; FIRST, before 88)
+"The Lords of The Coast are stiff, they barely swim" (with a screenshot: one reared out of the water, its head up holding the player in
+its jaws, the body one stiff loop down into the water), then: "they're way too small and they're just terrible".
+- So 4.2.5 is the Lord of the Coast made right, before 88's list moves on (the Love Kibble becomes 4.2.6 and so on):
+  - much bigger (it reads small beside the player);
+  - swimming that flows: the owner's swim wave going all the time it moves, its whole body following the path it swims (no stiff loop),
+    and moving through the water enough to be seen swimming.
+- 88 item 1 (the Love Kibble) was started in the working tree (the Entity stub's m_20310_ and its allowlist proof); it goes on after.
