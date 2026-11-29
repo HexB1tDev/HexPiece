@@ -2249,3 +2249,8 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - Rendered and judged: docs/images/villages-4.3.1.png (isometric, people marked). Tests: WorldTests.villages.
 - Not checkable here: how the jigsaw places them on the archipelago's terrain in game (slopes, beaches running into the sea); the
   owner's word decides. 88 is done after this: the owner's word on 4.2.5-4.3.1 comes next.
+
+## 98. THE OWNER'S NEXT WORD (verbatim)
+"Continue add more fucking lines, more interactions"
+- So (4.3.2): many more lines in every talk (more ways to say each thing, by standing and temper), and more interactions: new things
+  the player can say and do in a talk, each answered by who the NPC is and where the player stands.
