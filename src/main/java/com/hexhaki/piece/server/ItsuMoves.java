@@ -172,6 +172,11 @@ public final class ItsuMoves {
                 best = body;
             }
         }
+        if (best == null) {
+            // 4.1.4 (the owner: "grab also needs an animation (M2)"): a strike that closes on nothing is still seen (bx 2: the strike)
+            ItoMoves.fx(player, GRIP, 0, player.m_20182_(), Vec3.f_82478_, 2, 0, 0, 0);
+            ItoMoves.sound(player, talons, com.hexhaki.piece.dragon.UoSounds.LUNGE, 1.2F, 0.8F);
+        }
         if (best != null) {
             s.carried = best;
             ItoMoves.fx(player, GRIP, best.m_19879_(), player.m_20182_(), Vec3.f_82478_, 1, 0, 0, 0);

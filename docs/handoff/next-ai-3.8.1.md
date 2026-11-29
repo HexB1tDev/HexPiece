@@ -1601,3 +1601,20 @@ pure black (tubes still)"
   trailing back under the tail; hovering drawn up folded under the belly. Rendered with the wings hidden (side, below; fly, glide,
   fast, hover): docs/images/itsumade-legs-4.1.3.png. Landing (the flare) and carrying unchanged.
 - Next: the take-off (66 item 2), the grab M2 (item 4), then every state again for anything still off.
+
+## 70. 4.1.4: the take-off (66 item 2) and the talons' strike, M2 (66 item 4)
+- The take-off: Motion.takeoff (-1, else 0 to 1 over TAKEOFF_TICKS 26), started by client/itsumade/ItsuFx.follow the tick it leaves
+  the ground going up (Entry.takeoffFrom). takeoffWeight (whole at once, handing back over its last quarter); the body leaning into it
+  (TAKEOFF_PITCH -46, rocking), dipping in the crouch (TAKEOFF_DIP 0.45 x crouch(): the first fifth); takeoffWings(): the wings raised
+  high over the back in the crouch, then two great beats (fast downstrokes fully open and swept forward, slower upstrokes with the
+  wrist in), over the ground's fold and the air's pose both; the fold's settling and fold() off while it runs; the legs driven straight
+  down (the spring, push) then tucked, the toes flat as they push. Rendered from the side and behind through the run
+  (docs/images/itsumade-takeoff-4.1.4.png). DragonTests: state "takeoff" (no tearing, nothing under the ground).
+- The grab (M2): server/ItsuMoves.use sends GRIP with bx 2 when the strike closes on nothing (and the LUNGE sound), bx 1 when it
+  catches (as before). The client starts the strike for both (Entry.grabFrom); Motion.grab (0 to 1 over GRAB_TICKS 16): grabWeight,
+  grabReach (thrown out to the snap at GRAB_SNAP 0.42, drawn back after); the legs thrown forward and down under the chest, the talons
+  spread wide as they reach and shut hard at the snap; the body rearing back (GRAB_PITCH 22); caught, it carries after (grip as
+  before). Rendered with the wings hidden through the strike (docs/images/itsumade-grab-4.1.4.png). ItsuPreview: takeoff, grab,
+  grabcarry.
+- Next (68: until nothing is off): every state again from the owner's cameras: standing, walking, landing, the change, the moves; the
+  transitions between hover and flight.

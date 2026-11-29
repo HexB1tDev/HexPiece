@@ -981,7 +981,7 @@ public final class DragonTests {
         }
         Check.that(faces <= ITSU_FACES, "the Itsumade within its budget (" + faces + " faces)");
         String[] states = {"stand", "walk", "hover", "fly", "fast", "glide", "dive", "flare", "land", "bite", "carry", "gape", "turn", "form",
-            "unform"};
+            "takeoff", "unform"};
         com.hexhaki.piece.dragon.DragonPose pose = new com.hexhaki.piece.dragon.DragonPose(m);
         com.hexhaki.piece.dragon.DragonPose rest = new com.hexhaki.piece.dragon.DragonPose(m);
         rest.solve();
@@ -998,6 +998,7 @@ public final class DragonTests {
                 float t = f * 0.41F;
                 mo.speed = mo.glide = mo.dive = mo.perch = mo.walk = mo.flare = mo.land = mo.bite = mo.grip = 0.0F;
                 mo.mouth = -1.0F;
+                mo.takeoff = -1.0F;
                 mo.turnRate = 0.0F;
                 switch (st) {
                     case "stand" -> mo.perch = 1;
@@ -1040,6 +1041,11 @@ public final class DragonTests {
                     case "turn" -> {
                         mo.speed = 0.6F;
                         mo.turnRate = f < 8 ? 80.0F : -60.0F;
+                    }
+                    case "takeoff" -> {
+                        // 4.1.4: leaving the ground: the take-off's run, the perch easing away as the game eases it
+                        mo.takeoff = f / 15.0F;
+                        mo.perch = (float) Math.pow(0.82, f / 15.0F * com.hexhaki.piece.itsumade.ItsuForm.TAKEOFF_TICKS);
                     }
                     case "form" -> {
                         mo.perch = 1;

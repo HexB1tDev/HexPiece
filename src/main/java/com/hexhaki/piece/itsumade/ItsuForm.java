@@ -716,6 +716,17 @@ public final class ItsuForm {
          * far when none is near. The tail hangs and trails down to it, never through it.
          */
         public float below = 1000.0F;
+        /**
+         * 4.1.4 (the owner: "I need a take off animation it's poor currently"): the take-off's run (-1 none, else 0 to 1 over
+         * {@link #TAKEOFF_TICKS} from the moment it leaves the ground): a crouch with the wings raised high, a spring with a huge
+         * downstroke, a second beat as the legs tuck, then flight.
+         */
+        public float takeoff = -1.0F;
+        /**
+         * 4.1.4 (the owner: "grab also needs an animation (M2)"): the talons' strike (-1 none, else 0 to 1 over {@link #GRAB_TICKS}): the
+         * legs thrown forward and down with the talons opened wide, snapping shut, then drawn up (to carry, or tucked again).
+         */
+        public float grab = -1.0F;
     }
 
     /** 4.0.5: the tail's and the mane's swing, carried from one moment to the next (one per creature). */
@@ -937,10 +948,17 @@ public final class ItsuForm {
             float rock = mo.gust < GUST_RAISE ? 0.0F : -9.0F * smooth((mo.gust - GUST_RAISE) / 0.15F);
             pitch += gw * (rear * smooth(mo.gust / 0.25F) + rock);
         }
+        // 4.1.4: taking off it leans forward into its first beats (its own pitch through the run), dips in the crouch and springs up
+        float tw = takeoffWeight(mo.takeoff);
+        if (tw > 0.0F) {
+            pitch = lerp(pitch, TAKEOFF_PITCH + 10.0F * (float) Math.sin(mo.takeoff * Math.PI * 2.0), tw);
+        }
+        // 4.1.4: striking with its talons it rears back, throwing them forward
+        pitch += grabWeight(mo.grab) * GRAB_PITCH * grabReach(mo.grab);
         turn(pose, sh.root, pitch, 1, 0, 0);
         turn(pose, sh.root, mo.perch * mo.walk * 3.0F * (float) Math.sin(mo.stride), 0, 0, 1);
         pose.t[sh.root * 3 + 1] += heave(mo, t) - mo.perch * mo.walk * 0.1F * (0.5F + 0.5F * (float) Math.cos(mo.stride * 2.0F))
-            - mo.land * 0.35F;
+            - mo.land * 0.35F - tw * TAKEOFF_DIP * crouch(mo.takeoff);
         // the chest swelling with the breath, lifted a little over the hips standing (a raptor's proud chest)
         turn(pose, sh.chest, mo.perch * (6.0F + 1.5F * breath) * mo.form, 1, 0, 0);
         pose.solve();
@@ -1172,6 +1190,13 @@ public final class ItsuForm {
             aWrist = lerp(aWrist, HOVER_WRIST - 5.0F * Math.max(0.0F, -stroke), hv);
             aTip = lerp(aTip, 6.0F + 8.0F * Math.max(0.0F, stroke), hv);
         }
+        // 4.1.4: the take-off's two great beats (over the ground's fold and the air's pose both: it is leaving the one for the other)
+        float tw = takeoffWeight(mo.takeoff);
+        float[] tk = null;
+        if (tw > 0.0F) {
+            tk = new float[5];
+            takeoffWings(mo.takeoff, tk);
+        }
         // ---- the ground: the Z fold, breathing, shrugged now and then, roused (a shake) now and then, lifted a little walking
         float breath = 1.5F * (float) Math.sin(t * 1.3);
         float shrug = 6.0F * smooth(((float) Math.sin(t * 0.43 + s * 0.6) - 0.8F) / 0.2F);
@@ -1196,6 +1221,13 @@ public final class ItsuForm {
         float elbow = lerp(aElbow, gElbow, p);
         float wrist = lerp(aWrist, gWrist, p);
         float tip = lerp(aTip, gTip, p);
+        if (tk != null) {
+            elevNow = lerp(elevNow, tk[0], tw);
+            sweepNow = lerp(sweepNow, tk[1], tw);
+            elbow = lerp(elbow, tk[2], tw);
+            wrist = lerp(wrist, tk[3], tw);
+            tip = lerp(tip, tk[4], tw);
+        }
         // the Wind Gust: opened full and raised, then brought down in one huge flap, a little forward
         float gw = gustWeight(mo.gust);
         if (gw > 0.0F) {
@@ -1221,7 +1253,7 @@ public final class ItsuForm {
         // folded: each segment of the arm set exactly on its way in the body's frame (the turns above land 15 to 20 degrees off: the
         // owner's rest wing is swept back and its forearm rises), by the least turn from where the turns put it (keeping its roll): the
         // humerus back and down along the flank, the forearm forward over it, the hand back nearly level so its tip crosses over the rump
-        float settle = p * (1.0F - mo.spread) * (1.0F - gw);
+        float settle = p * (1.0F - mo.spread) * (1.0F - gw) * (1.0F - tw);
         if (settle > 0.0F) {
             float[] rq = globalQ(pose, sh.root);
             float[] bk = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
@@ -1239,6 +1271,77 @@ public final class ItsuForm {
             settleSegment(pose, sh, w[2], w[4], forearm, settle * HAND_SETTLE);
             settleSegment(pose, sh, w[4], w[7], hand, settle * HAND_SETTLE);
         }
+    }
+
+    /** 4.1.4: how long the talons' strike runs (ticks), when in it they snap shut (share), its lean back (degrees). */
+    public static final float GRAB_TICKS = 16.0F;
+    static final float GRAB_SNAP = 0.42F;
+    static float GRAB_PITCH = 22.0F;
+
+    /** 4.1.4: how much of its pose the strike takes {@code u} through it (in at once, handing back over its last third). */
+    static float grabWeight(float u) {
+        if (u < 0.0F || u > 1.0F) {
+            return 0.0F;
+        }
+        return Math.min(smooth(u / 0.1F), 1.0F - smooth((u - 0.66F) / 0.34F));
+    }
+
+    /** 4.1.4: how far the talons reach out in the strike (0 to 1: thrown out to the snap, held, drawn back after). */
+    static float grabReach(float u) {
+        return smooth(u / GRAB_SNAP) * (1.0F - smooth((u - GRAB_SNAP - 0.12F) / 0.3F));
+    }
+
+    /** 4.1.4: how far the take-off runs (ticks), its lean (degrees), the crouch's dip (units). */
+    public static final float TAKEOFF_TICKS = 26.0F;
+    static float TAKEOFF_PITCH = -46.0F;
+    static float TAKEOFF_DIP = 0.45F;
+
+    /** 4.1.4: how much of its pose the take-off takes {@code u} through it (all of it at once, handing back over its last quarter). */
+    static float takeoffWeight(float u) {
+        if (u < 0.0F || u > 1.0F) {
+            return 0.0F;
+        }
+        return 1.0F - smooth((u - 0.75F) / 0.25F);
+    }
+
+    /** 4.1.4: the crouch before the spring (0 to 1 and back over the run's first fifth). */
+    static float crouch(float u) {
+        return u < 0.0F ? 0.0F : (float) Math.sin(Math.PI * clamp(u / 0.2F));
+    }
+
+    /**
+     * 4.1.4: the take-off's wings {@code u} through it: two great beats (each a fast downstroke from high over the back to low under
+     * the body, the wing fully open and swept forward, then a slower upstroke with the wrist drawn in), the first from wings raised high
+     * in the crouch. Out: elevation, sweep, elbow, wrist, tip (degrees, as wing() takes them).
+     */
+    static void takeoffWings(float u, float[] out) {
+        float beats = u < 0.12F ? 0.0F : (u - 0.12F) / 0.88F * 2.2F;
+        float cyc = beats - (float) Math.floor(beats);
+        float elev;
+        float flex;
+        float sweep;
+        if (u < 0.12F) {
+            // the crouch: raised high over the back, opening
+            float k = smooth(u / 0.12F);
+            elev = lerp(20.0F, 72.0F, k);
+            flex = 0.4F * (1.0F - k);
+            sweep = 6.0F * k;
+        } else if (cyc < 0.42F) {
+            float k = smooth(cyc / 0.42F);
+            elev = lerp(72.0F, -58.0F, k) * (beats < 1.0F ? 1.0F : 0.85F);
+            flex = 0.0F;
+            sweep = 14.0F * (float) Math.sin(Math.PI * k);
+        } else {
+            float k = smooth((cyc - 0.42F) / 0.58F);
+            elev = lerp(-58.0F, 66.0F, k);
+            flex = (float) Math.sin(Math.PI * k);
+            sweep = -10.0F * flex;
+        }
+        out[0] = elev;
+        out[1] = sweep;
+        out[2] = -30.0F * flex;
+        out[3] = 46.0F * flex;
+        out[4] = cyc < 0.42F && u >= 0.12F ? 12.0F * (float) Math.sin(Math.PI * cyc / 0.42F) : 0.0F;
     }
 
     /** 4.1.3: how much it hovers (in the air, slow, not braking to land, not diving): upright, the wings an M. */
@@ -1439,12 +1542,43 @@ public final class ItsuForm {
         float tx = lerp(gx, ax, tuck) + (fx - gx) * reachDown + (cx - gx) * carry;
         float ty = lerp(gy, ay, tuck) + (fy - gy) * reachDown + (cy - gy) * carry;
         float tz = lerp(gz, az, tuck) + (fz - gz) * reachDown + (cz - gz) * carry;
+        // 4.1.4: the strike: the legs thrown forward and down (under the chest), the talons opening wide, snapping shut at GRAB_SNAP
+        float sw = grabWeight(mo.grab) * air;
+        if (sw > 0.0F) {
+            float r = grabReach(mo.grab);
+            float sx = hx + sgn * 0.3F + dn[0] * len * 0.15F + bk[0] * len * 0.1F;
+            float sy = hy - len * 0.55F;
+            float sz = hz - len * 0.75F;
+            float fx2 = lerp(tx, sx, r);
+            float fy2 = lerp(ty, sy, r);
+            float fz2 = lerp(tz, sz, r);
+            tx = lerp(tx, fx2, sw);
+            ty = lerp(ty, fy2, sw);
+            tz = lerp(tz, fz2, sw);
+            tuck *= 1.0F - sw * r;
+        }
+        // 4.1.4: taking off, the legs driven straight down off the ground (the spring) as the first beat lifts it, then tucked
+        float push = takeoffWeight(mo.takeoff) * (float) Math.sin(Math.PI * clamp((mo.takeoff - 0.06F) / 0.44F));
+        if (push > 0.0F) {
+            tx = lerp(tx, hx + sgn * 0.25F, push);
+            ty = lerp(ty, hy - len * 0.98F, push);
+            tz = lerp(tz, hz - 0.15F, push);
+            tuck *= 1.0F - push;
+        }
         // the joint between bends back (+z), a little out
         ik(pose, sh, s, hx, hy, hz, tx, ty, tz, sgn * 0.25F, 0.0F, 1.0F);
         // ---- the foot level and its toes: flat on the ground; curled in flight; spread to land; shut round what it carries
         float toeCurl = Math.max(curl, air * (1.0F - mo.flare) * (0.85F + 0.15F * mo.grip));
         toeCurl = Math.max(toeCurl, mo.grip);
+        toeCurl = lerp(toeCurl, 0.15F, push); // pushing off: the toes flat, then they close as it rises
         float spread = air * mo.flare;
+        // 4.1.4: the strike's talons: spread wide as they reach, shut hard at the snap
+        if (sw > 0.0F) {
+            float open = mo.grab < GRAB_SNAP ? smooth(mo.grab / (GRAB_SNAP * 0.6F)) : 0.0F;
+            float shut = smooth((mo.grab - GRAB_SNAP) / 0.06F);
+            toeCurl = lerp(toeCurl, shut, sw);
+            spread = Math.max(spread, sw * open);
+        }
         foot(pose, sh, s, toeCurl, spread, mo.perch, mo.grip, tuck);
     }
 
@@ -1972,7 +2106,8 @@ public final class ItsuForm {
         if (f == null) {
             return;
         }
-        float fold = Math.max(mo.perch, (1.0F - mo.perch) * 0.5F * mo.dive) * (1.0F - mo.spread) * (1.0F - gustWeight(mo.gust));
+        float fold = Math.max(mo.perch, (1.0F - mo.perch) * 0.5F * mo.dive) * (1.0F - mo.spread) * (1.0F - gustWeight(mo.gust))
+            * (1.0F - takeoffWeight(mo.takeoff));
         if (fold <= 0.0F) {
             return;
         }

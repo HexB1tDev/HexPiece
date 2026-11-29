@@ -186,6 +186,20 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
+            case "grab", "grabcarry" -> {
+                // 4.1.4: the talons' strike in flight (grabcarry: it caught something: the grip easing in as the game eases it)
+                mo.speed = 0.35F;
+                mo.grab = Math.min(1.0F, t * 20.0F / ItsuForm.GRAB_TICKS);
+                if (state.equals("grabcarry")) {
+                    mo.grip = 1.0F - (float) Math.pow(0.8, t * 20.0);
+                }
+            }
+            case "takeoff" -> {
+                // 4.1.4: off the ground at 0: the take-off's run, the perch easing away as the game eases it (x0.82 a tick)
+                mo.takeoff = Math.min(1.0F, t * 20.0F / ItsuForm.TAKEOFF_TICKS);
+                mo.perch = (float) Math.pow(0.82, t * 20.0);
+                mo.speed = 0.0F;
+            }
             case "glance", "glancefly" -> {
                 // 4.0.9: the look thrown 60 degrees right and left every 2.5 seconds (the neck's base following after the head)
                 mo.perch = state.equals("glance") ? 1.0F : 0.0F;

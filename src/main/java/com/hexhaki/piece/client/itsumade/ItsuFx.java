@@ -123,6 +123,10 @@ public final class ItsuFx {
         final double[] mouthWay = new double[3];
         /** 4.1.2: how wide the beak gapes (blocks), for the charge's ball. */
         double gape;
+        /** 4.1.4: when it last left the ground going up (client ticks; -1 never). */
+        long takeoffFrom = -1;
+        /** 4.1.4: when its talons last struck (M2; client ticks; -1 never). */
+        long grabFrom = -1;
         double[] skin = new double[0];
         /** 4.0.5: points of its fire and of its black ribbon (world, 3 a point) as drawn last, for the change's particles. */
         double[] fire = new double[0];
@@ -260,7 +264,17 @@ public final class ItsuFx {
                 entry.beamWay[2] = m.az() / Math.max(1.0E-6, l);
             }
             case ItsuMoves.BEAM_OFF -> entry.beamFrom = -1;
-            case ItsuMoves.GRIP -> entry.gripping = m.bx() > 0.5F;
+            case ItsuMoves.GRIP -> {
+                // 4.1.4: every grab is a strike (the talons thrown forward and down, open, snapping shut); caught, it carries after it
+                if (m.bx() > 1.5F) {
+                    entry.grabFrom = clock;
+                } else {
+                    entry.gripping = m.bx() > 0.5F;
+                    if (entry.gripping) {
+                        entry.grabFrom = clock;
+                    }
+                }
+            }
             case ItsuMoves.BOLT -> bolt(minecraft.f_91073_, entry, m.user(), m.x(), m.y(), m.z(), m.id());
             default -> {
             }
@@ -522,6 +536,10 @@ public final class ItsuFx {
         if (ground && !entry.grounded && entry.fell < -0.12) {
             entry.landed = clock;
         }
+        // 4.1.4 (the owner: "I need a take off animation"): leaving the ground going up, the take-off runs
+        if (!ground && entry.grounded && entry.vy > 0.02) {
+            entry.takeoffFrom = clock;
+        }
         entry.grounded = ground;
         entry.fell = entry.vy;
         mo.speed += (speed - mo.speed) * 0.12F;
@@ -731,6 +749,10 @@ public final class ItsuFx {
         mo.turnRate = b.turnRate;
         mo.climb = b.climb;
         mo.below = b.below; // 4.1.3: the ground below (ItsuForm.floor)
+        float off = (now - entry.takeoffFrom) / ItsuForm.TAKEOFF_TICKS;
+        mo.takeoff = changing || entry.takeoffFrom < 0 || off < 0.0F || off > 1.0F ? -1.0F : off;
+        float strike = (now - entry.grabFrom) / ItsuForm.GRAB_TICKS;
+        mo.grab = changing || entry.grabFrom < 0 || strike < 0.0F || strike > 1.0F ? -1.0F : strike;
         // 4.0.6: the beat's own phase, between the last tick's and this one's (never seconds x a rate: that jumped the wings)
         mo.beat = b.springs.beatO + (b.springs.beat - b.springs.beatO) * partial;
         ItsuForm.change(entry.phase, t, mo);
