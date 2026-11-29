@@ -2299,3 +2299,13 @@ animation".
   fullest, 8 answers, at both sizes). Tests: TalkTests (2000+ distinct sentences, 1000+ lines, the page from every temper and standing,
   12+ different answers each).
 - Next: wait for the owner's word (88's list is done; 98 and 99 done).
+
+## 102. THE OWNER'S NEW ITSUMADE (verbatim) — IN PROGRESS
+With a file (kept as sent: input/itsumade_v2/Itsumade_Compressed.bbmodel, 19 MB): "Replace the itsumade model with this one you are
+not allowed to stop till every inch of this form feels good to use and is realistic use my animations and create your own, check
+references search in the web do whatever the fuck you want dont fuck it up again, do not pass it till it IS PERFECT, SET A WAKEUP TO
+02:05 LISBON TIME"
+- The wake-up: set (02:05 Lisbon, 2026-11-30).
+- So: the Itsumade form drawn from THIS model (their mesh, rig, textures), with THEIR animations where they made them, and ours made the
+  same way for whatever else the form does; every move, pose and transition rendered and judged until it is right; references for a
+  great bird (the Itsumade is a monstrous bird yokai) looked up.
