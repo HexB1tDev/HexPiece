@@ -2254,3 +2254,13 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 "Continue add more fucking lines, more interactions"
 - So (4.3.2): many more lines in every talk (more ways to say each thing, by standing and temper), and more interactions: new things
   the player can say and do in a talk, each answered by who the NPC is and where the player stands.
+
+## 99. THE OWNER'S WORD ON THE LORD IN GAME (verbatim; FIRST, before 98)
+With a screenshot (docs/images/owner-lord-vertical-4.3.1.png: a green Lord's head at the water's surface, its whole body standing
+straight up out of it into the sky): "what the fuck is this", then: "its too slow, super buggy, hardly turns, horrible shit attack
+animation".
+- So 4.3.2 is the Lord again (98's talk work is stashed: git stash "4.3.3 talk: the page of other things and its lines (in progress)",
+  to be finished as 4.3.3):
+  - the body never standing up out of the water (the way it is laid on must not follow a breach or a fall through the air);
+  - faster; turning far more readily;
+  - attacks that look right: no stopping to morph the whole body into the coil; it strikes as it swims.
