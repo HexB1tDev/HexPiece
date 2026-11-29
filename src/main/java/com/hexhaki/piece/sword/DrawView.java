@@ -514,14 +514,14 @@ public final class DrawView {
     }
 
     /** The right arm's steps for renderRightHand: its fist's centre at the frame, the part's pivot and sway undone. */
-    static float[][] rightArm(Frame f, boolean slim) {
+    public static float[][] rightArm(Frame f, boolean slim) {
         float[] pivot = slim ? new float[] {-5.0F, 2.5F, 0.0F} : new float[] {-5.0F, 2.0F, 0.0F};
         float[] centre = slim ? new float[] {-0.5F, 8.5F, 0.0F} : new float[] {-1.0F, 8.5F, 0.0F};
         return arm(f, pivot, centre, 0.1F);
     }
 
     /** The left arm's steps for renderLeftHand (as {@link HolsterView#arm}). */
-    static float[][] leftArm(Frame f, boolean slim) {
+    public static float[][] leftArm(Frame f, boolean slim) {
         float[] pivot = slim ? HolsterView.PIVOT_SLIM : HolsterView.PIVOT_WIDE;
         float[] centre = slim ? HolsterView.FIST_SLIM : HolsterView.FIST_WIDE;
         return arm(f, pivot, centre, HolsterView.IDLE_ROLL);

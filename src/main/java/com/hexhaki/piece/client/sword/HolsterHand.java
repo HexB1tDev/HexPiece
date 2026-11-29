@@ -202,7 +202,7 @@ public final class HolsterHand {
      * 2.5.8: an arm as the game draws its own first-person arm: Forge's arm event first (the original's Armament answers it with the
      * Haki coat, Ryou's aura and the fist's glow, a Gear arm with its own), the plain arm if no one took it.
      */
-    static void arm(PlayerRenderer renderer, PoseStack stack, MultiBufferSource buffers, int light, LocalPlayer player, boolean right) {
+    public static void arm(PlayerRenderer renderer, PoseStack stack, MultiBufferSource buffers, int light, LocalPlayer player, boolean right) {
         // 2.6.4 (the owner: "whenever haki is activated with a sword in hand in first person, it causes EXTREME lag, the blade animations
         // flash in and out"): with Haki on, the arms are the game's own hand (the skin itself is blackened by HakiSkin), never the
         // original's Armament arm hook, which failed here frame after frame
@@ -229,7 +229,7 @@ public final class HolsterHand {
     }
 
     /** {@link HolsterView}'s and {@link DrawView}'s steps on the game's pose. */
-    static void apply(PoseStack pose, float[][] steps) {
+    public static void apply(PoseStack pose, float[][] steps) {
         for (float[] s : steps) {
             switch ((int) s[0]) {
                 case HolsterView.MOVE -> pose.m_252880_(s[1], s[2], s[3]);

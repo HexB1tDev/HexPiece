@@ -28,8 +28,11 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check 4.2.0's runs (Build and Release) are green; (2) sections 77-78: the family (romance, HexGhoul's
-belly, children taught) and 75-76 (the talk, the HUD, the skins, the civilians): the owner's word in game first; the owner's word in game comes first
+Do next, in this order: (1) check the last push's runs (Build) are green (4.2.0's Build and Release were); (2) FINISH SECTION 80
+(the owner, 79: "Holding right click with a gun now focuses in first person and zooms a bit, the crosshair needs to be fixed its a little
+broken"): the half-written aim (gun/GunAimView, tools/aim_preview.py: render and judge it first), then GunAim, the camera, GunHand, the
+inputs, the ball out of the first-person muzzle, the symmetric crosshair, tests, renders, 4.2.1; (3) sections 77-78 (the family) and
+75-76 (the talk, the HUD, the skins, the civilians): the owner's word in game first; the owner's word in game comes first
 (write it verbatim into the handoff, fix, render, release). Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD
 (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
 

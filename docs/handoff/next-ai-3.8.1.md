@@ -1784,3 +1784,70 @@ npcs as well, being able to teach your kid this and that. Okay, that."
     temper, once a day, mastering, the fades.
 - Not done (if the owner wants): player-with-player couples (partners are NPCs), a pregnant player slowed late, villages/homes,
   a child's Haki shown (it only hits harder), the child hitbox growing (it is drawn bigger only).
+
+## 79. THE OWNER'S NEXT REQUEST (verbatim)
+"Holding right click with a gun now focuses in first person and zooms a bit, the crosshair needs to be fixed its a little broken"
+- 4.2.0's runs (Build and Release) were GREEN.
+
+## 80. THE GUN AIM AND THE CROSSHAIR (79): HALF DONE, NOT RELEASED (the owner stopped the session: "Handoff + prompt now")
+What 79 asks: holding RIGHT CLICK with a gun puts the view in FIRST PERSON and ZOOMS A LITTLE (aim, "focus"); and the gun's CROSSHAIR
+"is a little broken": fix it. Version for it: 4.2.1 (build.py VERSION is still 4.2.0; no release notes yet).
+- How the gun is now (3.8.8): a gun in the main hand forces the over-the-shoulder third person (client/sword/SwordCamera.tick: drawn()
+  is true with a gun; it switches FIRST_PERSON -> THIRD_PERSON_BACK and back when the gun goes, `fromFirstPerson`); M1 fires
+  (client/gun/GunInput, the aim point along the camera's centre line, C2SGun); NOTHING handles right click with a gun, and with a
+  fighting style ready client/StyleInput.interact (LOW priority) turns right click into the style's HEAVY (or a Swordsman's CHARGE): it
+  must skip when a gun is in the main hand. In first person the gun is NEVER drawn (GunItemRenderer draws nothing in a hand; GunLayer
+  skips the first-person pass): the aim needs its own first-person drawing.
+- THE CROSSHAIR'S DEFECT (client/gun/GunSight.draw/tick, GUI px): the 2x2 dot covers cx-1..cx while the ticks are one px wide on column
+  cx / row cy, and the left/top ticks end 1 px from the dot but the right/bottom ones 2 px: lopsided by a pixel each way. The fix
+  (already drawn by tools/aim_preview.py's sight(), not yet in GunSight): centre pixel cx = (width - 1) / 2, cy = (height - 1) / 2; a 1x1
+  dot there; ticks 1 px thick, length 4, gap G (2; 4 just after a shot) on all four sides symmetric about that pixel (left x
+  [cx-G-4, cx-G), right [cx+1+G, cx+5+G), top/bottom likewise); each piece outlined (grown 1 px, 0xC0101014) drawn first, then the ink
+  (0xF0F4E8D0); the outlines never overlap (no darker spots). Draw it in third person AND while aiming in first person, and hide the
+  game's own crosshair while it is drawn in first person: RenderGuiOverlayEvent.Pre, overlay equals VanillaGuiOverlay.CROSSHAIR.type()
+  -> setCanceled (HexGhoul compares VanillaGuiOverlay.CHAT_PANEL.type() the same way; CROSSHAIR and type() are probably NOT in the
+  allowlists yet: add [forge] entries to verify/api-allowlist.txt if PieceVerify asks). Render it (UiPreview, or aim_preview.py) and
+  judge at GUI scale 2 and 3.
+- WRITTEN (uncommitted until this push, compiles, NOT wired, NOT judged yet):
+  - gun/GunAimView (pure): the first-person aim in the hand's view space (blocks, x right, y up, -z ahead): view(aim 0..1, anim,
+    ticks, slim, equip, age) -> View(gun steps (to the gun's model pivot; GunRenderer.draw then scales by Gun.SCALE), right arm steps
+    (DrawView.rightArm), left arm steps and the ball's (reload only, else null), muzzle, way, ballIn, kick). Aimed: trigger
+    AIM_TRIGGER {0.05, -0.185, -0.46}, the barrel on the view's centre line CONVERGE 30 blocks ahead, the gun's top up, the arm from a
+    raised shoulder AIM_SHOULDER {0.21, -0.40, 0.16}, the back of the hand to the gun's top; aim 0: LOW_TRIGGER below the lower right,
+    the muzzle dipped LOW_DIP 38. kick(): from GunRules.AIM, up in a tick, exp(-0.55 t) after: muzzle up KICK_UP 17 deg, back 0.075,
+    up 0.022. reload(): into RELOAD_TRIGGER, muzzle up 62 and left 22 over 5 ticks, out over the last 6 of GunRules.RELOAD 26; the left
+    hand from LEFT_AWAY to the BELT by GunAnims.BALL_FROM, the ball in its fingertips to the muzzle by BALL_AT, pressed PUSH 0.035 in
+    by BALL_HOME, away by 20; the ball in the muzzle as GunLayer draws it (GunAnims.ballInMuzzle). Breathing 0.004, equip lowers
+    0.6.
+  - DrawView.rightArm/leftArm and HolsterHand.arm/apply made public (for the gun's hand).
+  - tools/preview/AimDump.java (JSON of the rise, the shot t0-9, the reload every 2 ticks) and tools/aim_preview.py OUT_DIR [--slim]
+    (renders them from the eye at 70 degrees with the owner's flintlock mesh, the arms, the ball, a flash blob on the kick and the
+    fixed sight): run python3 build.py first. NOT RUN YET: render it, judge every frame (the sights just under the crosshair, the
+    hand and forearm reading as a real one-handed aim from the lower right, the wrist bend between the arm and the gun not ugly, the
+    reload's left hand meeting the muzzle exactly), fix the numbers, render again.
+- STILL TO DO, in order:
+  1. client/gun/GunAim (new): wanted(minecraft, player) = no screen, not a spectator, a GunItem in the main hand and GunClient.gun(id)
+     != null, the use key (Options f_92095_ .m_90857_(): proven) held; ClientTick END: amount eased toward 1 while wanted and the
+     camera is FIRST_PERSON (in ~4 ticks), out in ~3; amount(partial) smoothstepped. ViewportEvent.ComputeFov at LOWEST priority:
+     usedConfiguredFov -> setFOV(getFOV() * (1 - 0.22 * amount)) ("zooms a bit") and remember that final world FOV; the hand pass
+     (!usedConfiguredFov) -> remember the hand FOV (70).
+  2. SwordCamera.tick: aiming (drawn and GunAim.wanted) -> remember the camera type and set FIRST_PERSON; on release set back what
+     it was (if still FIRST_PERSON); the old drawn -> third person logic only when not aiming.
+  3. client/gun/GunHand (new): RenderHandEvent MAIN_HAND with a GunItem: cancel, then GunAimView.view(GunAim.amount(partial), anim,
+     ticks, slim, event.getEquipProgress(), age): the gun (HolsterHand.apply(gun steps), GunRenderer.draw; the ball into the muzzle;
+     GunLayer.flash on the shot's two ticks), the right arm (HolsterHand.apply + HolsterHand.arm(..., true)), in the reload the left
+     arm and the ball (GunRenderer.ball at 0.7/16) when the off hand is empty; the muzzle's smoke once a shot
+     (GunBullets.muzzleSmoke at the muzzle's world place, below).
+  4. GunInput: with a gun, a use press aimed at air is cancelled (no style heavy); the first press at a block or a body goes through
+     (doors, talking), later presses while held are cancelled (no door flapping); StyleInput.interact returns early for a use with a
+     gun in the main hand.
+  5. The ball out of the right muzzle: the server starts it at eye + 1.1 ahead + 0.37 right - 0.17 down (GunRules.MUZZLE_*, the
+     third person's muzzle). For one's own shot while aiming (GunBullets.accept, shooter == the local player, GunAim amount > 0.5,
+     first person), give the flight an offset = the first-person muzzle's world place - its start, faded out over its first 3 ticks
+     in at(). The hand is drawn at the hand FOV and the world at the zoomed FOV, so a hand point (x, y, z) shows where the world point
+     eye + right * x * k + up * y * k + look * (-z) does, k = tan(worldFov / 2) / tan(handFov / 2) (right = look x world up,
+     normalised; up = right x look).
+  6. Then the crosshair fix (above), tests (a GunTests addition: the aimed barrel within 0.5 deg of the centre line at CONVERGE, the
+     sights under the crosshair, the kick back to 0, the reload's ball tip reaching the muzzle at BALL_AT, every frame finite), the
+     renders judged, version 4.2.1, .github/release-notes-4.2.1.md, this section brought up to date, push, CI green.
+- Not asked (do not add unasked): other players seeing the aim (the server knows nothing of it: they still see the relaxed hold).
