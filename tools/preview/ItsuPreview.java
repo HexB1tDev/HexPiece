@@ -191,6 +191,36 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
+            case "journey" -> {
+                // 4.1.9: a whole flight with the game's own easing (client/itsumade/ItsuFx.follow, tick by tick): standing (0-1 s),
+                // the take-off at 1 s, hovering (to 3 s), flying (to 6 s), gliding (to 8 s), braking to land (to 10 s), touchdown at
+                // 10 s, standing; to judge the hand-overs
+                float speed = 0.0F;
+                float glide = 0.0F;
+                float perch = 1.0F;
+                float flare = 0.0F;
+                int ticks = Math.round(t * 20.0F);
+                for (int k = 0; k <= ticks; k++) {
+                    float u = k / 20.0F;
+                    boolean ground = u < 1.0F || u >= 10.0F;
+                    float ws = ground ? 0.0F : u < 3.0F ? 0.0F : u < 8.0F ? 0.8F : 0.15F;
+                    float wg = !ground && u >= 6.0F && u < 8.0F ? 1.0F : 0.0F;
+                    float wf = !ground && u >= 8.3F ? 1.0F : 0.0F;
+                    speed += (ws - speed) * 0.12F;
+                    glide += (wg - glide) * (wg > glide ? 0.025F : 0.12F);
+                    float wp = ground ? 1.0F : 0.0F;
+                    perch += (wp - perch) * (wp > perch ? 0.25F : 0.18F);
+                    flare += (wf - flare) * 0.2F;
+                }
+                mo.speed = speed;
+                mo.glide = glide;
+                mo.perch = perch;
+                mo.flare = flare;
+                float off = (t - 1.0F) * 20.0F / ItsuForm.TAKEOFF_TICKS;
+                mo.takeoff = off < 0.0F || off > 1.0F ? -1.0F : off;
+                float since = (t - 10.0F) * 20.0F;
+                mo.land = since < 0.0F || since > 16.0F ? 0.0F : (float) Math.sin(since / 16.0 * Math.PI);
+            }
             case "accel" -> {
                 // 4.1.6: from a hover to fast flight over 3 seconds (the speed easing up as the game eases it): the hand-over
                 mo.speed = Math.min(1.0F, t / 3.0F);

@@ -1662,3 +1662,8 @@ pure black (tubes still)"
   from the side through its beat (the S, the head on top; the near wing sweeping forward past the chest like a cape).
 - Possible next polish (not asked, judge first): the remiges are flat 4-point tubes in the bake (TUBES "remex" 4 x 6): close up they
   read as flat boards; the rump plumes and purple crescents stand out sideways from behind (the owner's geometry).
+- tools/preview/ItsuPreview state "journey" (the game's own per-tick easing from client/itsumade/ItsuFx.follow: standing 0-1 s, the
+  take-off at 1 s, hovering to 3, flying to 6, gliding to 8, braking to land to 10, touchdown at 10, standing): rendered every half
+  second or so from the side (docs/images/itsumade-journey-4.1.8.png): every hand-over continuous, no pop (the crouch and spring, the
+  upright hover, tipping into level flight, the glide, rearing into the stall with the tail pressed down, the touchdown, folding).
+  Use it to judge any change to the motion: java -cp DIR ItsuPreview <sry> <png> out.png --air=16 journey:T:90:6:34:c:0:0 ...
