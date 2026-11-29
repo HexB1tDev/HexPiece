@@ -227,7 +227,81 @@ public class UiPreview {
                 });
             }
         }
+        standing(dir, npc);
         FACE_SKIN = null;
+    }
+
+    /**
+     * 4.2.7: the talk by where the player stands (npc/SeaLines): a pirate before an Admiral (its terror, its page), the longest answers
+     * (who it is and what it makes of an Emperor; a topic's answer and its word on the Fleet Admiral) to see they fit.
+     */
+    static void standing(String dir, String npc) throws Exception {
+        try (java.io.InputStream in = new java.io.FileInputStream("src/main/resources/assets/hexhaki/talk/standing.txt")) {
+            com.hexhaki.piece.npc.SeaLines.use(com.hexhaki.piece.npc.SeaLines.read(in));
+        }
+        Object[][] shots = {
+            {"talk-terrified", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.ROWDY,
+                new com.hexhaki.piece.Standing(Faction.MARINE, 4000), "open", -1},
+            {"talk-terrified-news", "pirate_9", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.CUNNING,
+                new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "news", -1},
+            {"talk-emperor-who", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.LOYAL,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 3_200_000_000L), "who", -1},
+            {"talk-king-greet", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 5_564_800_000L), "open", -1},
+            {"talk-admiral-topic", "civilian_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND,
+                new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "topic", 4},
+            {"talk-marine-admiral", "marine_4", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY,
+                new com.hexhaki.piece.Standing(Faction.MARINE, 4500), "open", -1},
+        };
+        for (Object[] shot : shots) {
+            FACE_SKIN = ImageIO.read(new File(npc + shot[1] + ".png"));
+            com.hexhaki.piece.npc.SeaTalk.Speaker speaker = (com.hexhaki.piece.npc.SeaTalk.Speaker) shot[2];
+            com.hexhaki.piece.npc.SeaTalk.Temper temper = (com.hexhaki.piece.npc.SeaTalk.Temper) shot[3];
+            com.hexhaki.piece.Standing st = (com.hexhaki.piece.Standing) shot[4];
+            String what = (String) shot[5];
+            int seed = ((String) shot[1]).hashCode();
+            // the longest it may say: over seeds, the longest line of the kind asked
+            com.hexhaki.piece.npc.SeaTalk.Context best = null;
+            String line = "";
+            for (int s = 0; s < 400; s++) {
+                com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, 1, false,
+                    com.hexhaki.piece.npc.SeaNames.given(seed + s, false), seed + s, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
+                    ? com.hexhaki.piece.npc.SeaTalk.Trade.of(s) : null, st.side(), 0, false, false, false, false, 0, false, false, true,
+                    com.hexhaki.piece.npc.SeaTalk.Family.NONE, st);
+                String said = switch (what) {
+                    case "who" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.WHO).line();
+                    case "news" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.NEWS).line();
+                    case "topic" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.topic((Integer) shot[6])).line();
+                    default -> com.hexhaki.piece.npc.SeaTalk.open(c).line();
+                };
+                if (said.length() > line.length()) {
+                    line = said;
+                    best = c;
+                }
+            }
+            com.hexhaki.piece.npc.SeaTalk.Context c = best;
+            com.hexhaki.piece.npc.SeaTalk.Page page = com.hexhaki.piece.npc.SeaTalk.open(c);
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
+            for (int i = 0; i < page.choices().size(); i++) {
+                labels.add(page.label(i));
+                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), 0));
+            }
+            com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(),
+                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), c.regard(), false, com.hexhaki.piece.npc.SeaTalk.tag(c),
+                line, labels, kinds);
+            com.hexhaki.piece.ui.SeaTalkView.Motion motion = com.hexhaki.piece.ui.SeaTalkView.Motion.still(c.regard());
+            for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
+                int w = size[0];
+                int h = size[1];
+                save(dir, shot[0] + (w == 480 ? "" : "-small"), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    cv.fill(w / 2 - 6, h * 30 / 100, w / 2 + 6, h * 55 / 100, 0xFF3A4A7A);
+                    com.hexhaki.piece.ui.SeaTalkView.draw(cv, w, h, model, w * 0.5, h - 30, 4.0, motion);
+                });
+            }
+        }
     }
 
     static void save(String dir, String name, int w, int h, java.util.function.Consumer<UiCanvas> draw) throws Exception {

@@ -2,6 +2,7 @@ package com.hexhaki.piece;
 
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaBonds;
+import com.hexhaki.piece.npc.SeaLines;
 import com.hexhaki.piece.npc.SeaNames;
 import com.hexhaki.piece.npc.SeaTalk;
 import java.nio.file.Files;
@@ -22,6 +23,7 @@ public final class TalkTests {
         crew();
         bands();
         civilians();
+        standing();
         Check.done("TalkTests");
     }
 
@@ -161,5 +163,169 @@ public final class TalkTests {
         Check.that(trades.size() == SeaTalk.Trade.values().length, "every trade has a look");
         Check.that(!SeaNames.given(1, true).equals(SeaNames.given(1, false)), "women's and men's names");
         Check.that(CivilianRules.FAR > CivilianRules.NEAR && CivilianRules.CROWD > 0, "townsfolk spawn numbers in range");
+    }
+
+    // ------------------------------------------------------------------ 4.2.7: by where the player stands
+
+    static SeaTalk.Context stood(SeaTalk.Speaker speaker, SeaTalk.Temper temper, Standing standing, int regard, int seed) {
+        return new SeaTalk.Context(speaker, temper, seed % 3, seed % 2 == 0, SeaNames.given(seed, seed % 2 == 0), seed,
+            speaker == SeaTalk.Speaker.CIVILIAN ? SeaTalk.Trade.of(seed) : null, standing.side(), regard, false, false, false, false, 0, false,
+            false, true, SeaTalk.Family.NONE, standing);
+    }
+
+    /** The bands each speaker talks to (a pirate to pirates, drifters, and in terror to Admirals; a marine to marines and drifters). */
+    static String[] bandsOf(String speaker) {
+        return switch (speaker) {
+            case "pirate" -> new String[] {"p0", "p1", "p2", "p3", "p4", "p5", "n", "m4", "m5"};
+            case "marine" -> new String[] {"m0", "m1", "m2", "m3", "m4", "m5", "n"};
+            default -> new String[] {"p0", "p1", "p2", "p3", "p4", "p5", "m0", "m1", "m2", "m3", "m4", "m5", "n"};
+        };
+    }
+
+    static String[] tempersOf(String speaker) {
+        return switch (speaker) {
+            case "pirate" -> new String[] {"rowdy", "cunning", "loyal"};
+            case "marine" -> new String[] {"dutiful", "stern", "easy"};
+            default -> new String[] {"kind", "timid", "gruff", "chatty", "shrewd"};
+        };
+    }
+
+    /**
+     * 4.2.7 (the owner: "reactions to every different like rank for every single thing ... pirates ... terrified of you, and I mean
+     * terrified if you reach admiral ... thousands ... of interactions"): every speaker has words for every band it talks to, in every
+     * temper, in every situation; the bands and titles by renown; a pirate before an Admiral begs and runs; the great are let off what a
+     * small name is not; famous names find crews sooner.
+     */
+    static void standing() {
+        SeaLines lines;
+        try (java.io.InputStream in = Files.newInputStream(Path.of("src/main/resources/assets/hexhaki/talk/standing.txt"))) {
+            lines = SeaLines.read(in);
+        } catch (java.io.IOException failure) {
+            Check.that(false, "standing.txt reads: " + failure);
+            return;
+        }
+        SeaLines.use(lines);
+        java.util.Set<String> speakers = java.util.Set.of(SeaLines.SPEAKERS);
+        java.util.Set<String> situations = java.util.Set.of(SeaLines.SITUATIONS);
+        java.util.Set<String> distinct = new java.util.HashSet<>();
+        for (SeaLines.Line line : lines.lines()) {
+            Check.that(speakers.contains(line.speaker()) && situations.contains(line.situation()), "a known speaker and situation: " + line);
+            for (String band : line.bands()) {
+                Check.that(java.util.Arrays.asList(bandsOf(line.speaker())).contains(band), line.speaker() + " talks to " + band + ": " + line);
+                Check.that(!line.text().contains("{figure}") || band.startsWith("p"), "a bounty only for pirates: " + line);
+            }
+            for (String temper : line.tempers()) {
+                Check.that(java.util.Arrays.asList(tempersOf(line.speaker())).contains(temper), "its own temper: " + line);
+            }
+            line(line.text(), "standing line");
+            Check.that(distinct.add(line.speaker() + line.situation() + line.text()), "no line twice: " + line.text());
+        }
+        Check.that(lines.lines().size() >= 450, "hundreds of hand-written lines (" + lines.lines().size() + ")");
+        // every speaker, band, temper and situation it has
+        java.util.Set<String> sentences = new java.util.HashSet<>();
+        for (String speaker : SeaLines.SPEAKERS) {
+            for (String band : bandsOf(speaker)) {
+                for (String temper : tempersOf(speaker)) {
+                    for (String situation : SeaLines.SITUATIONS) {
+                        boolean needed = !(situation.equals("kind") && !speaker.equals("civilian")) && !(situation.startsWith("topic")
+                            && speaker.equals("pirate") && band.startsWith("m") && !band.equals("m4") && !band.equals("m5"))
+                            && !(situation.equals("invite") && (speaker.equals("civilian") || band.equals("n") || speaker.equals("pirate")
+                            && band.startsWith("m")));
+                        java.util.List<String> found = lines.find(speaker, situation, band, temper);
+                        Check.that(!needed || !found.isEmpty(), speaker + " " + temper + " has a " + situation + " for " + band);
+                        Check.that(!situation.equals("greet") || found.size() >= 2, speaker + " " + temper + " greets " + band + " more than one way");
+                        // every title of the band, filled
+                        for (long renown : renownsOf(band)) {
+                            Standing st = new Standing(band.startsWith("p") ? Faction.PIRATE : band.startsWith("m") ? Faction.MARINE : Faction.UNSET,
+                                renown);
+                            Check.that(st.band().equals(band), "renown " + renown + " is " + band);
+                            for (String text : found) {
+                                String filled = SeaLines.fill(text, st, "Ann");
+                                Check.that(!filled.contains("{") && !filled.contains("}"), "every placeholder filled: " + filled);
+                                sentences.add(filled);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Check.that(sentences.size() >= 1000, "thousands of things said (" + sentences.size() + " distinct)");
+        // the bands and titles
+        Check.that(new Standing(Faction.PIRATE, 0).band().equals("p0") && new Standing(Faction.PIRATE, 150_000_000L).band().equals("p2")
+            && new Standing(Faction.PIRATE, 150_000_000L).title().equals("Supernova"), "a pirate's band and title by bounty");
+        Check.that(new Standing(Faction.PIRATE, PieceRules.top(Faction.PIRATE)).band().equals("p5"), "the King's band");
+        Check.that(new Standing(Faction.MARINE, 4000).admiral() && !new Standing(Faction.MARINE, 3999).admiral()
+            && new Standing(Faction.MARINE, 7000).admiral() && !new Standing(Faction.PIRATE, 9_000_000_000L).admiral(), "an Admiral from 4000 merit");
+        Check.that(Standing.NONE.band().equals("n") && new Standing(Faction.MARINE, 7000).band().equals("m5"), "the drifter's and the Fleet Admiral's");
+        // a pirate before an Admiral: it talks (begs), terror on every page, it runs when told to
+        for (SeaTalk.Temper temper : new SeaTalk.Temper[] {SeaTalk.Temper.ROWDY, SeaTalk.Temper.CUNNING, SeaTalk.Temper.LOYAL}) {
+            for (long merit : new long[] {4000, 7000}) {
+                for (int seed = 0; seed < 9; seed++) {
+                    Standing admiral = new Standing(Faction.MARINE, merit);
+                    SeaTalk.Context c = stood(SeaTalk.Speaker.PIRATE, temper, admiral, seed * 7 - 20, seed);
+                    Check.that(c.terrified() && SeaTalk.talks(c), "a pirate talks to an Admiral: it begs");
+                    Check.that(!SeaTalk.talks(stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.MARINE, 3999), 0, seed)),
+                        "a Vice Admiral it still fights");
+                    SeaTalk.Page page = SeaTalk.open(c);
+                    Check.that(lines.find("pirate", "greet", admiral.band(), temper.name()).stream()
+                        .anyMatch(t -> SeaLines.fill(t, admiral, c.given()).equals(page.line())), "terrified: " + page.line());
+                    Check.that(page.choices().equals(List.of(SeaTalk.Choice.WHO, SeaTalk.Choice.CHAT, SeaTalk.Choice.NEWS, SeaTalk.Choice.INSULT,
+                        SeaTalk.Choice.LEAVE)), "terrified: no crew, no romance, it answers and it runs");
+                    Check.that(SeaTalk.answer(c, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.FLEE, "told off, it runs for its life");
+                    String news = SeaTalk.answer(c, SeaTalk.Choice.NEWS).line();
+                    Check.that(lines.find("pirate", "news", admiral.band(), temper.name()).stream()
+                        .anyMatch(t -> SeaLines.fill(t, admiral, c.given()).equals(news)), "terrified: it spills its crew's secrets");
+                }
+            }
+        }
+        // the great are let off: an Emperor told off by a pirate of their own side is never fought; a small name may be
+        for (int seed = 0; seed < 30; seed++) {
+            for (SeaTalk.Temper temper : new SeaTalk.Temper[] {SeaTalk.Temper.ROWDY, SeaTalk.Temper.CUNNING, SeaTalk.Temper.LOYAL}) {
+                SeaTalk.Context emperor = stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.PIRATE, 3_500_000_000L), -30, seed);
+                Check.that(SeaTalk.answer(emperor, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "nobody draws on an Emperor");
+            }
+            SeaTalk.Context admiralToMarine = stood(SeaTalk.Speaker.MARINE, SeaTalk.Temper.STERN, new Standing(Faction.MARINE, 4000), -30, seed);
+            Check.that(SeaTalk.answer(admiralToMarine, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "a Marine never fights an Admiral");
+            SeaTalk.Context king = stood(SeaTalk.Speaker.CIVILIAN, SeaTalk.Temper.GRUFF, new Standing(Faction.PIRATE, PieceRules.top(Faction.PIRATE)),
+                0, seed);
+            Check.that(SeaTalk.answer(king, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.FLEE, "even the gruff run from the King");
+        }
+        // famous names find a crew sooner: an Emperor at a stranger's trust, a nobody only a friend's
+        SeaTalk.Context emperor = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 3_000_000_000L), 0, 3);
+        Check.that(SeaTalk.open(emperor).choices().contains(SeaTalk.Choice.INVITE)
+            && SeaTalk.answer(emperor, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.ALLY, "an Emperor's invitation is never refused");
+        SeaTalk.Context nobody = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 0), 15, 3);
+        Check.that(SeaTalk.answer(nobody, SeaTalk.Choice.INVITE).effect() != SeaTalk.Effect.ALLY, "a nobody earns their crew");
+        SeaTalk.Context supernova = stood(SeaTalk.Speaker.PIRATE, SeaTalk.Temper.LOYAL, new Standing(Faction.PIRATE, 120_000_000L), 25, 3);
+        Check.that(SeaTalk.answer(supernova, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.ALLY, "a Supernova at a friendly trust");
+        // a stranger always greets who they are (from the lines of their band)
+        for (String band : new String[] {"p0", "p3", "p5", "n"}) {
+            Standing st = new Standing(band.equals("n") ? Faction.UNSET : Faction.PIRATE, renownsOf(band)[0]);
+            for (int seed = 0; seed < 12; seed++) {
+                SeaTalk.Context c = stood(SeaTalk.Speaker.CIVILIAN, SeaTalk.Temper.of(SeaTalk.Speaker.CIVILIAN, seed), st, 0, seed);
+                String greet = SeaTalk.open(c).line();
+                Check.that(lines.find("civilian", "greet", band, c.temper().name()).stream()
+                    .anyMatch(t -> SeaLines.fill(t, st, c.given()).equals(greet)), "a stranger greets a " + band + " as one: " + greet);
+            }
+        }
+    }
+
+    /** Renown in each band (every title it holds). */
+    static long[] renownsOf(String band) {
+        return switch (band) {
+            case "p0" -> new long[] {0L, 1_000_000L};
+            case "p1" -> new long[] {30_000_000L};
+            case "p2" -> new long[] {100_000_000L, 300_000_000L};
+            case "p3" -> new long[] {1_000_000_000L};
+            case "p4" -> new long[] {3_000_000_000L};
+            case "p5" -> new long[] {5_564_800_000L};
+            case "m0" -> new long[] {0L, 10L, 40L};
+            case "m1" -> new long[] {100L, 220L, 400L};
+            case "m2" -> new long[] {700L, 1100L};
+            case "m3" -> new long[] {1700L, 2500L};
+            case "m4" -> new long[] {4000L};
+            case "m5" -> new long[] {7000L};
+            default -> new long[] {0L};
+        };
     }
 }

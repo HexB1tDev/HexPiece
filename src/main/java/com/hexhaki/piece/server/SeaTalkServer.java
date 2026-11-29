@@ -84,7 +84,7 @@ public final class SeaTalkServer {
             return false; // 4.2.0: only its parent talks with a child
         }
         SeaTalk.Context c = context(player, npc);
-        if (c == null || !SeaTalk.talks(c.speaker(), c.player(), c.regard())) {
+        if (c == null || !SeaTalk.talks(c)) {
             return false;
         }
         send(player, npc, c, SeaTalk.open(c), Mode.MAIN);
@@ -141,6 +141,9 @@ public final class SeaTalkServer {
                 }
                 if (reply.effect() == SeaTalk.Effect.FLEE && npc instanceof Civilian civilian) {
                     civilian.run(player, now);
+                }
+                if (reply.effect() == SeaTalk.Effect.FLEE && npc instanceof SeaFighter fighter) {
+                    fighter.flee(player, now); // 4.2.7: a pirate told off by an Admiral runs for its life
                 }
                 if (reply.line().isEmpty()) {
                     close(player, npc);
@@ -278,7 +281,8 @@ public final class SeaTalkServer {
         }
         return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, given, seed, trade, flag,
             bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
-            bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family);
+            bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family,
+            new com.hexhaki.piece.Standing(ProfileServer.of(player).faction(), ProfileServer.of(player).renown()));
     }
 
     /** What happened in the talk kept on the NPC: the trust's change, its name asked, a topic told, today's chat, news, kind word. */

@@ -1,6 +1,7 @@
 package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.Standing;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -109,12 +110,24 @@ public final class SeaTalk {
      */
     public record Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player,
                           int regard, boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday,
-                          boolean kindToday, boolean allyRoom, Family family) {
+                          boolean kindToday, boolean allyRoom, Family family, Standing standing) {
         public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
                        boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
                        boolean allyRoom) {
             this(speaker, temper, rank, female, given, seed, trade, player, regard, ally, following, chattedToday, asked, learned, newsToday,
-                kindToday, allyRoom, Family.NONE);
+                kindToday, allyRoom, Family.NONE, Standing.NONE);
+        }
+
+        public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
+                       boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
+                       boolean allyRoom, Family family) {
+            this(speaker, temper, rank, female, given, seed, trade, player, regard, ally, following, chattedToday, asked, learned, newsToday,
+                kindToday, allyRoom, family, Standing.NONE);
+        }
+
+        /** 4.2.7 (the owner: "pirates ... terrified of you, and I mean terrified if you reach admiral"): a pirate before an Admiral. */
+        public boolean terrified() {
+            return this.speaker == Speaker.PIRATE && this.standing.admiral();
         }
 
         public boolean sameSide() {
@@ -192,6 +205,36 @@ public final class SeaTalk {
             || speaker == Speaker.MARINE && player == Faction.PIRATE);
     }
 
+    /** 4.2.7: whether it talks with them now: as {@link #talks(Speaker, Faction, int)}, and a pirate before an Admiral always does (it begs). */
+    public static boolean talks(Context c) {
+        return c.terrified() || talks(c.speaker(), c.player(), c.regard());
+    }
+
+    /**
+     * 4.2.7: what it says in {@code situation} (SeaLines.SITUATIONS) to a player who stands where they stand (the player's title, bounty
+     * or merit and its own name in it); null when it has nothing of the kind (a child; a context without a standing to the flag).
+     */
+    static String said(Context c, String situation, int roll) {
+        if (c.standing().side() != c.player() || c.speaker() == Speaker.CHILD) {
+            return null;
+        }
+        String speaker = c.speaker() == Speaker.PIRATE ? "pirate" : c.speaker() == Speaker.MARINE ? "marine" : "civilian";
+        List<String> found = SeaLines.get().find(speaker, situation, c.standing().band(), c.temper().name());
+        return found.isEmpty() ? null : SeaLines.fill(pick(found.toArray(new String[0]), roll), c.standing(), c.given());
+    }
+
+    /**
+     * 4.2.7: how much it must trust a player of its side before it sails with them, by their standing: a famous name asks less (a
+     * Supernova or a captain FRIENDLY, an Emperor, the King, an Admiral or the Fleet Admiral anyone who does not dislike them).
+     */
+    static int inviteAt(Context c) {
+        if (c.standing().side() != c.player()) {
+            return SeaBonds.FRIEND;
+        }
+        int level = c.standing().level();
+        return level >= 4 ? 0 : level >= 2 ? SeaBonds.FRIENDLY : SeaBonds.FRIEND;
+    }
+
     /** Its title on the talk: "Pirate Officer", "Marine Captain", a civilian's trade. */
     public static String title(Context c) {
         return switch (c.speaker()) {
@@ -247,6 +290,15 @@ public final class SeaTalk {
             out.add(Choice.LEAVE);
             return out;
         }
+        if (c.terrified()) {
+            // 4.2.7: a pirate before an Admiral: it answers whatever it is asked, and runs when told to
+            out.add(Choice.WHO);
+            out.add(Choice.CHAT);
+            out.add(Choice.NEWS);
+            out.add(Choice.INSULT);
+            out.add(Choice.LEAVE);
+            return out;
+        }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
         out.add(Choice.NEWS);
@@ -257,7 +309,7 @@ public final class SeaTalk {
             if (c.ally()) {
                 out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
                 out.add(Choice.PART);
-            } else if (c.regard() >= SeaBonds.FRIENDLY) {
+            } else if (c.regard() >= Math.min(SeaBonds.FRIENDLY, inviteAt(c))) {
                 out.add(Choice.INVITE);
             }
         }
@@ -329,9 +381,9 @@ public final class SeaTalk {
             return new Reply(topic(c, topic), known ? 0 : SeaBonds.TOPIC, Effect.NONE);
         }
         return switch (choice) {
-            case WHO -> new Reply(who(c), c.asked() ? 0 : SeaBonds.WHO, Effect.NONE);
+            case WHO -> new Reply(whoKnown(c), c.asked() ? 0 : SeaBonds.WHO, Effect.NONE);
             case CHAT -> c.chattedToday() ? new Reply(pick(TALKED_OUT, c.seed()), 0, Effect.TOPICS)
-                : new Reply(pick(TOPICS_OPENED, c.seed() + c.regard()), SeaBonds.CHAT, Effect.TOPICS);
+                : new Reply(chatOpened(c), SeaBonds.CHAT, Effect.TOPICS);
             case NEWS -> new Reply(news(c), c.newsToday() ? 0 : SeaBonds.NEWS, Effect.NONE);
             case BACK -> new Reply(pick(BACK_TO, c.seed() + c.regard()), 0, Effect.BACK);
             case KIND_WORD -> kindWord(c);
@@ -356,6 +408,13 @@ public final class SeaTalk {
         String loved = loved(c);
         if (loved != null) {
             return loved;
+        }
+        // 4.2.7: a pirate before an Admiral: terror, whatever it thought of them
+        if (c.terrified()) {
+            String begs = said(c, "greet", seed + c.regard());
+            if (begs != null) {
+                return begs;
+            }
         }
         if (c.ally()) {
             return switch (c.speaker()) {
@@ -383,6 +442,13 @@ public final class SeaTalk {
                 default -> pick(new String[] {"Oh, it's you! Come here, I saved you something.", "My favourite traveller! The town feels safer with you around.",
                     "Back again? I was just thinking about you."}, seed);
             };
+        }
+        // 4.2.7: who they are, as it sees them: a stranger always, a friendly one every other time
+        if (band != SeaBonds.Band.FRIEND && (band != SeaBonds.Band.FRIENDLY || Math.floorMod(seed + c.regard(), 2) == 0)) {
+            String known = said(c, "greet", seed * 31 + c.regard());
+            if (known != null) {
+                return known;
+            }
         }
         if (band == SeaBonds.Band.FRIENDLY) {
             return switch (c.speaker()) {
@@ -456,6 +522,18 @@ public final class SeaTalk {
         return pick(new String[] {"Oh, hello there. Not from around here, are you?", "Welcome, traveller. What brings you to our shore?"}, c.seed());
     }
 
+    /** 4.2.7: its name and who it is, then what it makes of who the player is. */
+    static String whoKnown(Context c) {
+        String them = said(c, "who", c.seed() * 7 + c.regard());
+        return them == null ? who(c) : who(c) + " " + them;
+    }
+
+    /** 4.2.7: what it says as the topics' page opens: by the player's standing, or as before. */
+    static String chatOpened(Context c) {
+        String standing = c.terrified() || Math.floorMod(c.seed() + c.regard(), 3) != 0 ? said(c, "chat", c.seed() + c.regard()) : null;
+        return standing != null ? standing : pick(TOPICS_OPENED, c.seed() + c.regard());
+    }
+
     static String who(Context c) {
         String given = c.given();
         return switch (c.speaker()) {
@@ -498,12 +576,15 @@ public final class SeaTalk {
 
     static String topic(Context c, int topic) {
         int roll = c.seed() * 7 + topic * 13 + c.regard();
-        return switch (c.speaker()) {
+        String told = switch (c.speaker()) {
             case PIRATE -> pirateTopic(c, topic, roll);
             case MARINE -> marineTopic(c, topic, roll);
             case CHILD -> childTopic(c, topic, roll);
             default -> civilianTopic(c, topic, roll);
         };
+        // 4.2.7: and what it makes of the player on that (every other time; a terrified pirate every time)
+        String them = c.terrified() || Math.floorMod(roll, 2) == 0 ? said(c, "topic" + topic, roll * 3 + 1) : null;
+        return them == null ? told : told + " " + them;
     }
 
     static String pirateTopic(Context c, int topic, int roll) {
@@ -597,6 +678,13 @@ public final class SeaTalk {
 
     static String news(Context c) {
         int roll = c.seed() + c.regard() * 3;
+        // 4.2.7: news of the player themselves (two times in five; a terrified pirate spills its crew's secrets every time)
+        if (c.terrified() || Math.floorMod(roll, 5) < 2) {
+            String standing = said(c, "news", roll);
+            if (standing != null) {
+                return standing;
+            }
+        }
         return switch (c.speaker()) {
             case PIRATE -> pick(new String[] {"Word is a Marine warship's sailing this way. Time to drink faster!",
                 "A crew from the New World sank three warships in one night. Three!", "They raised the bounties again. Prices of fame, eh?",
@@ -613,6 +701,10 @@ public final class SeaTalk {
     static Reply kindWord(Context c) {
         if (c.kindToday()) {
             return new Reply("You've already been so kind today.", 0, Effect.NONE);
+        }
+        String standing = Math.floorMod(c.seed() + c.regard(), 2) == 0 ? said(c, "kind", c.seed() + c.regard()) : null;
+        if (standing != null) {
+            return new Reply(standing, SeaBonds.KIND, Effect.NONE);
         }
         String line = switch (c.temper()) {
             case TIMID -> "Th-thank you. You too. Be careful out there.";
@@ -631,13 +723,17 @@ public final class SeaTalk {
         if (c.speaker() == Speaker.CIVILIAN || !c.sameSide()) {
             return new Reply("That life isn't for me.", 0, Effect.NONE);
         }
-        if (c.regard() < SeaBonds.FRIEND) {
+        if (c.regard() < inviteAt(c)) {
             return new Reply(c.speaker() == Speaker.PIRATE ? "Sail with you? We've barely shared a drink. Earn it first."
                 : "I appreciate the offer, but I don't know you well enough yet.", 0, Effect.NONE);
         }
         if (!c.allyRoom()) {
             return new Reply(c.speaker() == Speaker.PIRATE ? "Your ship's crowded enough already, Captain." : "You've got enough men under you already.", 0,
                 Effect.NONE);
+        }
+        String standing = said(c, "invite", c.seed() + c.regard());
+        if (standing != null) {
+            return new Reply(standing, 0, Effect.ALLY);
         }
         return new Reply(switch (c.temper()) {
             case ROWDY -> "HA! Finally! Let's go make some noise!";
@@ -663,6 +759,18 @@ public final class SeaTalk {
     }
 
     static Reply insult(Context c) {
+        // 4.2.7: told off by someone far above it, it goes (a terrified pirate runs; townsfolk before the great run or give way); a
+        // small name gets what it always got, every other time in words for who they are
+        Reply standing = insultByStanding(c);
+        if (standing != null) {
+            return standing;
+        }
+        Reply before = insultAsBefore(c);
+        String line = Math.floorMod(c.seed() + c.regard(), 2) == 0 ? said(c, "insult", c.seed() + c.regard()) : null;
+        return line == null ? before : new Reply(line, before.regard(), before.effect());
+    }
+
+    static Reply insultAsBefore(Context c) {
         int after = SeaBonds.clamp(c.regard() + SeaBonds.INSULT);
         if (c.speaker() == Speaker.CIVILIAN) {
             return switch (c.temper()) {
@@ -685,6 +793,29 @@ public final class SeaTalk {
             case STERN -> new Reply("Insubordination. You'll answer for that.", SeaBonds.INSULT, after <= SeaBonds.ENEMY ? Effect.ANGER : Effect.CLOSE);
             case EASY -> new Reply("Wow. Okay. I'm telling the Commodore.", SeaBonds.INSULT, Effect.CLOSE);
             default -> new Reply("That's unbecoming of a Marine. Dismissed.", SeaBonds.INSULT, Effect.CLOSE);
+        };
+    }
+
+    /** 4.2.7: the answer to "Get out of my sight." from someone far above it (null: as before). */
+    static Reply insultByStanding(Context c) {
+        String line = said(c, "insult", c.seed() + c.regard());
+        if (line == null) {
+            return null;
+        }
+        int level = c.standing().level();
+        if (c.terrified()) {
+            return new Reply(line, SeaBonds.INSULT, Effect.FLEE);
+        }
+        return switch (c.speaker()) {
+            case PIRATE -> level >= 2 && c.player() == Faction.PIRATE ? new Reply(line, SeaBonds.INSULT, Effect.CLOSE) : null;
+            case MARINE -> level >= 1 && c.player() == Faction.MARINE ? new Reply(line, SeaBonds.INSULT, Effect.CLOSE) : null;
+            default -> {
+                if (!c.player().choice() || level < 2) {
+                    yield null;
+                }
+                boolean runs = level >= 4 && c.player() == Faction.PIRATE || c.temper() == Temper.TIMID || c.temper() == Temper.KIND;
+                yield new Reply(line, SeaBonds.INSULT, runs ? Effect.FLEE : Effect.CLOSE);
+            }
         };
     }
 

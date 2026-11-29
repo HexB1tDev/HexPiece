@@ -1,0 +1,60 @@
+package com.hexhaki.piece;
+
+/**
+ * 4.2.7 (the owner: "We need like reactions to every different like rank for every single thing. It's like a grand pirate, just being
+ * like, okay, yeah, fine. To just, just being a normal person, if you're neutral ... I also need pirates to like be like terrified of
+ * you, and I mean terrified if you reach admiral"): where a player stands in the world, as the sea's people see it (pure): their flag and
+ * renown (a pirate's bounty, a marine's merit), their exact title (PieceRules.title), and the band their lines are written for
+ * ({@link #band}: six a side, from the pirate nobody to the King of the Pirates, from the recruit to the Fleet Admiral; a drifter's own).
+ */
+public record Standing(Faction side, long renown) {
+    public static final Standing NONE = new Standing(Faction.UNSET, 0L);
+    /** The bands: a pirate's (by bounty), a marine's (by merit), a drifter's. */
+    public static final String[] PIRATE_BANDS = {"p0", "p1", "p2", "p3", "p4", "p5"};
+    public static final String[] MARINE_BANDS = {"m0", "m1", "m2", "m3", "m4", "m5"};
+    public static final String NEUTRAL = "n";
+    /** Where each band starts: a pirate's bounty (Rookie and under, Wanted Pirate, Supernova and Notorious Captain, Warlord, Emperor, King). */
+    static final long[] PIRATE_FROM = {0L, 30_000_000L, 100_000_000L, 1_000_000_000L, 3_000_000_000L, 5_564_800_000L};
+    /** A marine's merit (enlisted, officers, captains and commodores, rear and vice admirals, Admiral, Fleet Admiral). */
+    static final long[] MARINE_FROM = {0L, 100L, 700L, 1700L, 4000L, 7000L};
+
+    /** Its band's index (0 to 5; 0 for a drifter). */
+    public int level() {
+        long[] from = this.side == Faction.PIRATE ? PIRATE_FROM : this.side == Faction.MARINE ? MARINE_FROM : null;
+        if (from == null) {
+            return 0;
+        }
+        int level = 0;
+        for (int i = 0; i < from.length; i++) {
+            if (this.renown >= from[i]) {
+                level = i;
+            }
+        }
+        return level;
+    }
+
+    /** The band its lines are written for: "p0" to "p5", "m0" to "m5", "n". */
+    public String band() {
+        return this.side == Faction.PIRATE ? PIRATE_BANDS[level()] : this.side == Faction.MARINE ? MARINE_BANDS[level()] : NEUTRAL;
+    }
+
+    /** Its exact title ("Supernova", "Vice Admiral"; "Drifter"). */
+    public String title() {
+        return PieceRules.title(this.side, this.renown);
+    }
+
+    /** An Admiral or the Fleet Admiral: every pirate is terrified of them (the owner: "terrified if you reach admiral"). */
+    public boolean admiral() {
+        return this.side == Faction.MARINE && this.renown >= MARINE_FROM[4];
+    }
+
+    /** Its bounty as the posters print it ("300,000,000"), or its merit. */
+    public String figure() {
+        return PieceRules.berries(this.renown);
+    }
+
+    /** Known far and wide: a pirate from Warlord up, a marine from Rear Admiral up. */
+    public boolean famous() {
+        return this.side.choice() && level() >= 3;
+    }
+}

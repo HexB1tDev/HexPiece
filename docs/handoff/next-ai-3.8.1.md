@@ -2152,3 +2152,26 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - Tests: FamilyTests.kibble (files, no creative tab or data, the devoted married Marine's page), StyleTests (the new top, top()).
 - Next: 88 item 3 (reactions by rank to everything; pirates TERRIFIED of an admiral; thousands of lines) as 4.2.7, then item 4 (NPCs
   scared of sea kings), 5 (the wanted stars), 6 (island events), 7 (villages).
+
+## 92. 4.2.7: reactions by rank, pirates terrified of admirals (88 item 3)
+- Standing (pure record: side, renown): band() "p0".."p5" (bounty from 0, 30M, 100M, 1B, 3B, 5.5648B), "m0".."m5" (merit from 0, 100,
+  700, 1700, 4000, 7000), "n"; title(), figure(), admiral() (Marine 4000+), famous().
+- assets/hexhaki/talk/standing.txt (about 700 lines; build.py allows assets/hexhaki/talk/): "speaker situation bands tempers | words",
+  situations greet who news invite insult kind chat topic0..topic5; {title} {figure} {name}. npc/SeaLines reads it (get() from the jar;
+  use() for tests and previews).
+- npc/SeaTalk: Context has a Standing (SeaTalkServer.context gives the real one; the old constructors give Standing.NONE, which never
+  matches a flag, so every old test's words are as before); said(c, situation, roll) only when the standing is the flag's. The greeting:
+  a stranger always by standing, a friendly one every other time, a friend as before; who + its word on them; news 2 in 5 (a terrified
+  pirate always: its crew's secrets); every topic + its word every other time; chat's opening 2 in 3; kind word every other; invite: the
+  trust needed by band (inviteAt: FRIEND, FRIENDLY from p2/m2, 0 from p4/m4) and the band's acceptance; insult: insultByStanding (a
+  terrified pirate FLEE; a pirate to p2+ of its side CLOSE; a marine to m1+ CLOSE; townsfolk to p2+/m2+ CLOSE or FLEE (timid, kind;
+  everyone before p4+)), else as before with the band's words every other time.
+- Terrified (Context.terrified(): a pirate before an Admiral): talks(c) true (it begs), its page WHO CHAT NEWS INSULT LEAVE.
+- npc/SeaFighter: dreads(player) (a pirate before an Admiral player, not creative/spectator, not its leader); foe and foeOrRevenge
+  never an Admiral; terror(): an Admiral within TERROR 16 sends it running (TERROR_RUN 100 ticks, speed 1.4, navigation 12 blocks
+  away, again while near), unless it is being talked to (then it stands); struck by one, it runs; flee(from, now) (also the talk's FLEE).
+- Rendered and judged: docs/images/talk-standing-4.2.7.png (UiPreview "talk": the terrified page, its news, the longest who to an
+  Emperor, the King greeted, a topic to the Fleet Admiral, a Marine before an Admiral: every line fits in two rows of the box).
+- Tests: TalkTests.standing (every speaker, band, temper, situation it needs has lines, greetings two ways; every placeholder filled;
+  1000+ distinct sentences over the bands' titles; the terror; the great let off; the crews by fame; a stranger greeted by band).
+- Next: 88 item 4 (NPCs scared of sea kings: the Lord of the Coast) as 4.2.8, then 5 (the wanted stars), 6 (island events), 7 (villages).

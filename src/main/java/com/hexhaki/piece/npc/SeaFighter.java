@@ -110,6 +110,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
      */
     private long talkUntil = -1;
     private LivingEntity talkWith;
+    /** 4.2.7: running for its life from (a pirate from an Admiral), until. */
+    private LivingEntity runFrom;
+    private long runUntil = -1;
+    /** 4.2.7: how near an Admiral sends a pirate running (blocks), for how long (ticks), how fast. */
+    static final double TERROR = 16.0;
+    static final int TERROR_RUN = 100;
+    static final double TERROR_SPEED = 1.4;
     private String leader = "";
     private boolean following;
     private ServerPlayer leaderSeen;
@@ -340,7 +347,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
 
     /** Someone it fights: the other side's fighters, players under the other flag (not in creative), or whoever it is already after. */
     boolean foe(LivingEntity other) {
-        if (other == null || other == this || !other.m_6084_() || other.m_5833_() || this.ally(other)) {
+        if (other == null || other == this || !other.m_6084_() || other.m_5833_() || this.ally(other) || this.dreads(other)) {
             return false;
         }
         if (other instanceof Player player && player.m_7500_()) {
@@ -383,7 +390,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     }
 
     boolean foeOrRevenge(LivingEntity other) {
-        if (other == null || !other.m_6084_() || other.m_5833_() || this.ally(other)) {
+        if (other == null || !other.m_6084_() || other.m_5833_() || this.ally(other) || this.dreads(other)) {
             return false;
         }
         return !(other instanceof Player player && player.m_7500_());
@@ -421,6 +428,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         }
         if (this.foe != null || this.move != null) {
             this.endGesture(now);
+        }
+        // 4.2.7: a pirate near an Admiral runs for its life
+        if (this.move == null && this.terror(level, now)) {
+            this.endGesture(now);
+            return;
         }
         if (this.style().sword()) {
             this.swordBrain(level, now);
@@ -501,6 +513,54 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (!this.leader.isEmpty()) {
             this.getPersistentData().m_128379_("HexPieceStays", true); // it does not vanish when no one is near any more
         }
+    }
+
+    /**
+     * 4.2.7 (the owner: "pirates ... terrified of you, and I mean terrified if you reach admiral"): a pirate before a player who is an
+     * Admiral or the Fleet Admiral (not one it sails with: the Love Kibble's devoted): it never fights them, it runs.
+     */
+    boolean dreads(LivingEntity other) {
+        if (this.faction() != Faction.PIRATE || !(other instanceof ServerPlayer player) || player.m_7500_() || player.m_5833_()
+            || this.leader.equals(player.m_20148_().toString())) {
+            return false;
+        }
+        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
+        return new com.hexhaki.piece.Standing(profile.faction(), profile.renown()).admiral();
+    }
+
+    /** 4.2.7: it runs from {@code from} for its life (TERROR_RUN ticks; again while they are near), fighting no one. */
+    public void flee(LivingEntity from, long now) {
+        this.runFrom = from;
+        this.runUntil = now + TERROR_RUN;
+        this.foe = null;
+        this.talkWith = null;
+    }
+
+    /** 4.2.7: an Admiral within TERROR who is not talking with it: it runs. True while it runs. */
+    boolean terror(ServerLevel level, long now) {
+        if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
+            this.runFrom = null; // caught and spoken to: it stands, shaking, and answers
+            return false;
+        }
+        if (this.faction() == Faction.PIRATE && now % 10 == 0 && (this.talkWith == null || now >= this.talkUntil)) {
+            for (ServerPlayer player : level.m_6443_(ServerPlayer.class, this.m_20191_().m_82400_(TERROR), p -> p.m_20280_(this) < TERROR * TERROR)) {
+                if (this.dreads(player)) {
+                    this.flee(player, now);
+                    break;
+                }
+            }
+        }
+        if (this.runFrom == null || now >= this.runUntil || !this.runFrom.m_6084_()) {
+            this.runFrom = null;
+            return false;
+        }
+        if (now % 10 == 0) {
+            double dx = this.m_20185_() - this.runFrom.m_20185_();
+            double dz = this.m_20189_() - this.runFrom.m_20189_();
+            double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+            this.m_21573_().m_26519_(this.m_20185_() + dx / l * 12.0, this.m_20186_(), this.m_20189_() + dz / l * 12.0, TERROR_SPEED);
+        }
+        return true;
     }
 
     /** 4.2.6: every grudge forgotten, its fight with whoever it fought over (the Love Kibble). */
@@ -915,6 +975,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         boolean hurt = super.m_6469_(source, amount);
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.foeOrRevenge(attacker)) {
             this.foe = attacker;
+        }
+        if (hurt && source.m_7639_() instanceof LivingEntity attacker && this.dreads(attacker) && this.m_9236_() != null) {
+            this.flee(attacker, this.m_9236_().m_46467_()); // 4.2.7: struck by an Admiral, it runs
         }
         return hurt;
     }
