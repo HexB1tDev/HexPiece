@@ -1657,3 +1657,8 @@ pure black (tubes still)"
   what it faces), back to the M after; no rearing while hovering. Flying, the level body's gust as before. ItsuPreview state gusthover.
   Rendered front, side, 3/4 (docs/images/itsumade-gust-hover-4.1.8.png).
 - Also seen fine: the Yokai Beam poured hovering (the ball in the open beak, the wings wide), the bite from the front.
+- 4.1.8's runs green. The pass went on (renders judged, nothing changed): from below (the owner's second screenshot's angle) hover,
+  fly, glide, fast, dive (the talons tucked back), carrying (the talons hanging with the grip, as they should); the hover's neck close
+  from the side through its beat (the S, the head on top; the near wing sweeping forward past the chest like a cape).
+- Possible next polish (not asked, judge first): the remiges are flat 4-point tubes in the bake (TUBES "remex" 4 x 6): close up they
+  read as flat boards; the rump plumes and purple crescents stand out sideways from behind (the owner's geometry).
