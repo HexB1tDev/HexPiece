@@ -2095,4 +2095,10 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
   - much bigger (it reads small beside the player);
   - swimming that flows: the owner's swim wave going all the time it moves, its whole body following the path it swims (no stiff loop),
     and moving through the water enough to be seen swimming.
-- 88 item 1 (the Love Kibble) was started in the working tree (the Entity stub's m_20310_ and its allowlist proof); it goes on after.
+- 88 item 1 (the Love Kibble) was started in the working tree (the Entity stub's m_20310_ and its allowlist proof); it goes on after
+  (the two lines parked out of 4.2.5, to be put back: Entity stub "hasPermissions(level)" m_20310_ (I)Z and its [srg] allowlist line:
+  yarn method_5687 hasPermissionLevel, intermediary bfj (I)Z l, joined.tsrg bfj "l (I)Z m_20310_").
+- Then, seeing the first render of the rework (a 3x Lord cruising just under the surface, its back breaking the water): "it does not
+  usually come to the surface unless its attacking something bro, also seriously it needs to be super big".
+  - So: it keeps DEEP (well under the surface) as it roams; it comes up only to attack (hunting, striking, breaching);
+  - SUPER big: far more than 3 times the owner's model.
