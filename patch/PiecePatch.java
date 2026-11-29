@@ -294,6 +294,9 @@ public final class PiecePatch implements Opcodes {
             CONQUEROR, "cinematic", 1},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "scheduleAftershocks", "(Lnet/minecraft/server/level/ServerPlayer;)V", CONQUEROR,
             "aftershocks", 1},
+        // 4.2.3 (the owner: "a pure stun and have a longer cooldown as well"): the release's cooldown goes through HexPiece, which gives
+        // a tap (the stare, server/ConquerorStare) its own longer one and every other release the original's
+        {CONTROLLER, "releaseConqueror", CONTROLLER, "conquerorReleaseCooldownTicks", "(I)J", CONQUEROR, "cooldown", 1},
         {CONTROLLER, "lambda$applyConqueror$1", CONTROLLER, "isConquerorCombatTarget", COMBAT_TARGET, CONQUEROR, "target", 1},
         {CONTROLLER, "lambda$forceMaxConquerorStun$2", CONTROLLER, "isConquerorCombatTarget", COMBAT_TARGET, CONQUEROR, "target", 1},
         // 2.5.1 (the owner: "evil gets one animation (EVIL/Disturbing) and good gets another (Peaceful/in pain)"): the charge's and the

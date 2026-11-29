@@ -922,8 +922,35 @@ public final class LightningTests {
         }
         Check.that(com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_gear5_charge", good).equals("conqueror_good_charge")
             && com.hexhaki.piece.haki.ConquerorStun.animation("supreme_conqueror_release", evil).equals("conqueror_evil_release")
-            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", evil).equals("conqueror_tap_point"),
-            "good and evil have their own; the tap is everyone's");
+            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", evil).equals("conqueror_tap_stare")
+            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", good).equals("conqueror_tap_stare")
+            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", 0).equals("conqueror_tap_stare"),
+            "good and evil have their own; the tap is everyone's stare (4.2.3)");
+        // 4.2.3 (the owner: "lean forward. So don't animate the legs ... look like straight at the target, like a stare"): the tap's stare
+        // keys no leg and of the head only its pitch (the gaze held level against the lean; the head's turn is the look's)
+        try {
+            String stare = new String(java.nio.file.Files.readAllBytes(new java.io.File(
+                "src/main/resources/assets/hexhaki/player_animation/conqueror_tap_stare.json").toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            Check.that(!stare.contains("Leg\""), "the stare keys no leg");
+            java.util.regex.Matcher head = java.util.regex.Pattern.compile("\"head\":\\{([^}]*)\\}").matcher(stare);
+            int heads = 0;
+            while (head.find()) {
+                heads++;
+                Check.that(head.group(1).contains("pitch") && !head.group(1).contains("yaw") && !head.group(1).contains("roll"),
+                    "the stare keys the head's pitch alone");
+            }
+            Check.that(heads > 10, "the stare holds the gaze every beat");
+            Check.that(stare.contains("\"endTick\": 36") || stare.contains("\"endTick\":36"), "the stare lasts 36 ticks");
+        } catch (java.io.IOException failure) {
+            Check.that(false, "conqueror_tap_stare unreadable");
+        }
+        // its timing and reach: the lightning at the clip's jolt, further than the original's 10 blocks, a longer cooldown than the
+        // original tap's (200 to 262 ticks); every other release's cooldown the original's own formula
+        Check.that(com.hexhaki.piece.server.ConquerorStare.AT == 8, "the lightning at the stare's jolt (tools/conqueror_anims.py TAP_AT)");
+        Check.that(com.hexhaki.piece.server.ConquerorStare.RANGE >= 30.0, "the stare reaches far further than the original tap's 10");
+        Check.that(com.hexhaki.piece.server.ConquerorStare.COOLDOWN > 262L * 2, "the tap's cooldown much longer than it was");
+        Check.that(com.hexhaki.piece.server.ConquerorRelease.cooldown(4) == 200L && com.hexhaki.piece.server.ConquerorRelease.cooldown(100) == 1200L
+            && com.hexhaki.piece.server.ConquerorRelease.cooldown(52) == 700L, "a held release's cooldown is the original's");
         Check.that(!com.hexhaki.piece.haki.ConquerorStun.hurts(good), "a good release hurts no one");
         Check.that(com.hexhaki.piece.haki.ConquerorStun.hurts(evil) && com.hexhaki.piece.haki.ConquerorStun.hurts(neutral),
             "evil and neutral releases hurt");

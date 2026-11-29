@@ -24,6 +24,10 @@ public final class SparkPreview {
             itsu(new File(args[0]));
             return;
         }
+        if (args.length > 1 && args[1].equals("stare")) {
+            stare(new File(args[0]));
+            return;
+        }
         String[] rows = {"body 2", "body 6", "blade", "gura burst", "blast 9", "ultimate thick", "release"};
         double[] ages = {1, 3, 6, 10, 16, 22};
         int cw = 300;
@@ -198,6 +202,73 @@ public final class SparkPreview {
         ImageIO.write(sheet, "png", out);
     }
 
+    /**
+     * 4.2.3: the Conqueror's stare (G tapped, server/ConquerorStare): the release's bolt from the eyes (just ahead of the face) to a body
+     * 22 blocks ahead, and the burst of the release's bolts out of where it lands (ConquerorAura.bolts: radius 4, 9 arcs), in the
+     * Conqueror's red; from behind the releaser and from the side, over the bolts' life.
+     */
+    static void stare(File out) throws Exception {
+        double[] eye = {0.0, 1.62 - com.hexhaki.piece.server.ConquerorStare.DROP, com.hexhaki.piece.server.ConquerorStare.AHEAD};
+        double[] hit = {0.0, 1.0, 22.0};
+        List<Bolt> bolts = new ArrayList<>();
+        int red = com.hexhaki.piece.haki.HakiColour.CONQUEROR;
+        for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.between(new double[3], new double[] {hit[0] - eye[0], hit[1] - eye[1], hit[2] - eye[2]},
+            com.hexhaki.piece.server.ConquerorStare.SIZE, 0.0F, 77L)) {
+            bolts.add(moved(b, eye, red));
+        }
+        List<Bolt> burst = new ArrayList<>();
+        for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.blast(4.0, 9, -1.0, 78L, 1.0)) {
+            burst.add(moved(b, hit, red));
+        }
+        bolts.addAll(burst);
+        // in first person one's own stare's bolt starts further out (client/haki/ConquerorSparksClient.STARE_FIRST_PERSON)
+        List<Bolt> own = new ArrayList<>(burst);
+        double[] d = {hit[0] - eye[0], hit[1] - eye[1], hit[2] - eye[2]};
+        double len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        double k = 4.0 / len;
+        double[] start = {eye[0] + d[0] * k, eye[1] + d[1] * k, eye[2] + d[2] * k};
+        for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.between(new double[3], new double[] {hit[0] - start[0], hit[1] - start[1],
+            hit[2] - start[2]}, com.hexhaki.piece.server.ConquerorStare.SIZE, 0.0F, 77L)) {
+            own.add(moved(b, start, red));
+        }
+        double[] ages = {1, 2.5, 4, 7, 10, 14};
+        int cw = 300;
+        int ch = 300;
+        BufferedImage sheet = new BufferedImage(cw * ages.length + 4, (ch + 16) * 3 + 4, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        g.setColor(new Color(0x202020));
+        g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+        DragonPreview.texture = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        for (int r = 0; r < 3; r++) {
+            eyeAt = r == 0 ? new double[] {1.3, 2.7, -3.2} : r == 1 ? new double[] {30, 6, 11} : new double[] {0.0, 1.62, 0.25};
+            targetAt = r == 0 ? new double[] {0, 1.3, 16} : r == 1 ? new double[] {0, 1.6, 11} : new double[] {0.0, 1.0, 22.0};
+            second = hit;
+            g.setColor(Color.WHITE);
+            g.drawString(r == 0 ? "the stare, from behind" : r == 1 ? "the stare, from the side" : "the stare, first person", 4, r * (ch + 16) + 13);
+            for (int c = 0; c < ages.length; c++) {
+                g.drawImage(render(r == 2 ? own : bolts, ages[c], cw * 2, ch * 2), c * cw + 2, r * (ch + 16) + 16, cw - 2, ch - 2, null);
+                g.setColor(Color.BLACK);
+                g.drawString(String.format("t%.1f", ages[c]), c * cw + 6, r * (ch + 16) + 30);
+            }
+        }
+        eyeAt = null;
+        second = null;
+        ImageIO.write(sheet, "png", out);
+    }
+
+    /** 4.2.3: a second figure (what the stare strikes), standing under this point, or null. */
+    static double[] second;
+
+    static Bolt moved(Bolt b, double[] by, int color) {
+        double[] q = b.points.clone();
+        for (int k = 0; k < q.length; k += 3) {
+            q[k] += by[0];
+            q[k + 1] += by[1];
+            q[k + 2] += by[2];
+        }
+        return new Bolt(q, b.widths, color, b.kind, b.delay, b.duration, b.crawl, b.seed, b.dance);
+    }
+
     static BufferedImage render(List<Bolt> bolts, double age, int w, int h) {
         double[] eye = eyeAt != null ? eyeAt : far ? new double[] {4.5, 3.4, -5.0} : new double[] {3.2, 1.6, -2.4};
         double[] target = eyeAt != null ? targetAt : far ? new double[] {0, 1.5, 7.0} : new double[] {0, 1.0, 0.6};
@@ -205,6 +276,9 @@ public final class SparkPreview {
         DragonPreview.Raster raster = new DragonPreview.Raster(w, h, eye, target);
         raster.ground(0);
         raster.figure(0, 0, 0);
+        if (second != null) {
+            raster.figure(second[0], 0, second[2]);
+        }
         List<Quad> list = new ArrayList<>();
         BoltMesh.Sink sink = (glow, xyz, argb) -> {
             double[] q = xyz.clone();

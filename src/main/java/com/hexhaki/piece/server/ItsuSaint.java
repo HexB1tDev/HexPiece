@@ -233,17 +233,21 @@ public final class ItsuSaint {
      * leeway round it), in clear sight of the eye; the nearer to the crosshair (and a little, the nearer) the better.
      */
     static LivingEntity sighted(ServerPlayer player, double range) {
+        return sighted(player, range, STARE_CONE, e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e));
+    }
+
+    /** 4.2.3: as above, within {@code coneDegrees} of the look, of the bodies {@code takes} lets in (the Conqueror's stare: G tapped). */
+    static LivingEntity sighted(ServerPlayer player, double range, double coneDegrees, java.util.function.Predicate<LivingEntity> takes) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 end = eye.m_82549_(look.m_82490_(range));
-        double cone = Math.cos(Math.toRadians(STARE_CONE));
-        // every foe the cone could hold: a box round the eye's line as wide as the cone at its far end
-        double wide = range * Math.tan(Math.toRadians(STARE_CONE)) + 2.0;
+        double cone = Math.cos(Math.toRadians(coneDegrees));
+        // every body the cone could hold: a box round the eye's line as wide as the cone at its far end
+        double wide = range * Math.tan(Math.toRadians(coneDegrees)) + 2.0;
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
-        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, end).m_82400_(wide),
-            e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, end).m_82400_(wide), takes::test)) {
             Vec3 middle = StyleCombat.middle(body);
             Vec3 to = middle.m_82546_(eye);
             double d = to.m_82553_();

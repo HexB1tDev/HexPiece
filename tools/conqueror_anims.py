@@ -47,7 +47,12 @@ GOOD = ("conqueror_good_charge", "conqueror_good_release", "conqueror_good_relea
 EVIL = ("conqueror_evil_charge", "conqueror_evil_release", "conqueror_evil_release_partial")
 # 3.8.2: the Conqueror's Haki clash (server/ConquerorClash): both fighters braced against the other's Haki, looping until it ends
 CLASH = "conqueror_clash"
-NAMES = (CHARGE, SUPREME, PARTIAL) + GOOD + EVIL + (CLASH,)
+# 4.2.3 (the owner: "the tap G ... instead of putting your hand forward and sending lightning. I want ... the player to just like lean
+# forward. So don't animate the legs ... look like straight at the target, like a stare, pretty much like Shank[s] did against the Sea
+# Beast ... make it look more threatening, more epic"): everyone's tap of G (server/ConquerorRelease.animate plays it for
+# conqueror_tap_point), the lightning let out at TAP_AT (server/ConquerorStare.AT)
+TAP = "conqueror_tap_stare"
+NAMES = (CHARGE, SUPREME, PARTIAL) + GOOD + EVIL + (CLASH, TAP)
 # every part a pose may name (the legs and the body's other channels are only ever zero here and never written)
 PARTS = {
     "body": ("x", "y", "z", "pitch", "yaw", "roll", "bend"),
@@ -416,13 +421,70 @@ def clash_beats():
     return beats
 
 
-def write(name, beats, end, stop, loop, ret, description):
+# ------------------------------------------------------------------------------------------------------------- the tap: the stare
+# The body leans into the stare (the body's bend: the legs are the game's), the arms drawn back from the shoulders and hanging tense, the
+# fists clenched; the head keyed in its pitch only, held level against the lean (the gaze on what is ahead), its turn left to the look
+# (it turns to the target). A breath of build-up, a tremor growing; at TAP_AT the will is let out: one jolt deeper into the lean, the arms
+# thrown back, the chest out; the glare held as the tremor dies away; then back.
+TAP_LENGTH = 36
+TAP_IN = 5
+TAP_AT = 8
+TAP_HOLD = 22
+STARE_LEAN = pose(arm(pitch=10, yaw=2, roll=8, bend=-18), body={"bend": 21})
+STARE_JOLT = nudge(STARE_LEAN, {("body", "bend"): 9, ("arms", "pitch"): 12, ("arms", "roll"): 9, ("arms", "bend"): -10})
+STARE_GLARE = nudge(STARE_LEAN, {("body", "bend"): 4, ("arms", "pitch"): 6, ("arms", "roll"): 5, ("arms", "bend"): -4})
+# what the tap's file keys: the lean, the arms, the head's pitch alone (never the legs, never the head's turn)
+WRITTEN_TAP = {
+    "body": ("bend",),
+    "head": ("pitch",),
+    "rightArm": ("pitch", "yaw", "roll", "bend"),
+    "leftArm": ("pitch", "yaw", "roll", "bend"),
+}
+
+
+def tap_pose(t):
+    if t <= TAP_IN:
+        q = mix({}, STARE_LEAN, smooth(t / TAP_IN))
+    elif t <= TAP_AT:
+        q = mix(STARE_LEAN, nudge(STARE_LEAN, {("body", "bend"): 2, ("arms", "bend"): -3}), smooth((t - TAP_IN) / (TAP_AT - TAP_IN)))
+    elif t <= TAP_AT + 1:
+        q = mix(STARE_LEAN, STARE_JOLT, t - TAP_AT)
+    elif t <= TAP_AT + 5:
+        q = mix(STARE_JOLT, STARE_GLARE, smooth((t - TAP_AT - 1) / 4))
+    elif t <= TAP_HOLD:
+        q = channels(STARE_GLARE)
+    else:
+        q = mix(STARE_GLARE, {}, smooth((t - TAP_HOLD) / (TAP_LENGTH - TAP_HOLD)))
+    # the tremor: growing to the jolt, dying away after it, gone by the return
+    if t < TAP_AT:
+        amp = 0.4 + 0.6 * t / TAP_AT
+    elif t <= TAP_HOLD:
+        amp = 1.0 - 0.7 * (t - TAP_AT) / (TAP_HOLD - TAP_AT)
+    else:
+        amp = 0.3 * (1.0 - smooth((t - TAP_HOLD) / (TAP_LENGTH - TAP_HOLD)))
+    if 0 < t < TAP_LENGTH:
+        a, c = wave(t, SHAKE_A), wave(t, SHAKE_B)
+        q["rightArm"]["roll"] += 2.5 * amp * a
+        q["leftArm"]["roll"] -= 2.5 * amp * c
+        q["rightArm"]["bend"] += 2.0 * amp * c
+        q["leftArm"]["bend"] += 2.0 * amp * a
+        q["body"]["bend"] += 0.8 * amp * a
+    # the gaze held level: the head turned up against the lean the body carries it through
+    q["head"]["pitch"] = -0.9 * q["body"]["bend"]
+    return q
+
+
+def tap_beats():
+    return [(t, "linear", tap_pose(t)) for t in range(0, TAP_LENGTH + 1)]
+
+
+def write(name, beats, end, stop, loop, ret, description, written=None):
     """The file: one move a beat holding every channel of the upper body (WRITTEN), one per line."""
     moves = []
     for tick, easing, q in beats:
-        q = channels(spine(channels(q)))
+        q = channels(spine(channels(q))) if written is None else channels(q)
         move = {"tick": tick, "easing": easing}
-        for part, chs in WRITTEN.items():
+        for part, chs in (written or WRITTEN).items():
             move[part] = {ch: round(q[part][ch], 2) for ch in chs}
         moves.append(move)
     moves.sort(key=lambda m: m["tick"])
@@ -474,6 +536,11 @@ def main():
           "Conqueror's Haki clash (3.8.2): braced against the other's Haki, the body leaned into it, the fists clenched low and a little "
           "back, the elbows flared, the head level glaring ahead; straining, a tremor through the arms and head, the breath heaving, a "
           "surge of effort leaning in harder once a loop. The upper body only; loops until the clash ends.")
+    write(TAP, tap_beats(), TAP_LENGTH, TAP_LENGTH, False, 0,
+          "Conqueror's Haki, a tap of G (4.2.3): the stare. The body leans into it, the arms drawn back and hanging tense, the fists "
+          "clenched, the gaze held level on what is ahead (the head's turn left to the look); a breath of build-up, a growing tremor, "
+          "then a jolt deeper into the lean as the will is let out (the lightning at tick 8), the glare held, and back. No legs.",
+          written=WRITTEN_TAP)
     for name in NAMES:
         problems = anim.lint(anim.load(os.path.join(OUT, name + ".json")))
         print(f"{name}: {'clean' if not problems else problems[:6]}")

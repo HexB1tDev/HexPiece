@@ -82,6 +82,9 @@ public final class ConquerorStun {
      * good and evil their own, neutral (and anything else, the tap, a clear) the name it was asked for.
      */
     public static String animation(String name, int alignment) {
+        if (name.equals(TAP_POINT)) {
+            return TAP_STARE; // 4.2.3: the tap is the stare, everyone's (tools/conqueror_anims.py)
+        }
         String side = Alignment.evil(alignment) ? "evil" : Alignment.good(alignment) ? "good" : null;
         if (side == null) {
             return name;
@@ -93,6 +96,10 @@ public final class ConquerorStun {
             default -> name;
         };
     }
+
+    /** 4.2.3: the original's tap clip (a hand thrust forward) and the stare played for it. */
+    public static final String TAP_POINT = "conqueror_tap_point";
+    public static final String TAP_STARE = "conqueror_tap_stare";
 
     /** Half a heart (health points): a body this low is not hurt by an evil release. */
     public static final float SPARED = 1.0F;

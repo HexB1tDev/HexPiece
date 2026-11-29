@@ -116,10 +116,14 @@ public final class ConquerorRelease {
         return true;
     }
 
+    /** 4.2.3: whether the release under way is a tap (for {@link #cooldown}, asked later in the same release). */
+    static boolean tapping;
+
     /** The original's {@code HakiServerController.visual}, with the seed kept. */
     public static void visual(ServerPlayer player, S2CHakiVisual.Visual visual, float power, int variant) {
         long seed = player.m_217043_().m_188505_();
         current = null;
+        tapping = visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE;
         boolean conqueror = visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE || visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE;
         if (conqueror && ConquerorClash.busy(player)) {
             return; // 3.8.2: in a clash: nothing else is let out
@@ -140,15 +144,40 @@ public final class ConquerorRelease {
             SEEDS.put(player.m_19879_(), seed);
             AlignmentSounds.released(player, power); // 2.4.6: an evil player's full release roars
         }
-        if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE || visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE) {
-            ConquerorSounds.explode(player, power, visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE); // 2.6.0: the moment G is let go
+        if (visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE) {
+            // 4.2.3 (the owner: "the tap G, I don't like the circle that it forms ... like a stare ... Maybe an explosion sound when
+            // it hits. The lightning goes further ... a pure stun"): the stare (server/ConquerorStare). The original's tap is never let
+            // out: not its look (the ring, the flash, the smoke, the cone's bolts), not its sound, not its cone's damage (apply)
             try {
-                current = new Release(player, seed, power, visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE);
+                current = new Release(player, seed, power, true);
+            } catch (RuntimeException failure) {
+                current = null;
+            }
+            ConquerorStare.begin(player, seed);
+            return;
+        }
+        if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
+            ConquerorSounds.explode(player, power, false); // 2.6.0: the moment G is let go
+            try {
+                current = new Release(player, seed, power, false);
             } catch (RuntimeException failure) {
                 current = null; // the release goes on as the original's
             }
         }
         HakiNetwork.tracking(player, new S2CHakiVisual(player.m_19879_(), visual, power, variant, seed));
+    }
+
+    /**
+     * 4.2.3: the original's {@code conquerorReleaseCooldownTicks(charge)} (200 ticks plus up to 1000 by the charge), asked at the end
+     * of the release: a tap's (the stare's) is {@link ConquerorStare#COOLDOWN} (the owner: "have a longer cooldown as well").
+     */
+    public static long cooldown(int charge) {
+        if (tapping) {
+            tapping = false;
+            return ConquerorStare.COOLDOWN;
+        }
+        double t = Math.max(0.0, Math.min(1.0, (charge - 4) / 96.0));
+        return 200L + Math.round(1000.0 * t);
     }
 
     /** In place of the supreme release's permanent destruction: fissures under the storm, that heal. */
@@ -164,7 +193,11 @@ public final class ConquerorRelease {
      * does): all but the full release's snap.
      */
     public static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        Release was = current;
         current = null; // the release is done (its sounds come last)
+        if (was != null && was.tap && was.player == player) {
+            return; // 4.2.3: the stare is heard where its lightning lands (server/ConquerorStare)
+        }
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash, which is heard instead
         }
@@ -227,6 +260,9 @@ public final class ConquerorRelease {
     public static void apply(ServerPlayer player, double radius, float power, ConquerorMode mode, boolean joy, boolean maxHold, boolean tapped) {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
+        }
+        if (tapped) {
+            return; // 4.2.3: a tap is the stare (server/ConquerorStare): no cone, no damage, its stun where its lightning lands
         }
         Release r = active(player);
         if (r != null && r.tap != tapped) {

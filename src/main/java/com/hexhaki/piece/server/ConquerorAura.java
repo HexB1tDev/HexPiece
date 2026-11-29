@@ -43,6 +43,11 @@ public final class ConquerorAura {
     public static final int CHARGE_END = 83;
     /** 3.1.2: the Conqueror's lightning mixed into a Gura quake (x, y, z the point, size its radius, bx the ground under it, ticks the seed). */
     public static final int MIXED = 84;
+    /**
+     * 4.2.3: the Conqueror's stare (G tapped, server/ConquerorStare): the release's lightning from the releaser's eyes (a) to where it
+     * lands (x, y, z); size how thick (the release's 1); id and ticks its seed.
+     */
+    public static final int STARE = 85;
     /** At most one burst a player this often (ticks), and the share of moves that spark. */
     static final int GAP = 8;
     static final double MOVE_CHANCE = 0.6;
