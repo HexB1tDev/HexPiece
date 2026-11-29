@@ -15,7 +15,9 @@ import java.util.List;
 public final class SeaTalk {
     /** Who is talking. */
     public enum Speaker {
-        PIRATE, MARINE, CIVILIAN
+        PIRATE, MARINE, CIVILIAN,
+        /** 4.2.0: the player's own child (npc/Child). */
+        CHILD
     }
 
     /** Its temper: each speaker has its own three (a civilian five), each its own voice. */
@@ -23,7 +25,9 @@ public final class SeaTalk {
         ROWDY(Speaker.PIRATE, "Rowdy"), CUNNING(Speaker.PIRATE, "Cunning"), LOYAL(Speaker.PIRATE, "Loyal"),
         DUTIFUL(Speaker.MARINE, "Dutiful"), STERN(Speaker.MARINE, "Stern"), EASY(Speaker.MARINE, "Easygoing"),
         KIND(Speaker.CIVILIAN, "Kind"), TIMID(Speaker.CIVILIAN, "Timid"), GRUFF(Speaker.CIVILIAN, "Gruff"), CHATTY(Speaker.CIVILIAN, "Chatty"),
-        SHREWD(Speaker.CIVILIAN, "Shrewd");
+        SHREWD(Speaker.CIVILIAN, "Shrewd"),
+        // 4.2.0: a child's
+        CHEERFUL(Speaker.CHILD, "Cheerful"), SHY(Speaker.CHILD, "Shy"), CHEEKY(Speaker.CHILD, "Cheeky");
 
         public final Speaker speaker;
         public final String label;
@@ -58,7 +62,12 @@ public final class SeaTalk {
         STAY("Hold here."),
         PART("Go your own way."),
         INSULT("Get out of my sight."),
-        LEAVE("Farewell.");
+        LEAVE("Farewell."),
+        // 4.2.0 (the owner: "the pregnancy system from ... the Hex Ghoul mod"): romance, a family, teaching a child
+        COURT("Will you be mine?"),
+        PROPOSE("Marry me."),
+        FAMILY("Let's start a family."),
+        TEACH("Let me teach you something.");
 
         private final String text;
 
@@ -87,7 +96,9 @@ public final class SeaTalk {
 
     /** What the server does after an answer. */
     public enum Effect {
-        NONE, TOPICS, BACK, ALLY, FOLLOW, STAY, PART, ANGER, FLEE, CLOSE
+        NONE, TOPICS, BACK, ALLY, FOLLOW, STAY, PART, ANGER, FLEE, CLOSE,
+        /** 4.2.0: they become the player's partner; they marry; the night together (a fade; a child conceived); the lessons' page. */
+        PARTNER, MARRY, NIGHT, LESSONS
     }
 
     /**
@@ -98,11 +109,43 @@ public final class SeaTalk {
      */
     public record Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player,
                           int regard, boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday,
-                          boolean kindToday, boolean allyRoom) {
+                          boolean kindToday, boolean allyRoom, Family family) {
+        public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
+                       boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
+                       boolean allyRoom) {
+            this(speaker, temper, rank, female, given, seed, trade, player, regard, ally, following, chattedToday, asked, learned, newsToday,
+                kindToday, allyRoom, Family.NONE);
+        }
+
         public boolean sameSide() {
             return this.speaker == Speaker.PIRATE && this.player == Faction.PIRATE || this.speaker == Speaker.MARINE
                 && this.player == Faction.MARINE;
         }
+    }
+
+    /**
+     * 4.2.0: how the player and the one talking stand as a family: a man and a woman ({@code opposite}), courting ({@code stage} 1) or
+     * married (2), taken by someone else, the player taken by someone else, the mother (of the two) expecting and how far along (-1 none),
+     * the player a woman; for the player's own child ({@link #kid}), what a child needs.
+     */
+    public record Family(boolean opposite, int stage, boolean taken, boolean playerTaken, double expecting, boolean playerFemale, Kid kid) {
+        public static final Family NONE = new Family(false, 0, false, false, -1.0, false, null);
+
+        public boolean partner() {
+            return this.stage >= 1;
+        }
+
+        public boolean married() {
+            return this.stage >= 2;
+        }
+    }
+
+    /**
+     * 4.2.0: the player's own child: how old ({@code age}), what each lesson has come to (0 to 100, in Lesson order), which it was taught
+     * today (bits), what it calls the player ("Mom", "Dad"), its other parent's name, the player's fighting style (its fighting lesson).
+     */
+    public record Kid(com.hexhaki.piece.family.ChildRules.Age age, int[] lessons, int taughtToday, String parentWord, String otherParent,
+                      String style) {
     }
 
     /** A page: what it says, the answers, and the words shown for each (the answer's own when empty). */
@@ -139,6 +182,9 @@ public final class SeaTalk {
 
     /** True if it talks to a player under {@code player}'s flag at all: never the other side's fighters, never one that hates them. */
     public static boolean talks(Speaker speaker, Faction player, int regard) {
+        if (speaker == Speaker.CHILD) {
+            return true;
+        }
         if (regard <= SeaBonds.ENEMY) {
             return false;
         }
@@ -151,6 +197,12 @@ public final class SeaTalk {
         return switch (c.speaker()) {
             case PIRATE -> SeaRules.TITLES[0][Math.max(0, Math.min(2, c.rank()))];
             case MARINE -> SeaRules.TITLES[1][Math.max(0, Math.min(2, c.rank()))];
+            case CHILD -> "Your " + (c.family().kid() == null ? "" : switch (c.family().kid().age()) {
+                case TODDLER -> "little ";
+                case TEEN -> "teenage ";
+                case GROWN -> "grown ";
+                default -> "";
+            }) + (c.female() ? "daughter" : "son");
             default -> c.trade() == null ? "Townsfolk" : c.trade().title;
         };
     }
@@ -165,6 +217,15 @@ public final class SeaTalk {
     public static Page topics(Context c) {
         List<Choice> choices = new ArrayList<>();
         String[] asked = topicLabels(c.speaker());
+        if (c.speaker() == Speaker.CHILD) {
+            for (int i = 0; i < asked.length; i++) {
+                choices.add(Choice.topic(i));
+            }
+            choices.add(Choice.BACK);
+            choices.add(Choice.LEAVE);
+            return new Page(pick(new String[] {"Yeah? What do you wanna talk about?", "Okay! Ask me anything!", "Hmm? What is it?"}, c.seed()
+                + c.regard()), choices, labels(c, choices));
+        }
         for (int i = 0; i < asked.length; i++) {
             choices.add(Choice.topic(i));
         }
@@ -176,6 +237,16 @@ public final class SeaTalk {
     /** The answers it allows now on the first page. */
     public static List<Choice> choices(Context c) {
         List<Choice> out = new ArrayList<>();
+        if (c.speaker() == Speaker.CHILD) {
+            out.add(Choice.WHO);
+            out.add(Choice.CHAT);
+            out.add(Choice.TEACH);
+            out.add(Choice.NEWS);
+            out.add(Choice.KIND_WORD);
+            out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            out.add(Choice.LEAVE);
+            return out;
+        }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
         out.add(Choice.NEWS);
@@ -190,7 +261,19 @@ public final class SeaTalk {
                 out.add(Choice.INVITE);
             }
         }
-        if (!c.ally()) {
+        // 4.2.0: romance, with a man or a woman who can (a townsperson, or a fighter of the player's own side)
+        Family f = c.family();
+        boolean can = f.opposite() && (c.speaker() == Speaker.CIVILIAN || c.sameSide());
+        if (can && !f.taken()) {
+            if (!f.partner() && !f.playerTaken() && c.regard() >= SeaBonds.FRIEND) {
+                out.add(Choice.COURT);
+            } else if (f.stage() == 1) {
+                out.add(Choice.PROPOSE);
+            } else if (f.married() && f.expecting() < 0.0) {
+                out.add(Choice.FAMILY);
+            }
+        }
+        if (!c.ally() && !f.partner()) {
             out.add(Choice.INSULT);
         }
         out.add(Choice.LEAVE);
@@ -207,6 +290,12 @@ public final class SeaTalk {
                 out.add(topics[Math.min(topic, topics.length - 1)]);
             } else if (choice == Choice.INVITE) {
                 out.add(c.speaker() == Speaker.PIRATE ? "Sail with me. Join my crew." : "Fall in. Patrol with me.");
+            } else if (c.speaker() == Speaker.CHILD && choice == Choice.WHO) {
+                out.add("How are you, sweetheart?");
+            } else if (c.speaker() == Speaker.CHILD && choice == Choice.KIND_WORD) {
+                out.add("I'm proud of you.");
+            } else if (c.speaker() == Speaker.CHILD && choice == Choice.NEWS) {
+                out.add("What did you do today?");
             } else if (choice == Choice.INSULT && c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
                 out.add("Hand over your valuables.");
             } else {
@@ -218,6 +307,22 @@ public final class SeaTalk {
 
     /** What it says back to {@code choice}. */
     public static Reply answer(Context c, Choice choice) {
+        if (c.speaker() == Speaker.CHILD) {
+            return childAnswer(c, choice);
+        }
+        switch (choice) {
+            case COURT -> {
+                return court(c);
+            }
+            case PROPOSE -> {
+                return propose(c);
+            }
+            case FAMILY -> {
+                return family(c);
+            }
+            default -> {
+            }
+        }
         int topic = choice.topic();
         if (topic >= 0) {
             boolean known = (c.learned() & 1 << topic) != 0;
@@ -243,8 +348,15 @@ public final class SeaTalk {
     // ---------------------------------------------------------------- its voice
 
     static String greeting(Context c) {
+        if (c.speaker() == Speaker.CHILD) {
+            return childGreeting(c);
+        }
         SeaBonds.Band band = SeaBonds.band(c.regard());
         int seed = c.seed();
+        String loved = loved(c);
+        if (loved != null) {
+            return loved;
+        }
         if (c.ally()) {
             return switch (c.speaker()) {
                 case PIRATE -> pick(new String[] {"Captain! Where are we headed?", "Still with you. Point me at something worth plundering.",
@@ -377,6 +489,8 @@ public final class SeaTalk {
                 "What do you think of the Marines?", "What's your dream?", "Got a bounty on your head?"};
             case MARINE -> new String[] {"How's the patrol?", "Why did you join the Marines?", "Any pirates around here?",
                 "What does justice mean to you?", "Ever fought a Devil Fruit user?", "What do you do when you're off duty?"};
+            case CHILD -> new String[] {"What do you want to be when you grow up?", "What's your favourite food?", "Are you scared of anything?",
+                "Do you like the sea?", "Who's your best friend?", "Want to hear a story?"};
             default -> new String[] {"What do you do here?", "What do you think of pirates?", "And the Marines?", "Seen anything strange?",
                 "What do you dream of?", "Heard any gossip?"};
         };
@@ -387,6 +501,7 @@ public final class SeaTalk {
         return switch (c.speaker()) {
             case PIRATE -> pirateTopic(c, topic, roll);
             case MARINE -> marineTopic(c, topic, roll);
+            case CHILD -> childTopic(c, topic, roll);
             default -> civilianTopic(c, topic, roll);
         };
     }
@@ -578,6 +693,233 @@ public final class SeaTalk {
         "I've got time. What's on your mind?", "Go on, then. Ask me anything."};
     static final String[] TALKED_OUT = {"We've talked plenty today, but go on. Ask.", "Again? Alright, alright. What is it?"};
     static final String[] BACK_TO = {"Something else, then?", "What else?", "Anything else on your mind?"};
+
+    // ---------------------------------------------------------------- 4.2.0: romance, a family
+
+    /** The tag under its name: a child following or waiting, a partner, a spouse, one expecting; "" for anyone else. */
+    public static String tag(Context c) {
+        if (c.speaker() == Speaker.CHILD) {
+            return c.following() ? "FOLLOWS YOU" : "WAITS HERE";
+        }
+        Family f = c.family();
+        if (f.married()) {
+            return f.expecting() >= 0.0 ? "EXPECTING" : c.female() ? "YOUR WIFE" : "YOUR HUSBAND";
+        }
+        return f.partner() ? "YOUR PARTNER" : "";
+    }
+
+    /** What a partner or a spouse says first (the mother of the two expecting: how far along); null for anyone else. */
+    static String loved(Context c) {
+        Family f = c.family();
+        if (!f.partner()) {
+            return null;
+        }
+        String word = f.married() ? (c.female() ? "my husband" : "my wife") : "love";
+        if (f.married() && f.expecting() >= 0.0) {
+            boolean sheIs = !f.playerFemale();
+            com.hexhaki.piece.family.Pregnancy.Stage stage = com.hexhaki.piece.family.Pregnancy.stage(f.expecting());
+            if (sheIs) {
+                return switch (stage) {
+                    case EARLY -> "I haven't told anyone else yet... but I can already feel it. Our child.";
+                    case ALONG -> "It's starting to show! I keep catching myself smiling at nothing.";
+                    default -> "I'm so heavy I can barely walk. Any day now. Stay close to me, okay?";
+                };
+            }
+            return switch (stage) {
+                case EARLY -> "How are you feeling? Sit, rest. I'll handle everything.";
+                case ALONG -> "You look radiant. I can't stop thinking about our little one.";
+                default -> "Any day now. I'm right here, whatever you need.";
+            };
+        }
+        if (f.married()) {
+            return pick(new String[] {"There you are, " + word + ". I missed you.", "Welcome home. Sit with me a while?",
+                "Every time you come back from the sea, I breathe again."}, c.seed() + c.regard());
+        }
+        return pick(new String[] {"Hey, you. I was hoping you'd come by.", "There you are. I was just thinking about you.",
+            "You came back! Good. Stay a while?"}, c.seed() + c.regard());
+    }
+
+    static Reply court(Context c) {
+        if (c.family().partner()) {
+            return new Reply("I'm already yours, silly.", 0, Effect.NONE);
+        }
+        if (c.regard() < SeaBonds.ROMANCE) {
+            return new Reply(switch (c.speaker()) {
+                case PIRATE -> "Ha! Bold. I like that. But a pirate's heart isn't won that easily. Keep trying.";
+                case MARINE -> "I... that's very flattering. But let's get to know each other a little more first.";
+                default -> c.temper() == Temper.TIMID ? "O-oh! I... I don't know what to say. Maybe... give me some time?"
+                    : "That's sweet. But we've only just started being friends. Ask me again sometime.";
+            }, 0, Effect.NONE);
+        }
+        return new Reply(switch (c.temper()) {
+            case ROWDY -> "HA! Yes! I'll fight anyone who says otherwise!";
+            case CUNNING -> "Finally. I was wondering how long you'd take to ask.";
+            case LOYAL, DUTIFUL -> "Yes. With all my heart.";
+            case STERN -> "...Yes. I don't say it lightly. Don't make me regret it.";
+            case EASY -> "Heh. Yeah, okay. I'd like that a lot.";
+            case TIMID -> "Y-yes! I mean... yes. I'd love that.";
+            case GRUFF -> "...Took you long enough. Yes.";
+            case CHATTY -> "YES! Oh, wait until I tell everyone! Is that okay? I'm telling everyone.";
+            case SHREWD -> "A fine bargain. Yes, I accept.";
+            default -> "Yes. I'd like that very much.";
+        }, SeaBonds.PARTNERED, Effect.PARTNER);
+    }
+
+    static Reply propose(Context c) {
+        if (c.family().married()) {
+            return new Reply("We're already married, remember?", 0, Effect.NONE);
+        }
+        if (c.regard() < SeaBonds.MARRY) {
+            return new Reply(pick(new String[] {"Marry? I... let's wait a little longer. I want to be sure.",
+                "Not yet. Ask me again when we've weathered a few more storms together."}, c.seed()), 0, Effect.NONE);
+        }
+        return new Reply(c.speaker() == Speaker.PIRATE ? "Yes! Let's marry under the open sky, with the whole crew drunk and singing!"
+            : c.speaker() == Speaker.MARINE ? "Yes. I swear it, as I swore to protect the sea. I'll protect you too."
+            : pick(new String[] {"Yes! A thousand times yes!", "Yes. I've been waiting for you to ask."}, c.seed()), SeaBonds.MARRIED, Effect.MARRY);
+    }
+
+    static Reply family(Context c) {
+        if (!c.family().married()) {
+            return new Reply("Let's not get ahead of ourselves.", 0, Effect.NONE);
+        }
+        if (c.family().expecting() >= 0.0) {
+            return new Reply("One at a time, love.", 0, Effect.NONE);
+        }
+        return new Reply(pick(new String[] {"A family... with you? I'd like that more than anything. Stay with me tonight.",
+            "I've dreamed about this. Our own little one. Yes. Stay tonight.", "...Yes. Let's not waste another day."}, c.seed()), 0, Effect.NIGHT);
+    }
+
+    // ---------------------------------------------------------------- 4.2.0: a child
+
+    static String childGreeting(Context c) {
+        Kid kid = c.family().kid();
+        String word = kid == null ? "Hi" : kid.parentWord();
+        com.hexhaki.piece.family.ChildRules.Age age = kid == null ? com.hexhaki.piece.family.ChildRules.Age.CHILD : kid.age();
+        return switch (age) {
+            case TODDLER -> pick(new String[] {word + "! " + word + "! Up! Up!", "Ba-ba-bah! *giggles*", word + "! Look! A bug!"}, c.seed()
+                + c.regard());
+            case CHILD -> switch (c.temper()) {
+                case SHY -> word + "... can we stay together today?";
+                case CHEEKY -> word + "! Bet you can't catch me! ...Okay, okay, what is it?";
+                default -> pick(new String[] {word + "! I missed you! Where did you go?", word + "! Can we go to the beach today?"}, c.seed());
+            };
+            case TEEN -> switch (c.temper()) {
+                case SHY -> "Oh, hey " + word + ". You need something?";
+                case CHEEKY -> "Ugh, " + word + ", I was busy. ...Fine, what's up?";
+                default -> "Hey " + word + "! I've been practising. Want to see?";
+            };
+            default -> pick(new String[] {word + ". Good to see you. Where are we sailing next?",
+                "Hey, " + word + ". I've got your back, always.", word + "! Ready when you are."}, c.seed());
+        };
+    }
+
+    static String childTopic(Context c, int topic, int roll) {
+        Kid kid = c.family().kid();
+        boolean fights = kid != null && kid.lessons()[com.hexhaki.piece.family.ChildRules.Lesson.FIGHTING.ordinal()] >= 60;
+        String other = kid == null ? "my other parent" : kid.otherParent();
+        return switch (topic) {
+            case 0 -> fights ? "A fighter like you! I'm gonna be the strongest on the whole sea!"
+                : pick(new String[] {"A captain! With a big ship and a flag with a cat on it.", "A doctor, so nobody gets hurt anymore.",
+                    "A Marine! Or a pirate. Or both? Can you be both?"}, roll);
+            case 1 -> pick(new String[] {"Meat! Big meat on a bone!", "The fish " + other + " makes. Don't tell anyone, but it's the best.",
+                "Oranges! Sweet ones."}, roll);
+            case 2 -> c.temper() == Temper.CHEEKY ? "Scared? Me? Never! ...Except of thunder. A little." : pick(new String[] {
+                "Sea Kings. They're so big!", "When you go away and don't come back for a long time."}, roll);
+            case 3 -> kid != null && kid.lessons()[com.hexhaki.piece.family.ChildRules.Lesson.SWIMMING.ordinal()] >= 60
+                ? "I love it! I can swim all the way to the rocks now!" : "It's big and blue and it goes on forever! But I can't swim very well yet.";
+            case 4 -> pick(new String[] {"You, silly!", "A seagull. I named him Captain.", "The old fisher by the docks. He tells the best stories."},
+                roll);
+            default -> pick(new String[] {"Once upon a time, a little pirate found a fruit that tasted like boots... and then they could stretch!",
+                "There was a Marine who never slept, and every pirate in the world was scared of her. The end!",
+                "A Sea King fell in love with a lighthouse. It's sad but it's my favourite."}, roll);
+        };
+    }
+
+    static Reply childAnswer(Context c, Choice choice) {
+        Kid kid = c.family().kid();
+        String word = kid == null ? "Hey" : kid.parentWord();
+        int topic = choice.topic();
+        if (topic >= 0) {
+            boolean known = (c.learned() & 1 << topic) != 0;
+            return new Reply(topic(c, topic), known ? 0 : SeaBonds.TOPIC, Effect.NONE);
+        }
+        return switch (choice) {
+            case WHO -> new Reply(pick(new String[] {"I'm good! I'm " + c.given() + ", your " + (c.female() ? "daughter" : "son")
+                + ", remember? " + (kid == null ? "" : "I miss " + kid.otherParent() + " when we're out here, though."),
+                "*hugs you* I'm happy! I'm always happy when you're here.", "Hungry. And a little sleepy. But okay!"}, c.seed() + c.regard()),
+                c.asked() ? 0 : SeaBonds.WHO, Effect.NONE);
+            case CHAT -> new Reply("Yeah? What do you wanna talk about?", c.chattedToday() ? 0 : SeaBonds.CHAT, Effect.TOPICS);
+            case TEACH -> new Reply(pick(new String[] {"Yes! Teach me something cool!", "Okay, I'm listening! What are we learning?",
+                "Again? ...Okay, okay, I'm ready."}, c.seed() + c.regard()), 0, Effect.LESSONS);
+            case NEWS -> new Reply(pick(new String[] {"I found a shell shaped like a heart! Here, you can have it.",
+                "I chased a crab all the way down the beach. It won.", "I helped carry the nets! Well, one net. A small one."},
+                c.seed() + c.regard()), c.newsToday() ? 0 : SeaBonds.NEWS, Effect.NONE);
+            case KIND_WORD -> new Reply(c.kindToday() ? "*beams* You already said that today!" : "Really? *grins from ear to ear* I'm gonna make you even prouder, " + word + "!",
+                c.kindToday() ? 0 : SeaBonds.KIND, Effect.NONE);
+            case FOLLOW -> new Reply("Right behind you, " + word + "!", 0, Effect.FOLLOW);
+            case STAY -> new Reply("Okay! I'll wait right here. Come back soon!", 0, Effect.STAY);
+            case BACK -> new Reply("What else?", 0, Effect.BACK);
+            default -> new Reply("", 0, Effect.CLOSE);
+        };
+    }
+
+    /** The lessons' page: each lesson with how far it has come (or the age it needs), and the way back. */
+    public static Page lessons(Context c) {
+        Kid kid = c.family().kid();
+        List<Choice> choices = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        com.hexhaki.piece.family.ChildRules.Lesson[] all = com.hexhaki.piece.family.ChildRules.Lesson.values();
+        for (int i = 0; i < all.length; i++) {
+            com.hexhaki.piece.family.ChildRules.Lesson lesson = all[i];
+            choices.add(Choice.topic(i));
+            String name = lesson == com.hexhaki.piece.family.ChildRules.Lesson.FIGHTING && kid != null && !kid.style().isEmpty()
+                ? "Fighting (" + kid.style() + ")" : lesson.label;
+            if (kid == null || !com.hexhaki.piece.family.ChildRules.ready(lesson, kid.age())) {
+                labels.add(name + "  -  when " + lesson.from.label.toLowerCase(java.util.Locale.ROOT));
+            } else {
+                int at = kid.lessons()[i];
+                labels.add(name + "  -  " + (at >= com.hexhaki.piece.family.ChildRules.MOST ? "mastered" : at + "%"));
+            }
+        }
+        choices.add(Choice.BACK);
+        labels.add("");
+        choices.add(Choice.LEAVE);
+        labels.add("");
+        return new Page(pick(new String[] {"What are we learning today?", "Teach me, teach me!", "Okay! I'm ready!"}, c.seed() + c.regard()),
+            choices, labels);
+    }
+
+    /** The answer to teaching lesson {@code index}: its words, and whether it took (the server adds a step to it). */
+    public static Reply teach(Context c, int index) {
+        Kid kid = c.family().kid();
+        com.hexhaki.piece.family.ChildRules.Lesson lesson = com.hexhaki.piece.family.ChildRules.Lesson.values()[Math.max(0,
+            Math.min(com.hexhaki.piece.family.ChildRules.Lesson.values().length - 1, index))];
+        if (kid == null || !com.hexhaki.piece.family.ChildRules.ready(lesson, kid.age())) {
+            return new Reply("I'm too little for that! Wait till I'm " + lesson.from.label.toLowerCase(java.util.Locale.ROOT) + "!", 0, Effect.NONE);
+        }
+        if ((kid.taughtToday() & 1 << index) != 0) {
+            return new Reply("We already did that today! My head's full. Tomorrow?", 0, Effect.NONE);
+        }
+        int after = Math.min(com.hexhaki.piece.family.ChildRules.MOST, kid.lessons()[index] + com.hexhaki.piece.family.ChildRules.STEP);
+        boolean done = after >= com.hexhaki.piece.family.ChildRules.MOST;
+        String line = switch (lesson) {
+            case FIGHTING -> done ? "HYAH! *a perfect strike* I did it! I really did it! I fight just like you!"
+                : pick(new String[] {"Like this? Hyah! *wobbles* ...Again!", "Feet apart, fists up... HYAH! Was that better?",
+                    "I'm gonna practise this till my arms fall off!"}, c.seed() + after);
+            case HAKI -> done ? "I can feel it... like a shell over my skin. It's Haki! I can do it!"
+                : pick(new String[] {"I'm trying to feel it... *scrunches face* ...is it working?", "Something tingled! Was that Haki?"}, c.seed() + after);
+            case SWIMMING -> done ? "Look, look! I can swim all the way out and back!" : pick(new String[] {"*splashes* Don't let go! Don't let go!",
+                "I kicked my legs and I floated! For a second!"}, c.seed() + after);
+            case SAILING -> done ? "Clouds from the west, gulls flying low... storm by night. See? I know the sea!"
+                : pick(new String[] {"So the wind comes from... there? And the sail goes... this way?", "Red sky at morning... sailors take warning!"},
+                    c.seed() + after);
+            case MANNERS -> done ? "Thank you very much, sir. Good day to you, madam. *bows perfectly*"
+                : pick(new String[] {"Please and thank you. Please and thank you. Got it!", "*bows* Like that? Too low?"}, c.seed() + after);
+            default -> done ? "I made the whole dinner by myself! Taste it! ...Is it good?" : pick(new String[] {"I didn't burn it this time! Much.",
+                "You stir it like this? Ooh, it smells good!"}, c.seed() + after);
+        };
+        return new Reply(line, 2, Effect.NONE);
+    }
 
     static String pick(String[] lines, int seed) {
         return lines[Math.floorMod(seed, lines.length)];

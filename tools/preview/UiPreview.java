@@ -172,6 +172,19 @@ public class UiPreview {
                 20, false, "typing", 0},
             {"talk-ally", "marine_10", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY, Faction.MARINE, 55,
                 true, "open", 1},
+            // 4.2.0: courting a townswoman, a wife expecting, the player's child, its lessons
+            {"talk-court", "civilian_5", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND, Faction.PIRATE,
+                48, false, "open", 0, true, new com.hexhaki.piece.npc.SeaTalk.Family(true, 0, false, false, -1.0, false, null)},
+            {"talk-expecting", "civilian_5", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND,
+                Faction.PIRATE, 92, false, "open", 0, true, new com.hexhaki.piece.npc.SeaTalk.Family(true, 2, false, false, 0.55, false, null)},
+            {"talk-child", "child_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD, com.hexhaki.piece.npc.SeaTalk.Temper.CHEERFUL, Faction.PIRATE,
+                64, false, "open", 0, true, new com.hexhaki.piece.npc.SeaTalk.Family(false, 0, false, false, -1.0, false,
+                    new com.hexhaki.piece.npc.SeaTalk.Kid(com.hexhaki.piece.family.ChildRules.Age.CHILD, new int[] {40, 0, 100, 20, 60, 0}, 0, "Dad",
+                        "Mira", "Black Leg"))},
+            {"talk-lessons", "child_8", com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD, com.hexhaki.piece.npc.SeaTalk.Temper.CHEEKY, Faction.MARINE,
+                70, false, "lessons", 0, false, new com.hexhaki.piece.npc.SeaTalk.Family(false, 0, false, false, -1.0, true,
+                    new com.hexhaki.piece.npc.SeaTalk.Kid(com.hexhaki.piece.family.ChildRules.Age.CHILD, new int[] {40, 0, 100, 20, 60, 0}, 1, "Mom",
+                        "Tomas", "Fishman Karate"))},
         };
         for (Object[] shot : shots) {
             FACE_SKIN = ImageIO.read(new File(npc + shot[1] + ".png"));
@@ -180,21 +193,26 @@ public class UiPreview {
             int regard = (Integer) shot[5];
             boolean ally = (Boolean) shot[6];
             int seed = ((String) shot[1]).hashCode();
-            com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, (Integer) shot[8], false,
-                com.hexhaki.piece.npc.SeaNames.given(seed, false), seed, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
-                ? com.hexhaki.piece.npc.SeaTalk.Trade.of(3) : null, (Faction) shot[4], regard, ally, ally, false, false, 0, false, false, true);
+            boolean female = shot.length > 9 && (Boolean) shot[9];
+            com.hexhaki.piece.npc.SeaTalk.Family family = shot.length > 10 ? (com.hexhaki.piece.npc.SeaTalk.Family) shot[10]
+                : com.hexhaki.piece.npc.SeaTalk.Family.NONE;
+            com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, (Integer) shot[8], female,
+                com.hexhaki.piece.npc.SeaNames.given(seed, female), seed, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
+                ? com.hexhaki.piece.npc.SeaTalk.Trade.of(3) : null, (Faction) shot[4], regard, ally, ally, false, false, 0, false, false, true,
+                family);
             com.hexhaki.piece.npc.SeaTalk.Page page = shot[7].equals("topics") ? com.hexhaki.piece.npc.SeaTalk.topics(c)
-                : com.hexhaki.piece.npc.SeaTalk.open(c);
+                : shot[7].equals("lessons") ? com.hexhaki.piece.npc.SeaTalk.lessons(c) : com.hexhaki.piece.npc.SeaTalk.open(c);
             String line = shot[7].equals("typing") ? com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.topic(2)).line()
                 : page.line();
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
             for (int i = 0; i < page.choices().size(); i++) {
                 labels.add(page.label(i));
-                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i)));
+                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), shot[7].equals("lessons") ? 2 : 0));
             }
             com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(),
-                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), regard, ally, line, labels, kinds);
+                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), regard, ally, com.hexhaki.piece.npc.SeaTalk.tag(c), line,
+                labels, kinds);
             com.hexhaki.piece.ui.SeaTalkView.Motion motion = shot[7].equals("typing")
                 ? new com.hexhaki.piece.ui.SeaTalkView.Motion(5.0, 1.1, regard, 3, 0.5)
                 : com.hexhaki.piece.ui.SeaTalkView.Motion.still(regard);
@@ -243,6 +261,28 @@ public class UiPreview {
         return out;
     }
 
+    /**
+     * 4.2.0: a family's moments on the screen (ui/FamilyScene) over a stand-in of the world: the night together and a birth, as they
+     * fade in, hold their words, and fade back, at the game's GUI size for a 1080p screen.
+     */
+    static void family(String dir) throws Exception {
+        int w = 480;
+        int h = 270;
+        double[] at = {0.7, 2.4, 4.0, 6.4};
+        String[][] scenes = {{"Later that night...", "You stay with Mira until morning."},
+            {"Some time later...", "Mira gave birth to a girl. Her name is Lia."}};
+        for (int kind = 0; kind < 2; kind++) {
+            for (double seconds : at) {
+                final int k = kind;
+                save(dir, (kind == 0 ? "night-" : "birth-") + (int) (seconds * 10), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    com.hexhaki.piece.ui.FamilyScene.draw(cv, w, h, k, scenes[k][0], scenes[k][1], seconds);
+                });
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
@@ -252,6 +292,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("gates")) {
             gates(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("family")) {
+            family(dir);
             return;
         }
         int w = 480;

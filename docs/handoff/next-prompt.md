@@ -28,7 +28,8 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check 4.1.9's runs (Build and Release) are green; (2) sections 75-76: the talk, the HUD, the skins, the civilians (the owner's word in game first; next if asked: favours, trade, gifts, gestures, villages); the owner's word in game comes first
+Do next, in this order: (1) check 4.2.0's runs (Build and Release) are green; (2) sections 77-78: the family (romance, HexGhoul's
+belly, children taught) and 75-76 (the talk, the HUD, the skins, the civilians): the owner's word in game first; the owner's word in game comes first
 (write it verbatim into the handoff, fix, render, release). Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD
 (CLAUDE.md). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
 
@@ -46,5 +47,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.2.0 next); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.2.1 next); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

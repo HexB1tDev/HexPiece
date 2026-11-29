@@ -14,6 +14,13 @@ public final class SeaBonds {
     public static final int FRIEND = 40;
     /** At or under: soured on the player (the cold greeting), past where any side starts. */
     public static final int SOURED = -15;
+    /** 4.2.0: how much trust to be courted (a partner) and to be married; what each does to the trust. */
+    public static final int ROMANCE = 55;
+    public static final int MARRY = 75;
+    public static final int PARTNERED = 5;
+    public static final int MARRIED = 10;
+    /** 4.2.0: where a child's love for its parent starts. */
+    public static final int CHILD = 60;
     /** What each kind of talk does (the first time: its name, each topic; once a day: a chat, the news, a kind word), and an insult. */
     public static final int WHO = 3;
     public static final int CHAT = 4;
@@ -63,6 +70,9 @@ public final class SeaBonds {
 
     /** Where its trust starts for a player under {@code player}'s flag. */
     public static int start(SeaTalk.Speaker speaker, com.hexhaki.piece.Faction player) {
+        if (speaker == SeaTalk.Speaker.CHILD) {
+            return CHILD; // 4.2.0: a child loves its parent from the first day
+        }
         if (speaker == SeaTalk.Speaker.CIVILIAN) {
             return player == com.hexhaki.piece.Faction.MARINE ? CIVILIAN_MARINE : player == com.hexhaki.piece.Faction.PIRATE ? CIVILIAN_PIRATE : 0;
         }

@@ -41,9 +41,12 @@ public final class SeaTalkView {
     static final double FADE = 0.2;
     static final double RISE = 0.28;
 
-    /** Who is talking (0 a pirate, 1 a marine, 2 a civilian: SeaTalk.Speaker), how they trust the player, what they say, the answers. */
-    public record Model(String name, String title, String temper, int speaker, int regard, boolean ally, String line, List<String> labels,
-                        List<Kind> kinds) {
+    /**
+     * Who is talking (0 a pirate, 1 a marine, 2 a civilian, 3 the player's child: SeaTalk.Speaker), how they trust the player, whether they
+     * sail with them, their tag (4.2.0: a partner, a spouse, one expecting, a child following; "" none), what they say, the answers.
+     */
+    public record Model(String name, String title, String temper, int speaker, int regard, boolean ally, String tag, String line,
+                        List<String> labels, List<Kind> kinds) {
     }
 
     /** Where the screen's motion is: seconds since it opened, seconds the words have come (infinite: all), the trust as the rope shows it. */
@@ -55,7 +58,14 @@ public final class SeaTalkView {
 
     /** What kind of answer it is (its mark on its card). */
     public enum Kind {
-        WORD, ASK, CREW, GO, LEAVE, CRUEL, KIND, BACK
+        WORD, ASK, CREW, GO, LEAVE, CRUEL, KIND, BACK,
+        /** 4.2.0: courting, marrying, a family (a heart and its spark); teaching a child (an open book). */
+        LOVE, TEACH
+    }
+
+    /** 4.2.0: on a child's lessons' page ({@code page} 2), a lesson is taught (an open book), not asked. */
+    public static Kind kind(SeaTalk.Choice choice, int page) {
+        return page == 2 && choice.topic() >= 0 ? Kind.TEACH : kind(choice);
     }
 
     public static Kind kind(SeaTalk.Choice choice) {
@@ -67,6 +77,8 @@ public final class SeaTalkView {
             case INSULT -> Kind.CRUEL;
             case KIND_WORD -> Kind.KIND;
             case BACK -> Kind.BACK;
+            case COURT, PROPOSE, FAMILY -> Kind.LOVE;
+            case TEACH -> Kind.TEACH;
             default -> Kind.WORD;
         };
     }
@@ -110,7 +122,9 @@ public final class SeaTalkView {
         }
         String sub = model.temper() == null || model.temper().isEmpty() ? model.title() : model.title() + "  ·  " + model.temper();
         c.text(sub.toUpperCase(java.util.Locale.ROOT), tx, y + 29, PirateUi.INK_SOFT, false);
-        if (model.ally()) {
+        if (model.tag() != null && !model.tag().isEmpty()) {
+            heartChip(c, tx, y + 41, model.tag(), time);
+        } else if (model.ally()) {
             chip(c, tx, y + 41, model.speaker() == 0 ? "SAILS WITH YOU" : "AT YOUR SIDE");
         }
         // how they trust the player
@@ -198,6 +212,18 @@ public final class SeaTalkView {
                 c.fill(faceX - 1, faceY - 1, faceX + FACE + 1, faceY + FACE + 1, PirateUi.GOLD);
                 c.face(faceX, faceY, FACE);
             }
+            case 3 -> {
+                // 4.2.0: the family's portrait: ivory in a rose frame, a ribbon and a heart over the face
+                c.fill(x + 2, y + 3, x + FRAME_W + 2, y + FRAME_H + 3, 0x50000000);
+                c.fill(x, y, x + FRAME_W, y + FRAME_H, ROSE_DARK);
+                c.fill(x + 2, y + 2, x + FRAME_W - 2, y + FRAME_H - 2, ROSE);
+                c.fill(x + 4, y + 4, x + FRAME_W - 4, y + FRAME_H - 4, 0xFFF6EEDC);
+                PirateUi.border(c, x + 4, y + 4, x + FRAME_W - 4, y + FRAME_H - 4, 0x60A0505E);
+                int top = y + FRAME_H - FACE - 7;
+                c.fill(faceX - 1, top - 1, faceX + FACE + 1, top + FACE + 1, ROSE_DARK);
+                c.face(faceX, top, FACE);
+                heart(c, x + FRAME_W / 2.0F, y + 7.5F, 3.2F, HEART);
+            }
             default -> {
                 // a wooden frame
                 PirateUi.board(c, x, y, x + FRAME_W, y + FRAME_H);
@@ -219,6 +245,28 @@ public final class SeaTalkView {
         c.fill(x, y + 2, x + w, y + 3, PirateUi.BLUE);
         c.fill(x, y + h - 3, x + w, y + h - 2, PirateUi.BLUE);
         PirateUi.gull(c, x + w / 2F, y + h * 0.55F + wave / 2, Math.min(w, h) * 0.32F, PirateUi.BLUE);
+    }
+
+    /** 4.2.0: the family's colours: a rose frame, a heart's red. */
+    static final int ROSE = 0xFFD9A3A8;
+    static final int ROSE_DARK = 0xFF8E4A55;
+    static final int HEART = 0xFFC8324A;
+
+    /** A heart of half-width {@code r} centred at ({@code cx}, {@code cy}). */
+    static void heart(UiCanvas c, float cx, float cy, float r, int colour) {
+        PirateUi.circle(c, cx - r * 0.5F, cy - r * 0.2F, r * 0.56F, colour);
+        PirateUi.circle(c, cx + r * 0.5F, cy - r * 0.2F, r * 0.56F, colour);
+        c.polygon(new float[] {cx - r * 1.02F, cx + r * 1.02F, cx}, new float[] {cy - r * 0.05F, cy - r * 0.05F, cy + r * 1.05F}, colour);
+    }
+
+    /** 4.2.0: a rose chip with a beating heart and its words (a partner, a spouse, one expecting, a child). */
+    static void heartChip(UiCanvas c, int x, int y, String text, double time) {
+        int w = c.width(text) + 20;
+        c.fill(x, y, x + w, y + 11, ROSE_DARK);
+        PirateUi.border(c, x, y, x + w, y + 11, ROSE);
+        float beat = 1.0F + 0.12F * (float) Math.max(0.0, Math.sin(time * 6.0));
+        heart(c, x + 7.0F, y + 5.0F, 3.0F * beat, 0xFFFFD6DC);
+        c.text(text, x + 14, y + 2, 0xFFFFEEF0, false);
     }
 
     /** A little gold-edged chip with its words (sailing with the player). */
@@ -302,6 +350,8 @@ public final class SeaTalkView {
             case GO -> 0xFF3C8A3C;
             case CRUEL -> 0xFFB8322A;
             case KIND -> 0xFFD05A7A;
+            case LOVE -> HEART;
+            case TEACH -> 0xFF4A7A3A;
             case LEAVE, BACK -> 0xFF8A7A60;
             default -> 0xFF6A5640;
         };
@@ -342,6 +392,20 @@ public final class SeaTalkView {
                 PirateUi.circle(c, x + 3.5F, y + 4.5F, 2.6F, colour);
                 PirateUi.circle(c, x + 7.5F, y + 4.5F, 2.6F, colour);
                 c.polygon(new float[] {x + 1, x + 10, x + 5.5F}, new float[] {y + 5.5F, y + 5.5F, y + 10.5F}, colour);
+            }
+            case LOVE -> {
+                // a heart, and its spark
+                heart(c, x + 5.5F, y + 5.0F, 4.6F, colour);
+                c.fill(x + 3, y + 3, x + 4, y + 4, 0xFFFFE4E8);
+            }
+            case TEACH -> {
+                // an open book
+                c.polygon(new float[] {x, x + 5.5F, x + 5.5F, x}, new float[] {y + 2, y + 3, y + 10, y + 9}, colour);
+                c.polygon(new float[] {x + 5.5F, x + 11, x + 11, x + 5.5F}, new float[] {y + 3, y + 2, y + 9, y + 10}, colour);
+                c.fill(x + 1, y + 4, x + 4, y + 5, 0xFFF7EBCB);
+                c.fill(x + 1, y + 6, x + 4, y + 7, 0xFFF7EBCB);
+                c.fill(x + 7, y + 4, x + 10, y + 5, 0xFFF7EBCB);
+                c.fill(x + 7, y + 6, x + 10, y + 7, 0xFFF7EBCB);
             }
             default -> {
                 // a word: a speech bubble

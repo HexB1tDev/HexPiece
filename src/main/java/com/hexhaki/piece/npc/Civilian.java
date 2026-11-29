@@ -114,6 +114,9 @@ public class Civilian extends PathfinderMob {
             this.restore();
         }
         long now = level.m_46467_();
+        if (now % 20 == 0) {
+            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+        }
         if (now % 20 == 0 && now >= this.runUntil) {
             // a fight near it: it runs from the one fighting
             AABB around = this.m_20191_().m_82400_(CivilianRules.FIGHT_NEAR);

@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 4.1.9: a talk with a pirate, a marine or a civilian in game (ui/SeaTalkView draws it; server/SeaTalkServer runs it): its face from the
+ * 4.1.9: a talk with a pirate, a marine or a civilian (4.2.0: or the player's own child) in game (ui/SeaTalkView draws it; server/SeaTalkServer runs it): its face from the
  * skin it wears, its words typed out (a click, Space or Enter shows them at once), then the answers: a click or the number key picks one
  * and the server answers with the next page. Esc (or Farewell) ends it. It does not pause the game.
  */
@@ -58,14 +58,15 @@ public final class SeaTalkScreen extends Screen {
             SeaTalk.Choice choice = SeaTalk.Choice.byOrdinal(m.choices()[i]);
             String label = m.label(i);
             labels.add(label.isEmpty() ? choice.text() : label);
-            kinds.add(SeaTalkView.kind(choice));
+            kinds.add(SeaTalkView.kind(choice, m.page()));
         }
-        SeaTalkView.Model model = new SeaTalkView.Model(m.name(), m.title(), m.temper(), m.speaker(), m.regard(), m.ally(), m.line(), labels, kinds);
+        SeaTalkView.Model model = new SeaTalkView.Model(m.name(), m.title(), m.temper(), m.speaker(), m.regard(), m.ally(), m.tag(), m.line(),
+            labels, kinds);
         if (minecraft.f_91080_ instanceof SeaTalkScreen screen && screen.npc == m.npc()) {
             screen.page(model, m.choices());
             return;
         }
-        String side = m.speaker() == 0 ? "pirate" : m.speaker() == 1 ? "marine" : "civilian";
+        String side = m.speaker() == 0 ? "pirate" : m.speaker() == 1 ? "marine" : m.speaker() == 3 ? "child" : "civilian";
         ResourceLocation face = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/" + side + "_" + m.look() + ".png");
         minecraft.m_91152_(new SeaTalkScreen(m.npc(), face, model, m.choices()));
     }

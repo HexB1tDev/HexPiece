@@ -400,6 +400,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.restore();
         }
         long now = level.m_46467_();
+        if (now % 20 == 0) {
+            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+        }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             this.foe = null;
         }

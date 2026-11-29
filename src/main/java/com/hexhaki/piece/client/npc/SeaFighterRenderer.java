@@ -306,6 +306,10 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 RenderType skin = RenderType.m_110473_(SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)]);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+                // 4.2.0: carrying, her belly (HexGhoul's)
+                float swell = com.hexhaki.piece.client.family.FamilyClient.swell(fighter.m_20148_());
+                FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);
+                FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
             } catch (RuntimeException failure) {
                 // a broken layer never stops the fighter from being drawn
             }

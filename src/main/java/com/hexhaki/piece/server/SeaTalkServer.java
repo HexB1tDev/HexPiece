@@ -3,6 +3,8 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CSeaTalk;
+import com.hexhaki.piece.family.ChildRules;
+import com.hexhaki.piece.npc.Child;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.SeaBonds;
 import com.hexhaki.piece.npc.SeaFighter;
@@ -30,6 +32,8 @@ import net.minecraftforge.fml.common.Mod;
  * player is kept on it (its persistent data, by the player's UUID: the trust, whether they asked its name, the topics it told them,
  * the days they last chatted, heard its news, said a kind word), and each answer does what it says: the topics' page, sailing with the
  * player (a fighter of their side: it follows them and fights whoever strikes them), holding, parting, a grudge, running away.
+ * 4.2.0: courting, marrying and the night together (server/FamilyServer), and talking with the player's own child (npc/Child): only its
+ * parent may, and it learns what they teach it on its lessons' page.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaTalkServer {
@@ -42,8 +46,13 @@ public final class SeaTalkServer {
     static final double ALLIES_RANGE = 160.0;
     static final int GRUDGE = 2400;
 
-    /** A talk under way: with which NPC, the answers offered, whether the topics' page is open. */
-    record Talking(int npc, List<SeaTalk.Choice> offered, boolean topics) {
+    /** Which page is open: the talk's own, the topics', a child's lessons'. */
+    enum Mode {
+        MAIN, TOPICS, LESSONS
+    }
+
+    /** A talk under way: with which NPC, the answers offered, which page is open. */
+    record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
     }
 
     private static final Map<UUID, Talking> TALKING = new HashMap<>();
@@ -57,7 +66,7 @@ public final class SeaTalkServer {
             return;
         }
         Entity target = event.getTarget();
-        if (!(target instanceof SeaFighter) && !(target instanceof Civilian)) {
+        if (!(target instanceof SeaFighter) && !(target instanceof Civilian) && !(target instanceof Child)) {
             return;
         }
         if (open(player, (LivingEntity) target)) {
@@ -71,11 +80,14 @@ public final class SeaTalkServer {
         if (!npc.m_6084_() || npc instanceof SeaFighter fighter && fighter.fighting()) {
             return false;
         }
+        if (npc instanceof Child child && !child.parent().equals(player.m_20148_().toString())) {
+            return false; // 4.2.0: only its parent talks with a child
+        }
         SeaTalk.Context c = context(player, npc);
         if (c == null || !SeaTalk.talks(c.speaker(), c.player(), c.regard())) {
             return false;
         }
-        send(player, npc, c, SeaTalk.open(c), false);
+        send(player, npc, c, SeaTalk.open(c), Mode.MAIN);
         return true;
     }
 
@@ -95,10 +107,33 @@ public final class SeaTalkServer {
             close(player, npc);
             return;
         }
+        if (talking.mode() == Mode.LESSONS && choice.topic() >= 0 && npc instanceof Child child) {
+            teach(player, child, c, choice.topic());
+            return;
+        }
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);
         remember(player, npc, c, choice, reply);
         SeaTalk.Context after = context(player, npc);
         long now = player.m_9236_().m_46467_();
+        switch (reply.effect()) {
+            case PARTNER, MARRY -> {
+                FamilyServer.join(player, npc, reply.effect() == SeaTalk.Effect.MARRY ? FamilyServer.MARRIED : FamilyServer.PARTNER);
+                after = context(player, npc);
+            }
+            case NIGHT -> {
+                // 4.2.0: the night together: the talk ends as the screen fades
+                close(player, npc);
+                FamilyServer.night(player, npc);
+                return;
+            }
+            case LESSONS -> {
+                SeaTalk.Page lessons = SeaTalk.lessons(after);
+                send(player, npc, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);
+                return;
+            }
+            default -> {
+            }
+        }
         switch (reply.effect()) {
             case CLOSE, ANGER, FLEE -> {
                 if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {
@@ -111,12 +146,15 @@ public final class SeaTalkServer {
                     close(player, npc);
                 } else {
                     // its last words, and only the way out
-                    send(player, npc, after, new SeaTalk.Page(reply.line(), List.of(SeaTalk.Choice.LEAVE), List.of("")), false);
-                    TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), false));
+                    send(player, npc, after, new SeaTalk.Page(reply.line(), List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
+                    TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
                 }
                 return;
             }
             case ALLY, FOLLOW, STAY, PART -> {
+                if (npc instanceof Child child && (reply.effect() == SeaTalk.Effect.FOLLOW || reply.effect() == SeaTalk.Effect.STAY)) {
+                    child.follow(reply.effect() == SeaTalk.Effect.FOLLOW);
+                }
                 if (npc instanceof SeaFighter fighter) {
                     String uuid = player.m_20148_().toString();
                     switch (reply.effect()) {
@@ -130,20 +168,38 @@ public final class SeaTalkServer {
             default -> {
             }
         }
-        boolean topics = reply.effect() == SeaTalk.Effect.TOPICS || talking.topics() && reply.effect() != SeaTalk.Effect.BACK;
+        boolean topics = reply.effect() == SeaTalk.Effect.TOPICS || talking.mode() == Mode.TOPICS && reply.effect() != SeaTalk.Effect.BACK;
         SeaTalk.Page page = topics ? SeaTalk.topics(after) : SeaTalk.open(after);
-        send(player, npc, after, new SeaTalk.Page(reply.line(), page.choices(), page.labels()), topics);
+        send(player, npc, after, new SeaTalk.Page(reply.line(), page.choices(), page.labels()), topics ? Mode.TOPICS : Mode.MAIN);
+    }
+
+    /** 4.2.0: {@code player} teaches their child lesson {@code index}: a step further if it can take it today; the lessons' page again. */
+    static void teach(ServerPlayer player, Child child, SeaTalk.Context c, int index) {
+        SeaTalk.Reply reply = SeaTalk.teach(c, index);
+        ChildRules.Lesson lesson = ChildRules.Lesson.values()[Math.max(0, Math.min(ChildRules.Lesson.values().length - 1, index))];
+        int day = (int) day(player);
+        boolean took = ChildRules.ready(lesson, child.age()) && (child.taught(day) & 1 << lesson.ordinal()) == 0;
+        if (took) {
+            child.teach(lesson.ordinal(), day);
+            CompoundTag bond = bond(child, player, c.speaker(), c.player());
+            bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + reply.regard()));
+        }
+        SeaTalk.Context after = context(player, child);
+        SeaTalk.Page lessons = SeaTalk.lessons(after);
+        send(player, child, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);
     }
 
     // ------------------------------------------------------------------------------------------------------ the pages
 
-    static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, boolean topics) {
-        TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), page.choices(), topics));
+    static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, Mode mode) {
+        TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), page.choices(), mode));
         long until = player.m_9236_().m_46467_() + WAIT;
         if (npc instanceof SeaFighter fighter) {
             fighter.talking(player, until);
         } else if (npc instanceof Civilian civilian) {
             civilian.talking(player, until);
+        } else if (npc instanceof Child child) {
+            child.talking(player, until);
         }
         int[] choices = new int[page.choices().size()];
         String[] labels = new String[choices.length];
@@ -151,9 +207,10 @@ public final class SeaTalkServer {
             choices[i] = page.choices().get(i).ordinal();
             labels[i] = page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
         }
-        int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look() : 0;
+        int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look()
+            : npc instanceof Child child ? child.look() : 0;
         PieceNetwork.sendTo(player, new S2CSeaTalk(npc.m_19879_(), c.given(), SeaTalk.title(c), c.temper().label, c.speaker().ordinal(), look,
-            c.regard(), c.ally(), page.line(), choices, labels));
+            c.regard(), c.ally(), SeaTalk.tag(c), mode.ordinal(), page.line(), choices, labels));
     }
 
     /** Ends the talk: the screen closed, the NPC free to go. */
@@ -163,8 +220,11 @@ public final class SeaTalkServer {
             fighter.talking(null, -1);
         } else if (npc instanceof Civilian civilian) {
             civilian.talking(null, -1);
+        } else if (npc instanceof Child child) {
+            child.talking(null, -1);
         }
-        PieceNetwork.sendTo(player, new S2CSeaTalk(npc == null ? -1 : npc.m_19879_(), "", "", "", 0, 0, 0, false, "", new int[0], new String[0]));
+        PieceNetwork.sendTo(player, new S2CSeaTalk(npc == null ? -1 : npc.m_19879_(), "", "", "", 0, 0, 0, false, "", 0, "", new int[0],
+            new String[0]));
     }
 
     // ------------------------------------------------------------------------------------------------------ what it remembers
@@ -188,15 +248,33 @@ public final class SeaTalkServer {
             speaker = SeaTalk.Speaker.CIVILIAN;
             female = civilian.female();
             trade = civilian.trade();
+        } else if (npc instanceof Child child) {
+            speaker = SeaTalk.Speaker.CHILD;
+            female = child.female();
+            following = child.following();
         } else {
             return null;
         }
         int seed = npc.m_20148_().hashCode();
         CompoundTag bond = bond(npc, player, speaker, flag);
         long day = day(player);
-        return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, SeaNames.given(seed, female), seed, trade, flag,
+        boolean playerFemale = ProfileServer.of(player).gender().female();
+        SeaTalk.Family family;
+        String given;
+        if (npc instanceof Child child) {
+            given = child.given();
+            String style = ProfileServer.of(player).style().display();
+            family = new SeaTalk.Family(false, 0, false, false, -1.0, playerFemale, new SeaTalk.Kid(child.age(), child.lessons(),
+                child.taught((int) day), child.parentFemale() ? "Mom" : "Dad", child.otherParent().isEmpty() ? "my other parent"
+                    : child.otherParent(), style));
+        } else {
+            given = SeaNames.given(seed, female);
+            family = new SeaTalk.Family(playerFemale != female, FamilyServer.stage(player, npc), FamilyServer.taken(npc, player),
+                FamilyServer.playerTaken(player, npc), FamilyServer.expecting(player, npc, player.m_9236_().m_46467_()), playerFemale, null);
+        }
+        return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, given, seed, trade, flag,
             bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
-            bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES);
+            bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family);
     }
 
     /** What happened in the talk kept on the NPC: the trust's change, its name asked, a topic told, today's chat, news, kind word. */

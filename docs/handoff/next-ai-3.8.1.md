@@ -1718,3 +1718,69 @@ also has to be custom, add more skins, new civilian mob (like humans in hexghoul
   docs/images/civilian-skins-4.1.9.png.
 - Not done yet (next, if the owner wants): favours/errands, trading with merchants, gifts, gestures for civilians, villages
   (HexGhoul's humans live in villages with homes, lives and romance); allies only follow and defend (no orders beyond follow/hold).
+
+## 77. THE OWNER'S NEXT REQUEST (verbatim)
+"We're gonna also have the pregnancy system from the their game, like from the Hex Ghoul mod. We're gonna have the same pregnancy since
+we already got the Jinners in. We're gonna have the same belly model whenever you get pregnant. Female players being able to be pregnant,
+npcs as well, being able to teach your kid this and that. Okay, that."
+- ("Jinners" is the speech-to-text of "genders": HexPiece already has the male and female bodies, Gender, FemaleBody/FemaleFigure.)
+- So: HexGhoul's pregnancy system brought over: the same belly model while pregnant, female players and female NPCs can be pregnant,
+  and children who can be taught things.
+
+## 78. 4.2.0: the family (77): romance, pregnancy with HexGhoul's belly, children taught
+- 4.1.9's runs (Build and Release) were green.
+- HexGhoul's family (control/server/Pregnancies, ChildBrain, ChildTalk, control/npc/ChildNpc, family/Pregnancy) read and made
+  HexPiece's, kept ON THE ENTITIES (no SavedData): what is whose goes where they go.
+  - Romance (npc/SeaTalk, pure, tested): new Choices COURT "Will you be mine?", PROPOSE "Marry me.", FAMILY "Let's start a family.",
+    TEACH (appended: ordinals are sent); Effects PARTNER, MARRY, NIGHT, LESSONS. SeaTalk.Family on the Context (a man and a woman
+    `opposite`, stage 0/1 partner/2 married, taken by someone else, the player taken, how far the mother of the two is along or -1, the
+    player a woman, a Kid for a child). COURT is offered to a townsperson or a fighter of the player's own side, of the other gender, at
+    FRIEND (40), neither taken; yes at SeaBonds.ROMANCE 55 (PARTNERED +5); PROPOSE at stage 1, yes at MARRY 75 (MARRIED +10); FAMILY
+    when married and she is not carrying -> NIGHT. A partner is never insulted (INSULT not offered); loved(): a partner's and a spouse's
+    greetings, a pregnant wife's (or a pregnant player's husband's) by her stage. tag(): "YOUR PARTNER", "YOUR WIFE"/"YOUR HUSBAND",
+    "EXPECTING", a child's "FOLLOWS YOU"/"WAITS HERE".
+  - server/FamilyServer: a couple on the player (ProfileServer.root "Family": Partner uuid, PartnerName, PartnerFemale, Stage,
+    Expecting tick or -1, Alerted bits) and on the NPC (persistent "HexPieceFamily": Partner, PartnerName, Stage; HexPieceStays set);
+    a pregnancy ON THE MOTHER ("HexPieceCarrying": Conceived, Father "player:<uuid>"/"npc:<uuid>", FatherName, MotherName, Alerted).
+    night(): S2CScene NIGHT ("Later that night...", nothing shown), the woman conceives (a female player by her NPC husband, or a
+    female NPC by the male player), S2CBelly around her. A PlayerTickEvent (familyTick, every 20 ticks): a carrying player's alerts
+    (Pregnancy.felt), her belly re-sent around her every 200 ticks, her birth at term; a father's alerts (Pregnancy.told) from Expecting
+    and "your child is born" at term. The NPC's own tick (Civilian and SeaFighter m_8024_, every 20) -> npcTick: her birth at term
+    when loaded. birth(): a Child beside her (daughter or son 50/50, look 0-5 daughters / 6-11 sons, SeaNames name), its parent the
+    player of the two, S2CScene BIRTH to them within 96 blocks, else a chat line. StartTracking -> S2CBelly to the new viewer.
+    LivingDeathEvent: a partner's death frees the player (their Family removed); a child's death tells its parent. Commands:
+    /hexpiece family hurry (term - 100 ticks for the player's and their partner's within 64), grow (children within 64 a day
+    older), reset.
+  - family/Pregnancy (TERM 48000 = two Minecraft days, SHOWS 0.2, BELLY_OUT 1.7 = HexGhoul's, ALERTS 0.35/0.7/0.93, smoothstep belly),
+    family/ChildRules (Ages TODDLER 0 d 0.45, CHILD 1 d 0.6, TEEN 4 d 0.8, GROWN 8 d 0.95 of a player's size, smooth between; Lessons
+    FIGHTING from CHILD, HAKI from TEEN, SWIMMING, MANNERS from TODDLER, SAILING, COOKING from CHILD; STEP 20 a day each, MOST 100;
+    damage(grown) 2 + 6 x fighting/100 + 3 with Haki >= 60).
+  - THE BELLY: client/render/FemaleFigure.belly = HexGhoul's exactly (BELLY_PROFILE {5.4,0},{7.0,0.8},{8.8,1},{10.5,0.78},{11.8,0}
+    times BELLY_OUT x swell, x -3.6..3.6, the torso front's texture, the jacket layer 0.25 out), drawn after the bust in FigureLayer
+    (players; not under a chestplate, as the bust), CivilianRenderer.Bust and SeaFighterRenderer.Bust, swell from
+    client/family/FamilyClient (S2CBelly: UUID -> conceived tick; Pregnancy.belly of the client's game time). tools/belly_preview.py
+    renders it (reads the profile and BELLY_OUT from the Java): docs/images/belly-4.2.0.png (0, 0.5, 1: 3/4, side without arms,
+    close-up): a rounded bump under the bust, as far out as the bust at its fullest; nothing off.
+  - npc/Child (hexhaki:child, CREATURE, 0.6 x 1.5, 20 hp, never despawns): LOOK and GROWTH (hundredths of a day) synced; saved in
+    persistent "HexPieceChild" (Look, Given, Parent uuid, ParentName, ParentFemale, Other, Born, Following, Lesson0..5, Taught bits +
+    TaughtDay). Follows its parent (NEAR 3, teleports past CATCH_UP 32) or plays about where it waits; told when it grows a stage;
+    grown and taught (blow() > 0) it fights whoever struck it or its parent within 20 (swing, mobAttack damage); younger it runs.
+    client/npc/ChildRenderer: the WIDE player model (the skins are 4-px-armed), blink (child_<n>_closed), scaled by ChildRules.size
+    in m_7392_. Skins: HexGhoul's own children's (art/child/SOURCES.txt, CC BY-SA edit_skin parts): docs/images/children-4.2.0.png.
+  - The child's talk (only its parent: SeaTalkServer.open refuses anyone else): Speaker CHILD, Tempers CHEERFUL/SHY/CHEEKY, its own
+    greetings by age and temper ("Mom"/"Dad"), "How are you, sweetheart?", six topics (grow up to be, food, scared of, the sea, best
+    friend, a story), "What did you do today?", "I'm proud of you.", follow/stay; TEACH -> the lessons' page (SeaTalk.lessons: each
+    lesson "name - n%"/"mastered"/"when <age>", the fighting lesson named with the player's style; SeaTalk.teach: its words, a step
+    once a day). SeaTalkServer Mode MAIN/TOPICS/LESSONS (sent as S2CSeaTalk.page; the HUD marks lessons with an open book).
+  - The HUD (ui/SeaTalkView): a child's family-portrait frame (rose, a heart), the rose "heart chip" for the tag (a beating heart),
+    answer marks LOVE (a heart with its spark) and TEACH (an open book). ui/FamilyScene (S2CScene, drawn over everything by
+    FamilyClient's overlay "hexpiece_family_scene"): the night (fade to black 1.4 s, stars twinkling, a crescent moon with a soft halo,
+    the words, back at 7.2 s) and the birth (a warm rose glow, a beating heart, 7.6 s). docs/images/family-talk-4.2.0.png,
+    docs/images/family-scenes-4.2.0.png (each judged: the first halo was a hard disc with a dark cut circle and the glow banded; both
+    fixed: rings ring over ring, the crescent cut in the colour behind it).
+  - network S2CSeaTalk + tag + page; S2CBelly (33), S2CScene (34); PROTOCOL 25. FamilyTests (25763 checks): the term, the belly never
+    shrinking nor jumping, nothing before SHOWS, each alert once, ages and sizes smooth, lessons from their ages, courting rules (gender,
+    friends, taken, the other side never), yes/no by trust for every temper, one child at a time, every child line at every age and
+    temper, once a day, mastering, the fades.
+- Not done (if the owner wants): player-with-player couples (partners are NPCs), a pregnant player slowed late, villages/homes,
+  a child's Haki shown (it only hits harder), the child hitbox growing (it is drawn bigger only).

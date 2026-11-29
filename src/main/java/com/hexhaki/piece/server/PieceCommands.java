@@ -46,6 +46,11 @@ public final class PieceCommands {
                         .executes(context -> spawn(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "rank")))))
                 // 4.1.9: a townsperson (CivilianSpawner.place), to talk with
                 .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian)))
+            // 4.2.0: testing a family: a pregnancy brought to its last seconds, children a day older, a player free again
+            .then(Commands.m_82127_("family")
+                .then(Commands.m_82127_("hurry").executes(PieceCommands::familyHurry))
+                .then(Commands.m_82127_("grow").executes(PieceCommands::familyGrow))
+                .then(Commands.m_82127_("reset").executes(PieceCommands::familyReset)))
             .then(Commands.m_82127_("patrol")
                 .then(Commands.m_82127_("pirate").executes(context -> patrol(context, Faction.PIRATE)))
                 .then(Commands.m_82127_("marine").executes(context -> patrol(context, Faction.MARINE))))
@@ -138,6 +143,31 @@ public final class PieceCommands {
         player.m_5661_(Component.m_237113_(made != null ? "A townsperson stands before you. Right-click to talk." : "No room to stand one there."),
             false);
         return made != null ? 1 : 0;
+    }
+
+    /** 4.2.0: the player's pregnancy and their partner's (near them) brought to five seconds before the birth. */
+    static int familyHurry(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        int hurried = FamilyServer.hurry(player, 100L);
+        player.m_5661_(Component.m_237113_(hurried > 0 ? "The baby is coming any moment now." : "No one in your family is expecting."), false);
+        return hurried;
+    }
+
+    /** 4.2.0: the player's children near them a day older. */
+    static int familyGrow(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        int grown = FamilyServer.grow(player, 1.0);
+        player.m_5661_(Component.m_237113_(grown > 0 ? grown + (grown == 1 ? " child is" : " children are") + " a day older."
+            : "None of your children are near you."), false);
+        return grown;
+    }
+
+    /** 4.2.0: the player free again: no partner, nothing carried. */
+    static int familyReset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        FamilyServer.reset(player);
+        player.m_5661_(Component.m_237113_("Your family ties are cleared."), false);
+        return 1;
     }
 
     static int patrol(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {

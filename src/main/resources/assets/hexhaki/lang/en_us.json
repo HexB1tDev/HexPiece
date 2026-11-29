@@ -11,6 +11,7 @@
   "entity.hexhaki.pirate": "Pirate",
   "entity.hexhaki.marine": "Marine",
   "entity.hexhaki.civilian": "Townsperson",
+  "entity.hexhaki.child": "Child",
   "entity.hexhaki.black_knight": "Black Knight",
   "entity.hexhaki.astral_body": "Body",
   "key.hexhaki.armament": "Combat style / fruit (R), the mode's power (Ctrl + R: Armament, Gear 5)",

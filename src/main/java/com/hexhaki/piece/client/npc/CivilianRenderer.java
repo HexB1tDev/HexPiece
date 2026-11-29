@@ -84,6 +84,10 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
                 RenderType skin = RenderType.m_110473_(SKINS[Math.floorMod(civilian.look(), SKINS.length)]);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+                // 4.2.0: carrying, her belly (HexGhoul's)
+                float swell = com.hexhaki.piece.client.family.FamilyClient.swell(civilian.m_20148_());
+                FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);
+                FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
             } catch (RuntimeException failure) {
                 // a broken layer never stops the townsperson from being drawn
             }

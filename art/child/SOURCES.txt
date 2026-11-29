@@ -1,0 +1,14 @@
+The children's skins (4.2.0, the owner: the pregnancy system from HexGhoul): HexGhoul's own child skins, made from the edit_skin
+mod's parts (CC BY-SA, see CREDITS-edit_skin.txt; the skins are shared under the same licence).
+child_0.png, child_0_closed.png: HexGhoul textures/entity/child/skins/daughter_01.png and daughter_01_closed.png (1024 px, box-filtered to 128)
+child_1.png, child_1_closed.png: HexGhoul textures/entity/child/skins/daughter_03.png and daughter_03_closed.png (1024 px, box-filtered to 128)
+child_2.png, child_2_closed.png: HexGhoul textures/entity/child/skins/daughter_05.png and daughter_05_closed.png (1024 px, box-filtered to 128)
+child_3.png, child_3_closed.png: HexGhoul textures/entity/child/skins/daughter_08.png and daughter_08_closed.png (1024 px, box-filtered to 128)
+child_4.png, child_4_closed.png: HexGhoul textures/entity/child/skins/daughter_09.png and daughter_09_closed.png (1024 px, box-filtered to 128)
+child_5.png, child_5_closed.png: HexGhoul textures/entity/child/skins/daughter_13.png and daughter_13_closed.png (1024 px, box-filtered to 128)
+child_6.png, child_6_closed.png: HexGhoul textures/entity/child/skins/son_01.png and son_01_closed.png (1024 px, box-filtered to 128)
+child_7.png, child_7_closed.png: HexGhoul textures/entity/child/skins/son_02.png and son_02_closed.png (1024 px, box-filtered to 128)
+child_8.png, child_8_closed.png: HexGhoul textures/entity/child/skins/son_03.png and son_03_closed.png (1024 px, box-filtered to 128)
+child_9.png, child_9_closed.png: HexGhoul textures/entity/child/skins/son_05.png and son_05_closed.png (1024 px, box-filtered to 128)
+child_10.png, child_10_closed.png: HexGhoul textures/entity/child/skins/son_07.png and son_07_closed.png (1024 px, box-filtered to 128)
+child_11.png, child_11_closed.png: HexGhoul textures/entity/child/skins/son_09.png and son_09_closed.png (1024 px, box-filtered to 128)

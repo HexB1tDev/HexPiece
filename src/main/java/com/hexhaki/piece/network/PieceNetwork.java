@@ -27,7 +27,7 @@ public final class PieceNetwork {
      * clash, S2CConquerorClash (24), C2SConquerorTap (25). 22 (3.8.8): the guns, S2CGun (26), S2CGunShot (27), C2SGun (28).
      * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
      * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). */
-    private static final String PROTOCOL = "24";
+    private static final String PROTOCOL = "25";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -82,6 +82,9 @@ public final class PieceNetwork {
         // 4.1.9: talking with pirates, marines and civilians (server/SeaTalkServer, client/npc/SeaTalkScreen)
         CHANNEL.registerMessage(31, S2CSeaTalk.class, S2CSeaTalk::encode, S2CSeaTalk::decode, S2CSeaTalk::handle);
         CHANNEL.registerMessage(32, C2SSeaTalk.class, C2SSeaTalk::encode, C2SSeaTalk::decode, C2SSeaTalk::handle);
+        // 4.2.0: a woman carrying (her belly) and a family's moment on the screen (server/FamilyServer, client/family/FamilyClient)
+        CHANNEL.registerMessage(33, S2CBelly.class, S2CBelly::encode, S2CBelly::decode, S2CBelly::handle);
+        CHANNEL.registerMessage(34, S2CScene.class, S2CScene::encode, S2CScene::decode, S2CScene::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

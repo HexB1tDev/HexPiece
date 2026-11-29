@@ -36,6 +36,12 @@ public final class FigureLayer extends RenderLayer<AbstractClientPlayer, EntityM
             if (model.f_103378_.f_104207_) {
                 FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
             }
+            // 4.2.0: carrying, her belly (HexGhoul's)
+            float swell = com.hexhaki.piece.client.family.FamilyClient.swell(player.m_20148_());
+            FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, false);
+            if (model.f_103378_.f_104207_) {
+                FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(skin), light, swell, true);
+            }
         } catch (RuntimeException failure) {
             // a broken layer never stops the player from being drawn
         }

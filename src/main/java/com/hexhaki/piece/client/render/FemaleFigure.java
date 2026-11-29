@@ -92,6 +92,45 @@ public final class FemaleFigure {
         pose.m_85849_();
     }
 
+    /**
+     * 4.2.0 (the owner: "We're gonna have the same belly model whenever you get pregnant"): HexGhoul's belly, exactly: on {@code torso} as
+     * it is posed, a woman's who is carrying, {@code swell} (0..1, family/Pregnancy.belly) of its fullest; painted with her own skin (the
+     * shirt's front, {@code jacket}: its second layer over it). A rounded profile, under the bust to above the belt, out in front of the
+     * torso as far as family/Pregnancy.BELLY_OUT at its fullest, with its sides.
+     */
+    public static void belly(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float swell, boolean jacket) {
+        if (!(swell > 0.01F)) {
+            return;
+        }
+        pose.m_85836_();
+        torso.m_104299_(pose);
+        Matrix4f m = pose.m_85850_().m_252922_();
+        Matrix3f n = pose.m_85850_().m_252943_();
+        float grow = jacket ? 0.25F : 0.0F;
+        float x0 = -3.6F - grow;
+        float x1 = 3.6F + grow;
+        float front = -2.0F - grow;
+        float out = com.hexhaki.piece.family.Pregnancy.BELLY_OUT * swell;
+        float v0 = jacket ? 36.0F : 20.0F;
+        float[][] profile = BELLY_PROFILE;
+        for (int i = 0; i + 1 < profile.length; i++) {
+            float ya = profile[i][0];
+            float za = front - profile[i][1] * out - (profile[i][1] > 0 ? grow : 0);
+            float yb = profile[i + 1][0];
+            float zb = front - profile[i + 1][1] * out - (profile[i + 1][1] > 0 ? grow : 0);
+            float ny = (zb - za) / Math.max(0.01F, yb - ya);
+            quad(consumer, m, n, light, v0, new float[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, 0.0F, ny, -1.0F);
+            for (float x : new float[] {x0, x1}) {
+                quad(consumer, m, n, light, v0, new float[][] {{x, ya, front}, {x, ya, za}, {x, yb, zb}, {x, yb, front}}, Math.signum(x), 0.0F,
+                    0.0F);
+            }
+        }
+        pose.m_85849_();
+    }
+
+    /** HexGhoul's belly profile: down the torso (model pixels from the shoulders), how far out (of its fullest). */
+    public static final float[][] BELLY_PROFILE = {{5.4F, 0.0F}, {7.0F, 0.8F}, {8.8F, 1.0F}, {10.5F, 0.78F}, {11.8F, 0.0F}};
+
     private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, float v0, float[][] corners, float nx, float ny,
                              float nz) {
         for (float[] c : corners) {
