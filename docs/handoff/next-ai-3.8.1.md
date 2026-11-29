@@ -1618,3 +1618,13 @@ pure black (tubes still)"
   grabcarry.
 - Next (68: until nothing is off): every state again from the owner's cameras: standing, walking, landing, the change, the moves; the
   transitions between hover and flight.
+
+## 71. 4.1.5: the walk (the feet slid) and the ribbon in a dive (68's polish pass)
+- The walk: CAUSE: the game walks it 7 blocks a stride (ItsuFx.STRIDE), 4.2 of them while a foot is planted (STANCE 0.6), but a
+  planted foot only travelled 2 x STEP x SCALE = 2.7 blocks: the feet slid along the ground and the steps looked tiny under the body.
+  Now STEP 1.15 (half a step; 1.17 matches exactly, within the leg's reach), LIFT 0.72, the body's roll onto each planted foot 5 degrees
+  (was 3). Rendered with the wings hidden through the stride (docs/images/itsumade-walk-4.1.5.png).
+- The ribbon in a dive: ItsuForm.fit kept its legs over the "ground" under the talons (in the air: the tucked talons): in a dive it lifted
+  the arch 2 units off the head. Now the real ground (Shape.floorNow: the pose's ItsuForm.floor, the tail's). Measured: dive head y
+  1.78, arch -0.47..3.48 (was 3.51..7.46); rendered side and 3/4.
+- Seen fine in the pass: standing (folded wings), landing (the stall), the dive, fast, glide, the gust, the bite, the change.

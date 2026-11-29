@@ -374,6 +374,8 @@ public final class ItsuForm {
         /** 4.1.3: how high its chest stands over its feet (ItsuForm.chestHeight, measured once on first use). */
         float standHeight = Float.NaN;
         boolean measuring;
+        /** 4.1.5: the ground under it in the last pose (ItsuForm.floor), for the ribbon's fit after skinning (the same draw). */
+        float floorNow = -1000.0F;
         public final boolean[] collar;
 
         /**
@@ -915,8 +917,13 @@ public final class ItsuForm {
     static final float REACH = 0.97F;
     /** Walking: the part of a stride a foot is down, how far a foot travels either way (units), how high it lifts. */
     public static final float STANCE = 0.6F;
-    public static final float STEP = 0.75F;
-    static final float LIFT = 0.55F;
+    /**
+     * 4.1.5: half a step's length (units). The game walks it 7 blocks a stride (client/itsumade/ItsuFx.STRIDE), 4.2 of them while a foot
+     * is planted (STANCE): planted, a foot must travel 4.2 blocks back = 2 STEP x SCALE, so 1.17 (at 0.75 the feet slid along the
+     * ground and the steps looked tiny under the body).
+     */
+    public static final float STEP = 1.15F;
+    static final float LIFT = 0.72F;
 
     /**
      * Poses the rig for {@code mo} at {@code seconds}: its body pitched as it stands, flies, dives or stalls to land; its neck free and
@@ -956,7 +963,8 @@ public final class ItsuForm {
         // 4.1.4: striking with its talons it rears back, throwing them forward
         pitch += grabWeight(mo.grab) * GRAB_PITCH * grabReach(mo.grab);
         turn(pose, sh.root, pitch, 1, 0, 0);
-        turn(pose, sh.root, mo.perch * mo.walk * 3.0F * (float) Math.sin(mo.stride), 0, 0, 1);
+        // walking it rolls onto each planted foot (4.1.5: more, the weight of a big bird)
+        turn(pose, sh.root, mo.perch * mo.walk * 5.0F * (float) Math.sin(mo.stride), 0, 0, 1);
         pose.t[sh.root * 3 + 1] += heave(mo, t) - mo.perch * mo.walk * 0.1F * (0.5F + 0.5F * (float) Math.cos(mo.stride * 2.0F))
             - mo.land * 0.35F - tw * TAKEOFF_DIP * crouch(mo.takeoff);
         // the chest swelling with the breath, lifted a little over the hips standing (a raptor's proud chest)
@@ -986,7 +994,9 @@ public final class ItsuForm {
         }
         pose.solve();
         // ---- the tail, the mane, the ribbon (each placed from what is posed before them)
-        tail(sh, pose, mo, air, t, floor(m, sh, pose, mo, t));
+        float ground = floor(m, sh, pose, mo, t);
+        sh.floorNow = ground;
+        tail(sh, pose, mo, air, t, ground);
         hair(sh, pose, mo, t);
         ribbon(sh, pose);
         pose.solve();
@@ -1973,12 +1983,11 @@ public final class ItsuForm {
         float midZ = g[h * 12 + 11] + sh.ribbonMidZ;
         float toX = g[sh.head * 12 + 3] + RIBBON_SHIFT;
         float toY = g[sh.head * 12 + 7] + RIBBON_OVER;
-        // its legs' tips never into the ground (lifted whole)
-        float[] f = new float[3];
-        footing(sh, pose, f);
+        // its legs' tips never into the ground (lifted whole): the real ground (4.1.5: under the talons in the air, it lifted the arch
+        // off the head in a dive)
         float low = toY + (sh.ribbonLow - sh.ribbonTop) * RIBBON_SY;
-        if (low < f[1] + RIBBON_CLEAR) {
-            toY += f[1] + RIBBON_CLEAR - low;
+        if (low < sh.floorNow + RIBBON_CLEAR) {
+            toY += sh.floorNow + RIBBON_CLEAR - low;
         }
         for (int v = 0; v < pos.length / 3; v++) {
             pos[v * 3] = toX + (pos[v * 3] - midX) * RIBBON_SX;
