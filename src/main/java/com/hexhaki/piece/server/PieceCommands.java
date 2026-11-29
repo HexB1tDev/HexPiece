@@ -71,6 +71,9 @@ public final class PieceCommands {
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
             .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
                 .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
+            // 4.2.9: the wanted stars on the island the player is on (0 clears every island)
+            .then(Commands.m_82127_("wanted").then(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS))
+                .executes(context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))))
             // 4.2.6: the Love Kibble (family/KibbleRules: admin only, never dropped anywhere)
             .then(Commands.m_82127_("kibble").executes(context -> kibble(context, 1))
                 .then(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK))
@@ -102,6 +105,15 @@ public final class PieceCommands {
             return 0;
         }
         ProfileServer.setRenown(player, side == Faction.PIRATE ? value * 1_000_000L : value);
+        return 1;
+    }
+
+    /** 4.2.9: {@code /hexpiece wanted <0..5>}: the player's wanted stars on the island they are on (0: every island cleared). */
+    static int wanted(CommandContext<CommandSourceStack> context, int stars) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        WantedServer.set(player, stars);
+        player.m_5661_(Component.m_237113_(stars <= 0 ? "No longer wanted anywhere." : "Wanted here: " + stars + " star" + (stars == 1 ? "" : "s")
+            + ". The Marines are coming."), false);
         return 1;
     }
 

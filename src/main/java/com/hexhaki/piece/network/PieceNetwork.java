@@ -85,6 +85,8 @@ public final class PieceNetwork {
         // 4.2.0: a woman carrying (her belly) and a family's moment on the screen (server/FamilyServer, client/family/FamilyClient)
         CHANNEL.registerMessage(33, S2CBelly.class, S2CBelly::encode, S2CBelly::decode, S2CBelly::handle);
         CHANNEL.registerMessage(34, S2CScene.class, S2CScene::encode, S2CScene::decode, S2CScene::handle);
+        // 4.2.9: the wanted stars (server/WantedServer, client/WantedHud)
+        CHANNEL.registerMessage(35, S2CWanted.class, S2CWanted::encode, S2CWanted::decode, S2CWanted::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

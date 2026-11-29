@@ -13,7 +13,7 @@ owner's bones: every constant, the tools, the tests), 56 what to do next, 57 the
 "continue"), and the newest: 75-78 (the talk and the family, 4.1.9-4.2.0) and 79-81 (the gun's first-person aim and the crosshair,
 4.2.1), 82-85 (4.2.2: no combat mode, the sword only when selected; 4.2.3: the G tap a stare), 84/86/87 (4.2.4: the Lord of the Coast),
 88 (THE OWNER'S NEXT REQUEST, verbatim: the Love Kibble, max standing, reactions by rank, wanted stars, island events, villages), 89-90
-(the owner's word on the Lord and 4.2.5: super big, swimming that flows, deep unless attacking), 91 (4.2.6: the Love Kibble, /hexpiece max), 92 (4.2.7: reactions by rank, pirates terrified of admirals), 93 (4.2.8: NPCs scared of sea kings). Then docs/handoff/next-ai-3.7.6.md
+(the owner's word on the Lord and 4.2.5: super big, swimming that flows, deep unless attacking), 91 (4.2.6: the Love Kibble, /hexpiece max), 92 (4.2.7: reactions by rank, pirates terrified of admirals), 93 (4.2.8: NPCs scared of sea kings), 94 (4.2.9: the wanted stars). Then docs/handoff/next-ai-3.7.6.md
 and the older handoffs it names as needed.
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
@@ -31,10 +31,10 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check the last push's runs are green (4.2.8's Build and Release); (2) the owner's word in game comes
-first, on 4.2.8 (NPCs scared of sea kings, 93), 4.2.7 (reactions by rank, 92), 4.2.6 (the Love Kibble, 91), 4.2.5 (the Lord of the Coast reworked, 90) and the earlier ones:
-write it verbatim into the handoff, fix, render, release; (3) then 88's list on from item 5, each its own version: the wanted stars,
-island events, villages from free-to-use schematics. Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
+Do next, in this order: (1) check the last push's runs are green (4.2.9's Build and Release); (2) the owner's word in game comes
+first, on 4.2.9 (the wanted stars, 94), 4.2.8 (NPCs scared of sea kings, 93), 4.2.7 (reactions by rank, 92), 4.2.6 (the Love Kibble, 91), 4.2.5 (the Lord of the Coast reworked, 90) and the earlier ones:
+write it verbatim into the handoff, fix, render, release; (3) then 88's list on from item 6, each its own version: island events (4.3.0),
+villages from free-to-use schematics. Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
 (docs/handoff/clothes-wip-3.9.7.patch).
 
 To work on the Itsumade: bpy (python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy pillow zstandard numpy; run the bake from the

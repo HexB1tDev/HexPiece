@@ -310,6 +310,24 @@ public class UiPreview {
         }
     }
 
+    /** 4.2.9: the wanted stars (ui/WantedView) over a stand-in of the game: one, three, five (the fifth popping), away cooling (blink on, off). */
+    static void wanted(String dir) throws Exception {
+        Object[][] shots = {{"wanted-1", 1, 0, 0.0, -1.0, 0.0}, {"wanted-3", 3, 0, 0.0, -1.0, 0.0}, {"wanted-5-pop", 5, 0, 0.0, 0.25, 0.0},
+            {"wanted-5", 5, 0, 0.0, 2.0, 0.0}, {"wanted-away-on", 0, 4, 0.35, -1.0, 0.1}, {"wanted-away-off", 0, 4, 0.35, -1.0, 0.5}};
+        for (Object[] shot : shots) {
+            for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
+                int w = size[0];
+                int h = size[1];
+                save(dir, shot[0] + (w == 480 ? "" : "-small"), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    com.hexhaki.piece.ui.WantedView.draw(cv, w, h, (Integer) shot[1], (Integer) shot[2], (Double) shot[3], (Double) shot[4],
+                        (Double) shot[5]);
+                });
+            }
+        }
+    }
+
     static void save(String dir, String name, int w, int h, java.util.function.Consumer<UiCanvas> draw) throws Exception {
         save(dir, name, w, h, 2, draw);
     }
@@ -368,6 +386,10 @@ public class UiPreview {
         new File(dir).mkdirs();
         if (args.length > 1 && args[1].equals("talk")) {
             talk(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("wanted")) {
+            wanted(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("gates")) {

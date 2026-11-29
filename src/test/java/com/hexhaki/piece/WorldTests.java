@@ -14,6 +14,7 @@ public final class WorldTests {
     public static void main(String[] args) {
         rivers();
         islands();
+        wanted();
         Check.done("WorldTests");
     }
 
@@ -135,5 +136,76 @@ public final class WorldTests {
             }
         }
         Check.that(differ, "another world, other rivers");
+    }
+
+    /**
+     * 4.2.9 (the owner: "a wanted system like in GTA with like the stars ... if you get away from the island that you're currently hunted
+     * on, like leave for a while and then come back, it's fine. If not, the marine just appear, not directly in front of the player"): the
+     * stars by heat, the islands, the cooling away, the reinforcements never in front of the player and more the more stars.
+     */
+    static void wanted() {
+        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(0) == 0, "no crime, no star");
+        int heat = 0;
+        heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.STRUCK_MARINE);
+        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(heat) == 1, "the first crime: a star");
+        heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_MARINE);
+        Check.that(com.hexhaki.piece.wanted.WantedRules.stars(heat) == 2, "a Marine killed: another");
+        for (int i = 0; i < 20; i++) {
+            heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_CHILD);
+        }
+        Check.that(heat == com.hexhaki.piece.wanted.WantedRules.MOST && com.hexhaki.piece.wanted.WantedRules.stars(heat) == 5, "five stars at most");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.Crime.killedMarine(2).heat > com.hexhaki.piece.wanted.WantedRules.Crime.killedMarine(0).heat,
+            "a captain killed weighs more");
+        for (int s = 0; s <= 5; s++) {
+            Check.that(com.hexhaki.piece.wanted.WantedRules.stars(com.hexhaki.piece.wanted.WantedRules.heatOf(s)) == s, "the command's stars: " + s);
+        }
+        // the islands: one cell, one island; on it within its reach, off it beyond
+        long seed = 7L;
+        int found = 0;
+        for (int i = -3; i <= 3 && found < 6; i++) {
+            for (int j = -3; j <= 3 && found < 6; j++) {
+                double[] shape = com.hexhaki.piece.world.IslandField.held(i, j, seed);
+                if (shape == null) {
+                    continue;
+                }
+                found++;
+                long island = com.hexhaki.piece.wanted.WantedRules.island(shape[0], shape[1]);
+                int[] cell = com.hexhaki.piece.wanted.WantedRules.cell(island);
+                Check.that(cell[0] == i && cell[1] == j, "an island's number is its cell");
+                Check.that(com.hexhaki.piece.wanted.WantedRules.on(shape[0], shape[1], island, shape), "its middle is on it");
+                Check.that(com.hexhaki.piece.wanted.WantedRules.on(shape[0] + shape[2], shape[1], island, shape), "its shore is on it");
+                double past = shape[2] * com.hexhaki.piece.wanted.WantedRules.REACH + com.hexhaki.piece.wanted.WantedRules.MARGIN + 30;
+                boolean inCell = com.hexhaki.piece.wanted.WantedRules.island(shape[0] + past, shape[1]) == island;
+                Check.that(!com.hexhaki.piece.wanted.WantedRules.on(shape[0] + past, shape[1], island, shape), "well out at sea is off it"
+                    + (inCell ? "" : " (another cell)"));
+                long other = com.hexhaki.piece.wanted.WantedRules.island(shape[0] + com.hexhaki.piece.wanted.WantedRules.CELL, shape[1]);
+                Check.that(other != island && !com.hexhaki.piece.wanted.WantedRules.on(shape[0] + com.hexhaki.piece.wanted.WantedRules.CELL, shape[1],
+                    island, shape), "another island is off it");
+            }
+        }
+        Check.that(found > 0, "islands to test on");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.island(-1, -1) != com.hexhaki.piece.wanted.WantedRules.island(1, 1), "cells either side of 0");
+        // away: cooling, cleared after a while
+        Check.that(com.hexhaki.piece.wanted.WantedRules.cooled(0) == 0.0 && com.hexhaki.piece.wanted.WantedRules.cooled(
+            com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER) == 1.0, "away a while: cleared");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER >= 1200 && com.hexhaki.piece.wanted.WantedRules.CLEARS_AFTER <= 12000,
+            "a while: minutes, not seconds, not hours");
+        // reinforcements: never in front, more and sooner the more stars
+        for (double yaw = -360; yaw <= 360; yaw += 7.5) {
+            for (double roll = 0; roll <= 1.0; roll += 0.05) {
+                double bearing = com.hexhaki.piece.wanted.WantedRules.bearing(yaw, roll);
+                Check.that(com.hexhaki.piece.wanted.WantedRules.off(yaw, bearing) >= com.hexhaki.piece.wanted.WantedRules.BEHIND - 1e-6,
+                    "never in front of the player (" + yaw + ", " + roll + ")");
+            }
+        }
+        Check.that(com.hexhaki.piece.wanted.WantedRules.NEAR >= 24, "never right on top of them either");
+        for (int s = 1; s <= 5; s++) {
+            Check.that(com.hexhaki.piece.wanted.WantedRules.squad(s) >= com.hexhaki.piece.wanted.WantedRules.squad(s - 1)
+                && com.hexhaki.piece.wanted.WantedRules.hunters(s) > com.hexhaki.piece.wanted.WantedRules.hunters(s - 1)
+                && (s == 1 || com.hexhaki.piece.wanted.WantedRules.every(s) < com.hexhaki.piece.wanted.WantedRules.every(s - 1)), "more, sooner: " + s);
+            Check.that(com.hexhaki.piece.wanted.WantedRules.hunters(s) >= com.hexhaki.piece.wanted.WantedRules.squad(s), "room for a squad");
+        }
+        Check.that(com.hexhaki.piece.wanted.WantedRules.rank(1, 0) == 0 && com.hexhaki.piece.wanted.WantedRules.rank(2, 0) == 1
+            && com.hexhaki.piece.wanted.WantedRules.rank(4, 0) == 2 && com.hexhaki.piece.wanted.WantedRules.rank(5, 5) == 0, "captains lead at four stars");
     }
 }

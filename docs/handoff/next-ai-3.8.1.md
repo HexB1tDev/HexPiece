@@ -2185,3 +2185,24 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - Rendered: docs/images/talk-seaking-4.2.8.png. Tests: TalkTests (every temper afraid, two ways at least).
 - Next: 88 item 5, the wanted stars (GTA style; per island; leaving for a while clears it; Marines come, never in front of the player,
   every Marine that sees them hunts them) as 4.2.9; then 6 (island events), 7 (villages).
+
+## 94. 4.2.9: the wanted stars (88 item 5)
+- wanted/WantedRules (pure, WorldTests.wanted): Crime heats (struck Marine 20, killed 100/140/200 by rank, struck townsfolk 25, killed
+  120, a child 250), PER_STAR 100, five stars; island(x, z) = the IslandField cell (CELL 2800) as one long; on(x, z, island, shape): in the
+  cell and within the island's radius x 1.25 + 200 of its middle (IslandField.held with the world's seed); CLEARS_AFTER 3600 ticks away;
+  every(stars) 1200..360 ticks, squad 2..6, hunters 2 + 3 x stars, rank (officers from 2 stars, a captain leading from 4); bearing():
+  behind the player, at least BEHIND 110 degrees off their facing (tested over every yaw and roll), NEAR 30 to FAR 50 blocks.
+- server/WantedServer: in memory (a session's, as GTA's; cleared on logout): per player, per island {heat, left}; LivingHurtEvent and
+  LivingDeathEvent from a player on a Marine SeaFighter, a Civilian or a Child (not one sailing with them; a struck one counts once in
+  STRUCK_ONCE 60 ticks: "HexPieceWantedStruck" on the victim) -> crime(); every 20 ticks: on the island (stars there), away (left set,
+  cooled; cleared at 1.0), a squad when due (SeaSpawner.place Marines, grudge(player, 2400 ticks)) while fewer hunters near than
+  hunters(stars); S2CWanted(stars here, stars away, cooled %) when it changes. hunted(player): stars > 0, not creative/spectator.
+- npc/SeaFighter: a Marine is never a wanted player's ally (after the Love Kibble's leader rule) and takes them as a foe on sight
+  (SIGHT 18); hunting(who).
+- ui/WantedView (pure; 11 x 11 symmetric gold stars outlined dark, lit from the top left; empty slate; the newest pops; away: the
+  island's stars blink 2.5 a second and a 2px bar runs out) drawn by client/WantedHud (registerAboveAll "hexpiece_wanted").
+  Rendered and judged: docs/images/wanted-stars-4.2.9.png (UiPreview "wanted": 1, 3, 5 popping, 5, away on and off). Defect found and
+  fixed: the first star was lopsided (its left arm a pixel longer).
+- /hexpiece wanted <0..5>.
+- Next: 88 item 6, random island events (a Marine killing a pirate walking by, and the like) as 4.3.0; then 7 (villages from free-to-use
+  schematics).

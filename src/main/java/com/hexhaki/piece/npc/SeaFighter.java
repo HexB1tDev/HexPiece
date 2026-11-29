@@ -339,6 +339,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             || other instanceof SeaFighter fighter && this.leader.equals(fighter.leader))) {
             return true;
         }
+        // 4.2.9: a player wanted where they are is no Marine's ally, whatever their flag
+        if (this.faction() == Faction.MARINE && other instanceof ServerPlayer wanted && com.hexhaki.piece.server.WantedServer.hunted(wanted)) {
+            return false;
+        }
         if (other instanceof SeaFighter fighter) {
             return fighter.faction() == this.faction();
         }
@@ -354,6 +358,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return false;
         }
         if (other == this.foe || this.grudged(other)) {
+            return true;
+        }
+        // 4.2.9 (the owner: "every time they see the player, they'll go hunt them"): a Marine hunts a player wanted where they are
+        if (this.faction() == Faction.MARINE && other instanceof ServerPlayer wanted && com.hexhaki.piece.server.WantedServer.hunted(wanted)) {
             return true;
         }
         if (other instanceof SeaFighter fighter) {
@@ -561,6 +569,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.m_21573_().m_26519_(this.m_20185_() + dx / l * 12.0, this.m_20186_(), this.m_20189_() + dz / l * 12.0, TERROR_SPEED);
         }
         return true;
+    }
+
+    /** 4.2.9: whether it is after {@code who} (its foe, or a grudge against them). */
+    public boolean hunting(LivingEntity who) {
+        return this.foe == who || this.grudged(who);
     }
 
     /** 4.2.6: every grudge forgotten, its fight with whoever it fought over (the Love Kibble). */
