@@ -743,3 +743,518 @@ child seaking * shy | I'm scared... hold my hand... please don't let it eat us..
 child seaking * shy | It's so big... I don't like it... can we go?
 child seaking * cheeky | I'm not scared! ...Okay I'm a little scared. A lot scared. Let's go!
 child seaking * cheeky | I bet you could beat it! ...Don't, though. Let's just run!
+
+# ================================================================== 4.3.2: THE PAGE OF OTHER THINGS (the owner: "more interactions")
+#   brag: "Do you know who I am?"  joke: "Tell me a joke."  advice: "Any advice for me?"  rumours: "What do people say about me?"
+#   compliment: "You're alright, you know that?"  drink: "Let's have a drink!"
+# ------------------------------------------------------------------ pirates
+pirate brag p0 * | Should I? You don't have a bounty. You're nobody. ...Yet.
+pirate brag p0 rowdy | HA! Nobody knows who you are! That's the beauty of it! You can be anyone!
+pirate brag p0 cunning | I know exactly who you are: someone who hasn't done anything worth a poster.
+pirate brag p0 loyal | Not yet. But I'd like to, one day. Make a name worth knowing.
+pirate brag p1 * | Yeah, yeah. {figure} berries. I've seen the poster. Bad likeness.
+pirate brag p1 rowdy | The {title} from the board! Ha! I'm almost impressed!
+pirate brag p1 cunning | I do. And so does every bounty hunter in this port. Keep your voice down.
+pirate brag p2 * | Everyone knows who you are, {title}. You don't have to ask.
+pirate brag p2 rowdy | DO I?! I've got your poster on my wall! ...Forget I said that.
+pirate brag p2 cunning | {title}. {figure} berries. Of course I know. Knowing is my trade.
+pirate brag p2 loyal | The papers' worst generation. And the best of it, if you ask me.
+pirate brag p3 * | A Warlord. Yes. I know. Please don't remind me so loudly.
+pirate brag p3 rowdy | You're a WARLORD! Everyone, look! ...Okay, now everyone stop looking.
+pirate brag p4 * | ...Yes, {title}. Everyone on the sea knows who you are.
+pirate brag p4 rowdy | You're an EMPEROR! I'm not going to forget THAT in a hurry!
+pirate brag p4 cunning | An Emperor doesn't need to ask that question. But I'll answer: yes. Very much yes.
+pirate brag p5 * | You're the King of the Pirates. There isn't a soul on the sea who doesn't know.
+pirate brag p5 loyal | You're the reason I still believe in dreams. That's who you are.
+pirate brag n * | A drifter with a big mouth? No. Should I?
+pirate brag n cunning | Nobody, as far as anyone can tell. Which might make you the most dangerous one here.
+pirate joke * rowdy | Why did the pirate go to school? To improve his ARRRticulation! HAHAHA! ...Get it?!
+pirate joke * rowdy | What's a pirate's favourite letter? You think it's R, but it's the C! HA!
+pirate joke * rowdy | How does a pirate pay for his rum? With his BUCCANEERS! HAHA! Okay, that one's bad.
+pirate joke * cunning | A Marine walks into a bar. Then he walks out with no wallet. That's not a joke. That's Tuesday.
+pirate joke * cunning | What do you call a pirate with two eyes and two legs? A rookie.
+pirate joke * cunning | Why don't Marines play cards with pirates? Because pirates always have an ace up their sleeve. And a knife.
+pirate joke * loyal | Our captain tried to bury treasure once. Forgot where. We're still digging. That's the joke. It hurts.
+pirate joke * loyal | What did the ocean say to the pirate ship? Nothing. It just waved.
+pirate joke * loyal | Why did the Devil Fruit user bring a ladder to the beach? To stay high and dry! ...My nephew told me that one.
+pirate joke p4,p5 * | A joke? For YOU? Okay, okay. Why did the Marine Admiral cry? Because he heard YOU were in his waters. ...Not funny?
+pirate joke p2,p3 * | What's {figure} berries and still drinks with peasants? You, {title}! HA!
+pirate advice p0 * | Find a crew you'd die for, and a crew that would die for you. Everything else follows.
+pirate advice p0 rowdy | Advice? Drink more, fear less, and never let a Marine see you sweat!
+pirate advice p0 cunning | Never fight a battle you can't profit from. And never trust a man who doesn't drink.
+pirate advice p1 * | Your bounty's high enough to draw hunters now, {title}. Sleep with one eye open.
+pirate advice p1 cunning | Change your hat. The poster always shows the hat. Nobody remembers faces.
+pirate advice p2 * | The New World chews up Supernovas, {title}. Get allies before you get there.
+pirate advice p2 loyal | Don't let the papers decide who you are, {title}. You decide.
+pirate advice p3 * | Never trust the Government's leash, Warlord. It tightens when you least expect.
+pirate advice p4,p5 * | Advice? From me? To YOU? ...Keep your crew close, {title}. Even you can't do it alone.
+pirate advice p4,p5 cunning | Watch the other Emperors, {title}. And watch the ones who smile at you most.
+pirate advice n * | Pick a flag, stranger. The sea isn't kind to those who stand in the middle.
+pirate advice * * | Respect the sea. It doesn't care how strong you are.
+pirate advice * loyal | Never leave anyone behind. Not ever. It's the one rule that matters.
+pirate rumours p0 * | People? About you? Nobody says anything about you. Sorry, mate.
+pirate rumours p0 rowdy | They say there's a rookie round here who talks big. ...That's you, isn't it?
+pirate rumours p1 * | They say you've got a {figure} bounty and a temper to match.
+pirate rumours p1 cunning | The bounty hunters are betting on how long before you're caught. The odds aren't in your favour.
+pirate rumours p2 * | They say you're the one to watch, {title}. Every captain's talking about you.
+pirate rumours p2 rowdy | They say you sank a warship and then went back for the anchor! Did you?!
+pirate rumours p3 * | Some call you a traitor for taking the Government's deal. Others call you a genius. Nobody calls you weak.
+pirate rumours p4 * | They say the sea itself bows when you pass, {title}. I'm starting to believe it.
+pirate rumours p4 cunning | They say the other Emperors are making a pact. Against you.
+pirate rumours p5 * | They say you found the One Piece and laughed. Is that true? Did you laugh?
+pirate rumours p5 loyal | They say you'll change the world, {title}. I think you already have.
+pirate rumours n * | They say a drifter's been wandering the islands. Nobody knows what side you're on. It makes people nervous.
+pirate compliment * rowdy | HA! You're alright too! Come here, you! *slaps your back far too hard*
+pirate compliment * rowdy | Stop it, you'll make me blush! I don't blush! ...Much.
+pirate compliment * cunning | Flattery. Hm. What do you want? ...Fine, I'll take it. Thanks.
+pirate compliment * cunning | I am alright, aren't I? Glad someone finally noticed.
+pirate compliment * loyal | That... means a lot, actually. Thanks, mate.
+pirate compliment * loyal | You're not so bad yourself. I'd sail with you.
+pirate compliment p3,p4,p5 * | The {title} said I'm alright?! I'm telling the whole crew! They won't believe me!
+pirate compliment p3,p4,p5 rowdy | THE {title} LIKES ME! Best day of my life! Somebody write it down!
+pirate drink * rowdy | NOW you're talking! Barkeep! Two of the strongest! No, four! FOUR!
+pirate drink * rowdy | Drink with me? I thought you'd never ask! To freedom! To the sea! To... to more drinks!
+pirate drink * cunning | A drink? Sure. You're paying, of course.
+pirate drink * cunning | I'll drink with you. Just don't think it makes us friends. ...Okay, maybe a little.
+pirate drink * loyal | A drink with a friend is worth more than gold. Cheers.
+pirate drink * loyal | To absent friends, and to the ones still here. Cheers, mate.
+pirate drink p4,p5 * | A drink with the {title}?! Barkeep! Your finest! The good stuff! The stuff you hide!
+pirate drink p2,p3 * | Drinking with {title}! The lads will never believe it! Cheers!
+pirate drink n * | A drink with a drifter? Why not. Rum doesn't care what flag you fly.
+# ------------------------------------------------------------------ marines
+marine brag m0 * | You're a recruit, {title}. Like all of us, once.
+marine brag m0 stern | A recruit who brags. Report for extra drills.
+marine brag m0 easy | Sure, you're the new kid. Everybody knows the new kid.
+marine brag m1 * | You're {title}. I know. The duty roster says so.
+marine brag m1 dutiful | Yes, {title}! Of course! Did I forget to salute?!
+marine brag m2 * | You're {title}. Your ship's name is known in every base.
+marine brag m2 easy | Uh, the {title}? Yes, sir. Very famous, sir. Please don't give me night watch.
+marine brag m3 * | Yes, {title}. Everyone on this island knows who you are.
+marine brag m4 * | An Admiral, sir. One of the three strongest in the Navy. I'll never forget it.
+marine brag m4 stern | You're Justice itself, Admiral. No one needs reminding.
+marine brag m5 * | The Fleet Admiral. The head of the whole Navy. Yes, sir. Very much yes, sir.
+marine brag m5 easy | You're the... the Fleet Admiral... I'm going to need to sit down.
+marine brag n * | A civilian. Should I know you? Have you committed a crime?
+marine joke * dutiful | Why did the Marine bring a ladder to the briefing? To reach a higher rank! ...The Commodore liked it.
+marine joke * dutiful | What do you call a pirate in the brig? Arrested development.
+marine joke * dutiful | How many Marines does it take to change a lantern? One. We're very efficient.
+marine joke * stern | A joke. Very well. A pirate once thought he could outrun the Navy. ...That's the joke.
+marine joke * stern | I don't tell jokes. Justice is no laughing matter.
+marine joke * stern | What's the difference between a pirate and a prisoner? About a day, once I find him.
+marine joke * easy | Why do Marines wear white? So the Commodore can see the coffee stains! ...Ha. Ha. I'm in trouble.
+marine joke * easy | What's a Marine's favourite exercise? Sitting down. Wait, that's just mine.
+marine joke * easy | I asked the Vice Admiral for a raise. He sent me to the top of the mast. Technically a raise.
+marine joke m4,m5 * | A joke? For you, sir? ...Why did the pirate cross the ocean? Because you were on this side. ...Sorry, sir.
+marine advice m0 * | Keep your coat clean, your blade cleaner, and your mouth shut around officers.
+marine advice m0 stern | Train until your hands bleed. Then train more. The pirates will not go easy on you.
+marine advice m0 easy | Volunteer for nothing. Trust me.
+marine advice m1 * | Your men will follow your example, {title}. Make sure it's a good one.
+marine advice m2 * | A captain is only as strong as the crew behind them, {title}.
+marine advice m3 * | Advice for a {title}? ...Don't forget the ones at the bottom, sir. We remember who does.
+marine advice m4,m5 * | Advice, sir? I... Just keep doing what you're doing. The seas are safer for it.
+marine advice m4,m5 stern | Never lose sight of why you wear that coat, sir. Justice must stay absolute.
+marine advice n * | Stay out of trouble and report anything suspicious. That's all a citizen needs to do.
+marine advice * * | Never underestimate a pirate with nothing to lose.
+marine rumours m0 * | They say the new recruit trains harder than anyone. Is that you?
+marine rumours m0 easy | Honestly? Nobody says anything about recruits. That's the good part.
+marine rumours m1 * | They say you'll make Captain before the year's out, {title}.
+marine rumours m2 * | The men say your ship never loses, {title}. They're proud to serve near you.
+marine rumours m3 * | They say Headquarters has an Admiral's coat with your name on it, {title}.
+marine rumours m4 * | They say even the Emperors avoid your waters, Admiral.
+marine rumours m4 stern | They call you the Navy's wrath, Admiral. The pirates do. The rest of us call you a hero.
+marine rumours m5 * | They say the sea has never been this quiet, Fleet Admiral. All because of you.
+marine rumours n * | They say there's a drifter on the island asking questions. We're keeping an eye on you, you know.
+marine compliment * dutiful | Thank you! I'll strive to deserve it!
+marine compliment * dutiful | That means a lot. I'll keep working hard.
+marine compliment * stern | Hm. Compliments don't win battles. ...But thank you.
+marine compliment * stern | I'm only doing my duty. As are you.
+marine compliment * easy | Aw, really? Thanks! Nobody ever says that to me!
+marine compliment * easy | You think so? Tell that to my commanding officer!
+marine compliment m3,m4,m5 * | The {title} said that? To me? I'm writing home tonight!
+marine drink * dutiful | After my shift? Gladly! Just one. Regulations.
+marine drink * dutiful | A drink with a comrade. Why not. To the Navy!
+marine drink * stern | One drink. No more. A Marine keeps a clear head.
+marine drink * stern | I'll drink to justice. And to fallen comrades.
+marine drink * easy | Finally! Someone gets it! Let's go before the Commodore sees!
+marine drink * easy | A drink? On duty? ...Yes. Absolutely yes.
+marine drink m4,m5 * | Drinks with an Admiral?! I'll... I'll pay! I insist, sir!
+marine drink n * | Off duty, I suppose a drink with a civilian is fine. Just the one.
+# ------------------------------------------------------------------ townsfolk
+civilian brag p0,p1 * | A pirate. Yes. I can tell from the smell.
+civilian brag p0,p1 * | You're that pirate from the poster? The one with the funny hat?
+civilian brag p0,p1 gruff | Should I? You owe me for three fish.
+civilian brag p2,p3 * | Everyone in town knows who you are, {title}. The papers made sure of that.
+civilian brag p2,p3 chatty | Do I?! I have a scrapbook! With clippings! About YOU! Is that weird? That's weird.
+civilian brag p2,p3 timid | Y-yes. Please don't hurt me. I know exactly who you are.
+civilian brag p4,p5 * | ...The {title}. Everyone knows. Everyone. Even the fish know.
+civilian brag p4,p5 gruff | Fine. Yes. You're very famous. Can I go back to work now?
+civilian brag m0,m1 * | A Marine! Of course. Thank you for your service.
+civilian brag m0,m1 chatty | You're the nice Marine who helped old Benny with his nets! Everyone's talking about it!
+civilian brag m2,m3 * | You're the {title}! The whole island knows you!
+civilian brag m4,m5 * | The {title}! We're all honoured! I've told my children all about you!
+civilian brag m4,m5 shrewd | Know who you are? I've named a pastry after you. It sells very well.
+civilian brag n * | Should I? You're just a traveller, aren't you?
+civilian brag n chatty | Ooh, are you someone famous in disguise? Tell me! I won't tell anyone! I'll tell everyone.
+civilian joke * kind | Why don't fish play basketball? They're afraid of the net! ...My grandson loves that one.
+civilian joke * kind | What did the sea say to the sand? Nothing, it just waved. Hee hee.
+civilian joke * timid | Um... why was the crab so shy? ...Because it kept to its shell. Like me. Ha. Ha.
+civilian joke * timid | I don't really know any jokes... is that a joke? I'm sorry.
+civilian joke * gruff | A joke? Here's one: a traveller asks a fisherman for a joke. The fisherman says no. The end.
+civilian joke * gruff | The tax collector came round again. That's the joke. Nobody laughed then either.
+civilian joke * chatty | Oh! Oh! What do you call a fish with no eyes? A FSH! Hahaha! I've got a hundred more!
+civilian joke * chatty | Why did the pirate wear only one eyepatch? He couldn't see the point of two! Ha! I've got a hundred of these!
+civilian joke * shrewd | A joke? That'll be fifty berries. ...That's the joke. Unless you'll pay.
+civilian joke * shrewd | What's the difference between a merchant and a pirate? The merchant gives you a receipt.
+civilian joke p2,p3,p4,p5 * | A joke for a pirate? ...Why did the Marine fall asleep? Because he was chasing YOU all night! Ha... ha?
+civilian joke m2,m3,m4,m5 * | A joke for an officer? Um. Knock knock. ...Who's there? Justice! Ha! ...Please don't arrest me.
+civilian advice p0,p1 * | Advice for a pirate? Pay for what you take, and people will forgive the rest.
+civilian advice p0,p1 kind | Be kind to the islands you visit, dear. They'll remember it.
+civilian advice p2,p3 * | Don't let the bounty swallow you, {title}. Remember who you were before it.
+civilian advice p4,p5 * | Advice for the {title}? ...Please be kind to the small islands. That's all I ask.
+civilian advice m0,m1 * | Be fair, young Marine. Not all of us can fight back.
+civilian advice m2,m3,m4,m5 * | Never forget the people you protect, {title}. We never forget you.
+civilian advice n * | Find somewhere to belong, traveller. Wandering's lonely.
+civilian advice * gruff | Don't eat the fish from the market on the east side. Trust me.
+civilian advice * shrewd | Buy low, sell high, and never lend money to a pirate.
+civilian advice * chatty | Always carry an umbrella! And snacks! And a spare umbrella!
+civilian rumours p0,p1 * | People say there's a new pirate in town. They're locking their doors.
+civilian rumours p0,p1 chatty | They say you once tried to rob a fish stall and the fish stall won! Is that true?!
+civilian rumours p2,p3 * | They say you're the most dangerous pirate in these waters, {title}. And the politest.
+civilian rumours p2,p3 timid | They say you... eat people? You don't eat people, do you?
+civilian rumours p4,p5 * | They say you could sink this whole island with one look, {title}.
+civilian rumours p4,p5 chatty | They say you once arm-wrestled a Sea King! AND WON! Tell me everything!
+civilian rumours m0,m1 * | People say you're one of the good Marines. They don't say that often.
+civilian rumours m2,m3 * | They say your ship has never lost a battle, {title}.
+civilian rumours m4,m5 * | They say the pirates wet themselves when they hear your name, {title}. Pardon my language.
+civilian rumours n * | People are wondering where you came from. Nobody's seen you before.
+civilian rumours n gruff | They say you're nosy. They're right.
+civilian compliment * kind | Oh, you sweet thing! You're more than alright yourself!
+civilian compliment * kind | Thank you, dear. That's made my whole day.
+civilian compliment * timid | M-me? Really? Th-thank you...
+civilian compliment * timid | Nobody's ever said that to me... thank you...
+civilian compliment * gruff | Hmph. ...You're not so bad yourself. Don't tell anyone I said that.
+civilian compliment * gruff | Flattery won't get you a discount. ...Fine, maybe a small one.
+civilian compliment * chatty | Aww! I KNOW, right?! But it's nice to hear! You're the best!
+civilian compliment * chatty | Stop it! No, keep going! Ha! Thank you!
+civilian compliment * shrewd | Compliments are free. I like free. Thank you.
+civilian compliment * shrewd | I am alright, aren't I? Tell your friends. And send them to my shop.
+civilian compliment p4,p5,m4,m5 * | The {title} thinks I'm alright?! I'll never wash this ear again!
+civilian drink * kind | That's very sweet of you. Just a small one, though. I'm not as young as I was.
+civilian drink * timid | O-oh, I don't usually... well, alright. Just one.
+civilian drink * gruff | Finally, someone with sense. Make it a strong one.
+civilian drink * chatty | A drink! Yes! And then I'll tell you EVERYTHING that's happened this week!
+civilian drink * shrewd | You're buying? Then I'll have the expensive one.
+civilian drink p2,p3,p4,p5 * | A drink with the {title}! Everyone at the tavern is staring at us!
+civilian drink m2,m3,m4,m5 * | Drinking with the {title}! I'll never have to buy another drink, with this story!
+
+# ================================================================== 4.3.3: MORE (the owner: "Continue add more fucking lines, more interactions")
+# ------------------------------------------------------------------ what people say about the player, band by band
+civilian rumours p0 * | Nobody's heard of you. The gulls might have. They gossip.
+civilian rumours p0 * | Someone said a new pirate came ashore. Nobody could say what you looked like. That's a compliment, I think.
+civilian rumours p1 * | Your poster's at the harbour. People say {figure} berries is a lot for someone who looks so ordinary.
+civilian rumours p1 * | The fishwives say you paid for your bread. A pirate who pays! Nobody believes it.
+civilian rumours p2 * | People say you're the one the papers call {title}. Half of them are scared. The other half want an autograph.
+civilian rumours p2 * | They say a Marine ship turned around when it saw your flag, {title}.
+civilian rumours p3 * | People say you have the Government's pardon in one hand and a knife in the other, {title}.
+civilian rumours p3 * | They whisper that a Warlord can do whatever they like and the Navy just watches. Can you?
+civilian rumours p4 * | They say this island's under your flag now, {title}. Nobody's sure if that's good or bad.
+civilian rumours p4 * | They say an Emperor's haki can knock out a whole crowd. Please don't.
+civilian rumours p5 * | They say you found the treasure at the end of the world, {title}. They say it changed everything.
+civilian rumours p5 * | Every child here wants to be you. Every mother here is terrified about that.
+civilian rumours m0 * | They say the new Marine is very polite. And very lost. Is that you?
+civilian rumours m0 * | People say you helped carry the old woman's groceries. The town's half in love with you.
+civilian rumours m1 * | They say you're an officer who actually listens, {title}. That's rare.
+civilian rumours m1 * | They say the pirates have a nickname for you already. Not a nice one.
+civilian rumours m2 * | They say your crew would follow you into a storm, {title}.
+civilian rumours m2 * | They say you caught a Supernova with your bare hands. Did you?
+civilian rumours m3 * | They say you'll be an Admiral within the year, {title}.
+civilian rumours m3 * | People say the island's never been safer, since you came, {title}.
+civilian rumours m4 * | They say you once stopped a whole pirate fleet alone, Admiral.
+civilian rumours m4 * | They say your power alone could split this island in two. We're very glad you're on our side.
+civilian rumours m5 * | They say the Fleet Admiral doesn't sleep. Just watches the sea. Is that true?
+civilian rumours m5 * | They say the whole world is quieter because of you, {title}. Even the gulls.
+civilian rumours n * | They say you appeared out of nowhere. Like the tide brought you in.
+civilian rumours * kind | They say you've got a good heart. I think they're right.
+civilian rumours * shrewd | People say you're good for business. That's the best thing anyone can say.
+civilian rumours * chatty | Oh, EVERYONE is talking about you! Well, I am. And I'm everyone, really.
+# ------------------------------------------------------------------ "do you know who I am?", band by band
+civilian brag p0 * | A pirate? You? With that face? Pull the other one.
+civilian brag p1 * | Ah. The {figure}-berry pirate. You're smaller in person.
+civilian brag p2 * | The {title}! Yes, yes, I know! Please don't make a scene!
+civilian brag p3 * | A Warlord of the Sea. In my town. Talking to me. I need to sit down.
+civilian brag p4 * | An Emperor... yes. I knew the moment the air got heavy.
+civilian brag p5 * | The King of the Pirates. My grandchildren will never believe me.
+civilian brag m0 * | A Marine recruit! How nice. Your coat's very white.
+civilian brag m1 * | You're {title}! The officer from the base!
+civilian brag m2 * | {title}! From the big warship in the harbour!
+civilian brag m3 * | A flag officer! {title}! Here! Bless my soul!
+civilian brag m4 * | An Admiral. THE Admiral. I'm going to faint. Catch me if I faint.
+civilian brag m5 * | The Fleet Admiral... the whole Navy in one person. Yes. I know who you are.
+civilian brag n * | A traveller with a high opinion of themselves, I see.
+civilian brag * timid | P-please don't hurt me, whoever you are!
+civilian brag * gruff | Should I care? I've got work to do.
+marine brag m0 easy | The recruit who keeps asking that? Yes. Everyone knows you now.
+marine brag m1 * | {title}. Officer. Yes, sir. Very important, sir.
+marine brag m2 * | Of course, {title}. The whole base talks about your ship.
+marine brag m3 * | {title}! Of course I know you, sir!
+marine brag m4 * | Admiral. Yes, sir. I'd know you anywhere, sir.
+marine brag m5 * | Fleet Admiral, sir. There isn't a Marine alive who doesn't know your face.
+marine brag n * | Should I? Unless you've a bounty, I'm not interested.
+marine brag * dutiful | I'll make sure to remember, sir... or ma'am... or citizen!
+pirate brag p0 * | You're the rookie who keeps asking everyone that. Yes. I know you now.
+pirate brag p1 * | You're the one from the poster. Want me to sign it?
+pirate brag p2 * | {title}. Everyone knows. You don't have to keep asking.
+pirate brag p3 * | A Warlord asking if I know them. Yes. Very much yes.
+pirate brag p4 * | The {title}. Yes. Please don't hurt me for not bowing faster.
+pirate brag p5 * | The King of the Pirates asks if I know who they are. Ha! Everyone does!
+pirate brag n * | You? A nobody without a flag. Unless you want to change that.
+pirate brag * loyal | Someone worth knowing, if your crew says so.
+# ------------------------------------------------------------------ rumours (sailors)
+pirate rumours p0 * | They say you tried to steal a dinghy and got stuck in the harbour. ...You didn't, did you?
+pirate rumours p1 * | They say you're worth more dead than alive, {title}. Nothing personal.
+pirate rumours p2 * | They say you're the next Emperor, {title}. Others say you'll be dead within a month.
+pirate rumours p3 * | Some say you sold out to the Government. Some say you're playing them. Nobody knows which.
+pirate rumours p4 * | They say your flag alone keeps the Navy away, {title}.
+pirate rumours p5 * | Every pirate on the sea talks about you, {title}. Every single one.
+pirate rumours n * | They say you've got no flag because you can't decide. Or because you're a spy.
+pirate rumours * cunning | People say a lot of things. Most of them are lies. The interesting ones are about you.
+marine rumours m0 * | They say you volunteered for the night watch. Nobody volunteers for the night watch.
+marine rumours m1 * | They say your men would follow you anywhere, {title}.
+marine rumours m2 * | They say the pirates dread your sails, {title}.
+marine rumours m3 * | They say you're being watched by Headquarters, {title}. In a good way.
+marine rumours m4 * | They say the pirates surrender when they hear your name, Admiral.
+marine rumours m5 * | They say the Emperors themselves fear you, Fleet Admiral.
+marine rumours n * | They say you've been asking a lot of questions. Careful.
+marine rumours * easy | Honestly? People say you're alright. Which is more than they say about me.
+# ------------------------------------------------------------------ a drink and advice (townsfolk), band by band
+civilian drink p0,p1 * | A drink with a pirate? ...Fine. You're paying, though.
+civilian drink p0,p1 * | One drink. Then you go back to your ship and leave my chickens alone.
+civilian drink p2,p3 * | A drink with someone famous! Put it on your tab, {title}. I've heard you're good for it.
+civilian drink p4,p5 * | Drinks with the {title}! The innkeeper's giving us the good bottle!
+civilian drink m0,m1 * | A drink with a Marine! Thank you for keeping us safe.
+civilian drink m2,m3 * | It's an honour, {title}. To the Navy!
+civilian drink m4,m5 * | To the {title}! To the safest sea we've ever had!
+civilian drink n * | A drink with a traveller! Tell me about where you've been.
+civilian drink n * | Sure! Welcome to the island. First one's on me.
+civilian advice p0 * | Stay away from the Marine base, dear. They're grumpy before lunch.
+civilian advice p1 * | Wear a bigger hat. Your poster's everywhere.
+civilian advice p2 * | Rest sometimes, {title}. Even the worst generation needs sleep.
+civilian advice p3 * | Don't trust the Government's smile, {title}. My uncle did.
+civilian advice p4 * | Be gentle with us small folk, {title}. Please.
+civilian advice p5 * | You've got everything, {title}. Don't forget what it was like to have nothing.
+civilian advice m0 * | Eat properly. You look like they don't feed you.
+civilian advice m1 * | Look after your men, {title}. They're somebody's children.
+civilian advice m2 * | Come home safe, {title}. Every time.
+civilian advice m3 * | Don't let the rank change you, {title}.
+civilian advice m4 * | Keep doing what you're doing, Admiral. We sleep at night because of you.
+civilian advice m5 * | Remember us, Fleet Admiral. The little islands. We remember you.
+civilian advice n * | Pick a good island and stay a while. This one's not bad.
+# ------------------------------------------------------------------ more greetings, band by band
+pirate greet p0 * | Another dreamer with an empty purse. Sit down, the first drink's cheap.
+pirate greet p0 * | You've got the look of someone about to do something stupid. I respect that.
+pirate greet p1 * | Ha! The {figure} poster, in the flesh! Watch your back in this port, friend.
+pirate greet p1 * | A wanted pirate! Keep your hood up, there's a Marine post round the corner.
+pirate greet p2 * | {title}! Is it true what they say? No, don't tell me. I like the stories better.
+pirate greet p2 * | Make way, lads! {title} is here, and they've got a {figure}-berry head on their shoulders!
+pirate greet p3 * | A Warlord. Either I'm about to get rich or I'm about to get arrested.
+pirate greet p3 * | Your Excellency the Warlord! ...Is that what we call you? What do we call you?
+pirate greet p4 * | The {title}... the whole tavern went quiet when you walked in. Did you notice?
+pirate greet p4 * | I'll be honest, {title}: I've never been this sober this fast.
+pirate greet p5 * | The King of the Pirates is standing in front of me and I've got rum on my shirt.
+pirate greet p5 * | All hail the King! ...Too much? It feels like not enough.
+pirate greet n * | No flag, no bounty, no crew. Just a face. What's your story, stranger?
+pirate greet m4,m5 * | I-I've thrown my cutlass in the sea! See? No cutlass! I'm basically a fisherman!
+pirate greet m4,m5 * | Please, {title}, I've got a mother! And a parrot! The parrot needs me!
+marine greet m0 * | Another recruit! Have you been to the mess yet? Don't eat the stew.
+marine greet m0 * | Stand up straight, {title}. The Commodore's watching from the window. He's always watching.
+marine greet m1 * | {title}, sir. The recruits are drilling on the beach, if you want to inspect them.
+marine greet m1 * | Morning, {title}. Coffee's terrible, pirates are worse, all as usual.
+marine greet m2 * | {title}! Your ship's the talk of the base. All of it good.
+marine greet m2 * | Permission to speak freely, {title}? It's an honour to serve near you.
+marine greet m3 * | {title}! Everyone, look sharp! Sharper than that!
+marine greet m3 * | {title}, sir. Your orders have kept this island safe for months.
+marine greet m4 * | Admiral! I... we... the whole base is ready for inspection, sir!
+marine greet m4 * | Admiral, sir. The pirates fled the moment your ship was sighted.
+marine greet m5 * | Fleet Admiral! The Navy's greatest! Here! On our little island!
+marine greet m5 * | Fleet Admiral, sir. Whatever brings you here, the base is yours.
+marine greet n * | Citizen. Everything quiet where you've been?
+civilian greet p0 * | A pirate! Oh dear. Well. Would you like some tea before you rob us?
+civilian greet p1 * | It's the {title} from the poster! Shall I call the Marines or the baker? The baker's closer.
+civilian greet p2 * | {title} at my door! The neighbours will talk for years!
+civilian greet p3 * | A Warlord in our town... the Government sends its pirates now. What next?
+civilian greet p4 * | {title}... please, wipe your feet. Sorry! Habit! Don't kill me!
+civilian greet p5 * | The King of the Pirates bought my bread. I'm framing the coins.
+civilian greet m0 * | Hello, young Marine! You look like you need a good meal.
+civilian greet m1 * | Good morning, {title}! Lovely day for keeping the peace!
+civilian greet m2 * | {title}! Your sailors are always so polite. Well, mostly.
+civilian greet m3 * | {title}! What an honour! Our little island!
+civilian greet m4 * | The Admiral! Everyone, the Admiral's here!
+civilian greet m5 * | The Fleet Admiral, in our street! Mother, come and see!
+civilian greet n * | Another traveller! The island's busy this season.
+# ------------------------------------------------------------------ more news
+pirate news * rowdy | A ship full of rum sank off the cape. I've never been so sad. The fish are drunk now.
+pirate news * cunning | There's a merchant ship due at dawn. Lightly guarded. Not that I'm suggesting anything.
+pirate news * loyal | One of our old crewmates finally came home. Lost an arm, kept his smile.
+marine news * dutiful | The new warship's launching next week. The whole fleet's proud of her.
+marine news * stern | Two pirates were caught smuggling Devil Fruits. They'll hang for it.
+marine news * easy | The mess hall got a new cook. Still terrible, just in a new way.
+civilian news * kind | The baker's daughter had twins! The whole street's celebrating.
+civilian news * timid | There were lights on the reef again last night... I didn't sleep.
+civilian news * gruff | Fish prices are up. Again. Thank the Sea Kings for that.
+civilian news * chatty | You'll never guess who's been seen walking with the innkeeper! I'll tell you! Everyone!
+civilian news * shrewd | A trade ship from the Grand Line's coming. Prices are about to go mad.
+# ------------------------------------------------------------------ more chat openers
+pirate chat * rowdy | TALK? Sure! Talking's almost as good as drinking! Almost!
+pirate chat * cunning | Questions cost money. ...For you, the first one's free.
+pirate chat * loyal | Pull up a crate. What's on your mind?
+marine chat * dutiful | I have a few minutes before my watch. Ask away.
+marine chat * stern | Be brief. The sea doesn't wait.
+marine chat * easy | Sure, I'll talk. Anything to look busy.
+civilian chat * kind | Of course, dear. Sit, sit.
+civilian chat * timid | Oh... um, alright. What do you want to know?
+civilian chat * gruff | Make it quick.
+civilian chat * chatty | Oh, I LOVE talking! Ask me anything! Or don't, I'll just talk!
+civilian chat * shrewd | Information has a price. But I'll give you a sample.
+# ------------------------------------------------------------------ more answers to being told off
+pirate insult p0 rowdy | Oi! You want a fight, rookie? I'll give you one for free!
+pirate insult p0 cunning | Bold. Stupid, but bold. I'll remember you.
+pirate insult p1 rowdy | Ha! Fine words for a {figure}-berry head. Walk away before it's worth more to me.
+pirate insult p2 cunning | Noted, {title}. I'll be somewhere else. Somewhere you aren't.
+pirate insult p3 loyal | As you say, Warlord. No offence meant.
+pirate insult p4 rowdy | Going! Going! Look how fast I'm going!
+pirate insult p5 cunning | Of course, my King. I was just leaving. Forever.
+marine insult m0 stern | Say that again on the training ground, recruit.
+marine insult m1 easy | Wow, {title}. Okay. I'll go cry in the armoury.
+marine insult m2 dutiful | Sir! Yes, sir! Dismissed, sir!
+marine insult m3 stern | Understood, {title}. I'll await your orders elsewhere.
+marine insult m4 easy | Sorry, Admiral! I'm going! I was never here!
+marine insult m5 dutiful | At once, Fleet Admiral! Forgive the intrusion!
+civilian insult p0,p1 gruff | Get off my porch, you sea rat!
+civilian insult p0,p1 kind | ...Alright. I hope someone's kind to you today, dear.
+civilian insult p4,p5 gruff | Fine! Take the fish! Take the whole barrel! Just leave the town standing!
+civilian insult m0,m1 chatty | Well! I'm telling your Commodore! And my sister! And her neighbours!
+civilian insult n shrewd | Rude customers pay double. Good day.
+# ------------------------------------------------------------------ more kind words back
+civilian kind p2,p3 * | You too, {title}. Don't let them catch you.
+civilian kind p4,p5 * | Thank you! I'll tell everyone the {title} was kind to me!
+civilian kind m0,m1 * | Come back safe, young one. Your mother would want that.
+civilian kind m2,m3,m4,m5 * | And you, {title}. The sea's kinder with you on it.
+civilian kind n * | Safe travels, stranger. Come by again.
+civilian kind * timid | Oh... thank you. You too. Really.
+civilian kind * gruff | Hmph. ...You too.
+civilian kind * chatty | You too! Oh, you're lovely! Come back tomorrow, I'll have new gossip!
+civilian kind * shrewd | Kindness is free. My goods are not. But thank you.
+# ------------------------------------------------------------------ more who-are-you reactions
+pirate who p1 * | And you? The {title}. {figure} berries. I've got it memorised.
+pirate who p4 * | And you, {title}, need no name in these waters.
+marine who m1 * | And you, {title}, are the officer the recruits keep talking about.
+marine who m4 * | And you're the Admiral the pirates have nightmares about.
+civilian who p2,p3 * | And you're {title}. My husband has your poster. He says it's for "safety".
+civilian who m2,m3 * | And you're {title}! The one from the newspaper!
+civilian who n * | And you're new. I know everyone here, and I don't know you.
+# ------------------------------------------------------------------ more ways to say yes to sailing
+pirate invite p0 * | Why not? I've got nothing better to do and nowhere better to be.
+pirate invite p1 * | A crew with a price on its captain's head? Exciting! Count me in.
+pirate invite p2 * | Sail with {title}? I'll pack my things. Well, my thing. I have one thing.
+pirate invite p3 * | A Warlord's crew. Fine food, Government protection, and fights. I'm sold.
+pirate invite p4 * | An Emperor's crew. Wait till my old captain hears about this.
+pirate invite p5 * | The King's crew. There's no greater honour on the sea.
+marine invite m0 * | Two recruits on patrol. We'll probably get lost. Let's go!
+marine invite m1 * | Under your command, {title}? I'd be glad to.
+marine invite m2 * | An honour, {title}. I'll do the unit proud.
+marine invite m3 * | Serving at a flag officer's side? Yes, {title}!
+marine invite m4 * | At the Admiral's side! My mother will cry with pride!
+marine invite m5 * | The Fleet Admiral's escort. Me. This is the best day of my life.
+# ------------------------------------------------------------------ more jokes
+pirate joke * * | What's a pirate's favourite exercise? The plank. ...Nobody likes that one.
+pirate joke * * | How do you make a pirate furious? Take away the P. Then he's irate. HA!
+pirate joke * * | Why couldn't the pirate play cards? He was standing on the deck!
+marine joke * * | What did the Marine say to the pirate? "You're under arrest." That's not a joke, it's a promise.
+marine joke * * | Why don't Marines tell secrets at sea? The waves would carry them!
+civilian joke * * | What do you call a lazy crab? A slow-bster. ...My father told that one every Sunday.
+civilian joke * * | Why did the fisherman go to the doctor? He had a bad case of the scales!
+civilian joke * * | What's the sea's favourite dance? The wave! Oh, I'm hilarious.
+# ------------------------------------------------------------------ more answers to a compliment, band by band
+pirate compliment p0,p1 * | Ha! Coming from you? I'll take it, rookie. Thanks.
+pirate compliment p2 * | {title} says I'm alright! The papers will want an interview!
+marine compliment m0,m1 * | Thanks, {title}! You're alright too!
+marine compliment m2 * | That means a lot coming from you, {title}. Thank you, sir.
+civilian compliment p0,p1 * | A compliment from a pirate! Well, I never. Thank you.
+civilian compliment p2,p3 * | {title} thinks I'm alright! I'm telling the baker!
+civilian compliment m0,m1 * | Oh, you Marines are so polite! Thank you!
+civilian compliment m2,m3 * | Thank you, {title}! What an honour!
+civilian compliment n * | Why, thank you, traveller! You're alright too!
+# ------------------------------------------------------------------ more advice, band by band
+pirate advice p1 * | When the bounty hunters come, {title}, don't run. They expect you to run.
+pirate advice p3 * | Keep your crew fed and the Government fooled, {title}. In that order.
+marine advice m1 * | Never ask your men to do what you won't, {title}.
+marine advice m2 * | Know your sea, {title}. Every current, every reef. It's your best weapon.
+marine advice m3 * | The higher you climb, {title}, the more people need you to be right.
+# ------------------------------------------------------------------ by title, for the ranks that hold several
+marine news m0 * | The {title}s are on cleaning duty this week. Sorry. Somebody has to scrub the deck.
+marine news m0 * | Word is the {title}s with the best drill scores get leave first.
+marine news m1 * | The Commodore wants a {title} to lead the next sweep. Your name came up.
+marine news m1 * | Headquarters is short of officers, {title}. Promotions are coming fast.
+marine news m2 * | The fleet's asking for a {title} to escort the treasure ship. They asked for you by name.
+marine news m3 * | A {title}'s orders came down from Headquarters. Sealed. Very serious.
+marine chat m0 * | Got a minute, {title}? Good, me too. What's up?
+marine chat m1 * | {title}! Happy to answer anything. Within regulations.
+marine chat m2 * | Ask away, {title}. I'm honoured.
+marine chat m3 * | Anything at all, {title}. You have my full attention.
+marine greet m0 * | {title}! Did they give you the coat that's too big too? They always do.
+marine greet m1 * | {title}! The men look up to you. No pressure.
+marine greet m2 * | {title}, the dockhands are still talking about how you brought your ship in.
+marine greet m3 * | {title}... I've read about you since I was a recruit.
+marine topic0 m0,m1 * | Want to swap shifts sometime, {title}?
+marine topic1 m0,m1 * | Every {title} has a story. Tell me yours sometime.
+marine topic2 m2,m3 * | Not while there's a {title} like you on the island.
+marine topic3 m2,m3 * | Your kind of justice, {title}, is why the recruits stay.
+marine topic5 m0,m1 * | Off duty, {title}? Is that a thing that exists?
+civilian greet m0 * | A {title}! Our island's first line of defence! Have an apple.
+civilian greet m1 * | Good day, {title}. The children love waving at the officers.
+civilian greet m2 * | {title}! The harbour master says your ship is the finest he's seen.
+civilian greet m3 * | {title}! I've got your picture from the paper on my wall!
+civilian news m0,m1 * | The {title}s from the base helped rebuild the bridge. Lovely young people.
+civilian news m2,m3 * | Everyone's saying a {title} was seen at the market. That's you!
+civilian chat m0,m1 * | Ask me anything, {title}! I'll help the Navy however I can.
+civilian chat m2,m3 * | A {title} wants my opinion? Oh my. Go on.
+civilian topic0 m0,m1 * | You could do my job in a day, {title}. Probably better.
+civilian topic4 m0,m1 * | Do {title}s get to dream? I hope so.
+pirate greet p0 * | A {title}, eh? We've all been there. Most of us never left.
+pirate greet p2 * | {title}! Every crew in this port wants to buy you a drink and stab you in the back. Same as me. Ha!
+pirate greet p2 * | The {title} themself! Lads! LADS! Look who it is!
+pirate news p0 * | Every {title} thinks they'll be the next King. Most end up in Impel Down.
+pirate news p2 * | They've doubled the patrols for every {title} on the sea. That includes you.
+pirate chat p0 * | Ask, {title}. Old pirates love young ears.
+pirate chat p2 * | For the {title}? I'll tell you everything I know. Twice.
+pirate topic0 p0 * | You'll want a crew of your own soon, {title}.
+pirate topic0 p2 * | Your crew, {title}, is already a legend in these parts.
+pirate topic5 p0 * | Every {title} wants a bounty. Careful what you wish for.
+pirate topic5 p2 * | A {title} with {figure} berries. You've earned every one.
+pirate advice p0 * | Every {title} makes the same mistake: trusting the first friendly face. Don't.
+pirate advice p2 * | A {title} who survives is a {title} who knows when to run.
+pirate rumours p0 * | They say you're a {title} who talks big. That's how it starts.
+pirate rumours p2 * | They're calling you the most dangerous {title} on the sea.
+civilian greet p0 * | A {title}! You look like you've never stolen anything in your life.
+civilian greet p2 * | The {title}! In my shop! Mind the vases!
+civilian news p0 * | Another {title} came through last month. Stole a goat. The goat came back.
+civilian news p2 * | The paper says the {title} is the one to watch. That's you!
+civilian chat p0 * | Talk to a {title}? Alright, but keep your hands where I can see them.
+civilian chat p2 * | Talk with the {title}! Oh, the stories I'll tell!
+civilian topic1 p0 * | You're a {title}. You tell me what pirates are like.
+civilian topic1 p2 * | Well, YOU'RE a {title}, so I'll mind my words.
+civilian advice p2 * | Stay humble, {title}. Fame's a fickle friend.
+civilian rumours p2 * | They say the {title} is kinder than the papers say.
+civilian brag p2 * | The {title}! I knew it the moment you walked in!
+civilian drink p2,p3 * | A drink with the {title}! The tavern's going to be packed tomorrow.
+marine advice m0 * | Every {title} starts somewhere. Start with your boots. Polish them.
+marine advice m1 * | A good {title} knows every man's name.
+marine rumours m0 * | They say you're the hardest-working {title} on the island.
+marine rumours m1 * | They say you're the {title} everyone wants to serve under.
+marine rumours m2 * | They say you're the best {title} the fleet's seen in years.
+marine rumours m3 * | They say you're the {title} Headquarters trusts most.
+marine compliment m0,m1 * | From a {title}, that means a lot. Thank you!
+marine drink m0,m1 * | A drink between {title}s? Don't tell the Commodore!
+marine drink m2,m3 * | A drink with the {title}! The whole base will be jealous.
+civilian compliment m0,m1 * | A {title} said I'm alright! I'm telling my mother!
+civilian drink m0,m1 * | A drink with a {title}! Let me get this one, you protect us.

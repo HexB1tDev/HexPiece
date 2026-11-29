@@ -48,7 +48,9 @@ public final class SeaTalkServer {
 
     /** Which page is open: the talk's own, the topics', a child's lessons'. */
     enum Mode {
-        MAIN, TOPICS, LESSONS
+        MAIN, TOPICS, LESSONS,
+        /** 4.3.2: the page of other things to say. */
+        SOCIAL
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
@@ -115,6 +117,10 @@ public final class SeaTalkServer {
             return;
         }
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);
+        // 4.3.2: a joke, a compliment, a drink: the trust they bring, once a day each
+        if (SeaTalk.socialRegard(choice) != 0 && bond(npc, player, c.speaker(), c.player()).m_128451_("S" + choice.name()) == (int) day(player)) {
+            reply = new SeaTalk.Reply(reply.line(), 0, reply.effect());
+        }
         remember(player, npc, c, choice, reply);
         SeaTalk.Context after = context(player, npc);
         long now = player.m_9236_().m_46467_();
@@ -175,8 +181,10 @@ public final class SeaTalkServer {
             }
         }
         boolean topics = reply.effect() == SeaTalk.Effect.TOPICS || talking.mode() == Mode.TOPICS && reply.effect() != SeaTalk.Effect.BACK;
-        SeaTalk.Page page = topics ? SeaTalk.topics(after) : SeaTalk.open(after);
-        send(player, npc, after, new SeaTalk.Page(reply.line(), page.choices(), page.labels()), topics ? Mode.TOPICS : Mode.MAIN);
+        boolean social = !topics && (reply.effect() == SeaTalk.Effect.SOCIAL || talking.mode() == Mode.SOCIAL && reply.effect() != SeaTalk.Effect.BACK);
+        SeaTalk.Page page = topics ? SeaTalk.topics(after) : social ? SeaTalk.social(after) : SeaTalk.open(after);
+        send(player, npc, after, new SeaTalk.Page(reply.line(), page.choices(), page.labels()), topics ? Mode.TOPICS : social ? Mode.SOCIAL
+            : Mode.MAIN);
     }
 
     /** 4.2.0: {@code player} teaches their child lesson {@code index}: a step further if it can take it today; the lessons' page again. */
@@ -298,6 +306,7 @@ public final class SeaTalkServer {
             case CHAT -> bond.m_128405_("Chat", day);
             case NEWS -> bond.m_128405_("News", day);
             case KIND_WORD -> bond.m_128405_("Kind", day);
+            case JOKE, COMPLIMENT, DRINK -> bond.m_128405_("S" + choice.name(), day); // 4.3.2: once a day each
             default -> {
                 int topic = choice.topic();
                 if (topic >= 0) {

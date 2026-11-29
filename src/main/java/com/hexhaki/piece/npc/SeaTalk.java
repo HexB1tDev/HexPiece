@@ -68,7 +68,18 @@ public final class SeaTalk {
         COURT("Will you be mine?"),
         PROPOSE("Marry me."),
         FAMILY("Let's start a family."),
-        TEACH("Let me teach you something.");
+        TEACH("Let me teach you something."),
+        // 4.3.2 (the owner: "Continue add more fucking lines, more interactions"): the page of other things to say
+        MORE("Let's talk about something else."),
+        BRAG("Do you know who I am?"),
+        JOKE("Tell me a joke."),
+        ADVICE("Any advice for me?"),
+        RUMOURS("What do people say about me?"),
+        COMPLIMENT("You're alright, you know that?"),
+        DRINK("Let's have a drink!");
+
+        /** 4.3.2: the page of other things to say, in its order. */
+        public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
 
         private final String text;
 
@@ -99,7 +110,9 @@ public final class SeaTalk {
     public enum Effect {
         NONE, TOPICS, BACK, ALLY, FOLLOW, STAY, PART, ANGER, FLEE, CLOSE,
         /** 4.2.0: they become the player's partner; they marry; the night together (a fade; a child conceived); the lessons' page. */
-        PARTNER, MARRY, NIGHT, LESSONS
+        PARTNER, MARRY, NIGHT, LESSONS,
+        /** 4.3.2: the page of other things to say. */
+        SOCIAL
     }
 
     /**
@@ -337,6 +350,7 @@ public final class SeaTalk {
                 out.add(Choice.FAMILY);
             }
         }
+        out.add(Choice.MORE);
         if (!c.ally() && !f.partner()) {
             out.add(Choice.INSULT);
         }
@@ -352,6 +366,9 @@ public final class SeaTalk {
             int topic = choice.topic();
             if (topic >= 0) {
                 out.add(topics[Math.min(topic, topics.length - 1)]);
+            } else if (choice == Choice.DRINK) {
+                out.add(c.speaker() == Speaker.PIRATE ? "Let's have a drink!" : c.speaker() == Speaker.MARINE ? "Join me for a drink after your shift?"
+                    : "Let me buy you a drink.");
             } else if (choice == Choice.INVITE) {
                 out.add(c.speaker() == Speaker.PIRATE ? "Sail with me. Join my crew." : "Fall in. Patrol with me.");
             } else if (c.speaker() == Speaker.CHILD && choice == Choice.WHO) {
@@ -404,6 +421,8 @@ public final class SeaTalk {
             case STAY -> c.ally() ? new Reply(stay(c), 0, Effect.STAY) : new Reply("I stand where I please.", 0, Effect.NONE);
             case PART -> c.ally() ? new Reply(part(c), 0, Effect.PART) : new Reply("We were never together.", 0, Effect.NONE);
             case INSULT -> insult(c);
+            case MORE -> new Reply(pick(SOCIAL_OPENED, c.seed() + c.regard()), 0, Effect.SOCIAL);
+            case BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK -> social(c, choice);
             case LEAVE -> new Reply("", 0, Effect.CLOSE);
             default -> new Reply("", 0, Effect.CLOSE);
         };
@@ -830,6 +849,63 @@ public final class SeaTalk {
             }
         };
     }
+
+    /**
+     * 4.3.2 (the owner: "more interactions"): the page of other things to say (bragging, a joke, advice, what people say about the player,
+     * a compliment, a drink), and the way back.
+     */
+    public static Page social(Context c) {
+        List<Choice> choices = new ArrayList<>(List.of(Choice.SOCIAL));
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        return new Page(pick(SOCIAL_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
+    }
+
+    /** What it trusts them more for, once a day (the server keeps the day): a joke shared, a compliment, a drink. */
+    public static int socialRegard(Choice choice) {
+        return switch (choice) {
+            case JOKE -> 2;
+            case COMPLIMENT -> SeaBonds.KIND;
+            case DRINK -> SeaBonds.CHAT;
+            default -> 0;
+        };
+    }
+
+    /** 4.3.2: what it says to one of the page's things: by who it is, its temper and where the player stands. */
+    static Reply social(Context c, Choice choice) {
+        String situation = choice.name().toLowerCase(java.util.Locale.ROOT);
+        int roll = c.seed() * 13 + c.regard() * 7 + choice.ordinal();
+        String line = said(c, situation, roll);
+        if (line == null || Math.floorMod(roll, 4) == 0) {
+            String any = saidAnyone(c, situation, roll);
+            line = any != null ? any : line;
+        }
+        if (line == null) {
+            line = pick(SOCIAL_SHRUG, roll);
+        }
+        return new Reply(line, socialRegard(choice), Effect.NONE);
+    }
+
+    /** 4.3.2: its lines for {@code situation} to anyone at all (the file's "*" lines), whoever the player is. */
+    static String saidAnyone(Context c, String situation, int roll) {
+        if (c.speaker() == Speaker.CHILD) {
+            return null;
+        }
+        String speaker = c.speaker() == Speaker.PIRATE ? "pirate" : c.speaker() == Speaker.MARINE ? "marine" : "civilian";
+        List<String> found = new ArrayList<>();
+        for (SeaLines.Line line : SeaLines.get().lines()) {
+            if (line.speaker().equals(speaker) && line.situation().equals(situation) && line.bands().isEmpty()
+                && (line.tempers().isEmpty() || line.tempers().contains(c.temper().name().toLowerCase(java.util.Locale.ROOT)))) {
+                found.add(line.text());
+            }
+        }
+        return found.isEmpty() ? null : SeaLines.fill(pick(found.toArray(new String[0]), roll), c.standing(), c.given());
+    }
+
+    /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
+    static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",
+        "Ha. Alright, what is it?"};
+    static final String[] SOCIAL_SHRUG = {"Hm. I don't know what to say to that.", "...Sure.", "If you say so."};
 
     /** What it says as the topics' page opens. */
     static final String[] TOPICS_OPENED = {"Sure. What do you want to know?", "Talk? Alright. Ask away.", "Oh? What about?",

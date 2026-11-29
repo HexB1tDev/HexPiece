@@ -229,13 +229,18 @@ public final class TalkTests {
             for (String band : bandsOf(speaker)) {
                 for (String temper : tempersOf(speaker)) {
                     for (String situation : SeaLines.SITUATIONS) {
+                        boolean social = java.util.List.of("brag", "joke", "advice", "rumours", "compliment", "drink").contains(situation);
                         boolean needed = !(situation.equals("kind") && !speaker.equals("civilian")) && !(situation.startsWith("topic")
                             && speaker.equals("pirate") && band.startsWith("m") && !band.equals("m4") && !band.equals("m5"))
+                            && !(social && speaker.equals("pirate") && band.startsWith("m"))
                             && !(situation.equals("invite") && (speaker.equals("civilian") || band.equals("n") || speaker.equals("pirate")
                             && band.startsWith("m")));
                         java.util.List<String> found = lines.find(speaker, situation, band, temper);
                         Check.that(!needed || !found.isEmpty(), speaker + " " + temper + " has a " + situation + " for " + band);
-                        Check.that(!situation.equals("greet") || found.size() >= 2, speaker + " " + temper + " greets " + band + " more than one way");
+                        Check.that(!situation.equals("greet") || found.size() >= 3, speaker + " " + temper + " greets " + band + " three ways or more");
+                        // 4.3.3: the page of other things: every one answered two ways at least, whoever asks
+                        Check.that(!needed || !social || found.size() + lines.find(speaker, situation, "*", temper).size() >= 2,
+                            speaker + " " + temper + " answers " + situation + " to " + band + " two ways at least");
                         // every title of the band, filled
                         for (long renown : renownsOf(band)) {
                             Standing st = new Standing(band.startsWith("p") ? Faction.PIRATE : band.startsWith("m") ? Faction.MARINE : Faction.UNSET,
@@ -251,7 +256,39 @@ public final class TalkTests {
                 }
             }
         }
-        Check.that(sentences.size() >= 1000, "thousands of things said (" + sentences.size() + " distinct)");
+        Check.that(sentences.size() >= 2000, "thousands of things said (" + sentences.size() + " distinct)");
+        Check.that(lines.lines().size() >= 1000, "a thousand hand-written lines and more (" + lines.lines().size() + ")");
+        // 4.3.3 (the owner: "more interactions"): the page of other things, from the first page, its answers, its way back
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            if (temper.speaker == SeaTalk.Speaker.CHILD) {
+                continue;
+            }
+            for (Standing st : new Standing[] {new Standing(Faction.PIRATE, 0), new Standing(Faction.PIRATE, 3_000_000_000L),
+                new Standing(Faction.MARINE, 100), new Standing(Faction.MARINE, 7000), Standing.NONE}) {
+                if (temper.speaker == SeaTalk.Speaker.PIRATE && st.side() == Faction.MARINE
+                    || temper.speaker == SeaTalk.Speaker.MARINE && st.side() == Faction.PIRATE) {
+                    continue; // the other side's fighters do not talk
+                }
+                SeaTalk.Context c = stood(temper.speaker, temper, st, 25, 9);
+                Check.that(SeaTalk.open(c).choices().contains(SeaTalk.Choice.MORE), temper + ": something else to talk about");
+                Check.that(SeaTalk.answer(c, SeaTalk.Choice.MORE).effect() == SeaTalk.Effect.SOCIAL, "it opens the page of other things");
+                SeaTalk.Page social = SeaTalk.social(c);
+                Check.that(social.choices().containsAll(List.of(SeaTalk.Choice.SOCIAL)) && social.choices().contains(SeaTalk.Choice.BACK)
+                    && social.choices().contains(SeaTalk.Choice.LEAVE) && social.choices().size() <= 8, "its page: six things, back, leave");
+                java.util.Set<String> said = new java.util.HashSet<>();
+                for (SeaTalk.Choice choice : SeaTalk.Choice.SOCIAL) {
+                    for (int seed = 0; seed < 12; seed++) {
+                        SeaTalk.Reply r = SeaTalk.answer(stood(temper.speaker, temper, st, 25, seed), choice);
+                        line(r.line(), temper + " " + choice);
+                        Check.that(r.effect() == SeaTalk.Effect.NONE && r.regard() == SeaTalk.socialRegard(choice), "it answers, the page stays");
+                        said.add(r.line());
+                    }
+                }
+                Check.that(said.size() >= 12, temper + " to " + st.band() + ": many different answers (" + said.size() + ")");
+            }
+        }
+        Check.that(SeaTalk.socialRegard(SeaTalk.Choice.JOKE) > 0 && SeaTalk.socialRegard(SeaTalk.Choice.DRINK) > 0
+            && SeaTalk.socialRegard(SeaTalk.Choice.BRAG) == 0, "a joke, a compliment, a drink warm it (once a day)");
         // 4.2.8: a sea king about: every speaker, every temper, whoever the player is, afraid
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
             for (Standing st : new Standing[] {Standing.NONE, new Standing(Faction.PIRATE, 3_000_000_000L), new Standing(Faction.MARINE, 7000)}) {

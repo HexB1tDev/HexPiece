@@ -252,6 +252,13 @@ public class UiPreview {
                 new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "topic", 4},
             {"talk-marine-admiral", "marine_4", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY,
                 new com.hexhaki.piece.Standing(Faction.MARINE, 4500), "open", -1},
+            // 4.3.3: the page of other things (the owner: "more interactions"), its longest answer, the first page at its fullest
+            {"talk-social", "civilian_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 3_000_000_000L), "social", -1},
+            {"talk-social-pirate", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.ROWDY,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 120_000_000L), "social", -1},
+            {"talk-full", "civilian_5", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 0), "open", -1},
             // 4.2.8: a sea king about
             {"talk-seaking", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
                 com.hexhaki.piece.Standing.NONE, "seaking", -1},
@@ -265,19 +272,29 @@ public class UiPreview {
             com.hexhaki.piece.Standing st = (com.hexhaki.piece.Standing) shot[4];
             String what = (String) shot[5];
             int seed = ((String) shot[1]).hashCode();
+            boolean full = shot[0].equals("talk-full"); // 4.3.3: the first page with every answer it can offer (courting too)
             // the longest it may say: over seeds, the longest line of the kind asked
             com.hexhaki.piece.npc.SeaTalk.Context best = null;
             String line = "";
             for (int s = 0; s < 400; s++) {
                 com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, 1, false,
                     com.hexhaki.piece.npc.SeaNames.given(seed + s, false), seed + s, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
-                    ? com.hexhaki.piece.npc.SeaTalk.Trade.of(s) : null, st.side(), 0, false, false, false, false, 0, false, false, true,
-                    com.hexhaki.piece.npc.SeaTalk.Family.NONE, st);
+                    ? com.hexhaki.piece.npc.SeaTalk.Trade.of(s) : null, st.side(), full ? 50 : 0, false, false, false, false, 0, false, false, true,
+                    full ? new com.hexhaki.piece.npc.SeaTalk.Family(true, 0, false, false, -1.0, false, null) : com.hexhaki.piece.npc.SeaTalk.Family.NONE,
+                    st);
                 String said = switch (what) {
                     case "who" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.WHO).line();
                     case "news" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.NEWS).line();
                     case "topic" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.topic((Integer) shot[6])).line();
                     case "seaking" -> com.hexhaki.piece.npc.SeaTalk.seaKing(c);
+                    case "social" -> {
+                        String longest = "";
+                        for (com.hexhaki.piece.npc.SeaTalk.Choice ch : com.hexhaki.piece.npc.SeaTalk.Choice.SOCIAL) {
+                            String l = com.hexhaki.piece.npc.SeaTalk.answer(c, ch).line();
+                            longest = l.length() > longest.length() ? l : longest;
+                        }
+                        yield longest;
+                    }
                     default -> com.hexhaki.piece.npc.SeaTalk.open(c).line();
                 };
                 if (said.length() > line.length()) {
@@ -286,7 +303,8 @@ public class UiPreview {
                 }
             }
             com.hexhaki.piece.npc.SeaTalk.Context c = best;
-            com.hexhaki.piece.npc.SeaTalk.Page page = com.hexhaki.piece.npc.SeaTalk.open(c);
+            com.hexhaki.piece.npc.SeaTalk.Page page = what.equals("social") ? com.hexhaki.piece.npc.SeaTalk.social(c)
+                : com.hexhaki.piece.npc.SeaTalk.open(c);
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
             for (int i = 0; i < page.choices().size(); i++) {

@@ -79,6 +79,9 @@ public final class SeaTalkView {
             case BACK -> Kind.BACK;
             case COURT, PROPOSE, FAMILY -> Kind.LOVE;
             case TEACH -> Kind.TEACH;
+            // 4.3.2: the page of other things: asking (advice, rumours), the kind ones (a compliment, a drink), the rest words
+            case MORE, ADVICE, RUMOURS -> Kind.ASK;
+            case COMPLIMENT, DRINK -> Kind.KIND;
             default -> Kind.WORD;
         };
     }

@@ -2284,3 +2284,18 @@ animation".
 - Rendered and judged: docs/images/lord-swim-4.3.2.png, lord-strikes-4.3.2.png (bite, lunge, breach). Tests: LordTests (a strike leaves
   the body swimming, the jaws open, the rear's shape, a leap not kept, level past the end, the rear along the neck, speeds and turning).
 - Next: 98 (the talk: more lines, more interactions) as 4.3.3, from the stash "4.3.3 talk: ...".
+
+## 101. 4.3.3: more lines, more interactions (98)
+- npc/SeaTalk: Choice MORE ("Let's talk about something else.": on every adult's first page, before the insult) opens Effect/Mode
+  SOCIAL: SeaTalk.social(c) = BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK, BACK, LEAVE (8: as the topics' page). social(c, choice): the
+  standing line for its situation (brag, joke, advice, rumours, compliment, drink), one time in four (or when there is none) a "*" line for
+  anyone (saidAnyone); socialRegard: JOKE 2, COMPLIMENT KIND, DRINK CHAT, kept once a day each on the bond ("S" + the choice's name: the
+  server zeroes it when already today). Labels: DRINK in each speaker's words. ui/SeaTalkView kinds: MORE, ADVICE, RUMOURS ask; COMPLIMENT,
+  DRINK kind. Children and a terrified pirate have no such page.
+- standing.txt: 1213 lines (4.2.7: 683): the six new situations for every speaker, band and temper (two ways at least), more greetings
+  (three ways at least everywhere), news, chat, who, invite, insult, kind, topics, title-bearing lines for the ranks of several titles.
+  One line changed on judging: a joke about an "iPatch" (not of this world).
+- Rendered and judged: docs/images/talk-social-4.3.3.png (the page of other things to an Emperor and to a Supernova, the first page at its
+  fullest, 8 answers, at both sizes). Tests: TalkTests (2000+ distinct sentences, 1000+ lines, the page from every temper and standing,
+  12+ different answers each).
+- Next: wait for the owner's word (88's list is done; 98 and 99 done).
