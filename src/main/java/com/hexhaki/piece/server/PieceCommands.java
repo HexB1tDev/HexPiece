@@ -71,6 +71,12 @@ public final class PieceCommands {
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
             .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
                 .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
+            // 4.3.0: an island event put on before the player
+            .then(Commands.m_82127_("event")
+                .then(Commands.m_82127_("ambush").executes(context -> event(context, com.hexhaki.piece.world.IslandEvents.Kind.AMBUSH)))
+                .then(Commands.m_82127_("rivals").executes(context -> event(context, com.hexhaki.piece.world.IslandEvents.Kind.RIVALS)))
+                .then(Commands.m_82127_("mugging").executes(context -> event(context, com.hexhaki.piece.world.IslandEvents.Kind.MUGGING)))
+                .then(Commands.m_82127_("chase").executes(context -> event(context, com.hexhaki.piece.world.IslandEvents.Kind.CHASE))))
             // 4.2.9: the wanted stars on the island the player is on (0 clears every island)
             .then(Commands.m_82127_("wanted").then(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS))
                 .executes(context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))))
@@ -106,6 +112,17 @@ public final class PieceCommands {
         }
         ProfileServer.setRenown(player, side == Faction.PIRATE ? value * 1_000_000L : value);
         return 1;
+    }
+
+    /** 4.3.0: {@code /hexpiece event <kind>}: that island event, in the player's sight. */
+    static int event(CommandContext<CommandSourceStack> context, com.hexhaki.piece.world.IslandEvents.Kind kind) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        boolean staged = IslandEventServer.stage(level, player, kind, level.m_46467_());
+        player.m_5661_(Component.m_237113_(staged ? kind.what + ", ahead of you." : "No room for it there: try on open ground."), false);
+        return staged ? 1 : 0;
     }
 
     /** 4.2.9: {@code /hexpiece wanted <0..5>}: the player's wanted stars on the island they are on (0: every island cleared). */

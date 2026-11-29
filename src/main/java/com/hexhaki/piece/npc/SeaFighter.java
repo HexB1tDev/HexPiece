@@ -121,6 +121,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     private boolean following;
     private ServerPlayer leaderSeen;
     private String grudge = "";
+    /** 4.3.0: an island event's quarrel: whom, until. */
+    private LivingEntity feud;
+    private long feudUntil = -1;
     private long grudgeUntil = -1;
     static final String SAILS = "HexPieceSails";
 
@@ -591,8 +594,18 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     }
 
     boolean grudged(LivingEntity other) {
+        if (other != null && other == this.feud && this.m_9236_() != null && this.m_9236_().m_46467_() < this.feudUntil) {
+            return true; // 4.3.0: an island event's quarrel (a rival pirate, a townsperson it robs)
+        }
         return !this.grudge.isEmpty() && other instanceof ServerPlayer player && this.m_9236_() != null
             && this.m_9236_().m_46467_() < this.grudgeUntil && this.grudge.equals(player.m_20148_().toString());
+    }
+
+    /** 4.3.0: it goes after {@code target} (anyone: a rival of its own side, a townsperson) until {@code until}: an island event. */
+    public void feud(LivingEntity target, long until) {
+        this.feud = target;
+        this.feudUntil = until;
+        this.foe = target;
     }
 
     /** True while it fights someone (civilians run from it). */

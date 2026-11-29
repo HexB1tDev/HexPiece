@@ -2206,3 +2206,16 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - /hexpiece wanted <0..5>.
 - Next: 88 item 6, random island events (a Marine killing a pirate walking by, and the like) as 4.3.0; then 7 (villages from free-to-use
   schematics).
+
+## 95. 4.3.0: island events (88 item 6)
+- world/IslandEvents (pure, WorldTests.events): Kind AMBUSH (Marines on a pirate walking by: the owner's own example), RIVALS (two
+  pirates), MUGGING (a pirate robs a townsperson), CHASE (a Marine after a pirate thief); shouts and answers; EVERY 1200 ticks a chance
+  (CHANCE 0.35) per player on land in the overworld, APART 2400 ticks between two near one player; NEAR 18 to FAR 32 blocks, within SIDE
+  70 degrees of their facing (in sight); HEARD 48; QUARREL 1200 ticks; not when CROWDED (8 of the sea's people near).
+- server/IslandEventServer: stage(level, player, kind, now) (SeaSpawner/CivilianSpawner, despawning as any patrol); the attackers
+  SeaFighter.feud(victim, until) (new: grudged() counts a feud, so a pirate goes after a pirate or a townsperson); a robbed townsperson
+  runs; the shouts by name and title (SeaRules.title + SeaNames.given, the talk's own) to every player within HEARD.
+- /hexpiece event <ambush|rivals|mugging|chase>.
+- Next: 88 item 7: villages from FREE-TO-USE public schematics (small, varied, on islands by chance, humans and pirates living there,
+  bars). Find schematics whose licence allows it (CC0 / public domain / explicitly free to use and redistribute); keep the licence and
+  the source with them; if none can be found with a clear licence, build the village pieces ourselves in code and say so.

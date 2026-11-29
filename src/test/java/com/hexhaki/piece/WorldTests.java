@@ -15,6 +15,7 @@ public final class WorldTests {
         rivers();
         islands();
         wanted();
+        events();
         Check.done("WorldTests");
     }
 
@@ -207,5 +208,38 @@ public final class WorldTests {
         }
         Check.that(com.hexhaki.piece.wanted.WantedRules.rank(1, 0) == 0 && com.hexhaki.piece.wanted.WantedRules.rank(2, 0) == 1
             && com.hexhaki.piece.wanted.WantedRules.rank(4, 0) == 2 && com.hexhaki.piece.wanted.WantedRules.rank(5, 5) == 0, "captains lead at four stars");
+    }
+
+    /**
+     * 4.3.0 (the owner: "random events in the island ... a pirate or a marine can be like killing a pirate that was like walking by"): every
+     * kind has someone set upon and someone after them, its shouts and answers; it is put in the player's sight, not on top of them.
+     */
+    static void events() {
+        for (com.hexhaki.piece.world.IslandEvents.Kind kind : com.hexhaki.piece.world.IslandEvents.Kind.values()) {
+            int people = kind.pirates + kind.marines + kind.townsfolk;
+            Check.that(people >= 2 && kind.pirates >= 1, kind + ": a pirate in it, and someone else");
+            Check.that(com.hexhaki.piece.world.IslandEvents.shouts(kind).length >= 3 && com.hexhaki.piece.world.IslandEvents.answers(kind).length >= 3,
+                kind + ": shouts and answers");
+            for (String line : com.hexhaki.piece.world.IslandEvents.shouts(kind)) {
+                Check.that(line.length() > 5 && line.length() < 90, kind + ": a shout fits a chat line");
+            }
+        }
+        Check.that(com.hexhaki.piece.world.IslandEvents.Kind.AMBUSH.marines >= 1 && com.hexhaki.piece.world.IslandEvents.Kind.AMBUSH.pirates == 1,
+            "the owner's own: Marines on a pirate walking by");
+        java.util.Set<com.hexhaki.piece.world.IslandEvents.Kind> seen = java.util.EnumSet.noneOf(com.hexhaki.piece.world.IslandEvents.Kind.class);
+        for (double roll = 0; roll < 1.0; roll += 0.01) {
+            seen.add(com.hexhaki.piece.world.IslandEvents.Kind.of(roll));
+            String pick = com.hexhaki.piece.world.IslandEvents.pick(com.hexhaki.piece.world.IslandEvents.shouts(
+                com.hexhaki.piece.world.IslandEvents.Kind.RIVALS), roll);
+            Check.that(pick != null, "a shout for every roll");
+            for (double yaw = -180; yaw <= 180; yaw += 15) {
+                double bearing = com.hexhaki.piece.world.IslandEvents.bearing(yaw, roll);
+                Check.that(com.hexhaki.piece.wanted.WantedRules.off(yaw, bearing) <= com.hexhaki.piece.world.IslandEvents.SIDE + 1e-6,
+                    "in the player's sight");
+            }
+        }
+        Check.that(seen.size() == com.hexhaki.piece.world.IslandEvents.Kind.values().length, "every kind comes");
+        Check.that(com.hexhaki.piece.world.IslandEvents.NEAR >= 12 && com.hexhaki.piece.world.IslandEvents.FAR > com.hexhaki.piece.world.IslandEvents.NEAR
+            && com.hexhaki.piece.world.IslandEvents.HEARD > com.hexhaki.piece.world.IslandEvents.FAR, "near enough to see and hear, not on top of them");
     }
 }
