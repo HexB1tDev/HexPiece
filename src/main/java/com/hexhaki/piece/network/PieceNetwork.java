@@ -25,8 +25,9 @@ public final class PieceNetwork {
      * ordinals changed, S2CWater keeps only the knock-down and the air bullets. 19 (3.5.9): C2SPowers (23), R held: every power off
      * or on. 20 (3.6.0): C2SCreate carries the Haki colour, S2COpenCreation the colour page alone. 21 (3.8.2): the Conqueror's
      * clash, S2CConquerorClash (24), C2SConquerorTap (25). 22 (3.8.8): the guns, S2CGun (26), S2CGunShot (27), C2SGun (28).
-     * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). */
-    private static final String PROTOCOL = "23";
+     * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
+     * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). */
+    private static final String PROTOCOL = "24";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -78,6 +79,9 @@ public final class PieceNetwork {
         // 3.9.9: the Itsumade's Hellish Teleport (server/ItsuGates, client/itsumade/GateScreen)
         CHANNEL.registerMessage(29, S2CGates.class, S2CGates::encode, S2CGates::decode, S2CGates::handle);
         CHANNEL.registerMessage(30, C2SGate.class, C2SGate::encode, C2SGate::decode, C2SGate::handle);
+        // 4.1.9: talking with pirates, marines and civilians (server/SeaTalkServer, client/npc/SeaTalkScreen)
+        CHANNEL.registerMessage(31, S2CSeaTalk.class, S2CSeaTalk::encode, S2CSeaTalk::decode, S2CSeaTalk::handle);
+        CHANNEL.registerMessage(32, C2SSeaTalk.class, C2SSeaTalk::encode, C2SSeaTalk::decode, C2SSeaTalk::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

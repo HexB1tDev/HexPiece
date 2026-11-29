@@ -1,0 +1,103 @@
+package com.hexhaki.piece.client.npc;
+
+import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.client.render.FemaleFigure;
+import com.hexhaki.piece.npc.Civilian;
+import com.hexhaki.piece.npc.CivilianRules;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.1.9: a townsperson (npc/Civilian) on the slim-armed player body, in the skin of its look (textures/piece/npc/civilian_<look>.png,
+ * tools/npc_skins.py: dressed for its trade), blinking (its own shut eyes over it), a woman with the female body, as the pirates and
+ * marines are drawn (SeaFighterRenderer).
+ */
+public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, PlayerModel<Civilian>> {
+    static final ResourceLocation[] SKINS = new ResourceLocation[CivilianRules.LOOKS.length];
+    static final ResourceLocation[] CLOSED = new ResourceLocation[CivilianRules.LOOKS.length];
+
+    static {
+        for (int i = 0; i < SKINS.length; i++) {
+            SKINS[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + ".png");
+            CLOSED[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + "_closed.png");
+        }
+    }
+
+    public CivilianRenderer(EntityRendererProvider.Context context) {
+        super(context, new PlayerModel<>(context.m_174023_(ModelLayers.f_171166_), true), 0.5F);
+        this.m_115326_(new Blink(this));
+        this.m_115326_(new Bust(this));
+    }
+
+    @Override
+    public ResourceLocation m_5478_(Civilian civilian) {
+        return SKINS[Math.floorMod(civilian.look(), SKINS.length)];
+    }
+
+    static final class Blink extends RenderLayer<Civilian, PlayerModel<Civilian>> {
+        Blink(RenderLayerParent<Civilian, PlayerModel<Civilian>> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Civilian civilian, float limbSwing, float limbSwingAmount,
+                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (civilian.m_20145_() || !com.hexhaki.piece.npc.Blinks.shut(civilian.m_19879_() * 31 + 7, ageInTicks)) {
+                return;
+            }
+            try {
+                ResourceLocation shut = CLOSED[Math.floorMod(civilian.look(), CLOSED.length)];
+                this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(shut)), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
+            } catch (RuntimeException failure) {
+                // a broken layer never stops the townsperson from being drawn
+            }
+        }
+    }
+
+    static final class Bust extends RenderLayer<Civilian, PlayerModel<Civilian>> {
+        Bust(RenderLayerParent<Civilian, PlayerModel<Civilian>> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Civilian civilian, float limbSwing, float limbSwingAmount,
+                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!civilian.female() || civilian.m_20145_()) {
+                return;
+            }
+            try {
+                double y = civilian.f_19791_ + (civilian.m_20186_() - civilian.f_19791_) * partialTick;
+                float bounce = FemaleFigure.jiggle(civilian.m_19879_(), y, ageInTicks);
+                RenderType skin = RenderType.m_110473_(SKINS[Math.floorMod(civilian.look(), SKINS.length)]);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+            } catch (RuntimeException failure) {
+                // a broken layer never stops the townsperson from being drawn
+            }
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class CivilianRegistration {
+        private CivilianRegistration() {
+        }
+
+        @SubscribeEvent
+        public static void civilianRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(PieceEntities.CIVILIAN.get(), CivilianRenderer::new);
+        }
+    }
+}

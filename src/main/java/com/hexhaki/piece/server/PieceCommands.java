@@ -43,7 +43,9 @@ public final class PieceCommands {
                         .executes(context -> spawn(context, Faction.PIRATE, IntegerArgumentType.getInteger(context, "rank")))))
                 .then(Commands.m_82127_("marine").executes(context -> spawn(context, Faction.MARINE, 0))
                     .then(Commands.m_82129_("rank", IntegerArgumentType.integer(0, 2))
-                        .executes(context -> spawn(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "rank"))))))
+                        .executes(context -> spawn(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "rank")))))
+                // 4.1.9: a townsperson (CivilianSpawner.place), to talk with
+                .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian)))
             .then(Commands.m_82127_("patrol")
                 .then(Commands.m_82127_("pirate").executes(context -> patrol(context, Faction.PIRATE)))
                 .then(Commands.m_82127_("marine").executes(context -> patrol(context, Faction.MARINE))))
@@ -115,13 +117,27 @@ public final class PieceCommands {
             return 0;
         }
         FightingStyle[] styles = SeaRules.styles(side);
-        int look = SeaRules.look(rank, level.m_213780_().m_188503_(8));
+        int look = SeaRules.look(rank, level.m_213780_().m_188503_(16));
         double ahead = 3.0;
         double yaw = Math.toRadians(player.m_146908_());
         boolean made = SeaSpawner.place(level, side, player.m_20185_() - Math.sin(yaw) * ahead, player.m_20189_() + Math.cos(yaw) * ahead, look,
             styles[level.m_213780_().m_188503_(styles.length)], true) != null;
         player.m_5661_(Component.m_237113_(made ? SeaRules.title(side, rank) + " stands before you." : "No room to stand one there."), false);
         return made ? 1 : 0;
+    }
+
+    /** 4.1.9: a townsperson before the player (it stays). */
+    static int civilian(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        double yaw = Math.toRadians(player.m_146908_());
+        com.hexhaki.piece.npc.Civilian made = CivilianSpawner.place(level, player.m_20185_() - Math.sin(yaw) * 3.0,
+            player.m_20189_() + Math.cos(yaw) * 3.0, level.m_213780_().m_188503_(com.hexhaki.piece.npc.CivilianRules.LOOKS.length), true);
+        player.m_5661_(Component.m_237113_(made != null ? "A townsperson stands before you. Right-click to talk." : "No room to stand one there."),
+            false);
+        return made != null ? 1 : 0;
     }
 
     static int patrol(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {

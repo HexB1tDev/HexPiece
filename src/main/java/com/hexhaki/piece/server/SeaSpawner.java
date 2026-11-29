@@ -62,7 +62,7 @@ public final class SeaSpawner {
         for (int i = 0; i < ranks.length; i++) {
             double px = x + (random.m_188500_() - 0.5) * 5.0;
             double pz = z + (random.m_188500_() - 0.5) * 5.0;
-            if (place(level, side, px, pz, SeaRules.look(ranks[i], random.m_188503_(8)), styles[random.m_188503_(styles.length)], false) != null) {
+            if (place(level, side, px, pz, SeaRules.look(ranks[i], random.m_188503_(16)), styles[random.m_188503_(styles.length)], false) != null) {
                 placed++;
             }
         }

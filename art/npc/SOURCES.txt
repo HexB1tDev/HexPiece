@@ -20,3 +20,11 @@ human_20.png: HexGhoul human/human_20.png; human_20_closed.png: HexGhoul child/s
 human_22.png: HexGhoul human/human_22.png; human_22_closed.png: HexGhoul child/skins/son_07_closed.png
 human_23.png: HexGhoul human/human_23.png; human_23_closed.png: HexGhoul child/skins/son_10_closed.png
 human_25.png: HexGhoul human/human_25.png; human_25_closed.png: HexGhoul child/skins/son_15_closed.png
+human_01.png: HexGhoul human/human_01.png; human_01_closed.png: HexGhoul child/skins/daughter_08_closed.png
+human_04.png: HexGhoul human/human_04.png; human_04_closed.png: HexGhoul child/skins/daughter_13_closed.png
+human_07.png: HexGhoul human/human_07.png; human_07_closed.png: HexGhoul child/skins/son_12_closed.png
+human_09.png: HexGhoul human/human_09.png; human_09_closed.png: HexGhoul child/skins/son_13_closed.png
+human_11.png: HexGhoul human/human_11.png; human_11_closed.png: HexGhoul child/skins/daughter_13_closed.png
+human_18.png: HexGhoul human/human_18.png; human_18_closed.png: HexGhoul child/skins/son_04_closed.png
+human_21.png: HexGhoul human/human_21.png; human_21_closed.png: HexGhoul child/skins/son_06_closed.png
+human_24.png: HexGhoul human/human_24.png; human_24_closed.png: HexGhoul child/skins/son_13_closed.png

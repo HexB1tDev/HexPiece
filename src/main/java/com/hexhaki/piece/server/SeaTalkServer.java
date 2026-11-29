@@ -1,0 +1,270 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CSeaTalk;
+import com.hexhaki.piece.npc.Civilian;
+import com.hexhaki.piece.npc.SeaBonds;
+import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.npc.SeaNames;
+import com.hexhaki.piece.npc.SeaTalk;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.1.9 (the owner: "copy the system of dialog from HexGhoul, make it ours ... add marine/pirate specific dialog"): talking with pirates,
+ * marines and civilians, the server's half (HexGhoul's GhoulNpcTalk made HexPiece's). A right click on one opens the talk (never with the
+ * other side's fighters, never with one in a fight or one that hates the player): its pages come from npc/SeaTalk, its trust in each
+ * player is kept on it (its persistent data, by the player's UUID: the trust, whether they asked its name, the topics it told them,
+ * the days they last chatted, heard its news, said a kind word), and each answer does what it says: the topics' page, sailing with the
+ * player (a fighter of their side: it follows them and fights whoever strikes them), holding, parting, a grudge, running away.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class SeaTalkServer {
+    /** Where the talks are kept on the NPC, how far a player may stand from it, how long it waits for an answer (ticks). */
+    static final String TALKS = "HexPieceTalks";
+    static final double REACH = 8.0;
+    static final int WAIT = 400;
+    /** How many fighters may sail with one player, how far they are counted, how long a grudge lasts (ticks). */
+    static final int MOST_ALLIES = 3;
+    static final double ALLIES_RANGE = 160.0;
+    static final int GRUDGE = 2400;
+
+    /** A talk under way: with which NPC, the answers offered, whether the topics' page is open. */
+    record Talking(int npc, List<SeaTalk.Choice> offered, boolean topics) {
+    }
+
+    private static final Map<UUID, Talking> TALKING = new HashMap<>();
+
+    private SeaTalkServer() {
+    }
+
+    @SubscribeEvent
+    public static void interact(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        Entity target = event.getTarget();
+        if (!(target instanceof SeaFighter) && !(target instanceof Civilian)) {
+            return;
+        }
+        if (open(player, (LivingEntity) target)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+
+    /** Opens a talk with {@code npc}; false if it will not talk to {@code player} now. */
+    public static boolean open(ServerPlayer player, LivingEntity npc) {
+        if (!npc.m_6084_() || npc instanceof SeaFighter fighter && fighter.fighting()) {
+            return false;
+        }
+        SeaTalk.Context c = context(player, npc);
+        if (c == null || !SeaTalk.talks(c.speaker(), c.player(), c.regard())) {
+            return false;
+        }
+        send(player, npc, c, SeaTalk.open(c), false);
+        return true;
+    }
+
+    /** The player's answer {@code ordinal} to the NPC of entity id {@code npcId} (only one they were offered, near enough). */
+    public static void heard(ServerPlayer player, int npcId, int ordinal) {
+        Talking talking = TALKING.get(player.m_20148_());
+        SeaTalk.Choice choice = SeaTalk.Choice.byOrdinal(ordinal);
+        if (talking == null || talking.npc() != npcId || choice != SeaTalk.Choice.LEAVE && !talking.offered().contains(choice)) {
+            return;
+        }
+        if (!(player.m_9236_().m_6815_(npcId) instanceof LivingEntity npc) || !npc.m_6084_() || npc.m_20280_(player) > REACH * REACH) {
+            close(player, null);
+            return;
+        }
+        SeaTalk.Context c = context(player, npc);
+        if (c == null) {
+            close(player, npc);
+            return;
+        }
+        SeaTalk.Reply reply = SeaTalk.answer(c, choice);
+        remember(player, npc, c, choice, reply);
+        SeaTalk.Context after = context(player, npc);
+        long now = player.m_9236_().m_46467_();
+        switch (reply.effect()) {
+            case CLOSE, ANGER, FLEE -> {
+                if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {
+                    fighter.grudge(player, now + GRUDGE);
+                }
+                if (reply.effect() == SeaTalk.Effect.FLEE && npc instanceof Civilian civilian) {
+                    civilian.run(player, now);
+                }
+                if (reply.line().isEmpty()) {
+                    close(player, npc);
+                } else {
+                    // its last words, and only the way out
+                    send(player, npc, after, new SeaTalk.Page(reply.line(), List.of(SeaTalk.Choice.LEAVE), List.of("")), false);
+                    TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), false));
+                }
+                return;
+            }
+            case ALLY, FOLLOW, STAY, PART -> {
+                if (npc instanceof SeaFighter fighter) {
+                    String uuid = player.m_20148_().toString();
+                    switch (reply.effect()) {
+                        case ALLY, FOLLOW -> fighter.sail(uuid, true);
+                        case STAY -> fighter.sail(uuid, false);
+                        default -> fighter.sail("", false);
+                    }
+                }
+                after = context(player, npc);
+            }
+            default -> {
+            }
+        }
+        boolean topics = reply.effect() == SeaTalk.Effect.TOPICS || talking.topics() && reply.effect() != SeaTalk.Effect.BACK;
+        SeaTalk.Page page = topics ? SeaTalk.topics(after) : SeaTalk.open(after);
+        send(player, npc, after, new SeaTalk.Page(reply.line(), page.choices(), page.labels()), topics);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the pages
+
+    static void send(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Page page, boolean topics) {
+        TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), page.choices(), topics));
+        long until = player.m_9236_().m_46467_() + WAIT;
+        if (npc instanceof SeaFighter fighter) {
+            fighter.talking(player, until);
+        } else if (npc instanceof Civilian civilian) {
+            civilian.talking(player, until);
+        }
+        int[] choices = new int[page.choices().size()];
+        String[] labels = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            choices[i] = page.choices().get(i).ordinal();
+            labels[i] = page.label(i).equals(page.choices().get(i).text()) ? "" : page.label(i);
+        }
+        int look = npc instanceof SeaFighter fighter ? fighter.look() : npc instanceof Civilian civilian ? civilian.look() : 0;
+        PieceNetwork.sendTo(player, new S2CSeaTalk(npc.m_19879_(), c.given(), SeaTalk.title(c), c.temper().label, c.speaker().ordinal(), look,
+            c.regard(), c.ally(), page.line(), choices, labels));
+    }
+
+    /** Ends the talk: the screen closed, the NPC free to go. */
+    static void close(ServerPlayer player, LivingEntity npc) {
+        TALKING.remove(player.m_20148_());
+        if (npc instanceof SeaFighter fighter) {
+            fighter.talking(null, -1);
+        } else if (npc instanceof Civilian civilian) {
+            civilian.talking(null, -1);
+        }
+        PieceNetwork.sendTo(player, new S2CSeaTalk(npc == null ? -1 : npc.m_19879_(), "", "", "", 0, 0, 0, false, "", new int[0], new String[0]));
+    }
+
+    // ------------------------------------------------------------------------------------------------------ what it remembers
+
+    /** Who is talking with {@code player} and how it stands with them now (null if it is no one who talks). */
+    static SeaTalk.Context context(ServerPlayer player, LivingEntity npc) {
+        Faction flag = ProfileServer.of(player).faction();
+        SeaTalk.Speaker speaker;
+        int rank = 0;
+        boolean female;
+        SeaTalk.Trade trade = null;
+        boolean ally = false;
+        boolean following = false;
+        if (npc instanceof SeaFighter fighter) {
+            speaker = fighter.faction() == Faction.MARINE ? SeaTalk.Speaker.MARINE : SeaTalk.Speaker.PIRATE;
+            rank = fighter.rank();
+            female = fighter.female();
+            ally = fighter.leader().equals(player.m_20148_().toString());
+            following = ally && fighter.following();
+        } else if (npc instanceof Civilian civilian) {
+            speaker = SeaTalk.Speaker.CIVILIAN;
+            female = civilian.female();
+            trade = civilian.trade();
+        } else {
+            return null;
+        }
+        int seed = npc.m_20148_().hashCode();
+        CompoundTag bond = bond(npc, player, speaker, flag);
+        long day = day(player);
+        return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, SeaNames.given(seed, female), seed, trade, flag,
+            bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
+            bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES);
+    }
+
+    /** What happened in the talk kept on the NPC: the trust's change, its name asked, a topic told, today's chat, news, kind word. */
+    static void remember(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Choice choice, SeaTalk.Reply reply) {
+        CompoundTag bond = bond(npc, player, c.speaker(), c.player());
+        int day = (int) day(player);
+        bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + reply.regard()));
+        switch (choice) {
+            case WHO -> bond.m_128379_("Asked", true);
+            case CHAT -> bond.m_128405_("Chat", day);
+            case NEWS -> bond.m_128405_("News", day);
+            case KIND_WORD -> bond.m_128405_("Kind", day);
+            default -> {
+                int topic = choice.topic();
+                if (topic >= 0) {
+                    bond.m_128405_("Learned", bond.m_128451_("Learned") | 1 << topic);
+                }
+            }
+        }
+        talks(npc).m_128365_(player.m_20148_().toString(), bond);
+    }
+
+    /** Its memory of {@code player} (a new one starts where its kind starts: npc/SeaBonds.start). */
+    static CompoundTag bond(LivingEntity npc, ServerPlayer player, SeaTalk.Speaker speaker, Faction flag) {
+        CompoundTag talks = talks(npc);
+        String key = player.m_20148_().toString();
+        if (!talks.m_128441_(key)) {
+            CompoundTag fresh = new CompoundTag();
+            fresh.m_128405_("Regard", SeaBonds.start(speaker, flag));
+            fresh.m_128405_("Chat", -1);
+            fresh.m_128405_("News", -1);
+            fresh.m_128405_("Kind", -1);
+            talks.m_128365_(key, fresh);
+        }
+        return talks.m_128469_(key);
+    }
+
+    static CompoundTag talks(LivingEntity npc) {
+        CompoundTag data = npc.getPersistentData();
+        if (!data.m_128441_(TALKS)) {
+            data.m_128365_(TALKS, new CompoundTag());
+        }
+        return data.m_128469_(TALKS);
+    }
+
+    /** The day it is (the world's days, for "once a day"). */
+    static long day(ServerPlayer player) {
+        return player.m_9236_().m_46468_() / 24000L;
+    }
+
+    /** How many fighters sail with {@code player} near them. */
+    static int allies(ServerPlayer player) {
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        String uuid = player.m_20148_().toString();
+        return level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(ALLIES_RANGE), f -> f.m_6084_() && uuid.equals(f.leader())).size();
+    }
+
+    /** A player left: their talk ends. */
+    public static void forget(ServerPlayer player) {
+        TALKING.remove(player.m_20148_());
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            forget(player);
+        }
+    }
+}

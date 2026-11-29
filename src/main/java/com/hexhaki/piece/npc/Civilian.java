@@ -1,0 +1,164 @@
+package com.hexhaki.piece.npc;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): a townsperson: a fisher, a merchant, a sailor, a shipwright, an
+ * innkeeper, a farmer, a dockhand or a doctor ({@link CivilianRules}: its look is dressed for its trade), a man or a woman, with a temper of
+ * its own ({@link SeaTalk}). It wanders and looks at whoever passes, stops to talk (server/SeaTalkServer), and runs from fights: from
+ * whoever strikes it, and from any pirate or marine fighting near it. It never fights.
+ */
+public class Civilian extends PathfinderMob {
+    static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    static final String SAVED = "HexPieceCivilian";
+
+    private boolean ready;
+    private long nextWander;
+    private long runUntil = -1;
+    private LivingEntity runFrom;
+    private long talkUntil = -1;
+    private LivingEntity talkWith;
+
+    public Civilian(EntityType<? extends Civilian> type, Level level) {
+        super(type, level);
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Mob.m_21552_()
+            .m_22268_(Attributes.f_22276_, CivilianRules.HEALTH)
+            .m_22268_(Attributes.f_22279_, CivilianRules.SPEED)
+            .m_22268_(Attributes.f_22277_, 24.0);
+    }
+
+    @Override
+    protected void m_8097_() {
+        super.m_8097_();
+        this.f_19804_.m_135372_(LOOK, 0);
+    }
+
+    @Override
+    protected void m_8099_() {
+        this.f_21345_.m_25352_(0, new FloatGoal(this));
+        this.f_21345_.m_25352_(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.f_21345_.m_25352_(8, new RandomLookAroundGoal(this));
+    }
+
+    public int look() {
+        return this.f_19804_.m_135370_(LOOK);
+    }
+
+    public boolean female() {
+        return CivilianRules.female(this.look());
+    }
+
+    public SeaTalk.Trade trade() {
+        return CivilianRules.trade(this.look());
+    }
+
+    /** Its temper and its name's seed (from its UUID: the same every time). */
+    public int seed() {
+        return this.m_20148_().hashCode();
+    }
+
+    public void setup(int look) {
+        this.f_19804_.m_135381_(LOOK, Math.floorMod(look, CivilianRules.LOOKS.length));
+        this.m_6593_(Component.m_237113_(SeaNames.given(this.seed(), this.female()) + " the " + this.trade().title));
+        CompoundTag saved = new CompoundTag();
+        saved.m_128405_("Look", this.look());
+        this.getPersistentData().m_128365_(SAVED, saved);
+        this.ready = true;
+    }
+
+    void restore() {
+        CompoundTag data = this.getPersistentData();
+        this.setup(data.m_128441_(SAVED) ? data.m_128469_(SAVED).m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.LOOKS.length));
+    }
+
+    /** Talking with {@code with} until {@code until}: it stands and faces them. */
+    public void talking(LivingEntity with, long until) {
+        this.talkWith = with;
+        this.talkUntil = until;
+    }
+
+    /** Runs from {@code from} for a while (an insult it was scared by, a blow, a fight near it). */
+    public void run(LivingEntity from, long now) {
+        this.runFrom = from;
+        this.runUntil = now + CivilianRules.RUN_TICKS;
+        this.talkWith = null;
+    }
+
+    @Override
+    protected void m_8024_() {
+        if (!(this.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!this.ready) {
+            this.restore();
+        }
+        long now = level.m_46467_();
+        if (now % 20 == 0 && now >= this.runUntil) {
+            // a fight near it: it runs from the one fighting
+            AABB around = this.m_20191_().m_82400_(CivilianRules.FIGHT_NEAR);
+            for (SeaFighter fighter : level.m_6443_(SeaFighter.class, around, SeaFighter::fighting)) {
+                this.run(fighter, now);
+                break;
+            }
+        }
+        if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
+            if (now % 10 == 0) {
+                double dx = this.m_20185_() - this.runFrom.m_20185_();
+                double dz = this.m_20189_() - this.runFrom.m_20189_();
+                double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+                this.m_21573_().m_26519_(this.m_20185_() + dx / l * 10.0, this.m_20186_(), this.m_20189_() + dz / l * 10.0, CivilianRules.RUN_SPEED);
+            }
+            return;
+        }
+        this.runFrom = null;
+        if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
+            this.m_21573_().m_26573_();
+            this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
+            return;
+        }
+        this.talkWith = null;
+        if (now >= this.nextWander && this.m_21573_().m_26571_()) {
+            this.nextWander = now + 100 + this.m_217043_().m_188503_(160);
+            double angle = this.m_217043_().m_188500_() * Math.PI * 2;
+            double reach = 3 + this.m_217043_().m_188500_() * 6;
+            this.m_21573_().m_26519_(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach, 0.7);
+        }
+    }
+
+    /** Struck, it runs from whoever struck it. */
+    @Override
+    public boolean m_6469_(DamageSource source, float amount) {
+        boolean hurt = super.m_6469_(source, amount);
+        if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
+            this.run(attacker, this.m_9236_().m_46467_());
+        }
+        return hurt;
+    }
+
+    /** Townsfolk go when no one is near; one spawned by command stays. */
+    @Override
+    public boolean m_6785_(double distanceSqr) {
+        return !this.getPersistentData().m_128471_("HexPieceStays");
+    }
+}

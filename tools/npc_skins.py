@@ -49,11 +49,20 @@ L_PANTS = {k: (a - 16, b, c - 16, d) for k, (a, b, c, d) in L_LEG.items()}
 SIDES = ("right", "front", "left", "back")
 
 # the looks (SeaRules.LOOKS): rank, female; and each one's head
-LOOKS = [(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)]
+# 4.1.9 (the owner: "add more skins"): four more of each side (a man and a woman grunt, a man and a woman officer), and the civilians;
+# a face used twice has its hair turned to another colour (head, degrees of hue)
+LOOKS = [(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (0, 0), (0, 1), (1, 0), (1, 1)]
 HEADS = {
-    "pirate": ["human_19", "human_22", "human_15", "human_03", "human_23", "human_14", "human_08", "human_02"],
-    "marine": ["human_05", "human_25", "human_16", "human_13", "human_06", "human_10", "human_20", "human_12"],
+    "pirate": ["human_19", "human_22", "human_15", "human_03", "human_23", "human_14", "human_08", "human_02", "human_07", "human_01",
+               "human_18", "human_04"],
+    "marine": ["human_05", "human_25", "human_16", "human_13", "human_06", "human_10", "human_20", "human_12", "human_09", "human_11",
+               "human_21", ("human_03", 140)],
+    # the civilians (CivilianRules.LOOKS: trade, female): fisher m f, merchant m f, sailor m f, shipwright m, innkeeper f, farmer m f,
+    # dockhand m, doctor f
+    "civilian": ["human_17", ("human_02", 60), "human_24", ("human_13", 200), ("human_19", 160), ("human_15", 250), ("human_22", 100),
+                 ("human_10", 300), ("human_05", 40), ("human_16", 30), ("human_25", 280), ("human_12", 190)],
 }
+CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1)]
 
 
 def rgb(hexcode):
@@ -451,6 +460,50 @@ def pirate(s, look, tone):
         for leg in (R_LEG, L_LEG):
             trousers(s, leg, rgb("1d1c22"), rgb("141214"), 5, cuffs=True)
         tricorn(s, rgb("1b1a1e"), rgb("d6b452"), emblem=rgb("f2efe8"))
+    elif look == 8:
+        # 4.1.9: a deckhand: a sleeveless grey shirt, bare arms, a rope belt, patched brown trousers, a black bandana
+        torso_shirt(s, rgb("8a8a86"), open_neck=2, tone=tone)
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("8a8a86"), (0, 2))
+            bare_arm(s, arm, tone, (2, 12))
+        belt(s, rgb("b09a6a"), rgb("8a7448"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("6a4a30"), rgb("2a1e16"), 8)
+        bandana(s, rgb("1e1c20"), dots=rgb("d8d2c6"))
+    elif look == 9:
+        # 4.1.9: a gunner: a loose cream shirt, a purple corset vest, a cutlass sash, black trousers, tall boots, a purple headscarf
+        torso_shirt(s, rgb("efe6d2"), open_neck=3, tone=tone)
+        vest(s, rgb("4a2458"), gap=1, trim=rgb("c9a646"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("efe6d2"), (0, 8), rolled=True)
+            bare_arm(s, arm, tone, (8, 12))
+        sash(s, rgb("c0282f"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("1e1d22"), rgb("2a1a14"), 5, cuffs=True)
+        bandana(s, rgb("5a2c6e"), knot_tails=True)
+    elif look == 10:
+        # 4.1.9: the officer: a long brown leather coat, a grey waistcoat, a crimson shirt, dark trousers, tall boots
+        torso_shirt(s, rgb("8c2026"), open_neck=2, tone=tone)
+        vest(s, rgb("55585e"), gap=2, trim=rgb("2c2e32"))
+        belt(s, rgb("2a1a10"), rgb("b89240"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("8c2026"), (0, 10))
+            bare_arm(s, arm, tone, (10, 12))
+        coat(s, rgb("6a4126"), rgb("3a2414"), tails=7, buttons=rgb("b89240"))
+        coat_sleeves(s, rgb("6a4126"), rgb("3a2414"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("2c2a2e"), rgb("1a1412"), 5, cuffs=True)
+    elif look == 11:
+        # 4.1.9: the officer: a teal coat with silver, a white shirt, a black belt, grey trousers, tall boots
+        torso_shirt(s, rgb("f2eee6"), open_neck=3, tone=tone)
+        belt(s, rgb("1c1a1e"), rgb("c8ccd4"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("f2eee6"), (0, 10))
+            bare_arm(s, arm, tone, (10, 12))
+        coat(s, rgb("1f5a5c"), rgb("c8ccd4"), tails=6, buttons=rgb("dfe2e8"))
+        coat_sleeves(s, rgb("1f5a5c"), rgb("c8ccd4"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("6a6c72"), rgb("1a1618"), 5, cuffs=True)
     else:
         # the captain: a black captain's coat with gold, a red shirt, white trousers, black boots, a tricorn with a red plume
         torso_shirt(s, rgb("b8242b"), open_neck=3, tone=tone)
@@ -475,6 +528,212 @@ def marine(s, look, tone):
     belt(s, rgb("1f1f24"), rgb("c9cdd6"))
     for leg in (R_LEG, L_LEG):
         trousers(s, leg, rgb("27386b"), rgb("17171b"), 9)
+
+
+# --- 4.1.9: the civilians (the owner: "new civilian mob (like humans in hexghoul)") -------------------------------------------------------
+
+def apron(s, c, rows=(5, 12), legs=4):
+    """An apron over the front: the torso's lower front on the outer layer, on down the front of the legs; ties round the sides."""
+    x0, y0, x1, y1 = JACKET["front"]
+    s.cloth((x0 + 1, y0, x1 - 1, y1), c, rows=rows, top=1.08, bottom=0.92, noise=0.02)
+    s.hline(JACKET["front"], rows[0], mul(c, 0.8), thick=1)
+    for side in ("right", "left", "back"):
+        s.cloth(JACKET[side], mul(c, 0.9), rows=(rows[0], rows[0] + 1), top=1.0, bottom=0.9, noise=0.01)
+    for pants in (R_PANTS, L_PANTS):
+        s.cloth(pants["front"], c, rows=(0, legs), top=0.98, bottom=0.88, noise=0.02)
+        s.hline(pants["front"], legs - 0.5, mul(c, 0.75), thick=1)
+
+
+def straw_hat(s, c, band):
+    """A straw hat on the hat layer: the crown over the top, a wide brim round the sides, a band above it."""
+    s.cloth(HAT["top"], c, top=1.12, bottom=0.95, noise=0.06)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 3))
+        s.cloth(HAT[side], c, rows=(0, 2.5), top=1.1, bottom=0.9, noise=0.06)
+        s.hline(HAT[side], 1.5, band, thick=K)
+        s.hline(HAT[side], 2.5, mul(c, 0.7), thick=1)
+    x0, y0, x1, y1 = HAT["top"]
+    for j in range(y0 * K, y1 * K, 3):
+        for i in range(x0 * K, x1 * K):
+            if (i + j) % 5 == 0:
+                s.put(i, j, mul(c, 0.82))
+
+
+def knit_cap(s, c):
+    """A knitted cap snug over the top of the head, a rolled edge."""
+    s.cloth(HAT["top"], c, top=1.08, bottom=0.92, noise=0.05)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 3))
+        s.cloth(HAT[side], c, rows=(0, 2.5), top=1.05, bottom=0.9, noise=0.05)
+        s.hline(HAT[side], 2.0, mul(c, 1.2), thick=K)
+        for x in range(HAT[side][0] * K, HAT[side][2] * K, 2):
+            s.put(x, HAT[side][1] * K + 1, mul(c, 0.8))
+
+
+def overalls(s, c, buckle):
+    """Bib overalls: the bib up the front, straps over the shoulders, down the back, the legs whole."""
+    x0, y0, x1, y1 = BODY["front"]
+    s.cloth((x0 + 1, y0 + 3, x1 - 1, y1), c, top=1.04, bottom=0.92)
+    s.cloth(BODY["back"], c, rows=(7, 12), top=1.0, bottom=0.9)
+    for side in ("right", "left"):
+        s.cloth(BODY[side], c, rows=(7, 12), top=1.0, bottom=0.9)
+    for col in (1.5, 5.5):
+        s.vline(BODY["front"], col, mul(c, 0.85), rows=(0, 3), thick=K)
+        s.vline(BODY["back"], col, mul(c, 0.85), rows=(0, 7), thick=K)
+        s.dot(x0 + col + 0.25, y0 + 3, buckle)
+    s.hline(BODY["front"], 6, mul(c, 0.8), thick=1)
+
+
+def civilian(s, look, tone):
+    trade, female = CIV_LOOKS[look]
+    if look == 0:
+        # a fisher: a yellow oilskin vest over a blue shirt, rolled sleeves, rolled grey trousers, rubber boots, a straw hat
+        torso_shirt(s, rgb("4a6a9a"))
+        vest(s, rgb("e0b02a"), gap=2, trim=rgb("9a7414"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("4a6a9a"), (0, 6), rolled=True)
+            bare_arm(s, arm, tone, (6, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("76767a"), rgb("2a3a30"), 7)
+        straw_hat(s, rgb("d8bc78"), rgb("7a2a22"))
+    elif look == 1:
+        # a fisher: a red and white striped shirt, an oilskin apron, brown trousers, rubber boots, a blue headscarf
+        torso_shirt(s, rgb("f0ece4"), stripes=(rgb("b8322a"), 2))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("f0ece4"), (0, 7), rolled=True, stripes=(rgb("b8322a"), 2))
+            bare_arm(s, arm, tone, (7, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("6a5038"), rgb("2a3a30"), 7)
+        apron(s, rgb("d8a826"), rows=(6, 12), legs=5)
+        bandana(s, rgb("3a6aa8"), knot_tails=True)
+    elif look == 2:
+        # a merchant: a long brown coat with brass buttons, a green waistcoat, a cream shirt, tan trousers, brown boots
+        torso_shirt(s, rgb("efe6d0"))
+        vest(s, rgb("2e5a3a"), gap=1, trim=rgb("c9a646"))
+        belt(s, rgb("3a2414"), rgb("c9a646"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("efe6d0"), (0, 10))
+            bare_arm(s, arm, tone, (10, 12))
+        coat(s, rgb("7a5030"), rgb("4a3018"), tails=6, buttons=rgb("d6b45a"))
+        coat_sleeves(s, rgb("7a5030"), rgb("4a3018"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("b8a07a"), rgb("4a2e1c"), 8)
+    elif look == 3:
+        # a merchant: a burgundy coat with gold, a cream blouse, a dark skirt to the boots
+        torso_shirt(s, rgb("f2ead8"), open_neck=2, tone=tone)
+        belt(s, rgb("2a1a14"), rgb("d6b45a"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("f2ead8"), (0, 10))
+            bare_arm(s, arm, tone, (10, 12))
+        coat(s, rgb("6e1e2a"), rgb("d6b45a"), tails=5, buttons=rgb("e2c46a"))
+        coat_sleeves(s, rgb("6e1e2a"), rgb("d6b45a"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("2e2632"), rgb("1e1416"), 10)
+    elif look == 4:
+        # a sailor: a navy and white striped shirt, a red neckerchief, white trousers, a knit cap
+        torso_shirt(s, rgb("eef0f4"), stripes=(rgb("1e2e5a"), 2), collar=rgb("b8262b"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("eef0f4"), (0, 9), stripes=(rgb("1e2e5a"), 2))
+            bare_arm(s, arm, tone, (9, 12))
+        sash(s, rgb("1e2e5a"), knot=False)
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("e8e4da"), rgb("3a2a20"), 9, cuffs=True)
+        knit_cap(s, rgb("8a2a26"))
+    elif look == 5:
+        # a sailor: a sky-blue shirt, a dark blue vest, a white sash, navy trousers rolled, bare feet in boots
+        torso_shirt(s, rgb("8ab8de"), open_neck=2, tone=tone)
+        vest(s, rgb("1e3458"), gap=2)
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("8ab8de"), (0, 6), rolled=True)
+            bare_arm(s, arm, tone, (6, 12))
+        sash(s, rgb("eeeae0"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("2a3a6a"), rgb("4a3020"), 8, cuffs=True)
+    elif look == 6:
+        # a shipwright: a leather apron over a grey shirt, rolled sleeves, a tool belt, brown trousers, heavy boots, a knit cap
+        torso_shirt(s, rgb("9a9890"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("9a9890"), (0, 5), rolled=True)
+            bare_arm(s, arm, tone, (5, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("5a4030"), rgb("2a1c14"), 8)
+        apron(s, rgb("7a4e2a"), rows=(2, 12), legs=6)
+        belt(s, rgb("3a2414"), rgb("a8a8a8"))
+        knit_cap(s, rgb("4a5a6a"))
+    elif look == 7:
+        # an innkeeper: a white blouse, a green laced bodice, a white apron, a long red skirt
+        torso_shirt(s, rgb("f6f2ea"), open_neck=3, tone=tone)
+        vest(s, rgb("2e5a32"), gap=1, trim=rgb("d6c08a"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("f6f2ea"), (0, 8), cuff=rgb("e4dccc"))
+            bare_arm(s, arm, tone, (8, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("8a2a26"), rgb("2a1a14"), 11)
+        apron(s, rgb("f2eee4"), rows=(7, 12), legs=8)
+    elif look == 8:
+        # a farmer: blue bib overalls over a checked red shirt, brown boots, a straw hat
+        torso_shirt(s, rgb("b83a2a"), stripes=(rgb("7a1e16"), 2))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("b83a2a"), (0, 6), rolled=True, stripes=(rgb("7a1e16"), 2))
+            bare_arm(s, arm, tone, (6, 12))
+        overalls(s, rgb("3a5a8a"), rgb("d0d0d0"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("3a5a8a"), rgb("5a3a22"), 9)
+        straw_hat(s, rgb("dcc07a"), rgb("2a4a2a"))
+    elif look == 9:
+        # a farmer: a yellow dress (blouse and skirt), a white apron, brown boots, a straw hat with a red band
+        torso_shirt(s, rgb("e8c44a"), open_neck=2, tone=tone)
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("e8c44a"), (0, 4))
+            bare_arm(s, arm, tone, (4, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("d8b03a"), rgb("5a3a22"), 10)
+        apron(s, rgb("f2eee4"), rows=(6, 12), legs=7)
+        straw_hat(s, rgb("dcc07a"), rgb("b8322a"))
+    elif look == 10:
+        # a dockhand: a sleeveless white undershirt, bare arms, braces, grey trousers, work boots, a red bandana
+        torso_shirt(s, rgb("e8e6e0"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("e8e6e0"), (0, 1))
+            bare_arm(s, arm, tone, (1, 12))
+        for col in (2, 6):
+            s.vline(BODY["front"], col, rgb("5a3a22"), rows=(0, 10), thick=K)
+            s.vline(BODY["back"], col, rgb("5a3a22"), rows=(0, 10), thick=K)
+        belt(s, rgb("3a2414"), rgb("8a8a8a"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("5a5c62"), rgb("2a1e16"), 8)
+        bandana(s, rgb("a8262b"), knot_tails=True)
+    else:
+        # a doctor: a long white coat over a blue shirt, grey trousers, black shoes
+        torso_shirt(s, rgb("6a8ac0"), collar=rgb("f2f2ee"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("6a8ac0"), (0, 10))
+            bare_arm(s, arm, tone, (10, 12))
+        coat(s, rgb("f2f2ee"), rgb("c8c8c4"), tails=7, buttons=rgb("a8a8a8"))
+        coat_sleeves(s, rgb("f2f2ee"), rgb("c8c8c4"))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("6a6a70"), rgb("1c1c1e"), 10)
+
+
+def recolour_hair(img, hair, degrees):
+    """A face used twice: its hair (pixels near the hair's colour in the head and hat regions) turned {degrees} round the hue wheel."""
+    if not degrees:
+        return
+    px = img.load()
+    for region in (HEAD, HAT):
+        for name, (x0, y0, x1, y1) in region.items():
+            for y in range(y0 * K, y1 * K):
+                for x in range(x0 * K, x1 * K):
+                    r, g, b, a = px[x, y]
+                    if a < 20 or sum((v - h) ** 2 for v, h in zip((r, g, b), hair)) ** 0.5 > 70:
+                        continue
+                    if region is HEAD and name == "front" and y >= (y0 + 3) * K:
+                        continue  # the face itself (eyes, cheeks) never
+                    h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+                    h = (h + degrees / 360.0) % 1.0
+                    sat = max(sat, 0.35)
+                    rr, gg, bb = colorsys.hls_to_rgb(h, l, sat)
+                    px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
 
 
 def hair_colour(head):
@@ -530,10 +789,11 @@ def head_of(name):
 
 
 def build(side, look):
-    name = HEADS[side][look]
+    spec = HEADS[side][look]
+    name, hue = (spec, 0) if isinstance(spec, str) else spec
     src, head, closed = head_of(name)
     tone = skin_tone(src)
-    s = Skin((0 if side == "pirate" else 100) + look)
+    s = Skin({"pirate": 0, "marine": 100, "civilian": 200}[side] + look)
     # the head and its hair (both layers) as they are
     for region in (HEAD, HAT):
         for rect in region.values():
@@ -541,9 +801,11 @@ def build(side, look):
             s.img.paste(head.crop((x0 * K, y0 * K, x1 * K, y1 * K)), (x0 * K, y0 * K))
     s.px = s.img.load()
     hair = hair_colour(head)
-    hair_back(s, hair, LOOKS[look][1] == 1, random.Random(look * 7 + (0 if side == "pirate" else 50)))
+    female = (CIV_LOOKS if side == "civilian" else LOOKS)[look][1] == 1
+    hair_back(s, hair, female, random.Random(look * 7 + {"pirate": 0, "marine": 50, "civilian": 90}[side]))
     clean_sides(s, hair)
-    (pirate if side == "pirate" else marine)(s, look, tone)
+    recolour_hair(s.img, hair, hue)
+    {"pirate": pirate, "marine": marine, "civilian": civilian}[side](s, look, tone)
     # the shut eyes: only the head's front, from the same face's overlay
     shut = Image.new("RGBA", s.img.size, (0, 0, 0, 0))
     x0, y0, x1, y1 = HEAD["front"]
@@ -553,8 +815,8 @@ def build(side, look):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for side in ("pirate", "marine"):
-        for look in range(len(LOOKS)):
+    for side in ("pirate", "marine", "civilian"):
+        for look in range(len(CIV_LOOKS if side == "civilian" else LOOKS)):
             skin, shut = build(side, look)
             skin.save(os.path.join(OUT, f"{side}_{look}.png"))
             shut.save(os.path.join(OUT, f"{side}_{look}_closed.png"))

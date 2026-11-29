@@ -12,10 +12,18 @@ public final class GuiCanvas implements UiCanvas {
     private final Font font;
     private final ResourceLocation skin;
 
+    /** 4.1.9: the skin's size (64 a player's; 128 the pirates', marines' and civilians': tools/npc_skins.py). */
+    private final int skinSize;
+
     public GuiCanvas(GuiGraphics graphics, Font font, ResourceLocation skin) {
+        this(graphics, font, skin, 64);
+    }
+
+    public GuiCanvas(GuiGraphics graphics, Font font, ResourceLocation skin, int skinSize) {
         this.graphics = graphics;
         this.font = font;
         this.skin = skin;
+        this.skinSize = skinSize;
     }
 
     @Override
@@ -41,8 +49,9 @@ public final class GuiCanvas implements UiCanvas {
     @Override
     public void face(int x, int y, int size) {
         if (this.skin != null && size > 0) {
-            this.graphics.m_280411_(this.skin, x, y, size, size, 8.0F, 8.0F, 8, 8, 64, 64);
-            this.graphics.m_280411_(this.skin, x, y, size, size, 40.0F, 8.0F, 8, 8, 64, 64);
+            int k = this.skinSize / 64;
+            this.graphics.m_280411_(this.skin, x, y, size, size, 8.0F * k, 8.0F * k, 8 * k, 8 * k, this.skinSize, this.skinSize);
+            this.graphics.m_280411_(this.skin, x, y, size, size, 40.0F * k, 8.0F * k, 8 * k, 8 * k, this.skinSize, this.skinSize);
         }
     }
 

@@ -1,0 +1,34 @@
+package com.hexhaki.piece.npc;
+
+/**
+ * 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): the townsfolk's numbers (pure, tested): their looks (tools/npc_skins.py
+ * paints civilian_<look>.png in this order, each dressed for its trade), how often they turn up and how many at most, how they run.
+ */
+public final class CivilianRules {
+    /** Each look: {trade (SeaTalk.Trade ordinal), female (1) or not (0)}. */
+    public static final int[][] LOOKS = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1}};
+    public static final double HEALTH = 20.0;
+    public static final double SPEED = 0.28;
+    /** Townsfolk come by around players: one try per player every EVERY ticks with CHANCE, never past CROWD within CROWD_RANGE. */
+    public static final int EVERY = 500;
+    public static final float CHANCE = 0.45F;
+    public static final int CROWD = 8;
+    public static final double CROWD_RANGE = 64.0;
+    public static final double NEAR = 22.0;
+    public static final double FAR = 38.0;
+    /** How near a fight makes them run, and for how long they run (ticks); how fast. */
+    public static final double FIGHT_NEAR = 12.0;
+    public static final int RUN_TICKS = 120;
+    public static final double RUN_SPEED = 1.35;
+
+    private CivilianRules() {
+    }
+
+    public static boolean female(int look) {
+        return LOOKS[Math.floorMod(look, LOOKS.length)][1] == 1;
+    }
+
+    public static SeaTalk.Trade trade(int look) {
+        return SeaTalk.Trade.values()[LOOKS[Math.floorMod(look, LOOKS.length)][0]];
+    }
+}

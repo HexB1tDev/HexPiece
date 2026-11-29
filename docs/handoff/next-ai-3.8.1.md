@@ -1667,3 +1667,54 @@ pure black (tubes still)"
   second or so from the side (docs/images/itsumade-journey-4.1.8.png): every hand-over continuous, no pop (the crouch and spring, the
   upright hover, tipping into level flight, the glide, rearing into the stall with the tail pressed down, the touchdown, folding).
   Use it to judge any change to the motion: java -cp DIR ItsuPreview <sry> <png> out.png --air=16 journey:T:90:6:34:c:0:0 ...
+
+## 75. THE OWNER'S NEXT REQUEST (verbatim)
+"Next copy the system of dialog from HexGhoul, make it ours, remove every ghoul dialog and add marine/pirate specific dialog, the hud
+also has to be custom, add more skins, new civilian mob (like humans in hexghoul)"
+- So: (1) HexGhoul's dialog system brought over and made HexPiece's own, every ghoul line gone, pirate- and marine-specific lines
+  instead (by the player's faction); (2) its HUD custom (HexPiece's own look); (3) more skins; (4) a new civilian mob, as HexGhoul's
+  humans.
+
+## 76. 4.1.9: the talk (75), the custom HUD, more skins, the civilians
+- HexGhoul cloned read-only (git clone https://github.com/HexB1tDev/HexGhoul; the newest branch is claude/amazing-allen-4ghpz4, 4.3.1:
+  its talk is control/npc/NpcTalk (pure pages, choices, replies, effects), NpcBonds (regard bands), server/GhoulNpcTalk + HumanTalk,
+  network S2CNpcTalk/C2SNpcTalk, client NpcTalkScreen/NpcTalkView; its humans control/npc/HumanNpc + village/*). Made HexPiece's, no
+  line of it kept (TalkTests fail on any ghoul word):
+  - npc/SeaTalk (pure, tested): Speaker PIRATE / MARINE / CIVILIAN; Temper (pirates ROWDY, CUNNING, LOYAL; marines DUTIFUL, STERN, EASY;
+    civilians KIND, TIMID, GRUFF, CHATTY, SHREWD: from the UUID's hash); Trade (a civilian's: FISHER, MERCHANT, SAILOR, SHIPWRIGHT,
+    INNKEEPER, FARMER, DOCKHAND, DOCTOR); Choice (WHO, CHAT -> the topics' page, NEWS, TOPIC_1..6, BACK, KIND_WORD, INVITE, FOLLOW,
+    STAY, PART, INSULT, LEAVE: sent by ordinal, append only); Effect (NONE, TOPICS, BACK, ALLY, FOLLOW, STAY, PART, ANGER, FLEE,
+    CLOSE). Every line by speaker, temper, rank or trade, the player's flag (a civilian greets a pirate and a Marine differently) and
+    trust. Six topics per speaker (pirates: crew, Devil Fruits, treasure, the Marines, dreams, bounty; marines: patrol, why they
+    joined, pirates near, justice, fruit users, off duty; civilians: work by trade, pirates, Marines, strange sightings, dreams,
+    gossip). talks(): the other side's fighters never talk (they fight), one at ENEMY never does, civilians talk to anyone.
+  - npc/SeaBonds: trust -100..100, bands ENEMY <= -40, COLD < 0 (the cold greeting only <= SOURED -15), STRANGER, FRIENDLY >= 20,
+    FRIEND >= 40; WHO +3 once, CHAT +4 a day, TOPIC +3 each once, NEWS +2 a day, KIND +4 a day, INSULT -25; starts: own side's fighter
+    +10, a civilian with a Marine +8, with a pirate -8. npc/SeaNames: given names (no character from anywhere).
+  - server/SeaTalkServer: a right click (main hand) on a pirate, a marine or a civilian opens it (cancels the interaction); the
+    talk's memory on the NPC's persistent data "HexPieceTalks" by player UUID (Regard, Asked, Learned bits, Chat/News/Kind day);
+    answers checked against what was offered and the reach (8); ALLY/FOLLOW/STAY/PART -> SeaFighter.sail(uuid, follow); ANGER ->
+    SeaFighter.grudge(player, 2400 ticks: it fights them, flag or not); FLEE -> Civilian.run; at most 3 allies within 160.
+  - SeaFighter: talking() (stands and faces the player), sail()/leader()/following() (saved "HexPieceSails"; follows within 4,
+    catches up past 40 by teleporting, fights whoever strikes its leader; a sailing one never despawns), grudge(), fighting().
+  - network S2CSeaTalk (31), C2SSeaTalk (32); PROTOCOL 24 (also: 4.1.1 changed C2SCreate's shape without a bump).
+- The custom HUD: ui/SeaTalkView (pure; UiPreview "talk" renders it with the real skins' faces): a wooden board with a parchment low on
+  the screen; the portrait framed by kind (a pirate's WANTED poster, the Navy's plaque, a civilian's wooden frame), the name large,
+  title and temper, the side's flag (Jolly Roger, a small Navy flag), "SAILS WITH YOU"/"AT YOUR SIDE"; the TRUST rope (five bands,
+  a knot gliding, the change floating up); the words typed out with pauses; the answers on parchment cards with a wooden key cap and a
+  mark by kind (speech, question, anchor for the crew, chevrons, back arrow, red X, heart). client/npc/SeaTalkScreen: click or
+  number keys, Space/Enter/click skips the typing, Esc or Farewell ends it (LEAVE sent once); faces from the 128-px skins
+  (GuiCanvas(graphics, font, skin, 128)). Rendered at 480x270 and 427x240 (docs/images/talk-hud-4.1.9.png).
+- More skins (tools/npc_skins.py): SeaRules.LOOKS 8 -> 12 (a man and a woman grunt, a man and a woman officer more per side; new
+  pirate outfits 8-11: a deckhand, a gunner, a leather-coated officer, a teal-coated officer); 8 more HexGhoul village faces with
+  their shut eyes in art/npc (01, 04, 07, 09, 11, 18, 21, 24; SOURCES.txt); a face used twice has its hair hue-turned
+  (recolour_hair). The old 16 skins are byte-identical. docs/images/sea-skins-4.1.9.png.
+- The civilians (the owner: "new civilian mob (like humans in hexghoul)"): entity hexhaki:civilian (npc/Civilian, PathfinderMob,
+  CREATURE): CivilianRules.LOOKS 12 (trade, female), each skin dressed for its trade (new painter pieces: apron, straw_hat, knit_cap,
+  overalls; fisher, merchant, sailor, shipwright, innkeeper, farmer, dockhand, doctor), named "<Name> the <Trade>"; wanders, looks
+  at players, stops to talk, runs from whoever strikes it and from any pirate or marine fighting within 12; never fights.
+  client/npc/CivilianRenderer (slim player model, blink, the female body). server/CivilianSpawner: by day, one try per player every
+  500 ticks at 45%, 1-3 together 22-38 blocks away, at most 8 within 64; they go when no one is near. /hexpiece spawn civilian.
+  docs/images/civilian-skins-4.1.9.png.
+- Not done yet (next, if the owner wants): favours/errands, trading with merchants, gifts, gestures for civilians, villages
+  (HexGhoul's humans live in villages with homes, lives and romance); allies only follow and defend (no orders beyond follow/hold).

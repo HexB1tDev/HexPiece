@@ -22,6 +22,9 @@ import javax.imageio.ImageIO;
  * Usage: java -cp build/preview:build/classes UiPreview out-dir
  */
 public class UiPreview {
+    /** 4.1.9: the skin whose face ImageCanvas.face draws (null: a placeholder face). */
+    static java.awt.image.BufferedImage FACE_SKIN;
+
     static final class ImageCanvas implements UiCanvas {
         final Graphics2D g;
         final Deque<AffineTransform> stack = new ArrayDeque<>();
@@ -64,6 +67,13 @@ public class UiPreview {
         }
 
         public void face(int x, int y, int size) {
+            if (FACE_SKIN != null) {
+                // 4.1.9: a real skin's face (the head's front and its hat layer over it), as GuiCanvas draws it
+                int k = FACE_SKIN.getWidth() / 64;
+                this.g.drawImage(FACE_SKIN, x, y, x + size, y + size, 8 * k, 8 * k, 16 * k, 16 * k, null);
+                this.g.drawImage(FACE_SKIN, x, y, x + size, y + size, 40 * k, 8 * k, 48 * k, 16 * k, null);
+                return;
+            }
             this.fill(x, y, x + size, y + size, 0xFF8A6A50);
             this.fill(x, y, x + size, y + size / 4, 0xFF3A2A1E);
             this.fill(x + size / 4, y + size / 2, x + size * 3 / 8, y + size * 5 / 8, 0xFFFFFFFF);
@@ -142,6 +152,66 @@ public class UiPreview {
         }
     }
 
+    /**
+     * 4.1.9: the talk with a pirate, a marine and a civilian (ui/SeaTalkView, the words from npc/SeaTalk itself), over a stand-in of the
+     * world (sky and grass), each with its own skin's face: the first page, the topics, an answer typed half out, sailing with you, a
+     * friend's trust; at the game's GUI size for a 1080p screen (480 x 270) and a small window (427 x 240).
+     */
+    static void talk(String dir) throws Exception {
+        String npc = "src/main/resources/assets/hexhaki/textures/piece/npc/";
+        Object[][] shots = {
+            {"talk-pirate", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.ROWDY, Faction.PIRATE, 10,
+                false, "open", 2},
+            {"talk-marine", "marine_4", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.STERN, Faction.MARINE, 30,
+                false, "open", 1},
+            {"talk-civilian", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
+                Faction.PIRATE, -8, false, "open", 0},
+            {"talk-topics", "civilian_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.GRUFF, Faction.MARINE,
+                8, false, "topics", 0},
+            {"talk-typing", "pirate_9", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.CUNNING, Faction.PIRATE,
+                20, false, "typing", 0},
+            {"talk-ally", "marine_10", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY, Faction.MARINE, 55,
+                true, "open", 1},
+        };
+        for (Object[] shot : shots) {
+            FACE_SKIN = ImageIO.read(new File(npc + shot[1] + ".png"));
+            com.hexhaki.piece.npc.SeaTalk.Speaker speaker = (com.hexhaki.piece.npc.SeaTalk.Speaker) shot[2];
+            com.hexhaki.piece.npc.SeaTalk.Temper temper = (com.hexhaki.piece.npc.SeaTalk.Temper) shot[3];
+            int regard = (Integer) shot[5];
+            boolean ally = (Boolean) shot[6];
+            int seed = ((String) shot[1]).hashCode();
+            com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, (Integer) shot[8], false,
+                com.hexhaki.piece.npc.SeaNames.given(seed, false), seed, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
+                ? com.hexhaki.piece.npc.SeaTalk.Trade.of(3) : null, (Faction) shot[4], regard, ally, ally, false, false, 0, false, false, true);
+            com.hexhaki.piece.npc.SeaTalk.Page page = shot[7].equals("topics") ? com.hexhaki.piece.npc.SeaTalk.topics(c)
+                : com.hexhaki.piece.npc.SeaTalk.open(c);
+            String line = shot[7].equals("typing") ? com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.topic(2)).line()
+                : page.line();
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
+            for (int i = 0; i < page.choices().size(); i++) {
+                labels.add(page.label(i));
+                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i)));
+            }
+            com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(),
+                com.hexhaki.piece.npc.SeaTalk.title(c), temper.label, speaker.ordinal(), regard, ally, line, labels, kinds);
+            com.hexhaki.piece.ui.SeaTalkView.Motion motion = shot[7].equals("typing")
+                ? new com.hexhaki.piece.ui.SeaTalkView.Motion(5.0, 1.1, regard, 3, 0.5)
+                : com.hexhaki.piece.ui.SeaTalkView.Motion.still(regard);
+            for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
+                int w = size[0];
+                int h = size[1];
+                save(dir, shot[0] + (w == 480 ? "" : "-small"), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    cv.fill(w / 2 - 6, h * 30 / 100, w / 2 + 6, h * 55 / 100, 0xFF3A4A7A);
+                    com.hexhaki.piece.ui.SeaTalkView.draw(cv, w, h, model, w * 0.5, h - 30, 4.0, motion);
+                });
+            }
+        }
+        FACE_SKIN = null;
+    }
+
     static void save(String dir, String name, int w, int h, java.util.function.Consumer<UiCanvas> draw) throws Exception {
         save(dir, name, w, h, 2, draw);
     }
@@ -176,6 +246,10 @@ public class UiPreview {
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("talk")) {
+            talk(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("gates")) {
             gates(dir);
             return;

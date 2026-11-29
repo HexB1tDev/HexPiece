@@ -103,6 +103,19 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     private final Set<Integer> releaseStruck = new HashSet<>();
     /** 2.3.6: when its sword's cut was met in a clash (the recoil plays from then; -1 none). */
     private long clashAt = -1;
+    /**
+     * 4.1.9 (the owner: "copy the system of dialog from HexGhoul"): the one it is talking with and until when (it stands and faces them);
+     * the player it sails with (their UUID, "" none; server/SeaTalkServer), whether it follows them, the player it holds a grudge against
+     * (an insult it took to heart: it fights them, flag or not) and until when.
+     */
+    private long talkUntil = -1;
+    private LivingEntity talkWith;
+    private String leader = "";
+    private boolean following;
+    private ServerPlayer leaderSeen;
+    private String grudge = "";
+    private long grudgeUntil = -1;
+    static final String SAILS = "HexPieceSails";
 
     public SeaFighter(EntityType<? extends SeaFighter> type, Level level) {
         super(type, level);
@@ -285,6 +298,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     /** After a load (or a first tick with nothing set): what it was, from its saved data, or a grunt of a style of its side. */
     void restore() {
         CompoundTag data = this.getPersistentData();
+        if (data.m_128441_(SAILS)) {
+            CompoundTag sails = data.m_128469_(SAILS);
+            this.leader = sails.m_128461_("Leader");
+            this.following = sails.m_128471_("Following") && !this.leader.isEmpty();
+        }
         if (data.m_128441_(SAVED)) {
             CompoundTag saved = data.m_128469_(SAVED);
             FightingStyle style = FightingStyle.byCode(saved.m_128451_("Style"));
@@ -300,11 +318,14 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.setup(saved.m_128451_("Look"), style, katana);
         } else {
             FightingStyle[] styles = SeaRules.styles(this.faction());
-            this.setup(SeaRules.look(0, this.m_217043_().m_188503_(8)), styles[this.m_217043_().m_188503_(styles.length)]);
+            this.setup(SeaRules.look(0, this.m_217043_().m_188503_(16)), styles[this.m_217043_().m_188503_(styles.length)]);
         }
     }
 
     boolean ally(LivingEntity other) {
+        if (this.grudged(other)) {
+            return false;
+        }
         if (other instanceof SeaFighter fighter) {
             return fighter.faction() == this.faction();
         }
@@ -319,7 +340,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (other instanceof Player player && player.m_7500_()) {
             return false;
         }
-        if (other == this.foe) {
+        if (other == this.foe || this.grudged(other)) {
             return true;
         }
         if (other instanceof SeaFighter fighter) {
@@ -332,6 +353,14 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         LivingEntity hurtBy = this.m_21188_();
         if (hurtBy != null && this.foeOrRevenge(hurtBy) && hurtBy.m_20280_(this) < SeaRules.CHASE * SeaRules.CHASE) {
             return hurtBy;
+        }
+        // 4.1.9: sailing with a player: whoever strikes them
+        ServerPlayer leader = this.leaderSeen;
+        if (leader != null && leader.m_6084_()) {
+            LivingEntity attacker = leader.m_21188_();
+            if (attacker != null && attacker != this && this.foeOrRevenge(attacker) && attacker.m_20280_(this) < SeaRules.CHASE * SeaRules.CHASE) {
+                return attacker;
+            }
         }
         AABB around = this.m_20191_().m_82400_(SeaRules.SIGHT);
         LivingEntity best = null;
@@ -393,6 +422,16 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return;
         }
         if (this.foe == null) {
+            // 4.1.9: talking, it stands and faces whoever it talks with; sailing with a player, it follows them
+            if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
+                this.m_21573_().m_26573_();
+                this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
+                return;
+            }
+            this.talkWith = null;
+            if (this.followLeader(level, now)) {
+                return;
+            }
             if (this.idle(now)) {
                 return;
             }
@@ -420,6 +459,103 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.begin(next, now);
         }
     }
+
+    // ------------------------------------------------------------------------------------------------------ 4.1.9: talk, sailing with a player
+
+    /** Talking with {@code with} until {@code until} (game ticks): it stands and faces them. */
+    public void talking(LivingEntity with, long until) {
+        this.talkWith = with;
+        this.talkUntil = until;
+        if (with != null) {
+            this.endGesture(until);
+        }
+    }
+
+    /** The player it sails with ("" none), and whether it follows them now. */
+    public String leader() {
+        return this.leader;
+    }
+
+    public boolean following() {
+        return this.following;
+    }
+
+    /** Sails with the player of {@code uuid} ("" to part), following them or holding where it stands. */
+    public void sail(String uuid, boolean follow) {
+        this.leader = uuid == null ? "" : uuid;
+        this.following = !this.leader.isEmpty() && follow;
+        this.leaderSeen = null;
+        CompoundTag sails = new CompoundTag();
+        sails.m_128359_("Leader", this.leader);
+        sails.m_128379_("Following", this.following);
+        this.getPersistentData().m_128365_(SAILS, sails);
+        if (!this.leader.isEmpty()) {
+            this.getPersistentData().m_128379_("HexPieceStays", true); // it does not vanish when no one is near any more
+        }
+    }
+
+    /** Fights {@code player} (flag or not) until {@code until}. */
+    public void grudge(ServerPlayer player, long until) {
+        this.grudge = player.m_20148_().toString();
+        this.grudgeUntil = until;
+        this.foe = player;
+    }
+
+    boolean grudged(LivingEntity other) {
+        return !this.grudge.isEmpty() && other instanceof ServerPlayer player && this.m_9236_() != null
+            && this.m_9236_().m_46467_() < this.grudgeUntil && this.grudge.equals(player.m_20148_().toString());
+    }
+
+    /** True while it fights someone (civilians run from it). */
+    public boolean fighting() {
+        return this.foe != null;
+    }
+
+    /** The player it sails with, if it can see them (in this world, within reach). */
+    ServerPlayer leaderSeen(ServerLevel level, long now) {
+        if (this.leader.isEmpty()) {
+            return null;
+        }
+        if (this.leaderSeen == null || now % 40 == 0 || !this.leaderSeen.m_6084_()) {
+            this.leaderSeen = null;
+            for (ServerPlayer player : level.m_6907_()) {
+                if (this.leader.equals(player.m_20148_().toString())) {
+                    this.leaderSeen = player;
+                }
+            }
+        }
+        return this.leaderSeen;
+    }
+
+    /** Following its leader: walks after them (comes to them when far behind); true if it did (and so does nothing else). */
+    boolean followLeader(ServerLevel level, long now) {
+        ServerPlayer leader = this.leaderSeen(level, now);
+        if (leader == null || !this.following) {
+            return false;
+        }
+        double distance = Math.sqrt(leader.m_20280_(this));
+        if (distance > FOLLOW_CATCH_UP) {
+            this.m_6021_(leader.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 3.0, leader.m_20186_(),
+                leader.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 3.0);
+            this.m_21573_().m_26573_();
+            return true;
+        }
+        if (distance > FOLLOW_NEAR) {
+            if (now % 10 == 0) {
+                this.m_21573_().m_5624_(leader, distance > 10.0 ? 1.25 : 1.0);
+            }
+        } else {
+            this.m_21573_().m_26573_();
+            if (now % 20 == 0) {
+                this.m_21563_().m_24960_(leader, 20.0F, 20.0F);
+            }
+        }
+        return true;
+    }
+
+    /** How near it keeps to its leader, and how far behind it comes straight to them. */
+    static final double FOLLOW_NEAR = 4.0;
+    static final double FOLLOW_CATCH_UP = 40.0;
 
     boolean cooled(StyleMove move, long now) {
         Long until = this.cooldowns.get(move);

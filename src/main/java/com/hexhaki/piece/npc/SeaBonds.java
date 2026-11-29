@@ -1,0 +1,73 @@
+package com.hexhaki.piece.npc;
+
+/**
+ * 4.1.9: how a pirate, a marine or a civilian stands with a player (pure, tested): its trust, -100 to 100, in five bands from enemy to
+ * friend (HexGhoul's NpcBonds, made HexPiece's), where it starts (a fighter of the player's own side trusts them a little, a civilian
+ * trusts a Marine more than a pirate), and what each kind of talk does to it.
+ */
+public final class SeaBonds {
+    public static final int LEAST = -100;
+    public static final int MOST = 100;
+    /** At or under: an enemy (it will not talk); under 0: cold; from FRIENDLY: friendly; from FRIEND: a friend (it will sail with them). */
+    public static final int ENEMY = -40;
+    public static final int FRIENDLY = 20;
+    public static final int FRIEND = 40;
+    /** At or under: soured on the player (the cold greeting), past where any side starts. */
+    public static final int SOURED = -15;
+    /** What each kind of talk does (the first time: its name, each topic; once a day: a chat, the news, a kind word), and an insult. */
+    public static final int WHO = 3;
+    public static final int CHAT = 4;
+    public static final int TOPIC = 3;
+    public static final int NEWS = 2;
+    public static final int KIND = 4;
+    public static final int INSULT = -25;
+    /** Where it starts: a fighter of the player's own side, a civilian with a Marine, with a pirate, with neither. */
+    public static final int SAME_SIDE = 10;
+    public static final int CIVILIAN_MARINE = 8;
+    public static final int CIVILIAN_PIRATE = -8;
+
+    /** The bands, enemy to friend (their names on the talk's trust rope). */
+    public enum Band {
+        ENEMY("Enemy"), COLD("Cold"), STRANGER("Stranger"), FRIENDLY("Friendly"), FRIEND("Friend");
+
+        private final String label;
+
+        Band(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return this.label;
+        }
+    }
+
+    private SeaBonds() {
+    }
+
+    public static Band band(int regard) {
+        if (regard <= ENEMY) {
+            return Band.ENEMY;
+        }
+        if (regard < 0) {
+            return Band.COLD;
+        }
+        if (regard < FRIENDLY) {
+            return Band.STRANGER;
+        }
+        return regard < FRIEND ? Band.FRIENDLY : Band.FRIEND;
+    }
+
+    public static int clamp(int regard) {
+        return Math.max(LEAST, Math.min(MOST, regard));
+    }
+
+    /** Where its trust starts for a player under {@code player}'s flag. */
+    public static int start(SeaTalk.Speaker speaker, com.hexhaki.piece.Faction player) {
+        if (speaker == SeaTalk.Speaker.CIVILIAN) {
+            return player == com.hexhaki.piece.Faction.MARINE ? CIVILIAN_MARINE : player == com.hexhaki.piece.Faction.PIRATE ? CIVILIAN_PIRATE : 0;
+        }
+        boolean same = speaker == SeaTalk.Speaker.PIRATE && player == com.hexhaki.piece.Faction.PIRATE
+            || speaker == SeaTalk.Speaker.MARINE && player == com.hexhaki.piece.Faction.MARINE;
+        return same ? SAME_SIDE : 0;
+    }
+}

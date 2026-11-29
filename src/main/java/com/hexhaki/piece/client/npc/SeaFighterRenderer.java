@@ -38,12 +38,12 @@ import net.minecraftforge.fml.common.Mod;
  * its pitch plus 45% of the elbow's or knee's bend.)
  */
 public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, PlayerModel<SeaFighter>> {
-    private static final ResourceLocation[][] SKINS = new ResourceLocation[2][8];
+    private static final ResourceLocation[][] SKINS = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
     /** 2.3.2: each skin's shut eyes (tools/npc_skins.py: the same face's, from HexGhoul), laid over it while it blinks. */
-    private static final ResourceLocation[][] CLOSED = new ResourceLocation[2][8];
+    private static final ResourceLocation[][] CLOSED = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
 
     static {
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < SKINS[0].length; i++) {
             SKINS[0][i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/pirate_" + i + ".png");
             SKINS[1][i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/marine_" + i + ".png");
             CLOSED[0][i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/pirate_" + i + "_closed.png");
@@ -103,7 +103,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     @Override
     public ResourceLocation m_5478_(SeaFighter fighter) {
-        return SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), 8)];
+        return SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
     }
 
 
@@ -280,7 +280,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 return;
             }
             try {
-                ResourceLocation shut = CLOSED[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), 8)];
+                ResourceLocation shut = CLOSED[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
                 this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(shut)), light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
             } catch (RuntimeException failure) {
                 // a broken layer never stops the fighter from being drawn
@@ -303,7 +303,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             try {
                 double y = fighter.f_19791_ + (fighter.m_20186_() - fighter.f_19791_) * partialTick;
                 float bounce = FemaleFigure.jiggle(fighter.m_19879_(), y, ageInTicks);
-                RenderType skin = RenderType.m_110473_(SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), 8)]);
+                RenderType skin = RenderType.m_110473_(SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)]);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
             } catch (RuntimeException failure) {
