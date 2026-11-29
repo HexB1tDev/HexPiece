@@ -1946,3 +1946,14 @@ well. Um,"
 - Render: docs/images/panel-no-combat-mode-4.2.2.png (katana selected, not selected, Black Leg). UiPreview scene "Swordsman, katana not
   selected".
 - NEXT: 82 item 3, the G tap (4.2.3).
+
+## 84. THE OWNER'S NEXT REQUEST (verbatim; sent while 4.2.3, the G tap's stare, was being built; with a Blockbench model, kept as sent:
+## input/lordofthecoast/Lord_of_the_Coast.bbmodel)
+"Add this new mob into our oceans, only 1 spawns at a time name is hexhaki:lordofthecoast, all mobs openly avoid it, fish, squids,
+guardians, etc, they have 750 HP and each bite deals 15 hearts, they only attack in water or people close to it, they never get stunned
+but can be spooked by strong conquerors haki and swim off, they are big and thick at least 15 blocks of length, size van vary and colors
+too"
+- So: a new sea mob hexhaki:lordofthecoast from the owner's model (the anime's Lord of the Coast, the sea king Shanks stared down): in
+  the oceans, one at a time in the world; every other water mob (fish, squids, guardians, ...) keeps away from it; 750 HP; a bite takes
+  15 hearts (30 damage); it attacks only what is in the water or close to it; never stunned, but a strong Conqueror's Haki spooks it and
+  it swims off; big and thick, at least 15 blocks long, its size and colours varying from one to the next.
