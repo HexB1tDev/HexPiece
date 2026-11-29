@@ -32,10 +32,12 @@ public final class LordServer {
     /** How often a player at sea is a chance for one (ticks), and the chance. */
     static final int EVERY = 1200;
     static final float CHANCE = 0.3F;
-    static final double NEAR = 48.0;
-    static final double FAR = 96.0;
-    /** The water it comes up in: this deep at least (blocks of water under the surface). */
-    static final int DEEP = 12;
+    static final double NEAR = 96.0;
+    static final double FAR = 160.0;
+    /** The water it comes up in: this deep at least (blocks of water under the surface; 4.2.5: 20 for the far bigger Lords, 4.2.4 12). */
+    static final int DEEP = 20;
+    /** /hexpiece spawn lordofthecoast takes shallower water (blocks): an ordinary ocean will do for a test. */
+    static final int DEEP_SUMMONED = 14;
     private static WeakReference<LordOfTheCoast> current = new WeakReference<>(null);
 
     private LordServer() {
@@ -111,11 +113,11 @@ public final class LordServer {
         }
         double angle = random.m_188500_() * Math.PI * 2;
         double distance = NEAR + random.m_188500_() * (FAR - NEAR);
-        place(level, player.m_20185_() + Math.cos(angle) * distance, player.m_20189_() + Math.sin(angle) * distance, (int) random.m_188505_());
+        place(level, player.m_20185_() + Math.cos(angle) * distance, player.m_20189_() + Math.sin(angle) * distance, (int) random.m_188505_(), DEEP);
     }
 
-    /** A Lord in the deep water at (x, z) (null if the water there is not deep enough, or one is about already). */
-    public static LordOfTheCoast place(ServerLevel level, double x, double z, int seed) {
+    /** A Lord in the deep water at (x, z) ({@code deep} blocks of it at least; null if not so deep, or one is about already). */
+    public static LordOfTheCoast place(ServerLevel level, double x, double z, int seed, int deep) {
         if (current() != null) {
             return null;
         }
@@ -123,14 +125,15 @@ public final class LordServer {
         int bz = (int) Math.floor(z);
         int surface = level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz);
         int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz);
-        if (surface - floor < DEEP || level.m_6425_(BlockPos.m_274561_(bx + 0.5, surface - 1, bz + 0.5)).m_76178_()) {
+        if (surface - floor < deep || level.m_6425_(BlockPos.m_274561_(bx + 0.5, surface - 1, bz + 0.5)).m_76178_()) {
             return null;
         }
         LordOfTheCoast lord = PieceEntities.LORD.get().m_20615_(level);
         if (lord == null) {
             return null;
         }
-        double y = Math.max(floor + 1.0, surface - 1.0 - LordRules.HEIGHT - 5.0);
+        // 4.2.5: deep, as it roams (LordRules.under its size)
+        double y = Math.max(floor + 1.0, surface - LordRules.under(LordRules.size(seed)) - LordRules.HEIGHT * 0.5);
         lord.m_7678_(bx + 0.5, y, bz + 0.5, (float) (level.m_213780_().m_188500_() * 360.0), 0.0F);
         lord.setup(seed);
         level.m_7967_(lord);
@@ -148,9 +151,9 @@ public final class LordServer {
             there.m_146870_();
         }
         double yaw = Math.toRadians(player.m_146908_());
-        for (double d = 12.0; d <= 40.0; d += 4.0) {
+        for (double d = 30.0; d <= 90.0; d += 5.0) {
             Vec3 at = player.m_20182_().m_82520_(-Math.sin(yaw) * d, 0.0, Math.cos(yaw) * d);
-            LordOfTheCoast made = place(level, at.f_82479_, at.f_82481_, (int) level.m_213780_().m_188505_());
+            LordOfTheCoast made = place(level, at.f_82479_, at.f_82481_, (int) level.m_213780_().m_188505_(), DEEP_SUMMONED);
             if (made != null) {
                 return made;
             }

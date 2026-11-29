@@ -2,13 +2,14 @@ package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.lord.LordAnims;
+import com.hexhaki.piece.lord.LordLook;
 import com.hexhaki.piece.lord.LordModel;
 import com.hexhaki.piece.lord.LordPose;
 import com.hexhaki.piece.lord.LordRules;
+import com.hexhaki.piece.lord.LordTrail;
 import com.hexhaki.piece.npc.LordOfTheCoast;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -27,17 +28,22 @@ import org.joml.Vector3f;
 
 /**
  * 4.2.4: the Lord of the Coast drawn: the owner's own mesh skinned on the CPU each frame by lord/LordPose (their armature, their weights)
- * and posed by their own animations, mixed as it moves: the swim's S-wave as fast as it swims, the coiled idle as it slows, the bite,
- * lunge and jump (the one-shot the server says) over both, eased in and out. Its texture the owner's own or a colour variant (its seed),
- * its size its seed's (1 to 1.5 times the owner's 18 blocks); turned to its heading and tilted as it dives or climbs; shaded by a light of
- * its own over the world's light. The inside of the mouth (teeth, tongue, gums) is left out further than {@link #INSIDE_WITHIN} blocks.
+ * and posed by their own animations, mixed as it moves: the swim's S-wave as it swims, the coiled idle as it slows, the bite, lunge and
+ * jump (the one-shot the server says) over both, eased in and out. Its texture the owner's own or a colour variant (its seed), its size its
+ * seed's; shaded by a light of its own over the world's light. The inside of the mouth (teeth, tongue, gums) is left out further than
+ * {@link #INSIDE_WITHIN} blocks.
+ * 4.2.5 (the owner: "The Lords of The Coast are stiff, they barely swim ... they're way too small"): the swim wave runs as long as it
+ * moves at all, at the pace it swims (lord/LordRules.swimRate: the wave a little faster than the body, so it never slides), and its body
+ * follows the way its head swam (lord/LordTrail: the head at the box, every part behind it where the head was, turned as the head was
+ * there; the wave riding on that line), so it bends round its turns and its dives as a sea serpent does; coiled (slowing, striking) the
+ * model is held as the owner posed it, turned to its heading.
  */
 public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
     static final ResourceLocation[] TEXTURES = new ResourceLocation[LordRules.VARIANTS];
     /** A light of its own (model shading over the world's light): from above, a little ahead and to the side. */
     static final float[] LIGHT = {0.36F, 0.86F, 0.36F};
     static final float SHADE = 0.42F;
-    static final double INSIDE_WITHIN = 40.0;
+    static final double INSIDE_WITHIN = 128.0;
     private static final Map<Integer, State> STATES = new HashMap<>();
 
     static {
@@ -46,14 +52,14 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
         }
     }
 
-    /** Each Lord's own on this client: how much it swims (eased from its speed each tick), its posed mesh. */
+    /** Each Lord's own on this client: how it looks as it moves (lord/LordLook: its swim, its swim clip's pace, its way), its posed mesh. */
     static final class State {
-        int tick = Integer.MIN_VALUE;
-        double swim;
-        double swimO;
+        final LordLook look = new LordLook();
         LordPose pose;
         float[] pos;
         float[] nrm;
+        float[] out;
+        float[] outN;
     }
 
     public LordRenderer(EntityRendererProvider.Context context) {
@@ -90,23 +96,19 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
             st.pose = new LordPose(model);
             st.pos = new float[model.vertices() * 3];
             st.nrm = new float[model.vertices() * 3];
+            st.out = new float[model.vertices() * 3];
+            st.outN = new float[model.vertices() * 3];
         }
         if (STATES.size() > 8) {
             STATES.keySet().removeIf(id -> lord.m_9236_().m_6815_(id) == null);
         }
+        double size = lord.size();
+        double lift = LordRules.HEIGHT * 0.5;
         int tick = lord.f_19797_;
-        if (tick != st.tick) {
-            // how much it swims: its speed through the water, eased (the coiled idle when it slows, the S-wave at speed)
-            double dx = lord.m_20185_() - lord.f_19854_;
-            double dz = lord.m_20189_() - lord.f_19856_;
-            double speed = Math.sqrt(dx * dx + dz * dz);
-            double want = smooth((speed - 0.03) / 0.09);
-            st.swimO = st.tick == Integer.MIN_VALUE ? want : st.swim;
-            st.swim = st.tick == Integer.MIN_VALUE ? want : st.swim + (want - st.swim) * 0.15;
-            st.tick = tick;
-        }
-        double swim = st.swimO + (st.swim - st.swimO) * partial;
+        st.look.tick(tick, lord.m_20185_(), lord.m_20186_(), lord.m_20189_(), lord.f_19854_, lord.f_19855_, lord.f_19856_, lift, size);
+        double swim = st.look.swim(partial);
         double seconds = (tick + partial) / 20.0;
+        double swimSeconds = st.look.swimSeconds(partial);
         // the one-shot the server says: eased in over 3 ticks, out over its last 5
         int shot = lord.shot();
         double shotSeconds = 0.0;
@@ -119,25 +121,28 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
             weight = smooth(age / 3.0) * smooth((length - age) / 5.0);
         }
         LordPose pose = st.pose;
-        pose.mix(anims, swim, seconds, seconds, shot, shotSeconds, weight);
+        pose.mix(anims, swim, seconds, swimSeconds, shot, shotSeconds, weight);
         pose.skin(st.pos, st.nrm);
-        stack.m_85836_();
+        // its heading: turned to its yaw, tilted as it dives or climbs (coiled, mostly level)
         float bodyYaw = lord.f_20884_ + wrap(lord.f_20883_ - lord.f_20884_) * partial;
         float pitch = lord.f_19860_ + (lord.m_146909_() - lord.f_19860_) * partial;
-        stack.m_252781_(Axis.f_252436_.m_252977_(-bodyYaw));
-        stack.m_252880_(0.0F, LordRules.HEIGHT * 0.5F, 0.0F);
-        stack.m_252781_(Axis.f_252529_.m_252977_(pitch * (1.0F - (float) pose.coil * 0.8F)));
-        stack.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(pose.yaw())));
-        float s = (float) (lord.size() / 16.0);
-        stack.m_85841_(s, s, s);
-        double[] mid = pose.middle();
-        stack.m_252880_((float) -mid[0], (float) -mid[1], (float) -mid[2]);
-        Matrix4f matrix = stack.m_85850_().m_252922_();
-        float[] m = affine(matrix);
+        double yaw = Math.toRadians(bodyYaw);
+        double tilt = Math.toRadians(pitch * (1.0 - pose.coil * 0.8));
+        double fx = -Math.sin(yaw) * Math.cos(tilt);
+        double fy = -Math.sin(tilt);
+        double fz = Math.cos(yaw) * Math.cos(tilt);
+        double ox = lord.f_19854_ + (lord.m_20185_() - lord.f_19854_) * partial;
+        double oy = lord.f_19855_ + (lord.m_20186_() - lord.f_19855_) * partial;
+        double oz = lord.f_19856_ + (lord.m_20189_() - lord.f_19856_) * partial;
+        double follow = swim * (1.0 - weight);
+        st.look.trail.frame(ox, oy, oz, 0.0, lift, 0.0, fx, fy, fz, follow, LordRules.LENGTH * size + 4.0, LordTrail.SMOOTH * size);
+        LordLook.lay(model, pose, size, st.pos, st.nrm, st.look.trail, st.out, st.outN);
+        stack.m_85836_();
+        float[] m = affine(stack.m_85850_().m_252922_());
         stack.m_85849_();
         boolean inside = Minecraft.m_91087_().f_91063_.m_109153_().m_90583_().m_82557_(lord.m_20182_()) < INSIDE_WITHIN * INSIDE_WITHIN;
         VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(m_5478_(lord)));
-        emit(model, st.pos, st.nrm, m, out, light, inside);
+        emit(model, st.out, st.outN, m, out, light, inside);
     }
 
     static float wrap(float degrees) {

@@ -132,7 +132,7 @@ public final class LordPose {
      * block), then pitched {@code pitch} degrees (nose up +) about its middle.
      */
     public double[] place(double[] p, double size, double pitch, double lift) {
-        double[] mid = lerp(model.swimMiddle, model.coilMiddle, coil);
+        double[] mid = middle();
         double a = lerpAngle(Math.atan2(model.swimForward[0], model.swimForward[2]), Math.atan2(model.coilForward[0], model.coilForward[2]), coil);
         double x = (p[0] - mid[0]) * size / 16.0;
         double y = (p[1] - mid[1]) * size / 16.0;
@@ -156,9 +156,15 @@ public final class LordPose {
         return -lerpAngle(Math.atan2(model.swimForward[0], model.swimForward[2]), Math.atan2(model.coilForward[0], model.coilForward[2]), coil);
     }
 
-    /** The middle {@link #place} puts at the origin (model px). */
+    /**
+     * The point {@link #place} puts at the origin (model px): swimming, LordRules.ANCHOR ahead of the body's middle (its head and neck,
+     * 4.2.5); coiled, the coil's middle.
+     */
     public double[] middle() {
-        return lerp(model.swimMiddle, model.coilMiddle, coil);
+        double ahead = LordRules.ANCHOR * 16.0;
+        double[] swim = {model.swimMiddle[0] + model.swimForward[0] * ahead, model.swimMiddle[1] + model.swimForward[1] * ahead,
+            model.swimMiddle[2] + model.swimForward[2] * ahead};
+        return lerp(swim, model.coilMiddle, coil);
     }
 
     static double[] lerp(double[] a, double[] b, double t) {

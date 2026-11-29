@@ -151,8 +151,8 @@ public final class PieceCommands {
     static int lord(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         com.hexhaki.piece.npc.LordOfTheCoast made = LordServer.summon(player);
-        player.m_5661_(Component.m_237113_(made != null ? "The Lord of the Coast rises in the water before you." : "No deep water ahead (12 blocks or "
-            + "more under the surface, 12 to 40 blocks before you)."), false);
+        player.m_5661_(Component.m_237113_(made != null ? "The Lord of the Coast rises in the water before you." : "No deep water ahead (14 blocks or "
+            + "more under the surface, 30 to 90 blocks before you)."), false);
         return made != null ? 1 : 0;
     }
 

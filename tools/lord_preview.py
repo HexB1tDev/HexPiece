@@ -18,7 +18,7 @@ import lord_bake as lb  # noqa: E402
 import lord_view as lv  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WIDTH, HEIGHT = 4.5, 3.0
+WIDTH, HEIGHT = 10.0, 7.0  # the box (lord/LordRules: 4.2.5)
 
 
 def dump(args, out):

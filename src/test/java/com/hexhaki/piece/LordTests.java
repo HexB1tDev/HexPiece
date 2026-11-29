@@ -4,6 +4,7 @@ import com.hexhaki.piece.lord.LordAnims;
 import com.hexhaki.piece.lord.LordModel;
 import com.hexhaki.piece.lord.LordPose;
 import com.hexhaki.piece.lord.LordRules;
+import com.hexhaki.piece.lord.LordTrail;
 import java.io.FileInputStream;
 
 /**
@@ -11,6 +12,9 @@ import java.io.FileInputStream;
  * each bite deals 15 hearts ... they never get stunned but can be spooked by strong conquerors haki ... they are big and thick at least
  * 15 blocks of length, size van vary and colors too"): the Lord of the Coast's model and animations as baked from the owner's file, its
  * pose (skinning that keeps the rest, every frame finite, the swim at least 15 blocks long), its rules.
+ * 4.2.5 (the owner: "The Lords of The Coast are stiff, they barely swim ... they're way too small"): 6 to 9 times the owner's model,
+ * its head at the box, its swim wave at the pace it swims, its turns no tighter than its body, its body laid along the way it swam
+ * (lord/LordTrail).
  */
 public final class LordTests {
     private LordTests() {
@@ -23,6 +27,7 @@ public final class LordTests {
         anims(model, anims);
         pose(model, anims);
         rules();
+        trail();
         Check.done("LordTests");
     }
 
@@ -115,7 +120,8 @@ public final class LordTests {
             }
             Check.that(hi - lo >= 15.0, "swimming it is at least 15 blocks long (" + (hi - lo) + ")");
             double mouthZ = pose.place(pose.mouth(), LordRules.SIZE_LEAST, 0, 0)[2];
-            Check.that(mouthZ > hi - 2.0, "swimming its jaws lead");
+            Check.that(mouthZ > hi - 0.8 * LordRules.SIZE_LEAST, "swimming its jaws lead");
+            Check.that(Math.abs(mouthZ) < LordRules.WIDTH, "swimming its jaws by its box (the head at the box: 4.2.5)");
         }
         // the strikes reach ahead of it
         pose.mix(a, 0, 0, 0, LordAnims.LUNGE, LordRules.LUNGE_AT / 20.0, 1);
@@ -139,10 +145,85 @@ public final class LordTests {
             Check.that(v >= 0 && v < LordRules.VARIANTS, "a colour of the four");
             colours.add(v);
         }
-        Check.that(least >= LordRules.SIZE_LEAST && most <= LordRules.SIZE_MOST && most - least > 0.4, "sizes vary between 1 and 1.5");
+        Check.that(least >= LordRules.SIZE_LEAST && most <= LordRules.SIZE_MOST && most - least > 2.0, "sizes vary between 6 and 9");
+        Check.that(LordRules.length(LordRules.SIZE_LEAST) >= 100.0, "4.2.5: the least of them over 100 blocks long (the owner: \"seriously it "
+            + "needs to be super big\")");
+        Check.that(LordRules.under(LordRules.SIZE_LEAST) > 8.0, "4.2.5: roaming its head keeps deep (the owner: \"it does not usually come to "
+            + "the surface unless its attacking something\")");
         Check.that(colours.size() == LordRules.VARIANTS, "every colour comes");
         Check.that(LordRules.length(LordRules.SIZE_LEAST) >= 15.0, "the least of them at least 15 blocks");
+        // 4.2.5: the swim wave at the pace it swims (a little faster than the body moves: it never slides), never stopping while it moves
+        for (double size : new double[] {LordRules.SIZE_LEAST, LordRules.SIZE_MOST}) {
+            for (double speed : new double[] {LordRules.ROAM, LordRules.HUNT}) {
+                double rate = LordRules.swimRate(speed, size);
+                double wave = rate * LordRules.WAVE * size / 20.0; // blocks a tick the wave runs back
+                Check.that(rate >= 0.25 && rate <= 1.3 && wave >= speed - 1e-9, "the wave outruns the body (" + speed + " at " + size + ")");
+                double radius = speed / Math.toRadians(LordRules.turn(speed, size));
+                Check.that(radius >= LordRules.TURN_RADIUS * size * 0.99, "it turns no tighter than its body allows (" + radius + ")");
+            }
+        }
+        Check.that(LordRules.swimRate(0.0, 3.0) == 0.25 && LordRules.swimRate(5.0, 3.0) == 1.3, "the swim rate held between a quarter and 1.3");
         Check.that(!LordRules.spooks(LordRules.SPOOK_MASTERY - 1) && LordRules.spooks(LordRules.SPOOK_MASTERY) && LordRules.spooks(1000),
             "only a strong Conqueror's Haki spooks it");
+    }
+
+    /** 4.2.5: the body laid along the way the head swam. */
+    static void trail() {
+        float[] pos = new float[3];
+        float[] nrm = new float[3];
+        // no way yet, or held straight: the model as it is (turned to its facing, here +Z), the head at the anchor
+        LordTrail t = new LordTrail();
+        t.frame(0, 0, 0, 1.0, 2.0, 3.0, 0, 0, 1, 1.0, 40, 3);
+        t.bend(0.5, 0.25, -10.0, 0, 1, 0, pos, nrm, 0);
+        Check.near(pos[0], 1.5, 1e-4, "no way yet: straight (x)");
+        Check.near(pos[1], 2.25, 1e-4, "no way yet: straight (y)");
+        Check.near(pos[2], -7.0, 1e-4, "no way yet: straight (z)");
+        Check.near(nrm[1], 1.0, 1e-4, "no way yet: its up is up");
+        // a straight way behind it: the same as held straight
+        for (double z = -60; z <= 0; z += 0.25) {
+            t.add(0, 0, z, 80);
+        }
+        t.frame(0, 0, 0, 0, 0, 0.1, 0, 0, 1, 1.0, 50, 3);
+        t.bend(0.3, 0.2, -20.0, 1, 0, 0, pos, nrm, 0);
+        Check.near(pos[0], 0.3, 1e-3, "a straight way: straight (x)");
+        Check.near(pos[2], -19.9, 1e-3, "a straight way: straight (z)");
+        Check.near(nrm[0], 1.0, 1e-3, "a straight way: its side is its side");
+        // round a circle: every part of the body where the head was on it, turned along it
+        LordTrail c = new LordTrail();
+        double r = 12.0;
+        for (double a = 0; a <= 4.0; a += 0.01) {
+            c.add(r * Math.cos(a), 5.0, r * Math.sin(a), 80);
+        }
+        double end = 4.0;
+        double hx = r * Math.cos(end);
+        double hz = r * Math.sin(end);
+        // swimming counter-clockwise seen from above: heading the circle's tangent
+        double fx = -Math.sin(end);
+        double fz = Math.cos(end);
+        c.frame(0, 0, 0, hx, 5.0, hz, fx, 0, fz, 1.0, 40, 1.0);
+        for (double u = 2; u <= 30; u += 2) {
+            c.bend(0, 0, -u, 0, 0, 1, pos, nrm, 0);
+            double d = Math.hypot(pos[0], pos[2]);
+            Check.that(Math.abs(d - r) < 0.25 && Math.abs(pos[1] - 5.0) < 1e-3, "round a circle: " + u + " back on it (" + d + ")");
+            double back = end - u / r; // where the head was u back
+            Check.that(Math.hypot(pos[0] - r * Math.cos(back), pos[2] - r * Math.sin(back)) < 0.3, "round a circle: where the head was");
+            // turned along the way there: its ahead the circle's tangent there
+            Check.that(nrm[0] * -Math.sin(back) + nrm[2] * Math.cos(back) > 0.98, "round a circle: turned along it");
+        }
+        // its side kept: a point to its side stays off the line, the body's breadth kept
+        c.bend(1.5, 0, -10, 0, 0, 1, pos, nrm, 0);
+        double d = Math.hypot(pos[0], pos[2]);
+        Check.that(Math.abs(Math.abs(d - r) - 1.5) < 0.2, "its breadth kept round the turn (" + d + ")");
+        // half following: between the two
+        c.frame(0, 0, 0, hx, 5.0, hz, fx, 0, fz, 0.5, 40, 1.0);
+        c.bend(0, 0, -10, 0, 0, 1, pos, nrm, 0);
+        double sx = hx - 10 * fx;
+        double sz = hz - 10 * fz;
+        double back = end - 10 / r;
+        Check.near(pos[0], (sx + r * Math.cos(back)) / 2, 0.3, "half following: halfway (x)");
+        Check.near(pos[2], (sz + r * Math.sin(back)) / 2, 0.3, "half following: halfway (z)");
+        // a jump clears the way
+        c.add(500, 5, 500, 80);
+        Check.that(c.count() == 1, "a jump clears the way");
     }
 }

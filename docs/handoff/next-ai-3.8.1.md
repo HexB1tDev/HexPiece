@@ -2102,3 +2102,31 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
   usually come to the surface unless its attacking something bro, also seriously it needs to be super big".
   - So: it keeps DEEP (well under the surface) as it roams; it comes up only to attack (hunting, striking, breaching);
   - SUPER big: far more than 3 times the owner's model.
+
+## 90. 4.2.5: the Lord of the Coast made right (89)
+- The cause of "stiff, they barely swim": its steering blended toward the speed it wanted at 0.12 a tick and the water's drag (0.8)
+  took the rest: it really moved at about 0.4 of ROAM, so the renderer (swim weight from its speed) drew the coiled idle nearly always.
+- Now (lord/LordRules, LordTrail, LordLook; npc/LordOfTheCoast; client/npc/LordRenderer):
+  - SIZE 6 to 9 (109 to 163 blocks; the owner's second word "seriously it needs to be super big" after a first try at 2.5 to 3.5);
+    ANCHOR 3.0: the model's point at the box is its head (3 blocks a size ahead of the swimming body's middle), the box 10 x 7 round it.
+  - its own motion (cruise, eased 0.15 a tick to what it wants, set each tick: the drag made up); on along its heading; turns at most
+    LordRules.turn (radius TURN_RADIUS 3 blocks a size); pitch eased 2.5 degrees a tick, 40 at most.
+  - roaming deep: its head at least LordRules.under(size) = 1.5 + 1.3 x size under the surface (9.3 to 13.2), targets 40 to 100 blocks
+    off mostly ahead, between the floor and that; land ahead (shore: not water at its depth 6 + 2 sizes ahead, or water under HEIGHT +
+    1 deep): it stops, takes a target behind, turns round. Hunting (swim's rise true) it may come up to 1 under the surface.
+  - hunting: within COIL_AT 5 sizes it stops and coils; strikes only after COIL_TICKS 36 of it (every client eases the body from the
+    trail into the owner's coil meanwhile, no 3-tick snap); the lunge's dash aims at the prey in 3D, no further than to it; the breach
+    only when its head is near the surface. FOLLOW 80, spawns 96 to 160 off in 20+ deep water (the command 14+, 30 to 90 ahead).
+  - the look: LordLook (pure, per Lord per client): swim weight from its 3D speed (0.02 to 0.1 a tick), the swim clip's phase run at
+    LordRules.swimRate (the wave runs back at 1/0.7 of its speed: no sliding; 0.25 to 1.3 of the clip's pace), the trail (where the head
+    was a tick ago, every 0.3 blocks, the body's length kept). LordTrail: the posed model in the Lord's frame (head at 0, +Z ahead) laid on
+    the way: a point u blocks behind the head goes where the head was u back, in the frame of the way's heading there (taken over 1.2
+    sizes); ahead of the head, or past the way's end, straight on. follow = swim x (1 - the one-shot's weight): coiled and striking, the
+    owner's model held rigid as before.
+- Judged renders: docs/images/lord-swim-4.2.5.png (size 7.5: roaming deep, the long turn, rising at its prey, at the surface, coiled),
+  lord-swim-4.2.5-strike.png (stopping, coiling over 2 s, the lunge), lord-close-4.2.5.png (close, a player for size). Defects named:
+  the body is not solid (only the head's box collides: the body may pass through the sea floor or an island's edge where the head
+  turned near it); the coil's morph from the trail goes through a twisted S for a moment (swim 0.2 to 0.5); striking, the rigid coil
+  turns about its middle (2 degrees a tick) to face the prey.
+- Tools: tools/lord_swim_preview.py (+ tools/preview/LordSwimDump.java: the renderer's own code along a set course, over the sea).
+- Next: 88's list from item 1 (the Love Kibble: 4.2.6), its two parked lines in 89.

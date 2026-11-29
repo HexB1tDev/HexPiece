@@ -12,20 +12,41 @@ public final class LordRules {
     public static final float BITE = 30.0F;
     /** The owner's model swimming is this long at its own size (blocks: tools/lord_bake.py, 18.1); each one is SIZE_LEAST to SIZE_MOST of it. */
     public static final double LENGTH = 18.1;
-    public static final double SIZE_LEAST = 1.0;
-    public static final double SIZE_MOST = 1.5;
+    /**
+     * 4.2.5 (the owner: "they're way too small", "seriously it needs to be super big"): 6 to 9 times the owner's model: 109 to 163
+     * blocks long, its body 9 to 13 blocks thick, its head 15 to 20 blocks long (4.2.4: 1 to 1.5).
+     */
+    public static final double SIZE_LEAST = 6.0;
+    public static final double SIZE_MOST = 9.0;
+    /**
+     * 4.2.5: the point of the model at the box's middle, this far ahead of the swimming body's middle (blocks at size 1): its head and
+     * neck, so the box is round the head (what is struck at, what bites) and the whole body trails behind it on the way it swam.
+     */
+    public static final double ANCHOR = 3.0;
     /** The colours: the owner's texture and its hue-turned variants (textures/piece/lord/lord_N.png). */
     public static final int VARIANTS = 4;
-    /** Its box (blocks, at size 1): round the body's middle; the head reaches past it. */
-    public static final float WIDTH = 4.5F;
-    public static final float HEIGHT = 3.0F;
-    /** Whom it goes after: within this far, in the water or within NEAR_WATER blocks of it. */
-    public static final double FOLLOW = 48.0;
+    /** Its box (blocks): round its head (4.2.5: for the far bigger Lords; 4.2.4 4.5 by 3). */
+    public static final float WIDTH = 10.0F;
+    public static final float HEIGHT = 7.0F;
+    /** Whom it goes after: within this far, in the water or within NEAR_WATER blocks of it (4.2.5: 80, 4.2.4 48). */
+    public static final double FOLLOW = 80.0;
     public static final int NEAR_WATER = 3;
-    /** Its speeds (blocks a tick): roaming, hunting, spooked. */
-    public static final double ROAM = 0.12;
-    public static final double HUNT = 0.32;
-    public static final double FLEE = 0.55;
+    /** Its speeds (blocks a tick): roaming, hunting, spooked (4.2.5: what it really swims, the water's drag made up for). */
+    public static final double ROAM = 0.25;
+    public static final double HUNT = 0.55;
+    public static final double FLEE = 0.8;
+    /** 4.2.5: its tightest turn (radius, blocks per size): a body this long bends round a wide circle, never folds on itself. */
+    public static final double TURN_RADIUS = 3.0;
+    /**
+     * 4.2.5 (the owner: "it does not usually come to the surface unless its attacking something"): roaming, its head keeps at least
+     * this far under the surface (blocks, plus DEEP_PER_SIZE a size): its back and crest well under the water. Hunting, it comes up.
+     */
+    public static final double DEEP = 1.5;
+    public static final double DEEP_PER_SIZE = 1.3;
+    /** 4.2.5: how fast the owner's swim wave runs back along the body at size 1 (blocks a second: its wavelength over the clip's 3.2s). */
+    public static final double WAVE = 6.25;
+    /** 4.2.5: how far ahead along the body the wave outruns the body (an eel swims at about 0.7 of its wave). */
+    public static final double SLIP = 0.7;
     /** The owner's one-shots: their ticks and the tick the jaws close on what is between them. */
     public static final int BITE_TICKS = 22;
     public static final int BITE_AT = 10;
@@ -42,8 +63,9 @@ public final class LordRules {
     /** How long it flees before it is gone (ticks), and how far from every player it may leave sooner (blocks). */
     public static final int FLEE_TICKS = 300;
     public static final double GONE = 64.0;
-    /** Every other mob within this far (blocks, times the size) swims away from it. */
+    /** Every other mob within this far (blocks, times the size, AVOID_MOST at most) swims away from it. */
     public static final double AVOID = 20.0;
+    public static final double AVOID_MOST = 64.0;
     public static final double AVOID_PUSH = 0.05;
 
     /** Its sounds (Minecraft's own: tools/vanilla_sounds.py LORD). */
@@ -67,6 +89,27 @@ public final class LordRules {
     /** How long it is (blocks) at {@code size}. */
     public static double length(double size) {
         return LENGTH * size;
+    }
+
+    /**
+     * 4.2.5: how fast the owner's swim clip plays (1 its own pace) for a Lord of {@code size} swimming {@code speed} blocks a tick: its
+     * wave runs back along the body a little faster than it swims (SLIP), so the body never slides through the water; never under a
+     * quarter (the wave keeps going as it drifts) nor over 1.3.
+     */
+    public static double swimRate(double speed, double size) {
+        double rate = speed * 20.0 / (SLIP * WAVE * Math.max(0.1, size));
+        return Math.max(0.25, Math.min(1.3, rate));
+    }
+
+    /** 4.2.5: the most it turns in a tick (degrees) swimming {@code speed} blocks a tick at {@code size}: never tighter than TURN_RADIUS. */
+    public static float turn(double speed, double size) {
+        double degrees = Math.toDegrees(Math.max(0.08, speed) / (TURN_RADIUS * Math.max(0.1, size)));
+        return (float) Math.max(0.3, Math.min(6.0, degrees));
+    }
+
+    /** 4.2.5: how far under the surface its head keeps as it roams (blocks), at {@code size}: its back and crest under the water. */
+    public static double under(double size) {
+        return DEEP + DEEP_PER_SIZE * size;
     }
 
     /** Whether a Conqueror's Haki of a releaser with this mastery spooks it. Nothing else ever stuns it. */

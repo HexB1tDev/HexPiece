@@ -11,7 +11,9 @@ resampled on its own grid, per-tube texture tiles with the owner's temple paint 
 owner's bones: every constant, the tools, the tests), 56 what to do next, 57 the owner's "Continue" (never stop between steps) 58
 4.0.6 (the fold done: each feather laid by ItsuForm.fold) and 59 (4.0.7: the transformation's particles; the owner's "Stop" and
 "continue"), and the newest: 75-78 (the talk and the family, 4.1.9-4.2.0) and 79-81 (the gun's first-person aim and the crosshair,
-4.2.1), 82-85 (4.2.2: no combat mode, the sword only when selected; 4.2.3: the G tap a stare), 84/86/87 (4.2.4: the Lord of the Coast). Then docs/handoff/next-ai-3.7.6.md
+4.2.1), 82-85 (4.2.2: no combat mode, the sword only when selected; 4.2.3: the G tap a stare), 84/86/87 (4.2.4: the Lord of the Coast),
+88 (THE OWNER'S NEXT REQUEST, verbatim: the Love Kibble, max standing, reactions by rank, wanted stars, island events, villages), 89-90
+(the owner's word on the Lord and 4.2.5: super big, swimming that flows, deep unless attacking). Then docs/handoff/next-ai-3.7.6.md
 and the older handoffs it names as needed.
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
@@ -29,11 +31,11 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check the last push's runs are green (4.2.4's Build and Release); (2) the owner's word in game comes
-first, on 4.2.4 (the Lord of the Coast, 87: tools/lord_view.py renders the owner's rig and clips, tools/lord_preview.py the game's
-placement; /hexpiece spawn lordofthecoast), 4.2.3 (the G tap's stare, 85), 4.2.2 (no combat mode, the sword only when selected, 83),
-4.2.1 (the gun's aim, 81), 4.2.0 (the family) and 4.1.9 (the talk): write it verbatim into the handoff, fix, render, release. Never
-stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
+Do next, in this order: (1) check the last push's runs are green (4.2.5's Build and Release); (2) the owner's word in game comes
+first, on 4.2.5 (the Lord of the Coast reworked, 90: tools/lord_swim_preview.py renders it swimming over the sea; /hexpiece spawn
+lordofthecoast) and the earlier ones: write it verbatim into the handoff, fix, render, release; (3) then 88's list in order, each its
+own version: the Love Kibble and /hexpiece max (4.2.6; the two parked lines in 89), reactions by rank, NPCs scared of sea kings, the
+wanted stars, island events, villages from free-to-use schematics. Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
 (docs/handoff/clothes-wip-3.9.7.patch).
 
 To work on the Itsumade: bpy (python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy pillow zstandard numpy; run the bake from the

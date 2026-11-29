@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -40,10 +41,17 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Nothing stuns it (slowness, weakness and the original's forced Conqueror's stun are shrugged off each tick; server/HakiFalls never
  *       knocks it down); a Conqueror's Haki from a releaser of {@link LordRules#SPOOK_MASTERY} mastery or more spooks it ({@link #spook}):
  *       it turns and swims off, diving, and is gone.</li>
- *   <li>Its seed (synced) gives its size (1 to 1.5 times the owner's 18 blocks) and its colours (the owner's texture or a variant).</li>
+ *   <li>Its seed (synced) gives its size (LordRules.SIZE_LEAST to SIZE_MOST times the owner's 18 blocks) and its colours (the owner's
+ *       texture or a variant).</li>
  * </ul>
  * One at a time in the world: server/LordServer keeps the one there is and spawns another only when it is gone; alone for a minute (no
  * player within LONELY) it leaves.
+ * 4.2.5 (the owner: "The Lords of The Coast are stiff, they barely swim", "they're way too small", "it does not usually come to the
+ * surface unless its attacking something bro, also seriously it needs to be super big"): 6 to 9 times the owner's model (109 to 163
+ * blocks long); its box round its head, the whole body trailing on the way the head swam (client/npc/LordRenderer, lord/LordTrail); it
+ * swims along its own heading at the speed it says (the water's drag made up), turning no tighter than its body allows; roaming it keeps
+ * deep (LordRules.under), it comes up only to hunt; close to its prey it stops and coils (COIL_TICKS) before it strikes, its lunge a dash
+ * at the prey (up from under them too).
  */
 public class LordOfTheCoast extends PathfinderMob {
     static final EntityDataAccessor<Integer> SEED = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);
@@ -51,8 +59,10 @@ public class LordOfTheCoast extends PathfinderMob {
     static final EntityDataAccessor<Integer> SHOT = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SHOT_START = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceLordSeed";
-    /** It slows and coils within this far of its prey (blocks, times its size). */
-    static final double COIL_AT = 7.0;
+    /** It stops and coils within this far of its prey (blocks, times its size: 4.2.5 5, its lunge's dash reaching that far; 4.2.4 7). */
+    static final double COIL_AT = 5.0;
+    /** 4.2.5: how long it coils before it strikes (ticks): its long body eased from the way it swam into the coil on every client. */
+    static final int COIL_TICKS = 36;
     /** The lunge's dash: from its tick DASH_FROM to the strike, this fast (blocks a tick, times its size). */
     static final int DASH_FROM = 6;
     static final double DASH = 0.45;
@@ -63,7 +73,7 @@ public class LordOfTheCoast extends PathfinderMob {
     /** The jump's jaws close on what is over the water at this tick. */
     static final int JUMP_AT = 22;
     /** No player within this far for LONELY_TICKS: it leaves. */
-    static final double LONELY = 128.0;
+    static final double LONELY = 192.0;
     static final int LONELY_TICKS = 1200;
     /** Ashore (out of the water, on the ground) this long: it goes back to the sea. */
     static final int STRANDED = 100;
@@ -83,6 +93,11 @@ public class LordOfTheCoast extends PathfinderMob {
     private long strandedSince = -1;
     private long nextSound;
     private LordPose pose;
+    /** 4.2.5: the motion it swims with (its own: the water's drag made up each tick), the tick it last swam, turning round from land. */
+    private Vec3 cruise = Vec3.f_82478_;
+    private long lastSwim = -10;
+    private boolean turning;
+    private int coiling;
 
     public LordOfTheCoast(EntityType<? extends LordOfTheCoast> type, Level level) {
         super(type, level);
@@ -230,7 +245,7 @@ public class LordOfTheCoast extends PathfinderMob {
 
     /** Everything else near it swims away from it (the owner: "all mobs openly avoid it, fish, squids, guardians, etc"). */
     void avoided(ServerLevel level) {
-        double reach = LordRules.AVOID * size();
+        double reach = Math.min(LordRules.AVOID_MOST, LordRules.AVOID * size());
         for (Mob mob : level.m_6443_(Mob.class, this.m_20191_().m_82400_(reach), m -> m != this && m.m_6084_() && !(m instanceof LordOfTheCoast))) {
             Vec3 away = mob.m_20182_().m_82546_(this.m_20182_());
             double d = away.m_82553_();
@@ -298,31 +313,67 @@ public class LordOfTheCoast extends PathfinderMob {
         return this.m_20182_().m_82520_(0.0, LordRules.HEIGHT * 0.5, 0.0);
     }
 
-    /** Swims toward {@code to} at {@code speed} (blocks a tick), turning its body that way; never up out of the water nor onto land. */
-    void swim(Vec3 to, double speed) {
+    /**
+     * 4.2.5 (the owner: "they barely swim"): swims toward {@code to} at {@code speed} (blocks a tick) as a sea serpent does: on along its
+     * own heading, turning toward it no tighter than its long body allows (LordRules.turn), climbing or diving toward it (40 degrees at
+     * most); roaming ({@code rise} false) never higher than LordRules.under its size under the surface (the owner: "it does not usually
+     * come to the surface unless its attacking something"), hunting up to the surface itself; never down into the sea floor.
+     * Its motion is its own (what the water's drag takes is made up each tick), so it swims as fast as it says. It stops where land, or
+     * water too shallow for it, is ahead: true then. Out of the water it only turns (it falls as anything does).
+     */
+    boolean swim(ServerLevel level, Vec3 to, double speed, long now, boolean rise) {
         Vec3 here = middle();
         Vec3 way = to.m_82546_(here);
         double d = way.m_82553_();
-        Vec3 want = d < 1.0E-3 || speed <= 0.0 ? Vec3.f_82478_ : way.m_82490_(Math.min(speed, d * 0.25) / d);
-        if (this.m_20069_()) {
-            // the water's surface: it does not swim up out of it (a breach is its own move)
-            BlockPos above = BlockPos.m_274561_(here.f_82479_, here.f_82480_ + LordRules.HEIGHT * 0.5 + 0.5, here.f_82481_);
-            if (want.f_82480_ > 0.0 && this.m_9236_().m_6425_(above).m_76178_()) {
-                want = new Vec3(want.f_82479_, 0.0, want.f_82481_);
-            }
-            // the shore: it stops at the water's edge
-            BlockPos ahead = BlockPos.m_274561_(here.f_82479_ + want.f_82479_ * 12.0, here.f_82480_, here.f_82481_ + want.f_82481_ * 12.0);
-            if (this.m_9236_().m_6425_(ahead).m_76178_()) {
-                want = new Vec3(0.0, Math.min(0.0, want.f_82480_), 0.0);
-            }
+        double s = size();
+        if (now - this.lastSwim > 2) {
+            this.cruise = this.m_20184_(); // from a strike, a breach: on from what it is doing
         }
-        Vec3 v = this.m_20184_();
-        this.m_20256_(v.m_82549_(want.m_82546_(v).m_82490_(0.12)));
-        face(way, 5.0F);
-        double flat = Math.hypot(want.f_82479_, want.f_82481_);
-        float pitch = flat < 1.0E-3 && Math.abs(want.f_82480_) < 1.0E-3 ? 0.0F
-            : (float) Math.toDegrees(-Math.atan2(want.f_82480_, Math.max(1.0E-3, flat))) * 0.6F;
-        this.m_146926_(this.m_146909_() + (pitch - this.m_146909_()) * 0.15F);
+        this.lastSwim = now;
+        face(way, LordRules.turn(speed, s));
+        if (!this.m_20069_()) {
+            return false;
+        }
+        // climbing or diving toward it, between the surface and the floor
+        double flat = Math.hypot(way.f_82479_, way.f_82481_);
+        double pitch = d < 1.0E-3 ? 0.0 : Math.max(-40.0, Math.min(40.0, Math.toDegrees(-Math.atan2(way.f_82480_, Math.max(1.0E-3, flat)))));
+        int bx = (int) Math.floor(here.f_82479_);
+        int bz = (int) Math.floor(here.f_82481_);
+        double ceiling = level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz) - (rise ? 1.0 : LordRules.under(s));
+        double floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz) + LordRules.HEIGHT * 0.5 + 1.5;
+        if (here.f_82480_ > ceiling - 1.0 && pitch < 0.0) {
+            pitch = here.f_82480_ > ceiling ? 8.0 : 0.0;
+        }
+        if (here.f_82480_ < floor && pitch > 0.0) {
+            pitch = -8.0;
+        }
+        float tilt = this.m_146909_();
+        this.m_146926_(tilt + (float) Math.max(-2.5, Math.min(2.5, pitch - tilt)));
+        // on along its heading
+        double yaw = Math.toRadians(this.m_146908_());
+        double up = Math.toRadians(this.m_146909_());
+        Vec3 ahead = new Vec3(-Math.sin(yaw) * Math.cos(up), -Math.sin(up), Math.cos(yaw) * Math.cos(up));
+        boolean shore = shore(level, here, ahead, s);
+        Vec3 want = shore ? Vec3.f_82478_ : ahead.m_82490_(Math.min(speed, d * 0.25));
+        if (here.f_82480_ > ceiling && want.f_82480_ > -0.02) {
+            want = new Vec3(want.f_82479_, -0.02, want.f_82481_);
+        }
+        this.cruise = this.cruise.m_82549_(want.m_82546_(this.cruise).m_82490_(0.15));
+        this.m_20256_(this.cruise);
+        return shore;
+    }
+
+    /** Land, or water too shallow for it, ahead of its head on its heading {@code ahead} (6 blocks and two of its sizes on). */
+    boolean shore(ServerLevel level, Vec3 here, Vec3 ahead, double s) {
+        double reach = 6.0 + 2.0 * s;
+        double x = here.f_82479_ + ahead.f_82479_ * reach;
+        double z = here.f_82481_ + ahead.f_82481_ * reach;
+        if (level.m_6425_(BlockPos.m_274561_(x, here.f_82480_, z)).m_76178_()) {
+            return true;
+        }
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        return level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz) - level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz) < LordRules.HEIGHT + 1.0;
     }
 
     /** Turns its body toward {@code way} (level), at most {@code most} degrees this tick. */
@@ -349,17 +400,60 @@ public class LordOfTheCoast extends PathfinderMob {
         return d;
     }
 
+    /**
+     * 4.2.5: roaming: on to a place in open water 40 to 100 blocks off, mostly ahead of it (a long body turns wide), deep: between the
+     * sea floor and LordRules.under its size under the surface; land ahead: a place behind it, and it turns round.
+     */
     void roam(ServerLevel level, long now) {
-        if (this.roamTo == null || now >= this.roamUntil || this.roamTo.m_82554_(middle()) < 4.0) {
-            // a new place in the water 12 to 32 blocks off, near the depth it is
-            double a = this.m_217043_().m_188500_() * Math.PI * 2.0;
-            double r = 12.0 + this.m_217043_().m_188500_() * 20.0;
-            Vec3 at = middle().m_82520_(Math.cos(a) * r, (this.m_217043_().m_188500_() - 0.6) * 4.0, Math.sin(a) * r);
-            boolean water = !level.m_6425_(BlockPos.m_274561_(at.f_82479_, at.f_82480_, at.f_82481_)).m_76178_();
-            this.roamTo = water ? at : middle();
-            this.roamUntil = now + 160 + this.m_217043_().m_188503_(160);
+        Vec3 here = middle();
+        if (this.roamTo == null || now >= this.roamUntil || this.roamTo.m_82554_(here) < 8.0) {
+            this.roamTo = place(level, here, false);
+            this.roamUntil = now + 300 + this.m_217043_().m_188503_(300);
         }
-        swim(this.roamTo, LordRules.ROAM);
+        if (swim(level, this.roamTo, LordRules.ROAM, now, false) && !this.turning) {
+            this.roamTo = place(level, here, true);
+            this.roamUntil = now + 300;
+            this.turning = true;
+        } else if (this.turning && !shore(level, here, aheadLevel(), size())) {
+            this.turning = false;
+        }
+    }
+
+    /** 4.2.5: its head within its box's height (and 3) of the surface: near enough to breach. */
+    boolean nearSurface() {
+        Vec3 here = middle();
+        int surface = this.m_9236_().m_6924_(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(here.f_82479_), (int) Math.floor(here.f_82481_));
+        return here.f_82480_ > surface - LordRules.HEIGHT - 3.0;
+    }
+
+    /** Its heading, level. */
+    Vec3 aheadLevel() {
+        double yaw = Math.toRadians(this.m_146908_());
+        return new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
+    }
+
+    /** A place in open water to roam to: ahead of it (or behind it, {@code back}), deep enough for it. */
+    Vec3 place(ServerLevel level, Vec3 here, boolean back) {
+        double heading = Math.toRadians(this.m_146908_());
+        for (int tries = 0; tries < 12; tries++) {
+            double spread = tries < 8 ? Math.toRadians(100.0) : Math.PI;
+            double a = heading + (back ? Math.PI : 0.0) + (this.m_217043_().m_188500_() * 2.0 - 1.0) * spread;
+            double r = 40.0 + this.m_217043_().m_188500_() * 60.0;
+            double x = here.f_82479_ - Math.sin(a) * r;
+            double z = here.f_82481_ + Math.cos(a) * r;
+            int bx = (int) Math.floor(x);
+            int bz = (int) Math.floor(z);
+            int surface = level.m_6924_(Heightmap.Types.WORLD_SURFACE, bx, bz);
+            int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, bx, bz);
+            if (surface - floor < LordRules.HEIGHT + 6 || level.m_6425_(BlockPos.m_274561_(x, surface - 1.0, z)).m_76178_()) {
+                continue;
+            }
+            double top = surface - LordRules.under(size());
+            double bottom = floor + LordRules.HEIGHT * 0.5 + 2.0;
+            double y = bottom >= top ? bottom : bottom + this.m_217043_().m_188500_() * (top - bottom);
+            return new Vec3(x, y, z);
+        }
+        return here.m_82549_(aheadLevel().m_82490_(back ? -40.0 : 40.0));
     }
 
     /** Swims in, slows and coils when close, then strikes: a bite at arm's reach, a lunge from further, a breach at the surface. */
@@ -368,13 +462,18 @@ public class LordOfTheCoast extends PathfinderMob {
         double s = size();
         Vec3 aim = t.m_20182_().m_82520_(0.0, t.m_20206_() * 0.5, 0.0);
         double toBody = aim.m_82554_(middle());
-        if (now >= this.nextStrike && toBody < COIL_AT * s * 1.2) {
+        // close: it stops and coils (4.2.5: COIL_TICKS of it, every client easing its long body from the way it swam into the owner's
+        // coil, before it strikes from it), turning to face its prey; far: the swim's full speed, up to its prey
+        boolean close = toBody < COIL_AT * s;
+        this.coiling = close ? this.coiling + 1 : 0;
+        if (now >= this.nextStrike && close && this.coiling >= COIL_TICKS) {
             Vec3 bite = mouthAt(LordAnims.BITE, LordRules.BITE_AT);
             if (bite.m_82554_(aim) < LordRules.BITE_REACH * s) {
                 begin(LordAnims.BITE, now);
                 return;
             }
-            if (!t.m_20069_() && this.m_20069_() && !this.m_9236_().m_6425_(BlockPos.m_274561_(aim.f_82479_, aim.f_82480_ - 2.0, aim.f_82481_)).m_76178_()) {
+            if (!t.m_20069_() && this.m_20069_() && nearSurface() && !this.m_9236_().m_6425_(BlockPos.m_274561_(aim.f_82479_, aim.f_82480_ - 2.0,
+                aim.f_82481_)).m_76178_()) {
                 begin(LordAnims.JUMP, now); // someone over the water (a boat, the edge): it breaches at them
                 return;
             }
@@ -383,9 +482,12 @@ public class LordOfTheCoast extends PathfinderMob {
                 return;
             }
         }
-        // close: slow (it coils, the client sees it slow); far: the swim's full speed
-        double speed = toBody < COIL_AT * s ? LordRules.ROAM * 0.5 : LordRules.HUNT;
-        swim(aim, speed);
+        if (this.m_9236_() instanceof ServerLevel level) {
+            swim(level, aim, close ? 0.0 : LordRules.HUNT, now, true);
+        }
+        if (close) {
+            face(aim.m_82546_(middle()), 2.0F);
+        }
     }
 
     void begin(int anim, long now) {
@@ -414,10 +516,14 @@ public class LordOfTheCoast extends PathfinderMob {
         double s = size();
         Vec3 ahead = new Vec3(-Math.sin(Math.toRadians(this.m_146908_())), 0.0, Math.cos(Math.toRadians(this.m_146908_())));
         if (this.shot == LordAnims.LUNGE && age >= DASH_FROM && age < at) {
-            this.m_20256_(ahead.m_82490_(DASH * s).m_82520_(0.0, v.f_82480_ * 0.5, 0.0));
+            // 4.2.5: the dash at its prey (up or down too: it strikes from under them), no further than to them by the strike
+            Vec3 way = t != null && t.m_6084_() ? t.m_20182_().m_82520_(0.0, t.m_20206_() * 0.5, 0.0).m_82546_(middle()) : ahead;
+            double d = way.m_82553_();
+            double go = Math.min(DASH * s, d / Math.max(1, at - age));
+            this.m_20256_(d < 1.0E-3 ? Vec3.f_82478_ : way.m_82490_(go / d));
         } else if (this.shot == LordAnims.JUMP && age == LEAP_AT && this.m_20069_()) {
             this.m_20242_(false);
-            this.m_20256_(ahead.m_82490_(LEAP_AHEAD * s).m_82520_(0.0, LEAP_UP * Math.sqrt(s), 0.0));
+            this.m_20256_(ahead.m_82490_(LEAP_AHEAD * s).m_82520_(0.0, LEAP_UP * Math.pow(s, 0.25), 0.0));
             PieceSounds.play(this, "piece.lord.splash", 3.0F, 1.0F);
         } else if (this.shot != LordAnims.JUMP || this.m_20069_()) {
             this.m_20256_(v.m_82490_(0.8)); // it holds still in the water as it strikes
@@ -469,7 +575,7 @@ public class LordOfTheCoast extends PathfinderMob {
         Vec3 flat = new Vec3(away.f_82479_, 0.0, away.f_82481_);
         double l = flat.m_82553_();
         Vec3 to = middle().m_82549_(l < 1.0E-3 ? new Vec3(20.0, -6.0, 0.0) : flat.m_82490_(20.0 / l).m_82520_(0.0, -6.0, 0.0));
-        swim(to, LordRules.FLEE);
+        swim(level, to, LordRules.FLEE, now, false);
         boolean seen = anyone(level, LordRules.GONE);
         if (now >= this.fleeUntil || !seen) {
             com.hexhaki.piece.server.LordServer.gone(this);
