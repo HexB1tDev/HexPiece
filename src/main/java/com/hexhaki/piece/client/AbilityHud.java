@@ -128,6 +128,13 @@ public final class AbilityHud {
         if (style.sword() && SwordClient.katana(player.m_19879_()) != null) {
             int anim = SwordClient.anim(player.m_19879_());
             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
+            // 4.2.2: the katana fights only selected in the hotbar: otherwise its moves are dim
+            if (com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) == null) {
+                combat = false;
+                if (anim == SwordAnims.NONE) {
+                    sword = "not selected";
+                }
+            }
         }
         // the fruit: a kit fruit (Pika, Magu, Gura) or the Gomu fruit (Gear 5)
         String fruit = null;

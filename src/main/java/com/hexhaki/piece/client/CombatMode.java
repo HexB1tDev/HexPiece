@@ -36,6 +36,10 @@ import net.minecraftforge.fml.common.Mod;
  *       PieceHooks#fruitKeysActive}); the kit's bound abilities keep their keys. (The original's "powers off" is not used: it turns
  *       Haki off too.)</li>
  * </ul>
+ * 4.2.2 (the owner: "why is there a mode? Like when you press R enough times, it says combat off. I don't need this. There's already
+ * control, like holding R toggles the powers"): no "combat off" any more. Combat mode is simply on for a styled player whenever the
+ * fruit does not have the keys ({@link #keys} turns it back on by itself: with no fruit always, with the Gomu fruit outside Devil
+ * Fruit mode); a tap of R only swaps between the style and an eaten fruit (2.1.3); holding R still turns every power off and on.
  * A player who has not set sail with a style keeps R as the original had it. The presses are taken before the original's key handling
  * (a higher priority on the same tick, both use consumeClick), so it never sees the ones that were R's here. While combat mode is on,
  * the fighting style throws its moves ({@link StyleInput}), a relaxed stance may be held ({@link StanceLayer}) and a badge sits over
@@ -138,6 +142,11 @@ public final class CombatMode {
         if (on && zoan()) {
             set(false); // 3.7.7: transformed: only the fruit
         }
+        // 4.2.2: never "combat mode off": on again by itself whenever the fruit does not have the keys and the powers are on
+        if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil
+            && (!FruitClient.owned() || GearClientState.hasFruit)) {
+            set(true);
+        }
         if (minecraft.f_91080_ != null) {
             pressedAt = -1; // the original drains R under a screen
             return;
@@ -205,17 +214,19 @@ public final class CombatMode {
         }
     }
 
-    /** R: combat mode on or off, or, with a fruit eaten, from the style to the fruit and back. */
+    /** R: with a fruit eaten, from the style to the fruit and back (4.2.2: with no fruit, nothing: the style is always on). */
     static void swap(Minecraft minecraft) {
         boolean gear = GearClientState.hasFruit;
         if (!gear && !FruitClient.owned()) {
-            set(!on);
             return;
         }
+        String said = on ? "Combat stance dropped" : "Combat stance: " + PieceClient.self().style().display();
+        minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_(said), true);
         if (on) {
             set(false);
             if (gear && !GearClientState.devilFruitMode()) {
                 GearKeys.switchMode();
+                switchingUntil = now(minecraft) + SWITCH_GRACE; // 4.2.2: the server's Devil Fruit mode awaited before it turns back on
             }
         } else {
             if (gear && GearClientState.devilFruitMode()) {

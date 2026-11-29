@@ -93,8 +93,10 @@ public final class HolsterHand {
             if (SwordClient.swing(anim)) {
                 return;
             }
-            if (empty && anim == SwordAnims.NONE && !StanceLayer.swordsman(player) && !WifiPull.held(player)) {
-                return; // the hand empty, out of the Swordsman's combat mode, the sword doing nothing: the game's own hand
+            if (empty && anim == SwordAnims.NONE && !WifiPull.held(player)) {
+                // the hand empty and the sword doing nothing: the game's own hand (4.2.2: the katana fights only selected, so an empty
+                // hand is the game's own, not the hand on the hilt at the hip; its sheathing as it is put away still plays here)
+                return;
             }
             float partial = event.getPartialTick();
             float ticks = SwordClient.ticks(player, partial);

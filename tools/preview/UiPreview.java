@@ -389,6 +389,9 @@ public class UiPreview {
         Object[][] huds = {
             {"Swordsman, katana sheathed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
                 java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
+            // 4.2.2: the katana fights only selected in the hotbar: unselected its rows are dim, and no "combat mode off" ever
+            {"Swordsman, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), false,
+                java.util.List.of("Combo", "", "", ""), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
             {"Swordsman, drawn, Armament + Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
                 java.util.List.of("Combo", "", "", ""), "drawn", "Pika Pika", 0xFFFFE070, false, java.util.List.of(), true, true, true, true, haki, 41, 100)},
             {"Black Leg", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,

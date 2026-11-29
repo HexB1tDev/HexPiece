@@ -38,7 +38,9 @@ public final class StyleInput {
             return false;
         }
         PieceProfile self = PieceClient.self();
-        boolean hand = player.m_21205_().m_41619_() || self.style().sword() && KatanaItem.of(player.m_21205_()) != null;
+        // 4.2.2 (the owner: "having swordsman on and not having the sword in your hand, then it shouldn't do anything ... just normal
+        // Minecraft default"): a Swordsman's moves only with the katana selected; the other styles' with the hand empty
+        boolean hand = self.style().sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
         return hand && CombatMode.on() && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
     }
 

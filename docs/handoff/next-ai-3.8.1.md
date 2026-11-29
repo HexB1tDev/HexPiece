@@ -1925,3 +1925,24 @@ Shank did against the Sea Beast. Um, yeah, just make it look more threatening, m
 lightning goes further. I don't know. And also, don't want it to deal damage. I want it to be a pure stun and have a longer cooldown as
 well. Um,"
 ("Shank" is Shanks; "the Sea Beast" is the Lord of the Coast he stared down with his Haki. The message ends mid-sentence: more may come.)
+
+## 83. 4.2.2: no combat mode; the Swordsman's sword only when selected (82 items 1 and 2)
+- 4.2.1's runs: Build #330 and Release #212 GREEN.
+- READ: combat mode (R) was the owner's own (2.1.2: "same as HexGhoul tap R to enable combat") and so was the keys panel (2.2.2: "every
+  combat style should be together with the haki ... same menu"). Their words now ("why is there a mode? ... it says combat off. I don't
+  need this. There's already control, like holding R toggles the powers. So why is this menu a thing?") were taken as: the combat
+  mode's on/off goes (the "combat mode off" panel they pictured); the keys panel itself stays (ask if they want it gone too).
+- client/CombatMode: keys() turns combat mode back on by itself whenever the fruit does not have the keys and the powers are on (no
+  fruit: always; the Gomu fruit: outside Devil Fruit mode, with SWITCH_GRACE both ways); swap() does nothing without a fruit; with a
+  fruit R still swaps style/fruit (2.1.3), and says "Combat stance: X" / "Combat stance dropped" itself (server/StyleServer.combat no
+  longer messages: it would at every login). Holding R (3.5.9) unchanged.
+- ui/AbilityPanel: no "combat mode off" subtitle and no "Combat mode" row; moves that cannot come out are dim. HudTests updated.
+- The sword (the owner: "It's only meant to be used when you actually select it in the hotbar ... not having the sword in your hand,
+  then it shouldn't do anything ... normal Minecraft default"): server/SwordServer.free needs the katana as the main-hand item (2.5.8's
+  empty-hand fighting gone); legend(): Yoru/Gryphon out when selected, back when put away; client/StyleInput.ready: a Swordsman's moves
+  only with the katana selected; client/StanceLayer.wanted: the left hand on the hilt only with it selected; client/sword/HolsterHand: an
+  empty hand is the game's own (the sheathing as it is put away still plays); client/AbilityHud: the katana's rows dim and "katana not
+  selected" while it is not in the hand. The katana is still worn at the hip whatever is selected (a look, not asked to change).
+- Render: docs/images/panel-no-combat-mode-4.2.2.png (katana selected, not selected, Black Leg). UiPreview scene "Swordsman, katana not
+  selected".
+- NEXT: 82 item 3, the G tap (4.2.3).

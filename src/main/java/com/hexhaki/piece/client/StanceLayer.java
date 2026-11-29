@@ -68,7 +68,8 @@ public final class StanceLayer {
 
     /** The stance {@code player} should show now, or null. */
     static String wanted(AbstractClientPlayer player, FightingStyle style) {
-        boolean hand = player.m_21205_().m_41619_() || style != null && style.sword() && KatanaItem.of(player.m_21205_()) != null;
+        // 4.2.2: a Swordsman's stance (the left hand on the hilt) only with the katana selected; the other styles' with the hand empty
+        boolean hand = style != null && style.sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
         if (style == null || style.stance() == null || !player.m_6084_() || player.m_5833_() || player.m_20159_()
             || !hand || player.m_6117_() || player.m_6147_()) {
             return null; // 2.1.3: also while using an item (a shield, food in the off hand) or on a ladder or vine

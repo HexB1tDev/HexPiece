@@ -59,7 +59,7 @@ import net.minecraftforge.fml.common.Mod;
  *       the offhand; never a container inside it or the ender chest), the one in the main hand; else the one used last while it is
  *       still carried (each katana carries an id in its NBT, so moving it round the inventory keeps it the same sword); else the first
  *       by slot. Everyone sees it at the hip ({@link S2CSword}), whatever their style.</li>
- *   <li><b>Drawing</b>: only a Swordsman in combat mode (R) with nothing but the katana (or nothing) in the main hand draws it, and
+ *   <li><b>Drawing</b>: only a Swordsman with the katana selected (4.2.2: the item in the main hand; never with the hand empty) draws it, and
  *       only by attacking: a cut, the charge or the quick draw. 2.2.1 (the owner: "Don't make the blade usable until it's fully
  *       unsheathed ... It should be the only drawback from having the swordsman ... Unless it's a quick draw"): from the saya, a cut
  *       or the charge first plays the slow draw ({@link SwordRules#DRAW_TICKS}) and nothing can be done until the blade is out; a
@@ -236,13 +236,20 @@ public final class SwordServer {
         return profile.chosen() && profile.style().sword() && StyleServer.inCombat(player);
     }
 
-    /** Free to fight with the sword: alive, nothing else in the hand or in use, not swimming, climbing or riding. */
+    /**
+     * Free to fight with the sword: alive, the katana selected, nothing in use, not swimming, climbing or riding. 4.2.2 (the owner: "when
+     * you activate the combat, right, and you're a swordsman, like your sword, regardless if you're holding it or not, like regardless if
+     * it's selected on the hotbar or not, you're still gonna use it. This is not meant to happen. It's only meant to be used when you
+     * actually select it in the hotbar ... having swordsman on and not having the sword in your hand, then it shouldn't do anything. I
+     * mean, just normal Minecraft default"): the katana must be the item in the main hand (until 4.2.1 an empty hand fought with the
+     * katana at the hip too, 2.5.8). Selected, a legendary blade comes out by itself ({@link #legend}); put away, it goes back.
+     */
     static boolean free(ServerPlayer player, State state) {
         if (!player.m_6084_() || player.m_5833_() || player.m_6117_() || player.m_6069_() || player.m_6147_() || player.m_20159_()) {
             return false;
         }
-        ItemStack main = player.m_21205_();
-        return main.m_41619_() || KatanaItem.of(main) != null;
+        Katana held = KatanaItem.of(player.m_21205_());
+        return held != null && held == state.katana;
     }
 
     static boolean ready(ServerPlayer player, State state) {
@@ -593,8 +600,9 @@ public final class SwordServer {
 
     /**
      * 2.2.7 (the owner: "Yoru ... is pulled out whenever the user activates the combat style and is put back only when deactivating
-     * combat mode/switching to fruit, same for gryphon"): a legendary blade is drawn (its full draw) the moment its Swordsman is in
-     * combat mode with a free hand, is never sheathed for being idle, and goes back (its full sheathe) only when the fight is over.
+     * combat mode/switching to fruit, same for gryphon"): a legendary blade is drawn (its full draw) the moment its Swordsman is ready
+     * (4.2.2: the blade selected in the hotbar), is never sheathed for being idle, and goes back (its full sheathe) when it is put away
+     * (another slot), the fruit takes the keys or the fight is otherwise over.
      */
     static void legend(ServerPlayer player, State state, long now) {
         if (ready(player, state)) {

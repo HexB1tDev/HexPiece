@@ -121,7 +121,7 @@ public final class StyleServer {
             SwordServer.stop(player);
         }
         PieceNetwork.around(player, stance(player, on ? profile.style() : null));
-        player.m_5661_(Component.m_237113_(on ? "Combat stance: " + profile.style().display() : "Combat stance dropped"), true);
+        // 4.2.2: no word here (combat mode now comes on by itself at every login and respawn: client/CombatMode says it on R's swap)
     }
 
     /** 3.5.8: an Iron Fist key let go (Meteor Fist's hold) or N (Galaxy Impact): {@code code} as C2SStyleAction carries it. */

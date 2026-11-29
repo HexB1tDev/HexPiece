@@ -80,11 +80,10 @@ public final class AbilityPanel {
             rows.add(Row.of(key(in, "menu"), "Captain's Log", DIM));
             return new Panel(in.fruit().toUpperCase(java.util.Locale.ROOT), "devil fruit", in.fruitColour(), -1.0, rows);
         }
+        // 4.2.2 (the owner: "why is there a mode? ... I don't need this"): no "combat mode off" and no key to turn it on; a style whose
+        // moves cannot come out now (the Swordsman without the katana selected) shows them dim
         String subtitle;
-        if (!in.combat()) {
-            subtitle = "combat mode off";
-            rows.add(Row.of(key(in, "toggle"), "Combat mode", TEXT));
-        } else if (in.sword() != null) {
+        if (in.sword() != null) {
             subtitle = "katana " + in.sword();
         } else {
             subtitle = in.style().equals("Bare Hands") ? "no style yet" : "combat";
@@ -96,7 +95,7 @@ public final class AbilityPanel {
             style(in, rows);
         }
         if (!in.combat()) {
-            // the style's moves wait for combat mode: shown, dim
+            // the style's moves cannot come out now: shown, dim
             for (int i = before; i < rows.size(); i++) {
                 Row row = rows.get(i);
                 rows.set(i, new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of()));

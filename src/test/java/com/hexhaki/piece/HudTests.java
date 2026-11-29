@@ -73,7 +73,8 @@ public final class HudTests {
 
     static void off() {
         AbilityPanel.Panel panel = AbilityPanel.of(input("Six Powers", false, null, null, false, false));
-        Check.that(panel.title().equals("SIX POWERS") && has(panel, "R", "Combat mode"), "combat mode off: the style and Haki, and the key that turns it on");
+        Check.that(panel.title().equals("SIX POWERS") && !has(panel, "R", "Combat mode") && !panel.subtitle().contains("combat mode off"),
+            "4.2.2: no combat mode to turn on, never \"combat mode off\"");
         Check.that(has(panel, "Ctrl+R", "Armament") && has(panel, "G", "King's Awakening (tap / hold)"), "Haki's keys listed with the style, in any form");
         Check.that(AbilityPanel.seconds(30).equals("1.5s") && AbilityPanel.seconds(400).equals("20s"), "recharges in seconds");
     }
