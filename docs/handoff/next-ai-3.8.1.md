@@ -2219,3 +2219,16 @@ its jaws, the body one stiff loop down into the water), then: "they're way too s
 - Next: 88 item 7: villages from FREE-TO-USE public schematics (small, varied, on islands by chance, humans and pirates living there,
   bars). Find schematics whose licence allows it (CC0 / public domain / explicitly free to use and redistribute); keep the licence and
   the source with them; if none can be found with a clear licence, build the village pieces ourselves in code and say so.
+
+## 96. Villages (88 item 7): the search for free-to-use schematics, and the plan (IN PROGRESS for 4.3.1)
+- Searched (web and GitHub's licence filter): no village schematic set with a clear free-to-use licence (CC0, public domain, or an
+  explicit "free to use and redistribute") exists that could be found. The schematic sites (minecraftmaps, createmod, structmatic,
+  mineschematic, planetminecraft) say "free to download" with no licence; the village datapacks on Modrinth/CurseForge are ARR, a custom
+  licence, "personal use only", or built from Mojang's own village pieces (Mojang's, not free to ship); GitHub's CC0-licensed Minecraft
+  repositories hold circles, redstone and tools, no villages.
+- So the villages are built here, our own designs (the owner's to use as they like): tools/village_build.py writes structure files
+  (data/hexhaki/structures/village/*.nbt, gzipped NBT, DataVersion 3465) of small seaside villages of a few kinds (cottages, a tavern
+  with its bar, market stalls, a well, lamp posts; a pirate cove with a pirate tavern and its flag), with their people in them (townsfolk,
+  pirates in the bars; ForgeData HexPieceStays, PersistenceRequired); a jigsaw structure of one piece each
+  (data/hexhaki/worldgen/structure, template_pool, structure_set random_spread, a biome tag of land biomes), in the formats of vanilla
+  1.20.1's own files (misode/mcmeta 1.20.1-data). If the owner sends a schematic they know is free, it can go in as one more piece.
