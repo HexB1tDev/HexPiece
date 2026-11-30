@@ -285,6 +285,9 @@ public class ShipEntity extends Entity {
         double[] w = new double[3];
         this.physics.toWorld(r.x, r.y, r.z, w);
         move.m_20372_(passenger, w[0], w[1], w[2]);
+        // 4.6.0 (the owner: "walking in boats is still ridiculously buggy"): on her deck is on the ground (Minecraft looked under her,
+        // into the sea, and thought everyone aboard was in the air): what stands on her tops is on the ground, on both sides
+        passenger.m_6853_(r.onGround || this.grid != null && r.grounded(this.grid));
     }
 
     @Override

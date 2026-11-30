@@ -137,6 +137,19 @@ public final class ShipRider {
      * Whether it has gone overboard: off the ship's box by more than a block across, or more than two blocks under its keel (it fell
      * past the hull into the sea).
      */
+    /**
+     * 4.6.0 (the owner: "walking in boats is still ridiculously buggy"): whether its feet stand on one of her tops now (within
+     * {@link #FOOTING} over it): on the ground, as on land. Her riders are the ship's passengers, and Minecraft finds the ground under a
+     * passenger in the world (the sea under her): it thought everyone aboard was in the air (the Light fruit's air pose while walking her
+     * deck, a sword's air cuts, a jump that never came).
+     */
+    public boolean grounded(ShipGrid g) {
+        double[] d = collide(g, this.x, this.y + FOOTING, this.z, 0.0, -2.0 * FOOTING, 0.0);
+        return d[1] > -2.0 * FOOTING + 1.0E-9;
+    }
+
+    public static final double FOOTING = 0.03;
+
     public boolean overboard(ShipGrid g) {
         double h = this.width * 0.5;
         return this.x + h < -1.0 || this.z + h < -1.0 || this.x - h > g.sx + 1.0 || this.z - h > g.sz + 1.0 || this.y < -2.0;

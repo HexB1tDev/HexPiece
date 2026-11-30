@@ -602,6 +602,7 @@ m_6426_ ()Lrf;
 m_6426_ ()Lri;
 m_6426_ ()Lrk;
 m_6443_ (Ljava/lang/Class;Leed;Ljava/util/function/Predicate;)Ljava/util/List;
+m_6453_ (DDDFFIZ)V
 m_6469_ (Lben;F)Z
 m_6596_ ()V
 m_6643_ ()I
@@ -612,6 +613,7 @@ m_6761_ (I)Z
 m_6815_ (I)Lbfj;
 m_6836_ (ILcfz;)V
 m_6844_ (Lbfo;)Lcfz;
+m_6853_ (Z)V
 m_6885_ ()V
 m_6907_ ()Ljava/util/List;
 m_6924_ (Ldhk$a;II)I

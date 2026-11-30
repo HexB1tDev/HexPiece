@@ -29,6 +29,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | Build #375, Release #248: GREEN |
 | 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | Build #376, Release #249: GREEN |
 | 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | Build #377, Release #250: GREEN |
+| 4.6.0 | the owner's item 14: riders on the ground aboard, crew turns without being dragged, Shift lets go of the helm at once, helm faces aft (section 7g) | pushed; runs: check them |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -119,6 +120,14 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    And (in Portuguese): "I hit my usage limit while you were working, but it has already been reset. Please continue from where you
    stopped."
    (OPEN: section 7e.)
+
+14. THE OWNER after 4.5.9 (verbatim, with a screenshot: third person from the front, the player on the pirate brig's deck, legs
+   bent at the knees mid-stride and leaning, arms out, the crew behind): "walking in boats is still ridiculously buggy"
+   Then (verbatim, with a screenshot in first person on the brig's deck: pirates and marines aboard, one at the rail): "and npcs are
+   tweaking"
+   Then (verbatim, with a screenshot from above: the player at the brig's helm on her quarterdeck, the wheel standing across her, the
+   helm line on screen): "shift also does not allow you to quit the helm and the helm is spawning side ways"
+   (OPEN: section 7g.)
 
 HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-remote tool `get_session` (no id) gives this
 session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
@@ -443,6 +452,31 @@ minimize lag and possible bugs"). One version a step, each released and green be
   as the ships are now.
 
 
+
+### 7g. 4.6.0 BUILT: the owner's item 14 (walking aboard, "npcs are tweaking", Shift at the helm, the helm sideways)
+- On the ground aboard: every rider is the ship's passenger, and Minecraft finds a passenger's ground in the world (Entity.move in
+  travel(), which LivingEntity.aiStep runs for passengers too: the sea under her): everyone aboard was "in the air" on both sides.
+  The original's LightClient picks light_air when !onGround (javap: m_20096_, then m_20184_ and the walk speed for light_walk /
+  light_idle): the owner's first picture (bent legs mid-stride) is that pose; SwordCombo.branch(onGround), Knockdowns, Tumbles and
+  many moves read it too. FIX: ShipEntity.positionRider (m_19956_, both sides, after every rider's tick) sets onGround
+  (Entity.m_6853_, proven) from the rider's own (r.onGround: stepped riders) or ShipRider.grounded(grid) (feet within FOOTING 0.03
+  of one of her tops). ShipTests.footing.
+- NPCs "tweaking": the server sends a passenger only its turns (ClientboundMoveEntityPacket.Rot); the client's
+  handleMoveEntity does lerpTo(its place now, the turn, 3 steps), and LivingEntity.aiStep eases the body to that stale place for
+  3 ticks while the ship carries it on: pulled back along her way, set on her deck again by positionRider, its legs walking the pull.
+  FIX: SeaFighter.m_6453_ (lerpTo) while riding a ShipEntity: the turn taken as it is (setYRot, setXRot), no ease. New proof:
+  PathfinderMob m_6453_ (the super call; joined.tsrg declares it only on Entity, LivingEntity and an unrelated class). Not done for
+  other mobs or remote players aboard (the same pull would show on them; tell the next AI if the owner sees it).
+- Shift at the helm: by the code it already sent LEAVE and the server let go; but nothing showed until the server's next state
+  (the helm's line stayed up, one stood held behind the wheel). FIX: ShipClient.helm: Shift sends LEAVE and lets go here at once
+  (ship.pilot = -1), with "You let go of the helm. Walk her deck; hold Shift to get off her." If the owner still cannot leave it,
+  look at the server's LEAVE (ShipServer.handle) with a log line.
+- The helm sideways: a helm's own state faces north (its wheel across an east-bowed ship). ShipPlans.HELM is now
+  "hexhaki:ship_helm[facing=west]" (ShipHelmBlock.bow = facing's opposite = east = the plan's +X; a player's helm placed looking
+  at the bow faces the same way); NpcShips.spawn reads "[facing=west]" for a ShipHelmBlock (and "[facing=south]" for a cannon).
+  helmStand puts the helmsman at bowX -1.1 (aft of it): behind the wheel now. New proof: Direction.WEST. ShipTests.plans checks it.
+  The helm's model is unchanged (judged in 4.3.8): only its facing; NOT rendered here.
+- NOT seen in game (only the owner can).
 
 ## 5. This session's tools and how-tos
 

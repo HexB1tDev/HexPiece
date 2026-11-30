@@ -15,7 +15,7 @@ public final class ShipPlanShots {
         0x42301C), Map.entry("minecraft:oak_planks", 0xB08A55), Map.entry("minecraft:spruce_fence", 0x5E4428), Map.entry("minecraft:spruce_log",
         0x4A3420), Map.entry("minecraft:black_wool", 0x1C1C20), Map.entry("minecraft:white_wool", 0xEDEDED), Map.entry("minecraft:blue_wool",
         0x35399D), Map.entry("hexhaki:ship_helm", 0xC09050), Map.entry("hexhaki:ship_cannon", 0x2E2E33), Map.entry("minecraft:cobblestone", 0x7A7A7A),
-        Map.entry("hexhaki:ship_cannon[facing=south]", 0x2E2E33));
+        Map.entry("hexhaki:ship_cannon[facing=south]", 0x2E2E33), Map.entry("hexhaki:ship_helm[facing=west]", 0xC09050));
     static final int[][] FACE = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     static BufferedImage shot(ShipPlans.Plan p, double[] eye, double[] target, int w, int h) {

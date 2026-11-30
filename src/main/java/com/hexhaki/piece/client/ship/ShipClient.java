@@ -392,6 +392,12 @@ public final class ShipClient {
             PieceNetwork.toServer(new C2SShip(C2SShip.LEAVE, ship.m_19879_(), 0, 0, 0, 0));
             sails = 0;
             shiftHeld = GET_OFF_TICKS; // leaving the helm never gets one off her with the same press
+            // 4.6.0 (the owner: "shift also does not allow you to quit the helm"): let go at once here (not a tick or two later, when the
+            // server's next state says so: meanwhile the helm's line stayed up and one stood held behind the wheel), and told so
+            ship.pilot = -1;
+            hintIn = 60;
+            player.m_5661_(Component.m_237113_("You let go of the helm. Walk her deck; hold Shift to get off her."), true);
+            return;
         }
         if (--hintIn <= 0) {
             hintIn = 10;

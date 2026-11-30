@@ -788,15 +788,15 @@ public final class NpcShips {
         BlockState[] states = new BlockState[plan.palette().length];
         states[0] = Blocks.f_50016_.m_49966_();
         for (int i = 1; i < states.length; i++) {
-            // 4.5.8: "[facing=south]" turns a cannon's barrel to +Z (ShipPlans.CANNON_SOUTH)
+            // 4.5.8: "[facing=south]" turns a cannon's barrel to +Z (ShipPlans.CANNON_SOUTH); 4.6.0: "[facing=west]" her helm's wheel aft
             String name = plan.palette()[i];
-            boolean south = name.endsWith("[facing=south]");
-            String[] id = (south ? name.substring(0, name.indexOf('[')) : name).split(":", 2);
+            net.minecraft.core.Direction facing = name.endsWith("[facing=south]") ? net.minecraft.core.Direction.SOUTH
+                : name.endsWith("[facing=west]") ? net.minecraft.core.Direction.WEST : null;
+            String[] id = (name.indexOf('[') >= 0 ? name.substring(0, name.indexOf('[')) : name).split(":", 2);
             Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id[0], id[1]));
             states[i] = block == null ? Blocks.f_50016_.m_49966_() : block.m_49966_();
-            if (south && block instanceof ShipCannonBlock) {
-                states[i] = states[i].m_61124_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_,
-                    net.minecraft.core.Direction.SOUTH);
+            if (facing != null && (block instanceof ShipCannonBlock || block instanceof ShipHelmBlock)) {
+                states[i] = states[i].m_61124_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_, facing);
             }
         }
         ShipGrid grid = ShipAssembly.grid(level, plan.sx(), plan.sy(), plan.sz(), plan.cells().clone(), states);

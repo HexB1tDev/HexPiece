@@ -496,3 +496,7 @@ M net/minecraftforge/client/event/RenderNameTagEvent getEntity ()Lnet/minecraft/
 
 # --- 4.5.8: the sides' ships fight (ship/NpcShips' duels; their +Z cannons face south) --------------------------------------------------
 F net/minecraft/core/Direction SOUTH Lnet/minecraft/core/Direction;   # [srg] joined.tsrg ha (C_4687_ Direction) "d SOUTH 122336", beside "c NORTH 122335" proven (enum constants keep their names)
+
+# --- 4.6.0: the sides' ships' helm faces aft (ShipPlans.HELM "[facing=west]") ----------------------------------------------------------
+F net/minecraft/core/Direction WEST Lnet/minecraft/core/Direction;   # [srg] joined.tsrg ha (C_4687_ Direction) "e WEST 122337", beside "c NORTH 122335" proven (enum constants keep their names)
+M net/minecraft/world/entity/PathfinderMob m_6453_ (DDDFFIZ)V   # [srg] lerpTo, SeaFighter's super call: joined.tsrg declares "a (DDDFFIZ)V m_6453_" only on bfj (Entity, 6453), bfz (LivingEntity = intermediary class_1309, 20976) and bvc (31916, not a Mob); PathfinderMob and Mob (bgb = class_1308) inherit LivingEntity's

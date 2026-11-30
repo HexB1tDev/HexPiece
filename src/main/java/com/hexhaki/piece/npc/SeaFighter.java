@@ -393,6 +393,21 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return other instanceof ServerPlayer player && ProfileServer.of(player).faction() == this.faction().enemy();
     }
 
+    /**
+     * 4.6.0 (the owner: "and npcs are tweaking"): aboard a ship, a turn told by the server is taken as it is. Minecraft eases a body to
+     * where the server's turn found it (its place then, over three ticks) while the ship carries it on: each tick it was pulled back
+     * along her way and set on her deck again, and its legs walked that pull (every turn of its head or body, a few ticks of flailing).
+     */
+    @Override
+    public void m_6453_(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        if (this.m_20202_() instanceof com.hexhaki.piece.ship.ShipEntity) {
+            this.m_146922_(yaw);
+            this.m_146926_(pitch % 360.0F);
+            return;
+        }
+        super.m_6453_(x, y, z, yaw, pitch, steps, teleport);
+    }
+
     /** 4.5.8: its foe, for ship/ShipCrowd (aboard a ship it closes on them across her deck). */
     @Override
     public LivingEntity crewFoe() {

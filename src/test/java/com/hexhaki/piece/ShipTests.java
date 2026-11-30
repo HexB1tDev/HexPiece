@@ -67,6 +67,7 @@ public final class ShipTests {
         plans();
         upright();
         crewSpots();
+        footing();
         hidden();
         duels();
         steers();
@@ -790,11 +791,13 @@ public final class ShipTests {
             int sails = 0;
             for (int c : p.cells()) {
                 String id = c == 0 ? "" : p.palette()[c];
-                helm += id.equals("hexhaki:ship_helm") ? 1 : 0;
+                helm += id.startsWith("hexhaki:ship_helm") ? 1 : 0;
                 cannons += id.startsWith("hexhaki:ship_cannon") ? 1 : 0;
                 sails += id.endsWith("_wool") ? 1 : 0;
             }
-            Check.that(helm == 1 && p.palette()[p.cells()[p.helm()]].equals("hexhaki:ship_helm"), "one helm, where the plan says");
+            Check.that(helm == 1 && p.palette()[p.cells()[p.helm()]].startsWith("hexhaki:ship_helm"), "one helm, where the plan says");
+            // 4.6.0: her wheel faces aft (west), so her bow (away from its face: ShipHelmBlock.bow) is her +X
+            Check.that(p.palette()[p.cells()[p.helm()]].endsWith("[facing=west]"), "her helm's wheel faces aft, her bow +X");
             Check.that(cannons == 4 && sails > 60, "four cannons and her sails (" + cannons + ", " + sails + ")");
             // 4.5.8: every cannon's barrel out over her side (a cannon faces north, -Z, unless "[facing=south]")
             for (int i = 0; i < p.cells().length; i++) {
@@ -864,6 +867,25 @@ public final class ShipTests {
                 }
             }
         }
+    }
+
+    /**
+     * 4.6.0 (the owner: "walking in boats is still ridiculously buggy"): a rider standing on her deck is on the ground (ShipRider.grounded),
+     * a hand over it or in the air over her side is not.
+     */
+    static void footing() {
+        com.hexhaki.piece.ship.ShipPlans.Plan p = com.hexhaki.piece.ship.ShipPlans.pirate();
+        ShipGrid g = planGrid(p);
+        double deck = com.hexhaki.piece.ship.ShipPlans.DECK + 1;
+        double[][] spots = com.hexhaki.piece.ship.ShipPlans.crewSpots(p, 8);
+        for (double[] spot : spots) {
+            com.hexhaki.piece.ship.ShipRider r = new com.hexhaki.piece.ship.ShipRider(spot[0], deck, spot[1]);
+            Check.that(r.grounded(g), "standing on her deck: on the ground");
+            r.y = deck + 0.2;
+            Check.that(!r.grounded(g), "a hand over it: in the air");
+        }
+        com.hexhaki.piece.ship.ShipRider over = new com.hexhaki.piece.ship.ShipRider(13.5, deck, -1.5);
+        Check.that(!over.grounded(g), "over her side: in the air");
     }
 
     /** 4.5.7: her crew's places: on her deck, nothing of hers in the two cells over them (never a mast: 4.5.4 put two in one), apart. */

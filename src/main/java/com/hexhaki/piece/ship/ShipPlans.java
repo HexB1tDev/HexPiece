@@ -40,7 +40,12 @@ public final class ShipPlans {
     static final String DECKING = "minecraft:oak_planks";
     static final String RAIL = "minecraft:spruce_fence";
     static final String MAST = "minecraft:spruce_log";
-    static final String HELM = "hexhaki:ship_helm";
+    /**
+     * 4.6.0 (the owner: "the helm is spawning side ways"): her helm's wheel faces aft, toward whoever stands at it, so that her bow (+X,
+     * east: ShipHelmBlock.bow, away from the wheel's face) is ahead of them: a helm's own state faces north (its wheel across her).
+     * NpcShips reads the "[facing=west]".
+     */
+    static final String HELM = "hexhaki:ship_helm[facing=west]";
     static final String CANNON = "hexhaki:ship_cannon";
     /**
      * 4.5.8: the cannons on her +Z side, their barrels out over that side (a cannon's own state faces north, -Z: 4.5.4's port guns
