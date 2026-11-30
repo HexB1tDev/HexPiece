@@ -145,9 +145,13 @@ public final class ShipAssembly {
         double cx = x0 + g.comX;
         double cy = y0 + g.comY;
         double cz = z0 + g.comZ;
-        ship.m_6034_(cx, cy, cz);
-        ship.blockEntities.putAll(entities);
-        ship.build(g, states, bowX, bowZ, helmCell, cx, cy, cz);
+        // who stands on her now (their feet on one of her blocks' tops): aboard as she sails (else they would drop into the sea)
+        List<Player> standing = new ArrayList<>();
+        for (Player p : level.m_45976_(Player.class, new AABB(x0 - 1, y0 - 1, z0 - 1, x1 + 2, y1 + 3, z1 + 2))) {
+            if (!p.m_20159_() && on(g, p.m_20185_() - x0, p.m_20186_() - y0, p.m_20189_() - z0, p.m_20205_())) {
+                standing.add(p);
+            }
+        }
         // its blocks out of the world: things that hang on others first (torches, ladders) so nothing drops; the sea back under its level
         int sea = level.m_5736_();
         List<BlockPos> order = new ArrayList<>(found);
@@ -163,8 +167,31 @@ public final class ShipAssembly {
             level.m_7731_(p, wet ? Blocks.f_49990_.m_49966_() : Blocks.f_50016_.m_49966_(), 2 | 16);
         }
         fillSea(level, x0, y0, z0, x1, y1, z1, sea);
+        // made only now the sea is back where she stood (4.4.0: settled with her own blocks still in the world, the sea under her keel
+        // read as the surface: she dropped a draft too deep at launch and bobbed up)
+        ship.m_6034_(cx, cy, cz);
+        ship.blockEntities.putAll(entities);
+        ship.build(g, states, bowX, bowZ, helmCell, cx, cy, cz);
         level.m_7967_(ship);
+        for (Player p : standing) {
+            // her frame is the grid's: where they stood from her corner is where they stand on her (wherever the sea settled her)
+            ShipRider r = new ShipRider(p.m_20185_() - x0, p.m_20186_() - y0, p.m_20189_() - z0);
+            r.width = p.m_20205_();
+            r.height = p.m_20206_();
+            r.onGround = true;
+            ship.riders.put(p.m_19879_(), r);
+            p.m_7998_(ship, true);
+        }
         player.m_5661_(Component.m_237113_("The ship is launched. Take the helm to sail her (W/S sails, A/D rudder, Space anchor)."), true);
+    }
+
+    /** Whether feet at a grid-local point (cells from the grid's corner) stand on one of the grid's blocks (its top within 0.3 under). */
+    static boolean on(ShipGrid g, double x, double y, double z, double width) {
+        ShipRider probe = new ShipRider(x, y + 0.3, z);
+        probe.width = width;
+        probe.height = 0.5;
+        double[] down = probe.collide(g, x, y + 0.3, z, 0.0, -0.6, 0.0);
+        return down[1] > -0.6 + 1.0E-6;
     }
 
     /** Whether a place the ship leaves had the sea beside it (water outside the ship's own blocks). */
@@ -221,6 +248,15 @@ public final class ShipAssembly {
 
     // ------------------------------------------------------------------------------------------------------------------ dock
 
+    /** The world place a cell of hers takes when docked: turned by whole quarters (cos, sin of them), from her corner (bx, by, bz). */
+    static BlockPos docked(int x, int y, int z, double cos, double sin, int bx, int by, int bz) {
+        double cx = x + 0.5;
+        double cz = z + 0.5;
+        double wx = cx * cos + cz * sin;
+        double wz = -cx * sin + cz * cos;
+        return new BlockPos(bx + (int) Math.floor(wx), by + y, bz + (int) Math.floor(wz));
+    }
+
     /**
      * Puts the ship back into the world: its heading to the nearest quarter, its cells on the block grid nearest where they are, every
      * one needing a free place (air, water, nothing solid); its riders let go first. Returns false (and nothing changes) if there is no
@@ -243,21 +279,23 @@ public final class ShipAssembly {
         int bz = (int) Math.round(oz);
         Rotation rotation = quarter == 0 ? Rotation.NONE : quarter == 1 ? Rotation.COUNTERCLOCKWISE_90 : quarter == 2 ? Rotation.CLOCKWISE_180
             : Rotation.CLOCKWISE_90;
+        // the sea's height (ship-local y) where she docks: her dry inside under it is kept dry (the world's water there taken out)
+        double seaLocal = level.m_5736_() - by;
         List<BlockPos> places = new ArrayList<>();
         List<Integer> cellsAt = new ArrayList<>();
+        List<BlockPos> dry = new ArrayList<>();
         for (int y = 0; y < g.sy; y++) {
             for (int z = 0; z < g.sz; z++) {
                 for (int x = 0; x < g.sx; x++) {
                     int cell = g.index(x, y, z);
+                    // a cell's corner (x, z) turned: (x cos + z sin, -x sin + z cos); a block's own corner moves with the turn
+                    BlockPos p = docked(x, y, z, cos, sin, bx, by, bz);
                     if (g.cells[cell] == 0) {
+                        if (y < seaLocal && g.floodLevel[cell] >= seaLocal && level.m_6425_(p).m_205070_(net.minecraft.tags.FluidTags.f_13131_)) {
+                            dry.add(p);
+                        }
                         continue;
                     }
-                    // a cell's corner (x, z) turned: (x cos + z sin, -x sin + z cos); a block's own corner moves with the turn
-                    double cx = x + 0.5;
-                    double cz = z + 0.5;
-                    double wx = cx * cos + cz * sin;
-                    double wz = -cx * sin + cz * cos;
-                    BlockPos p = new BlockPos(bx + (int) Math.floor(wx), by + y, bz + (int) Math.floor(wz));
                     BlockState there = level.m_8055_(p);
                     if (!there.m_60795_() && !there.m_60812_(level, p).m_83281_()) {
                         player.m_5661_(Component.m_237113_("No room to dock here: move her clear of the land and anything solid."), true);
@@ -268,13 +306,26 @@ public final class ShipAssembly {
                 }
             }
         }
-        for (Object passenger : ship.m_20197_().toArray()) {
-            ship.letGo((net.minecraft.world.entity.Entity) passenger);
+        // her riders: off her, each where they stood on her deck as she now lies (the snapped heading and place)
+        for (Object o : ship.m_20197_().toArray()) {
+            net.minecraft.world.entity.Entity passenger = (net.minecraft.world.entity.Entity) o;
+            ShipRider r = ship.riders.get(passenger.m_19879_());
+            ship.letGo(passenger);
+            if (r != null) {
+                double wx = r.x * cos + r.z * sin;
+                double wz = -r.x * sin + r.z * cos;
+                passenger.m_6021_(bx + wx, by + r.y, bz + wz);
+            }
         }
+        // set as they were (no shape updates between her own blocks while she is only half put back: a torch or a door's half would
+        // fall off a wall or a half not placed yet)
         for (int i = 0; i < places.size(); i++) {
             int cell = cellsAt.get(i);
             BlockState state = ship.state(cell).m_60717_(rotation);
-            level.m_7731_(places.get(i), state, 3);
+            level.m_7731_(places.get(i), state, 2 | 16);
+        }
+        for (BlockPos p : dry) {
+            level.m_7731_(p, Blocks.f_50016_.m_49966_(), 2 | 16);
         }
         for (int i = 0; i < places.size(); i++) {
             CompoundTag tag = ship.blockEntities.get(cellsAt.get(i));

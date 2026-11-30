@@ -318,3 +318,9 @@ C net/minecraftforge/event/entity/EntityMountEvent                              
 M net/minecraftforge/event/entity/EntityMountEvent getEntityBeingMounted ()Lnet/minecraft/world/entity/Entity;   # [forge] EntityMountEvent.java
 M net/minecraftforge/event/entity/EntityMountEvent getEntityMounting ()Lnet/minecraft/world/entity/Entity;   # [forge] EntityMountEvent.java
 M net/minecraftforge/event/entity/EntityMountEvent isDismounting ()Z                    # [forge] EntityMountEvent.java
+# 4.4.0, after the re-read: riders' legs (ship/RiderLegs through client/ship/ShipClient), their breath in a dry hull, who stands on her at launch
+M net/minecraft/world/entity/WalkAnimationState m_267771_ (F)V                     # [srg] setSpeed: yarn 1.20.1 LimbAnimator.mapping METHOD method_48567 setSpeed (F)V; intermediary bgz (F)V a method_48567; joined.tsrg bgz "a (F)V m_267771_"
+M net/minecraft/world/entity/WalkAnimationState m_267731_ ()F                      # [srg] speed(): yarn LimbAnimator METHOD method_48566 getSpeed ()F; intermediary bgz ()F a method_48566; joined.tsrg bgz "a ()F m_267731_"
+M net/minecraft/server/level/ServerLevel m_45976_ (Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;   # [srg] getEntitiesOfClass(type, box): EntityGetter's default method (joined.tsrg cmd "a (Ljava/lang/Class;Leed;)Ljava/util/List; m_45976_", above) called through ServerLevel
+M net/minecraft/world/entity/Entity m_20301_ (I)V                                  # [srg] setAirSupply: yarn 1.20.1 Entity.mapping METHOD method_5855 setAir (I)V; intermediary bfj (I)V j method_5855; joined.tsrg bfj "j (I)V m_20301_"
+M net/minecraft/world/entity/Entity m_6062_ ()I                                    # [srg] getMaxAirSupply: yarn Entity METHOD method_5748 getMaxAir ()I; intermediary bfj ()I ce method_5748; joined.tsrg bfj "ce ()I m_6062_"

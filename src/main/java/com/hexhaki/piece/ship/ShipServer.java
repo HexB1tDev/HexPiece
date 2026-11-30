@@ -51,6 +51,7 @@ public final class ShipServer {
             }
         }
         ship.riders.keySet().removeIf(id -> !aboard.contains(id));
+        breathe(ship, level);
         // the state, to everyone who sees it
         int[] ids = new int[ship.riders.size()];
         float[] places = new float[ids.length * 3];
@@ -65,6 +66,43 @@ public final class ShipServer {
         PieceNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> ship), new S2CShipState(ship.m_19879_(), s.x, s.y, s.z,
             (float) s.yaw, (float) s.pitch, (float) s.roll, (float) s.vx, (float) s.vy, (float) s.vz, (float) s.yawRate, ship.pilot,
             (float) s.throttle, s.anchored, ids, places));
+    }
+
+    /**
+     * Riders breathe inside her hull: the world under a ship is the sea (she is not in the world), so a rider whose eyes are in her hull
+     * under the waterline is in the world's water: kept in breath while that place of her hull is dry (the sea outside has not reached
+     * it: ShipGrid.floodLevel over the sea's height there).
+     */
+    static void breathe(ShipEntity ship, ServerLevel level) {
+        ShipGrid g = ship.grid;
+        ShipEntity.ShipWorld world = null;
+        for (Entity e : ship.m_20197_()) {
+            ShipRider r = ship.riders.get(e.m_19879_());
+            if (r == null) {
+                continue;
+            }
+            double eye = r.y + e.m_20192_();
+            int cx = (int) Math.floor(r.x);
+            int cy = (int) Math.floor(eye);
+            int cz = (int) Math.floor(r.z);
+            if (!g.inside(cx, cy, cz) || g.watertight(cx, cy, cz)) {
+                continue;
+            }
+            if (world == null) {
+                world = new ShipEntity.ShipWorld(level);
+            }
+            double[] w = new double[3];
+            ship.physics.toWorld(r.x, eye, r.z, w);
+            double sea = world.water(w[0], w[1], w[2]);
+            if (Double.isNaN(sea)) {
+                continue;
+            }
+            double[] local = new double[3];
+            ship.physics.toLocal(w[0], sea, w[2], local);
+            if (local[1] > eye && g.floodLevel[g.index(cx, cy, cz)] >= local[1]) {
+                e.m_20301_(e.m_6062_());
+            }
+        }
     }
 
     /** Where the one at the helm stands: on the helm's own deck, a block behind it (away from the bow). */
@@ -103,12 +141,27 @@ public final class ShipServer {
         }
     }
 
-    /** A rider's sneak never takes it off a ship (it walks the deck crouched): only the ship lets its riders go. */
+    /**
+     * A rider's sneak never takes it off a ship (it walks the deck crouched): the game lets a sneaking passenger go each tick, and that is
+     * refused. Anything else that takes it off (a teleport, a portal, death) goes through (4.4.0: every let-go was refused, so a rider
+     * teleported away was put back on the deck the next tick).
+     */
     @SubscribeEvent
     public static void mount(EntityMountEvent event) {
         if (event.isDismounting() && event.getEntityBeingMounted() instanceof ShipEntity ship && !ship.lettingGo && !ship.m_213877_()
-            && event.getEntityMounting().m_6084_()) {
+            && event.getEntityMounting().m_6084_() && event.getEntityMounting().m_6144_()) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Leaving the game aboard: let go first, so the ship stays in the world (the game takes a vehicle with its only player into that
+     * player's save and out of the world: a ship would vanish with whoever logged out on her).
+     */
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity().m_20202_() instanceof ShipEntity ship) {
+            ship.letGo(event.getEntity());
         }
     }
 

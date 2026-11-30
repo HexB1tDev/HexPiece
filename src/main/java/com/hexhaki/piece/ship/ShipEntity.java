@@ -49,6 +49,12 @@ public class ShipEntity extends Entity {
     public boolean[] occludes = new boolean[0];
     /** The client: whether a state came this tick (if none, it stands where the last one put it). */
     public boolean toldThisTick;
+    /**
+     * The client: the states come in as the network brings them, between ticks; each is taken at a tick (client/ship/ShipClient, one a
+     * tick, a backlog caught up to one), so the ship's last two states change only when its riders' places do (4.4.0: a state taken
+     * mid-frame moved the deck a tick ahead of whoever stood on it until the next tick).
+     */
+    public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();
     /** Server: ticks since the last full grid was sent (re-sent now and then for anyone who missed it). */
     int age;
 
@@ -86,7 +92,8 @@ public class ShipEntity extends Entity {
         if (!level.f_46443_) {
             ShipServer.tick(this, (ServerLevel) level);
         } else {
-            // drawn between the last two states (S2CShipState moves now to was and fills now); none this tick: it stands at now
+            // drawn between the last two states (client/ship/ShipClient takes the next at the tick's start: now to was, the new one
+            // into now); none this tick: it stands at now
             if (!this.toldThisTick) {
                 System.arraycopy(this.now, 0, this.was, 0, 6);
             }
@@ -328,6 +335,18 @@ public class ShipEntity extends Entity {
             int bx = (int) Math.floor(x);
             int bz = (int) Math.floor(z);
             int top = (int) Math.floor(y) + 4;
+            this.at.m_122178_(bx, top, bz);
+            if (wet(this.at)) {
+                // already under the surface there (a deep hull, a sinking ship): up to where the water ends
+                for (int by = top + 1; by <= top + 24; by++) {
+                    this.at.m_122178_(bx, by, bz);
+                    if (!wet(this.at)) {
+                        this.at.m_122178_(bx, by - 1, bz);
+                        return by - 1 + this.level.m_6425_(this.at).m_76182_();
+                    }
+                }
+                return top + 24;
+            }
             // down from a little over it: the first water with something not water over it is the surface
             boolean above = false;
             for (int by = top; by > top - 14; by--) {
@@ -339,6 +358,10 @@ public class ShipEntity extends Entity {
                 above = water;
             }
             return Double.NaN;
+        }
+
+        boolean wet(BlockPos p) {
+            return this.level.m_6425_(p).m_205070_(net.minecraft.tags.FluidTags.f_13131_);
         }
 
         @Override

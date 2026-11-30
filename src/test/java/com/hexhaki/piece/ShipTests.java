@@ -1,5 +1,6 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.ship.RiderLegs;
 import com.hexhaki.piece.ship.ShipGrid;
 import com.hexhaki.piece.ship.ShipPhysics;
 import com.hexhaki.piece.ship.ShipRider;
@@ -70,6 +71,7 @@ public final class ShipTests {
         sinks();
         rider();
         ray();
+        legs();
         Check.done("ShipTests");
     }
 
@@ -327,8 +329,8 @@ public final class ShipTests {
         r = new ShipRider(4.5, 1.0, 3.0);
         r.step(g, 0, 0, 0, false, false, false);
         for (int t = 0; t < 80; t++) {
-            // strafe + is left: heading 0 looks along +Z, its left is +X
-            r.step(g, 0, 1, 0, false, true, false);
+            // strafe + is left: heading 0 looks along +Z, its left is +X; sneaking, the game's Input hands it over x0.3
+            r.step(g, 0, 0.3, 0, false, true, false);
         }
         Check.that(r.x - 0.3 < sx && r.onGround, "sneaking it never walks off the edge (x " + r.x + ")");
         // walking off: it falls and goes overboard
@@ -372,5 +374,59 @@ public final class ShipTests {
     static void check(ShipPhysics s) {
         Check.that(Double.isFinite(s.x + s.y + s.z + s.vx + s.vy + s.vz + s.yaw + s.pitch + s.roll), "the ship finite");
         Check.that(Math.abs(s.pitch) <= ShipPhysics.MOST_TILT + 1.0E-9 && Math.abs(s.roll) <= ShipPhysics.MOST_TILT + 1.0E-9, "never past its tilt");
+    }
+
+    /**
+     * A rider's legs (ship/RiderLegs, as client/ship/ShipClient drives them round the game's own walk update): whatever v the game's own
+     * update takes each tick (a walker's tiny world move, nothing, or a wandering value), the walk moves as one update toward the deck's
+     * target a tick: its speed eases to the target, and the drawn swing (position(partial)) never jumps at a tick.
+     */
+    static void legs() {
+        java.util.Random rnd = new java.util.Random(11);
+        for (int run = 0; run < 3; run++) {
+            // the game's WalkAnimationState: speedOld, speed, position; ours, the reference, one update(target, 0.4) a tick
+            float old = 0;
+            float speed = 0;
+            float pos = 0;
+            float refSpeed = 0;
+            float refPos = 0;
+            float guess = 0;
+            float lastDrawn = 0;
+            float worstJump = 0;
+            for (int t = 0; t < 400; t++) {
+                float target = t < 200 ? 0.86F : t < 300 ? 0.3F : 0.0F;
+                float v = run == 0 ? 0.078F : run == 1 ? 0.0F : 0.2F * rnd.nextFloat();
+                // the tick's start: led, its speed put back
+                float began = speed;
+                float lead = RiderLegs.lead(target, guess);
+                old = speed;
+                speed = lead;
+                pos += speed;
+                speed = began;
+                // the game's own update
+                old = speed;
+                speed += (v - speed) * RiderLegs.FACTOR;
+                pos += speed;
+                // the tick's end
+                guess = RiderLegs.measured(began, speed);
+                speed = RiderLegs.end(began, target);
+                Check.that(Math.abs(guess - v) < 1.0E-4, "the game's v is read back (" + guess + " vs " + v + ")");
+                // the reference walker
+                refSpeed += (target - refSpeed) * RiderLegs.FACTOR;
+                refPos += refSpeed;
+                Check.that(Math.abs(pos - refPos) < 0.1F, "the legs swing as far as one update a tick swings them (" + (pos - refPos) + ")");
+                Check.that(Math.abs(speed - refSpeed) < 1.0E-4 && Math.abs(old - began) < 1.0E-6, "the speed eases as one update a tick");
+                // the drawn swing at the tick's start against where the last tick's ended
+                float start = pos - speed;
+                if (t > 0) {
+                    worstJump = Math.max(worstJump, Math.abs(start - lastDrawn));
+                }
+                lastDrawn = pos;
+            }
+            // a jump is 0.4 of how much the game's v changed from one tick to the next (its first tick, or a wandering v)
+            float allowed = run == 2 ? 0.09F : 0.035F;
+            Check.that(worstJump <= allowed, "the legs' swing never jumps at a tick (run " + run + ": " + worstJump + ")");
+        }
+        Check.that(RiderLegs.target(0.2158) > 0.85F && RiderLegs.target(5) == 1.0F && RiderLegs.target(-1) == 0.0F, "the walk's target");
     }
 }

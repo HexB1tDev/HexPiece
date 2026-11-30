@@ -6,6 +6,7 @@ import com.hexhaki.piece.network.S2CShipGrid;
 import com.hexhaki.piece.network.S2CShipState;
 import com.hexhaki.piece.ship.ShipEntity;
 import com.hexhaki.piece.ship.ShipGrid;
+import com.hexhaki.piece.ship.RiderLegs;
 import com.hexhaki.piece.ship.ShipPhysics;
 import com.hexhaki.piece.ship.ShipRider;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,8 @@ public final class ShipClient {
     static boolean wasBack;
     static boolean wasJump;
     static int hintIn;
+    /** The ship one was aboard last tick (-1 none): getting aboard is told once. */
+    static int aboard = -1;
     /** The ship one rides and its yaw at the last frame (to turn one's view with it). */
     static int followShip = -1;
     static double followYaw;
@@ -81,16 +84,31 @@ public final class ShipClient {
         ship.light = new int[g.cells.length];
     }
 
+    /** A state from the server: kept until the next tick (see ShipEntity.pending). */
     public static void state(S2CShipState m) {
         Minecraft mc = Minecraft.m_91087_();
         if (mc.f_91073_ == null || !(mc.f_91073_.m_6815_(m.id()) instanceof ShipEntity ship) || ship.physics == null) {
             return;
         }
+        ship.pending.add(m);
+        while (ship.pending.size() > 4) {
+            ship.pending.poll();
+        }
+    }
+
+    /** At a tick: the ship's next state taken (one a tick; a backlog caught up so that at most one waits). */
+    static void takeState(ShipEntity ship, int me) {
+        S2CShipState m = ship.pending.poll();
+        if (m == null) {
+            return;
+        }
+        while (ship.pending.size() > 1) {
+            m = ship.pending.poll();
+        }
         ship.told(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.roll(), m.vx(), m.vy(), m.vz(), m.yawRate());
         ship.pilot = m.pilot();
         ship.physics.throttle = m.throttle();
         ship.physics.anchored = m.anchored();
-        int me = mc.f_91074_ == null ? -1 : mc.f_91074_.m_19879_();
         for (int i = 0; i < m.riders().length; i++) {
             int id = m.riders()[i];
             // one's own place is one's own (stepped here), unless one is at the helm (the server stands one behind it)
@@ -107,10 +125,9 @@ public final class ShipClient {
             r.x = m.places()[i * 3];
             r.y = m.places()[i * 3 + 1];
             r.z = m.places()[i * 3 + 2];
-            // the walk of others aboard, from how far they stepped on the deck
-            if (id != me && mc.f_91073_.m_6815_(id) instanceof net.minecraft.world.entity.LivingEntity living) {
-                float step = (float) Math.sqrt((r.x - ox) * (r.x - ox) + (r.z - oz) * (r.z - oz));
-                living.f_267362_.m_267566_(Math.min(1.0F, step * 4.0F), 0.4F);
+            // the walk of others aboard: how far they stepped on the deck (their legs: legs())
+            if (id != me) {
+                TARGETS.put(id, RiderLegs.target(Math.sqrt((r.x - ox) * (r.x - ox) + (r.z - oz) * (r.z - oz))));
             }
         }
     }
@@ -127,11 +144,31 @@ public final class ShipClient {
         if (player == null || mc.f_91073_ == null) {
             return;
         }
-        // the light at each ship's blocks (the world's at their place now)
-        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(256.0))) {
-            light((ShipEntity) e);
+        // each ship's next state (before anything ticks: its riders are placed on it this tick), and the light at its blocks
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(512.0))) {
+            ShipEntity ship = (ShipEntity) e;
+            if (ship.physics != null) {
+                takeState(ship, player.m_19879_());
+            }
+            light(ship);
         }
+        try {
+            aboardTick(player, mc);
+        } finally {
+            legs(player, mc);
+        }
+    }
+
+    /** One's own part aboard (walking or at the helm), or getting aboard. */
+    static void aboardTick(LocalPlayer player, Minecraft mc) {
         if (player.m_20202_() instanceof ShipEntity ship && ship.grid != null) {
+            if (aboard != ship.m_19879_()) {
+                // just aboard: the game's own "press Shift to dismount" is not how a ship is left
+                aboard = ship.m_19879_();
+                hintIn = 80;
+                player.m_5661_(Component.m_237113_("Aboard. Walk the deck as on land; use the helm to sail her; go over the side to leave."),
+                    true);
+            }
             if (ship.pilot == player.m_19879_()) {
                 helm(player, ship);
             } else {
@@ -139,8 +176,58 @@ public final class ShipClient {
             }
             return;
         }
+        aboard = -1;
         followShip = -1;
         board(player, mc);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the legs
+
+    /** Each rider's walk this tick (their legs' target), the game's own last v for each, what each began this tick at. */
+    static final java.util.Map<Integer, Float> TARGETS = new java.util.HashMap<>();
+    static final java.util.Map<Integer, Float> GAME_V = new java.util.HashMap<>();
+    static final java.util.Map<Integer, Float> BEGAN = new java.util.HashMap<>();
+
+    /** The tick's start: every rider's legs led by what the game's own update will leave out (ship/RiderLegs). */
+    static void legs(LocalPlayer player, Minecraft mc) {
+        BEGAN.clear();
+        java.util.Set<Integer> riding = new java.util.HashSet<>();
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(512.0))) {
+            ShipEntity ship = (ShipEntity) e;
+            for (Entity passenger : ship.m_20197_()) {
+                if (!(passenger instanceof net.minecraft.world.entity.LivingEntity living)) {
+                    continue;
+                }
+                int id = living.m_19879_();
+                riding.add(id);
+                float target = id == ship.pilot ? 0.0F : TARGETS.getOrDefault(id, 0.0F);
+                TARGETS.put(id, target);
+                net.minecraft.world.entity.WalkAnimationState walk = living.f_267362_;
+                float began = walk.m_267731_();
+                walk.m_267566_(RiderLegs.lead(target, GAME_V.getOrDefault(id, 0.0F)), 1.0F);
+                walk.m_267771_(began);
+                BEGAN.put(id, began);
+            }
+        }
+        TARGETS.keySet().retainAll(riding);
+        GAME_V.keySet().retainAll(riding);
+    }
+
+    /** The tick's end: every rider's legs at the speed one walk update a tick leaves (ship/RiderLegs); the game's v kept. */
+    @SubscribeEvent
+    public static void legsEnd(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (event.phase != TickEvent.Phase.END || mc.f_91073_ == null || BEGAN.isEmpty()) {
+            return;
+        }
+        for (java.util.Map.Entry<Integer, Float> b : BEGAN.entrySet()) {
+            if (mc.f_91073_.m_6815_(b.getKey()) instanceof net.minecraft.world.entity.LivingEntity living) {
+                net.minecraft.world.entity.WalkAnimationState walk = living.f_267362_;
+                GAME_V.put(b.getKey(), RiderLegs.measured(b.getValue(), walk.m_267731_()));
+                walk.m_267771_(RiderLegs.end(b.getValue(), TARGETS.getOrDefault(b.getKey(), 0.0F)));
+            }
+        }
+        BEGAN.clear();
     }
 
     /** One's own walking aboard: the keys, in the ship's frame, against its blocks; told to the server. */
@@ -151,9 +238,10 @@ public final class ShipClient {
         boolean sprint = Minecraft.m_91087_().f_91066_.f_92091_.m_90857_();
         float forward = in.f_108567_;
         float strafe = in.f_108566_;
-        float before = (float) Math.sqrt(r.vx * r.vx + r.vz * r.vz);
+        double ox = r.x;
+        double oz = r.z;
         r.step(ship.grid, forward, strafe, heading, in.f_108572_, in.f_108573_, sprint && forward > 0.0F);
-        player.f_267362_.m_267566_(Math.min(1.0F, before * 4.0F), 0.4F);
+        TARGETS.put(player.m_19879_(), RiderLegs.target(Math.sqrt((r.x - ox) * (r.x - ox) + (r.z - oz) * (r.z - oz))));
         PieceNetwork.toServer(new C2SShip(C2SShip.MOVE, ship.m_19879_(), (float) r.x, (float) r.y, (float) r.z, (float) heading));
         if (--hintIn <= 0) {
             hintIn = 60;
@@ -304,26 +392,64 @@ public final class ShipClient {
 
     // ------------------------------------------------------------------------------------------------------------------ the helm, used
 
-    /** Using the helm aboard (its block in the ship, found by a ray from one's eye): take it, or (at it, anchored) dock her. */
+    /**
+     * Using or hitting what one looks at: a ship's block nearer than whatever the game found (the world beyond the deck, or nothing) is
+     * the ship's: nothing goes through her deck to the world behind it (4.4.0: a ship is not in the world, so the game's own look passed
+     * through her and broke or built on the seabed or the shore under her). Her helm, used aboard: taken, or (at it, anchored) docks her.
+     */
     @SubscribeEvent
     public static void use(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer player = mc.f_91074_;
-        if (!event.isUseItem() || player == null || !(player.m_20202_() instanceof ShipEntity ship) || ship.grid == null || ship.helmCell < 0) {
+        if (!event.isUseItem() && !event.isAttack() || player == null || mc.f_91073_ == null) {
             return;
         }
-        double[] eye = new double[3];
-        ship.physics.toLocal(player.m_20185_(), player.m_20186_() + player.m_20192_(), player.m_20189_(), eye);
+        double ex = player.m_20185_();
+        double ey = player.m_20186_() + player.m_20192_();
+        double ez = player.m_20189_();
         net.minecraft.world.phys.Vec3 look = player.m_20154_();
-        double[] way = new double[3];
-        ship.physics.unturn(look.f_82479_, look.f_82480_, look.f_82481_, way);
-        double[] hit = new double[7];
-        int cell = ship.grid.ray(eye[0], eye[1], eye[2], way[0], way[1], way[2], 4.5, hit);
-        if (cell != ship.helmCell) {
+        ShipEntity hitShip = null;
+        int hitCell = -1;
+        double hitAt = REACH;
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(96.0))) {
+            ShipEntity ship = (ShipEntity) e;
+            if (ship.grid == null || ship.physics == null) {
+                continue;
+            }
+            double[] eye = new double[3];
+            ship.physics.toLocal(ex, ey, ez, eye);
+            double[] way = new double[3];
+            ship.physics.unturn(look.f_82479_, look.f_82480_, look.f_82481_, way);
+            double[] hit = new double[7];
+            int cell = ship.grid.ray(eye[0], eye[1], eye[2], way[0], way[1], way[2], hitAt, hit);
+            if (cell >= 0 && hit[3] < hitAt) {
+                hitShip = ship;
+                hitCell = cell;
+                hitAt = hit[3];
+            }
+        }
+        if (hitShip == null) {
             return;
+        }
+        // the game's own target, if nearer than her block, is what one meant
+        net.minecraft.world.phys.HitResult target = mc.f_91077_;
+        if (target != null && target.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            net.minecraft.world.phys.Vec3 at = target.m_82450_();
+            double d = Math.sqrt((at.f_82479_ - ex) * (at.f_82479_ - ex) + (at.f_82480_ - ey) * (at.f_82480_ - ey)
+                + (at.f_82481_ - ez) * (at.f_82481_ - ez));
+            if (d < hitAt) {
+                return;
+            }
         }
         event.setCanceled(true);
+        if (!event.isUseItem()) {
+            return; // her blocks cannot be broken at sea yet: a swing, nothing more
+        }
         event.setSwingHand(false);
+        ShipEntity ship = hitShip;
+        if (hitCell != ship.helmCell || player.m_20202_() != ship) {
+            return;
+        }
         if (ship.pilot == player.m_19879_()) {
             if (anchor) {
                 PieceNetwork.toServer(new C2SShip(C2SShip.DOCK, ship.m_19879_(), 0, 0, 0, 0));
@@ -334,6 +460,9 @@ public final class ShipClient {
             PieceNetwork.toServer(new C2SShip(C2SShip.HELM, ship.m_19879_(), 0, 0, 0, 0));
         }
     }
+
+    /** How far one reaches into a ship's blocks (the game's own reach in survival). */
+    static final double REACH = 4.5;
 
     // ------------------------------------------------------------------------------------------------------------------ the view
 
@@ -368,5 +497,7 @@ public final class ShipClient {
         player.f_19859_ += turn;
         player.f_20885_ += turn;
         player.f_20886_ += turn;
+        player.f_20883_ += turn;
+        player.f_20884_ += turn;
     }
 }

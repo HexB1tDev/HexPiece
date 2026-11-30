@@ -6,7 +6,8 @@ package com.hexhaki.piece.ship;
  * (no Minecraft API): the client moves its own player with it (client/ship), the server checks it, the tests run it.
  *
  * <p>Vanilla's own walking, number for number (LivingEntity.travel, 1.20.1): each tick the input (x0.98, made unit) times the speed
- * (0.1 on the ground, x1.3 sprinting, 0.02 in the air, x0.3 sneaking) is added along the heading; the move is made against the boxes
+ * (0.1 on the ground, x1.3 sprinting, 0.02 in the air) is added along the heading (the input as the game's Input gives it: already
+ * x0.3 while sneaking, so it is not slowed again here); the move is made against the boxes
  * (up and down first, then the longer of the two across), stepping up 0.6 onto a block's top from the ground; then gravity (-0.08,
  * x0.98) and the friction (x0.546 on the ground, x0.91 in the air). A jump is 0.42 up (+0.2 ahead sprinting). Sneaking on the ground it
  * never walks off an edge. Units: blocks and ticks, the ship's frame.
@@ -36,16 +37,14 @@ public final class ShipRider {
     }
 
     /**
-     * One tick: {@code forward} and {@code strafe} (-1 to 1: W/S, A/D as Minecraft's: + strafe is to the left), its {@code heading}
+     * One tick: {@code forward} and {@code strafe} (-1 to 1: W/S, A/D as Minecraft's Input has them, x0.3 sneaking: + strafe is to the
+     * left), its {@code heading}
      * in the ship's frame (radians, Minecraft's sense: 0 looks along +Z, + turns toward -X), jumping, sneaking, sprinting.
      */
     public void step(ShipGrid g, double forward, double strafe, double heading, boolean jump, boolean sneak, boolean sprint) {
+        // the input as Minecraft's Input hands it over: already slowed (x0.3) while sneaking (4.4.0: it was slowed a second time here)
         double f = forward * 0.98;
         double s = strafe * 0.98;
-        if (sneak) {
-            f *= 0.3;
-            s *= 0.3;
-        }
         double len = f * f + s * s;
         if (len > 1.0) {
             len = Math.sqrt(len);
