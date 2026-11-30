@@ -165,6 +165,13 @@ public final class ItsuForm {
         /** The mane's six roots on the head, and its locks (each its three bones, root first). */
         public final int[] mane;
         public final int[][] locks;
+        /** 4.3.6: each lock's tip at rest from its last joint (model axes: the farthest point of what that joint carries). */
+        float[][] lockTip;
+        /**
+         * 4.3.6: for each lock's three joints, points of what each carries at rest from the joint (model axes): its farthest, its
+         * lowest, its frontmost, rearmost and either side's, and the next joint: the mane's lowest points whatever way it is turned.
+         */
+        float[][][][] lockPoints;
         /** Each bone's rest place (model space), 3 a bone. */
         public final float[] rest;
         public final int[] parent;
@@ -215,6 +222,13 @@ public final class ItsuForm {
         final float[] mixT;
         /** 4.3.4: the jaw's turn at its widest (the owner's beak_open_close at its widest moment). */
         float[] jawWide = {0, 0, 0, 1};
+        /**
+         * 4.3.6: the mouth's middle at rest, on the upper rows of teeth (carried by the head) and on the lower (carried by the jaw):
+         * between the port and the starboard rows, {@link #MOUTH_ALONG} of the way out along them (the old model's MOUTH_IN put the
+         * charge's ball up by the new head's port-side upper beak).
+         */
+        float[] mouthUp = MOUTH_IN.clone();
+        float[] mouthLow = MOUTH_IN.clone();
         /**
          * 4.0.5: each feather part's fold (null for the rest): {side, row (its camber, 0 to 7), its root vertex (nearest the arm)} and
          * its rest way (root to tip, unit).
@@ -398,6 +412,92 @@ public final class ItsuForm {
             this.spread = Take.of(m, "spread_wings");
             this.fire = Take.of(m, "ribbon_fire");
             this.beak = Take.of(m, "beak_open_close");
+            // 4.3.6: each mane lock's tip from its last joint
+            this.lockTip = new float[this.locks.length][];
+            java.util.Map<Integer, Integer> lastOf = new java.util.HashMap<>();
+            for (int k = 0; k < this.locks.length; k++) {
+                lastOf.put(this.locks[k][2], k);
+                this.lockTip[k] = new float[3];
+            }
+            this.lockPoints = new float[this.locks.length][3][][];
+            java.util.Map<Integer, int[]> jointOf = new java.util.HashMap<>();
+            for (int k = 0; k < this.locks.length; k++) {
+                for (int j = 0; j < 3; j++) {
+                    jointOf.put(this.locks[k][j], new int[] {k, j});
+                }
+            }
+            // per joint: its farthest point and its extremes along the axes and the diagonals (and their measure)
+            float[][][] lockBest = new float[this.locks.length * 3][15][];
+            float[][] lockScore = new float[this.locks.length * 3][15];
+            for (float[] row : lockScore) {
+                java.util.Arrays.fill(row, -Float.MAX_VALUE);
+            }
+            for (DragonModel.Part part : m.parts) {
+                if (part.bone16 == null) {
+                    continue;
+                }
+                for (int v = 0; v < part.vertices(); v++) {
+                    int[] kj = jointOf.get(part.bone16[v * 4] & 0xFFFF);
+                    if (kj == null) {
+                        continue;
+                    }
+                    int b = this.locks[kj[0]][kj[1]];
+                    float[] o = {part.pos[v * 3] - rx(b), part.pos[v * 3 + 1] - ry(b), part.pos[v * 3 + 2] - rz(b)};
+                    float[] sc = {o[0] * o[0] + o[1] * o[1] + o[2] * o[2], -o[1], o[1], -o[2], o[2], -o[0], o[0],
+                        o[0] + o[1] + o[2], o[0] + o[1] - o[2], o[0] - o[1] + o[2], o[0] - o[1] - o[2], -o[0] + o[1] + o[2],
+                        -o[0] + o[1] - o[2], -o[0] - o[1] + o[2], -o[0] - o[1] - o[2]};
+                    int row = kj[0] * 3 + kj[1];
+                    for (int c = 0; c < 15; c++) {
+                        if (sc[c] > lockScore[row][c]) {
+                            lockScore[row][c] = sc[c];
+                            lockBest[row][c] = o;
+                        }
+                    }
+                }
+            }
+            for (int k = 0; k < this.locks.length; k++) {
+                for (int j = 0; j < 3; j++) {
+                    java.util.List<float[]> pts = new java.util.ArrayList<>();
+                    for (float[] o : lockBest[k * 3 + j]) {
+                        if (o != null) {
+                            pts.add(o);
+                        }
+                    }
+                    if (j < 2) {
+                        int b = this.locks[k][j];
+                        int c = this.locks[k][j + 1];
+                        pts.add(new float[] {rx(c) - rx(b), ry(c) - ry(b), rz(c) - rz(b)});
+                    }
+                    this.lockPoints[k][j] = pts.toArray(new float[0][]);
+                }
+            }
+            float[] far = new float[this.locks.length];
+            for (DragonModel.Part part : m.parts) {
+                if (part.bone16 == null) {
+                    continue;
+                }
+                for (int v = 0; v < part.vertices(); v++) {
+                    Integer k = lastOf.get(part.bone16[v * 4] & 0xFFFF);
+                    if (k == null) {
+                        continue;
+                    }
+                    int b = this.locks[k][2];
+                    float dx = part.pos[v * 3] - rx(b);
+                    float dy = part.pos[v * 3 + 1] - ry(b);
+                    float dz = part.pos[v * 3 + 2] - rz(b);
+                    float d = dx * dx + dy * dy + dz * dz;
+                    if (d > far[k]) {
+                        far[k] = d;
+                        this.lockTip[k] = new float[] {dx, dy, dz};
+                    }
+                }
+            }
+            float[] up = teeth(m, "Upper tooth");
+            float[] down = teeth(m, "Lower tooth");
+            if (up != null && down != null) {
+                this.mouthUp = up;
+                this.mouthLow = down;
+            }
             if (this.beak != null && this.jaw >= 0) {
                 // the widest the owner's beak opens (its clip's widest moment: the jaw turned furthest from shut)
                 float best = -1.0F;
@@ -715,6 +815,50 @@ public final class ItsuForm {
         }
 
         /** A bone's rest direction toward another (unit, model space). */
+        /**
+         * 4.3.6: the middle of a set of teeth (parts named {@code rows}...) at {@link #MOUTH_ALONG} of their reach along the beak from the
+         * jaw's hinge: the mean of the vertices about there (both rows: the middle between them); null if the model has none.
+         */
+        float[] teeth(DragonModel m, String rows) {
+            int hinge = this.jaw >= 0 ? this.jaw : this.head;
+            if (hinge < 0) {
+                return null;
+            }
+            float most = 0.0F;
+            for (DragonModel.Part part : m.parts) {
+                if (part.name.startsWith(rows)) {
+                    for (int v = 0; v < part.vertices(); v++) {
+                        most = Math.max(most, along(part, v, hinge));
+                    }
+                }
+            }
+            if (most <= 0.0F) {
+                return null;
+            }
+            float[] sum = new float[3];
+            int n = 0;
+            for (DragonModel.Part part : m.parts) {
+                if (!part.name.startsWith(rows)) {
+                    continue;
+                }
+                for (int v = 0; v < part.vertices(); v++) {
+                    float a = along(part, v, hinge) / most;
+                    if (Math.abs(a - MOUTH_ALONG) < 0.08F) {
+                        sum[0] += part.pos[v * 3];
+                        sum[1] += part.pos[v * 3 + 1];
+                        sum[2] += part.pos[v * 3 + 2];
+                        n++;
+                    }
+                }
+            }
+            return n == 0 ? null : new float[] {sum[0] / n, sum[1] / n, sum[2] / n};
+        }
+
+        float along(DragonModel.Part part, int v, int hinge) {
+            return (part.pos[v * 3] - rx(hinge)) * BEAK[0] + (part.pos[v * 3 + 1] - ry(hinge)) * BEAK[1]
+                + (part.pos[v * 3 + 2] - rz(hinge)) * BEAK[2];
+        }
+
         /** 4.3.4: whether {@code ancestor} is {@code bone}'s ancestor. */
         boolean isAbove(int bone, int ancestor) {
             for (int b = this.parent[bone]; b >= 0; b = this.parent[b]) {
@@ -1332,7 +1476,11 @@ public final class ItsuForm {
             // taking off it leans forward into its first beats, dips in the crouch and springs up
             pitch = lerp(pitch, TAKEOFF_PITCH + 10.0F * (float) Math.sin(mo.takeoff * Math.PI * 2.0), tw);
         }
+        // 4.3.6: the Enormous Bite thrown with the whole body: rearing back a little, then lunging forward and down into the strike
+        float biteThrow = biteLunge(mo.bite);
+        pitch += BITE_LEAN * biteThrow;
         turn(pose, sh.root, pitch, 1, 0, 0);
+        pose.t[sh.root * 3 + 2] -= BITE_STEP * biteThrow;
         // walking it rolls onto each planted foot (the weight of a big bird)
         turn(pose, sh.root, mo.perch * mo.walk * 5.0F * (float) Math.sin(mo.stride), 0, 0, 1);
         // the owner's own body motion in the air (its rise and fall on the beat, the fast flight's lean and weave) on top
@@ -1364,7 +1512,10 @@ public final class ItsuForm {
         float mouth = mo.mouth >= 0.0F ? mo.mouth : ambientMouth(t, mo.perch);
         mouth = Math.max(mouth, biteMouth(mo.bite));
         if (mo.charge > 0.0F || mo.pour > 0.0F) {
-            mouth = Math.max(mouth, Math.max(0.45F + 0.4F * mo.charge, mo.pour));
+            // 4.3.6 (the owner, of the charge's white speck by the mouth's corner: "Do i even need to say anything"): the jaws thrown
+            // wide for the Yokai Beam, wider as it gathers (past the owner's own widest beak), the ball in their middle
+            mouth = Math.max(mouth, Math.max(mo.charge > 0.0F ? CHARGE_GAPE + (BEAM_GAPE - CHARGE_GAPE) * mo.charge : 0.0F,
+                mo.pour * BEAM_GAPE));
         }
         if (sh.jaw >= 0) {
             float[] q = nlerp(new float[] {0, 0, 0, 1}, sh.jawWide, Math.min(1.0F, mouth));
@@ -1408,6 +1559,9 @@ public final class ItsuForm {
             }
         }
         ribbon(sh, pose);
+        // 4.3.6: the mane never through the ground (the head low in the bite's lunge: its locks hang 2 to 3 units)
+        pose.solve();
+        maneClear(sh, pose, sh.floorNow);
         // the fire alive: the owner's own (ribbon_fire: the tail's flicks and lobes, the collar's lappets, the ribbon's wisps)
         if (sh.fire != null) {
             float[] q = new float[4];
@@ -1537,6 +1691,8 @@ public final class ItsuForm {
             // 4.1.3: hovering upright too (the anime: the head carried on top)
             float lift = NECK_LIFT * mo.form * Math.min(1.0F, mo.perch + hovering(mo)) * (u < 0.45F ? 1.0F : -LIFT_LOWER / (float) (n - LIFT_LOWER));
             q = qMul(qAxis(1, 0, 0, -bend + lift), q);
+            // 4.3.6: the bite's lunge: the neck thrown out forward and down from its base (the head still aimed down the look)
+            q = qMul(qAxis(1, 0, 0, -lunge * BITE_NECK * (1.0F - u)), q);
             // 4.0.9: the upright neck swung out toward the look's side (turning an upright neck only twisted it: the head turned on a
             // still post), its base after the head; its top curled back the other way a little, the slow sway in it too
             float side = mo.form * mo.perch * (1.0F - aim) * (-clampf(baseTurn, -80.0F, 80.0F) * NECK_SWING - swayYaw * 0.4F)
@@ -2588,8 +2744,8 @@ public final class ItsuForm {
         // the mouth (MOUTH_IN): it opens with the jaw, so the ball and the beam sit in the open beak
         float[] up = new float[3];
         float[] low = new float[3];
-        carried(sh, pose, sh.head, MOUTH_IN, up);
-        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, MOUTH_IN, low);
+        carried(sh, pose, sh.head, sh.mouthUp, up);
+        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, sh.mouthLow, low);
         out[0] = (up[0] + low[0]) * 0.5F;
         out[1] = (up[1] + low[1]) * 0.5F;
         out[2] = (up[2] + low[2]) * 0.5F;
@@ -2604,8 +2760,8 @@ public final class ItsuForm {
     public static float gape(Shape sh, DragonPose pose) {
         float[] up = new float[3];
         float[] low = new float[3];
-        carried(sh, pose, sh.head, MOUTH_IN, up);
-        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, MOUTH_IN, low);
+        carried(sh, pose, sh.head, sh.mouthUp, up);
+        carried(sh, pose, sh.jaw >= 0 ? sh.jaw : sh.head, sh.mouthLow, low);
         float dx = up[0] - low[0];
         float dy = up[1] - low[1];
         float dz = up[2] - low[2];
@@ -2628,6 +2784,18 @@ public final class ItsuForm {
      * to 3.14, 7.35, -2.26), between the lower and the upper teeth's rows.
      */
     static final float[] MOUTH_IN = {2.62F, 7.57F, -1.74F};
+    /**
+     * 4.3.6 (the owner's GIFs: the Enormous Bite barely moved): the bite's lean of the body (degrees, at the lunge's height; it rears
+     * back a quarter of it first), its step forward (units) and each neck joint's throw forward (degrees at the base, none at the head).
+     */
+    static float BITE_LEAN = -9.0F;
+    static float BITE_STEP = 1.1F;
+    static float BITE_NECK = 6.0F;
+    /** 4.3.6: how far the jaws open for the Yokai Beam (shares of the owner's widest beak): as it starts to gather, full, pouring. */
+    static float CHARGE_GAPE = 0.7F;
+    static float BEAM_GAPE = 1.35F;
+    /** 4.3.6: how far along the teeth's rows the mouth's middle is (a share of their length from the hinge). */
+    static final float MOUTH_ALONG = 0.88F;
 
     // ------------------------------------------------------------------------------------------------------------------ the fold
 
@@ -2895,6 +3063,68 @@ public final class ItsuForm {
         float[] q = onto(rest[0], rest[1], rest[2], local[0], local[1], local[2]);
         System.arraycopy(q, 0, pose.q, bone * 4, 4);
     }
+
+    /**
+     * 4.3.6: each mane lock kept out of the ground: its joints and its tip followed down its chain (from its root as the pose has it);
+     * a joint whose end would go under the ground (a little over it) is laid along it instead, its heading kept.
+     */
+    static void maneClear(Shape sh, DragonPose pose, float ground) {
+        float floor = ground + MANE_CLEAR;
+        float[] g = pose.global;
+        for (int k = 0; k < sh.locks.length; k++) {
+            int[] lock = sh.locks[k];
+            if (lock[0] < 0 || lock[1] < 0 || lock[2] < 0) {
+                continue;
+            }
+            float[] p = {g[lock[0] * 12 + 3], g[lock[0] * 12 + 7], g[lock[0] * 12 + 11]};
+            for (int j = 0; j < 3; j++) {
+                int b = lock[j];
+                float[][] pts = sh.lockPoints[k][j];
+                if (pts.length == 0) {
+                    continue;
+                }
+                float[] q = globalQ(pose, b);
+                for (int pass = 0; pass < 4; pass++) {
+                    // the lowest of its points as it is turned now, and how far out it lies across the way it would swing
+                    float low = Float.MAX_VALUE;
+                    float[] lowest = null;
+                    for (float[] o : pts) {
+                        float[] d = qRotate(q, o);
+                        if (p[1] + d[1] < low) {
+                            low = p[1] + d[1];
+                            lowest = d;
+                        }
+                    }
+                    if (low >= floor || lowest == null) {
+                        break;
+                    }
+                    // turned up about the level axis across it (its heading kept) by as much as lifts that point to the ground
+                    float hx = lowest[0];
+                    float hz = lowest[2];
+                    float hh = (float) Math.sqrt(hx * hx + hz * hz);
+                    float[] axis = hh > 1.0E-5F ? new float[] {-hz / hh, 0.0F, hx / hh} : new float[] {1.0F, 0.0F, 0.0F};
+                    float reach = (float) Math.sqrt(lowest[0] * lowest[0] + lowest[1] * lowest[1] + lowest[2] * lowest[2]);
+                    float now = (float) Math.asin(clampf(lowest[1] / Math.max(reach, 1.0E-5F), -1.0F, 1.0F));
+                    float want = (float) Math.asin(clampf((floor - p[1]) / Math.max(reach, 1.0E-5F), -1.0F, 1.0F));
+                    float lift = (float) Math.toDegrees(want - now) + 1.0F;
+                    // turning about axis (-hz, 0, hx) by + raises a point heading (hx, hz)
+                    float[] r = qAxis(axis[0], axis[1], axis[2], -lift);
+                    float[] r2 = qAxis(axis[0], axis[1], axis[2], lift);
+                    q = qRotate(r, lowest)[1] >= qRotate(r2, lowest)[1] ? qMul(r, q) : qMul(r2, q);
+                }
+                float[] pq = globalQ(pose, sh.parent[b]);
+                System.arraycopy(qMul(qConj(pq), q), 0, pose.q, b * 4, 4);
+                if (j < 2) {
+                    float[] o = pts[pts.length - 1];
+                    float[] d = qRotate(q, o);
+                    p = new float[] {p[0] + d[0], p[1] + d[1], p[2] + d[2]};
+                }
+            }
+        }
+    }
+
+    /** 4.3.6: how far over the ground the mane's locks keep (units). */
+    static final float MANE_CLEAR = 0.06F;
 
     /**
      * 4.3.4: a tail joint set along {@code way} (model space) with its fiery fin turned as near {@code up} as it can lie across it (the

@@ -2406,3 +2406,21 @@ Then: "I said Maine. M-A-N-E."
   motion. ItsuForm's fin side (from the flick joints) is the back now: aimFin keeps the belly down.
 - RELEASED as 4.3.6. Render: docs/images/itsumade-tail-mane-4.3.6.png (top 4.3.5, bottom 4.3.6: from above standing, the side, the
   owner's fast flight from above).
+
+## 104. THE OWNER WANTS GIFS (verbatim; after 4.3.6)
+"I want a gif of every ability on that fuckin bird that has animation"
+- The owner, next (verbatim), with a crop of the Yokai Beam GIF's charge frame (the head, the beak a little open, a tiny white dot at
+  the corner of the mouth by the hinge): "Do i even need to say anything"
+  READ AS: the charge is wrong: the ball is a white speck stuck at the mouth's corner instead of a fireball gathering in the open
+  jaws, and the beak barely opens for it.
+- Fixed (4.3.7): the mouth's middle on the new model's teeth (Shape.mouthUp/mouthLow from the "Upper tooth" and "Lower tooth" parts
+  at MOUTH_ALONG 0.88 of their reach from the hinge: the old MOUTH_IN put the ball at the corner of the mouth); the jaws open
+  CHARGE_GAPE 0.7 -> BEAM_GAPE 1.35 of the owner's widest beak while charging and pouring (gape ~1.2 units; ItsuArt.ballRadius keeps the
+  sun within 0.85 of it). The Enormous Bite thrown with the body (BITE_LEAN -9 degrees and BITE_STEP 1.1 units at the lunge, the neck
+  thrown BITE_NECK 6 a joint from its base). The mane kept out of the ground (maneClear: each lock joint's 15 extreme points of what
+  it carries, the joint turned up about the level axis across until its lowest is MANE_CLEAR over the ground; worst 0.17 under in the
+  bite, the test allows 0.2).
+- The GIFs (tools/itsu_gifs.py OUT_DIR [name ...]: tools/preview/ItsuPreview --gif draws the game's own charge ball and beam art, no
+  markers; states bitemove (the game's BITE_TICKS), beam/beamair (4 s of charge, then the pour)): docs/gifs/itsumade-z-transform,
+  -z-transform-back, -lmb-wind-gust, -lmb-wind-gust-flying, -rmb-talons, -c-enormous-bite, -v-yokai-beam, -v-yokai-beam-flying.gif.
+  The Bow (X) moves nothing of the bird (only its lightning): no GIF. Sent to the owner.

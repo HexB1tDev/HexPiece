@@ -32,7 +32,7 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check the last push's runs are green (4.3.6's Build and Release); (2) THE ITSUMADE (102: the owner: "you are not allowed to stop till every inch of this form feels good to use and is realistic ... do not pass it till it IS PERFECT"): 4.3.4 put in their new model with their 8 animations and ours; fix the defects 102 names, render and judge every state again, ask how it plays and runs on the phone; (3) the owner's word in game comes first, on 4.3.6 (the tail's mane on top, 103), 4.3.5 and 4.3.4 (the Itsumade, 102), 4.3.3 (the talk,
+Do next, in this order: (1) check the last push's runs are green (4.3.7's Build and Release); (2) THE ITSUMADE (102: the owner: "you are not allowed to stop till every inch of this form feels good to use and is realistic ... do not pass it till it IS PERFECT"): 4.3.4 put in their new model with their 8 animations and ours; fix the defects 102 names, render and judge every state again, ask how it plays and runs on the phone; (3) the owner's word in game comes first, on 4.3.7 (the moves after the GIFs, 104), 4.3.6 (the tail's mane on top, 103), 4.3.5 and 4.3.4 (the Itsumade, 102), 4.3.3 (the talk,
 101), 4.3.2 (the Lord, 100), 4.3.1 (the villages, 97), 4.3.0 (island events, 95), 4.2.9 (the wanted stars, 94), 4.2.8 (NPCs scared of sea kings, 93), 4.2.7 (reactions by rank, 92), 4.2.6 (the Love Kibble, 91), 4.2.5 (the Lord of the Coast reworked, 90) and the earlier ones:
 write it verbatim into the handoff, fix, render, release; 88's list is done (4.2.6 to 4.3.1); wait for the owner's next words. Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
 (docs/handoff/clothes-wip-3.9.7.patch).
@@ -51,5 +51,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.3.7 next); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.3.8 next); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

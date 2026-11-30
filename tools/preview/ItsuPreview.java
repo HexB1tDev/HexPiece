@@ -36,6 +36,8 @@ public final class ItsuPreview {
     static float LOOK;
     static float TURN;
     static boolean BALL;
+    /** 4.3.4: --gif: the moves' frames as the game draws them (no markers; the charge's ball and the beam the game's own art). */
+    static boolean GIF;
     static float AIR = 7.0F;
     static float STAND = Float.NaN;
 
@@ -71,6 +73,9 @@ public final class ItsuPreview {
             } else if (args[i].startsWith("--air=")) {
                 // 4.1.3: how high its chest flies over the ground (blocks; 7 unless given): the pose told the ground's distance
                 AIR = Float.parseFloat(args[i].substring(6));
+            } else if (args[i].equals("--gif")) {
+                GIF = true;
+                BALL = true;
             } else if (args[i].equals("--ball")) {
                 BALL = true;
             } else if (args[i].startsWith("--turn=")) {
@@ -244,6 +249,22 @@ public final class ItsuPreview {
                 mo.perch = state.equals("glance") ? 1.0F : 0.0F;
                 mo.speed = state.equals("glance") ? 0.0F : 0.45F;
                 mo.turn = (t % 5.0F) < 2.5F ? 60.0F : -60.0F;
+            }
+            case "bitemove" -> {
+                // 4.3.4: the Enormous Bite at the game's own pace (server/ItsuMoves.BITE_TICKS)
+                mo.perch = 1.0F;
+                float u = t * 20.0F / com.hexhaki.piece.server.ItsuMoves.BITE_TICKS;
+                mo.bite = u <= 0.0F || u >= 1.0F ? 0.0F : u;
+            }
+            case "beam", "beamair" -> {
+                // 4.3.4: the Yokai Beam as the game runs it: charging for 4 s (V held), then pouring
+                mo.perch = state.equals("beam") ? 1.0F : 0.0F;
+                mo.speed = 0.0F;
+                if (t < 4.0F) {
+                    mo.charge = t / 4.0F;
+                } else {
+                    mo.pour = 1.0F;
+                }
             }
             case "pourground" -> {
                 mo.perch = 1.0F;
@@ -430,21 +451,43 @@ public final class ItsuPreview {
             double pr = Math.toRadians(mo.look);
             double tr = Math.toRadians(mo.turn);
             double[] d = {Math.sin(tr) * Math.cos(pr), -Math.sin(pr), -Math.cos(tr) * Math.cos(pr)};
-            for (int k = 1; k < 40; k++) {
-                double u = k * 0.6;
-                ra.box(o[0] + d[0] * u - 0.06, o[1] + d[1] * u - 0.06, o[2] + d[2] * u - 0.06, o[0] + d[0] * u + 0.06,
-                    o[1] + d[1] * u + 0.06, o[2] + d[2] * u + 0.06, 0xE02020);
+            if (!GIF) {
+                for (int k = 1; k < 40; k++) {
+                    double u = k * 0.6;
+                    ra.box(o[0] + d[0] * u - 0.06, o[1] + d[1] * u - 0.06, o[2] + d[2] * u - 0.06, o[0] + d[0] * u + 0.06,
+                        o[1] + d[1] * u + 0.06, o[2] + d[2] * u + 0.06, 0xE02020);
+                }
+                ra.box(o[0] - 0.15, o[1] - 0.15, o[2] - 0.15, o[0] + 0.15, o[1] + 0.15, o[2] + 0.15, 0xFFE000);
             }
-            ra.box(o[0] - 0.15, o[1] - 0.15, o[2] - 0.15, o[0] + 0.15, o[1] + 0.15, o[2] + 0.15, 0xFFE000);
             float[] m = new float[6];
             ItsuForm.mouth(shape, pose, m);
             double mx = m[0] * s;
             double my = m[1] * s + lift;
             double mz = m[2] * s;
-            ra.box(mx - 0.1, my - 0.1, mz - 0.1, mx + 0.1, my + 0.1, mz + 0.1, 0x20E0E0);
-            System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1], o[2],
-                mx, my, mz);
-            if (BALL) {
+            if (!GIF) {
+                ra.box(mx - 0.1, my - 0.1, mz - 0.1, mx + 0.1, my + 0.1, mz + 0.1, 0x20E0E0);
+                System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1],
+                    o[2], mx, my, mz);
+            }
+            if (GIF && mo.pour > 0.0F) {
+                // 4.3.4: the beam as the game draws it (client/itsumade/ItsuFx.beamLine: a full charge's width 4, length 100, from the
+                // beak along the look, its front racing out at UoFire.BEAM_SPEED, thin for its first 4 blocks)
+                double age = (state.startsWith("beam") ? t - 4.0F : t) * 20.0;
+                double front = Math.min(100.0, age * com.hexhaki.piece.dragon.UoFire.BEAM_SPEED + 1.0);
+                double width = 4.0 * (0.9 + 0.1 * Math.sin(age * 1.7));
+                double[] e = ra.eye;
+                com.hexhaki.piece.itsumade.ItsuArt.beam((xyz, argb) -> {
+                    double[] q = new double[16];
+                    for (int k = 0; k < 4; k++) {
+                        q[k * 3] = xyz[k * 3] + e[0];
+                        q[k * 3 + 1] = xyz[k * 3 + 1] + e[1];
+                        q[k * 3 + 2] = xyz[k * 3 + 2] + e[2];
+                        q[12 + k] = argb[k];
+                    }
+                    ra.blend(q);
+                }, mx - e[0], my - e[1], mz - e[2], d, front, width, 1.0, age, 7, 4.0);
+            }
+            if (BALL && mo.charge > 0.0F || BALL && !GIF) {
                 // 4.1.2: the charge's ball as the game draws it (client/itsumade/ItsuFx: ItsuArt.ball at the beak, s x (0.25 + 0.7 c))
                 double c = mo.charge > 0.0F ? mo.charge : 1.0;
                 double[] e = ra.eye;
