@@ -23,6 +23,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
 | 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | Build #366 green; Release #243 was running |
 | 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
+| 4.5.4 | the sides' ships at sea with crews (section 7d) | pushed; check its runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -310,8 +311,16 @@ minimize lag and possible bugs"). One version a step, each released and green be
   gun ports, two square-rigged masts with a course and a topsail each, the pirate's black sails and Jolly Roger (a white skull and
   bones' ends), the marine's white sails with a blue band and a blue pennant; about 780 blocks); palette entries are block ids.
   tools/preview/ShipPlanShots renders them as blocks (docs/images/ship-plans-4.5.4.png, judged: bow raised and bowsprit added, the
-  skull made readable). ShipTests.plans. NEXT of 4.5.4: the server: the ids to blocks (ForgeRegistries.BLOCKS), ShipAssembly.grid,
-  a ShipEntity.build at sea (deep ocean, the distances above), the crew placed, held aboard, the despawning; then release 4.5.4.
+  skull made readable). ShipTests.plans.
+- 4.5.4 BUILT: ship/NpcShips (Mod subscriber, the overworld's LevelTickEvent every 400 ticks): SHIPS (ship, side, crew, last seen);
+  removed with their crews when no player was within 320 blocks for 2400 ticks; crew tagged "HexPieceShipCrew" (the ship's uuid) not
+  known: removed; a ship tagged "HexPieceNpcShip" not known (after a restart): removed in ShipServer.tick (orphan). A new one: a
+  random player with none of them within 256, at 90-128 blocks, open() (water at sea level and 8 under, air over, chunks loaded, a
+  33 x 17 sample), no ship within 200, at most 4: spawn(): the plan's ids -> blocks (ForgeRegistries.BLOCKS), ShipAssembly.grid,
+  ShipEntity.build (bow +X), a random yaw, the tag; crew(): 2-8 SeaFighters (tier 2 captain, maybe an officer, grunts; ranks by 7c),
+  as riders on her deck (ShipRider at local (6.5 + i*2.3 % 14, DECK+1, mid +-2), startRiding as a launch does). NOT SEEN in game:
+  how the crew behave aboard (they are riders as mobs aboard are since 4.4.1) is the owner's to see first.
+- NEXT: 4.5.5 sinking (integrity, sink and remove, renown for sinking), 4.5.6 sailing, 4.5.7 ships fighting.
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

@@ -31,6 +31,10 @@ public final class ShipServer {
     static final double HELM_REACH = 3.0;
 
     static void tick(ShipEntity ship, ServerLevel level) {
+        if (NpcShips.orphan(ship)) {
+            ship.m_146870_(); // 4.5.4: a side's ship from before a restart: never kept (NpcShips)
+            return;
+        }
         ShipPhysics s = ship.physics;
         // the helm: whoever holds it must still be aboard
         if (ship.pilot >= 0 && ship.pilotPlayer() == null) {

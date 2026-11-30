@@ -25,7 +25,8 @@ Do next, in this order:
 (1) If the newest released version's GitHub runs are not recorded green in next-ai-4.4.9.md (section 1's table), check them first.
 (2) 4.5.2 (the wanted poster seagull, the poster held like a map) is pushed: check its runs (next-ai-4.4.9.md section 7b).
 (3) The rest of the owner's list (section 7): 4.5.3 NPC ranks is released; then 4.5.4+ the pirate and marine ships at sea BY THE
-PLAN in section 7d (its first piece, ship/ShipPlans, is in the tree: the server side next). One version each, released, green.
+PLAN in section 7d (4.5.4 the ships at sea with crews is pushed: check its runs; then 4.5.5 sinking, 4.5.6 sailing, 4.5.7 the ships
+fighting). One version each, released, green.
 (4) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
 THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says stop: handoff and
 this prompt current, unfinished work parked as a patch, commit, push, stop. You cannot see the meter: checkpoint after every step.
@@ -38,5 +39,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.5.4 next, then 4.5.5; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.5.5 next, then 4.5.6; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.
