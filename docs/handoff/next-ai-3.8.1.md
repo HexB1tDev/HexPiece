@@ -2921,3 +2921,10 @@ was reached while working and has been reset: continue from where it stopped.)
 - Kept: haki/RyouColour (its seven colours; the will gives one in 4.4.9), RyouServer.AURA and chooseRyou (a colour already picked stays
   until the will sets it; none: the glow in the Haki colour, as before).
 - NEXT: 4.4.9 the Conqueror's will by questions (113 item 4; update CLAUDE.md's colour rule), then 4.5.0 the more epic release.
+
+## 120. 4.4.8's runs, 4.4.9 parked, the owner: "prompt and handoff when possible"
+- 4.4.8's runs: Build #360, Release #239 GREEN.
+- "prompt and handoff when possible" (the owner, verbatim, during 4.4.9). The newest handoff is now docs/handoff/next-ai-4.4.8.md (the
+  state, the owner's words this session, the full plan for 4.4.9 and 4.5.0); docs/handoff/next-prompt.md rewritten to start from it.
+- 4.4.9's first part (the pure will core: ConquerorWill, WillQuiz, the Strength and King Haki sets, the Pink & Purple Ryou, WillTests)
+  built and tested (20 suites) and PARKED as docs/handoff/will-wip-4.4.9.patch (applies cleanly on 4.4.8); the tree stays 4.4.8.
