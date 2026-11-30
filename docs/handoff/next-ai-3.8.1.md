@@ -2386,3 +2386,6 @@ references search in the web do whatever the fuck you want dont fuck it up again
   javac -cp build/classes -d build/classes src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java; javac -cp build/classes -d
   build/preview tools/preview/ItsuPreview.java; java -cp build/preview:build/classes ItsuPreview <sry> <png> out.png state:sec:yaw:
   pitch:dist[:c:up:fwd] (blocks from the chest; the standing head is c:3.5:7.5); clip/NAME[/once] plays an owner clip alone.
+- 4.3.4 pushed and GREEN (Build #343, Release #225). After it (not pushed yet, for 4.3.5): the folded arm laid flat on one slope
+  (FOLD_SLOPE -0.06: humerus, forearm and hand parallel, one leading-edge band along the folded wing's top; at three slopes it
+  zig-zagged at the shoulder). RELEASED as 4.3.5 (docs/images/itsumade-fold-4.3.5.png, itsumade-stand-4.3.5.png).
