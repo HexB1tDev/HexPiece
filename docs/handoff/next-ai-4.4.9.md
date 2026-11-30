@@ -169,6 +169,8 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    ("Hotkey" is voice typing for "Haki".)
    Then, asked his Haki colour (verbatim): "Hockey color is black with it's red with the black core." (= Haki colour: red with the
    pure black core: the GOOD will's look, haki/HakiColour RED, his clash lines his own.)
+   Then (verbatim): "I forgot to mention, but Shanks does not have his left arm, just like the skin doesn't have the left arm. He also
+   should not have a left arm, bro."
    (OPEN: section 7j.)
 
 18. THE OWNER during 4.6.2 (verbatim, voice-typed; "seekings" is likely "Zoans" and "free users" "fruit users"): "After you're done with
@@ -588,6 +590,9 @@ minimize lag and possible bugs"). One version a step, each released and green be
   manner; only brief iconic phrases, never long passages from the show); NOT spawned anywhere: only by /hexpiece shanks.
 - THE DESIGN (written at the stop, to build next; study server/ConquerorClash, ConquerorRelease, ConquerorStorm, haki/ConquerorWill,
   ClashFinale, the cut-in, npc/SeaFighter, SwordServer and the Gryphon katana first):
+  0. NO LEFT ARM (the owner, verbatim in item 17; the skin has none): his model's left arm and its sleeve layer never drawn (and no
+     shadow of it in any clip or card); Gryphon and every move one-handed in his RIGHT hand; his clips key no left arm (POINT ONE's
+     rule: never key an unused limb); his cut-in picture one-armed too.
   1. npc/Shanks (a PathfinderMob like SeaFighter, its own EntityType "shanks", never in any spawner; /hexpiece shanks puts him
      before the player). Twice a player's height and skinny: his model drawn at 2x height and ~1.6x width (not 2x: "don't make him
      fat"), hitbox ~1.1 x 3.6, eye height to match; his skin from input/shanks/shanks-skin.zip into textures/piece/npc/shanks.png
