@@ -214,7 +214,8 @@ public final class TalkTests {
             Check.that(speakers.contains(line.speaker()) && situations.contains(line.situation()), "a known speaker and situation: " + line);
             for (String band : line.bands()) {
                 Check.that(java.util.Arrays.asList(bandsOf(line.speaker())).contains(band), line.speaker() + " talks to " + band + ": " + line);
-                Check.that(!line.text().contains("{figure}") || band.startsWith("p"), "a bounty only for pirates: " + line);
+                // 4.5.1: a marine's honor is counted like a bounty now (the owner: "Bounty/Honor"): spoken of the same way
+                Check.that(!line.text().contains("{figure}") || !band.equals("n"), "a bounty or an honor only for one with a flag: " + line);
             }
             for (String temper : line.tempers()) {
                 Check.that(java.util.Arrays.asList(tempersOf(line.speaker())).contains(temper), "its own temper: " + line);
@@ -264,7 +265,7 @@ public final class TalkTests {
                 continue;
             }
             for (Standing st : new Standing[] {new Standing(Faction.PIRATE, 0), new Standing(Faction.PIRATE, 3_000_000_000L),
-                new Standing(Faction.MARINE, 100), new Standing(Faction.MARINE, 7000), Standing.NONE}) {
+                new Standing(Faction.MARINE, 30_000_000L), new Standing(Faction.MARINE, 5_000_000_000L), Standing.NONE}) {
                 if (temper.speaker == SeaTalk.Speaker.PIRATE && st.side() == Faction.MARINE
                     || temper.speaker == SeaTalk.Speaker.MARINE && st.side() == Faction.PIRATE) {
                     continue; // the other side's fighters do not talk
@@ -291,7 +292,7 @@ public final class TalkTests {
             && SeaTalk.socialRegard(SeaTalk.Choice.BRAG) == 0, "a joke, a compliment, a drink warm it (once a day)");
         // 4.2.8: a sea king about: every speaker, every temper, whoever the player is, afraid
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
-            for (Standing st : new Standing[] {Standing.NONE, new Standing(Faction.PIRATE, 3_000_000_000L), new Standing(Faction.MARINE, 7000)}) {
+            for (Standing st : new Standing[] {Standing.NONE, new Standing(Faction.PIRATE, 3_000_000_000L), new Standing(Faction.MARINE, 5_000_000_000L)}) {
                 SeaTalk.Context c = stood(temper.speaker, temper, st, 0, 5);
                 String scared = SeaTalk.seaKing(c);
                 Check.that(scared != null && lines.find(temper.speaker == SeaTalk.Speaker.CHILD ? "child" : temper.speaker.name().toLowerCase(Locale.ROOT),
@@ -300,19 +301,21 @@ public final class TalkTests {
         }
         // the bands and titles
         Check.that(new Standing(Faction.PIRATE, 0).band().equals("p0") && new Standing(Faction.PIRATE, 150_000_000L).band().equals("p2")
-            && new Standing(Faction.PIRATE, 150_000_000L).title().equals("Supernova"), "a pirate's band and title by bounty");
+            && new Standing(Faction.PIRATE, 150_000_000L).title().equals("Super-Nova"), "a pirate's band and title by bounty");
         Check.that(new Standing(Faction.PIRATE, PieceRules.top(Faction.PIRATE)).band().equals("p5"), "the King's band");
-        Check.that(new Standing(Faction.MARINE, 4000).admiral() && !new Standing(Faction.MARINE, 3999).admiral()
-            && new Standing(Faction.MARINE, 7000).admiral() && !new Standing(Faction.PIRATE, 9_000_000_000L).admiral(), "an Admiral from 4000 merit");
-        Check.that(Standing.NONE.band().equals("n") && new Standing(Faction.MARINE, 7000).band().equals("m5"), "the drifter's and the Fleet Admiral's");
+        Check.that(new Standing(Faction.MARINE, 2_500_000_000L).admiral() && !new Standing(Faction.MARINE, 2_499_999_999L).admiral()
+            && new Standing(Faction.MARINE, 5_000_000_000L).admiral() && !new Standing(Faction.PIRATE, 9_000_000_000L).admiral(),
+            "an Admiral from 2.5 billion honor");
+        Check.that(Standing.NONE.band().equals("n") && new Standing(Faction.MARINE, 5_000_000_000L).band().equals("m5"),
+            "the drifter's and the Fleet Admiral's");
         // a pirate before an Admiral: it talks (begs), terror on every page, it runs when told to
         for (SeaTalk.Temper temper : new SeaTalk.Temper[] {SeaTalk.Temper.ROWDY, SeaTalk.Temper.CUNNING, SeaTalk.Temper.LOYAL}) {
-            for (long merit : new long[] {4000, 7000}) {
+            for (long merit : new long[] {2_500_000_000L, 5_000_000_000L}) {
                 for (int seed = 0; seed < 9; seed++) {
                     Standing admiral = new Standing(Faction.MARINE, merit);
                     SeaTalk.Context c = stood(SeaTalk.Speaker.PIRATE, temper, admiral, seed * 7 - 20, seed);
                     Check.that(c.terrified() && SeaTalk.talks(c), "a pirate talks to an Admiral: it begs");
-                    Check.that(!SeaTalk.talks(stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.MARINE, 3999), 0, seed)),
+                    Check.that(!SeaTalk.talks(stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.MARINE, 2_000_000_000L), 0, seed)),
                         "a Vice Admiral it still fights");
                     SeaTalk.Page page = SeaTalk.open(c);
                     Check.that(lines.find("pirate", "greet", admiral.band(), temper.name()).stream()
@@ -332,7 +335,7 @@ public final class TalkTests {
                 SeaTalk.Context emperor = stood(SeaTalk.Speaker.PIRATE, temper, new Standing(Faction.PIRATE, 3_500_000_000L), -30, seed);
                 Check.that(SeaTalk.answer(emperor, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "nobody draws on an Emperor");
             }
-            SeaTalk.Context admiralToMarine = stood(SeaTalk.Speaker.MARINE, SeaTalk.Temper.STERN, new Standing(Faction.MARINE, 4000), -30, seed);
+            SeaTalk.Context admiralToMarine = stood(SeaTalk.Speaker.MARINE, SeaTalk.Temper.STERN, new Standing(Faction.MARINE, 2_500_000_000L), -30, seed);
             Check.that(SeaTalk.answer(admiralToMarine, SeaTalk.Choice.INSULT).effect() == SeaTalk.Effect.CLOSE, "a Marine never fights an Admiral");
             SeaTalk.Context king = stood(SeaTalk.Speaker.CIVILIAN, SeaTalk.Temper.GRUFF, new Standing(Faction.PIRATE, PieceRules.top(Faction.PIRATE)),
                 0, seed);
@@ -361,18 +364,19 @@ public final class TalkTests {
     /** Renown in each band (every title it holds). */
     static long[] renownsOf(String band) {
         return switch (band) {
-            case "p0" -> new long[] {0L, 1_000_000L};
-            case "p1" -> new long[] {30_000_000L};
-            case "p2" -> new long[] {100_000_000L, 300_000_000L};
-            case "p3" -> new long[] {1_000_000_000L};
-            case "p4" -> new long[] {3_000_000_000L};
-            case "p5" -> new long[] {5_564_800_000L};
-            case "m0" -> new long[] {0L, 10L, 40L};
-            case "m1" -> new long[] {100L, 220L, 400L};
-            case "m2" -> new long[] {700L, 1100L};
-            case "m3" -> new long[] {1700L, 2500L};
-            case "m4" -> new long[] {4000L};
-            case "m5" -> new long[] {7000L};
+            // 4.5.1: every title of the owner's tables in its band
+            case "p0" -> new long[] {0L, 1_000_000L, 10_000_000L, 15_000_000L};
+            case "p1" -> new long[] {20_000_000L, 45_000_000L, 80_000_000L};
+            case "p2" -> new long[] {100_000_000L, 300_000_000L, 600_000_000L};
+            case "p3" -> new long[] {750_000_000L, 1_200_000_000L, 2_000_000_000L};
+            case "p4" -> new long[] {2_500_000_000L, 3_200_000_000L, 4_000_000_000L};
+            case "p5" -> new long[] {5_000_000_000L, 5_564_800_000L, 7_000_000_000L};
+            case "m0" -> new long[] {0L, 1_000_000L, 10_000_000L, 15_000_000L};
+            case "m1" -> new long[] {20_000_000L, 45_000_000L, 80_000_000L};
+            case "m2" -> new long[] {100_000_000L, 300_000_000L, 600_000_000L};
+            case "m3" -> new long[] {750_000_000L, 1_200_000_000L, 2_000_000_000L};
+            case "m4" -> new long[] {2_500_000_000L, 3_200_000_000L, 4_000_000_000L};
+            case "m5" -> new long[] {5_000_000_000L, 6_000_000_000L, 7_000_000_000L};
             default -> new long[] {0L};
         };
     }

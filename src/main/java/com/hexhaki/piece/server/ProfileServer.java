@@ -137,7 +137,7 @@ public final class ProfileServer {
         if (profile.faction() == Faction.PIRATE) {
             player.m_5661_(Component.m_237113_("Bounty: " + PieceRules.berries(after) + " berries"), true);
         } else {
-            player.m_5661_(Component.m_237113_("Merit: " + after), true);
+            player.m_5661_(Component.m_237113_("Honor: " + PieceRules.berries(after)), true);
         }
         if (!now.equals(before)) {
             player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "The world now calls you: " + now : "Promoted to " + now + "!"),
@@ -147,7 +147,7 @@ public final class ProfileServer {
     }
 
     /**
-     * 4.2.6: {@code player}'s renown set to {@code value} (a pirate's bounty in berries, a marine's merit), the title or rank it gives
+     * 4.2.6: {@code player}'s renown set to {@code value} (a pirate's bounty in berries, a marine's honor), the title or rank it gives
      * announced; returns it (0 for a drifter, who has none).
      */
     public static long setRenown(ServerPlayer player, long value) {
@@ -159,7 +159,7 @@ public final class ProfileServer {
         root(player).m_128356_("Renown", after);
         String now = PieceRules.title(profile.faction(), after);
         player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "Bounty: " + PieceRules.berries(after) + " berries. The world "
-            + "now calls you: " + now : "Merit: " + after + ". Your rank: " + now), false);
+            + "now calls you: " + now : "Honor: " + PieceRules.berries(after) + ". Your rank: " + now), false);
         sync(player);
         return after;
     }
@@ -178,8 +178,9 @@ public final class ProfileServer {
     }
 
     static S2CProfile seen(ServerPlayer player, PieceProfile profile) {
+        // 4.5.1: the renown too (the title before their name is everyone's to see, as a bounty is)
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), false,
-            false, new int[0], 0L, 0);
+            false, new int[0], profile.renown(), 0);
     }
 
     /** The player told everything, everyone who sees them what shows. */
@@ -188,11 +189,33 @@ public final class ProfileServer {
         PieceNetwork.sendTo(player, full(player, profile));
         PieceNetwork.around(player, seen(player, profile));
         HakiQuick.styleChanged(player); // 3.5.9: WiFi Haki on a Swordsman's quick slots alone
+        player.refreshDisplayName(); // 4.5.1: the title before their name (server/NameTitles)
+    }
+
+    /**
+     * 4.5.1: the profile from before the new ranks brought over once: a marine's old merit becomes honor rank for rank
+     * (PieceRules.honorFromMerit); a pirate's bounty stays as it was (its titles are read from the new table).
+     */
+    static final String RANKS_V2 = "Ranks451";
+
+    static void migrate(ServerPlayer player) {
+        CompoundTag root = root(player);
+        if (root.m_128471_(RANKS_V2)) {
+            return;
+        }
+        root.m_128379_(RANKS_V2, true);
+        if (Faction.byOrdinal(root.m_128451_("Faction")) == Faction.MARINE && root.m_128454_("Renown") > 0) {
+            long honor = PieceRules.honorFromMerit(root.m_128454_("Renown"));
+            root.m_128356_("Renown", honor);
+            player.m_5661_(Component.m_237113_("The Marines count honor now: " + PieceRules.berries(honor) + ". Your rank: "
+                + PieceRules.title(Faction.MARINE, honor)), false);
+        }
     }
 
     @SubscribeEvent
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            migrate(player); // 4.5.1: merit to honor, once
             CompoundTag root = root(player);
             if (root.m_128471_("Chosen") && !FightingStyle.byCode(root.m_128451_("Style")).choice()) {
                 // 3.5.7: their style is gone (Fishman Karate, the owner: "Remove FIshman karate from the game entirely"): they set

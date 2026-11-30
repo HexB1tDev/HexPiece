@@ -650,6 +650,7 @@ m_6973_ (Lbxs;FFFFF)V
 m_6973_ (Lcah;FFFFF)V
 m_7106_ (Lit;DDDDDD)V
 m_7200_ ()Lfbf;
+m_7220_ (Lsw;)Ltj;
 m_7270_ ()Leei;
 m_7292_ (Lbfa;)Z
 m_7325_ ()F

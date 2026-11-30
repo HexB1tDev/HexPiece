@@ -355,7 +355,7 @@ public final class LogbookView {
         PirateUi.border(c, l.x0 + 2, l.y0 + 20, l.x1 - 2, l.y1 - 2, PirateUi.BLUE_LIGHT);
         PirateUi.gull(c, l.x0 + 14, l.y0 + 10, 7, 0xFFFFFFFF);
         c.text(marine ? "MARINE SERVICE RECORD" : "CAPTAIN'S LOG", l.x0 + 26, l.y0 + 5, 0xFFFFFFFF, true);
-        String rightTitle = marine ? "Merit " + p.renown() : PieceRules.berries(p.renown());
+        String rightTitle = marine ? "Honor " + PieceRules.berries(p.renown()) : PieceRules.berries(p.renown());
         c.text(rightTitle, l.x1 - 8 - c.width(rightTitle), l.y0 + 5, 0xFFDDEBFF, false);
         for (int i = 0; i < TABS.length; i++) {
             int[] b = l.tab(i);
@@ -415,11 +415,13 @@ public final class LogbookView {
             PirateUi.gull(c, posterX + posterW / 2F, posterY + 30, 14, PirateUi.BLUE);
             c.face(posterX + posterW / 2 - 14, posterY + 40, 28);
             c.centered(c.fit(p.title(), posterW - 6), posterX + posterW / 2, posterY + 74, PirateUi.BLUE_INK, false);
-            int stars = Math.min(5, (int) (p.renown() / 400));
+            // 4.5.1: a star a rank from Lieutenant up (five for the Fleet Admiral)
+            int stars = Math.max(0, Math.min(5, PieceRules.rank(Faction.MARINE, p.renown()) - 2));
             for (int i = 0; i < stars; i++) {
                 PirateUi.circle(c, posterX + posterW / 2F - (stars - 1) * 5 + i * 10, posterY + 90, 3, PirateUi.GOLD);
             }
-            c.centered("Merit " + p.renown(), posterX + posterW / 2, posterY + posterH - 12, PirateUi.BLUE, false);
+            c.centered(c.fit("Honor " + PieceRules.berries(p.renown()), posterW - 6), posterX + posterW / 2, posterY + posterH - 12,
+                PirateUi.BLUE, false);
         } else {
             c.fill(posterX, posterY, posterX + posterW, posterY + posterH, 0xFFE8D7AE);
             PirateUi.border(c, posterX, posterY, posterX + posterW, posterY + posterH, 0xFF8A6A3C);
@@ -472,7 +474,7 @@ public final class LogbookView {
         }
         long next = PieceRules.nextTitle(p.faction(), p.renown());
         if (p.faction().choice() && next > 0 && y + 10 <= l.bottom()) {
-            String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries" : "Next rank at " + next + " merit";
+            String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries" : "Next rank at " + PieceRules.berries(next) + " honor";
             c.text(c.fit(goal, l.x1 - l.x0 - 20), left, y + 2, PirateUi.BLUE, false);
         }
     }
@@ -720,7 +722,7 @@ public final class LogbookView {
         int[] mastery = new int[FightingStyle.values().length];
         mastery[FightingStyle.SIX_POWERS.ordinal()] = 240;
         PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.SIX_POWERS, true,
-            mastery, tab % 2 == 0 ? 152_000_000L : 260L, tab % 2 == 0 ? -60 : 40);
+            mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L, tab % 2 == 0 ? -60 : 40);
         List<Section> styleHaki = new ArrayList<>();
         styleHaki.add(style(profile));
         styleHaki.add(new Section("Armament Haki", "Adept 640/1000", 0xFF1D3F66, 0.64F, List.of("Rank Adept. Next: Supreme Armament at 700.",

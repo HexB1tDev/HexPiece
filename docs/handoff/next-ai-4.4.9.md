@@ -19,7 +19,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.7 | the Lord of the Coast smaller (63 to 90 blocks long, was 109 to 163) | Build #359, Release #238 |
 | 4.4.8 | no Ryou colour menu at the start (three pages again) | Build #360, Release #239 |
 | 4.4.9 | the Conqueror's will by questions (section 3) | Build #362, Release #240 |
-| 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | pushed; section 4b |
+| 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | Build #363, Release #241 |
+| 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | pushed; section 7a |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -187,7 +188,7 @@ it dramaticly more epic. lightning zig zagging more, going faster and more ragin
 - NOT seen in game (only the owner can).
 
 ### 4b. 4.5.0's runs
-- (fill in once green)
+- Build HexPiece #363 and Release HexPiece #241: GREEN.
 
 ## 7. NEXT: the owner's list (section 2 item 9, verbatim there), one version each, in their order
 
@@ -211,6 +212,26 @@ LogbookView shows it in the P menu; WantedServer/WantedView are the island wante
    crewed by 2 to 8 NPCs; damaged enough (Haki, fruit powers, cannon fire) they sink and are destroyed for good; two crossing ships of
    the two sides fight. "this has to be very careful in order to minimize lag and possible bugs": few at a time, far apart, simple AI,
    nothing loaded far from players; plan it first (write the plan here), then build it in steps.
+
+### 7a. 4.5.1 as built (item 1)
+- PieceRules: PIRATE_TITLES / MARINE_RANKS the owner's eight each (thresholds 0, 1M, 10M, 20M, 100M, 750M, 2.5B, 5B, the same for
+  both; the owner's casing: "Super-Nova", "Emperor Of The Sea", "King Of The Pirates"); rank(), rankName(), RANKS 8, LOCKED 6 (Emperor /
+  King, Admiral / Fleet Admiral: never an ordinary NPC: for 4.5.3), RANK_WORTH by rank (2.5M, 5M, 9M, 20M, 35M, 120M, 400M, 1B),
+  npcRank (grunt 0, officer 2, captain 4: the old 2.5M/9M/35M), HELP_CIVILIAN 1M, honorFromMerit (old merit anchors to the new
+  thresholds, straight between), namePrefix (pirate: "\u2620 " + title + " "; marine: rank + " "), PIRATE_TAG.
+- Faction.MARINE's renown is "Honor"; Standing's bands re-cut (p0 Grunt-Rookie, p1 Dangerous, p2 Super-Nova, p3 Warlord, p4 Emperor,
+  p5 King; m0 Recruit-Petty Officer, m1 Lieutenant, m2 Captain, m3 Vice Admiral, m4 Admiral, m5 Fleet Admiral).
+- ProfileServer: migrate() once per player (root "Ranks451"): a marine's merit -> honor; seen() now carries the renown (titles are
+  public); sync() calls refreshDisplayName. "Honor: n" messages. StyleServer.died: a player by their rank's worth; a Mob whose
+  target is a live Civilian: +HELP_CIVILIAN (HELPED, once per 600 ticks). /hexpiece renown: millions for both sides.
+- server/NameTitles (NameFormat on the server: "\u2620 Title " red for pirates, "Rank " blue for marines, then the name) and
+  client/NameTitlesClient (NameFormat on the client from PieceClient.seen; PieceClient.accept refreshes the name when side or renown
+  changes). ChatFormatting.BLUE proven ([order]), MutableComponent.append in srg-shapes.
+- LogbookView: "Honor n" (berries format), the marine poster's stars by rank (Lieutenant 1 ... Fleet Admiral 5), "Next rank at n
+  honor"; CreationView's perks name Grunt and Recruit. talk/standing.txt: band notes, "Super-Nova", ~110 new lines naming the
+  bounty or honor for every band (TalkTests: renowns per band, {figure} allowed for marines' honor, 2000+ distinct still).
+- Rendered: docs/images/ranks-4.5.1.png (the marine and pirate P menu pages, the start menu's flag page). The name tags themselves
+  cannot be rendered here (Minecraft's own renderer): not seen.
 
 ## 5. This session's tools and how-tos
 

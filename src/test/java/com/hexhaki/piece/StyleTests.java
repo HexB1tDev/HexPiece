@@ -137,17 +137,31 @@ public final class StyleTests {
     static void rules() {
         Check.near(PieceRules.masteryDamage(0), 1.0, 1e-6, "no mastery, plain damage");
         Check.near(PieceRules.masteryDamage(1000), 1.6, 1e-6, "full mastery, 1.6x");
-        Check.that(PieceRules.title(Faction.PIRATE, 0).equals("Nobody") && PieceRules.title(Faction.PIRATE, 150_000_000L).equals("Supernova"),
-            "pirate titles by bounty");
-        Check.that(PieceRules.title(Faction.MARINE, 0).equals("Seaman Recruit") && PieceRules.title(Faction.MARINE, 7000).equals("Fleet Admiral"),
-            "marine ranks by merit");
-        Check.that(PieceRules.nextTitle(Faction.PIRATE, 150_000_000L) == 300_000_000L, "the next title");
-        // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates")
-        Check.that(PieceRules.title(Faction.PIRATE, PieceRules.top(Faction.PIRATE)).equals("King of the Pirates")
-            && PieceRules.title(Faction.PIRATE, 3_000_000_000L).equals("Emperor of the Sea"), "the top bounty: King of the Pirates");
-        Check.that(PieceRules.title(Faction.MARINE, PieceRules.top(Faction.MARINE)).equals("Fleet Admiral"), "the top merit: Fleet Admiral");
-        Check.that(PieceRules.nextTitle(Faction.PIRATE, PieceRules.top(Faction.PIRATE)) == -1
-            && PieceRules.nextTitle(Faction.MARINE, PieceRules.top(Faction.MARINE)) == -1, "nothing over the top");
+        // 4.5.1: the owner's tables, exactly
+        String[] pirates = {"Grunt", "Novice", "Rookie", "Dangerous", "Super-Nova", "Warlord", "Emperor Of The Sea", "King Of The Pirates"};
+        String[] marines = {"Recruit", "Seaman", "Petty Officer", "Lieutenant", "Captain", "Vice Admiral", "Admiral", "Fleet Admiral"};
+        long[] from = {0L, 1_000_000L, 10_000_000L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
+        for (int i = 0; i < from.length; i++) {
+            Check.that(PieceRules.title(Faction.PIRATE, from[i]).equals(pirates[i]) && PieceRules.title(Faction.MARINE, from[i]).equals(marines[i]),
+                "from " + from[i] + ": " + pirates[i] + ", " + marines[i]);
+            Check.that(PieceRules.rank(Faction.PIRATE, from[i]) == i && PieceRules.rankName(Faction.MARINE, i).equals(marines[i]), "rank " + i);
+            if (i > 0) {
+                Check.that(PieceRules.title(Faction.PIRATE, from[i] - 1).equals(pirates[i - 1]), "just under " + from[i] + ": " + pirates[i - 1]);
+                Check.that(PieceRules.renownForRank(i) > PieceRules.renownForRank(i - 1), "the greater the rank the more it is worth");
+            }
+            Check.that(PieceRules.nextTitle(Faction.MARINE, from[i]) == (i + 1 < from.length ? from[i + 1] : -1), "the next rank");
+        }
+        Check.that(PieceRules.top(Faction.PIRATE) == 5_000_000_000L && PieceRules.top(Faction.MARINE) == 5_000_000_000L, "the top: 5 billion");
+        Check.that(PieceRules.namePrefix(Faction.PIRATE, 150_000_000L).equals(PieceRules.PIRATE_TAG + " Super-Nova ")
+            && PieceRules.namePrefix(Faction.MARINE, 800_000_000L).equals("Vice Admiral ") && PieceRules.namePrefix(Faction.UNSET, 9L).isEmpty(),
+            "the title before the name: a pirate's tag and title, a marine's rank, nothing for a drifter");
+        Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Emperor Of The Sea")
+            && PieceRules.rankName(Faction.MARINE, PieceRules.LOCKED).equals("Admiral"), "locked from Emperor and Admiral up");
+        // the old merit, rank for rank
+        long[][] merit = {{0, 0}, {10, 1}, {40, 2}, {220, 3}, {700, 4}, {2500, 5}, {4000, 6}, {7000, 7}, {100, 2}, {400, 3}, {1100, 4}, {1700, 4}};
+        for (long[] m : merit) {
+            Check.that(PieceRules.rank(Faction.MARINE, PieceRules.honorFromMerit(m[0])) == m[1], "merit " + m[0] + " keeps its rank as honor");
+        }
         Check.that(PieceRules.top(Faction.UNSET) == 0L, "a drifter has no top");
         Check.that(PieceRules.renownFor(Faction.PIRATE, 2) > PieceRules.renownFor(Faction.PIRATE, 0), "a captain is worth more");
         Check.that(PieceRules.berries(1_234_000L).equals("1,234,000"), "berries print like a poster");

@@ -4,19 +4,22 @@ package com.hexhaki.piece;
  * 4.2.7 (the owner: "We need like reactions to every different like rank for every single thing. It's like a grand pirate, just being
  * like, okay, yeah, fine. To just, just being a normal person, if you're neutral ... I also need pirates to like be like terrified of
  * you, and I mean terrified if you reach admiral"): where a player stands in the world, as the sea's people see it (pure): their flag and
- * renown (a pirate's bounty, a marine's merit), their exact title (PieceRules.title), and the band their lines are written for
+ * renown (a pirate's bounty, a marine's honor), their exact title (PieceRules.title), and the band their lines are written for
  * ({@link #band}: six a side, from the pirate nobody to the King of the Pirates, from the recruit to the Fleet Admiral; a drifter's own).
  */
 public record Standing(Faction side, long renown) {
     public static final Standing NONE = new Standing(Faction.UNSET, 0L);
-    /** The bands: a pirate's (by bounty), a marine's (by merit), a drifter's. */
+    /** The bands: a pirate's (by bounty), a marine's (by honor), a drifter's. */
     public static final String[] PIRATE_BANDS = {"p0", "p1", "p2", "p3", "p4", "p5"};
     public static final String[] MARINE_BANDS = {"m0", "m1", "m2", "m3", "m4", "m5"};
     public static final String NEUTRAL = "n";
-    /** Where each band starts: a pirate's bounty (Rookie and under, Wanted Pirate, Supernova and Notorious Captain, Warlord, Emperor, King). */
-    static final long[] PIRATE_FROM = {0L, 30_000_000L, 100_000_000L, 1_000_000_000L, 3_000_000_000L, 5_564_800_000L};
-    /** A marine's merit (enlisted, officers, captains and commodores, rear and vice admirals, Admiral, Fleet Admiral). */
-    static final long[] MARINE_FROM = {0L, 100L, 700L, 1700L, 4000L, 7000L};
+    /**
+     * Where each band starts: a pirate's bounty (4.5.1's titles: Grunt to Rookie, Dangerous, Super-Nova, Warlord, Emperor Of The Sea,
+     * King Of The Pirates).
+     */
+    static final long[] PIRATE_FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
+    /** A marine's honor (Recruit to Petty Officer, Lieutenant, Captain, Vice Admiral, Admiral, Fleet Admiral). */
+    static final long[] MARINE_FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
 
     /** Its band's index (0 to 5; 0 for a drifter). */
     public int level() {
@@ -48,12 +51,12 @@ public record Standing(Faction side, long renown) {
         return this.side == Faction.MARINE && this.renown >= MARINE_FROM[4];
     }
 
-    /** Its bounty as the posters print it ("300,000,000"), or its merit. */
+    /** Its bounty as the posters print it ("300,000,000"), or its honor. */
     public String figure() {
         return PieceRules.berries(this.renown);
     }
 
-    /** Known far and wide: a pirate from Warlord up, a marine from Rear Admiral up. */
+    /** Known far and wide: a pirate from Warlord up, a marine from Vice Admiral up. */
     public boolean famous() {
         return this.side.choice() && level() >= 3;
     }

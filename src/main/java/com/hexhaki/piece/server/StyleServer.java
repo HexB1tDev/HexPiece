@@ -41,7 +41,7 @@ import net.minecraftforge.fml.common.Mod;
  * ({@link StyleCombo}), the right click and the specials (each on its cooldown, a special only once the style's mastery opens it), and
  * drives the move tick by tick: the animation every client plays (the original's own animation packet), the user carried
  * ({@link StyleCombat#carry}), every blow landed on its tick ({@link StyleCombat#land}), Iron Body's guard and the Shark Skin Counter.
- * Blows that land raise the style's mastery; beating someone of the other side raises a pirate's bounty or a marine's merit.
+ * Blows that land raise the style's mastery; beating someone of the other side raises a pirate's bounty or a marine's honor.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class StyleServer {
@@ -400,7 +400,11 @@ public final class StyleServer {
         StyleCombat.sound(player, "fx.whoosh_light", 0.6F);
     }
 
-    /** A pirate who beats a marine (or the reverse) earns renown: a player counts as a captain. */
+    /**
+     * A pirate who beats a marine (or the reverse) earns renown. 4.5.1 (the owner: "Defeat Marines of all the different ranks (the
+     * greater the Rank the more the honor gained, help civilians, do quests.)"): a player by their own rank (PieceRules.renownForRank),
+     * an NPC by its; and felling what was attacking a townsperson earns some too (at most once every {@link #HELP_EVERY} ticks).
+     */
     @SubscribeEvent
     public static void died(LivingDeathEvent event) {
         if (!(event.getSource().m_7639_() instanceof ServerPlayer killer) || event.getEntity() == killer) {
@@ -411,16 +415,30 @@ public final class StyleServer {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer victim) {
-            if (ProfileServer.of(victim).faction() == side.enemy()) {
-                ProfileServer.addRenown(killer, PieceRules.renownFor(side, 3));
+            com.hexhaki.piece.PieceProfile them = ProfileServer.of(victim);
+            if (them.faction() == side.enemy()) {
+                ProfileServer.addRenown(killer, PieceRules.renownForRank(PieceRules.rank(them.faction(), them.renown())));
             }
             return;
+        }
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && mob.m_5448_() instanceof com.hexhaki.piece.npc.Civilian
+            && mob.m_5448_().m_6084_()) {
+            long now = killer.m_9236_().m_46467_();
+            Long last = HELPED.get(killer.m_20148_());
+            if (last == null || now - last >= HELP_EVERY) {
+                HELPED.put(killer.m_20148_(), now);
+                ProfileServer.addRenown(killer, PieceRules.HELP_CIVILIAN);
+            }
         }
         int rank = NpcSides.rankIfEnemy(event.getEntity(), side);
         if (rank >= 0) {
             ProfileServer.addRenown(killer, PieceRules.renownFor(side, rank));
         }
     }
+
+    /** 4.5.1: when each player last earned renown for helping a townsperson (game time), and how often they may. */
+    static final java.util.Map<java.util.UUID, Long> HELPED = new java.util.HashMap<>();
+    static final long HELP_EVERY = 600L;
 
     /** 2.1.2: someone who starts seeing a player in combat mode sees their stance too. */
     @SubscribeEvent

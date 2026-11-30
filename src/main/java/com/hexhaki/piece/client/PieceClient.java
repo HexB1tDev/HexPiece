@@ -28,8 +28,16 @@ public final class PieceClient {
     private PieceClient() {
     }
 
+    /** 4.5.1: what this client was told of {@code entity}'s profile, or null. */
+    public static S2CProfile seen(int entity) {
+        return SEEN.get(entity);
+    }
+
     public static void accept(S2CProfile message) {
-        SEEN.put(message.entity(), message);
+        S2CProfile before = SEEN.put(message.entity(), message);
+        if (before == null || before.faction() != message.faction() || before.renown() != message.renown()) {
+            NameTitlesClient.refresh(message.entity()); // 4.5.1: the title before their name
+        }
         Minecraft minecraft = Minecraft.m_91087_();
         if (message.full() && minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == message.entity()) {
             self = new PieceProfile(Gender.byOrdinal(message.gender()), Faction.byOrdinal(message.faction()),

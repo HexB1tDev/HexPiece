@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
  * {@code patrol pirate|marine} sends a patrol nearby; 2.4.6: {@code alignment [value]} shows or sets the player's alignment
  * ({@link Alignment}: -100 pure evil, 0 neutral, 100 pure good); 3.4.8: {@code style mastery [0..1000]} shows or sets the mastery of the
  * player's own fighting style. 4.2.6: {@code max} (the top of the player's side, their style mastered), {@code renown <value>} (a
- * pirate's bounty in millions, a marine's merit), {@code kibble [count]} (the Love Kibble). 4.4.9: {@code will} (the Conqueror's will's
+ * pirate's bounty or a marine's honor, in millions), {@code kibble [count]} (the Love Kibble). 4.4.9: {@code will} (the Conqueror's will's
  * questions now), {@code will set <good|strength|king>}, {@code will reset}.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -135,7 +135,7 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** 4.2.6: {@code /hexpiece renown <value>}: a pirate's bounty in millions of berries, a marine's merit. */
+    /** 4.2.6: {@code /hexpiece renown <value>}: a pirate's bounty, a marine's honor (4.5.1), in millions. */
     static int renown(CommandContext<CommandSourceStack> context, int value) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         Faction side = ProfileServer.of(player).faction();
@@ -143,7 +143,7 @@ public final class PieceCommands {
             player.m_5661_(Component.m_237113_("No flag chosen yet: choose pirate or marine first (/hexpiece reset)."), false);
             return 0;
         }
-        ProfileServer.setRenown(player, side == Faction.PIRATE ? value * 1_000_000L : value);
+        ProfileServer.setRenown(player, value * 1_000_000L);
         return 1;
     }
 

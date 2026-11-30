@@ -483,3 +483,6 @@ M net/minecraft/advancements/Advancement m_138320_ ()Lnet/minecraft/advancements
 C net/minecraft/advancements/DisplayInfo   # [srg] joined.tsrg "an net/minecraft/src/C_237_ 237"; intermediary CLASS an class_185 (yarn net/minecraft/advancement/AdvancementDisplay), the type getDisplay returns
 C net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent   # [forge] 1.20.1 event/level/BlockEvent.java line 125 (public static class EntityPlaceEvent extends BlockEvent); posted by ForgeEventFactory line 168 (onBlockPlace)
 M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] BlockEvent.java line 147 (public Entity getEntity() { return entity; })
+
+# --- 4.5.1: the title before a player's name (server/NameTitles): a marine's rank in blue -------------------------------------------
+F net/minecraft/ChatFormatting BLUE Lnet/minecraft/ChatFormatting;   # [order] joined.tsrg n "j BLUE 126606", between "i DARK_GRAY" and "m RED", both of which the original uses; intermediary FIELD n Ln; j field_1078 (an enum constant keeps its name)
