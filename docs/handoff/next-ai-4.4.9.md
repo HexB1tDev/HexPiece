@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.4.8 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 4.4.9 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. This file is the state and the plan; `docs/handoff/next-ai-3.8.1.md` holds the full history (its sections 105 to
@@ -18,6 +18,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.6 | the Conqueror's clash finished: posed while clashing, the bar shatters, the winner's cut-in (friendly or dark, their line), the bubble explodes on the loser; CC0 impact, wind, crackle and lightning sounds | Build #358, Release #237 |
 | 4.4.7 | the Lord of the Coast smaller (63 to 90 blocks long, was 109 to 163) | Build #359, Release #238 |
 | 4.4.8 | no Ryou colour menu at the start (three pages again) | Build #360, Release #239 |
+| 4.4.9 | the Conqueror's will by questions (section 3) | pushed; see section 3d for the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -29,7 +30,7 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    like them falling through the ship or being teleported behind/forward up or down." (DONE: 4.4.4, 4.4.5)
 2. The clash of two wills (bar shatter, lines by alignment, the winner's picture dark/edgy or friendly with a hand held out, then the
    bubble explodes stunning the loser, both posed; references input/clash/ClashReferences.zip). (DONE: 4.4.6)
-3. "No longer to pick Ryou color at the start. (remove that menu)" (DONE: 4.4.8) and the Conqueror's will by questions (OPEN: 4.4.9,
+3. "No longer to pick Ryou color at the start. (remove that menu)" (DONE: 4.4.8) and the Conqueror's will by questions (DONE: 4.4.9,
    section 3 below) and the release (G) more epic (OPEN: 4.5.0, section 4).
 4. "also the lord of the coast is far too big rn" (DONE: 4.4.7: SIZE 3.5 to 5; if they want it bigger or smaller it is one number,
    lord/LordRules.SIZE_LEAST/SIZE_MOST).
@@ -40,7 +41,7 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    picture: 4.4.6).
 8. "prompt and handoff when possible" (this file and docs/handoff/next-prompt.md).
 
-## 3. NEXT: 4.4.9, the Conqueror's will (the owner, verbatim)
+## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
 "Also Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki, as soon as you unlock it a Menu will pop on the
 screen with a few choices and a series of questions that determine the type of person and the color of Conqueror the player will be:
@@ -67,67 +68,51 @@ subjugating people and towns, killing pirates and destroying ships.
 Each haki color will be determined how they answer each question, make up tons of them and different choices equal different
 conqueror's will (colors), each color will have their own lines during clash,"
 
-### 3a. Done and PARKED (not in the tree): `docs/handoff/will-wip-4.4.9.patch`
+### 3a. 4.4.9 as built (the parked core applied, then the rest of the plan)
 
-Apply it first: `git apply docs/handoff/will-wip-4.4.9.patch` (checked: applies cleanly on 4.4.8; with it the build passes, 20 suites,
-WillTests 1378 checks). It holds:
-- `haki/ConquerorWill` (pure enum): NONE, GOOD, STRENGTH, KING, ITSUMADE; each its HakiColour (null: the Itsumade's own), its RyouColour
-  (GOOD RED_YELLOW, STRENGTH PINK_PURPLE, KING GOLD), a title ("The Will of a Protector", "The Will of Strength", "The Will of a King",
-  "The Will of Domination"), a blurb, its deeds in words, five clash lines each; CHOSEN = {GOOD, STRENGTH, KING}; byCode (ordinal).
-- `haki/HakiColour`: STRENGTH ("Purple and Pink": body 0x5A1AA8, rim and glow 0xFF4FC8) and KING ("Gold and Yellow": 3.6.0's, body
-  0xC08410, rim and glow 0xFFE438) beside RED; `thick(rgb)` (any will's rim at any brightness) and `sameHue`. BoltMesh's thick glow
-  and never-dimmed glow now for every will (thick), not only the red.
-- `haki/RyouColour`: PINK_PURPLE ("Pink & Purple", band 0xFF4FC8, haze 0x9B3BFF), appended last (the saved codes stay).
-- `haki/WillQuiz` (pure): 30 questions (One Piece flavoured), three answers each weighted to GOOD/STRENGTH/KING (3 points, or 2+1);
-  a sitting asks ASKED = 10 drawn from its seed; each question's answers shuffled by seed (`order`), `picked(seed, k, shownCard)`,
-  `result(seed, shown[])` (most points; a tie: the latest answer leaning to one of the tied; then GOOD, KING, STRENGTH), `points`.
-- `WillTests` (new suite) and RyouTests updated (three HakiColour sets, eight Ryou colours).
+- Pure: `haki/ConquerorWill` (NONE, GOOD "The Will of a Protector", STRENGTH, KING, ITSUMADE: its HakiColour, RyouColour, title, blurb,
+  deeds in words, five clash lines), `haki/WillQuiz` (30 questions, a sitting of 10 drawn by seed, answers shuffled by seed, result by
+  points, ties by the latest leaning answer), `haki/HakiColour` STRENGTH (body 0x5A1AA8, rim/glow 0xFF4FC8) and KING (0xC08410,
+  0xFFE438) beside RED, `thick()` (every will's glow as thick as the red's in BoltMesh), `haki/RyouColour` PINK_PURPLE (last) and GOLD
+  renamed "Gold & Yellow" (the owner's "Gold/Yellow ryou").
+- `server/WillServer`: the will kept in the HexPiece root ("Will" ordinal; "WillItsu" the Itsumade eaten at the last check; "WillSeed"
+  the sitting's seed). `will(player)` ITSUMADE while eaten, else `stored`. `check` every 40 ticks (RyouServer.playerTick, before
+  ensure): eaten -> WillItsu; lost -> WillItsu and the stored will cleared ("The Itsumade's will has left you..."), the questions
+  again; awakened (HakiProgression.conquerorAwakened) + set sail + no will + not eaten -> `ask` (S2COpenWill(seed), asked again 1200
+  ticks later while unanswered; NEXT is in memory, cleared on login). `answered` (C2SWill): the kept seed, not eaten, no will yet,
+  every answer 0..2, awakened or opened by command -> `set` (stored, RyouServer.ensure + retell, two chat lines: the will, its deeds).
+- `server/RyouServer`: `color` = ITSU_COLOR while eaten, else the stored will's rim (NONE: the red); `aura` = ITSU_AURA, else the
+  will's Ryou band, else 3.6.0's picked code, else 0; `ensure` writes color(player) (tells everyone when it changes).
+- Client: `ui/WillView` (pure: INTRO, the 10 questions, RESULT; `at`, `click` -> NOTHING/REVEAL/ACCEPT; a pick answers and turns the
+  page, the last waits for "Reveal my will"; no Back from the result), `client/WillScreen` (Enter next, Backspace back, 1/2/3 answer,
+  Esc closes before the reveal), `client/PieceClient.openWill` (opened when no other screen is up; ignored if that sitting is open).
+  `ui/CreationView.fist` restored from 7b7bb64^ (the Ryou's coated fist on the will's page). The storm-dark dusk sea, the parchment,
+  "CONQUEROR'S HAKI"; the intro shows the three wills' Haki as spheres in their colours (core, rim, glow; no lightning drawn in menus).
+- `server/WillDeeds` (HakiProgression.award(player, CONQUEROR, n, reason, cooldown); counts only once awakened): GOOD 4 (cd 10) for
+  killing a Mob whose target is someone else alive (a Player, or anything not an Enemy), 2 (cd 40) a villager trade; STRENGTH a player
+  8 (cd 100), max health >= 60: 6 + max/50 (<= 20), an Enemy or a SeaFighter 2 (cd 10); KING a new biome 5, a new 512-block land 3
+  (<= 2000 kept), a shown advancement 4, a block placed 1 (cd 40), a villager trade 2 (cd 40), a blow on a player that does not kill 1
+  (cd 30); ITSUMADE a player 5 (a pirate player 6), a SeaFighter pirate 4 / Marine 3, a Civilian 3, any other Mob 1 (cd 10), a ship's
+  block broken by hand 1 (ShipEdit.finish) or a cannonball of theirs hitting a ship 2 (Cannonball.hit), cd 10. The original's own
+  Conqueror awards (acoc_hit, king_kill, pressure_release...) still count. No NPC quests exist: "quests from npcs" earns nothing yet.
+- The clash: S2CConquerorClash carries willA/willB (ConquerorClash, WillServer.will); the cut-in's line is
+  `ClashFinale.line(will, alignment, id)` (the will's lines; NONE: the alignment's). The picture's look stays by alignment.
+- Commands: `/hexpiece will` (the will cleared, the questions now, awakened or not), `/hexpiece will set good|strength|king`,
+  `/hexpiece will reset`.
+- PROTOCOL 33 (S2COpenWill 41, C2SWill 42). New proofs (verify/api-allowlist.txt 4.4.9 block): PlayerEvent (class), TradeWithVillagerEvent,
+  AdvancementEvent(+$AdvancementEarnEvent, getAdvancement), Advancement.m_138320_ getDisplay, DisplayInfo, BlockEvent$EntityPlaceEvent
+  (+getEntity); srg-shapes gained getDisplay, getBiome, unwrapKey. Stubs for each.
+- Tests: WillTests 1591 checks (the view's flow: no answer skipped, Back keeps the answer, Reveal gives WillQuiz.result, no Back from
+  the result; each will's own clash lines, never shared); RyouTests (Gold & Yellow).
+- Renders judged: docs/images/will-intro-4.4.9.png, will-question-4.4.9.png, will-results-4.4.9.png (the three wills' pages),
+  will-lightning-4.4.9.png (tools/preview/HakiColourShots: the release and a blast in RED, STRENGTH, KING: the same tubes and needle
+  tips; the King's yellow glow shows less against a bright sky than the red). All 30 questions were rendered on their page: each fits
+  on one line. `java ... UiPreview <out> will` renders the will pages.
+- CLAUDE.md's colour rule now says the will's colour (the owner's 4.4.9 word).
+- NOT seen in game (only the owner can).
 
-### 3b. The rest of 4.4.9 (the plan; nothing of it written yet)
-
-- **server/WillServer**: the stored will (ProfileServer root "Will", the ordinal); `will(player)`: ITSUMADE while the Itsumade fruit is
-  eaten (RyouServer.itsumade), else the stored one. Every 40 ticks (RyouServer.playerTick already runs then): eaten now: root
-  "WillItsu" true; not eaten but "WillItsu" was: clear it and the stored will ("the Itsumade's will has left you: your own is yours to
-  find again") and open the questions; `HakiProgression.conquerorAwakened(player)` and will NONE and not eaten: open the questions
-  (S2COpenWill(seed): a fresh seed kept in root "WillSeed"; if closed unanswered, open again after a minute). C2SWill(seed, shown[10]):
-  the seed must be the kept one, awakened, not eaten, will NONE: will = WillQuiz.result; store it, RyouServer.chooseRyou(player,
-  will.ryou), every client told (RyouServer.tell), a chat line with the will's title.
-- **RyouServer.color(player)**: ITSU_COLOR when eaten, else 0xFF000000 | will.haki.rim (NONE and GOOD the red: HakiColour.CONQUEROR).
-  **aura(player)**: ITSU_AURA when eaten; will.ryou's band; else the old chosen code's band; else 0. **ensure()** writes COLOR =
-  color(player) (not always the red).
-- **The questionnaire screen** (ui/WillView pure + client/WillScreen + previews in tools/preview/UiPreview or a new WillPreview): the
-  same pirate parchment style as the start menu (ui/PirateUi). An opening page ("Your Conqueror's Haki has awakened. What kind of
-  will do you carry?"), ten question pages (the question, three answer cards, progress pips, Back), the result page (the will's
-  title in its colours, its blurb, a coated fist in its Ryou colour (4.4.8 deleted CreationView.fist: get it back from git, commit
-  7b7bb64^ ui/CreationView.java), a sample of its lightning colours, what earns its mastery (will.deeds), "Accept"). Esc closes it (it
-  opens again after a minute). RENDER AND JUDGE every page.
-- **server/WillDeeds** (Conqueror's mastery by deeds: `HakiProgression.award(player, HakiType.CONQUEROR, amount, reasonKey,
-  cooldownTicks)`, the original's own: it counts only once the Conqueror's Haki is awakened, keeps a cooldown per reason, announces rank
-  ups; the original gives 1 a hit (cooldown 14 to 18), 3 to 6 for big moves). Proposed, by the will (the game has no NPC quest system
-  and alignment changes only by command, so "quests from npcs" and "good deeds" are defined from what the game sees; say so in the
-  release notes):
-  - GOOD: felling a mob whose target (Mob.m_5448_) is someone else (a player, a villager, a townsperson, a child, the crew, a tamed
-    animal): 4, cooldown 10 ("protecting his friends", "good deeds"); trading with a villager: 2, cooldown 40 ("helping people").
-  - STRENGTH: killing a hostile (monster/Enemy): 2, cooldown 10; a strong foe (max health 60 or more): 6 + max health / 50 (at most 20),
-    no cooldown; a player: 8.
-  - KING: a new biome (kept per player): 5; a new 512-block region (kept, at most 2000): 3; an advancement with a display (not a recipe
-    one): 4 ("finding meaning in the world, exploring"); placing a block: 1, cooldown 40 ("building"); trading with a villager: 2,
-    cooldown 40 ("helping people"); hurting a player without killing them: 1, cooldown 30 (a kill gives nothing).
-  - ITSUMADE: any kill: 1, cooldown 10 (a player 5); a townsperson or a Marine struck down: 3 ("subjugating people and towns"); a pirate
-    (npc/SeaFighter of Faction.PIRATE, or a pirate player): 4; a ship's blocks broken (ShipEdit breaking, a cannonball of theirs hitting
-    a ship: Cannonball.shooter in Cannonball.hit): 1 to 3.
-  New events need proofs (Forge sources on GitHub raw: BlockEvent.EntityPlaceEvent, TradeWithVillagerEvent,
-  AdvancementEvent.AdvancementEarnEvent; LivingDeathEvent and LivingDamageEvent are already proven/used).
-- **The clash's lines by will** (the owner: "each color will have their own lines during clash"): S2CConquerorClash gets willA and
-  willB (PROTOCOL 33); ClashFinale.line(will, alignment, id): the will's lines, the alignment's only when NONE. The picture's look stays
-  by alignment (the owner's 4.4.6 word). The clash's colours already follow RyouServer.color.
-- **Commands** (for the owner's testing): `/hexpiece will` (open the questions), `/hexpiece will set <good|strength|king>`,
-  `/hexpiece will reset` (PieceCommands).
-- **CLAUDE.md**: replace "RULE: the Conqueror's Haki colour" with the owner's new word: the colour is the will's, decided by the
-  questions on unlocking (Good red with a pure black core and a red/yellow Ryou, Strength purple core and pink glow with a pink/purple
-  Ryou, King gold core and yellow glow with a gold/yellow Ryou, the Itsumade's its own; the questions again when the Itsumade fruit is
-  lost). Never a colour picked from a list. Update next-prompt.md's POINT ONE the same way.
-- Release notes, a handoff section, the docs/images renders, push, green runs.
+### 3d. 4.4.9's runs
+- (fill in: Build and Release run numbers once green)
 
 ## 4. Then 4.5.0: the Conqueror's release (G) (the owner, verbatim)
 
@@ -175,7 +160,8 @@ limbs, a first-person hand move per move); with the Conqueror's Haki and Ryou on
 lightning, out of its end explosion when it has one; ONE Haki lightning in the game, the Conqueror's release's (3D tubes with needle
 tips): a bolt between two points is ConquerorStorm.between. Never another lightning look, never a ring the owner did not ask for. Fruit
 sounds are Minecraft's own, except explosions and Haki. The Itsumade's Haki is its own (vivid blue into teal-green). The Conqueror's
-Haki colour: the red (pure black core) until 4.4.9 makes it the will's (section 3).
+Haki colour: the player's will's (section 3; CLAUDE.md): Good red with a pure black core, Strength purple and pink, King gold and
+yellow, the Itsumade's its own; the red before a will is found.
 
 The Leopard and the Imu fruit are gone for good (build.py checks). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
 Client code only in `client` packages. Never alter the owner's input files. Every Conqueror clip keys the upper body only (the owner,

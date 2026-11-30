@@ -22,12 +22,13 @@ public final class RyouTests {
 
     /**
      * 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from now on EVERY conqueror haki but the Itsumade
-     * will be red with the core pure black (tubes still)"): one set, red, its lightning's body black, found by its rim; its bolts' core
+     * will be red with the core pure black (tubes still)"): one set, red (4.4.9: and the Strength and King wills'), its lightning's body black, found by its rim; its bolts' core
      * pure black at any brightness; the Itsumade's (and nothing else) not black-cored.
      */
     static void hakiColours() {
         com.hexhaki.piece.haki.HakiColour[] all = com.hexhaki.piece.haki.HakiColour.values();
-        Check.that(all.length == 1 && all[0] == com.hexhaki.piece.haki.HakiColour.RED, "one Haki colour: no more choosing");
+        // 4.4.9 (the owner's Conqueror's wills): the red and the wills' two (never chosen as colours: the will's questions give them)
+        Check.that(all.length == 3 && all[0] == com.hexhaki.piece.haki.HakiColour.RED, "the red and the two other wills' sets");
         com.hexhaki.piece.haki.HakiColour red = com.hexhaki.piece.haki.HakiColour.RED;
         int rr = (red.rim >> 16) & 255;
         int rg = (red.rim >> 8) & 255;
@@ -82,8 +83,8 @@ public final class RyouTests {
         com.hexhaki.piece.ui.CreationView.click(state, "pick:0");
         Check.that(state.style.choice() && com.hexhaki.piece.ui.CreationView.click(state, "next"), "the style picked: Set Sail");
         com.hexhaki.piece.haki.RyouColour[] ryous = com.hexhaki.piece.haki.RyouColour.values();
-        String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold"};
-        Check.that(ryous.length == 7, "the owner's seven Ryou colours");
+        String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold & Yellow", "Pink & Purple"};
+        Check.that(ryous.length == 8, "the owner's seven Ryou colours and the Will of Strength's (4.4.9)");
         java.util.Set<Integer> bands = new java.util.HashSet<>();
         for (int i = 0; i < ryous.length; i++) {
             Check.that(ryous[i].display.equals(names[i]) && bands.add(ryous[i].band), "named by its colours, its band its own: " + names[i]);

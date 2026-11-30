@@ -266,4 +266,47 @@ public final class CreationView {
             c.wrap(style.blurb(), b[0] + 5, y + 5, w, PirateUi.INK_SOFT, 9, Math.max(2, (b[3] - y - 10) / 9));
         }
     }
+
+    /**
+     * A coated fist and forearm (a black block, rounded) in its glow: haze, band, hot rim, black, a glint on the knuckles. 3.6.0's Ryou
+     * colour cards' (gone in 4.4.8); 4.4.9: the Conqueror's will's page draws its Ryou with it (ui/WillView).
+     */
+    static void fist(UiCanvas c, int cx, int cy, float size, com.hexhaki.piece.haki.RyouColour colour, double time) {
+        int band = 0xFF000000 | colour.band;
+        int haze = colour.haze;
+        int hot = BoltMeshColours.hot(colour.band);
+        float breathe = (float) (1.0 + 0.06 * Math.sin(time * 2.0));
+        // the haze: many faint layers, so it fades out softly (each drawn over the last, the inner ones in the band)
+        for (int k = 0; k < 8; k++) {
+            float reach = 2.3F - k * 0.13F;
+            int alpha = 0x10 + k * 0x06;
+            int tint = k < 5 ? haze : band & 0xFFFFFF;
+            box(c, cx, cy, size * reach * (k < 5 ? breathe : 1.0F), alpha << 24 | tint);
+        }
+        box(c, cx, cy, size * 1.18F, band);
+        box(c, cx, cy, size * 1.08F, 0xFF000000 | hot);
+        box(c, cx, cy, size, 0xFF0B0A0E);
+        // the forearm up from the fist, black, its glow fading up it
+        c.fill(cx - (int) (size * 0.55F), cy - (int) (size * 2.4F), cx + (int) (size * 0.55F), cy - (int) size, 0xFF0B0A0E);
+        c.fill(cx - (int) (size * 0.55F) - 2, cy - (int) (size * 2.4F), cx - (int) (size * 0.55F), cy - (int) size, 0x80000000 | (band & 0xFFFFFF));
+        c.fill(cx + (int) (size * 0.55F), cy - (int) (size * 2.4F), cx + (int) (size * 0.55F) + 2, cy - (int) size, 0x80000000 | (band & 0xFFFFFF));
+        c.fill(cx - (int) (size * 0.6F), cy - (int) (size * 0.75F), cx - (int) (size * 0.1F), cy - (int) (size * 0.55F), 0xFFDCE2EC);
+    }
+
+    /** A square of half-side {@code half} round ({@code cx}, {@code cy}), its corners cut (a rounded block). */
+    static void box(UiCanvas c, int cx, int cy, float half, int argb) {
+        float cut = half * 0.3F;
+        c.polygon(new float[] {cx - half + cut, cx + half - cut, cx + half, cx + half, cx + half - cut, cx - half + cut, cx - half, cx - half},
+            new float[] {cy - half, cy - half, cy - half + cut, cy + half - cut, cy + half, cy + half, cy + half - cut, cy - half + cut}, argb);
+    }
+
+    /** The rim's hot colour for a band: most of the way to white (as the arms' glow draws it). */
+    static final class BoltMeshColours {
+        static int hot(int rgb) {
+            int r = (rgb >> 16) & 255;
+            int g = (rgb >> 8) & 255;
+            int b = rgb & 255;
+            return (int) (r + (255 - r) * 0.72) << 16 | (int) (g + (255 - g) * 0.72) << 8 | (int) (b + (255 - b) * 0.72);
+        }
+    }
 }

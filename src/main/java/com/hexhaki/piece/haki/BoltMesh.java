@@ -424,7 +424,8 @@ public final class BoltMesh {
                     rim[i] = body * 1.07 + 1.2 * pixel * dist[i] * fade * tip[i];
                     ink[i] = rim[i] + outline(rim[i], pixel, dist[i], fade) * tip[i];
                     // 4.0.4 the Itsumade's, 4.1.1 the Conqueror's red (the owner's picture: a thick vivid red glow): wide
-                    halo[i] = HakiColour.fades(color) || HakiColour.blackCore(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
+                    // 4.4.9: every will's (the Strength's pink, the King's yellow) as thick as the red's
+                    halo[i] = HakiColour.fades(color) || HakiColour.thick(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
                     inkLift[i] = -push(1.0, dist[i]);
                 }
                 // 3.6.0: the Haki colour's own glow (Green, Cyan and Black: cyan round a green rim)
@@ -433,8 +434,8 @@ public final class BoltMesh {
                     // 4.0.4: the Itsumade's: brighter, its blue fading into teal-green
                     double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
                     glowFade(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), k, sink);
-                } else if (HakiColour.blackCore(color)) {
-                    // 4.1.1: the Conqueror's red glow as bright as the Itsumade's (never dimmed under the sky)
+                } else if (HakiColour.thick(color)) {
+                    // 4.1.1: the Conqueror's red glow as bright as the Itsumade's (never dimmed under the sky); 4.4.9: every will's
                     double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
                     glowBand(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), sink);
                 } else {

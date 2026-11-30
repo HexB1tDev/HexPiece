@@ -56,17 +56,34 @@ public final class PieceClient {
         tryOpen();
     }
 
+    /** 4.4.9: the Conqueror's will's questions asked for (their sitting's seed; 0 none), opened as soon as no other screen is up. */
+    private static int pendingWill;
+
+    public static void openWill(int seed) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91080_ instanceof WillScreen open && open.seed() == seed) {
+            return; // already answering them
+        }
+        pendingWill = seed;
+        tryOpen();
+    }
+
     static void tryOpen() {
         Minecraft minecraft = Minecraft.m_91087_();
         if (pendingCreation && minecraft.f_91074_ != null && minecraft.f_91080_ == null) {
             pendingCreation = false;
             minecraft.m_91152_(new CreationScreen());
         }
+        if (pendingWill != 0 && minecraft.f_91074_ != null && minecraft.f_91080_ == null) {
+            int seed = pendingWill;
+            pendingWill = 0;
+            minecraft.m_91152_(new WillScreen(seed));
+        }
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && pendingCreation) {
+        if (event.phase == TickEvent.Phase.END && (pendingCreation || pendingWill != 0)) {
             tryOpen();
         }
     }
@@ -77,5 +94,6 @@ public final class PieceClient {
         self = PieceProfile.EMPTY;
         CombatMode.reset();
         pendingCreation = false;
+        pendingWill = 0;
     }
 }

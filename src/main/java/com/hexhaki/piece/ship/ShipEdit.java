@@ -333,6 +333,7 @@ public final class ShipEdit {
         if (!creative) {
             drop(level, ship, cell, state, at, player);
         }
+        com.hexhaki.piece.server.WillDeeds.shipBroken(player, 1); // 4.4.9: the Itsumade's will, "destroying ships"
         level.m_46796_(2001, at, Block.m_49956_(state));
         int[] moved = {0, 0, 0};
         set(ship, x, y, z, null, moved);

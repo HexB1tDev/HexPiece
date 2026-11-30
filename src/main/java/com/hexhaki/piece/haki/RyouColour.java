@@ -14,7 +14,10 @@ public enum RyouColour {
     PINK("Pink", 0xFF5EC6, 0xFFA0DA),
     RED_YELLOW("Red & Yellow", 0xFF2D1F, 0xFFD43A),
     BLUE("Blue", 0x3C8CFF, 0x74B4FF),
-    GOLD("Gold", 0xFFC22F, 0xFFE68C);
+    /** 4.4.9: named as the owner names the Will of a King's ("Gold/Yellow ryou"). */
+    GOLD("Gold & Yellow", 0xFFC22F, 0xFFE68C),
+    /** 4.4.9: the Will of Strength's (the owner: "Pink/purple ryou"): a hot pink band in a purple haze (last: the codes stay). */
+    PINK_PURPLE("Pink & Purple", 0xFF4FC8, 0x9B3BFF);
 
     public final String display;
     public final int band;

@@ -332,7 +332,7 @@ public final class ConquerorClashFx {
             c.look = ClashFinale.look(align);
             c.color = winnerColor(x) | 0xFF000000;
             c.name = winner instanceof net.minecraft.world.entity.player.Player p ? p.m_36316_().getName() : "?";
-            c.line = ClashFinale.line(align, m.id());
+            c.line = ClashFinale.line(com.hexhaki.piece.haki.ConquerorWill.byCode(aWon ? m.willA() : m.willB()), align, m.id());
             c.since = since;
             c.side = self == (aWon ? m.b() : m.a()) ? -1 : 1;
             net.minecraft.world.entity.LivingEntity who = winner instanceof net.minecraft.world.entity.LivingEntity l ? l : null;

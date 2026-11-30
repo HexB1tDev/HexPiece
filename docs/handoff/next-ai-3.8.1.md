@@ -2928,3 +2928,10 @@ was reached while working and has been reset: continue from where it stopped.)
   state, the owner's words this session, the full plan for 4.4.9 and 4.5.0); docs/handoff/next-prompt.md rewritten to start from it.
 - 4.4.9's first part (the pure will core: ConquerorWill, WillQuiz, the Strength and King Haki sets, the Pink & Purple Ryou, WillTests)
   built and tested (20 suites) and PARKED as docs/handoff/will-wip-4.4.9.patch (applies cleanly on 4.4.8); the tree stays 4.4.8.
+
+## 121. 4.4.9: the Conqueror's will by questions (113 item 4)
+- The parked core (will-wip-4.4.9.patch) applied, then the rest as planned: server/WillServer (the will kept, the Itsumade's while
+  eaten, the questions again when it is lost, asked once awakened and set sail, again a minute after closing), RyouServer.color/aura
+  by the will, ui/WillView + client/WillScreen (intro, ten questions, the will's page; rendered and judged), server/WillDeeds (mastery
+  by each will's deeds through HakiProgression.award), the clash lines by will (S2CConquerorClash willA/willB, PROTOCOL 33),
+  /hexpiece will [set|reset], CLAUDE.md's colour rule now the will's. Detail: next-ai-4.4.9.md section 3a.

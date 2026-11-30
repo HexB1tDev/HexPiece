@@ -230,6 +230,7 @@ m_135381_ (Laby;Ljava/lang/Object;)V
 m_135782_ ()Lacq;
 m_135815_ ()Ljava/lang/String;
 m_135827_ ()Ljava/lang/String;
+m_138320_ ()Lan;
 m_141937_ ()I
 m_142466_ (Lqr;)V
 m_146870_ ()V
@@ -306,8 +307,10 @@ m_20301_ (I)V
 m_20310_ (I)Z
 m_20318_ (F)Leei;
 m_20334_ (DDD)V
+m_203543_ ()Ljava/util/Optional;
 m_20372_ (Lbfj;DDD)V
 m_204029_ (Lanl;)Z
+m_204166_ (Lgu;)Lhe;
 m_205070_ (Lanl;)Z
 m_20615_ (Lcmm;)Lbfj;
 m_20674_ ()Lbgc;

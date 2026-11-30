@@ -23,7 +23,8 @@ import net.minecraftforge.fml.common.Mod;
  * {@code patrol pirate|marine} sends a patrol nearby; 2.4.6: {@code alignment [value]} shows or sets the player's alignment
  * ({@link Alignment}: -100 pure evil, 0 neutral, 100 pure good); 3.4.8: {@code style mastery [0..1000]} shows or sets the mastery of the
  * player's own fighting style. 4.2.6: {@code max} (the top of the player's side, their style mastered), {@code renown <value>} (a
- * pirate's bounty in millions, a marine's merit), {@code kibble [count]} (the Love Kibble).
+ * pirate's bounty in millions, a marine's merit), {@code kibble [count]} (the Love Kibble). 4.4.9: {@code will} (the Conqueror's will's
+ * questions now), {@code will set <good|strength|king>}, {@code will reset}.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class PieceCommands {
@@ -66,6 +67,13 @@ public final class PieceCommands {
             .then(Commands.m_82127_("style").then(Commands.m_82127_("mastery").executes(PieceCommands::mastery)
                 .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.PieceRules.MAX_MASTERY))
                     .executes(context -> mastery(context, IntegerArgumentType.getInteger(context, "value"))))))
+            // 4.4.9: the Conqueror's will, to test it: the questions now (the will cleared), a will given, the will cleared
+            .then(Commands.m_82127_("will").executes(PieceCommands::willAsk)
+                .then(Commands.m_82127_("set")
+                    .then(Commands.m_82127_("good").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.GOOD)))
+                    .then(Commands.m_82127_("strength").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.STRENGTH)))
+                    .then(Commands.m_82127_("king").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.KING))))
+                .then(Commands.m_82127_("reset").executes(PieceCommands::willReset)))
             // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates"): the
             // top of the player's side (King of the Pirates, Fleet Admiral) and their style mastered; any standing to test the ranks by
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
@@ -84,6 +92,31 @@ public final class PieceCommands {
             .then(Commands.m_82127_("kibble").executes(context -> kibble(context, 1))
                 .then(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK))
                     .executes(context -> kibble(context, IntegerArgumentType.getInteger(context, "count"))))));
+    }
+
+    /** 4.4.9: {@code /hexpiece will}: the will cleared and the questions asked now (awakened or not). */
+    static int willAsk(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!WillServer.open(player)) {
+            player.m_5661_(Component.m_237113_("While the Itsumade is yours, its will rules yours: no questions."), false);
+            return 0;
+        }
+        return 1;
+    }
+
+    /** 4.4.9: {@code /hexpiece will set <good|strength|king>}: that will, without the questions. */
+    static int willSet(CommandContext<CommandSourceStack> context, com.hexhaki.piece.haki.ConquerorWill will) throws CommandSyntaxException {
+        WillServer.force(context.getSource().m_81375_(), will);
+        return 1;
+    }
+
+    /** 4.4.9: {@code /hexpiece will reset}: no will (the questions come again once the Conqueror's Haki has awakened). */
+    static int willReset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        WillServer.reset(player);
+        player.m_5661_(Component.m_237113_("Your Conqueror's will is cleared: the questions come again once your Conqueror's Haki has "
+            + "awakened."), false);
+        return 1;
     }
 
     /** 4.2.6: {@code /hexpiece max}: the top of the player's side (King of the Pirates, Fleet Admiral) and their own style mastered. */

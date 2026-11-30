@@ -6,4 +6,9 @@ public class BlockEvent extends net.minecraftforge.eventbus.api.Event {
         public BreakEvent(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }
     }
+
+    /** 4.4.9: a block placed by an entity (the Conqueror's will of a King: building). */
+    public static class EntityPlaceEvent extends BlockEvent {
+        public net.minecraft.world.entity.Entity getEntity() { throw new UnsupportedOperationException(); }
+    }
 }

@@ -65,6 +65,9 @@ public final class ConquerorClash {
         /** 4.4.6: each one's alignment (the winner's line and the look of their picture: haki/ClashFinale). */
         final int alignA;
         final int alignB;
+        /** 4.4.9: each one's Conqueror's will (haki/ConquerorWill code: the winner's line). */
+        final int willA;
+        final int willB;
         double v;
         int tapsA;
         int tapsB;
@@ -90,6 +93,8 @@ public final class ConquerorClash {
             this.colorB = RyouServer.color(b);
             this.alignA = alignment(a);
             this.alignB = alignment(b);
+            this.willA = WillServer.will(a).ordinal();
+            this.willB = WillServer.will(b).ordinal();
         }
 
         long age() {
@@ -103,7 +108,8 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, this.masteryA, this.masteryB, (int) this.age(), this.alignA, this.alignB);
+                this.colorA, this.colorB, this.masteryA, this.masteryB, (int) this.age(), this.alignA, this.alignB, this.willA,
+                this.willB);
         }
     }
 

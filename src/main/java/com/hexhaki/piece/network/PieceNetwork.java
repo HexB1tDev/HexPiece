@@ -29,8 +29,9 @@ public final class PieceNetwork {
      * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 (4.3.8): the ships,
      * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. 28 (4.4.0): building at sea: C2SShipUse (40),
      * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. 30 (4.4.4): S2CShipGrid carries her grid's
-     * version, C2SShip GET_OFF. */
-    private static final String PROTOCOL = "32";
+     * version, C2SShip GET_OFF. 31 (4.4.6): S2CConquerorClash the alignments. 32 (4.4.8): no Ryou colour on the start menu. 33 (4.4.9):
+     * the Conqueror's will: S2COpenWill (41), C2SWill (42), S2CConquerorClash carries the two wills. */
+    private static final String PROTOCOL = "33";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -96,6 +97,9 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(38, C2SShip.class, C2SShip::encode, C2SShip::decode, C2SShip::handle);
         CHANNEL.registerMessage(39, S2CShipEvent.class, S2CShipEvent::encode, S2CShipEvent::decode, S2CShipEvent::handle);
         CHANNEL.registerMessage(40, C2SShipUse.class, C2SShipUse::encode, C2SShipUse::decode, C2SShipUse::handle);
+        // 4.4.9: the Conqueror's will's questions (server/WillServer, client/WillScreen)
+        CHANNEL.registerMessage(41, S2COpenWill.class, S2COpenWill::encode, S2COpenWill::decode, S2COpenWill::handle);
+        CHANNEL.registerMessage(42, C2SWill.class, C2SWill::encode, C2SWill::decode, C2SWill::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

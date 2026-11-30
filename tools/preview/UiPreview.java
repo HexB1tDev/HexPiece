@@ -399,6 +399,62 @@ public class UiPreview {
         }
     }
 
+    /** 4.4.9: the Conqueror's will's questions: the opening page, a question (hovered, picked, the last), each will's page, a small screen. */
+    static void will(String dir) throws Exception {
+        int w = 480;
+        int h = 300;
+        CreationView.Layout layout = CreationView.Layout.of(w, h);
+        int seed = 0x2C49A1;
+        com.hexhaki.piece.ui.WillView.State intro = new com.hexhaki.piece.ui.WillView.State(seed);
+        save(dir, "will-0-intro", w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, intro, "next", 3.0));
+        com.hexhaki.piece.ui.WillView.State q = new com.hexhaki.piece.ui.WillView.State(seed);
+        q.step = 1;
+        save(dir, "will-1-question", w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, q, "pick:1", 4.0));
+        com.hexhaki.piece.ui.WillView.State q4 = new com.hexhaki.piece.ui.WillView.State(seed);
+        for (int k = 0; k < 4; k++) {
+            q4.shown[k] = k % 3;
+        }
+        q4.step = 5;
+        q4.shown[4] = 2;
+        save(dir, "will-5-picked", w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, q4, "pick:0", 5.0));
+        com.hexhaki.piece.ui.WillView.State last = new com.hexhaki.piece.ui.WillView.State(seed);
+        java.util.Arrays.fill(last.shown, 0);
+        last.step = com.hexhaki.piece.haki.WillQuiz.ASKED;
+        save(dir, "will-10-last", w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, last, "next", 6.0));
+        // every question of the pool on its page, to check every one fits
+        for (int i = 0; i < com.hexhaki.piece.haki.WillQuiz.POOL; i += 1) {
+            int found = -1;
+            int at = -1;
+            for (int s = 1; s < 5000 && found < 0; s++) {
+                int[] drawn = com.hexhaki.piece.haki.WillQuiz.draw(s);
+                for (int k = 0; k < drawn.length; k++) {
+                    if (drawn[k] == i) {
+                        found = s;
+                        at = k;
+                    }
+                }
+            }
+            com.hexhaki.piece.ui.WillView.State each = new com.hexhaki.piece.ui.WillView.State(found);
+            each.step = at + 1;
+            String name = String.format("will-pool-%02d", i);
+            save(dir, name, w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, each, null, 1.0));
+        }
+        for (com.hexhaki.piece.haki.ConquerorWill will : com.hexhaki.piece.haki.ConquerorWill.CHOSEN) {
+            com.hexhaki.piece.ui.WillView.State result = new com.hexhaki.piece.ui.WillView.State(seed);
+            result.step = com.hexhaki.piece.ui.WillView.RESULT;
+            result.result = will;
+            save(dir, "will-result-" + will.name().toLowerCase(), w, h, c -> com.hexhaki.piece.ui.WillView.draw(c, layout, result, "next", 7.0));
+        }
+        // a small screen (427 x 240: GUI scale 3 at 720p)
+        CreationView.Layout small = CreationView.Layout.of(427, 240);
+        save(dir, "will-small-question", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, q, null, 4.0));
+        com.hexhaki.piece.ui.WillView.State king = new com.hexhaki.piece.ui.WillView.State(seed);
+        king.step = com.hexhaki.piece.ui.WillView.RESULT;
+        king.result = com.hexhaki.piece.haki.ConquerorWill.KING;
+        save(dir, "will-small-result", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, king, null, 4.0));
+        save(dir, "will-small-intro", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, intro, null, 4.0));
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
@@ -416,6 +472,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("family")) {
             family(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("will")) {
+            will(dir);
             return;
         }
         int w = 480;

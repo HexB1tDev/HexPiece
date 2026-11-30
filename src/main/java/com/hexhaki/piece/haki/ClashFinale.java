@@ -12,7 +12,7 @@ import com.hexhaki.piece.Alignment;
  * <ul>
  * <li>0 to {@link #SHATTER}: the bar cracks from the seam and shatters, its shards flying;</li>
  * <li>{@link #CUT_IN} to {@link #CUT_OUT}: the winner's cut-in across the screen: their picture (friendly, a hand held out, for a good
- * heart; dark and edgy for the rest) and their line, by their alignment ({@link #line});</li>
+ * heart; dark and edgy for the rest) and their line, by their will (4.4.9; their alignment's without one: {@link #line});</li>
  * <li>all the while the winner's Haki swallows the bubble, which swells and burns in their colour; at {@link #EXPLODE} it explodes, the
  * winner's lightning thrown out of it, and the loser is blown away, stunned.</li>
  * </ul>
@@ -68,6 +68,17 @@ public final class ClashFinale {
     public static String line(int alignment, int clash) {
         String[] lines = Alignment.good(alignment) ? GOOD : Alignment.evil(alignment) ? EVIL : NEUTRAL;
         return lines[Math.floorMod(clash * 7 + 3, lines.length)];
+    }
+
+    /**
+     * 4.4.9 (the owner: "each color will have their own lines during clash"): the winner's line by their Conqueror's will
+     * (haki/ConquerorWill.lines: the Protector's, Strength's, a King's, the Itsumade's), by their alignment only while they have no will.
+     */
+    public static String line(ConquerorWill will, int alignment, int clash) {
+        if (will == null || will.lines.length == 0) {
+            return line(alignment, clash);
+        }
+        return will.lines[Math.floorMod(clash * 7 + 3, will.lines.length)];
     }
 
     /** The winner's clip by their look, the loser's (both played the moment the bar reaches a side). */

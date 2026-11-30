@@ -134,6 +134,9 @@ public class Cannonball extends Entity {
         // the burst (a ship's blocks broken by ship/ShipDamage from it, as from any explosion; over a ship the world's own blocks under
         // her are the sea's: left alone)
         Entity source = level.m_6815_(this.shooter);
+        if (ship) {
+            com.hexhaki.piece.server.WillDeeds.shipBroken(source, 2); // 4.4.9: the Itsumade's will, "destroying ships"
+        }
         level.m_254849_(source != null ? source : this, at.f_82479_, at.f_82480_, at.f_82481_, POWER,
             ship ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB);
         this.m_146870_();

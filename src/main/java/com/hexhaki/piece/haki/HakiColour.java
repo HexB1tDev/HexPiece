@@ -1,7 +1,9 @@
 package com.hexhaki.piece.haki;
 
 /**
- * The Conqueror's Haki colour. 3.6.0 let a player choose one of seven on the start menu; 4.1.1 (the owner: "from now on the conqueror
+ * The Conqueror's Haki colour. 4.4.9: by the player's will (haki/ConquerorWill: the owner's Good red and black, Strength purple and
+ * pink, King gold and yellow; the Itsumade's its own), the rest of this note is history. 3.6.0 let a player choose one of seven on the
+ * start menu; 4.1.1 (the owner: "from now on the conqueror
  * haki color picking is removed and from now on EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes
  * still)"; their picture: the anime's clash, black bolts in a thick vivid red glow) leaves one: {@link #RED}, every player's whatever
  * they once chose (server/RyouServer.color), the Itsumade eater's alone its own ({@link #ITSU_RIM}). Three colours: the lightning's body
@@ -9,8 +11,12 @@ package com.hexhaki.piece.haki;
  * the tinted particles) and its glow ({@link #glow}); its bolts' core pure black ({@link #blackCore}: haki/BoltMesh).
  */
 public enum HakiColour {
-    /** Red, the core pure black: every Conqueror's Haki but the Itsumade's. */
-    RED("Red and Black", 0, 0xFF1A2E, 0xFF1A2E);
+    /** Red, the core pure black: every Conqueror's Haki but the Itsumade's (4.4.9: the Will of a Protector's, and before a will). */
+    RED("Red and Black", 0, 0xFF1A2E, 0xFF1A2E),
+    /** 4.4.9: the Will of Strength's (the owner: "Purple core with pink glow"): a purple core, a hot pink rim and glow. */
+    STRENGTH("Purple and Pink", 0x5A1AA8, 0xFF4FC8, 0xFF4FC8),
+    /** 4.4.9: the Will of a King's (the owner: "Gold core / Yellow glow"): 3.6.0's Gold and Yellow. */
+    KING("Gold and Yellow", 0xC08410, 0xFFE438, 0xFFE438);
 
     public final String display;
     public final int body;
@@ -56,6 +62,34 @@ public enum HakiColour {
         int rb = RED.rim & 255;
         double slack = 6.0 + 0.5 * k;
         return Math.abs(r * k - rr) <= slack && Math.abs(g * k - rg) <= slack && Math.abs(b * k - rb) <= slack;
+    }
+
+    /**
+     * 4.4.9: whether a bolt of colour {@code rgb} is one of the wills' (any brightness: its hue brought up to full matches a set's rim):
+     * drawn with the thick glow the Conqueror's red has (haki/BoltMesh), whatever the will.
+     */
+    public static boolean thick(int rgb) {
+        for (HakiColour colour : values()) {
+            if (sameHue(rgb, colour.rim)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code rgb} brought up to full brightness is {@code rim} (within a little). */
+    static boolean sameHue(int rgb, int rim) {
+        int r = (rgb >> 16) & 255;
+        int g = (rgb >> 8) & 255;
+        int b = rgb & 255;
+        int top = Math.max(r, Math.max(g, b));
+        if (top == 0) {
+            return false;
+        }
+        double k = 255.0 / top;
+        double slack = 6.0 + 0.5 * k;
+        return Math.abs(r * k - ((rim >> 16) & 255)) <= slack && Math.abs(g * k - ((rim >> 8) & 255)) <= slack
+            && Math.abs(b * k - (rim & 255)) <= slack;
     }
 
     /**

@@ -60,12 +60,18 @@ public final class RyouServer {
     }
 
     /**
-     * The player's Haki (and Ryou rim) colour (ARGB). 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from
+     * The player's Haki (and Ryou rim) colour (ARGB). 4.4.9: their Conqueror's will's (server/WillServer), the rest is history. 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from
      * now on EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes still)"): the Conqueror's red
      * (haki/HakiColour.CONQUEROR) for every player, whatever they once chose or were given; the Itsumade's for its eater (3.9.7).
      */
     public static int color(ServerPlayer player) {
-        return itsumade(player) ? ITSU_COLOR : com.hexhaki.piece.haki.HakiColour.CONQUEROR;
+        if (itsumade(player)) {
+            return ITSU_COLOR;
+        }
+        // 4.4.9: the will's (haki/ConquerorWill: the Protector's red, Strength's purple and pink, a King's gold and yellow; no will yet:
+        // the red)
+        com.hexhaki.piece.haki.HakiColour haki = WillServer.stored(player).haki;
+        return 0xFF000000 | (haki == null ? com.hexhaki.piece.haki.HakiColour.RED : haki).rim;
     }
 
     /**
@@ -77,8 +83,9 @@ public final class RyouServer {
     static int ensure(ServerPlayer player) {
         // 4.1.1: the Conqueror's red for everyone (the colour once chosen on the start menu or given at random, kept in their data,
         // replaced once: every client told)
+        // 4.4.9: the will's colour (the red before a will is found), the Itsumade's while it is eaten
         CompoundTag root = ProfileServer.root(player);
-        int color = com.hexhaki.piece.haki.HakiColour.CONQUEROR;
+        int color = color(player);
         if (root.m_128451_(COLOR) != color) {
             root.m_128405_(COLOR, color);
             root.m_128473_(OLD_CHOICE);
@@ -97,6 +104,12 @@ public final class RyouServer {
     public static int aura(ServerPlayer player) {
         if (itsumade(player)) {
             return ITSU_AURA; // 3.9.7: the Itsumade's glow
+        }
+        // 4.4.9: the will's Ryou (the owner: Good "red/yellow ryou", Strength "Pink/purple ryou", King "Gold/Yellow ryou"); before a will,
+        // a colour picked on 3.6.0's start menu; else none (drawn in the Haki colour)
+        com.hexhaki.piece.haki.RyouColour will = WillServer.stored(player).ryou;
+        if (will != null) {
+            return 0xFF000000 | will.band;
         }
         com.hexhaki.piece.haki.RyouColour colour = com.hexhaki.piece.haki.RyouColour.byCode(ProfileServer.root(player).m_128451_(AURA));
         return colour == null ? 0 : 0xFF000000 | colour.band;
@@ -127,6 +140,8 @@ public final class RyouServer {
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.f_19797_ % CHECK_EVERY == 0) {
+            WillServer.check(player); // 4.4.9: the Itsumade eaten or lost, the will's questions due
+            WillDeeds.explore(player); // 4.4.9: a King's travels
             ensure(player);
         }
     }

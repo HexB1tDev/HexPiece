@@ -25,10 +25,13 @@ follow this same exact idea"). Every fruit's models, effects and animations are 
 With the Conqueror's Haki and Ryou on, every move of every fruit throws the Conqueror's lightning (visual only, no stun): a move that
 ends in an explosion throws it outward from that explosion, not from its beam ("not optional"). The handoff keeps both as POINT ONE.
 
-RULE: the Conqueror's Haki colour (the owner: "from now on the conqueror haki color picking is removed and from now on EVERY conqueror
-haki but the Itsumade will be red with the core pure black (tubes still)"). No Haki colour is ever chosen again; every Conqueror's Haki
-is haki/HakiColour.RED (pure black core, red rim light and a thick red glow, the release's 3D tubes); only the Itsumade eater's is its own
-(vivid blue into teal-green).
+RULE: the Conqueror's Haki colour is the player's WILL's (the owner, 4.4.9: "Conquerors Haki from now on will be randomized upon unlocking
+Conqueror's Haki, as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the
+type of person and the color of Conqueror the player will be"). Decided by the questions (haki/WillQuiz, server/WillServer) when the
+Conqueror's Haki awakens, never picked from a list: Good (the Will of a Protector) red with a pure black core and a red/yellow Ryou,
+Strength purple core and pink glow with a pink/purple Ryou, King gold core and yellow glow with a gold/yellow Ryou (haki/ConquerorWill,
+haki/HakiColour RED/STRENGTH/KING); the Itsumade eater's is its own (vivid blue into teal-green) and the questions come again when the
+fruit is lost. Before a will is found: the red. Always the release's 3D tubes.
 
 RULE: the Imu fruit (the Devil Devil fruit) is gone for good. The owner: "Get rid of the Imu fruit (Devil Devil fruit) Get rid of it ENTIRELY,
 but keep it's assets, for future use on other things." Its assets (`textures/item/black_soul.png`, `models/item/black_soul.json`, the
