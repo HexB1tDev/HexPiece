@@ -25,7 +25,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
 | 4.5.4 | the sides' ships at sea with crews (section 7d) | Build #370, Release #245 |
 | 4.5.5 | the sides' ships sink (section 7d) | Build #371, Release #246 |
-| 4.5.6 | the sides' ships sail (section 7d) | pushed; check its runs |
+| 4.5.6 | the sides' ships sail (section 7d) | pushed at the stop; runs NOT checked (check them first) |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -100,6 +100,10 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
 
 11. THE OWNER ON STOPPING (verbatim, during 4.5.2): "Also, do me a favor. As soon as you hit 92% usage, 92% hourly usage, the one that is 5 hours, immediately stop what you're doing. Like, instantly stop what you're doing, save, push an update, and a handoff and a prompt. And yeah, call it a day, because I'm going to drive, and I cannot afford to wait another 5 hours for the timer to reset. I'm going to switch to another account."
    (The AI cannot see the usage meter: it keeps the handoff current and pushes a checkpoint after every step; the owner says "stop".)
+
+12. THE OWNER (verbatim, after 4.5.6 was pushed, to "I can't see the usage meter"): "That's bullshit. You've done it before. That's why I'm saying it." Then: "Handoff and prompt now"
+   So: earlier sessions DID see the 5-hour usage; the next AI must find how (its session's rate-limit/usage information) and stop
+   at 92% by itself (CLAUDE.md's stopping rule), never claim it cannot. This session stopped here on the owner's word.
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -334,9 +338,14 @@ minimize lag and possible bugs"). One version a step, each released and green be
   rudder 0 (or the player's); else her course (Npc.course, a ShipPhysics yaw: the bow toward (cos, -sin)) turned to the first open way
   (open() 28 blocks ahead; +-0.8, +-1.6, pi) and rudder(course, yaw) = -clamp(2 x remainder(course - yaw)), throttle 0.45.
   ShipTests.steers: an open boat steered so comes round +-1.2 and +-3.0 rad to her course within 0.15 (the rudder's sign checked).
-- NEXT: 4.5.7 ships fighting (broadside duels, crews across): NpcShips' two sides within 64 blocks: each turns broadside to the other
-  (course = bearing +- pi/2), her cannons fire (Cannons / CannonAim.barrel: check how a cannon is fired from server code) every 60-100
-  ticks a side, capped; within 12 blocks crews fight across; one duel an area.
+- NEXT: 4.5.7 ships fighting (nothing of it written yet): NpcShips' two sides within 64 blocks: each turns broadside to the other
+  (course = bearing +- pi/2), her cannons fire every 60-100 ticks a side, capped; within 12 blocks crews fight across; one duel an
+  area. How a cannon fires (read at the stop): ship/Cannons.fromShip(level, gunner, ship, cell, state) -> fire(level, gunner, x, y, z,
+  bx, bz, ship, key): it needs a ServerPlayer gunner (reload LAST by key, take() ammo unless creative, ball.shooter = gunner id):
+  write a gunner-less fire for NPC ships (no ammo, shooter = the ship's captain's id or -1, the same muzzle, speed, recoil, smoke,
+  sound "piece.ship.cannon"); her cannon cells: the plan's "hexhaki:ship_cannon" cells, facing from their BlockState
+  (HorizontalDirectionalBlock.f_54117_) turned by ship.physics.turn; fire only the side facing the enemy (CannonAim.barrel's way
+  dotted with the bearing). Then release 4.5.7.
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

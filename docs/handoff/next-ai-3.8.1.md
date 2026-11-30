@@ -2987,3 +2987,7 @@ Pirates and Marines will also now spawn with different ranks, just like the play
 ## 123. THE OWNER ON THE WANTED POSTER (verbatim, during 4.5.2)
 "When holding this item, it should basically be like a Minecraft map, but like with the player's wanted poster."
 (Of the wanted poster item the seagull drops: held, it shows like a held Minecraft map, the player's wanted poster on it.)
+
+## 124. THE OWNER (verbatim, after 4.5.6), and the stop
+"That's bullshit. You've done it before. That's why I'm saying it." (to the AI saying it could not see the 5-hour usage meter: earlier sessions did.) "Handoff and prompt now"
+State at the stop: 4.4.9 to 4.5.5 released and green; 4.5.6 pushed, its runs not checked. Detail: next-ai-4.4.9.md.
