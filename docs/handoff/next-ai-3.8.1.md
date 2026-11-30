@@ -2835,3 +2835,24 @@ was reached while working and has been reset: continue from where it stopped.)
 - NEXT: 4.4.5 the ships' rendering cached (a mesh built once per change of her blocks, drawn with her pose: renderSingleBlock per
   block per frame is the big cost of a big ship: 113 1c), then 113 items 2-5 (the clash of two wills, no Ryou colour menu, the
   Conqueror's will by questions, a more epic release).
+
+## 115. 4.4.5: the ships' rendering cached (113 item 1c, the lag)
+- 4.4.4's runs: Build #356, Release #235 GREEN.
+- client/ship/ShipMesh: per ship (by entity id; rebuilt when her ShipGrid object or gridVersion changes; forgotten when she is no
+  longer within 512 blocks: ShipClient.tick), her faces found once: each cell's model (BlockRenderDispatcher.getBlockModel), for each
+  of its Forge render types (BakedModel.getRenderTypes(state, RandomSource.create(42), ModelData.EMPTY)) the entity sheet
+  RenderTypeHelper.getEntityRenderType(rt, false), every side's quads (getQuads(state, side, random seeded 42, EMPTY, rt)) unless that
+  side is against a whole opaque cube of hers (ShipGrid.exposed, bit per Direction ordinal), the side-less quads always; tinted quads
+  coloured as renderSingleBlock does (BlockColors.getColor(state, null, null, 0)); non-MODEL shapes (chests) kept in `special` and
+  still drawn with renderSingleBlock. draw(): per render type one buffer, per cell one pose step, VertexConsumer.putBulkData per quad.
+  Exactly Forge's renderSingleBlock path (patches BlockRenderDispatcher/ModelBlockRenderer 1.20.1), minus the hidden faces.
+- ShipServer.gridMessage: occludes = canOcclude AND isSolidRender (m_60804_; a whole opaque cube): a slab or a stair beside a block
+  no longer counts as hiding its face (with canOcclude alone the mesh would have left holes beside slabs and stairs).
+- ShipClient.light: only ShipMesh.lit (cells with a face), a quarter a tick (all at once right after a rebuild).
+- ShipRenderer: draws ShipMesh, then the cracks as before. ShipTests.faces (a solid cube's middle draws nothing, a slab and a hole
+  expose the face under them, a hull draws under 45% of its blocks' faces). An 11x40 two-deck hull: 3,046 of 11,448 faces.
+- New references proven (verify/api-allowlist.txt 4.4.5 block): BlockColors, BakedQuad.isTinted, BakedModel (+ Forge's getRenderTypes,
+  getQuads through it), getBlockModel, putBulkData, RandomSource create(J)/setSeed, RenderShape (INVISIBLE, MODEL), getRenderShape,
+  isSolidRender, ChunkRenderTypeSet, RenderTypeHelper, ModelData.EMPTY.
+- NOT seen in game (only the owner can): the look should be unchanged; the gain is worked out, not measured.
+- NEXT: 113 items 2-5: the Conqueror's clash of two wills, no Ryou colour menu, the Conqueror's will by questions, a more epic release.

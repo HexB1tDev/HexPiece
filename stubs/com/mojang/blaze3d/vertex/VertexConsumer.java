@@ -10,6 +10,7 @@ public interface VertexConsumer {
     /** uv2 (light) */ VertexConsumer m_85969_(int light);
     /** normal(matrix, x, y, z) */ VertexConsumer m_252939_(org.joml.Matrix3f normal, float x, float y, float z);
     /** vertex(x, y, z) */ VertexConsumer m_5483_(double x, double y, double z);
+    /** putBulkData(pose, quad, r, g, b, light, overlay) (4.4.5) */ default void m_85987_(PoseStack.Pose pose, net.minecraft.client.renderer.block.model.BakedQuad quad, float red, float green, float blue, int light, int overlay) { throw new UnsupportedOperationException(); }
     /** endVertex */ void m_5752_();
     /** vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz): the whole vertex at once (2.7.0: the dragon) */
     void m_5954_(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light,

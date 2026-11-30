@@ -7,4 +7,5 @@ public class BlockRenderDispatcher {
     public void m_110912_(net.minecraft.world.level.block.state.BlockState state, com.mojang.blaze3d.vertex.PoseStack pose,
                           net.minecraft.client.renderer.MultiBufferSource buffers, int light, int overlay) { throw new UnsupportedOperationException(); }
     /** renderBreakingTexture(state, pos, level, pose, consumer) (4.4.0) */ public void m_110918_(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, net.minecraft.world.level.BlockAndTintGetter level, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer) { throw new UnsupportedOperationException(); }
+    /** getBlockModel(state) (4.4.5) */ public net.minecraft.client.resources.model.BakedModel m_110910_(net.minecraft.world.level.block.state.BlockState state) { throw new UnsupportedOperationException(); }
 }

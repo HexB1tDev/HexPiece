@@ -82,6 +82,7 @@ public final class ShipTests {
         sails();
         cannons();
         ramming();
+        faces();
         Check.done("ShipTests");
     }
 
@@ -734,5 +735,42 @@ public final class ShipTests {
         a.vx = -2.0;
         b.vx = 2.0;
         Check.that(ShipPhysics.bump(a, b, 0.2, 0.0) == 0.0 && a.vx == -2.0, "parting ships are not slowed (" + av + ")");
+    }
+
+    /**
+     * 4.4.5: her faces drawn (ShipGrid.exposed): none between two whole opaque cubes, every one against air, a slab or her grid's edge;
+     * a hull draws a small part of its blocks' sides.
+     */
+    static void faces() {
+        boolean[] occludes = {false, true, false, true, true}; // air, planks, a slab (not whole), stone, iron
+        int[] cells = new int[27];
+        java.util.Arrays.fill(cells, PLANKS);
+        ShipGrid cube = new ShipGrid(3, 3, 3, cells, BLOCK, MASS, BOXES, TIGHT);
+        Check.that(cube.exposed(1, 1, 1, occludes) == 0, "the middle of a solid cube draws no face");
+        Check.that(Integer.bitCount(cube.exposed(0, 0, 0, occludes)) == 3, "a corner draws its three outer faces");
+        Check.that(cube.exposed(1, 0, 1, occludes) == 1, "the middle of its bottom draws its down face only (bit 0: down)");
+        Check.that(cube.exposed(1, 2, 1, occludes) == 2, "the middle of its top draws its up face only (bit 1: up)");
+        cells[1 + 3 * (1 + 3 * 2)] = SLAB; // the top's middle a slab
+        ShipGrid slabbed = new ShipGrid(3, 3, 3, cells, BLOCK, MASS, BOXES, TIGHT);
+        Check.that(slabbed.exposed(1, 1, 1, occludes) == 2, "the face under a slab is drawn (the slab hides only half of it)");
+        cells[1 + 3 * (1 + 3 * 2)] = AIR;
+        ShipGrid holed = new ShipGrid(3, 3, 3, cells, BLOCK, MASS, BOXES, TIGHT);
+        Check.that(holed.exposed(1, 1, 1, occludes) == 2, "the face under a hole is drawn");
+        Check.that(holed.exposed(0, 2, 1, occludes) == (1 << 1 | 1 << 4 | 1 << 5), "beside the hole: up, west (the edge) and east (the hole)");
+        // a hull: every block's faces against her own whole blocks left out
+        ShipGrid hull = openBoat(9, 24, 4, PLANKS);
+        int blocks = 0;
+        int drawn = 0;
+        for (int y = 0; y < hull.sy; y++) {
+            for (int z = 0; z < hull.sz; z++) {
+                for (int x = 0; x < hull.sx; x++) {
+                    if (hull.cells[hull.index(x, y, z)] != 0) {
+                        blocks++;
+                        drawn += Integer.bitCount(hull.exposed(x, y, z, occludes));
+                    }
+                }
+            }
+        }
+        Check.that(drawn < blocks * 6 * 0.45, "a hull draws under half its blocks' faces: " + drawn + " of " + blocks * 6);
     }
 }

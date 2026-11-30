@@ -20,7 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 4.3.8: a ship drawn as its blocks, each with its own model (any block), in the ship's frame: turned by its yaw, pitch and roll about
  * its centre of mass (between its last two states: smooth between ticks, as everything else), each lit as the world is at its place
- * now; a block hidden on all six sides by blocks that hide what is behind them is not drawn.
+ * now. 4.4.5: drawn from her faces found once each time her blocks change (client/ship/ShipMesh: a face between two of her blocks
+ * never drawn), no longer every block's whole model looked up and drawn every frame.
  */
 public class ShipRenderer extends EntityRenderer<ShipEntity> {
     public ShipRenderer(EntityRendererProvider.Context context) {
@@ -35,28 +36,14 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
         }
         double[] st = new double[6];
         ship.between(partial, st);
-        BlockRenderDispatcher blocks = Minecraft.m_91087_().m_91289_();
         pose.m_85836_();
         pose.m_252781_(Axis.f_252436_.m_252961_((float) st[3]));
         pose.m_252781_(Axis.f_252529_.m_252961_((float) st[4]));
         pose.m_252781_(Axis.f_252403_.m_252961_((float) st[5]));
         pose.m_85837_(-g.comX, -g.comY, -g.comZ);
-        for (int y = 0; y < g.sy; y++) {
-            for (int z = 0; z < g.sz; z++) {
-                for (int x = 0; x < g.sx; x++) {
-                    int i = g.index(x, y, z);
-                    int p = g.cells[i];
-                    if (p == 0 || hidden(ship, g, x, y, z)) {
-                        continue;
-                    }
-                    pose.m_85836_();
-                    pose.m_85837_(x, y, z);
-                    int lit = ship.light.length == g.cells.length && ship.light[i] != 0 ? ship.light[i] : light;
-                    blocks.m_110912_(ship.palette[p], pose, buffers, lit, OverlayTexture.f_118083_);
-                    pose.m_85849_();
-                }
-            }
-        }
+        // 4.4.5: her faces as found once since her blocks last changed (client/ship/ShipMesh), not every block's model every frame
+        ShipMesh.of(ship).draw(ship, pose, buffers, light);
+        BlockRenderDispatcher blocks = Minecraft.m_91087_().m_91289_();
         // 4.4.0: the cracks of her blocks being broken (the game's own, laid over the block's faces)
         for (java.util.Map.Entry<Integer, Integer> crack : ship.cracks.entrySet()) {
             int cell = crack.getKey();
@@ -73,17 +60,6 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
             pose.m_85849_();
         }
         pose.m_85849_();
-    }
-
-    /** Whether every side of a cell is against a block that hides what is behind it. */
-    static boolean hidden(ShipEntity ship, ShipGrid g, int x, int y, int z) {
-        return occludes(ship, g, x + 1, y, z) && occludes(ship, g, x - 1, y, z) && occludes(ship, g, x, y + 1, z) && occludes(ship, g, x, y - 1, z)
-            && occludes(ship, g, x, y, z + 1) && occludes(ship, g, x, y, z - 1);
-    }
-
-    static boolean occludes(ShipEntity ship, ShipGrid g, int x, int y, int z) {
-        int p = g.at(x, y, z);
-        return p != 0 && p < ship.occludes.length && ship.occludes[p];
     }
 
     @Override

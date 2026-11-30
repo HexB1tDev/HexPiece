@@ -180,13 +180,16 @@ public final class ShipClient {
             return;
         }
         // each ship's next state (before anything ticks: its riders are placed on it this tick), and the light at its blocks
+        java.util.Set<Integer> near = new java.util.HashSet<>();
         for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(512.0))) {
             ShipEntity ship = (ShipEntity) e;
             if (ship.physics != null) {
                 takeState(ship, player.m_19879_());
             }
             light(ship);
+            near.add(ship.m_19879_());
         }
+        ShipMesh.forget(near); // 4.4.5
         // 4.3.9: the sea out of every near ship's dry hull (where she lies this tick)
         ShipHold.tick(player, mc.f_91073_);
         // 4.4.0: breaking her blocks while the key is held
@@ -494,23 +497,28 @@ public final class ShipClient {
         return (r.x - hx) * (r.x - hx) + (r.y - hy) * (r.y - hy) + (r.z - hz) * (r.z - hz) < reach * reach;
     }
 
-    /** Each block's light: the world's at its place now (packed, as the game draws blocks). */
+    /**
+     * Each block's light: the world's at its place now (packed, as the game draws blocks). 4.4.5 (the owner: "avoid as much lag as
+     * possible"): only her blocks with a face to draw (ShipMesh.lit: none buried in her hull), a quarter of them each tick (each one
+     * every fifth of a second; all at once when her blocks have just changed).
+     */
     static void light(ShipEntity ship) {
-        if (ship.grid == null || ship.physics == null || ship.light.length != ship.grid.cells.length) {
+        if (ship.grid == null || ship.physics == null || ship.palette == null || ship.light.length != ship.grid.cells.length) {
             return;
         }
+        ShipMesh mesh = ShipMesh.of(ship);
         ShipGrid g = ship.grid;
         net.minecraft.client.multiplayer.ClientLevel level = Minecraft.m_91087_().f_91073_;
-        for (int y = 0; y < g.sy; y++) {
-            for (int z = 0; z < g.sz; z++) {
-                for (int x = 0; x < g.sx; x++) {
-                    int i = g.index(x, y, z);
-                    if (g.cells[i] == 0) {
-                        continue;
-                    }
-                    ship.light[i] = net.minecraft.client.renderer.LevelRenderer.m_109541_(level, ship.worldBlock(x + 0.5, y + 1.2, z + 0.5));
-                }
-            }
+        int[] lit = mesh.lit;
+        boolean all = !mesh.litOnce;
+        mesh.litOnce = true;
+        int turn = mesh.lightTurn++ & 3;
+        for (int k = all ? 0 : turn; k < lit.length; k += all ? 1 : 4) {
+            int i = lit[k];
+            int x = i % g.sx;
+            int y = i / (g.sx * g.sz);
+            int z = (i / g.sx) % g.sz;
+            ship.light[i] = net.minecraft.client.renderer.LevelRenderer.m_109541_(level, ship.worldBlock(x + 0.5, y + 1.2, z + 0.5));
         }
     }
 

@@ -149,7 +149,9 @@ public final class ShipServer {
         ShipGrid g = ship.grid;
         boolean[] occludes = new boolean[ship.palette.length];
         for (int i = 1; i < ship.palette.length; i++) {
-            occludes[i] = ship.palette[i].m_60815_();
+            // 4.4.5: a whole opaque cube (isSolidRender: stone, planks, logs; not a slab, a stair, glass, leaves): only such a block
+            // hides the face of a block beside it whole (client/ship/ShipMesh leaves that face out)
+            occludes[i] = ship.palette[i].m_60815_() && ship.palette[i].m_60804_(ship.m_9236_(), net.minecraft.core.BlockPos.f_121853_);
         }
         return new S2CShipGrid(ship.m_19879_(), g.sx, g.sy, g.sz, g.cells, g.block, g.mass, g.boxes, g.tight, occludes, ship.bowX, ship.bowZ,
             ship.helmCell, ox, oy, oz, ship.gridVersion);

@@ -7,6 +7,8 @@ public abstract class BlockBehaviour {
         /** getDestroyProgress(player, level, pos) (4.4.0) */ public float m_60625_(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
         /** getSoundType (4.4.0) */ public net.minecraft.world.level.block.SoundType m_60827_() { throw new UnsupportedOperationException(); }
         /** updateShape(direction, neighbour, level, pos, neighbourPos) (4.4.0) */ public BlockState m_60728_(net.minecraft.core.Direction direction, BlockState neighbour, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos neighbourPos) { throw new UnsupportedOperationException(); }
+        /** isSolidRender(level, pos) (4.4.5) */ public boolean m_60804_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
+        /** getRenderShape (4.4.5) */ public net.minecraft.world.level.block.RenderShape m_60799_() { throw new UnsupportedOperationException(); }
         /** isAir */ public boolean m_60795_() { throw new UnsupportedOperationException(); }
         /** hasBlockEntity (2.2.0: a container the Haki slash cuts always drops what it holds) */ public boolean m_155947_() { throw new UnsupportedOperationException(); }
         /** getDestroySpeed(level, pos) */ public float m_60800_(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }

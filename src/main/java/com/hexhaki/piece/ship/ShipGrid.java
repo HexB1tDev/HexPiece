@@ -212,6 +212,24 @@ public final class ShipGrid {
         return x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz;
     }
 
+    /** The six sides in the game's order (Direction.values(): down, up, north, south, west, east) as steps (x, y, z). */
+    public static final int[][] SIDES = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+
+    /**
+     * 4.4.5: which sides of a cell are to be drawn (bit k for SIDES[k]): those not against a block of hers that hides them whole
+     * ({@code occludes} by palette entry: a whole opaque cube); outside her grid nothing hides them.
+     */
+    public int exposed(int x, int y, int z, boolean[] occludes) {
+        int bits = 0;
+        for (int k = 0; k < 6; k++) {
+            int p = this.at(x + SIDES[k][0], y + SIDES[k][1], z + SIDES[k][2]);
+            if (p == 0 || p >= occludes.length || !occludes[p]) {
+                bits |= 1 << k;
+            }
+        }
+        return bits;
+    }
+
     /** The palette index at a cell (0 outside the ship). */
     public int at(int x, int y, int z) {
         return inside(x, y, z) ? cells[index(x, y, z)] : 0;
