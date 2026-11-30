@@ -24,8 +24,8 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 Do next, in this order:
 (1) If the newest released version's GitHub runs are not recorded green in next-ai-4.4.9.md (section 1's table), check them first.
 (2) 4.5.2 (the wanted poster seagull, the poster held like a map) is pushed: check its runs (next-ai-4.4.9.md section 7b).
-(3) The rest of the owner's list (section 7): 4.5.3 NPC ranks is pushed (check its runs, section 7c); then 4.5.4+ the pirate and
-marine ships at sea (plan first, written into section 7; lag and bugs kept down). One version each, released, green.
+(3) The rest of the owner's list (section 7): 4.5.3 NPC ranks is released; then 4.5.4+ the pirate and marine ships at sea BY THE
+PLAN in section 7d (its first piece, ship/ShipPlans, is in the tree: the server side next). One version each, released, green.
 (4) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
 THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says stop: handoff and
 this prompt current, unfinished work parked as a patch, commit, push, stop. You cannot see the meter: checkpoint after every step.

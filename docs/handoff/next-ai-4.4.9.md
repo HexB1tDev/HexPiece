@@ -22,7 +22,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | Build #363, Release #241 |
 | 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
 | 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | Build #366 green; Release #243 was running |
-| 4.5.3 | NPC ranks by rarity (section 7c) | pushed |
+| 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -304,6 +304,14 @@ minimize lag and possible bugs"). One version a step, each released and green be
 - 4.5.7 SHIPS FIGHTING: a pirate ship and a marine ship within 64 blocks turn broadside and duel with their cannons (a shot every 3
   to 5 seconds a side, aimed with CannonAim's barrel); within 12 blocks their crews fight across (fighters jumping over: ShipCrowd);
   only one duel in an area at a time; a player's ship of the enemy side is fought the same way.
+- DONE so far of 4.5.4 (in the tree, not yet used by the game, no version yet): ship/ShipPlans (pure): the pirate brig and the marine
+  frigate (grid 31 x 20 x 9: hull 27 long, 9 wide, keel, a closed hold over its floor at y 1, the deck at y 4, bulwark rails, a
+  raised quarterdeck with the helm (hexhaki:ship_helm) and a raised forecastle, a bowsprit, four cannons (hexhaki:ship_cannon) at
+  gun ports, two square-rigged masts with a course and a topsail each, the pirate's black sails and Jolly Roger (a white skull and
+  bones' ends), the marine's white sails with a blue band and a blue pennant; about 780 blocks); palette entries are block ids.
+  tools/preview/ShipPlanShots renders them as blocks (docs/images/ship-plans-4.5.4.png, judged: bow raised and bowsprit added, the
+  skull made readable). ShipTests.plans. NEXT of 4.5.4: the server: the ids to blocks (ForgeRegistries.BLOCKS), ShipAssembly.grid,
+  a ShipEntity.build at sea (deep ocean, the distances above), the crew placed, held aboard, the despawning; then release 4.5.4.
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

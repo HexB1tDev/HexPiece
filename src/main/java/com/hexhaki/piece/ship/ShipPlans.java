@@ -1,0 +1,183 @@
+package com.hexhaki.piece.ship;
+
+/**
+ * 4.5.4 (the owner: "Pirates and Marines now spawn in their own big boats in the sea"): the ships the sea's two sides sail, made in
+ * code (pure, previewed by tools/preview/ShipPlanShots, tested in ShipTests): a pirate brig and a marine frigate, the same hull (27
+ * long, 9 wide, a closed hold under her deck, a raised quarterdeck with the helm, bulwarks with four gun ports and their cannons) and
+ * two square-rigged masts; the pirate's sails black with a Jolly Roger at the masthead, the marine's white with a blue band and a blue
+ * pennant. Her blocks are block ids (the server turns them into blocks); +X is her bow, +Y up, +Z her port side.
+ */
+public final class ShipPlans {
+    private ShipPlans() {
+    }
+
+    /** A plan: its size, its cells (palette indices, x fastest, then z, then y, as ShipGrid), its palette (block ids; 0 air). */
+    public record Plan(int sx, int sy, int sz, int[] cells, String[] palette, int helm) {
+        public int at(int x, int y, int z) {
+            return this.cells[x + this.sx * (z + this.sz * y)];
+        }
+
+        /** How many blocks she has. */
+        public int blocks() {
+            int n = 0;
+            for (int c : this.cells) {
+                if (c != 0) {
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+
+    public static final int LENGTH = 27;
+    public static final int BEAM = 9;
+    public static final int HEIGHT = 20;
+    /** The deck's height (cells under it: the hull and her hold). */
+    public static final int DECK = 4;
+
+    static final String HULL = "minecraft:spruce_planks";
+    static final String KEEL = "minecraft:dark_oak_planks";
+    static final String DECKING = "minecraft:oak_planks";
+    static final String RAIL = "minecraft:spruce_fence";
+    static final String MAST = "minecraft:spruce_log";
+    static final String HELM = "hexhaki:ship_helm";
+    static final String CANNON = "hexhaki:ship_cannon";
+
+    /** The pirate brig. */
+    public static Plan pirate() {
+        return plan("minecraft:black_wool", "minecraft:black_wool", "minecraft:white_wool", true);
+    }
+
+    /** The marine frigate. */
+    public static Plan marine() {
+        return plan("minecraft:white_wool", "minecraft:blue_wool", "minecraft:blue_wool", false);
+    }
+
+    /** The hull's half width at {@code x} along her (its widest amidships, narrowing to the bow, a little to the stern). */
+    static double half(int x) {
+        double t = x / (double) (LENGTH - 1);
+        double bow = t > 0.7 ? 1.0 - (t - 0.7) / 0.3 : 1.0;
+        double stern = t < 0.12 ? 0.85 + 0.15 * t / 0.12 : 1.0;
+        return 4.0 * Math.max(0.25, Math.sqrt(Math.max(0.0, bow))) * stern;
+    }
+
+    /** The grid's length: her hull and the bowsprit reaching out over her bow. */
+    public static final int GRID = LENGTH + 4;
+
+    static Plan plan(String sail, String band, String flag, boolean pirate) {
+        int sx = GRID;
+        int sy = HEIGHT;
+        int sz = BEAM;
+        int[] cells = new int[sx * sy * sz];
+        String[] palette = {null, HULL, KEEL, DECKING, RAIL, MAST, sail, band, flag, HELM, CANNON, "minecraft:white_wool"};
+        int mid = BEAM / 2;
+        // the hull: a shell, rounder low down, a hold floor at y 1, the deck at DECK; the keel along her bottom
+        for (int x = 0; x < LENGTH; x++) {
+            double w = half(x);
+            for (int y = 0; y <= DECK; y++) {
+                double wy = y == 0 ? Math.min(1.0, w) : w * Math.min(1.0, 0.55 + 0.15 * y);
+                for (int z = 0; z < sz; z++) {
+                    double d = Math.abs(z - mid);
+                    if (d > wy + 0.01) {
+                        continue;
+                    }
+                    boolean shell = d > wy - 1.0 || y == 0 || y == 1 || y == DECK || x == 0 || x == LENGTH - 1 || half(x + 1) < d || x > 0
+                        && Math.abs(z - mid) > half(x - 1) * Math.min(1.0, 0.55 + 0.15 * y);
+                    if (shell) {
+                        set(cells, sx, sz, x, y, z, y == 0 ? 2 : y == DECK ? 3 : 1);
+                    }
+                }
+            }
+            // the bulwarks: a rail along the deck's edge
+            for (int z = 0; z < sz; z++) {
+                double d = Math.abs(z - mid);
+                if (d <= w + 0.01 && d > w - 1.0 && get(cells, sx, sz, x, DECK, z) != 0) {
+                    set(cells, sx, sz, x, DECK + 1, z, 4);
+                }
+            }
+        }
+        // the quarterdeck: raised over her stern, the helm on it
+        for (int x = 0; x <= 4; x++) {
+            for (int z = 0; z < sz; z++) {
+                if (get(cells, sx, sz, x, DECK, z) != 0) {
+                    set(cells, sx, sz, x, DECK + 1, z, Math.abs(z - mid) > half(x) - 1.0 ? 1 : 3);
+                    if (Math.abs(z - mid) > half(x) - 1.0) {
+                        set(cells, sx, sz, x, DECK + 2, z, 4);
+                    }
+                }
+            }
+        }
+        // the forecastle: her bow raised a deck, railed; the bowsprit reaching up and out over her stem
+        for (int x = LENGTH - 5; x < LENGTH; x++) {
+            for (int z = 0; z < sz; z++) {
+                if (get(cells, sx, sz, x, DECK, z) != 0) {
+                    boolean edge = Math.abs(z - mid) > half(x) - 1.0 || x == LENGTH - 1;
+                    set(cells, sx, sz, x, DECK + 1, z, edge ? 1 : 3);
+                    if (edge) {
+                        set(cells, sx, sz, x, DECK + 2, z, 4);
+                    }
+                }
+            }
+        }
+        for (int x = LENGTH - 1; x < sx; x++) {
+            set(cells, sx, sz, x, DECK + 2 + (x - (LENGTH - 1)) / 2, mid, 5);
+        }
+        int helm = index(sx, sz, 2, DECK + 2, mid);
+        cells[helm] = 9;
+        // four gun ports, their cannons behind them
+        for (int x : new int[] {9, 15}) {
+            for (int z : new int[] {0, sz - 1}) {
+                int zz = z == 0 ? 0 : sz - 1;
+                while (get(cells, sx, sz, x, DECK + 1, zz) == 0 && zz != mid) {
+                    zz += z == 0 ? 1 : -1;
+                }
+                set(cells, sx, sz, x, DECK + 1, zz, 10);
+            }
+        }
+        // two masts, square-rigged: a course and a topsail on each, across her
+        for (int mx : new int[] {8, 17}) {
+            for (int y = DECK + 1; y < HEIGHT - 1; y++) {
+                set(cells, sx, sz, mx, y, mid, 5);
+            }
+            for (int[] s : new int[][] {{DECK + 4, DECK + 8, 3}, {DECK + 10, DECK + 13, 2}}) {
+                for (int y = s[0]; y <= s[1]; y++) {
+                    for (int z = mid - s[2]; z <= mid + s[2]; z++) {
+                        if (z != mid) {
+                            boolean stripe = !pirate && y == (s[0] + s[1]) / 2;
+                            set(cells, sx, sz, mx + 1, y, z, stripe ? 7 : 6);
+                        }
+                    }
+                }
+            }
+        }
+        // the flag at the aft masthead, flying aft: the Jolly Roger (black, a white skull over two crossed bones' ends) or the Marines'
+        // blue pennant (narrowing to a point)
+        int fy = HEIGHT - 2;
+        for (int y = fy - 3; y <= fy; y++) {
+            for (int x = 4; x <= 7; x++) {
+                if (pirate) {
+                    boolean skull = (x == 5 || x == 6) && y == fy - 1;
+                    boolean bones = (x == 4 || x == 7) && y == fy - 3;
+                    set(cells, sx, sz, x, y, mid, skull || bones ? 11 : 6);
+                } else if (y >= fy - 2 && (x >= 6 || y == fy - 1)) {
+                    set(cells, sx, sz, x, y, mid, 8);
+                }
+            }
+        }
+        return new Plan(sx, sy, sz, cells, palette, helm);
+    }
+
+    static int index(int sx, int sz, int x, int y, int z) {
+        return x + sx * (z + sz * y);
+    }
+
+    static void set(int[] cells, int sx, int sz, int x, int y, int z, int v) {
+        if (x >= 0 && x < sx && z >= 0 && z < sz && y >= 0 && y < HEIGHT) {
+            cells[index(sx, sz, x, y, z)] = v;
+        }
+    }
+
+    static int get(int[] cells, int sx, int sz, int x, int y, int z) {
+        return x >= 0 && x < sx && z >= 0 && z < sz && y >= 0 && y < HEIGHT ? cells[index(sx, sz, x, y, z)] : 0;
+    }
+}

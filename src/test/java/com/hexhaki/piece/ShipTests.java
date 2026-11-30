@@ -64,6 +64,7 @@ public final class ShipTests {
     }
 
     public static void main(String[] args) {
+        plans();
         frames();
         flood();
         floats();
@@ -772,5 +773,30 @@ public final class ShipTests {
             }
         }
         Check.that(drawn < blocks * 6 * 0.45, "a hull draws under half its blocks' faces: " + drawn + " of " + blocks * 6);
+    }
+
+    /** 4.5.4: the sides' ships (ship/ShipPlans): a closed hull, a helm on her deck, four cannons, two masts with sails, her flag. */
+    static void plans() {
+        for (com.hexhaki.piece.ship.ShipPlans.Plan p : new com.hexhaki.piece.ship.ShipPlans.Plan[] {com.hexhaki.piece.ship.ShipPlans.pirate(),
+            com.hexhaki.piece.ship.ShipPlans.marine()}) {
+            Check.that(p.blocks() > 500 && p.blocks() < 1500, "a big ship, still cheap (" + p.blocks() + " blocks)");
+            int helm = 0;
+            int cannons = 0;
+            int sails = 0;
+            for (int c : p.cells()) {
+                String id = c == 0 ? "" : p.palette()[c];
+                helm += id.equals("hexhaki:ship_helm") ? 1 : 0;
+                cannons += id.equals("hexhaki:ship_cannon") ? 1 : 0;
+                sails += id.endsWith("_wool") ? 1 : 0;
+            }
+            Check.that(helm == 1 && p.palette()[p.cells()[p.helm()]].equals("hexhaki:ship_helm"), "one helm, where the plan says");
+            Check.that(cannons == 4 && sails > 60, "four cannons and her sails (" + cannons + ", " + sails + ")");
+            int mid = p.sz() / 2;
+            for (int x = 1; x < com.hexhaki.piece.ship.ShipPlans.LENGTH - 1; x++) {
+                Check.that(p.at(x, 0, mid) != 0 && p.at(x, com.hexhaki.piece.ship.ShipPlans.DECK, mid) != 0, "a keel and a deck all along her");
+            }
+            // her hold closed: no way from inside to outside under her deck
+            Check.that(p.at(13, 2, mid) == 0 && p.at(13, 1, mid) != 0, "a hold under her deck over its floor");
+        }
     }
 }
