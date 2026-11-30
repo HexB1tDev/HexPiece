@@ -386,7 +386,7 @@ public final class DragonClient {
             float hover = (clock - entry.hoverStart + partial) / 20.0F;
             float age = (clock + partial) / 20.0F + (e.getKey() % 13) * 0.37F;
             int light = LevelRenderer.m_109541_(level, BlockPos.m_274561_(x, y + DragonForm.HEAD_HEIGHT, z));
-            int overlay = OverlayTexture.f_118083_;
+            int overlay = com.hexhaki.piece.client.FormHurt.of(player); // 4.6.3: red when hurt
             DragonRenderer.draw(e.getKey(), DragonTextures.of(entry.colour), stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
                 z - camera.f_82481_, entry.phase, s, hover, flight, age, yaw, pitch, bank, light, overlay, UoFx.mouth(e.getKey(), partial),
                 UoFx.bite(e.getKey(), partial), entry.mouthOut);

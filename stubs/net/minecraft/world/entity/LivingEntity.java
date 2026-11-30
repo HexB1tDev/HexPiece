@@ -2,6 +2,8 @@
 package net.minecraft.world.entity;
 
 public abstract class LivingEntity extends Entity {
+    /** hurtTime (4.6.3) */ public int f_20916_;
+    /** deathTime (4.6.3) */ public int f_20919_;
     /** getMainArm (3.7.3) */ public net.minecraft.world.entity.HumanoidArm m_5737_() { throw new UnsupportedOperationException(); }
     /** dropCustomDeathLoot(source, looting, recentlyHit) (7.0.2) */ protected void m_7472_(net.minecraft.world.damagesource.DamageSource source, int looting, boolean recentlyHit) { throw new UnsupportedOperationException(); }
     /** getAttribute (7.0.2) */ public net.minecraft.world.entity.ai.attributes.AttributeInstance m_21051_(net.minecraft.world.entity.ai.attributes.Attribute attribute) { throw new UnsupportedOperationException(); }

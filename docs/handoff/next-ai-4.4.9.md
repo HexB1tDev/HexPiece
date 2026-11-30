@@ -31,7 +31,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | Build #377, Release #250: GREEN |
 | 4.6.0 | the owner's item 14: riders on the ground aboard, crew turns without being dragged, Shift lets go of the helm at once, helm faces aft (section 7g) | Build #379, Release #251: GREEN |
 | 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | Build #381, Release #252: GREEN |
-| 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | pushed at the stop; runs NOT checked |
+| 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | Build #383, Release #253: GREEN |
+| 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | pushed; runs: check them |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -159,6 +160,13 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    move set, including Haki. The main point of this is like he can use Conqueror's Haki, so you can clash with him like you would with
    a player. Y-"
    (OPEN: section 7j. Ask the owner how the message ended.)
+
+18. THE OWNER during 4.6.2 (verbatim, voice-typed; "seekings" is likely "Zoans" and "free users" "fruit users"): "After you're done with
+   that, I need you to double check the fruit users Like, it doesn't feel like the seekings or the free users in their, like, full forms
+   take damage. At least there's no hit markers or anything. They don't, like, show signs of taking damage, which is kind of worrying me.
+   Same for the seekings. They don't really demonstrate pain right now. Especially the Dragon, Phoenix, the new Etsumade fruit as well.
+   Please review that."
+   (OPEN: section 7k.)
 
 HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-remote tool `get_session` (no id) gives this
 session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
@@ -568,6 +576,18 @@ minimize lag and possible bugs"). One version a step, each released and green be
   was cut ("Y-"): ask the owner how it ended before building. Plan to propose: an NPC like SeaFighter (npc/), scaled 2x tall and
   slim (his model's width kept, his height doubled: render scale and a hitbox ~1.2 x 3.6), his own clash entry in ConquerorClash
   (a Conqueror NPC party), spawned by a command first.
+
+### 7k. item 18 (fruit forms show no damage): 4.6.3 did the first part
+- Found: Minecraft lays a red overlay on a hurt or dying body (LivingEntityRenderer.getOverlayCoords: OverlayTexture v 3 when
+  hurtTime > 0 or deathTime > 0, else 10). The Dragon (client/dragon/DragonClient), Phoenix (client/phoenix/PhoenixFx.emit, its
+  fire's own u kept) and Itsumade (client/itsumade/ItsuFx) forms always drew OverlayTexture.NO_OVERLAY: no flash ever. FIX:
+  client/FormHurt.of(body) (v from LivingEntity.f_20916_ hurtTime, f_20919_ deathTime: proven, joined.tsrg bfz aL/aN, yarn
+  hurtTime/deathTime) set per player before each form is drawn, FormHurt.overlay() on its vertices.
+- STILL TO REVIEW (the owner: "double check the fruit users ... They don't really demonstrate pain"): every other form drawn by our own
+  meshes (grep OverlayTexture.f_118083_ in client/: the Lord, the gull and the like are not players; look for fruit forms: Mochi,
+  Supa arm blades, Gear 5 Nika, Uo/Kaido dragon in DragonRenderer), a pain reaction for the forms (a flinch clip when hurt, as the
+  styles' hit reactions do), the hurt sound under a form (vanilla's plays: check the forms do not silence it), and the Zoans' hybrid
+  forms. NOT rendered (the flash is the game's own overlay texture; it cannot be drawn here).
 
 ## 5. This session's tools and how-tos
 

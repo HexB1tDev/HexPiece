@@ -446,6 +446,7 @@ public final class PhoenixFx {
                 if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
                     continue;
                 }
+                com.hexhaki.piece.client.FormHurt.of(player);
                 entry.shown = false;
                 if (player == minecraft.f_91074_ && firstPerson) {
                     continue; // the eye is inside the phoenix: only the world is seen
@@ -822,10 +823,10 @@ public final class PhoenixFx {
             float x = pos[k * 3];
             float y = pos[k * 3 + 1];
             float z = pos[k * 3 + 2];
-            int overlay = OverlayTexture.f_118083_;
+            int overlay = com.hexhaki.piece.client.FormHurt.overlay(); // 4.6.3: red when hurt
             if (fire) {
                 float heat = PhoenixForm.heat(index, reach[k], x, z, seconds);
-                overlay = Math.round(15.0F * Math.min(1.0F, heat * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | 10 << 16;
+                overlay = Math.round(15.0F * Math.min(1.0F, heat * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | com.hexhaki.piece.client.FormHurt.v << 16;
             } else {
                 PhoenixLook.tint(part.kind, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], light, TINT);
             }
@@ -879,6 +880,7 @@ public final class PhoenixFx {
                 if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
                     continue;
                 }
+                com.hexhaki.piece.client.FormHurt.of(player);
                 float t = ticks(entry, partial);
                 float grow = Math.max(0.0F, PhoenixForm.grow(entry.phase, t));
                 if (entry.shown && grow > 0.05F && shape != null) {

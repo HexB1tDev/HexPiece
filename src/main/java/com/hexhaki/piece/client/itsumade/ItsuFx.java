@@ -695,6 +695,7 @@ public final class ItsuFx {
                 if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
                     continue;
                 }
+                com.hexhaki.piece.client.FormHurt.of(player);
                 entry.shown = false;
                 if (player == minecraft.f_91074_ && firstPerson) {
                     continue; // the eye is inside it: only the world is seen
@@ -918,7 +919,7 @@ public final class ItsuFx {
             float y = pos[k * 3 + 1];
             float z = pos[k * 3 + 2];
             out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
-                r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], OverlayTexture.f_118083_, lit, up.x, up.y, up.z);
+                r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], com.hexhaki.piece.client.FormHurt.overlay(), lit, up.x, up.y, up.z);
         }
     }
 

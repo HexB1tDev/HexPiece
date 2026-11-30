@@ -500,3 +500,7 @@ F net/minecraft/core/Direction SOUTH Lnet/minecraft/core/Direction;   # [srg] jo
 # --- 4.6.0: the sides' ships' helm faces aft (ShipPlans.HELM "[facing=west]") ----------------------------------------------------------
 F net/minecraft/core/Direction WEST Lnet/minecraft/core/Direction;   # [srg] joined.tsrg ha (C_4687_ Direction) "e WEST 122337", beside "c NORTH 122335" proven (enum constants keep their names)
 M net/minecraft/world/entity/PathfinderMob m_6453_ (DDDFFIZ)V   # [srg] lerpTo, SeaFighter's super call: joined.tsrg declares "a (DDDFFIZ)V m_6453_" only on bfj (Entity, 6453), bfz (LivingEntity = intermediary class_1309, 20976) and bvc (31916, not a Mob); PathfinderMob and Mob (bgb = class_1308) inherit LivingEntity's
+
+# --- 4.6.3: the full forms flash red when hurt (client/FormHurt) ----------------------------------------------------------------------------
+F net/minecraft/world/entity/LivingEntity f_20916_ I   # [srg] hurtTime: joined.tsrg bfz "aL  f_20916_"; intermediary FIELD bfz I field_6235 (yarn hurtTime)
+F net/minecraft/world/entity/LivingEntity f_20919_ I   # [srg] deathTime: joined.tsrg bfz "aN  f_20919_"; intermediary FIELD bfz I field_6213 (yarn deathTime)
