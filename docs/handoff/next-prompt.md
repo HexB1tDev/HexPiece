@@ -22,7 +22,7 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.0's GitHub runs ("Build HexPiece", "Release HexPiece") if section 1's table does not say green, and fix anything red.
+(1) 4.6.0 is green (Build #379, Release #251); check the handoff commit's Build run too.
 (2) 4.6.0 answered the owner's item 14 (section 7g: walking aboard, NPCs tweaking, Shift at the helm, the helm sideways). Ask the
 owner for their word in game on it (/hexpiece ship pirate and /hexpiece ship marine near each other at sea).
 (3) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
