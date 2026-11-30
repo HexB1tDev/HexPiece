@@ -44,6 +44,9 @@ import net.minecraftforge.fml.common.Mod;
  * (ConquerorRelease.animate refuses them while in a clash); the bar at a side: the winner shows their will (their clip by their look),
  * the loser is overwhelmed, the bar shatters and the winner's cut-in plays on the clients (haki/ClashFinale), the bubble swelling; at
  * ClashFinale.EXPLODE it explodes (the sound, the shake) and the loser is blown away, stunned.
+ * 4.6.5 (the owner: Shanks "can use Conqueror's [Haki], so you can clash with him like you would with a player"): a party is a player
+ * or Shanks (npc/Shanks charging in answer: server/ShanksHaki); his mastery, colour, alignment and will his own (npc/ShanksRules,
+ * haki/ConquerorWill.SHANKS), his taps by his rule, his clips on his model; winning, he spares the one he beat.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ConquerorClash {
@@ -51,8 +54,9 @@ public final class ConquerorClash {
     static final class Clash {
         final int id;
         final ServerLevel level;
-        final ServerPlayer a;
-        final ServerPlayer b;
+        /** 4.6.5: a player, or Shanks (npc/Shanks: server/ShanksHaki); A let the release out (always a player), B was charging. */
+        final LivingEntity a;
+        final LivingEntity b;
         final Vec3 atA;
         final Vec3 atB;
         final Vec3 middle;
@@ -73,11 +77,14 @@ public final class ConquerorClash {
         int tapsB;
         long lastTapA = Long.MIN_VALUE;
         long lastTapB = Long.MIN_VALUE;
+        /** 4.6.5: an NPC side's taps not yet whole (npc/ShanksRules.taps). */
+        final double[] carryA = {0.0};
+        final double[] carryB = {0.0};
         /** 1 A won, -1 B won, 0 still on. */
         int won;
         long wonAt;
 
-        Clash(int id, ServerLevel level, ServerPlayer a, ServerPlayer b) {
+        Clash(int id, ServerLevel level, LivingEntity a, LivingEntity b) {
             this.id = id;
             this.level = level;
             this.a = a;
@@ -87,14 +94,14 @@ public final class ConquerorClash {
             this.middle = this.atA.m_82549_(this.atB).m_82490_(0.5);
             this.radius = ConquerorClashRules.bubble(this.atA.m_82554_(this.atB));
             this.start = level.m_46467_();
-            this.masteryA = HakiData.mastery(a, HakiType.CONQUEROR);
-            this.masteryB = HakiData.mastery(b, HakiType.CONQUEROR);
-            this.colorA = RyouServer.color(a);
-            this.colorB = RyouServer.color(b);
+            this.masteryA = mastery(a);
+            this.masteryB = mastery(b);
+            this.colorA = color(a);
+            this.colorB = color(b);
             this.alignA = alignment(a);
             this.alignB = alignment(b);
-            this.willA = WillServer.will(a).ordinal();
-            this.willB = WillServer.will(b).ordinal();
+            this.willA = will(a);
+            this.willB = will(b);
         }
 
         long age() {
@@ -158,12 +165,45 @@ public final class ConquerorClash {
         return since == null ? 0L : Math.max(0L, player.m_9236_().m_46467_() - since);
     }
 
-    /** A player's alignment (0 if it cannot be read). */
-    static int alignment(ServerPlayer player) {
+    /** A party's alignment (0 if it cannot be read; 4.6.5: Shanks's his own, good). */
+    static int alignment(LivingEntity party) {
+        if (party instanceof com.hexhaki.piece.npc.Shanks) {
+            return com.hexhaki.piece.npc.ShanksRules.ALIGNMENT;
+        }
         try {
-            return ProfileServer.of(player).alignment();
+            return party instanceof ServerPlayer player ? ProfileServer.of(player).alignment() : 0;
         } catch (RuntimeException failure) {
             return 0;
+        }
+    }
+
+    /** 4.6.5: a party's Conqueror's mastery (a player's own; Shanks's an Emperor's: npc/ShanksRules.MASTERY). */
+    static int mastery(LivingEntity party) {
+        if (party instanceof ServerPlayer player) {
+            return HakiData.mastery(player, HakiType.CONQUEROR);
+        }
+        return party instanceof com.hexhaki.piece.npc.Shanks ? com.hexhaki.piece.npc.ShanksRules.MASTERY : 0;
+    }
+
+    /** 4.6.5: a party's Haki colour (a player's will's; Shanks's the red with the pure black core). */
+    static int color(LivingEntity party) {
+        return party instanceof ServerPlayer player ? RyouServer.color(player) : 0xFF000000 | com.hexhaki.piece.haki.HakiColour.RED.rim;
+    }
+
+    /** 4.6.5: a party's will (haki/ConquerorWill code: a player's; Shanks's his own, with his own lines). */
+    static int will(LivingEntity party) {
+        if (party instanceof ServerPlayer player) {
+            return WillServer.will(player).ordinal();
+        }
+        return party instanceof com.hexhaki.piece.npc.Shanks ? com.hexhaki.piece.haki.ConquerorWill.SHANKS.ordinal() : 0;
+    }
+
+    /** 4.6.5: a clip of the clash's on a party (a player's through the original's animations; Shanks's on his model). */
+    static void clip(LivingEntity party, String name, int fade) {
+        if (party instanceof ServerPlayer player) {
+            ConquerorRelease.clashClip(player, name, fade);
+        } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
+            shanks.clip(com.hexhaki.piece.npc.ShanksRules.clip(name));
         }
     }
 
@@ -181,7 +221,7 @@ public final class ConquerorClash {
             return false;
         }
         double radius = ConquerorLightningPath.radius(HakiData.mastery(player, HakiType.CONQUEROR), power);
-        ServerPlayer best = null;
+        LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (ServerPlayer other : level.m_6907_()) {
             if (other == player || !other.m_6084_() || other.m_5833_() || busy(other) || !HakiData.flag(other, "conquerorCharging")) {
@@ -195,16 +235,32 @@ public final class ConquerorClash {
                 bestDistance = distance;
             }
         }
+        // 4.6.5: Shanks charging in answer (server/ShanksHaki) clashes as a player charging would
+        for (com.hexhaki.piece.npc.Shanks shanks : ShanksHaki.chargers(level, player.m_20182_(), radius + 2.0)) {
+            if (busy(shanks)) {
+                continue;
+            }
+            double distance = shanks.m_20182_().m_82554_(player.m_20182_());
+            double theirs = ConquerorLightningPath.radius(com.hexhaki.piece.npc.ShanksRules.MASTERY, ShanksHaki.power(shanks));
+            if (ConquerorClashRules.clashes(releaseHeld, ShanksHaki.held(shanks), distance, radius, theirs) && distance < bestDistance) {
+                best = shanks;
+                bestDistance = distance;
+            }
+        }
         if (best == null) {
             return false;
         }
         // the other's charge goes into the clash: it is let go of without a release of its own
-        try {
-            HakiData.flag(best, "conquerorCharging", false);
-            HakiData.integer(best, "conquerorCharge", 0);
-            HakiData.integer(best, "conquerorChargeTicks", 0);
-        } catch (RuntimeException failure) {
-            // the charge is the original's; the clash goes on
+        if (best instanceof ServerPlayer other) {
+            try {
+                HakiData.flag(other, "conquerorCharging", false);
+                HakiData.integer(other, "conquerorCharge", 0);
+                HakiData.integer(other, "conquerorChargeTicks", 0);
+            } catch (RuntimeException failure) {
+                // the charge is the original's; the clash goes on
+            }
+        } else if (best instanceof com.hexhaki.piece.npc.Shanks shanks) {
+            ShanksHaki.taken(shanks);
         }
         CHARGING_SINCE.remove(best.m_20148_());
         Clash clash = new Clash(next++, level, player, best);
@@ -213,8 +269,8 @@ public final class ConquerorClash {
         BY_PLAYER.put(best.m_20148_(), clash);
         face(clash.a, clash.atA, clash.atB);
         face(clash.b, clash.atB, clash.atA);
-        ConquerorRelease.clashClip(clash.a, "conqueror_clash", 4);
-        ConquerorRelease.clashClip(clash.b, "conqueror_clash", 4);
+        clip(clash.a, "conqueror_clash", 4);
+        clip(clash.b, "conqueror_clash", 4);
         Vec3 meet = meeting(clash);
         level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F, 0.8F);
         com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, com.hexhaki.piece.clash.ClashRules.SOUND, 3.0F, 0.7F);
@@ -230,12 +286,18 @@ public final class ConquerorClash {
         return true;
     }
 
-    /** Turns {@code player} at {@code at} to face {@code toward}. */
-    static void face(ServerPlayer player, Vec3 at, Vec3 toward) {
+    /** Turns {@code party} at {@code at} to face {@code toward} (4.6.5: an NPC set there, body and head turned). */
+    static void face(LivingEntity party, Vec3 at, Vec3 toward) {
         double dx = toward.f_82479_ - at.f_82479_;
         double dz = toward.f_82481_ - at.f_82481_;
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        player.m_8999_(player.m_284548_(), at.f_82479_, at.f_82480_, at.f_82481_, yaw, 0.0F);
+        if (party instanceof ServerPlayer player) {
+            player.m_8999_(player.m_284548_(), at.f_82479_, at.f_82480_, at.f_82481_, yaw, 0.0F);
+            return;
+        }
+        party.m_7678_(at.f_82479_, at.f_82480_, at.f_82481_, yaw, 0.0F);
+        party.f_20883_ = yaw;
+        party.f_20885_ = yaw;
     }
 
     /** Where the two Haki meet now (at the chest's height). */
@@ -306,6 +368,13 @@ public final class ConquerorClash {
             hold(clash.a, clash.atA);
             hold(clash.b, clash.atB);
             if (age >= ConquerorClashRules.INTRO) {
+                // 4.6.5: an NPC side (Shanks) taps by its own rule, harder as the bar comes against it (npc/ShanksRules)
+                if (!(clash.a instanceof ServerPlayer)) {
+                    clash.tapsA += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryA, com.hexhaki.piece.npc.ShanksRules.rate(clash.v));
+                }
+                if (!(clash.b instanceof ServerPlayer)) {
+                    clash.tapsB += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryB, com.hexhaki.piece.npc.ShanksRules.rate(-clash.v));
+                }
                 clash.v = ConquerorClashRules.step(clash.v, clash.tapsA, clash.tapsB, clash.masteryA, clash.masteryB);
                 clash.tapsA = 0;
                 clash.tapsB = 0;
@@ -314,11 +383,11 @@ public final class ConquerorClash {
                 if (clash.won != 0) {
                     clash.wonAt = age;
                     clash.v = clash.won;
-                    ServerPlayer winner = clash.won > 0 ? clash.a : clash.b;
-                    ServerPlayer loser = clash.won > 0 ? clash.b : clash.a;
+                    LivingEntity winner = clash.won > 0 ? clash.a : clash.b;
+                    LivingEntity loser = clash.won > 0 ? clash.b : clash.a;
                     // 4.4.6: the winner shows their will (their cut-in shows them so: haki/ClashFinale), the loser is overwhelmed
-                    ConquerorRelease.clashClip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
-                    ConquerorRelease.clashClip(loser, ClashFinale.LOSE_CLIP, 2);
+                    clip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
+                    clip(loser, ClashFinale.LOSE_CLIP, 2);
                     Vec3 meet = meeting(clash);
                     com.hexhaki.piece.PieceSounds.playAt(winner, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.crack", 2.5F, 0.7F);
                     send(clash, S2CConquerorClash.WON);
@@ -332,8 +401,8 @@ public final class ConquerorClash {
         }
         // 4.4.6: the bar shatters, the winner's cut-in (the clients: haki/ClashFinale), the bubble swelling in the winner's colour;
         // then it explodes and the loser is blown away, stunned
-        ServerPlayer winner = clash.won > 0 ? clash.a : clash.b;
-        ServerPlayer loser = clash.won > 0 ? clash.b : clash.a;
+        LivingEntity winner = clash.won > 0 ? clash.a : clash.b;
+        LivingEntity loser = clash.won > 0 ? clash.b : clash.a;
         hold(winner, clash.won > 0 ? clash.atA : clash.atB);
         long since = age - clash.wonAt;
         if (since < ClashFinale.EXPLODE) {
@@ -362,22 +431,28 @@ public final class ConquerorClash {
         double dx = loser.m_20185_() - winner.m_20185_();
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
-        int stun = ConquerorClashRules.loserStun(ProfileServer.of(winner).alignment());
+        int stun = ConquerorClashRules.loserStun(alignment(winner));
         BY_PLAYER.remove(loser.m_20148_(), clash);
         launch(clash.level, loser, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED,
             ConquerorClashRules.THROW_TICKS, stun);
         ConquerorRelease.hold(clash.level, loser, stun);
         send(clash, S2CConquerorClash.END);
+        if (winner instanceof com.hexhaki.piece.npc.Shanks shanks) {
+            ShanksHaki.won(shanks, loser); // 4.6.5: he spares the one he beat
+        }
         return true;
     }
 
     /** {@code player} still in the clash's world, alive, here. */
-    static boolean here(Clash clash, ServerPlayer player) {
+    static boolean here(Clash clash, LivingEntity player) {
         return player.m_6084_() && !player.m_213877_() && player.m_9236_() == clash.level && !player.m_5833_();
     }
 
-    /** {@code player} held where they stood (back if they drift off it), unmoving. */
-    static void hold(ServerPlayer player, Vec3 at) {
+    /** {@code player} held where they stood (back if they drift off it), unmoving (4.6.5: an NPC's path stopped too). */
+    static void hold(LivingEntity player, Vec3 at) {
+        if (player instanceof net.minecraft.world.entity.Mob mob) {
+            mob.m_21573_().m_26573_();
+        }
         if (player.m_20182_().m_82557_(at) > 0.09) {
             player.m_6021_(at.f_82479_, at.f_82480_, at.f_82481_);
         }

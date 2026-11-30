@@ -87,7 +87,9 @@ public final class ConquerorStare {
      * they ride, nor what rides them), alive, not a spectator, not one of two locked in a clash.
      */
     static boolean takes(ServerPlayer player, LivingEntity body) {
-        return body.m_6084_() && !body.m_5833_() && !ConquerorClash.busy(body) && ConquerorRelease.felled(player, body);
+        // 4.6.5: never Shanks (an Emperor's Haki: only a clash beats him)
+        return body.m_6084_() && !body.m_5833_() && !ConquerorClash.busy(body) && !(body instanceof com.hexhaki.piece.npc.Shanks)
+            && ConquerorRelease.felled(player, body);
     }
 
     @SubscribeEvent

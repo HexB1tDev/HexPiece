@@ -49,7 +49,18 @@ public enum ConquerorWill {
         new String[] {"Killing", "Subjugating people and towns: striking down townspeople and Marines", "Killing pirates",
             "Destroying ships: breaking their blocks, hitting them with cannonballs"},
         new String[] {"Kneel before me.", "You belong to me now.", "Every will bends to mine.", "Your town is mine. Your will is mine.",
-            "Submit."});
+            "Submit."}),
+    /**
+     * 4.6.5: Shanks's (npc/Shanks; the owner: "his little card that shows if he wins ... text that he said"): never a player's (the
+     * questions choose only GOOD, STRENGTH, KING; WillServer.stored keeps only those). The red with the pure black core (the owner:
+     * "Hockey color is ... red with the black core"), the Protector's Ryou; his own lines, short and original, in his manner: calm, a
+     * warning, a laugh.
+     */
+    SHANKS("The Will of the Red-Haired", HakiColour.RED, RyouColour.RED_YELLOW,
+        "An Emperor's will: calm until his friends are threatened.",
+        new String[] {"Protecting his crew and his friends", "Ending fights before they begin", "Sparing the ones he beats"},
+        new String[] {"That's enough. Go home.", "I came to end this fight.", "Ha! You've got guts, kid.", "Don't make me get serious.",
+            "Nobody dies today.", "Put it away. Drinks are on me."});
 
     public final String title;
     /** Its Haki's colours (null: the Itsumade's own, haki/HakiColour.ITSU_*). */

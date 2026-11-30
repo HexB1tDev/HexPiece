@@ -21,9 +21,9 @@ public final class PieceEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HexPiece.MODID);
     public static final RegistryObject<EntityType<SeaFighter>> PIRATE = ENTITIES.register("pirate", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("pirate").toString()));
-    /** 4.6.4: Shanks (npc/Shanks): twice a player's height, slim; spawned only by /hexpiece shanks. */
+    /** 4.6.4: Shanks (npc/Shanks): 4.6.5 the owner's 2.0 blocks (box 0.6 x 1.95), a man's build; spawned only by /hexpiece shanks. */
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Shanks>> SHANKS = ENTITIES.register("shanks", () -> EntityType.Builder
-        .<com.hexhaki.piece.npc.Shanks>m_20704_(com.hexhaki.piece.npc.Shanks::new, MobCategory.MISC).m_20699_(1.0F, 3.6F).m_20702_(10)
+        .<com.hexhaki.piece.npc.Shanks>m_20704_(com.hexhaki.piece.npc.Shanks::new, MobCategory.MISC).m_20699_(0.6F, 1.95F).m_20702_(10)
         .m_20717_(2).m_20712_(HexHaki.id("shanks").toString()));
     public static final RegistryObject<EntityType<SeaFighter>> MARINE = ENTITIES.register("marine", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("marine").toString()));

@@ -159,6 +159,16 @@ public final class ConquerorAura {
         }
     }
 
+    /** 4.6.5: an NPC's charge (Shanks: server/ShanksHaki) heard as a player's, begun or ended, filling in {@code ticks}. */
+    static void npcCharge(net.minecraft.world.entity.LivingEntity body, boolean begun, double ticks) {
+        try {
+            PieceNetwork.around(body, new S2CUoFx(begun ? CHARGE : CHARGE_END, 0, body.m_19879_(), 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                (float) (begun ? ticks : 0.0), 0));
+        } catch (RuntimeException failure) {
+            // a sound never stops the charge
+        }
+    }
+
     static void send(ServerPlayer player, int kind, Vec3 at, Vec3 way, double size) {
         int seed = (int) (player.m_217043_().m_188500_() * Integer.MAX_VALUE);
         PieceNetwork.around(player, new S2CUoFx(kind, 0, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) way.f_82479_,

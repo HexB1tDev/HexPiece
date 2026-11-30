@@ -23,6 +23,10 @@ final class ClashPortrait {
         if (who == null) {
             return;
         }
+        if (who instanceof com.hexhaki.piece.npc.Shanks) {
+            // 4.6.5: drawn 1.7 times a figure's height (client/npc/SeaFighterRenderer): brought to a player's size in the band
+            scale = Math.max(1, Math.round(scale / com.hexhaki.piece.client.npc.SeaFighterRenderer.SHANKS_HEIGHT));
+        }
         boolean dark = look == ClashFinale.DARK;
         float turn = dark ? 16.0F : -20.0F;
         float r = ((color >> 16) & 255) / 255.0F;

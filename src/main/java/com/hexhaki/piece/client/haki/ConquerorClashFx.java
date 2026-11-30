@@ -331,7 +331,7 @@ public final class ConquerorClashFx {
             int align = aWon ? m.alignA() : m.alignB();
             c.look = ClashFinale.look(align);
             c.color = winnerColor(x) | 0xFF000000;
-            c.name = winner instanceof net.minecraft.world.entity.player.Player p ? p.m_36316_().getName() : "?";
+            c.name = name(winner);
             c.line = ClashFinale.line(com.hexhaki.piece.haki.ConquerorWill.byCode(aWon ? m.willA() : m.willB()), align, m.id());
             c.since = since;
             c.side = self == (aWon ? m.b() : m.a()) ? -1 : 1;
@@ -361,7 +361,7 @@ public final class ConquerorClashFx {
         s.foeColor = (meA ? m.colorB() : m.colorA()) | 0xFF000000;
         s.myName = minecraft.f_91074_.m_36316_().getName();
         Entity foe = minecraft.f_91073_.m_6815_(meA ? m.b() : m.a());
-        s.foeName = foe instanceof net.minecraft.world.entity.player.Player p ? p.m_36316_().getName() : "?";
+        s.foeName = name(foe);
         s.shown = Math.min(1.0, Math.max(0.0, (age - 10.0) / (ConquerorClashRules.INTRO - 10.0)));
         s.age = age;
         s.tap = tapLight;
@@ -369,6 +369,14 @@ public final class ConquerorClashFx {
         s.won = show.won == 0 ? 0 : (show.won > 0) == meA ? 1 : -1;
         s.since = show.won != 0 && show.wonAt >= 0 ? now - show.wonAt + partial : -1.0;
         ClashBarView.draw(canvas, width, height, s);
+    }
+
+    /** A party's name on the bar and the cut-in: a player's own; 4.6.5: Shanks's. */
+    static String name(Entity party) {
+        if (party instanceof net.minecraft.world.entity.player.Player p) {
+            return p.m_36316_().getName();
+        }
+        return party instanceof com.hexhaki.piece.npc.Shanks ? "Shanks" : "?";
     }
 
     @SubscribeEvent

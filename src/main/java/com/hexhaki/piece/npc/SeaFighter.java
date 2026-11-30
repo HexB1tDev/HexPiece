@@ -448,6 +448,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return !(other instanceof Player player && player.m_7500_());
     }
 
+    /** 4.6.5: true while something else drives this fighter this tick (its brain then rests): Shanks's Conqueror's Haki. */
+    boolean paused(ServerLevel level, long now) {
+        return false;
+    }
+
     void face(LivingEntity target) {
         double dx = target.m_20185_() - this.m_20185_();
         double dz = target.m_20189_() - this.m_20189_();
@@ -467,6 +472,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         long now = level.m_46467_();
         if (now % 20 == 0) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+        }
+        if (this.paused(level, now)) {
+            return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             this.foe = null;

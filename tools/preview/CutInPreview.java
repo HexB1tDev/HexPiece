@@ -10,7 +10,8 @@ import javax.imageio.ImageIO;
  * (427 x 240), over a stand-in scene, both looks, at moments after the bar reached a side. The game draws the winner's own model in
  * their clip (client/haki/ClashPortrait); here a stand-in figure posed in the same clip (tools/anim.py, a PNG with its feet at
  * {@code FEET} of its height), treated as ClashPortrait treats the model (dark: tinted and rimmed in the winner's colour).
- * Usage: java -cp build/preview:build/classes:<jar> CutInPreview out-dir friendly.png dark.png
+ * Usage: java -cp build/preview:build/classes:<jar> CutInPreview out-dir friendly.png dark.png [name line]
+ * (4.6.5: a name and a line, e.g. Shanks's from haki/ConquerorWill.SHANKS; his figure from tools/shanks_preview.py figure)
  */
 public class CutInPreview {
     static final double FEET = 408.0 / 480.0;
@@ -29,10 +30,11 @@ public class CutInPreview {
                 ClashCutInView.State s = new ClashCutInView.State();
                 s.look = look;
                 s.color = look == ClashFinale.DARK ? 0xFFE0242C : 0xFFE0242C;
-                s.name = "HexB1t";
-                s.line = ClashFinale.line(look == ClashFinale.DARK ? 0 : 60, 3);
+                s.name = args.length > 4 ? args[3] : "HexB1t";
+                s.line = args.length > 4 ? args[4] : ClashFinale.line(look == ClashFinale.DARK ? 0 : 60, 3);
                 s.since = t;
                 BufferedImage fig = look == ClashFinale.DARK ? dark : friendly;
+                double feetAt = fig.getHeight() == 480 ? FEET : 442.0 / fig.getHeight();
                 UiPreview.save(dir, String.format("cutin-%s-%04.1f", look == ClashFinale.DARK ? "dark" : "friendly", t), w * 2, h * 2, 1, c -> {
                     c.gradient(0, 0, w * 2, (int) (h * 1.3), 0xFF5A7FB8, 0xFFB4C8E0);
                     c.gradient(0, (int) (h * 1.3), w * 2, h * 2, 0xFF2E6A9A, 0xFF1A3E5E);
@@ -46,7 +48,7 @@ public class CutInPreview {
                         int iw = (int) (fig.getWidth() / 12.0 * unit);
                         int ih = (int) (fig.getHeight() / 12.0 * unit);
                         int ix = x - iw / 2;
-                        int iy = (int) (feet - FEET * ih);
+                        int iy = (int) (feet - feetAt * ih);
                         if (lk == ClashFinale.DARK) {
                             BufferedImage rim = tint(fig, 1.0F, 0.35F, 0.3F, 1.0F);
                             for (int[] o : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) {

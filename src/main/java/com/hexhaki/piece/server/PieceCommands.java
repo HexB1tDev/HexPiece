@@ -173,7 +173,7 @@ public final class PieceCommands {
         double x = player.m_20185_() - Math.sin(yaw) * 4.0;
         double z = player.m_20189_() + Math.cos(yaw) * 4.0;
         shanks.m_7678_(x, player.m_20186_(), z, player.m_146908_() + 180.0F, 0.0F);
-        shanks.setup(15, com.hexhaki.piece.style.FightingStyle.SWORDSMAN, com.hexhaki.piece.sword.Katana.GRYPHON,
+        shanks.setup(com.hexhaki.piece.npc.Shanks.LOOK, com.hexhaki.piece.style.FightingStyle.SWORDSMAN, com.hexhaki.piece.sword.Katana.GRYPHON,
             com.hexhaki.piece.npc.Shanks.RANK);
         shanks.m_6593_(Component.m_237113_("Shanks"));
         shanks.getPersistentData().m_128379_("HexPieceStays", true);

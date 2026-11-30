@@ -11,6 +11,7 @@ import java.nio.file.Path;
 public final class NpcTests {
     public static void main(String[] args) {
         seaRanks();
+        shanks();
         gestures();
         gestureClearance();
         for (String side : new String[] {"pirate", "marine"}) {
@@ -222,5 +223,83 @@ public final class NpcTests {
             && SeaRules.seaTitle(com.hexhaki.piece.Faction.MARINE, 5).equals("Vice Admiral"), "named by its rank, as a player's title");
         Check.that(SeaRules.health(5) > SeaRules.health(4) && SeaRules.health(4) > SeaRules.health(3), "the higher, the tougher");
         Check.that(PieceRules.renownForRank(5) > PieceRules.renownForRank(0), "and worth more");
+    }
+
+    /**
+     * 4.6.5: Shanks's Conqueror's Haki (npc/ShanksRules): his clash against a player of each mastery tapping at a steady rate, run through
+     * the clash's own rules (haki/ConquerorClashRules) as the server runs it: "the player needs to have a reasonable amount of
+     * Conqueror's [Haki] progress done". His charge as a player's, his clips, his own will and lines.
+     */
+    static void shanks() {
+        // 4.6.5 (the owner: "shanks is a man btw!"): his look a man's of the captains' tier, whatever SeaFighter reads from it
+        Check.that(!SeaRules.female(com.hexhaki.piece.npc.Shanks.LOOK) && SeaRules.rankOf(com.hexhaki.piece.npc.Shanks.LOOK) == 2,
+            "Shanks's look: a man, a captain's sword mastery");
+        Check.that(clash(200, 1.0) < 0, "a player at 200 mastery never beats him, even clicking every tick (20 a second)");
+        Check.that(clash(300, 0.8) < 0, "a player at 300 loses even clicking 16 a second");
+        Check.that(clash(500, 0.5) < 0, "a player at 500 clicking 10 a second loses");
+        Check.that(clash(650, 0.65) > 0, "a player at 650 clicking 13 a second wins");
+        Check.that(clash(700, 0.3) < 0 && clash(700, 0.5) > 0, "at 700: 6 a second loses, 10 wins");
+        Check.that(clash(850, 0.45) > 0 && clash(850, 0.25) < 0, "at his own mastery: 9 a second wins, 5 loses");
+        Check.that(clash(1000, 0.35) > 0, "a master clicking 7 a second wins");
+        Check.that(clash(1000, 0.2) < 0, "a master who barely clicks (4 a second) loses");
+        // his rate: steady, harder as he loses, never past the clash's one tap a tick
+        Check.that(com.hexhaki.piece.npc.ShanksRules.rate(-1.0) > com.hexhaki.piece.npc.ShanksRules.rate(0.0)
+            && com.hexhaki.piece.npc.ShanksRules.rate(0.0) > com.hexhaki.piece.npc.ShanksRules.rate(1.0), "he presses harder when losing");
+        double[] carry = {0.0};
+        int taps = 0;
+        for (int t = 0; t < 200; t++) {
+            int n = com.hexhaki.piece.npc.ShanksRules.taps(carry, com.hexhaki.piece.npc.ShanksRules.rate(0.0));
+            Check.that(n >= 0 && n <= 1, "at most one tap a tick");
+            taps += n;
+        }
+        Check.that(Math.abs(taps - 200 * com.hexhaki.piece.npc.ShanksRules.TAPS) <= 1.0, "his taps keep his rate: " + taps);
+        // his charge: a player's, full in about 55 ticks at his mastery; it reaches a clash's two seconds well charged
+        Check.that(com.hexhaki.piece.npc.ShanksRules.charge(0) == 0 && com.hexhaki.piece.npc.ShanksRules.charge(1000) == 100,
+            "his charge 0 to 100");
+        Check.that(com.hexhaki.piece.npc.ShanksRules.charge(com.hexhaki.piece.haki.ConquerorClashRules.HOLD_LEAST) >= 70,
+            "two seconds in, his charge is past 70");
+        Check.that(com.hexhaki.piece.npc.ShanksRules.visualGap(50) == 24 && com.hexhaki.piece.npc.ShanksRules.visualGap(99) == 36,
+            "his charge's lightning on the original's rhythm");
+        // his clips are the players' own, upper body; codes both ways
+        for (int i = 1; i < com.hexhaki.piece.npc.ShanksRules.CLIPS.length; i++) {
+            Check.that(com.hexhaki.piece.npc.ShanksRules.clip(com.hexhaki.piece.npc.ShanksRules.CLIPS[i]) == i, "clip code " + i);
+        }
+        Check.that(com.hexhaki.piece.npc.ShanksRules.clip(com.hexhaki.piece.haki.ClashFinale.winClip(
+            com.hexhaki.piece.haki.ClashFinale.look(com.hexhaki.piece.npc.ShanksRules.ALIGNMENT))) == com.hexhaki.piece.npc.ShanksRules.WIN,
+            "winning he plays the friendly will (his alignment is good): the hand held out is his right");
+        Check.that(com.hexhaki.piece.npc.ShanksRules.clip(com.hexhaki.piece.haki.ClashFinale.LOSE_CLIP) == com.hexhaki.piece.npc.ShanksRules.LOSE,
+            "losing, the overwhelmed clip");
+        Check.that(com.hexhaki.piece.npc.ShanksRules.clip("conqueror_clash") == com.hexhaki.piece.npc.ShanksRules.CLASH, "the clash clip");
+        // his will: never a player's, the red with the pure black core, his own lines, short enough for the card
+        com.hexhaki.piece.haki.ConquerorWill will = com.hexhaki.piece.haki.ConquerorWill.SHANKS;
+        Check.that(!will.chosen() && will.haki == com.hexhaki.piece.haki.HakiColour.RED, "his will: not the questions', the red");
+        for (String line : will.lines) {
+            Check.that(line.length() <= 34, "a line fits the card: " + line);
+            for (com.hexhaki.piece.haki.ConquerorWill other : com.hexhaki.piece.haki.ConquerorWill.values()) {
+                if (other != will) {
+                    Check.that(!java.util.Arrays.asList(other.lines).contains(line), "his line is his own: " + line);
+                }
+            }
+        }
+        Check.that(com.hexhaki.piece.haki.ClashFinale.line(will, com.hexhaki.piece.npc.ShanksRules.ALIGNMENT, 7).length() > 0, "his card's line");
+    }
+
+    /** A clash of a player (A, {@code mastery}, {@code rate} taps a tick) against Shanks (B), as the server steps it: 1 the player wins. */
+    static int clash(int mastery, double rate) {
+        double v = 0.0;
+        double[] mine = {0.0};
+        double[] his = {0.0};
+        int m = com.hexhaki.piece.npc.ShanksRules.MASTERY;
+        for (int t = 0; t < com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST; t++) {
+            int a = com.hexhaki.piece.npc.ShanksRules.taps(mine, rate);
+            int b = com.hexhaki.piece.npc.ShanksRules.taps(his, com.hexhaki.piece.npc.ShanksRules.rate(-v));
+            v = com.hexhaki.piece.haki.ConquerorClashRules.step(v, a, b, mastery, m);
+            boolean over = t == com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST - 1;
+            int won = com.hexhaki.piece.haki.ConquerorClashRules.winner(v, over, mastery, m);
+            if (won != 0) {
+                return won;
+            }
+        }
+        return com.hexhaki.piece.haki.ConquerorClashRules.winner(v, true, mastery, m);
     }
 }

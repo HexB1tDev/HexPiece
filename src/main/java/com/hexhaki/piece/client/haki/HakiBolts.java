@@ -375,14 +375,16 @@ public final class HakiBolts {
      * neutral pale steel for anyone else (a pirate captain) or while a player's has not arrived yet.
      */
     public static int colorOf(Entity owner) {
-        if (!(owner instanceof Player)) {
+        // 4.6.5: an NPC whose colour the server told as a player's (Shanks: server/ShanksHaki) throws its own
+        boolean told = owner != null && !(owner instanceof Player) && RyouColors.of(owner.m_19879_()) != 0;
+        if (!(owner instanceof Player) && !told) {
             // 2.4.9: a Conqueror hit on a mob is drawn in the colour of the player whose release struck it (HakiTint)
             int struck = HakiTint.hitColour();
             if (struck != 0) {
                 return struck & 0xFFFFFF;
             }
         }
-        return (owner instanceof Player ? RyouColors.orNeutral(owner.m_19879_()) : RyouPalette.NEUTRAL) & 0xFFFFFF;
+        return (owner instanceof Player || told ? RyouColors.orNeutral(owner.m_19879_()) : RyouPalette.NEUTRAL) & 0xFFFFFF;
     }
 
     /** The player nearest a fixed point (a world effect's), within 24 blocks, or null. */

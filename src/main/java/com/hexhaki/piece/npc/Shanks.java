@@ -1,5 +1,11 @@
 package com.hexhaki.piece.npc;
 
+import com.hexhaki.piece.style.FightingStyle;
+import com.hexhaki.piece.sword.Katana;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -11,24 +17,128 @@ import net.minecraft.world.level.Level;
  * 4.6.4 (the owner: "I want this new character called Shanks into the game ... twice as big as a player ... skinny ... give him
  * Griffon ... he is not spawnable by any means unless it's a command with his ID, which is just hex piece shanks"; "Shanks does not
  * have his left arm"): a swordsman of the sea's fighters (their sword and style AI, their Gryphon: npc/SeaFighter), an Emperor of the
- * Sea, twice a player's height and slim (his type's box; client/npc/SeaFighterRenderer draws him so, his own skin, no left arm). Calm:
+ * Sea (client/npc/SeaFighterRenderer draws him: 4.6.5 a man of 2.0 blocks, the owner's choice, the wide arms, his own skin, no left arm). Calm:
  * he fights only whoever strikes him (never anyone on sight), and anyone fighting him meets his full strength. Spawned only by
- * /hexpiece shanks. His Conqueror's Haki answering a player's charge and the clash with him come next (handoff section 7j).
+ * /hexpiece shanks. 4.6.5: his Conqueror's Haki answers a player's charge and lets go with theirs: the clash (server/ShanksHaki).
  */
 public class Shanks extends SeaFighter {
     /** An Emperor of the Sea (PieceRules' rank 6: a special NPC's). */
     public static final int RANK = 6;
+    /**
+     * 4.6.5: his look in the sea's fighters' table: a man's of the captains' tier (SeaRules.LOOKS[6] = {2, 0}: a captain's sword mastery).
+     * 4.6.4 gave 15 = LOOKS[3], a woman of the grunts' tier: the owner saw a pirate woman's bust on him ("shanks is a man btw!").
+     */
+    public static final int LOOK = 6;
+    public static final double HEALTH = 600.0;
+    public static final double SPEED = 0.32;
+
+    /** 4.6.5: the Conqueror clip he plays (ShanksRules.CLIPS code, 0: none) and the game tick it began (client/npc/SeaFighterRenderer). */
+    static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
 
     public Shanks(EntityType<? extends SeaFighter> type, Level level) {
         super(type, level);
     }
 
+    @Override
+    protected void m_8097_() {
+        super.m_8097_();
+        this.f_19804_.m_135372_(CLIP, 0);
+        this.f_19804_.m_135372_(CLIP_START, 0);
+    }
+
+    /** 4.6.5: plays his Conqueror clip {@code code} (ShanksRules) from now; 0 stops it. */
+    public void clip(int code) {
+        if (code != this.conquerorClip() || code == 0) {
+            this.f_19804_.m_135381_(CLIP, code);
+            this.f_19804_.m_135381_(CLIP_START, (int) (this.m_9236_().m_46467_() & 0x3FFFFFFF));
+        }
+    }
+
+    public int conquerorClip() {
+        return this.f_19804_.m_135370_(CLIP);
+    }
+
+    public int clipStart() {
+        return this.f_19804_.m_135370_(CLIP_START);
+    }
+
+    /** 4.6.5: his Conqueror's Haki (server/ShanksHaki): charging in answer to a player's, or in a clash, his brain rests. */
+    @Override
+    boolean paused(ServerLevel level, long now) {
+        return com.hexhaki.piece.server.ShanksHaki.tick(this, level, now);
+    }
+
     public static AttributeSupplier.Builder shanksAttributes() {
         return Mob.m_21552_()
-            .m_22268_(Attributes.f_22276_, 600.0)
-            .m_22268_(Attributes.f_22279_, 0.32)
+            .m_22268_(Attributes.f_22276_, HEALTH)
+            .m_22268_(Attributes.f_22279_, SPEED)
             .m_22268_(Attributes.f_22277_, 40.0)
             .m_22268_(Attributes.f_22278_, 0.8);
+    }
+
+    /** 4.6.5: a man, whatever look a save holds. */
+    @Override
+    public boolean female() {
+        return false;
+    }
+
+    @Override
+    public int seaRank() {
+        return RANK;
+    }
+
+    @Override
+    public String title() {
+        return "Shanks";
+    }
+
+    /**
+     * 4.6.5: always himself: his look, the Swordsman's style and Gryphon, whatever is asked (a save, a command); and his own health and
+     * speed after SeaFighter's setup (which gives a fighter its rolled rank's: 4.6.4's Shanks had a grunt's 26 health).
+     */
+    @Override
+    public void setup(int look, FightingStyle style, Katana katana, int seaRank) {
+        super.setup(LOOK, FightingStyle.SWORDSMAN, Katana.GRYPHON, RANK);
+        this.m_21051_(Attributes.f_22276_).m_22100_(HEALTH);
+        this.m_21051_(Attributes.f_22279_).m_22100_(SPEED);
+        this.m_21153_(this.m_21233_());
+    }
+
+    /** 4.6.5: the one he beat in a clash and spared (server/ShanksHaki.won): not his foe again until they strike him again. */
+    private java.util.UUID spared;
+
+    /** 4.6.5: turns to face {@code other} (body and head). */
+    public void faceTo(LivingEntity other) {
+        this.face(other);
+        this.f_20885_ = this.f_20883_;
+    }
+
+    /** 4.6.5: {@code beaten} spared: no longer his foe (the story's Shanks fights to stop a fight, never to kill). */
+    public void spare(LivingEntity beaten) {
+        if (beaten == null) {
+            return;
+        }
+        this.spared = beaten.m_20148_();
+        if (this.foe == beaten) {
+            this.foe = null;
+        }
+    }
+
+    @Override
+    boolean foeOrRevenge(LivingEntity other) {
+        if (other != null && other.m_20148_().equals(this.spared)) {
+            return false;
+        }
+        return super.foeOrRevenge(other);
+    }
+
+    @Override
+    public boolean m_6469_(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (this.spared != null && source.m_7639_() instanceof LivingEntity attacker && attacker.m_20148_().equals(this.spared)) {
+            this.spared = null; // struck again: a foe again
+        }
+        return super.m_6469_(source, amount);
     }
 
     /** An Emperor dreads no one (the sea's pirates run from an Admiral; he does not). */

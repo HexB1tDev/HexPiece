@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand
+## 1. Where things stand (4.6.5 is the newest: Shanks, section 7j; then item 18, section 7k)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -33,7 +33,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | Build #381, Release #252: GREEN |
 | 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | Build #383, Release #253: GREEN |
 | 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | Build #384, Release #254: GREEN |
-| 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | pushed at the stop (88% of 5 h); runs NOT checked |
+| 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | Build #390, Release #255: GREEN (checked the next session) |
+| 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -185,6 +186,19 @@ HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-
 session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
 rate_limit_info.unifiedWindows.five_hour.utilization (0..1) and seven_day.utilization. Stop at five_hour 0.92 or seven_day 0.98.
 At this session's start: five_hour 0.02, seven_day 0.66.
+
+19. THE OWNER on 4.6.4's Shanks (verbatim, next session, with a screenshot: Shanks on a beach, red hair, a chest bump in a pirate's
+   blue-white striped shirt, thin arms, very tall): "shanks is a man btw!, and he has muscles, hes also a bit shorter, this is an
+   abomination"
+   (Found the same moment by reading the code: /hexpiece shanks gave look 15 = SeaRules.LOOKS[3] = a WOMAN of the grunt tier, so the
+   Bust layer drew pirate_3's bust on him, and SeaFighter.setup re-rolled his rank (tierOf(6) != 0) and set his health to a grunt's
+   26, wiping shanksAttributes' 600; the renderer was the slim (Alex) model. 4.6.5 fixes all of it: section 7j.)
+
+20. THE OWNER, next message (verbatim): "hes too tall, far too tall"
+   The AI rendered four heights beside a player (2.0, 2.3, 2.6, 3.0 blocks) and asked; THE OWNER'S CHOICE (the option, verbatim):
+   "2.0 blocks" ("1.07x a player: his height in the show (199 cm)"). So Shanks is drawn at 1.0 (an NPC figure is 2.0 blocks; a
+   player 1.875), box 0.6 x 1.95: SeaFighterRenderer.SHANKS_WIDTH/SHANKS_HEIGHT 1.0, PieceEntities.SHANKS. Never make him bigger
+   again unless the owner asks.
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -592,7 +606,50 @@ minimize lag and possible bugs"). One version a step, each released and green be
   (textures/piece/npc/shanks.png from the owner's zip: a 128x128 skin), drawn scaled 1.45 x 2.0 x 1.45, left arm and left sleeve
   hidden (HumanoidModel.f_102812_, PlayerModel.f_103374_ leftSleeve: proven, joined.tsrg fck b); /hexpiece shanks (setup look 15,
   SWORDSMAN, Katana.GRYPHON, rank 6 Emperor; named "Shanks"; HexPieceStays). lang entity.hexhaki.shanks.
-- NEXT (4.6.5): RENDER him beside a player and judge (his 1.45 x 2.0 scale, the hidden arm, Gryphon in the right hand: the katana
+- 4.6.5 BUILT (the owner's items 19, 20; the rest of item 17):
+  - FIXES (found by reading 4.6.4's code; the owner's screenshot showed them): /hexpiece shanks gave look 15 = SeaRules.LOOKS[3], a
+    WOMAN of the grunts' tier: SeaFighterRenderer.Bust drew pirate_3's bust on him, and SeaFighter.setup re-rolled his rank and set a
+    grunt's 26 health. Now npc/Shanks: LOOK 6 (a man of the captains' tier), female() false, seaRank() RANK 6, title() "Shanks",
+    setup() always LOOK/SWORDSMAN/GRYPHON then HEALTH 600 and SPEED 0.32 again (after a reload too). Bust and Blink layers skip him
+    (the blink overlay is the sea fighters' faces).
+  - BUILD: his skin is a CLASSIC one (4-pixel arms, checked texel by texel): SeaFighterRenderer(context, wide) on ModelLayers.PLAYER
+    (f_171162_, proven in hexghoul-allowlist) for him; SHANKS_WIDTH/SHANKS_HEIGHT 1.0 (the owner's "2.0 blocks"; an NPC figure is 2.0,
+    a player 1.875); box 0.6 x 1.95. tools/shanks_preview.py renders him beside a player from four sides (his skin, the wide model, no
+    left arm, Gryphon in its saya as the KatanaLayer lays it): docs/images/shanks-4.6.5.png (JUDGED), docs/images/shanks-heights-4.6.5.png
+    (the four heights the owner chose from).
+  - HIS CONQUEROR'S HAKI: npc/ShanksRules (pure: MASTERY 850, REACH 24, LETS_GO 40, tap rate TAPS 0.32 - PRESS 0.10 x bar in
+    LEAST 0.26..MOST 0.42, ALIGNMENT 80, charge() as a player's at his mastery's speed, visualGap the original's 24/36, CLIPS).
+    server/ShanksHaki (from Shanks.paused -> SeaFighter.m_8024_'s new hook, his brain rests while it returns true): a player within
+    REACH charging (HakiData "conquerorCharging") is answered: Charge(answering, since), clip CHARGE (conqueror_good_charge), faces
+    them, stands (path stopped), S2CRyou for his id (RED rim, RED_YELLOW band: his lightning red with the black core on the clients),
+    ConquerorAura.npcCharge (the held charge sound by entity id), a chat line (ANSWER); every visualGap ticks the ORIGINAL's charge
+    visual S2CHakiVisual(his id, CONQUEROR_CHARGE, power, MASTERY, seed) through HakiNetwork.near (the original's client handler takes
+    any entity: javap HakiVfx.accept0). The player stops charging (released, cancelled), goes past LETS_GO or into a clash: letGo
+    (quiet, no release). A clash's clip is cleared 90 ticks after it began.
+  - THE CLASH WITH HIM: server/ConquerorClash's parties are LivingEntity now (A always the releasing player; B a player or Shanks):
+    mastery(), color(), alignment(), will() (haki/ConquerorWill.SHANKS, new LAST entry: never a player's, chosen() false), clip()
+    (players: ConquerorRelease.clashClip; Shanks: his synced clip), face() (an NPC: moveTo, body and head yaw), hold() (an NPC's path
+    stopped). begin() also takes Shanks charging (ShanksHaki.chargers, held, power; ConquerorClashRules.clashes as for a player);
+    ShanksHaki.taken. step(): an NPC side taps by ShanksRules.taps/rate. Won by him: ShanksHaki.won -> Shanks.spare(loser) (not his
+    foe until they strike him again; a SPARE chat line). ConquerorRelease.target and ConquerorStare.takes never take him.
+  - CLIENT: npc/Shanks synced CLIP/CLIP_START; SeaFighterRenderer.shown plays it first (CONQUEROR, looped from the clip's returnTick
+    or held at its end); StylePoser routes "conqueror_" to client/npc/ConquerorPoses (GENERATED by tools/conqueror_poses.py from the
+    players' own json clips, with timing()). ConquerorClashFx.name (Shanks on the bar and the card); ClashPortrait divides his scale by
+    SHANKS_HEIGHT.
+  - RENDERS JUDGED: docs/images/shanks-clips-4.6.5.png (charge, clash, friendly win, overwhelmed, front and three-quarter, as his NPC
+    renderer draws them): the clash pushes with his right arm, the win holds out his right hand, all readable one-armed. DEFECT NAMED:
+    in the charge his elbowless NPC arm (pitch + 45% of the bend, every NPC's rule) lays the forearm across his face, the hand poking
+    over the far side of his head, not resting on the face. docs/images/shanks-card-4.6.5.png (tools/preview/CutInPreview with his
+    figure from tools/shanks_preview.py figure, his name and line): reads right; defects: the band cuts the figure at the thigh (every
+    winner's), his held-out hand blocky (the straight NPC arm).
+  - TESTS: NpcTests.shanks (a man of the captains' tier; the clash simulated by the clash's own rules against a player of each mastery
+    and click rate: 200 never wins even at 20 a second, 300 loses at 16, 500 loses at 10, 650 wins at 13, 700 loses at 6 and wins at
+    10, at his mastery 9 wins and 5 loses, a master wins at 7; at most a tap a tick; his charge; his clips; his lines his own and short).
+  - NOT DONE (optional, the design's, not the owner's words): his own release when several fight him at once; Armament on his blade;
+    Observation side-steps; Ayato's (HexGhoul) ambient animations (the owner offered them: "You can grab animations from ... Ayato";
+    the HexGhoul repository is not attached to this session).
+  - NOT seen in game (only the owner can).
+- (4.6.4's plan, kept:) RENDER him beside a player and judge (his 1.45 x 2.0 scale, the hidden arm, Gryphon in the right hand: the katana
   layer may hold it in the left for some clips: check), then the Haki part of the design below (items 4 and 5): ConquerorClash takes
   ServerPlayer a/b throughout (HakiData, RyouServer.color, face() teleports, S2CConquerorClash by entity ids, client clips by player):
   make a party interface (player or Shanks), his charge mirroring a player's (ConquerorRelease's charging hook), his taps by AI
