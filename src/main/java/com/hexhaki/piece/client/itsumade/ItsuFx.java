@@ -529,7 +529,8 @@ public final class ItsuFx {
         boolean ground = player.m_20096_();
         float speed = ground ? 0.0F : (float) Math.min(1.0, flat / 0.9);
         float dive = ground ? 0.0F : (float) Math.max(0.0, Math.min(1.0, (-entry.vy - 0.35) / 0.45));
-        float glide = !ground && speed > 0.7F && entry.vy < 0.05 && entry.vy > -0.35 ? 1.0F : 0.0F;
+        // 4.3.4: gliding only coasting down at speed (level or climbing fast it beats: the owner's fast_forward_flight)
+        float glide = !ground && speed > 0.55F && entry.vy < -0.04 && entry.vy > -0.35 ? 1.0F : 0.0F;
         float perch = ground ? 1.0F : 0.0F;
         float walk = ground ? (float) Math.min(1.0, flat / 0.18) : 0.0F;
         float flare = !ground && entry.vy < -0.05 && groundBelow(player) < FLARE_HEIGHT ? 1.0F : 0.0F;
@@ -539,6 +540,10 @@ public final class ItsuFx {
         // 4.1.4 (the owner: "I need a take off animation"): leaving the ground going up, the take-off runs
         if (!ground && entry.grounded && entry.vy > 0.02) {
             entry.takeoffFrom = clock;
+            // 4.3.4: the beat counted from the take-off (its two great beats are the owner's flight's from the stroke's top; the
+            // flight goes on from where they end)
+            mo.springs.beat = 0.0F;
+            mo.springs.beatO = 0.0F;
         }
         entry.grounded = ground;
         entry.fell = entry.vy;

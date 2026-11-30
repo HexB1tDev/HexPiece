@@ -1076,7 +1076,7 @@ public final class DragonTests {
                     pose.skin(p, pos, nrm);
                     com.hexhaki.piece.itsumade.ItsuForm.fold(sh, pose, mo, i, pos, nrm);
                     com.hexhaki.piece.itsumade.ItsuForm.flow(sh, i, pos, nrm, t, 0, 1, 0, 0, 0, 1, 0.5F, 1.0F);
-                    // 4.1.2: the ribbon fitted round the head as the game draws it (ItsuForm.fit through ribbonGrown)
+                    // the ribbon as the game draws it (ribbonGrown)
                     com.hexhaki.piece.itsumade.ItsuForm.ribbonGrown(sh, pose, i, pos, 1.0F);
                     for (float c : pos) {
                         Check.that(Float.isFinite(c), st + ": " + p.name + " finite");
@@ -1095,21 +1095,13 @@ public final class DragonTests {
                             }
                         }
                     }
-                    if (i == sh.mantle) {
-                        // the arch rigid: its line (each ring's middle) as modelled, every pair along it as far apart (4.0.9: its
-                        // surface burns as the mane's fire does, its line never moves)
-                        int rings = p.vertices() / com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING;
-                        float[] now = ringMiddles(pos, rings);
-                        float[] was = ringMiddles(p.pos, rings);
-                        // 4.1.2: at its fitted size (ItsuForm.fit: drawn in across, up and front to back, as one piece)
-                        for (int r = 0; r < rings; r++) {
-                            was[r * 3] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SX;
-                            was[r * 3 + 1] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SY;
-                            was[r * 3 + 2] *= com.hexhaki.piece.itsumade.ItsuForm.RIBBON_SZ;
-                        }
-                        for (int a = 0; a < rings; a++) {
-                            int b = (a * 31 + 17) % rings;
-                            bent = Math.max(bent, Math.abs(len(now, a, b) - len(was, a, b)));
+                    if (p.name.startsWith("Black cloud")) {
+                        // the arch rigid (4.3.4: the owner's new ribbon, carried whole round the neck by its bones, never bent): every pair
+                        // of its points as far apart as modelled
+                        int nv = p.vertices();
+                        for (int a = 0; a < nv; a += 7) {
+                            int b = (a * 31 + 17) % nv;
+                            bent = Math.max(bent, Math.abs(len(pos, a, b) - len(p.pos, a, b)));
                         }
                     }
                     if (ground && !(p.name.contains("digit") || p.name.contains("talon") || p.name.contains("hallux")
@@ -1126,7 +1118,6 @@ public final class DragonTests {
             }
         }
         Check.that(worst <= ITSU_STRETCH, "the Itsumade torn nowhere: worst stretch " + worst + " (" + where + ")");
-        Check.that(sh.mantle >= 0, "the black ribbon's mantle found (rings of " + com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING + ")");
         Check.that(bent < 0.01F, "the black ribbon's arch always its arch (bent " + bent + ")");
         Check.that(sunk <= ITSU_SUNK, "nothing but its toes under the ground: " + sunk + " (" + sunkWhere + ")");
         float last = 0.0F;
@@ -1161,28 +1152,17 @@ public final class DragonTests {
     /**
      * 4.0.5: the Itsumade's faces (true quads now: each tube of the owner's resampled on its own grid, tools/itsumade_rig_bake.py): the
      * dragon is about 10k; the owner's rigged model keeps its head whole (its painted eyes) and its ribbon's outline (its perfect arch),
-     * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model).
+     * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model). 4.3.4: the owner's
+     * Blockbench model (140k faces) cut by tools/mesh_reduce.py to about 84k with no visible loss (its feathers' outlines, its painted
+     * face and its colours kept: judged in close-ups against the whole model); the bones' pose and the skinning measured at ~4 ms a frame
+     * on a desktop (the old model ~1.7 ms).
      */
-    static final int ITSU_FACES = 30000;
+    static final int ITSU_FACES = 90000;
     /** The most anything but its toes may go under the ground it stands on (units: a third of a block at its size). */
     static final float ITSU_SUNK = 0.2F;
 
     /** The most a triangle's edge may grow in any pose (units). */
     static final float ITSU_STRETCH = 0.9F;
-
-    /** 4.0.9: the middle of each of the ribbon mantle's rings (its line), 3 a ring. */
-    static float[] ringMiddles(float[] pos, int rings) {
-        int k = com.hexhaki.piece.itsumade.ItsuForm.MANTLE_RING;
-        float[] out = new float[rings * 3];
-        for (int r = 0; r < rings; r++) {
-            for (int u = 0; u < k; u++) {
-                for (int c = 0; c < 3; c++) {
-                    out[r * 3 + c] += pos[(r * k + u) * 3 + c] / k;
-                }
-            }
-        }
-        return out;
-    }
 
     static float len(float[] p, int a, int b) {
         float dx = p[a * 3] - p[b * 3];

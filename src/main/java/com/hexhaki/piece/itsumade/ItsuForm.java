@@ -149,6 +149,11 @@ public final class ItsuForm {
         public final int[] tail;
         public final int flameBase;
         public final int flameTip;
+        /**
+         * 4.3.4: each tail joint's fiery fin side at rest (unit, across its segment: the mean way out to the dorsal flicks it carries),
+         * turned up whenever the tail is laid by the game (the owner: the fiery mane down the middle of the tail's back).
+         */
+        float[][] fin;
         /** [side][Shoulder, Upper, Elbow, Forearm, Wrist, Palm, Finger, Tip]: side 0 ".L" (+X), 1 ".R". */
         public final int[][] wing;
         /** [side][Camber.01 .. 08]. */
@@ -345,6 +350,41 @@ public final class ItsuForm {
                 }
             }
             this.feet = low == Float.MAX_VALUE ? 2.7F : low;
+            // 4.3.4: the tail's fin side, joint by joint (the flicks each joint carries; a joint with none: the one before's)
+            this.fin = new float[this.tail.length][];
+            float[] lastFin = {0.0F, 0.0F, -1.0F};
+            for (int i = 0; i < this.tail.length; i++) {
+                int b = this.tail[i];
+                int next = i + 1 < this.tail.length ? this.tail[i + 1] : this.flameBase;
+                float[] d = next >= 0 ? dir(b, next) : new float[] {0.0F, -1.0F, 0.0F};
+                float sx = 0.0F;
+                float sy = 0.0F;
+                float sz = 0.0F;
+                for (int c = 0; c < m.bones(); c++) {
+                    if (m.parent[c] == b && m.names[c].startsWith("Dorsal flick")) {
+                        float ox = rx(c) - rx(b);
+                        float oy = ry(c) - ry(b);
+                        float oz = rz(c) - rz(b);
+                        float along = ox * d[0] + oy * d[1] + oz * d[2];
+                        sx += ox - d[0] * along;
+                        sy += oy - d[1] * along;
+                        sz += oz - d[2] * along;
+                    }
+                }
+                if (sx * sx + sy * sy + sz * sz > 1.0E-8F) {
+                    lastFin = norm(sx, sy, sz);
+                }
+                this.fin[i] = lastFin;
+            }
+            // the last joint carries the end's flame burst (its lobes reach 2 to 3 units): its side up is the flame's own (a torch)
+            int last = this.tail.length - 1;
+            if (last >= 0 && this.flameBase >= 0 && this.flameTip >= 0) {
+                int b = this.tail[last];
+                float[] d = dir(b, this.flameBase);
+                float[] f = dir(this.flameBase, this.flameTip);
+                float along = f[0] * d[0] + f[1] * d[1] + f[2] * d[2];
+                this.fin[last] = norm(f[0] - d[0] * along, f[1] - d[1] * along, f[2] - d[2] * along);
+            }
             // 4.3.4: the bones' groups and the owner's clips
             this.group = new byte[m.bones()];
             for (int b = 0; b < m.bones(); b++) {
@@ -1424,7 +1464,7 @@ public final class ItsuForm {
                 float hh = (float) Math.sqrt(tx * tx + tz * tz);
                 float dx = hh > 1.0E-6F ? tx / hh * hz : 0.0F;
                 float dz = hh > 1.0E-6F ? tz / hh * hz : hz;
-                aim(pose, sh, b, sh.dir(b, next), dx, ny, dz);
+                aimFin(pose, sh, i, b, next, new float[] {dx, ny, dz}, new float[] {0.0F, 1.0F, 0.0F});
                 pose.solve();
             }
         }
@@ -2247,7 +2287,8 @@ public final class ItsuForm {
                 }
             }
             // never through the ground: a segment heading down ends on it at the lowest (its thickness over it)
-            float lowest = floor + radius * 0.6F + (i >= n - 3 ? 0.18F * (i - (n - 4)) : 0.0F); // the flame end carried clear
+            // the flame end carried clear (4.3.4: the owner's terminal flame burst hangs its lobes round the tip)
+            float lowest = floor + radius * 0.6F + (i >= n - 3 ? 0.3F * (i - (n - 4)) : 0.0F);
             if (py + ty * len < lowest) {
                 float ny = Math.max(-1.0F, Math.min(1.0F, (lowest - py) / len));
                 float hz = (float) Math.sqrt(Math.max(0.0F, 1.0F - ny * ny));
@@ -2261,7 +2302,10 @@ public final class ItsuForm {
                 ty = ny;
             }
             prev = new float[] {tx, ty, tz};
-            aim(pose, sh, b, sh.dir(b, next), tx, ty, tz);
+            // 4.3.4: its fin up (the world's up on the ground, the back's in the air)
+            float[] dorsal = qRotate(rq, new float[] {0.0F, 0.0F, 1.0F});
+            float[] up = norm(dorsal[0] * air, 1.0F - air + dorsal[1] * air, dorsal[2] * air);
+            aimFin(pose, sh, i, b, next, new float[] {tx, ty, tz}, up);
             px += tx * len;
             py += ty * len;
             pz += tz * len;
@@ -2823,6 +2867,16 @@ public final class ItsuForm {
         float[] local = qRotate(qConj(pq), new float[] {dx, dy, dz});
         float[] q = onto(rest[0], rest[1], rest[2], local[0], local[1], local[2]);
         System.arraycopy(q, 0, pose.q, bone * 4, 4);
+    }
+
+    /**
+     * 4.3.4: a tail joint set along {@code way} (model space) with its fiery fin turned as near {@code up} as it can lie across it (the
+     * shortest turn left the tail rolled anyhow: its fin along its side or under it).
+     */
+    static void aimFin(DragonPose pose, Shape sh, int i, int bone, int next, float[] way, float[] up) {
+        float[] target = frame(sh.dir(bone, next), sh.fin[i], way, up);
+        float[] pq = globalQ(pose, sh.parent[bone]);
+        System.arraycopy(qMul(qConj(pq), target), 0, pose.q, bone * 4, 4);
     }
 
     /** A bone's turn in model space now (its parents' turns and its own, the pose's quaternions multiplied down the chain). */

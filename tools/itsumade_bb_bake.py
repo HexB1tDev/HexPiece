@@ -35,6 +35,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bbmodel_unpack  # noqa: E402
+import mesh_reduce  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "input", "itsumade_v2", "Itsumade_Compressed.bbmodel")
@@ -49,6 +50,31 @@ HEAD_W = 2048
 BODY, FIRE, RIBBON, HAIR = 0, 2, 3, 4
 # clips made into loops: their last seconds crossfaded into their first (fast_forward_flight's 4 s of beats end off its start)
 LOOP_FADE = {"fast_forward_flight": 0.4}
+# the phone's budget (the owner plays on a phone: 140k faces is near five times the old Itsumade's 30k): each mesh of more than
+# KEEP_SMALL faces cut to its share (tools/mesh_reduce.py: kept vertices keep their places and uvs, seams never move)
+KEEP_SMALL = 6
+SHARES = [
+    (("Painted Head",), 0.3), (("Painted Jaw",), 0.35), (("Upper tooth", "Lower tooth", "Inset gum"), 0.3),
+    (("Joint lining",), 0.3), (("Ventral shield incisions", "Soft lip of every belly shield", "Short lateral shield creases"), 0.35),
+    (("Dorsal flick", "Cloud mantle", "Flame collar", "Terminal fire", "Black cloud", "Cloud collar", "Ember ruff"), 0.45),
+    (("Carved flowing mane striae", "Fine bronze strand lights"), 0.5),
+    (("L  /  crimson remex", "R  /  crimson remex", "L  /  saffron", "R  /  saffron", "L  /  celadon", "R  /  celadon", "L  /  dorsal",
+      "R  /  dorsal", "L  /  shoulder covert", "R  /  shoulder covert", "L  /  tibial", "R  /  tibial", "L  /  rump", "R  /  rump"), 0.6),
+]
+SHARE_REST = 0.5
+# a mesh whose faces each sample a flat patch of the texture (at most TINY texels across: most of the owner's, the plumage's swatches)
+# is given its colours as vertex colours instead (the game multiplies them in; their uvs on a white texel), so the reduction keeps
+# the colour edges and folds the rest freely; corners within COLOUR_TOL of each other are one colour
+TINY = 8.0
+TINY_SHARE = 0.9
+COLOUR_TOL = 0.05
+
+
+def share_of(name):
+    for names, share in SHARES:
+        if name.startswith(names):
+            return share
+    return SHARE_REST
 # the old model's kinds by name (the same parts), then by what a part is
 OLD_KINDS = {
     "Beard framing sickle": HAIR, "Black cloud": RIBBON, "Cloud collar  /  incised comma": RIBBON, "Cloud mantle": RIBBON,
@@ -130,6 +156,22 @@ def channel(animator, name, t):
     return vals[-1]
 
 
+def sample(img, u, v, place):
+    """The texture's colour (bilinear, 0 to 1) at a uv in its own units (256 of its height)."""
+    h, w = img.shape[0], img.shape[1]
+    x = u / place[4] * w - 0.5
+    y = v / place[5] * h - 0.5
+    x0 = int(math.floor(x))
+    y0 = int(math.floor(y))
+    fx = x - x0
+    fy = y - y0
+    x0c, x1c = min(max(x0, 0), w - 1), min(max(x0 + 1, 0), w - 1)
+    y0c, y1c = min(max(y0, 0), h - 1), min(max(y0 + 1, 0), h - 1)
+    c = (img[y0c, x0c] * (1 - fx) * (1 - fy) + img[y0c, x1c] * fx * (1 - fy) + img[y1c, x0c] * (1 - fx) * fy
+         + img[y1c, x1c] * fx * fy)
+    return [float(c[0]), float(c[1]), float(c[2])]
+
+
 def sorted_quad(points):
     """A quad's four corners in order round it (Blockbench keeps them in any order)."""
     c = points.mean(axis=0)
@@ -147,6 +189,8 @@ def sorted_quad(points):
 
 def main():
     flip = "--raw" not in sys.argv
+    full = "--full" in sys.argv
+    out_dir = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
     model = bbmodel_unpack.load(SRC)
     # ---- the bones: the groups, parents first
     names, parent, origin, uuid_bone, owner = [], [], [], {}, {}
@@ -177,6 +221,10 @@ def main():
     hw, hh = tex[1].size
     head_h = int(round(HEAD_W * hh / hw))
     atlas.paste(tex[1].resize((HEAD_W, head_h), Image.LANCZOS), (2048, 0))
+    # a white texel for the vertex-coloured meshes (below the head's painting, the atlas' white)
+    white = ((2048.0 + 64.0) / ATLAS_W, (ATLAS_H - 32.0) / ATLAS_H)
+    assert head_h < ATLAS_H - 64
+    sources = [np.asarray(t, np.float32) / 255.0 for t in tex]
     # where a uv of each texture lands (uv units: 256 of the texture's height; the plumage is square)
     places = [(0.0, 0.0, 2048.0 / ATLAS_W, 2048.0 / ATLAS_H, 256.0, 256.0),
               (2048.0 / ATLAS_W, 0.0, HEAD_W / ATLAS_W, head_h / ATLAS_H, 256.0 * hw / hh, 256.0)]
@@ -190,40 +238,81 @@ def main():
         part = parts.setdefault(name, {"kind": kind_of(name, names[bone]), "verts": [], "quads": [], "index": {}})
         o = np.array(e["origin"], float)
         r = rot(e.get("rotation", [0, 0, 0]))
-        pos = {k: to_old(o + r @ np.array(v, float)) for k, v in e["vertices"].items()}
-        # smooth normals within the mesh: each vertex the area-weighted mean of its faces' normals
-        normal = {k: np.zeros(3) for k in pos}
-        faces = []
+        keys = list(e["vertices"].keys())
+        at = {k: i for i, k in enumerate(keys)}
+        pts = np.array([to_old(o + r @ np.array(e["vertices"][k], float)) for k in keys])
+        raw = []
         for f in e["faces"].values():
             vs = f["vertices"]
             if len(vs) < 3:
                 continue
             if len(vs) == 4:
-                order = sorted_quad(np.array([pos[v] for v in vs]))
+                order = sorted_quad(np.array([pts[at[v]] for v in vs]))
                 vs = [vs[i] for i in order]
-            pts = [pos[v] for v in vs]
-            n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
-            if len(vs) == 4:
-                n = n + np.cross(pts[2] - pts[0], pts[3] - pts[0])
-            for v in vs:
-                normal[v] += n
-            faces.append((vs, f))
-        for vs, f in faces:
             t = f.get("texture", 0)
             t = 0 if t is None or t is False else int(t)
+            raw.append(([at[v] for v in vs], [tuple(f.get("uv", {}).get(v, [0.0, 0.0])) for v in vs], t))
+        # flat swatches: each corner's colour sampled where its uv falls, the colours carried instead
+        full_mesh = False
+        tiny = 0
+        for vs, uvs, t in raw:
+            us = places[min(t, len(places) - 1)][4]
+            texels = sources[min(t, len(sources) - 1)].shape[1] / us
+            ext = (np.max(uvs, axis=0) - np.min(uvs, axis=0)) * texels
+            tiny += 1 if float(ext.max()) < TINY else 0
+        coloured = len(raw) > 0 and tiny >= TINY_SHARE * len(raw)
+        if coloured:
+            # each corner's colour sampled pulled toward its face's middle (a corner's own uv lies on its swatch's edge, where the
+            # swatch beside bleeds in)
+            out = []
+            for vs, uvs, t in raw:
+                mu = np.mean(uvs, axis=0)
+                img = sources[min(t, len(sources) - 1)]
+                pl = places[min(t, len(places) - 1)]
+                out.append((vs, [tuple(sample(img, mu[0] + (u - mu[0]) * 0.3, mu[1] + (vv - mu[1]) * 0.3, pl)) for u, vv in uvs], t))
+            raw = out
+        else:
+            # a painted mesh whose every face is its own island (the mane's locks: a strip of the painting each) cannot be folded
+            seen = {}
+            for vs, uvs, t in raw:
+                for v, a in zip(vs, uvs):
+                    seen.setdefault(v, set()).add((round(a[0], 4), round(a[1], 4), t))
+            if sum(1 for x in seen.values() if len(x) > 1) > 0.5 * max(1, len(seen)):
+                full_mesh = True
+        if not full and not full_mesh and len(raw) > KEEP_SMALL:
+            want = max(KEEP_SMALL, int(round(len(raw) * share_of(name))))
+            if want < len(raw):
+                cut = mesh_reduce.reduce(pts, raw, want, COLOUR_TOL if coloured else mesh_reduce.SEAM_EPS)
+                if len(cut) < len(raw):
+                    raw = cut
+        # smooth normals within the mesh: each vertex the area-weighted mean of its faces' normals
+        normal = np.zeros((len(pts), 3))
+        for vs, uvs, t in raw:
+            p3 = [pts[v] for v in vs]
+            n = np.cross(p3[1] - p3[0], p3[2] - p3[0])
+            if len(vs) == 4:
+                n = n + np.cross(p3[2] - p3[0], p3[3] - p3[0])
+            for v in vs:
+                normal[v] += n
+        for vs, uvs, t in raw:
             px, py, pw, ph, us, vs_ = places[min(t, len(places) - 1)]
             ids = []
-            for v in vs:
-                u, vv = f.get("uv", {}).get(v, [0.0, 0.0])
-                uv = (px + min(max(u / us, 0.0), 1.0) * pw, py + min(max(vv / vs_, 0.0), 1.0) * ph)
-                key = (e["uuid"], v, round(uv[0], 6), round(uv[1], 6))
+            for v, a in zip(vs, uvs):
+                if coloured:
+                    uv = white
+                    col = tuple(int(round(min(max(c, 0.0), 1.0) * 255)) for c in a)
+                else:
+                    u, vv = a
+                    uv = (px + min(max(u / us, 0.0), 1.0) * pw, py + min(max(vv / vs_, 0.0), 1.0) * ph)
+                    col = (255, 255, 255)
+                key = (e["uuid"], v, round(uv[0], 6), round(uv[1], 6), col)
                 idx = part["index"].get(key)
                 if idx is None:
                     n = normal[v]
                     ln = np.linalg.norm(n)
                     idx = len(part["verts"])
                     part["index"][key] = idx
-                    part["verts"].append((pos[v], uv, n / ln if ln > 1e-12 else np.array([0.0, 1.0, 0.0]), bone))
+                    part["verts"].append((pts[v], uv, n / ln if ln > 1e-12 else np.array([0.0, 1.0, 0.0]), bone, col))
                 ids.append(idx)
             part["quads"].append(ids if len(ids) == 4 else [ids[0], ids[1], ids[2], ids[2]])
     for name, part in parts.items():
@@ -314,14 +403,14 @@ def main():
         w(struct.pack(">H", len(nm)) + nm)
         w(struct.pack(">b", part["kind"]))
         w(struct.pack(">ii", len(part["verts"]), len(part["quads"])))
-        for p, uv, n, bone in part["verts"]:
+        for p, uv, n, bone, col in part["verts"]:
             for c in p:
                 w(struct.pack(">h", int(round(max(-1.0, min(1.0, c / EXTENT)) * 32767))))
             w(struct.pack(">HH", int(round(min(max(uv[0], 0.0), 1.0) * 65535)), int(round(min(max(uv[1], 0.0), 1.0) * 65535))))
             w(struct.pack(">bbb", *(int(round(max(-1.0, min(1.0, c)) * 127)) for c in n)))
             w(struct.pack(">4H", bone, 0, 0, 0))
             w(struct.pack(">BBBB", 255, 0, 0, 0))
-            w(struct.pack(">BBB", 255, 255, 255))
+            w(struct.pack(">BBB", *col))
         for q in part["quads"]:
             w(struct.pack(">4H", *q))
         total += len(part["quads"])
@@ -341,9 +430,13 @@ def main():
                     w(struct.pack(">4h", *(int(round(max(-1.0, min(1.0, c)) * 32767)) for c in v)))
                 else:
                     w(struct.pack(">3f", *v))
-    with open(OUT_MODEL, "wb") as h:
+    model_path = os.path.join(out_dir, "itsumade.sry") if out_dir else OUT_MODEL
+    texture_path = os.path.join(out_dir, "itsumade.png") if out_dir else OUT_TEXTURE
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(model_path, "wb") as h:
         h.write(gzip.compress(out.getvalue(), compresslevel=9, mtime=0))
-    atlas.save(OUT_TEXTURE, "PNG", optimize=True)
+    atlas.save(texture_path, "PNG", optimize=True)
     print(f"itsumade: {len(parts)} parts, {total} faces (by kind {kinds}), {nb} bones, {len(clips)} clips "
           f"{[(c[0], c[1], len(c[2])) for c in clips]}; flip={flip}")
 
