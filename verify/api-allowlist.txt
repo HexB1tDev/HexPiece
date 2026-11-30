@@ -348,3 +348,6 @@ M net/minecraft/world/level/block/Block m_49959_ (Lnet/minecraft/world/level/blo
 M net/minecraft/world/level/block/Block m_49965_ ()Lnet/minecraft/world/level/block/state/StateDefinition;   # [srg] getStateDefinition: yarn Block METHOD method_9595 getStateManager; intermediary cpn ()Ldcc; l method_9595; joined.tsrg cpn "l ()Ldcc; m_49965_"
 # Overridden (called by the game): Block.m_7926_ createBlockStateDefinition (yarn appendProperties method_9515, joined.tsrg cpn "a (Ldcc$a;)V m_7926_") and
 # Block.m_5573_ getStateForPlacement (yarn getPlacementState method_9605, joined.tsrg cpn "a (Lcih;)Ldcb; m_5573_"): both with these descriptors.
+# 4.3.9: the dry hold (client/ship/ShipHold: the world's water out of a ship's dry hull on each client)
+M net/minecraft/core/BlockPos m_121882_ (III)J                                          # [srg] asLong(x, y, z): yarn BlockPos METHOD method_10064 asLong (III)J; intermediary gu (III)J a method_10064; joined.tsrg gu "a (III)J m_121882_"
+M net/minecraft/core/BlockPos$MutableBlockPos m_122188_ (J)Lnet/minecraft/core/BlockPos$MutableBlockPos;   # [srg] set(packed): yarn BlockPos.Mutable METHOD method_16363 set (J); intermediary gu$a (J)Lgu$a; f method_16363; joined.tsrg gu$a "f (J)Lgu$a; m_122188_"

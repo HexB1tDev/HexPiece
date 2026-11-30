@@ -55,6 +55,8 @@ public class ShipEntity extends Entity {
      * mid-frame moved the deck a tick ahead of whoever stood on it until the next tick).
      */
     public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();
+    /** The client: told she is docking (network/S2CShipEvent): her blocks are the world's now, her hold no longer kept dry here. */
+    public boolean docking;
     /** Server: ticks since the last full grid was sent (re-sent now and then for anyone who missed it). */
     int age;
 

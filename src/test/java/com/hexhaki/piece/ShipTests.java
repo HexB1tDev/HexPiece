@@ -1,6 +1,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.ship.RiderLegs;
+import com.hexhaki.piece.ship.ShipDry;
 import com.hexhaki.piece.ship.ShipGrid;
 import com.hexhaki.piece.ship.ShipPhysics;
 import com.hexhaki.piece.ship.ShipRider;
@@ -72,6 +73,7 @@ public final class ShipTests {
         rider();
         ray();
         legs();
+        dry();
         Check.done("ShipTests");
     }
 
@@ -428,5 +430,85 @@ public final class ShipTests {
             Check.that(worstJump <= allowed, "the legs' swing never jumps at a tick (run " + run + ": " + worstJump + ")");
         }
         Check.that(RiderLegs.target(0.2158) > 0.85F && RiderLegs.target(5) == 1.0F && RiderLegs.target(-1) == 0.0F, "the walk's target");
+    }
+
+    /**
+     * Her hold kept dry on the clients (ship/ShipDry): however she is turned, every world block whose middle lies in her dry inside
+     * under the waterline is found (no sea left standing in her hold), nothing is found outside her, and a hull holed under the waterline
+     * keeps nothing of its inside dry.
+     */
+    static void dry() {
+        double seaY = 62.0 + 8.0 / 9.0;
+        for (int holed = 0; holed < 2; holed++) {
+            ShipGrid open = openBoat(6, 14, 3, PLANKS);
+            int[] cells = open.cells.clone();
+            if (holed == 1) {
+                cells[open.index(0, 1, 6)] = AIR; // a hole in her side, a block above her floor
+            }
+            ShipGrid g = new ShipGrid(6, 4, 14, cells, BLOCK, MASS, BOXES, TIGHT);
+            ShipPhysics s = new ShipPhysics(g, 0, -1);
+            for (double yaw : new double[] {0.0, 0.31, Math.PI / 4, 2.2, -1.3}) {
+                s.yaw = yaw;
+                s.x = 100.37;
+                s.z = -40.81;
+                // her waterline 2.6 blocks up her side (the sea over her floor's top)
+                s.y = seaY - (2.6 - g.comY);
+                java.util.Set<Long> found = new java.util.HashSet<>();
+                ShipDry.cover(s, seaY, (x, y, z) -> found.add(((long) x << 40) ^ ((long) (y & 0xFFFFF) << 20) ^ (z & 0xFFFFF)));
+                double[] w = new double[3];
+                double[] l = new double[3];
+                int inside = 0;
+                int dryLeft = 0;
+                for (int y = 1; y <= 2; y++) {
+                    for (int z = 1; z < 13; z++) {
+                        for (int x = 1; x < 5; x++) {
+                            // a point of her hold under the waterline (to the very wall): the world block holding it is out of the sea
+                            for (double[] at : new double[][] {{0.5, 0.5}, {0.15, 0.85}, {0.85, 0.15}, {0.03, 0.03}, {0.97, 0.5}}) {
+                                s.toWorld(x + at[0], y + 0.5, z + at[1], w);
+                                if (w[1] >= seaY - 0.5) {
+                                    continue;
+                                }
+                                int bx = (int) Math.floor(w[0]);
+                                int by = (int) Math.floor(w[1]);
+                                int bz = (int) Math.floor(w[2]);
+                                inside++;
+                                if (!found.contains(((long) bx << 40) ^ ((long) (by & 0xFFFFF) << 20) ^ (bz & 0xFFFFF))) {
+                                    dryLeft++;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (holed == 0) {
+                    Check.that(inside > 40 && dryLeft == 0, "her hold has no sea left in it at yaw " + yaw + " (" + dryLeft + " of " + inside + ")");
+                }
+                int keptInside = 0;
+                // nothing found outside her
+                for (long p : found) {
+                    int bx = (int) (p >> 40);
+                    int by = (int) ((p >> 20) & 0xFFFFF);
+                    int bz = (int) (p & 0xFFFFF);
+                    if ((bz & 0x80000) != 0) {
+                        bz -= 0x100000;
+                    }
+                    if ((by & 0x80000) != 0) {
+                        by -= 0x100000;
+                    }
+                    s.toLocal(bx + 0.5, by + 0.5, bz + 0.5, l);
+                    int cx = (int) Math.floor(l[0]);
+                    int cy = (int) Math.floor(l[1]);
+                    int cz = (int) Math.floor(l[2]);
+                    // in her or straddling her side (its middle at most a block outside her), and under the sea
+                    Check.that(l[0] > -1 && l[0] < 7 && l[2] > -1 && l[2] < 15 && l[1] > -1 && by + 0.5 < seaY,
+                        "a block kept dry is in her and under the sea");
+                    if (g.inside(cx, cy, cz) && g.cells[g.index(cx, cy, cz)] == AIR) {
+                        keptInside++;
+                    }
+                }
+                if (holed == 1) {
+                    Check.that(keptInside == 0, "holed, her hold floods: nothing of her inside kept dry at yaw " + yaw + " (" + keptInside + ")");
+                }
+            }
+        }
     }
 }

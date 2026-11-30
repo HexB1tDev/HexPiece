@@ -321,6 +321,9 @@ public final class ShipAssembly {
                 }
             }
         }
+        // everyone who sees her: the sea each client took out of her hold put back first (the world's changes below then stand)
+        com.hexhaki.piece.network.PieceNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY.with(() -> ship),
+            new com.hexhaki.piece.network.S2CShipEvent(ship.m_19879_(), com.hexhaki.piece.network.S2CShipEvent.DOCKING, 0, 0));
         // her riders: off her, each where they stood on her deck as she now lies (the snapped heading and place)
         for (Object o : ship.m_20197_().toArray()) {
             net.minecraft.world.entity.Entity passenger = (net.minecraft.world.entity.Entity) o;

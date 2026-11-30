@@ -84,6 +84,17 @@ public final class ShipClient {
         ship.light = new int[g.cells.length];
     }
 
+    /** Something that happens to a ship (network/S2CShipEvent). */
+    public static void event(com.hexhaki.piece.network.S2CShipEvent m) {
+        if (m.kind() == com.hexhaki.piece.network.S2CShipEvent.DOCKING) {
+            Minecraft mc = Minecraft.m_91087_();
+            if (mc.f_91073_ != null && mc.f_91073_.m_6815_(m.ship()) instanceof ShipEntity ship) {
+                ship.docking = true; // her hold is the world's from now on: never taken out again
+            }
+            ShipHold.putBack();
+        }
+    }
+
     /** A state from the server: kept until the next tick (see ShipEntity.pending). */
     public static void state(S2CShipState m) {
         Minecraft mc = Minecraft.m_91087_();
@@ -152,6 +163,8 @@ public final class ShipClient {
             }
             light(ship);
         }
+        // 4.3.9: the sea out of every near ship's dry hull (where she lies this tick)
+        ShipHold.tick(player, mc.f_91073_);
         try {
             aboardTick(player, mc);
         } finally {

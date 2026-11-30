@@ -2607,3 +2607,24 @@ lowered poses, spun on the hand, a running animation).
 - So: every item of that list is to be done, not left as "next parts": (1) no underwater fog, overlay or sound in her dry hold; (2) building
   and breaking on her at sea, chests, doors and the rest used at sea; (3) mobs, items and boats meeting her (never through her), mobs
   aboard; (4) sails and wind; (5) cannons; (6) damage. One version each that the owner can test (4.3.9 on).
+
+## 108. 4.3.9: her hold dry (107 item 1)
+- The cause, wider than the fog named in 4.3.8's summary: a ship is not in the world, so the world's sea stands in her hull: from her
+  hold the sea's surface (rendered from below too) cut through it at the waterline, and with the eyes under it the camera was in
+  water (fog, the water overlay, the bubbles, the underwater sounds).
+- The fix, on each client only (the server's world never touched): ship/ShipDry.cover (pure) finds every world block under the
+  sea's surface (getSeaLevel - 1 + 8/9) whose middle lies in her blocks or in a dry place of her hull (ShipGrid.floodLevel over the
+  sea's local height there), or whose corners or side middles lie in such a dry place (a block across her inside wall would stand its
+  water half a block into the hold): asked block by block over her world box (inverse mapping: no block missed at any heading).
+  client/ship/ShipHold.tick (each client tick, after the states are taken, ships within NEAR 96): the water there set to air on this
+  client (flags 2|16), what was there kept in TAKEN and put back (only where it is still air) when she has gone. With air at the eyes
+  the game itself shows no fog, overlay, bubbles or sounds. Breath on the server: ShipServer.breathe (4.3.8).
+- Docking: the server first tells everyone who sees her (network/S2CShipEvent DOCKING, id 39, PROTOCOL 27): each client puts back
+  all it took (ShipHold.putBack) and marks her docking (never taken out again), so the world's own changes that follow (her blocks,
+  her drained hold) stand.
+- Tests: ShipTests.dry (an open boat, waterline 2.6 up her side, five headings: every point of her hold to the very wall is in a
+  block taken out; everything taken out is in her or across her side and under the sea; holed under the waterline, nothing of her
+  inside is kept dry). Render: docs/images/ship-dry-hold-4.3.9.png (the layer under the waterline at three headings: her hold all
+  taken out; the water left only inside her walls; the steps of missing water along a turned hull's outside named and left).
+- Proven: BlockPos.asLong(x, y, z) m_121882_, MutableBlockPos.set(long) m_122188_.
+- NEXT: 107 item 2 (building, breaking and using blocks on her at sea) as 4.4.0, then items 3-6.
