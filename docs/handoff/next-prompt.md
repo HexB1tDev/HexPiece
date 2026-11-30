@@ -22,7 +22,7 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.3's GitHub runs ("Build HexPiece", "Release HexPiece") if section 1's table does not say green, and fix anything red.
+(1) 4.6.3 is green (Build #384, Release #254); check the handoff commit's Build run too.
 (2) The rest of the owner's item 18 (next-ai-4.4.9.md section 7k): the other forms' hurt flash, a pain reaction for forms, the hurt
 sound, the Zoans' hybrids. Release.
 (3) Shanks (section 2 item 17, section 7j): the owner's message was cut off ("Y-"): ask how it ended, then build him.

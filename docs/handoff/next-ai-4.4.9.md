@@ -32,7 +32,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.0 | the owner's item 14: riders on the ground aboard, crew turns without being dragged, Shift lets go of the helm at once, helm faces aft (section 7g) | Build #379, Release #251: GREEN |
 | 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | Build #381, Release #252: GREEN |
 | 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | Build #383, Release #253: GREEN |
-| 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | pushed; runs: check them |
+| 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | Build #384, Release #254: GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
