@@ -1677,9 +1677,11 @@ public final class ItsuForm {
         float[] ot = qRotate(rq, new float[] {sgn, 0.0F, 0.0F});
         float[] hb = level(bk);
         float[] down = {0.0F, -1.0F, 0.0F};
-        float[] humerus = mix(hb, 1.0F, down, 0.25F, ot, 0.12F);
-        float[] forearm = mix(hb, -1.0F, down, 0.04F, ot, 0.22F);
-        float[] hand = mix(hb, 1.0F, down, -HAND_UP, ot, 0.06F);
+        // 4.3.4: the three folded flat on one another, one slope (seen from the side one band, the leading edge: at three slopes they
+        // zig-zagged at the shoulder)
+        float[] humerus = mix(hb, 1.0F, down, FOLD_SLOPE, ot, 0.1F);
+        float[] forearm = mix(hb, -1.0F, down, -FOLD_SLOPE, ot, 0.16F);
+        float[] hand = mix(hb, 1.0F, down, FOLD_SLOPE, ot, 0.08F);
         settleSegment(pose, sh, w[1], w[2], humerus, HAND_SETTLE);
         settleSegment(pose, sh, w[2], w[4], forearm, HAND_SETTLE);
         settleSegment(pose, sh, w[4], w[7], hand, HAND_SETTLE);
@@ -1875,6 +1877,8 @@ public final class ItsuForm {
     static float HOVER_BACK = -6.0F;
     static float HOVER_STROKE = 12.0F;
 
+    /** 4.3.4: the folded arm's slope (a share of down, back along it). */
+    static float FOLD_SLOPE = -0.06F;
     /** How far the folded arm's segments are set on their ways (1: exactly). */
     static float HAND_SETTLE = 1.0F;
     /** The folded hand's rise over level back (a share of up): it lies high along the flank, its tip over the rump. */
