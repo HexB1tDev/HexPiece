@@ -156,6 +156,147 @@ def channel(animator, name, t):
     return vals[-1]
 
 
+def qmul(a, b):
+    """Quaternions (x, y, z, w) multiplied: a then b applied as b first (a * b)."""
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return np.array([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+                     aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz])
+
+
+def axis_matrix(axis, angle):
+    """The rotation (3 x 3) by angle (radians) about a unit axis."""
+    x, y, z = axis
+    c, s_ = math.cos(angle), math.sin(angle)
+    t = 1.0 - c
+    return np.array([[t * x * x + c, t * x * y - s_ * z, t * x * z + s_ * y],
+                     [t * x * y + s_ * z, t * y * y + c, t * y * z - s_ * x],
+                     [t * x * z - s_ * y, t * y * z + s_ * x, t * z * z + c]])
+
+
+class Mane:
+    """4.3.5: the tail's mane turned onto the tail's back: each flick bone's turn (about the tail's line at its root), and the fin's
+    vertices each turned by the turn eased along the tail at their own place."""
+
+    def __init__(self, tails, centre, tangent, angle, flicks, fin_names):
+        self.tails = tails
+        self.centre = centre
+        self.tangent = tangent
+        self.angle = angle
+        self.flicks = flicks
+        self.fin_names = fin_names
+
+    def at(self, i, p):
+        """Where along tail segment i the point p lies: the axis' point there, its way and the turn there."""
+        a = self.centre[i]
+        b = self.centre[min(i + 1, len(self.centre) - 1)]
+        d = b - a
+        dd = float(d @ d)
+        u = 0.0 if dd < 1e-12 else min(max(float((p - a) @ d) / dd, 0.0), 1.0)
+        j = min(i + 1, len(self.centre) - 1)
+        t = self.tangent[i] * (1.0 - u) + self.tangent[j] * u
+        t = t / np.linalg.norm(t)
+        return a + d * u, t, self.angle[i] * (1.0 - u) + self.angle[j] * u
+
+    def place(self, e, bone, pts):
+        if bone in self.flicks:
+            c, R = self.flicks[bone][1], self.flicks[bone][2]
+            return c + (pts - c) @ R.T
+        name = e["name"].split(" • ")[0].strip()
+        if bone in self.tails and name.startswith(self.fin_names):
+            i = self.tails.index(bone)
+            out = []
+            for p in pts:
+                c, t, ang = self.at(i, p)
+                out.append(c + axis_matrix(t, ang) @ (p - c))
+            return np.array(out)
+        return pts
+
+    def turn(self, bone, q):
+        if bone not in self.flicks:
+            return q
+        r = self.flicks[bone][3]
+        out = qmul(qmul(r, q), np.array([-r[0], -r[1], -r[2], r[3]]))
+        return out / np.linalg.norm(out)
+
+    def move(self, bone, v):
+        return v if bone not in self.flicks else self.flicks[bone][2] @ v
+
+
+def mane_onto_back(model, names, parent, origin, owner):
+    tails = [names.index("Tail.%02d" % k) for k in range(1, 40) if "Tail.%02d" % k in names]
+    centre = [np.array(origin[b], float) for b in tails]
+    tangent = []
+    for i in range(len(tails)):
+        a = centre[max(i - 1, 0)] if i == len(tails) - 1 else centre[i]
+        b = centre[i] if i == len(tails) - 1 else centre[i + 1]
+        tangent.append((b - a) / max(1e-9, np.linalg.norm(b - a)))
+    tail_of = {}
+    for b in range(len(names)):
+        x = b
+        while x >= 0 and x not in tails:
+            x = parent[x]
+        if x >= 0:
+            tail_of[b] = tails.index(x)
+    fin_names = ("Continuous flame-edged dorsal fin", "Dorsal flick")
+    fire = [np.zeros(3) for _ in tails]
+    belly = [np.zeros(3) for _ in tails]
+    for e in model["elements"]:
+        if e.get("type") != "mesh" or e["uuid"] not in owner:
+            continue
+        b = owner[e["uuid"]]
+        if b not in tail_of:
+            continue
+        i = tail_of[b]
+        name = e["name"].split(" • ")[0].strip()
+        kind = "fire" if name.startswith(fin_names) else "belly" if name.startswith(("Ventral shield", "Soft lip")) else None
+        if kind is None:
+            continue
+        o = np.array(e["origin"], float)
+        r = rot(e.get("rotation", [0, 0, 0]))
+        for v in e["vertices"].values():
+            p = to_old(o + r @ np.array(v, float)) - centre[i]
+            p = p - tangent[i] * float(p @ tangent[i])
+            (fire if kind == "fire" else belly)[i][:] += p
+    angle = []
+    for i in range(len(tails)):
+        t = tangent[i]
+        f = fire[i] - t * float(fire[i] @ t)
+        g = -(belly[i] - t * float(belly[i] @ t))
+        if np.linalg.norm(f) < 1e-9 or np.linalg.norm(g) < 1e-9:
+            angle.append(None)
+            continue
+        f = f / np.linalg.norm(f)
+        g = g / np.linalg.norm(g)
+        angle.append(math.atan2(float(t @ np.cross(f, g)), float(f @ g)))
+    # joints with nothing to measure take their neighbour's; then eased along the tail
+    for i in range(len(angle)):
+        if angle[i] is None:
+            near = [angle[j] for j in range(len(angle)) if angle[j] is not None]
+            angle[i] = min(near, key=lambda a: 0) if near else 0.0
+            for d in range(1, len(angle)):
+                for j in (i - d, i + d):
+                    if 0 <= j < len(angle) and angle[j] is not None:
+                        angle[i] = angle[j]
+                        break
+                else:
+                    continue
+                break
+    smooth = [float(np.mean(angle[max(0, i - 1):i + 2])) for i in range(len(angle))]
+    mane = Mane(tails, centre, tangent, smooth, {}, fin_names)
+    # each flick bone turned whole about the tail's line at its root
+    for b in range(len(names)):
+        if not names[b].startswith("Dorsal flick") or b not in tail_of:
+            continue
+        i = tail_of[b]
+        c, t, ang = mane.at(i, np.array(origin[b], float))
+        R = axis_matrix(t, ang)
+        mane.flicks[b] = (i, c, R, quat(R))
+        origin[b] = c + R @ (np.array(origin[b], float) - c)
+    print("the tail's mane turned onto its back (degrees, joint by joint):", [round(math.degrees(a)) for a in smooth])
+    return mane
+
+
 def sample(img, u, v, place):
     """The texture's colour (bilinear, 0 to 1) at a uv in its own units (256 of its height)."""
     h, w = img.shape[0], img.shape[1]
@@ -211,6 +352,10 @@ def main():
         if isinstance(g, dict):
             walk(g, -1)
     nb = len(names)
+    # ---- 4.3.5 (the owner: "The mane on the tail is wrong again. It's on the side instead of being like on top like we've done
+    # before"): the tail's fiery mane (its dorsal fin and its flicks) turned round the tail onto its back (opposite its belly shields),
+    # as 4.0.5's bake did for the old model; smoothly along the tail (each joint's turn, eased between joints)
+    mane = mane_onto_back(model, names, parent, origin, owner)
     # ---- the textures into the atlas
     tex = []
     for t in model["textures"]:
@@ -241,6 +386,7 @@ def main():
         keys = list(e["vertices"].keys())
         at = {k: i for i, k in enumerate(keys)}
         pts = np.array([to_old(o + r @ np.array(e["vertices"][k], float)) for k in keys])
+        pts = mane.place(e, bone, pts)
         raw = []
         for f in e["faces"].values():
             vs = f["vertices"]
@@ -339,7 +485,7 @@ def main():
                     d = channel(animator, "rotation", t)
                     if flip:
                         d = np.array([-d[0], -d[1], d[2]])
-                    return quat(rot([-d[0], d[1], -d[2]]))
+                    return mane.turn(b, quat(rot([-d[0], d[1], -d[2]])))
                 values = []
                 for i in range(frames):
                     q = turn_at(i / FPS)
@@ -360,7 +506,7 @@ def main():
                     d = channel(animator, "position", t)
                     if flip:
                         d = np.array([-d[0], d[1], d[2]])
-                    return np.array([-d[0] / UNIT, d[1] / UNIT, -d[2] / UNIT])
+                    return mane.move(b, np.array([-d[0] / UNIT, d[1] / UNIT, -d[2] / UNIT]))
                 raw = [move_at(i / FPS) for i in range(frames)]
                 ends = [move_at(i / FPS + (frames - 1) / FPS) for i in range(nfade)]
                 if root:

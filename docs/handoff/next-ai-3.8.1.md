@@ -2389,3 +2389,20 @@ references search in the web do whatever the fuck you want dont fuck it up again
 - 4.3.4 pushed and GREEN (Build #343, Release #225). After it (not pushed yet, for 4.3.5): the folded arm laid flat on one slope
   (FOLD_SLOPE -0.06: humerus, forearm and hand parallel, one leading-edge band along the folded wing's top; at three slopes it
   zig-zagged at the shoulder). RELEASED as 4.3.5 (docs/images/itsumade-fold-4.3.5.png, itsumade-stand-4.3.5.png).
+
+## 103. THE OWNER ON THE TAIL'S MANE (verbatim; after 4.3.4/4.3.5 were pushed)
+"check out the main. The main on the tail is wrong again. It's on the side instead of being like on top like we've done before."
+Then: "I said Maine. M-A-N-E."
+- So: the tail's fiery MANE (the "Continuous flame-edged dorsal fin" and the "Dorsal flick" tongues) must run down the MIDDLE OF THE
+  TAIL'S BACK (on top), as 3.9.4 and 4.0.5 did for the old models (sections 21 and 54); in the owner's new model it sits on the side.
+- Found: the owner's new model has the fin and the flicks 66-94 degrees round the tail from its back (the belly shields are on one
+  side, the fire on the side next to it). 4.3.4's aimFin rolled the fire up, which turned the cream belly sideways on the ground, and in
+  the owner's own clips the fire stayed on the side (what the owner saw).
+- Fixed in the bake (tools/itsumade_bb_bake.py, Mane / mane_onto_back): per tail joint, the angle round the tail from the fire's mean
+  side to the back (opposite the belly shields' mean side), eased between neighbours ([70, 71, 73, 76, 77, 77, 81, 88, 94, 91, 86, 77,
+  73, 67, 66] degrees); the "Continuous flame-edged dorsal fin" turned vertex by vertex about the tail's line at its own place (the
+  turn and the line eased along each segment: continuous at the joints); each "Dorsal flick" bone turned whole about the line at its
+  root, its joint moved with it and its clip turns conjugated (R q R^-1) and moves turned (R v), so the owner's fire keeps its own
+  motion. ItsuForm's fin side (from the flick joints) is the back now: aimFin keeps the belly down.
+- RELEASED as 4.3.6. Render: docs/images/itsumade-tail-mane-4.3.6.png (top 4.3.5, bottom 4.3.6: from above standing, the side, the
+  owner's fast flight from above).
