@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""4.3.4 (the owner: "Replace the itsumade model with this one ... use my animations and create your own"): the owner's Itsumade in
+Blockbench (input/itsumade_v2/Itsumade_Compressed.bbmodel: "<lz>"-packed, tools/bbmodel_unpack.py), baked to the game's model
+(assets/hexhaki/itsumade/itsumade.sry, a DragonModel of version 3, read by dragon/DragonModel) and its texture
+(textures/piece/itsumade/itsumade.png), as tools/itsumade_rig_bake.py baked the Blender rig it was made from:
+
+- the frame: the Blockbench file is the same creature turned half round and four times larger than the game's frame (+Y up, the face
+  toward -Z, units of ItsuForm.SCALE blocks): every point (x, y, z) -> (-x/4, y/4, -z/4), every turn (rx, ry, rz) -> (-rx, ry, -rz);
+- the bones: every group (its origin; no rest turns: every frame is the model's axes, as itsumade/ItsuForm expects);
+- the parts: every mesh, each on its group's bone alone (Blockbench parts are rigid), the meshes of one part's name gathered into one
+  part (its name without " * bone"); its kind (body, fire, ribbon, hair) by the old model's own (the same names) or by what it is;
+  quads kept (wound round their middle), triangles as quads with their last corner twice; each corner its own uv; normals smooth
+  within a mesh;
+- the texture: the owner's two (the plumage, 2048 square; the painted head, 3030 x 2685, its uvs in 256 units of its height) side by
+  side in one atlas;
+- the owner's eight animations, as clips at FPS frames a second: each animated bone's turn (a quaternion) and place.
+
+Blockbench shows an animated turn (x, y, z) as (-x, -y, z) on the bone and a move (x, y, z) as (-x, y, z) (its animators' own sign
+convention); both are read that way here.
+
+Usage: python3 tools/itsumade_bb_bake.py [--raw] (--raw: the keys as written, without that convention: for comparison only)
+"""
+import base64
+import gzip
+import io
+import json
+import math
+import os
+import re
+import struct
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bbmodel_unpack  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "input", "itsumade_v2", "Itsumade_Compressed.bbmodel")
+OUT_MODEL = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "itsumade", "itsumade.sry")
+OUT_TEXTURE = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "textures", "piece", "itsumade", "itsumade.png")
+EXTENT = 128.0
+FPS = 30.0  # the owner's keys are at 30 (fast_forward_flight at 60)
+UNIT = 4.0
+# the atlas: the plumage at (0, 0) at its own 2048, the painted head beside it scaled to HEAD_W wide
+ATLAS_W, ATLAS_H = 4096, 2048
+HEAD_W = 2048
+BODY, FIRE, RIBBON, HAIR = 0, 2, 3, 4
+# clips made into loops: their last seconds crossfaded into their first (fast_forward_flight's 4 s of beats end off its start)
+LOOP_FADE = {"fast_forward_flight": 0.4}
+# the old model's kinds by name (the same parts), then by what a part is
+OLD_KINDS = {
+    "Beard framing sickle": HAIR, "Black cloud": RIBBON, "Cloud collar  /  incised comma": RIBBON, "Cloud mantle": RIBBON,
+    "Continuous flame-edged dorsal fin": FIRE, "Deep mane lock": HAIR, "Dorsal flick": FIRE, "Ember ruff": FIRE, "Flame collar": FIRE,
+    "Mane  /": HAIR, "Nape  /": HAIR, "Surface mane lock": HAIR, "Terminal fire": FIRE, "Carved flowing mane striae": HAIR,
+    "Fine bronze strand lights": HAIR,
+}
+
+
+def kind_of(name, bone):
+    for key, kind in OLD_KINDS.items():
+        if name.startswith(key):
+            return kind
+    if bone.startswith(("Lock.", "Mane.")):
+        return HAIR
+    return BODY
+
+
+def to_old(p):
+    return np.array([-p[0] / UNIT, p[1] / UNIT, -p[2] / UNIT], float)
+
+
+def rot(deg):
+    x, y, z = (math.radians(a) for a in deg)
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return rz @ ry @ rx
+
+
+def quat(m):
+    t = m[0, 0] + m[1, 1] + m[2, 2]
+    if t > 0:
+        s = math.sqrt(t + 1.0) * 2
+        w, x, y, z = 0.25 * s, (m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1.0 + m[0, 0] - m[1, 1] - m[2, 2]) * 2
+        w, x, y, z = (m[2, 1] - m[1, 2]) / s, 0.25 * s, (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1.0 + m[1, 1] - m[0, 0] - m[2, 2]) * 2
+        w, x, y, z = (m[0, 2] - m[2, 0]) / s, (m[0, 1] + m[1, 0]) / s, 0.25 * s, (m[1, 2] + m[2, 1]) / s
+    else:
+        s = math.sqrt(1.0 + m[2, 2] - m[0, 0] - m[1, 1]) * 2
+        w, x, y, z = (m[1, 0] - m[0, 1]) / s, (m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s
+    q = np.array([x, y, z, w])
+    return q / np.linalg.norm(q)
+
+
+def eval_num(s):
+    try:
+        return float(s)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def channel(animator, name, t):
+    """A channel's value at t seconds (linear, catmull-rom, step or bezier keys as linear), or None if it has no keys."""
+    keys = sorted((k for k in animator.get("keyframes", []) if k["channel"] == name), key=lambda k: float(k["time"]))
+    if not keys:
+        return None
+    vals = [np.array([eval_num(k["data_points"][0].get(a, 0)) for a in "xyz"]) for k in keys]
+    times = [float(k["time"]) for k in keys]
+    if t <= times[0]:
+        return vals[0]
+    if t >= times[-1]:
+        return vals[-1]
+    for i in range(len(times) - 1):
+        if times[i] <= t <= times[i + 1]:
+            u = (t - times[i]) / max(1e-9, times[i + 1] - times[i])
+            if keys[i].get("interpolation") == "step":
+                return vals[i]
+            if keys[i].get("interpolation") == "catmullrom" or keys[i + 1].get("interpolation") == "catmullrom":
+                p0 = vals[i - 1] if i > 0 else vals[i]
+                p3 = vals[i + 2] if i + 2 < len(vals) else vals[i + 1]
+                p1, p2 = vals[i], vals[i + 1]
+                return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+            return vals[i] + (vals[i + 1] - vals[i]) * u
+    return vals[-1]
+
+
+def sorted_quad(points):
+    """A quad's four corners in order round it (Blockbench keeps them in any order)."""
+    c = points.mean(axis=0)
+    n = np.cross(points[1] - points[0], points[2] - points[0])
+    if np.linalg.norm(n) < 1e-12:
+        n = np.cross(points[2] - points[0], points[3] - points[0])
+    n = n / max(1e-12, np.linalg.norm(n))
+    a = points[0] - c
+    a = a - n * (a @ n)
+    a = a / max(1e-12, np.linalg.norm(a))
+    b = np.cross(n, a)
+    ang = [math.atan2((p - c) @ b, (p - c) @ a) for p in points]
+    return list(np.argsort(ang))
+
+
+def main():
+    flip = "--raw" not in sys.argv
+    model = bbmodel_unpack.load(SRC)
+    # ---- the bones: the groups, parents first
+    names, parent, origin, uuid_bone, owner = [], [], [], {}, {}
+
+    def walk(node, p):
+        i = len(names)
+        names.append(node["name"])
+        parent.append(p)
+        origin.append(to_old(node["origin"]))
+        uuid_bone[node["uuid"]] = i
+        for c in node.get("children", []):
+            if isinstance(c, str):
+                owner[c] = i
+            else:
+                walk(c, i)
+
+    for g in model["outliner"]:
+        if isinstance(g, dict):
+            walk(g, -1)
+    nb = len(names)
+    # ---- the textures into the atlas
+    tex = []
+    for t in model["textures"]:
+        tex.append(Image.open(io.BytesIO(base64.b64decode(t["source"].split(",", 1)[1]))).convert("RGB"))
+    atlas = Image.new("RGB", (ATLAS_W, ATLAS_H), (255, 255, 255))
+    plumage = tex[0].resize((2048, 2048), Image.LANCZOS) if tex[0].size != (2048, 2048) else tex[0]
+    atlas.paste(plumage, (0, 0))
+    hw, hh = tex[1].size
+    head_h = int(round(HEAD_W * hh / hw))
+    atlas.paste(tex[1].resize((HEAD_W, head_h), Image.LANCZOS), (2048, 0))
+    # where a uv of each texture lands (uv units: 256 of the texture's height; the plumage is square)
+    places = [(0.0, 0.0, 2048.0 / ATLAS_W, 2048.0 / ATLAS_H, 256.0, 256.0),
+              (2048.0 / ATLAS_W, 0.0, HEAD_W / ATLAS_W, head_h / ATLAS_H, 256.0 * hw / hh, 256.0)]
+    # ---- the parts
+    parts = {}
+    for e in model["elements"]:
+        if e.get("type") != "mesh":
+            continue
+        name = e["name"].split(" • ")[0].strip()
+        bone = owner.get(e["uuid"], 0)
+        part = parts.setdefault(name, {"kind": kind_of(name, names[bone]), "verts": [], "quads": [], "index": {}})
+        o = np.array(e["origin"], float)
+        r = rot(e.get("rotation", [0, 0, 0]))
+        pos = {k: to_old(o + r @ np.array(v, float)) for k, v in e["vertices"].items()}
+        # smooth normals within the mesh: each vertex the area-weighted mean of its faces' normals
+        normal = {k: np.zeros(3) for k in pos}
+        faces = []
+        for f in e["faces"].values():
+            vs = f["vertices"]
+            if len(vs) < 3:
+                continue
+            if len(vs) == 4:
+                order = sorted_quad(np.array([pos[v] for v in vs]))
+                vs = [vs[i] for i in order]
+            pts = [pos[v] for v in vs]
+            n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+            if len(vs) == 4:
+                n = n + np.cross(pts[2] - pts[0], pts[3] - pts[0])
+            for v in vs:
+                normal[v] += n
+            faces.append((vs, f))
+        for vs, f in faces:
+            t = f.get("texture", 0)
+            t = 0 if t is None or t is False else int(t)
+            px, py, pw, ph, us, vs_ = places[min(t, len(places) - 1)]
+            ids = []
+            for v in vs:
+                u, vv = f.get("uv", {}).get(v, [0.0, 0.0])
+                uv = (px + min(max(u / us, 0.0), 1.0) * pw, py + min(max(vv / vs_, 0.0), 1.0) * ph)
+                key = (e["uuid"], v, round(uv[0], 6), round(uv[1], 6))
+                idx = part["index"].get(key)
+                if idx is None:
+                    n = normal[v]
+                    ln = np.linalg.norm(n)
+                    idx = len(part["verts"])
+                    part["index"][key] = idx
+                    part["verts"].append((pos[v], uv, n / ln if ln > 1e-12 else np.array([0.0, 1.0, 0.0]), bone))
+                ids.append(idx)
+            part["quads"].append(ids if len(ids) == 4 else [ids[0], ids[1], ids[2], ids[2]])
+    for name, part in parts.items():
+        if len(part["verts"]) > 65535:
+            raise SystemExit(f"{name}: {len(part['verts'])} vertices (more than a part may hold)")
+    # ---- the owner's animations
+    clips = []
+    for anim in model.get("animations", []):
+        length = float(anim.get("length", 0.0))
+        fade = LOOP_FADE.get(anim["name"], 0.0)
+        # a clip made into a loop: its last FADE seconds crossfaded into its first (so it runs on seamlessly, FADE shorter)
+        frames = max(2, int(round((length - fade) * FPS)) + 1)
+        nfade = int(round(fade * FPS))
+        channels = []
+        for uid, animator in (anim.get("animators") or {}).items():
+            b = uuid_bone.get(uid)
+            if b is None:
+                continue
+            has_r = any(k["channel"] == "rotation" for k in animator.get("keyframes", []))
+            has_p = any(k["channel"] == "position" for k in animator.get("keyframes", []))
+            root = parent[b] < 0
+            if has_r:
+                def turn_at(t):
+                    d = channel(animator, "rotation", t)
+                    if flip:
+                        d = np.array([-d[0], -d[1], d[2]])
+                    return quat(rot([-d[0], d[1], -d[2]]))
+                values = []
+                for i in range(frames):
+                    q = turn_at(i / FPS)
+                    if i < nfade:
+                        # the clip's end (t + its kept length) handing over to its start
+                        e = turn_at(i / FPS + (frames - 1) / FPS)
+                        u = i / nfade
+                        if float(np.dot(e, q)) < 0.0:
+                            e = -e
+                        q = e * (1.0 - u) + q * u
+                        q = q / np.linalg.norm(q)
+                    values.append(q)
+                channels.append((b, 0, values))
+            if has_p:
+                rest = origin[b] - (origin[parent[b]] if parent[b] >= 0 else 0.0)
+
+                def move_at(t):
+                    d = channel(animator, "position", t)
+                    if flip:
+                        d = np.array([-d[0], d[1], d[2]])
+                    return np.array([-d[0] / UNIT, d[1] / UNIT, -d[2] / UNIT])
+                raw = [move_at(i / FPS) for i in range(frames)]
+                ends = [move_at(i / FPS + (frames - 1) / FPS) for i in range(nfade)]
+                if root:
+                    # the root's travel (fast_forward_flight flies 36 units ahead and weaves 4 aside): the game moves the creature
+                    # itself, so only its rise and fall stay, about their mean
+                    mean = float(np.mean([r[1] for r in raw]))
+                    raw = [np.array([0.0, r[1] - mean, 0.0]) for r in raw]
+                    ends = [np.array([0.0, r[1] - mean, 0.0]) for r in ends]
+                values = []
+                for i in range(frames):
+                    v = raw[i]
+                    if i < nfade:
+                        u = i / nfade
+                        v = ends[i] * (1.0 - u) + v * u
+                    values.append(rest + v)
+                channels.append((b, 1, values))
+        clips.append((anim["name"], frames, channels))
+    # ---- written
+    out = io.BytesIO()
+    w = out.write
+    w(b"SRY1")
+    w(struct.pack(">i", 3))
+    w(struct.pack(">i", nb))
+    for b in range(nb):
+        nm = names[b].encode("utf-8")
+        w(struct.pack(">H", len(nm)) + nm)
+        w(struct.pack(">h", parent[b]))
+        t = origin[b] - (origin[parent[b]] if parent[b] >= 0 else 0.0)
+        w(struct.pack(">3f", *t))
+        w(struct.pack(">4f", 0.0, 0.0, 0.0, 1.0))
+        w(struct.pack(">3f", 1.0, 1.0, 1.0))
+        o = origin[b]
+        for row in ((1, 0, 0, -o[0]), (0, 1, 0, -o[1]), (0, 0, 1, -o[2])):
+            w(struct.pack(">4f", *row))
+    w(struct.pack(">i", len(parts)))
+    total = 0
+    kinds = {}
+    for name, part in parts.items():
+        nm = name.encode("utf-8")
+        w(struct.pack(">H", len(nm)) + nm)
+        w(struct.pack(">b", part["kind"]))
+        w(struct.pack(">ii", len(part["verts"]), len(part["quads"])))
+        for p, uv, n, bone in part["verts"]:
+            for c in p:
+                w(struct.pack(">h", int(round(max(-1.0, min(1.0, c / EXTENT)) * 32767))))
+            w(struct.pack(">HH", int(round(min(max(uv[0], 0.0), 1.0) * 65535)), int(round(min(max(uv[1], 0.0), 1.0) * 65535))))
+            w(struct.pack(">bbb", *(int(round(max(-1.0, min(1.0, c)) * 127)) for c in n)))
+            w(struct.pack(">4H", bone, 0, 0, 0))
+            w(struct.pack(">BBBB", 255, 0, 0, 0))
+            w(struct.pack(">BBB", 255, 255, 255))
+        for q in part["quads"]:
+            w(struct.pack(">4H", *q))
+        total += len(part["quads"])
+        kinds[part["kind"]] = kinds.get(part["kind"], 0) + len(part["quads"])
+    w(struct.pack(">i", len(clips)))
+    for name, frames, channels in clips:
+        nm = name.encode("utf-8")
+        w(struct.pack(">H", len(nm)) + nm)
+        w(struct.pack(">f", FPS))
+        w(struct.pack(">i", frames))
+        w(struct.pack(">i", len(channels)))
+        for b, kind, values in channels:
+            w(struct.pack(">h", b))
+            w(struct.pack(">b", kind))
+            for v in values:
+                if kind == 0:
+                    w(struct.pack(">4h", *(int(round(max(-1.0, min(1.0, c)) * 32767)) for c in v)))
+                else:
+                    w(struct.pack(">3f", *v))
+    with open(OUT_MODEL, "wb") as h:
+        h.write(gzip.compress(out.getvalue(), compresslevel=9, mtime=0))
+    atlas.save(OUT_TEXTURE, "PNG", optimize=True)
+    print(f"itsumade: {len(parts)} parts, {total} faces (by kind {kinds}), {nb} bones, {len(clips)} clips "
+          f"{[(c[0], c[1], len(c[2])) for c in clips]}; flip={flip}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1626,7 +1626,9 @@ public final class DragonTests {
     public static void main(String[] args) throws Exception {
         Path jar;
         try (var files = Files.list(Path.of("build"))) {
-            jar = files.filter(p -> p.getFileName().toString().matches("hexpiece-.*\\.jar")).findFirst().orElseThrow();
+            // 4.3.4: the jar just built (the newest: older versions may still lie in build/)
+            jar = files.filter(p -> p.getFileName().toString().matches("hexpiece-.*\\.jar"))
+                .max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())).orElseThrow();
         }
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry entry = zip.getEntry("assets/hexhaki/dragon/seiryu.sry");

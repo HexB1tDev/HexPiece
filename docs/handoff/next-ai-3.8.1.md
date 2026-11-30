@@ -2309,3 +2309,28 @@ references search in the web do whatever the fuck you want dont fuck it up again
 - So: the Itsumade form drawn from THIS model (their mesh, rig, textures), with THEIR animations where they made them, and ours made the
   same way for whatever else the form does; every move, pose and transition rendered and judged until it is right; references for a
   great bird (the Itsumade is a monstrous bird yokai) looked up.
+- What the file is (found 4.3.4): the same creature as 4.0.5's rigged model (the same bone names and rest places: Body.Root
+  (0,4.10,0.38), Tail.01 (-0.51,4.82,0.44) ...), exported to Blockbench 4.10 ("free" format, "<lz>"-packed: tools/bbmodel_unpack.py),
+  2646 rigid meshes (each on one group, names "<part> • <bone>"), 1145 groups (no rest turns), two textures (Plumage.png 2048 square;
+  Painted head.png 3030 x 2685 mapped at 256 x 256*3030/2685 uv units), 140,054 faces. NEW in it: every feather is a CHAIN of 6 bones
+  (Flight.NN.01-06.L/R remiges, Celadon/Saffron/DorsalGold/DorsalMint coverts, Shoulder.NN.01-02) hanging off the wing's arm bones
+  (Wing.Shoulder/Upper/Elbow/Forearm/Wrist); the mane's locks are chains (Lock.Deep/Surface/Framing.NN.01-03) under the six Mane.Sway
+  roots; fire on bones too (Dorsal flick NN, Cloud mantle tapering wisp NN under the Aura bones, Flame collar hanging lappet NN, Terminal
+  fire lobe NN).
+- The owner's 8 animations (all linear keys at 30 fps, fast_forward_flight at 60): flight (1.2 s loop: a slow beat, the BODY UPRIGHT),
+  aerial_talon_grab (2.4 s: upright, beating, the talons thrown and closed), carry_flight (1.2 s loop: upright, legs forward to hold),
+  glide (2.4 s loop: wings held out, upright), spread_wings (1.2 s once: the wings opening wide), ribbon_fire (1.2 s loop: ONLY the fire
+  bones: dorsal flicks, the ribbon's wisps, the collar's lappets, the tail's lobes), beak_open_close (1.0 s: the Jaw alone, widest at
+  0.43 s), fast_forward_flight (4.0 s: the body pitched level (Body.Root -56 plus the spine), beats with the tail and mane streaming: a
+  loop in practice). The upright clips need the game's body pitch added on top (pose.bend on Body.Root).
+- Blockbench's animator sign convention (verified by render: the head pitches FORWARD in fast_forward_flight, the thighs swing BACK in
+  flight): a key (x, y, z) turns the bone by (-x, -y, z) degrees (ZYX order) and a position key moves it by (-x, y, z); into the game's
+  frame (old = (-x/4, y/4, -z/4)) a turn is rot(x, -y, -z) and a move (x/4, y/4, -z/4). tools/itsumade_bb_bake.py does it (--raw: not).
+- The bake: tools/itsumade_bb_bake.py -> assets/hexhaki/itsumade/itsumade.sry (DragonModel v3: 1145 bones, 669 parts, each vertex on
+  its group's bone, weight 1; clips at 30 fps) + textures/piece/itsumade/itsumade.png (4096 x 2048: plumage left, the head right).
+  tools/preview/ItsuPreview takes a state clip/NAME[/once] to play an owner clip alone.
+- DragonTests read the FIRST hexpiece-*.jar in build/ (an old one when several lie there): now the newest.
+- The old ItsuForm on this model (render): legs, neck and tail work (same bones), but the folded wing scatters (its feathers are bone
+  chains off the arm bones now, not remapped onto the cambers) and the ribbon is shrunk (fit() was for the old mantle). Being rewritten.
+- The owner plays on a PHONE (sections 7, 64): 140k faces is 4.7x the old 30k budget. Plan: a UV-safe reduction in the bake (the face
+  and jaw 17.8k, the teeth 6.5k, the joint linings 7.5k, the belly decals), judged in close-ups against the full model.

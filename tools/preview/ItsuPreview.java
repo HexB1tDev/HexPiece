@@ -269,8 +269,14 @@ public final class ItsuPreview {
         float t = (float) Double.parseDouble(p[1]);
         DragonPose pose = new DragonPose(model);
         ItsuForm.Motion mo = motion(state, t);
-        boolean rest = state.equals("rest");
-        if (rest) {
+        boolean rest = state.equals("rest") || state.startsWith("clip/");
+        if (state.startsWith("clip/")) {
+            // 4.3.4: one of the owner's own clips (baked from their Blockbench file, tools/itsumade_bb_bake.py) alone, over the rest
+            String[] c = state.substring(5).split("/");
+            pose.rest();
+            pose.clip(model.clips.get(c[0]), t, c.length < 2 || !c[1].equals("once"), 1.0F);
+            pose.solve();
+        } else if (rest) {
             pose.rest();
             pose.solve();
         } else {

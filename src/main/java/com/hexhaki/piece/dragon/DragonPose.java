@@ -96,7 +96,7 @@ public final class DragonPose {
         }
     }
 
-    static void nlerp(float[] p, int i, float[] r, int j, float u, float[] out) {
+    public static void nlerp(float[] p, int i, float[] r, int j, float u, float[] out) {
         float dot = p[i] * r[j] + p[i + 1] * r[j + 1] + p[i + 2] * r[j + 2] + p[i + 3] * r[j + 3];
         float sign = dot < 0 ? -1.0F : 1.0F;
         float x = p[i] + (r[j] * sign - p[i]) * u;
