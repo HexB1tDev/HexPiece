@@ -30,7 +30,7 @@ public final class PieceNetwork {
      * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. 28 (4.4.0): building at sea: C2SShipUse (40),
      * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. 30 (4.4.4): S2CShipGrid carries her grid's
      * version, C2SShip GET_OFF. */
-    private static final String PROTOCOL = "30";
+    private static final String PROTOCOL = "31";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

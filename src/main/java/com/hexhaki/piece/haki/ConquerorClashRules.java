@@ -43,8 +43,7 @@ public final class ConquerorClashRules {
     /** The loser, sent flying: speed and flight. */
     public static final double THROW_SPEED = 3.2;
     public static final int THROW_TICKS = 20;
-    /** The winner's blow, after the bar reaches the side, before the loser flies. */
-    public static final int FINISH = 8;
+    // 4.4.6: what follows the bar reaching a side (the shatter, the winner's cut-in, the bubble's explosion) is haki/ClashFinale's
 
     private ConquerorClashRules() {
     }

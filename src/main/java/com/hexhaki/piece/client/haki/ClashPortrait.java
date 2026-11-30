@@ -1,0 +1,59 @@
+package com.hexhaki.piece.client.haki;
+
+import com.hexhaki.piece.haki.ClashFinale;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * 4.4.6: the winner's picture in the clash's cut-in (ui/ClashCutInView): their own model, in their own skin, posed by the clip they play
+ * (their will: haki/ClashFinale.winClip), drawn as the inventory draws one's figure, cut to the band. Dark: shadowed, a rim of their
+ * colour round it (the model drawn in their colour a little out each way behind it), turned a touch away. Friendly: in full light, a
+ * warm glow round it, turned a touch toward the hand held out.
+ */
+final class ClashPortrait {
+    private ClashPortrait() {
+    }
+
+    /** The rim's copies: a pixel or two out each way. */
+    static final int[][] AROUND = {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+
+    static void draw(GuiGraphics graphics, LivingEntity who, int x, int feet, int scale, int x0, int y0, int x1, int y1, int look, int color) {
+        if (who == null) {
+            return;
+        }
+        boolean dark = look == ClashFinale.DARK;
+        float turn = dark ? 16.0F : -20.0F;
+        float r = ((color >> 16) & 255) / 255.0F;
+        float g = ((color >> 8) & 255) / 255.0F;
+        float b = (color & 255) / 255.0F;
+        graphics.m_280588_(x0, y0, x1, y1);
+        try {
+            // the rim, behind the figure
+            graphics.m_280168_().m_85836_();
+            graphics.m_280168_().m_85837_(0.0, 0.0, -80.0);
+            if (dark) {
+                RenderSystem.setShaderColor(Math.min(1.0F, r * 1.6F + 0.15F), Math.min(1.0F, g * 1.6F + 0.05F), Math.min(1.0F, b * 1.6F + 0.05F), 1.0F);
+            } else {
+                RenderSystem.setShaderColor(1.0F, 0.93F, 0.72F, 1.0F);
+            }
+            for (int[] o : AROUND) {
+                InventoryScreen.m_274545_(graphics, x + o[0], feet + o[1], scale, turn, 0.0F, who);
+            }
+            graphics.m_280168_().m_85849_();
+            // the figure: shadowed and tinged with their colour, or in full light
+            if (dark) {
+                RenderSystem.setShaderColor(0.22F + 0.2F * r, 0.18F + 0.12F * g, 0.22F + 0.12F * b, 1.0F);
+            } else {
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+            InventoryScreen.m_274545_(graphics, x, feet, scale, turn, 0.0F, who);
+        } catch (RuntimeException failure) {
+            // a picture that cannot be drawn is left out
+        } finally {
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.m_280618_();
+        }
+    }
+}

@@ -52,7 +52,8 @@ CLASH = "conqueror_clash"
 # Beast ... make it look more threatening, more epic"): everyone's tap of G (server/ConquerorRelease.animate plays it for
 # conqueror_tap_point), the lightning let out at TAP_AT (server/ConquerorStare.AT)
 TAP = "conqueror_tap_stare"
-NAMES = (CHARGE, SUPREME, PARTIAL) + GOOD + EVIL + (CLASH, TAP)
+NAMES = (CHARGE, SUPREME, PARTIAL) + GOOD + EVIL + (CLASH, TAP, "conqueror_will_friendly", "conqueror_will_dark",
+                                                     "conqueror_clash_overwhelmed")
 # every part a pose may name (the legs and the body's other channels are only ever zero here and never written)
 PARTS = {
     "body": ("x", "y", "z", "pitch", "yaw", "roll", "bend"),
@@ -386,12 +387,15 @@ def evil_release(length, reach, laugh_end, drop):
 # ------------------------------------------------------------------------------------------------------------- the files
 
 # ------------------------------------------------------------------------------------------------------------- the clash
-# 3.8.2: braced against the other's Haki: the body leaned into it, the fists clenched low and a little back, the elbows bent and flared,
-# the chest pushed forward, the head held level glaring ahead; straining: a tremor through the arms and head, the breath heaving, a surge
-# of effort leaning in harder once a loop (every wave whole cycles in the loop; the ends the same).
+# 3.8.2: braced against the other's Haki. 4.4.6 (the owner: "I also want them to be posed while clashing"): pushing the will into the
+# other's: the right palm thrust open at the foe, the arm all but straight, the right shoulder driven forward; the left fist drawn back
+# low at the hip, the elbow cocked; the body leaned hard into it, the head level glaring along the arm; straining: a tremor through the
+# arms and head, the breath heaving, a surge once a loop (the palm driven further, the lean deeper; every wave whole cycles in the loop).
 CLASH_IN = 6
-BRACE = pose(arm(pitch=4, yaw=4, roll=20, bend=-30), body={"bend": 18}, head={"pitch": -18})
-SURGE = nudge(BRACE, {("body", "bend"): 6, ("arms", "roll"): 7, ("arms", "bend"): -10, ("arms", "pitch"): 6, ("head", "pitch"): -5})
+BRACE = pose(arm(pitch=-100, yaw=-6, roll=-2, bend=-12), body={"bend": 16}, head={"pitch": -14},
+             left_arm=mirror(arm(pitch=24, yaw=12, roll=16, bend=-78)), torso={"yaw": -14})
+SURGE = nudge(BRACE, {("body", "bend"): 6, ("rightArm", "pitch"): -4, ("rightArm", "bend"): 10, ("leftArm", "bend"): -8,
+                      ("leftArm", "pitch"): 6, ("head", "pitch"): -5, ("torso", "yaw"): -4})
 
 
 def clash_pose(t):
@@ -401,13 +405,14 @@ def clash_pose(t):
     surge = 0.5 - 0.5 * math.cos(2 * math.pi * u / LOOP)
     q = mix(BRACE, SURGE, surge)
     b = math.sin(2 * math.pi * 2 * u / LOOP)
-    q = nudge(q, {("body", "bend"): 2.0 * b, ("head", "pitch"): -1.5 * b, ("arms", "pitch"): -1.5 * b})
+    q = nudge(q, {("body", "bend"): 2.0 * b, ("head", "pitch"): -1.5 * b, ("leftArm", "pitch"): -1.5 * b})
     a, c, e = wave(u, SHAKE_A), wave(u, SHAKE_B), wave(u, SHAKE_C)
-    amp = 0.6 + 0.4 * surge
-    q["rightArm"]["roll"] += 4.0 * amp * a
-    q["leftArm"]["roll"] -= 4.0 * amp * c
-    q["rightArm"]["bend"] += 3.5 * amp * c
-    q["leftArm"]["bend"] += 3.5 * amp * e
+    amp = 0.7 + 0.5 * surge
+    q["rightArm"]["pitch"] += 3.0 * amp * a
+    q["rightArm"]["yaw"] += 2.5 * amp * c
+    q["rightArm"]["bend"] += 3.0 * amp * e
+    q["leftArm"]["roll"] -= 3.0 * amp * c
+    q["leftArm"]["bend"] += 3.5 * amp * a
     q["head"]["roll"] += 2.0 * amp * a
     q["head"]["yaw"] += 1.4 * amp * c
     q["head"]["pitch"] += 1.2 * amp * e
@@ -419,6 +424,63 @@ def clash_beats():
     for t in range(1, CLASH_IN + LOOP + 1):
         beats.append((t, "outquad" if t <= CLASH_IN else "linear", clash_pose(t)))
     return beats
+
+
+# ------------------------------------------------------------------------------------------------------------- the clash's end
+# 4.4.6 (the owner: "a picture of the player also briefly showing in a Dark/edgy way or friendly/landing a hand"): the winner's clip the
+# moment the bar reaches their foe's side (its cut-in shows them in it; haki/ClashFinale), held through the cut-in and the bubble's
+# explosion (ClashFinale.EXPLODE 54), then back; the loser's, overwhelmed, until the explosion fells them.
+WILL_FRIENDLY = "conqueror_will_friendly"
+WILL_DARK = "conqueror_will_dark"
+OVERWHELMED = "conqueror_clash_overwhelmed"
+WILL_LENGTH = 76
+WILL_IN = 7
+WILL_HOLD = 64
+# a hand held out to the one who lost (to help them up), open, low; the other easy at the side; upright, the head tipped kindly
+OFFER = pose(arm(pitch=-52, yaw=-12, roll=-2, bend=-16), body={"bend": 2}, head={"pitch": 10, "roll": -7},
+             left_arm=mirror(arm(pitch=4, yaw=0, roll=7, bend=-12)), torso={"yaw": -8})
+OFFER_BREATH = nudge(OFFER, {("rightArm", "pitch"): -3, ("head", "pitch"): -2, ("body", "bend"): -1})
+# a hand over half the face, the fingers spread, glaring through them; the chin down, the shoulders back, the other fist hanging tight
+VEIL = pose(arm(pitch=-84, yaw=-34, roll=2, bend=-84), body={"bend": -5}, head={"pitch": 16, "roll": 9},
+            left_arm=mirror(arm(pitch=8, yaw=0, roll=11, bend=-20)), torso={"yaw": 10})
+VEIL_SHAKE = nudge(VEIL, {("head", "pitch"): 3, ("rightArm", "bend"): -4, ("body", "bend"): -2})
+# overwhelmed: thrown back, the forearms crossed before the face against the winner's Haki, buckling more and more under it
+SHIELD = pose(arm(pitch=-72, yaw=-42, roll=-8, bend=-58), body={"bend": -14}, head={"pitch": -10})
+BUCKLE = pose(arm(pitch=-60, yaw=-46, roll=-10, bend=-72), body={"bend": 24}, head={"pitch": 26})
+LOSE_LENGTH = 60
+
+
+def will_pose(t, held, breath, tremor):
+    if t <= WILL_IN:
+        q = mix({}, held, smooth(t / WILL_IN))
+    elif t <= WILL_HOLD:
+        u = t - WILL_IN
+        q = mix(held, breath, 0.5 - 0.5 * math.cos(2 * math.pi * u / 28.0))
+    else:
+        q = mix(held, {}, smooth((t - WILL_HOLD) / (WILL_LENGTH - WILL_HOLD)))
+    if WILL_IN < t < WILL_LENGTH and tremor:
+        a, c = wave(t, SHAKE_A), wave(t, SHAKE_B)
+        amp = tremor * (1.0 if t <= WILL_HOLD else 1.0 - smooth((t - WILL_HOLD) / (WILL_LENGTH - WILL_HOLD)))
+        q["rightArm"]["bend"] += 2.5 * amp * a
+        q["head"]["roll"] += 1.5 * amp * c
+        q["head"]["pitch"] += 1.0 * amp * a
+    return q
+
+
+def lose_pose(t):
+    if t <= 3:
+        q = mix({}, SHIELD, smooth(t / 3))
+    else:
+        q = mix(SHIELD, BUCKLE, smooth((t - 3) / (LOSE_LENGTH - 9)))
+    a, c, e = wave(t, SHAKE_A), wave(t, SHAKE_B), wave(t, SHAKE_C)
+    amp = 1.0 + 1.6 * min(1.0, t / LOSE_LENGTH)
+    q["rightArm"]["pitch"] += 2.5 * amp * a
+    q["leftArm"]["pitch"] += 2.5 * amp * c
+    q["rightArm"]["bend"] += 3.0 * amp * e
+    q["leftArm"]["bend"] += 3.0 * amp * a
+    q["head"]["roll"] += 2.0 * amp * c
+    q["body"]["bend"] += 1.2 * amp * e
+    return q
 
 
 # ------------------------------------------------------------------------------------------------------------- the tap: the stare
@@ -533,9 +595,21 @@ def main():
     write(EVIL[2], evil_release(48, 0.6, 20, 26), 48, 48, False, 0,
           "Conqueror's Haki, a partial charge let go (evil): the head snaps up, the arms half spread, a short laugh, then limp.")
     write(CLASH, clash_beats(), CLASH_IN + LOOP, CLASH_IN + LOOP, True, CLASH_IN,
-          "Conqueror's Haki clash (3.8.2): braced against the other's Haki, the body leaned into it, the fists clenched low and a little "
-          "back, the elbows flared, the head level glaring ahead; straining, a tremor through the arms and head, the breath heaving, a "
-          "surge of effort leaning in harder once a loop. The upper body only; loops until the clash ends.")
+          "Conqueror's Haki clash (4.4.6): pushing the will into the other's: the right palm thrust open at the foe, the right shoulder "
+          "driven forward, the left fist drawn back at the hip, the body leaned hard into it, the head level glaring along the arm; "
+          "straining, a tremor through the arms and head, the breath heaving, a surge once a loop driving the palm further. The upper "
+          "body only; loops until the clash ends.")
+    write(WILL_FRIENDLY, [(t, "linear", will_pose(t, OFFER, OFFER_BREATH, 0.0)) for t in range(WILL_LENGTH + 1)], WILL_LENGTH,
+          WILL_LENGTH, False, 0,
+          "Conqueror's Haki clash won, friendly (4.4.6): a hand held out to the one who lost, open and low, to help them up; the other "
+          "easy at the side, upright, the head tipped kindly, breathing; held through the cut-in and the bubble's explosion. Upper body.")
+    write(WILL_DARK, [(t, "linear", will_pose(t, VEIL, VEIL_SHAKE, 1.0)) for t in range(WILL_LENGTH + 1)], WILL_LENGTH, WILL_LENGTH,
+          False, 0,
+          "Conqueror's Haki clash won, dark (4.4.6): a hand over half the face, the fingers spread, glaring through them with the chin "
+          "down, the shoulders back, the other fist hanging tight, a cold tremor; held through the cut-in and the bubble's explosion.")
+    write(OVERWHELMED, [(t, "linear", lose_pose(t)) for t in range(LOSE_LENGTH + 1)], LOSE_LENGTH, LOSE_LENGTH, False, 0,
+          "Conqueror's Haki clash lost (4.4.6): thrown back, the forearms crossed before the face against the winner's Haki, buckling "
+          "more and more under it, shaking harder, until the bubble's explosion fells them. Upper body.")
     write(TAP, tap_beats(), TAP_LENGTH, TAP_LENGTH, False, 0,
           "Conqueror's Haki, a tap of G (4.2.3): the stare. The body leans into it, the arms drawn back and hanging tense, the fists "
           "clenched, the gaze held level on what is ahead (the head's turn left to the look); a breath of build-up, a growing tremor, "

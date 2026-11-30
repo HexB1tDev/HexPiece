@@ -2523,5 +2523,42 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.conqueror.clash_impact": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.clash_impact",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/conqueror/clash/clash_impact",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.conqueror.clash_bang": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.clash_bang",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/conqueror/clash/clash_bang",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.conqueror.clash_wind": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.clash_wind",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/conqueror/clash/clash_wind",
+        "attenuation_distance": 48,
+        "stream": true
+      }
+    ]
+  },
+  "piece.conqueror.clash_crackle": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.clash_crackle",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/conqueror/clash/clash_crackle",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

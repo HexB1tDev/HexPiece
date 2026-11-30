@@ -6,6 +6,9 @@ package com.hexhaki.piece.ui;
  * GuiCanvas, the UiPreview renders). One's own colour fills from the left, the foe's from the right; where they meet a white-hot
  * jagged seam throws sparks. A black iron frame with a gold inlay, spiked ends, a crown of spikes over the middle; "TAP M1" over it
  * pulsing with each tap; the time left under it; at the end VICTORY or DEFEATED. Pure: everything from {@link State}.
+ * 4.4.6 (the owner: "at the end of the clash the bar shatters in a cool way"): the bar at a side, it cracks from the seam where the
+ * winner's colour struck the loser's end, flares white and bursts: its pieces (the iron frame, the gold, the colour inside, the gems,
+ * the crowned medallion) flung out spinning and falling, glinting, gone in a second ({@link #shatter}).
  */
 public final class ClashBarView {
     /** What the bar shows. */
@@ -26,6 +29,8 @@ public final class ClashBarView {
         public int left = 15;
         /** 1 won, -1 lost, 0 still on. */
         public int won;
+        /** 4.4.6: ticks since the bar reached a side (with the partial tick; below 0 not yet): it shatters (haki/ClashFinale). */
+        public double since = -1.0;
     }
 
     static final int INK = 0xFF07050A;
@@ -44,6 +49,10 @@ public final class ClashBarView {
     }
 
     public static void draw(UiCanvas c, int width, int height, State s) {
+        if (s.won != 0 && s.since >= 0.0) {
+            shatter(c, width, height, s);
+            return;
+        }
         double shown = clamp(s.shown, 0.0, 1.0);
         if (shown <= 0.0) {
             return;
@@ -89,6 +98,206 @@ public final class ClashBarView {
         String foe = c.fit(s.foeName, half - 16);
         c.text(mine, left + 6, bottom + 8, withAlpha(mix(s.myColor, WHITE, 0.45), alpha), true);
         c.text(foe, right - 6 - c.width(foe), bottom + 8, withAlpha(mix(s.foeColor, WHITE, 0.45), alpha), true);
+    }
+
+    /** Ticks the bar cracks before it bursts; how long its pieces fly. */
+    static final double CRACK = 4.0;
+    static final double FLY = 16.0;
+
+    /**
+     * 4.4.6: the bar shattering, {@code s.since} ticks after it reached a side: cracks running out of the struck end (the loser's), the
+     * bar flaring white; then it bursts into its pieces, flung out from there, spinning, falling, fading, with white glints.
+     */
+    static void shatter(UiCanvas c, int width, int height, State s) {
+        double t = s.since;
+        if (t > CRACK + FLY) {
+            return;
+        }
+        int cx = width / 2;
+        int cy = (int) (height * 0.72);
+        int half = halfWidth(width);
+        int barH = 14;
+        int top = cy - barH / 2;
+        int bottom = top + barH;
+        int left = cx - half;
+        int right = cx + half;
+        int winner = s.won > 0 ? s.myColor : s.foeColor;
+        // the struck end: the loser's (one's foe's end on the right when one won)
+        int ox = s.won > 0 ? right : left;
+        int way = s.won > 0 ? -1 : 1;
+        if (t < CRACK) {
+            double k = t / CRACK;
+            State whole = new State();
+            whole.mine = s.won > 0 ? 1.0 : -1.0;
+            whole.myColor = s.myColor;
+            whole.foeColor = s.foeColor;
+            whole.age = s.age;
+            whole.won = 0;
+            c.batch(() -> {
+                frame(c, left, top, right, bottom, cx, s.age, 1.0);
+                fills(c, left, top, right, bottom, whole);
+                spikes(c, left, right, cy, barH);
+                gem(c, left - 3, cy, s.myColor, s.age);
+                gem(c, right + 3, cy, s.foeColor, s.age + 7);
+                medallion(c, cx, top, s.age, 1.0);
+                // the cracks: jagged white lines running out of the struck end across the bar, longer each tick
+                java.util.SplittableRandom r = new java.util.SplittableRandom(0x5348_4154L);
+                for (int n = 0; n < 7; n++) {
+                    double angle = (n - 3) * 0.32 + r.nextDouble() * 0.2;
+                    double reach = (0.25 + 0.75 * k) * (half * 2.0 + 20) * (0.45 + 0.55 * r.nextDouble());
+                    float x = ox;
+                    float y = cy + (float) ((r.nextDouble() - 0.5) * 6);
+                    double done = 0;
+                    while (done < reach) {
+                        double step = 6 + r.nextDouble() * 8;
+                        double a = angle + (r.nextDouble() - 0.5) * 0.9;
+                        float nx = (float) (x + way * Math.cos(a) * step);
+                        float ny = (float) (y + Math.sin(a) * step * 0.5);
+                        ny = (float) clamp(ny, top - 6, bottom + 6);
+                        line(c, x, y, nx, ny, 1.6F, withAlpha(WHITE, 240));
+                        x = nx;
+                        y = ny;
+                        done += step;
+                    }
+                }
+                // the bar flaring white as it gives, brightest at the struck end
+                int glow = withAlpha(mix(winner, WHITE, 0.75), (int) (190 * k * k));
+                c.gradient(left, top, right, bottom, glow, withAlpha(glow, (int) (120 * k * k)));
+                int hx0 = way > 0 ? ox : ox - half;
+                int hx1 = way > 0 ? ox + half : ox;
+                c.fill(hx0, top, hx1, bottom, withAlpha(WHITE, (int) (140 * k * k)));
+            });
+            return;
+        }
+        double u = t - CRACK;
+        double fade = 1.0 - clamp((u - FLY * 0.45) / (FLY * 0.55), 0.0, 1.0);
+        c.batch(() -> {
+            // the burst: a white streak along the bar's line, out of the struck end, gone in a few ticks
+            if (u < 5.0) {
+                double f = 1.0 - u / 5.0;
+                int reach = (int) ((half * 2 + 60) * (0.4 + 0.6 * u / 5.0));
+                // a lens of light from the struck end along the bar, tapering to points
+                float far = ox + way * reach;
+                float back = ox - way * 10;
+                float thick = (float) (9 * f) + 1;
+                c.shape(new float[] {back, ox, far, ox}, new float[] {cy, cy - thick, cy, cy + thick},
+                    withAlpha(mix(winner, WHITE, 0.6), (int) (200 * f)));
+                c.shape(new float[] {back, ox, far, ox}, new float[] {cy, cy - 1.5F, cy, cy + 1.5F}, withAlpha(WHITE, (int) (255 * f)));
+            }
+            // the pieces: the bar cut into columns of uneven width, each broken into shards round a point inside it (glass breaking)
+            java.util.SplittableRandom r = new java.util.SplittableRandom(0x5348_4152_4453L);
+            float y0 = top - 6;
+            float y1 = bottom + 6;
+            float x = left - 12;
+            float lastTop = y0;
+            float lastBottom = y1;
+            while (x < right + 12) {
+                float nx = (float) Math.min(right + 12, x + 9 + r.nextDouble() * 18);
+                float topR = y0 + (float) (r.nextDouble() * 3);
+                float botR = y1 - (float) (r.nextDouble() * 3);
+                float px = (float) (x + (nx - x) * (0.3 + 0.4 * r.nextDouble()));
+                float py = (float) (cy + (r.nextDouble() - 0.5) * 8);
+                float[][] corners = {{x, lastTop}, {nx, topR}, {nx, botR}, {x, lastBottom}};
+                for (int k = 0; k < 4; k++) {
+                    float[] p0 = corners[k];
+                    float[] p1 = corners[(k + 1) % 4];
+                    float[] xs = {p0[0], p1[0], px};
+                    float[] ys = {p0[1], p1[1], py};
+                    int col = k == 0 ? mix(winner, WHITE, 0.35) : k == 2 ? scale(winner, 0.55) : winner;
+                    piece(c, xs, ys, ox, cy, way, u, r, col, fade, k == 0 || k == 2);
+                }
+                x = nx;
+                lastTop = topR;
+                lastBottom = botR;
+            }
+            // the gems and the crowned medallion, flung too
+            for (int g = 0; g < 3; g++) {
+                float gx = g == 0 ? left - 3 : g == 1 ? right + 3 : cx;
+                float gy = g == 2 ? top - 6 : cy;
+                float size = g == 2 ? 10 : 7;
+                float[] xs = {gx - size, gx, gx + size, gx};
+                float[] ys = {gy, gy - size, gy, gy + size};
+                piece(c, xs, ys, ox, cy, way, u, r, g == 0 ? s.myColor : g == 1 ? s.foeColor : GOLD, fade, true);
+            }
+            // glints: white sparks thrown out of the break
+            for (int n = 0; n < 22; n++) {
+                double a = r.nextDouble() * Math.PI * 2.0;
+                double speed = 3.0 + r.nextDouble() * 6.0;
+                double life = clamp(u / (6.0 + r.nextDouble() * 8.0), 0.0, 1.0);
+                if (life >= 1.0) {
+                    continue;
+                }
+                float gx = (float) (ox + way * Math.abs(Math.cos(a)) * speed * u * 1.4);
+                float gy = (float) (cy + Math.sin(a) * speed * u * 0.7 + 0.25 * u * u);
+                float size = (float) (2.2 * (1.0 - life) + 0.4);
+                c.shape(new float[] {gx - size, gx, gx + size, gx}, new float[] {gy, gy - size * 1.6F, gy, gy + size * 1.6F},
+                    withAlpha(mix(winner, WHITE, 0.75), (int) (255 * (1.0 - life))));
+            }
+        });
+    }
+
+    /**
+     * One piece of the shattered bar (its outline at rest: {@code xs}, {@code ys}), {@code u} ticks after the burst: blown away from the
+     * struck end ({@code ox}, {@code oy}; {@code way} the way along the bar from it), fastest near it, up and down off the bar's line,
+     * its burst slowing as it goes, then falling, spinning about its middle; ink round it, its colour in it, gold on its outer edge.
+     */
+    static void piece(UiCanvas c, float[] xs, float[] ys, float ox, float oy, int way, double u, java.util.SplittableRandom r, int color,
+                      double fade, boolean gilt) {
+        float mx = 0;
+        float my = 0;
+        for (int i = 0; i < xs.length; i++) {
+            mx += xs[i] / xs.length;
+            my += ys[i] / xs.length;
+        }
+        double along = Math.abs(mx - ox);
+        double near = Math.exp(-along / 140.0);
+        double vx = way * (3.0 + 9.0 * near) * (0.6 + 0.8 * r.nextDouble());
+        double vy = (my - oy) * 0.35 + (r.nextDouble() - 0.62) * 9.0 * (0.4 + near);
+        double spin = (r.nextDouble() - 0.5) * 0.7;
+        // the burst slows (it has spent itself in 4 ticks or so), then it falls
+        double spent = 4.0 * (1.0 - Math.exp(-u / 4.0));
+        double px = mx + vx * spent;
+        double py = my + vy * spent + 0.28 * u * u;
+        double angle = spin * u;
+        double shrink = 1.0 - 0.3 * clamp(u / FLY, 0.0, 1.0);
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        int n = xs.length;
+        float[] ax = new float[n];
+        float[] ay = new float[n];
+        float[] ix = new float[n];
+        float[] iy = new float[n];
+        for (int i = 0; i < n; i++) {
+            double lx = (xs[i] - mx) * shrink;
+            double ly = (ys[i] - my) * shrink;
+            ax[i] = (float) (px + lx * cos - ly * sin);
+            ay[i] = (float) (py + lx * sin + ly * cos);
+            ix[i] = (float) (px + (lx * cos - ly * sin) * 0.8);
+            iy[i] = (float) (py + (lx * sin + ly * cos) * 0.8);
+        }
+        int alpha = (int) (255 * fade);
+        if (alpha <= 0) {
+            return;
+        }
+        c.shape(ax, ay, withAlpha(INK, alpha));
+        c.shape(ix, iy, withAlpha(color, alpha));
+        if (gilt) {
+            line(c, ax[0], ay[0], ax[1], ay[1], 1.2F, withAlpha(GOLD, alpha));
+        }
+        double catchLight = Math.max(0.0, Math.sin(angle * 2.0 + mx * 0.1));
+        if (catchLight > 0.6) {
+            c.shape(ix, iy, withAlpha(WHITE, (int) (alpha * (catchLight - 0.6) * 1.5)));
+        }
+    }
+
+    /** A line from (x0, y0) to (x1, y1), {@code w} thick. */
+    static void line(UiCanvas c, float x0, float y0, float x1, float y1, float w, int argb) {
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double l = Math.max(1.0E-6, Math.hypot(dx, dy));
+        float nx = (float) (-dy / l * w / 2.0);
+        float ny = (float) (dx / l * w / 2.0);
+        c.shape(new float[] {x0 + nx, x1 + nx, x1 - nx, x0 - nx}, new float[] {y0 + ny, y1 + ny, y1 - ny, y0 - ny}, argb);
     }
 
     /** Three gold chevrons pointing at the words ({@code way} 1 rightward). */

@@ -1,0 +1,8 @@
+The Conqueror's Haki clash's sounds (4.4.6, tools/clash_sounds.py). Every recording is CC0 1.0 (public domain) on Freesound.org; the files
+here are cut from its high-quality preview, made mono, peak-normalised and faded (a loop: its end crossfaded into its
+start). Nothing is made by hand. Thanks to every author named.
+
+clash_impact.ogg: "Anime_explosion_blast_3.wav" by Euphrosyyn, https://freesound.org/people/Euphrosyyn/sounds/529025/ (CC0 1.0), from 0.0 s, 4.79 s long
+clash_bang.ogg: "Lightening bang Impact.wav" by michael_grinnell, https://freesound.org/people/michael_grinnell/sounds/512476/ (CC0 1.0), from 0.2 s, 4.20 s long
+clash_wind.ogg: "Wind Storm Gusts, Synthesized" by Qvantor, https://freesound.org/people/Qvantor/sounds/877972/ (CC0 1.0), a loop from 4.0 s, 16.00 s long, 4.0 dB quieter
+clash_crackle.ogg: "Long Crackle 04.wav" by ironcross32, https://freesound.org/people/ironcross32/sounds/582631/ (CC0 1.0), a loop from 0.1 s, 0.30 s long, 9.0 dB quieter

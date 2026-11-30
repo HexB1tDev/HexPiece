@@ -517,6 +517,9 @@ public final class ConquerorRelease {
      * ({@link ConquerorStun#animation}).
      */
     public static void animate(ServerPlayer player, String name, int fade) {
+        if (ConquerorClash.busy(player)) {
+            return; // 4.4.6: in a clash their pose is the clash's (a charge begun or a release let go meanwhile never replaces it)
+        }
         String chosen = name;
         try {
             chosen = ConquerorStun.animation(name, ProfileServer.of(player).alignment());
@@ -524,6 +527,11 @@ public final class ConquerorRelease {
             // the original's
         }
         HakiServerController.animate(player, chosen, fade);
+    }
+
+    /** 4.4.6: a clip of the clash's own (server/ConquerorClash), played even while in it. */
+    static void clashClip(ServerPlayer player, String name, int fade) {
+        HakiServerController.animate(player, name, fade);
     }
 
     /** {@code /hp joyboy on|off}: there is no switch any more. */

@@ -2,12 +2,14 @@ package com.hexhaki.piece.client.haki;
 
 import com.hexhaki.piece.haki.BoltMesh;
 import com.hexhaki.piece.haki.ClashArt;
+import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
 import com.hexhaki.piece.network.C2SConquerorTap;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CClash;
 import com.hexhaki.piece.network.S2CConquerorClash;
 import com.hexhaki.piece.ui.ClashBarView;
+import com.hexhaki.piece.ui.ClashCutInView;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -31,6 +33,9 @@ import net.minecraftforge.fml.common.Mod;
  * impact ringed in black, each half flaring in its fighter's colour ({@link ClashArt#impact}), each fighter's Haki pouring into it
  * ({@link ClashArt#stream}), the bubble's wind ({@link ClashArt#bubble}), all drawn with the lightning (HakiBolts.draw calls
  * {@link #draw}). For the two: the bar (ui/ClashBarView) and M1 taps sent instead of attacks.
+ * 4.4.6 (haki/ClashFinale): the bar at a side, it shatters (for the two), the winner's cut-in plays for everyone who sees the clash
+ * (ui/ClashCutInView, their picture: {@link ClashPortrait}), the winner's Haki swallows the bubble, which swells in their colour
+ * ({@link ClashArt#swollen}); the server's END is its explosion ({@link ClashArt#explosion}), the winner's lightning thrown out of it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ConquerorClashFx {
@@ -44,6 +49,8 @@ public final class ConquerorClashFx {
         long wonAt = -1;
         long endAt = -1;
         long lastBurst = -100;
+        /** 4.4.6: when the struggle's next lightning bang cracks (client game tick). */
+        long nextBang = Long.MAX_VALUE;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -78,6 +85,20 @@ public final class ConquerorClashFx {
             if (m.phase() == S2CConquerorClash.START) {
                 collide(level, m, now);
             }
+            if (m.phase() != S2CConquerorClash.END) {
+                // 4.4.6: the struggle heard at the bubble's heart: the raging wind and the arcs crackling under it, until it explodes
+                Entry held = entry;
+                int id = m.id();
+                Vec3 heart = middle(m);
+                java.util.function.BooleanSupplier on = () -> ENTRIES.get(id) == held && held.endAt < 0;
+                java.util.function.DoubleSupplier swell = () -> held.won != 0 && held.wonAt >= 0 && minecraft.f_91073_ != null
+                    ? ClashFinale.swell(minecraft.f_91073_.m_46467_() - held.wonAt) : 0.0;
+                ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.2F, on,
+                    swell);
+                ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_CRACKLE, heart.f_82479_, heart.f_82480_, heart.f_82481_, 1.2F, on,
+                    swell);
+                entry.nextBang = now + 12;
+            }
         }
         entry.last = m;
         entry.v = m.v();
@@ -90,10 +111,16 @@ public final class ConquerorClashFx {
         }
         if (m.phase() == S2CConquerorClash.END && entry.endAt < 0) {
             entry.endAt = now;
+            if (entry.won == 0) {
+                entry.won = m.v() >= 0 ? 1 : -1;
+            }
             Entity loser = level.m_6815_(entry.won > 0 ? m.b() : m.a());
             Vec3 at = loser != null ? loser.m_20182_().m_82520_(0.0, 1.2, 0.0) : meeting(m, entry.won);
             int winnerColor = (entry.won > 0 ? m.colorA() : m.colorB()) & 0xFFFFFF;
             HakiBolts.clash(level, at.f_82479_, at.f_82480_, at.f_82481_, 1.2, 3.0F, winnerColor, winnerColor, m.id() * 17L + now);
+            // 4.4.6: the bubble explodes: the winner's lightning thrown out of its heart (the rest out of its skin over the next ticks)
+            Vec3 heart = middle(m);
+            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, 3.0F, winnerColor, winnerColor, m.id() * 29L + now);
         }
     }
 
@@ -111,6 +138,16 @@ public final class ConquerorClashFx {
         }
         HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
             m.id() * 7L + now);
+    }
+
+    /** The bubble's heart (world): between the two, a block up. */
+    static Vec3 middle(S2CConquerorClash m) {
+        return new Vec3((m.ax() + m.bx()) / 2.0, (m.ay() + m.by()) / 2.0 + 1.0, (m.az() + m.bz()) / 2.0);
+    }
+
+    /** The winner's colour (rgb), once there is one. */
+    static int winnerColor(Entry e) {
+        return (e.won >= 0 ? e.last.colorA() : e.last.colorB()) & 0xFFFFFF;
     }
 
     /** Where the two Haki meet with the bar at {@code v} (world). */
@@ -141,12 +178,35 @@ public final class ConquerorClashFx {
                 it.remove();
                 continue;
             }
-            // both colours' lightning tearing out of the meeting point again and again while it holds
-            if (e.endAt < 0 && now - e.lastBurst >= 9 && now - e.started >= 6) {
+            // both colours' lightning tearing out of the meeting point again and again while it holds (4.4.6: the winner's alone once
+            // the bar is at a side, faster as the bubble swells)
+            int gap = e.won == 0 ? 9 : 6;
+            if (e.endAt < 0 && now - e.lastBurst >= gap && now - e.started >= 6) {
                 e.lastBurst = now;
                 Vec3 meet = meeting(m, e.shownV);
-                HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 2.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
-                    m.id() * 131L + now);
+                int ca = e.won == 0 ? m.colorA() & 0xFFFFFF : winnerColor(e);
+                int cb = e.won == 0 ? m.colorB() & 0xFFFFFF : winnerColor(e);
+                HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 2.0F, ca, cb, m.id() * 131L + now);
+            }
+            // 4.4.6: a lightning bang cracking now and then through the struggle, somewhere round the meeting point
+            if (e.endAt < 0 && now >= e.nextBang) {
+                java.util.SplittableRandom random = new java.util.SplittableRandom(m.id() * 7919L + now);
+                e.nextBang = now + (e.won == 0 ? 28 + random.nextInt(40) : 14 + random.nextInt(14));
+                Vec3 meet = meeting(m, e.shownV);
+                double a = random.nextDouble() * Math.PI * 2.0;
+                double r = 2.0 + random.nextDouble() * m.radius() * 0.6;
+                level.m_7785_(meet.f_82479_ + Math.cos(a) * r, meet.f_82480_ + random.nextDouble() * 3.0, meet.f_82481_ + Math.sin(a) * r,
+                    com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG), SoundSource.PLAYERS,
+                    1.6F + random.nextFloat() * 0.8F, 0.85F + random.nextFloat() * 0.3F, false);
+            }
+            // 4.4.6: the explosion's lightning out of the bubble's skin, a few ticks after its heart's
+            if (e.endAt >= 0 && (now - e.endAt == 3 || now - e.endAt == 7 || now - e.endAt == 12)) {
+                java.util.SplittableRandom random = new java.util.SplittableRandom(m.id() * 977L + now);
+                Vec3 heart = middle(m);
+                double[] dir = com.hexhaki.piece.haki.Sphere.unit(random);
+                double r = m.radius() * (1.0 + ClashFinale.SWELL);
+                HakiBolts.clash(level, heart.f_82479_ + dir[0] * r, heart.f_82480_ + Math.abs(dir[1]) * r * 0.6, heart.f_82481_ + dir[2] * r,
+                    1.5, 2.5F, winnerColor(e), winnerColor(e), m.id() * 53L + now);
             }
         }
     }
@@ -193,15 +253,31 @@ public final class ConquerorClashFx {
         }
     }
 
-    /** Drawn with the Haki lightning (HakiBolts.draw), eye-centred: the impact, the two streams, the bubble. */
+    /**
+     * Drawn with the Haki lightning (HakiBolts.draw), eye-centred: the impact, the two streams, the bubble. 4.4.6: once the bar is at a
+     * side, the loser's stream dies, the impact burns in the winner's colour and the bubble swells in it; then its explosion.
+     */
     static void draw(Vec3 cam, ClientLevel level, float partial, double shine, BoltMesh.Sink sink) {
         long now = level.m_46467_();
         for (Entry e : ENTRIES.values()) {
             S2CConquerorClash m = e.last;
+            double age = now - e.started + partial;
+            double[] middle = {(m.ax() + m.bx()) / 2.0 - cam.f_82479_, (m.ay() + m.by()) / 2.0 + 1.0 - cam.f_82480_,
+                (m.az() + m.bz()) / 2.0 - cam.f_82481_};
             if (e.endAt >= 0) {
+                ClashArt.explosion(middle, m.radius(), now - e.endAt + partial, winnerColor(e), shine, sink);
                 continue;
             }
-            double age = now - e.started + partial;
+            double since = e.won != 0 && e.wonAt >= 0 ? now - e.wonAt + partial : -1.0;
+            double swell = since >= 0 ? ClashFinale.swell(since) : 0.0;
+            double gone = since >= 0 ? Math.min(1.0, since / 10.0) : 0.0;
+            int colorA = m.colorA();
+            int colorB = m.colorB();
+            if (e.won != 0) {
+                int w = winnerColor(e) | 0xFF000000;
+                colorA = BoltMesh.mix(colorA | 0xFF000000, w, gone);
+                colorB = BoltMesh.mix(colorB | 0xFF000000, w, gone);
+            }
             Vec3 meet = meeting(m, e.shownV);
             double mx = meet.f_82479_ - cam.f_82479_;
             double my = meet.f_82480_ - cam.f_82480_;
@@ -210,27 +286,62 @@ public final class ConquerorClashFx {
             double ay = m.ay() + 1.3 - meet.f_82480_;
             double az = m.az() - meet.f_82481_;
             double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
-            ClashArt.impact(mx, my, mz, ax / al, ay / al, az / al, age, m.colorA(), m.colorB(), shine, sink);
+            ClashArt.impact(mx, my, mz, ax / al, ay / al, az / al, age, colorA, colorB, shine, sink);
             double[] to = {mx, my, mz};
-            ClashArt.stream(new double[] {m.ax() - cam.f_82479_, m.ay() + 1.3 - cam.f_82480_, m.az() - cam.f_82481_}, to, age, m.colorA(), shine,
-                sink);
-            ClashArt.stream(new double[] {m.bx() - cam.f_82479_, m.by() + 1.3 - cam.f_82480_, m.bz() - cam.f_82481_}, to, age, m.colorB(), shine,
-                sink);
-            double[] middle = {(m.ax() + m.bx()) / 2.0 - cam.f_82479_, (m.ay() + m.by()) / 2.0 + 1.0 - cam.f_82480_,
-                (m.az() + m.bz()) / 2.0 - cam.f_82481_};
-            ClashArt.bubble(middle, m.radius(), age, shine, sink);
+            double shineA = e.won < 0 ? shine * (1.0 - gone) : shine;
+            double shineB = e.won > 0 ? shine * (1.0 - gone) : shine;
+            if (shineA > 0.01) {
+                ClashArt.stream(new double[] {m.ax() - cam.f_82479_, m.ay() + 1.3 - cam.f_82480_, m.az() - cam.f_82481_}, to, age, m.colorA(),
+                    shineA, sink);
+            }
+            if (shineB > 0.01) {
+                ClashArt.stream(new double[] {m.bx() - cam.f_82479_, m.by() + 1.3 - cam.f_82480_, m.bz() - cam.f_82481_}, to, age, m.colorB(),
+                    shineB, sink);
+            }
+            ClashArt.bubble(middle, m.radius() * (1.0 + ClashFinale.SWELL * swell), age, shine, sink);
+            if (e.won != 0) {
+                ClashArt.swollen(middle, m.radius(), age, swell, winnerColor(e), shine, sink);
+            }
             // the pressure wave of the collision, standing square to the line between them, its foot racing out over the ground
             ClashArt.wave(mx, my, mz, ax / al, ay / al, az / al, 1.3, m.radius() * 1.6, age, m.colorA(), m.colorB(), shine, sink);
         }
     }
 
-    /** The bar, for the two who clash. */
+    /** The bar, for the two who clash; 4.4.6: the winner's cut-in, for everyone who sees it. */
     static void hud(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, float partial) {
-        Entry e = mine();
         Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91073_ == null || minecraft.f_91074_ == null || ENTRIES.isEmpty()) {
+            return;
+        }
+        long now = minecraft.f_91073_.m_46467_();
+        int self = minecraft.f_91074_.m_19879_();
+        com.hexhaki.piece.client.ui.GuiCanvas canvas = new com.hexhaki.piece.client.ui.GuiCanvas(graphics, minecraft.f_91062_, null);
+        for (Entry x : ENTRIES.values()) {
+            S2CConquerorClash m = x.last;
+            if (x.won == 0 || x.wonAt < 0) {
+                continue;
+            }
+            double since = now - x.wonAt + partial;
+            if (ClashFinale.slide(since) <= 0.0) {
+                continue;
+            }
+            boolean aWon = x.won > 0;
+            Entity winner = minecraft.f_91073_.m_6815_(aWon ? m.a() : m.b());
+            ClashCutInView.State c = new ClashCutInView.State();
+            int align = aWon ? m.alignA() : m.alignB();
+            c.look = ClashFinale.look(align);
+            c.color = winnerColor(x) | 0xFF000000;
+            c.name = winner instanceof net.minecraft.world.entity.player.Player p ? p.m_36316_().getName() : "?";
+            c.line = ClashFinale.line(align, m.id());
+            c.since = since;
+            c.side = self == (aWon ? m.b() : m.a()) ? -1 : 1;
+            net.minecraft.world.entity.LivingEntity who = winner instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
+            ClashCutInView.draw(canvas, width, height, c, (px, feet, scale, x0, y0, x1, y1, look, color) -> ClashPortrait.draw(graphics, who, px,
+                feet, scale, x0, y0, x1, y1, look, color));
+        }
+        Entry e = mine();
         Entry ended = null;
-        if (e == null && minecraft.f_91074_ != null) {
-            int self = minecraft.f_91074_.m_19879_();
+        if (e == null) {
             for (Entry x : ENTRIES.values()) {
                 if (x.endAt >= 0 && (x.last.a() == self || x.last.b() == self)) {
                     ended = x;
@@ -238,12 +349,11 @@ public final class ConquerorClashFx {
             }
         }
         Entry show = e != null ? e : ended;
-        if (show == null || minecraft.f_91073_ == null || minecraft.f_91074_ == null) {
+        if (show == null) {
             return;
         }
         S2CConquerorClash m = show.last;
-        boolean meA = m.a() == minecraft.f_91074_.m_19879_();
-        long now = minecraft.f_91073_.m_46467_();
+        boolean meA = m.a() == self;
         double age = now - show.started + partial;
         ClashBarView.State s = new ClashBarView.State();
         s.mine = meA ? show.shownV : -show.shownV;
@@ -253,14 +363,12 @@ public final class ConquerorClashFx {
         Entity foe = minecraft.f_91073_.m_6815_(meA ? m.b() : m.a());
         s.foeName = foe instanceof net.minecraft.world.entity.player.Player p ? p.m_36316_().getName() : "?";
         s.shown = Math.min(1.0, Math.max(0.0, (age - 10.0) / (ConquerorClashRules.INTRO - 10.0)));
-        if (show.endAt >= 0) {
-            s.shown = Math.max(0.0, 1.0 - (now - show.endAt + partial) / 30.0);
-        }
         s.age = age;
         s.tap = tapLight;
         s.left = (int) Math.max(0, Math.ceil((ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST - age) / 20.0));
         s.won = show.won == 0 ? 0 : (show.won > 0) == meA ? 1 : -1;
-        ClashBarView.draw(new com.hexhaki.piece.client.ui.GuiCanvas(graphics, minecraft.f_91062_, null), width, height, s);
+        s.since = show.won != 0 && show.wonAt >= 0 ? now - show.wonAt + partial : -1.0;
+        ClashBarView.draw(canvas, width, height, s);
     }
 
     @SubscribeEvent

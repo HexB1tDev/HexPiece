@@ -167,6 +167,139 @@ public final class ClashArt {
         }
     }
 
+    /**
+     * 4.4.6: the bubble swallowed by the winner's Haki, {@code swell} 0..1 toward its explosion (haki/ClashFinale.swell): a dome of
+     * {@code color} round the two ({@code middle}, eye-centred, {@code radius}), brightest at its rim as a sphere of light is, deepening
+     * and swelling as it fills, a pulse quickening through it; its black-inked rim ring standing round it facing the eye.
+     */
+    public static void swollen(double[] middle, double radius, double age, double swell, int color, double shine, BoltMesh.Sink sink) {
+        double pulse = 0.5 + 0.5 * Math.sin(age * (0.25 + 0.6 * swell));
+        double r = radius * (1.0 + ClashFinale.SWELL * swell + 0.02 * pulse * swell);
+        double strength = (0.18 + 0.62 * swell) * (0.85 + 0.15 * pulse) * shine;
+        dome(middle, r, color, strength, sink);
+        rim(middle, r, 0.05 + 0.1 * swell, color, strength, sink);
+    }
+
+    /**
+     * 4.4.6: the bubble exploding, {@code since} ticks after it went off (to ClashFinale.BLAST): a white-hot flash filling it; its shell
+     * of the winner's {@code color} flung out (to ClashFinale.FLUNG of its radius), inked rim leading, thinning away; streaks of the
+     * colour racing out of it. The lightning thrown out of it is the clients' (HakiBolts.clash).
+     */
+    public static void explosion(double[] middle, double radius, double since, int color, double shine, BoltMesh.Sink sink) {
+        if (since < 0 || since > ClashFinale.BLAST) {
+            return;
+        }
+        double t = since / ClashFinale.BLAST;
+        double out = 1.0 - Math.pow(1.0 - t, 3.0);
+        double r = radius * (1.0 + ClashFinale.SWELL + (ClashFinale.FLUNG - 1.0 - ClashFinale.SWELL) * out);
+        double fade = 1.0 - t;
+        // the flash: the whole bubble white-hot for a few ticks
+        if (since < 6.0) {
+            double f = 1.0 - since / 6.0;
+            dome(middle, radius * (1.0 + ClashFinale.SWELL) * (0.9 + 0.2 * since / 6.0), 0xFFFFFFFF, f * shine, sink);
+            dome(middle, radius * (0.5 + 0.4 * since / 6.0), BoltMesh.mix(color | 0xFF000000, 0xFFFFFFFF, 0.6), f * shine, sink);
+        }
+        // the shell flung out, its inked rim leading
+        dome(middle, r, color, 0.9 * fade * fade * shine, sink);
+        rim(middle, r, 0.12 + 0.5 * fade, color, fade * shine, sink);
+        // streaks racing out of it
+        java.util.SplittableRandom random = new java.util.SplittableRandom(0x424C_4153_54L);
+        for (int k = 0; k < 64; k++) {
+            double[] dir = Sphere.unit(random);
+            if (dir[1] < -0.2) {
+                dir[1] = -dir[1] * 0.3;
+                dir = unit(dir);
+            }
+            double lead = r * (0.95 + 0.25 * random.nextDouble());
+            double tail = lead - radius * (0.5 + 0.7 * random.nextDouble()) * (0.3 + 0.7 * fade);
+            double[] a = {middle[0] + dir[0] * tail, middle[1] + dir[1] * tail, middle[2] + dir[2] * tail};
+            double[] b = {middle[0] + dir[0] * lead, middle[1] + dir[1] * lead, middle[2] + dir[2] * lead};
+            int hot = BoltMesh.scale(BoltMesh.mix(color | 0xFF000000, 0xFFFFFFFF, 0.5), fade * shine);
+            ribbon(a, b, 0.03 + 0.07 * fade, BoltMesh.scale(hot, 0.1), hot, true, sink);
+        }
+    }
+
+    /** A sphere of glowing light ({@code color} at {@code strength}): faint face on, bright at its rim (where one looks through more of it). */
+    static void dome(double[] middle, double r, int color, double strength, BoltMesh.Sink sink) {
+        if (strength <= 0.003) {
+            return;
+        }
+        int bands = 14;
+        int around = 28;
+        double[] q = new double[12];
+        int[] c = new int[4];
+        for (int i = 0; i < bands; i++) {
+            double t0 = Math.PI * i / bands;
+            double t1 = Math.PI * (i + 1) / bands;
+            for (int j = 0; j < around; j++) {
+                double p0 = Math.PI * 2.0 * j / around;
+                double p1 = Math.PI * 2.0 * (j + 1) / around;
+                spherePoint(middle, r, t0, p0, q, c, 0, color, strength);
+                spherePoint(middle, r, t0, p1, q, c, 1, color, strength);
+                spherePoint(middle, r, t1, p1, q, c, 2, color, strength);
+                spherePoint(middle, r, t1, p0, q, c, 3, color, strength);
+                sink.quad(true, q.clone(), c.clone());
+            }
+        }
+    }
+
+    static void spherePoint(double[] m, double r, double theta, double phi, double[] q, int[] c, int k, int color, double strength) {
+        double nx = Math.sin(theta) * Math.cos(phi);
+        double ny = Math.cos(theta);
+        double nz = Math.sin(theta) * Math.sin(phi);
+        double x = m[0] + nx * r;
+        double y = m[1] + ny * r;
+        double z = m[2] + nz * r;
+        q[k * 3] = x;
+        q[k * 3 + 1] = y;
+        q[k * 3 + 2] = z;
+        double d = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
+        double facing = Math.abs((nx * x + ny * y + nz * z) / d);
+        double rim = Math.pow(1.0 - facing, 2.4);
+        c[k] = BoltMesh.scale(color | 0xFF000000, strength * (0.07 + 0.55 * rim));
+    }
+
+    /** The sphere's outline facing the eye: a black band, {@code width} blocks, with a glowing edge of {@code color} on each side of it. */
+    static void rim(double[] middle, double r, double width, int color, double strength, BoltMesh.Sink sink) {
+        double[] f = facing(middle[0], middle[1], middle[2]);
+        if (f == null) {
+            return;
+        }
+        double d = Math.sqrt(middle[0] * middle[0] + middle[1] * middle[1] + middle[2] * middle[2]);
+        if (d <= r) {
+            return; // the eye inside it: no outline to see
+        }
+        // the outline of a sphere seen from the eye: a circle a little nearer than its middle
+        double seen = r * Math.sqrt(1.0 - (r / d) * (r / d));
+        double shift = r * r / d;
+        double[] at = {middle[0] * (1.0 - shift / d), middle[1] * (1.0 - shift / d), middle[2] * (1.0 - shift / d)};
+        double[] u = {f[0], f[1], f[2]};
+        double[] v = {f[3], f[4], f[5]};
+        double[] q = new double[12];
+        int n = 48;
+        int glow = BoltMesh.scale(color | 0xFF000000, Math.min(1.0, strength * 1.2));
+        for (int i = 0; i < n; i++) {
+            double a0 = Math.PI * 2.0 * i / n;
+            double a1 = Math.PI * 2.0 * (i + 1) / n;
+            double wob = 1.0 + 0.012 * jag(i, a0 * 10);
+            point(at, u, v, a0, seen * wob - width, q, 0);
+            point(at, u, v, a1, seen * wob - width, q, 3);
+            point(at, u, v, a1, seen * wob + width, q, 6);
+            point(at, u, v, a0, seen * wob + width, q, 9);
+            sink.quad(false, q.clone(), new int[] {BoltMesh.INK, BoltMesh.INK, BoltMesh.INK, BoltMesh.INK});
+            point(at, u, v, a0, seen * wob + width, q, 0);
+            point(at, u, v, a1, seen * wob + width, q, 3);
+            point(at, u, v, a1, seen * wob + width * 3.0, q, 6);
+            point(at, u, v, a0, seen * wob + width * 3.0, q, 9);
+            sink.quad(true, q.clone(), new int[] {glow, glow, 0, 0});
+            point(at, u, v, a0, seen * wob - width * 3.0, q, 0);
+            point(at, u, v, a1, seen * wob - width * 3.0, q, 3);
+            point(at, u, v, a1, seen * wob - width, q, 6);
+            point(at, u, v, a0, seen * wob - width, q, 9);
+            sink.quad(true, q.clone(), new int[] {0, 0, glow, glow});
+        }
+    }
+
     /** Ticks the collision's pressure wave takes to sweep out. */
     public static final double WAVE = 16.0;
 

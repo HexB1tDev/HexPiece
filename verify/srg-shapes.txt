@@ -385,6 +385,7 @@ m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
 m_269533_ (Lanl;)Z
+m_274545_ (Leox;IIIFFLbfz;)V
 m_274561_ (DDD)Lgu;
 m_276093_ (Lacp;)Z
 m_280024_ (IIIIII)V
@@ -392,6 +393,8 @@ m_280056_ (Leov;Ljava/lang/String;IIIZ)I
 m_280168_ ()Leij;
 m_280411_ (Lacq;IIIIFFIIII)V
 m_280509_ (IIIII)V
+m_280588_ (IIII)V
+m_280618_ ()V
 m_284310_ ()Ldca$d;
 m_284548_ ()Laif;
 m_286007_ (Ljava/lang/Runnable;)V

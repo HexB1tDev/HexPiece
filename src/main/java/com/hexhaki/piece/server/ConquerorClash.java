@@ -3,7 +3,9 @@ package com.hexhaki.piece.server;
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.ConquerorLightningPath;
+import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
+import com.hexhaki.piece.haki.ConquerorMix;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CConquerorClash;
 import com.hexhaki.registry.ModSounds;
@@ -37,6 +39,11 @@ import net.minecraftforge.fml.common.Mod;
  * losing. All the while a wind blows out of the bubble round them: any body (not the two) that comes inside it or near its skin is
  * blasted out level through everything in its way and falls ragdolled ({@link Blast}). The bar at a side (or the time up): the winner's
  * blow sends the loser flying level through everything, ragdolled, stunned for double the winner's longest Conqueror's stun.
+ * 4.4.6 (the owner: "posed while clashing"; "the bar shatters ... a picture of the player ... after that is when the massive bubble of
+ * haki explodes stunning the player who lost"): both pushing their will (conqueror_clash), no other clip of theirs played over it
+ * (ConquerorRelease.animate refuses them while in a clash); the bar at a side: the winner shows their will (their clip by their look),
+ * the loser is overwhelmed, the bar shatters and the winner's cut-in plays on the clients (haki/ClashFinale), the bubble swelling; at
+ * ClashFinale.EXPLODE it explodes (the sound, the shake) and the loser is blown away, stunned.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ConquerorClash {
@@ -55,6 +62,9 @@ public final class ConquerorClash {
         final int masteryB;
         final int colorA;
         final int colorB;
+        /** 4.4.6: each one's alignment (the winner's line and the look of their picture: haki/ClashFinale). */
+        final int alignA;
+        final int alignB;
         double v;
         int tapsA;
         int tapsB;
@@ -78,6 +88,8 @@ public final class ConquerorClash {
             this.masteryB = HakiData.mastery(b, HakiType.CONQUEROR);
             this.colorA = RyouServer.color(a);
             this.colorB = RyouServer.color(b);
+            this.alignA = alignment(a);
+            this.alignB = alignment(b);
         }
 
         long age() {
@@ -91,7 +103,7 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, this.masteryA, this.masteryB, (int) this.age());
+                this.colorA, this.colorB, this.masteryA, this.masteryB, (int) this.age(), this.alignA, this.alignB);
         }
     }
 
@@ -140,6 +152,15 @@ public final class ConquerorClash {
         return since == null ? 0L : Math.max(0L, player.m_9236_().m_46467_() - since);
     }
 
+    /** A player's alignment (0 if it cannot be read). */
+    static int alignment(ServerPlayer player) {
+        try {
+            return ProfileServer.of(player).alignment();
+        } catch (RuntimeException failure) {
+            return 0;
+        }
+    }
+
     /** True while {@code player} is in a clash: their release is swallowed by it, they are held where they stand. */
     public static boolean busy(Entity player) {
         return player != null && BY_PLAYER.containsKey(player.m_20148_());
@@ -186,12 +207,14 @@ public final class ConquerorClash {
         BY_PLAYER.put(best.m_20148_(), clash);
         face(clash.a, clash.atA, clash.atB);
         face(clash.b, clash.atB, clash.atA);
-        ConquerorRelease.animate(clash.a, "conqueror_clash", 4);
-        ConquerorRelease.animate(clash.b, "conqueror_clash", 4);
+        ConquerorRelease.clashClip(clash.a, "conqueror_clash", 4);
+        ConquerorRelease.clashClip(clash.b, "conqueror_clash", 4);
         Vec3 meet = meeting(clash);
         level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F, 0.8F);
         com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, com.hexhaki.piece.clash.ClashRules.SOUND, 3.0F, 0.7F);
         com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.quake", 2.5F, 0.8F);
+        // 4.4.6 (the owner: "the moment of impact (big anime explosion)"): the wills colliding, a web recording's anime blast
+        com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, ConquerorMix.CLASH_IMPACT, 6.0F, 1.0F);
         send(clash, S2CConquerorClash.START);
         try {
             com.hexhaki.fx.Impact.quake(level, meet, clash.radius * 2.5, 1.0F, 30);
@@ -286,33 +309,50 @@ public final class ConquerorClash {
                     clash.wonAt = age;
                     clash.v = clash.won;
                     ServerPlayer winner = clash.won > 0 ? clash.a : clash.b;
-                    ConquerorRelease.animate(winner, "supreme_conqueror_release", 2);
+                    ServerPlayer loser = clash.won > 0 ? clash.b : clash.a;
+                    // 4.4.6: the winner shows their will (their cut-in shows them so: haki/ClashFinale), the loser is overwhelmed
+                    ConquerorRelease.clashClip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
+                    ConquerorRelease.clashClip(loser, ClashFinale.LOSE_CLIP, 2);
+                    Vec3 meet = meeting(clash);
+                    com.hexhaki.piece.PieceSounds.playAt(winner, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.crack", 2.5F, 0.7F);
                     send(clash, S2CConquerorClash.WON);
                 } else if (age % 2 == 0) {
                     send(clash, S2CConquerorClash.TUG);
                 }
             }
-            if (age % 24 == 0) {
-                Vec3 meet = meeting(clash);
-                com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.uo.gust", 1.6F, 0.75F);
-                com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.rumble", 1.2F, 0.9F);
-            }
+            // 4.4.6: the struggle's wind and lightning are the clients' (client/haki/ClashStormSound, the lightning bangs)
             wind(clash);
             return false;
         }
-        // the winner's blow, then the loser flies
+        // 4.4.6: the bar shatters, the winner's cut-in (the clients: haki/ClashFinale), the bubble swelling in the winner's colour;
+        // then it explodes and the loser is blown away, stunned
         ServerPlayer winner = clash.won > 0 ? clash.a : clash.b;
         ServerPlayer loser = clash.won > 0 ? clash.b : clash.a;
         hold(winner, clash.won > 0 ? clash.atA : clash.atB);
-        if (age - clash.wonAt < ConquerorClashRules.FINISH) {
+        long since = age - clash.wonAt;
+        if (since < ClashFinale.EXPLODE) {
             hold(loser, clash.won > 0 ? clash.atB : clash.atA);
             wind(clash);
+            if (since == ClashFinale.CUT_IN) {
+                Vec3 m = clash.middle;
+                com.hexhaki.piece.PieceSounds.playAt(winner, m.f_82479_, m.f_82480_ + 1.0, m.f_82481_, "piece.gura.rumble", 2.5F, 0.6F);
+            }
             return false;
         }
         Vec3 meet = loser.m_20182_().m_82520_(0.0, 1.2, 0.0);
+        Vec3 mid = clash.middle.m_82520_(0.0, 1.0, 0.0);
+        clash.level.m_6263_(null, mid.f_82479_, mid.f_82480_, mid.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 6.0F,
+            0.8F);
         clash.level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F,
             0.95F);
+        com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.gura.boom", 4.0F, 0.7F);
+        com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.CLASH_IMPACT, 7.0F, 0.85F);
         com.hexhaki.piece.PieceSounds.playAt(winner, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.boom", 3.0F, 0.85F);
+        try {
+            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 3.0, 1.4F, 36);
+        } catch (RuntimeException failure) {
+            // the shake is the original's
+        }
         double dx = loser.m_20185_() - winner.m_20185_();
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));

@@ -35,6 +35,13 @@ public final class ConquerorMix {
      */
     public static final String CHARGE = "piece.conqueror.charge";
     public static final String CHARGE_HOLD = "piece.conqueror.charge_hold";
+    /** 4.4.6: the clash's own (tools/clash_sounds.py, CC0 from the web): the wills' impact (and the bubble's explosion), a lightning bang
+     * through the struggle, and the struggle's two loops (the raging wind, the arcs crackling under it). */
+    public static final String CLASH_IMPACT = "piece.conqueror.clash_impact";
+    public static final String CLASH_BANG = "piece.conqueror.clash_bang";
+    public static final String CLASH_WIND = "piece.conqueror.clash_wind";
+    public static final String CLASH_CRACKLE = "piece.conqueror.clash_crackle";
+    public static final String[] CLASH = {CLASH_IMPACT, CLASH_BANG, CLASH_WIND, CLASH_CRACKLE};
 
     /** The boom for an alignment (Alignment's: at or under -25 evil, at or over 25 good). */
     public static String explosion(int alignment) {

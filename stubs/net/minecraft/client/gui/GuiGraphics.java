@@ -14,4 +14,6 @@ public class GuiGraphics {
     /** blit(texture, x, y, width, height, u, v, uWidth, vHeight, textureWidth, textureHeight) */
     public void m_280411_(net.minecraft.resources.ResourceLocation texture, int x, int y, int width, int height, float u, float v,
         int uWidth, int vHeight, int textureWidth, int textureHeight) { throw new UnsupportedOperationException(); }
+    /** enableScissor(x0, y0, x1, y1) (4.4.6) */ public void m_280588_(int x0, int y0, int x1, int y1) { throw new UnsupportedOperationException(); }
+    /** disableScissor (4.4.6) */ public void m_280618_() { throw new UnsupportedOperationException(); }
 }

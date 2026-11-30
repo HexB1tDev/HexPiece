@@ -2856,3 +2856,51 @@ was reached while working and has been reset: continue from where it stopped.)
   isSolidRender, ChunkRenderTypeSet, RenderTypeHelper, ModelData.EMPTY.
 - NOT seen in game (only the owner can): the look should be unchanged; the gain is worked out, not measured.
 - NEXT: 113 items 2-5: the Conqueror's clash of two wills, no Ryou colour menu, the Conqueror's will by questions, a more epic release.
+
+## 116. THE OWNER, DURING 4.4.6 (verbatim) and 4.4.5's runs
+- 4.4.5's runs: Build #357, Release #236 GREEN.
+- "also the lord of the coast is far too big rn"
+- "I also want a cool free sound from the web of the moment of impact (big anime explosion) and during the struggle (lighting + strong
+  wind)" (of the Conqueror's clash: the collision's impact, and the tug: CC0 sounds from the web, as the other Haki sounds; part of 4.4.6).
+- "I dont want the circle around the player looks bad" (with a crop of the friendly cut-in preview: the rays and the light fanning out
+  round the winner's picture). So no circle round the picture in either look (the friendly rays and halo, the dark one's burning glow).
+- "the line should not be over the head, the player pointing overules the lines" (with a crop: the band's gold top edge drawn across
+  the friendly picture's head). So the picture is drawn over the band's edges (it breaks out of the band in front of them).
+- Planned: 4.4.6 the clash finale (113 item 2, in progress) with those sounds, then 4.4.7 the Lord of the Coast made smaller, then 113
+  items 3-5 (no Ryou colour menu 4.4.8, the Conqueror's will by questions 4.4.9, the more epic release 4.5.0).
+
+## 117. 4.4.6: the clash of two wills finished (113 item 2) with the owner's sounds (116)
+- The "let go" start (113 item 2's first sentence) was already so: A's release held 2 s+ meeting B's charge held 2 s+ within both radii
+  begins the clash and B's charge is let go with it (ConquerorClash.begin). Unchanged.
+- Posed: tools/conqueror_anims.py: conqueror_clash redone (BRACE: the right arm pitch -100, straight at the foe at shoulder height, torso
+  yaw -14, the left fist back at the hip; SURGE, tremor); new conqueror_will_friendly (OFFER: a hand held out low, open), conqueror_will_dark
+  (VEIL: a hand over half the face, chin down), conqueror_clash_overwhelmed (SHIELD crossed forearms, buckling into BUCKLE). Upper body
+  only, as every Conqueror clip (the owner, 2.5.1). ConquerorRelease.animate refuses every clip while ConquerorClash.busy (the original's
+  begin/releaseConqueror can no longer replace the pose); the clash's own go through ConquerorRelease.clashClip.
+- haki/ClashFinale (pure): the clock from the bar reaching a side: SHATTER 20, CUT_IN 8 to CUT_OUT 50 (slide: back-out in 5 ticks, out
+  in 4), EXPLODE 54 (the server's END), BLAST 26, SWELL 0.14, FLUNG 1.9; look(alignment): good FRIENDLY, else DARK; line(alignment,
+  clash id): 5 lines each for good, neutral, evil; winClip(look), LOSE_CLIP.
+- Server (ConquerorClash): alignments kept and sent (S2CConquerorClash alignA/alignB, PROTOCOL 31); WON: winner's will clip, loser's
+  overwhelmed clip, piece.gura.crack (glass) at the meeting point; held until EXPLODE (rumble at CUT_IN); then the explosion: two
+  supreme blasts, two booms, clash_impact, quake (radius x3, 1.4, 36), the loser thrown and stunned as before. ConquerorClashRules.FINISH
+  removed.
+- Clients: ui/ClashBarView.shatter (CRACK 4: cracks from the struck end, the bar flaring; then shards: columns 9-27 px, each 4
+  triangles round an inner point, blown from the struck end, the burst spent in ~4 ticks then falling, spinning, fading by FLY 16;
+  gems and medallion flung; glints; a tapered lens flare). ui/ClashCutInView (the band, speed lines, jagged edges, the picture via
+  Portrait drawn AFTER the edges, the line slammed in with a slanted flash, the name under it; no circle/glow/rays round the picture).
+  client/haki/ClashPortrait: InventoryScreen.renderEntityInInventoryFollowsMouse (m_274545_) under a scissor; dark: 8 copies in the
+  colour 1-2 px out pushed 80 back, then the figure tinted dark; friendly: warm copies, then full light. ConquerorClashFx: the cut-in for
+  everyone who has the clash; won: bursts in the winner's colour every 6 ticks, the loser's stream fading out, the impact turning to
+  the winner's colour, ClashArt.swollen (a rim-bright dome of the colour, inked rim, swelling); END: ClashArt.explosion (flash, shell
+  flung out to FLUNG with an inked rim, 64 thin streaks) and HakiBolts.clash from the heart (power 3) and the skin (+3, +7, +12).
+- Sounds (the owner's 116): tools/clash_sounds.py, CC0 from Freesound (licence checked): clash_impact "Anime_explosion_blast_3" by
+  Euphrosyyn (the collision and the explosion), clash_bang "Lightening bang Impact" by michael_grinnell (random through the struggle,
+  every 28-68 ticks, 14-28 once won), clash_wind loop "Wind Storm Gusts, Synthesized" by Qvantor, clash_crackle loop "Long Crackle 04"
+  by ironcross32 (its dense 0.15-0.45 s) at the bubble's heart (client/haki/ClashStormSound, a positioned loop rising with the swell,
+  faded at the explosion). The old periodic uo.gust/gura.rumble of the tug removed. Choice by spectrogram (never listened to).
+  The session's network was moved onto the owner's "HexPiece" environment (it allows freesound.org) for this.
+- Renders judged: docs/images/clash-poses-4.4.6.png, clash-shatter-4.4.6.png, clash-cutin-4.4.6.png, clash-finale-4.4.6.png
+  (tools/preview/ClashShatterPreview, CutInPreview with a stand-in figure, ClashFinalePreview).
+- NOT seen in game (only the owner can).
+- NEXT: 4.4.7 the Lord of the Coast smaller (116), then 113 items 3-5 (4.4.8 no Ryou colour menu, 4.4.9 the Conqueror's will by
+  questions, 4.5.0 the more epic release).
