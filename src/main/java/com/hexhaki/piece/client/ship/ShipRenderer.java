@@ -99,6 +99,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
         @SubscribeEvent
         public static void shipRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(PieceEntities.SHIP.get(), ShipRenderer::new);
+            event.registerEntityRenderer(PieceEntities.CANNONBALL.get(), CannonballRenderer::new); // 4.4.3
         }
     }
 }

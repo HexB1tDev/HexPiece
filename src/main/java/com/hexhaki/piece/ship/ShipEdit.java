@@ -149,6 +149,46 @@ public final class ShipEdit {
         return true;
     }
 
+    /**
+     * 4.4.3: many of her blocks taken out at once (an explosion): one new grid; what her containers there held spilled into the world
+     * where they were (it floats), their block entities gone; everyone who sees her told. Never her helm.
+     */
+    static void clear(ServerLevel level, ShipEntity ship, java.util.Collection<Integer> cells) {
+        ShipGrid g = ship.grid;
+        int[] after = g.cells.clone();
+        for (int cell : cells) {
+            if (cell < 0 || cell >= after.length || cell == ship.helmCell || after[cell] == 0) {
+                continue;
+            }
+            BlockPos at = ship.cellBlock(cell);
+            SimpleContainer open = ship.containers.remove(cell);
+            CompoundTag tag = ship.blockEntities.remove(cell);
+            if (open != null) {
+                for (int k = 0; k < open.m_6643_(); k++) {
+                    ItemStack stack = open.m_8020_(k);
+                    if (!stack.m_41619_()) {
+                        Block.m_49840_(level, at, stack);
+                    }
+                    open.m_6836_(k, ItemStack.f_41583_);
+                }
+            } else if (tag != null && tag.m_128441_("Items")) {
+                NonNullList<ItemStack> items = NonNullList.m_122780_(54, ItemStack.f_41583_);
+                ContainerHelper.m_18980_(tag, items);
+                List<ItemStack> list = items;
+                for (ItemStack stack : list) {
+                    if (!stack.m_41619_()) {
+                        Block.m_49840_(level, at, stack);
+                    }
+                }
+            }
+            level.m_46796_(2001, at, Block.m_49956_(ship.palette[after[cell]]));
+            after[cell] = 0;
+        }
+        ShipGrid ng = ShipAssembly.grid(level, g.sx, g.sy, g.sz, after, ship.palette);
+        ship.regrid(ng, ship.palette, 0, 0, 0);
+        resend(ship, new int[] {0, 0, 0});
+    }
+
     /** Her block at a cell (air outside her). */
     static BlockState at(ShipEntity ship, int x, int y, int z) {
         return ship.grid.inside(x, y, z) ? ship.palette[ship.grid.cells[ship.grid.index(x, y, z)]] : Blocks.f_50016_.m_49966_();
@@ -410,6 +450,10 @@ public final class ShipEdit {
                 net.minecraft.world.inventory.PlayerEnderChestContainer ender = player.m_36327_();
                 open(player, (id, inventory, who) -> ChestMenu.m_39237_(id, inventory, ender), "container.enderchest");
                 PieceSounds.playAt(player, w[0], w[1], w[2], "piece.ship.ender", 0.5F, 1.0F);
+                return true;
+            }
+            case "ship_cannon" -> {
+                Cannons.fromShip((ServerLevel) player.m_9236_(), player, ship, cell, state);
                 return true;
             }
             case "crafting_table" -> {

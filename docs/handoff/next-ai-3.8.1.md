@@ -2707,4 +2707,35 @@ The plan, as built:
   points of sail named right).
 - Not done (named): her sails do not move (wool blocks stay blocks: no billowing); the wind does not heel her or push her sideways;
   there is no wind sound or particle (the helm's line tells it).
-- NEXT: 107 item 5 (cannons) as 4.4.3, then 6 damage (4.4.4).
+- 4.4.2's runs: Build #354, Release #233 GREEN.
+- NEXT: 107 items 5 and 6 (cannons, damage) as 4.4.3 (112).
+
+## 112. 4.4.3: cannons, and explosions breaking a ship's blocks (107 items 5 and 6)
+- The Ship's Cannon: ship/ShipCannonBlock (HorizontalDirectionalBlock: FACING the barrel's way, placed the way one looks; use fires
+  it), model by tools/ship_cannon_model.py (rendered and judged: the first try's 45-degree boxes made the barrel and wheels spiky
+  stars and the trunnion a white rod: now pluses of two boxes, short dark trunnions; docs/images/ship-cannon-4.4.3.png), blockstates
+  by facing, item model, loot table, recipe (III / IGI / L L: iron, gunpowder, logs). The Cannonball item (icon tools/cannonball_icon.py,
+  recipe NN / NN of iron nuggets -> 2).
+- ship/Cannons.fire: RELOAD 40 ticks a cannon (keyed by its world block or ship id and cell), a cannonball and gunpowder taken from the
+  pack (gunpowder by registry name; none in creative), ship/CannonAim.aim (pure, tested: the barrel's way turned toward the look by at
+  most TURN 40 degrees, elevation LOW -10 to HIGH 35), the shot from the muzzle (BORE 0.48 up, MUZZLE 0.95 ahead) at SPEED 2.6 a tick plus
+  her way aboard, her kick back (RECOIL 0.35), LARGE_SMOKE and FLAME at the muzzle, piece.ship.cannon (the game's explosion, low).
+  Aboard: ShipEdit.interact "ship_cannon" -> Cannons.fromShip (her cell's world place, her barrel turned with her).
+- ship/Cannonball (Entity; PieceEntities.CANNONBALL MISC 0.35, tracking 10, update 5; never saved): GRAVITY 0.03, DRAG 0.996 a tick,
+  flown on both sides; the server finds the first thing on its tick's segment: the world's blocks (Level.clip), bodies (their boxes'
+  clip), ships' blocks (ShipGrid.ray in her frame; not its own ship's or its shooter in its first CLEAR 3 ticks), and bursts there
+  (Level.explode POWER 2.2: MOB interaction on the world, NONE on a ship); into the sea: a splash (piece.ship.splash), sinks, gone
+  after 30 ticks; a smoke trail. client/ship/CannonballRenderer (the coal block, shrunk to 0.32, spinning).
+- ship/ShipDamage: ExplosionEvent.Detonate (any explosion on the server): its place (Forge's Explosion.getPosition) and radius (its
+  private field read by its SRG name f_46017_ through ObfuscationReflectionHelper; 4, TNT's, if that fails); every ship within reach:
+  each of her blocks near breaks if ShipBlocks.breaks(power, luck 0.7..1.3, distance, the block's blast resistance) (the game's own
+  ray rule, the blocks between left out: tested: a shot breaks the planks it hits, not two blocks off; iron only where it strikes;
+  obsidian never; TNT planks within about four blocks); never her helm. ShipEdit.clear: all at once (one new grid), her containers'
+  contents spilled into the world where they were, levelEvent 2001 at each. Holed under her waterline her flood and buoyancy (ShipGrid)
+  settle or sink her by themselves.
+- Proven: ExplosionEvent$Detonate (getExplosion, getLevel), Explosion.getPosition (Forge's), Level.explode (m_254849_ through
+  ServerLevel), Level$ExplosionInteraction NONE and MOB, Block.getExplosionResistance (m_7325_), ParticleTypes FLAME.
+- Not done (named): ramming (land, another ship) does no damage; ships pass through each other; the cannon does not turn or recoil on
+  its block (it is a block); a cannon's swing is not shown before firing.
+- NEXT: ramming and ships meeting each other as 4.4.4 (a ship sailing into another or into land at speed breaks her bow's blocks;
+  two ships are pushed apart), then wait for the owner's word.

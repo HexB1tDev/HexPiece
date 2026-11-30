@@ -15,6 +15,10 @@ public final class PieceBlocks {
     public static final RegistryObject<Block> SHIP_HELM = BLOCKS.register("ship_helm", () -> new ShipHelmBlock(
         BlockBehaviour.Properties.m_284310_().m_60978_(2.0F).m_60955_().m_60918_(SoundType.f_56736_)));
 
+    /** 4.4.3: the Ship's Cannon (ship/ShipCannonBlock), its item in PieceItems. */
+    public static final RegistryObject<Block> SHIP_CANNON = BLOCKS.register("ship_cannon", () -> new com.hexhaki.piece.ship.ShipCannonBlock(
+        BlockBehaviour.Properties.m_284310_().m_60978_(3.0F).m_60955_().m_60918_(SoundType.f_56736_)));
+
     private PieceBlocks() {
     }
 

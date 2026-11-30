@@ -190,6 +190,9 @@ SHIP = {
     "piece.ship.gate_open": [("block.fence_gate.open", 1.0, 1.0)],
     "piece.ship.gate_close": [("block.fence_gate.close", 1.0, 1.0)],
     "piece.ship.lever": [("block.lever.click", 1.0, 1.0)],
+    # 4.4.3: a cannon's boom (the game's explosion, low and long), a shot into the sea
+    "piece.ship.cannon": [("entity.generic.explode", 1.0, 0.55), ("entity.firework_rocket.large_blast_far", 1.0, 0.5)],
+    "piece.ship.splash": [("entity.generic.splash", 1.0, 0.8), ("entity.player.splash.high_speed", 1.0, 0.7)],
 }
 
 ITSU = {

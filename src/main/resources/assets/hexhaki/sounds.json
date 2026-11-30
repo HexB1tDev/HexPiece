@@ -2485,5 +2485,43 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.ship.cannon": {
+    "subtitle": "subtitles.hexhaki.piece.ship.cannon",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:entity.firework_rocket.large_blast_far",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.splash": {
+    "subtitle": "subtitles.hexhaki.piece.ship.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

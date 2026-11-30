@@ -1,6 +1,8 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.ship.CannonAim;
 import com.hexhaki.piece.ship.RiderLegs;
+import com.hexhaki.piece.ship.ShipBlocks;
 import com.hexhaki.piece.ship.ShipDry;
 import com.hexhaki.piece.ship.ShipGrid;
 import com.hexhaki.piece.ship.ShipPhysics;
@@ -78,6 +80,7 @@ public final class ShipTests {
         regrid();
         meet();
         sails();
+        cannons();
         Check.done("ShipTests");
     }
 
@@ -642,5 +645,31 @@ public final class ShipTests {
             "the compass: blowing south it comes from the north, blowing east (+X) from the west");
         Check.that(Wind.point(0.0).startsWith("running") && Wind.point(Math.PI).equals("in irons") && Wind.point(Math.toRadians(95)).equals("on the beam"),
             "the points of sail");
+    }
+
+    /**
+     * Cannons (4.4.3): the shot goes along the barrel turned toward the gunner's look by at most 40 degrees, raised by the look between
+     * -10 and 35 degrees, always a unit way; a burst breaks wood near it and less far, iron only close, obsidian never.
+     */
+    static void cannons() {
+        double[] straight = CannonAim.aim(0, -1, 0, 0, -1);
+        Check.that(Math.abs(straight[0]) < 1.0E-9 && Math.abs(straight[1]) < 1.0E-9 && Math.abs(straight[2] + 1) < 1.0E-9, "looking down the barrel: along it");
+        double[] wide = CannonAim.aim(0, -1, 1, 0, 0);
+        double turned = Math.toDegrees(Math.acos(-wide[2]));
+        Check.near(turned, 40.0, 1.0E-6, "looking square to the side: swung to its 40 degrees (" + turned + ")");
+        double[] up = CannonAim.aim(0, -1, 0, 1, -0.2);
+        Check.near(Math.toDegrees(Math.asin(up[1])), 35.0, 1.0E-6, "looking up: raised to its highest 35");
+        double[] down = CannonAim.aim(0, -1, 0, -1, -0.2);
+        Check.near(Math.toDegrees(Math.asin(down[1])), -10.0, 1.0E-6, "looking down: lowered to its lowest -10");
+        java.util.Random r = new java.util.Random(3);
+        for (int i = 0; i < 1000; i++) {
+            double[] a = CannonAim.aim(r.nextGaussian(), r.nextGaussian(), r.nextGaussian(), r.nextGaussian(), r.nextGaussian());
+            Check.near(a[0] * a[0] + a[1] * a[1] + a[2] * a[2], 1.0, 1.0E-9, "a unit way");
+        }
+        // planks 3, iron 6, obsidian 1200: a shot's burst (2.2) breaks planks within about a block and a half, iron within half a block
+        Check.that(ShipBlocks.breaks(2.2, 1.0, 1.0, 3.0) && !ShipBlocks.breaks(2.2, 1.0, 2.0, 3.0), "a shot breaks the planks it hits, not two blocks off");
+        Check.that(ShipBlocks.breaks(2.2, 1.0, 0.3, 6.0) && !ShipBlocks.breaks(2.2, 1.0, 1.0, 6.0), "iron only where it strikes");
+        Check.that(!ShipBlocks.breaks(4.0, 1.3, 0.0, 1200.0), "obsidian never");
+        Check.that(ShipBlocks.breaks(4.0, 1.0, 3.5, 3.0) && !ShipBlocks.breaks(4.0, 1.0, 5.0, 3.0), "TNT breaks planks within about four blocks");
     }
 }

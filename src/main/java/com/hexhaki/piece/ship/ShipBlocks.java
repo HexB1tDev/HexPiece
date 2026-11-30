@@ -17,7 +17,7 @@ public final class ShipBlocks {
     /** 4.4.0: her blocks' sounds at sea (Minecraft's own: tools/vanilla_sounds.py SHIP). */
     public static final String[] SOUNDS = {"piece.ship.chest", "piece.ship.barrel", "piece.ship.ender", "piece.ship.door_open",
         "piece.ship.door_close", "piece.ship.trapdoor_open", "piece.ship.trapdoor_close", "piece.ship.gate_open", "piece.ship.gate_close",
-        "piece.ship.lever"};
+        "piece.ship.lever", "piece.ship.cannon", "piece.ship.splash"};
 
     /** 4.4.2: how much sail a block of hers is (wool 1: her sails; a banner a half, a carpet a third), by its registry path. */
     public static double sail(String path) {
@@ -31,6 +31,17 @@ public final class ShipBlocks {
             return 0.33;
         }
         return 0.0;
+    }
+
+    /** 4.4.3: how a burst's strength falls with distance (the game's explosion rays lose 0.225 every 0.3 blocks: 0.75 a block). */
+    public static final double FALL = 0.75;
+
+    /**
+     * 4.4.3: whether a block of blast {@code resistance} gives way {@code d} blocks from a burst of {@code power} (x {@code luck}, 0.7 to
+     * 1.3 as the game's own rays vary): the game's own rule along one ray, the blocks between left out.
+     */
+    public static boolean breaks(double power, double luck, double d, double resistance) {
+        return power * luck - FALL * d - (resistance + 0.3) * 0.3 > 0.0;
     }
 
     /** The land and the sea: never part of a ship. */

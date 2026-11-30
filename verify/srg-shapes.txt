@@ -32,10 +32,12 @@ f_108618_
 f_118083_
 f_119229_
 f_121853_
+f_123744_
 f_123750_
 f_123755_
 f_123759_
 f_123762_
+f_123769_
 f_123796_
 f_123797_
 f_12490_
@@ -359,6 +361,7 @@ m_252986_ (Lorg/joml/Matrix4f;FFF)Lein;
 m_253028_ ()Lorg/joml/Vector3f;
 m_253058_ ()Lorg/joml/Vector3f;
 m_25352_ (ILbmv;)V
+m_254849_ (Lbfj;DDDFLcmm$a;)Lcme;
 m_257501_ (Lcef$b;)Lcef$a;
 m_257652_ ()Lcef;
 m_257737_ (Ljava/util/function/Supplier;)Lcef$a;
@@ -637,6 +640,7 @@ m_7106_ (Lit;DDDDDD)V
 m_7200_ ()Lfbf;
 m_7270_ ()Leei;
 m_7292_ (Lbfa;)Z
+m_7325_ ()F
 m_7328_ ()J
 m_7379_ ()V
 m_7392_ (Lbfi;FFLeij;Lfjx;I)V

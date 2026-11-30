@@ -16,5 +16,6 @@ public class Block extends net.minecraft.world.level.block.state.BlockBehaviour 
     /** getStateDefinition (4.3.8) */ public net.minecraft.world.level.block.state.StateDefinition<Block, net.minecraft.world.level.block.state.BlockState> m_49965_() { throw new UnsupportedOperationException(); }
     /** getDrops(state, level, pos, blockEntity, breaker, tool) (4.4.0) */ public static java.util.List<net.minecraft.world.item.ItemStack> m_49874_(net.minecraft.world.level.block.state.BlockState state, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity, net.minecraft.world.entity.Entity breaker, net.minecraft.world.item.ItemStack tool) { throw new UnsupportedOperationException(); }
     /** popResource(level, pos, stack) (4.4.0) */ public static void m_49840_(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
+    /** getExplosionResistance (4.4.3) */ public float m_7325_() { throw new UnsupportedOperationException(); }
     /** stateById */ public static net.minecraft.world.level.block.state.BlockState m_49803_(int id) { throw new UnsupportedOperationException(); }
 }

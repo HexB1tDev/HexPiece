@@ -13,6 +13,8 @@ public abstract class Level implements LevelAccessor {
     /** setBlock(pos, state, flags) */ public boolean m_7731_(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, int flags) { throw new UnsupportedOperationException(); }
     /** mayInteract(player, pos): not spawn-protected for them */ public boolean m_7966_(net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
     /** playSound */ public void m_6263_(net.minecraft.world.entity.player.Player player, double x, double y, double z, net.minecraft.sounds.SoundEvent sound, net.minecraft.sounds.SoundSource source, float volume, float pitch) { throw new UnsupportedOperationException(); }
+    /** 4.4.3: what an explosion breaks */ public enum ExplosionInteraction { NONE, BLOCK, MOB, TNT }
+    /** explode(source, x, y, z, radius, interaction) (4.4.3) */ public Explosion m_254849_(net.minecraft.world.entity.Entity source, double x, double y, double z, float radius, ExplosionInteraction interaction) { throw new UnsupportedOperationException(); }
     /** getGameTime */ public long m_46467_() { throw new UnsupportedOperationException(); }
     /** getDayTime */ public long m_46468_() { throw new UnsupportedOperationException(); }
     /** getEntity(int) */ public net.minecraft.world.entity.Entity m_6815_(int id) { throw new UnsupportedOperationException(); }

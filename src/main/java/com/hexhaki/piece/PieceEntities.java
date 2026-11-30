@@ -57,6 +57,11 @@ public final class PieceEntities {
         EntityType.Builder.<com.hexhaki.piece.ship.ShipEntity>m_20704_(com.hexhaki.piece.ship.ShipEntity::new, MobCategory.MISC)
             .m_20699_(1.0F, 1.0F).m_20702_(16).m_20717_(20).m_20712_(HexHaki.id("ship").toString()));
 
+    /** 4.4.3: a cannon's shot (ship/Cannonball): small, fast, its way sent to clients (they fly it between the server's word). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.ship.Cannonball>> CANNONBALL = ENTITIES.register("cannonball", () ->
+        EntityType.Builder.<com.hexhaki.piece.ship.Cannonball>m_20704_(com.hexhaki.piece.ship.Cannonball::new, MobCategory.MISC)
+            .m_20699_(0.35F, 0.35F).m_20702_(10).m_20717_(5).m_20712_(HexHaki.id("cannonball").toString()));
+
     private PieceEntities() {
     }
 

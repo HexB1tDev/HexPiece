@@ -252,5 +252,10 @@
   "subtitles.hexhaki.piece.ship.trapdoor_close": "Trapdoor closes",
   "subtitles.hexhaki.piece.ship.gate_open": "Fence Gate creaks open",
   "subtitles.hexhaki.piece.ship.gate_close": "Fence Gate closes",
-  "subtitles.hexhaki.piece.ship.lever": "Lever clicks"
+  "subtitles.hexhaki.piece.ship.lever": "Lever clicks",
+  "block.hexhaki.ship_cannon": "Ship's Cannon",
+  "item.hexhaki.cannonball": "Cannonball",
+  "entity.hexhaki.cannonball": "Cannonball",
+  "subtitles.hexhaki.piece.ship.cannon": "Cannon fires",
+  "subtitles.hexhaki.piece.ship.splash": "Shot splashes"
 }
