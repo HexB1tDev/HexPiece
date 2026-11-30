@@ -2590,7 +2590,8 @@ will be the most challenging part of the mod"
 - STILL OPEN for the ships (phase 2 and 3 of 105.2, not done): building and breaking on her at sea, chests and doors at sea (use is
   refused on her blocks), mobs and items aboard, other entities and boats colliding with her (they pass through), the fog in a deep
   hold, sails and wind, cannons, damage. The server trusts a walking rider's place within 1.6 a tick (no collision check).
-- NEXT: check 4.3.8's runs (Build and Release) green; then the owner's word in game on 4.3.8 (the ships) and on 4.3.7, 4.3.6, 4.3.5,
+- 4.3.8's runs: Build #349 and Release #229 GREEN (v4.3.8 is the latest release).
+- NEXT: the owner's word in game on 4.3.8 (the ships) and on 4.3.7, 4.3.6, 4.3.5,
   4.3.4 (the Itsumade), 4.3.3 (the talk): write it verbatim here, fix, render, release (4.3.9 next).
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):

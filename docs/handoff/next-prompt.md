@@ -33,7 +33,7 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) check 4.3.8's runs are green (THE BUILDABLE SHIPS, first part, released: section 106 has everything:
+Do next, in this order: (1) 4.3.8's runs were green (Build #349, Release #229: THE BUILDABLE SHIPS, first part, released: section 106 has everything:
 the re-read's fixes, the helm, what is still open; 105 the owner's request, the study and the design); (2) the owner's word in game on
 4.3.8 (the ships), 4.3.7 (the Itsumade's moves after the GIFs, 104), 4.3.6 (the tail's mane on top, 103), 4.3.5 and 4.3.4 (the
 Itsumade, 102), 4.3.3 (the talk, 101), and the earlier ones: write it verbatim into the handoff, fix, render, release (4.3.9 next);
