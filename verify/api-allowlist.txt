@@ -493,3 +493,6 @@ M net/minecraft/client/renderer/RenderType m_110497_ (Lnet/minecraft/resources/R
 
 # --- 4.5.7: one's own name tag never drawn on one's own screen (client/NameTitlesClient.ownTag) -----------------------------------------
 M net/minecraftforge/client/event/RenderNameTagEvent getEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] 1.20.1 client/event/RenderNameTagEvent.java line 36 "public class RenderNameTagEvent extends EntityEvent" (import net.minecraftforge.event.entity.EntityEvent, line 14): getEntity is EntityEvent's, proven; the original's GoreClient handles this event
+
+# --- 4.5.8: the sides' ships fight (ship/NpcShips' duels; their +Z cannons face south) --------------------------------------------------
+F net/minecraft/core/Direction SOUTH Lnet/minecraft/core/Direction;   # [srg] joined.tsrg ha (C_4687_ Direction) "d SOUTH 122336", beside "c NORTH 122335" proven (enum constants keep their names)

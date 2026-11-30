@@ -393,6 +393,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return other instanceof ServerPlayer player && ProfileServer.of(player).faction() == this.faction().enemy();
     }
 
+    /** 4.5.8: its foe, for ship/ShipCrowd (aboard a ship it closes on them across her deck). */
+    @Override
+    public LivingEntity crewFoe() {
+        return this.foe;
+    }
+
     LivingEntity findFoe() {
         LivingEntity hurtBy = this.m_21188_();
         if (hurtBy != null && this.foeOrRevenge(hurtBy) && hurtBy.m_20280_(this) < SeaRules.CHASE * SeaRules.CHASE) {

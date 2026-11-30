@@ -67,7 +67,31 @@ public final class Cannons {
         }
         LAST.put(key, now);
         // 4.4.4 (the owner: "the cannons should shoot forward from the barrel, not where the player is looking")
-        double[] way = CannonAim.barrel(bx, bz);
+        shoot(level, gunner.m_19879_(), x, y, z, CannonAim.barrel(bx, bz), ship);
+    }
+
+    /**
+     * 4.5.8: a cannon of a side's ship fired by her crew at her foe (ship/NpcShips' duels): no gunner's pack (her powder and shot are
+     * her own), the shot along {@code way} (laid by ShipDuel.elevation, within the barrel's swing: CannonAim.aim), credited to
+     * {@code shooter} (her captain's id, or -1). False while that cannon is still being loaded.
+     */
+    static boolean fromNpc(ServerLevel level, ShipEntity ship, int cell, double[] way, int shooter) {
+        long now = level.m_46467_();
+        String key = "s" + ship.m_19879_() + ":" + cell;
+        Long last = LAST.get(key);
+        if (last != null && now - last < RELOAD) {
+            return false;
+        }
+        LAST.put(key, now);
+        ShipGrid g = ship.grid;
+        double[] o = new double[3];
+        ship.physics.toWorld(cell % g.sx + 0.5, cell / (g.sx * g.sz) + BORE, (cell / g.sx) % g.sz + 0.5, o);
+        shoot(level, shooter, o[0], o[1], o[2], way, ship);
+        return true;
+    }
+
+    /** The shot itself: from the muzzle along {@code way} (unit), with her way and her kick back when fired from a ship. */
+    static void shoot(ServerLevel level, int shooter, double x, double y, double z, double[] way, ShipEntity ship) {
         double mx = x + way[0] * MUZZLE;
         double my = y + way[1] * MUZZLE;
         double mz = z + way[2] * MUZZLE;
@@ -85,14 +109,14 @@ public final class Cannons {
             ship.physics.vx -= way[0] * RECOIL;
             ship.physics.vz -= way[2] * RECOIL;
         }
-        ball.shooter = gunner.m_19879_();
+        ball.shooter = shooter;
         ball.m_6034_(mx, my, mz);
         ball.m_20334_(way[0] * SPEED + sx, way[1] * SPEED, way[2] * SPEED + sz);
         level.m_7967_(ball);
         level.m_8767_(ParticleTypes.f_123755_, mx, my, mz, 16, 0.25, 0.25, 0.25, 0.04);
         level.m_8767_(ParticleTypes.f_123744_, mx, my, mz, 6, 0.12, 0.12, 0.12, 0.02);
         level.m_6263_(null, mx, my, mz, com.hexhaki.piece.PieceSounds.event("piece.ship.cannon"), SoundSource.BLOCKS, 2.5F,
-            0.9F + gunner.m_217043_().m_188501_() * 0.2F);
+            0.9F + level.m_213780_().m_188501_() * 0.2F);
     }
 
     /** A cannonball and gunpowder taken from the gunner's pack (both, or neither). */

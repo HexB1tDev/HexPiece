@@ -60,6 +60,13 @@ public final class NpcShips {
         java.util.UUID striker;
         long struck;
         int captainRank;
+        /** 4.5.8: the ship she fights (null: none), her captain, when her next shot and her next leap come, her cannons by grid. */
+        ShipEntity foe;
+        SeaFighter captain;
+        long nextShot;
+        long nextLeap;
+        int[] cannons = new int[0];
+        int cannonsFor = Integer.MIN_VALUE;
 
         Npc(ShipEntity ship, Faction side, long seen) {
             this.ship = ship;
@@ -280,14 +287,345 @@ public final class NpcShips {
         return Faction.UNSET;
     }
 
+    // ------------------------------------------------------------------------------------------------------------------ 4.5.8: duels
+
+    /**
+     * 4.5.8 (the owner: "Pirates and Marines will fight eachother if 2 ships cross paths (this has to be very careful in order to
+     * minimize lag and possible bugs)"): every 20 ticks, each side's ship near a player (only there: nothing fights where no one sees)
+     * keeps or finds her foe within ShipDuel.RANGE (a ship of the other side, or a player's ship with someone of the other side aboard;
+     * one duel to an area), turns her broadside to it (ShipDuel.course: her course, sail() steers it and still turns her off the land),
+     * fires one cannon of the side that bears every 3 to 5 seconds, and within ShipDuel.BOARD sends one of her crew leaping across.
+     */
+    static void duels(ServerLevel level, long now) {
+        for (Npc n : SHIPS) {
+            if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null) {
+                n.foe = null;
+                continue;
+            }
+            if (n.foe != null && (n.foe.m_213877_() || n.foe.physics == null || sinking(n.foe) || !enemy(n, n.foe)
+                || n.foe.m_20280_(n.ship) > ShipDuel.BREAK * ShipDuel.BREAK)) {
+                n.foe = null;
+            }
+            if (!playerNear(level, n.ship, STEER_NEAR)) {
+                continue;
+            }
+            if (n.foe == null) {
+                n.foe = findFoe(level, n);
+                if (n.foe == null) {
+                    continue;
+                }
+                n.nextShot = now + 40 + level.m_213780_().m_188503_(40);
+                n.nextLeap = now + ShipDuel.LEAP_EVERY;
+                Npc other = npc(n.foe);
+                if (other != null && other.foe == null) {
+                    other.foe = n.ship;
+                    other.nextShot = now + 40 + level.m_213780_().m_188503_(40);
+                    other.nextLeap = now + ShipDuel.LEAP_EVERY;
+                }
+            }
+            ShipPhysics s = n.ship.physics;
+            ShipPhysics f = n.foe.physics;
+            double d = Math.hypot(f.x - s.x, f.z - s.z);
+            n.course = ShipDuel.course(ShipDuel.bearing(f.x - s.x, f.z - s.z), s.yaw, d, ShipDuel.way(f.vx, f.vz));
+            if (now >= n.nextShot) {
+                n.nextShot = now + (fire(level, n) ? ShipDuel.SHOT_LEAST + level.m_213780_().m_188503_(ShipDuel.SHOT_MOST - ShipDuel.SHOT_LEAST + 1)
+                    : 20);
+            }
+            if (d <= ShipDuel.BOARD && now >= n.nextLeap) {
+                n.nextLeap = now + ShipDuel.LEAP_EVERY;
+                leap(level, n, now);
+            }
+        }
+    }
+
+    static boolean playerNear(ServerLevel level, ShipEntity ship, double reach) {
+        for (Player p : level.m_6907_()) {
+            if (p.m_20280_(ship) < reach * reach) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code ship} is {@code n}'s enemy: a ship of the other side, or a player's ship with someone of the other side aboard. */
+    static boolean enemy(Npc n, ShipEntity ship) {
+        Faction side = side(ship);
+        if (side != Faction.UNSET) {
+            return side == n.side.enemy();
+        }
+        for (net.minecraft.world.entity.Entity e : ship.m_20197_()) {
+            if (e instanceof net.minecraft.server.level.ServerPlayer p && !p.m_7500_() && !p.m_5833_()
+                && com.hexhaki.piece.server.ProfileServer.of(p).faction() == n.side.enemy()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Her nearest enemy within ShipDuel.RANGE that is not sinking and not fighting another (a side's ship), unless another duel is going
+     * on within twice that of her (one duel to an area).
+     */
+    static ShipEntity findFoe(ServerLevel level, Npc n) {
+        for (Npc m : SHIPS) {
+            if (m != n && m.foe != null && m.foe != n.ship && m.ship.m_20280_(n.ship) < 4.0 * ShipDuel.RANGE * ShipDuel.RANGE) {
+                return null;
+            }
+        }
+        ShipEntity best = null;
+        double nearest = ShipDuel.RANGE * ShipDuel.RANGE;
+        double r = ShipDuel.RANGE;
+        double cx = n.ship.m_20185_();
+        double cy = n.ship.m_20186_();
+        double cz = n.ship.m_20189_();
+        for (ShipEntity other : level.m_45976_(ShipEntity.class, new AABB(cx - r, cy - 32.0, cz - r, cx + r, cy + 32.0, cz + r))) {
+            if (other == n.ship || other.physics == null || other.m_213877_() || sinking(other) || !enemy(n, other)) {
+                continue;
+            }
+            Npc o = npc(other);
+            if (o != null && o.foe != null && o.foe != n.ship) {
+                continue;
+            }
+            double d = other.m_20280_(n.ship);
+            if (d < nearest) {
+                nearest = d;
+                best = other;
+            }
+        }
+        return best;
+    }
+
+    /** Her cannons' cells (ShipCannonBlock), found again when her blocks change. */
+    static int[] cannons(Npc n) {
+        if (n.cannonsFor != n.ship.gridVersion) {
+            java.util.List<Integer> found = new ArrayList<>();
+            int[] cells = n.ship.grid.cells;
+            for (int i = 0; i < cells.length; i++) {
+                if (cells[i] != 0 && n.ship.palette[cells[i]].m_60734_() instanceof ShipCannonBlock) {
+                    found.add(i);
+                }
+            }
+            n.cannons = found.stream().mapToInt(Integer::intValue).toArray();
+            n.cannonsFor = n.ship.gridVersion;
+        }
+        return n.cannons;
+    }
+
+    /**
+     * One shot at her foe: of her cannons whose barrel's swing bears on it (CannonAim.TURN), the one that bears best; laid by the shot's
+     * own flight (ShipDuel.elevation) on where her foe will be when it arrives (their ways' difference), scattered a little
+     * (ShipDuel.SCATTER: not every shot strikes). False if none bears or she is out of reach.
+     */
+    static boolean fire(ServerLevel level, Npc n) {
+        ShipPhysics s = n.ship.physics;
+        ShipPhysics f = n.foe.physics;
+        ShipGrid g = n.ship.grid;
+        int best = -1;
+        double bestDot = Math.cos(CannonAim.TURN);
+        double[] bx = new double[2];
+        double[] o = new double[3];
+        double[] w = new double[3];
+        for (int cell : cannons(n)) {
+            net.minecraft.core.Direction facing = n.ship.state(cell).m_61143_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_);
+            s.turn(facing.m_122429_(), 0.0, facing.m_122431_(), w);
+            s.toWorld(cell % g.sx + 0.5, cell / (g.sx * g.sz) + Cannons.BORE, (cell / g.sx) % g.sz + 0.5, o);
+            double tx = f.x - o[0];
+            double tz = f.z - o[2];
+            double l = Math.hypot(tx, tz);
+            double lw = Math.hypot(w[0], w[2]);
+            double dot = l < 1.0E-6 || lw < 1.0E-6 ? -1.0 : (tx * w[0] + tz * w[2]) / (l * lw);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = cell;
+                bx[0] = w[0];
+                bx[1] = w[2];
+            }
+        }
+        if (best < 0) {
+            return false;
+        }
+        s.toWorld(best % g.sx + 0.5, best / (g.sx * g.sz) + Cannons.BORE, (best / g.sx) % g.sz + 0.5, o);
+        double tx = f.x - o[0];
+        double tz = f.z - o[2];
+        double d = Math.hypot(tx, tz);
+        double e = ShipDuel.elevation(d, f.y - o[1]);
+        if (Double.isNaN(e) || d > ShipDuel.FIRE_RANGE) {
+            return false;
+        }
+        // where she will be when the shot gets there (the shot carries her own way: their difference), laid again for that
+        int ticks = ShipDuel.flight(e, d);
+        tx += (f.vx - s.vx) * 0.05 * ticks;
+        tz += (f.vz - s.vz) * 0.05 * ticks;
+        d = Math.hypot(tx, tz);
+        e = ShipDuel.elevation(d, f.y - o[1]);
+        if (Double.isNaN(e)) {
+            return false;
+        }
+        java.util.Random rnd = new java.util.Random(level.m_46467_() * 31L + n.ship.m_19879_());
+        double across = rnd.nextGaussian() * ShipDuel.SCATTER;
+        e += rnd.nextGaussian() * ShipDuel.SCATTER_UP;
+        double c = Math.cos(across);
+        double sn = Math.sin(across);
+        double lx = (tx * c - tz * sn) / d;
+        double lz = (tx * sn + tz * c) / d;
+        double[] way = CannonAim.aim(bx[0], bx[1], lx * Math.cos(e), Math.sin(e), lz * Math.cos(e));
+        int shooter = n.captain != null && n.captain.m_6084_() ? n.captain.m_19879_() : -1;
+        return Cannons.fromNpc(level, n.ship, best, way, shooter);
+    }
+
+    /** 4.5.8: a fighter leaping across to her foe: where from, where to (her foe's frame, or beside one of the other side aboard). */
+    static final class Leap {
+        final SeaFighter who;
+        final Npc from;
+        final ShipEntity to;
+        final double lx;
+        final double ly;
+        final double lz;
+        final net.minecraft.world.entity.Entity beside;
+        final double[] start;
+        int tick;
+
+        Leap(SeaFighter who, Npc from, ShipEntity to, double lx, double ly, double lz, net.minecraft.world.entity.Entity beside, double[] start) {
+            this.who = who;
+            this.from = from;
+            this.to = to;
+            this.lx = lx;
+            this.ly = ly;
+            this.lz = lz;
+            this.beside = beside;
+            this.start = start;
+        }
+    }
+
+    static final List<Leap> LEAPS = new ArrayList<>();
+
+    /**
+     * One of her crew (not her captain while others are left) leaps across to her foe: onto a free place of a side's ship's deck
+     * (ShipPlans.crewSpots), or beside one of the other side aboard a player's ship. Off her deck at once, carried over in a hop
+     * (ShipDuel.leap, ShipDuel.LEAP_TICKS) to where that place is then (her foe moves), and aboard there.
+     */
+    static void leap(ServerLevel level, Npc n, long now) {
+        List<SeaFighter> ready = new ArrayList<>();
+        for (SeaFighter f : n.crew) {
+            boolean leaping = false;
+            for (Leap l : LEAPS) {
+                leaping |= l.who == f;
+            }
+            if (f.m_6084_() && f.m_20202_() == n.ship && !leaping) {
+                ready.add(f);
+            }
+        }
+        if (ready.size() > 1) {
+            ready.remove(n.captain);
+        }
+        if (ready.isEmpty()) {
+            return;
+        }
+        SeaFighter who = ready.get(level.m_213780_().m_188503_(ready.size()));
+        Npc other = npc(n.foe);
+        double lx = Double.NaN;
+        double ly = Double.NaN;
+        double lz = Double.NaN;
+        net.minecraft.world.entity.Entity beside = null;
+        if (other != null) {
+            ShipPlans.Plan plan = other.side == Faction.PIRATE ? ShipPlans.pirate() : ShipPlans.marine();
+            double[][] spots = ShipPlans.crewSpots(plan, 8);
+            double[] spot = spots[level.m_213780_().m_188503_(spots.length)];
+            lx = spot[0];
+            ly = ShipPlans.DECK + 1;
+            lz = spot[1];
+        } else {
+            for (net.minecraft.world.entity.Entity e : n.foe.m_20197_()) {
+                if (e instanceof net.minecraft.server.level.ServerPlayer p && enemyPlayer(n, p)) {
+                    beside = p;
+                }
+            }
+            if (beside == null) {
+                return;
+            }
+        }
+        double[] start = {who.m_20185_(), who.m_20186_(), who.m_20189_()};
+        n.ship.letGo(who);
+        LEAPS.add(new Leap(who, n, n.foe, lx, ly, lz, beside, start));
+    }
+
+    static boolean enemyPlayer(Npc n, net.minecraft.server.level.ServerPlayer p) {
+        return !p.m_7500_() && !p.m_5833_() && com.hexhaki.piece.server.ProfileServer.of(p).faction() == n.side.enemy();
+    }
+
+    /** Each tick: every leaper carried along its hop; landed, aboard her foe (a side's ship's crew now, or loose on a player's ship). */
+    static void leaps(ServerLevel level) {
+        for (Iterator<Leap> it = LEAPS.iterator(); it.hasNext(); ) {
+            Leap l = it.next();
+            SeaFighter who = l.who;
+            boolean gone = l.to.m_213877_() || l.to.physics == null || sinking(l.to);
+            if (!who.m_6084_() || gone || who.m_20159_()) {
+                if (gone && who.m_6084_()) {
+                    loose(l); // her foe went down under it: it falls where it is
+                }
+                it.remove();
+                continue;
+            }
+            double[] end = new double[3];
+            if (l.beside != null) {
+                end[0] = l.beside.m_20185_();
+                end[1] = l.beside.m_20186_();
+                end[2] = l.beside.m_20189_();
+            } else {
+                l.to.physics.toWorld(l.lx, l.ly, l.lz, end);
+            }
+            l.tick++;
+            double[] at = ShipDuel.leap(l.start, end, l.tick / (double) ShipDuel.LEAP_TICKS);
+            who.m_6034_(at[0], at[1], at[2]);
+            who.m_20334_(0.0, 0.0, 0.0);
+            who.f_19789_ = 0.0F;
+            float yaw = (float) Math.toDegrees(Math.atan2(-(end[0] - l.start[0]), end[2] - l.start[2]));
+            who.m_146922_(yaw);
+            who.f_20883_ = yaw;
+            who.f_20885_ = yaw;
+            if (l.tick < ShipDuel.LEAP_TICKS) {
+                continue;
+            }
+            it.remove();
+            if (l.beside != null) {
+                // beside the one it leapt at, on their ship (no room: it lands where it is); no side's crew any more either way
+                if (l.beside.m_20202_() == l.to) {
+                    ShipCrowd.boardBeside(l.beside, who);
+                }
+                loose(l);
+                continue;
+            }
+            ShipCrowd.board(l.to, who, l.lx, l.ly, l.lz);
+            // her foe's crew now (gone with her, never left behind as a stranger)
+            l.from.crew.remove(who);
+            Npc other = npc(l.to);
+            if (other != null) {
+                other.crew.add(who);
+                who.getPersistentData().m_128359_(CREW_TAG, l.to.m_20148_().toString());
+            } else {
+                who.getPersistentData().m_128473_(CREW_TAG);
+            }
+        }
+    }
+
+    /** A leaper no longer of any ship's crew: off her list, her tag taken off (an ordinary fighter where it is). */
+    static void loose(Leap l) {
+        l.from.crew.remove(l.who);
+        l.who.getPersistentData().m_128473_(CREW_TAG);
+    }
+
     @SubscribeEvent
     public static void levelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
             return;
         }
         long now = level.m_46467_();
+        if (!LEAPS.isEmpty()) {
+            leaps(level);
+        }
         if (now % 20 == 0 && !SHIPS.isEmpty()) {
             integrity(level, now);
+            duels(level, now);
             for (Npc n : SHIPS) {
                 sail(level, n);
             }
@@ -431,9 +769,16 @@ public final class NpcShips {
         BlockState[] states = new BlockState[plan.palette().length];
         states[0] = Blocks.f_50016_.m_49966_();
         for (int i = 1; i < states.length; i++) {
-            String[] id = plan.palette()[i].split(":", 2);
+            // 4.5.8: "[facing=south]" turns a cannon's barrel to +Z (ShipPlans.CANNON_SOUTH)
+            String name = plan.palette()[i];
+            boolean south = name.endsWith("[facing=south]");
+            String[] id = (south ? name.substring(0, name.indexOf('[')) : name).split(":", 2);
             Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id[0], id[1]));
             states[i] = block == null ? Blocks.f_50016_.m_49966_() : block.m_49966_();
+            if (south && block instanceof ShipCannonBlock) {
+                states[i] = states[i].m_61124_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_,
+                    net.minecraft.core.Direction.SOUTH);
+            }
         }
         ShipGrid grid = ShipAssembly.grid(level, plan.sx(), plan.sy(), plan.sz(), plan.cells().clone(), states);
         ShipEntity ship = PieceEntities.SHIP.get().m_20615_(level);
@@ -476,6 +821,7 @@ public final class NpcShips {
             fighter.setup(SeaRules.look(tier, level.m_213780_().m_188503_(16)), styles[level.m_213780_().m_188503_(styles.length)]);
             if (i == 0) {
                 npc.captainRank = fighter.seaRank();
+                npc.captain = fighter;
             }
             fighter.getPersistentData().m_128359_(CREW_TAG, npc.ship.m_20148_().toString());
             level.m_7967_(fighter);

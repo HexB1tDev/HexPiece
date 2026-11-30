@@ -5,7 +5,7 @@ package com.hexhaki.piece.ship;
  * code (pure, previewed by tools/preview/ShipPlanShots, tested in ShipTests): a pirate brig and a marine frigate, the same hull (27
  * long, 9 wide, a closed hold under her deck, a raised quarterdeck with the helm, bulwarks with four gun ports and their cannons) and
  * two square-rigged masts; the pirate's sails black with a Jolly Roger at the masthead, the marine's white with a blue band and a blue
- * pennant. Her blocks are block ids (the server turns them into blocks); +X is her bow, +Y up, +Z her port side.
+ * pennant. Her blocks are block ids (the server turns them into blocks); +X is her bow, +Y up, +Z her starboard side (her right).
  */
 public final class ShipPlans {
     private ShipPlans() {
@@ -43,6 +43,11 @@ public final class ShipPlans {
     static final String HELM = "hexhaki:ship_helm";
     static final String CANNON = "hexhaki:ship_cannon";
     /**
+     * 4.5.8: the cannons on her +Z side, their barrels out over that side (a cannon's own state faces north, -Z: 4.5.4's port guns
+     * pointed in across her deck). NpcShips reads the "[facing=south]".
+     */
+    static final String CANNON_SOUTH = CANNON + "[facing=south]";
+    /**
      * 4.5.7 (the owner: "they're going sideways", the frigate in their picture lying over on her side): her ballast, stone laid on her
      * hold's floor amidships, three wide (the hold is closed: never seen). Without it her weight stood at her deck's height over a
      * hull nine wide, she was top-heavy and the swell laid her over about 15 degrees, where she stayed; with it she floats upright and
@@ -78,7 +83,8 @@ public final class ShipPlans {
         int sy = HEIGHT;
         int sz = BEAM;
         int[] cells = new int[sx * sy * sz];
-        String[] palette = {null, HULL, KEEL, DECKING, RAIL, MAST, sail, band, flag, HELM, CANNON, "minecraft:white_wool", BALLAST};
+        String[] palette = {null, HULL, KEEL, DECKING, RAIL, MAST, sail, band, flag, HELM, CANNON, "minecraft:white_wool", BALLAST,
+            CANNON_SOUTH};
         int mid = BEAM / 2;
         // the hull: a shell, rounder low down, a hold floor at y 1, the deck at DECK; the keel along her bottom
         for (int x = 0; x < LENGTH; x++) {
@@ -146,7 +152,7 @@ public final class ShipPlans {
                 while (get(cells, sx, sz, x, DECK + 1, zz) == 0 && zz != mid) {
                     zz += z == 0 ? 1 : -1;
                 }
-                set(cells, sx, sz, x, DECK + 1, zz, 10);
+                set(cells, sx, sz, x, DECK + 1, zz, z == 0 ? 10 : 13);
             }
         }
         // two masts, square-rigged: a course and a topsail on each, across her

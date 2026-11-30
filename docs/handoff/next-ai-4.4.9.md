@@ -26,7 +26,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.4 | the sides' ships at sea with crews (section 7d) | Build #370, Release #245 |
 | 4.5.5 | the sides' ships sink (section 7d) | Build #371, Release #246 |
 | 4.5.6 | the sides' ships sail (section 7d) | Release #247 GREEN; Build #372 cancelled by the handoff push, Build #373 (same code + docs) GREEN |
-| 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | pushed; runs: see below |
+| 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | Build #375, Release #248: GREEN |
+| 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | pushed; runs: see section 7f |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -399,6 +400,37 @@ minimize lag and possible bugs"). One version a step, each released and green be
 - `/hexpiece ship pirate|marine` (PieceCommands.ship -> NpcShips.spawnNear): deep open sea 36 to 72 blocks off (where the player
   looks first, then round), broadside to the player, crewed; past the world's cap of 4 and the 200-block spacing (a test).
 - NEXT: 4.5.8 the ships fighting (the NEXT line above).
+
+### 7f. 4.5.8 BUILT: the ships fighting (section 2 item 9, "Pirates and Marines will fight eachother if 2 ships cross paths")
+- ship/ShipDuel (pure; ShipTests.duels): RANGE 64 (a duel begins), BREAK 96 (it ends), the band NEAR 17 .. FAR 34; course(bearing,
+  yaw, distance, foeWay): within the band abeam less CLOSING 0.2 (drawing in), farther pi/4 (closing), nearer abeam plus CLOSING
+  (bearing off only a little: a sharp turn away swung her stern into her foe: 13% of a duel's ticks with hulls meeting in the sim);
+  the side that runs her foe's way (way(vx, vz), NaN when still: then her own heading). Two ships circling each other cannot come
+  nearer than twice their turning circle (~22): running alongside, they close to board. elevation(d, rise): the lowest elevation
+  (CannonAim.LOW..HIGH) whose shot (flown tick by tick as Cannonball: SPEED, GRAVITY, DRAG) passes there, NaN out of reach;
+  flight(e, d) ticks; SHOT 60..100 ticks, FIRE_RANGE 60, SCATTER 1.6 deg across, 0.6 up; BOARD 20, LEAP_EVERY 60, LEAP_TICKS 16,
+  LEAP_HEIGHT 3.5, leap(from, to, t) the hop.
+- NpcShips.duels every 20 ticks (before sail(), which steers n.course and still turns her off land): only ships with a player
+  within STEER_NEAR 160; foe kept until gone, sinking, no longer an enemy or past BREAK; findFoe: the nearest enemy within RANGE
+  (a side's ship of the other side, or a player's ship with a non-creative player of the other side aboard), not fighting another,
+  and no other duel within 128 (one duel to an area); paired both ways. fire(): of her ShipCannonBlock cells (cached by
+  gridVersion), the one whose barrel bears best within CannonAim.TURN; elevation on her foe's centre (y: her com), led by their
+  velocity difference x flight, scattered (Random seeded by time and id), CannonAim.aim -> Cannons.fromNpc (no ammo, reload
+  RELOAD 40 per cannon, shooter: her captain's id): Cannons.shoot is the old fire's shot part (recoil, smoke, the boom).
+  leap(): a ready crew member (alive, riding her, not leaping; the captain last) letGo off her, LEAPS ticked every tick (setPos
+  along the hop to where the place is now: her foe's ShipPlans.crewSpots spot in her frame, or beside an enemy player on a player's
+  ship), then ShipCrowd.board (her foe's crew list and CREW_TAG now) or ShipCrowd.boardBeside (tag removed: loose). Her foe gone
+  mid-leap: it falls where it is, loose.
+- Crew.crewFoe (default null; SeaFighter returns its foe) -> ShipCrowd.steer chases it across the deck (SeaFighter keeps its foe
+  its own way, never Minecraft's target, so 4.4.1's chase never ran for them: crew stood still unless a foe came within STRIKE).
+- ShipPlans.CANNON_SOUTH ("hexhaki:ship_cannon[facing=south]", palette 13) for the +Z (starboard) guns: a cannon's default state
+  faces north, so 4.5.4's starboard guns pointed in across her deck. NpcShips.spawn reads "[facing=south]". ShipTests.plans checks
+  each cannon points out. New proof: Direction.SOUTH ([srg] joined.tsrg "d SOUTH 122336").
+- Render judged: docs/images/ship-duel-4.5.8.png (tools/preview/DuelTracks: the brig and the frigate dueling 4 minutes from above,
+  their tracks, every shot where it fell): they run alongside 13.6+ apart, hulls never meet (meeting() checked every tick), 94% of
+  the time within boarding, ~3 in 4 shots strike (seeds 5, 11, 23, 42, 77 alike). Defects named: the sheet's hulls are small at
+  its scale (the track runs ~900 blocks). The leaps and the fire are NOT seen (Minecraft's own renderer): the owner's to see.
+- Lag (the owner's word): duels every 20 ticks over at most 4 ships; a shot every 3-5 s a ship; leaps ticked only while any.
 
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative

@@ -237,7 +237,8 @@ public final class ShipCrowd {
                 return new double[] {d > 2.0 ? CHASE : 0.0, Math.atan2(-dx, dz)};
             }
         }
-        LivingEntity target = mob.m_5448_();
+        // 4.5.8: a fighter's own foe (a boarder's, or a crew's against a player who boarded her), else Minecraft's target
+        LivingEntity target = mob instanceof Crew fighter && fighter.crewFoe() != null ? fighter.crewFoe() : mob.m_5448_();
         if (target != null && target.m_20202_() == ship && ship.riders.get(target.m_19879_()) != null) {
             ShipRider t = ship.riders.get(target.m_19879_());
             double dx = t.x - r.x;

@@ -9,4 +9,12 @@ package com.hexhaki.piece.ship;
 public interface Crew {
     /** Whom it follows now, if anyone (null: no one). */
     net.minecraft.world.entity.Entity crewLeader();
+
+    /**
+     * 4.5.8: whom it fights now, if anyone (null: no one): aboard a ship with them it closes on them across her deck (ship/ShipCrowd;
+     * its own path-finding cannot walk a ship). The sea's fighters keep their foe their own way, not as Minecraft's target.
+     */
+    default net.minecraft.world.entity.LivingEntity crewFoe() {
+        return null;
+    }
 }

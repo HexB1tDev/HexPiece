@@ -68,6 +68,7 @@ public final class ShipTests {
         upright();
         crewSpots();
         hidden();
+        duels();
         steers();
         frames();
         flood();
@@ -790,11 +791,19 @@ public final class ShipTests {
             for (int c : p.cells()) {
                 String id = c == 0 ? "" : p.palette()[c];
                 helm += id.equals("hexhaki:ship_helm") ? 1 : 0;
-                cannons += id.equals("hexhaki:ship_cannon") ? 1 : 0;
+                cannons += id.startsWith("hexhaki:ship_cannon") ? 1 : 0;
                 sails += id.endsWith("_wool") ? 1 : 0;
             }
             Check.that(helm == 1 && p.palette()[p.cells()[p.helm()]].equals("hexhaki:ship_helm"), "one helm, where the plan says");
             Check.that(cannons == 4 && sails > 60, "four cannons and her sails (" + cannons + ", " + sails + ")");
+            // 4.5.8: every cannon's barrel out over her side (a cannon faces north, -Z, unless "[facing=south]")
+            for (int i = 0; i < p.cells().length; i++) {
+                String id = p.cells()[i] == 0 ? "" : p.palette()[p.cells()[i]];
+                if (id.startsWith("hexhaki:ship_cannon")) {
+                    int z = (i / p.sx()) % p.sz();
+                    Check.that(id.endsWith("[facing=south]") == z > p.sz() / 2, "a cannon at z " + z + " points out over her side");
+                }
+            }
             int mid = p.sz() / 2;
             for (int x = 1; x < com.hexhaki.piece.ship.ShipPlans.LENGTH - 1; x++) {
                 Check.that(p.at(x, 0, mid) != 0 && p.at(x, com.hexhaki.piece.ship.ShipPlans.DECK, mid) != 0, "a keel and a deck all along her");
@@ -927,6 +936,78 @@ public final class ShipTests {
         ShipGrid windowed = planGrid(new com.hexhaki.piece.ship.ShipPlans.Plan(p.sx(), p.sy(), p.sz(), paned, pal, p.helm()));
         boolean[] glassOpaque = java.util.Arrays.copyOf(opaque, pal.length);
         Check.that(!windowed.hidden(glassOpaque)[g.index(13, 2, mid)], "a pane of glass in her side shows her hold");
+    }
+
+    /**
+     * 4.5.8 (the owner: "Pirates and Marines will fight eachother if 2 ships cross paths"): ShipDuel's sums. Her course: within the band
+     * abeam of her foe and a little in; farther, toward it; nearer, a little away; on the side that runs her foe's way. A shot laid by
+     * ShipDuel.elevation passes where it was laid, near or far, over or under the muzzle; out of reach is NaN. A leap starts and ends
+     * where asked, its top LEAP_HEIGHT over the middle. Two ships of the plans dueling for three minutes by these sums (ShipPhysics,
+     * NpcShips.rudder): their hulls never meet, and they end near enough to board.
+     */
+    static void duels() {
+        double bearing = 0.4;
+        double[] to = {Math.cos(bearing), -Math.sin(bearing)};
+        for (double yaw : new double[] {-2.0, 0.0, 1.0, 3.0}) {
+            for (double[] dc : new double[][] {{25.0, Math.sin(com.hexhaki.piece.ship.ShipDuel.CLOSING)}, {50.0, Math.cos(Math.PI / 4.0)},
+                {10.0, -Math.sin(com.hexhaki.piece.ship.ShipDuel.CLOSING)}}) {
+                double c = com.hexhaki.piece.ship.ShipDuel.course(bearing, yaw, dc[0], Double.NaN);
+                double dot = Math.cos(c) * to[0] + -Math.sin(c) * to[1];
+                Check.near(dot, dc[1], 1.0E-9, "her course against her foe at " + dc[0]);
+            }
+        }
+        for (double foeWay : new double[] {bearing + Math.PI / 2.0, bearing - Math.PI / 2.0}) {
+            double c = com.hexhaki.piece.ship.ShipDuel.course(bearing, foeWay + Math.PI, 25.0, foeWay);
+            Check.that(Math.abs(Math.IEEEremainder(c - foeWay, Math.PI * 2.0)) < Math.PI / 2.0, "she runs her foe's way, not her own");
+        }
+        Check.that(Double.isNaN(com.hexhaki.piece.ship.ShipDuel.way(0.2, 0.1)), "a still foe has no way");
+        Check.near(com.hexhaki.piece.ship.ShipDuel.way(3.0, 0.0), 0.0, 1.0E-9, "a foe going +X: yaw 0");
+        for (double d = 6.0; d <= 60.0; d += 3.0) {
+            for (double rise : new double[] {-4.0, -1.0, 0.0, 2.0}) {
+                double e = com.hexhaki.piece.ship.ShipDuel.elevation(d, rise);
+                Check.that(!Double.isNaN(e) && e >= com.hexhaki.piece.ship.CannonAim.LOW - 1.0E-9 && e <= com.hexhaki.piece.ship.CannonAim.HIGH,
+                    "laid within the barrel's elevation at " + d);
+                double h = com.hexhaki.piece.ship.ShipDuel.heightAt(e, d);
+                Check.that(Math.abs(h - rise) < 0.05 || e <= com.hexhaki.piece.ship.CannonAim.LOW + 1.0E-9 && h > rise,
+                    "the shot passes where laid (" + d + ", " + rise + "): " + h);
+            }
+            Check.that(com.hexhaki.piece.ship.ShipDuel.flight(0.05, d + 3.0) >= com.hexhaki.piece.ship.ShipDuel.flight(0.05, d),
+                "farther takes longer");
+        }
+        Check.that(Double.isNaN(com.hexhaki.piece.ship.ShipDuel.elevation(400.0, 0.0)), "out of reach");
+        double[] a = {0, 64, 0};
+        double[] b = {12, 66, 4};
+        double[] mid = com.hexhaki.piece.ship.ShipDuel.leap(a, b, 0.5);
+        Check.near(com.hexhaki.piece.ship.ShipDuel.leap(a, b, 0.0)[1], 64.0, 1.0E-9, "a leap starts where it starts");
+        Check.near(com.hexhaki.piece.ship.ShipDuel.leap(a, b, 1.0)[0], 12.0, 1.0E-9, "and ends where it ends");
+        Check.near(mid[1], 65.0 + com.hexhaki.piece.ship.ShipDuel.LEAP_HEIGHT, 1.0E-9, "its top over the middle");
+        // the two plans dueling
+        ShipPhysics.World w = sea((x, z) -> 0);
+        ShipPhysics p = new ShipPhysics(planGrid(com.hexhaki.piece.ship.ShipPlans.pirate()), 1, 0);
+        ShipPhysics m = new ShipPhysics(planGrid(com.hexhaki.piece.ship.ShipPlans.marine()), 1, 0);
+        p.settle(w, 100, 63, 100);
+        m.settle(w, 150, 63, 130);
+        p.yaw = 0.3;
+        m.yaw = 2.6;
+        int[] met = new int[4];
+        ShipPhysics[] two = {p, m};
+        for (int t = 0; t < 3600; t++) {
+            for (int k = 0; k < 2; k++) {
+                ShipPhysics me = two[k];
+                ShipPhysics foe = two[1 - k];
+                if (t % 20 == 0) {
+                    double c = com.hexhaki.piece.ship.ShipDuel.course(com.hexhaki.piece.ship.ShipDuel.bearing(foe.x - me.x, foe.z - me.z), me.yaw,
+                        Math.hypot(foe.x - me.x, foe.z - me.z), com.hexhaki.piece.ship.ShipDuel.way(foe.vx, foe.vz));
+                    me.rudder = com.hexhaki.piece.ship.NpcShips.rudder(c, me.yaw);
+                    me.throttle = 0.45;
+                }
+                me.step(w, 0.05);
+            }
+            if (t % 5 == 0 && Math.hypot(p.x - m.x, p.z - m.z) < 32.0) {
+                Check.that(ShipPhysics.meeting(p, m, met) == 0, "dueling, their hulls never meet (tick " + t + ")");
+            }
+        }
+        Check.that(Math.hypot(p.x - m.x, p.z - m.z) <= com.hexhaki.piece.ship.ShipDuel.BOARD, "near enough to board in the end");
     }
 
     /** 4.5.6: a side's ship steered by NpcShips.rudder comes round to her course (either way, across the half turn) and holds it. */
