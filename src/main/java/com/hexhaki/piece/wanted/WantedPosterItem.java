@@ -40,6 +40,12 @@ public final class WantedPosterItem extends Item {
         return tag == null ? "" : tag.m_128461_(NAME);
     }
 
+    /** 4.6.2: the rank printed on it (its title when posted). */
+    public static String title(ItemStack stack) {
+        CompoundTag tag = stack.m_41783_();
+        return tag == null ? "" : tag.m_128461_(TITLE);
+    }
+
     /** Its bounty in berries (0 if none). */
     public static long bounty(ItemStack stack) {
         CompoundTag tag = stack.m_41783_();

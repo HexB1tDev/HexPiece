@@ -26,6 +26,12 @@ public final class BountyPosting {
         return today - postedDay >= DAYS && renown != posted;
     }
 
+    /** 4.6.2: whether a bounty going from {@code posted} to {@code renown} lifts a pirate to a higher rank (a poster brought then). */
+    public static boolean rankUp(long posted, long renown) {
+        return com.hexhaki.piece.PieceRules.rank(com.hexhaki.piece.Faction.PIRATE, renown)
+            > com.hexhaki.piece.PieceRules.rank(com.hexhaki.piece.Faction.PIRATE, posted);
+    }
+
     /** Days until the next poster may come (0: at the next check). */
     public static long daysLeft(long today, long postedDay) {
         return Math.max(0L, DAYS - (today - postedDay));

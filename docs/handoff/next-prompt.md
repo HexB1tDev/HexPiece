@@ -22,11 +22,11 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) 4.6.1 is green (Build #381, Release #252); check the handoff commit's Build run too.
-(2) The wanted poster (next-ai-4.4.9.md section 2 item 15, section 7h: the plan is written there): the owner's reference layout,
-the rank in the fine print, the seagull only on a rank up. Render with a Minecraft-like pixel font and judge. Release 4.6.2.
-(3) Then the owner's word in game on 4.6.1 (ships as real blocks at anchor, NPC anchor cycle, NPC cannons): write it verbatim into
-the handoff, fix, render, release. Never stop between steps.
+(1) Check 4.6.2's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
+them in next-ai-4.4.9.md section 1's table.
+(2) Shanks (next-ai-4.4.9.md section 2 item 17, section 7j): the owner's message was cut off ("Y-"): ask how it ended, then build him.
+(3) The owner's word in game on 4.6.1 (ships as real blocks at anchor, the NPC anchor cycle, NPC cannons) and 4.6.2 (the poster):
+write it verbatim into the handoff, fix, render, release. Never stop between steps.
 THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says so: handoff and this
 prompt first, unfinished work parked as a patch, commit, push, stop without checking CI. HOW TO SEE THE USAGE (next-ai-4.4.9.md section
 2, after item 13): claude-code-remote get_session (no id) for this session's id, then list_events with kinds ["rate_limit_event"]:
@@ -40,5 +40,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.2 next, then 4.6.3; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.3 next, then 4.6.4; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

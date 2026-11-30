@@ -316,12 +316,25 @@ public final class WorldTests {
         Check.that(com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.FLIGHT) == 0.0
             && com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.DROP) == 1.0, "solid over the player, gone at the end");
         Check.that(com.hexhaki.piece.wanted.GullFlight.holding(10) && !com.hexhaki.piece.wanted.GullFlight.holding(60), "the poster let go at the drop");
-        com.hexhaki.piece.wanted.PosterSheet.Sheet sheet = com.hexhaki.piece.wanted.PosterSheet.of("HexB1t", 152_000_000L);
-        Check.that(sheet.texts().get(0).text().equals("WANTED") && sheet.texts().stream().anyMatch(t -> t.text().equals("152,000,000"))
-            && sheet.texts().stream().anyMatch(t -> t.text().equals("HexB1t")), "the poster: WANTED, the name, the bounty");
-        for (com.hexhaki.piece.wanted.PosterSheet.Rect r : sheet.rects()) {
-            Check.that(r.x0() >= com.hexhaki.piece.wanted.PosterSheet.LOW && r.x1() <= com.hexhaki.piece.wanted.PosterSheet.HIGH
-                && r.y0() >= com.hexhaki.piece.wanted.PosterSheet.LOW && r.y1() <= com.hexhaki.piece.wanted.PosterSheet.HIGH, "on the map's paper");
+        // 4.6.2: the owner's layout: WANTED, the name in capitals, the bounty with its dash, the rank, MARINE; everything on the paper
+        for (String[] c : new String[][] {{"HexB1t", "152000000", "Super-Nova"}, {"Monkey_D_Explorer", "5564800000", "King Of The Pirates"},
+            {"Al", "0", "Grunt"}}) {
+            com.hexhaki.piece.wanted.PosterSheet.Sheet sheet = com.hexhaki.piece.wanted.PosterSheet.of(c[0], Long.parseLong(c[1]), c[2], false);
+            String all = sheet.texts().stream().map(com.hexhaki.piece.wanted.PosterSheet.Text::text).reduce("", (a, b) -> a + "|" + b);
+            Check.that(sheet.texts().get(0).text().equals("WANTED") && all.contains(c[0].toUpperCase(java.util.Locale.ROOT))
+                && all.contains(com.hexhaki.piece.PieceRules.berries(Long.parseLong(c[1])) + "-") && all.contains("MARINE")
+                && all.replace("|", " ").contains(c[2].toUpperCase(java.util.Locale.ROOT)), "the poster's words: " + all);
+            for (com.hexhaki.piece.wanted.PosterSheet.Rect r : sheet.rects()) {
+                Check.that(r.x0() >= com.hexhaki.piece.wanted.PosterSheet.LEFT && r.x1() <= com.hexhaki.piece.wanted.PosterSheet.RIGHT
+                    && r.y0() >= com.hexhaki.piece.wanted.PosterSheet.LOW - 2 && r.y1() <= com.hexhaki.piece.wanted.PosterSheet.HIGH, "on the paper");
+            }
+            for (com.hexhaki.piece.wanted.PosterSheet.Text t : sheet.texts()) {
+                float w = com.hexhaki.piece.wanted.PosterSheet.width(t.text()) * t.sx();
+                Check.that(t.left() >= com.hexhaki.piece.wanted.PosterSheet.LEFT + 2 && t.left() + w <= com.hexhaki.piece.wanted.PosterSheet.RIGHT - 2,
+                    "a line within the paper: " + t.text());
+            }
         }
+        Check.that(com.hexhaki.piece.wanted.BountyPosting.rankUp(9_000_000L, 12_000_000L)
+            && !com.hexhaki.piece.wanted.BountyPosting.rankUp(12_000_000L, 18_000_000L), "a poster only on a rank up");
     }
 }

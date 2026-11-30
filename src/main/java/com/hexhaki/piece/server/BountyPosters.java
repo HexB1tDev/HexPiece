@@ -72,8 +72,24 @@ public final class BountyPosters {
             return;
         }
         if (BountyPosting.due(today, root.m_128454_(POSTED_DAY), root.m_128454_("Renown"), root.m_128454_(POSTED))) {
-            post(player);
+            // 4.6.2 (the owner: "it's only delievered if the player went up in rank"): the bounty is published every five days as
+            // before; the seagull and the poster only when it lifts them to a higher rank
+            if (BountyPosting.rankUp(root.m_128454_(POSTED), root.m_128454_("Renown"))) {
+                post(player);
+            } else {
+                publish(player);
+            }
         }
+    }
+
+    /** The new bounty published without a poster (no higher rank): the world told, no seagull. */
+    static void publish(ServerPlayer player) {
+        CompoundTag root = ProfileServer.root(player);
+        long bounty = root.m_128454_("Renown");
+        root.m_128356_(POSTED, bounty);
+        root.m_128356_(POSTED_DAY, today(player));
+        ProfileServer.sync(player);
+        player.m_5661_(Component.m_237113_("Your bounty is now " + PieceRules.berries(bounty) + " berries."), false);
     }
 
     /** A new poster published now: the world told the new bounty, the seagull sent with it. */

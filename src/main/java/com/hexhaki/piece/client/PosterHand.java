@@ -179,33 +179,40 @@ public final class PosterHand {
         pose.m_252880_(-0.5F, -0.5F, 0.0F);
         pose.m_85841_(0.0078125F, 0.0078125F, 0.0078125F);
         String name = WantedPosterItem.name(stack);
-        PosterSheet.Sheet sheet = PosterSheet.of(name, WantedPosterItem.bounty(stack));
+        // 4.6.2: the owner's layout (wanted/PosterSheet): their rank where the fine print stands
+        PosterSheet.Sheet sheet = PosterSheet.of(name, WantedPosterItem.bounty(stack), WantedPosterItem.title(stack), false);
         Matrix4f m = pose.m_85850_().m_252922_();
         VertexConsumer paper = buffers.m_6299_(RenderType.m_110497_(com.hexhaki.piece.client.sword.SwordFx.WHITE_TEXTURE));
         float z = 0.0F;
         for (PosterSheet.Rect r : sheet.rects()) {
             quad(paper, m, r.x0(), r.y0(), r.x1(), r.y1(), z, r.argb(), light, 0.0F, 0.0F, 1.0F, 1.0F);
-            z -= 0.002F;
+            z -= 0.001F;
         }
-        // the face: the head's front and its hat over it, from the skin of the one it is for (when this client sees them)
+        // the photograph: the head and shoulders from the skin of the one it is for (when this client sees them), its outer layers over
         ResourceLocation skin = skin(player, name);
-        PosterSheet.Face face = sheet.face();
         if (skin != null) {
-            VertexConsumer head = buffers.m_6299_(RenderType.m_110497_(skin));
-            quad(head, m, face.x(), face.y(), face.x() + face.size(), face.y() + face.size(), -0.03F, 0xFFFFFFFF, light, 8 / 64.0F, 8 / 64.0F,
-                16 / 64.0F, 16 / 64.0F);
-            quad(head, m, face.x(), face.y(), face.x() + face.size(), face.y() + face.size(), -0.04F, 0xFFFFFFFF, light, 40 / 64.0F, 8 / 64.0F,
-                48 / 64.0F, 16 / 64.0F);
+            VertexConsumer body = buffers.m_6299_(RenderType.m_110497_(skin));
+            float depth = -0.035F;
+            for (PosterSheet.Skin k : sheet.bust()) {
+                quad(body, m, k.x0(), k.y0(), k.x1(), k.y1(), depth, 0xFFFFFFFF, light, k.u0() / 64.0F, k.v0() / 64.0F, k.u1() / 64.0F,
+                    k.v1() / 64.0F);
+                depth -= 0.001F;
+            }
         } else {
-            quad(paper, m, face.x(), face.y(), face.x() + face.size(), face.y() + face.size(), -0.03F, 0xFF4A3A2A, light, 0, 0, 1, 1);
+            for (PosterSheet.Rect r : sheet.noSkin()) {
+                quad(paper, m, r.x0(), r.y0(), r.x1(), r.y1(), -0.035F, r.argb(), light, 0, 0, 1, 1);
+            }
         }
         Font font = Minecraft.m_91087_().f_91062_;
         for (PosterSheet.Text t : sheet.texts()) {
             pose.m_85836_();
-            pose.m_252880_(t.cx(), t.y(), -0.05F);
-            pose.m_85841_(t.scale(), t.scale(), 1.0F);
-            float w = font.m_92895_(t.text());
-            font.m_271703_(t.text(), -w / 2.0F, 0.0F, t.argb(), false, pose.m_85850_().m_252922_(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            pose.m_252880_(t.left(), t.y(), -0.05F);
+            pose.m_85841_(t.sx(), t.sy(), 1.0F);
+            font.m_271703_(t.text(), 0.0F, 0.0F, t.argb(), false, pose.m_85850_().m_252922_(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            if (t.bold()) {
+                // heavy: once more, half a font pixel over (Minecraft's own bold is a whole pixel: too heavy at these sizes)
+                font.m_271703_(t.text(), 0.5F, 0.0F, t.argb(), false, pose.m_85850_().m_252922_(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            }
             pose.m_85849_();
         }
     }

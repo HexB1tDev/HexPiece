@@ -31,6 +31,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | Build #377, Release #250: GREEN |
 | 4.6.0 | the owner's item 14: riders on the ground aboard, crew turns without being dragged, Shift lets go of the helm at once, helm faces aft (section 7g) | Build #379, Release #251: GREEN |
 | 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | Build #381, Release #252: GREEN |
+| 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | pushed at the stop; runs NOT checked |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -150,6 +151,14 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    Then (verbatim, two messages): "if we going this rout npc ships shouldnt be moving 24/7 they should be stopped and anchored a lot of the
    time but also move" and "npcs should also fire the cannons when needed!"
    (OPEN: section 7i.)
+
+17. THE OWNER during 4.6.2 (verbatim, the message cut off at its end as sent, with a skin zip saved as input/shanks/shanks-skin.zip):
+   "About this, I want this new character called Shanks into the game. He's like, I don't know, let's say twice as big as a player,
+   and don't make him fat, make him like skinny. You can grab animations from, I don't know, like any character. What's his name?
+   Ayato from Hex Ghoul. That mod, you can take all of his ambient animations and shit and give him Griffon as well. He can use every
+   move set, including Haki. The main point of this is like he can use Conqueror's Haki, so you can clash with him like you would with
+   a player. Y-"
+   (OPEN: section 7j. Ask the owner how the message ended.)
 
 HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-remote tool `get_session` (no id) gives this
 session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
@@ -500,8 +509,14 @@ minimize lag and possible bugs"). One version a step, each released and green be
   The helm's model is unchanged (judged in 4.3.8): only its facing; NOT rendered here.
 - NOT seen in game (only the owner can).
 
-### 7h. OPEN: the wanted poster (item 15)
-- Not built yet (begun, interrupted by item 16; nothing of it committed). The plan: wanted/PosterSheet portrait (x 10..118, y -7..135:
+### 7h. 4.6.2 BUILT: the wanted poster (item 15)
+- Built as planned below: wanted/PosterSheet.of(name, bounty, rank, slim) (Text: x, align, sx, sy, bold; Skin quads; noSkin
+  figure; advance()/width() Minecraft's font widths), client/PosterHand draws it (slim always false: no proof yet for the model name),
+  WantedPosterItem.title, BountyPosting.rankUp, BountyPosters.publish (no gull without a rank up). tools/preview/PosterShots (a 5x7
+  pixel font like Minecraft's; skin pirate_5.png): docs/images/poster-4.6.2.png JUDGED: reads as the reference; defects named: the
+  photo shows only ~3 skin pixels of the shoulders under the head; a two-line rank (King Of The Pirates) sits tight on the bottom.
+  WorldTests.posters checks the words, every line within the paper, rankUp. NOT seen in hand in game.
+- The plan as written before it was built: wanted/PosterSheet portrait (x 10..118, y -7..135:
   the map's height, ~3:4), tall bold WANTED (Minecraft font, sx ~2.8, sy ~3.5, bold = drawn twice 0.5 font px apart), a wide photo
   frame (x 16..112, y 25..80) with the player's bust from their skin (head 8..16 + hat 40..48, torso 20..28 v 20..24 + jacket,
   arms 44..48 / 36..40 v 20..24 + sleeves; slim arms 3 wide), DEAD OR ALIVE (sx ~1.3, sy 1.5), the NAME in capitals fitted to 92
@@ -545,6 +560,14 @@ minimize lag and possible bugs"). One version a step, each released and green be
   explosions break her: ConquerorAura.exploded, cannonballs); walking on a sailing deck is still the ship's own (ShipRider). The
   owner chose real blocks at anchor for these; if they want more while sailing, ask.
 - NOT seen in game (only the owner can).
+
+### 7j. OPEN: Shanks (item 17, the owner's words verbatim there; NOT begun)
+- His skin: input/shanks/shanks-skin.zip (one 64x64 png). The owner: twice a player's size, skinny not fat; Ayato's (HexGhoul) ambient
+  animations; Gryphon (the Saber category: see THE STANDING RULE); every move set including Haki; "the main point": he uses the
+  Conqueror's Haki, so a player can clash with him as with a player (server/ConquerorClash is player against player now). The message
+  was cut ("Y-"): ask the owner how it ended before building. Plan to propose: an NPC like SeaFighter (npc/), scaled 2x tall and
+  slim (his model's width kept, his height doubled: render scale and a hitbox ~1.2 x 3.6), his own clash entry in ConquerorClash
+  (a Conqueror NPC party), spawned by a command first.
 
 ## 5. This session's tools and how-tos
 
