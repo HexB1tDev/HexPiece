@@ -7,4 +7,5 @@ public interface Axis {
     /** ZP (joined.tsrg Axis f; the original HexHaki jar uses it) */ Axis f_252403_ = null;
 
     /** rotationDegrees */ default org.joml.Quaternionf m_252977_(float degrees) { throw new UnsupportedOperationException(); }
+    /** rotation(radians) (4.4.0: the interface's own method, joined.tsrg "rotation (F) m_252961_") */ org.joml.Quaternionf m_252961_(float radians);
 }

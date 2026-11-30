@@ -168,6 +168,10 @@ NEW_PREFIXES = (
     "assets/hexhaki/itsumade/",
     # 4.2.4: the owner's Lord of the Coast (tools/lord_bake.py: input/lordofthecoast/Lord_of_the_Coast.bbmodel baked)
     "assets/hexhaki/lord/",
+    # 4.4.0: the ships: the Ship's Helm's block state and models (its loot table and recipe under data/hexhaki/)
+    "assets/hexhaki/blockstates/ship_helm.json",
+    "assets/hexhaki/models/block/ship_helm.json",
+    "assets/hexhaki/models/item/ship_helm.json",
     # 4.2.7: what the sea's people say by the player's standing (npc/SeaLines)
     "assets/hexhaki/talk/",
     "assets/hexhaki/textures/mob_effect/transformed.png",

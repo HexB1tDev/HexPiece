@@ -85,4 +85,29 @@ public abstract class Entity {
     /** isInvulnerable (6.2.0) */ public boolean m_20147_() { throw new UnsupportedOperationException(); }
     /** getEyeHeight (2.7.8, the Light fruit) */ public float m_20192_() { throw new UnsupportedOperationException(); }
     /** setYHeadRot (2.7.8) */ public void m_5616_(float yaw) { throw new UnsupportedOperationException(); }
+
+    /** 4.4.0: the ships (ship/ShipEntity) */
+    protected Entity() {
+    }
+    public Entity(EntityType<?> type, net.minecraft.world.level.Level level) {
+    }
+    /** tick */ public void m_8119_() { throw new UnsupportedOperationException(); }
+    /** positionRider(passenger, move) */ protected void m_19956_(Entity passenger, MoveFunction move) { throw new UnsupportedOperationException(); }
+    /** canAddPassenger */ protected boolean m_7310_(Entity passenger) { throw new UnsupportedOperationException(); }
+    /** shouldRiderSit (Forge's IForgeEntity) */ public boolean shouldRiderSit() { throw new UnsupportedOperationException(); }
+    /** getDismountLocationForPassenger */ public net.minecraft.world.phys.Vec3 m_7688_(LivingEntity passenger) { throw new UnsupportedOperationException(); }
+    /** getAddEntityPacket */ public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> m_5654_() { throw new UnsupportedOperationException(); }
+    /** shouldRenderAtSqrDistance */ public boolean m_6783_(double distanceSq) { throw new UnsupportedOperationException(); }
+    /** lerpTo */ public void m_6453_(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) { throw new UnsupportedOperationException(); }
+    /** readAdditionalSaveData */ protected void m_7378_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
+    /** addAdditionalSaveData */ protected void m_7380_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
+    /** getPassengers */ public java.util.List<Entity> m_20197_() { throw new UnsupportedOperationException(); }
+    /** startRiding(vehicle, force) */ public boolean m_7998_(Entity vehicle, boolean force) { throw new UnsupportedOperationException(); }
+    /** stopRiding */ public void m_8127_() { throw new UnsupportedOperationException(); }
+
+    /** Entity.MoveFunction (accept: m_20372_) */
+    @FunctionalInterface
+    public interface MoveFunction {
+        void m_20372_(Entity entity, double x, double y, double z);
+    }
 }

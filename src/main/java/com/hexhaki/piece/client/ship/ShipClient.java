@@ -1,0 +1,372 @@
+package com.hexhaki.piece.client.ship;
+
+import com.hexhaki.piece.network.C2SShip;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CShipGrid;
+import com.hexhaki.piece.network.S2CShipState;
+import com.hexhaki.piece.ship.ShipEntity;
+import com.hexhaki.piece.ship.ShipGrid;
+import com.hexhaki.piece.ship.ShipPhysics;
+import com.hexhaki.piece.ship.ShipRider;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.4.0: the ships on this client: their blocks and states from the server (network/S2CShipGrid, S2CShipState); one's own walking
+ * aboard (ship/ShipRider, stepped here from the keys, in the ship's frame, sent to the server every tick: the deck never slides from
+ * under one's feet); getting aboard (landing on a deck, or climbing out of the sea onto it); the helm (taken by using it: W/S set her
+ * sails a step, A/D the rudder while held, Space the anchor, Shift leaves it; anchored, using it again docks her); one's view turned
+ * with the ship as it turns, every frame.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class ShipClient {
+    private ShipClient() {
+    }
+
+    /** The helm's settings as this pilot holds them: the sails (steps of a third: -1 astern to 3 full), the anchor. */
+    static int sails;
+    static boolean anchor;
+    static boolean wasForward;
+    static boolean wasBack;
+    static boolean wasJump;
+    static int hintIn;
+    /** The ship one rides and its yaw at the last frame (to turn one's view with it). */
+    static int followShip = -1;
+    static double followYaw;
+
+    // ------------------------------------------------------------------------------------------------------------------ from the server
+
+    public static void grid(S2CShipGrid m) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (mc.f_91073_ == null || !(mc.f_91073_.m_6815_(m.id()) instanceof ShipEntity ship)) {
+            return;
+        }
+        BlockState[] palette = new BlockState[m.states().length];
+        for (int i = 0; i < palette.length; i++) {
+            palette[i] = Block.m_49803_(m.states()[i]);
+        }
+        ShipGrid g = new ShipGrid(m.sx(), m.sy(), m.sz(), m.cells(), m.states(), m.mass(), m.boxes(), m.tight());
+        ship.grid = g;
+        ship.palette = palette;
+        ship.occludes = m.occludes();
+        ship.helmCell = m.helm();
+        ship.bowX = m.bowX();
+        ship.bowZ = m.bowZ();
+        ShipPhysics was = ship.physics;
+        ship.physics = new ShipPhysics(g, m.bowX(), m.bowZ());
+        if (was != null) {
+            ship.physics.x = was.x;
+            ship.physics.y = was.y;
+            ship.physics.z = was.z;
+            ship.physics.yaw = was.yaw;
+            ship.physics.pitch = was.pitch;
+            ship.physics.roll = was.roll;
+        } else {
+            ship.physics.x = ship.m_20185_();
+            ship.physics.y = ship.m_20186_();
+            ship.physics.z = ship.m_20189_();
+            ship.snapshot();
+            System.arraycopy(ship.now, 0, ship.was, 0, 6);
+        }
+        ship.light = new int[g.cells.length];
+    }
+
+    public static void state(S2CShipState m) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (mc.f_91073_ == null || !(mc.f_91073_.m_6815_(m.id()) instanceof ShipEntity ship) || ship.physics == null) {
+            return;
+        }
+        ship.told(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.roll(), m.vx(), m.vy(), m.vz(), m.yawRate());
+        ship.pilot = m.pilot();
+        ship.physics.throttle = m.throttle();
+        ship.physics.anchored = m.anchored();
+        int me = mc.f_91074_ == null ? -1 : mc.f_91074_.m_19879_();
+        for (int i = 0; i < m.riders().length; i++) {
+            int id = m.riders()[i];
+            // one's own place is one's own (stepped here), unless one is at the helm (the server stands one behind it)
+            if (id == me && ship.pilot != me) {
+                continue;
+            }
+            ShipRider r = ship.riders.get(id);
+            if (r == null) {
+                r = new ShipRider(m.places()[i * 3], m.places()[i * 3 + 1], m.places()[i * 3 + 2]);
+                ship.riders.put(id, r);
+            }
+            double ox = r.x;
+            double oz = r.z;
+            r.x = m.places()[i * 3];
+            r.y = m.places()[i * 3 + 1];
+            r.z = m.places()[i * 3 + 2];
+            // the walk of others aboard, from how far they stepped on the deck
+            if (id != me && mc.f_91073_.m_6815_(id) instanceof net.minecraft.world.entity.LivingEntity living) {
+                float step = (float) Math.sqrt((r.x - ox) * (r.x - ox) + (r.z - oz) * (r.z - oz));
+                living.f_267362_.m_267566_(Math.min(1.0F, step * 4.0F), 0.4F);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ each tick
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) {
+            return;
+        }
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer player = mc.f_91074_;
+        if (player == null || mc.f_91073_ == null) {
+            return;
+        }
+        // the light at each ship's blocks (the world's at their place now)
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(256.0))) {
+            light((ShipEntity) e);
+        }
+        if (player.m_20202_() instanceof ShipEntity ship && ship.grid != null) {
+            if (ship.pilot == player.m_19879_()) {
+                helm(player, ship);
+            } else {
+                walk(player, ship);
+            }
+            return;
+        }
+        followShip = -1;
+        board(player, mc);
+    }
+
+    /** One's own walking aboard: the keys, in the ship's frame, against its blocks; told to the server. */
+    static void walk(LocalPlayer player, ShipEntity ship) {
+        ShipRider r = ship.rider(player);
+        double heading = Math.toRadians(player.m_146908_()) + ship.physics.yaw;
+        net.minecraft.client.player.Input in = player.f_108618_;
+        boolean sprint = Minecraft.m_91087_().f_91066_.f_92091_.m_90857_();
+        float forward = in.f_108567_;
+        float strafe = in.f_108566_;
+        float before = (float) Math.sqrt(r.vx * r.vx + r.vz * r.vz);
+        r.step(ship.grid, forward, strafe, heading, in.f_108572_, in.f_108573_, sprint && forward > 0.0F);
+        player.f_267362_.m_267566_(Math.min(1.0F, before * 4.0F), 0.4F);
+        PieceNetwork.toServer(new C2SShip(C2SShip.MOVE, ship.m_19879_(), (float) r.x, (float) r.y, (float) r.z, (float) heading));
+        if (--hintIn <= 0) {
+            hintIn = 60;
+            if (near(ship, r, 3.0)) {
+                player.m_5661_(Component.m_237113_("Use the helm to take it."), true);
+            }
+        }
+    }
+
+    /** At the helm: the sails a step at a time, the rudder while held, the anchor, Shift to let go of it. */
+    static void helm(LocalPlayer player, ShipEntity ship) {
+        net.minecraft.client.player.Input in = player.f_108618_;
+        boolean forward = in.f_108567_ > 0.5F;
+        boolean back = in.f_108567_ < -0.5F;
+        if (forward && !wasForward) {
+            sails = Math.min(3, sails + 1);
+        }
+        if (back && !wasBack) {
+            sails = Math.max(-1, sails - 1);
+        }
+        if (in.f_108572_ && !wasJump) {
+            anchor = !anchor;
+            if (anchor) {
+                sails = 0;
+            }
+        }
+        wasForward = forward;
+        wasBack = back;
+        wasJump = in.f_108572_;
+        // + rudder is starboard: D (strafe -1) turns her right
+        float rudder = -in.f_108566_;
+        PieceNetwork.toServer(new C2SShip(C2SShip.CONTROL, ship.m_19879_(), anchor ? 0.0F : sails / 3.0F, rudder, anchor ? 1.0F : 0.0F, 0.0F));
+        if (in.f_108573_) {
+            PieceNetwork.toServer(new C2SShip(C2SShip.LEAVE, ship.m_19879_(), 0, 0, 0, 0));
+            sails = 0;
+        }
+        if (--hintIn <= 0) {
+            hintIn = 10;
+            String[] names = {"astern", "sails furled", "a third", "two thirds", "full sail"};
+            double speed = Math.sqrt(ship.physics.vx * ship.physics.vx + ship.physics.vz * ship.physics.vz);
+            player.m_5661_(Component.m_237113_((anchor ? "Anchored (use the helm to dock her) | " : "") + "Sails: " + names[sails + 1]
+                + " | " + String.format("%.1f", speed) + " blocks/s | W/S sails, A/D rudder, Space anchor, Shift leave"), true);
+        }
+    }
+
+    /**
+     * Getting aboard: one's feet over a deck of a ship near (falling or standing on it) or one's body in its hull from the sea (climbing
+     * out onto its deck there): told to the server, and held on that deck meanwhile.
+     */
+    static void board(LocalPlayer player, Minecraft mc) {
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(48.0))) {
+            ShipEntity ship = (ShipEntity) e;
+            if (ship.grid == null || ship.physics == null) {
+                continue;
+            }
+            double[] local = new double[3];
+            ship.physics.toLocal(player.m_20185_(), player.m_20186_(), player.m_20189_(), local);
+            ShipRider probe = new ShipRider(local[0], local[1], local[2]);
+            probe.width = player.m_20205_();
+            probe.height = player.m_20206_();
+            ShipGrid g = ship.grid;
+            if (local[0] < 0 || local[2] < 0 || local[0] > g.sx || local[2] > g.sz || local[1] < -2.5 || local[1] > g.sy + 1.0) {
+                continue;
+            }
+            double deck = Double.NaN;
+            // landing on it: a top under the feet within the fall of a tick or two
+            if (player.m_20184_().f_82480_ <= 0.05) {
+                double[] down = probe.collide(g, local[0], local[1] + 0.6, local[2], 0, -1.8, 0);
+                if (down[1] > -1.8 + 1.0E-6) {
+                    deck = local[1] + 0.6 + down[1];
+                }
+            }
+            // climbing out of the sea: inside its hull, its deck within three blocks over one's feet
+            if (Double.isNaN(deck) && inside(g, local[0], local[1], local[2])) {
+                double[] down = probe.collide(g, local[0], local[1] + 3.2, local[2], 0, -3.2, 0);
+                if (down[1] > -3.2 + 1.0E-6 && !inside(g, local[0], local[1] + 3.2 + down[1] + 0.05, local[2])) {
+                    deck = local[1] + 3.2 + down[1];
+                }
+            }
+            if (Double.isNaN(deck) || deck < local[1] - 1.6 || deck > local[1] + 3.3) {
+                continue;
+            }
+            double[] w = new double[3];
+            ship.physics.toWorld(local[0], deck, local[2], w);
+            player.m_6034_(w[0], w[1], w[2]);
+            player.m_20334_(ship.physics.vx * 0.05, 0.0, ship.physics.vz * 0.05);
+            ShipRider r = new ShipRider(local[0], deck, local[2]);
+            r.width = player.m_20205_();
+            r.height = player.m_20206_();
+            r.onGround = true;
+            ship.riders.put(player.m_19879_(), r);
+            PieceNetwork.toServer(new C2SShip(C2SShip.BOARD, ship.m_19879_(), (float) local[0], (float) deck, (float) local[2], 0));
+            return;
+        }
+    }
+
+    /** Whether a ship-local point lies inside one of its blocks' boxes. */
+    static boolean inside(ShipGrid g, double x, double y, double z) {
+        int cx = (int) Math.floor(x);
+        int cy = (int) Math.floor(y);
+        int cz = (int) Math.floor(z);
+        if (!g.inside(cx, cy, cz)) {
+            return false;
+        }
+        int p = g.cells[g.index(cx, cy, cz)];
+        if (p == 0 || g.boxes[p] == null) {
+            return false;
+        }
+        float[] b = g.boxes[p];
+        for (int k = 0; k + 5 < b.length; k += 6) {
+            if (x >= cx + b[k] && x <= cx + b[k + 3] && y >= cy + b[k + 1] && y <= cy + b[k + 4] && z >= cz + b[k + 2] && z <= cz + b[k + 5]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean near(ShipEntity ship, ShipRider r, double reach) {
+        if (ship.helmCell < 0) {
+            return false;
+        }
+        ShipGrid g = ship.grid;
+        double hx = ship.helmCell % g.sx + 0.5;
+        double hz = (ship.helmCell / g.sx) % g.sz + 0.5;
+        double hy = ship.helmCell / (g.sx * g.sz);
+        return (r.x - hx) * (r.x - hx) + (r.y - hy) * (r.y - hy) + (r.z - hz) * (r.z - hz) < reach * reach;
+    }
+
+    /** Each block's light: the world's at its place now (packed, as the game draws blocks). */
+    static void light(ShipEntity ship) {
+        if (ship.grid == null || ship.physics == null || ship.light.length != ship.grid.cells.length) {
+            return;
+        }
+        ShipGrid g = ship.grid;
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.m_91087_().f_91073_;
+        for (int y = 0; y < g.sy; y++) {
+            for (int z = 0; z < g.sz; z++) {
+                for (int x = 0; x < g.sx; x++) {
+                    int i = g.index(x, y, z);
+                    if (g.cells[i] == 0) {
+                        continue;
+                    }
+                    ship.light[i] = net.minecraft.client.renderer.LevelRenderer.m_109541_(level, ship.worldBlock(x + 0.5, y + 1.2, z + 0.5));
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the helm, used
+
+    /** Using the helm aboard (its block in the ship, found by a ray from one's eye): take it, or (at it, anchored) dock her. */
+    @SubscribeEvent
+    public static void use(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer player = mc.f_91074_;
+        if (!event.isUseItem() || player == null || !(player.m_20202_() instanceof ShipEntity ship) || ship.grid == null || ship.helmCell < 0) {
+            return;
+        }
+        double[] eye = new double[3];
+        ship.physics.toLocal(player.m_20185_(), player.m_20186_() + player.m_20192_(), player.m_20189_(), eye);
+        net.minecraft.world.phys.Vec3 look = player.m_20154_();
+        double[] way = new double[3];
+        ship.physics.unturn(look.f_82479_, look.f_82480_, look.f_82481_, way);
+        double[] hit = new double[7];
+        int cell = ship.grid.ray(eye[0], eye[1], eye[2], way[0], way[1], way[2], 4.5, hit);
+        if (cell != ship.helmCell) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (ship.pilot == player.m_19879_()) {
+            if (anchor) {
+                PieceNetwork.toServer(new C2SShip(C2SShip.DOCK, ship.m_19879_(), 0, 0, 0, 0));
+            }
+        } else {
+            sails = 0;
+            anchor = ship.physics.anchored;
+            PieceNetwork.toServer(new C2SShip(C2SShip.HELM, ship.m_19879_(), 0, 0, 0, 0));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the view
+
+    /** Every frame: one's view turned with the ship one rides as it turns (its yaw between its last two states, this frame's). */
+    @SubscribeEvent
+    public static void frame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) {
+            return;
+        }
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer player = mc.f_91074_;
+        if (player == null || !(player.m_20202_() instanceof ShipEntity ship) || ship.physics == null) {
+            followShip = -1;
+            return;
+        }
+        double[] st = new double[6];
+        ship.between(event.renderTickTime, st);
+        if (followShip != ship.m_19879_()) {
+            followShip = ship.m_19879_();
+            followYaw = st[3];
+            return;
+        }
+        double d = st[3] - followYaw;
+        d -= Math.floor((d + Math.PI) / (2.0 * Math.PI)) * 2.0 * Math.PI;
+        followYaw = st[3];
+        // + yaw here turns counter-clockwise seen from above; Minecraft's yaw turns clockwise
+        float turn = (float) -Math.toDegrees(d);
+        if (Math.abs(turn) < 1.0E-5F || Math.abs(turn) > 45.0F) {
+            return;
+        }
+        player.m_146922_(player.m_146908_() + turn);
+        player.f_19859_ += turn;
+        player.f_20885_ += turn;
+        player.f_20886_ += turn;
+    }
+}

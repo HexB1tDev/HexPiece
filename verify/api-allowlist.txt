@@ -270,3 +270,51 @@ M net/minecraft/client/renderer/entity/EntityRenderer <init> (Lnet/minecraft/cli
 M net/minecraft/world/entity/Entity m_20310_ (I)Z   # [srg] hasPermissions: yarn 1.20.1 Entity.mapping METHOD method_5687 hasPermissionLevel (I)Z; intermediary 1.20.1.tiny METHOD bfj (I)Z l method_5687; MCPConfig 1.20.1 joined.tsrg bfj "l (I)Z m_20310_"
 M net/minecraft/world/entity/player/Inventory m_36054_ (Lnet/minecraft/world/item/ItemStack;)Z   # [srg] add: yarn 1.20.1 PlayerInventory.mapping METHOD method_7394 insertStack (Lnet/minecraft/class_1799;)Z; intermediary 1.20.1.tiny METHOD byn (Lcfz;)Z e method_7394 (byn = class_1661 Inventory); MCPConfig 1.20.1 joined.tsrg byn (C_1140_) "e (Lcfz;)Z m_36054_"
 F net/minecraft/core/particles/ParticleTypes f_123750_ Lnet/minecraft/core/particles/SimpleParticleType;   # [srg] HEART: MCPConfig 1.20.1 joined.tsrg iv (C_4759_ ParticleTypes) "M f_123750_"; intermediary iv M field_11201; in ParticleTypes' 1.20.1 order FLAME C f_123744_, CHERRY_LEAVES D f_276452_, SCULK_SOUL E, SCULK_CHARGE F, SCULK_CHARGE_POP G, SOUL_FIRE_FLAME H, SOUL I, FLASH J, HAPPY_VILLAGER K f_123748_, COMPOSTER L, HEART M
+
+# --- 4.4.0: the ships (ship/ShipEntity, ShipAssembly, ShipServer, ShipHelmBlock; client/ship; PieceBlocks) ------------------------------
+# Found with tools/srg_prove.py (FabricMC yarn 1.20.1 -> intermediary 1.20.1.tiny -> MCPConfig 1.20.1 joined.tsrg); the class identities
+# by their intermediary (inter.tiny CLASS obf intermediary) and their yarn names.
+C net/minecraft/world/level/block/SoundType                                          # [srg] cxa = intermediary class_2498 (yarn BlockSoundGroup)
+F net/minecraft/world/level/block/SoundType f_56736_ Lnet/minecraft/world/level/block/SoundType;   # [srg] WOOD: joined.tsrg cxa "b f_56736_"; intermediary FIELD cxa Lcxa; b (yarn BlockSoundGroup.WOOD)
+C net/minecraft/world/level/block/state/BlockBehaviour$Properties                     # [srg] dca$d = intermediary class_4970$class_2251 (yarn AbstractBlock.Settings)
+M net/minecraft/world/level/block/state/BlockBehaviour$Properties m_284310_ ()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;   # [srg] of: joined.tsrg dca$d "a ()Ldca$d; m_284310_" (yarn Settings.create)
+M net/minecraft/world/level/block/state/BlockBehaviour$Properties m_60978_ (F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;   # [srg] strength(float): joined.tsrg dca$d "d (F)Ldca$d; m_60978_" (yarn Settings.strength(float))
+M net/minecraft/world/level/block/state/BlockBehaviour$Properties m_60955_ ()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;   # [srg] noOcclusion: joined.tsrg dca$d "c ()Ldca$d; m_60955_" (yarn Settings.nonOpaque)
+M net/minecraft/world/level/block/state/BlockBehaviour$Properties m_60918_ (Lnet/minecraft/world/level/block/SoundType;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;   # [srg] sound: joined.tsrg dca$d "a (Lcxa;)Ldca$d; m_60918_" (yarn Settings.sounds)
+F net/minecraft/world/entity/MobCategory MISC Lnet/minecraft/world/entity/MobCategory;   # [srg] joined.tsrg bgc (C_528_ MobCategory) "h MISC" (enum constants keep their names)
+C net/minecraft/world/item/BlockItem                                                  # [srg] cds = intermediary class_1747 (yarn BlockItem)
+M net/minecraft/world/item/BlockItem <init> (Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/item/Item$Properties;)V   # [srg] joined.tsrg cds "<init> (Lcpn;Lcfu$a;)V" (cpn = Block, cfu$a = Item.Properties)
+M net/minecraft/world/level/EntityGetter m_45976_ (Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;   # [srg] getEntitiesOfClass(type, box): joined.tsrg cmd "a (Ljava/lang/Class;Leed;)Ljava/util/List; m_45976_" (yarn EntityView.getNonSpectatingEntities; a default method of the interface Level implements)
+M net/minecraft/client/multiplayer/ClientLevel m_45976_ (Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;   # [srg] the same default method (EntityGetter's) called through ClientLevel
+M net/minecraft/world/entity/WalkAnimationState m_267566_ (FF)V                     # [srg] update(speed, factor): joined.tsrg bgz "a (FF)V m_267566_" (bgz = intermediary class_8080, yarn LimbAnimator.updateLimbs)
+M net/minecraft/world/level/block/Block m_49803_ (I)Lnet/minecraft/world/level/block/state/BlockState;   # [srg] stateById: joined.tsrg cpn "a (I)Ldcb; m_49803_" (yarn Block.getStateFromRawId)
+C net/minecraft/world/inventory/InventoryMenu                                         # [srg] cce = intermediary class_1723 (yarn PlayerScreenHandler)
+F net/minecraft/world/inventory/InventoryMenu f_39692_ Lnet/minecraft/resources/ResourceLocation;   # [srg] BLOCK_ATLAS: joined.tsrg cce "v f_39692_" (yarn BLOCK_ATLAS_TEXTURE)
+F net/minecraft/core/BlockPos f_121853_ Lnet/minecraft/core/BlockPos;                   # [srg] ZERO: joined.tsrg gu "b f_121853_" (yarn BlockPos.ORIGIN)
+M net/minecraft/core/BlockPos m_7918_ (III)Lnet/minecraft/core/BlockPos;               # [srg] offset(x, y, z): joined.tsrg gu "b (III)Lgu; m_7918_" (yarn BlockPos.add(int, int, int))
+M net/minecraft/core/BlockPos m_7949_ ()Lnet/minecraft/core/BlockPos;                  # [srg] immutable: joined.tsrg gu "i ()Lgu; m_7949_" (yarn toImmutable)
+M net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase m_60717_ (Lnet/minecraft/world/level/block/Rotation;)Lnet/minecraft/world/level/block/state/BlockState;   # [srg] rotate: joined.tsrg dca$a "a (Lcvz;)Ldcb; m_60717_" (yarn AbstractBlockState.rotate)
+M net/minecraft/world/level/block/state/BlockState m_60717_ (Lnet/minecraft/world/level/block/Rotation;)Lnet/minecraft/world/level/block/state/BlockState;   # [srg] the same, called through BlockState
+M net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase m_60815_ ()Z  # [srg] canOcclude: joined.tsrg dca$a "p ()Z m_60815_" (yarn AbstractBlockState.isOpaque)
+M net/minecraft/world/level/block/state/BlockState m_60815_ ()Z                      # [srg] the same, called through BlockState
+M net/minecraft/world/phys/shapes/VoxelShape m_83299_ ()Ljava/util/List;              # [srg] toAabbs: joined.tsrg efb "d ()Ljava/util/List; m_83299_" (yarn VoxelShape.getBoundingBoxes)
+M net/minecraft/world/entity/Entity m_20197_ ()Ljava/util/List;                         # [srg] getPassengers: joined.tsrg bfj "cN ()Ljava/util/List; m_20197_" (yarn getPassengerList)
+C net/minecraft/network/protocol/game/ClientboundAddEntityPacket                       # [srg] us = intermediary class_2604 (yarn EntitySpawnS2CPacket)
+M net/minecraft/network/protocol/game/ClientboundAddEntityPacket <init> (Lnet/minecraft/world/entity/Entity;)V   # [srg] joined.tsrg us "<init> (Lbfj;)V" (Entity.getAddEntityPacket is abstract in 1.20.1: a plain entity returns this)
+C net/minecraft/world/entity/Entity$MoveFunction                                      # [srg] bfj$a = intermediary class_1297$class_4738 (yarn Entity.PositionUpdater)
+M net/minecraft/world/entity/Entity$MoveFunction m_20372_ (Lnet/minecraft/world/entity/Entity;DDD)V   # [srg] accept: joined.tsrg bfj$a "accept (Lbfj;DDD)V m_20372_"
+M net/minecraft/nbt/ListTag <init> ()V                                                 # [srg] joined.tsrg qx "<init> ()V" (qx = intermediary class_2499, yarn NbtList)
+M net/minecraft/nbt/ListTag size ()I                                                   # [srg] joined.tsrg qx "size ()I size" (java.util.List's, not renamed)
+M net/minecraft/world/entity/Entity <init> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V   # [srg] joined.tsrg bfj "<init> (Lbfn;Lcmm;)V" (bfn = EntityType, cmm = Level)
+M net/minecraft/world/entity/Entity m_8127_ ()V                                         # [srg] stopRiding: joined.tsrg bfj "Y ()V m_8127_"
+M net/minecraft/world/entity/Entity m_7998_ (Lnet/minecraft/world/entity/Entity;Z)Z      # [srg] startRiding(vehicle, force): joined.tsrg bfj "a (Lbfj;Z)Z m_7998_"
+M net/minecraft/server/level/ServerPlayer m_7998_ (Lnet/minecraft/world/entity/Entity;Z)Z   # [srg] the same, called through ServerPlayer (which overrides it)
+M net/minecraft/world/level/material/FluidState m_76182_ ()F                            # [srg] getOwnHeight: joined.tsrg dxe "d ()F m_76182_" (yarn FluidState.getHeight())
+C net/minecraft/world/phys/shapes/CollisionContext                                    # [srg] een = intermediary class_3726 (yarn ShapeContext)
+M net/minecraft/world/InteractionResult m_19078_ (Z)Lnet/minecraft/world/InteractionResult;   # [srg] sidedSuccess: joined.tsrg bdx "a (Z)Lbdx; m_19078_" (yarn ActionResult.success(boolean))
+M net/minecraft/world/level/block/Block <init> (Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V   # [srg] joined.tsrg cpn "<init> (Ldca$d;)V"
+M net/minecraft/world/level/block/Block m_49796_ (DDDDDD)Lnet/minecraft/world/phys/shapes/VoxelShape;   # [srg] box: joined.tsrg cpn "a (DDDDDD)Lefb; m_49796_" (yarn createCuboidShape)
+C net/minecraftforge/event/entity/EntityMountEvent                                     # [forge] event/entity/EntityMountEvent.java (Forge 47, @Cancelable)
+M net/minecraftforge/event/entity/EntityMountEvent getEntityBeingMounted ()Lnet/minecraft/world/entity/Entity;   # [forge] EntityMountEvent.java
+M net/minecraftforge/event/entity/EntityMountEvent getEntityMounting ()Lnet/minecraft/world/entity/Entity;   # [forge] EntityMountEvent.java
+M net/minecraftforge/event/entity/EntityMountEvent isDismounting ()Z                    # [forge] EntityMountEvent.java

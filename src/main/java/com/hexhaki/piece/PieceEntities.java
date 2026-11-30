@@ -48,6 +48,15 @@ public final class PieceEntities {
         EntityType.Builder.<com.hexhaki.piece.horo.AstralBody>m_20704_(com.hexhaki.piece.horo.AstralBody::new, MobCategory.CREATURE)
             .m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("astral_body").toString()));
 
+    /**
+     * 4.4.0 (the owner: "buildable ships like theirs, but smoother, and only boats"): a ship built of blocks (ship/ShipEntity): its box a
+     * block round its centre of mass (it is drawn whole, and its riders and the world are kept apart by its own code), seen from far,
+     * its state sent every tick by its own message (network/S2CShipState).
+     */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.ship.ShipEntity>> SHIP = ENTITIES.register("ship", () ->
+        EntityType.Builder.<com.hexhaki.piece.ship.ShipEntity>m_20704_(com.hexhaki.piece.ship.ShipEntity::new, MobCategory.MISC)
+            .m_20699_(1.0F, 1.0F).m_20702_(16).m_20717_(20).m_20712_(HexHaki.id("ship").toString()));
+
     private PieceEntities() {
     }
 

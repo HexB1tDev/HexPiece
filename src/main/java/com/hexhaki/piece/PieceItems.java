@@ -44,6 +44,10 @@ public final class PieceItems {
         }
     }
 
+    /** 4.4.0: the Ship's Helm (ship/ShipHelmBlock) as an item. */
+    public static final RegistryObject<Item> SHIP_HELM = ITEMS.register("ship_helm", () -> new net.minecraft.world.item.BlockItem(
+        PieceBlocks.SHIP_HELM.get(), new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("katanas", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Weapons"))
         .m_257737_(() -> stack(Katana.OBSIDIAN_ECLIPSE))
@@ -62,6 +66,7 @@ public final class PieceItems {
             for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
                 output.m_246342_(new ItemStack(GUNS.get(gun).get(), 1)); // 3.8.8
             }
+            output.m_246342_(new ItemStack(SHIP_HELM.get(), 1)); // 4.4.0: the ships
         })
         .m_257652_());
 

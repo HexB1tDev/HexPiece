@@ -2499,3 +2499,34 @@ will be the most challenging part of the mod"
   Shift leave), anchored and still: use it again to DOCK (turned to the nearest 90 degrees, blocks put back if there is room).
 - client/ship/ShipRenderer: the entity's pose turned by yaw/pitch/roll about the centre of mass, each block not hidden on all six sides
   by renderSingleBlock(m_110912_) with the world's light at its place (LevelRenderer.getLightColor, per tick).
+
+### 105.5 STOPPED HERE (the owner, verbatim, mid-work: "Enough prompt and handoff now"): the game side WRITTEN, NOT RELEASED
+- Written and compiling against the stubs (all committed): ship/ShipEntity (sim on the server, interpolation on clients was/now +
+  toldThisTick, riders as passengers placed by positionRider m_19956_, m_7310_, shouldRiderSit false, m_7688_ dismount where it
+  stands, m_5654_ ClientboundAddEntityPacket, m_6453_ ignored, save/load with NbtUtils, ShipWorld = the level's sea and land),
+  ship/ShipAssembly (grid() from block states; launch(): flood fill from the helm, block entities saved + Clearable.tryClear, removed
+  top-down with flags 2|16, fillSea() puts the sea back; dock(): nearest quarter, room check, Rotation, BE data back), ship/ShipServer
+  (tick: pilot check, physics.step, riders, S2CShipState to TRACKING_ENTITY; StartTracking sends S2CShipGrid; EntityMountEvent cancels
+  sneak-dismounts; handle(): MOVE (<=1.6 a tick), BOARD (<=3.5), HELM (<=3 from the helm), LEAVE, CONTROL, DOCK (anchored, slow)),
+  ship/ShipHelmBlock (use launches), ship/ShipBlocks, PieceBlocks (ship_helm), PieceItems.SHIP_HELM (BlockItem, in the Weapons tab),
+  PieceEntities.SHIP, network S2CShipGrid (36), S2CShipState (37), C2SShip (38), PROTOCOL 26, client/ship/ShipClient (grid/state,
+  walk(): ShipRider from LocalPlayer.input + sprint key, sends MOVE; helm(): W/S sail steps, A/D rudder, Space anchor, Shift leave,
+  action-bar hints; board(): landing on a deck or climbing out of the sea; light() per tick; use(): helm ray via InteractionKey;
+  frame(): the view turned with the ship every frame), client/ship/ShipRenderer (renderSingleBlock per visible block, turned about the
+  centre of mass, registered). Assets: blockstates/models (ship_helm: a post and a wheel from vanilla textures), loot table, recipe
+  (stick-planks), lang (block.hexhaki.ship_helm, entity.hexhaki.ship); build.py NEW_PREFIXES allows the three asset files.
+- Stubs added (Entity members and MoveFunction, BlockPos offset/immutable/ZERO/MutableBlockPos, CompoundTag float/double/int-array,
+  Tag.f_178203_ = 10, Axis.m_252961_, WalkAnimationState.m_267566_, InteractionResult.m_19078_, PacketDistributor.TRACKING_ENTITY,
+  Level.m_45976_, LevelReader.m_5736_, Block extends BlockBehaviour with constructors + box + stateById, BlockBehaviour use/getShape/
+  Properties, BlockStateBase rotate/canOcclude/isCollisionShapeFullBlock, FluidState.m_76182_; new SoundType, BlockItem, CollisionContext,
+  ClientGamePacketListener, ClientboundAddEntityPacket, EntityMountEvent, InventoryMenu). verify/api-allowlist.txt: the 4.4.0 section
+  proves all 42 new references (PieceVerify passes).
+- THE BUILD STOPS AT check_srg_shapes: FIRST run `python3 tools/srg_shapes.py <scratchpad>/maps/joined.tsrg` (after a build has made
+  build/classes; the maps: inter.tiny and joined.tsrg in the scratchpad, fetched again from GitHub raw if the scratchpad is gone:
+  MCPConfig versions/release/1.20.1/joined.tsrg, FabricMC intermediary 1.20.1.tiny), then `python3 build.py` to EXIT 0.
+- Then, before releasing 4.4.0: re-read every ship class for mistakes (nothing of it has run in a game); render the helm's model
+  (tools/ui_preview or a small model render) and judge it; GIF the launch/sail/dock with tools/ship_preview.py; version 4.4.0,
+  .github/release-notes-4.4.0.md (say plainly: build on the water, put a Ship's Helm in it, use it to launch; aboard use the helm to
+  steer; anchored use it again to dock; what is not there yet: building on a moving ship, chests opened at sea, mobs aboard, sails/wind,
+  cannons), push, green CI. Known risks to check in code: the client's first S2CShipState arriving before the grid; vanilla's "Press
+  Shift to dismount" message on boarding; riders' walk animation (only via WalkAnimationState.update).

@@ -1,0 +1,215 @@
+package com.hexhaki.piece.ship;
+
+import com.hexhaki.piece.network.C2SShip;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CShipGrid;
+import com.hexhaki.piece.network.S2CShipState;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+/**
+ * 4.4.0: the ships on the server: each tick a ship sails (ship/ShipPhysics with the level's sea and land), its riders are kept where
+ * they stand on it (or let go overboard), and its state goes to everyone who sees it; its blocks go to each client that starts to see it;
+ * what players do with it (network/C2SShip) is checked here: where they walk on it, getting aboard, the helm, docking.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class ShipServer {
+    private ShipServer() {
+    }
+
+    /** How far from where it stood a rider may say it moved in a tick (blocks), how near it must be to get aboard or take the helm. */
+    static final double MOST_STEP = 1.6;
+    static final double BOARD_REACH = 3.5;
+    static final double HELM_REACH = 3.0;
+
+    static void tick(ShipEntity ship, ServerLevel level) {
+        ShipPhysics s = ship.physics;
+        // the helm: whoever holds it must still be aboard
+        if (ship.pilot >= 0 && ship.pilotPlayer() == null) {
+            ship.pilot = -1;
+            s.throttle = 0.0;
+            s.rudder = 0.0;
+        }
+        s.step(new ShipEntity.ShipWorld(level), 0.05);
+        ship.m_6034_(s.x, s.y, s.z);
+        ship.snapshot();
+        // riders: those no longer aboard forgotten; the one at the helm kept behind it
+        List<Integer> aboard = new ArrayList<>();
+        for (Entity e : ship.m_20197_()) {
+            aboard.add(e.m_19879_());
+            ShipRider r = ship.rider(e);
+            if (e.m_19879_() == ship.pilot) {
+                helmStand(ship, r);
+            }
+        }
+        ship.riders.keySet().removeIf(id -> !aboard.contains(id));
+        // the state, to everyone who sees it
+        int[] ids = new int[ship.riders.size()];
+        float[] places = new float[ids.length * 3];
+        int k = 0;
+        for (var e : ship.riders.entrySet()) {
+            ids[k] = e.getKey();
+            places[k * 3] = (float) e.getValue().x;
+            places[k * 3 + 1] = (float) e.getValue().y;
+            places[k * 3 + 2] = (float) e.getValue().z;
+            k++;
+        }
+        PieceNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> ship), new S2CShipState(ship.m_19879_(), s.x, s.y, s.z,
+            (float) s.yaw, (float) s.pitch, (float) s.roll, (float) s.vx, (float) s.vy, (float) s.vz, (float) s.yawRate, ship.pilot,
+            (float) s.throttle, s.anchored, ids, places));
+    }
+
+    /** Where the one at the helm stands: on the helm's own deck, a block behind it (away from the bow). */
+    static void helmStand(ShipEntity ship, ShipRider r) {
+        if (ship.helmCell < 0) {
+            return;
+        }
+        ShipGrid g = ship.grid;
+        int hx = ship.helmCell % g.sx;
+        int hz = (ship.helmCell / g.sx) % g.sz;
+        int hy = ship.helmCell / (g.sx * g.sz);
+        r.x = hx + 0.5 - ship.bowX * 1.1;
+        r.y = hy;
+        r.z = hz + 0.5 - ship.bowZ * 1.1;
+        r.vx = 0.0;
+        r.vy = 0.0;
+        r.vz = 0.0;
+        r.onGround = true;
+    }
+
+    /** The ship's blocks as a client needs them. */
+    public static S2CShipGrid gridMessage(ShipEntity ship) {
+        ShipGrid g = ship.grid;
+        boolean[] occludes = new boolean[ship.palette.length];
+        for (int i = 1; i < ship.palette.length; i++) {
+            occludes[i] = ship.palette[i].m_60815_();
+        }
+        return new S2CShipGrid(ship.m_19879_(), g.sx, g.sy, g.sz, g.cells, g.block, g.mass, g.boxes, g.tight, occludes, ship.bowX, ship.bowZ,
+            ship.helmCell);
+    }
+
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ShipEntity ship && ship.grid != null && event.getEntity() instanceof ServerPlayer player) {
+            PieceNetwork.sendTo(player, gridMessage(ship));
+        }
+    }
+
+    /** A rider's sneak never takes it off a ship (it walks the deck crouched): only the ship lets its riders go. */
+    @SubscribeEvent
+    public static void mount(EntityMountEvent event) {
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof ShipEntity ship && !ship.lettingGo && !ship.m_213877_()
+            && event.getEntityMounting().m_6084_()) {
+            event.setCanceled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the players
+
+    public static void handle(ServerPlayer player, C2SShip m) {
+        if (!(player.m_9236_().m_6815_(m.ship()) instanceof ShipEntity ship) || ship.physics == null) {
+            return;
+        }
+        boolean aboard = player.m_20202_() == ship;
+        switch (m.kind()) {
+            case C2SShip.MOVE -> {
+                if (!aboard || ship.pilot == player.m_19879_()) {
+                    return;
+                }
+                ShipRider r = ship.rider(player);
+                double dx = m.a() - r.x;
+                double dy = m.b() - r.y;
+                double dz = m.c() - r.z;
+                if (dx * dx + dy * dy + dz * dz > MOST_STEP * MOST_STEP || !Float.isFinite(m.a() + m.b() + m.c())) {
+                    return; // too far for one tick: the client is corrected by the ship's next state
+                }
+                r.x = m.a();
+                r.y = m.b();
+                r.z = m.c();
+                if (r.overboard(ship.grid)) {
+                    overboard(ship, player);
+                }
+            }
+            case C2SShip.BOARD -> {
+                if (aboard || player.m_20159_()) {
+                    return;
+                }
+                double[] w = new double[3];
+                ship.physics.toWorld(m.a(), m.b(), m.c(), w);
+                double dx = w[0] - player.m_20185_();
+                double dy = w[1] - player.m_20186_();
+                double dz = w[2] - player.m_20189_();
+                if (dx * dx + dy * dy + dz * dz > BOARD_REACH * BOARD_REACH) {
+                    return;
+                }
+                ShipRider r = new ShipRider(m.a(), m.b(), m.c());
+                r.width = player.m_20205_();
+                r.height = player.m_20206_();
+                ship.riders.put(player.m_19879_(), r);
+                player.m_7998_(ship, true);
+                player.f_19789_ = 0.0F;
+            }
+            case C2SShip.HELM -> {
+                if (!aboard || ship.helmCell < 0 || ship.pilot >= 0 && ship.pilot != player.m_19879_()) {
+                    return;
+                }
+                ShipRider r = ship.rider(player);
+                ShipGrid g = ship.grid;
+                double hx = ship.helmCell % g.sx + 0.5;
+                double hz = (ship.helmCell / g.sx) % g.sz + 0.5;
+                double hy = ship.helmCell / (g.sx * g.sz);
+                if ((r.x - hx) * (r.x - hx) + (r.y - hy) * (r.y - hy) + (r.z - hz) * (r.z - hz) > HELM_REACH * HELM_REACH) {
+                    return;
+                }
+                ship.pilot = player.m_19879_();
+            }
+            case C2SShip.LEAVE -> {
+                if (ship.pilot == player.m_19879_()) {
+                    ship.pilot = -1;
+                    ship.physics.throttle = 0.0;
+                    ship.physics.rudder = 0.0;
+                }
+            }
+            case C2SShip.CONTROL -> {
+                if (ship.pilot != player.m_19879_()) {
+                    return;
+                }
+                ship.physics.throttle = clamp(m.a(), -0.5, 1.0);
+                ship.physics.rudder = clamp(m.b(), -1.0, 1.0);
+                ship.physics.anchored = m.c() > 0.5F;
+            }
+            case C2SShip.DOCK -> {
+                if (ship.pilot != player.m_19879_()) {
+                    return;
+                }
+                double speed = Math.sqrt(ship.physics.vx * ship.physics.vx + ship.physics.vz * ship.physics.vz);
+                if (!ship.physics.anchored || speed > 0.6) {
+                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Drop anchor and let her stop before docking."), true);
+                    return;
+                }
+                ShipAssembly.dock(ship, player);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** A rider over the side: let go where it is, with the ship's way. */
+    static void overboard(ShipEntity ship, ServerPlayer player) {
+        ship.letGo(player);
+        player.m_20334_(ship.physics.vx * 0.05, 0.0, ship.physics.vz * 0.05);
+        player.f_19864_ = true;
+    }
+
+    static double clamp(double v, double lo, double hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+    }
+}

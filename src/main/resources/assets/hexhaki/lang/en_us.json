@@ -240,5 +240,7 @@
   "subtitles.hexhaki.piece.lord.spooked": "The Lord of the Coast recoils",
   "item.hexhaki.love_kibble": "Love Kibble",
   "subtitles.hexhaki.piece.kibble.eat": "Love Kibble munched",
-  "subtitles.hexhaki.piece.kibble.love": "Head over heels"
+  "subtitles.hexhaki.piece.kibble.love": "Head over heels",
+  "block.hexhaki.ship_helm": "Ship's Helm",
+  "entity.hexhaki.ship": "Ship"
 }

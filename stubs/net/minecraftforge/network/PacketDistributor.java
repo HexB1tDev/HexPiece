@@ -9,4 +9,5 @@ public class PacketDistributor<T> {
 
     public static class PacketTarget {
     }
+    /** 4.4.0 */ public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY = null;
 }

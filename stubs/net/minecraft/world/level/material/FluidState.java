@@ -5,4 +5,5 @@ public final class FluidState {
     /** isEmpty */ public boolean m_76178_() { throw new UnsupportedOperationException(); }
     /** isSource */ public boolean m_76170_() { throw new UnsupportedOperationException(); }
     /** is(TagKey) */ public boolean m_205070_(net.minecraft.tags.TagKey<Fluid> tag) { throw new UnsupportedOperationException(); }
+    /** getOwnHeight (4.4.0: a source 8/9) */ public float m_76182_() { throw new UnsupportedOperationException(); }
 }
