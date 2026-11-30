@@ -1242,6 +1242,25 @@ public final class ItsuForm {
      * streaming behind and swinging after the turns; the mane hanging, blown and swinging; the black ribbon held as its arch.
      */
     public static void pose(DragonModel m, Shape sh, DragonPose pose, Motion mo, float seconds) {
+        // 4.3.4: pouring the Yokai Beam it hovers whatever it was doing (the server starts the beam where a hovering beak is:
+        // ItsuForm.mouthOffset; flying on at speed it drew the beak 3.4 blocks off it)
+        float speed0 = mo.speed;
+        float glide0 = mo.glide;
+        float dive0 = mo.dive;
+        float hold = clamp(mo.pour);
+        mo.speed *= 1.0F - hold;
+        mo.glide *= 1.0F - hold;
+        mo.dive *= 1.0F - hold;
+        try {
+            posed(m, sh, pose, mo, seconds);
+        } finally {
+            mo.speed = speed0;
+            mo.glide = glide0;
+            mo.dive = dive0;
+        }
+    }
+
+    static void posed(DragonModel m, Shape sh, DragonPose pose, Motion mo, float seconds) {
         pose.rest();
         float t = seconds;
         float air = 1.0F - mo.perch;
@@ -1333,10 +1352,14 @@ public final class ItsuForm {
             leg(pose, sh, s, mo, air, t);
         }
         float push = takeoffWeight(mo.takeoff) * (float) Math.sin(Math.PI * clamp((mo.takeoff - 0.06F) / 0.44F));
-        applyGroup(m, sh, pose, GR_LEG, Math.max(air * (1.0F - mo.flare), strike) * (1.0F - push), false);
+        // (cruising on the owner's upright flight its legs would dangle as they hover: ours tucked back, as a bird's in cruise)
+        float tucked = w[T_FLIGHT] * smooth((mo.speed - 0.15F) / 0.3F);
+        applyGroup(m, sh, pose, GR_LEG, Math.max(air * (1.0F - mo.flare) * (1.0F - tucked), strike) * (1.0F - push), false);
         // ---- the neck and the head (the look; the owner's own sway on top in the air)
         neck(pose, sh, mo, t, flap, beat);
-        applyGroup(m, sh, pose, GR_NECK, air * NECK_CLIP, true);
+        // (not while the beak aims the Yokai Beam: it points exactly down the look, as the server starts it)
+        float aiming = Math.max(clamp(mo.pour), mo.charge > 0.0F ? 1.0F : 0.0F);
+        applyGroup(m, sh, pose, GR_NECK, air * NECK_CLIP * (1.0F - aiming), true);
         // ---- the jaw (the owner's own beak, opened as far as the mouth asks)
         float mouth = mo.mouth >= 0.0F ? mo.mouth : ambientMouth(t, mo.perch);
         mouth = Math.max(mouth, biteMouth(mo.bite));
@@ -1369,7 +1392,7 @@ public final class ItsuForm {
         sh.floorNow = ground;
         tail(sh, pose, mo, air, t, ground);
         // the owner's tail hovering (hanging), in their fast flight, glide, strike and spread; flying on at a cruise ours streams it back
-        float cruising = (w[T_FLIGHT] + w[T_CARRY]) * smooth(mo.speed / 0.45F);
+        float cruising = (w[T_FLIGHT] + w[T_CARRY] + w[T_GRAB]) * smooth(mo.speed / 0.45F);
         applyGroup(m, sh, pose, GR_TAIL, air * (1.0F - cruising), false);
         if (air > 0.0F) {
             tailSwing(sh, pose, mo, air);
