@@ -75,6 +75,7 @@ public final class ShipTests {
         legs();
         dry();
         regrid();
+        meet();
         Check.done("ShipTests");
     }
 
@@ -557,6 +558,45 @@ public final class ShipTests {
             }
             Check.that(worst < 1.0E-9, "nothing of her moves in the world when a block is set at " + java.util.Arrays.toString(at) + " (" + worst + ")");
             Check.that(ns.yaw == s.yaw && ns.pitch == s.pitch && ns.roll == s.roll, "her heading and tilt kept");
+        }
+    }
+
+    /**
+     * Bodies meeting her (4.4.1): one against her side is pushed out across by the least way, never through her; one whose feet are
+     * at her deck's top stands on her (the top found); one clear of her touches nothing.
+     */
+    static void meet() {
+        ShipGrid g = openBoat(6, 12, 2, PLANKS);
+        // into her side wall from outside (-x), at mid height: out the way it came
+        double[] side = ShipRider.meet(g, 0.2, 1.0, 5.5, 0.3, 1.8);
+        Check.that(side != null && side[0] < -0.45 && side[0] > -0.55 && Math.abs(side[1]) < 1.0E-9 && Double.isNaN(side[2]),
+            "into her side: pushed out across, not on her (" + java.util.Arrays.toString(side) + ")");
+        // a cow's feet a little into her floor inside: standing on her floor's top
+        double[] on = ShipRider.meet(g, 3.0, 0.9, 6.0, 0.45, 1.4);
+        Check.that(on != null && Math.abs(on[2] - 1.0) < 1.0E-9, "feet in her floor: it stands on its top (" + java.util.Arrays.toString(on) + ")");
+        // on her rail's top (the side wall's top at y 3)
+        double[] rail = ShipRider.meet(g, 0.5, 2.95, 6.0, 0.25, 0.25);
+        Check.that(rail != null && Math.abs(rail[2] - 3.0) < 1.0E-9, "an item on her rail stands on it");
+        // a fish under her keel: pushed down out of her bottom, never up into her
+        double[] fish = ShipRider.meet(g, 3.0, -0.3, 6.0, 0.3, 0.4);
+        Check.that(fish != null && fish[3] < -0.09 && fish[3] > -0.11 && Math.abs(fish[0]) + Math.abs(fish[1]) < 1.0E-9,
+            "under her keel: pushed down (" + java.util.Arrays.toString(fish) + ")");
+        // clear of her
+        Check.that(ShipRider.meet(g, -3.0, 1.0, 5.0, 0.3, 1.8) == null && ShipRider.meet(g, 3.0, 1.2, 6.0, 0.3, 1.8) == null,
+            "clear of her (outside, or standing in her hold): nothing");
+        // every push takes a body against her walls (from outside or inside her hold, over her floor) out of her blocks
+        java.util.Random r = new java.util.Random(5);
+        for (int i = 0; i < 2000; i++) {
+            double x = -1 + r.nextDouble() * 8;
+            double y = 1.05 + r.nextDouble() * 1.4;
+            double z = -1 + r.nextDouble() * 14;
+            double[] m = ShipRider.meet(g, x, y, z, 0.3, 1.8);
+            if (m == null || !Double.isNaN(m[2])) {
+                continue;
+            }
+            Check.that(ShipRider.meet(g, x + m[0], y + m[3], z + m[1], 0.3, 1.8) == null
+                || !Double.isNaN(ShipRider.meet(g, x + m[0], y + m[3], z + m[1], 0.3, 1.8)[2]),
+                "pushed out, it touches her no more");
         }
     }
 }

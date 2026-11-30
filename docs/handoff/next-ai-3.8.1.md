@@ -2664,4 +2664,27 @@ The plan, as built:
 - Not done (named): tools do not wear at sea (ItemStack.mineBlock not called); redstone at sea does nothing; furnaces, anvils,
   enchanting tables and the rest are not usable at sea (dock); a broken middle block does not split her in two (her parts stay one
   ship); sounds of breaking come from the world block where her block is (levelEvent 2001).
-- NEXT: 107 item 3 (mobs, items and boats meeting her; mobs aboard) as 4.4.1, then 4 sails and wind, 5 cannons, 6 damage.
+- 4.4.0's runs: Build #352, Release #231 GREEN.
+- NEXT: 107 item 3 (mobs, items and boats meeting her; mobs aboard) as 4.4.1 (IN PROGRESS: 110), then 4 sails and wind, 5 cannons,
+  6 damage.
+
+## 110. 4.4.1: mobs, items and boats meeting her; mobs aboard (107 item 3), DONE
+- ship/ShipRider.meet (pure, ShipTests.meet): a body's box against her block boxes: null, or the least push across out of them through
+  an OPEN face only (a face against another of her blocks would lead into it: pushed along a wall it never got out), and the top of her
+  block under its feet within a step (it stands on her).
+- ship/ShipCrowd (server, each tick of hers, before her riders): every entity in her world box (+1) not a player, not riding, not
+  carrying anyone: feet on a top and boards() (an item; a Mob not a WaterAnimal, not the Lord of the Coast, at most 2 wide, 3.2 tall)
+  -> aboard (a ShipRider at its feet, startRiding); else pushed out across (her frame to the world), its way into her taken off and
+  her own way given (she pushes what she sails into). ride(): a mob or item aboard steps its ShipRider each tick (a mob's input from
+  steer(): a hostile mob's target aboard closed on to CLOSE 1.1 at CHASE 0.9; else a wander: a heading, walking half the time,
+  60-140 ticks; the sneak guard: never off an edge), faces where it walks, overboard -> let go with her way.
+- client/ship/ShipClient.fend: one's self, or the boat one drives (its own client moves it: isControlledByLocalInstance), pushed out
+  of her blocks the same way (board() first: her deck's top is boarded, not fended).
+- meet() pushes DOWN too, only for a body under her (its feet below the box's bottom) and only out of an open bottom face (a fish
+  under her keel jittered sideways otherwise); the result is {dx, dz, top, dy}. ShipTests.meet: her side, standing on her floor and
+  rail, a fish under her keel, clear of her, and 2000 bodies at her walls each pushed clear.
+- Proven: WaterAnimal, ItemEntity, Entity.isControlledByLocalInstance (m_6109_).
+- Named, left: a rider picks up items in the box between himself and her middle (the game's own rule for a vehicle's passengers:
+  it reaches wider on a big ship); arrows are pushed out of her like anything else (they do not stick or hit her yet: 107 item 6,
+  damage); the server does not push players (each client fends its own).
+- NEXT: 107 item 4 (sails and wind) as 4.4.2, then 5 cannons, 6 damage.

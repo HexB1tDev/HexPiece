@@ -86,6 +86,8 @@ public abstract class Entity {
     /** setAirSupply (4.3.8: riders breathe in a ship's dry hull) */ public void m_20301_(int air) { throw new UnsupportedOperationException(); }
     /** getMaxAirSupply (4.3.8) */ public int m_6062_() { throw new UnsupportedOperationException(); }
     /** isEyeInFluid(tag) (4.4.0) */ public boolean m_204029_(net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tag) { throw new UnsupportedOperationException(); }
+    /** isControlledByLocalInstance (4.4.1) */ public boolean m_6109_() { throw new UnsupportedOperationException(); }
+    /** isVehicle (4.4.1) */ public boolean m_20160_() { throw new UnsupportedOperationException(); }
     /** getEyeHeight (2.7.8, the Light fruit) */ public float m_20192_() { throw new UnsupportedOperationException(); }
     /** setYHeadRot (2.7.8) */ public void m_5616_(float yaw) { throw new UnsupportedOperationException(); }
 

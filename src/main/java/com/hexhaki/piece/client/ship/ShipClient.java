@@ -211,7 +211,50 @@ public final class ShipClient {
         }
         aboard = -1;
         followShip = -1;
-        board(player, mc);
+        if (!board(player, mc)) {
+            fend(player, mc);
+        }
+    }
+
+    /**
+     * 4.4.1: one's self (swimming at her side, walking into her from a pier) or the boat one drives, against her blocks: pushed out
+     * across, the shortest way through an open face (ship/ShipRider.meet), one's way into her taken off. Her deck's top is boarded by
+     * board(), not fended.
+     */
+    static void fend(LocalPlayer player, Minecraft mc) {
+        Entity body = player;
+        Entity vehicle = player.m_20202_();
+        if (vehicle != null) {
+            if (vehicle instanceof ShipEntity || !vehicle.m_6109_()) {
+                return;
+            }
+            body = vehicle; // a boat one drives: one's own client moves it
+        }
+        double[] local = new double[3];
+        double[] w = new double[3];
+        for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, body.m_20191_().m_82400_(48.0))) {
+            ShipEntity ship = (ShipEntity) e;
+            if (ship.grid == null || ship.physics == null) {
+                continue;
+            }
+            ship.physics.toLocal(body.m_20185_(), body.m_20186_(), body.m_20189_(), local);
+            double[] m = ShipRider.meet(ship.grid, local[0], local[1], local[2], body.m_20205_() * 0.5, body.m_20206_());
+            if (m == null || !Double.isNaN(m[2]) && body == player || Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[3]) < 1.0E-9) {
+                continue;
+            }
+            ship.physics.turn(m[0], m[3], m[1], w);
+            body.m_6034_(body.m_20185_() + w[0], body.m_20186_() + w[1], body.m_20189_() + w[2]);
+            double len = Math.sqrt(w[0] * w[0] + w[2] * w[2]);
+            if (len > 1.0E-9) {
+                double nx = w[0] / len;
+                double nz = w[2] / len;
+                net.minecraft.world.phys.Vec3 v = body.m_20184_();
+                double into = v.f_82479_ * nx + v.f_82481_ * nz;
+                double shipInto = (ship.physics.vx * nx + ship.physics.vz * nz) * 0.05;
+                double want = Math.max(into, shipInto);
+                body.m_20334_(v.f_82479_ + (want - into) * nx, v.f_82480_, v.f_82481_ + (want - into) * nz);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the legs
@@ -324,7 +367,7 @@ public final class ShipClient {
      * Getting aboard: one's feet over a deck of a ship near (falling or standing on it) or one's body in its hull from the sea (climbing
      * out onto its deck there): told to the server, and held on that deck meanwhile.
      */
-    static void board(LocalPlayer player, Minecraft mc) {
+    static boolean board(LocalPlayer player, Minecraft mc) {
         for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(48.0))) {
             ShipEntity ship = (ShipEntity) e;
             if (ship.grid == null || ship.physics == null) {
@@ -367,8 +410,9 @@ public final class ShipClient {
             r.onGround = true;
             ship.riders.put(player.m_19879_(), r);
             PieceNetwork.toServer(new C2SShip(C2SShip.BOARD, ship.m_19879_(), (float) local[0], (float) deck, (float) local[2], 0));
-            return;
+            return true;
         }
+        return false;
     }
 
     /** Whether a ship-local point lies inside one of its blocks' boxes. */

@@ -279,6 +279,7 @@ m_20145_ ()Z
 m_20148_ ()Ljava/util/UUID;
 m_20154_ ()Leei;
 m_20159_ ()Z
+m_20160_ ()Z
 m_20182_ ()Leei;
 m_20184_ ()Leei;
 m_20185_ ()D
@@ -551,6 +552,7 @@ m_60955_ ()Ldca$d;
 m_6095_ ()Lbfn;
 m_60978_ (F)Ldca$d;
 m_61090_ ()Ldcd;
+m_6109_ ()Z
 m_61104_ ([Ldde;)Ldcc$a;
 m_61124_ (Ldde;Ljava/lang/Comparable;)Ljava/lang/Object;
 m_61138_ (Ldde;)Z

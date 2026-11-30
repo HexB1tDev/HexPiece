@@ -143,6 +143,89 @@ public final class ShipRider {
     }
 
     /**
+     * 4.4.1: a body that is not aboard (a mob, an item, a boat, a swimmer) meeting her blocks: its box (feet at (x, y, z) in her frame,
+     * {@code half} its half width, {@code height}) against her block boxes. Null if it touches none; else {dx, dz, top, dy}: the least
+     * move across (or, for a body under her keel, down) that takes it out of them through an open face (her frame), and the top of the
+     * highest of her blocks under its feet within a step ({@link #STEP}) below or above them (NaN if none: it is against her side or
+     * under her, not on her).
+     */
+    public static double[] meet(ShipGrid g, double x, double y, double z, double half, double height) {
+        double[] box = {x - half, y, z - half, x + half, y + height, z + half};
+        java.util.List<double[]> near = boxes(g, box, 0.0, 0.0, 0.0);
+        double top = Double.NaN;
+        boolean touches = false;
+        for (double[] o : near) {
+            if (o[3] <= box[0] || o[0] >= box[3] || o[5] <= box[2] || o[2] >= box[5] || o[4] <= box[1] || o[1] >= box[4]) {
+                continue;
+            }
+            touches = true;
+            if (o[4] - y <= STEP && o[4] - y >= -STEP && (Double.isNaN(top) || o[4] > top)) {
+                top = o[4];
+            }
+        }
+        if (!touches) {
+            return null;
+        }
+        // out across (or down, under her keel): a few rounds of the least push out of the box it is deepest in
+        double dx = 0.0;
+        double dz = 0.0;
+        double dy = 0.0;
+        for (int round = 0; round < 6; round++) {
+            double bestDepth = 0.0;
+            double px = 0.0;
+            double pz = 0.0;
+            double py = 0.0;
+            for (double[] o : near) {
+                double x0 = box[0] + dx;
+                double x1 = box[3] + dx;
+                double z0 = box[2] + dz;
+                double z1 = box[5] + dz;
+                double y0 = box[1] + dy;
+                double y1 = box[4] + dy;
+                if (o[3] <= x0 || o[0] >= x1 || o[5] <= z0 || o[2] >= z1 || o[4] <= y0 || o[1] >= y1) {
+                    continue;
+                }
+                // out by an open face only (a side against another of her blocks leads into that block: a wall is left across it)
+                int cx = (int) Math.floor(o[0] + 1.0E-6);
+                int cy = (int) Math.floor(o[1] + 1.0E-6);
+                int cz = (int) Math.floor(o[2] + 1.0E-6);
+                double[] pushes = {o[0] - x1, o[3] - x0, o[2] - z1, o[5] - z0, o[1] - y1};
+                // down only for a body under her (its feet below the box's bottom): one on her or in her is never pushed down
+                boolean under = box[1] + dy < o[1];
+                boolean[] open = {!g.solid(cx - 1, cy, cz), !g.solid(cx + 1, cy, cz), !g.solid(cx, cy, cz - 1), !g.solid(cx, cy, cz + 1),
+                    under && !g.solid(cx, cy - 1, cz)};
+                int pick = -1;
+                for (int k = 0; k < 5; k++) {
+                    if (open[k] && (pick < 0 || Math.abs(pushes[k]) < Math.abs(pushes[pick]))) {
+                        pick = k;
+                    }
+                }
+                if (pick < 0) {
+                    for (int k = 0; k < 4; k++) {
+                        if (pick < 0 || Math.abs(pushes[k]) < Math.abs(pushes[pick])) {
+                            pick = k;
+                        }
+                    }
+                }
+                double depth = Math.abs(pushes[pick]);
+                if (depth > bestDepth) {
+                    bestDepth = depth;
+                    px = pick < 2 ? pushes[pick] : 0.0;
+                    pz = pick == 2 || pick == 3 ? pushes[pick] : 0.0;
+                    py = pick == 4 ? pushes[pick] : 0.0;
+                }
+            }
+            if (bestDepth <= 0.0) {
+                break;
+            }
+            dx += px + Math.signum(px) * 1.0E-4;
+            dz += pz + Math.signum(pz) * 1.0E-4;
+            dy += py + Math.signum(py) * 1.0E-4;
+        }
+        return new double[] {dx, dz, top, dy};
+    }
+
+    /**
      * The move (dx, dy, dz) of its box from feet (px, py, pz), as far as the ship's blocks let it: up and down first, then the longer
      * of the two across, then the other (vanilla's order).
      */

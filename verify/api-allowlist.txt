@@ -425,3 +425,7 @@ F net/minecraft/world/level/block/state/properties/ChestType SINGLE Lnet/minecra
 F net/minecraft/world/level/block/state/properties/ChestType RIGHT Lnet/minecraft/world/level/block/state/properties/ChestType;   # [srg] joined.tsrg dct "c RIGHT"
 F net/minecraft/world/level/block/state/properties/DoubleBlockHalf UPPER Lnet/minecraft/world/level/block/state/properties/DoubleBlockHalf;   # [srg] joined.tsrg dcx "a UPPER"
 M net/minecraft/client/player/LocalPlayer m_6674_ (Lnet/minecraft/world/InteractionHand;)V   # [srg] swing(hand): yarn LivingEntity METHOD method_6104 swingHand (Hand); joined.tsrg bfz "a (Lbdw;)V m_6674_" (LocalPlayer overrides it to tell the server)
+# --- 4.4.1: mobs, items and boats meeting a ship (ship/ShipCrowd), one's own boat fended off her (client/ship/ShipClient.fend) ---------
+C net/minecraft/world/entity/animal/WaterAnimal                               # [srg] bsn = intermediary class_1480 (yarn WaterCreatureEntity)
+C net/minecraft/world/entity/item/ItemEntity                                  # [srg] bvh = intermediary class_1542 (yarn ItemEntity)
+M net/minecraft/world/entity/Entity m_6109_ ()Z                               # [srg] isControlledByLocalInstance: yarn Entity METHOD method_5787 isLogicalSideForUpdatingMovement; intermediary bfj ()Z cU method_5787; joined.tsrg bfj "cU ()Z m_6109_"

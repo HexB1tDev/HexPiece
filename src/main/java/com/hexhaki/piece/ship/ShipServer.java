@@ -41,13 +41,17 @@ public final class ShipServer {
         s.step(new ShipEntity.ShipWorld(level), 0.05);
         ship.m_6034_(s.x, s.y, s.z);
         ship.snapshot();
-        // riders: those no longer aboard forgotten; the one at the helm kept behind it
+        // 4.4.1: mobs, items and boats meeting her: aboard, or pushed out of her blocks
+        ShipCrowd.tick(ship, level);
+        // riders: those no longer aboard forgotten; the one at the helm kept behind it; mobs and items aboard walk and lie in her frame
         List<Integer> aboard = new ArrayList<>();
         for (Entity e : ship.m_20197_()) {
             aboard.add(e.m_19879_());
             ShipRider r = ship.rider(e);
             if (e.m_19879_() == ship.pilot) {
                 helmStand(ship, r);
+            } else if (!(e instanceof net.minecraft.world.entity.player.Player)) {
+                ShipCrowd.ride(ship, e, r);
             }
         }
         ship.riders.keySet().removeIf(id -> !aboard.contains(id));
