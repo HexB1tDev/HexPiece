@@ -28,7 +28,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.6 | the sides' ships sail (section 7d) | Release #247 GREEN; Build #372 cancelled by the handoff push, Build #373 (same code + docs) GREEN |
 | 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | Build #375, Release #248: GREEN |
 | 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | Build #376, Release #249: GREEN |
-| 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | pushed; runs: check them |
+| 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | Build #377, Release #250: GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
