@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 
 /**
- * 4.4.0: the ships on the server: each tick a ship sails (ship/ShipPhysics with the level's sea and land), its riders are kept where
+ * 4.3.8: the ships on the server: each tick a ship sails (ship/ShipPhysics with the level's sea and land), its riders are kept where
  * they stand on it (or let go overboard), and its state goes to everyone who sees it; its blocks go to each client that starts to see it;
  * what players do with it (network/C2SShip) is checked here: where they walk on it, getting aboard, the helm, docking.
  */
@@ -143,7 +143,7 @@ public final class ShipServer {
 
     /**
      * A rider's sneak never takes it off a ship (it walks the deck crouched): the game lets a sneaking passenger go each tick, and that is
-     * refused. Anything else that takes it off (a teleport, a portal, death) goes through (4.4.0: every let-go was refused, so a rider
+     * refused. Anything else that takes it off (a teleport, a portal, death) goes through (4.3.8: every let-go was refused, so a rider
      * teleported away was put back on the deck the next tick).
      */
     @SubscribeEvent

@@ -26,5 +26,5 @@ public abstract class Level implements LevelAccessor {
 
     /** getEntitiesOfClass */ public <T extends net.minecraft.world.entity.Entity> java.util.List<T> m_6443_(Class<T> type, net.minecraft.world.phys.AABB box, java.util.function.Predicate<? super T> filter) { throw new UnsupportedOperationException(); }
     /** blockEvent(pos, block, type, data) (1.3.29: a chest's lid up while it is tidied) */ public void m_7696_(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block block, int type, int data) { throw new UnsupportedOperationException(); }
-    /** getEntitiesOfClass(type, box) (4.4.0; EntityGetter's default method) */ public <T extends net.minecraft.world.entity.Entity> java.util.List<T> m_45976_(Class<T> type, net.minecraft.world.phys.AABB box) { throw new UnsupportedOperationException(); }
+    /** getEntitiesOfClass(type, box) (4.3.8; EntityGetter's default method) */ public <T extends net.minecraft.world.entity.Entity> java.util.List<T> m_45976_(Class<T> type, net.minecraft.world.phys.AABB box) { throw new UnsupportedOperationException(); }
 }

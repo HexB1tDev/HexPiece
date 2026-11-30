@@ -2,5 +2,5 @@
 package net.minecraft.world.level.block;
 
 public class SoundType {
-    /** WOOD (4.4.0) */ public static final SoundType f_56736_ = null;
+    /** WOOD (4.3.8) */ public static final SoundType f_56736_ = null;
 }

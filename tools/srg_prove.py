@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""4.4.0: the SRG name of a Minecraft member and its evidence for verify/api-allowlist.txt, from three mappings (nothing of Minecraft
+"""4.3.8: the SRG name of a Minecraft member and its evidence for verify/api-allowlist.txt, from three mappings (nothing of Minecraft
 itself can be downloaded here; GitHub raw files can):
   - FabricMC yarn 1.20.1 (raw.githubusercontent.com/FabricMC/yarn/1.20.1/mappings/<yarn path>.mapping): yarn name -> intermediary;
   - FabricMC intermediary 1.20.1.tiny (obfuscated -> intermediary, with the obfuscated descriptor);

@@ -2480,7 +2480,7 @@ will be the most challenging part of the mod"
   sneak edge guard, overboard()), ship/ShipBlocks (ground() never taken into a ship; mass() by registry path; MOST 6000 blocks).
 - ShipTests (frames, flood, floats at its draft, rights itself, lists when loaded, way to top speed in a straight line, turns to
   starboard, runs aground and never into land, too heavy sinks to the seabed, rider walking/slab/wall/sneak edge/overboard/jump, ray).
-- tools/ship_preview.py + tools/preview/ShipDump.java (a sloop sailing, a rider walking its deck): docs/gifs/ship-core-4.4.0.gif.
+- tools/ship_preview.py + tools/preview/ShipDump.java (a sloop sailing, a rider walking its deck): docs/gifs/ship-core-4.3.8.gif.
 - tools/srg_prove.py MAPS yarn/class/Path member...: a member's SRG name and its evidence (yarn file fetched from GitHub raw, the
   scratchpad's maps/inter.tiny and maps/joined.tsrg). Known refs: javap over the original jar + build/classes (scratchpad known_refs).
 ### 105.4 The game side, as planned (next)
@@ -2519,14 +2519,83 @@ will be the most challenging part of the mod"
   Tag.f_178203_ = 10, Axis.m_252961_, WalkAnimationState.m_267566_, InteractionResult.m_19078_, PacketDistributor.TRACKING_ENTITY,
   Level.m_45976_, LevelReader.m_5736_, Block extends BlockBehaviour with constructors + box + stateById, BlockBehaviour use/getShape/
   Properties, BlockStateBase rotate/canOcclude/isCollisionShapeFullBlock, FluidState.m_76182_; new SoundType, BlockItem, CollisionContext,
-  ClientGamePacketListener, ClientboundAddEntityPacket, EntityMountEvent, InventoryMenu). verify/api-allowlist.txt: the 4.4.0 section
+  ClientGamePacketListener, ClientboundAddEntityPacket, EntityMountEvent, InventoryMenu). verify/api-allowlist.txt: the 4.3.8 section
   proves all 42 new references (PieceVerify passes).
 - THE BUILD STOPS AT check_srg_shapes: FIRST run `python3 tools/srg_shapes.py <scratchpad>/maps/joined.tsrg` (after a build has made
   build/classes; the maps: inter.tiny and joined.tsrg in the scratchpad, fetched again from GitHub raw if the scratchpad is gone:
   MCPConfig versions/release/1.20.1/joined.tsrg, FabricMC intermediary 1.20.1.tiny), then `python3 build.py` to EXIT 0.
-- Then, before releasing 4.4.0: re-read every ship class for mistakes (nothing of it has run in a game); render the helm's model
-  (tools/ui_preview or a small model render) and judge it; GIF the launch/sail/dock with tools/ship_preview.py; version 4.4.0,
-  .github/release-notes-4.4.0.md (say plainly: build on the water, put a Ship's Helm in it, use it to launch; aboard use the helm to
+- Then, before releasing 4.3.8: re-read every ship class for mistakes (nothing of it has run in a game); render the helm's model
+  (tools/ui_preview or a small model render) and judge it; GIF the launch/sail/dock with tools/ship_preview.py; version 4.3.8,
+  .github/release-notes-4.3.8.md (say plainly: build on the water, put a Ship's Helm in it, use it to launch; aboard use the helm to
   steer; anchored use it again to dock; what is not there yet: building on a moving ship, chests opened at sea, mobs aboard, sails/wind,
   cannons), push, green CI. Known risks to check in code: the client's first S2CShipState arriving before the grid; vanilla's "Press
   Shift to dismount" message on boarding; riders' walk animation (only via WalkAnimationState.update).
+
+## 106. 4.3.8: the buildable ships, first part, RELEASED (105; the session after "Enough prompt and handoff now")
+- THE VERSION: 4.3.8, not "4.4.0" as 105 and the last prompt said: the owner's rule ("whatever reaches 9 switches to the upper number";
+  tools/next_version.py) makes 4.3.8 the one after 4.3.7. Every "4.4.0" in the code, stubs, allowlist, handoff and file names was
+  renamed 4.3.8 (docs/gifs/ship-core-4.3.8.gif). The next version is 4.3.9, then 4.4.0.
+- The session began on a stale local branch (the clone held the 4.0.4 commits; origin had been rewritten past them): fetched, the old
+  head checked to be an ancestor of origin's, fast-forwarded. Do the same if `git status` says the branch and origin have diverged.
+- Built to EXIT 0: maps fetched into the scratchpad (MCPConfig 1.20.1 joined.tsrg, FabricMC intermediary 1.20.1.tiny from GitHub raw),
+  `python3 tools/srg_shapes.py <scratchpad>/maps/joined.tsrg`, `python3 build.py`.
+- THE RE-READ (every ship class; nothing of it has run in a game) found and fixed:
+  1. The deck slid under its riders: S2CShipState was applied the moment it arrived, between ticks, so the ship's last two states
+     moved mid-frame while its riders (placed only at ticks) did not. Now each state waits in ShipEntity.pending and
+     client/ship/ShipClient.takeState applies one at the tick's start (a backlog caught up to one waiting: network jitter absorbed).
+     Simulated (the scratchpad's sim/slide.py: a turning ship, 60 fps, 20 Hz ticks, packets 80 +- 30 ms): the drawn rider off its deck
+     place mean 0.136 / worst 0.71 blocks before, mean 0.0002 / worst 0.1 after.
+  2. Launch settled her while her own blocks were still in the world (the sea under her keel read as the surface: she started a
+     draft too deep): now built after the blocks are taken out and the sea put back. Whoever stands on her blocks at launch is boarded
+     at once at their exact grid place (they dropped into the sea before). A box over ShipBlocks.MOST_CELLS (262,144: 64^3) is refused
+     (a long pier would make a huge grid).
+  3. Docking: the world's water inside her dry hull under the sea level is taken out (ShipGrid.floodLevel over the sea's local height:
+     her hold stays dry; before, every hull came back flooded to the waterline); her blocks set with flags 2|16 (no shape updates
+     while half placed: torches and door halves fell off); each rider set where they stood on her deck as she now lies (the snapped
+     heading could put them 7 blocks off, inside a wall).
+  4. Nothing through her deck: a ship is not in the world, so the game's own look passed through her and broke or built on the seabed
+     or shore under her. ShipClient.use: for attack and use, her nearest block on the eye's line (ShipGrid.ray, reach 4.5) nearer than
+     the game's own target cancels it (a swing for attack); her helm used aboard takes it / docks her.
+  5. Riders' legs (the known risk): the game updates a walker's legs once a tick from its own world move, which for a rider is nothing
+     like its walk on the deck; a second update of our own swung them twice a tick and jumped at every tick. ship/RiderLegs (pure,
+     ShipTests.legs): at the tick's start the walk is led by 0.4 x (target - the game's last v) and its speed put back, at the end its
+     speed set to one update's; the game's v measured from what it left. Net: exactly one update(target, 0.4) a tick. Proven:
+     WalkAnimationState m_267731_ speed(), m_267771_ setSpeed.
+  6. Breath: the world under her is the sea, so a rider in her hold below the waterline was in the world's water and drowned.
+     ShipServer.breathe keeps a rider's air full while the cell at its eyes is dry (floodLevel over the sea's local height there).
+     NOT FIXED (to tell the owner): the camera in such a hold still shows the underwater fog and the water overlay (the world's water is
+     there); a hold whose floor is above the waterline is fine.
+  7. Sneaking was slowed twice (the game's Input is already x0.3 sneaking): ShipRider no longer scales it (its test passes 0.3).
+  8. Every dismount of a rider was refused (a teleport, a portal: put back on the deck next tick): now only a sneaking rider's (the
+     game's own sneak-dismount) is refused. A rider who logs out is let go first (PlayerLoggedOutEvent): the game would take a vehicle
+     with its only player out of the world into that player's save.
+  9. The game's "Press Shift to dismount" on boarding is replaced by our own line ("Aboard. Walk the deck as on land; ...").
+  10. ShipWorld.water: when the scan's top was already under water (a deep hull, a sinking ship) it took that top for the surface;
+      now it climbs to where the water ends.
+  11. The view turned with the ship turns the body too (yBodyRot), not only the head.
+- THE HELM (rendered, judged: the old model was a square frame with a cross, the post through its lower half, facing one way only):
+  tools/ship_helm_model.py writes models/block/ship_helm.json: an octagonal rim (four straight segments, four turned 45 degrees),
+  eight spokes through a hub out past the rim as dark handles, an axle into a pedestal behind it (25 elements, vanilla wood
+  textures); ship/ShipHelmBlock is a HorizontalDirectionalBlock: placed, its wheel faces the one placing it; HER BOW is FACING's
+  opposite (ShipHelmBlock.bow: past the pedestal, the way the placer looked; launch uses it, the player's facing only as a fallback);
+  blockstates turn it (facing=east y 90 ...). tools/block_model_view.py draws any block model as the game does (textures from the
+  InventivetalentDev/minecraft-assets 1.20.1 branch on GitHub raw into the scratchpad, never committed). docs/images/ship-helm-4.3.8.png
+  (the four facings, the item's view, the side). Proven (allowlist "the Ship's Helm facing"): HorizontalDirectionalBlock and FACING,
+  StateDefinition(.Builder), StateHolder setValue/getValue (through BlockState), Property, DirectionProperty, BlockPlaceContext
+  getHorizontalDirection, Direction.getOpposite and NORTH, Block registerDefaultState/getStateDefinition; overridden m_7926_, m_5573_.
+- The sailing preview re-rendered and judged (tools/ship_preview.py: the sloop at rest, full ahead, the rudder over, straight again,
+  the rider walking to the bow and back): upright, settled about a block deep, small pitch and roll, the rider on the deck all along.
+  Launch and docking cannot be rendered outside the game (they change the world).
+- Tests: ShipTests 123,721 checks (the legs added). The build: every suite passes, every reference proven.
+- STILL OPEN for the ships (phase 2 and 3 of 105.2, not done): building and breaking on her at sea, chests and doors at sea (use is
+  refused on her blocks), mobs and items aboard, other entities and boats colliding with her (they pass through), the fog in a deep
+  hold, sails and wind, cannons, damage. The server trusts a walking rider's place within 1.6 a tick (no collision check).
+- NEXT: check 4.3.8's runs (Build and Release) green; then the owner's word in game on 4.3.8 (the ships) and on 4.3.7, 4.3.6, 4.3.5,
+  4.3.4 (the Itsumade), 4.3.3 (the talk): write it verbatim here, fix, render, release (4.3.9 next).
+
+THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
+every weapon comes with a category, made with its category's animations: Katana (as the katanas are now), Saber (more aggressive than the
+katanas; idle and draw as they are: Gryphon), Mace (right-handed, rests on the back like Yoru, slow draw, idle on the right shoulder,
+reach, ragdolling hits, slow to cock, fast swing), Yoru (Yoru alone, the strongest blade ever), Gun (one-handed, badass pose, one bullet
+a shot, reload one bullet into the barrel, the owner's bullet model, Haki on: pure black faster bullets through up to 10 blocks, relaxed
+lowered poses, spun on the hand, a running animation).

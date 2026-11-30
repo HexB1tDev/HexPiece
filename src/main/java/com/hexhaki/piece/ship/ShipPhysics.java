@@ -1,7 +1,7 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.0: a boat on the sea (ship/ShipGrid's blocks): where it is, how it lies and moves, stepped at the game's 20 ticks a second on the
+ * 4.3.8: a boat on the sea (ship/ShipGrid's blocks): where it is, how it lies and moves, stepped at the game's 20 ticks a second on the
  * server (ship/ShipEntity) and drawn between ticks on the client. Pure (no Minecraft API): the world is asked through {@link World}.
  *
  * <p>Its frame: the grid's cells ({@link ShipGrid}) about its centre of mass; world = position + R (cell - centre), R a turn by

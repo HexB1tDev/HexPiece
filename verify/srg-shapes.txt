@@ -109,6 +109,7 @@ f_50016_
 f_50354_
 f_50449_
 f_50568_
+f_54117_
 f_56736_
 f_82288_
 f_82289_
@@ -172,6 +173,9 @@ m_120367_ (Lfxy;)V
 m_121878_ ()J
 m_122022_ (J)Lgu;
 m_122178_ (III)Lgu$a;
+m_122424_ ()Lha;
+m_122429_ ()I
+m_122431_ ()I
 m_123341_ ()I
 m_123342_ ()I
 m_123343_ ()I
@@ -511,6 +515,10 @@ m_60918_ (Lcxa;)Ldca$d;
 m_60955_ ()Ldca$d;
 m_6095_ ()Lbfn;
 m_60978_ (F)Ldca$d;
+m_61090_ ()Ldcd;
+m_61104_ ([Ldde;)Ldcc$a;
+m_61124_ (Ldde;Ljava/lang/Comparable;)Ljava/lang/Object;
+m_61143_ (Ldde;)Ljava/lang/Comparable;
 m_6117_ ()Z
 m_6122_ (IIII)Lein;
 m_6144_ ()Z
@@ -654,6 +662,7 @@ m_8020_ (I)Lcfz;
 m_8024_ ()V
 m_8055_ (Lgu;)Ldcb;
 m_8097_ ()V
+m_8125_ ()Lha;
 m_8127_ ()V
 m_81375_ ()Laig;
 m_82127_ (Ljava/lang/String;)Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;

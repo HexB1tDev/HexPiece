@@ -7,7 +7,7 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 4.4.0: a ship's state, every tick, to everyone who sees it (ship/ShipServer): where it is, how it lies, how it moves, who is at the
+ * 4.3.8: a ship's state, every tick, to everyone who sees it (ship/ShipServer): where it is, how it lies, how it moves, who is at the
  * helm and how she is set, and where everyone aboard stands on it (its own frame).
  */
 public record S2CShipState(int id, double x, double y, double z, float yaw, float pitch, float roll, float vx, float vy, float vz,

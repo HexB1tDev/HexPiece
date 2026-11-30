@@ -1,7 +1,7 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.0 (the owner: "study Valkirien skies, and create, I want to create buildable ships like theirs, but smoother, and only boats, no
+ * 4.3.8 (the owner: "study Valkirien skies, and create, I want to create buildable ships like theirs, but smoother, and only boats, no
  * flying things"): a ship's blocks, in the ship's own frame. Pure (no Minecraft API): the game (ship/ShipEntity), the tests and the
  * previews share it.
  *

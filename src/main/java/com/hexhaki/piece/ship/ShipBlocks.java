@@ -1,7 +1,7 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.0: what a ship is made of, by its blocks' names (Minecraft's registry paths: "oak_planks", "iron_block"): how heavy each is (in
+ * 4.3.8: what a ship is made of, by its blocks' names (Minecraft's registry paths: "oak_planks", "iron_block"): how heavy each is (in
  * blocks of water: wood floats, stone and metal sink unless the hull keeps enough air), and which blocks are the land, never taken
  * into a ship (the launch takes the connected blocks, not the seabed or the shore they touch). Pure (no Minecraft API).
  */
@@ -11,6 +11,8 @@ public final class ShipBlocks {
 
     /** The most blocks a ship may have (a launch of more is refused: it would be the land, or too big to sail). */
     public static final int MOST = 6000;
+    /** The most places the box round a ship may hold (4.3.8: 64 x 64 x 64; a ship's grid is that box). */
+    public static final int MOST_CELLS = 262144;
 
     /** The land and the sea: never part of a ship. */
     static final java.util.Set<String> GROUND = java.util.Set.of("water", "lava", "bubble_column", "stone", "dirt", "grass_block",

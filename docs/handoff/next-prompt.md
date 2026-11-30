@@ -14,7 +14,8 @@ owner's bones: every constant, the tools, the tests), 56 what to do next, 57 the
 4.2.1), 82-85 (4.2.2: no combat mode, the sword only when selected; 4.2.3: the G tap a stare), 84/86/87 (4.2.4: the Lord of the Coast),
 88 (THE OWNER'S NEXT REQUEST, verbatim: the Love Kibble, max standing, reactions by rank, wanted stars, island events, villages), 89-90
 (the owner's word on the Lord and 4.2.5: super big, swimming that flows, deep unless attacking), 91 (4.2.6: the Love Kibble, /hexpiece max), 92 (4.2.7: reactions by rank, pirates terrified of admirals), 93 (4.2.8: NPCs scared of sea kings), 94 (4.2.9: the wanted stars), 95 (4.3.0: island events), 96-97 (4.3.1: the villages, our own: no free-to-use schematic found), 98 (the owner: more lines, more interactions), 99-100 (4.3.2:
-the Lord fixed in game), 101 (4.3.3: more lines, the page of other things). Then docs/handoff/next-ai-3.7.6.md
+the Lord fixed in game), 101 (4.3.3: more lines, the page of other things), 102-104 (the owner's new Itsumade, 4.3.4-4.3.7), 105-106 (THE BUILDABLE SHIPS: the
+owner's request, the study of Valkyrien Skies, the design, 4.3.8 released). Then docs/handoff/next-ai-3.7.6.md
 and the older handoffs it names as needed.
 
 THE STANDING RULE (the owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff"):
@@ -32,14 +33,16 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) the BUILDABLE SHIPS (section 105: the owner: "study Valkirien skies, and create, I want to create
-buildable ships like theirs, but smoother, and only boats, no flying things, this will be the most challenging part of the mod"):
-the study and the design are in 105.1-105.2, the pure core is done and tested (105.3), the game side is WRITTEN BUT NOT RELEASED
-(105.5): first `python3 tools/srg_shapes.py <maps>/joined.tsrg` then `python3 build.py` to EXIT 0, re-read every ship class, render
-and judge, then release 4.4.0 and check its runs are green; (2) the owner's word in game on 4.3.7 (the Itsumade's moves after the GIFs,
-104), 4.3.6 (the tail's mane on top, 103), 4.3.5 and 4.3.4 (the Itsumade, 102), 4.3.3 (the talk, 101), and the earlier ones: write it
-verbatim into the handoff, fix, render, release. Never stop between steps (57). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
-(docs/handoff/clothes-wip-3.9.7.patch).
+Do next, in this order: (1) check 4.3.8's runs are green (THE BUILDABLE SHIPS, first part, released: section 106 has everything:
+the re-read's fixes, the helm, what is still open; 105 the owner's request, the study and the design); (2) the owner's word in game on
+4.3.8 (the ships), 4.3.7 (the Itsumade's moves after the GIFs, 104), 4.3.6 (the tail's mane on top, 103), 4.3.5 and 4.3.4 (the
+Itsumade, 102), 4.3.3 (the talk, 101), and the earlier ones: write it verbatim into the handoff, fix, render, release (4.3.9 next);
+(3) the ships' next parts only when the owner asks or approves (106's STILL OPEN). Never stop between steps (57). If `git status` says
+the branch and origin diverged, check the local head is an ancestor of origin's and fast-forward (106). Building: fetch MCPConfig
+1.20.1 joined.tsrg and FabricMC intermediary 1.20.1.tiny from GitHub raw into the scratchpad's maps/; when build.py names an SRG
+reference missing from verify/srg-shapes.txt, run `python3 tools/srg_shapes.py <maps>/joined.tsrg`; new Minecraft references are proven
+with tools/srg_prove.py into verify/api-allowlist.txt. THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay
+parked (docs/handoff/clothes-wip-3.9.7.patch).
 
 To work on the Itsumade (4.3.4: the owner's Blockbench model, input/itsumade_v2/Itsumade_Compressed.bbmodel): python3
 tools/itsumade_bb_bake.py [--out DIR for a trial] [--full: no face cut] (tools/bbmodel_unpack.py reads the file, tools/mesh_reduce.py
@@ -55,5 +58,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.4.0 next: the ships); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.3.9 next; 4.3.7 -> 4.3.8, never a skip to 4.4.0); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

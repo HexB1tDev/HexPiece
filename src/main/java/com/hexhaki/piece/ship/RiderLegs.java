@@ -1,7 +1,7 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.0: the legs of whoever walks aboard a ship swing as they would walking on land: one of the game's walk updates a tick, by how far
+ * 4.3.8: the legs of whoever walks aboard a ship swing as they would walking on land: one of the game's walk updates a tick, by how far
  * they stepped on the deck. Pure (no Minecraft API): client/ship/ShipClient applies it to each rider's WalkAnimationState.
  *
  * <p>Why it is needed: the game updates a walking body's legs once a tick itself (LivingEntity.calculateEntityAnimation: {@code

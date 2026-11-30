@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 4.4.0: what a player does with a ship (client/ship/ShipClient -> ship/ShipServer): where it stands on it now (MOVE: its ship-local
+ * 4.3.8: what a player does with a ship (client/ship/ShipClient -> ship/ShipServer): where it stands on it now (MOVE: its ship-local
  * x, y, z and heading), getting aboard (BOARD: where on the deck), taking the helm (HELM) and leaving it (LEAVE), setting her sails and
  * rudder at the helm (CONTROL: a = throttle -1 to 1, b = rudder -1 to 1, c = 1 anchored), docking her (DOCK).
  */

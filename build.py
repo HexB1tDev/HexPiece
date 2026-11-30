@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "4.3.7"
+VERSION = "4.3.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -168,7 +168,7 @@ NEW_PREFIXES = (
     "assets/hexhaki/itsumade/",
     # 4.2.4: the owner's Lord of the Coast (tools/lord_bake.py: input/lordofthecoast/Lord_of_the_Coast.bbmodel baked)
     "assets/hexhaki/lord/",
-    # 4.4.0: the ships: the Ship's Helm's block state and models (its loot table and recipe under data/hexhaki/)
+    # 4.3.8: the ships: the Ship's Helm's block state and models (its loot table and recipe under data/hexhaki/)
     "assets/hexhaki/blockstates/ship_helm.json",
     "assets/hexhaki/models/block/ship_helm.json",
     "assets/hexhaki/models/item/ship_helm.json",

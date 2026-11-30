@@ -5,5 +5,5 @@ package net.minecraft.world;
 public enum InteractionResult {
     SUCCESS, CONSUME, CONSUME_PARTIAL, PASS, FAIL;
 
-    /** sidedSuccess(clientSide) (4.4.0) */ public static InteractionResult m_19078_(boolean clientSide) { throw new UnsupportedOperationException(); }
+    /** sidedSuccess(clientSide) (4.3.8) */ public static InteractionResult m_19078_(boolean clientSide) { throw new UnsupportedOperationException(); }
 }

@@ -1,27 +1,52 @@
 package com.hexhaki.piece.ship;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 4.4.0: the Ship's Helm (a ship's wheel on its post). Built into a boat on the water, used: the boat is launched (ship/ShipAssembly:
+ * 4.3.8: the Ship's Helm (a ship's wheel on its pedestal). Built into a boat on the water, used: the boat is launched (ship/ShipAssembly:
  * every block joined to it becomes the ship); aboard, used again: its pilot takes it (client/ship/ShipClient), and docks her there.
+ *
+ * <p>It faces whoever places it (its FACING: the side its wheel faces, where the helmsman stands); her bow is the other way, past the
+ * pedestal: the way the one who placed it looked ({@link #bow}).
  */
-public class ShipHelmBlock extends Block {
-    static final VoxelShape SHAPE = Block.m_49796_(3.0, 0.0, 3.0, 13.0, 16.0, 13.0);
+public class ShipHelmBlock extends HorizontalDirectionalBlock {
+    static final VoxelShape SHAPE = Block.m_49796_(2.0, 0.0, 2.0, 14.0, 16.0, 14.0);
 
+    @SuppressWarnings("this-escape") // the game's own blocks set their default state so
     public ShipHelmBlock(Properties properties) {
         super(properties);
+        this.m_49959_(this.m_49965_().m_61090_().m_61124_(HorizontalDirectionalBlock.f_54117_, Direction.NORTH));
+    }
+
+    @Override
+    protected void m_7926_(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.m_61104_(HorizontalDirectionalBlock.f_54117_);
+    }
+
+    /** Placed: its wheel toward the one placing it. */
+    @Override
+    public BlockState m_5573_(BlockPlaceContext context) {
+        return this.m_49966_().m_61124_(HorizontalDirectionalBlock.f_54117_, context.m_8125_().m_122424_());
+    }
+
+    /** The way her bow points when this helm launches her: away from the wheel's face, past the pedestal. */
+    public static Direction bow(BlockState state) {
+        return state.m_61143_(HorizontalDirectionalBlock.f_54117_).m_122424_();
     }
 
     @Override

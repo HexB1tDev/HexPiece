@@ -7,7 +7,7 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 4.4.0: a ship's blocks, sent once to each client that starts to see it (ship/ShipServer) and again whenever they change: its size,
+ * 4.3.8: a ship's blocks, sent once to each client that starts to see it (ship/ShipServer) and again whenever they change: its size,
  * its cells (palette indices), each palette entry's block state (Block.getId), mass, collision boxes, whether it keeps water out and
  * whether it hides what is behind it, its bow and its helm (client/ship/ShipClient builds the same ship/ShipGrid from it).
  */

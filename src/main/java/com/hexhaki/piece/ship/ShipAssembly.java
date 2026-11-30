@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * 4.4.0: a ship made from the world's blocks (LAUNCH, at its helm: every block joined to the helm face to face, never the land or the
+ * 4.3.8: a ship made from the world's blocks (LAUNCH, at its helm: every block joined to the helm face to face, never the land or the
  * sea: ship/ShipBlocks.ground, at most ShipBlocks.MOST; taken out of the world, the sea put back where they stood under its level) and
  * put back into the world (DOCK: turned to the nearest quarter, set on the grid, if every block it needs is free: air, water or
  * anything without a box).
@@ -106,6 +106,12 @@ public final class ShipAssembly {
         int sx = x1 - x0 + 1;
         int sy = y1 - y0 + 1;
         int sz = z1 - z0 + 1;
+        if ((long) sx * sy * sz > ShipBlocks.MOST_CELLS) {
+            // a long thin build (a pier, a wall along the shore) would make a box far too big to sail
+            player.m_5661_(Component.m_237113_("This ship is too long or too spread out to sail (at most " + ShipBlocks.MOST_CELLS
+                + " places in the box round her)."), true);
+            return;
+        }
         int[] cells = new int[sx * sy * sz];
         List<BlockState> palette = new ArrayList<>();
         Map<BlockState, Integer> index = new HashMap<>();
@@ -132,12 +138,21 @@ public final class ShipAssembly {
         }
         BlockState[] states = palette.toArray(new BlockState[0]);
         ShipGrid g = grid(level, sx, sy, sz, cells, states);
-        // the bow: the way the player faced, to the nearest quarter (ship-local = world at launch)
-        float yaw = player.m_146908_();
-        double fx = -Math.sin(Math.toRadians(yaw));
-        double fz = Math.cos(Math.toRadians(yaw));
-        float bowX = Math.abs(fx) > Math.abs(fz) ? (float) Math.signum(fx) : 0.0F;
-        float bowZ = Math.abs(fx) > Math.abs(fz) ? 0.0F : (float) Math.signum(fz);
+        // the bow (ship-local = world at launch): the helm's (past its pedestal, away from its wheel's face); else the way the player faced
+        float bowX;
+        float bowZ;
+        BlockState helmState = level.m_8055_(helm);
+        if (helmState.m_60734_() instanceof ShipHelmBlock) {
+            net.minecraft.core.Direction bow = ShipHelmBlock.bow(helmState);
+            bowX = bow.m_122429_();
+            bowZ = bow.m_122431_();
+        } else {
+            float yaw = player.m_146908_();
+            double fx = -Math.sin(Math.toRadians(yaw));
+            double fz = Math.cos(Math.toRadians(yaw));
+            bowX = Math.abs(fx) > Math.abs(fz) ? (float) Math.signum(fx) : 0.0F;
+            bowZ = Math.abs(fx) > Math.abs(fz) ? 0.0F : (float) Math.signum(fz);
+        }
         ShipEntity ship = com.hexhaki.piece.PieceEntities.SHIP.get().m_20615_(level);
         if (ship == null) {
             return;
@@ -167,7 +182,7 @@ public final class ShipAssembly {
             level.m_7731_(p, wet ? Blocks.f_49990_.m_49966_() : Blocks.f_50016_.m_49966_(), 2 | 16);
         }
         fillSea(level, x0, y0, z0, x1, y1, z1, sea);
-        // made only now the sea is back where she stood (4.4.0: settled with her own blocks still in the world, the sea under her keel
+        // made only now the sea is back where she stood (4.3.8: settled with her own blocks still in the world, the sea under her keel
         // read as the surface: she dropped a draft too deep at launch and bobbed up)
         ship.m_6034_(cx, cy, cz);
         ship.blockEntities.putAll(entities);

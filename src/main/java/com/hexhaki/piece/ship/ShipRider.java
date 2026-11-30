@@ -1,7 +1,7 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.0: someone walking aboard a ship, in the ship's own frame (ship/ShipGrid's cells: axis-aligned, so its blocks are plain boxes
+ * 4.3.8: someone walking aboard a ship, in the ship's own frame (ship/ShipGrid's cells: axis-aligned, so its blocks are plain boxes
  * and walking on them is exact: no rotated polygons, no seams to catch on, nothing for a turning deck to slide out from under). Pure
  * (no Minecraft API): the client moves its own player with it (client/ship), the server checks it, the tests run it.
  *
@@ -42,7 +42,7 @@ public final class ShipRider {
      * in the ship's frame (radians, Minecraft's sense: 0 looks along +Z, + turns toward -X), jumping, sneaking, sprinting.
      */
     public void step(ShipGrid g, double forward, double strafe, double heading, boolean jump, boolean sneak, boolean sprint) {
-        // the input as Minecraft's Input hands it over: already slowed (x0.3) while sneaking (4.4.0: it was slowed a second time here)
+        // the input as Minecraft's Input hands it over: already slowed (x0.3) while sneaking (4.3.8: it was slowed a second time here)
         double f = forward * 0.98;
         double s = strafe * 0.98;
         double len = f * f + s * s;

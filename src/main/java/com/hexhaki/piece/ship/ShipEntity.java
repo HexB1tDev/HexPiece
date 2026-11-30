@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 4.4.0 (the owner: "buildable ships like theirs, but smoother, and only boats, no flying things"): a ship built of blocks, sailing.
+ * 4.3.8 (the owner: "buildable ships like theirs, but smoother, and only boats, no flying things"): a ship built of blocks, sailing.
  * One entity carries its blocks ({@link ShipGrid}: what they are in {@link #palette}, their boxes, their weight), its motion
  * ({@link ShipPhysics}: stepped here on the server, every tick, the level asked for the sea and the land) and everyone aboard
  * (passengers, each at its place in the ship's own frame: {@link #riders}; the ship puts them there every tick on both sides, so no one
@@ -51,7 +51,7 @@ public class ShipEntity extends Entity {
     public boolean toldThisTick;
     /**
      * The client: the states come in as the network brings them, between ticks; each is taken at a tick (client/ship/ShipClient, one a
-     * tick, a backlog caught up to one), so the ship's last two states change only when its riders' places do (4.4.0: a state taken
+     * tick, a backlog caught up to one), so the ship's last two states change only when its riders' places do (4.3.8: a state taken
      * mid-frame moved the deck a tick ahead of whoever stood on it until the next tick).
      */
     public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();

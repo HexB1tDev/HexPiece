@@ -22,10 +22,10 @@ public class CompoundTag implements Tag {
     /** getCompound (a new empty tag, not attached, when missing) */ public CompoundTag m_128469_(String key) { throw new UnsupportedOperationException(); }
     /** getList(key, type) */ public ListTag m_128437_(String key, int type) { throw new UnsupportedOperationException(); }
     /** put */ public Tag m_128365_(String key, Tag value) { throw new UnsupportedOperationException(); }
-    /** putDouble (4.4.0) */ public void m_128347_(String key, double value) { throw new UnsupportedOperationException(); }
-    /** putFloat (4.4.0) */ public void m_128350_(String key, float value) { throw new UnsupportedOperationException(); }
-    /** putIntArray (4.4.0) */ public void m_128385_(String key, int[] value) { throw new UnsupportedOperationException(); }
-    /** getFloat (4.4.0) */ public float m_128457_(String key) { throw new UnsupportedOperationException(); }
-    /** getDouble (4.4.0) */ public double m_128459_(String key) { throw new UnsupportedOperationException(); }
-    /** getIntArray (4.4.0) */ public int[] m_128465_(String key) { throw new UnsupportedOperationException(); }
+    /** putDouble (4.3.8) */ public void m_128347_(String key, double value) { throw new UnsupportedOperationException(); }
+    /** putFloat (4.3.8) */ public void m_128350_(String key, float value) { throw new UnsupportedOperationException(); }
+    /** putIntArray (4.3.8) */ public void m_128385_(String key, int[] value) { throw new UnsupportedOperationException(); }
+    /** getFloat (4.3.8) */ public float m_128457_(String key) { throw new UnsupportedOperationException(); }
+    /** getDouble (4.3.8) */ public double m_128459_(String key) { throw new UnsupportedOperationException(); }
+    /** getIntArray (4.3.8) */ public int[] m_128465_(String key) { throw new UnsupportedOperationException(); }
 }

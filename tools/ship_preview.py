@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""4.4.0: a sloop on the sea as ship/ShipPhysics sails it and someone walking its deck by ship/ShipRider (tools/preview/ShipDump.java: the
+"""4.3.8: a sloop on the sea as ship/ShipPhysics sails it and someone walking its deck by ship/ShipRider (tools/preview/ShipDump.java: the
 game's own code), drawn as blocks over a water plane, the camera following the ship: to judge how smoothly it heaves, rocks, makes way
 and turns, and how the rider stays on its deck. Run python3 build.py first (it reads build/classes).
 

@@ -18,7 +18,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.4.0: a ship drawn as its blocks, each with its own model (any block), in the ship's frame: turned by its yaw, pitch and roll about
+ * 4.3.8: a ship drawn as its blocks, each with its own model (any block), in the ship's frame: turned by its yaw, pitch and roll about
  * its centre of mass (between its last two states: smooth between ticks, as everything else), each lit as the world is at its place
  * now; a block hidden on all six sides by blocks that hide what is behind them is not drawn.
  */

@@ -5,7 +5,7 @@ import java.io.DataOutputStream;
 import java.io.FileOutputStream;
 
 /**
- * 4.4.0: a sloop (planks hull, a deck, a mast and a sail, a helm) on the sea, run by the game's own ship/ShipPhysics with someone walking
+ * 4.3.8: a sloop (planks hull, a deck, a mast and a sail, a helm) on the sea, run by the game's own ship/ShipPhysics with someone walking
  * its deck by ship/ShipRider, for tools/ship_preview.py. The course: still at sea, full ahead, the rudder to starboard, straight again,
  * the rider walking from the stern to the bow and back.
  * java -cp build/preview:build/classes ShipDump OUT.bin seconds fps: writes the grid (sx, sy, sz, then each cell's palette index), then

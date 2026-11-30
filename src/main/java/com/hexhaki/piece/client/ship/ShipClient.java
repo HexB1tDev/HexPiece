@@ -23,7 +23,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.4.0: the ships on this client: their blocks and states from the server (network/S2CShipGrid, S2CShipState); one's own walking
+ * 4.3.8: the ships on this client: their blocks and states from the server (network/S2CShipGrid, S2CShipState); one's own walking
  * aboard (ship/ShipRider, stepped here from the keys, in the ship's frame, sent to the server every tick: the deck never slides from
  * under one's feet); getting aboard (landing on a deck, or climbing out of the sea onto it); the helm (taken by using it: W/S set her
  * sails a step, A/D the rudder while held, Space the anchor, Shift leaves it; anchored, using it again docks her); one's view turned
@@ -394,7 +394,7 @@ public final class ShipClient {
 
     /**
      * Using or hitting what one looks at: a ship's block nearer than whatever the game found (the world beyond the deck, or nothing) is
-     * the ship's: nothing goes through her deck to the world behind it (4.4.0: a ship is not in the world, so the game's own look passed
+     * the ship's: nothing goes through her deck to the world behind it (4.3.8: a ship is not in the world, so the game's own look passed
      * through her and broke or built on the seabed or the shore under her). Her helm, used aboard: taken, or (at it, anchored) docks her.
      */
     @SubscribeEvent

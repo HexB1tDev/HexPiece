@@ -49,7 +49,7 @@ public final class PieceEntities {
             .m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("astral_body").toString()));
 
     /**
-     * 4.4.0 (the owner: "buildable ships like theirs, but smoother, and only boats"): a ship built of blocks (ship/ShipEntity): its box a
+     * 4.3.8 (the owner: "buildable ships like theirs, but smoother, and only boats"): a ship built of blocks (ship/ShipEntity): its box a
      * block round its centre of mass (it is drawn whole, and its riders and the world are kept apart by its own code), seen from far,
      * its state sent every tick by its own message (network/S2CShipState).
      */

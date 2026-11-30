@@ -2,7 +2,7 @@
 package net.minecraft.network.protocol.game;
 
 public class ClientboundAddEntityPacket implements net.minecraft.network.protocol.Packet<ClientGamePacketListener> {
-    /** 4.4.0: the ship's spawn (Entity.getAddEntityPacket is abstract in 1.20.1) */
+    /** 4.3.8: the ship's spawn (Entity.getAddEntityPacket is abstract in 1.20.1) */
     public ClientboundAddEntityPacket(net.minecraft.world.entity.Entity entity) {
     }
 }

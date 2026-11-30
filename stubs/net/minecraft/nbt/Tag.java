@@ -2,5 +2,5 @@
 package net.minecraft.nbt;
 
 public interface Tag {
-    /** TAG_COMPOUND (4.4.0: a constant: inlined, as in 1.20.1: 10) */ int f_178203_ = 10;
+    /** TAG_COMPOUND (4.3.8: a constant: inlined, as in 1.20.1: 10) */ int f_178203_ = 10;
 }

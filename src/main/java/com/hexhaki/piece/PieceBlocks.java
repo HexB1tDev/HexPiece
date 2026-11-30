@@ -9,7 +9,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** 4.4.0: HexPiece's blocks: the Ship's Helm (ship/ShipHelmBlock), its item in PieceItems. */
+/** 4.3.8: HexPiece's blocks: the Ship's Helm (ship/ShipHelmBlock), its item in PieceItems. */
 public final class PieceBlocks {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, HexPiece.MODID);
     public static final RegistryObject<Block> SHIP_HELM = BLOCKS.register("ship_helm", () -> new ShipHelmBlock(

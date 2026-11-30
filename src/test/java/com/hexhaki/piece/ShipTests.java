@@ -6,7 +6,7 @@ import com.hexhaki.piece.ship.ShipPhysics;
 import com.hexhaki.piece.ship.ShipRider;
 
 /**
- * 4.4.0 (the owner: "buildable ships like theirs, but smoother, and only boats"): the ships' core (ship/ShipGrid, ShipPhysics,
+ * 4.3.8 (the owner: "buildable ships like theirs, but smoother, and only boats"): the ships' core (ship/ShipGrid, ShipPhysics,
  * ShipRider) without Minecraft: the hull keeps the sea out where it should, a boat floats at its draft and rights itself, lists when
  * loaded to one side, makes way to its top speed in a straight line, turns the way the rudder says, runs aground and stops, never goes
  * into land, a hull too heavy sinks to the seabed and rests on it; nothing ever jumps (no step moves it further than its speed allows);
