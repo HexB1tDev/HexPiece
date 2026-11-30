@@ -22,11 +22,11 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) If 4.4.9's GitHub runs ("Build HexPiece", "Release HexPiece") are not recorded green in next-ai-4.4.9.md section 3d, check them
+(1) If 4.5.0's GitHub runs ("Build HexPiece", "Release HexPiece") are not recorded green in next-ai-4.4.9.md section 4b, check them
 first and fix anything red.
-(2) 4.5.0, the Conqueror's release (G) dramatically more epic (next-ai-4.4.9.md section 4): the player held still while it plays, the
-lightning zig-zagging more, faster, raging. Render it beside the old release from the same camera (tools/lightning_preview.py,
-tools/preview/HakiColourShots) and judge GIFs. Release, green runs.
+(2) The owner's newest list (verbatim in next-ai-4.4.9.md section 2 item 9; the plan in section 7), one version each: 4.5.1 the new
+pirate titles and marine ranks (titles before the name), 4.5.2 the wanted poster seagull, 4.5.3 NPC ranks, 4.5.4+ the pirate and
+marine ships at sea (plan first; lag and bugs kept down). Render and judge every visual; release each; green runs.
 (3) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
 
 If `git status` says the branch and origin diverged, check the local head is an ancestor of origin's and fast-forward. Building and
@@ -37,5 +37,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.5.0 next, then 4.5.1; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.5.1 next, then 4.5.2; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

@@ -54,15 +54,56 @@ public final class ConquerorStorm {
      * each, how far into a fissure's full width and depth the ground tears at each (0 where it is in the air), when it strikes, how long
      * it burns, its length.
      */
-    public record Strand(double[] points, float[] widths, double[] tear, float delay, int duration, double length, long seed) {
+    public record Strand(double[] points, float[] widths, double[] tear, float delay, int duration, double length, long seed,
+                         double speed) {
         public int count() {
             return this.points.length / 3;
         }
 
-        /** Ticks the strike takes to race to its end. */
+        /** Ticks the strike takes to race to its end (4.5.0: at its own speed: the release's twice a blast's). */
         public float crawl() {
-            return (float) (this.length / SPEED);
+            return (float) (this.length / this.speed);
         }
+    }
+
+    /**
+     * 4.5.0: how a kind of bolt is laid out: its runs between kinks ({@code step}), how sharply each run zig-zags off its way (degrees,
+     * least and most), how hard each run is kinked again inside (a share of the run), how fast it races out (blocks a tick), how long it
+     * burns (ticks: least, and up to {@code burnSpread} more) and how often it branches (a share of the old chance).
+     */
+    record Shape(double step, double zigLeast, double zigMost, double kink, double speed, int burnLeast, int burnSpread, double branch) {
+    }
+
+    /** Every bolt but the release's (a blast's, a bolt between two points): as they were. */
+    static final Shape USUAL = new Shape(3.0, 25.0, 55.0, 0.3, 12.0, 24, 6, 1.0);
+    /**
+     * 4.5.0 (the owner: "I also want the conquerors haki release (g) to be even more epic ... make it dramaticly more epic. lightning zig
+     * zagging more, going faster and more raging overall"): the release's own bolts: shorter runs zig-zagging harder (40 to 70 degrees
+     * off their way, was 25 to 55; kinked harder inside), racing out twice as fast (26 blocks a tick, was 12: a 120-block bolt is out
+     * in under five ticks), burning shorter (16 to 20 ticks, was 24 to 30) because they strike again and again ({@link #WAVES}), and
+     * branching more. The same tubes and needle tips: the one Haki lightning.
+     */
+    static final Shape RAGING = new Shape(3.0, 40.0, 70.0, 0.45, 26.0, 13, 4, 1.0);
+    /**
+     * 4.5.0: the release's waves: the bolts strike out of the flash, and while they burn, fresh ones strike again along new ways (at
+     * these ticks, this share of the first wave's number, this much of its reach and width): the storm rages for over a second and a
+     * half instead of striking once. The waves after the first stay in the air (the ground is torn once, by the first).
+     */
+    public static final float[] WAVE_AT = {0.0F, 10.0F, 20.0F};
+    static final double[] WAVE_SHARE = {1.0, 0.55, 0.45};
+    static final double[] WAVE_REACH = {1.0, 0.75, 0.65};
+    static final double[] WAVE_SIZE = {1.0, 0.85, 0.75};
+
+    /**
+     * 4.5.0 (the owner: "dont let the player be able to move while doing this move"): how long a radial release holds its releaser
+     * still (ticks): a full one until its last wave has burnt out ({@link #HOLD_FULL}), a partial one {@link #HOLD_LEAST} and more by
+     * its charge (server/ConquerorRelease.hold).
+     */
+    public static final int HOLD_FULL = 42;
+    public static final int HOLD_LEAST = 12;
+
+    public static int holdTicks(float power) {
+        return power >= 0.999F ? HOLD_FULL : HOLD_LEAST + Math.round((HOLD_FULL - 10 - HOLD_LEAST) * Math.max(0.0F, Math.min(1.0F, power)));
     }
 
     private ConquerorStorm() {
@@ -132,10 +173,19 @@ public final class ConquerorStorm {
         // fucking tearing the floor. I want massive amounts of lightning shooting everywhere, up, down ... it's meant to be ridiculous"):
         // seven to ten bolts a young Conqueror, then steeply more toward mastery 1000 (some 26): those that come down tear the ground
         int count = count(mastery) + (supreme ? 1 : 0);
-        double[] directions = spread(count, random);
-        for (int i = 0; i < count; i++) {
-            double[] dir = {directions[i * 3], directions[i * 3 + 1], directions[i * 3 + 2]};
-            bolt(out, random, dir, reach * (0.7 + 0.3 * random.nextDouble()), (float) (random.nextDouble() * 1.2), 1.0 + 0.35 * m);
+        for (int wave = 0; wave < WAVE_AT.length; wave++) {
+            int n = wave == 0 ? count : Math.max(2, (int) Math.round(count * WAVE_SHARE[wave]));
+            double[] directions = spread(n, random);
+            for (int i = 0; i < n; i++) {
+                double[] dir = {directions[i * 3], directions[i * 3 + 1], directions[i * 3 + 2]};
+                if (wave > 0 && dir[1] < 0.0) {
+                    // 4.5.0: a re-strike stays in the air, out level (the first wave tore the ground)
+                    dir = normalise(new double[] {dir[0], 0.05 - dir[1] * 0.3, dir[2]});
+                }
+                float delay = WAVE_AT[wave] + (float) (random.nextDouble() * (wave == 0 ? 1.2 : 3.0));
+                double length = reach * WAVE_REACH[wave] * (0.7 + 0.3 * random.nextDouble());
+                bolt(out, random, dir, length, delay, (1.0 + 0.35 * m) * WAVE_SIZE[wave], CHEST, START, RAGING.step(), 0.0, RAGING);
+            }
         }
         return out;
     }
@@ -172,7 +222,7 @@ public final class ConquerorStorm {
             double[] dir = {directions[i * 3], directions[i * 3 + 1], directions[i * 3 + 2]};
             double length = Math.max(8.0, Math.min(40.0, radius * 2.5)) * (0.75 + 0.25 * random.nextDouble());
             // the release's very bolt, cut short: its width by the distance from the blast as along a release bolt, its kinks the release's
-            bolt(strands, random, dir, length, (float) (random.nextDouble() * 0.8), size, height, 0.4, STEP, RELEASE_SPAN);
+            bolt(strands, random, dir, length, (float) (random.nextDouble() * 0.8), size, height, 0.4, STEP, RELEASE_SPAN, USUAL);
         }
         List<Bolt> out = new ArrayList<>(strands.size() * 2);
         for (Strand strand : strands) {
@@ -182,7 +232,7 @@ public final class ConquerorStorm {
             }
             // a blast's strike snaps (about 11 ticks, the release's burn 27): as many on screen at once stay within a phone's budget
             out.addAll(bolts(new Strand(p, strand.widths(), strand.tear(), strand.delay(), Math.max(8, (int) (strand.duration() * 0.42)),
-                strand.length(), strand.seed())));
+                strand.length(), strand.seed(), strand.speed())));
         }
         return out;
     }
@@ -237,11 +287,14 @@ public final class ConquerorStorm {
         }
 
         Strand build(float delay, int duration, double size, double widthShare, long seed) {
-            return build(delay, duration, size, widthShare, seed, 0.0);
+            return build(delay, duration, size, widthShare, seed, 0.0, SPEED);
         }
 
-        /** As above; {@code span} over 0: the width by the distance walked as along a release bolt that long (a blast's). */
-        Strand build(float delay, int duration, double size, double widthShare, long seed, double span) {
+        /**
+         * As above; {@code span} over 0: the width by the distance walked as along a release bolt that long (a blast's); {@code speed} how
+         * fast it races out (blocks a tick).
+         */
+        Strand build(float delay, int duration, double size, double widthShare, long seed, double span, double speed) {
             int n = this.points.size();
             double[] p = new double[n * 3];
             float[] w = new float[n];
@@ -261,7 +314,7 @@ public final class ConquerorStorm {
                 // on the ground the bolt is a tear, lower and narrower than in the sky
                 w[i] = spanWidth(walked, total, span, size) * (float) widthShare * (tear[i] > 0 ? 0.5F : 1.0F);
             }
-            return new Strand(p, w, tear, delay, duration, total, seed);
+            return new Strand(p, w, tear, delay, duration, total, seed, speed);
         }
     }
 
@@ -271,12 +324,12 @@ public final class ConquerorStorm {
      * along it outward for the rest; now and then a branch (a strand of its own, from a point of this one).
      */
     static void bolt(List<Strand> out, SplittableRandom random, double[] dir, double length, float delay, double size) {
-        bolt(out, random, dir, length, delay, size, CHEST, START, STEP, 0.0);
+        bolt(out, random, dir, length, delay, size, CHEST, START, STEP, 0.0, USUAL);
     }
 
     /** As above, out of a flash {@code chest} over the ground, the strands leaving it {@code start} blocks out (3.1.8: a blast's). */
     static void bolt(List<Strand> out, SplittableRandom random, double[] dir, double length, float delay, double size, double chest,
-                     double start, double runs, double span) {
+                     double start, double runs, double span, Shape shape) {
         final double CHEST = chest;
         final double START = start;
         final double STEP = runs;
@@ -327,7 +380,7 @@ public final class ConquerorStorm {
                     if (stray > 1.0 + 0.12 * walked) {
                         zig = (off[0] * side[0] + off[1] * side[1] + off[2] * side[2]) > 0.0 ? -1.0 : 1.0;
                     }
-                    double k = Math.tan(Math.toRadians(ZIG_LEAST + (ZIG_MOST - ZIG_LEAST) * random.nextDouble()));
+                    double k = Math.tan(Math.toRadians(shape.zigLeast() + (shape.zigMost() - shape.zigLeast()) * random.nextDouble()));
                     h = normalise(new double[] {dir[0] + side[0] * zig * k, dir[1] + side[1] * zig * k, dir[2] + side[2] * zig * k});
                 }
                 next = new double[] {a[0] + h[0] * step, a[1] + h[1] * step, a[2] + h[2] * step};
@@ -354,23 +407,23 @@ public final class ConquerorStorm {
             double at = 0.35 + 0.3 * random.nextDouble();
             double[] mid = {a[0] + (next[0] - a[0]) * at, a[1] + (next[1] - a[1]) * at, a[2] + (next[2] - a[2]) * at};
             double[] off = Sphere.unit(random);
-            double kink = step * 0.3;
+            double kink = step * shape.kink();
             // 3.6.0: the run that strikes the ground keeps its inner kink in the air (only what is on the ground tears)
             mid = new double[] {mid[0] + off[0] * kink, wasGrounded ? GROUND : Math.max(GROUND + 0.15, mid[1] + off[1] * kink), mid[2] + off[2] * kink};
             double tear = grounded ? 1.0 - 0.8 * t : 0.0;
             b.add(mid, wasGrounded ? tear : 0.0);
             b.add(next, tear);
-            if (walked > Math.min(10.0, length * 0.35) && random.nextDouble() < (length < 40.0 ? 0.3 : 0.16)) {
+            if (walked > Math.min(10.0, length * 0.35) && random.nextDouble() < (length < 40.0 ? 0.3 : 0.16) * shape.branch()) {
                 branches.add(new Object[] {next.clone(), h.clone(), grounded, yaw, Math.min(length - walked, 8.0 + random.nextDouble() * 14.0),
-                    delay + (float) ((walked + step) / SPEED), (double) spanWidth(walked + step, length, span, size) * 0.45});
+                    delay + (float) ((walked + step) / shape.speed()), (double) spanWidth(walked + step, length, span, size) * 0.45});
             }
             walked += step;
             a = next;
         }
-        out.add(b.build(delay, 24 + random.nextInt(6), size, 1.0, random.nextLong(), span));
+        out.add(b.build(delay, shape.burnLeast() + random.nextInt(shape.burnSpread()), size, 1.0, random.nextLong(), span, shape.speed()));
         for (Object[] branch : branches) {
             branch(out, random, (double[]) branch[0], (double[]) branch[1], (Boolean) branch[2], (Double) branch[3], (Double) branch[4],
-                (Float) branch[5], (Double) branch[6]);
+                (Float) branch[5], (Double) branch[6], shape);
         }
     }
 
@@ -464,7 +517,7 @@ public final class ConquerorStorm {
 
     /** A branch off a bolt at {@code from}: two or three kinked runs peeling away from its heading, thin, never branching again. */
     static void branch(List<Strand> out, SplittableRandom random, double[] from, double[] heading, boolean grounded, double yaw, double length,
-                       float delay, double width) {
+                       float delay, double width, Shape shape) {
         Builder b = new Builder();
         double[] a = from;
         b.add(a, grounded ? 0.35 : 0.0);
@@ -488,7 +541,8 @@ public final class ConquerorStorm {
         }
         // its width: the bolt's at the fork, tapering (Builder's taper on a branch's own length, scaled to the fork's width; 3.6.0: over
         // WIDEST, it was over the old 3.6)
-        Strand s = b.build(delay, 18 + random.nextInt(6), 1.0, width / WIDEST, random.nextLong());
+        Strand s = b.build(delay, shape.burnLeast() - 6 + random.nextInt(shape.burnSpread()), 1.0, width / WIDEST, random.nextLong(), 0.0,
+            shape.speed());
         out.add(s);
     }
 

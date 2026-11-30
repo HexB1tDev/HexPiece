@@ -157,6 +157,7 @@ public final class ConquerorRelease {
             return;
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
+            hold(player, power);
             ConquerorSounds.explode(player, power, false); // 2.6.0: the moment G is let go
             try {
                 current = new Release(player, seed, power, false);
@@ -235,8 +236,50 @@ public final class ConquerorRelease {
         return r != null && r.player == player && r.tick == player.m_9236_().m_46467_() ? r : null;
     }
 
+    /**
+     * 4.5.0 (the owner: "dont let the player be able to move while doing this move"): a radial release holds its releaser still while
+     * it plays: a full one for its raging storm (haki/ConquerorStorm.HOLD_FULL ticks), a partial one shorter by its charge. Their client takes no
+     * movement keys that long (network/S2CHold, client/haki/ReleaseHold) and the server keeps them on their spot ({@link #held}): they
+     * may still fall, never walk, jump or be pushed off it.
+     */
+    record Held(double x, double y, double z, long until) {
+    }
+
+    private static final Map<UUID, Held> HELD = new HashMap<>();
+
+    static void hold(ServerPlayer player, float power) {
+        int ticks = ConquerorStorm.holdTicks(power);
+        HELD.put(player.m_20148_(), new Held(player.m_20185_(), player.m_20186_(), player.m_20189_(), player.m_9236_().m_46467_() + ticks));
+        com.hexhaki.piece.network.PieceNetwork.sendTo(player, new com.hexhaki.piece.network.S2CHold(ticks));
+    }
+
+    /** Each server tick: a held releaser kept on their spot (falling allowed, never rising off it). */
+    static void held(ServerPlayer player) {
+        Held h = HELD.get(player.m_20148_());
+        if (h == null) {
+            return;
+        }
+        if (player.m_9236_().m_46467_() >= h.until() || !player.m_6084_() || ConquerorClash.busy(player)) {
+            HELD.remove(player.m_20148_());
+            return;
+        }
+        double y = Math.min(h.y(), player.m_20186_());
+        if (y < h.y()) {
+            HELD.put(player.m_20148_(), new Held(h.x(), y, h.z(), h.until())); // falling: held where it has fallen to
+        }
+        double dx = player.m_20185_() - h.x();
+        double dz = player.m_20189_() - h.z();
+        if (dx * dx + dz * dz > 0.0025 || player.m_20186_() > y + 0.05) {
+            player.m_6021_(h.x(), y, h.z());
+        }
+        Vec3 motion = player.m_20184_();
+        player.m_20256_(new Vec3(0.0, Math.min(0.0, motion.f_82480_), 0.0));
+        player.f_19864_ = true;
+    }
+
     /** 2.4.9: called each server tick for a player (AlignmentSounds): the moment their Conqueror's charge fills is kept. */
     static void charging(ServerPlayer player, boolean charging, int charge) {
+        held(player); // 4.5.0: the releaser held still while the release plays
         ConquerorClash.charging(player, charging); // 3.8.2: how long each has charged (a clash needs 2 seconds of it on both sides)
         UUID id = player.m_20148_();
         if (!charging) {
@@ -248,6 +291,7 @@ public final class ConquerorRelease {
 
     static void loggedOut(UUID id) {
         FULL_SINCE.remove(id);
+        HELD.remove(id);
     }
 
     /**

@@ -10,7 +10,7 @@ import java.util.SplittableRandom;
  * ({@link ConquerorStorm}) is rebuilt on the server from the very seed the clients draw it from; every stretch of a strand that runs
  * on the ground ({@link ConquerorStorm.Strand#tear} above 0) becomes a fissure under it: a jagged slot across its line, widest and
  * deepest where the bolt first strikes near the player and narrowing as it races out, opened the tick the bolt's strike reaches it
- * (at {@link ConquerorStorm#SPEED}), with short side cracks breaking off it. The server finds the ground under each cut and tears the
+ * (at its strand's speed), with short side cracks breaking off it. The server finds the ground under each cut and tears the
  * blocks out ({@code server/Fissures}); they grow back on their own later.
  */
 public final class Fissure {
@@ -72,7 +72,7 @@ public final class Fissure {
                         double gape = 0.85 + 0.15 * random.nextDouble();
                         double x = ax + dx * f + nx * wobble;
                         double z = az + dz * f + nz * wobble;
-                        int tick = (int) Math.ceil(strand.delay() + (walked + length * f) / ConquerorStorm.SPEED);
+                        int tick = (int) Math.ceil(strand.delay() + (walked + length * f) / strand.speed());
                         double half = Math.min(HALF_WIDTH, Math.max(HALF_LEAST, (HALF_LEAST + (HALF_WIDTH - HALF_LEAST) * tear) * gape));
                         double depth = 1.0 + (DEPTH - 1.0) * tear * (0.8 + 0.4 * random.nextDouble());
                         out.add(new Cut(x, z, nx, nz, half, depth, tick));

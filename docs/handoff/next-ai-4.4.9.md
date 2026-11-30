@@ -18,7 +18,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.6 | the Conqueror's clash finished: posed while clashing, the bar shatters, the winner's cut-in (friendly or dark, their line), the bubble explodes on the loser; CC0 impact, wind, crackle and lightning sounds | Build #358, Release #237 |
 | 4.4.7 | the Lord of the Coast smaller (63 to 90 blocks long, was 109 to 163) | Build #359, Release #238 |
 | 4.4.8 | no Ryou colour menu at the start (three pages again) | Build #360, Release #239 |
-| 4.4.9 | the Conqueror's will by questions (section 3) | pushed; see section 3d for the runs |
+| 4.4.9 | the Conqueror's will by questions (section 3) | Build #362, Release #240 |
+| 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | pushed; section 4b |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -40,6 +41,53 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
 7. "the line should not be over the head, the player pointing overules the lines" (the cut-in's band edges are drawn under the
    picture: 4.4.6).
 8. "prompt and handoff when possible" (this file and docs/handoff/next-prompt.md).
+9. THE OWNER'S NEXT LIST (verbatim, sent while 4.5.0 was being built; OPEN, section 7 has the plan):
+   "Next Version:
+
+   New Pirate Ranks and Marines (Bounty/Honor Increases their REP)
+   Titles before the name:
+
+   Pirates:
+   (Color Red)
+   (Custom pirate tag before the name)
+
+   Grunt (Starter)
+   Novice (1 Million Bounty - 10)
+   Rookie (10-20 Million)
+   Dangerous (20-100 Million)
+   Super-Nova (100-750 Million)
+   Warlord (750 - 2.5 Billion)
+   Emperor Of The Sea (2.5 - 5 Billion)
+   King Of The Pirates (5+ Billion)
+
+   (Defeat Marines of all the different ranks (the greater the Rank the more the honor gained, help civilians, do quests.).
+
+   Marines:
+
+   Recruit (Starter)
+   Seaman (1 Million – 10 Million Honor)
+   Petty Officer (10 – 20 Million Honor)
+   Lieutenant (20 – 100 Million Honor)
+   Captain (100 – 750 Million Honor)
+   Vice Admiral (750 Million – 2.5 Billion Honor)
+   Admiral (2.5 – 5 Billion Honor)
+   Fleet Admiral (5+ Billion Honor)
+
+   (Defeat Pirates of all the different ranks (the greater the Rank the more the honor gained, help civilians, do quests, take down pirate boats, etc..).
+
+   Next:
+
+   Bounty Can be viewed in the P menu, however it only gets updated every 5 minecraft day cycles, when it does  a wanted poster is dropped from a seagull  that flies over the player  then disappears. (not for marines).
+
+
+   Final dangerous step:
+   Pirates and Marines now spawn in their own big boats in the sea, damaging these boats enough, will cause them to sink (haki, devil fruit powers, canon fire etc.) upon sinking they are permanently destroyed,
+
+   Pirates and marines will fight eachother if 2 ships cross paths (this has to be very careful in order to minimize lag and possible bugs).
+
+   Each ship should carry between 2-8 NPCS.
+
+   Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only (for the future update)."
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -112,18 +160,57 @@ conqueror's will (colors), each color will have their own lines during clash,"
 - NOT seen in game (only the owner can).
 
 ### 3d. 4.4.9's runs
-- (fill in: Build and Release run numbers once green)
+- Build HexPiece #362 and Release HexPiece #240: GREEN.
 
-## 4. Then 4.5.0: the Conqueror's release (G) (the owner, verbatim)
+## 4. DONE: 4.5.0, the Conqueror's release (G) (the owner, verbatim)
 
 "I also want the conquerors haki release (g) to be even more epic, dont let the player be able to move while doing this move , and make
 it dramaticly more epic. lightning zig zagging more, going faster and more raging overall,"
 
-Where: server/ConquerorRelease (the release, its Release record, visual(), apply()), haki/ConquerorStorm and ConquerorBolts (the
-release's lightning: the ONE Haki lightning, 3D tubes with needle tips; never a new lightning look, never a ring the owner did not ask
-for), client/haki/HakiStorm/HakiBolts. Hold the player still while it plays (as ConquerorClash.hold does: back to the spot, motion
-zeroed) for the release's length; more zig-zag (Jag/LightningPaths kinks), faster strike speed, more of them, raging (re-strikes).
-tools/lightning_preview.py renders it: judge GIFs.
+### 4a. 4.5.0 as built
+- Held still: server/ConquerorRelease.hold at the radial release (visual CONQUEROR_RELEASE, not the tap/stare, not a clash):
+  HELD (x, y, z, until) for ConquerorStorm.holdTicks(power) (full HOLD_FULL 42, partial 12 + 20 x power); `held` each tick (from
+  `charging`, AlignmentSounds' player tick): x/z pinned (teleported back past 0.05 blocks), never rising off the spot, falling allowed,
+  motion x/z zeroed; and network/S2CHold (43, PROTOCOL 34) -> client/haki/ReleaseHold zeroes the movement input (forward, left, jump,
+  sneak) on MovementInputUpdateEvent that long (no rubber-banding).
+- The storm (haki/ConquerorStorm, the release only; blasts and `between` unchanged: Shape USUAL is the old numbers exactly): Strand
+  has its own `speed` (crawl = length / speed; Fissure uses it); Shape RAGING: runs 3.0, zig 40-70 degrees (was 25-55), inner kink 0.45
+  of the run (was 0.3), speed 26 b/tick (was 12), burns 13-16 (was 24-29), branches as before. Three WAVES (WAVE_AT 0, 10, 20 ticks;
+  shares 1, 0.55, 0.45; reach 1, 0.75, 0.65; width 1, 0.85, 0.75): the waves after the first are turned level/up (no ground tear;
+  the fissures are the first wave's). The server's struck() hit-test uses the same storm (re-strikes stun too).
+- Load: tools/preview/ReleaseRage (old vs new, same cameras, quads per frame): the old peak 19,700 quads light (ticks 12-16), the new
+  22,600 (ticks 6-8); heavy frames ~14,500 (BoltMesh's LOD, ratio 0.58 at the peak). LightningTests.heavyStorm samples the new peak
+  (ticks 8 and 12; was 10 and 16, the old peak); new checks: re-strikes, no tear in them, twice the speed, hold covers the storm.
+- Renders judged: docs/images/release-rage-4.5.0.gif (old | new, a frame every 2 ticks, near and far cameras) and
+  release-rage-4.5.0.png. The new one is out by tick 4 (the old crawls to tick 10), zig-zags harder, strikes again at 10 and 20, still
+  raging at tick 36. SparkPreview.ownDelay draws each bolt at its own age (it drew every bolt at the effect's age: fine for one wave).
+- NOT seen in game (only the owner can).
+
+### 4b. 4.5.0's runs
+- (fill in once green)
+
+## 7. NEXT: the owner's list (section 2 item 9, verbatim there), one version each, in their order
+
+Where things are now: PieceRules.PIRATE_TITLES (Nobody 0, Rookie 1M, Wanted Pirate 30M, Supernova 100M, Notorious Captain 300M,
+Warlord of the Sea 1B, Emperor of the Sea 3B, King of the Pirates 5.5648B; berries) and MARINE_RANKS (merit 0..7000, twelve ranks);
+renownFor(side, rank 0 grunt/1 officer/2 captain/3 player); ProfileServer.addRenown/setRenown; StyleServer.died awards it;
+LogbookView shows it in the P menu; WantedServer/WantedView are the island wanted stars (4.2.9).
+
+1. 4.5.1 THE NEW RANKS: the owner's tables exactly. Pirates (bounty, berries): Grunt (start), Novice 1M-10M, Rookie 10M-20M, Dangerous
+   20M-100M, Super-Nova 100M-750M, Warlord 750M-2.5B, Emperor Of The Sea 2.5B-5B, King Of The Pirates 5B+. Marines (Honor, now in the
+   same millions): Recruit (start), Seaman 1M-10M, Petty Officer 10M-20M, Lieutenant 20M-100M, Captain 100M-750M, Vice Admiral
+   750M-2.5B, Admiral 2.5B-5B, Fleet Admiral 5B+. The title before the player's name (PlayerEvent.NameFormat, proven in the HexGhoul
+   list): pirates in red with a pirate tag before it; marines their rank (marine blue). Old merit carried over rank for rank (each old
+   rank's threshold to the new table's). Renown: defeating the other side's NPCs by their rank (the greater the more), helping
+   civilians (felling what attacks a townsperson), taking down pirate boats (marines; with the ships in 4.5.3+); "do quests": none
+   exist yet (say so). Emperor Of The Sea, King Of The Pirates, Admiral, Fleet Admiral: players and special NPCs only.
+2. 4.5.2 THE WANTED POSTER SEAGULL (pirates only): the bounty shown in the P menu updates only every 5 Minecraft days; when it does, a
+   seagull flies over the player, drops a wanted poster (an item with their face and the new bounty) and flies off and disappears.
+3. 4.5.3 NPC RANKS: pirates and marines spawn with the new ranks, rarer the higher (never the four locked ones); renown by rank.
+4. 4.5.4+ (the owner: "Final dangerous step"): pirate and marine ships at sea (big, from the ship system: ship/ShipEntity, ShipGrid),
+   crewed by 2 to 8 NPCs; damaged enough (Haki, fruit powers, cannon fire) they sink and are destroyed for good; two crossing ships of
+   the two sides fight. "this has to be very careful in order to minimize lag and possible bugs": few at a time, far apart, simple AI,
+   nothing loaded far from players; plan it first (write the plan here), then build it in steps.
 
 ## 5. This session's tools and how-tos
 

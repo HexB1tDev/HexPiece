@@ -141,6 +141,8 @@ public final class SparkPreview {
     /** 3.9.8: a camera of its own (eye, target) when set: the Itsumade's storm seen whole. */
     static double[] eyeAt;
     static double[] targetAt;
+    /** 4.5.0: each bolt drawn at its own age (the effect's minus its delay), as the game does: the release's waves strike in turn. */
+    static boolean ownDelay;
 
     /**
      * 3.9.8: Thy Death (itsumade/ItsuArt.skyStroke) as the game lets it go: five bolts out of the clouds 34 blocks up onto the ground round
@@ -290,7 +292,7 @@ public final class SparkPreview {
         BoltMesh.light(0.4, 0.8, 0.3);
         BoltMesh.Frame frame = BoltMesh.Frame.at(-eye[0], -eye[1], -eye[2]);
         for (Bolt bolt : bolts) {
-            BoltMesh.build(bolt, frame, age, 0.002, sink);
+            BoltMesh.build(bolt, frame, ownDelay ? age - bolt.delay : age, 0.002, sink);
         }
         // solid first (depth), then the glow far to near
         for (Quad q : list) {

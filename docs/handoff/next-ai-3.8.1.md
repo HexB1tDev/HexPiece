@@ -2935,3 +2935,51 @@ was reached while working and has been reset: continue from where it stopped.)
   by the will, ui/WillView + client/WillScreen (intro, ten questions, the will's page; rendered and judged), server/WillDeeds (mastery
   by each will's deeds through HakiProgression.award), the clash lines by will (S2CConquerorClash willA/willB, PROTOCOL 33),
   /hexpiece will [set|reset], CLAUDE.md's colour rule now the will's. Detail: next-ai-4.4.9.md section 3a.
+
+## 122. THE OWNER'S NEXT LIST (verbatim, during 4.5.0; the plan: next-ai-4.4.9.md section 7)
+"Next Version:
+
+New Pirate Ranks and Marines (Bounty/Honor Increases their REP)
+Titles before the name:
+
+Pirates:
+(Color Red)
+(Custom pirate tag before the name)
+
+Grunt (Starter)
+Novice (1 Million Bounty - 10)
+Rookie (10-20 Million)
+Dangerous (20-100 Million)
+Super-Nova (100-750 Million)
+Warlord (750 - 2.5 Billion)
+Emperor Of The Sea (2.5 - 5 Billion)
+King Of The Pirates (5+ Billion)
+
+(Defeat Marines of all the different ranks (the greater the Rank the more the honor gained, help civilians, do quests.).
+
+Marines:
+
+Recruit (Starter)
+Seaman (1 Million – 10 Million Honor)
+Petty Officer (10 – 20 Million Honor)
+Lieutenant (20 – 100 Million Honor)
+Captain (100 – 750 Million Honor)
+Vice Admiral (750 Million – 2.5 Billion Honor)
+Admiral (2.5 – 5 Billion Honor)
+Fleet Admiral (5+ Billion Honor)
+
+(Defeat Pirates of all the different ranks (the greater the Rank the more the honor gained, help civilians, do quests, take down pirate boats, etc..).
+
+Next:
+
+Bounty Can be viewed in the P menu, however it only gets updated every 5 minecraft day cycles, when it does  a wanted poster is dropped from a seagull  that flies over the player  then disappears. (not for marines).
+
+
+Final dangerous step:
+Pirates and Marines now spawn in their own big boats in the sea, damaging these boats enough, will cause them to sink (haki, devil fruit powers, canon fire etc.) upon sinking they are permanently destroyed,
+
+Pirates and marines will fight eachother if 2 ships cross paths (this has to be very careful in order to minimize lag and possible bugs).
+
+Each ship should carry between 2-8 NPCS.
+
+Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only (for the future update)."

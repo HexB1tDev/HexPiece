@@ -328,6 +328,10 @@ public final class LightningTests {
 
     /** 2.1.7: the full-power storm: far, but a few huge bolts (the owner: "too much lightning way too much"). */
     static void storm() {
+        // 4.5.0: the hold: a tap-strength release a moment, more by its charge, a full one longest
+        Check.that(ConquerorStorm.holdTicks(0.0F) == ConquerorStorm.HOLD_LEAST && ConquerorStorm.holdTicks(0.5F) > ConquerorStorm.HOLD_LEAST
+            && ConquerorStorm.holdTicks(0.99F) < ConquerorStorm.HOLD_FULL && ConquerorStorm.holdTicks(1.0F) == ConquerorStorm.HOLD_FULL,
+            "4.5.0: a release holds its releaser still, longer the fuller it is");
         Check.near(ConquerorStorm.reach(0), 60, 1e-9, "the storm reaches 60 blocks even at no mastery");
         Check.near(ConquerorStorm.reach(1000), 120, 1e-9, "and 120 at full mastery");
         for (int mastery : new int[] {0, 500, 1000}) {
@@ -337,6 +341,7 @@ public final class LightningTests {
                 Check.that(strands.size() == again.size(), "a storm is a pure function of its seed");
                 double far = 0;
                 int roots = 0;
+                int restrikes = 0;
                 for (int s = 0; s < strands.size(); s++) {
                     ConquerorStorm.Strand strand = strands.get(s);
                     Check.that(java.util.Arrays.equals(strand.points(), again.get(s).points()), "the same seed, the same storm (the server's fissures run under it)");
@@ -351,9 +356,20 @@ public final class LightningTests {
                     double cy = strand.points()[1] - ConquerorStorm.CHEST;
                     double cz = strand.points()[2];
                     if (Math.sqrt(cx * cx + cy * cy + cz * cz) <= 2.3) {
-                        roots++;
+                        // 4.5.0: the first wave's bolts, and the re-strikes after it
+                        if (strand.delay() < ConquerorStorm.WAVE_AT[1]) {
+                            roots++;
+                        } else {
+                            restrikes++;
+                        }
                         Check.that(strand.widths()[0] < strand.widths()[strand.count() / 3], "a bolt leaves the flash thin and swells");
                     }
+                    if (strand.delay() >= ConquerorStorm.WAVE_AT[1]) {
+                        for (double tear : strand.tear()) {
+                            Check.that(tear == 0.0, "4.5.0: a re-strike stays in the air (the ground is torn once)");
+                        }
+                    }
+                    Check.that(strand.speed() > ConquerorStorm.SPEED * 1.9, "4.5.0: the release's bolts race out twice as fast as before");
                     for (Bolt bolt : ConquerorStorm.bolts(strand)) {
                         Check.that(bolt.kind == Bolt.BODY || bolt.kind == Bolt.EDGE, "a strand is a black body and its rim");
                     }
@@ -362,6 +378,14 @@ public final class LightningTests {
                 Check.that(far > reach * 0.65 && far < reach * 1.1, "the storm spreads out to its reach (" + far + " of " + reach + ")");
                 int most = ConquerorStorm.count(mastery) + (supreme ? 1 : 0);
                 Check.that(roots >= 7 && roots <= most, "seven to " + most + " huge bolts out of the flash, over the whole sphere (" + roots + ")");
+                Check.that(restrikes >= roots && restrikes <= roots * 1.2 + 2, "4.5.0: and they strike again, twice, fewer each time ("
+                    + restrikes + ")");
+                float last = 0F;
+                for (ConquerorStorm.Strand strand : strands) {
+                    last = Math.max(last, strand.delay() + strand.duration());
+                }
+                Check.that(last > 30F && last <= ConquerorStorm.HOLD_FULL, "4.5.0: the storm rages past a second and a half, and the releaser "
+                    + "is held still until its last bolt is gone (" + last + " of " + ConquerorStorm.HOLD_FULL + ")");
             }
         }
         // 2.2.5: the fissures run under the strands that tear along the ground, open as the strike reaches them, and are a V
@@ -517,7 +541,8 @@ public final class LightningTests {
         BoltMesh.light(-0.4, 0.8, 0.4);
         BoltMesh.Frame frame = BoltMesh.Frame.at(5, -4.5, 9);
         double pixel = 2.0 * Math.tan(Math.toRadians(35.0)) / 1080.0;
-        for (double t : new double[] {10, 16}) {
+        // 4.5.0: its peak is now ticks 6 to 12 (its bolts race out twice as fast, and strike again after; it was 10 to 16)
+        for (double t : new double[] {8, 12}) {
             int[] light = new int[bolts.size()];
             int[] heavy = new int[bolts.size()];
             for (int pass = 0; pass < 2; pass++) {
@@ -967,7 +992,7 @@ public final class LightningTests {
         }
         // the storm's strikes: a strand along the ground strikes a body on it, not one beside it nor one under it in the air
         java.util.List<com.hexhaki.piece.haki.ConquerorStorm.Strand> line = java.util.List.of(new com.hexhaki.piece.haki.ConquerorStorm.Strand(
-            new double[] {0, 0.2, 0, 40, 0.2, 0}, new float[] {0.6F, 0.6F}, new double[] {1, 1}, 0F, 20, 40.0, 1L));
+            new double[] {0, 0.2, 0, 40, 0.2, 0}, new float[] {0.6F, 0.6F}, new double[] {1, 1}, 0F, 20, 40.0, 1L, com.hexhaki.piece.haki.ConquerorStorm.SPEED));
         Check.that(com.hexhaki.piece.haki.ConquerorStorm.strikes(line, 20, 0.3, 0, 1.8, 0.9), "a strand on the ground strikes a body on it");
         Check.that(!com.hexhaki.piece.haki.ConquerorStorm.strikes(line, 20, 4, 0, 1.8, 0.9), "not one four blocks to the side");
         Check.that(!com.hexhaki.piece.haki.ConquerorStorm.strikes(line, 50, 0, 0, 1.8, 0.9), "not one past its end");
