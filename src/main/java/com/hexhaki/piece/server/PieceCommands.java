@@ -80,6 +80,8 @@ public final class PieceCommands {
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
             // 4.5.2: a pirate's wanted poster published now, the seagull with it (to test it without waiting five days)
             .then(Commands.m_82127_("poster").executes(PieceCommands::poster))
+            // 4.6.4 (the owner: "he is not spawnable by any means unless it's a command with his ID, which is just hex piece shanks")
+            .then(Commands.m_82127_("shanks").executes(PieceCommands::shanks))
             // 4.5.7: a side's ship at sea near the player, crewed, to test the ships at once
             .then(Commands.m_82127_("ship")
                 .then(Commands.m_82127_("pirate").executes(context -> ship(context, Faction.PIRATE)))
@@ -157,6 +159,25 @@ public final class PieceCommands {
     static int shipOrder(CommandContext<CommandSourceStack> context, boolean anchor) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         player.m_5661_(Component.m_237113_(com.hexhaki.piece.ship.NpcShips.command(player, anchor)), false);
+        return 1;
+    }
+
+    /** 4.6.4: {@code /hexpiece shanks}: Shanks (npc/Shanks) a few blocks before the player, Gryphon at his side, never despawning. */
+    static int shanks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        com.hexhaki.piece.npc.Shanks shanks = com.hexhaki.piece.PieceEntities.SHANKS.get().m_20615_(player.m_284548_());
+        if (shanks == null) {
+            return 0;
+        }
+        double yaw = Math.toRadians(player.m_146908_());
+        double x = player.m_20185_() - Math.sin(yaw) * 4.0;
+        double z = player.m_20189_() + Math.cos(yaw) * 4.0;
+        shanks.m_7678_(x, player.m_20186_(), z, player.m_146908_() + 180.0F, 0.0F);
+        shanks.setup(15, com.hexhaki.piece.style.FightingStyle.SWORDSMAN, com.hexhaki.piece.sword.Katana.GRYPHON,
+            com.hexhaki.piece.npc.Shanks.RANK);
+        shanks.m_6593_(Component.m_237113_("Shanks"));
+        shanks.getPersistentData().m_128379_("HexPieceStays", true);
+        player.m_284548_().m_7967_(shanks);
         return 1;
     }
 

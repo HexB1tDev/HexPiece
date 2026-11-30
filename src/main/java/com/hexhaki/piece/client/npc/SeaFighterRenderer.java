@@ -101,8 +101,14 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         return tick < 0 || tick > move.duration() + RETURN ? null : new Shown(move.animation(), move.duration(), tick, -1);
     }
 
+    /** 4.6.4: Shanks's own skin (the owner's: input/shanks/shanks-skin.zip). */
+    static final ResourceLocation SHANKS = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/shanks.png");
+
     @Override
     public ResourceLocation m_5478_(SeaFighter fighter) {
+        if (fighter instanceof com.hexhaki.piece.npc.Shanks) {
+            return SHANKS;
+        }
         return SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
     }
 
@@ -123,6 +129,22 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     @Override
     public void m_7392_(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        // 4.6.4 (the owner: "Shanks does not have his left arm ... He also should not have a left arm"): never drawn on him
+        boolean shanks = fighter instanceof com.hexhaki.piece.npc.Shanks;
+        this.f_115290_.f_102812_.f_104207_ = !shanks;
+        this.f_115290_.f_103374_.f_104207_ = !shanks;
+        if (shanks) {
+            // twice a player's height, slim: tall, not wide ("don't make him fat")
+            pose.m_85836_();
+            pose.m_85841_(1.45F, 2.0F, 1.45F);
+            this.drawn(fighter, yaw, partial, pose, buffers, light);
+            pose.m_85849_();
+            return;
+        }
+        this.drawn(fighter, yaw, partial, pose, buffers, light);
+    }
+
+    void drawn(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         Shown shown = shown(fighter, partial);
         if (shown == null || shown.tick() > shown.duration() + RETURN && !(shown.anim() >= 0 && SwordAnims.loops(shown.anim()))) {
             Model.pose = null;
@@ -325,6 +347,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(PieceEntities.PIRATE.get(), SeaFighterRenderer::new);
             event.registerEntityRenderer(PieceEntities.MARINE.get(), SeaFighterRenderer::new);
+            event.registerEntityRenderer(PieceEntities.SHANKS.get(), SeaFighterRenderer::new);
         }
     }
 

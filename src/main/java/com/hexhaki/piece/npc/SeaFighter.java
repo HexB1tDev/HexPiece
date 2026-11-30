@@ -80,7 +80,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
     private long nextGesture = -1;
     private long gestureStart;
     private int retarget;
-    private LivingEntity foe;
+    LivingEntity foe;
     private final Map<StyleMove, Long> cooldowns = new EnumMap<>(StyleMove.class);
     private final Set<Integer> struck = new HashSet<>();
     // 2.1.4: the swordsman's sword (the same strings, cut windows and swept blade as a player's: SwordCombo, SwordServer.sweep)

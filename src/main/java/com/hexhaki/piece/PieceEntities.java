@@ -21,6 +21,10 @@ public final class PieceEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HexPiece.MODID);
     public static final RegistryObject<EntityType<SeaFighter>> PIRATE = ENTITIES.register("pirate", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("pirate").toString()));
+    /** 4.6.4: Shanks (npc/Shanks): twice a player's height, slim; spawned only by /hexpiece shanks. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Shanks>> SHANKS = ENTITIES.register("shanks", () -> EntityType.Builder
+        .<com.hexhaki.piece.npc.Shanks>m_20704_(com.hexhaki.piece.npc.Shanks::new, MobCategory.MISC).m_20699_(1.0F, 3.6F).m_20702_(10)
+        .m_20717_(2).m_20712_(HexHaki.id("shanks").toString()));
     public static final RegistryObject<EntityType<SeaFighter>> MARINE = ENTITIES.register("marine", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("marine").toString()));
     /** 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): a townsperson (npc/Civilian), a player's size. */
@@ -78,6 +82,7 @@ public final class PieceEntities {
         public static void attributes(EntityAttributeCreationEvent event) {
             event.put(PIRATE.get(), SeaFighter.attributes().m_22265_());
             event.put(MARINE.get(), SeaFighter.attributes().m_22265_());
+            event.put(SHANKS.get(), com.hexhaki.piece.npc.Shanks.shanksAttributes().m_22265_());
             event.put(CIVILIAN.get(), com.hexhaki.piece.npc.Civilian.attributes().m_22265_());
             event.put(CHILD.get(), com.hexhaki.piece.npc.Child.attributes().m_22265_());
             event.put(KNIGHT.get(), StringKnight.attributes().m_22265_());

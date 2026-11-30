@@ -33,6 +33,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | Build #381, Release #252: GREEN |
 | 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | Build #383, Release #253: GREEN |
 | 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | Build #384, Release #254: GREEN |
+| 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | pushed at the stop (88% of 5 h); runs NOT checked |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -581,7 +582,21 @@ minimize lag and possible bugs"). One version a step, each released and green be
   owner chose real blocks at anchor for these; if they want more while sailing, ask.
 - NOT seen in game (only the owner can).
 
-### 7j. OPEN: Shanks (item 17, the owner's words verbatim there; NOT begun)
+### 7j. Shanks (item 17, the owner's words verbatim there)
+- THE OWNER, angry that the AI only wrote a design at 82% (verbatim): "The fuck do you mean are in the handle? Why didn't you fucking
+  create a new version with this? What are you doing?" LESSON: never stop work early "to save usage" before the owner's 92%: build
+  until 92%, park unfinished work as a patch, then stop.
+- 4.6.4 BUILT (first part; NOT rendered, NOT seen in game): npc/Shanks extends SeaFighter (sword + style AI): foe() only whoever he
+  fights (revenge through findFoe's hurtBy), dreads() false, shanksAttributes (600 health, 0.32 speed, 40 follow, 0.8 knockback
+  resistance); PieceEntities.SHANKS ("shanks", MISC, box 1.0 x 3.6); client/npc/SeaFighterRenderer: his skin
+  (textures/piece/npc/shanks.png from the owner's zip: a 128x128 skin), drawn scaled 1.45 x 2.0 x 1.45, left arm and left sleeve
+  hidden (HumanoidModel.f_102812_, PlayerModel.f_103374_ leftSleeve: proven, joined.tsrg fck b); /hexpiece shanks (setup look 15,
+  SWORDSMAN, Katana.GRYPHON, rank 6 Emperor; named "Shanks"; HexPieceStays). lang entity.hexhaki.shanks.
+- NEXT (4.6.5): RENDER him beside a player and judge (his 1.45 x 2.0 scale, the hidden arm, Gryphon in the right hand: the katana
+  layer may hold it in the left for some clips: check), then the Haki part of the design below (items 4 and 5): ConquerorClash takes
+  ServerPlayer a/b throughout (HakiData, RyouServer.color, face() teleports, S2CConquerorClash by entity ids, client clips by player):
+  make a party interface (player or Shanks), his charge mirroring a player's (ConquerorRelease's charging hook), his taps by AI
+  (scored as high mastery), his card and short lines in his manner.
 - THE OWNER'S POINTS (item 17's second message): he wields Gryphon (the Saber category); his Conqueror's Haki answers a player's:
   when a player starts charging their Conqueror's release near him, he starts charging his own, and when the player lets go he lets
   go at the same moment (the clash, as between two players: server/ConquerorClash); his Haki is advanced, so beating him needs a

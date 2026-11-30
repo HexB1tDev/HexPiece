@@ -22,12 +22,13 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) 4.6.3 is green (Build #384, Release #254); check the handoff commit's Build run too.
-(2) The rest of the owner's item 18 (next-ai-4.4.9.md section 7k): the other forms' hurt flash, a pain reaction for forms, the hurt
-sound, the Zoans' hybrids. Release.
-(3) Shanks (section 2 item 17, both messages verbatim, section 7j: Gryphon, his Conqueror's charge answering a player's and let go
-with theirs, a clash as between players, advanced Haki, his win card's lines, /hexpiece shanks only).
-(4) The owner's word in game on 4.6.1 to 4.6.3: write it verbatim into the handoff, fix, render, release. Never stop between steps.
+(1) Check 4.6.4's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
+them in next-ai-4.4.9.md section 1's table.
+(2) Shanks's Haki (next-ai-4.4.9.md section 7j: render him first, then his Conqueror's charge answering a player's, the clash with an
+NPC party, his advanced Haki, his win card and lines). Build until the version is done; release 4.6.5.
+(3) The rest of the owner's item 18 (section 7k: forms' damage feedback). (4) The owner's word in game.
+NEVER stop early to save usage: the owner was furious when this session wrote a design at 82% instead of building. Build until 92%
+of the 5-hour window, then park unfinished work as a patch, write the handoff and this prompt, push, stop.
 THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says so: handoff and this
 prompt first, unfinished work parked as a patch, commit, push, stop without checking CI. HOW TO SEE THE USAGE (next-ai-4.4.9.md section
 2, after item 13): claude-code-remote get_session (no id) for this session's id, then list_events with kinds ["rate_limit_event"]:
@@ -41,5 +42,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.4 next, then 4.6.5; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.5 next, then 4.6.6; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.
