@@ -2600,3 +2600,10 @@ katanas; idle and draw as they are: Gryphon), Mace (right-handed, rests on the b
 reach, ragdolling hits, slow to cock, fast swing), Yoru (Yoru alone, the strongest blade ever), Gun (one-handed, badass pose, one bullet
 a shot, reload one bullet into the barrel, the owner's bullet model, Haki on: pure black faster bullets through up to 10 blocks, relaxed
 lowered poses, spun on the hand, a running animation).
+
+## 107. THE OWNER AFTER 4.3.8 (verbatim; on the summary's list "Still missing or wrong": the underwater fog in a deep hold, no building
+## or chests at sea, mobs/items/boats passing through her, no sails and wind, cannons or damage)
+"wtf are you saying still wrong for, fucking fix it"
+- So: every item of that list is to be done, not left as "next parts": (1) no underwater fog, overlay or sound in her dry hold; (2) building
+  and breaking on her at sea, chests, doors and the rest used at sea; (3) mobs, items and boats meeting her (never through her), mobs
+  aboard; (4) sails and wind; (5) cannons; (6) damage. One version each that the owner can test (4.3.9 on).
