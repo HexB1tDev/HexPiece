@@ -25,7 +25,8 @@ Do next, in this order:
 (1) 4.6.3 is green (Build #384, Release #254); check the handoff commit's Build run too.
 (2) The rest of the owner's item 18 (next-ai-4.4.9.md section 7k): the other forms' hurt flash, a pain reaction for forms, the hurt
 sound, the Zoans' hybrids. Release.
-(3) Shanks (section 2 item 17, section 7j): the owner's message was cut off ("Y-"): ask how it ended, then build him.
+(3) Shanks (section 2 item 17, both messages verbatim, section 7j: Gryphon, his Conqueror's charge answering a player's and let go
+with theirs, a clash as between players, advanced Haki, his win card's lines, /hexpiece shanks only).
 (4) The owner's word in game on 4.6.1 to 4.6.3: write it verbatim into the handoff, fix, render, release. Never stop between steps.
 THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says so: handoff and this
 prompt first, unfinished work parked as a patch, commit, push, stop without checking CI. HOW TO SEE THE USAGE (next-ai-4.4.9.md section

@@ -159,7 +159,15 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    Ayato from Hex Ghoul. That mod, you can take all of his ambient animations and shit and give him Griffon as well. He can use every
    move set, including Haki. The main point of this is like he can use Conqueror's Haki, so you can clash with him like you would with
    a player. Y-"
-   (OPEN: section 7j. Ask the owner how the message ended.)
+   Then, asked how it ended (verbatim): "Don't worry about how it ended. The whole point is that he uses Griffon, and he can use like
+   Conqueror's Hotkey. Whenever a player starts charging near him, he can like retaliate and just like start charging his own. When the
+   player lets go, he also lets go at the same time, just like a normal player would. It's also like an AI custom, like, he has pretty
+   advanced hotkey, so the player needs to have a reasonable amount of Conqueror's Hotkey progress done. And you just research how he
+   behaves and how he responds and like everything from One Piece, and like his little card that shows if he wins. It should be like
+   some voice lines from the show or something. Not voice lines, I mean just text that he said from the show. I don't know. Currently,
+   he is not spawnable by any means unless it's a command with his ID, which is just hex piece shanks."
+   ("Hotkey" is voice typing for "Haki".)
+   (OPEN: section 7j.)
 
 18. THE OWNER during 4.6.2 (verbatim, voice-typed; "seekings" is likely "Zoans" and "free users" "fruit users"): "After you're done with
    that, I need you to double check the fruit users Like, it doesn't feel like the seekings or the free users in their, like, full forms
@@ -570,6 +578,12 @@ minimize lag and possible bugs"). One version a step, each released and green be
 - NOT seen in game (only the owner can).
 
 ### 7j. OPEN: Shanks (item 17, the owner's words verbatim there; NOT begun)
+- THE OWNER'S POINTS (item 17's second message): he wields Gryphon (the Saber category); his Conqueror's Haki answers a player's:
+  when a player starts charging their Conqueror's release near him, he starts charging his own, and when the player lets go he lets
+  go at the same moment (the clash, as between two players: server/ConquerorClash); his Haki is advanced, so beating him needs a
+  reasonable Conqueror's mastery; a custom AI that behaves as he does in the story (calm, easygoing, protective, terrifyingly strong
+  when roused: research him); the winner's cut-in card when he wins with his own lines (text, not voice: keep them short, in his
+  manner; only brief iconic phrases, never long passages from the show); NOT spawned anywhere: only by /hexpiece shanks.
 - His skin: input/shanks/shanks-skin.zip (one 64x64 png). The owner: twice a player's size, skinny not fat; Ayato's (HexGhoul) ambient
   animations; Gryphon (the Saber category: see THE STANDING RULE); every move set including Haki; "the main point": he uses the
   Conqueror's Haki, so a player can clash with him as with a player (server/ConquerorClash is player against player now). The message
