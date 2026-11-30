@@ -51,7 +51,8 @@ import net.minecraft.world.phys.Vec3;
  * blocks long); its box round its head, the whole body trailing on the way the head swam (client/npc/LordRenderer, lord/LordTrail); it
  * swims along its own heading at the speed it says (the water's drag made up), turning no tighter than its body allows; roaming it keeps
  * deep (LordRules.under), it comes up only to hunt; close to its prey it stops and coils (COIL_TICKS) before it strikes, its lunge a dash
- * at the prey (up from under them too).
+ * at the prey (up from under them too). 4.4.7 (the owner: "also the lord of the coast is far too big rn"): 3.5 to 5 times (63 to 90
+ * blocks long), its box 6 by 4.
  */
 public class LordOfTheCoast extends PathfinderMob {
     static final EntityDataAccessor<Integer> SEED = SynchedEntityData.m_135353_(LordOfTheCoast.class, EntityDataSerializers.f_135028_);

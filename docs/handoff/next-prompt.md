@@ -34,8 +34,8 @@ Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/Hak
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
 Do next, in this order: (1) THE OWNER AFTER 4.4.3 (section 113, verbatim): item 1 the ship bugs DONE as 4.4.4 (114) and 4.4.5 (115:
-the ships' rendering cached); item 2 the clash of two wills DONE as 4.4.6 (117; the owner's words during it: 116); NEXT 4.4.7 the
-Lord of the Coast smaller (116: "also the lord of the coast is far too big rn"), then items 3-5: the Conqueror's clash of two wills (the bar shattering,
+the ships' rendering cached); item 2 the clash of two wills DONE as 4.4.6 (117; the owner's words during it: 116); the Lord of
+the Coast smaller DONE as 4.4.7 (118); NEXT items 3-5: the Conqueror's clash of two wills (the bar shattering,
 the winner's line by their will and their picture, the bubble exploding on the loser, both posed: references input/clash/), no Ryou
 colour menu at the start, the Conqueror's will chosen by a questionnaire on unlocking it (GOOD red/black, STRENGTH purple/pink, KING
 gold/yellow, the ITSUMADE's own; mastery by deeds; lines in the clash; update CLAUDE.md's colour rule with the owner's new word), the

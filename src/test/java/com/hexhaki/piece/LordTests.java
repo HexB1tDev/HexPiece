@@ -161,9 +161,9 @@ public final class LordTests {
             Check.that(v >= 0 && v < LordRules.VARIANTS, "a colour of the four");
             colours.add(v);
         }
-        Check.that(least >= LordRules.SIZE_LEAST && most <= LordRules.SIZE_MOST && most - least > 2.0, "sizes vary between 6 and 9");
-        Check.that(LordRules.length(LordRules.SIZE_LEAST) >= 100.0, "4.2.5: the least of them over 100 blocks long (the owner: \"seriously it "
-            + "needs to be super big\")");
+        Check.that(least >= LordRules.SIZE_LEAST && most <= LordRules.SIZE_MOST && most - least > 1.2, "sizes vary between 3.5 and 5");
+        Check.that(LordRules.length(LordRules.SIZE_LEAST) >= 60.0 && LordRules.length(LordRules.SIZE_MOST) <= 95.0, "4.4.7: 60 to 95 blocks long "
+            + "(the owner: \"seriously it needs to be super big\", then \"far too big rn\" at 109 to 163)");
         Check.that(LordRules.under(LordRules.SIZE_LEAST) > 8.0, "4.2.5: roaming its head keeps deep (the owner: \"it does not usually come to "
             + "the surface unless its attacking something\")");
         Check.that(colours.size() == LordRules.VARIANTS, "every colour comes");

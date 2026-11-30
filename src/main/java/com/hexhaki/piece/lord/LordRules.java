@@ -13,11 +13,12 @@ public final class LordRules {
     /** The owner's model swimming is this long at its own size (blocks: tools/lord_bake.py, 18.1); each one is SIZE_LEAST to SIZE_MOST of it. */
     public static final double LENGTH = 18.1;
     /**
-     * 4.2.5 (the owner: "they're way too small", "seriously it needs to be super big"): 6 to 9 times the owner's model: 109 to 163
-     * blocks long, its body 9 to 13 blocks thick, its head 15 to 20 blocks long (4.2.4: 1 to 1.5).
+     * 4.2.5 (the owner: "they're way too small", "seriously it needs to be super big"): 6 to 9 times the owner's model (109 to 163 blocks
+     * long; 4.2.4: 1 to 1.5; a first try at 2.5 to 3.5 was not big enough). 4.4.7 (the owner: "also the lord of the coast is far too big
+     * rn"): 3.5 to 5 times: 63 to 90 blocks long, its body 5 to 7 blocks thick, its head 9 to 11 blocks long.
      */
-    public static final double SIZE_LEAST = 6.0;
-    public static final double SIZE_MOST = 9.0;
+    public static final double SIZE_LEAST = 3.5;
+    public static final double SIZE_MOST = 5.0;
     /**
      * 4.2.5: the point of the model at the box's middle, this far ahead of the swimming body's middle (blocks at size 1): its head and
      * neck, so the box is round the head (what is struck at, what bites) and the whole body trails behind it on the way it swam.
@@ -25,9 +26,9 @@ public final class LordRules {
     public static final double ANCHOR = 3.0;
     /** The colours: the owner's texture and its hue-turned variants (textures/piece/lord/lord_N.png). */
     public static final int VARIANTS = 4;
-    /** Its box (blocks): round its head (4.2.5: for the far bigger Lords; 4.2.4 4.5 by 3). */
-    public static final float WIDTH = 10.0F;
-    public static final float HEIGHT = 7.0F;
+    /** Its box (blocks): round its head (4.4.7: for the smaller Lords; 4.2.5 10 by 7; 4.2.4 4.5 by 3). */
+    public static final float WIDTH = 6.0F;
+    public static final float HEIGHT = 4.0F;
     /** Whom it goes after: within this far, in the water or within NEAR_WATER blocks of it (4.2.5: 80, 4.2.4 48). */
     public static final double FOLLOW = 80.0;
     public static final int NEAR_WATER = 3;
@@ -54,7 +55,7 @@ public final class LordRules {
      * 4.2.5 (the owner: "it does not usually come to the surface unless its attacking something"): roaming, its head keeps at least
      * this far under the surface (blocks, plus DEEP_PER_SIZE a size): its back and crest well under the water. Hunting, it comes up.
      */
-    public static final double DEEP = 1.5;
+    public static final double DEEP = 4.0; // 4.4.7: 1.5 before, as deep as it was for the smaller Lords (8.6 to 10.5 under)
     public static final double DEEP_PER_SIZE = 1.3;
     /** 4.2.5: how fast the owner's swim wave runs back along the body at size 1 (blocks a second: its wavelength over the clip's 3.2s). */
     public static final double WAVE = 6.25;

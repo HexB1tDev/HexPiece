@@ -33,7 +33,7 @@ public final class PieceEntities {
             .m_20699_(0.6F, 1.5F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("child").toString()));
     /**
      * 4.2.4 (the owner: "Add this new mob into our oceans ... name is hexhaki:lordofthecoast"): the Lord of the Coast (npc/LordOfTheCoast),
-     * its box round the body's middle (the model, 18 to 27 blocks long, is drawn round it: client/npc/LordRenderer), a water creature
+     * its box round the body's middle (the model, 63 to 90 blocks long since 4.4.7, is drawn round it: client/npc/LordRenderer), a water creature
      * the world never spawns by itself (server/LordServer brings one, one at a time).
      */
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.LordOfTheCoast>> LORD = ENTITIES.register("lordofthecoast", () ->

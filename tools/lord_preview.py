@@ -18,7 +18,7 @@ import lord_bake as lb  # noqa: E402
 import lord_view as lv  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WIDTH, HEIGHT = 10.0, 7.0  # the box (lord/LordRules: 4.2.5)
+WIDTH, HEIGHT = 6.0, 4.0  # the box (lord/LordRules: 4.4.7; 4.2.5 10 by 7)
 
 
 def dump(args, out):
@@ -86,15 +86,11 @@ def render(game, pts, mouth, view, size=(520, 360), span=None):
     return img, (lo, hi)
 
 
-STATES = [
-    ("swimming (size 1)", (1.0, 0.0, 0.8, -1, 0.0, 0.0, 1.0, 0.0)),
-    ("swimming, size 1.5", (1.0, 0.0, 0.8, -1, 0.0, 0.0, 1.5, 0.0)),
-    ("diving", (1.0, 0.0, 1.6, -1, 0.0, 0.0, 1.0, 20.0)),
-    ("half coiled (slowing)", (0.5, 1.0, 1.0, -1, 0.0, 0.0, 1.0, 0.0)),
-    ("coiled (idle)", (0.0, 1.0, 0.0, -1, 0.0, 0.0, 1.0, 0.0)),
-    ("bite, jaws closing", (0.0, 0.0, 0.0, 2, 0.5, 1.0, 1.0, 0.0)),
-    ("lunge, striking", (0.0, 0.0, 0.0, 3, 0.9, 1.0, 1.0, 0.0)),
-    ("jump, at its height", (0.0, 0.0, 0.0, 4, 1.05, 1.0, 1.0, 0.0)),
+STATES = [  # 4.4.7: at the Lords' sizes now (3.5 to 5)
+    ("swimming, size 3.5 (least)", (1.0, 0.0, 0.8, -1, 0.0, 0.0, 3.5, 0.0)),
+    ("swimming, size 5 (most)", (1.0, 0.0, 0.8, -1, 0.0, 0.0, 5.0, 0.0)),
+    ("coiled (idle), size 4.25", (0.0, 1.0, 0.0, -1, 0.0, 0.0, 4.25, 0.0)),
+    ("lunge, striking, size 4.25", (0.0, 0.0, 0.0, 3, 0.9, 1.0, 4.25, 0.0)),
 ]
 
 

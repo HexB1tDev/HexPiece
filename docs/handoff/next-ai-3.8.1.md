@@ -2904,3 +2904,11 @@ was reached while working and has been reset: continue from where it stopped.)
 - NOT seen in game (only the owner can).
 - NEXT: 4.4.7 the Lord of the Coast smaller (116), then 113 items 3-5 (4.4.8 no Ryou colour menu, 4.4.9 the Conqueror's will by
   questions, 4.5.0 the more epic release).
+
+## 118. 4.4.7: the Lord of the Coast smaller (116)
+- 4.4.6's runs: Build #358, Release #237 GREEN.
+- lord/LordRules: SIZE_LEAST 3.5, SIZE_MOST 5.0 (63 to 90 blocks long; 4.2.5's 6 to 9 = 109 to 163 was "far too big rn"; the first try
+  2.5 to 3.5 was not big enough, so between them); WIDTH 6, HEIGHT 4 (its box round the head, scaled with it from 10 x 7); DEEP 4.0 (from
+  1.5: roaming its head keeps 8.6 to 10.5 under, about as deep as before). LordTests: sizes 3.5 to 5, 60 to 95 blocks long.
+  tools/lord_preview.py at the new sizes (its box 6 x 4): docs/images/lord-size-4.4.7.png.
+- NEXT: 113 items 3-5 (4.4.8 no Ryou colour menu, 4.4.9 the Conqueror's will by questions, 4.5.0 the more epic release).
