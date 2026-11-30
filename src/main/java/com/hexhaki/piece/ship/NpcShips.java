@@ -511,7 +511,8 @@ public final class NpcShips {
             for (Leap l : LEAPS) {
                 leaping |= l.who == f;
             }
-            if (f.m_6084_() && f.m_20202_() == n.ship && !leaping) {
+            // her own side's only (boarders of the other side who came over are on her list too)
+            if (f.m_6084_() && f.m_20202_() == n.ship && !leaping && f.faction() == n.side) {
                 ready.add(f);
             }
         }
@@ -546,6 +547,18 @@ public final class NpcShips {
         }
         double[] start = {who.m_20185_(), who.m_20186_(), who.m_20189_()};
         n.ship.letGo(who);
+        // off her deck at once, going up: else her own ShipCrowd.tick finds it standing on her and takes it aboard again
+        double[] end = new double[3];
+        if (beside != null) {
+            end[0] = beside.m_20185_();
+            end[1] = beside.m_20186_();
+            end[2] = beside.m_20189_();
+        } else {
+            n.foe.physics.toWorld(lx, ly, lz, end);
+        }
+        double[] first = ShipDuel.leap(start, end, 1.0 / ShipDuel.LEAP_TICKS);
+        who.m_6034_(first[0], first[1], first[2]);
+        who.m_20334_(0.0, 0.4, 0.0);
         LEAPS.add(new Leap(who, n, n.foe, lx, ly, lz, beside, start));
     }
 
@@ -560,7 +573,9 @@ public final class NpcShips {
             SeaFighter who = l.who;
             boolean gone = l.to.m_213877_() || l.to.physics == null || sinking(l.to);
             if (!who.m_6084_() || gone || who.m_20159_()) {
-                if (gone && who.m_6084_()) {
+                if (who.m_6084_() && who.m_20202_() == l.to) {
+                    landed(l); // her foe's ShipCrowd took it aboard as it came down onto her deck
+                } else if (who.m_6084_() && !who.m_20159_()) {
                     loose(l); // her foe went down under it: it falls where it is
                 }
                 it.remove();
@@ -596,15 +611,19 @@ public final class NpcShips {
                 continue;
             }
             ShipCrowd.board(l.to, who, l.lx, l.ly, l.lz);
-            // her foe's crew now (gone with her, never left behind as a stranger)
-            l.from.crew.remove(who);
-            Npc other = npc(l.to);
-            if (other != null) {
-                other.crew.add(who);
-                who.getPersistentData().m_128359_(CREW_TAG, l.to.m_20148_().toString());
-            } else {
-                who.getPersistentData().m_128473_(CREW_TAG);
-            }
+            landed(l);
+        }
+    }
+
+    /** A leaper aboard her foe: on her foe's list now (gone with her, never left behind as a stranger), tagged hers. */
+    static void landed(Leap l) {
+        l.from.crew.remove(l.who);
+        Npc other = npc(l.to);
+        if (other != null) {
+            other.crew.add(l.who);
+            l.who.getPersistentData().m_128359_(CREW_TAG, l.to.m_20148_().toString());
+        } else {
+            l.who.getPersistentData().m_128473_(CREW_TAG);
         }
     }
 

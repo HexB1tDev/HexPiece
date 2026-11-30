@@ -27,7 +27,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.5 | the sides' ships sink (section 7d) | Build #371, Release #246 |
 | 4.5.6 | the sides' ships sail (section 7d) | Release #247 GREEN; Build #372 cancelled by the handoff push, Build #373 (same code + docs) GREEN |
 | 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | Build #375, Release #248: GREEN |
-| 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | pushed; runs: see section 7f |
+| 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | Build #376, Release #249: GREEN |
+| 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | pushed; runs: check them |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -431,6 +432,11 @@ minimize lag and possible bugs"). One version a step, each released and green be
   the time within boarding, ~3 in 4 shots strike (seeds 5, 11, 23, 42, 77 alike). Defects named: the sheet's hulls are small at
   its scale (the track runs ~900 blocks). The leaps and the fire are NOT seen (Minecraft's own renderer): the owner's to see.
 - Lag (the owner's word): duels every 20 ticks over at most 4 ships; a shot every 3-5 s a ship; leaps ticked only while any.
+- 4.5.9 (review of 4.5.8 before the owner tried it): (1) a leaper let go standing on its own deck was boarded back onto its own ship
+  by her ShipCrowd.tick the next tick (landing(): feet on her top, no upward way): the leap never happened. Now leap() sets it at
+  the hop's first step and gives it 0.4 up (landing() skips a body going up). (2) A leaper that the foe's ShipCrowd boards as it
+  comes down (before the hop's last tick) now gets the same bookkeeping (landed(): the foe's crew list and tag). (3) leap() picks
+  only her own side's fighters (boarders of the other side are on her list after landing).
 
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
