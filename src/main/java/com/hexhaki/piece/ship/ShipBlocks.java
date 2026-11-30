@@ -1,0 +1,77 @@
+package com.hexhaki.piece.ship;
+
+/**
+ * 4.4.0: what a ship is made of, by its blocks' names (Minecraft's registry paths: "oak_planks", "iron_block"): how heavy each is (in
+ * blocks of water: wood floats, stone and metal sink unless the hull keeps enough air), and which blocks are the land, never taken
+ * into a ship (the launch takes the connected blocks, not the seabed or the shore they touch). Pure (no Minecraft API).
+ */
+public final class ShipBlocks {
+    private ShipBlocks() {
+    }
+
+    /** The most blocks a ship may have (a launch of more is refused: it would be the land, or too big to sail). */
+    public static final int MOST = 6000;
+
+    /** The land and the sea: never part of a ship. */
+    static final java.util.Set<String> GROUND = java.util.Set.of("water", "lava", "bubble_column", "stone", "dirt", "grass_block",
+        "coarse_dirt", "podzol", "rooted_dirt", "mud", "sand", "red_sand", "gravel", "clay", "bedrock", "deepslate", "tuff", "calcite",
+        "andesite", "diorite", "granite", "netherrack", "end_stone", "kelp", "kelp_plant", "seagrass", "tall_seagrass", "sea_pickle",
+        "grass", "tall_grass", "fern", "large_fern", "dead_bush", "snow", "ice", "packed_ice", "blue_ice", "powder_snow", "sandstone",
+        "red_sandstone", "terracotta", "mycelium", "soul_sand", "soul_soil", "magma_block", "obsidian", "dripstone_block", "moss_block",
+        "farmland", "dirt_path", "suspicious_sand", "suspicious_gravel", "sculk", "short_grass");
+
+    /** Whether a block (by its registry path) is the land or the sea. */
+    public static boolean ground(String path) {
+        return GROUND.contains(path) || path.endsWith("_ore") || path.endsWith("coral_block") || path.endsWith("_coral")
+            || path.endsWith("_coral_fan") || path.endsWith("_coral_wall_fan");
+    }
+
+    /**
+     * How heavy a block is (blocks of water): wood 0.5, wool and carpet 0.1, glass 2.5, stone and brick 2.4, iron 7.8, gold 19,
+     * copper 8.9, anything else 1.
+     */
+    public static float mass(String path) {
+        if (path.contains("wool") || path.contains("carpet") || path.contains("banner") || path.contains("bed")) {
+            return 0.1F;
+        }
+        if (path.contains("glass")) {
+            return 2.5F;
+        }
+        if (path.startsWith("iron") || path.contains("anvil") || path.equals("chain") || path.contains("iron_")) {
+            return 7.8F;
+        }
+        if (path.contains("gold")) {
+            return 19.0F;
+        }
+        if (path.contains("copper")) {
+            return 8.9F;
+        }
+        if (path.contains("planks") || path.contains("log") || path.contains("wood") || path.contains("stem") || path.contains("hyphae")
+            || path.contains("fence") || path.contains("door") || path.contains("trapdoor") || path.contains("ladder")
+            || path.contains("sign") || path.contains("chest") || path.contains("barrel") || path.contains("bookshelf")
+            || path.contains("crafting") || path.contains("bamboo") || path.contains("scaffolding") || path.endsWith("_slab") && isWood(path)
+            || path.endsWith("_stairs") && isWood(path) || path.contains("helm")) {
+            return 0.5F;
+        }
+        if (path.contains("stone") || path.contains("brick") || path.contains("cobble") || path.contains("andesite")
+            || path.contains("diorite") || path.contains("granite") || path.contains("deepslate") || path.contains("concrete")
+            || path.contains("terracotta") || path.contains("quartz") || path.contains("prismarine") || path.contains("blackstone")) {
+            return 2.4F;
+        }
+        if (path.contains("torch") || path.contains("lantern") || path.contains("button") || path.contains("lever") || path.contains("rail")
+            || path.contains("flower") || path.contains("pot")) {
+            return 0.05F;
+        }
+        return 1.0F;
+    }
+
+    static boolean isWood(String path) {
+        for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson",
+            "warped"}) {
+            if (path.startsWith(wood)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

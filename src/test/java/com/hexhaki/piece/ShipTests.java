@@ -69,6 +69,7 @@ public final class ShipTests {
         aground();
         sinks();
         rider();
+        ray();
         Check.done("ShipTests");
     }
 
@@ -346,6 +347,25 @@ public final class ShipTests {
         }
         Check.that(top > 1.15 && top < 1.3, "a jump is vanilla's (" + top + " blocks)");
         Check.that(r.onGround, "and lands on the deck");
+    }
+
+    /** A look along the deck finds the first block in its way, its face, and nothing when it looks over the side. */
+    static void ray() {
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        double[] hit = new double[7];
+        // from above the middle looking down: the floor's top (the inside is open)
+        int c = g.ray(2.5, 5.0, 6.5, 0, -1, 0, 10, hit);
+        Check.that(c == g.index(2, 0, 6) && Math.abs(hit[1] - 1.0) < 1.0E-9 && hit[5] == 1, "looking down into the boat: the floor's top");
+        // from inside looking along +X: the side
+        c = g.ray(2.5, 1.5, 6.5, 1, 0, 0, 10, hit);
+        Check.that(c == g.index(4, 1, 6) && Math.abs(hit[0] - 4.0) < 1.0E-9 && hit[4] == -1, "looking at the side from inside: its inner face");
+        // over the side and away
+        c = g.ray(2.5, 4.0, 6.5, 1, 0, 0, 20, hit);
+        Check.that(c == -1, "looking over the side: nothing");
+        // from outside, looking in at the stern
+        double l = Math.sqrt(0.04 + 0.96);
+        c = g.ray(2.5, 2.5, 14.0, 0, -0.2 / l, -Math.sqrt(0.96) / l, 30, hit);
+        Check.that(c == g.index(2, 2, 11) && Math.abs(hit[2] - 12.0) < 1.0E-9 && hit[6] == 1, "from outside it meets the stern's outer face");
     }
 
     /** Everything finite, never past its tilt. */

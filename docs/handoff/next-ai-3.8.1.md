@@ -2472,3 +2472,30 @@ will be the most challenging part of the mod"
   the nearest 90 degrees, its blocks put back into the world where they fit; then build on it with every vanilla feature, launch again.
 - Phases: (1) the core: grid, physics, riders, helm, launch/dock, drawing, sync, previews; (2) interaction while sailing: place and
   break blocks on the moving ship, chests, doors; (3) sails and wind, cannons (One Piece), damage, crew aboard, mobs and items aboard.
+### 105.3 Done so far (committed; not a release yet: nothing of it is in the game yet)
+- ship/ShipGrid (cells, palette, mass and its middle, inertia, the hull's water by a minimax flood: floodLevel, displaced(), the
+  columns, the shell, ray()), ship/ShipPhysics (World: water(x,y,z) the sea's height or NaN, solid(x,y,z); settle(); step(dt):
+  buoyancy column by column with its torque, heave/pitch/roll with drag, the helm's thrust toward topSpeed(), the keel, turnRate(),
+  the land per axis, the seabed), ship/ShipRider (vanilla's walking in ship space: speeds, step 0.6, jump 0.42, gravity, friction,
+  sneak edge guard, overboard()), ship/ShipBlocks (ground() never taken into a ship; mass() by registry path; MOST 6000 blocks).
+- ShipTests (frames, flood, floats at its draft, rights itself, lists when loaded, way to top speed in a straight line, turns to
+  starboard, runs aground and never into land, too heavy sinks to the seabed, rider walking/slab/wall/sneak edge/overboard/jump, ray).
+- tools/ship_preview.py + tools/preview/ShipDump.java (a sloop sailing, a rider walking its deck): docs/gifs/ship-core-4.4.0.gif.
+- tools/srg_prove.py MAPS yarn/class/Path member...: a member's SRG name and its evidence (yarn file fetched from GitHub raw, the
+  scratchpad's maps/inter.tiny and maps/joined.tsrg). Known refs: javap over the original jar + build/classes (scratchpad known_refs).
+### 105.4 The game side, as planned (next)
+- PieceEntities.SHIP (MISC, 1x1, tracking 16, update 3): ship/ShipEntity extends Entity: grid + palette (BlockState[]) + block
+  entities' NBT + ShipPhysics + riders (entity id -> ShipRider) + pilot; tick (server: physics.step with the level as World, setPos
+  to its centre of mass, S2CShipState to trackers every tick, riders overboard let go; client: prev/now states interpolated, setPos);
+  positionRider(m_19956_) puts each rider at ship(local); canAddPassenger(m_7310_) true; shouldRiderSit false; getAddEntityPacket
+  (m_5654_) new ClientboundAddEntityPacket(this); save/load (NbtUtils block states, cells int array, physics, BE tags).
+- Grid to clients: S2CShipGrid on PlayerEvent.StartTracking (palette as Block.getId, each entry's mass, boxes, tight, occludes).
+- Riders: passengers; EntityMountEvent cancelled for a sneak-dismount while still aboard; the client steps its own ShipRider from
+  LocalPlayer.input and sends C2SShip MOVE; boarding predicted by the client (feet over a deck top -> C2SShip BOARD), climbing out of
+  the water onto the deck; the ship's turn added to the player's yRot/yRotO every frame (RenderTickEvent).
+- PieceBlocks.SHIP_HELM (ship/ShipHelmBlock: use() launches: ShipAssembly flood fill of connected non-ground blocks, at most
+  ShipBlocks.MOST; removed with Clearable.tryClear first, water put back below the sea's level) + its BlockItem; the helm aboard is
+  used through a ship ray cast (InputEvent.InteractionKeyMappingTriggered): take the helm (W/S throttle steps, A/D rudder, Space anchor,
+  Shift leave), anchored and still: use it again to DOCK (turned to the nearest 90 degrees, blocks put back if there is room).
+- client/ship/ShipRenderer: the entity's pose turned by yaw/pitch/roll about the centre of mass, each block not hidden on all six sides
+  by renderSingleBlock(m_110912_) with the world's light at its place (LevelRenderer.getLightColor, per tick).

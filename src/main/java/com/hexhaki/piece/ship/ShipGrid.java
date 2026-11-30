@@ -202,6 +202,107 @@ public final class ShipGrid {
     }
 
     /**
+     * The first of the ship's block boxes a ray meets (ship-local: from (ox, oy, oz) along the unit (dx, dy, dz), at most {@code most}
+     * blocks): its cell's index, or -1; {@code hit} gets the point (0..2), the distance (3) and the face's outward normal (4..6).
+     * The cells are walked one by one along the ray (Amanatides and Woo), each cell's boxes tested.
+     */
+    public int ray(double ox, double oy, double oz, double dx, double dy, double dz, double most, double[] hit) {
+        int x = (int) Math.floor(ox);
+        int y = (int) Math.floor(oy);
+        int z = (int) Math.floor(oz);
+        int stepX = dx > 0 ? 1 : -1;
+        int stepY = dy > 0 ? 1 : -1;
+        int stepZ = dz > 0 ? 1 : -1;
+        double tx = dx != 0 ? ((dx > 0 ? x + 1 - ox : ox - x) / Math.abs(dx)) : Double.MAX_VALUE;
+        double ty = dy != 0 ? ((dy > 0 ? y + 1 - oy : oy - y) / Math.abs(dy)) : Double.MAX_VALUE;
+        double tz = dz != 0 ? ((dz > 0 ? z + 1 - oz : oz - z) / Math.abs(dz)) : Double.MAX_VALUE;
+        double ddx = dx != 0 ? 1.0 / Math.abs(dx) : Double.MAX_VALUE;
+        double ddy = dy != 0 ? 1.0 / Math.abs(dy) : Double.MAX_VALUE;
+        double ddz = dz != 0 ? 1.0 / Math.abs(dz) : Double.MAX_VALUE;
+        double t = 0.0;
+        for (int k = 0; k < 4096 && t <= most; k++) {
+            if (inside(x, y, z)) {
+                int p = this.cells[index(x, y, z)];
+                if (p != 0 && this.boxes[p] != null) {
+                    float[] b = this.boxes[p];
+                    double best = Double.MAX_VALUE;
+                    int face = -1;
+                    for (int i = 0; i + 5 < b.length; i += 6) {
+                        double[] r = slab(ox, oy, oz, dx, dy, dz, x + b[i], y + b[i + 1], z + b[i + 2], x + b[i + 3], y + b[i + 4], z + b[i + 5]);
+                        if (r != null && r[0] < best && r[0] <= most) {
+                            best = r[0];
+                            face = (int) r[1];
+                        }
+                    }
+                    if (face >= 0) {
+                        hit[0] = ox + dx * best;
+                        hit[1] = oy + dy * best;
+                        hit[2] = oz + dz * best;
+                        hit[3] = best;
+                        hit[4] = face == 0 ? -stepX : 0;
+                        hit[5] = face == 1 ? -stepY : 0;
+                        hit[6] = face == 2 ? -stepZ : 0;
+                        return index(x, y, z);
+                    }
+                }
+            } else if (x < -1 && stepX < 0 || y < -1 && stepY < 0 || z < -1 && stepZ < 0 || x > this.sx && stepX > 0
+                || y > this.sy && stepY > 0 || z > this.sz && stepZ > 0) {
+                return -1;
+            }
+            if (tx <= ty && tx <= tz) {
+                t = tx;
+                tx += ddx;
+                x += stepX;
+            } else if (ty <= tz) {
+                t = ty;
+                ty += ddy;
+                y += stepY;
+            } else {
+                t = tz;
+                tz += ddz;
+                z += stepZ;
+            }
+        }
+        return -1;
+    }
+
+    /** Where a ray enters a box: {distance, the axis of the face it enters by}; null if it misses (or starts inside: 0, axis -1). */
+    static double[] slab(double ox, double oy, double oz, double dx, double dy, double dz, double x0, double y0, double z0, double x1,
+                         double y1, double z1) {
+        double tmin = 0.0;
+        double tmax = Double.MAX_VALUE;
+        int axis = -1;
+        double[] o = {ox, oy, oz};
+        double[] d = {dx, dy, dz};
+        double[] lo = {x0, y0, z0};
+        double[] hi = {x1, y1, z1};
+        for (int a = 0; a < 3; a++) {
+            if (Math.abs(d[a]) < 1.0E-12) {
+                if (o[a] < lo[a] || o[a] > hi[a]) {
+                    return null;
+                }
+                continue;
+            }
+            double t0 = (lo[a] - o[a]) / d[a];
+            double t1 = (hi[a] - o[a]) / d[a];
+            if (t0 > t1) {
+                double s = t0;
+                t0 = t1;
+                t1 = s;
+            }
+            if (t0 > tmin) {
+                tmin = t0;
+                axis = a;
+            }
+            tmax = Math.min(tmax, t1);
+            if (tmin > tmax) {
+                return null;
+            }
+        }
+        return axis < 0 ? null : new double[] {tmin, axis};
+    }
+
+    /**
      * The flood: every cell's water level (ship-local y the sea outside must reach before water stands in it): from outside the
      * ship's box (a cell's own bottom: the sea is everywhere outside), each step into a cell that lets water through costs nothing
      * but the height of that cell's bottom (water must rise to it); a watertight cell is never reached.
