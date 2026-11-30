@@ -80,6 +80,10 @@ public final class PieceCommands {
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
             // 4.5.2: a pirate's wanted poster published now, the seagull with it (to test it without waiting five days)
             .then(Commands.m_82127_("poster").executes(PieceCommands::poster))
+            // 4.5.7: a side's ship at sea near the player, crewed, to test the ships at once
+            .then(Commands.m_82127_("ship")
+                .then(Commands.m_82127_("pirate").executes(context -> ship(context, Faction.PIRATE)))
+                .then(Commands.m_82127_("marine").executes(context -> ship(context, Faction.MARINE))))
             .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
                 .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
             // 4.3.0: an island event put on before the player
@@ -130,6 +134,19 @@ public final class PieceCommands {
             return 0;
         }
         BountyPosters.post(player);
+        return 1;
+    }
+
+    /** 4.5.7: {@code /hexpiece ship pirate|marine}: a side's ship on the deep sea near the player (ship/NpcShips.spawnNear). */
+    static int ship(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (com.hexhaki.piece.ship.NpcShips.spawnNear(player, side) == null) {
+            player.m_5661_(Component.m_237113_("No deep open sea within " + (int) com.hexhaki.piece.ship.NpcShips.TEST_FAR
+                + " blocks of you (in the Overworld): go further out to sea."), false);
+            return 0;
+        }
+        player.m_5661_(Component.m_237113_(side == Faction.PIRATE ? "A pirate brig at sea near you." : "A Marine frigate at sea near you."),
+            false);
         return 1;
     }
 

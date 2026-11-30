@@ -25,7 +25,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
 | 4.5.4 | the sides' ships at sea with crews (section 7d) | Build #370, Release #245 |
 | 4.5.5 | the sides' ships sink (section 7d) | Build #371, Release #246 |
-| 4.5.6 | the sides' ships sail (section 7d) | pushed at the stop; runs NOT checked (check them first) |
+| 4.5.6 | the sides' ships sail (section 7d) | Release #247 GREEN; Build #372 cancelled by the handoff push, Build #373 (same code + docs) GREEN |
+| 4.5.7 | the owner's ship bugs: upright (ballast), no lag from closed holds, crew hittable from her deck, own tag hidden, crew off the masts, /hexpiece ship (section 7e) | pushed; runs: see below |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -104,6 +105,23 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
 12. THE OWNER (verbatim, after 4.5.6 was pushed, to "I can't see the usage meter"): "That's bullshit. You've done it before. That's why I'm saying it." Then: "Handoff and prompt now"
    So: earlier sessions DID see the 5-hour usage; the next AI must find how (its session's rate-limit/usage information) and stop
    at 92% by itself (CLAUDE.md's stopping rule), never claim it cannot. This session stopped here on the owner's word.
+
+13. THE OWNER'S KNOWN BUGS after 4.5.6 (verbatim, next session, with two screenshots: a pirate brig at sea seen from a player
+   standing on the water beside her, and the player from behind with "◆ ☠ Grunt hxbt" floating over their own head):
+   "KNOWN BUGS: As for the known bugs, oh boy. Um, so pirate ships are currently, funny enough, they're going sideways and they're
+   very laggy to be on top, like I predicted. Like while it's traveling, it is very laggy to be on top of. Like, and they're traveling
+   sideways, which my picture shows is clear, right? The entities that are aboard the ship are barely like able to be hit. Like it's
+   very, very hard. Like it is a very buggy. It is very, very hard. And I mean that. It's very fucking hard. Next is that the name of
+   in the rank of the player is currently showing on top of me, sure, but it shouldn't be visible to the player, bro. It's just like
+   adding something to the username, not whatever this is. But it looks good. It's just, yeah."
+   And (in Portuguese): "I hit my usage limit while you were working, but it has already been reset. Please continue from where you
+   stopped."
+   (OPEN: section 7e.)
+
+HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-remote tool `get_session` (no id) gives this
+session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
+rate_limit_info.unifiedWindows.five_hour.utilization (0..1) and seven_day.utilization. Stop at five_hour 0.92 or seven_day 0.98.
+At this session's start: five_hour 0.02, seven_day 0.66.
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -346,6 +364,42 @@ minimize lag and possible bugs"). One version a step, each released and green be
   sound "piece.ship.cannon"); her cannon cells: the plan's "hexhaki:ship_cannon" cells, facing from their BlockState
   (HorizontalDirectionalBlock.f_54117_) turned by ship.physics.turn; fire only the side facing the enemy (CannonAim.barrel's way
   dotted with the bearing). Then release 4.5.7.
+### 7e. 4.5.7 BUILT: the owner's known bugs (section 2 item 13) and the next prompt's crew-in-the-mast bug and test command
+- "going sideways" = the ship in their picture lies over on her side (the frigate heeled ~13 degrees, masts leaning). Found by
+  simulating the plans (tools/preview/ShipHeelShots; ShipPhysics on a flat sea): the NPC ships' bow is +X, so ShipPhysics' "pitch"
+  (about +X) is their HEEL and its "roll" (about +Z) their trim. Their weight stood at deck height (com y 4.0) over a 9-wide hull
+  floating at y 2.8: negative stability, the swell laid them over to ~0.25 rad and they stayed. FIX: ShipPlans.BALLAST
+  (minecraft:cobblestone, palette 12) on the hold's floor (y 1), x 4..21, three wide (mid +-1): inside the closed hold, never seen.
+  Upright (heel 0.5 deg), rights from 0.3 rad within ~10 s, waterline 3.3 (was 2.8; deck at 4). They travel along their bow (the
+  sim's speed is 100% along the bow): the travel itself was never sideways. ShipTests.upright (both plans, heel +-0.3 and 0,
+  sailing or not: < 0.05 after 30 s; waterline under DECK - 0.5). Render judged: docs/images/ship-upright-4.5.7.png (4.5.6 vs
+  4.5.7, ahead/beam/quarter; the only defect is in the sheet's labels, cut at the right edge).
+- "very laggy to be on top": client/ship/ShipHold took the sea out of every world block her dry hold covered and put it back as she
+  moved, every tick (measured: 4 to 7 blocks a tick, 2 to 3 chunk columns re-meshed and re-lit a tick while she sails). FIX:
+  ShipGrid.hidden(occludes) (pure: cells not a whole opaque block that no path through such cells joins to the box's faces: a closed
+  hold; glass, fences, slabs, doors, hatches let the eye in), cached in ShipMesh.hidden; ShipDry.cover(s, seaY, skip, out) leaves
+  them out; ShipHold passes it unless the player's eye is in a hidden cell. The NPC ships' holds: no world change at all now. Also
+  ShipEntity.drift + ShipClient.takeState: a tick with no state from the server: she goes on at her velocity and turn (at most
+  MOST_DRIFT 3 ticks running), then the newest state is taken (4.3.8 stood her still a tick, then jumped two ticks' way).
+  ShipTests.hidden. NOT seen in game: whether it was this lag the owner felt is theirs to say.
+- "The entities that are aboard the ship are barely like able to be hit": vanilla's ProjectileUtil.getEntityHitResult skips an
+  entity with the same root vehicle as the shooter (unless canRiderInteract): everyone aboard is a passenger of the ship, so from
+  her deck no one aboard can be targeted and the blow went to the ship block behind (ShipClient.use's target). FIX:
+  ShipClient.mate (the nearest living passenger of one's own ship whose box the look crosses within 3, creative 5, unless the
+  game's hit, someone not aboard or a block of hers is nearer) -> MultiPlayerGameMode.attack (m_105223_, proven by HexGhoul's list),
+  the event cancelled (the hand still swings). The style moves (StyleCombat.arc on the server) always found them by position.
+- The title over one's own head: Minecraft never draws one's own name tag; another mod on the owner's side does (its blue diamond
+  "◆" is not in HexPiece or the original jar: searched byte for byte; it sits where a scoreboard team's prefix goes). FIX:
+  client/NameTitlesClient.ownTag: RenderNameTagEvent at LOWEST, the local player's own tag DENY. Others still see the title.
+  New proof: RenderNameTagEvent.getEntity (allowlist, Forge source: extends EntityEvent); stubs: RenderNameTagEvent, Event.Result,
+  Event.setResult. If the owner wanted only the title gone (their plain name kept over their head), make the client's NameFormat skip
+  the local player instead and drop ownTag.
+- Crew in the mast: ShipPlans.crewSpots(plan, n): free deck cells (deck plank, DECK+1 and DECK+2 empty) in x 5..21, the first
+  nearest amidships, each next the farthest from those chosen. ShipTests.crewSpots (2..8: on the deck, clear, >= 2 apart).
+- `/hexpiece ship pirate|marine` (PieceCommands.ship -> NpcShips.spawnNear): deep open sea 36 to 72 blocks off (where the player
+  looks first, then round), broadside to the player, crewed; past the world's cap of 4 and the 200-block spacing (a test).
+- NEXT: 4.5.8 the ships fighting (the NEXT line above).
+
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

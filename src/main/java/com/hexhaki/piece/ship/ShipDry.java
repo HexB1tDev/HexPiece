@@ -27,6 +27,11 @@ public final class ShipDry {
 
     /** Whether a world point lies in her dry inside (or, if {@code solid}, in one of her blocks too), her sea {@code seaLocal} high. */
     static boolean holds(ShipPhysics s, double wx, double wy, double wz, double seaLocal, boolean solid, double[] local) {
+        return holds(s, wx, wy, wz, seaLocal, solid, null, local);
+    }
+
+    /** As above, her cells in {@code skip} (if given) never: 4.5.7, the hidden ones (ShipGrid.hidden). */
+    static boolean holds(ShipPhysics s, double wx, double wy, double wz, double seaLocal, boolean solid, boolean[] skip, double[] local) {
         s.toLocal(wx, wy, wz, local);
         ShipGrid g = s.grid;
         int cx = (int) Math.floor(local[0]);
@@ -36,11 +41,22 @@ public final class ShipDry {
             return false;
         }
         int i = g.index(cx, cy, cz);
+        if (skip != null && i < skip.length && skip[i]) {
+            return false;
+        }
         return g.cells[i] != 0 ? solid : g.floodLevel[i] >= seaLocal;
     }
 
     /** Every world block under the sea's surface {@code seaY} (world y) that her hull keeps dry, where she lies now. */
     public static void cover(ShipPhysics s, double seaY, Found out) {
+        cover(s, seaY, null, out);
+    }
+
+    /**
+     * 4.5.7: as above, leaving out the blocks whose dry place of hers is in {@code skip} (her hidden cells, ShipGrid.hidden: a closed
+     * hold no one sees into), unless null.
+     */
+    public static void cover(ShipPhysics s, double seaY, boolean[] skip, Found out) {
         ShipGrid g = s.grid;
         double minX = Double.MAX_VALUE;
         double minY = Double.MAX_VALUE;
@@ -69,14 +85,14 @@ public final class ShipDry {
             for (int x = x0; x <= x1; x++) {
                 s.toLocal(x + 0.5, seaY, z + 0.5, sea);
                 for (int y = y0; y <= y1; y++) {
-                    if (holds(s, x + 0.5, y + 0.5, z + 0.5, sea[1], false, local)) {
+                    if (holds(s, x + 0.5, y + 0.5, z + 0.5, sea[1], false, skip, local)) {
                         out.block(x, y, z);
                         continue;
                     }
                     // a block across her inside wall: any of its corners, the middles of its sides, at its middle height, in her dry
                     // inside (its water would stand into her hold)
                     for (int k = 0; k < 9; k++) {
-                        if (k != 4 && holds(s, x + SPOT[k % 3], y + 0.5, z + SPOT[k / 3], sea[1], false, local)) {
+                        if (k != 4 && holds(s, x + SPOT[k % 3], y + 0.5, z + SPOT[k / 3], sea[1], false, skip, local)) {
                             out.block(x, y, z);
                             break;
                         }

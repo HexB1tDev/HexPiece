@@ -241,6 +241,65 @@ public final class ShipGrid {
         return p != 0 && boxes[p] != null && boxes[p].length > 0;
     }
 
+    /**
+     * 4.5.7 (the owner: "very laggy to be on top" of a sailing ship): her cells no one outside her can see into: each cell that is not a
+     * whole opaque block ({@code occludes}, by palette entry) and that no way through such cells joins to her box's faces (a hold closed
+     * under her deck; glass, a fence, a slab, a door or a hatch all let the eye in). The sea in such a place is never seen, so a client
+     * leaves it as it is (client/ship/ShipHold): 4.3.9 took it out of every block her hold covered as she sailed, each change a rebuilt
+     * piece of the world and its light, every tick.
+     */
+    public boolean[] hidden(boolean[] occludes) {
+        int n = this.sx * this.sy * this.sz;
+        boolean[] open = new boolean[n];
+        int[] queue = new int[n];
+        int head = 0;
+        int tail = 0;
+        for (int y = 0; y < this.sy; y++) {
+            for (int z = 0; z < this.sz; z++) {
+                for (int x = 0; x < this.sx; x++) {
+                    boolean face = x == 0 || y == 0 || z == 0 || x == this.sx - 1 || y == this.sy - 1 || z == this.sz - 1;
+                    int i = index(x, y, z);
+                    if (face && !opaque(i, occludes)) {
+                        open[i] = true;
+                        queue[tail++] = i;
+                    }
+                }
+            }
+        }
+        int[] dx = {1, -1, 0, 0, 0, 0};
+        int[] dy = {0, 0, 1, -1, 0, 0};
+        int[] dz = {0, 0, 0, 0, 1, -1};
+        while (head < tail) {
+            int i = queue[head++];
+            int x = i % this.sx;
+            int z = (i / this.sx) % this.sz;
+            int y = i / (this.sx * this.sz);
+            for (int k = 0; k < 6; k++) {
+                int nx = x + dx[k];
+                int ny = y + dy[k];
+                int nz = z + dz[k];
+                if (!inside(nx, ny, nz)) {
+                    continue;
+                }
+                int j = index(nx, ny, nz);
+                if (!open[j] && !opaque(j, occludes)) {
+                    open[j] = true;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        boolean[] hidden = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            hidden[i] = !open[i] && !opaque(i, occludes);
+        }
+        return hidden;
+    }
+
+    boolean opaque(int i, boolean[] occludes) {
+        int p = this.cells[i];
+        return p != 0 && p < occludes.length && occludes[p];
+    }
+
     /** Whether a cell keeps water out (a full block). */
     public boolean watertight(int x, int y, int z) {
         int p = at(x, y, z);

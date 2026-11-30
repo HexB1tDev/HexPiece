@@ -65,6 +65,9 @@ public final class ShipTests {
 
     public static void main(String[] args) {
         plans();
+        upright();
+        crewSpots();
+        hidden();
         steers();
         frames();
         flood();
@@ -799,6 +802,131 @@ public final class ShipTests {
             // her hold closed: no way from inside to outside under her deck
             Check.that(p.at(13, 2, mid) == 0 && p.at(13, 1, mid) != 0, "a hold under her deck over its floor");
         }
+    }
+
+    /**
+     * A plan's grid as the server makes it (ShipAssembly.grid): each block's mass by ShipBlocks.mass, a fence's post box (1.5 high, not
+     * watertight), the helm and cannons not watertight either, every other block a whole cube.
+     */
+    static ShipGrid planGrid(com.hexhaki.piece.ship.ShipPlans.Plan p) {
+        String[] pal = p.palette();
+        int[] ids = new int[pal.length];
+        float[] mass = new float[pal.length];
+        float[][] boxes = new float[pal.length][];
+        boolean[] tight = new boolean[pal.length];
+        for (int i = 1; i < pal.length; i++) {
+            String path = pal[i].substring(pal[i].indexOf(':') + 1);
+            ids[i] = i;
+            mass[i] = com.hexhaki.piece.ship.ShipBlocks.mass(path);
+            boolean fence = path.contains("fence");
+            boxes[i] = fence ? new float[] {0.375F, 0, 0.375F, 0.625F, 1.5F, 0.625F} : FULL;
+            tight[i] = !fence && !path.contains("helm") && !path.contains("cannon");
+        }
+        return new ShipGrid(p.sx(), p.sy(), p.sz(), p.cells().clone(), ids, mass, boxes, tight);
+    }
+
+    /**
+     * 4.5.7 (the owner: "they're going sideways", the frigate lying over in their picture): the sides' ships float upright: laid over
+     * 0.3 rad (by her length's axis: her bow is +X, so ShipPhysics' pitch) she rights herself within 30 seconds, sailing or not; from
+     * upright the swell never lays her over (4.5.6's lay over about 0.25 and stayed); her deck stays more than a block over the sea.
+     */
+    static void upright() {
+        ShipPhysics.World w = sea((x, z) -> 0);
+        for (com.hexhaki.piece.ship.ShipPlans.Plan p : new com.hexhaki.piece.ship.ShipPlans.Plan[] {com.hexhaki.piece.ship.ShipPlans.pirate(),
+            com.hexhaki.piece.ship.ShipPlans.marine()}) {
+            ShipGrid g = planGrid(p);
+            for (double heel : new double[] {0.3, -0.3, 0.0}) {
+                for (double throttle : new double[] {0.0, 0.45}) {
+                    ShipPhysics s = new ShipPhysics(g, 1, 0);
+                    s.settle(w, 100, 63, 100);
+                    double waterline = g.comY + (63.0 - s.y);
+                    Check.that(waterline < com.hexhaki.piece.ship.ShipPlans.DECK - 0.5, "her deck well over the sea (waterline " + waterline + ")");
+                    s.pitch = heel;
+                    s.throttle = throttle;
+                    double most = 0.0;
+                    for (int t = 0; t < 1800; t++) {
+                        s.step(w, 0.05);
+                        if (t > 600) {
+                            most = Math.max(most, Math.abs(s.pitch));
+                        }
+                    }
+                    Check.that(most < 0.05, "upright after 30 s from " + heel + " (" + throttle + "): " + most);
+                    Check.that(Math.abs(s.roll) < 0.05, "not down by the head or stern: " + s.roll);
+                }
+            }
+        }
+    }
+
+    /** 4.5.7: her crew's places: on her deck, nothing of hers in the two cells over them (never a mast: 4.5.4 put two in one), apart. */
+    static void crewSpots() {
+        for (com.hexhaki.piece.ship.ShipPlans.Plan p : new com.hexhaki.piece.ship.ShipPlans.Plan[] {com.hexhaki.piece.ship.ShipPlans.pirate(),
+            com.hexhaki.piece.ship.ShipPlans.marine()}) {
+            int deck = com.hexhaki.piece.ship.ShipPlans.DECK;
+            for (int n = 2; n <= 8; n++) {
+                double[][] spots = com.hexhaki.piece.ship.ShipPlans.crewSpots(p, n);
+                Check.that(spots.length == n, "a place for each of " + n);
+                for (int i = 0; i < n; i++) {
+                    int x = (int) Math.floor(spots[i][0]);
+                    int z = (int) Math.floor(spots[i][1]);
+                    Check.that(p.at(x, deck, z) != 0 && p.at(x, deck + 1, z) == 0 && p.at(x, deck + 2, z) == 0,
+                        "on her deck, clear over it (" + x + ", " + z + ")");
+                    for (int j = 0; j < i; j++) {
+                        double d = Math.hypot(spots[i][0] - spots[j][0], spots[i][1] - spots[j][1]);
+                        Check.that(d >= 2.0, "her crew apart (" + d + ")");
+                    }
+                }
+            }
+            // 4.5.4's places for the crew of eight: two inside her aft mast
+            int mid = p.sz() / 2;
+            Check.that(p.at(8, deck + 1, mid) != 0, "her aft mast stands at (8, " + mid + ")");
+        }
+    }
+
+    /**
+     * 4.5.7 (the owner: "very laggy to be on top"): a closed hold is hidden (ShipGrid.hidden), so no client changes the world's sea
+     * under it as she sails (ShipDry.cover with it left out: nothing); her deck's open air is not; an open boat hides nothing; a hatch in
+     * her deck (one plank taken out) or a pane of glass in her side shows her hold again.
+     */
+    static void hidden() {
+        com.hexhaki.piece.ship.ShipPlans.Plan p = com.hexhaki.piece.ship.ShipPlans.pirate();
+        ShipGrid g = planGrid(p);
+        boolean[] opaque = new boolean[p.palette().length];
+        for (int i = 1; i < opaque.length; i++) {
+            opaque[i] = g.tight[i];
+        }
+        boolean[] hid = g.hidden(opaque);
+        int mid = p.sz() / 2;
+        int deck = com.hexhaki.piece.ship.ShipPlans.DECK;
+        Check.that(hid[g.index(13, 2, mid)] && hid[g.index(13, 3, mid)], "her closed hold hidden");
+        Check.that(!hid[g.index(13, deck + 1, mid + 2)] && !hid[g.index(13, deck, mid)], "her deck's air not, nor a block");
+        ShipPhysics.World w = sea((x, z) -> 0);
+        ShipPhysics s = new ShipPhysics(g, 1, 0);
+        s.settle(w, 100, 63, 100);
+        int[] all = {0};
+        int[] left = {0};
+        com.hexhaki.piece.ship.ShipDry.cover(s, 63.0, (x, y, z) -> all[0]++);
+        com.hexhaki.piece.ship.ShipDry.cover(s, 63.0, hid, (x, y, z) -> left[0]++);
+        Check.that(all[0] > 50 && left[0] == 0, "her hold's sea left as it is (" + all[0] + " blocks, " + left[0] + " changed)");
+        ShipGrid boat = openBoat(5, 12, 2, PLANKS);
+        boolean[] none = boat.hidden(new boolean[] {false, true, false, true, true});
+        for (boolean h : none) {
+            Check.that(!h, "an open boat hides nothing");
+        }
+        int[] hatch = p.cells().clone();
+        hatch[g.index(13, deck, mid)] = 0;
+        ShipGrid hatched = new ShipGrid(g.sx, g.sy, g.sz, hatch, g.block, g.mass, g.boxes, g.tight);
+        Check.that(!hatched.hidden(opaque)[g.index(13, 2, mid)], "a hatch in her deck shows her hold");
+        int[] paned = p.cells().clone();
+        int side = 0;
+        while (p.at(13, 2, side) == 0) {
+            side++;
+        }
+        paned[g.index(13, 2, side)] = opaque.length; // a palette entry past the plan's: glass (not opaque)
+        String[] pal = java.util.Arrays.copyOf(p.palette(), p.palette().length + 1);
+        pal[pal.length - 1] = "minecraft:glass";
+        ShipGrid windowed = planGrid(new com.hexhaki.piece.ship.ShipPlans.Plan(p.sx(), p.sy(), p.sz(), paned, pal, p.helm()));
+        boolean[] glassOpaque = java.util.Arrays.copyOf(opaque, pal.length);
+        Check.that(!windowed.hidden(glassOpaque)[g.index(13, 2, mid)], "a pane of glass in her side shows her hold");
     }
 
     /** 4.5.6: a side's ship steered by NpcShips.rudder comes round to her course (either way, across the half turn) and holds it. */

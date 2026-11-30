@@ -61,7 +61,18 @@ public final class ShipHold {
             if (ship.grid == null || ship.physics == null || !ship.stateKnown || ship.docking) {
                 continue;
             }
-            ShipDry.cover(ship.physics, seaY, (x, y, z) -> wanted.add(BlockPos.m_121882_(x, y, z)));
+            // 4.5.7: a closed hold no one sees into keeps the world's sea (no rebuilt world and light each tick as she sails), unless
+            // one's own eyes are in it
+            boolean[] hidden = ShipMesh.of(ship).hidden;
+            double[] eye = new double[3];
+            ship.physics.toLocal(player.m_20185_(), player.m_20186_() + player.m_20192_(), player.m_20189_(), eye);
+            int ex = (int) Math.floor(eye[0]);
+            int ey = (int) Math.floor(eye[1]);
+            int ez = (int) Math.floor(eye[2]);
+            if (ship.grid.inside(ex, ey, ez) && ship.grid.index(ex, ey, ez) < hidden.length && hidden[ship.grid.index(ex, ey, ez)]) {
+                hidden = null;
+            }
+            ShipDry.cover(ship.physics, seaY, hidden, (x, y, z) -> wanted.add(BlockPos.m_121882_(x, y, z)));
         }
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         // put back what she has left (only where it is still the air this client made)

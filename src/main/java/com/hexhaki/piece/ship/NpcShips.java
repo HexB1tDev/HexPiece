@@ -373,6 +373,58 @@ public final class NpcShips {
         return true;
     }
 
+    /**
+     * 4.5.7 (the next prompt: "a test command (as /hexpiece poster) that spawns a side's ship near the player, so the owner can test the
+     * ships at once"): {@code /hexpiece ship pirate|marine}: a ship of {@code side} on the deep sea {@link #TEST_NEAR} to {@link #TEST_FAR}
+     * blocks from {@code player} (first where they look, then round them), lying broadside to them, her crew aboard; past the world's
+     * cap and the distances kept between ships (it is a test). Null if no deep open sea is near enough.
+     */
+    public static final double TEST_NEAR = 36.0;
+    public static final double TEST_FAR = 72.0;
+
+    public static ShipEntity spawnNear(net.minecraft.server.level.ServerPlayer player, Faction side) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
+            return null;
+        }
+        double look = Math.toRadians(player.m_146908_());
+        // Minecraft's yaw: 0 looks toward +Z, 90 toward -X
+        double lx = -Math.sin(look);
+        double lz = Math.cos(look);
+        for (double away = TEST_NEAR; away <= TEST_FAR; away += 12.0) {
+            for (double turn : new double[] {0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, Math.PI}) {
+                double dx = lx * Math.cos(turn) - lz * Math.sin(turn);
+                double dz = lx * Math.sin(turn) + lz * Math.cos(turn);
+                double x = player.m_20185_() + dx * away;
+                double z = player.m_20189_() + dz * away;
+                if (!open(level, x, z)) {
+                    continue;
+                }
+                ShipEntity ship = spawn(level, side, x, z, level.m_46467_());
+                if (ship != null) {
+                    // broadside to the player: her bow, (cos, -sin) of her yaw, (dz, -dx): across the way (dx, dz) to her
+                    double yaw = Math.atan2(dx, dz);
+                    ship.physics.yaw = yaw;
+                    ship.snapshot();
+                    System.arraycopy(ship.now, 0, ship.was, 0, 6);
+                    Npc npc = npc(ship);
+                    if (npc != null) {
+                        npc.course = yaw;
+                        double[] w = new double[3];
+                        for (SeaFighter f : npc.crew) {
+                            ShipRider r = ship.riders.get(f.m_19879_());
+                            if (r != null) {
+                                ship.physics.toWorld(r.x, r.y, r.z, w);
+                                f.m_6034_(w[0], w[1], w[2]);
+                            }
+                        }
+                    }
+                }
+                return ship;
+            }
+        }
+        return null;
+    }
+
     /** A ship of {@code side} at (x, z) on the sea, her heading at random, her crew aboard. */
     static ShipEntity spawn(ServerLevel level, Faction side, double x, double z, long now) {
         ShipPlans.Plan plan = side == Faction.PIRATE ? ShipPlans.pirate() : ShipPlans.marine();
@@ -407,16 +459,16 @@ public final class NpcShips {
     static void crew(ServerLevel level, Npc npc, ShipPlans.Plan plan) {
         int count = 2 + level.m_213780_().m_188503_(7);
         FightingStyle[] styles = SeaRules.styles(npc.side);
-        int mid = plan.sz() / 2;
-        for (int i = 0; i < count; i++) {
+        // 4.5.7: each on a free place of her deck (4.5.4 put two of eight inside her aft mast)
+        double[][] spots = ShipPlans.crewSpots(plan, count);
+        for (int i = 0; i < spots.length; i++) {
             int tier = i == 0 ? 2 : i == 1 && level.m_213780_().m_188500_() < 0.5 ? 1 : 0;
             SeaFighter fighter = (npc.side == Faction.MARINE ? PieceEntities.MARINE : PieceEntities.PIRATE).get().m_20615_(level);
             if (fighter == null) {
                 continue;
             }
-            // on her deck, spread along her waist (between the quarterdeck and the forecastle), off her masts
-            double lx = 6.5 + (i * 2.3) % 14.0;
-            double lz = mid + 0.5 + ((i % 3) - 1) * 2.0;
+            double lx = spots[i][0];
+            double lz = spots[i][1];
             double ly = ShipPlans.DECK + 1;
             double[] w = new double[3];
             npc.ship.physics.toWorld(lx, ly, lz, w);

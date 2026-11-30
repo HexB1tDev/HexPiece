@@ -37,6 +37,8 @@ final class ShipMesh {
     final Map<RenderType, List<Cell>> faces = new IdentityHashMap<>();
     /** Her cells drawn by their own renderer (block entities: RenderShape.ENTITYBLOCK_ANIMATED). */
     final List<int[]> special = new ArrayList<>();
+    /** 4.5.7: her cells no one outside sees into (ShipGrid.hidden: a closed hold), whose sea this client leaves as it is (ShipHold). */
+    boolean[] hidden = new boolean[0];
     /** Her cells with any face drawn (whose light is kept: client/ship/ShipClient.light). */
     int[] lit = new int[0];
     /** Which of her grids it was built for (ShipEntity.gridVersion) and her grid itself. */
@@ -86,6 +88,7 @@ final class ShipMesh {
         m.version = ship.gridVersion;
         ShipGrid g = ship.grid;
         m.grid = g;
+        m.hidden = ship.occludes.length == ship.palette.length ? g.hidden(ship.occludes) : new boolean[0];
         BlockRenderDispatcher blocks = Minecraft.m_91087_().m_91289_();
         RandomSource random = RandomSource.m_216335_(42L);
         Direction[] sides = Direction.values();

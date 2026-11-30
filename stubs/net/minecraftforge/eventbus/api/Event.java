@@ -4,4 +4,7 @@ package net.minecraftforge.eventbus.api;
 public class Event {
     /** 2.1.4 */ public boolean isCanceled() { throw new UnsupportedOperationException(); }
     public void setCanceled(boolean cancel) { throw new UnsupportedOperationException(); }
+    /** 4.5.7 */ public void setResult(Result value) { throw new UnsupportedOperationException(); }
+
+    public enum Result { DENY, DEFAULT, ALLOW }
 }

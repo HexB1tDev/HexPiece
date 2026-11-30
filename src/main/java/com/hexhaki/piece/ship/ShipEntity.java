@@ -173,6 +173,19 @@ public class ShipEntity extends Entity {
         this.m_6034_(x, y, z);
     }
 
+    /**
+     * 4.5.7 (the owner: "very laggy to be on top" of a sailing ship): the client's tick with no state from the server (the network
+     * brought it late): she goes on as she was going for that tick (her way and her turn), where 4.3.8 stood her still for a tick and
+     * then let her jump two ticks' way at once, everyone aboard with her. The next state puts her where the server has her.
+     */
+    public void drift() {
+        if (this.physics == null || !this.stateKnown) {
+            return;
+        }
+        ShipPhysics p = this.physics;
+        told(p.x + p.vx * 0.05, p.y, p.z + p.vz * 0.05, p.yaw + p.yawRate * 0.05, p.pitch, p.roll, p.vx, 0.0, p.vz, p.yawRate);
+    }
+
     /** The ship's state between the last two (the client, {@code partial} of a tick on): x, y, z, yaw, pitch, roll into {@code out}. */
     public void between(float partial, double[] out) {
         for (int k = 0; k < 6; k++) {

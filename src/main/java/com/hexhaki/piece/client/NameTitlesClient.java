@@ -29,6 +29,20 @@ public final class NameTitlesClient {
         }
     }
 
+    /**
+     * 4.5.7 (the owner, of their own name and title floating over their head in third person: "it shouldn't be visible to the player ...
+     * It's just like adding something to the username"): one's own name tag is never drawn on one's own screen. Minecraft never draws it
+     * itself; another mod on the owner's side did (its blue diamond is not HexPiece's), with the title in it. Run last, so it holds
+     * whatever such a mod allowed. Everyone else still sees the title over this player's head.
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void ownTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ != null && event.getEntity() == minecraft.f_91074_) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        }
+    }
+
     /** A profile came: the player's name asked for again (Minecraft keeps it until then). */
     static void refresh(int entity) {
         Minecraft minecraft = Minecraft.m_91087_();

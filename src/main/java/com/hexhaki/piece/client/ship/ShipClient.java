@@ -128,15 +128,30 @@ public final class ShipClient {
         }
     }
 
-    /** At a tick: the ship's next state taken (one a tick; a backlog caught up so that at most one waits). */
+    /** 4.5.7: the ticks each ship has gone on by herself (no state came: ShipEntity.drift), by entity id. */
+    static final java.util.Map<Integer, Integer> DRIFTED = new java.util.HashMap<>();
+    /** How many ticks running a ship goes on by herself before she waits for the server. */
+    static final int MOST_DRIFT = 3;
+
+    /**
+     * At a tick: the ship's next state taken (one a tick; a backlog caught up so that at most one waits). 4.5.7: none came: she goes on
+     * as she was going (ShipEntity.drift, at most {@link #MOST_DRIFT} ticks running); after that the newest state is taken (the ones
+     * between are where she has already been drawn going on).
+     */
     static void takeState(ShipEntity ship, int me) {
         S2CShipState m = ship.pending.poll();
+        int drifted = DRIFTED.getOrDefault(ship.m_19879_(), 0);
         if (m == null) {
+            if (drifted < MOST_DRIFT) {
+                ship.drift();
+                DRIFTED.put(ship.m_19879_(), drifted + 1);
+            }
             return;
         }
-        while (ship.pending.size() > 1) {
+        while (ship.pending.size() > (drifted > 0 ? 0 : 1)) {
             m = ship.pending.poll();
         }
+        DRIFTED.remove(ship.m_19879_());
         ship.told(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.roll(), m.vx(), m.vy(), m.vz(), m.yawRate());
         ship.pilot = m.pilot();
         ship.physics.throttle = m.throttle();
@@ -190,6 +205,7 @@ public final class ShipClient {
             near.add(ship.m_19879_());
         }
         ShipMesh.forget(near); // 4.4.5
+        DRIFTED.keySet().retainAll(near);
         // 4.3.9: the sea out of every near ship's dry hull (where she lies this tick)
         ShipHold.tick(player, mc.f_91073_);
         // 4.4.0: breaking her blocks while the key is held
@@ -587,6 +603,13 @@ public final class ShipClient {
         if (!event.isUseItem() && !event.isAttack() || player == null || mc.f_91073_ == null) {
             return;
         }
+        // 4.5.7: a blow at someone aboard the same ship (the game's own aim passes over them)
+        Entity mate = event.isAttack() ? mate(mc, player) : null;
+        if (mate != null) {
+            event.setCanceled(true); // the hand still swings (the event's own)
+            mc.f_91072_.m_105223_(player, mate);
+            return;
+        }
         Target t = target(mc, player);
         if (t == null) {
             return;
@@ -618,6 +641,61 @@ public final class ShipClient {
         }
         PieceNetwork.toServer(new com.hexhaki.piece.network.C2SShipUse(ship.m_19879_(), t.cell(), t.face(), (float) t.hit()[0],
             (float) t.hit()[1], (float) t.hit()[2]));
+    }
+
+    /**
+     * 4.5.7 (the owner: "The entities that are aboard the ship are barely like able to be hit ... It's very fucking hard"): the one
+     * aboard one's own ship whom one's blow reaches, or null. Everyone aboard rides her (a passenger, as on a horse), and the game's own
+     * aim passes over anyone who rides the same thing as the one aiming (a rider never strikes its horse-mate): from her deck no one else
+     * aboard could be struck, and the blow went to the block of hers behind them. Here they are found as the game finds anyone: the
+     * nearest whose box the look crosses within reach (3 blocks, 5 in creative), unless the world, someone not aboard or a block of hers
+     * is nearer.
+     */
+    static Entity mate(Minecraft mc, LocalPlayer player) {
+        if (!(player.m_20202_() instanceof ShipEntity ship)) {
+            return null;
+        }
+        net.minecraft.world.phys.Vec3 eye = new net.minecraft.world.phys.Vec3(player.m_20185_(), player.m_20186_() + player.m_20192_(),
+            player.m_20189_());
+        net.minecraft.world.phys.Vec3 look = player.m_20154_();
+        double reach = player.m_7500_() ? 5.0 : 3.0;
+        net.minecraft.world.phys.Vec3 end = new net.minecraft.world.phys.Vec3(eye.f_82479_ + look.f_82479_ * reach,
+            eye.f_82480_ + look.f_82480_ * reach, eye.f_82481_ + look.f_82481_ * reach);
+        Entity best = null;
+        double nearest = reach;
+        for (Entity e : ship.m_20197_()) {
+            // the living only (a blow at an item lying aboard would be refused by the server)
+            if (e == player || !(e instanceof net.minecraft.world.entity.LivingEntity) || !e.m_6084_() || e.m_5833_()) {
+                continue;
+            }
+            AABB box = e.m_20191_();
+            double d;
+            if (box.m_82390_(eye)) {
+                d = 0.0;
+            } else {
+                java.util.Optional<net.minecraft.world.phys.Vec3> at = box.m_82371_(eye, end);
+                if (at.isEmpty()) {
+                    continue;
+                }
+                d = at.get().m_82554_(eye);
+            }
+            if (d < nearest) {
+                best = e;
+                nearest = d;
+            }
+        }
+        if (best == null) {
+            return null;
+        }
+        net.minecraft.world.phys.HitResult game = mc.f_91077_;
+        if (game != null && game.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS && game.m_82450_().m_82554_(eye) < nearest) {
+            return null; // the world, or someone not aboard, is nearer: the game's own
+        }
+        Target t = target(mc, player);
+        if (t != null && t.hit()[3] < nearest) {
+            return null; // a block of hers is in the way
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------------------------------------------------------ breaking

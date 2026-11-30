@@ -42,6 +42,15 @@ public final class ShipPlans {
     static final String MAST = "minecraft:spruce_log";
     static final String HELM = "hexhaki:ship_helm";
     static final String CANNON = "hexhaki:ship_cannon";
+    /**
+     * 4.5.7 (the owner: "they're going sideways", the frigate in their picture lying over on her side): her ballast, stone laid on her
+     * hold's floor amidships, three wide (the hold is closed: never seen). Without it her weight stood at her deck's height over a
+     * hull nine wide, she was top-heavy and the swell laid her over about 15 degrees, where she stayed; with it she floats upright and
+     * rights herself (ShipTests.upright).
+     */
+    static final String BALLAST = "minecraft:cobblestone";
+    static final int BALLAST_FROM = 4;
+    static final int BALLAST_TO = 21;
 
     /** The pirate brig. */
     public static Plan pirate() {
@@ -69,7 +78,7 @@ public final class ShipPlans {
         int sy = HEIGHT;
         int sz = BEAM;
         int[] cells = new int[sx * sy * sz];
-        String[] palette = {null, HULL, KEEL, DECKING, RAIL, MAST, sail, band, flag, HELM, CANNON, "minecraft:white_wool"};
+        String[] palette = {null, HULL, KEEL, DECKING, RAIL, MAST, sail, band, flag, HELM, CANNON, "minecraft:white_wool", BALLAST};
         int mid = BEAM / 2;
         // the hull: a shell, rounder low down, a hold floor at y 1, the deck at DECK; the keel along her bottom
         for (int x = 0; x < LENGTH; x++) {
@@ -94,6 +103,12 @@ public final class ShipPlans {
                 if (d <= w + 0.01 && d > w - 1.0 && get(cells, sx, sz, x, DECK, z) != 0) {
                     set(cells, sx, sz, x, DECK + 1, z, 4);
                 }
+            }
+        }
+        // 4.5.7: her ballast on the hold's floor
+        for (int x = BALLAST_FROM; x <= BALLAST_TO; x++) {
+            for (int z = mid - 1; z <= mid + 1; z++) {
+                set(cells, sx, sz, x, 1, z, 12);
             }
         }
         // the quarterdeck: raised over her stern, the helm on it
@@ -165,6 +180,53 @@ public final class ShipPlans {
             }
         }
         return new Plan(sx, sy, sz, cells, palette, helm);
+    }
+
+    /**
+     * 4.5.7: where her crew of {@code n} stand at sea (ship-local x and z of each, on her deck between the quarterdeck and the
+     * forecastle): only on a plank of her deck with nothing of hers in the two cells over it (never in a mast, as two of 4.5.4's crew
+     * were, nor a cannon or a rail), spread out (each the free place farthest from those already chosen, the first amidships).
+     */
+    public static double[][] crewSpots(Plan plan, int n) {
+        java.util.List<int[]> free = new java.util.ArrayList<>();
+        for (int x = 5; x < LENGTH - 5; x++) {
+            for (int z = 1; z < plan.sz() - 1; z++) {
+                if (plan.at(x, DECK, z) != 0 && plan.at(x, DECK + 1, z) == 0 && plan.at(x, DECK + 2, z) == 0) {
+                    free.add(new int[] {x, z});
+                }
+            }
+        }
+        double[][] out = new double[Math.min(n, free.size())][];
+        double cx = LENGTH / 2.0;
+        double cz = plan.sz() / 2.0;
+        boolean[] taken = new boolean[free.size()];
+        for (int k = 0; k < out.length; k++) {
+            int best = -1;
+            double far = -1.0;
+            for (int i = 0; i < free.size(); i++) {
+                if (taken[i]) {
+                    continue;
+                }
+                double px = free.get(i)[0] + 0.5;
+                double pz = free.get(i)[1] + 0.5;
+                double d;
+                if (k == 0) {
+                    d = -((px - cx) * (px - cx) + (pz - cz) * (pz - cz));
+                } else {
+                    d = Double.MAX_VALUE;
+                    for (int j = 0; j < k; j++) {
+                        d = Math.min(d, (px - out[j][0]) * (px - out[j][0]) + (pz - out[j][1]) * (pz - out[j][1]));
+                    }
+                }
+                if (d > far) {
+                    far = d;
+                    best = i;
+                }
+            }
+            taken[best] = true;
+            out[k] = new double[] {free.get(best)[0] + 0.5, free.get(best)[1] + 0.5};
+        }
+        return out;
     }
 
     static int index(int sx, int sz, int x, int y, int z) {
