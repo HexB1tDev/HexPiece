@@ -167,6 +167,8 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    some voice lines from the show or something. Not voice lines, I mean just text that he said from the show. I don't know. Currently,
    he is not spawnable by any means unless it's a command with his ID, which is just hex piece shanks."
    ("Hotkey" is voice typing for "Haki".)
+   Then, asked his Haki colour (verbatim): "Hockey color is black with it's red with the black core." (= Haki colour: red with the
+   pure black core: the GOOD will's look, haki/HakiColour RED, his clash lines his own.)
    (OPEN: section 7j.)
 
 18. THE OWNER during 4.6.2 (verbatim, voice-typed; "seekings" is likely "Zoans" and "free users" "fruit users"): "After you're done with
@@ -598,8 +600,8 @@ minimize lag and possible bugs"). One version a step, each released and green be
      fights (a line in chat), fights to stop, not to kill (he leaves a beaten player alive at low health and walks off), and anyone who
      draws on him while his crew's flag is shown meets his full strength.
   4. His Conqueror's Haki (the point): when a player within 24 blocks starts charging their Conqueror's release (ConquerorRelease's
-     charge), he starts charging his own at once (the same charge visuals, his will's colour: give him the KING or GOOD will's look,
-     ask the owner which); when the player lets go, he lets go the same tick: the clash begins as between two players (ConquerorClash
+     charge), he starts charging his own at once (the same charge visuals; his colour: the owner chose red with the pure black core,
+     the GOOD will's look, HakiColour RED); when the player lets go, he lets go the same tick: the clash begins as between two players (ConquerorClash
      made to take an NPC party: its bar, the shatter, the bubble). His Haki is advanced: his side of the clash is scored as a player
      with high Conqueror mastery (e.g. 85% of the maximum), so a player needs a reasonable mastery to win; a beaten player is stunned
      as a clash loser is. He also releases on his own when several fight him at once.
