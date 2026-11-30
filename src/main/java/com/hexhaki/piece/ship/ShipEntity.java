@@ -57,6 +57,8 @@ public class ShipEntity extends Entity {
     public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();
     /** The client: told she is docking (network/S2CShipEvent): her blocks are the world's now, her hold no longer kept dry here. */
     public boolean docking;
+    /** 4.4.4: her grid's version (each change of her blocks: one more; told to clients with the grid): moves from older ones are dropped. */
+    public int gridVersion;
     /** 4.4.2: how much sail she carries (ShipBlocks.sail over her blocks), counted when her blocks are set. */
     public double sailArea;
 
@@ -193,6 +195,10 @@ public class ShipEntity extends Entity {
      */
     public void regrid(ShipGrid ng, BlockState[] palette, int ox, int oy, int oz) {
         ShipGrid old = this.grid;
+        this.gridVersion++;
+        // the client's states waiting were sent for her old grid (her centre of mass, her riders' places in its frame): dropped, the
+        // next comes for the new one (one would have moved her and her riders by the change for a tick)
+        this.pending.clear();
         ShipPhysics p = this.physics.regrid(ng, ox, oy, oz);
         double dx = p.x - this.physics.x;
         double dy = p.y - this.physics.y;

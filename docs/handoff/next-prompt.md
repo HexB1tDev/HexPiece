@@ -33,15 +33,15 @@ never a ring the owner did not ask for. Fruit sounds are Minecraft's own (tools/
 Itsumade's Haki is its own: vivid electric blue fading into teal-green (haki/HakiColour.ITSU_*, 4.0.4). EVERY other Conqueror's
 Haki is red with a pure black core, never chosen (the owner, 64-65; CLAUDE.md).
 
-Do next, in this order: (1) THE OWNER'S LIST AFTER 4.3.8 (section 107, verbatim: "wtf are you saying still wrong for, fucking fix
-it"): every item of 4.3.8's "still missing or wrong" list, one version each: item 1 the dry hold DONE as 4.3.9 (108); item 2 building,
-breaking and using blocks on her at sea DONE as 4.4.0 (109); 3 mobs, items and boats meeting her, mobs aboard DONE as 4.4.1 (110);
-4 sails and wind DONE as 4.4.2 (111); 5 cannons and 6 damage from explosions DONE as 4.4.3 (112);
-ramming and ships meeting each other next (4.4.4, 112's NEXT); 5 cannons;
-6 damage. Read 105 (the request, the study of Valkyrien Skies, the design), 106 (4.3.8: the re-read's fixes, the helm), 108, 109, 110, 111, 112. Check each
-push's runs are green. (2) then the owner's word in game on the ships and on 4.3.7-4.3.3 (the Itsumade, the talk): write it verbatim
-into the handoff, fix, render, release. Never stop between steps (57). If `git status` says the branch and origin diverged, check the
-local head is an ancestor of origin's and fast-forward (106). Building: fetch MCPConfig 1.20.1 joined.tsrg and FabricMC intermediary
+Do next, in this order: (1) THE OWNER AFTER 4.4.3 (section 113, verbatim): item 1 the ship bugs DONE as 4.4.4 (114) but for the
+lag's big part: 4.4.5 the ships' rendering cached (114 NEXT); then items 2-5: the Conqueror's clash of two wills (the bar shattering,
+the winner's line by their will and their picture, the bubble exploding on the loser, both posed: references input/clash/), no Ryou
+colour menu at the start, the Conqueror's will chosen by a questionnaire on unlocking it (GOOD red/black, STRENGTH purple/pink, KING
+gold/yellow, the ITSUMADE's own; mastery by deeds; lines in the clash; update CLAUDE.md's colour rule with the owner's new word), the
+release (G) more epic and the player held still. Before them, 107's list is done (108-112: dry hold, building at sea, mobs aboard,
+sails, cannons, damage). Read 105-114. Check each push's runs are green. (2) then the owner's word in game: write it verbatim into the
+handoff, fix, render, release. Never stop between steps (57). If `git status` says the branch and origin diverged, check the local
+head is an ancestor of origin's and fast-forward (106). Building: fetch MCPConfig 1.20.1 joined.tsrg and FabricMC intermediary
 1.20.1.tiny from GitHub raw into the scratchpad's maps/; when build.py names an SRG reference missing from verify/srg-shapes.txt, run
 `python3 tools/srg_shapes.py <maps>/joined.tsrg`; new Minecraft references are proven with tools/srg_prove.py into
 verify/api-allowlist.txt. THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAUDE.md). The clothes stay parked
@@ -61,5 +61,5 @@ judge every animation, effect and menu yourself and NAME EVERY DEFECT you see be
 pass your tests and you have the balls to say that they pass?"); judge a bake against the owner's own render, never against your own
 previous bake, and make sure your viewer draws as the game does before trusting it (sry_view once painted without a depth buffer and
 sampled the face only at its corners: the smears the owner saw); never key the head or unused limbs; everything alpha-blended, never
-additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.4.4 next; never a skip); a push is done only when
+additive, and never a see-through glow over something drawn after it; versions roll over at 9 (4.4.5 next; never a skip); a push is done only when
 GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

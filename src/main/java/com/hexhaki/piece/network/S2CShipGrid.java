@@ -12,7 +12,7 @@ import net.minecraftforge.network.NetworkEvent;
  * whether it hides what is behind it, its bow and its helm (client/ship/ShipClient builds the same ship/ShipGrid from it).
  */
 public record S2CShipGrid(int id, int sx, int sy, int sz, int[] cells, int[] states, float[] mass, float[][] boxes, boolean[] tight,
-                          boolean[] occludes, float bowX, float bowZ, int helm, int ox, int oy, int oz) {
+                          boolean[] occludes, float bowX, float bowZ, int helm, int ox, int oy, int oz, int version) {
     public static void encode(S2CShipGrid m, FriendlyByteBuf b) {
         b.writeInt(m.id);
         b.writeShort(m.sx);
@@ -49,6 +49,7 @@ public record S2CShipGrid(int id, int sx, int sy, int sz, int[] cells, int[] sta
         b.writeShort(m.ox);
         b.writeShort(m.oy);
         b.writeShort(m.oz);
+        b.writeInt(m.version);
     }
 
     public static S2CShipGrid decode(FriendlyByteBuf b) {
@@ -84,7 +85,7 @@ public record S2CShipGrid(int id, int sx, int sy, int sz, int[] cells, int[] sta
             }
         }
         return new S2CShipGrid(id, sx, sy, sz, cells, states, mass, boxes, tight, occludes, b.readFloat(), b.readFloat(), b.readInt(), b.readShort(), b.readShort(),
-            b.readShort());
+            b.readShort(), b.readInt());
     }
 
     public static void handle(S2CShipGrid message, Supplier<NetworkEvent.Context> supplier) {

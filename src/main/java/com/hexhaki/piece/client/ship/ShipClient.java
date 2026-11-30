@@ -69,11 +69,14 @@ public final class ShipClient {
             }
             ship.regrid(g, palette, m.ox(), m.oy(), m.oz());
             ship.helmCell = m.helm();
+            ship.gridVersion = m.version();
             return;
         }
         ship.grid = g;
         ship.palette = palette;
         ship.helmCell = m.helm();
+        ship.gridVersion = m.version();
+        ship.countSails();
         ShipPhysics was = ship.physics;
         ship.physics = new ShipPhysics(g, m.bowX(), m.bowZ());
         if (was != null) {
@@ -202,8 +205,9 @@ public final class ShipClient {
                 // just aboard: the game's own "press Shift to dismount" is not how a ship is left
                 aboard = ship.m_19879_();
                 hintIn = 80;
-                player.m_5661_(Component.m_237113_("Aboard. Walk the deck as on land; use the helm to sail her; go over the side to leave."),
+                player.m_5661_(Component.m_237113_("Aboard. Walk her deck as on land; use her helm to sail her; hold Shift to get off her."),
                     true);
+                shiftHeld = player.f_108618_.f_108573_ ? GET_OFF_TICKS : 0; // a Shift still held from before boarding never gets one off
             }
             if (ship.pilot == player.m_19879_()) {
                 helm(player, ship);
@@ -310,8 +314,20 @@ public final class ShipClient {
     }
 
     /** One's own walking aboard: the keys, in the ship's frame, against its blocks; told to the server. */
+    /** Ticks Shift has been held aboard (not at her helm): held {@link #GET_OFF_TICKS}, one gets off her. */
+    static int shiftHeld;
+    static final int GET_OFF_TICKS = 15;
+
     static void walk(LocalPlayer player, ShipEntity ship) {
         ShipRider r = ship.rider(player);
+        // 4.4.4: Shift held: off her (a tap is a crouch on her deck)
+        if (player.f_108618_.f_108573_) {
+            if (++shiftHeld == GET_OFF_TICKS) {
+                PieceNetwork.toServer(new C2SShip(C2SShip.GET_OFF, ship.m_19879_(), 0, 0, 0, 0));
+            }
+        } else {
+            shiftHeld = 0;
+        }
         double heading = Math.toRadians(player.m_146908_()) + ship.physics.yaw;
         net.minecraft.client.player.Input in = player.f_108618_;
         boolean sprint = Minecraft.m_91087_().f_91066_.f_92091_.m_90857_();
@@ -321,7 +337,7 @@ public final class ShipClient {
         double oz = r.z;
         r.step(ship.grid, forward, strafe, heading, in.f_108572_, in.f_108573_, sprint && forward > 0.0F);
         TARGETS.put(player.m_19879_(), RiderLegs.target(Math.sqrt((r.x - ox) * (r.x - ox) + (r.z - oz) * (r.z - oz))));
-        PieceNetwork.toServer(new C2SShip(C2SShip.MOVE, ship.m_19879_(), (float) r.x, (float) r.y, (float) r.z, (float) heading));
+        PieceNetwork.toServer(new C2SShip(C2SShip.MOVE, ship.m_19879_(), (float) r.x, (float) r.y, (float) r.z, ship.gridVersion));
         if (--hintIn <= 0) {
             hintIn = 60;
             if (near(ship, r, 3.0)) {
@@ -356,6 +372,7 @@ public final class ShipClient {
         if (in.f_108573_) {
             PieceNetwork.toServer(new C2SShip(C2SShip.LEAVE, ship.m_19879_(), 0, 0, 0, 0));
             sails = 0;
+            shiftHeld = GET_OFF_TICKS; // leaving the helm never gets one off her with the same press
         }
         if (--hintIn <= 0) {
             hintIn = 10;

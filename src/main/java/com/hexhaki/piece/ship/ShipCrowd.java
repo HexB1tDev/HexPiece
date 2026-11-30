@@ -70,6 +70,83 @@ public final class ShipCrowd {
             && e.m_20205_() <= MOST_WIDE && e.m_20206_() <= MOST_TALL;
     }
 
+    /** A body aboard her at (x, y, z) of her frame, standing. */
+    static void board(ShipEntity ship, Entity e, double x, double y, double z) {
+        ShipRider r = new ShipRider(x, y, z);
+        r.width = e.m_20205_();
+        r.height = e.m_20206_();
+        r.onGround = true;
+        ship.riders.put(e.m_19879_(), r);
+        e.m_7998_(ship, true);
+    }
+
+    /**
+     * The top of hers its feet came down onto since the last tick (from the higher of where they were then and are now, plus a step, down
+     * to just under them), not falling up: NaN if none. The way down is her own blocks' (ShipRider.collide).
+     */
+    static double landing(ShipEntity ship, Entity e, double[] local) {
+        if (e.m_20184_().f_82480_ > 0.05) {
+            return Double.NaN;
+        }
+        double[] was = new double[3];
+        ship.physics.toLocal(e.f_19854_, e.f_19855_, e.f_19856_, was);
+        double from = Math.max(local[1], was[1]) + ShipRider.STEP;
+        double down = Math.min(8.0, from - local[1] + 0.1);
+        ShipRider probe = new ShipRider(local[0], from, local[2]);
+        probe.width = e.m_20205_();
+        probe.height = Math.min(e.m_20206_(), 0.5);
+        double[] d = probe.collide(ship.grid, local[0], from, local[2], 0.0, -down, 0.0);
+        if (d[1] > -down + 1.0E-6) {
+            return from + d[1];
+        }
+        return Double.NaN;
+    }
+
+    /**
+     * 4.4.4: a follower catching up with whom it follows, who is aboard a ship: aboard her beside them, on her deck (a free place within
+     * two blocks of them where its feet stand on her blocks and nothing of hers is in its way). False if they are not aboard or there
+     * is no room (it is then put at their feet as before).
+     */
+    public static boolean boardBeside(Entity leader, Entity follower) {
+        if (!(leader.m_20202_() instanceof ShipEntity ship) || ship.grid == null || ship.physics == null) {
+            return false;
+        }
+        ShipRider at = ship.riders.get(leader.m_19879_());
+        if (at == null) {
+            return false;
+        }
+        double half = follower.m_20205_() * 0.5;
+        double height = follower.m_20206_();
+        for (int ring = 1; ring <= 4; ring++) {
+            double rr = ring * 0.6;
+            for (int k = 0; k < 8 * ring; k++) {
+                double a = Math.PI * 2.0 * k / (8 * ring);
+                double x = at.x + Math.cos(a) * rr;
+                double z = at.z + Math.sin(a) * rr;
+                ShipRider probe = new ShipRider(x, at.y + 1.0, z);
+                probe.width = follower.m_20205_();
+                probe.height = 0.5;
+                double[] d = probe.collide(ship.grid, x, at.y + 1.0, z, 0.0, -2.2, 0.0);
+                if (d[1] <= -2.2 + 1.0E-6) {
+                    continue; // nothing of hers under it there
+                }
+                double top = at.y + 1.0 + d[1];
+                if (ShipRider.meet(ship.grid, x, top + 1.0E-4, z, half, height) != null) {
+                    continue; // something of hers in its way
+                }
+                if (follower.m_20159_()) {
+                    follower.m_8127_();
+                }
+                double[] w = new double[3];
+                ship.physics.toWorld(x, top, z, w);
+                follower.m_6034_(w[0], w[1], w[2]);
+                board(ship, follower, x, top, z);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Each tick of hers: everything not aboard that meets her blocks comes aboard or is pushed out. */
     static void tick(ShipEntity ship, ServerLevel level) {
         ShipGrid g = ship.grid;
@@ -81,16 +158,20 @@ public final class ShipCrowd {
             }
             ship.physics.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), local);
             double[] m = ShipRider.meet(g, local[0], local[1], local[2], e.m_20205_() * 0.5, e.m_20206_());
+            if (boards(e) && (m == null || Double.isNaN(m[2]))) {
+                // 4.4.4: its feet came down onto one of her tops this tick (however fast it fell: from where they were a tick ago),
+                // or rest right on one: aboard (it fell through her before, landing between two ticks' probes)
+                double top = landing(ship, e, local);
+                if (!Double.isNaN(top)) {
+                    board(ship, e, local[0], top, local[2]);
+                    continue;
+                }
+            }
             if (m == null) {
                 continue;
             }
             if (!Double.isNaN(m[2]) && boards(e)) {
-                ShipRider r = new ShipRider(local[0], m[2], local[2]);
-                r.width = e.m_20205_();
-                r.height = e.m_20206_();
-                r.onGround = true;
-                ship.riders.put(e.m_19879_(), r);
-                e.m_7998_(ship, true);
+                board(ship, e, local[0], m[2], local[2]);
                 continue;
             }
             if (Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[3]) < 1.0E-9) {
@@ -145,6 +226,17 @@ public final class ShipCrowd {
 
     /** A mob's walk aboard: {forward, heading (her frame)}. */
     static double[] steer(ShipEntity ship, Mob mob, ShipRider r) {
+        // 4.4.4: one who follows someone aboard with it walks after them (stopping beside them)
+        if (mob instanceof Crew crew) {
+            net.minecraft.world.entity.Entity leader = crew.crewLeader();
+            ShipRider l = leader == null || leader.m_20202_() != ship ? null : ship.riders.get(leader.m_19879_());
+            if (l != null) {
+                double dx = l.x - r.x;
+                double dz = l.z - r.z;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                return new double[] {d > 2.0 ? CHASE : 0.0, Math.atan2(-dx, dz)};
+            }
+        }
         LivingEntity target = mob.m_5448_();
         if (target != null && target.m_20202_() == ship && ship.riders.get(target.m_19879_()) != null) {
             ShipRider t = ship.riders.get(target.m_19879_());

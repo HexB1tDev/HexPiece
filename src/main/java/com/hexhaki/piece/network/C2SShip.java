@@ -20,6 +20,8 @@ public record C2SShip(int kind, int ship, float a, float b, float c, float d) {
     public static final int START_BREAK = 6;
     public static final int BREAK = 7;
     public static final int ABORT = 8;
+    /** 4.4.4: off her (Shift held): over her side where one stands. */
+    public static final int GET_OFF = 9;
 
     public static void encode(C2SShip m, FriendlyByteBuf b) {
         b.writeByte(m.kind);

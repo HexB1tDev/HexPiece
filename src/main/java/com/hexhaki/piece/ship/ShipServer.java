@@ -43,6 +43,13 @@ public final class ShipServer {
         s.windStrength = Wind.strength(level.m_7328_(), level.m_46467_());
         s.sailCover = ship.sailCover();
         s.step(new ShipEntity.ShipWorld(level), 0.05);
+        // 4.4.4: what she struck (the land) and the ships she meets
+        ShipDamage.rammed(level, ship);
+        ShipDamage.meet(level, ship);
+        if (ship.m_213877_() || ship.grid == null) {
+            return; // nothing left of her
+        }
+        s = ship.physics; // broken blocks gave her a new grid and physics
         ship.m_6034_(s.x, s.y, s.z);
         ship.snapshot();
         // 4.4.1: mobs, items and boats meeting her: aboard, or pushed out of her blocks
@@ -145,7 +152,7 @@ public final class ShipServer {
             occludes[i] = ship.palette[i].m_60815_();
         }
         return new S2CShipGrid(ship.m_19879_(), g.sx, g.sy, g.sz, g.cells, g.block, g.mass, g.boxes, g.tight, occludes, ship.bowX, ship.bowZ,
-            ship.helmCell, ox, oy, oz);
+            ship.helmCell, ox, oy, oz, ship.gridVersion);
     }
 
     @SubscribeEvent
@@ -190,6 +197,9 @@ public final class ShipServer {
             case C2SShip.MOVE -> {
                 if (!aboard || ship.pilot == player.m_19879_()) {
                     return;
+                }
+                if ((int) m.d() != ship.gridVersion) {
+                    return; // stepped on her grid before it changed: its frame is not hers now
                 }
                 ShipRider r = ship.rider(player);
                 double dx = m.a() - r.x;
@@ -253,6 +263,11 @@ public final class ShipServer {
                 ship.physics.rudder = clamp(m.b(), -1.0, 1.0);
                 ship.physics.anchored = m.c() > 0.5F;
             }
+            case C2SShip.GET_OFF -> {
+                if (aboard) {
+                    getOff(ship, player);
+                }
+            }
             case C2SShip.START_BREAK -> ShipEdit.start(player, ship, (int) m.a());
             case C2SShip.BREAK -> ShipEdit.finish(player, ship, (int) m.a());
             case C2SShip.ABORT -> ShipEdit.stop(player);
@@ -277,6 +292,29 @@ public final class ShipServer {
         if (player.m_9236_().m_6815_(m.ship()) instanceof ShipEntity ship && ship.physics != null && ship.grid != null) {
             ShipEdit.use(player, ship, m.cell(), m.face(), m.hx(), m.hy(), m.hz());
         }
+    }
+
+    /**
+     * 4.4.4 (the owner: "after riding a ship I cannot unmount it"): off her by one's own will (Shift held): over her side nearest
+     * where one stands (a block clear of her box, at one's height: into the sea, or onto the pier or shore she lies at), with her way.
+     */
+    static void getOff(ShipEntity ship, ServerPlayer player) {
+        ShipRider r = ship.rider(player);
+        ShipGrid g = ship.grid;
+        double half = player.m_20205_() * 0.5 + 0.4;
+        double[][] ways = {{-half - r.x, 0}, {g.sx + half - r.x, 0}, {0, -half - r.z}, {0, g.sz + half - r.z}};
+        double[] best = ways[0];
+        for (double[] w : ways) {
+            if (Math.abs(w[0]) + Math.abs(w[1]) < Math.abs(best[0]) + Math.abs(best[1])) {
+                best = w;
+            }
+        }
+        double[] at = new double[3];
+        ship.physics.toWorld(r.x + best[0], r.y + 0.1, r.z + best[1], at);
+        ship.letGo(player);
+        player.m_6021_(at[0], at[1], at[2]);
+        player.m_20334_(ship.physics.vx * 0.05, 0.0, ship.physics.vz * 0.05);
+        player.f_19864_ = true;
     }
 
     /** A rider over the side: let go where it is, with the ship's way. */

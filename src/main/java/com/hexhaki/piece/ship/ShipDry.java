@@ -6,10 +6,12 @@ package com.hexhaki.piece.ship;
  * the underwater sounds). Each client takes the world's water out of every block her hull holds dry (client/ship/ShipHold), as she
  * moves: this finds those blocks. Pure (no Minecraft API).
  *
- * <p>A world block is hers to keep dry when its middle lies, in her frame, in one of her blocks or in a place of her hull the sea
+ * <p>A world block is hers to keep dry when its middle lies, in her frame, in a place of her hull the sea
  * outside has not reached (ShipGrid.floodLevel over the sea's height there), or any of its corners or the middles of its sides lies in such a place (a block across
  * her inside wall), under the sea's surface. Every world block is asked (inverse mapping: however she is turned, no block inside her is
- * missed).
+ * missed). 4.4.4 (the owner: "avoid as much lag as possible"): no longer the water inside her own blocks (her walls hide it): only her
+ * dry inside changes as she sails, so an open boat changes nothing and a hull only its hold (each change rebuilds the world's
+ * section there on the client).
  */
 public final class ShipDry {
     private ShipDry() {
@@ -67,7 +69,7 @@ public final class ShipDry {
             for (int x = x0; x <= x1; x++) {
                 s.toLocal(x + 0.5, seaY, z + 0.5, sea);
                 for (int y = y0; y <= y1; y++) {
-                    if (holds(s, x + 0.5, y + 0.5, z + 0.5, sea[1], true, local)) {
+                    if (holds(s, x + 0.5, y + 0.5, z + 0.5, sea[1], false, local)) {
                         out.block(x, y, z);
                         continue;
                     }

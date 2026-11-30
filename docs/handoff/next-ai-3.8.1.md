@@ -2809,3 +2809,29 @@ was reached while working and has been reset: continue from where it stopped.)
      clash. THIS REPLACES CLAUDE.md's "every Conqueror's Haki red" rule (the owner's newer word): update CLAUDE.md with it.
   5. THE CONQUEROR'S RELEASE (G) dramatically more epic: the player cannot move during it; the lightning zig-zagging more, faster,
      raging.
+
+## 114. 4.4.4: the owner's ship bugs (113 item 1) and ramming
+- 4.4.3's runs: Build #355, Release #234 GREEN.
+- Getting off (113 1a): ShipClient.walk counts Shift held (shiftHeld; GET_OFF_TICKS 15) -> C2SShip GET_OFF (9) -> ShipServer.getOff:
+  over her side nearest the rider (a block clear of her box, at the rider's height), let go, teleported there with her way. A tap is
+  still a crouch (the sneak dismount refused); a Shift held from before boarding or from leaving the helm never gets one off. Told on
+  boarding ("hold Shift to get off her").
+- Cannons (113 1b): CannonAim.barrel (straight out of the barrel, RISE 4 degrees); aim() unused (kept for its old test).
+- No glitches aboard (113 1c): ship/Crew (SeaFighter, Child: crewLeader()); their catch-up teleport, when their leader is aboard a
+  ship, is ShipCrowd.boardBeside (a free place on her deck within 2.4 blocks of them: standing on her blocks, nothing of hers in the
+  way) instead of the leader's world feet (they fell through her); aboard with their leader they skip their own follow (ShipCrowd.steer
+  walks them after the leader, stopping 2 blocks off). ShipCrowd.landing: a boarding body whose feet crossed one of her tops since the
+  last tick (from its old position, however fast) or rest on one comes aboard (only meet()'s overlap caught it before). ShipEntity
+  gridVersion: each regrid one more, sent in S2CShipGrid (PROTOCOL 30); MOVE
+  carries it and the server drops MOVEs of an older grid; a regrid clears the client's waiting states (their centre of mass and riders'
+  places were in the old frame: one tick's jump).
+- Lag (113 1c): ShipDry no longer takes the sea out of her solid cells (her walls hide it): only her dry inside; an open boat changes
+  nothing as she sails.
+- Ramming (the 4.4.4 planned in 112): ShipPhysics records what she struck (impact: the speed the land took off her on the axis that
+  stopped, her turn's sweep at her ends, her fall; contact: the cells, at most 48; hits() stops after 8 found); ShipPhysics.meeting
+  (her shell cells in another's blocks) and bump (impulse along the line between their centres, BOUNCE 0.2, stepped apart PART 0.08 a
+  tick, momentum kept). ShipDamage.rammed (impact over RAM_SPEED 2 b/s: her struck cells broken as a burst of RAM_POWER 0.35 x the
+  excess would break them) and ShipDamage.meet (each pair once; met over RAM_SPEED: both crushed where they met). ShipTests.ramming.
+- NEXT: 4.4.5 the ships' rendering cached (a mesh built once per change of her blocks, drawn with her pose: renderSingleBlock per
+  block per frame is the big cost of a big ship: 113 1c), then 113 items 2-5 (the clash of two wills, no Ryou colour menu, the
+  Conqueror's will by questions, a more epic release).

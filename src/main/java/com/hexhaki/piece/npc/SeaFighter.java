@@ -56,7 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * the players who sail under the other flag (and whoever strikes it), and fights with the very moves players do: the same strings,
  * signatures and specials, landed through the same combat ({@link StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc {
+public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.piece.ship.Crew {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> STYLE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The move under way (its ordinal + 1; 0: none) and the game tick it began (mod 2^30), for every client's pose. */
@@ -629,6 +629,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return this.leaderSeen;
     }
 
+    /** 4.4.4: whom it follows now (ship/Crew). */
+    @Override
+    public net.minecraft.world.entity.Entity crewLeader() {
+        return this.following && this.m_9236_() instanceof ServerLevel level ? this.leaderSeen(level, level.m_46467_()) : null;
+    }
+
     /** Following its leader: walks after them (comes to them when far behind); true if it did (and so does nothing else). */
     boolean followLeader(ServerLevel level, long now) {
         ServerPlayer leader = this.leaderSeen(level, now);
@@ -636,6 +642,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return false;
         }
         double distance = Math.sqrt(leader.m_20280_(this));
+        if (this.m_20202_() instanceof com.hexhaki.piece.ship.ShipEntity && this.m_20202_() == leader.m_20202_()) {
+            return true; // aboard with them: she carries it, ShipCrowd walks it after them
+        }
+        if (distance > FOLLOW_CATCH_UP && com.hexhaki.piece.ship.ShipCrowd.boardBeside(leader, this)) {
+            return true; // they are aboard a ship: it comes aboard beside them
+        }
         if (distance > FOLLOW_CATCH_UP) {
             this.m_6021_(leader.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 3.0, leader.m_20186_(),
                 leader.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 3.0);

@@ -66,8 +66,8 @@ public final class Cannons {
             return;
         }
         LAST.put(key, now);
-        Vec3 look = gunner.m_20154_();
-        double[] way = CannonAim.aim(bx, bz, look.f_82479_, look.f_82480_, look.f_82481_);
+        // 4.4.4 (the owner: "the cannons should shoot forward from the barrel, not where the player is looking")
+        double[] way = CannonAim.barrel(bx, bz);
         double mx = x + way[0] * MUZZLE;
         double my = y + way[1] * MUZZLE;
         double mz = z + way[2] * MUZZLE;

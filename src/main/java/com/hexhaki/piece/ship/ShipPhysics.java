@@ -338,26 +338,32 @@ public final class ShipPhysics {
             this.pitchRate = 0.0;
             this.rollRate = 0.0;
         }
+        this.impact = 0.0;
+        this.contacts = 0;
         this.yaw = oyaw + this.yawRate * dt;
         if (hits(world)) {
+            struck(Math.abs(this.yawRate) * 0.5 * Math.max(g.sx, g.sz));
             this.yaw = oyaw;
             this.yawRate = 0.0;
             this.aground = true;
         }
         this.y = oy + this.vy * dt;
         if (hits(world)) {
+            struck(Math.max(0.0, -this.vy));
             this.y = oy;
             this.vy = Math.max(0.0, this.vy);
             this.aground = true;
         }
         this.x = ox + this.vx * dt;
         if (hits(world)) {
+            struck(Math.abs(this.vx));
             this.x = ox;
             this.vx = 0.0;
             this.aground = true;
         }
         this.z = oz + this.vz * dt;
         if (hits(world)) {
+            struck(Math.abs(this.vz));
             this.z = oz;
             this.vz = 0.0;
             this.aground = true;
@@ -400,27 +406,114 @@ public final class ShipPhysics {
         return TURN * Math.sqrt(10.0 / length);
     }
 
-    /** Whether any cell of its shell lies in solid ground now (each shell cell's middle, a little in from its faces). */
+    /**
+     * 4.4.4: what she struck in her last step: the speed it took off her (blocks a second: her way into the land on the axis it stopped,
+     * the sweep of her turn at her ends, her fall onto the seabed), and the cells of hers that struck (grid indices, at most
+     * {@link #MOST_CONTACTS}).
+     */
+    public double impact;
+    public final int[] contact = new int[MOST_CONTACTS];
+    public int contacts;
+    public static final int MOST_CONTACTS = 48;
+    /** The cells of hers found in the land by the last hits() (its own, copied by struck()). */
+    final int[] found = new int[MOST_CONTACTS];
+    int founds;
+
+    /** A move stopped by the land at {@code speed}: it and the cells that struck kept. */
+    void struck(double speed) {
+        if (speed > this.impact) {
+            this.impact = speed;
+        }
+        for (int k = 0; k < this.founds && this.contacts < MOST_CONTACTS; k++) {
+            this.contact[this.contacts++] = this.found[k];
+        }
+    }
+
+    /** Whether any cell of its shell lies in solid ground now (each shell cell's middle, a little in from its faces): those cells kept. */
     boolean hits(World world) {
         ShipGrid g = this.grid;
         double[] p = new double[3];
         int[] s = g.shell;
+        this.founds = 0;
         for (int i = 0; i < s.length; i += 3) {
+            boolean in = false;
             toWorld(s[i] + 0.5, s[i + 1] + 0.5, s[i + 2] + 0.5, p);
             if (world.solid((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))) {
-                return true;
-            }
-            // the bottom of a cell on the hull's underside, at its four corners (it rests on the seabed by its keel, tilted or not)
-            if (s[i + 1] == 0 || !g.solid(s[i], s[i + 1] - 1, s[i + 2])) {
-                for (int k = 0; k < 4; k++) {
+                in = true;
+            } else if (s[i + 1] == 0 || !g.solid(s[i], s[i + 1] - 1, s[i + 2])) {
+                // the bottom of a cell on the hull's underside, at its four corners (it rests on the seabed by its keel, tilted or not)
+                for (int k = 0; k < 4 && !in; k++) {
                     toWorld(s[i] + ((k & 1) == 0 ? 0.1 : 0.9), s[i + 1] + 0.01, s[i + 2] + ((k & 2) == 0 ? 0.1 : 0.9), p);
-                    if (world.solid((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))) {
-                        return true;
-                    }
+                    in = world.solid((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+                }
+            }
+            if (in) {
+                if (this.founds < MOST_CONTACTS) {
+                    this.found[this.founds++] = g.index(s[i], s[i + 1], s[i + 2]);
+                }
+                if (this.founds >= 8) {
+                    return true; // enough to know where she struck
                 }
             }
         }
-        return false;
+        return this.founds > 0;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ two ships
+
+    /**
+     * 4.4.4: where two ships meet: the cells of {@code a}'s shell whose middles lie in {@code b}'s blocks (grid indices of a's into
+     * {@code out}, at most out's length); how many.
+     */
+    public static int meeting(ShipPhysics a, ShipPhysics b, int[] out) {
+        int n = 0;
+        int[] s = a.grid.shell;
+        double[] w = new double[3];
+        double[] l = new double[3];
+        for (int i = 0; i < s.length && n < out.length; i += 3) {
+            a.toWorld(s[i] + 0.5, s[i + 1] + 0.5, s[i + 2] + 0.5, w);
+            b.toLocal(w[0], w[1], w[2], l);
+            if (b.grid.solid((int) Math.floor(l[0]), (int) Math.floor(l[1]), (int) Math.floor(l[2]))) {
+                out[n++] = a.grid.index(s[i], s[i + 1], s[i + 2]);
+            }
+        }
+        return n;
+    }
+
+    /**
+     * 4.4.4: two ships that met pushed apart: across the line between their centres of mass (level), the speed with which they close on
+     * each other turned back by their masses (a little lost: {@code bounce} 0 to 1), and each stepped apart by {@code step} blocks shared
+     * by mass. Returns the speed they met at (0 if they were already parting).
+     */
+    public static double bump(ShipPhysics a, ShipPhysics b, double bounce, double step) {
+        double nx = a.x - b.x;
+        double nz = a.z - b.z;
+        double l = Math.sqrt(nx * nx + nz * nz);
+        if (l < 1.0E-6) {
+            nx = 1.0;
+            nz = 0.0;
+        } else {
+            nx /= l;
+            nz /= l;
+        }
+        double ma = a.grid.totalMass;
+        double mb = b.grid.totalMass;
+        double closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        double met = 0.0;
+        if (closing < 0.0) {
+            met = -closing;
+            double j = -(1.0 + bounce) * closing / (1.0 / ma + 1.0 / mb);
+            a.vx += j / ma * nx;
+            a.vz += j / ma * nz;
+            b.vx -= j / mb * nx;
+            b.vz -= j / mb * nz;
+        }
+        double share = mb / (ma + mb);
+        a.x += nx * step * share;
+        a.z += nz * step * share;
+        b.x -= nx * step * (1.0 - share);
+        b.z -= nz * step * (1.0 - share);
+        return met;
     }
 
     static double clamp(double v, double lo, double hi) {

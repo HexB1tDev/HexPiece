@@ -1,8 +1,9 @@
 package com.hexhaki.piece.ship;
 
 /**
- * 4.4.3: where a cannon's shot goes: along its barrel, turned toward where its gunner looks by at most {@link #TURN} either way and
- * raised or lowered by the gunner's look between {@link #LOW} and {@link #HIGH}. Pure (no Minecraft API).
+ * 4.4.3: where a cannon's shot goes. 4.4.4 (the owner: "the cannons should shoot forward from the barrel, not where the player is
+ * looking"): straight out of its barrel ({@link #barrel}), raised a little ({@link #RISE}: as the barrel lies), whatever its gunner looks
+ * at; aim() (turned toward the look) is kept for nothing but its old test. Pure (no Minecraft API).
  */
 public final class CannonAim {
     private CannonAim() {
@@ -12,6 +13,15 @@ public final class CannonAim {
     public static final double TURN = Math.toRadians(40.0);
     public static final double LOW = Math.toRadians(-10.0);
     public static final double HIGH = Math.toRadians(35.0);
+
+    /** How much a barrel's shot rises out of it (radians: a gentle lift, for reach). */
+    public static final double RISE = Math.toRadians(4.0);
+
+    /** The shot's way (unit x, y, z, the world's) straight out of a barrel lying along (bx, bz, the world's level way). */
+    public static double[] barrel(double bx, double bz) {
+        double bl = Math.sqrt(bx * bx + bz * bz);
+        return new double[] {bx / bl * Math.cos(RISE), Math.sin(RISE), bz / bl * Math.cos(RISE)};
+    }
 
     /**
      * The shot's way (unit x, y, z, the world's) from the barrel's level way (bx, bz, the world's) and the gunner's look (lx, ly, lz:

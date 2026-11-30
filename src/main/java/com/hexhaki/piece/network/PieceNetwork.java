@@ -28,8 +28,9 @@ public final class PieceNetwork {
      * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
      * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 (4.3.8): the ships,
      * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. 28 (4.4.0): building at sea: C2SShipUse (40),
-     * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. */
-    private static final String PROTOCOL = "29";
+     * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. 30 (4.4.4): S2CShipGrid carries her grid's
+     * version, C2SShip GET_OFF. */
+    private static final String PROTOCOL = "30";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

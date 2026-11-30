@@ -81,6 +81,7 @@ public final class ShipTests {
         meet();
         sails();
         cannons();
+        ramming();
         Check.done("ShipTests");
     }
 
@@ -505,7 +506,7 @@ public final class ShipTests {
                     int cx = (int) Math.floor(l[0]);
                     int cy = (int) Math.floor(l[1]);
                     int cz = (int) Math.floor(l[2]);
-                    // in her or straddling her side (its middle at most a block outside her), and under the sea
+                    // in her or straddling her inside wall (its middle at most a block from her hold), and under the sea
                     Check.that(l[0] > -1 && l[0] < 7 && l[2] > -1 && l[2] < 15 && l[1] > -1 && by + 0.5 < seaY,
                         "a block kept dry is in her and under the sea");
                     if (g.inside(cx, cy, cz) && g.cells[g.index(cx, cy, cz)] == AIR) {
@@ -666,10 +667,72 @@ public final class ShipTests {
             double[] a = CannonAim.aim(r.nextGaussian(), r.nextGaussian(), r.nextGaussian(), r.nextGaussian(), r.nextGaussian());
             Check.near(a[0] * a[0] + a[1] * a[1] + a[2] * a[2], 1.0, 1.0E-9, "a unit way");
         }
+        // 4.4.4: the shot goes straight out of the barrel (whatever the gunner looks at)
+        double[] out = CannonAim.barrel(3, 4);
+        Check.that(Math.abs(out[0] - 0.6 * Math.cos(CannonAim.RISE)) < 1.0E-9 && Math.abs(out[2] - 0.8 * Math.cos(CannonAim.RISE)) < 1.0E-9
+            && Math.abs(out[1] - Math.sin(CannonAim.RISE)) < 1.0E-9, "straight out of the barrel, a little up");
         // planks 3, iron 6, obsidian 1200: a shot's burst (2.2) breaks planks within about a block and a half, iron within half a block
         Check.that(ShipBlocks.breaks(2.2, 1.0, 1.0, 3.0) && !ShipBlocks.breaks(2.2, 1.0, 2.0, 3.0), "a shot breaks the planks it hits, not two blocks off");
         Check.that(ShipBlocks.breaks(2.2, 1.0, 0.3, 6.0) && !ShipBlocks.breaks(2.2, 1.0, 1.0, 6.0), "iron only where it strikes");
         Check.that(!ShipBlocks.breaks(4.0, 1.3, 0.0, 1200.0), "obsidian never");
         Check.that(ShipBlocks.breaks(4.0, 1.0, 3.5, 3.0) && !ShipBlocks.breaks(4.0, 1.0, 5.0, 3.0), "TNT breaks planks within about four blocks");
+    }
+
+    /**
+     * Ramming (4.4.4): sailing into the land she is stopped and knows how hard she struck and with which of her cells (her bow's);
+     * two ships that meet are found, and bumped apart: their momentum kept along the line between them, closing turned to parting,
+     * their speed of meeting told; parting ships are not slowed.
+     */
+    static void ramming() {
+        ShipPhysics.World w = sea((x, z) -> z < 40 ? 1 : 0);
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        s.settle(w, 100, 63, 60);
+        s.throttle = 1.0;
+        double hardest = 0.0;
+        boolean bowStruck = false;
+        for (int t = 0; t < 600; t++) {
+            s.step(w, 0.05);
+            if (s.impact > hardest) {
+                hardest = s.impact;
+                for (int k = 0; k < s.contacts; k++) {
+                    int z = (s.contact[k] / g.sx) % g.sz;
+                    bowStruck |= z == 0;
+                }
+            }
+        }
+        Check.that(hardest > 3.0, "she strikes the shore with her way on (" + hardest + " blocks a second)");
+        Check.that(bowStruck, "and it is her bow (z 0, her bow -Z) that struck");
+        // two ships: one sailing into the other's side
+        ShipGrid ga = openBoat(5, 12, 2, PLANKS);
+        ShipGrid gb = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics a = new ShipPhysics(ga, 0, -1);
+        ShipPhysics b = new ShipPhysics(gb, 0, -1);
+        a.x = 0.0;
+        a.y = 63.0;
+        a.z = 0.0;
+        b.x = 4.0;
+        b.y = 63.0;
+        b.z = 0.0;
+        a.vx = 4.0;
+        b.vx = -1.0;
+        int[] out = new int[64];
+        Check.that(ShipPhysics.meeting(a, b, out) > 0 && ShipPhysics.meeting(b, a, out) > 0, "overlapping ships meet");
+        double before = a.vx * ga.totalMass + b.vx * gb.totalMass;
+        double met = ShipPhysics.bump(a, b, 0.2, 0.05);
+        double after = a.vx * ga.totalMass + b.vx * gb.totalMass;
+        Check.near(met, 5.0, 1.0E-9, "they met at their closing speed");
+        Check.near(after, before, 1.0E-6, "their momentum kept");
+        Check.that(b.vx - a.vx > 0.0, "closing turned to parting (" + a.vx + ", " + b.vx + ")");
+        Check.that(b.x - a.x > 4.0, "stepped apart");
+        a.x = 0.0;
+        b.x = 30.0;
+        Check.that(ShipPhysics.meeting(a, b, out) == 0, "ships apart do not meet");
+        double av = a.vx;
+        a.x = 0.0;
+        b.x = 4.0;
+        a.vx = -2.0;
+        b.vx = 2.0;
+        Check.that(ShipPhysics.bump(a, b, 0.2, 0.0) == 0.0 && a.vx == -2.0, "parting ships are not slowed (" + av + ")");
     }
 }
