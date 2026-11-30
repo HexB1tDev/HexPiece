@@ -2739,3 +2739,73 @@ The plan, as built:
   its block (it is a block); a cannon's swing is not shown before firing.
 - NEXT: ramming and ships meeting each other as 4.4.4 (a ship sailing into another or into land at speed breaks her bow's blocks;
   two ships are pushed apart), then wait for the owner's word.
+
+## 113. THE OWNER AFTER 4.4.3, IN GAME (verbatim; four messages, in order; with input/clash/ClashReferences.zip kept as sent)
+"Fair warning It looks and feels good but I already spotted a few bugs, after riding a ship I cannot unmount it, the cannons should
+shoot forward from the barrel, not where the player is looking.
+
+THe whole goal of this ship mod, is to avoid as much lag as possible (something Valkirien skies unfortunatly fails at), I want to be
+able to edit the ship, bring animals and npcs without bugs/glitches like them falling through the ship or being teleported
+behind/forward up or down."
+
+"Also during haki clash, if a player lets go before the other, the other person is still considered as let go, and the clash begins
+and at the end of the clash the bar shatters in a cool way  and we add some text like "My will prevails", "I will protect my friends"
+etc,  depending on the Alignmnet of the player with a picture of the player also briefly showing in a Dark/edgy way or friendly/landing
+a hand, after that is when the massive bubble of haki explodes stunning the player who lost. this is meant to be the most epic thing in
+the mod, the clash of 2 wills. I also want them to be posed while clashing.
+@ClashReferences.zip"
+(The zip: clash1.gif (600 x 230, 31 frames at 80 ms: red-pink and blue auras meeting between two small figures facing each other,
+black lightning bolts with red rims zig-zagging across, rocks flying), Clash2.gif (320 x 180, 27 frames at 70 ms: a red dome and a
+blue-violet dome of Haki meeting at a jagged white wall of light, white shock arcs sweeping across).)
+
+"No longer to pick Ryou color at the start. (remove that menu)
+
+Also Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki, as soon as you unlock it a Menu will pop on the
+screen with a few choices and a series of questions that determine the type of person and the color of Conqueror the player will be:
+
+Choices:
+
+Good Person: Current color, black and red, the player gains conqueror mastery points through doing good deeds, protecting his friends,
+helping people.
+(red/yellow ryou)
+
+Purple core with pink glow (Pink/purple ryou): The user craves strength above all, killing hostiles, killing strong foes, quests from
+npcs, killing players gives them mastery.
+
+Gold  core / Yellow glow:  The user is determined to be king, the supreme king of all, finding meaning in the world, exploring,
+building, helping people, fighting other players (without killing) gives them mastery.
+
+(Gold/Yellow ryou)
+
+Etsumade fruit: The user's will is enslavement and domination, while this fruit is active, the user gains mastery for killing,
+subjugating people and towns, killing pirates and destroying ships.
+
+(Ryou and haki stays how it is) (if the fruit is removed they get to repick the haki color in the same question menu).
+
+
+Each haki color will be determined how they answer each question, make up tons of them and different choices equal different
+conqueror's will (colors), each color will have their own lines during clash,  I also want the conquerors haki release (g) to be even
+more epic, dont let the player be able to move while doing this move , and make it dramaticly more epic. lightning zig zagging more,
+going faster and more raging overall,"
+
+"Atingi meu limite de uso enquanto você trabalhava, mas ele já foi reiniciado. Por favor, continue de onde parou." (= their usage limit
+was reached while working and has been reset: continue from where it stopped.)
+
+- So, the list (each its own version, the owner testing each), ships first (their fresh word on what they played):
+  1. SHIPS: (a) leaving a ship: one cannot get off ("after riding a ship I cannot unmount it"); (b) cannons fire straight out of
+     their barrel, never where the player looks; (c) THE GOAL: as little lag as possible (Valkyrien Skies' failing), editing her,
+     bringing animals and NPCs aboard with no glitches: never falling through her, never teleported behind, forward, up or down.
+  2. THE CONQUEROR'S CLASH, the most epic thing in the mod: when one lets go before the other, the other counts as let go too and the
+     clash begins (as now: check); the two posed while clashing; at the end the bar shatters (a cool shatter), a line by the winner's
+     will ("My will prevails", "I will protect my friends"...), the winner's picture shown briefly (dark and edgy, or friendly, a hand
+     held out); then the massive bubble of Haki explodes and stuns the loser. References: input/clash/ClashReferences.zip.
+  3. NO RYOU COLOUR MENU at the start (removed).
+  4. THE CONQUEROR'S WILL: on unlocking the Conqueror's Haki a menu pops up: a series of questions (tons of them; different answers,
+     different wills) deciding the player's will and its colours: GOOD (red with black core as now; Ryou red/yellow; mastery from good
+     deeds, protecting friends, helping people), STRENGTH (purple core, pink glow; Ryou pink/purple; mastery from killing hostiles,
+     strong foes, NPC quests, killing players), KING (gold core, yellow glow; Ryou gold/yellow; mastery from finding meaning in the world,
+     exploring, building, helping people, fighting players without killing), ITSUMADE (with the fruit: as it is now; mastery from killing,
+     subjugating people and towns, killing pirates, destroying ships; the fruit lost: the questions again). Each will its own lines in the
+     clash. THIS REPLACES CLAUDE.md's "every Conqueror's Haki red" rule (the owner's newer word): update CLAUDE.md with it.
+  5. THE CONQUEROR'S RELEASE (G) dramatically more epic: the player cannot move during it; the lightning zig-zagging more, faster,
+     raging.
