@@ -52,6 +52,10 @@ public class ShipHelmBlock extends HorizontalDirectionalBlock {
     @Override
     public InteractionResult m_6227_(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.f_46443_ && level instanceof ServerLevel server) {
+            // 4.6.1: a side's ship at anchor weighs anchor (her own crew's ship still), any other helm launches its ship
+            if (NpcShips.helmUsed(server, pos)) {
+                return InteractionResult.m_19078_(level.f_46443_);
+            }
             ShipAssembly.launch(server, pos, player);
         }
         return InteractionResult.m_19078_(level.f_46443_);

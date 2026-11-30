@@ -22,6 +22,8 @@ public record C2SShip(int kind, int ship, float a, float b, float c, float d) {
     public static final int ABORT = 8;
     /** 4.4.4: off her (Shift held): over her side where one stands. */
     public static final int GET_OFF = 9;
+    /** 4.6.1: off her where one is, flying (one who may fly took off from her deck). */
+    public static final int FLY = 10;
 
     public static void encode(C2SShip m, FriendlyByteBuf b) {
         b.writeByte(m.kind);

@@ -59,6 +59,12 @@ public class ShipEntity extends Entity {
     public boolean docking;
     /** 4.4.4: her grid's version (each change of her blocks: one more; told to clients with the grid): moves from older ones are dropped. */
     public int gridVersion;
+    /**
+     * 4.6.1 (ship/Mooring): server ticks she has lain still as one coming to anchor (negative: no room to dock last time, waiting), and
+     * whether a side's ship is told to come to anchor (NpcShips).
+     */
+    public int stillTicks;
+    public boolean mooring;
     /** 4.4.2: how much sail she carries (ShipBlocks.sail over her blocks), counted when her blocks are set. */
     public double sailArea;
 

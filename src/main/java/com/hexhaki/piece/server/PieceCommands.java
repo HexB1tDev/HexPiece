@@ -83,7 +83,10 @@ public final class PieceCommands {
             // 4.5.7: a side's ship at sea near the player, crewed, to test the ships at once
             .then(Commands.m_82127_("ship")
                 .then(Commands.m_82127_("pirate").executes(context -> ship(context, Faction.PIRATE)))
-                .then(Commands.m_82127_("marine").executes(context -> ship(context, Faction.MARINE))))
+                .then(Commands.m_82127_("marine").executes(context -> ship(context, Faction.MARINE)))
+                // 4.6.1: the nearest side's ship to anchor (her blocks the world's) or under sail, now
+                .then(Commands.m_82127_("anchor").executes(context -> shipOrder(context, true)))
+                .then(Commands.m_82127_("sail").executes(context -> shipOrder(context, false))))
             .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
                 .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
             // 4.3.0: an island event put on before the player
@@ -147,6 +150,13 @@ public final class PieceCommands {
         }
         player.m_5661_(Component.m_237113_(side == Faction.PIRATE ? "A pirate brig at sea near you." : "A Marine frigate at sea near you."),
             false);
+        return 1;
+    }
+
+    /** 4.6.1: {@code /hexpiece ship anchor|sail}: the nearest side's ship to anchor or under sail now (ship/NpcShips.command). */
+    static int shipOrder(CommandContext<CommandSourceStack> context, boolean anchor) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        player.m_5661_(Component.m_237113_(com.hexhaki.piece.ship.NpcShips.command(player, anchor)), false);
         return 1;
     }
 

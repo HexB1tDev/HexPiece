@@ -65,6 +65,15 @@ public final class ShipAssembly {
 
     /** Launches the ship whose helm is at {@code helm} (the player who did it is told why if it cannot). */
     public static void launch(ServerLevel level, BlockPos helm, Player player) {
+        launched(level, helm, player, 1.0F, 0.0F);
+    }
+
+    /**
+     * 4.6.1: launches the ship whose helm is at {@code helm} and returns her (null if she cannot: {@code player}, when given, told why).
+     * Her bow: the helm's; with no helm block there, the way {@code player} faces, else ({@code bowX}, {@code bowZ}). With no player (a
+     * side's ship weighing anchor) nothing is said.
+     */
+    public static ShipEntity launched(ServerLevel level, BlockPos helm, Player player, float defaultBowX, float defaultBowZ) {
         Set<BlockPos> found = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         found.add(helm.m_7949_());
@@ -82,9 +91,8 @@ public final class ShipAssembly {
                 }
                 found.add(q);
                 if (found.size() > ShipBlocks.MOST) {
-                    player.m_5661_(Component.m_237113_("This ship is too big, or it is joined to the land (at most " + ShipBlocks.MOST
-                        + " blocks)."), true);
-                    return;
+                    tell(player, "This ship is too big, or it is joined to the land (at most " + ShipBlocks.MOST + " blocks).");
+                    return null;
                 }
                 queue.add(q);
             }
@@ -108,9 +116,8 @@ public final class ShipAssembly {
         int sz = z1 - z0 + 1;
         if ((long) sx * sy * sz > ShipBlocks.MOST_CELLS) {
             // a long thin build (a pier, a wall along the shore) would make a box far too big to sail
-            player.m_5661_(Component.m_237113_("This ship is too long or too spread out to sail (at most " + ShipBlocks.MOST_CELLS
-                + " places in the box round her)."), true);
-            return;
+            tell(player, "This ship is too long or too spread out to sail (at most " + ShipBlocks.MOST_CELLS + " places in the box round her).");
+            return null;
         }
         int[] cells = new int[sx * sy * sz];
         List<BlockState> palette = new ArrayList<>();
@@ -146,24 +153,30 @@ public final class ShipAssembly {
             net.minecraft.core.Direction bow = ShipHelmBlock.bow(helmState);
             bowX = bow.m_122429_();
             bowZ = bow.m_122431_();
-        } else {
+        } else if (player != null) {
             float yaw = player.m_146908_();
             double fx = -Math.sin(Math.toRadians(yaw));
             double fz = Math.cos(Math.toRadians(yaw));
             bowX = Math.abs(fx) > Math.abs(fz) ? (float) Math.signum(fx) : 0.0F;
             bowZ = Math.abs(fx) > Math.abs(fz) ? 0.0F : (float) Math.signum(fz);
+        } else {
+            bowX = defaultBowX;
+            bowZ = defaultBowZ;
         }
         ShipEntity ship = com.hexhaki.piece.PieceEntities.SHIP.get().m_20615_(level);
         if (ship == null) {
-            return;
+            return null;
         }
         double cx = x0 + g.comX;
         double cy = y0 + g.comY;
         double cz = z0 + g.comZ;
-        // who stands on her now (their feet on one of her blocks' tops): aboard as she sails (else they would drop into the sea)
-        List<Player> standing = new ArrayList<>();
-        for (Player p : level.m_45976_(Player.class, new AABB(x0 - 1, y0 - 1, z0 - 1, x1 + 2, y1 + 3, z1 + 2))) {
-            if (!p.m_20159_() && on(g, p.m_20185_() - x0, p.m_20186_() - y0, p.m_20189_() - z0, p.m_20205_())) {
+        // who stands on her now (their feet on one of her blocks' tops): aboard as she sails (else they would drop into the sea); 4.6.1:
+        // mobs and items too, as players (a side's crew on her deck at anchor, a horse brought aboard)
+        List<net.minecraft.world.entity.Entity> standing = new ArrayList<>();
+        for (net.minecraft.world.entity.Entity p : level.m_45976_(net.minecraft.world.entity.Entity.class,
+            new AABB(x0 - 1, y0 - 1, z0 - 1, x1 + 2, y1 + 3, z1 + 2))) {
+            if (!p.m_20159_() && !p.m_20160_() && (p instanceof Player || ShipCrowd.boards(p))
+                && on(g, p.m_20185_() - x0, p.m_20186_() - y0, p.m_20189_() - z0, p.m_20205_())) {
                 standing.add(p);
             }
         }
@@ -188,7 +201,7 @@ public final class ShipAssembly {
         ship.blockEntities.putAll(entities);
         ship.build(g, states, bowX, bowZ, helmCell, cx, cy, cz);
         level.m_7967_(ship);
-        for (Player p : standing) {
+        for (net.minecraft.world.entity.Entity p : standing) {
             // her frame is the grid's: where they stood from her corner is where they stand on her (wherever the sea settled her)
             ShipRider r = new ShipRider(p.m_20185_() - x0, p.m_20186_() - y0, p.m_20189_() - z0);
             r.width = p.m_20205_();
@@ -197,7 +210,15 @@ public final class ShipAssembly {
             ship.riders.put(p.m_19879_(), r);
             p.m_7998_(ship, true);
         }
-        player.m_5661_(Component.m_237113_("The ship is launched. Take the helm to sail her (W/S sails, A/D rudder, Space anchor)."), true);
+        tell(player, "The ship is launched. Take the helm to sail her (W/S sails, A/D rudder, Space anchor).");
+        return ship;
+    }
+
+    /** A line for {@code player} over their hotbar, if there is a player. */
+    static void tell(Player player, String line) {
+        if (player != null) {
+            player.m_5661_(Component.m_237113_(line), true);
+        }
     }
 
     /** Whether feet at a grid-local point (cells from the grid's corner) stand on one of the grid's blocks (its top within 0.3 under). */
@@ -278,6 +299,15 @@ public final class ShipAssembly {
      * room.
      */
     public static boolean dock(ShipEntity ship, Player player) {
+        return dockAt(ship, player) != null;
+    }
+
+    /** 4.6.1: where a docked ship's blocks went (each a world place) and her helm's place (null if she had none). */
+    public record Docked(List<BlockPos> places, BlockPos helm) {
+    }
+
+    /** As dock(), returning where her blocks went (null: no room, and nothing changed); {@code player} may be null (told nothing). */
+    public static Docked dockAt(ShipEntity ship, Player player) {
         Level level = ship.m_9236_();
         ShipGrid g = ship.grid;
         ShipPhysics s = ship.physics;
@@ -313,8 +343,8 @@ public final class ShipAssembly {
                     }
                     BlockState there = level.m_8055_(p);
                     if (!there.m_60795_() && !there.m_60812_(level, p).m_83281_()) {
-                        player.m_5661_(Component.m_237113_("No room to dock here: move her clear of the land and anything solid."), true);
-                        return false;
+                        tell(player, "No room to dock here: move her clear of the land and anything solid.");
+                        return null;
                     }
                     places.add(p);
                     cellsAt.add(cell);
@@ -355,8 +385,58 @@ public final class ShipAssembly {
                 }
             }
         }
+        BlockPos helmAt = null;
+        for (int i = 0; i < places.size(); i++) {
+            if (cellsAt.get(i) == ship.helmCell) {
+                helmAt = places.get(i);
+            }
+        }
         ship.m_146870_();
-        player.m_5661_(Component.m_237113_("The ship is docked: her blocks are back in the world."), true);
-        return true;
+        tell(player, "The ship is docked: her blocks are back in the world.");
+        return new Docked(places, helmAt);
+    }
+
+    /**
+     * 4.6.1: a docked ship's blocks taken out of the world for good (a side's ship at anchor, gone when no one is near or the server
+     * stops): each place still holding a block of hers emptied (the sea where the sea was beside it), then the sea let back in.
+     */
+    public static void clear(ServerLevel level, List<BlockPos> places) {
+        if (places.isEmpty()) {
+            return;
+        }
+        int x0 = Integer.MAX_VALUE;
+        int y0 = Integer.MAX_VALUE;
+        int z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE;
+        int y1 = Integer.MIN_VALUE;
+        int z1 = Integer.MIN_VALUE;
+        Set<BlockPos> set = new HashSet<>(places);
+        for (BlockPos p : places) {
+            ((net.minecraft.world.level.LevelReader) level).m_6325_(p.m_123341_() >> 4, p.m_123343_() >> 4); // loaded (the server stopping)
+            x0 = Math.min(x0, p.m_123341_());
+            y0 = Math.min(y0, p.m_123342_());
+            z0 = Math.min(z0, p.m_123343_());
+            x1 = Math.max(x1, p.m_123341_());
+            y1 = Math.max(y1, p.m_123342_());
+            z1 = Math.max(z1, p.m_123343_());
+        }
+        int sea = level.m_5736_();
+        List<BlockPos> order = new ArrayList<>(places);
+        order.sort((a, b) -> Integer.compare(b.m_123342_(), a.m_123342_()));
+        for (BlockPos p : order) {
+            BlockEntity be = level.m_7702_(p);
+            if (be != null) {
+                Clearable.m_18908_(be);
+            }
+        }
+        for (BlockPos p : order) {
+            BlockState there = level.m_8055_(p);
+            if (there.m_60795_() || there.m_60734_() == Blocks.f_49990_) {
+                continue;
+            }
+            boolean wet = p.m_123342_() < sea && touchesWater(level, p, set);
+            level.m_7731_(p, wet ? Blocks.f_49990_.m_49966_() : Blocks.f_50016_.m_49966_(), 2 | 16);
+        }
+        fillSea(level, x0, y0, z0, x1, y1, z1, sea);
     }
 }

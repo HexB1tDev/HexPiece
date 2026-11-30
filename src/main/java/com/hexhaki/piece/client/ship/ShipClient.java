@@ -332,6 +332,11 @@ public final class ShipClient {
         BEGAN.clear();
     }
 
+    /** 4.6.1: the jump key last tick, ticks since it was last pressed (a second press within FLY_GAP takes off, as Minecraft's 7). */
+    static boolean jumpWas;
+    static int jumpGap = 7;
+    static final int FLY_GAP = 7;
+
     /** One's own walking aboard: the keys, in the ship's frame, against its blocks; told to the server. */
     /** Ticks Shift has been held aboard (not at her helm): held {@link #GET_OFF_TICKS}, one gets off her. */
     static int shiftHeld;
@@ -347,8 +352,23 @@ public final class ShipClient {
         } else {
             shiftHeld = 0;
         }
-        double heading = Math.toRadians(player.m_146908_()) + ship.physics.yaw;
         net.minecraft.client.player.Input in = player.f_108618_;
+        // 4.6.1: one who may fly takes off from her deck as on land (jump twice quickly): off her where they are, flying
+        if (in.f_108572_ && !jumpWas) {
+            if (player.m_150110_().f_35936_ && jumpGap < FLY_GAP) {
+                PieceNetwork.toServer(new C2SShip(C2SShip.FLY, ship.m_19879_(), 0, 0, 0, 0));
+                player.m_150110_().f_35935_ = true;
+                player.m_6885_();
+                jumpWas = true;
+                jumpGap = FLY_GAP;
+                return;
+            }
+            jumpGap = 0;
+        } else if (jumpGap < FLY_GAP) {
+            jumpGap++;
+        }
+        jumpWas = in.f_108572_;
+        double heading = Math.toRadians(player.m_146908_()) + ship.physics.yaw;
         boolean sprint = Minecraft.m_91087_().f_91066_.f_92091_.m_90857_();
         float forward = in.f_108567_;
         float strafe = in.f_108566_;
@@ -415,7 +435,8 @@ public final class ShipClient {
      */
     static String helmLine(ShipEntity ship, boolean anchored, int sails, int ticks) {
         if (anchored) {
-            return "Anchored: use the helm to dock her, Space to weigh anchor";
+            // 4.6.1: at anchor and still she lies at anchor as the world's blocks (ship/Mooring)
+            return "Anchor down: once she lies still her blocks become the world's (Space weighs anchor)";
         }
         if (ticks <= 100) {
             return "W/S set her sails, A/D the rudder, Space the anchor, Shift leave the helm";
@@ -440,6 +461,10 @@ public final class ShipClient {
      * out onto its deck there): told to the server, and held on that deck meanwhile.
      */
     static boolean board(LocalPlayer player, Minecraft mc) {
+        // 4.6.1 (the owner: "I cant fly around the boat"): flying (or gliding) one never lands on her by passing over her deck
+        if (player.m_150110_().f_35935_ || player.m_21255_()) {
+            return false;
+        }
         for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(48.0))) {
             ShipEntity ship = (ShipEntity) e;
             if (ship.grid == null || ship.physics == null) {

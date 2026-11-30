@@ -77,6 +77,11 @@ public final class ShipServer {
         ship.riders.keySet().removeIf(id -> !aboard.contains(id));
         breathe(ship, level);
         ShipEdit.tick(ship, level);
+        // 4.6.1: at anchor and still, her blocks become the world's (ship/Mooring)
+        Mooring.tick(ship, level);
+        if (ship.m_213877_()) {
+            return;
+        }
         // the state, to everyone who sees it
         int[] ids = new int[ship.riders.size()];
         float[] places = new float[ids.length * 3];
@@ -277,6 +282,18 @@ public final class ShipServer {
             case C2SShip.GET_OFF -> {
                 if (aboard) {
                     getOff(ship, player);
+                }
+            }
+            case C2SShip.FLY -> {
+                // 4.6.1 (the owner: "I cant fly around the boat"): one who may fly takes off from her deck: let go where they are
+                if (aboard && player.m_150110_().f_35936_) {
+                    ShipRider r = ship.rider(player);
+                    double[] at = new double[3];
+                    ship.physics.toWorld(r.x, r.y + 0.1, r.z, at);
+                    ship.letGo(player);
+                    player.m_6021_(at[0], at[1], at[2]);
+                    player.m_20334_(ship.physics.vx * 0.05, 0.0, ship.physics.vz * 0.05);
+                    player.f_19864_ = true;
                 }
             }
             case C2SShip.START_BREAK -> ShipEdit.start(player, ship, (int) m.a());

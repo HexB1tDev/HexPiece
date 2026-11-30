@@ -90,6 +90,22 @@ public final class Cannons {
         return true;
     }
 
+    /**
+     * 4.6.1: a cannon in the world (a side's ship at anchor: ship/NpcShips) fired by her crew along {@code way}, no gunner's pack, credited
+     * to {@code shooter}. False while it is still being loaded.
+     */
+    static boolean fromWorld(ServerLevel level, net.minecraft.core.BlockPos pos, double[] way, int shooter) {
+        long now = level.m_46467_();
+        String key = "w" + pos.m_121878_();
+        Long last = LAST.get(key);
+        if (last != null && now - last < RELOAD) {
+            return false;
+        }
+        LAST.put(key, now);
+        shoot(level, shooter, pos.m_123341_() + 0.5, pos.m_123342_() + BORE, pos.m_123343_() + 0.5, way, null);
+        return true;
+    }
+
     /** The shot itself: from the muzzle along {@code way} (unit), with her way and her kick back when fired from a ship. */
     static void shoot(ServerLevel level, int shooter, double x, double y, double z, double[] way, ShipEntity ship) {
         double mx = x + way[0] * MUZZLE;

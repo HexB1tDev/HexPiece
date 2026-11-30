@@ -70,6 +70,7 @@ public final class ShipTests {
         footing();
         hidden();
         duels();
+        anchoring();
         steers();
         frames();
         flood();
@@ -1030,6 +1031,59 @@ public final class ShipTests {
             }
         }
         Check.that(Math.hypot(p.x - m.x, p.z - m.z) <= com.hexhaki.piece.ship.ShipDuel.BOARD, "near enough to board in the end");
+    }
+
+    /**
+     * 4.6.1 (the owner's choice, "Real blocks when anchored"): coming to anchor she swings to the nearest quarter (ship/Mooring) without
+     * passing it, within 66 ticks from anywhere, and lies square then; her heading (NpcShips.heading) is where her bow points whatever
+     * axis of her grid it lies along (a ship weighed from anchor: her helm's); a free deck spot (NpcShips.deckSpot) is a deck block with
+     * room over it, on her as built and on her grid turned a quarter (as weighed from anchor).
+     */
+    static void anchoring() {
+        java.util.Random rnd = new java.util.Random(3);
+        for (int i = 0; i < 200; i++) {
+            double yaw = rnd.nextDouble() * 12.0 - 6.0;
+            double q = com.hexhaki.piece.ship.Mooring.quarter(yaw);
+            int ticks = 0;
+            while (!com.hexhaki.piece.ship.Mooring.square(yaw) && ticks < 200) {
+                double before = Math.abs(Math.IEEEremainder(q - yaw, Math.PI * 2.0));
+                yaw = com.hexhaki.piece.ship.Mooring.swing(yaw);
+                Check.that(Math.abs(Math.IEEEremainder(q - yaw, Math.PI * 2.0)) <= before + 1.0E-12, "she swings toward her quarter, never past it");
+                ticks++;
+            }
+            Check.that(ticks <= 66, "square within 66 ticks (" + ticks + ")");
+        }
+        ShipGrid g = planGrid(com.hexhaki.piece.ship.ShipPlans.pirate());
+        for (double[] bow : new double[][] {{1, 0}, {0, -1}, {-1, 0}, {0, 1}}) {
+            ShipPhysics p = new ShipPhysics(g, bow[0], bow[1]);
+            for (double yaw : new double[] {0.0, 0.7, -2.0, 3.0}) {
+                p.yaw = yaw;
+                double h = com.hexhaki.piece.ship.NpcShips.heading(p);
+                double[] b = p.bow();
+                Check.near(Math.cos(h), b[0], 1.0E-9, "her heading is her bow's way (x)");
+                Check.near(-Math.sin(h), b[1], 1.0E-9, "her heading is her bow's way (z)");
+            }
+        }
+        // her grid as built, and turned a quarter (x and z swapped: a ship weighed from anchor lies along the other axis)
+        int[] turned = new int[g.cells.length];
+        for (int y = 0; y < g.sy; y++) {
+            for (int z = 0; z < g.sz; z++) {
+                for (int x = 0; x < g.sx; x++) {
+                    turned[z + g.sz * (x + g.sx * y)] = g.cells[g.index(x, y, z)];
+                }
+            }
+        }
+        ShipGrid t = new ShipGrid(g.sz, g.sy, g.sx, turned, g.block, g.mass, g.boxes, g.tight);
+        for (ShipGrid grid : new ShipGrid[] {g, t}) {
+            for (int pick = 0; pick < 40; pick++) {
+                double[] spot = com.hexhaki.piece.ship.NpcShips.deckSpot(grid, pick * 7);
+                Check.that(spot != null, "a free place on her deck");
+                int x = (int) Math.floor(spot[0]);
+                int y = (int) Math.floor(spot[1]);
+                int z = (int) Math.floor(spot[2]);
+                Check.that(grid.solid(x, y - 1, z) && !grid.solid(x, y, z) && !grid.solid(x, y + 1, z), "on a block of her deck, room over it");
+            }
+        }
     }
 
     /** 4.5.6: a side's ship steered by NpcShips.rudder comes round to her course (either way, across the half turn) and holds it. */

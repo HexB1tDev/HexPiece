@@ -48,13 +48,14 @@ public final class NpcShips {
     static final int DEEP = 8;
 
     static final class Npc {
-        final ShipEntity ship;
+        /** Her ship while she sails; 4.6.1: null while she lies at anchor as the world's blocks ({@link #moored}). */
+        ShipEntity ship;
         final Faction side;
         final List<SeaFighter> crew = new ArrayList<>();
         long seen;
         /** 4.5.5: her blocks at launch; when she began to sink (-1 afloat); who last struck her and when. */
         int hull;
-        /** 4.5.6: the yaw she holds (ShipPhysics.yaw: her bow toward (cos, -sin) of it). */
+        /** 4.5.6: the way she holds (her bow toward (cos, -sin) of it; 4.6.1: a way, not her yaw: see heading()). */
         double course;
         long sinking = -1L;
         java.util.UUID striker;
@@ -67,12 +68,360 @@ public final class NpcShips {
         long nextLeap;
         int[] cannons = new int[0];
         int cannonsFor = Integer.MIN_VALUE;
+        /**
+         * 4.6.1 (the owner: "npc ships shouldnt be moving 24/7 they should be stopped and anchored a lot of the time but also move"): at
+         * anchor her blocks are the world's: where they are (null while she sails), her helm's place, her middle, her cannons' places;
+         * when she next weighs anchor (at anchor) or comes to anchor (sailing); her level.
+         */
+        List<BlockPos> moored;
+        BlockPos helmAt;
+        double mx;
+        double my;
+        double mz;
+        List<BlockPos> guns = new ArrayList<>();
+        long phaseUntil;
+        ServerLevel level;
 
         Npc(ShipEntity ship, Faction side, long seen) {
             this.ship = ship;
             this.side = side;
             this.seen = seen;
         }
+
+        /** Where she is: her ship's middle, or her middle at anchor. */
+        net.minecraft.world.phys.Vec3 at() {
+            return this.ship != null ? this.ship.m_20182_() : new net.minecraft.world.phys.Vec3(this.mx, this.my, this.mz);
+        }
+
+        double distanceSq(net.minecraft.world.entity.Entity e) {
+            return e.m_20182_().m_82557_(at());
+        }
+    }
+
+    /** 4.6.1: how long a side's ship lies at anchor and how long she sails (ticks, at random between). */
+    static final int ANCHOR_LEAST = 2400;
+    static final int ANCHOR_MOST = 6000;
+    static final int SAIL_LEAST = 1200;
+    static final int SAIL_MOST = 3600;
+
+    /** Whether {@code ship} is one of the sides' ships. */
+    static boolean isNpc(ShipEntity ship) {
+        return npc(ship) != null;
+    }
+
+    /**
+     * 4.6.1: she has come to anchor (ship/Mooring docked her): her blocks the world's, her crew standing on them (their own walking and
+     * fighting, as anywhere), her cannons' places kept to fire from; she weighs anchor again after ANCHOR_LEAST to ANCHOR_MOST ticks.
+     */
+    static void moored(ShipEntity ship, ShipAssembly.Docked docked, ServerLevel level) {
+        Npc n = npc(ship);
+        if (n == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 c = ship.m_20182_();
+        n.mx = c.f_82479_;
+        n.my = c.f_82480_;
+        n.mz = c.f_82481_;
+        n.moored = new ArrayList<>(docked.places());
+        n.helmAt = docked.helm();
+        n.guns.clear();
+        for (BlockPos p : n.moored) {
+            if (level.m_8055_(p).m_60734_() instanceof ShipCannonBlock) {
+                n.guns.add(p);
+            }
+        }
+        n.ship = null;
+        n.foe = null;
+        n.phaseUntil = level.m_46467_() + ANCHOR_LEAST + level.m_213780_().m_188503_(ANCHOR_MOST - ANCHOR_LEAST + 1);
+    }
+
+    /**
+     * 4.6.1: she weighs anchor: launched again from her helm (ShipAssembly.launched: her crew and anyone standing on her aboard), a side's
+     * ship again, sailing SAIL_LEAST to SAIL_MOST ticks. False if she cannot (her helm gone, or no longer joined to her): she stays.
+     */
+    static boolean weigh(ServerLevel level, Npc n) {
+        if (n.moored == null || n.helmAt == null || !(level.m_8055_(n.helmAt).m_60734_() instanceof ShipHelmBlock)) {
+            return false;
+        }
+        ShipEntity ship = ShipAssembly.launched(level, n.helmAt, null, 1.0F, 0.0F);
+        if (ship == null) {
+            return false;
+        }
+        ship.getPersistentData().m_128405_(SHIP_TAG, n.side.ordinal());
+        for (SeaFighter f : n.crew) {
+            if (f.m_6084_() && f.m_20202_() == ship) {
+                f.getPersistentData().m_128359_(CREW_TAG, ship.m_20148_().toString());
+            }
+        }
+        n.ship = ship;
+        n.moored = null;
+        n.helmAt = null;
+        n.guns.clear();
+        n.course = heading(ship);
+        n.phaseUntil = level.m_46467_() + SAIL_LEAST + level.m_213780_().m_188503_(SAIL_MOST - SAIL_LEAST + 1);
+        return true;
+    }
+
+    /**
+     * 4.6.1: {@code /hexpiece ship anchor} and {@code /hexpiece ship sail}: the nearest side's ship within 128 blocks of {@code player}
+     * comes to anchor now (her blocks the world's once she lies still and square) or weighs anchor now. The line to tell them.
+     */
+    public static String command(net.minecraft.server.level.ServerPlayer player, boolean anchor) {
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return "Not here.";
+        }
+        Npc nearest = null;
+        double best = 128.0 * 128.0;
+        for (Npc n : SHIPS) {
+            double d = n.distanceSq(player);
+            if (d < best && n.sinking < 0) {
+                best = d;
+                nearest = n;
+            }
+        }
+        if (nearest == null) {
+            return "No pirate or Marine ship within 128 blocks (/hexpiece ship pirate|marine makes one).";
+        }
+        long now = level.m_46467_();
+        if (anchor) {
+            if (nearest.ship == null) {
+                return "She already lies at anchor.";
+            }
+            nearest.foe = null;
+            nearest.ship.mooring = true;
+            nearest.phaseUntil = now;
+            return "She comes to anchor: her blocks become the world's once she lies still.";
+        }
+        if (nearest.ship != null) {
+            nearest.ship.mooring = false;
+            nearest.phaseUntil = now + SAIL_LEAST + level.m_213780_().m_188503_(SAIL_MOST - SAIL_LEAST + 1);
+            return "She is already under sail.";
+        }
+        return weigh(level, nearest) ? "She weighs anchor and sails." : "She cannot sail: her helm is gone.";
+    }
+
+    /** The side's ship whose helm is at {@code pos} lying at anchor, or null. */
+    static Npc mooredAt(BlockPos pos) {
+        for (Npc n : SHIPS) {
+            if (n.moored != null && pos.equals(n.helmAt)) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    /** 4.6.1: a player used the helm at {@code pos}: a side's ship at anchor there weighs anchor (true), any other is the player's. */
+    public static boolean helmUsed(ServerLevel level, BlockPos pos) {
+        Npc n = mooredAt(pos);
+        if (n == null) {
+            return false;
+        }
+        weigh(level, n);
+        return true;
+    }
+
+    /**
+     * 4.6.1: every 20 ticks with a player near: a ship sailing past her time comes to anchor (in open sea, not fighting); one at anchor
+     * past hers weighs anchor, or at once when an enemy ship comes within ShipDuel.RANGE (to fight her).
+     */
+    static void phases(ServerLevel level, Npc n, long now) {
+        if (n.sinking >= 0) {
+            return;
+        }
+        if (n.ship != null) {
+            if (n.ship.mooring && n.ship.stillTicks < 0) {
+                // no room to anchor here (land, something solid): she sails on and tries again later
+                n.ship.mooring = false;
+                n.ship.stillTicks = 0;
+                n.phaseUntil = now + 600;
+            }
+            if (!n.ship.mooring && n.foe == null && now >= n.phaseUntil && open(level, n.ship.m_20185_(), n.ship.m_20189_())) {
+                n.ship.mooring = true;
+            }
+            if (n.foe != null) {
+                n.ship.mooring = false;
+            }
+            return;
+        }
+        if (n.moored == null) {
+            return;
+        }
+        boolean enemyNear = false;
+        double r = ShipDuel.RANGE;
+        for (ShipEntity other : level.m_45976_(ShipEntity.class, new AABB(n.mx - r, n.my - 32.0, n.mz - r, n.mx + r, n.my + 32.0, n.mz + r))) {
+            enemyNear |= other.physics != null && !other.m_213877_() && !sinking(other) && enemy(n, other);
+        }
+        if (enemyNear || now >= n.phaseUntil) {
+            if (!weigh(level, n)) {
+                n.phaseUntil = now + 1200; // no helm to sail by: she lies on
+            }
+        }
+    }
+
+    /**
+     * 4.6.1 (the owner: "npcs should also fire the cannons when needed!"): every 20 ticks with a player near, when her next shot is due
+     * and she has no ship to duel: one shot at the nearest of her enemies within ShipDuel.FIRE_RANGE (a player of the other side or
+     * whoever struck her lately, not aboard her and not too near; or an enemy ship), from a cannon of hers whose swing bears on them,
+     * sailing or at anchor.
+     */
+    static void fireAtWill(ServerLevel level, Npc n, long now) {
+        if (n.sinking >= 0 || now < n.nextShot || n.ship != null && n.foe != null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 from = n.at();
+        net.minecraft.world.entity.Entity target = null;
+        double best = ShipDuel.FIRE_RANGE * ShipDuel.FIRE_RANGE;
+        for (net.minecraft.server.level.ServerPlayer p : level.m_6907_()) {
+            double d = p.m_20182_().m_82557_(from);
+            if (d >= best || d < NEAR_SHOT * NEAR_SHOT || p.m_7500_() || p.m_5833_() || !p.m_6084_() || aboard(n, p)) {
+                continue;
+            }
+            boolean struckUs = p.m_20148_().equals(n.striker) && now - n.struck < 2400L;
+            if (struckUs || enemyPlayer(n, p)) {
+                best = d;
+                target = p;
+            }
+        }
+        double r = ShipDuel.FIRE_RANGE;
+        for (ShipEntity other : level.m_45976_(ShipEntity.class, new AABB(from.f_82479_ - r, from.f_82480_ - 32.0, from.f_82481_ - r,
+            from.f_82479_ + r, from.f_82480_ + 32.0, from.f_82481_ + r))) {
+            double d = other.m_20182_().m_82557_(from);
+            if (other != n.ship && other.physics != null && !other.m_213877_() && !sinking(other) && enemy(n, other) && d < best
+                && d >= NEAR_SHOT * NEAR_SHOT) {
+                best = d;
+                target = other;
+            }
+        }
+        if (target == null) {
+            return;
+        }
+        double tx = target.m_20185_();
+        double ty = target instanceof ShipEntity ? target.m_20186_() : target.m_20186_() + target.m_20206_() * 0.5;
+        double tz = target.m_20189_();
+        double tvx = target instanceof ShipEntity ship ? ship.physics.vx * 0.05 : target.m_20184_().f_82479_;
+        double tvz = target instanceof ShipEntity ship ? ship.physics.vz * 0.05 : target.m_20184_().f_82481_;
+        boolean fired = n.ship != null ? fireShip(level, n, tx, ty, tz, tvx, tvz) : fireMoored(level, n, tx, ty, tz, tvx, tvz);
+        n.nextShot = now + (fired ? ShipDuel.SHOT_LEAST + level.m_213780_().m_188503_(ShipDuel.SHOT_MOST - ShipDuel.SHOT_LEAST + 1) : 20);
+    }
+
+    /** Nearer than this (blocks) she does not fire (her own shot would burst on herself). */
+    static final double NEAR_SHOT = 8.0;
+
+    /** Whether {@code e} is on her: riding her ship, or standing within her blocks' box at anchor. */
+    static boolean aboard(Npc n, net.minecraft.world.entity.Entity e) {
+        if (n.ship != null) {
+            return e.m_20202_() == n.ship;
+        }
+        return e.m_20182_().m_82557_(n.at()) < (ShipPlans.GRID / 2.0 + 2.0) * (ShipPlans.GRID / 2.0 + 2.0);
+    }
+
+    /**
+     * One laid shot from her ship's cannons at a point moving at (tvx, tvz) blocks a tick (the shot carries her own way: their
+     * difference is led): the cannon whose barrel bears best within CannonAim.TURN, laid by ShipDuel.elevation, scattered. False if
+     * none bears or she is out of reach.
+     */
+    static boolean fireShip(ServerLevel level, Npc n, double tx0, double ty, double tz0, double tvx, double tvz) {
+        ShipPhysics s = n.ship.physics;
+        ShipGrid g = n.ship.grid;
+        int best = -1;
+        double bestDot = Math.cos(CannonAim.TURN);
+        double[] bx = new double[2];
+        double[] o = new double[3];
+        double[] w = new double[3];
+        for (int cell : cannons(n)) {
+            net.minecraft.core.Direction facing = n.ship.state(cell).m_61143_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_);
+            s.turn(facing.m_122429_(), 0.0, facing.m_122431_(), w);
+            s.toWorld(cell % g.sx + 0.5, cell / (g.sx * g.sz) + Cannons.BORE, (cell / g.sx) % g.sz + 0.5, o);
+            double dot = bears(w[0], w[2], tx0 - o[0], tz0 - o[2]);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = cell;
+                bx[0] = w[0];
+                bx[1] = w[2];
+            }
+        }
+        if (best < 0) {
+            return false;
+        }
+        s.toWorld(best % g.sx + 0.5, best / (g.sx * g.sz) + Cannons.BORE, (best / g.sx) % g.sz + 0.5, o);
+        double[] way = lay(level, n, o, bx, tx0, ty, tz0, tvx - s.vx * 0.05, tvz - s.vz * 0.05);
+        if (way == null) {
+            return false;
+        }
+        int shooter = n.captain != null && n.captain.m_6084_() ? n.captain.m_19879_() : -1;
+        return Cannons.fromNpc(level, n.ship, best, way, shooter);
+    }
+
+    /** As fireShip, from her cannons at anchor (the world's blocks, each facing its own way). */
+    static boolean fireMoored(ServerLevel level, Npc n, double tx0, double ty, double tz0, double tvx, double tvz) {
+        BlockPos best = null;
+        double bestDot = Math.cos(CannonAim.TURN);
+        double[] bx = new double[2];
+        for (BlockPos p : n.guns) {
+            if (!level.m_46805_(p)) {
+                continue;
+            }
+            net.minecraft.world.level.block.state.BlockState state = level.m_8055_(p);
+            if (!(state.m_60734_() instanceof ShipCannonBlock)) {
+                continue; // broken off
+            }
+            net.minecraft.core.Direction facing = state.m_61143_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_);
+            double dot = bears(facing.m_122429_(), facing.m_122431_(), tx0 - (p.m_123341_() + 0.5), tz0 - (p.m_123343_() + 0.5));
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = p;
+                bx[0] = facing.m_122429_();
+                bx[1] = facing.m_122431_();
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        double[] o = {best.m_123341_() + 0.5, best.m_123342_() + Cannons.BORE, best.m_123343_() + 0.5};
+        double[] way = lay(level, n, o, bx, tx0, ty, tz0, tvx, tvz);
+        if (way == null) {
+            return false;
+        }
+        int shooter = n.captain != null && n.captain.m_6084_() ? n.captain.m_19879_() : -1;
+        return Cannons.fromWorld(level, best, way, shooter);
+    }
+
+    /** How well a barrel along (bx, bz) bears on a target (tx, tz) off: the cosine between them (-1 when either is nothing). */
+    static double bears(double bx, double bz, double tx, double tz) {
+        double l = Math.hypot(tx, tz);
+        double lb = Math.hypot(bx, bz);
+        return l < 1.0E-6 || lb < 1.0E-6 ? -1.0 : (tx * bx + tz * bz) / (l * lb);
+    }
+
+    /**
+     * The shot's way from muzzle {@code o} along barrel {@code bx} at a target (tx, ty, tz) moving (rvx, rvz) blocks a tick against
+     * her: laid by the shot's flight on where it will be (ShipDuel.elevation, ShipDuel.flight), scattered (ShipDuel.SCATTER), within
+     * the barrel's swing (CannonAim.aim). Null out of reach.
+     */
+    static double[] lay(ServerLevel level, Npc n, double[] o, double[] bx, double tx0, double ty, double tz0, double rvx, double rvz) {
+        double tx = tx0 - o[0];
+        double tz = tz0 - o[2];
+        double d = Math.hypot(tx, tz);
+        double e = ShipDuel.elevation(d, ty - o[1]);
+        if (Double.isNaN(e) || d > ShipDuel.FIRE_RANGE) {
+            return null;
+        }
+        int ticks = ShipDuel.flight(e, d);
+        tx += rvx * ticks;
+        tz += rvz * ticks;
+        d = Math.hypot(tx, tz);
+        e = ShipDuel.elevation(d, ty - o[1]);
+        if (Double.isNaN(e) || d < 1.0E-6) {
+            return null;
+        }
+        java.util.Random rnd = new java.util.Random(level.m_46467_() * 31L + n.hashCode());
+        double across = rnd.nextGaussian() * ShipDuel.SCATTER;
+        e += rnd.nextGaussian() * ShipDuel.SCATTER_UP;
+        double c = Math.cos(across);
+        double sn = Math.sin(across);
+        double lx = (tx * c - tz * sn) / d;
+        double lz = (tx * sn + tz * c) / d;
+        return CannonAim.aim(bx[0], bx[1], lx * Math.cos(e), Math.sin(e), lz * Math.cos(e));
     }
 
     /**
@@ -141,10 +490,18 @@ public final class NpcShips {
     static final double STEER_NEAR = 160.0;
 
     static void sail(ServerLevel level, Npc n) {
-        if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null || n.ship.pilot >= 0) {
+        if (n.ship == null || n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null || n.ship.pilot >= 0) {
             return;
         }
         ShipPhysics s = n.ship.physics;
+        if (n.ship.mooring) {
+            // 4.6.1: coming to anchor: sails furled, the anchor down (ship/Mooring docks her once she lies still and square)
+            s.throttle = 0.0;
+            s.rudder = 0.0;
+            s.anchored = true;
+            return;
+        }
+        s.anchored = false;
         boolean near = false;
         for (Player p : level.m_6907_()) {
             near |= p.m_20280_(n.ship) < STEER_NEAR * STEER_NEAR;
@@ -163,8 +520,39 @@ public final class NpcShips {
                 }
             }
         }
-        s.rudder = rudder(n.course, s.yaw);
+        s.rudder = rudder(n.course, heading(n.ship));
         s.throttle = THROTTLE;
+    }
+
+    /**
+     * 4.6.1: the way her bow points (as a course: (cos, -sin) of it): her yaw and her bow's own way in her frame (a side's ship is built
+     * with her bow along +X, but weighed from anchor her bow is her helm's, any quarter of her grid). Steered by her yaw alone, a ship
+     * whose bow lies along another axis of her grid sails sideways to her course.
+     */
+    static double heading(ShipEntity ship) {
+        return heading(ship.physics);
+    }
+
+    public static double heading(ShipPhysics p) {
+        return p.yaw + Math.atan2(-p.bowZ, p.bowX);
+    }
+
+    /**
+     * 4.6.1: a free place of a ship's main deck (ship-local x, y, z of the feet: a block of hers at the deck's height, nothing of hers in
+     * the two cells over it), the {@code pick}-th of those nearest her middle half (null: none).
+     */
+    public static double[] deckSpot(ShipGrid g, int pick) {
+        List<double[]> free = new ArrayList<>();
+        int y = ShipPlans.DECK;
+        for (int z = 1; z < g.sz - 1; z++) {
+            for (int x = 1; x < g.sx - 1; x++) {
+                if (g.solid(x, y, z) && !g.solid(x, y + 1, z) && !g.solid(x, y + 2, z)
+                    && Math.abs(x + 0.5 - g.comX) < g.sx * 0.3 + 1 && Math.abs(z + 0.5 - g.comZ) < g.sz * 0.3 + 1) {
+                    free.add(new double[] {x + 0.5, y + 1.0, z + 0.5});
+                }
+            }
+        }
+        return free.isEmpty() ? null : free.get(Math.floorMod(pick, free.size()));
     }
 
     /** The rudder that brings a ship of {@code yaw} round to {@code course} (+ rudder turns her yaw down: ShipPhysics). */
@@ -176,17 +564,58 @@ public final class NpcShips {
     /** Every 20 ticks: each afloat ship's integrity; under it, or her deck under the sea, she begins to sink. */
     static void integrity(ServerLevel level, long now) {
         for (Npc n : SHIPS) {
-            if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.grid == null) {
+            if (n.ship == null && n.moored != null && n.sinking < 0) {
+                mooredIntegrity(level, n, now);
+                continue;
+            }
+            if (n.ship == null || n.sinking >= 0 || n.ship.m_213877_() || n.ship.grid == null) {
                 continue;
             }
             double left = blocks(n.ship) / (double) Math.max(1, n.hull);
             double[] deck = new double[3];
-            n.ship.physics.toWorld(ShipPlans.LENGTH / 2.0, ShipPlans.DECK + 1, ShipPlans.BEAM / 2.0, deck);
+            n.ship.physics.toWorld(n.ship.grid.comX, ShipPlans.DECK + 1, n.ship.grid.comZ, deck);
             if (left < INTEGRITY || deck[1] < level.m_5736_() - 0.5) {
                 n.sinking = now;
                 rewarded(level, n, now);
             }
         }
+    }
+
+    /**
+     * 4.6.1: at anchor her blocks are the world's, broken as the world's are (explosions, TNT, the fruits that break the land): every 20
+     * ticks (her place loaded) her blocks left are counted; under INTEGRITY of her plan's she goes down: what is left of her lifted into a
+     * ship again (from her helm, or any block of hers left) and sunk as a sailing ship sinks, the rest of her taken out of the world.
+     */
+    static void mooredIntegrity(ServerLevel level, Npc n, long now) {
+        if (n.moored.isEmpty() || !level.m_46805_(n.moored.get(0))) {
+            return;
+        }
+        int left = 0;
+        BlockPos any = null;
+        for (BlockPos p : n.moored) {
+            net.minecraft.world.level.block.state.BlockState st = level.m_8055_(p);
+            if (!st.m_60795_() && st.m_60734_() != Blocks.f_49990_) {
+                left++;
+                any = p;
+            }
+        }
+        if (left >= INTEGRITY * n.hull) {
+            return;
+        }
+        BlockPos from = n.helmAt != null && level.m_8055_(n.helmAt).m_60734_() instanceof ShipHelmBlock ? n.helmAt : any;
+        ShipEntity ship = from == null ? null : ShipAssembly.launched(level, from, null, 1.0F, 0.0F);
+        ShipAssembly.clear(level, n.moored); // whatever of her was not joined to it
+        n.moored = null;
+        if (ship == null) {
+            n.crew.forEach(c -> c.m_146870_());
+            n.sinking = now - SINK; // nothing left to go down: forgotten at the next look
+            rewarded(level, n, now);
+            return;
+        }
+        ship.getPersistentData().m_128405_(SHIP_TAG, n.side.ordinal());
+        n.ship = ship;
+        n.sinking = now;
+        rewarded(level, n, now);
     }
 
     /**
@@ -223,7 +652,7 @@ public final class NpcShips {
         }
         net.minecraft.world.phys.Vec3 from = player.m_20182_();
         for (Npc n : new ArrayList<>(SHIPS)) {
-            net.minecraft.world.phys.Vec3 centre = n.ship.m_20182_();
+            net.minecraft.world.phys.Vec3 centre = n.at();
             double d = centre.m_82554_(from);
             if (n.sinking >= 0 || d > radius + ShipPlans.LENGTH * 0.5) {
                 continue;
@@ -242,19 +671,19 @@ public final class NpcShips {
     public static void struck(ServerLevel level, net.minecraft.world.phys.Vec3 at, float power, net.minecraft.world.entity.Entity by,
                               boolean breaks) {
         for (Npc n : SHIPS) {
-            if (n.ship.m_213877_() || n.ship.grid == null || n.sinking >= 0) {
+            if (n.ship != null && (n.ship.m_213877_() || n.ship.grid == null) || n.sinking >= 0) {
                 continue;
             }
             double reach = power + Math.max(ShipPlans.LENGTH, ShipPlans.BEAM) * 0.6;
-            if (n.ship.m_20182_().m_82557_(at) > reach * reach) {
+            if (n.at().m_82557_(at) > reach * reach) {
                 continue;
             }
             if (by instanceof net.minecraft.server.level.ServerPlayer player) {
                 n.striker = player.m_20148_();
                 n.struck = level.m_46467_();
             }
-            if (breaks) {
-                ShipDamage.hurt(level, n.ship, at, power);
+            if (breaks && n.ship != null) {
+                ShipDamage.hurt(level, n.ship, at, power); // at anchor her blocks are the world's: what breaks the world breaks her
             }
         }
     }
@@ -298,8 +727,8 @@ public final class NpcShips {
      */
     static void duels(ServerLevel level, long now) {
         for (Npc n : SHIPS) {
-            if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null) {
-                n.foe = null;
+            if (n.ship == null || n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null) {
+                n.foe = null; // at anchor: she weighs anchor first (phases)
                 continue;
             }
             if (n.foe != null && (n.foe.m_213877_() || n.foe.physics == null || sinking(n.foe) || !enemy(n, n.foe)
@@ -326,9 +755,9 @@ public final class NpcShips {
             ShipPhysics s = n.ship.physics;
             ShipPhysics f = n.foe.physics;
             double d = Math.hypot(f.x - s.x, f.z - s.z);
-            n.course = ShipDuel.course(ShipDuel.bearing(f.x - s.x, f.z - s.z), s.yaw, d, ShipDuel.way(f.vx, f.vz));
+            n.course = ShipDuel.course(ShipDuel.bearing(f.x - s.x, f.z - s.z), heading(n.ship), d, ShipDuel.way(f.vx, f.vz));
             if (now >= n.nextShot) {
-                n.nextShot = now + (fire(level, n) ? ShipDuel.SHOT_LEAST + level.m_213780_().m_188503_(ShipDuel.SHOT_MOST - ShipDuel.SHOT_LEAST + 1)
+                n.nextShot = now + (fireShip(level, n, f.x, f.y, f.z, f.vx * 0.05, f.vz * 0.05) ? ShipDuel.SHOT_LEAST + level.m_213780_().m_188503_(ShipDuel.SHOT_MOST - ShipDuel.SHOT_LEAST + 1)
                     : 20);
             }
             if (d <= ShipDuel.BOARD && now >= n.nextLeap) {
@@ -345,6 +774,42 @@ public final class NpcShips {
             }
         }
         return false;
+    }
+
+    static boolean playerNear(ServerLevel level, Npc n, double reach) {
+        for (Player p : level.m_6907_()) {
+            if (n.distanceSq(p) < reach * reach) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 4.6.1: a side's ship gone for good: her crew, and her ship or (at anchor) her blocks taken out of the world, the sea let back. */
+    static void remove(ServerLevel level, Npc n) {
+        n.crew.forEach(c -> c.m_146870_());
+        if (n.ship != null) {
+            n.ship.m_146870_();
+        }
+        if (n.moored != null) {
+            ShipAssembly.clear(level, n.moored);
+            n.moored = null;
+        }
+    }
+
+    /**
+     * 4.6.1: the server stopping: every side's ship at anchor taken out of the world with her crew (they are never kept: a ship left in
+     * the world's blocks would lie there, unknown, after the restart).
+     */
+    @SubscribeEvent
+    public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        for (Npc n : SHIPS) {
+            if (n.level != null) {
+                remove(n.level, n);
+            }
+        }
+        SHIPS.clear();
+        LEAPS.clear();
     }
 
     /** Whether {@code ship} is {@code n}'s enemy: a ship of the other side, or a player's ship with someone of the other side aboard. */
@@ -368,7 +833,7 @@ public final class NpcShips {
      */
     static ShipEntity findFoe(ServerLevel level, Npc n) {
         for (Npc m : SHIPS) {
-            if (m != n && m.foe != null && m.foe != n.ship && m.ship.m_20280_(n.ship) < 4.0 * ShipDuel.RANGE * ShipDuel.RANGE) {
+            if (m != n && m.foe != null && m.foe != n.ship && m.at().m_82557_(n.at()) < 4.0 * ShipDuel.RANGE * ShipDuel.RANGE) {
                 return null;
             }
         }
@@ -409,68 +874,6 @@ public final class NpcShips {
             n.cannonsFor = n.ship.gridVersion;
         }
         return n.cannons;
-    }
-
-    /**
-     * One shot at her foe: of her cannons whose barrel's swing bears on it (CannonAim.TURN), the one that bears best; laid by the shot's
-     * own flight (ShipDuel.elevation) on where her foe will be when it arrives (their ways' difference), scattered a little
-     * (ShipDuel.SCATTER: not every shot strikes). False if none bears or she is out of reach.
-     */
-    static boolean fire(ServerLevel level, Npc n) {
-        ShipPhysics s = n.ship.physics;
-        ShipPhysics f = n.foe.physics;
-        ShipGrid g = n.ship.grid;
-        int best = -1;
-        double bestDot = Math.cos(CannonAim.TURN);
-        double[] bx = new double[2];
-        double[] o = new double[3];
-        double[] w = new double[3];
-        for (int cell : cannons(n)) {
-            net.minecraft.core.Direction facing = n.ship.state(cell).m_61143_(net.minecraft.world.level.block.HorizontalDirectionalBlock.f_54117_);
-            s.turn(facing.m_122429_(), 0.0, facing.m_122431_(), w);
-            s.toWorld(cell % g.sx + 0.5, cell / (g.sx * g.sz) + Cannons.BORE, (cell / g.sx) % g.sz + 0.5, o);
-            double tx = f.x - o[0];
-            double tz = f.z - o[2];
-            double l = Math.hypot(tx, tz);
-            double lw = Math.hypot(w[0], w[2]);
-            double dot = l < 1.0E-6 || lw < 1.0E-6 ? -1.0 : (tx * w[0] + tz * w[2]) / (l * lw);
-            if (dot > bestDot) {
-                bestDot = dot;
-                best = cell;
-                bx[0] = w[0];
-                bx[1] = w[2];
-            }
-        }
-        if (best < 0) {
-            return false;
-        }
-        s.toWorld(best % g.sx + 0.5, best / (g.sx * g.sz) + Cannons.BORE, (best / g.sx) % g.sz + 0.5, o);
-        double tx = f.x - o[0];
-        double tz = f.z - o[2];
-        double d = Math.hypot(tx, tz);
-        double e = ShipDuel.elevation(d, f.y - o[1]);
-        if (Double.isNaN(e) || d > ShipDuel.FIRE_RANGE) {
-            return false;
-        }
-        // where she will be when the shot gets there (the shot carries her own way: their difference), laid again for that
-        int ticks = ShipDuel.flight(e, d);
-        tx += (f.vx - s.vx) * 0.05 * ticks;
-        tz += (f.vz - s.vz) * 0.05 * ticks;
-        d = Math.hypot(tx, tz);
-        e = ShipDuel.elevation(d, f.y - o[1]);
-        if (Double.isNaN(e)) {
-            return false;
-        }
-        java.util.Random rnd = new java.util.Random(level.m_46467_() * 31L + n.ship.m_19879_());
-        double across = rnd.nextGaussian() * ShipDuel.SCATTER;
-        e += rnd.nextGaussian() * ShipDuel.SCATTER_UP;
-        double c = Math.cos(across);
-        double sn = Math.sin(across);
-        double lx = (tx * c - tz * sn) / d;
-        double lz = (tx * sn + tz * c) / d;
-        double[] way = CannonAim.aim(bx[0], bx[1], lx * Math.cos(e), Math.sin(e), lz * Math.cos(e));
-        int shooter = n.captain != null && n.captain.m_6084_() ? n.captain.m_19879_() : -1;
-        return Cannons.fromNpc(level, n.ship, best, way, shooter);
     }
 
     /** 4.5.8: a fighter leaping across to her foe: where from, where to (her foe's frame, or beside one of the other side aboard). */
@@ -529,12 +932,14 @@ public final class NpcShips {
         double lz = Double.NaN;
         net.minecraft.world.entity.Entity beside = null;
         if (other != null) {
-            ShipPlans.Plan plan = other.side == Faction.PIRATE ? ShipPlans.pirate() : ShipPlans.marine();
-            double[][] spots = ShipPlans.crewSpots(plan, 8);
-            double[] spot = spots[level.m_213780_().m_188503_(spots.length)];
+            // 4.6.1: a free place of her deck as her blocks are now (a ship weighed from anchor lies turned in her own grid)
+            double[] spot = deckSpot(n.foe.grid, level.m_213780_().m_188503_(1 << 20));
+            if (spot == null) {
+                return;
+            }
             lx = spot[0];
-            ly = ShipPlans.DECK + 1;
-            lz = spot[1];
+            ly = spot[1];
+            lz = spot[2];
         } else {
             for (net.minecraft.world.entity.Entity e : n.foe.m_20197_()) {
                 if (e instanceof net.minecraft.server.level.ServerPlayer p && enemyPlayer(n, p)) {
@@ -645,7 +1050,11 @@ public final class NpcShips {
         if (now % 20 == 0 && !SHIPS.isEmpty()) {
             integrity(level, now);
             duels(level, now);
-            for (Npc n : SHIPS) {
+            for (Npc n : new ArrayList<>(SHIPS)) {
+                if (playerNear(level, n, STEER_NEAR)) {
+                    phases(level, n, now);
+                    fireAtWill(level, n, now);
+                }
                 sail(level, n);
             }
         }
@@ -656,19 +1065,18 @@ public final class NpcShips {
         // the gone forgotten; the far kept until no one has been near for a while, then removed with their crews
         for (Iterator<Npc> it = SHIPS.iterator(); it.hasNext(); ) {
             Npc n = it.next();
-            if (n.ship.m_213877_()) {
+            if (n.moored == null && (n.ship == null || n.ship.m_213877_())) {
                 n.crew.forEach(c -> c.m_146870_());
                 it.remove();
                 continue;
             }
             for (Player p : players) {
-                if (p.m_20280_(n.ship) < FAR * FAR) {
+                if (n.distanceSq(p) < FAR * FAR) {
                     n.seen = now;
                 }
             }
             if (now - n.seen > GONE_AFTER) {
-                n.crew.forEach(c -> c.m_146870_());
-                n.ship.m_146870_();
+                remove(level, n);
                 it.remove();
             }
         }
@@ -690,7 +1098,7 @@ public final class NpcShips {
         // one new ship by a player who has none near
         Player who = players.get(level.m_213780_().m_188503_(players.size()));
         for (Npc n : SHIPS) {
-            if (n.ship.m_20280_(who) < NEAR * NEAR) {
+            if (n.distanceSq(who) < NEAR * NEAR) {
                 return;
             }
         }
@@ -814,6 +1222,9 @@ public final class NpcShips {
         Npc npc = new Npc(ship, side, now);
         npc.hull = plan.blocks();
         npc.course = ship.physics.yaw;
+        npc.level = level;
+        // 4.6.1: she sails a while first, then comes to anchor (phases)
+        npc.phaseUntil = now + 600 + level.m_213780_().m_188503_(1200);
         SHIPS.add(npc);
         crew(level, npc, plan);
         return ship;

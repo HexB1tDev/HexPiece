@@ -30,6 +30,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.8 | the sides' ships fight: broadsides, laid cannon fire, boarding leaps; crews chase across a deck; starboard guns face out (section 7f) | Build #376, Release #249: GREEN |
 | 4.5.9 | boarding fixed (found by review): leapers sprang back aboard their own ship; landing bookkeeping; own side only (section 7f) | Build #377, Release #250: GREEN |
 | 4.6.0 | the owner's item 14: riders on the ground aboard, crew turns without being dragged, Shift lets go of the helm at once, helm faces aft (section 7g) | Build #379, Release #251: GREEN |
+| 4.6.1 | the owner's item 16 and choice: ships real blocks at anchor (player ships auto, NPC ships on a cycle), NPC cannons at will, flying near ships (section 7i) | pushed; runs: check them |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -128,6 +129,27 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    Then (verbatim, with a screenshot from above: the player at the brig's helm on her quarterdeck, the wheel standing across her, the
    helm line on screen): "shift also does not allow you to quit the helm and the helm is spawning side ways"
    (OPEN: section 7g.)
+
+15. THE OWNER after 4.6.0 (verbatim, with a reference picture: a classic wanted poster: "WANTED" across the top, the face in a frame,
+   "DEAD OR ALIVE", the name in big letters, a berry sign and the bounty with a dash after it, a small block of fine print at the
+   bottom left (boxed in red by the owner) and "MARINE" at the bottom right): "also the wanted poster should look like this, where
+   the red rectagle is it should be the rank, it's only delievered if the player went up in rank."
+   (OPEN: section 7h; the sheet's redesign was begun and interrupted by item 16.)
+
+16. THE OWNER after 4.6.0 (verbatim, three messages, with two screenshots: inside a ship's hold with the sea standing over its floor,
+   and four TNT blocks on a ship's deck, the player holding flint and steel):
+   "Still super buggy I mean seriously, walking/running is still super buggy, I cant fly around the boat, energy projectiles from devil
+   fruits dont destroy or sink the boat, the bottom of the boat still fills with water."
+   "cant light tnts on the boat either, I wanna play minecraft normally on the boat , exactly as it is."
+   The AI explained why (ships are entities with their own copy of the blocks; Minecraft walks, builds, burns, flows water and stops
+   projectiles only on blocks really in the world; every one of those is rebuilt by hand for a ship, never exactly vanilla; the one mod
+   that does it fully, Valkyrien Skies, rewrites Minecraft's own code, which this build cannot make or prove) and asked how to go on.
+   THE OWNER'S CHOICE (the question's option, verbatim): "Real blocks when anchored (Recommended)": "When she drops anchor or lies
+   still, her blocks become real world blocks: walking, running, flying, TNT, fruits, water all exactly vanilla. When she sets sail she
+   lifts back into a sailing ship (on deck while sailing stays the hand-made system). NPC ships the same while they lie still."
+   Then (verbatim, two messages): "if we going this rout npc ships shouldnt be moving 24/7 they should be stopped and anchored a lot of the
+   time but also move" and "npcs should also fire the cannons when needed!"
+   (OPEN: section 7i.)
 
 HOW TO SEE THE USAGE (found this session; the owner's item 12): the claude-code-remote tool `get_session` (no id) gives this
 session's id; then `list_events` with that session_id, kinds ["rate_limit_event"], limit 100: each event's
@@ -476,6 +498,52 @@ minimize lag and possible bugs"). One version a step, each released and green be
   at the bow faces the same way); NpcShips.spawn reads "[facing=west]" for a ShipHelmBlock (and "[facing=south]" for a cannon).
   helmStand puts the helmsman at bowX -1.1 (aft of it): behind the wheel now. New proof: Direction.WEST. ShipTests.plans checks it.
   The helm's model is unchanged (judged in 4.3.8): only its facing; NOT rendered here.
+- NOT seen in game (only the owner can).
+
+### 7h. OPEN: the wanted poster (item 15)
+- Not built yet (begun, interrupted by item 16; nothing of it committed). The plan: wanted/PosterSheet portrait (x 10..118, y -7..135:
+  the map's height, ~3:4), tall bold WANTED (Minecraft font, sx ~2.8, sy ~3.5, bold = drawn twice 0.5 font px apart), a wide photo
+  frame (x 16..112, y 25..80) with the player's bust from their skin (head 8..16 + hat 40..48, torso 20..28 v 20..24 + jacket,
+  arms 44..48 / 36..40 v 20..24 + sleeves; slim arms 3 wide), DEAD OR ALIVE (sx ~1.3, sy 1.5), the NAME in capitals fitted to 92
+  wide, the berry sign (a B with two strokes) and the bounty with a dash after it, the bottom row: the RANK in the fine print's place
+  (left, up to two lines, 15..62) and MARINE big and dark (right-aligned at 113). Text gains x/align/sx/sy/bold; a pure width table
+  of Minecraft's font (most glyphs 5+1, i 1, l 2, t 3, I 3, f 4, k 4, space 3, ',' '.' '!' ':' 1); PosterHand draws the bust quads
+  (RenderType.text(skin), u/64) and the texts with their own sx/sy; a new tools/preview/PosterShots with a 5x7 pixel font like
+  Minecraft's (a skin from textures/piece/npc/pirate_5.png) to judge it. Delivery: BountyPosters.check publishes the bounty every 5
+  days as now, but the seagull and the poster only when PieceRules.rank(PIRATE, new) > rank(PIRATE, posted) (/hexpiece poster
+  still posts at once).
+
+### 7i. 4.6.1 BUILT: ships as the world's blocks at anchor (the owner's item 16 and their choice)
+- ship/Mooring (each ship tick after her step, ShipServer.tick): a player's ship anchored and still ANCHORED 40 ticks, or still
+  with no pilot LEFT 400 ticks, a side's ship with ship.mooring set: swings to the nearest quarter (SWING 0.012 rad a tick, square
+  within SQUARE 0.008: no visible turn at docking), then ShipAssembly.dockAt(ship, null) (her riders let go where they stood,
+  her dry inside drained, the entity gone); no room: stillTicks = -RETRY 600. Players aboard told. Using a helm block launches as
+  before (ShipHelmBlock.use), or, at a side's ship's helm at anchor, NpcShips.helmUsed weighs her anchor.
+- ShipAssembly: launched(level, helm, player|null, defaultBow) returns the ship (launch() wraps it); everything standing on her
+  boards (players, ShipCrowd.boards mobs and items, not only players); dockAt returns Docked(places, helm); clear(level, places)
+  takes a docked ship's blocks out (chunks loaded through LevelReader.getChunk, the sea let back: fillSea).
+- NpcShips.Npc: ship (null at anchor), moored (her blocks' places), helmAt, mx/my/mz (her middle), guns (her cannons' places),
+  phaseUntil, level; at(), distanceSq(). phases() every 20 ticks with a player within STEER_NEAR: sailing past phaseUntil, no
+  foe, open sea: ship.mooring (sail() then furls and anchors her); no room to dock: sails on (600 ticks); at anchor past
+  phaseUntil, or an enemy ship within ShipDuel.RANGE: weigh() (launched from helmAt, tagged, crew retagged, course = heading).
+  ANCHOR 2400..6000 ticks, SAIL 1200..3600; a new ship sails 600..1800 first. moored() records her on docking.
+  mooredIntegrity: her places counted (loaded); under INTEGRITY x hull: lifted from her helm (or any block left), the rest cleared,
+  sinking. remove() (GONE_AFTER far, ServerStoppingEvent: stopping()) takes her blocks out with clear().
+- NpcShips.heading(ship) = yaw + atan2(-bowZ, bowX): a ship weighed from anchor has her helm's bow (any quarter of her grid): course
+  and ShipDuel.course now take her heading, not her yaw (she would sail sideways); deckSpot(grid, pick): leaps land on a free deck
+  cell of her grid as it is (crewSpots was the plan's frame).
+- fireAtWill() (the owner: "npcs should also fire the cannons when needed!"): every 20 ticks with a player near, when her shot is
+  due and she has no duel: the nearest within FIRE_RANGE 60 and past NEAR_SHOT 8 of: enemy players (enemyPlayer, or her striker
+  within 2400 ticks), not aboard her; enemy ships. fireShip (her grid's cannons) or fireMoored (her world cannons, Cannons.fromWorld)
+  through lay() (ShipDuel.elevation and flight, the lead, the scatter, CannonAim.aim). The duel's fire is fireShip too.
+- Flying (the owner: "I cant fly around the boat"): ShipClient.board never boards one flying (abilities.flying) or gliding
+  (isFallFlying, proven by HexGhoul's list); aboard, one who may fly double-taps jump (within 7 ticks) to take off: C2SShip.FLY (10)
+  lets them go where they stand, flying.
+- Commands: /hexpiece ship anchor | sail (NpcShips.command: the nearest side's ship within 128).
+- ShipTests.anchoring (the swing, heading = bow on every axis, deck spots on her grid and turned a quarter).
+- STILL OPEN from item 16 (sailing, not at anchor): fruit energy projectiles that do not explode pass through a sailing ship (only
+  explosions break her: ConquerorAura.exploded, cannonballs); walking on a sailing deck is still the ship's own (ShipRider). The
+  owner chose real blocks at anchor for these; if they want more while sailing, ask.
 - NOT seen in game (only the owner can).
 
 ## 5. This session's tools and how-tos
