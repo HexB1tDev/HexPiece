@@ -65,32 +65,22 @@ public final class RyouTests {
     }
 
     /**
-     * 4.1.1: the start menu's four pages, the Ryou colour last (the Haki colour's page gone: no more choosing); a player who set sail
-     * before it gets the Ryou colour's page alone.
+     * 4.4.8 (the owner: "No longer to pick Ryou color at the start. (remove that menu)"): the start menu's three pages, no colour page
+     * (neither the Haki colour's, 4.1.1, nor the Ryou colour's); the style picked, Set Sail. The Ryou colours themselves stay (the
+     * Conqueror's will gives one).
      */
     static void creation() {
         com.hexhaki.piece.ui.CreationView.State state = new com.hexhaki.piece.ui.CreationView.State();
-        Check.that(com.hexhaki.piece.ui.CreationView.STEPS.length == 4 && com.hexhaki.piece.ui.CreationView.RYOU == 3,
-            "four pages, the Ryou colour last");
+        Check.that(com.hexhaki.piece.ui.CreationView.STEPS.length == 3, "three pages");
         for (String step : com.hexhaki.piece.ui.CreationView.STEPS) {
-            Check.that(!step.contains("Haki"), "no Haki colour page: " + step);
+            Check.that(!step.contains("Haki") && !step.contains("Ryou") && !step.toLowerCase().contains("colour"), "no colour page: " + step);
         }
         state.step = 2;
         state.gender = com.hexhaki.piece.Gender.MALE;
         state.faction = com.hexhaki.piece.Faction.PIRATE;
-        state.style = com.hexhaki.piece.style.FightingStyle.SWORDSMAN;
-        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next") && state.step == com.hexhaki.piece.ui.CreationView.RYOU,
-            "the style picked: on to the Ryou colour");
-        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no Ryou colour picked: no setting sail");
-        com.hexhaki.piece.ui.CreationView.click(state, "pick:1");
-        Check.that(state.ryou == com.hexhaki.piece.haki.RyouColour.PURPLE_BLACK && com.hexhaki.piece.ui.CreationView.click(state, "next"),
-            "picked: Set Sail");
-        com.hexhaki.piece.ui.CreationView.State only = com.hexhaki.piece.ui.CreationView.State.colourOnly();
-        com.hexhaki.piece.ui.CreationView.click(only, "back");
-        Check.that(only.step == com.hexhaki.piece.ui.CreationView.RYOU, "the Ryou page alone has nowhere further back to go");
-        com.hexhaki.piece.ui.CreationView.click(only, "pick:6");
-        Check.that(com.hexhaki.piece.ui.CreationView.click(only, "next") && only.ryou == com.hexhaki.piece.haki.RyouColour.GOLD,
-            "and sends the Ryou colour");
+        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no style picked: no setting sail");
+        com.hexhaki.piece.ui.CreationView.click(state, "pick:0");
+        Check.that(state.style.choice() && com.hexhaki.piece.ui.CreationView.click(state, "next"), "the style picked: Set Sail");
         com.hexhaki.piece.haki.RyouColour[] ryous = com.hexhaki.piece.haki.RyouColour.values();
         String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold"};
         Check.that(ryous.length == 7, "the owner's seven Ryou colours");
@@ -99,12 +89,6 @@ public final class RyouTests {
             Check.that(ryous[i].display.equals(names[i]) && bands.add(ryous[i].band), "named by its colours, its band its own: " + names[i]);
             Check.that(com.hexhaki.piece.haki.RyouColour.byBand(0xFF000000 | ryous[i].band) == ryous[i]
                 && com.hexhaki.piece.haki.RyouColour.byCode(ryous[i].code()) == ryous[i], names[i] + " found again");
-        }
-        com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CreationView.Layout.of(427, 240);
-        for (int i = 0; i < 7; i++) {
-            int[] box = l.colourCardsForTests()[i];
-            Check.that(box[0] >= l.x0() && box[2] <= l.x1() && box[2] - box[0] >= 40 && box[3] - box[1] >= 40,
-                "colour card " + i + " fits a small screen");
         }
     }
 

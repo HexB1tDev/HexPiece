@@ -13,13 +13,12 @@ import com.hexhaki.piece.style.StyleMove;
  * you fight (the four styles, their moves). Back and Next under it; the last page's Next is "Set Sail".
  */
 public final class CreationView {
-    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?", "What colour is your Ryou?"};
     /**
-     * 3.6.0: the Ryou colour's page (the owner: "also add a menu to pick the Ryou color"), the last. 4.1.1 (the owner: "from now on the
-     * conqueror haki color picking is removed"): the Haki colour's page (3.6.0's fourth) is gone: every Conqueror's Haki is red with a
-     * pure black core (haki/HakiColour), the Itsumade's its own.
+     * 3.6.0 added a Ryou colour's page (the owner: "also add a menu to pick the Ryou color") and a Haki colour's (gone in 4.1.1). 4.4.8
+     * (the owner: "No longer to pick Ryou color at the start. (remove that menu)"): gone too; the three pages again (the Ryou colour is
+     * the Conqueror's will's: chosen by its questions when one unlocks the Conqueror's Haki).
      */
-    public static final int RYOU = 3;
+    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?"};
 
     /** What is picked so far and which page is open. */
     public static final class State {
@@ -27,26 +26,13 @@ public final class CreationView {
         public Gender gender = Gender.UNSET;
         public Faction faction = Faction.UNSET;
         public FightingStyle style = FightingStyle.NONE;
-        /** 3.6.0: the Ryou colour (null until picked). */
-        public com.hexhaki.piece.haki.RyouColour ryou;
-        /** 3.6.0: a player who set sail before the choice existed: the Ryou colour's page alone. */
-        public boolean colourOnly;
 
         public boolean pageDone() {
             return switch (this.step) {
                 case 0 -> this.gender.choice();
                 case 1 -> this.faction.choice();
-                case 2 -> this.style.choice();
-                default -> this.ryou != null;
+                default -> this.style.choice();
             };
-        }
-
-        /** 3.6.0: the Ryou colour's page alone (for a player who already set sail). */
-        public static State colourOnly() {
-            State state = new State();
-            state.colourOnly = true;
-            state.step = RYOU;
-            return state;
         }
     }
 
@@ -74,32 +60,6 @@ public final class CreationView {
 
         int[] next() {
             return new int[] {this.x1 - 102, this.y1 - 24, this.x1 - 12, this.y1 - 8};
-        }
-
-        /** 3.6.0: the Ryou colours' cards: four over three, the lower row centred. */
-        int[][] colourCards() {
-            int count = com.hexhaki.piece.haki.RyouColour.values().length;
-            int gap = 8;
-            int left = this.x0 + 14;
-            int right = this.x1 - 14;
-            int w = (right - left - gap * 3) / 4;
-            int rowH = (this.contentBottom() - this.contentTop() - gap) / 2;
-            int[][] cards = new int[count][];
-            for (int i = 0; i < count; i++) {
-                int row = i < 4 ? 0 : 1;
-                int col = i < 4 ? i : i - 4;
-                int inRow = row == 0 ? 4 : count - 4;
-                int start = left + (right - left - (inRow * w + (inRow - 1) * gap)) / 2;
-                int x = start + col * (w + gap);
-                int y = this.contentTop() + row * (rowH + gap);
-                cards[i] = new int[] {x, y, x + w, y + rowH};
-            }
-            return cards;
-        }
-
-        /** The colour cards, for the tests. */
-        public int[][] colourCardsForTests() {
-            return this.colourCards();
         }
 
         /** The cards of a page: {x0, y0, x1, y1} each. */
@@ -132,7 +92,7 @@ public final class CreationView {
         if (inside(layout.next(), x, y)) {
             return "next";
         }
-        int[][] cards = state.step >= RYOU ? layout.colourCards() : layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
+        int[][] cards = layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
         for (int i = 0; i < cards.length; i++) {
             if (inside(cards[i], x, y)) {
                 return "pick:" + i;
@@ -147,12 +107,12 @@ public final class CreationView {
             return false;
         }
         if (what.equals("back")) {
-            state.step = Math.max(state.colourOnly ? RYOU : 0, state.step - 1);
+            state.step = Math.max(0, state.step - 1);
         } else if (what.equals("next")) {
             if (!state.pageDone()) {
                 return false;
             }
-            if (state.step == RYOU) {
+            if (state.step == STEPS.length - 1) {
                 return true;
             }
             state.step++;
@@ -161,9 +121,7 @@ public final class CreationView {
             switch (state.step) {
                 case 0 -> state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
                 case 1 -> state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
-                case 2 -> state.style = FightingStyle.choices()[Math.max(0, Math.min(FightingStyle.choices().length - 1, index))];
-                default -> state.ryou = com.hexhaki.piece.haki.RyouColour.values()[Math.max(0,
-                    Math.min(com.hexhaki.piece.haki.RyouColour.values().length - 1, index))];
+                default -> state.style = FightingStyle.choices()[Math.max(0, Math.min(FightingStyle.choices().length - 1, index))];
             }
         }
         return false;
@@ -179,7 +137,7 @@ public final class CreationView {
         // the title over the scroll
         c.bigCentered("SET SAIL", l.width / 2, Math.max(4, l.y0 - 24), PirateUi.GOLD, true, 2.0F);
         PirateUi.parchment(c, l.x0, l.y0, l.x1, l.y1);
-        // the page header: four steps along a rope (the Ryou colour the fourth)
+        // the page header: the steps along a rope
         int stepsY = l.y0 + 8;
         int span = (l.x1 - l.x0 - 60) / STEPS.length;
         for (int i = 0; i < STEPS.length; i++) {
@@ -197,18 +155,15 @@ public final class CreationView {
         switch (state.step) {
             case 0 -> genders(c, l, state, hover);
             case 1 -> flags(c, l, state, hover, time);
-            case 2 -> styles(c, l, state, hover);
-            default -> ryous(c, l, state, hover, time);
+            default -> styles(c, l, state, hover);
         }
         int[] back = l.back();
         int[] next = l.next();
-        PirateUi.ropeButton(c, back[0], back[1], back[2], back[3], "Back", "back".equals(hover), state.step > (state.colourOnly ? RYOU : 0));
-        PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == RYOU ? (state.colourOnly ? "Choose" : "Set Sail!") : "Next",
-            "next".equals(hover), state.pageDone());
-        String colour = "Ryou " + (state.ryou == null ? "?" : state.ryou.display);
-        String summary = state.colourOnly ? colour : (state.gender.choice() ? state.gender.display() : "?") + "  /  "
-            + (state.faction.choice() ? state.faction.display() : "?") + "  /  " + (state.style.choice() ? state.style.display() : "?")
-            + "  /  " + colour;
+        PirateUi.ropeButton(c, back[0], back[1], back[2], back[3], "Back", "back".equals(hover), state.step > 0);
+        PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == STEPS.length - 1 ? "Set Sail!" : "Next", "next".equals(hover),
+            state.pageDone());
+        String summary = (state.gender.choice() ? state.gender.display() : "?") + "  /  " + (state.faction.choice() ? state.faction.display()
+            : "?") + "  /  " + (state.style.choice() ? state.style.display() : "?");
         c.centered(c.fit(summary, next[0] - back[2] - 10), (back[2] + next[0]) / 2, l.y1 - 20, PirateUi.INK_SOFT, false);
     }
 
@@ -311,65 +266,4 @@ public final class CreationView {
             c.wrap(style.blurb(), b[0] + 5, y + 5, w, PirateUi.INK_SOFT, 9, Math.max(2, (b[3] - y - 10) / 9));
         }
     }
-
-    /**
-     * 3.6.0: the seven Ryou colours (haki/RyouColour), each a card with its name and a coated fist in it as the game draws one: glossy
-     * black, a hot rim at its edge, the band in the colour, the haze beyond (Purple & Black's black smoke, Red & Orange's orange).
-     */
-    static void ryous(UiCanvas c, Layout l, State state, String hover, double time) {
-        com.hexhaki.piece.haki.RyouColour[] options = com.hexhaki.piece.haki.RyouColour.values();
-        int[][] cards = l.colourCards();
-        for (int i = 0; i < options.length; i++) {
-            int[] b = cards[i];
-            com.hexhaki.piece.haki.RyouColour colour = options[i];
-            PirateUi.card(c, b[0], b[1], b[2], b[3], state.ryou == colour, ("pick:" + i).equals(hover), 0xFF000000 | colour.band);
-            int cx = (b[0] + b[2]) / 2;
-            c.centered(c.fit(colour.display, b[2] - b[0] - 6), cx, b[1] + 6, PirateUi.INK, false);
-            int top = b[1] + 18;
-            int bottom = b[3] - 6;
-            c.gradient(b[0] + 5, top, b[2] - 5, bottom, 0xFF141821, 0xFF262B36);
-            fist(c, cx, (top + bottom) / 2, Math.min(b[2] - b[0], bottom - top) * 0.22F, colour, time + i);
-        }
-    }
-
-    /** A coated fist and forearm (a black block, rounded) in its glow: haze, band, hot rim, black, a glint on the knuckles. */
-    static void fist(UiCanvas c, int cx, int cy, float size, com.hexhaki.piece.haki.RyouColour colour, double time) {
-        int band = 0xFF000000 | colour.band;
-        int haze = colour.haze;
-        int hot = BoltMeshColours.hot(colour.band);
-        float breathe = (float) (1.0 + 0.06 * Math.sin(time * 2.0));
-        // the haze: many faint layers, so it fades out softly (each drawn over the last, the inner ones in the band)
-        for (int k = 0; k < 8; k++) {
-            float reach = 2.3F - k * 0.13F;
-            int alpha = 0x10 + k * 0x06;
-            int tint = k < 5 ? haze : band & 0xFFFFFF;
-            box(c, cx, cy, size * reach * (k < 5 ? breathe : 1.0F), alpha << 24 | tint);
-        }
-        box(c, cx, cy, size * 1.18F, band);
-        box(c, cx, cy, size * 1.08F, 0xFF000000 | hot);
-        box(c, cx, cy, size, 0xFF0B0A0E);
-        // the forearm up from the fist, black, its glow fading up it
-        c.fill(cx - (int) (size * 0.55F), cy - (int) (size * 2.4F), cx + (int) (size * 0.55F), cy - (int) size, 0xFF0B0A0E);
-        c.fill(cx - (int) (size * 0.55F) - 2, cy - (int) (size * 2.4F), cx - (int) (size * 0.55F), cy - (int) size, 0x80000000 | (band & 0xFFFFFF));
-        c.fill(cx + (int) (size * 0.55F), cy - (int) (size * 2.4F), cx + (int) (size * 0.55F) + 2, cy - (int) size, 0x80000000 | (band & 0xFFFFFF));
-        c.fill(cx - (int) (size * 0.6F), cy - (int) (size * 0.75F), cx - (int) (size * 0.1F), cy - (int) (size * 0.55F), 0xFFDCE2EC);
-    }
-
-    /** A square of half-side {@code half} round ({@code cx}, {@code cy}), its corners cut (a rounded block). */
-    static void box(UiCanvas c, int cx, int cy, float half, int argb) {
-        float cut = half * 0.3F;
-        c.polygon(new float[] {cx - half + cut, cx + half - cut, cx + half, cx + half, cx + half - cut, cx - half + cut, cx - half, cx - half},
-            new float[] {cy - half, cy - half, cy - half + cut, cy + half - cut, cy + half, cy + half, cy + half - cut, cy - half + cut}, argb);
-    }
-
-    /** The rim's hot colour for a band: most of the way to white (as the arms' glow draws it). */
-    static final class BoltMeshColours {
-        static int hot(int rgb) {
-            int r = (rgb >> 16) & 255;
-            int g = (rgb >> 8) & 255;
-            int b = rgb & 255;
-            return (int) (r + (255 - r) * 0.72) << 16 | (int) (g + (255 - g) * 0.72) << 8 | (int) (b + (255 - b) * 0.72);
-        }
-    }
-
 }

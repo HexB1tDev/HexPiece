@@ -15,14 +15,13 @@ public final class CreationScreen extends Screen {
     private final long openedAt = System.currentTimeMillis();
     private final CreationView.State state;
 
-    public CreationScreen(boolean colourOnly) {
+    public CreationScreen() {
         super(Component.m_237113_("Set Sail"));
-        this.state = colourOnly ? CreationView.State.colourOnly() : new CreationView.State();
+        this.state = new CreationView.State();
     }
 
     void send() {
-        PieceNetwork.toServer(new C2SCreate(this.state.gender.ordinal(), this.state.faction.ordinal(), this.state.style.ordinal(),
-            this.state.ryou == null ? 0 : this.state.ryou.code()));
+        PieceNetwork.toServer(new C2SCreate(this.state.gender.ordinal(), this.state.faction.ordinal(), this.state.style.ordinal()));
     }
 
     private CreationView.Layout layout() {

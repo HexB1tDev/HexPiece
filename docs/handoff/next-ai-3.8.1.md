@@ -2912,3 +2912,12 @@ was reached while working and has been reset: continue from where it stopped.)
   1.5: roaming its head keeps 8.6 to 10.5 under, about as deep as before). LordTests: sizes 3.5 to 5, 60 to 95 blocks long.
   tools/lord_preview.py at the new sizes (its box 6 x 4): docs/images/lord-size-4.4.7.png.
 - NEXT: 113 items 3-5 (4.4.8 no Ryou colour menu, 4.4.9 the Conqueror's will by questions, 4.5.0 the more epic release).
+
+## 119. 4.4.8: no Ryou colour menu at the start (113 item 3)
+- 4.4.7's runs: Build #359, Release #238 GREEN.
+- ui/CreationView: STEPS three again (RYOU, State.ryou, colourOnly, colourCards, ryous/fist/box gone); the third page's Next is "Set
+  Sail!". C2SCreate without the Ryou byte; S2COpenCreation(again) only; ProfileServer.create without a Ryou (and coloured() gone: no login
+  prompt for a player without one); CreationScreen(); PieceNetwork PROTOCOL 32. RyouTests.creation: three pages, no colour page.
+- Kept: haki/RyouColour (its seven colours; the will gives one in 4.4.9), RyouServer.AURA and chooseRyou (a colour already picked stays
+  until the will sets it; none: the glow in the Haki colour, as before).
+- NEXT: 4.4.9 the Conqueror's will by questions (113 item 4; update CLAUDE.md's colour rule), then 4.5.0 the more epic release.

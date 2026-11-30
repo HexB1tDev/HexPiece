@@ -53,20 +53,13 @@ public final class ProfileServer {
     }
 
     /** The start menu's picks: kept, the player told, everyone who sees them told. Refused once set sail (an operator can reset). */
-    public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style,
-                              com.hexhaki.piece.haki.RyouColour ryou) {
+    public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
         CompoundTag root = root(player);
         if (root.m_128471_("Chosen")) {
-            // 3.6.0: one who set sail before the Ryou colour could be chosen picks it once (its page alone)
-            if (ryou != null && !coloured(player)) {
-                RyouServer.chooseRyou(player, ryou);
-                player.m_5661_(Component.m_237113_("Your Ryou: " + ryou.display + "."), false);
-                return;
-            }
             player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hexpiece reset."), false);
             return;
         }
-        if (!gender.choice() || !faction.choice() || !style.choice() || ryou == null) {
+        if (!gender.choice() || !faction.choice() || !style.choice()) {
             PieceNetwork.sendTo(player, new S2COpenCreation(true));
             return;
         }
@@ -75,19 +68,9 @@ public final class ProfileServer {
         root.m_128405_("Style", style.code());
         root.m_128379_("Chosen", true);
         RyouServer.ensure(player);
-        RyouServer.chooseRyou(player, ryou);
         sync(player);
         String side = faction == Faction.PIRATE ? "a pirate" : "a marine";
-        player.m_5661_(Component.m_237113_("You set sail as " + side + ", fighting with " + style.display() + ", your Ryou " + ryou.display
-            + "."), false);
-    }
-
-    /**
-     * 3.6.0: has {@code player} chosen their Ryou colour? (4.1.1: the Haki colour is no longer chosen: the Conqueror's red for everyone,
-     * server/RyouServer.color.)
-     */
-    public static boolean coloured(ServerPlayer player) {
-        return com.hexhaki.piece.haki.RyouColour.byCode(root(player).m_128451_(RyouServer.AURA)) != null;
+        player.m_5661_(Component.m_237113_("You set sail as " + side + ", fighting with " + style.display() + "."), false);
     }
 
     public static void reset(ServerPlayer player) {
@@ -220,9 +203,6 @@ public final class ProfileServer {
             sync(player);
             if (!of(player).chosen()) {
                 PieceNetwork.sendTo(player, new S2COpenCreation(false));
-            } else if (!coloured(player)) {
-                // 3.6.0: set sail before the Ryou colour could be chosen: its page alone
-                PieceNetwork.sendTo(player, new S2COpenCreation(false, true));
             }
         }
     }
