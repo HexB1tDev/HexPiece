@@ -2627,4 +2627,26 @@ lowered poses, spun on the hand, a running animation).
   inside is kept dry). Render: docs/images/ship-dry-hold-4.3.9.png (the layer under the waterline at three headings: her hold all
   taken out; the water left only inside her walls; the steps of missing water along a turned hull's outside named and left).
 - Proven: BlockPos.asLong(x, y, z) m_121882_, MutableBlockPos.set(long) m_122188_.
-- NEXT: 107 item 2 (building, breaking and using blocks on her at sea) as 4.4.0, then items 3-6.
+- 4.3.9's runs: Build #351, Release #230 GREEN.
+- NEXT: 107 item 2 (building, breaking and using blocks on her at sea) as 4.4.0 (IN PROGRESS: section 109), then items 3-6.
+
+## 109. 4.4.0 (IN PROGRESS): building, breaking and using blocks on her at sea (107 item 2)
+The plan (keep this current while working):
+- Grid edits on the server (ShipAssembly.edit): a cell set or cleared; the grid grows when a block goes outside her box (offset
+  ox, oy, oz); her new grid's centre of mass placed so her blocks stay where they are in the world (the new physics' x, y, z =
+  old.toWorld(newCom - offset)); riders, block entities and the helm cell moved by the offset; the whole grid re-sent
+  (S2CShipGrid with the offset; clients shift their riders, their own rider and her drawn states the same way).
+- Breaking: the client (attack on her block) starts it (C2SShip START_BREAK), counts the progress each tick while the attack key is
+  held on the same block (BlockState.getDestroyProgress with the "not on the ground" and "under water" penalties taken out: riders
+  stand on her, not on the world), sends BREAK; the server checks the time (at least 0.4 of what it should take), drops the block's
+  loot (Block.getDrops with its block entity) and a container's contents, plays levelEvent 2001; never the helm (dock first). The
+  cracks: S2CShipEvent BREAKING (cell, stage) to everyone who sees her, drawn by ShipRenderer (renderBreakingTexture through a
+  SheetedDecalTextureGenerator on ModelBakery.DESTROY_TYPES).
+- Placing and using (C2SShipUse: cell, face, hand, the hit point in her frame): not sneaking, her block used if it can be: doors,
+  trapdoors, fence gates (OPEN, a door's other half with it), levers (POWERED), chests/trapped chests (double ones joined, as the game
+  does: the RIGHT half first), barrels (SimpleContainer kept per cell while she sails, saved into her block entity's tag on every
+  change), ender chests (one's own), crafting tables (ContainerLevelAccess.NULL); else a block in the hand placed against the clicked
+  face: getStateForPlacement in a virtual place high in the sky (y = build height - 20, the target's world x and z), the player's yaw
+  turned into her frame for the call; null -> its default state; torches on a side -> their wall torches facing out; a FACING block
+  that could not be placed -> facing out of the clicked face; never waterlogged; its shape updated against her neighbours both ways
+  (fences, panes, walls, stairs join); a door's upper half placed with it; beds refused at sea (dock to place them).
