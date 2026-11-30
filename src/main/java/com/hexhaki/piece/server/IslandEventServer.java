@@ -135,7 +135,7 @@ public final class IslandEventServer {
         String name;
         String colour;
         if (who instanceof SeaFighter fighter) {
-            name = SeaRules.title(fighter.faction(), fighter.rank()) + " " + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(),
+            name = fighter.title() + " " + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(),
                 fighter.female());
             colour = fighter.faction() == Faction.MARINE ? "§9" : "§c";
         } else if (who instanceof Civilian civilian) {

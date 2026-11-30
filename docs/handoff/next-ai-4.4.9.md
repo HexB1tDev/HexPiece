@@ -21,7 +21,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.9 | the Conqueror's will by questions (section 3) | Build #362, Release #240 |
 | 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | Build #363, Release #241 |
 | 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
-| 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | pushed; runs: see 7b |
+| 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | Build #366 green; Release #243 was running |
+| 4.5.3 | NPC ranks by rarity (section 7c) | pushed |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -268,7 +269,16 @@ LogbookView shows it in the P menu; WantedServer/WantedView are the island wante
 - Renders: docs/images/gull-4.5.2.png (close up), gull-over-4.5.2.png (gliding in over the player), poster-icon-4.5.2.png.
 - WorldTests.posters: the days, the flight (over the player at the drop, in and out on opposite sides, climbing away, faded at the
   end), the sheet.
-- 4.5.2's runs: (fill in once green)
+- 4.5.2's runs: Build #366 GREEN; Release #243 was still running when 4.5.3 was pushed (check it).
+
+### 7c. 4.5.3 BUILT (item 3): NPC ranks
+- npc/SeaRules: seaRank(tier, roll) (tier 0 -> 0 or 1, 1 -> 2 or 3, 2 -> 4 or 5; the higher with HIGHER 0.3/0.3/0.22; never >= LOCKED),
+  tierOf, seaTitle (pirate "\u2620 " + rank name, marine the rank name), health (the tier's, x1.2 for the higher of the pair).
+  The tiers' rarity is the patrol's (grunts, sometimes an officer, now and then a captain), unchanged.
+- SeaNpc.seaRank() (default tier x 2); SeaFighter keeps its own ("Rank" in its saved data; old ones rolled once on load), named by
+  it; NpcSides.rankIfEnemy returns it; StyleServer: renownForRank(it). IslandEventServer names fighters by it.
+- NpcTests.seaRanks: inside the tier, never locked, each rank rarer than the one under it (sampled), titles, health, worth.
+- NEXT: 4.5.4+ the ships (item 4): PLAN FIRST (write it here), then build in steps.
 
 ## 5. This session's tools and how-tos
 

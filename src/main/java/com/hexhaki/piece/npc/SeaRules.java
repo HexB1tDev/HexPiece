@@ -82,6 +82,37 @@ public final class SeaRules {
         return fit.get(Math.floorMod(pick, fit.size()));
     }
 
+    /**
+     * 4.5.3 (the owner: "Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher
+     * their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only"): an
+     * NPC's rank in the players' tables (PieceRules: 0 Grunt or Recruit to 5 Warlord or Vice Admiral; never the locked four), inside its
+     * look's tier (a grunt's look Grunt or Novice, Recruit or Seaman; an officer's Rookie or Dangerous, Petty Officer or Lieutenant; a
+     * captain's Super-Nova or Warlord, Captain or Vice Admiral), the higher of the two the rarer ({@link #HIGHER}); the tiers themselves
+     * are rarer upward (a patrol's grunts, sometimes an officer, now and then a captain: {@link #patrol}).
+     */
+    public static final double[] HIGHER = {0.3, 0.3, 0.22};
+
+    public static int seaRank(int tier, double roll) {
+        int t = Math.max(0, Math.min(2, tier));
+        return Math.min(com.hexhaki.piece.PieceRules.LOCKED - 1, 2 * t + (roll < HIGHER[t] ? 1 : 0));
+    }
+
+    /** The look tier (0 grunt, 1 officer, 2 captain) an NPC rank belongs to. */
+    public static int tierOf(int seaRank) {
+        return Math.max(0, Math.min(2, seaRank / 2));
+    }
+
+    /** An NPC's name: its rank in the players' table (a pirate's with the skull tag, as the players' title before their name). */
+    public static String seaTitle(Faction side, int seaRank) {
+        String name = com.hexhaki.piece.PieceRules.rankName(side, Math.max(0, Math.min(com.hexhaki.piece.PieceRules.LOCKED - 1, seaRank)));
+        return side == Faction.PIRATE ? com.hexhaki.piece.PieceRules.PIRATE_TAG + " " + name : name;
+    }
+
+    /** Its health: its tier's, a fifth more for the higher rank of the tier. */
+    public static double health(int seaRank) {
+        return HEALTH[tierOf(seaRank)] * (seaRank % 2 == 1 ? 1.2 : 1.0);
+    }
+
     public static String title(Faction side, int rank) {
         return TITLES[side == Faction.MARINE ? 1 : 0][Math.max(0, Math.min(2, rank))];
     }

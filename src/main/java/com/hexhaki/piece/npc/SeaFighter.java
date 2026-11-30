@@ -279,17 +279,37 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         this.setup(look, style, style.sword() ? SeaRules.katana(SeaRules.rankOf(look), this.m_217043_().m_188503_(64)) : null);
     }
 
+    /** 4.5.3: its rank in the players' tables (SeaRules.seaRank; -1 before setup). */
+    private int seaRank = -1;
+
+    @Override
+    public int seaRank() {
+        return this.seaRank >= 0 ? this.seaRank : this.rank() * 2;
+    }
+
+    /** 4.5.3: its name (its rank). */
+    public String title() {
+        return SeaRules.seaTitle(this.faction(), this.seaRank());
+    }
+
     public void setup(int look, FightingStyle style, Katana katana) {
+        this.setup(look, style, katana, -1);
+    }
+
+    /** As above, with its rank ({@code seaRank} -1: rolled within its look's tier, the higher rarer). */
+    public void setup(int look, FightingStyle style, Katana katana, int seaRank) {
         int rank = SeaRules.rankOf(look);
+        this.seaRank = seaRank >= 0 && SeaRules.tierOf(seaRank) == rank ? seaRank : SeaRules.seaRank(rank, this.m_217043_().m_188500_());
         this.f_19804_.m_135381_(LOOK, look);
         this.f_19804_.m_135381_(STYLE, style.ordinal());
         this.f_19804_.m_135381_(KATANA, katana == null ? 0 : katana.ordinal() + 1);
-        this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.HEALTH[rank]);
+        this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank));
         this.m_21051_(Attributes.f_22279_).m_22100_(SeaRules.SPEED[rank]);
         this.m_21153_(this.m_21233_());
-        this.m_6593_(Component.m_237113_(SeaRules.title(this.faction(), rank)));
+        this.m_6593_(Component.m_237113_(this.title()));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", look);
+        saved.m_128405_("Rank", this.seaRank);
         saved.m_128405_("Style", style.code());
         saved.m_128405_("Katana", katana == null ? -1 : katana.ordinal());
         this.getPersistentData().m_128365_(SAVED, saved);
@@ -325,7 +345,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
             if (style.sword() && katana == null) {
                 katana = SeaRules.katana(SeaRules.rankOf(saved.m_128451_("Look")), this.m_217043_().m_188503_(64));
             }
-            this.setup(saved.m_128451_("Look"), style, katana);
+            this.setup(saved.m_128451_("Look"), style, katana, saved.m_128441_("Rank") ? saved.m_128451_("Rank") : -1);
         } else {
             FightingStyle[] styles = SeaRules.styles(this.faction());
             this.setup(SeaRules.look(0, this.m_217043_().m_188503_(16)), styles[this.m_217043_().m_188503_(styles.length)]);

@@ -432,7 +432,7 @@ public final class StyleServer {
         }
         int rank = NpcSides.rankIfEnemy(event.getEntity(), side);
         if (rank >= 0) {
-            ProfileServer.addRenown(killer, PieceRules.renownFor(side, rank));
+            ProfileServer.addRenown(killer, PieceRules.renownForRank(rank)); // 4.5.3: by its rank, as a player's
         }
     }
 

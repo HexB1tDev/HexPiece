@@ -11,7 +11,7 @@ public final class NpcSides {
 
     public static int rankIfEnemy(LivingEntity entity, Faction side) {
         if (entity instanceof SeaNpc npc && npc.faction() == side.enemy()) {
-            return npc.rank();
+            return npc.seaRank(); // 4.5.3: its rank in the players' tables
         }
         return -1;
     }

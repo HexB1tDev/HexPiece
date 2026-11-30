@@ -10,6 +10,7 @@ import java.nio.file.Path;
 /** 2.1.1: the pirates' and marines' looks, ranks, patrols and styles. */
 public final class NpcTests {
     public static void main(String[] args) {
+        seaRanks();
         gestures();
         gestureClearance();
         for (String side : new String[] {"pirate", "marine"}) {
@@ -199,5 +200,27 @@ public final class NpcTests {
             float[][] mid = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks * 0.5F);
             Check.that(mid[2][com.hexhaki.piece.npc.GesturePose.WEIGHT] > 0.99F, g + ": fully shown in its middle");
         }
+    }
+
+    /** 4.5.3: NPCs' ranks in the players' tables, inside their look's tier, the higher rarer, never the locked four. */
+    static void seaRanks() {
+        int[] seen = new int[PieceRules.RANKS];
+        java.util.Random random = new java.util.Random(7);
+        for (int i = 0; i < 30000; i++) {
+            double patrol = random.nextDouble();
+            for (int tier : SeaRules.patrol(patrol, random.nextDouble())) {
+                int rank = SeaRules.seaRank(tier, random.nextDouble());
+                Check.that(SeaRules.tierOf(rank) == tier && rank < PieceRules.LOCKED, "inside its tier, never a locked rank");
+                seen[rank]++;
+            }
+        }
+        for (int r = 1; r < PieceRules.LOCKED; r++) {
+            Check.that(seen[r] > 0 && seen[r] < seen[r - 1], "rank " + r + " rarer than " + (r - 1) + " (" + seen[r] + " < " + seen[r - 1] + ")");
+        }
+        Check.that(seen[PieceRules.LOCKED] == 0 && seen[PieceRules.LOCKED + 1] == 0, "no Emperor, King, Admiral or Fleet Admiral");
+        Check.that(SeaRules.seaTitle(com.hexhaki.piece.Faction.PIRATE, 4).equals(PieceRules.PIRATE_TAG + " Super-Nova")
+            && SeaRules.seaTitle(com.hexhaki.piece.Faction.MARINE, 5).equals("Vice Admiral"), "named by its rank, as a player's title");
+        Check.that(SeaRules.health(5) > SeaRules.health(4) && SeaRules.health(4) > SeaRules.health(3), "the higher, the tougher");
+        Check.that(PieceRules.renownForRank(5) > PieceRules.renownForRank(0), "and worth more");
     }
 }
