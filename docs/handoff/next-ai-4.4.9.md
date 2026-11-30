@@ -584,6 +584,30 @@ minimize lag and possible bugs"). One version a step, each released and green be
   reasonable Conqueror's mastery; a custom AI that behaves as he does in the story (calm, easygoing, protective, terrifyingly strong
   when roused: research him); the winner's cut-in card when he wins with his own lines (text, not voice: keep them short, in his
   manner; only brief iconic phrases, never long passages from the show); NOT spawned anywhere: only by /hexpiece shanks.
+- THE DESIGN (written at the stop, to build next; study server/ConquerorClash, ConquerorRelease, ConquerorStorm, haki/ConquerorWill,
+  ClashFinale, the cut-in, npc/SeaFighter, SwordServer and the Gryphon katana first):
+  1. npc/Shanks (a PathfinderMob like SeaFighter, its own EntityType "shanks", never in any spawner; /hexpiece shanks puts him
+     before the player). Twice a player's height and skinny: his model drawn at 2x height and ~1.6x width (not 2x: "don't make him
+     fat"), hitbox ~1.1 x 3.6, eye height to match; his skin from input/shanks/shanks-skin.zip into textures/piece/npc/shanks.png
+     (build.py's allowed new assets). Health and armour of the strongest (well over the Lord's), never despawns while near a player.
+  2. His look and moves: Ayato's ambient animations from the owner's HexGhoul repository (ask it be attached with add_repo if it is
+     not: read its player_animation clips and port the idle/ambient ones, upper body as POINT ONE's clip rules say), Gryphon at his
+     hip, its Saber category's animations (THE STANDING RULE), the Swordsman style's moves (SwordServer's cuts as an NPC: SeaFighter's
+     swordBrain is the model), Armament Haki on his blade, Observation (he side-steps telegraphed blows now and then).
+  3. His temper (the story's Shanks): calm and easygoing until someone threatens those near him or strikes him; he warns before he
+     fights (a line in chat), fights to stop, not to kill (he leaves a beaten player alive at low health and walks off), and anyone who
+     draws on him while his crew's flag is shown meets his full strength.
+  4. His Conqueror's Haki (the point): when a player within 24 blocks starts charging their Conqueror's release (ConquerorRelease's
+     charge), he starts charging his own at once (the same charge visuals, his will's colour: give him the KING or GOOD will's look,
+     ask the owner which); when the player lets go, he lets go the same tick: the clash begins as between two players (ConquerorClash
+     made to take an NPC party: its bar, the shatter, the bubble). His Haki is advanced: his side of the clash is scored as a player
+     with high Conqueror mastery (e.g. 85% of the maximum), so a player needs a reasonable mastery to win; a beaten player is stunned
+     as a clash loser is. He also releases on his own when several fight him at once.
+  5. His win card (the cut-in, ClashFinale): his picture (a stand-in figure from his skin as CutInPreview makes them) and a short line
+     in his manner (calm, a warning, a laugh): write original short lines in his voice; at most a few words of an iconic phrase, never
+     a quoted passage. Render and judge the card (CutInPreview), the clash, his size beside a player.
+
+## 5. This session's tools and how-tos
 - His skin: input/shanks/shanks-skin.zip (one 64x64 png). The owner: twice a player's size, skinny not fat; Ayato's (HexGhoul) ambient
   animations; Gryphon (the Saber category: see THE STANDING RULE); every move set including Haki; "the main point": he uses the
   Conqueror's Haki, so a player can clash with him as with a player (server/ConquerorClash is player against player now). The message
