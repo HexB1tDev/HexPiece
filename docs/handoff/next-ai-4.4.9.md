@@ -278,7 +278,37 @@ LogbookView shows it in the P menu; WantedServer/WantedView are the island wante
 - SeaNpc.seaRank() (default tier x 2); SeaFighter keeps its own ("Rank" in its saved data; old ones rolled once on load), named by
   it; NpcSides.rankIfEnemy returns it; StyleServer: renownForRank(it). IslandEventServer names fighters by it.
 - NpcTests.seaRanks: inside the tier, never locked, each rank rarer than the one under it (sampled), titles, health, worth.
-- NEXT: 4.5.4+ the ships (item 4): PLAN FIRST (write it here), then build in steps.
+- NEXT: 4.5.4+ the ships (item 4), by the plan in 7d.
+
+### 7d. THE PLAN for the pirate and marine ships (item 4, the owner's "Final dangerous step"; "this has to be very careful in order to
+minimize lag and possible bugs"). One version a step, each released and green before the next; render and judge every look.
+- What exists to build on: ship/ShipEntity (build(grid, palette, bow, helm, x, y, z): a ship from blocks, settled on the sea),
+  ShipGrid (pure blocks, mass, flood levels), ShipPhysics (buoyancy, rocking, ramming, hits), ShipAssembly (launch from placed blocks),
+  ShipCrowd (bodies aboard, boardBeside, landing), ShipDamage (explosions break her blocks; holed she floods and settles or sinks),
+  Cannons/Cannonball/CannonAim (cannons fire from the barrel), Wind and sails, ShipMesh (her faces cached: cheap to draw), Crew.
+- 4.5.4 THE SHIPS AT SEA: two plans made in code (pure, e.g. ship/ShipPlans: a pirate brig, black sails and a Jolly Roger; a marine
+  frigate, white sails with blue; planks hull, deck, masts, a cabin, a helm cell, 2 to 4 cannons; about 1,500 blocks or fewer),
+  rendered and judged (tools/preview: the grid drawn as blocks). Spawned in deep ocean only, 96 to 160 blocks from a player and 200
+  from any other ship, at most one per player's surroundings and four per world; not saved (removed when no player has been within
+  320 blocks for two minutes): nothing piles up. Each with 2 to 8 of its side's fighters (ranks by 7c's rarity, one of the top tier as
+  its captain), placed on her deck (ShipCrowd.boardBeside), held aboard (their wandering kept inside her deck; no path off her).
+  Physics and crews tick only while a player is within 160 blocks.
+- 4.5.5 SINKING: an NPC ship keeps its integrity (its hull blocks left over its hull at launch, and the sea in her); every block
+  broken counts (cannon fire and explosions already break them: ShipDamage; Haki releases and fruit moves that strike her: through
+  ShipDamage.blast where they explode, and a hit from a move's own blast near her); under a share (about 60%) or flooded past her
+  waterline she sinks: she lists and goes down over some seconds (her physics with her buoyancy taken away), her crew goes with her,
+  then she is removed for good (never respawned: a new one is a new ship). A marine who sinks a pirate ship earns honor (the owner's
+  "take down pirate boats"), a pirate who sinks a marine ship bounty (both by her captain's rank, more than a fighter).
+- 4.5.6 SAILING: an NPC ship sails slowly on a course (a heading held, turned off when land shows ahead: ShipPhysics' look-ahead of
+  her hits), never near the shore; her helm unmanned by players (they can board and fight her crew).
+- 4.5.7 SHIPS FIGHTING: a pirate ship and a marine ship within 64 blocks turn broadside and duel with their cannons (a shot every 3
+  to 5 seconds a side, aimed with CannonAim's barrel); within 12 blocks their crews fight across (fighters jumping over: ShipCrowd);
+  only one duel in an area at a time; a player's ship of the enemy side is fought the same way.
+- Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
+  capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
+  as the ships are now.
+
+
 
 ## 5. This session's tools and how-tos
 
