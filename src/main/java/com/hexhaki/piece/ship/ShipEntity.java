@@ -57,6 +57,10 @@ public class ShipEntity extends Entity {
     public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();
     /** The client: told she is docking (network/S2CShipEvent): her blocks are the world's now, her hold no longer kept dry here. */
     public boolean docking;
+    /** The client: her blocks being broken now, by cell: the cracks' stage (0 to 9). */
+    public final Map<Integer, Integer> cracks = new HashMap<>();
+    /** Server: her chests and barrels opened at sea, by cell (their items saved into her block entities' tags as they change). */
+    public final Map<Integer, net.minecraft.world.SimpleContainer> containers = new HashMap<>();
     /** Server: ticks since the last full grid was sent (re-sent now and then for anyone who missed it). */
     int age;
 
@@ -157,6 +161,60 @@ public class ShipEntity extends Entity {
                 out[k] = a + (b - a) * partial;
             }
         }
+    }
+
+    /**
+     * 4.4.0: her blocks changed at sea (a block set or taken): the new grid and palette, her old cells moved (ox, oy, oz) in it when it
+     * grew; she stays where she is in the world (ShipPhysics.regrid), and so do everyone aboard (their places moved with her cells), her
+     * helm, her block entities, her open containers and her cracks; the client's last two states move with her centre of mass.
+     */
+    public void regrid(ShipGrid ng, BlockState[] palette, int ox, int oy, int oz) {
+        ShipGrid old = this.grid;
+        ShipPhysics p = this.physics.regrid(ng, ox, oy, oz);
+        double dx = p.x - this.physics.x;
+        double dy = p.y - this.physics.y;
+        double dz = p.z - this.physics.z;
+        this.physics = p;
+        this.grid = ng;
+        this.palette = palette;
+        this.helmCell = old.moved(this.helmCell, ng.sx, ng.sz, ox, oy, oz);
+        for (ShipRider r : this.riders.values()) {
+            r.x += ox;
+            r.y += oy;
+            r.z += oz;
+        }
+        if (ox != 0 || oy != 0 || oz != 0 || old.sx != ng.sx || old.sy != ng.sy || old.sz != ng.sz) {
+            this.blockEntities.putAll(moved(this.blockEntities, old, ng, ox, oy, oz));
+            this.containers.putAll(moved(this.containers, old, ng, ox, oy, oz));
+            this.cracks.putAll(moved(this.cracks, old, ng, ox, oy, oz));
+        }
+        for (int k = 0; k < 3; k++) {
+            double d = k == 0 ? dx : k == 1 ? dy : dz;
+            this.was[k] += d;
+            this.now[k] += d;
+        }
+        if (this.light.length != ng.cells.length) {
+            this.light = new int[ng.cells.length];
+        }
+        this.m_6034_(p.x, p.y, p.z);
+    }
+
+    /** A map by cell moved into a grown grid (the map emptied; what it held returned at the new cells). */
+    static <T> Map<Integer, T> moved(Map<Integer, T> byCell, ShipGrid old, ShipGrid ng, int ox, int oy, int oz) {
+        Map<Integer, T> out = new HashMap<>();
+        for (Map.Entry<Integer, T> e : byCell.entrySet()) {
+            out.put(old.moved(e.getKey(), ng.sx, ng.sz, ox, oy, oz), e.getValue());
+        }
+        byCell.clear();
+        return out;
+    }
+
+    /** The world block a cell of hers is in now (its middle's). */
+    public BlockPos cellBlock(int cell) {
+        int x = cell % this.grid.sx;
+        int z = (cell / this.grid.sx) % this.grid.sz;
+        int y = cell / (this.grid.sx * this.grid.sz);
+        return worldBlock(x + 0.5, y + 0.5, z + 0.5);
     }
 
     // ------------------------------------------------------------------------------------------------------------------ riders

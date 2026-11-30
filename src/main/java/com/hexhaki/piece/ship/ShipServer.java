@@ -52,6 +52,7 @@ public final class ShipServer {
         }
         ship.riders.keySet().removeIf(id -> !aboard.contains(id));
         breathe(ship, level);
+        ShipEdit.tick(ship, level);
         // the state, to everyone who sees it
         int[] ids = new int[ship.riders.size()];
         float[] places = new float[ids.length * 3];
@@ -123,15 +124,20 @@ public final class ShipServer {
         r.onGround = true;
     }
 
-    /** The ship's blocks as a client needs them. */
+    /** The ship's blocks as a client needs them (a client that starts to see her: nothing moved). */
     public static S2CShipGrid gridMessage(ShipEntity ship) {
+        return gridMessage(ship, 0, 0, 0);
+    }
+
+    /** The ship's blocks as a client needs them, her old cells moved (ox, oy, oz) in them (4.4.0: her grid grown at sea). */
+    public static S2CShipGrid gridMessage(ShipEntity ship, int ox, int oy, int oz) {
         ShipGrid g = ship.grid;
         boolean[] occludes = new boolean[ship.palette.length];
         for (int i = 1; i < ship.palette.length; i++) {
             occludes[i] = ship.palette[i].m_60815_();
         }
         return new S2CShipGrid(ship.m_19879_(), g.sx, g.sy, g.sz, g.cells, g.block, g.mass, g.boxes, g.tight, occludes, ship.bowX, ship.bowZ,
-            ship.helmCell);
+            ship.helmCell, ox, oy, oz);
     }
 
     @SubscribeEvent
@@ -239,6 +245,9 @@ public final class ShipServer {
                 ship.physics.rudder = clamp(m.b(), -1.0, 1.0);
                 ship.physics.anchored = m.c() > 0.5F;
             }
+            case C2SShip.START_BREAK -> ShipEdit.start(player, ship, (int) m.a());
+            case C2SShip.BREAK -> ShipEdit.finish(player, ship, (int) m.a());
+            case C2SShip.ABORT -> ShipEdit.stop(player);
             case C2SShip.DOCK -> {
                 if (ship.pilot != player.m_19879_()) {
                     return;
@@ -252,6 +261,13 @@ public final class ShipServer {
             }
             default -> {
             }
+        }
+    }
+
+    /** 4.4.0: a block of hers used at sea (ship/ShipEdit.use). */
+    public static void use(ServerPlayer player, com.hexhaki.piece.network.C2SShipUse m) {
+        if (player.m_9236_().m_6815_(m.ship()) instanceof ShipEntity ship && ship.physics != null && ship.grid != null) {
+            ShipEdit.use(player, ship, m.cell(), m.face(), m.hx(), m.hy(), m.hz());
         }
     }
 

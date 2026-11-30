@@ -27,8 +27,9 @@ public final class PieceNetwork {
      * clash, S2CConquerorClash (24), C2SConquerorTap (25). 22 (3.8.8): the guns, S2CGun (26), S2CGunShot (27), C2SGun (28).
      * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
      * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 (4.3.8): the ships,
-     * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. */
-    private static final String PROTOCOL = "27";
+     * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. 28 (4.4.0): building at sea: C2SShipUse (40),
+     * S2CShipGrid carries how far her old cells moved. */
+    private static final String PROTOCOL = "28";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -93,6 +94,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(37, S2CShipState.class, S2CShipState::encode, S2CShipState::decode, S2CShipState::handle);
         CHANNEL.registerMessage(38, C2SShip.class, C2SShip::encode, C2SShip::decode, C2SShip::handle);
         CHANNEL.registerMessage(39, S2CShipEvent.class, S2CShipEvent::encode, S2CShipEvent::decode, S2CShipEvent::handle);
+        CHANNEL.registerMessage(40, C2SShipUse.class, C2SShipUse::encode, C2SShipUse::decode, C2SShipUse::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -59,12 +59,21 @@ public final class ShipClient {
             palette[i] = Block.m_49803_(m.states()[i]);
         }
         ShipGrid g = new ShipGrid(m.sx(), m.sy(), m.sz(), m.cells(), m.states(), m.mass(), m.boxes(), m.tight());
-        ship.grid = g;
-        ship.palette = palette;
         ship.occludes = m.occludes();
-        ship.helmCell = m.helm();
         ship.bowX = m.bowX();
         ship.bowZ = m.bowZ();
+        if (ship.grid != null && ship.physics != null) {
+            // 4.4.0: her blocks changed at sea: she stays where she is (her riders, one's own place, her cracks moved with her cells)
+            if (breakShip == ship.m_19879_()) {
+                breakShip = -1; // the block being broken may have moved: begun again by holding on
+            }
+            ship.regrid(g, palette, m.ox(), m.oy(), m.oz());
+            ship.helmCell = m.helm();
+            return;
+        }
+        ship.grid = g;
+        ship.palette = palette;
+        ship.helmCell = m.helm();
         ShipPhysics was = ship.physics;
         ship.physics = new ShipPhysics(g, m.bowX(), m.bowZ());
         if (was != null) {
@@ -92,6 +101,15 @@ public final class ShipClient {
                 ship.docking = true; // her hold is the world's from now on: never taken out again
             }
             ShipHold.putBack();
+        } else if (m.kind() == com.hexhaki.piece.network.S2CShipEvent.BREAKING) {
+            Minecraft mc = Minecraft.m_91087_();
+            if (mc.f_91073_ != null && mc.f_91073_.m_6815_(m.ship()) instanceof ShipEntity ship) {
+                if (m.b() < 0) {
+                    ship.cracks.remove(m.a());
+                } else if (!(breakShip == ship.m_19879_() && breakCell == m.a())) {
+                    ship.cracks.put(m.a(), m.b()); // one's own breaking draws its own cracks
+                }
+            }
         }
     }
 
@@ -165,6 +183,8 @@ public final class ShipClient {
         }
         // 4.3.9: the sea out of every near ship's dry hull (where she lies this tick)
         ShipHold.tick(player, mc.f_91073_);
+        // 4.4.0: breaking her blocks while the key is held
+        breakTick(mc, player);
         try {
             aboardTick(player, mc);
         } finally {
@@ -405,25 +425,25 @@ public final class ShipClient {
 
     // ------------------------------------------------------------------------------------------------------------------ the helm, used
 
-    /**
-     * Using or hitting what one looks at: a ship's block nearer than whatever the game found (the world beyond the deck, or nothing) is
-     * the ship's: nothing goes through her deck to the world behind it (4.3.8: a ship is not in the world, so the game's own look passed
-     * through her and broke or built on the seabed or the shore under her). Her helm, used aboard: taken, or (at it, anchored) docks her.
-     */
-    @SubscribeEvent
-    public static void use(InputEvent.InteractionKeyMappingTriggered event) {
-        Minecraft mc = Minecraft.m_91087_();
-        LocalPlayer player = mc.f_91074_;
-        if (!event.isUseItem() && !event.isAttack() || player == null || mc.f_91073_ == null) {
-            return;
+    /** What one looks at of a ship: her, the cell, the hit (point 0..2, distance 3, the face's normal 4..6, her frame); or null. */
+    record Target(ShipEntity ship, int cell, double[] hit) {
+        /** The face looked at as Direction's 3D index (0 down, 1 up, 2 north, 3 south, 4 west, 5 east). */
+        int face() {
+            return this.hit[5] < 0 ? 0 : this.hit[5] > 0 ? 1 : this.hit[6] < 0 ? 2 : this.hit[6] > 0 ? 3 : this.hit[4] < 0 ? 4 : 5;
         }
+    }
+
+    /**
+     * The ship's block one looks at, if any is nearer than whatever the game itself found (the world beyond her deck, or nothing): a
+     * ship is not in the world, so the game's own look passes through her.
+     */
+    static Target target(Minecraft mc, LocalPlayer player) {
         double ex = player.m_20185_();
         double ey = player.m_20186_() + player.m_20192_();
         double ez = player.m_20189_();
         net.minecraft.world.phys.Vec3 look = player.m_20154_();
-        ShipEntity hitShip = null;
-        int hitCell = -1;
-        double hitAt = REACH;
+        Target best = null;
+        double nearest = REACH;
         for (Entity e : mc.f_91073_.m_45976_(ShipEntity.class, player.m_20191_().m_82400_(96.0))) {
             ShipEntity ship = (ShipEntity) e;
             if (ship.grid == null || ship.physics == null) {
@@ -434,43 +454,124 @@ public final class ShipClient {
             double[] way = new double[3];
             ship.physics.unturn(look.f_82479_, look.f_82480_, look.f_82481_, way);
             double[] hit = new double[7];
-            int cell = ship.grid.ray(eye[0], eye[1], eye[2], way[0], way[1], way[2], hitAt, hit);
-            if (cell >= 0 && hit[3] < hitAt) {
-                hitShip = ship;
-                hitCell = cell;
-                hitAt = hit[3];
+            int cell = ship.grid.ray(eye[0], eye[1], eye[2], way[0], way[1], way[2], nearest, hit);
+            if (cell >= 0 && hit[3] < nearest) {
+                best = new Target(ship, cell, hit);
+                nearest = hit[3];
             }
         }
-        if (hitShip == null) {
-            return;
+        if (best == null) {
+            return null;
         }
-        // the game's own target, if nearer than her block, is what one meant
-        net.minecraft.world.phys.HitResult target = mc.f_91077_;
-        if (target != null && target.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS) {
-            net.minecraft.world.phys.Vec3 at = target.m_82450_();
+        net.minecraft.world.phys.HitResult game = mc.f_91077_;
+        if (game != null && game.m_6662_() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            net.minecraft.world.phys.Vec3 at = game.m_82450_();
             double d = Math.sqrt((at.f_82479_ - ex) * (at.f_82479_ - ex) + (at.f_82480_ - ey) * (at.f_82480_ - ey)
                 + (at.f_82481_ - ez) * (at.f_82481_ - ez));
-            if (d < hitAt) {
-                return;
+            if (d < nearest) {
+                return null;
             }
         }
-        event.setCanceled(true);
-        if (!event.isUseItem()) {
-            return; // her blocks cannot be broken at sea yet: a swing, nothing more
-        }
-        event.setSwingHand(false);
-        ShipEntity ship = hitShip;
-        if (hitCell != ship.helmCell || player.m_20202_() != ship) {
+        return best;
+    }
+
+    /**
+     * Using or hitting a ship's block (4.4.0: the owner, of 4.3.8's "building on her at sea": "fucking fix it"): nothing goes through
+     * her deck to the world behind it. Hitting starts breaking it (held: tick()'s breakTick); using it is the server's (ship/ShipEdit:
+     * her doors, chests, levers, crafting tables used, a block in the hand placed against her face); her helm, used aboard: taken, or
+     * (at it, anchored) docks her.
+     */
+    @SubscribeEvent
+    public static void use(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer player = mc.f_91074_;
+        if (!event.isUseItem() && !event.isAttack() || player == null || mc.f_91073_ == null) {
             return;
         }
-        if (ship.pilot == player.m_19879_()) {
-            if (anchor) {
-                PieceNetwork.toServer(new C2SShip(C2SShip.DOCK, ship.m_19879_(), 0, 0, 0, 0));
+        Target t = target(mc, player);
+        if (t == null) {
+            return;
+        }
+        event.setCanceled(true);
+        ShipEntity ship = t.ship();
+        if (event.isAttack()) {
+            if (t.cell() == ship.helmCell) {
+                player.m_5661_(Component.m_237113_("Her helm holds her together: dock her before you take it."), true);
+            } else if (player.m_7500_() && breakDelay == 0) {
+                PieceNetwork.toServer(new C2SShip(C2SShip.BREAK, ship.m_19879_(), t.cell(), 0, 0, 0));
+                breakDelay = 5;
             }
+            return; // survival breaking runs while the key is held (breakTick)
+        }
+        if (t.cell() == ship.helmCell && player.m_20202_() == ship) {
+            event.setSwingHand(false);
+            if (ship.pilot == player.m_19879_()) {
+                if (anchor) {
+                    PieceNetwork.toServer(new C2SShip(C2SShip.DOCK, ship.m_19879_(), 0, 0, 0, 0));
+                }
+            } else {
+                sails = 0;
+                anchor = ship.physics.anchored;
+                PieceNetwork.toServer(new C2SShip(C2SShip.HELM, ship.m_19879_(), 0, 0, 0, 0));
+            }
+            return;
+        }
+        PieceNetwork.toServer(new com.hexhaki.piece.network.C2SShipUse(ship.m_19879_(), t.cell(), t.face(), (float) t.hit()[0],
+            (float) t.hit()[1], (float) t.hit()[2]));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ breaking
+
+    /** The ship and cell one is breaking (-1: none), how far (0 to 1), the ticks to wait before the next (the game's own five). */
+    static int breakShip = -1;
+    static int breakCell = -1;
+    static float breakDone;
+    static int breakDelay;
+
+    /**
+     * Each tick: while the attack key is held on a block of hers, it breaks as the game's own blocks do (ship/ShipEdit.perTick: her
+     * rider stands on her, not on the world), the arm swinging, its cracks drawn; done, the server is told; let go or looking away, it
+     * is left off. In creative a held key breaks one block every five ticks.
+     */
+    static void breakTick(Minecraft mc, LocalPlayer player) {
+        if (breakDelay > 0) {
+            breakDelay--;
+        }
+        boolean held = mc.f_91080_ == null && mc.f_91066_.f_92096_.m_90857_();
+        Target t = held ? target(mc, player) : null;
+        boolean same = t != null && breakShip == t.ship().m_19879_() && breakCell == t.cell();
+        if (breakShip >= 0 && !same) {
+            if (mc.f_91073_.m_6815_(breakShip) instanceof ShipEntity was) {
+                was.cracks.remove(breakCell);
+                PieceNetwork.toServer(new C2SShip(C2SShip.ABORT, was.m_19879_(), breakCell, 0, 0, 0));
+            }
+            breakShip = -1;
+        }
+        if (t == null || t.cell() == t.ship().helmCell || breakDelay > 0) {
+            return;
+        }
+        ShipEntity ship = t.ship();
+        if (player.m_7500_()) {
+            PieceNetwork.toServer(new C2SShip(C2SShip.BREAK, ship.m_19879_(), t.cell(), 0, 0, 0));
+            breakDelay = 5;
+            return;
+        }
+        if (breakShip < 0) {
+            breakShip = ship.m_19879_();
+            breakCell = t.cell();
+            breakDone = 0.0F;
+            PieceNetwork.toServer(new C2SShip(C2SShip.START_BREAK, ship.m_19879_(), t.cell(), 0, 0, 0));
+        }
+        BlockState state = ship.state(breakCell);
+        breakDone += com.hexhaki.piece.ship.ShipEdit.perTick(player, state, mc.f_91073_, ship.cellBlock(breakCell));
+        player.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND); // seen by everyone (the game's own swing sends it)
+        if (breakDone >= 1.0F) {
+            PieceNetwork.toServer(new C2SShip(C2SShip.BREAK, ship.m_19879_(), breakCell, 0, 0, 0));
+            ship.cracks.remove(breakCell);
+            breakShip = -1;
+            breakDelay = 5;
         } else {
-            sails = 0;
-            anchor = ship.physics.anchored;
-            PieceNetwork.toServer(new C2SShip(C2SShip.HELM, ship.m_19879_(), 0, 0, 0, 0));
+            ship.cracks.put(breakCell, Math.min(9, (int) (breakDone * 10.0F)));
         }
     }
 

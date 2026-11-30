@@ -44,6 +44,7 @@ public abstract class LivingEntity extends Entity {
     /** getAttributeValue */ public double m_21133_(net.minecraft.world.entity.ai.attributes.Attribute attribute) { throw new UnsupportedOperationException(); }
     /** getBrain (6.2.0) */ public net.minecraft.world.entity.ai.Brain<?> m_6274_() { throw new UnsupportedOperationException(); }
     /** getLastHurtByMob (6.2.0) */ public LivingEntity m_21188_() { throw new UnsupportedOperationException(); }
+    /** swing(hand) (4.4.0: LocalPlayer's tells the server) */ public void m_6674_(net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
     /** swing(hand, sendToSwingingEntity) (7.0.0) */ public void m_21011_(net.minecraft.world.InteractionHand hand, boolean send) { throw new UnsupportedOperationException(); }
     /** setLastHurtByMob (6.2.0) */ public void m_6703_(LivingEntity entity) { throw new UnsupportedOperationException(); }
     /** isBaby (1.3.2) */ public boolean m_6162_() { throw new UnsupportedOperationException(); }

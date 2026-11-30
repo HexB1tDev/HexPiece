@@ -2,4 +2,5 @@
 package net.minecraft.world.level;
 
 public interface LevelHeightAccessor {
+    /** getMaxBuildHeight (4.4.0) */ default int m_151558_() { throw new UnsupportedOperationException(); }
 }

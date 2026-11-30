@@ -74,6 +74,7 @@ public final class ShipTests {
         ray();
         legs();
         dry();
+        regrid();
         Check.done("ShipTests");
     }
 
@@ -509,6 +510,53 @@ public final class ShipTests {
                     Check.that(keptInside == 0, "holed, her hold floods: nothing of her inside kept dry at yaw " + yaw + " (" + keptInside + ")");
                 }
             }
+        }
+    }
+
+    /**
+     * Building at sea (4.4.0): a block set beyond her box grows it (below, behind, beside) and nothing of her moves in the world: every
+     * old block where it was, at any heading, her new centre of mass where her blocks now put it; a block taken out moves nothing either.
+     */
+    static void regrid() {
+        ShipGrid g = openBoat(5, 9, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        s.x = 31.2;
+        s.y = 63.4;
+        s.z = -7.7;
+        s.yaw = 0.83;
+        s.pitch = 0.04;
+        s.roll = -0.03;
+        int[][] places = {{-1, 0, 4}, {2, -1, 4}, {2, 3, 4}, {6, 1, 2}, {1, 1, -2}, {2, 1, 11}, {2, 0, 4}};
+        for (int[] at : places) {
+            int[] size = new int[6];
+            int[] cells = g.grownTo(at[0], at[1], at[2], size);
+            int nx = size[0];
+            int ny = size[1];
+            int nz = size[2];
+            int ox = size[3];
+            int oy = size[4];
+            int oz = size[5];
+            boolean clear = at[0] == 2 && at[1] == 0 && at[2] == 4;
+            cells[(at[0] + ox) + nx * ((at[2] + oz) + nz * (at[1] + oy))] = clear ? AIR : STONE;
+            ShipGrid ng = new ShipGrid(nx, ny, nz, cells, BLOCK, MASS, BOXES, TIGHT);
+            ShipPhysics ns = s.regrid(ng, ox, oy, oz);
+            double[] a = new double[3];
+            double[] b = new double[3];
+            double worst = 0.0;
+            for (int y = 0; y < g.sy; y++) {
+                for (int z = 0; z < g.sz; z++) {
+                    for (int x = 0; x < g.sx; x++) {
+                        Check.that(ng.cells[ng.index(x + ox, y + oy, z + oz)] == g.cells[g.index(x, y, z)]
+                            || x == at[0] && y == at[1] && z == at[2], "an old block is in its moved cell");
+                        Check.that(g.moved(g.index(x, y, z), nx, nz, ox, oy, oz) == ng.index(x + ox, y + oy, z + oz), "moved() agrees");
+                        s.toWorld(x + 0.5, y + 0.5, z + 0.5, a);
+                        ns.toWorld(x + ox + 0.5, y + oy + 0.5, z + oz + 0.5, b);
+                        worst = Math.max(worst, Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]));
+                    }
+                }
+            }
+            Check.that(worst < 1.0E-9, "nothing of her moves in the world when a block is set at " + java.util.Arrays.toString(at) + " (" + worst + ")");
+            Check.that(ns.yaw == s.yaw && ns.pitch == s.pitch && ns.roll == s.roll, "her heading and tilt kept");
         }
     }
 }

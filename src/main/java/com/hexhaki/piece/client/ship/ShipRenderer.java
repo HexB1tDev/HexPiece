@@ -57,6 +57,21 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
                 }
             }
         }
+        // 4.4.0: the cracks of her blocks being broken (the game's own, laid over the block's faces)
+        for (java.util.Map.Entry<Integer, Integer> crack : ship.cracks.entrySet()) {
+            int cell = crack.getKey();
+            if (cell < 0 || cell >= g.cells.length || g.cells[cell] == 0) {
+                continue;
+            }
+            int stage = Math.max(0, Math.min(9, crack.getValue()));
+            pose.m_85836_();
+            pose.m_85837_(cell % g.sx, cell / (g.sx * g.sz), (cell / g.sx) % g.sz);
+            PoseStack.Pose last = pose.m_85850_();
+            com.mojang.blaze3d.vertex.VertexConsumer cracks = new com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator(
+                buffers.m_6299_(net.minecraft.client.resources.model.ModelBakery.f_119229_.get(stage)), last.m_252922_(), last.m_252943_(), 1.0F);
+            blocks.m_110918_(ship.palette[g.cells[cell]], ship.cellBlock(cell), Minecraft.m_91087_().f_91073_, pose, cracks);
+            pose.m_85849_();
+        }
         pose.m_85849_();
     }
 

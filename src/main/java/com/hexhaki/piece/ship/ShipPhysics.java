@@ -83,6 +83,36 @@ public final class ShipPhysics {
         this.bowZ = l > 0.0 ? bowZ / l : -1.0;
     }
 
+    /**
+     * 4.4.0: the same ship on a changed grid (a block set or taken at sea; {@code ox, oy, oz}: how far her old cells moved in the new
+     * grid, when it grew below or behind her old box): her state kept, her position set so that every old cell is where it was in the
+     * world (her centre of mass moves with what changed).
+     */
+    public ShipPhysics regrid(ShipGrid ng, int ox, int oy, int oz) {
+        ShipPhysics p = new ShipPhysics(ng, this.bowX, this.bowZ);
+        double[] w = new double[3];
+        toWorld(ng.comX - ox, ng.comY - oy, ng.comZ - oz, w);
+        p.x = w[0];
+        p.y = w[1];
+        p.z = w[2];
+        p.vx = this.vx;
+        p.vy = this.vy;
+        p.vz = this.vz;
+        p.yaw = this.yaw;
+        p.pitch = this.pitch;
+        p.roll = this.roll;
+        p.yawRate = this.yawRate;
+        p.pitchRate = this.pitchRate;
+        p.rollRate = this.rollRate;
+        p.throttle = this.throttle;
+        p.rudder = this.rudder;
+        p.anchored = this.anchored;
+        p.time = this.time;
+        p.afloat = this.afloat;
+        p.aground = this.aground;
+        return p;
+    }
+
     // ------------------------------------------------------------------------------------------------------------------ the frame
 
     /** The world point of a ship-local point (cell units, the grid's corner at 0): into {@code out}. */

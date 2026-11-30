@@ -8,6 +8,8 @@ public abstract class Player extends net.minecraft.world.entity.LivingEntity {
     /** getFoodData */ public net.minecraft.world.food.FoodData m_36324_() { throw new UnsupportedOperationException(); }
     /** causeFoodExhaustion */ public void m_36399_(float exhaustion) { throw new UnsupportedOperationException(); }
     /** mayBuild */ public boolean m_36326_() { throw new UnsupportedOperationException(); }
+    /** openMenu(provider) (4.4.0) */ public java.util.OptionalInt m_5893_(net.minecraft.world.MenuProvider provider) { throw new UnsupportedOperationException(); }
+    /** getEnderChestInventory (4.4.0) */ public net.minecraft.world.inventory.PlayerEnderChestContainer m_36327_() { throw new UnsupportedOperationException(); }
     /** isCreative */ public boolean m_7500_() { throw new UnsupportedOperationException(); }
     /** getGameProfile */ public com.mojang.authlib.GameProfile m_36316_() { throw new UnsupportedOperationException(); }
     /** attack (7.0.0) */ public void m_5706_(net.minecraft.world.entity.Entity target) { throw new UnsupportedOperationException(); }

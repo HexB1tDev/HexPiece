@@ -165,6 +165,45 @@ public final class ShipGrid {
         }
     }
 
+    /**
+     * 4.4.0: her cells in a box grown to hold (x, y, z) (unchanged if it already does): {@code out} gets the new size and how far the
+     * old cells moved in it (sx, sy, sz, ox, oy, oz); the new cells returned (palette indices, the old ones at their moved places).
+     */
+    public int[] grownTo(int x, int y, int z, int[] out) {
+        int ox = Math.max(0, -x);
+        int oy = Math.max(0, -y);
+        int oz = Math.max(0, -z);
+        int nx = Math.max(this.sx, x + 1) + ox;
+        int ny = Math.max(this.sy, y + 1) + oy;
+        int nz = Math.max(this.sz, z + 1) + oz;
+        out[0] = nx;
+        out[1] = ny;
+        out[2] = nz;
+        out[3] = ox;
+        out[4] = oy;
+        out[5] = oz;
+        int[] cells = new int[nx * ny * nz];
+        for (int cy = 0; cy < this.sy; cy++) {
+            for (int cz = 0; cz < this.sz; cz++) {
+                for (int cx = 0; cx < this.sx; cx++) {
+                    cells[(cx + ox) + nx * ((cz + oz) + nz * (cy + oy))] = this.cells[index(cx, cy, cz)];
+                }
+            }
+        }
+        return cells;
+    }
+
+    /** 4.4.0: a cell's index in a grid of size (nx, ny, nz) its old cells moved (ox, oy, oz) into; -1 for none. */
+    public int moved(int index, int nx, int nz, int ox, int oy, int oz) {
+        if (index < 0) {
+            return -1;
+        }
+        int x = index % this.sx;
+        int z = (index / this.sx) % this.sz;
+        int y = index / (this.sx * this.sz);
+        return (x + ox) + nx * ((z + oz) + nz * (y + oy));
+    }
+
     public int index(int x, int y, int z) {
         return x + sx * (z + sz * y);
     }

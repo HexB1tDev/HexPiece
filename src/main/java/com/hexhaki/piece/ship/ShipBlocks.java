@@ -14,6 +14,11 @@ public final class ShipBlocks {
     /** The most places the box round a ship may hold (4.3.8: 64 x 64 x 64; a ship's grid is that box). */
     public static final int MOST_CELLS = 262144;
 
+    /** 4.4.0: her blocks' sounds at sea (Minecraft's own: tools/vanilla_sounds.py SHIP). */
+    public static final String[] SOUNDS = {"piece.ship.chest", "piece.ship.barrel", "piece.ship.ender", "piece.ship.door_open",
+        "piece.ship.door_close", "piece.ship.trapdoor_open", "piece.ship.trapdoor_close", "piece.ship.gate_open", "piece.ship.gate_close",
+        "piece.ship.lever"};
+
     /** The land and the sea: never part of a ship. */
     static final java.util.Set<String> GROUND = java.util.Set.of("water", "lava", "bubble_column", "stone", "dirt", "grass_block",
         "coarse_dirt", "podzol", "rooted_dirt", "mud", "sand", "red_sand", "gravel", "clay", "bedrock", "deepslate", "tuff", "calcite",

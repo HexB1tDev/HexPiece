@@ -9,10 +9,12 @@ import net.minecraftforge.network.NetworkEvent;
 /**
  * 4.3.9: something that happens to a ship, told to everyone who sees her (ship/ShipServer -> client/ship/ShipClient). DOCKING: she is
  * about to be put back into the world (each client puts back the sea it took out of her hold first: client/ship/ShipHold, so the
- * world's own changes that follow stand).
+ * world's own changes that follow stand). 4.4.0: BREAKING: the cracks of her block being broken.
  */
 public record S2CShipEvent(int ship, int kind, int a, int b) {
     public static final int DOCKING = 0;
+    /** 4.4.0: her block a being broken, its cracks at stage b (0 to 9; -1: no more). */
+    public static final int BREAKING = 1;
 
     public static void encode(S2CShipEvent m, FriendlyByteBuf b) {
         b.writeInt(m.ship);

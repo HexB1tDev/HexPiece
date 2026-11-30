@@ -2365,5 +2365,125 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.ship.chest": {
+    "subtitle": "subtitles.hexhaki.piece.ship.chest",
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.barrel": {
+    "subtitle": "subtitles.hexhaki.piece.ship.barrel",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.ender": {
+    "subtitle": "subtitles.hexhaki.piece.ship.ender",
+    "sounds": [
+      {
+        "name": "minecraft:block.ender_chest.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.door_open": {
+    "subtitle": "subtitles.hexhaki.piece.ship.door_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_door.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.door_close": {
+    "subtitle": "subtitles.hexhaki.piece.ship.door_close",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_door.close",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.trapdoor_open": {
+    "subtitle": "subtitles.hexhaki.piece.ship.trapdoor_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_trapdoor.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.trapdoor_close": {
+    "subtitle": "subtitles.hexhaki.piece.ship.trapdoor_close",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_trapdoor.close",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.gate_open": {
+    "subtitle": "subtitles.hexhaki.piece.ship.gate_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.fence_gate.open",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.gate_close": {
+    "subtitle": "subtitles.hexhaki.piece.ship.gate_close",
+    "sounds": [
+      {
+        "name": "minecraft:block.fence_gate.close",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.ship.lever": {
+    "subtitle": "subtitles.hexhaki.piece.ship.lever",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

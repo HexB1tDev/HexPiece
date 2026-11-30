@@ -2630,8 +2630,8 @@ lowered poses, spun on the hand, a running animation).
 - 4.3.9's runs: Build #351, Release #230 GREEN.
 - NEXT: 107 item 2 (building, breaking and using blocks on her at sea) as 4.4.0 (IN PROGRESS: section 109), then items 3-6.
 
-## 109. 4.4.0 (IN PROGRESS): building, breaking and using blocks on her at sea (107 item 2)
-The plan (keep this current while working):
+## 109. 4.4.0: building, breaking and using blocks on her at sea (107 item 2), DONE as planned below
+The plan, as built:
 - Grid edits on the server (ShipAssembly.edit): a cell set or cleared; the grid grows when a block goes outside her box (offset
   ox, oy, oz); her new grid's centre of mass placed so her blocks stay where they are in the world (the new physics' x, y, z =
   old.toWorld(newCom - offset)); riders, block entities and the helm cell moved by the offset; the whole grid re-sent
@@ -2650,3 +2650,18 @@ The plan (keep this current while working):
   turned into her frame for the call; null -> its default state; torches on a side -> their wall torches facing out; a FACING block
   that could not be placed -> facing out of the clicked face; never waterlogged; its shape updated against her neighbours both ways
   (fences, panes, walls, stairs join); a door's upper half placed with it; beds refused at sea (dock to place them).
+- Built (4.4.0): ship/ShipEdit (set, resend, perTick, start/stop/tick/finish, drop/give, use, interact, chest, container/save,
+  place, fitted, blocksARider), ShipGrid.grownTo/moved, ShipPhysics.regrid, ShipEntity.regrid/cellBlock/cracks/containers,
+  network C2SShip START_BREAK/BREAK/ABORT, C2SShipUse (40), S2CShipEvent BREAKING, S2CShipGrid's offset (PROTOCOL 28),
+  client/ship/ShipClient (target(), use(), breakTick(), grid() regrid path, the BREAKING event), ShipRenderer (the cracks),
+  sounds piece.ship.* (tools/vanilla_sounds.py SHIP, ShipBlocks.SOUNDS, lang subtitles).
+- Found on re-reading and fixed before release: barrels have an OPEN property (they would have been flipped like doors: the door
+  branch is only for *_door, *_trapdoor, *_fence_gate); BlockEntity.loadStatic only for a tag with an id (containers made at sea have
+  none: it logs an error); a shulker box's contents were dropped twice; drops fell through her deck: her loot and a container's
+  contents go to the breaker's inventory (leftovers at their feet); the breaking swing is LocalPlayer's own (others see it).
+- Tests: ShipTests.regrid (a block set below, behind, beside, above her box or taken out: every old block where it was in the world,
+  her heading and tilt kept). Proven: about 70 references (the allowlist's "4.4.0: building, breaking and using" block).
+- Not done (named): tools do not wear at sea (ItemStack.mineBlock not called); redstone at sea does nothing; furnaces, anvils,
+  enchanting tables and the rest are not usable at sea (dock); a broken middle block does not split her in two (her parts stay one
+  ship); sounds of breaking come from the world block where her block is (levelEvent 2001).
+- NEXT: 107 item 3 (mobs, items and boats meeting her; mobs aboard) as 4.4.1, then 4 sails and wind, 5 cannons, 6 damage.

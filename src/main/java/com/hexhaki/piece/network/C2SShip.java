@@ -16,6 +16,10 @@ public record C2SShip(int kind, int ship, float a, float b, float c, float d) {
     public static final int LEAVE = 3;
     public static final int CONTROL = 4;
     public static final int DOCK = 5;
+    /** 4.4.0: breaking her block a = its cell: begun, done, left off. */
+    public static final int START_BREAK = 6;
+    public static final int BREAK = 7;
+    public static final int ABORT = 8;
 
     public static void encode(C2SShip m, FriendlyByteBuf b) {
         b.writeByte(m.kind);
