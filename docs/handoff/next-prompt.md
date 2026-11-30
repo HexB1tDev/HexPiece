@@ -22,7 +22,7 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.1's GitHub runs ("Build HexPiece", "Release HexPiece") if section 1's table does not say green, and fix anything red.
+(1) 4.6.1 is green (Build #381, Release #252); check the handoff commit's Build run too.
 (2) The wanted poster (next-ai-4.4.9.md section 2 item 15, section 7h: the plan is written there): the owner's reference layout,
 the rank in the fine print, the seagull only on a rank up. Render with a Minecraft-like pixel font and judge. Release 4.6.2.
 (3) Then the owner's word in game on 4.6.1 (ships as real blocks at anchor, NPC anchor cycle, NPC cannons): write it verbatim into
