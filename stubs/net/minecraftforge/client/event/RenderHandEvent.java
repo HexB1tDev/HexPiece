@@ -7,6 +7,7 @@ public class RenderHandEvent extends net.minecraftforge.eventbus.api.Event {
     public net.minecraft.client.renderer.MultiBufferSource getMultiBufferSource() { throw new UnsupportedOperationException(); }
     public int getPackedLight() { throw new UnsupportedOperationException(); }
     public float getEquipProgress() { throw new UnsupportedOperationException(); }
+    /** 4.5.2: the hand's swing (0..1), as ItemInHandRenderer passes it */ public float getSwingProgress() { throw new UnsupportedOperationException(); }
     public float getPartialTick() { throw new UnsupportedOperationException(); }
     public float getInterpolatedPitch() { throw new UnsupportedOperationException(); }
     public net.minecraft.world.item.ItemStack getItemStack() { throw new UnsupportedOperationException(); }

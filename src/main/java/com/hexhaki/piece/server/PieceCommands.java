@@ -24,7 +24,8 @@ import net.minecraftforge.fml.common.Mod;
  * ({@link Alignment}: -100 pure evil, 0 neutral, 100 pure good); 3.4.8: {@code style mastery [0..1000]} shows or sets the mastery of the
  * player's own fighting style. 4.2.6: {@code max} (the top of the player's side, their style mastered), {@code renown <value>} (a
  * pirate's bounty or a marine's honor, in millions), {@code kibble [count]} (the Love Kibble). 4.4.9: {@code will} (the Conqueror's will's
- * questions now), {@code will set <good|strength|king>}, {@code will reset}.
+ * questions now), {@code will set <good|strength|king>}, {@code will reset}. 4.5.2:
+ * {@code poster} (a pirate's wanted poster now, the seagull with it).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class PieceCommands {
@@ -77,6 +78,8 @@ public final class PieceCommands {
             // 4.2.6 (the owner: "a command for becoming like max level or max like bounty, like to become king of the pirates"): the
             // top of the player's side (King of the Pirates, Fleet Admiral) and their style mastered; any standing to test the ranks by
             .then(Commands.m_82127_("max").executes(PieceCommands::max))
+            // 4.5.2: a pirate's wanted poster published now, the seagull with it (to test it without waiting five days)
+            .then(Commands.m_82127_("poster").executes(PieceCommands::poster))
             .then(Commands.m_82127_("renown").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 1_000_000))
                 .executes(context -> renown(context, IntegerArgumentType.getInteger(context, "value")))))
             // 4.3.0: an island event put on before the player
@@ -116,6 +119,17 @@ public final class PieceCommands {
         WillServer.reset(player);
         player.m_5661_(Component.m_237113_("Your Conqueror's will is cleared: the questions come again once your Conqueror's Haki has "
             + "awakened."), false);
+        return 1;
+    }
+
+    /** 4.5.2: {@code /hexpiece poster}: a pirate's poster now (their bounty published, the seagull bringing it). */
+    static int poster(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (ProfileServer.of(player).faction() != Faction.PIRATE) {
+            player.m_5661_(Component.m_237113_("Only pirates have wanted posters."), false);
+            return 0;
+        }
+        BountyPosters.post(player);
         return 1;
     }
 

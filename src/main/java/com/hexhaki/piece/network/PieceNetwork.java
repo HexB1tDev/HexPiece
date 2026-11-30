@@ -31,8 +31,9 @@ public final class PieceNetwork {
      * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. 30 (4.4.4): S2CShipGrid carries her grid's
      * version, C2SShip GET_OFF. 31 (4.4.6): S2CConquerorClash the alignments. 32 (4.4.8): no Ryou colour on the start menu. 33 (4.4.9):
      * the Conqueror's will: S2COpenWill (41), C2SWill (42), S2CConquerorClash carries the two wills. 34 (4.5.0): S2CHold (43), the
-     * releaser held still; the release's storm drawn in waves (both sides draw it from its seed). */
-    private static final String PROTOCOL = "34";
+     * releaser held still; the release's storm drawn in waves (both sides draw it from its seed). 35 (4.5.2): S2CGull (44), the wanted
+     * poster seagull; S2CProfile's renown seen by everyone (4.5.1). */
+    private static final String PROTOCOL = "35";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -103,6 +104,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(42, C2SWill.class, C2SWill::encode, C2SWill::decode, C2SWill::handle);
         // 4.5.0: the releaser held still while the Conqueror's release plays (server/ConquerorRelease, client/haki/ReleaseHold)
         CHANNEL.registerMessage(43, S2CHold.class, S2CHold::encode, S2CHold::decode, S2CHold::handle);
+        // 4.5.2: the wanted poster seagull (server/BountyPosters, client/WantedGull)
+        CHANNEL.registerMessage(44, S2CGull.class, S2CGull::encode, S2CGull::decode, S2CGull::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

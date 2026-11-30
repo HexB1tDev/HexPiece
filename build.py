@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "4.5.1"
+VERSION = "4.5.2"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -178,6 +178,9 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/ship_cannon.json",
     "assets/hexhaki/models/item/cannonball.json",
     "assets/hexhaki/textures/item/cannonball.png",
+    # 4.5.2: the wanted poster (tools/poster_icon.py), brought by a seagull
+    "assets/hexhaki/models/item/wanted_poster.json",
+    "assets/hexhaki/textures/item/wanted_poster.png",
     # 4.2.7: what the sea's people say by the player's standing (npc/SeaLines)
     "assets/hexhaki/talk/",
     "assets/hexhaki/textures/mob_effect/transformed.png",

@@ -399,6 +399,32 @@ public class UiPreview {
         }
     }
 
+    /** 4.5.2: the wanted poster's sheet as the held map draws it (wanted/PosterSheet), 4 px a map unit; a short name and a long one. */
+    static void poster(String dir) throws Exception {
+        String[][] cases = {{"HexB1t", "152000000"}, {"Monkey_D_Explorer", "5564800000"}};
+        for (int i = 0; i < cases.length; i++) {
+            com.hexhaki.piece.wanted.PosterSheet.Sheet sheet = com.hexhaki.piece.wanted.PosterSheet.of(cases[i][0], Long.parseLong(cases[i][1]));
+            int k = 4;
+            int off = 7 * k;
+            save(dir, "poster-" + i, 142 * k / 2, 142 * k / 2, c -> {
+                c.scale(k / 2.0F);
+                c.translate(7, 7);
+                for (com.hexhaki.piece.wanted.PosterSheet.Rect r : sheet.rects()) {
+                    c.fill(Math.round(r.x0()), Math.round(r.y0()), Math.round(r.x1()), Math.round(r.y1()), r.argb());
+                }
+                com.hexhaki.piece.wanted.PosterSheet.Face f = sheet.face();
+                c.face(Math.round(f.x()), Math.round(f.y()), Math.round(f.size()));
+                for (com.hexhaki.piece.wanted.PosterSheet.Text t : sheet.texts()) {
+                    c.push();
+                    c.translate(t.cx(), t.y());
+                    c.scale(t.scale());
+                    c.centered(t.text(), 0, 0, t.argb(), false);
+                    c.pop();
+                }
+            });
+        }
+    }
+
     /** 4.4.9: the Conqueror's will's questions: the opening page, a question (hovered, picked, the last), each will's page, a small screen. */
     static void will(String dir) throws Exception {
         int w = 480;
@@ -472,6 +498,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("family")) {
             family(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("poster")) {
+            poster(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("will")) {

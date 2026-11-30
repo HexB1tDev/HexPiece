@@ -486,3 +486,7 @@ M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getEntity ()Lnet/mi
 
 # --- 4.5.1: the title before a player's name (server/NameTitles): a marine's rank in blue -------------------------------------------
 F net/minecraft/ChatFormatting BLUE Lnet/minecraft/ChatFormatting;   # [order] joined.tsrg n "j BLUE 126606", between "i DARK_GRAY" and "m RED", both of which the original uses; intermediary FIELD n Ln; j field_1078 (an enum constant keeps its name)
+
+# --- 4.5.2: the wanted poster held like a map (client/PosterHand: ItemInHandRenderer's map layout) -----------------------------------
+M net/minecraftforge/client/event/RenderHandEvent getSwingProgress ()F   # [forge] 1.20.1 client/event/RenderHandEvent.java line 112 (public float getSwingProgress()), beside getEquipProgress (line 120) proven by HexGhoul
+M net/minecraft/client/renderer/RenderType m_110497_ (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;   # [srg] text(texture): joined.tsrg fkf "r (Lacq;)Lfkf; m_110497_"; intermediary METHOD fkf (Lacq;)Lfkf; method_23028 (yarn RenderLayer.getText); ItemInHandRenderer's MAP_BACKGROUND is RenderType.text(map_background.png)

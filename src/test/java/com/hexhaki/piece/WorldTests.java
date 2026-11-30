@@ -17,6 +17,7 @@ public final class WorldTests {
         wanted();
         events();
         villages();
+        posters();
         Check.done("WorldTests");
     }
 
@@ -289,5 +290,38 @@ public final class WorldTests {
 
     static String read(String path) throws java.io.IOException {
         return new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(path)), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 4.5.2 (the owner: "it only gets updated every 5 minecraft day cycles, when it does a wanted poster is dropped from a seagull that
+     * flies over the player then disappears"): the poster's days, the seagull's flight, the poster's sheet.
+     */
+    static void posters() {
+        Check.that(com.hexhaki.piece.wanted.BountyPosting.day(0) == 0 && com.hexhaki.piece.wanted.BountyPosting.day(23_999) == 0
+            && com.hexhaki.piece.wanted.BountyPosting.day(24_000) == 1, "a day is 24,000 ticks");
+        Check.that(!com.hexhaki.piece.wanted.BountyPosting.due(4, 0, 9, 1) && com.hexhaki.piece.wanted.BountyPosting.due(5, 0, 9, 1)
+            && !com.hexhaki.piece.wanted.BountyPosting.due(9, 0, 9, 9), "a poster every five days, and only when the bounty changed");
+        Check.that(com.hexhaki.piece.wanted.BountyPosting.daysLeft(3, 0) == 2 && com.hexhaki.piece.wanted.BountyPosting.daysLeft(8, 0) == 0,
+            "the days left");
+        for (long seed : new long[] {1L, 77L, -5L, 123456789L}) {
+            double[] over = com.hexhaki.piece.wanted.GullFlight.at(com.hexhaki.piece.wanted.GullFlight.DROP, seed);
+            Check.that(Math.hypot(over[0], over[2]) < 1.0 && Math.abs(over[1] - com.hexhaki.piece.wanted.GullFlight.OVER) < 1.0e-9,
+                "it passes right over the player at the drop (" + seed + ")");
+            double[] start = com.hexhaki.piece.wanted.GullFlight.at(0, seed);
+            double[] end = com.hexhaki.piece.wanted.GullFlight.at(com.hexhaki.piece.wanted.GullFlight.FLIGHT, seed);
+            Check.that(Math.hypot(start[0], start[2]) > 25 && Math.hypot(end[0], end[2]) > 25 && start[1] > over[1] && end[1] > start[1],
+                "it comes from far off and high, and flies on, climbing");
+            Check.that(start[0] * end[0] + start[2] * end[2] < 0, "it crosses: in on one side, out on the other");
+        }
+        Check.that(com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.FLIGHT) == 0.0
+            && com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.DROP) == 1.0, "solid over the player, gone at the end");
+        Check.that(com.hexhaki.piece.wanted.GullFlight.holding(10) && !com.hexhaki.piece.wanted.GullFlight.holding(60), "the poster let go at the drop");
+        com.hexhaki.piece.wanted.PosterSheet.Sheet sheet = com.hexhaki.piece.wanted.PosterSheet.of("HexB1t", 152_000_000L);
+        Check.that(sheet.texts().get(0).text().equals("WANTED") && sheet.texts().stream().anyMatch(t -> t.text().equals("152,000,000"))
+            && sheet.texts().stream().anyMatch(t -> t.text().equals("HexB1t")), "the poster: WANTED, the name, the bounty");
+        for (com.hexhaki.piece.wanted.PosterSheet.Rect r : sheet.rects()) {
+            Check.that(r.x0() >= com.hexhaki.piece.wanted.PosterSheet.LOW && r.x1() <= com.hexhaki.piece.wanted.PosterSheet.HIGH
+                && r.y0() >= com.hexhaki.piece.wanted.PosterSheet.LOW && r.y1() <= com.hexhaki.piece.wanted.PosterSheet.HIGH, "on the map's paper");
+        }
     }
 }

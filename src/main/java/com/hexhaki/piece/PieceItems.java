@@ -29,6 +29,9 @@ public final class PieceItems {
     /** 4.2.6: the Love Kibble ({@code hexhaki:love_kibble}): admin only, in no creative tab (family/KibbleRules). */
     public static final RegistryObject<Item> LOVE_KIBBLE = ITEMS.register(com.hexhaki.piece.family.KibbleRules.ITEM,
         com.hexhaki.piece.family.KibbleItem::new);
+    /** 4.5.2: a pirate's wanted poster, brought by a seagull (server/BountyPosters): in no creative tab. */
+    public static final RegistryObject<Item> WANTED_POSTER = ITEMS.register(com.hexhaki.piece.wanted.WantedPosterItem.ITEM,
+        com.hexhaki.piece.wanted.WantedPosterItem::new);
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 

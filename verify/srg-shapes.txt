@@ -168,6 +168,7 @@ m_110470_ (Lacq;)Lfkf;
 m_110473_ (Lacq;)Lfkf;
 m_110485_ (Lacq;)Lfkf;
 m_110488_ (Lacq;)Lfkf;
+m_110497_ (Lacq;)Lfkf;
 m_110910_ (Ldcb;)Lfwr;
 m_110912_ (Ldcb;Leij;Lfjx;II)V
 m_110918_ (Ldcb;Lgu;Lclp;Leij;Lein;)V
@@ -275,6 +276,7 @@ m_19749_ ()Lbfj;
 m_19749_ ()Lbfz;
 m_19749_ ()Lbgb;
 m_19879_ ()I
+m_19983_ (Lcfz;)Lbvh;
 m_20069_ ()Z
 m_20072_ ()Z
 m_20089_ ()Lbgl;
@@ -388,6 +390,7 @@ m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
 m_269533_ (Lanl;)Z
+m_271703_ (Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lfjx;Leov$a;II)I
 m_274545_ (Leox;IIIFFLbfz;)V
 m_274561_ (DDD)Lgu;
 m_276093_ (Lacp;)Z
@@ -538,6 +541,7 @@ m_56773_ ()F
 m_56774_ ()F
 m_56777_ ()Lamg;
 m_5736_ ()I
+m_5737_ ()Lbft;
 m_5752_ ()V
 m_5833_ ()Z
 m_5893_ (Lbea;)Ljava/util/OptionalInt;

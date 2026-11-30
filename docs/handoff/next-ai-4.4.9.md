@@ -21,7 +21,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.9 | the Conqueror's will by questions (section 3) | Build #362, Release #240 |
 | 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | Build #363, Release #241 |
 | 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
-| 4.5.2 | the wanted poster seagull (section 7b) | IN PROGRESS, parked: docs/handoff/poster-wip-4.5.2.patch |
+| 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | pushed; runs: see 7b |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -240,10 +240,7 @@ LogbookView shows it in the P menu; WantedServer/WantedView are the island wante
 - Rendered: docs/images/ranks-4.5.1.png (the marine and pirate P menu pages, the start menu's flag page). The name tags themselves
   cannot be rendered here (Minecraft's own renderer): not seen.
 
-### 7b. 4.5.2 IN PROGRESS (item 2): the wanted poster seagull, PARKED as docs/handoff/poster-wip-4.5.2.patch
-Apply it first: `git apply docs/handoff/poster-wip-4.5.2.patch` (on 4.5.1's commit; it sets build.py VERSION 4.5.2). Written, not yet
-built green together (the last build stopped at srg-shapes: run `python3 tools/srg_shapes.py <maps>/joined.tsrg`, the maps as section
-5 says; then python3 build.py and fix what it says):
+### 7b. 4.5.2 BUILT (item 2): the wanted poster seagull and the poster held like a map (the owner's item 10)
 - wanted/BountyPosting (pure: DAYS 5, day(), due(), tooltip), wanted/GullFlight (pure: FLIGHT 100 ticks, DROP 50, OVER 7.5 blocks
   over the player, FROM 30 off, flapping, gliding 30-64, fading the last 14), wanted/GullArt (pure 3D gull: lofted white body, yellow
   beak with its red spot, eyes, white tail, two-part grey wings with black tips and white mirrors, the poster hanging from its beak;
@@ -260,16 +257,18 @@ built green together (the last build stopped at srg-shapes: run `python3 tools/s
 - client/WantedGull: S2CGull -> flights; drawn at AFTER_PARTICLES (debugQuads, as NoroFx), over the pirate's live position.
 - A gull cry was cut from CC0 ("seagull call / squawk / cry" by mycompasstv) but it is tonal (+33 dB at 1.8 kHz, tools/tonal_lines.py)
   and the owner did not ask for a sound: NOT used (removed); the gull is silent. Ask the owner if they want one.
-- NEXT in 4.5.2 (the owner's item 10, verbatim in section 2): HELD LIKE A MINECRAFT MAP. Plan: client/PosterHand on RenderHandEvent
-  (as client/gun/GunHand: cancel, draw): when the hand's stack is a wanted poster, Minecraft's own map layout (ItemInHandRenderer
-  renderTwoHandedMap when it is in the main hand and the off hand is empty: both arms (HolsterHand.arm, Axis turns 92/45/-41,
-  translate f*0.3, -1.1, 0.45), the sheet tilted by the camera's pitch (calculateMapTilt: 1 - pitch/45 + 0.1 clamped, -cos(pi f)/2 +
-  1/2), translate 0, 0.04 + equip*-1.2 + tilt*-0.5, -0.72, X turn tilt*-85, scale 2; else renderOneHandedMap: the arm turned Z f*10, the
-  sheet at f*0.51, -0.08 + equip*-1.2, -0.75); renderMap: Y 180, Z 180, scale 0.38, translate -0.5, -0.5, scale 1/128, the sheet
-  -7..135. On it the poster: parchment (a texture made by a tool: WANTED, DEAD OR ALIVE, the photo's frame), the holder's face from
-  their skin (the head's front, 8..16 of 64, and its hat layer) in the frame, their name and the bounty in Minecraft's font
-  (Font.m_271703_ drawInBatch, proven in the HexGhoul list) as the poster's tag says. Render it (a preview of the layout) and judge.
-- Then release 4.5.2 (notes: the 5-day posters, the gull, the poster held like a map, /hexpiece poster), green runs.
+- HELD LIKE A MINECRAFT MAP (the owner's item 10): client/PosterHand on RenderHandEvent (cancels it for a wanted poster): Minecraft's
+  own numbers (ItemInHandRenderer renderTwoHandedMap / renderMapHand / renderOneHandedMap / renderPlayerArm / renderMap, typed in
+  from 1.20.1's), the arms through HolsterHand.arm (Haki's coat answered); the sheet: wanted/PosterSheet (pure: the map's -7..135
+  units: paper, frame, the picture's frame, WANTED, DEAD OR ALIVE, the name, the bounty, BERRIES, a red MARINE stamp), drawn with
+  RenderType.text (m_110497_, proven) on SwordFx's white texture, the face from the skin (the poster's name: the holder's own, or a
+  player this client sees; none: a dark square) head front 8..16 and its hat 40..48, the words in Minecraft's font (Font.m_271703_).
+  New proofs: RenderHandEvent.getSwingProgress, RenderType.m_110497_; srg-shapes. NOT seen in game: the in-hand view cannot be
+  rendered here; docs/images/poster-sheet-4.5.2.png is the sheet flat (judged: the stains removed after the first render).
+- Renders: docs/images/gull-4.5.2.png (close up), gull-over-4.5.2.png (gliding in over the player), poster-icon-4.5.2.png.
+- WorldTests.posters: the days, the flight (over the player at the drop, in and out on opposite sides, climbing away, faded at the
+  end), the sheet.
+- 4.5.2's runs: (fill in once green)
 
 ## 5. This session's tools and how-tos
 

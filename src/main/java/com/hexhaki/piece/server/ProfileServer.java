@@ -47,9 +47,11 @@ public final class ProfileServer {
         for (FightingStyle style : FightingStyle.values()) {
             mastery[style.ordinal()] = PieceRules.clampMastery(root.m_128451_("Mastery_" + style.id()));
         }
-        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), Faction.byOrdinal(root.m_128451_("Faction")),
-            FightingStyle.byCode(root.m_128451_("Style")), root.m_128471_("Chosen"), mastery, root.m_128454_("Renown"),
-            com.hexhaki.piece.Alignment.clamp(root.m_128451_("Alignment")));
+        Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));
+        // 4.5.2: a pirate's bounty as the world knows it: their last poster's (server/BountyPosters)
+        long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
+        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.byCode(root.m_128451_("Style")),
+            root.m_128471_("Chosen"), mastery, renown, com.hexhaki.piece.Alignment.clamp(root.m_128451_("Alignment")));
     }
 
     /** The start menu's picks: kept, the player told, everyone who sees them told. Refused once set sail (an operator can reset). */
@@ -130,6 +132,13 @@ public final class ProfileServer {
         if (!profile.faction().choice() || amount <= 0) {
             return;
         }
+        if (profile.faction() == Faction.PIRATE) {
+            // 4.5.2: a pirate's bounty is published with their next poster (server/BountyPosters): what they earn waits for it
+            CompoundTag root = root(player);
+            root.m_128356_("Renown", root.m_128454_("Renown") + amount);
+            player.m_5661_(Component.m_237113_("+" + PieceRules.berries(amount) + " berries on your next wanted poster"), true);
+            return;
+        }
         long after = profile.renown() + amount;
         root(player).m_128356_("Renown", after);
         String before = profile.title();
@@ -157,6 +166,10 @@ public final class ProfileServer {
         }
         long after = Math.max(0L, value);
         root(player).m_128356_("Renown", after);
+        if (profile.faction() == Faction.PIRATE) {
+            BountyPosters.post(player); // 4.5.2: published at once, the seagull with it (a test)
+            return after;
+        }
         String now = PieceRules.title(profile.faction(), after);
         player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "Bounty: " + PieceRules.berries(after) + " berries. The world "
             + "now calls you: " + now : "Honor: " + PieceRules.berries(after) + ". Your rank: " + now), false);
