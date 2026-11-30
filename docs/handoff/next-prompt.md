@@ -24,6 +24,9 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 Do next, in this order:
 (1) Check 4.5.6's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
 them in next-ai-4.4.9.md section 1's table.
+(1b) A bug found at the stop (ship/NpcShips.crew): crew members 2 and 8 (i = 1 and 7) are placed inside the aft mast (local x 8.8 and
+8.6, z mid: the mast's cells at x 8, z 4): keep every crew place off the masts' cells. Then add a test command (as /hexpiece poster)
+that spawns a side's ship near the player, so the owner can test the ships at once.
 (2) 4.5.7, the pirate and marine ships fighting each other when they cross (next-ai-4.4.9.md section 7d, its NEXT line: how a cannon
 fires is written there). Release, green runs.
 (3) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
