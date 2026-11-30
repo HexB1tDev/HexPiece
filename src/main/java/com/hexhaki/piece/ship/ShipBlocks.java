@@ -19,6 +19,20 @@ public final class ShipBlocks {
         "piece.ship.door_close", "piece.ship.trapdoor_open", "piece.ship.trapdoor_close", "piece.ship.gate_open", "piece.ship.gate_close",
         "piece.ship.lever"};
 
+    /** 4.4.2: how much sail a block of hers is (wool 1: her sails; a banner a half, a carpet a third), by its registry path. */
+    public static double sail(String path) {
+        if (path.endsWith("_wool")) {
+            return 1.0;
+        }
+        if (path.endsWith("_banner")) {
+            return 0.5;
+        }
+        if (path.endsWith("_carpet")) {
+            return 0.33;
+        }
+        return 0.0;
+    }
+
     /** The land and the sea: never part of a ship. */
     static final java.util.Set<String> GROUND = java.util.Set.of("water", "lava", "bubble_column", "stone", "dirt", "grass_block",
         "coarse_dirt", "podzol", "rooted_dirt", "mud", "sand", "red_sand", "gravel", "clay", "bedrock", "deepslate", "tuff", "calcite",

@@ -11,7 +11,7 @@ import net.minecraftforge.network.NetworkEvent;
  * helm and how she is set, and where everyone aboard stands on it (its own frame).
  */
 public record S2CShipState(int id, double x, double y, double z, float yaw, float pitch, float roll, float vx, float vy, float vz,
-                           float yawRate, int pilot, float throttle, boolean anchored, int[] riders, float[] places) {
+                           float yawRate, int pilot, float throttle, boolean anchored, int[] riders, float[] places, float wind, float windStrength, float sail) {
     public static void encode(S2CShipState m, FriendlyByteBuf b) {
         b.writeInt(m.id);
         b.writeDouble(m.x);
@@ -26,6 +26,9 @@ public record S2CShipState(int id, double x, double y, double z, float yaw, floa
         b.writeFloat(m.yawRate);
         b.writeInt(m.pilot);
         b.writeFloat(m.throttle);
+        b.writeFloat(m.wind);
+        b.writeFloat(m.windStrength);
+        b.writeFloat(m.sail);
         b.writeBoolean(m.anchored);
         b.writeShort(m.riders.length);
         for (int i = 0; i < m.riders.length; i++) {
@@ -50,6 +53,9 @@ public record S2CShipState(int id, double x, double y, double z, float yaw, floa
         float yawRate = b.readFloat();
         int pilot = b.readInt();
         float throttle = b.readFloat();
+        float wind = b.readFloat();
+        float windStrength = b.readFloat();
+        float sail = b.readFloat();
         boolean anchored = b.readBoolean();
         int n = Math.min(256, b.readShort());
         int[] riders = new int[n];
@@ -60,7 +66,8 @@ public record S2CShipState(int id, double x, double y, double z, float yaw, floa
             places[i * 3 + 1] = b.readFloat();
             places[i * 3 + 2] = b.readFloat();
         }
-        return new S2CShipState(id, x, y, z, yaw, pitch, roll, vx, vy, vz, yawRate, pilot, throttle, anchored, riders, places);
+        return new S2CShipState(id, x, y, z, yaw, pitch, roll, vx, vy, vz, yawRate, pilot, throttle, anchored, riders, places, wind,
+            windStrength, sail);
     }
 
     public static void handle(S2CShipState message, Supplier<NetworkEvent.Context> supplier) {

@@ -138,6 +138,9 @@ public final class ShipClient {
         ship.pilot = m.pilot();
         ship.physics.throttle = m.throttle();
         ship.physics.anchored = m.anchored();
+        ship.physics.windAngle = m.wind();
+        ship.physics.windStrength = m.windStrength();
+        ship.physics.sailCover = m.sail();
         for (int i = 0; i < m.riders().length; i++) {
             int id = m.riders()[i];
             // one's own place is one's own (stepped here), unless one is at the helm (the server stands one behind it)
@@ -356,11 +359,38 @@ public final class ShipClient {
         }
         if (--hintIn <= 0) {
             hintIn = 10;
-            String[] names = {"astern", "sails furled", "a third", "two thirds", "full sail"};
-            double speed = Math.sqrt(ship.physics.vx * ship.physics.vx + ship.physics.vz * ship.physics.vz);
-            player.m_5661_(Component.m_237113_((anchor ? "Anchored (use the helm to dock her) | " : "") + "Sails: " + names[sails + 1]
-                + " | " + String.format("%.1f", speed) + " blocks/s | W/S sails, A/D rudder, Space anchor, Shift leave"), true);
+            helmTicks += 10;
+            player.m_5661_(Component.m_237113_(helmLine(ship, anchor, sails, helmTicks)), true);
         }
+    }
+
+    /** Ticks at the helm since taking it (the keys are told first, then her sailing). */
+    static int helmTicks;
+
+    /**
+     * 4.4.2: the helm's line: the keys for the first five seconds, then her sails, her speed and the wind (from where, how hard, her
+     * point of sail), and a word when she carries too little sail for her size.
+     */
+    static String helmLine(ShipEntity ship, boolean anchored, int sails, int ticks) {
+        if (anchored) {
+            return "Anchored: use the helm to dock her, Space to weigh anchor";
+        }
+        if (ticks <= 100) {
+            return "W/S set her sails, A/D the rudder, Space the anchor, Shift leave the helm";
+        }
+        String[] names = {"Rowing astern", "Sails furled", "A third of her sail", "Two thirds of her sail", "Full sail"};
+        ShipPhysics p = ship.physics;
+        double speed = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
+        String line = names[sails + 1] + " | " + String.format("%.1f", speed) + " blocks/s";
+        if (!Double.isNaN(p.windAngle)) {
+            double[] bow = p.bow();
+            line += " | wind from the " + com.hexhaki.piece.ship.Wind.from(p.windAngle) + ", " + com.hexhaki.piece.ship.Wind.force(p.windStrength)
+                + ": " + com.hexhaki.piece.ship.Wind.point(p.offWind(bow[0], bow[1]));
+            if (sails > 0 && p.sailCover < 0.35) {
+                line += " | too little sail for her size: she is rowed";
+            }
+        }
+        return line;
     }
 
     /**
@@ -555,6 +585,7 @@ public final class ShipClient {
                 }
             } else {
                 sails = 0;
+                helmTicks = 0;
                 anchor = ship.physics.anchored;
                 PieceNetwork.toServer(new C2SShip(C2SShip.HELM, ship.m_19879_(), 0, 0, 0, 0));
             }

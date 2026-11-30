@@ -2687,4 +2687,24 @@ The plan, as built:
 - Named, left: a rider picks up items in the box between himself and her middle (the game's own rule for a vehicle's passengers:
   it reaches wider on a big ship); arrows are pushed out of her like anything else (they do not stick or hit her yet: 107 item 6,
   damage); the server does not push players (each client fends its own).
-- NEXT: 107 item 4 (sails and wind) as 4.4.2, then 5 cannons, 6 damage.
+- 4.4.1's runs: Build #353, Release #232 GREEN.
+- NEXT: 107 item 4 (sails and wind) as 4.4.2 (111), then 5 cannons, 6 damage.
+
+## 111. 4.4.2: sails and wind (107 item 4)
+- ship/Wind (pure): angle(seed, t) (where it blows TO, as ShipPhysics' yaw: a base from the world's seed, slow swings of 1500 and 410
+  seconds), strength(seed, t) (0.15 to 1: a 1900 s swell, 23 s gusts, 7.3 s flutter), polar(off) (0.75 running, 0.9 at 60, 1.0 at
+  100 degrees, 0.6 at 130, nothing past 150: in irons), point(), force(), from() (compass: where it comes from), drive(throttle, cover,
+  strength, off) = throttle x (ROW 0.3 + 0.7 x cover x strength x polar); astern and furled: rowing (ROW).
+- ShipBlocks.sail(path): wool 1, banners 0.5, carpets 0.33. ShipEntity.sailArea (countSails() at build and regrid), sailCover() =
+  sailArea / (Wind.SAIL_PER_MASS 0.12 x her mass), at most 1.
+- ShipPhysics.windAngle (NaN: no wind model, the throttle drives her straight: the tests' sea), windStrength, sailCover; drive(bx, bz),
+  offWind(), bow(); regrid keeps them. ShipServer.tick sets them each tick (the level's seed and game time) before step.
+- S2CShipState carries wind, windStrength, sail (PROTOCOL 29); ShipClient.takeState sets them; ShipClient.helmLine: the keys for the
+  first 5 s at the helm, then "Full sail | 6.2 blocks/s | wind from the north-east, a fresh breeze: on the beam" (+ "too little sail
+  for her size: she is rowed" under 0.35 cover); anchored: how to dock or weigh anchor.
+- Tests: ShipTests.sails (on the beam full sail ~ her top speed; running 0.83; close-hauled at 135 degrees 0.62; in irons and with no
+  sail 0.3; a light wind 0.58; half the sail 0.65; astern rowing; the wind smooth tick to tick, a world's its own; the compass and the
+  points of sail named right).
+- Not done (named): her sails do not move (wool blocks stay blocks: no billowing); the wind does not heel her or push her sideways;
+  there is no wind sound or particle (the helm's line tells it).
+- NEXT: 107 item 5 (cannons) as 4.4.3, then 6 damage (4.4.4).

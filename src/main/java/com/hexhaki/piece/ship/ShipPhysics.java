@@ -48,6 +48,13 @@ public final class ShipPhysics {
     public double throttle;
     public double rudder;
     public boolean anchored;
+    /**
+     * 4.4.2: the wind where she is (Wind: where it blows toward, as a yaw; how hard, 0 to 1; NaN angle: no wind, her throttle drives
+     * her straight, as the tests' sea) and her sail against what she needs (ShipBlocks.sail over Wind.SAIL_PER_MASS of her mass).
+     */
+    public double windAngle = Double.NaN;
+    public double windStrength = 1.0;
+    public double sailCover = 1.0;
     /** Seconds it has been afloat (the swell's clock). */
     public double time;
     /** How much of its weight the sea carries now (0 to over 1), how far it is from land (whether it hit anything last step). */
@@ -108,6 +115,9 @@ public final class ShipPhysics {
         p.rudder = this.rudder;
         p.anchored = this.anchored;
         p.time = this.time;
+        p.windAngle = this.windAngle;
+        p.windStrength = this.windStrength;
+        p.sailCover = this.sailCover;
         p.afloat = this.afloat;
         p.aground = this.aground;
         return p;
@@ -294,7 +304,7 @@ public final class ShipPhysics {
             aAhead = -ahead * 3.0;
             aAcross = -across * 3.0;
         } else if (Math.abs(this.throttle) > 1.0E-3) {
-            aAhead = (this.throttle * top - ahead) * ACCELERATE * wet;
+            aAhead = (drive(bx, bz) * top - ahead) * ACCELERATE * wet;
         } else {
             aAhead = -ahead * COAST * wet;
         }
@@ -353,6 +363,30 @@ public final class ShipPhysics {
             this.aground = true;
         }
         this.time += dt;
+    }
+
+    /** 4.4.2: her drive now (the share of her top speed): her sails in the wind (Wind.drive), or her throttle alone with no wind. */
+    public double drive(double bx, double bz) {
+        if (Double.isNaN(this.windAngle)) {
+            return this.throttle;
+        }
+        return Wind.drive(this.throttle, this.sailCover, this.windStrength, offWind(bx, bz));
+    }
+
+    /** The angle between where the wind blows and her bow (world, bx bz: her bow's way): 0 running before it, pi into it. */
+    public double offWind(double bx, double bz) {
+        double wx = Math.sin(this.windAngle);
+        double wz = Math.cos(this.windAngle);
+        double l = Math.sqrt(bx * bx + bz * bz);
+        if (l < 1.0E-9) {
+            return 0.0;
+        }
+        return Math.acos(Math.max(-1.0, Math.min(1.0, (bx * wx + bz * wz) / l)));
+    }
+
+    /** Her bow's way in the world now (x, z). */
+    public double[] bow() {
+        return new double[] {this.bowX * Math.cos(this.yaw) + this.bowZ * Math.sin(this.yaw), -this.bowX * Math.sin(this.yaw) + this.bowZ * Math.cos(this.yaw)};
     }
 
     /** Its top speed now (blocks a second): a small boat's, falling with its mass. */

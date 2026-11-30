@@ -5,6 +5,7 @@ import com.hexhaki.piece.ship.ShipDry;
 import com.hexhaki.piece.ship.ShipGrid;
 import com.hexhaki.piece.ship.ShipPhysics;
 import com.hexhaki.piece.ship.ShipRider;
+import com.hexhaki.piece.ship.Wind;
 
 /**
  * 4.3.8 (the owner: "buildable ships like theirs, but smoother, and only boats"): the ships' core (ship/ShipGrid, ShipPhysics,
@@ -76,6 +77,7 @@ public final class ShipTests {
         dry();
         regrid();
         meet();
+        sails();
         Check.done("ShipTests");
     }
 
@@ -598,5 +600,47 @@ public final class ShipTests {
                 || !Double.isNaN(ShipRider.meet(g, x + m[0], y + m[3], z + m[1], 0.3, 1.8)[2]),
                 "pushed out, it touches her no more");
         }
+    }
+
+    /**
+     * Sails and wind (4.4.2): full sail with the wind on her beam she makes her top speed; running before it a little less; close-hauled
+     * less; straight into it (in irons) or with no sail she is only rowed; a lighter wind, less; furled, she is rowed; the wind backs and
+     * veers and rises and falls smoothly, the same for the same world.
+     */
+    static void sails() {
+        ShipPhysics.World w = sea((x, z) -> 0);
+        double[][] cases = {
+            // {wind's angle off her bow (degrees), sail cover, strength, least share of top speed, most share}
+            {95, 1.0, 1.0, 0.93, 1.02}, {0, 1.0, 1.0, 0.7, 0.85}, {135, 1.0, 1.0, 0.58, 0.66}, {175, 1.0, 1.0, 0.27, 0.33},
+            {95, 0.0, 1.0, 0.27, 0.33}, {95, 1.0, 0.4, 0.52, 0.62}, {95, 0.5, 1.0, 0.6, 0.7}};
+        for (double[] c : cases) {
+            ShipPhysics s = new ShipPhysics(openBoat(5, 12, 2, PLANKS), 0, -1);
+            s.settle(w, 0, 63, 0);
+            // her bow is -Z (yaw 0); the wind blows toward her bow's way turned by the angle off it
+            s.windAngle = Math.PI + Math.toRadians(c[0]);
+            s.sailCover = c[1];
+            s.windStrength = c[2];
+            s.throttle = 1.0;
+            for (int t = 0; t < 800; t++) {
+                s.step(w, 0.05);
+            }
+            double share = Math.sqrt(s.vx * s.vx + s.vz * s.vz) / s.topSpeed();
+            Check.that(share >= c[3] && share <= c[4], "sailing " + java.util.Arrays.toString(c) + ": " + share + " of her top speed");
+        }
+        // furled: rowed (astern too)
+        Check.near(Wind.drive(-1.0 / 3.0, 1.0, 1.0, 1.6), -Wind.ROW / 3.0, 1.0E-9, "astern she is rowed");
+        Check.that(Wind.drive(0.0, 1.0, 1.0, 1.6) == 0.0, "furled and still: nothing");
+        // the wind changes smoothly, a world's the same twice
+        double worst = 0.0;
+        for (long t = 0; t < 200000; t += 20) {
+            worst = Math.max(worst, Math.abs(Wind.angle(42, t + 20) - Wind.angle(42, t)) + Math.abs(Wind.strength(42, t + 20) - Wind.strength(42, t)));
+            Check.that(Wind.strength(42, t) >= 0.15 && Wind.strength(42, t) <= 1.0, "a breeze to a gale");
+        }
+        Check.that(worst < 0.1, "the wind changes smoothly second to second (" + worst + ")");
+        Check.that(Wind.angle(42, 999) == Wind.angle(42, 999) && Wind.angle(42, 999) != Wind.angle(43000, 999), "a world's wind its own");
+        Check.that(Wind.from(0.0).equals("north") && Wind.from(Math.PI / 2).equals("west") && Wind.from(Math.PI).equals("south"),
+            "the compass: blowing south it comes from the north, blowing east (+X) from the west");
+        Check.that(Wind.point(0.0).startsWith("running") && Wind.point(Math.PI).equals("in irons") && Wind.point(Math.toRadians(95)).equals("on the beam"),
+            "the points of sail");
     }
 }

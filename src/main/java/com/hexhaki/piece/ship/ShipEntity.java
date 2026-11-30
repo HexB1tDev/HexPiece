@@ -57,6 +57,28 @@ public class ShipEntity extends Entity {
     public final java.util.ArrayDeque<com.hexhaki.piece.network.S2CShipState> pending = new java.util.ArrayDeque<>();
     /** The client: told she is docking (network/S2CShipEvent): her blocks are the world's now, her hold no longer kept dry here. */
     public boolean docking;
+    /** 4.4.2: how much sail she carries (ShipBlocks.sail over her blocks), counted when her blocks are set. */
+    public double sailArea;
+
+    /** Her sail counted (each palette entry's once, by its registry path). */
+    public void countSails() {
+        double[] per = new double[this.palette.length];
+        for (int i = 1; i < per.length; i++) {
+            net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(this.palette[i].m_60734_());
+            per[i] = key == null ? 0.0 : ShipBlocks.sail(key.m_135815_());
+        }
+        double area = 0.0;
+        for (int c : this.grid.cells) {
+            area += per[c];
+        }
+        this.sailArea = area;
+    }
+
+    /** Her sail against what she needs for her full speed (0 to 1). */
+    public double sailCover() {
+        return Math.min(1.0, this.sailArea / Math.max(1.0E-6, Wind.SAIL_PER_MASS * this.grid.totalMass));
+    }
+
     /** The client: her blocks being broken now, by cell: the cracks' stage (0 to 9). */
     public final Map<Integer, Integer> cracks = new HashMap<>();
     /** Server: her chests and barrels opened at sea, by cell (their items saved into her block entities' tags as they change). */
@@ -78,6 +100,7 @@ public class ShipEntity extends Entity {
         this.helmCell = helm;
         this.physics = new ShipPhysics(grid, bowX, bowZ);
         this.physics.settle(new ShipWorld(this.m_9236_()), x, y, z);
+        countSails();
         this.m_6034_(this.physics.x, this.physics.y, this.physics.z);
         snapshot();
         System.arraycopy(this.now, 0, this.was, 0, 6);
@@ -193,6 +216,7 @@ public class ShipEntity extends Entity {
             this.was[k] += d;
             this.now[k] += d;
         }
+        countSails();
         if (this.light.length != ng.cells.length) {
             this.light = new int[ng.cells.length];
         }

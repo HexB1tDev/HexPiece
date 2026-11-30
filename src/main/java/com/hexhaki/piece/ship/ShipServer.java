@@ -38,6 +38,10 @@ public final class ShipServer {
             s.throttle = 0.0;
             s.rudder = 0.0;
         }
+        // 4.4.2: the wind where she sails, and her sail against what she needs
+        s.windAngle = Wind.angle(level.m_7328_(), level.m_46467_());
+        s.windStrength = Wind.strength(level.m_7328_(), level.m_46467_());
+        s.sailCover = ship.sailCover();
         s.step(new ShipEntity.ShipWorld(level), 0.05);
         ship.m_6034_(s.x, s.y, s.z);
         ship.snapshot();
@@ -70,7 +74,7 @@ public final class ShipServer {
         }
         PieceNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> ship), new S2CShipState(ship.m_19879_(), s.x, s.y, s.z,
             (float) s.yaw, (float) s.pitch, (float) s.roll, (float) s.vx, (float) s.vy, (float) s.vz, (float) s.yawRate, ship.pilot,
-            (float) s.throttle, s.anchored, ids, places));
+            (float) s.throttle, s.anchored, ids, places, (float) s.windAngle, (float) s.windStrength, (float) s.sailCover));
     }
 
     /**
