@@ -2424,3 +2424,51 @@ Then: "I said Maine. M-A-N-E."
   markers; states bitemove (the game's BITE_TICKS), beam/beamair (4 s of charge, then the pour)): docs/gifs/itsumade-z-transform,
   -z-transform-back, -lmb-wind-gust, -lmb-wind-gust-flying, -rmb-talons, -c-enormous-bite, -v-yokai-beam, -v-yokai-beam-flying.gif.
   The Bow (X) moves nothing of the bird (only its lightning): no GIF. Sent to the owner.
+
+## 105. THE OWNER'S BUILDABLE SHIPS (verbatim; after 4.3.7)
+"study Valkirien skies, and create, I want to create buildable ships like theirs, but smoother, and only boats, no flying things, this
+will be the most challenging part of the mod"
+- So: study Valkyrien Skies (2), then build our own: ships the player BUILDS from blocks, as theirs, but SMOOTHER; BOATS ONLY (on the
+  water; nothing that flies).
+### 105.1 What Valkyrien Skies 2 is (studied from its source: github.com/ValkyrienSkies/Valkyrien-Skies-2, LGPL-3.0, 1.20.1 2.4.12;
+### and its ships addon Eureka!, Apache-2.0: the helm, floaters, engines, anchors). Nothing of theirs is copied: ours is our own code.
+- A ship's blocks are REAL blocks in a far-away region of the same world (the "shipyard": each ship claims a square of chunks). The ship
+  is a transform (position, rotation, scale) from that region to where it is seen. Physics run in vs-core (a separate native engine,
+  "Krunch", 60 Hz on its own thread); the game ticks at 20.
+- Because the blocks are real, every game system works on them (chests, doors, redstone, building while it moves), but every system
+  that uses a position had to be rewired: about 300 mixins (block placement, ray traces, interaction distance, particles, sounds,
+  explosions, entity AI and pathfinding, lighting, fluids, chunk loading, rendering of the shipyard chunks with the ship's transform).
+- Entities stay in WORLD space. Each tick EntityDragger moves anything that stood on a ship by the ship's motion since last tick
+  (prevTransform -> transform) and turns its yaw by the ship's turn; EntityShipCollisionUtils collides entity boxes with the ship's
+  block boxes as rotated polygons (SAT) in world space, and records "the ship I stand on".
+- Eureka!'s control (EurekaShipControl): a helm block you sit at; WASD gives forward impulse (eased: oldSpeed blended toward the input)
+  and a yaw torque limited by the ship's size (turn speed / the farthest corner); "stabilize" keeps it upright; floaters add buoyancy
+  per block; anchors freeze it; disassembly turns it to the nearest 90 degrees and snaps it to the grid before putting the blocks back.
+- WHY IT IS NOT SMOOTH (what the owner wants better): (1) riders are dragged by a per-tick delta while the ship is drawn at frame rate
+  and interpolated separately: the rider and the deck slide against each other (jitter), worst when turning; (2) the client moves the
+  player and the server re-checks the move against a ship that has moved on: rubber-banding; (3) physics at 60 Hz, game at 20, network
+  at its own rate: three clocks; (4) collision with rotated polygons in world space: players catch on block seams, slide, fall through
+  at speed; (5) full 6-axis rotation even for boats: decks tilt and walking on them is awkward.
+
+### 105.2 Our design (BOATS ONLY; smoother by construction)
+- A ship is ONE ENTITY (ship/ShipEntity) holding its blocks as a grid (ship/ShipGrid: block states by ship-local cell, their collision
+  boxes, mass, the hull's enclosed air), drawn from its blocks (any block, its own model), in its own frame: yaw (any angle) plus a
+  small pitch and roll from the waves and its load (drawn; the deck stays level for walking).
+- RIDERS LIVE IN SHIP SPACE (the smoothness): everyone aboard is a passenger of the ship entity with a position RELATIVE to the ship.
+  The ship places them (Entity.positionRider) at ship(local) on both sides, every tick, and on the client every frame from the same
+  interpolated transform as the deck: they cannot slide against it. Walking aboard is our own movement in the ship's axis-aligned grid
+  (exact box collision against its blocks, step-up, gravity, jumps, sneak edge-guard): no rotated polygons, no seams. The client moves
+  its own player (sends the local position; the server checks it against the grid); the ship's turn is added to the rider's view yaw
+  each tick (yaw and yawO together: smooth between ticks). Walk off the edge or jump overboard: dismounted with the ship's velocity.
+- ONE CLOCK: the server simulates the ship at 20 Hz (ship/ShipPhysics: pure, tested), sends its state every tick, the client draws it
+  one tick behind, interpolated with the same partial tick as everything else.
+- Physics (boats): buoyancy from the hull's DISPLACED VOLUME (its solid cells AND the air its hull encloses, below the water: an iron
+  hull floats as a real one does), weight from its blocks (wood light, iron heavy), the water's height sampled under the hull; heave,
+  pitch and roll as damped springs about that (it settles, rocks on the swell, lists if loaded to one side); thrust from the helm
+  (sails later), a rudder turn rate shrinking with size, water drag (forward little, sideways much: it holds its course); terrain
+  collision (the hull's cells against the world's blocks: it runs aground and stops, never through land).
+- Building: on the water, any connected blocks; a HELM (ship's wheel) block among them; use it to LAUNCH (the connected blocks are
+  taken out of the world, the water put back, the ship entity made). Steer from the helm (WASD). ANCHOR at the helm to DOCK: turned to
+  the nearest 90 degrees, its blocks put back into the world where they fit; then build on it with every vanilla feature, launch again.
+- Phases: (1) the core: grid, physics, riders, helm, launch/dock, drawing, sync, previews; (2) interaction while sailing: place and
+  break blocks on the moving ship, chests, doors; (3) sails and wind, cannons (One Piece), damage, crew aboard, mobs and items aboard.

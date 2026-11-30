@@ -1,0 +1,356 @@
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.ship.ShipGrid;
+import com.hexhaki.piece.ship.ShipPhysics;
+import com.hexhaki.piece.ship.ShipRider;
+
+/**
+ * 4.4.0 (the owner: "buildable ships like theirs, but smoother, and only boats"): the ships' core (ship/ShipGrid, ShipPhysics,
+ * ShipRider) without Minecraft: the hull keeps the sea out where it should, a boat floats at its draft and rights itself, lists when
+ * loaded to one side, makes way to its top speed in a straight line, turns the way the rudder says, runs aground and stops, never goes
+ * into land, a hull too heavy sinks to the seabed and rests on it; nothing ever jumps (no step moves it further than its speed allows);
+ * and walking aboard is vanilla's walking on its blocks.
+ */
+public final class ShipTests {
+    static final int AIR = 0;
+    static final int PLANKS = 1;
+    static final int SLAB = 2;
+    static final int STONE = 3;
+    static final int IRON = 4;
+
+    /** The palette: air, oak planks (0.5 of water), a bottom slab, stone (2.5), iron (7.8). */
+    static final int[] BLOCK = {0, 1, 2, 3, 4};
+    static final float[] MASS = {0.0F, 0.5F, 0.25F, 2.5F, 7.8F};
+    static final float[] FULL = {0, 0, 0, 1, 1, 1};
+    static final float[][] BOXES = {null, FULL, {0, 0, 0, 1, 0.5F, 1}, FULL, FULL};
+    static final boolean[] TIGHT = {false, true, false, true, true};
+
+    /** An open boat of planks: a floor w by l, sides h high round it. */
+    static ShipGrid openBoat(int w, int l, int h, int material) {
+        int[] cells = new int[w * (h + 1) * l];
+        for (int y = 0; y <= h; y++) {
+            for (int z = 0; z < l; z++) {
+                for (int x = 0; x < w; x++) {
+                    boolean edge = x == 0 || z == 0 || x == w - 1 || z == l - 1;
+                    if (y == 0 || edge) {
+                        cells[x + w * (z + l * y)] = material;
+                    }
+                }
+            }
+        }
+        return new ShipGrid(w, h + 1, l, cells, BLOCK, MASS, BOXES, TIGHT);
+    }
+
+    /** The sea: water to height 63 everywhere over a seabed at 40 (solid at y < 40); land where {@code wall} says. */
+    static ShipPhysics.World sea(java.util.function.IntBinaryOperator wall) {
+        return new ShipPhysics.World() {
+            @Override
+            public double water(double x, double y, double z) {
+                int ix = (int) Math.floor(x);
+                int iz = (int) Math.floor(z);
+                return wall.applyAsInt(ix, iz) != 0 ? Double.NaN : 63.0;
+            }
+
+            @Override
+            public boolean solid(int x, int y, int z) {
+                return y < 40 || wall.applyAsInt(x, z) != 0 && y < 70;
+            }
+        };
+    }
+
+    public static void main(String[] args) {
+        frames();
+        flood();
+        floats();
+        rights();
+        lists();
+        way();
+        turns();
+        aground();
+        sinks();
+        rider();
+        Check.done("ShipTests");
+    }
+
+    /** The frame: to the world and back is the same point, for any turn. */
+    static void frames() {
+        ShipPhysics s = new ShipPhysics(openBoat(5, 12, 2, PLANKS), 0, -1);
+        java.util.Random r = new java.util.Random(7);
+        double[] w = new double[3];
+        double[] back = new double[3];
+        for (int i = 0; i < 200; i++) {
+            s.x = r.nextDouble() * 100;
+            s.y = 60 + r.nextDouble() * 5;
+            s.z = r.nextDouble() * 100;
+            s.yaw = r.nextDouble() * 7 - 3.5;
+            s.pitch = r.nextDouble() * 0.8 - 0.4;
+            s.roll = r.nextDouble() * 0.8 - 0.4;
+            double lx = r.nextDouble() * 5;
+            double ly = r.nextDouble() * 3;
+            double lz = r.nextDouble() * 12;
+            s.toWorld(lx, ly, lz, w);
+            s.toLocal(w[0], w[1], w[2], back);
+            Check.near(back[0], lx, 1.0E-9, "the frame there and back (x)");
+            Check.near(back[1], ly, 1.0E-9, "the frame there and back (y)");
+            Check.near(back[2], lz, 1.0E-9, "the frame there and back (z)");
+        }
+        // + yaw turns +Z toward +X (right-handed about +Y)
+        s.yaw = 0.3;
+        s.pitch = 0;
+        s.roll = 0;
+        s.turn(0, 0, 1, w);
+        Check.that(w[0] > 0.0 && w[2] > 0.0, "+ yaw turns +Z toward +X");
+    }
+
+    /** The hull's water: an open boat's inside dry until the sea is over its sides; a hole in its floor floods it at once. */
+    static void flood() {
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        int inside = g.index(2, 1, 6);
+        Check.that(g.floodLevel[inside] >= 3.0F, "an open boat's inside floods only over its sides (" + g.floodLevel[inside] + ")");
+        Check.that(g.floodLevel[g.index(0, 1, 0)] == ShipGrid.SOLID, "a plank keeps the water out");
+        int[] cells = g.cells.clone();
+        cells[g.index(2, 0, 6)] = AIR;
+        ShipGrid holed = new ShipGrid(g.sx, g.sy, g.sz, cells, BLOCK, MASS, BOXES, TIGHT);
+        Check.that(holed.floodLevel[holed.index(2, 1, 5)] <= 1.0F, "a hole in the floor floods the inside (" + holed.floodLevel[holed.index(2, 1, 5)] + ")");
+        // a slab is not watertight: a floor of slabs leaks
+        int[] slabs = g.cells.clone();
+        slabs[g.index(1, 0, 3)] = SLAB;
+        ShipGrid leaky = new ShipGrid(g.sx, g.sy, g.sz, slabs, BLOCK, MASS, BOXES, TIGHT);
+        Check.that(leaky.floodLevel[leaky.index(2, 1, 6)] <= 1.0F, "a slab in the floor lets the water in");
+        // what it keeps out: the floor, then the dry inside, under the waterline
+        Check.near(g.displaced(0, 0.5, null), 0.5, 1.0E-9, "an edge column keeps out what is under the waterline");
+        int middle = -1;
+        for (int c = 0; c < g.columnX.length; c++) {
+            if (g.columnX[c] == 2 && g.columnZ[c] == 6) {
+                middle = c;
+            }
+        }
+        Check.near(g.displaced(middle, 1.5, null), 1.5, 1.0E-9, "the dry inside keeps the sea out too");
+        int beside = -1;
+        for (int c = 0; c < holed.columnX.length; c++) {
+            if (holed.columnX[c] == 2 && holed.columnZ[c] == 5) {
+                beside = c;
+            }
+        }
+        Check.near(holed.displaced(beside, 1.5, null), 1.0, 1.0E-9, "a flooded inside keeps nothing out (only its floor)");
+    }
+
+    /** An open boat settles at its draft (the sea carries its weight), stays afloat, and holds still on a flat sea. */
+    static void floats() {
+        ShipPhysics.SWELL = 0.0;
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        ShipPhysics.World w = sea((x, z) -> 0);
+        s.settle(w, 100, 63, 100);
+        Check.near(s.afloat, 1.0, 0.01, "settled, the sea carries its weight");
+        double[] bottom = new double[3];
+        s.toWorld(2.5, 0.0, 6.0, bottom);
+        // 60 blocks of planks' weight (120 x 0.5) on a 5 x 12 floor: the floor's bottom one block under the sea
+        Check.near(63.0 - bottom[1], 1.0, 0.05, "its draft: the floor's bottom " + (63.0 - bottom[1]) + " under the sea");
+        double y0 = s.y;
+        for (int t = 0; t < 400; t++) {
+            s.step(w, 0.05);
+            check(s);
+        }
+        Check.near(s.y, y0, 0.05, "it holds its height on a flat sea");
+        Check.that(Math.abs(s.pitch) < 0.01 && Math.abs(s.roll) < 0.01, "and lies level");
+        ShipPhysics.SWELL = 0.12;
+    }
+
+    /** Heeled over and let go, it rights itself and settles (the water's drag), never past its tilt, never a jump. */
+    static void rights() {
+        ShipPhysics.SWELL = 0.0;
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        ShipPhysics.World w = sea((x, z) -> 0);
+        s.settle(w, 100, 63, 100);
+        s.roll = 0.3;
+        s.pitch = -0.15;
+        double most = 0.0;
+        for (int t = 0; t < 600; t++) {
+            double r0 = s.roll;
+            s.step(w, 0.05);
+            check(s);
+            most = Math.max(most, Math.abs(s.roll - r0));
+        }
+        Check.that(Math.abs(s.roll) < 0.02 && Math.abs(s.pitch) < 0.02, "heeled and let go it rights itself (roll " + s.roll + ", pitch "
+            + s.pitch + ")");
+        Check.that(most < 0.06, "its roll moves smoothly (at most " + most + " radians a tick)");
+        ShipPhysics.SWELL = 0.12;
+    }
+
+    /** Loaded on one side (iron on its +X side), it lists toward it and stays there. */
+    static void lists() {
+        ShipPhysics.SWELL = 0.0;
+        ShipGrid g = openBoat(7, 12, 2, PLANKS);
+        int[] cells = g.cells.clone();
+        for (int z = 3; z < 9; z++) {
+            cells[g.index(5, 1, z)] = IRON;
+        }
+        ShipGrid loaded = new ShipGrid(g.sx, g.sy, g.sz, cells, BLOCK, MASS, BOXES, TIGHT);
+        ShipPhysics s = new ShipPhysics(loaded, 0, -1);
+        ShipPhysics.World w = sea((x, z) -> 0);
+        s.settle(w, 100, 63, 100);
+        for (int t = 0; t < 800; t++) {
+            s.step(w, 0.05);
+            check(s);
+        }
+        // + roll lifts +X: loaded on +X it lists the other way (its +X side down)
+        Check.that(s.roll < -0.02, "loaded on one side it lists toward it (roll " + s.roll + ")");
+        Check.that(s.roll > -ShipPhysics.MOST_TILT + 0.05, "but does not capsize (roll " + s.roll + ")");
+        ShipPhysics.SWELL = 0.12;
+    }
+
+    /** Full ahead it makes way to its top speed along its bow, in a straight line, smoothly. */
+    static void way() {
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        ShipPhysics.World w = sea((x, z) -> 0);
+        s.settle(w, 100, 63, 100);
+        s.throttle = 1.0;
+        double lastSpeed = 0.0;
+        double most = 0.0;
+        for (int t = 0; t < 600; t++) {
+            s.step(w, 0.05);
+            check(s);
+            double speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
+            most = Math.max(most, Math.abs(speed - lastSpeed));
+            lastSpeed = speed;
+        }
+        double speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
+        Check.near(speed, s.topSpeed(), 0.4, "full ahead it makes its top speed (" + speed + " of " + s.topSpeed() + ")");
+        Check.that(s.z < 100 - 150 && Math.abs(s.x - 100) < 2.0, "along its bow, in a straight line (x " + s.x + ", z " + s.z + ")");
+        Check.that(most < 0.2, "speeding up smoothly (at most " + most + " blocks a second a tick)");
+    }
+
+    /** The rudder to starboard turns it to starboard (clockwise seen from above), and a long boat turns more slowly than a short one. */
+    static void turns() {
+        ShipPhysics.World w = sea((x, z) -> 0);
+        ShipPhysics s = new ShipPhysics(openBoat(5, 12, 2, PLANKS), 0, -1);
+        s.settle(w, 100, 63, 100);
+        s.throttle = 1.0;
+        for (int t = 0; t < 100; t++) {
+            s.step(w, 0.05);
+        }
+        s.rudder = 1.0;
+        double yaw0 = s.yaw;
+        for (int t = 0; t < 40; t++) {
+            s.step(w, 0.05);
+            check(s);
+        }
+        // its bow along -Z; starboard of -Z (north) is +X (east): a clockwise turn, a negative yaw here
+        Check.that(s.yaw < yaw0 - 0.2, "the rudder to starboard turns it clockwise (yaw " + yaw0 + " -> " + s.yaw + ")");
+        Check.that(s.vx > 0.5, "and it heads to starboard (vx " + s.vx + ")");
+        ShipPhysics big = new ShipPhysics(openBoat(9, 40, 3, PLANKS), 0, -1);
+        Check.that(big.turnRate() < new ShipPhysics(openBoat(5, 12, 2, PLANKS), 0, -1).turnRate(), "a long ship turns more slowly");
+    }
+
+    /** Full ahead at a shore it runs aground and stops: no cell of its hull ever inside the land. */
+    static void aground() {
+        // land from z < 40 (north of it), the boat heading north from z 100
+        ShipPhysics.World w = sea((x, z) -> z < 40 ? 1 : 0);
+        ShipGrid g = openBoat(5, 12, 2, PLANKS);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        s.settle(w, 100, 63, 100);
+        s.throttle = 1.0;
+        double[] p = new double[3];
+        for (int t = 0; t < 900; t++) {
+            s.step(w, 0.05);
+            check(s);
+            for (int i = 0; i < g.shell.length; i += 3) {
+                s.toWorld(g.shell[i] + 0.5, g.shell[i + 1] + 0.5, g.shell[i + 2] + 0.5, p);
+                Check.that(!w.solid((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2])), "never inside the land");
+            }
+        }
+        Check.that(s.aground, "it runs aground");
+        Check.that(s.z - g.comZ < 41.0 && s.z > 40.0, "and stops at the shore (z " + s.z + ")");
+    }
+
+    /** A hull too heavy for what it keeps out (stone, open) sinks to the seabed and rests on it, never through it. */
+    static void sinks() {
+        ShipPhysics.World w = sea((x, z) -> 0);
+        ShipGrid g = openBoat(5, 8, 1, STONE);
+        ShipPhysics s = new ShipPhysics(g, 0, -1);
+        s.settle(w, 100, 63, 100);
+        s.y = 62.0;
+        for (int t = 0; t < 2400; t++) {
+            s.step(w, 0.05);
+            check(s);
+        }
+        double[] bottom = new double[3];
+        s.toWorld(2.5, 0.0, 4.0, bottom);
+        Check.that(bottom[1] >= 40.0 - 1.0E-6 && bottom[1] < 41.0, "too heavy it sinks and rests on the seabed (its keel at " + bottom[1] + ")");
+    }
+
+    /** Walking aboard: vanilla's speeds, its blocks stop it, it steps up a slab, never walks off an edge sneaking, falls overboard. */
+    static void rider() {
+        // a deck: a 9 x 20 floor, a wall across at z 15 (two high), a slab at z 8, open at its +X edge
+        int sx = 9;
+        int sy = 4;
+        int sz = 20;
+        int[] cells = new int[sx * sy * sz];
+        ShipGrid probe = new ShipGrid(sx, sy, sz, cells.clone(), BLOCK, MASS, BOXES, TIGHT);
+        for (int z = 0; z < sz; z++) {
+            for (int x = 0; x < sx; x++) {
+                cells[probe.index(x, 0, z)] = PLANKS;
+                if (z == 15) {
+                    cells[probe.index(x, 1, z)] = PLANKS;
+                    cells[probe.index(x, 2, z)] = PLANKS;
+                }
+            }
+        }
+        for (int x = 0; x < sx; x++) {
+            cells[probe.index(x, 1, 8)] = SLAB;
+        }
+        ShipGrid g = new ShipGrid(sx, sy, sz, cells, BLOCK, MASS, BOXES, TIGHT);
+        ShipRider r = new ShipRider(4.5, 1.0, 2.0);
+        for (int t = 0; t < 5; t++) {
+            r.step(g, 0, 0, 0, false, false, false);
+        }
+        Check.that(r.onGround && Math.abs(r.y - 1.0) < 1.0E-6, "standing on the deck (y " + r.y + ")");
+        // walking ahead (+Z: heading 0) for 2 s: about 4.3 blocks a second (vanilla's), up the slab
+        double z0 = r.z;
+        for (int t = 0; t < 20; t++) {
+            r.step(g, 1, 0, 0, false, false, false);
+        }
+        double speed = (r.z - z0) / 1.0;
+        Check.that(speed > 3.6 && speed < 4.5, "walking at vanilla's pace (" + speed + " blocks a second)");
+        double highest = r.y;
+        for (int t = 0; t < 60; t++) {
+            r.step(g, 1, 0, 0, false, false, false);
+            highest = Math.max(highest, r.y);
+        }
+        Check.that(Math.abs(highest - 1.5) < 1.0E-6, "it steps up onto the slab on its way (highest y " + highest + ")");
+        Check.that(r.z + 0.3 <= 15.0 + 1.0E-6 && r.z > 14.0, "the wall stops it (z " + r.z + ")");
+        // sneaking to the open +X edge: it never goes over
+        r = new ShipRider(4.5, 1.0, 3.0);
+        r.step(g, 0, 0, 0, false, false, false);
+        for (int t = 0; t < 80; t++) {
+            // strafe + is left: heading 0 looks along +Z, its left is +X
+            r.step(g, 0, 1, 0, false, true, false);
+        }
+        Check.that(r.x - 0.3 < sx && r.onGround, "sneaking it never walks off the edge (x " + r.x + ")");
+        // walking off: it falls and goes overboard
+        for (int t = 0; t < 80; t++) {
+            r.step(g, 0, 1, 0, false, false, false);
+        }
+        Check.that(r.overboard(g), "walking off the edge it falls overboard (" + r.x + ", " + r.y + ")");
+        // a jump from the deck: 1.25 blocks high
+        r = new ShipRider(4.5, 1.0, 3.0);
+        r.step(g, 0, 0, 0, false, false, false);
+        double top = 0.0;
+        r.step(g, 0, 0, 0, true, false, false);
+        for (int t = 0; t < 20; t++) {
+            top = Math.max(top, r.y - 1.0);
+            r.step(g, 0, 0, 0, false, false, false);
+        }
+        Check.that(top > 1.15 && top < 1.3, "a jump is vanilla's (" + top + " blocks)");
+        Check.that(r.onGround, "and lands on the deck");
+    }
+
+    /** Everything finite, never past its tilt. */
+    static void check(ShipPhysics s) {
+        Check.that(Double.isFinite(s.x + s.y + s.z + s.vx + s.vy + s.vz + s.yaw + s.pitch + s.roll), "the ship finite");
+        Check.that(Math.abs(s.pitch) <= ShipPhysics.MOST_TILT + 1.0E-9 && Math.abs(s.roll) <= ShipPhysics.MOST_TILT + 1.0E-9, "never past its tilt");
+    }
+}
