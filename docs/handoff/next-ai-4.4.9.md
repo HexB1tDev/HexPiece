@@ -24,7 +24,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | Build #366 green; Release #243 was running |
 | 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
 | 4.5.4 | the sides' ships at sea with crews (section 7d) | Build #370, Release #245 |
-| 4.5.5 | the sides' ships sink (section 7d) | pushed; check its runs |
+| 4.5.5 | the sides' ships sink (section 7d) | Build #371, Release #246 |
+| 4.5.6 | the sides' ships sail (section 7d) | pushed; check its runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -329,7 +330,13 @@ minimize lag and possible bugs"). One version a step, each released and green be
   by ConquerorAura.exploded (every fruit blast, power its radius 2..8), Cannonball.hit (the shooter; the explosion breaks blocks
   itself), and released() from ConquerorRelease.apply (a radial release: a blast on her side toward the releaser, cannonball power
   x (1 + charge)). Players' own ships: unchanged (only explosions, as before).
-- NEXT: 4.5.6 sailing (a slow course, land avoided), 4.5.7 ships fighting (broadside duels, crews across).
+- 4.5.6 BUILT: NpcShips.sail every 20 ticks (with integrity): no player within 160 or a player at her helm (pilot >= 0): throttle and
+  rudder 0 (or the player's); else her course (Npc.course, a ShipPhysics yaw: the bow toward (cos, -sin)) turned to the first open way
+  (open() 28 blocks ahead; +-0.8, +-1.6, pi) and rudder(course, yaw) = -clamp(2 x remainder(course - yaw)), throttle 0.45.
+  ShipTests.steers: an open boat steered so comes round +-1.2 and +-3.0 rad to her course within 0.15 (the rudder's sign checked).
+- NEXT: 4.5.7 ships fighting (broadside duels, crews across): NpcShips' two sides within 64 blocks: each turns broadside to the other
+  (course = bearing +- pi/2), her cannons fire (Cannons / CannonAim.barrel: check how a cannon is fired from server code) every 60-100
+  ticks a side, capped; within 12 blocks crews fight across; one duel an area.
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

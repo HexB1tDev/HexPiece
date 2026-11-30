@@ -54,6 +54,8 @@ public final class NpcShips {
         long seen;
         /** 4.5.5: her blocks at launch; when she began to sink (-1 afloat); who last struck her and when. */
         int hull;
+        /** 4.5.6: the yaw she holds (ShipPhysics.yaw: her bow toward (cos, -sin) of it). */
+        double course;
         long sinking = -1L;
         java.util.UUID striker;
         long struck;
@@ -120,6 +122,48 @@ public final class NpcShips {
             n.crew.forEach(c -> c.m_146870_());
             ship.m_146870_();
         }
+    }
+
+    /**
+     * 4.5.6: how she sails: slowly ({@link #THROTTLE} of her helm), on her course; land or shallows {@link #AHEAD} blocks ahead on it: her
+     * course turned to the first open way (a quarter turn either side, half, then about); steered only while a player is within
+     * {@link #STEER_NEAR} (else she lies still, her sails idle) and no player holds her helm.
+     */
+    static final double THROTTLE = 0.45;
+    static final double AHEAD = 28.0;
+    static final double STEER_NEAR = 160.0;
+
+    static void sail(ServerLevel level, Npc n) {
+        if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.physics == null || n.ship.pilot >= 0) {
+            return;
+        }
+        ShipPhysics s = n.ship.physics;
+        boolean near = false;
+        for (Player p : level.m_6907_()) {
+            near |= p.m_20280_(n.ship) < STEER_NEAR * STEER_NEAR;
+        }
+        if (!near) {
+            s.throttle = 0.0;
+            s.rudder = 0.0;
+            return;
+        }
+        if (!open(level, s.x + Math.cos(n.course) * AHEAD, s.z - Math.sin(n.course) * AHEAD)) {
+            for (double turn : new double[] {0.8, -0.8, 1.6, -1.6, Math.PI}) {
+                double c = n.course + turn;
+                if (open(level, s.x + Math.cos(c) * AHEAD, s.z - Math.sin(c) * AHEAD)) {
+                    n.course = c;
+                    break;
+                }
+            }
+        }
+        s.rudder = rudder(n.course, s.yaw);
+        s.throttle = THROTTLE;
+    }
+
+    /** The rudder that brings a ship of {@code yaw} round to {@code course} (+ rudder turns her yaw down: ShipPhysics). */
+    public static double rudder(double course, double yaw) {
+        double err = Math.IEEEremainder(course - yaw, Math.PI * 2.0);
+        return -Math.max(-1.0, Math.min(1.0, err * 2.0));
     }
 
     /** Every 20 ticks: each afloat ship's integrity; under it, or her deck under the sea, she begins to sink. */
@@ -244,6 +288,9 @@ public final class NpcShips {
         long now = level.m_46467_();
         if (now % 20 == 0 && !SHIPS.isEmpty()) {
             integrity(level, now);
+            for (Npc n : SHIPS) {
+                sail(level, n);
+            }
         }
         if (now % CHECK != 0) {
             return;
@@ -350,6 +397,7 @@ public final class NpcShips {
         level.m_7967_(ship);
         Npc npc = new Npc(ship, side, now);
         npc.hull = plan.blocks();
+        npc.course = ship.physics.yaw;
         SHIPS.add(npc);
         crew(level, npc, plan);
         return ship;

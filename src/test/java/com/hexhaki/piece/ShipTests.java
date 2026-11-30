@@ -65,6 +65,7 @@ public final class ShipTests {
 
     public static void main(String[] args) {
         plans();
+        steers();
         frames();
         flood();
         floats();
@@ -798,5 +799,25 @@ public final class ShipTests {
             // her hold closed: no way from inside to outside under her deck
             Check.that(p.at(13, 2, mid) == 0 && p.at(13, 1, mid) != 0, "a hold under her deck over its floor");
         }
+    }
+
+    /** 4.5.6: a side's ship steered by NpcShips.rudder comes round to her course (either way, across the half turn) and holds it. */
+    static void steers() {
+        ShipPhysics.SWELL = 0.0;
+        for (double turn : new double[] {1.2, -1.2, 3.0, -3.0}) {
+            ShipGrid g = openBoat(5, 12, 2, PLANKS);
+            ShipPhysics s = new ShipPhysics(g, 1, 0);
+            ShipPhysics.World w = sea((x, z) -> 0);
+            s.settle(w, 100, 63, 100);
+            double course = Math.IEEEremainder(s.yaw + turn, Math.PI * 2.0);
+            for (int t = 0; t < 1600; t++) {
+                s.rudder = com.hexhaki.piece.ship.NpcShips.rudder(course, s.yaw);
+                s.throttle = 0.45;
+                s.step(w, 0.05);
+            }
+            double err = Math.abs(Math.IEEEremainder(course - s.yaw, Math.PI * 2.0));
+            Check.that(err < 0.15, "steered round " + turn + " to her course (" + err + " off)");
+        }
+        ShipPhysics.SWELL = 0.12;
     }
 }
