@@ -20,7 +20,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.4.8 | no Ryou colour menu at the start (three pages again) | Build #360, Release #239 |
 | 4.4.9 | the Conqueror's will by questions (section 3) | Build #362, Release #240 |
 | 4.5.0 | the Conqueror's release (G) more epic: held still, faster, more zig-zag, raging re-strikes (section 4) | Build #363, Release #241 |
-| 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | pushed; section 7a |
+| 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
+| 4.5.2 | the wanted poster seagull (section 7b) | IN PROGRESS, parked: docs/handoff/poster-wip-4.5.2.patch |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -89,6 +90,12 @@ Nothing of it was tested in game by anyone but the owner; never claim it was.
    Each ship should carry between 2-8 NPCS.
 
    Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only (for the future update)."
+
+10. THE OWNER ON THE WANTED POSTER (verbatim, during 4.5.2, of the wanted poster item the seagull brings): "When holding this item, it should basically be like a Minecraft map, but like with the player's wanted poster."
+   (OPEN in 4.5.2: held, it is drawn as Minecraft draws a held map, the poster on it: the player's face, WANTED, name, bounty.)
+
+11. THE OWNER ON STOPPING (verbatim, during 4.5.2): "Also, do me a favor. As soon as you hit 92% usage, 92% hourly usage, the one that is 5 hours, immediately stop what you're doing. Like, instantly stop what you're doing, save, push an update, and a handoff and a prompt. And yeah, call it a day, because I'm going to drive, and I cannot afford to wait another 5 hours for the timer to reset. I'm going to switch to another account."
+   (The AI cannot see the usage meter: it keeps the handoff current and pushes a checkpoint after every step; the owner says "stop".)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -232,6 +239,37 @@ LogbookView shows it in the P menu; WantedServer/WantedView are the island wante
   bounty or honor for every band (TalkTests: renowns per band, {figure} allowed for marines' honor, 2000+ distinct still).
 - Rendered: docs/images/ranks-4.5.1.png (the marine and pirate P menu pages, the start menu's flag page). The name tags themselves
   cannot be rendered here (Minecraft's own renderer): not seen.
+
+### 7b. 4.5.2 IN PROGRESS (item 2): the wanted poster seagull, PARKED as docs/handoff/poster-wip-4.5.2.patch
+Apply it first: `git apply docs/handoff/poster-wip-4.5.2.patch` (on 4.5.1's commit; it sets build.py VERSION 4.5.2). Written, not yet
+built green together (the last build stopped at srg-shapes: run `python3 tools/srg_shapes.py <maps>/joined.tsrg`, the maps as section
+5 says; then python3 build.py and fix what it says):
+- wanted/BountyPosting (pure: DAYS 5, day(), due(), tooltip), wanted/GullFlight (pure: FLIGHT 100 ticks, DROP 50, OVER 7.5 blocks
+  over the player, FROM 30 off, flapping, gliding 30-64, fading the last 14), wanted/GullArt (pure 3D gull: lofted white body, yellow
+  beak with its red spot, eyes, white tail, two-part grey wings with black tips and white mirrors, the poster hanging from its beak;
+  rendered and judged with tools/preview/GullShots: reads as a gull; the downstroke eased after the first render).
+- wanted/WantedPosterItem (hexhaki:wanted_poster, stack 1, tag WantedName/WantedTitle/WantedBounty, tooltip), PieceItems.WANTED_POSTER,
+  models/item/wanted_poster.json, textures/item/wanted_poster.png (tools/poster_icon.py: parchment, WANTED band, a face with hair
+  and eyes, the bounty line, a red pin; judged), lang "Wanted Poster", build.py's allowed new assets.
+- server/BountyPosters: a pirate's published bounty (root "Posted", "PostedDay"); every 100 ticks: first check keeps today and their
+  renown as posted (no gull); every 5 days, if the renown changed: post(): Posted = Renown, sync, chat lines, the seagull (S2CGull
+  44, PROTOCOL 35) to everyone near, the poster dropped at DROP from the gull's height (or under a roof) with spawnAtLocation moved
+  up; logging out before the drop: the poster into the pack. ProfileServer.of: a pirate's renown is the posted one;
+  addRenown for pirates adds to "Renown" only ("+n berries on your next wanted poster"); setRenown (commands) posts at once.
+  /hexpiece poster (post now, for testing).
+- client/WantedGull: S2CGull -> flights; drawn at AFTER_PARTICLES (debugQuads, as NoroFx), over the pirate's live position.
+- A gull cry was cut from CC0 ("seagull call / squawk / cry" by mycompasstv) but it is tonal (+33 dB at 1.8 kHz, tools/tonal_lines.py)
+  and the owner did not ask for a sound: NOT used (removed); the gull is silent. Ask the owner if they want one.
+- NEXT in 4.5.2 (the owner's item 10, verbatim in section 2): HELD LIKE A MINECRAFT MAP. Plan: client/PosterHand on RenderHandEvent
+  (as client/gun/GunHand: cancel, draw): when the hand's stack is a wanted poster, Minecraft's own map layout (ItemInHandRenderer
+  renderTwoHandedMap when it is in the main hand and the off hand is empty: both arms (HolsterHand.arm, Axis turns 92/45/-41,
+  translate f*0.3, -1.1, 0.45), the sheet tilted by the camera's pitch (calculateMapTilt: 1 - pitch/45 + 0.1 clamped, -cos(pi f)/2 +
+  1/2), translate 0, 0.04 + equip*-1.2 + tilt*-0.5, -0.72, X turn tilt*-85, scale 2; else renderOneHandedMap: the arm turned Z f*10, the
+  sheet at f*0.51, -0.08 + equip*-1.2, -0.75); renderMap: Y 180, Z 180, scale 0.38, translate -0.5, -0.5, scale 1/128, the sheet
+  -7..135. On it the poster: parchment (a texture made by a tool: WANTED, DEAD OR ALIVE, the photo's frame), the holder's face from
+  their skin (the head's front, 8..16 of 64, and its hat layer) in the frame, their name and the bounty in Minecraft's font
+  (Font.m_271703_ drawInBatch, proven in the HexGhoul list) as the poster's tag says. Render it (a preview of the layout) and judge.
+- Then release 4.5.2 (notes: the 5-day posters, the gull, the poster held like a map, /hexpiece poster), green runs.
 
 ## 5. This session's tools and how-tos
 

@@ -22,12 +22,15 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) If the newest version's GitHub runs ("Build HexPiece", "Release HexPiece") are not recorded green in next-ai-4.4.9.md (section 1's
-table), check them first and fix anything red.
-(2) The owner's newest list (verbatim in next-ai-4.4.9.md section 2 item 9; the plan in section 7), one version each: 4.5.1 the new
-pirate titles and marine ranks (DONE, section 7a), 4.5.2 the wanted poster seagull, 4.5.3 NPC ranks, 4.5.4+ the pirate and
-marine ships at sea (plan first; lag and bugs kept down). Render and judge every visual; release each; green runs.
-(3) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
+(1) If the newest released version's GitHub runs are not recorded green in next-ai-4.4.9.md (section 1's table), check them first.
+(2) 4.5.2, the wanted poster seagull, PARKED: `git apply docs/handoff/poster-wip-4.5.2.patch`, then next-ai-4.4.9.md section 7b
+(build it green, then the owner's newest word: the poster held like a Minecraft map, the player's wanted poster on it; render and
+judge; release 4.5.2, green runs).
+(3) The rest of the owner's list (section 7): 4.5.3 NPC ranks, 4.5.4+ the pirate and marine ships at sea (plan first; lag and bugs
+kept down). One version each, released, green.
+(4) Then the owner's word in game: write it verbatim into the handoff, fix, render, release. Never stop between steps.
+THE OWNER'S STOPPING RULE (CLAUDE.md): at 92% of the 5-hour usage (or 98% weekly), or the moment the owner says stop: handoff and
+this prompt current, unfinished work parked as a patch, commit, push, stop. You cannot see the meter: checkpoint after every step.
 
 If `git status` says the branch and origin diverged, check the local head is an ancestor of origin's and fast-forward. Building and
 proving names: next-ai-4.4.9.md section 5 (the maps from GitHub raw into the scratchpad, tools/srg_prove.py, tools/srg_shapes.py,

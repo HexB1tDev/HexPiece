@@ -2983,3 +2983,7 @@ Pirates and marines will fight eachother if 2 ships cross paths (this has to be 
 Each ship should carry between 2-8 NPCS.
 
 Pirates and Marines will also now spawn with different ranks, just like the players the higher the rank the higher their rarity. Emperor of the Sea, King Of The pirates, Admiral and fleet admiral ARE LOCKED for player and special NPCS only (for the future update)."
+
+## 123. THE OWNER ON THE WANTED POSTER (verbatim, during 4.5.2)
+"When holding this item, it should basically be like a Minecraft map, but like with the player's wanted poster."
+(Of the wanted poster item the seagull drops: held, it shows like a held Minecraft map, the player's wanted poster on it.)

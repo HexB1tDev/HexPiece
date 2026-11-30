@@ -54,4 +54,7 @@ Original animations may be replaced by reworked ones under `src/main/resources/a
 RULE: stopping (the owner: "It's when you reach 98% weekly that you stop ... you release the handoff in prompt first, and then you
 push the update to GitHub without checking"). The moment the weekly usage reaches 98%: write the handoff (`docs/handoff/next-ai-*.md`)
 and the next prompt (`docs/handoff/next-prompt.md`) FIRST, commit everything, push, and stop. No more checks, no CI wait. Keep the
-handoff current while working so this takes one commit.
+handoff current while working so this takes one commit. The same at 92% of the 5-hour usage (the owner, 4.5.2: "As soon as you hit 92%
+usage, 92% hourly usage, the one that is 5 hours, immediately stop what you're doing ... save, push an update, and a handoff and a
+prompt. And yeah, call it a day"). The AI cannot see the meter: push a checkpoint (handoff current, unfinished work parked as a patch
+in docs/handoff/) after every step, so stopping at any moment loses nothing; stop the moment the owner says so.
