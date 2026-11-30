@@ -235,6 +235,8 @@ public final class ConquerorAura {
      * dragon's) throws the Conqueror's lightning out of it, as wide as the blast, grounded on the ground under it. Visual only.
      */
     public static void exploded(ServerPlayer player, net.minecraft.server.level.ServerLevel level, Vec3 at, double radius) {
+        // 4.5.5: a fruit's blast strikes the sides' ships there (the owner: "devil fruit powers")
+        com.hexhaki.piece.ship.NpcShips.struck(level, at, (float) Math.max(2.0, Math.min(8.0, radius)), player, true);
         try {
             if (player == null || !awakened(player)) {
                 return;

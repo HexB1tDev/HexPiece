@@ -52,11 +52,159 @@ public final class NpcShips {
         final Faction side;
         final List<SeaFighter> crew = new ArrayList<>();
         long seen;
+        /** 4.5.5: her blocks at launch; when she began to sink (-1 afloat); who last struck her and when. */
+        int hull;
+        long sinking = -1L;
+        java.util.UUID striker;
+        long struck;
+        int captainRank;
 
         Npc(ShipEntity ship, Faction side, long seen) {
             this.ship = ship;
             this.side = side;
             this.seen = seen;
+        }
+    }
+
+    /**
+     * 4.5.5 (the owner: "damaging these boats enough, will cause them to sink (haki, devil fruit powers, canon fire etc.) upon sinking
+     * they are permanently destroyed"): a side's ship sinks when under {@link #INTEGRITY} of her blocks are left (cannon fire and every
+     * explosion break them: ShipDamage; Haki and the fruits' blasts strike her too: {@link #struck}) or when she has settled with her deck
+     * under the sea; she goes down over {@link #SINK} ticks, listing, her crew with her, then is gone for good.
+     */
+    static final double INTEGRITY = 0.6;
+    static final int SINK = 160;
+
+    static Npc npc(ShipEntity ship) {
+        for (Npc n : SHIPS) {
+            if (n.ship == ship) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    static int blocks(ShipEntity ship) {
+        int n = 0;
+        for (int c : ship.grid.cells) {
+            if (c != 0) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Whether {@code ship} is going down (ShipServer.tick: her own sinking instead of the sea's lift). */
+    static boolean sinking(ShipEntity ship) {
+        Npc n = npc(ship);
+        return n != null && n.sinking >= 0;
+    }
+
+    /** A sinking ship's tick: lower, listing and down by the head, until she is gone with her crew. */
+    static void sink(ShipEntity ship, ServerLevel level) {
+        Npc n = npc(ship);
+        if (n == null) {
+            return;
+        }
+        long t = level.m_46467_() - n.sinking;
+        ShipPhysics s = ship.physics;
+        s.y -= 0.035 + 0.0006 * t;
+        s.roll += 0.0022;
+        s.pitch += 0.0012;
+        s.vx = 0.0;
+        s.vy = 0.0;
+        s.vz = 0.0;
+        ship.m_6034_(s.x, s.y, s.z);
+        ship.snapshot();
+        if (t >= SINK) {
+            n.crew.forEach(c -> c.m_146870_());
+            ship.m_146870_();
+        }
+    }
+
+    /** Every 20 ticks: each afloat ship's integrity; under it, or her deck under the sea, she begins to sink. */
+    static void integrity(ServerLevel level, long now) {
+        for (Npc n : SHIPS) {
+            if (n.sinking >= 0 || n.ship.m_213877_() || n.ship.grid == null) {
+                continue;
+            }
+            double left = blocks(n.ship) / (double) Math.max(1, n.hull);
+            double[] deck = new double[3];
+            n.ship.physics.toWorld(ShipPlans.LENGTH / 2.0, ShipPlans.DECK + 1, ShipPlans.BEAM / 2.0, deck);
+            if (left < INTEGRITY || deck[1] < level.m_5736_() - 0.5) {
+                n.sinking = now;
+                rewarded(level, n, now);
+            }
+        }
+    }
+
+    /**
+     * 4.5.5 (the owner, of the marines: "take down pirate boats"): whoever of the other side struck her last (within two minutes) earns
+     * three times her captain's worth (PieceRules.renownForRank), a pirate in bounty, a marine in honor.
+     */
+    static void rewarded(ServerLevel level, Npc n, long now) {
+        if (n.striker == null || now - n.struck > 2400L) {
+            return;
+        }
+        net.minecraft.server.level.ServerPlayer player = null;
+        for (net.minecraft.server.level.ServerPlayer p : level.m_6907_()) {
+            if (p.m_20148_().equals(n.striker)) {
+                player = p;
+            }
+        }
+        if (player != null) {
+            Faction side = com.hexhaki.piece.server.ProfileServer.of(player).faction();
+            if (side == n.side.enemy()) {
+                com.hexhaki.piece.server.ProfileServer.addRenown(player, 3L * com.hexhaki.piece.PieceRules.renownForRank(n.captainRank));
+                player.m_5661_(net.minecraft.network.chat.Component.m_237113_(n.side == Faction.PIRATE ? "The pirate ship goes down!"
+                    : "The Marine ship goes down!"), false);
+            }
+        }
+    }
+
+    /**
+     * 4.5.5 (the owner: "haki"): a radial Conqueror's release of {@code radius} and {@code power} (0 to 1) strikes the sides' ships in it:
+     * a blast on her side toward the releaser, as strong as a cannonball's to twice it by the charge.
+     */
+    public static void released(net.minecraft.server.level.ServerPlayer player, double radius, float power) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || SHIPS.isEmpty()) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 from = player.m_20182_();
+        for (Npc n : new ArrayList<>(SHIPS)) {
+            net.minecraft.world.phys.Vec3 centre = n.ship.m_20182_();
+            double d = centre.m_82554_(from);
+            if (n.sinking >= 0 || d > radius + ShipPlans.LENGTH * 0.5) {
+                continue;
+            }
+            double toward = Math.min(d, ShipPlans.BEAM * 0.5);
+            net.minecraft.world.phys.Vec3 at = d < 1.0E-3 ? centre : centre.m_82549_(from.m_82546_(centre).m_82490_(toward / d));
+            struck(level, at, (float) (Cannonball.POWER * (1.0 + Math.max(0.0F, Math.min(1.0F, power)))), player, true);
+        }
+    }
+
+    /**
+     * A power strikes the sea's ships at {@code at} ({@code power} as an explosion's): the sides' ships there have their blocks broken as an
+     * explosion would (ShipDamage.blast), and {@code by} is remembered as who struck them. The fruits' blasts (ConquerorAura.exploded),
+     * the Conqueror's release (ConquerorRelease.apply) and cannon fire (Cannonball.hit) call it.
+     */
+    public static void struck(ServerLevel level, net.minecraft.world.phys.Vec3 at, float power, net.minecraft.world.entity.Entity by,
+                              boolean breaks) {
+        for (Npc n : SHIPS) {
+            if (n.ship.m_213877_() || n.ship.grid == null || n.sinking >= 0) {
+                continue;
+            }
+            double reach = power + Math.max(ShipPlans.LENGTH, ShipPlans.BEAM) * 0.6;
+            if (n.ship.m_20182_().m_82557_(at) > reach * reach) {
+                continue;
+            }
+            if (by instanceof net.minecraft.server.level.ServerPlayer player) {
+                n.striker = player.m_20148_();
+                n.struck = level.m_46467_();
+            }
+            if (breaks) {
+                ShipDamage.hurt(level, n.ship, at, power);
+            }
         }
     }
 
@@ -90,11 +238,16 @@ public final class NpcShips {
 
     @SubscribeEvent
     public static void levelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_
-            || level.m_46467_() % CHECK != 0) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
             return;
         }
         long now = level.m_46467_();
+        if (now % 20 == 0 && !SHIPS.isEmpty()) {
+            integrity(level, now);
+        }
+        if (now % CHECK != 0) {
+            return;
+        }
         List<? extends Player> players = level.m_6907_();
         // the gone forgotten; the far kept until no one has been near for a while, then removed with their crews
         for (Iterator<Npc> it = SHIPS.iterator(); it.hasNext(); ) {
@@ -196,6 +349,7 @@ public final class NpcShips {
         ship.getPersistentData().m_128405_(SHIP_TAG, side.ordinal());
         level.m_7967_(ship);
         Npc npc = new Npc(ship, side, now);
+        npc.hull = plan.blocks();
         SHIPS.add(npc);
         crew(level, npc, plan);
         return ship;
@@ -220,6 +374,9 @@ public final class NpcShips {
             npc.ship.physics.toWorld(lx, ly, lz, w);
             fighter.m_7678_(w[0], w[1], w[2], (float) (level.m_213780_().m_188500_() * 360.0), 0.0F);
             fighter.setup(SeaRules.look(tier, level.m_213780_().m_188503_(16)), styles[level.m_213780_().m_188503_(styles.length)]);
+            if (i == 0) {
+                npc.captainRank = fighter.seaRank();
+            }
             fighter.getPersistentData().m_128359_(CREW_TAG, npc.ship.m_20148_().toString());
             level.m_7967_(fighter);
             ShipRider r = new ShipRider(lx, ly, lz);

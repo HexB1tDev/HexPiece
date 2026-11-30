@@ -35,6 +35,11 @@ public final class ShipServer {
             ship.m_146870_(); // 4.5.4: a side's ship from before a restart: never kept (NpcShips)
             return;
         }
+        if (NpcShips.sinking(ship)) {
+            NpcShips.sink(ship, level); // 4.5.5: going down (no lift), her riders with her
+            ShipCrowd.tick(ship, level);
+            return;
+        }
         ShipPhysics s = ship.physics;
         // the helm: whoever holds it must still be aboard
         if (ship.pilot >= 0 && ship.pilotPlayer() == null) {

@@ -23,7 +23,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.5.1 | the owner's new pirate titles and marine ranks, honor, titles before the name (section 7a) | Build #364, Release #242 |
 | 4.5.2 | the wanted poster seagull, the poster held like a map (section 7b) | Build #366 green; Release #243 was running |
 | 4.5.3 | NPC ranks by rarity (section 7c) | Release #244, Build #368 (same code + docs; #367 cancelled by that push): GREEN |
-| 4.5.4 | the sides' ships at sea with crews (section 7d) | pushed; check its runs |
+| 4.5.4 | the sides' ships at sea with crews (section 7d) | Build #370, Release #245 |
+| 4.5.5 | the sides' ships sink (section 7d) | pushed; check its runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -320,7 +321,15 @@ minimize lag and possible bugs"). One version a step, each released and green be
   ShipEntity.build (bow +X), a random yaw, the tag; crew(): 2-8 SeaFighters (tier 2 captain, maybe an officer, grunts; ranks by 7c),
   as riders on her deck (ShipRider at local (6.5 + i*2.3 % 14, DECK+1, mid +-2), startRiding as a launch does). NOT SEEN in game:
   how the crew behave aboard (they are riders as mobs aboard are since 4.4.1) is the owner's to see first.
-- NEXT: 4.5.5 sinking (integrity, sink and remove, renown for sinking), 4.5.6 sailing, 4.5.7 ships fighting.
+- 4.5.5 BUILT: NpcShips.Npc keeps hull (her plan's blocks), sinking (tick it began, -1 afloat), striker/struck (who last struck her and
+  when), captainRank. integrity() every 20 ticks: blocks left < 60% or her deck's middle under the sea -> sinking, rewarded() (the
+  last striker of the other side within 2400 ticks: 3 x renownForRank(captain)). ShipServer.tick: a sinking ship runs NpcShips.sink
+  (no physics: y down 0.035 + 0.0006 t a tick, roll and pitch growing; at 160 ticks she and her crew are removed) and ShipCrowd.tick.
+  struck(level, at, power, by, breaks): the sides' ships near at take ShipDamage.hurt (if breaks) and remember a player striker; called
+  by ConquerorAura.exploded (every fruit blast, power its radius 2..8), Cannonball.hit (the shooter; the explosion breaks blocks
+  itself), and released() from ConquerorRelease.apply (a radial release: a blast on her side toward the releaser, cannonball power
+  x (1 + charge)). Players' own ships: unchanged (only explosions, as before).
+- NEXT: 4.5.6 sailing (a slow course, land avoided), 4.5.7 ships fighting (broadside duels, crews across).
 - Lag and bugs (the owner's word): count every tick's work (ships near players only, crews' AI only near players, cannon shots
   capped), test every pure part (plans, placement, integrity, courses, duel turns) in ShipTests, keep everything server-authoritative
   as the ships are now.

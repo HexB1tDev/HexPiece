@@ -137,6 +137,7 @@ public class Cannonball extends Entity {
         if (ship) {
             com.hexhaki.piece.server.WillDeeds.shipBroken(source, 2); // 4.4.9: the Itsumade's will, "destroying ships"
         }
+        NpcShips.struck(level, at, POWER, source, false); // 4.5.5: who fired on a side's ship (her blocks broken by the explosion)
         level.m_254849_(source != null ? source : this, at.f_82479_, at.f_82480_, at.f_82481_, POWER,
             ship ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB);
         this.m_146870_();
