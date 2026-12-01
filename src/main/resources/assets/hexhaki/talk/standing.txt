@@ -1616,3 +1616,222 @@ civilian scared * timid | Oh no, oh no, oh no!
 civilian scared * gruff | Not again! Every week with these fights!
 civilian scared * chatty | They're fighting! Right here! Somebody do something!
 civilian scared * shrewd | Close the shop! Lock it up! Now!
+# ================================================================== 4.7.4 (the owner, item 26: "more messages and more reactions to
+# literally everything in the tab ... I want this to be the most immersive fucking mod in the entire world"): more of everything.
+# ---- the fighters' shouts in the world (server/NpcBarks), every temper its own voice
+pirate battle * * | Weigh anchor and draw steel, lads! We've got company!
+pirate battle * * | Fresh meat! Somebody fetch the cutlasses!
+pirate battle * rowdy | YAHAHA! Finally, something to hit!
+pirate battle * rowdy | Last one to land a blow scrubs the deck for a month!
+pirate battle * rowdy | I was getting bored of drinking anyway! COME ON!
+pirate battle * cunning | Flank 'em. Nobody fights fair on my watch.
+pirate battle * cunning | Eyes on their hands, not their faces. The hands tell you everything.
+pirate battle * cunning | Let them come to us. Fools always rush.
+pirate battle * loyal | Stand together! Nobody touches the crew!
+pirate battle * loyal | For the captain! For the flag!
+pirate battle * loyal | Back to back, brothers! Like we always do!
+pirate struck * * | Ow! Okay, now I'm angry!
+pirate struck * * | You call that a hit?! ...It was a hit. Ow.
+pirate struck * * | Blood on my good shirt?! You're dead!
+pirate struck * rowdy | HA! That tickled! Again! Do it again!
+pirate struck * rowdy | Gyah! Now we're having fun!
+pirate struck * cunning | Noted. You won't get that opening twice.
+pirate struck * cunning | Hm. Faster than you look.
+pirate struck * loyal | Just a scratch! Don't worry about me, keep at 'em!
+pirate struck * loyal | I'm still standing! The crew needs me standing!
+pirate victory * * | And stay down! The sea's got no room for the weak!
+pirate victory * * | Check his pockets! Then check 'em again!
+pirate victory * * | Tell the fish I said hello!
+pirate victory * rowdy | WHO ELSE?! WHO ELSE WANTS SOME?!
+pirate victory * rowdy | Drinks are on the loser! ...Oh, he can't pay. Drinks are on me!
+pirate victory * cunning | Predictable. They always are.
+pirate victory * cunning | One less mouth on the sea. One more share for us.
+pirate victory * loyal | We did it! Everyone in one piece?
+pirate victory * loyal | Nobody hurts my crew and walks away.
+pirate flee * * | Every man for himself!
+pirate flee * * | I didn't sign up for THIS!
+pirate flee * * | Abandon ship! Abandon EVERYTHING!
+pirate flee * rowdy | I'll be back! With more rum! And more friends!
+pirate flee * cunning | A live coward spends more gold than a dead hero.
+pirate flee * cunning | Tactical retreat! Very tactical! Extremely tactical!
+pirate flee * loyal | Fall back! Fall back to the ship! Carry the wounded!
+pirate allydown * * | They got Pete! THEY GOT PETE!
+pirate allydown * * | Man down! Somebody grab his share before the gulls do!
+pirate allydown * * | Nooo! He still owed me berries!
+pirate allydown * rowdy | You'll PAY for that! Every last one of you!
+pirate allydown * cunning | Damn. Fewer hands. Fewer shares. Keep moving.
+pirate allydown * loyal | No! Hang on, mate! Hang on, I'm coming!
+pirate allydown * loyal | We'll sing for you tonight, brother. After we finish this.
+marine battle * * | Hostiles sighted! All hands, battle stations!
+marine battle * * | In the name of Justice, stand down!
+marine battle * * | Form ranks! Muskets ready!
+marine battle * dutiful | By the order of the Marines, you are under arrest!
+marine battle * dutiful | Protect the civilians first! Then engage!
+marine battle * dutiful | Remember your training, men! Steady!
+marine battle * stern | No mercy for criminals. Take them down.
+marine battle * stern | Justice doesn't negotiate.
+marine battle * easy | Aw, and I was just about to take my break.
+marine battle * easy | Okay, okay. Let's get this over with. Nobody die, alright?
+marine struck * * | Gah! Medic! ...No, I'm fine. Not a medic.
+marine struck * * | Assaulting a Marine?! That's another charge!
+marine struck * dutiful | I can still fight! For Justice!
+marine struck * dutiful | Hold the line! Don't mind me!
+marine struck * stern | You'll answer for that in Impel Down.
+marine struck * stern | That's the last mistake you'll make.
+marine struck * easy | Ow ow ow! Okay, that one hurt!
+marine struck * easy | Hey! I had a nice face this morning!
+marine victory * * | Suspect down! Secure the area!
+marine victory * * | Cuff him and log it. By the book.
+marine victory * * | Justice prevails!
+marine victory * dutiful | One more criminal off the seas. The people are safer tonight.
+marine victory * dutiful | Report it to HQ. Then help the wounded.
+marine victory * stern | Absolute Justice. Next.
+marine victory * stern | Scum. Get him out of my sight.
+marine victory * easy | Phew. Can I take my break now?
+marine victory * easy | Well, that's the paperwork sorted for the week.
+marine flee * * | Retreat! Regroup at the base!
+marine flee * * | Fall back! We need reinforcements!
+marine flee * dutiful | Fall back and call HQ! We need an officer here!
+marine flee * stern | This isn't over. Withdraw!
+marine flee * easy | Nope! Nope nope nope! Way above my pay grade!
+marine flee * easy | They don't pay me enough for this!
+marine allydown * * | Marine down! I need a medic over here!
+marine allydown * * | Cover him! Get him out of the line of fire!
+marine allydown * dutiful | Stay with me, soldier! That's an order!
+marine allydown * dutiful | His sacrifice won't be in vain! For Justice!
+marine allydown * stern | Mark that one. Every Marine they hurt is a debt.
+marine allydown * stern | Tch. Close ranks. Keep fighting.
+marine allydown * easy | No, no, no! Hey, wake up! You promised me a drink!
+marine allydown * easy | Somebody call for help! Please!
+civilian hurt * * | Ow! What did I ever do to you?!
+civilian hurt * * | Help! Somebody call the Marines!
+civilian hurt * * | Please, I have a family!
+civilian hurt * kind | Why...? I was only trying to help...
+civilian hurt * timid | Eek! I'm sorry! Whatever I did, I'm sorry!
+civilian hurt * gruff | Hey! Watch it, you brute!
+civilian hurt * gruff | You'll pay for that! I'll tell the whole town!
+civilian hurt * chatty | Ow! Oh, everybody's going to hear about THIS!
+civilian hurt * shrewd | Assault. In broad daylight. I hope you have a good lawyer.
+civilian scared * * | They're fighting again! Get inside!
+civilian scared * * | Close the shutters! Hide the children!
+civilian scared * * | Not again! The market only just got rebuilt!
+civilian scared * kind | Everyone this way! Quickly, quickly!
+civilian scared * timid | I-I'm not here! I'm invisible! Don't look at me!
+civilian scared * gruff | Bah! Take your brawl somewhere else!
+civilian scared * chatty | Oh my, oh my! Did you see that?! Run!
+civilian scared * shrewd | Time to close up shop. Business can wait.
+# ---- more to say in a talk (any band: no {title})
+pirate kind * * | ...You mean that? Huh. Nobody says that out here.
+pirate kind * * | Keep your soft words for your mother. ...Thanks, though.
+pirate kind * rowdy | HA! You're alright! Let's drink to that!
+pirate kind * cunning | Kindness on the sea. Either you're a saint or you want something.
+pirate kind * loyal | Look out for yourself, too. Promise me.
+marine kind * * | Thank you. It's a hard post, but it's worth it.
+marine kind * dutiful | Words like yours remind me why I serve.
+marine kind * stern | Hm. Kindness is fine. Discipline is better. But... thank you.
+marine kind * easy | Aw, shucks. You're making me blush on duty.
+civilian kind * * | You're very sweet. Come by any time.
+civilian kind * timid | O-oh! Thank you! That's so nice of you!
+civilian kind * gruff | Hmph. Well. Same to you, I suppose.
+civilian kind * chatty | Oh, you're a dear! Wait till I tell everyone how nice you were!
+civilian kind * shrewd | Kindness costs nothing and earns a lot. Wise of you.
+pirate drink * * | To the sea, the wind, and full sails!
+pirate drink * * | Bottoms up! Whoever finishes last pays!
+pirate drink * rowdy | ANOTHER! And another after that!
+pirate drink * rowdy | Rum! The only friend who never lies!
+pirate drink * cunning | To the fools who think gold buys loyalty.
+pirate drink * loyal | To the crew. Every one of 'em, living and gone.
+marine drink * * | Just one. Off duty. Don't tell the Commodore.
+marine drink * dutiful | To Justice, and to coming home.
+marine drink * stern | One drink. Then we get back to work.
+marine drink * easy | Now THIS is the best part of the job!
+civilian drink * * | Cheers! To calm seas and full nets!
+civilian drink * kind | To friends, old and new.
+civilian drink * timid | J-just a little one for me, please.
+civilian drink * gruff | I'll drink. But I'm not singing.
+civilian drink * chatty | Cheers! Oh, have you heard what the baker's son did?
+civilian drink * shrewd | To profit. And to the fools who leave tips.
+pirate compliment * * | Hah! Flattery, eh? It's working.
+pirate compliment * rowdy | Right back at ya, you magnificent sea dog!
+pirate compliment * cunning | Careful. Compliments make me count my pockets.
+pirate compliment * loyal | Coming from you, that means something.
+marine compliment * * | That's kind of you. I'll mention it in my report.
+marine compliment * dutiful | Thank you. I'll keep working to deserve it.
+marine compliment * stern | Praise is cheap. But I'll take it.
+marine compliment * easy | Heh. Say that again, louder, so my superior hears.
+civilian compliment * timid | M-me? Oh, stop it. Really?
+civilian compliment * gruff | Hmph. Flattery won't get you a discount.
+civilian compliment * chatty | Oh, you! Say more, say more!
+civilian compliment * shrewd | Nice words. Still full price, though.
+pirate joke * * | Why don't pirates take baths? They just wash up on shore!
+pirate joke * * | What's a pirate's favourite letter? You'd think R, but it's the C!
+pirate joke * rowdy | HAHAHA! Tell it again! Louder!
+pirate joke * cunning | Heh. I'll steal that one.
+marine joke * * | Ha! Don't let the Vice Admiral hear that one.
+marine joke * stern | ...That was a joke? I see. Ha.
+marine joke * easy | HAH! Oh, that's going in the mess hall tonight!
+civilian joke * timid | Hehe... oh, that's a little naughty.
+civilian joke * gruff | Heh. Alright. That one was funny.
+civilian joke * chatty | Oh, that's priceless! I'm telling everyone!
+pirate seaking * * | SEA KING OFF THE BOW! HARD TO PORT!
+pirate seaking * loyal | Everyone below deck! I'll keep watch!
+marine seaking * * | Sea King sighted! Ready the cannons!
+marine seaking * dutiful | Protect the civilians! Get them inland!
+marine seaking * stern | Steady. It's just a big fish. Aim for the eyes.
+marine seaking * easy | That is... so much bigger than the pictures.
+civilian seaking * * | A Sea King?! Get away from the water!
+civilian seaking * timid | I-I'm never going fishing again. Never!
+civilian seaking * gruff | Bah! That thing ate my nets last season!
+# ---- 4.7.4: a word to itself or its crew now and then, a player near to hear it (server/NpcBarks.idle)
+pirate idle * * | Yo ho, yo ho... how does the rest of it go again?
+pirate idle * * | Wind's picking up. Good sailing weather.
+pirate idle * * | One day I'll have my own ship. And a parrot. A big parrot.
+pirate idle * * | Anyone seen my boot? The left one. ...The right one too, actually.
+pirate idle * * | I can smell rum from here. Somewhere close. Very close.
+pirate idle * rowdy | Bored! BORED! Somebody pick a fight with me!
+pirate idle * rowdy | Arm-wrestle, anyone? Loser buys the next barrel!
+pirate idle * cunning | That merchant ship's been in port three days. Interesting.
+pirate idle * cunning | Count your berries twice. Trust no one. Especially me.
+pirate idle * loyal | The captain's been quiet lately. I hope everything's alright.
+pirate idle * loyal | When this voyage is done, I'm buying the whole crew dinner.
+marine idle * * | All quiet on the patrol. For now.
+marine idle * * | Twelve more hours on watch. Just twelve.
+marine idle * * | Did anyone else hear the Vice Admiral snoring last night?
+marine idle * dutiful | Eyes open. Pirates strike when you least expect it.
+marine idle * dutiful | Uniform pressed, boots polished, rifle clean. Ready.
+marine idle * stern | Slack posture. Fix it before I see it again.
+marine idle * stern | Every pirate on these seas will answer to Justice. Every one.
+marine idle * easy | I wonder what's for dinner at the base tonight.
+marine idle * easy | Is it break time yet? It feels like break time.
+civilian idle * * | Lovely day, isn't it?
+civilian idle * * | The fish prices this week, I tell you...
+civilian idle * * | I should really fix that roof before the storm season.
+civilian idle * kind | I baked too much bread again. I'll share it with the neighbours.
+civilian idle * kind | I hope the fishermen come back safe tonight.
+civilian idle * timid | I-is that a pirate flag on the horizon? No... just a cloud. Phew.
+civilian idle * timid | So many strangers in town lately...
+civilian idle * gruff | Kids these days. Running everywhere.
+civilian idle * gruff | Taxes up again. Who do they think we are, nobles?
+civilian idle * chatty | Did you hear? The innkeeper's daughter is seeing a Marine!
+civilian idle * chatty | Oh, the gossip at the market this morning, you wouldn't believe it!
+civilian idle * shrewd | Prices will go up when the Marines leave port. Buy now.
+civilian idle * shrewd | Another bounty poster. That face is worth a fortune.
+# ---- 4.7.4: a player fallen near it (server/NpcBarks.died)
+pirate playerfell * * | Ha! The sea takes the careless.
+pirate playerfell * * | Somebody went down! Check if they had any treasure!
+pirate playerfell * * | Another one for Davy Jones.
+pirate playerfell * rowdy | Oof! That's gotta hurt!
+pirate playerfell * cunning | Pity. Dead men tell no tales, but their pockets do.
+pirate playerfell * loyal | Hey! Somebody help them up! ...They're not getting up.
+marine playerfell * * | Someone's down! Get a medic over here!
+marine playerfell * * | Secure the area! Find out who did this!
+marine playerfell * dutiful | We failed to protect them. That can't happen again.
+marine playerfell * stern | Log it. Find the culprit. Justice will follow.
+marine playerfell * easy | Oh no, oh no. Somebody call somebody!
+civilian playerfell * * | Oh no! Someone get help!
+civilian playerfell * * | Are they... are they alright?!
+civilian playerfell * kind | Oh, the poor soul... someone fetch the doctor!
+civilian playerfell * timid | I-I didn't see anything! I didn't see anything!
+civilian playerfell * gruff | Bah. Fool got themselves killed. The sea's no place for amateurs.
+civilian playerfell * chatty | Did you SEE that?! Right there in the street!
+civilian playerfell * shrewd | Somebody check if they had a bounty.

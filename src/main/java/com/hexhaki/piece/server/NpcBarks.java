@@ -109,9 +109,29 @@ public final class NpcBarks {
         return SeaTalk.Temper.of(who, npc.m_20148_().hashCode()).name().toLowerCase(Locale.ROOT);
     }
 
-    /** A comrade fallen: the nearest of its side near it cries out. */
+    /** 4.7.4: how likely a player has an NPC near them say something unprompted, each look ({@link #LOOK_EVERY}): about once a minute. */
+    static final double IDLE_CHANCE = 0.025;
+    static final double IDLE_REACH = 12.0;
+
+    /** A comrade fallen: the nearest of its side near it cries out. 4.7.4: a player fallen: the nearest of the sea's people near it. */
     @SubscribeEvent
     public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.m_9236_() instanceof ServerLevel level) {
+            LivingEntity nearest = null;
+            double best = 14.0 * 14.0;
+            for (LivingEntity npc : level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(14.0), e -> e.m_6084_()
+                && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+                double d = npc.m_20280_(player);
+                if (d < best) {
+                    best = d;
+                    nearest = npc;
+                }
+            }
+            if (nearest != null) {
+                event(nearest, "playerfell", 0.9);
+            }
+            return;
+        }
         if (!(event.getEntity() instanceof SeaFighter fallen) || !(fallen.m_9236_() instanceof ServerLevel level)
             || fallen instanceof com.hexhaki.piece.npc.Shanks) {
             return;
@@ -151,6 +171,9 @@ public final class NpcBarks {
                     continue;
                 }
                 react(level, player, now);
+                if (player.m_217043_().m_188500_() < IDLE_CHANCE) {
+                    idle(level, player);
+                }
             }
             if (now % 2400 == 0) {
                 SEEN.values().removeIf(t -> now - t > AGAIN);
@@ -158,6 +181,16 @@ public final class NpcBarks {
             }
         } catch (RuntimeException failure) {
             // words never stop the game
+        }
+    }
+
+    /** 4.7.4: one of the sea's people near {@code player}, standing about, says a word to itself or its crew (talk/standing.txt "idle"). */
+    static void idle(ServerLevel level, ServerPlayer player) {
+        List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IDLE_REACH), e -> e.m_6084_()
+            && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running())
+            && !(e instanceof com.hexhaki.piece.npc.Shanks));
+        if (!near.isEmpty()) {
+            event(near.get(player.m_217043_().m_188503_(near.size())), "idle", 1.0);
         }
     }
 
