@@ -338,6 +338,11 @@ public final class TalkTests {
                 }
             }
         }
+        // 4.7.6: the word said unprompted: Shanks first, then the storm, the rain, the night, else its own
+        Check.that(SeaLines.idleWord(true, true, true, true, 0.1).equals("shanks") && SeaLines.idleWord(true, true, true, true, 0.6).equals("storm")
+            && SeaLines.idleWord(false, false, true, true, 0.55).equals("rain") && SeaLines.idleWord(false, false, false, true, 0.4).equals("night")
+            && SeaLines.idleWord(false, false, false, true, 0.9).equals("idle") && SeaLines.idleWord(false, false, false, false, 0.0).equals("idle"),
+            "the idle word by the world: Shanks, storm, rain, night, else its own");
         // 4.7.2: a famous player is reacted to by who they are: the King of the Pirates, the Fleet Admiral, an Admiral (pirates in terror)
         Check.that(!lines.find("civilian", "react", "p5", "timid").isEmpty() && !lines.find("marine", "react", "m5", "stern").isEmpty()
             && !lines.find("pirate", "react", "m4", "rowdy").isEmpty(), "reactions to the greatest names");

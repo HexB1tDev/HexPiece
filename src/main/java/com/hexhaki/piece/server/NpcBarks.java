@@ -186,14 +186,40 @@ public final class NpcBarks {
 
     /** 4.7.4: one of the sea's people near {@code player}, standing about, says a word to itself or its crew (talk/standing.txt "idle"). */
     static void idle(ServerLevel level, ServerPlayer player) {
-        // 4.7.5: Red-Haired Shanks about: half the time it is him they talk of
-        boolean shanks = player.m_217043_().m_188499_() && !level.m_6443_(com.hexhaki.piece.npc.Shanks.class,
-            player.m_20191_().m_82400_(SHANKS_NEAR), com.hexhaki.piece.npc.Shanks::m_6084_).isEmpty();
+        // 4.7.5: Red-Haired Shanks about: half the time it is him they talk of. 4.7.6: else the storm, the rain, the night (SeaLines.idleWord)
+        boolean shanks = !level.m_6443_(com.hexhaki.piece.npc.Shanks.class, player.m_20191_().m_82400_(SHANKS_NEAR),
+            com.hexhaki.piece.npc.Shanks::m_6084_).isEmpty();
+        long time = Math.floorMod(level.m_46468_(), 24000L);
+        String word = SeaLines.idleWord(shanks, level.m_46470_(), level.m_46471_(), time >= 13000L && time < 23000L,
+            player.m_217043_().m_188500_());
         List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IDLE_REACH), e -> e.m_6084_()
             && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running())
             && !(e instanceof com.hexhaki.piece.npc.Shanks));
         if (!near.isEmpty()) {
-            event(near.get(player.m_217043_().m_188503_(near.size())), shanks ? "shanks" : "idle", 1.0);
+            event(near.get(player.m_217043_().m_188503_(near.size())), word, 1.0);
+        }
+    }
+
+    /** 4.7.6: how far past a Conqueror's release its pressure is felt by those it did not fell (blocks), and by how many at most. */
+    static final double HAKI_FELT = 24.0;
+    static final int HAKI_VOICES = 2;
+
+    /** 4.7.6: {@code player} let their Conqueror's Haki out over {@code radius}: up to two of the sea's people just past it cry out. */
+    public static void haki(ServerPlayer player, double radius) {
+        try {
+            if (!(player.m_9236_() instanceof ServerLevel level)) {
+                return;
+            }
+            double inner = radius * radius;
+            List<LivingEntity> felt = new java.util.ArrayList<>(level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(radius + HAKI_FELT),
+                e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks)
+                    && e.m_20280_(player) > inner));
+            java.util.Collections.shuffle(felt);
+            for (int i = 0; i < Math.min(HAKI_VOICES, felt.size()); i++) {
+                event(felt.get(i), "haki", 1.0);
+            }
+        } catch (RuntimeException failure) {
+            // words never stop the game
         }
     }
 

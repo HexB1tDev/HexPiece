@@ -1918,3 +1918,74 @@ civilian shanks * timid | Th-that's an Emperor. I'm going inside now.
 civilian shanks * gruff | Emperor or not, he still owes me for that barrel of sake.
 civilian shanks * chatty | Shanks! The real one! I touched his cloak! I'm never washing my hand!
 civilian shanks * shrewd | An Emperor in port. Prices are going up tomorrow, mark my words.
+# ---- 4.7.6: the weather and the night, said unprompted (NpcBarks.idle, SeaLines.idleWord)
+pirate rain * * | Rain again. My rum's getting watered down.
+pirate rain * * | Batten down the hatches, lads. The sky's crying.
+pirate rain * rowdy | Rain?! Good! Free bath!
+pirate rain * cunning | Rain hides footsteps. Good night for business.
+pirate rain * loyal | Somebody get the captain a coat!
+marine rain * * | Rain on patrol. Just my luck.
+marine rain * * | Keep the powder dry, men!
+marine rain * dutiful | Rain or shine, the watch goes on.
+marine rain * stern | Stop complaining about the rain. Pirates don't.
+marine rain * easy | My boots are full of water. Again.
+civilian rain * * | Oh, the laundry! I left the laundry out!
+civilian rain * * | Good rain for the crops, at least.
+civilian rain * kind | Come in out of the rain, dear, you'll catch a cold!
+civilian rain * timid | I hope it's not a storm. I hate storms.
+civilian rain * gruff | Rain, rain, rain. This island's half sea already.
+civilian rain * chatty | Rain like this, the tavern'll be packed tonight!
+civilian rain * shrewd | Umbrellas. I should have stocked umbrellas.
+pirate storm * * | Storm's coming in hard! Tie everything down!
+pirate storm * * | The sea's angry tonight. Somebody must've cheated at cards.
+pirate storm * rowdy | YAHAHA! Come on, sky! Is that all you've got?!
+pirate storm * cunning | No Marine ship sails in this. Perfect.
+pirate storm * loyal | Stay close, everyone! Nobody gets washed away tonight!
+marine storm * * | All ships to harbour! Nobody sails in this!
+marine storm * * | Lightning! Get away from the masts!
+marine storm * dutiful | Check on the townsfolk. Make sure everyone's inside.
+marine storm * stern | Storms don't stop justice. They slow it down. Barely.
+marine storm * easy | I'm hiding in the mess hall until this is over.
+civilian storm * * | Everybody inside! Shut the windows!
+civilian storm * * | The fishing boats! Are the boats back?!
+civilian storm * kind | Is everyone safe? Has anyone seen the children?
+civilian storm * timid | Eek! That thunder! I'm hiding under the bed!
+civilian storm * gruff | Hmph. Seen worse. The storm of '82 took my roof clean off.
+civilian storm * chatty | Did you see that lightning?! It hit the lighthouse!
+civilian storm * shrewd | Storm damage means repair work. Good for the carpenters.
+pirate night * * | The stars are out. Good for navigation. And for sneaking.
+pirate night * * | Night watch again. Wake me if a Sea King shows up.
+pirate night * rowdy | Night's young! Who's up for another round?!
+pirate night * cunning | The best deals are made after dark.
+pirate night * loyal | Get some sleep, everyone. I'll keep watch.
+marine night * * | Night patrol. Stay sharp. Pirates love the dark.
+marine night * * | Lanterns lit. Keep your eyes on the harbour.
+marine night * dutiful | The town sleeps safe because we don't.
+marine night * stern | Anything that moves after midnight gets questioned.
+marine night * easy | Is it morning yet? No? Ugh.
+civilian night * * | Getting late. I should lock up.
+civilian night * * | Look at all those stars tonight.
+civilian night * kind | Get home safe, now. It's dark out there.
+civilian night * timid | I d-don't like walking alone at night.
+civilian night * gruff | Go home. Nothing good happens this late.
+civilian night * chatty | Couldn't sleep, so I thought I'd see who's still up!
+civilian night * shrewd | Late customers pay double. That's the rule.
+# ---- 4.7.6: a player's Conqueror's Haki felt just past its reach (ConquerorRelease.apply -> NpcBarks.haki)
+pirate haki * * | W-what was that?! My knees just gave out!
+pirate haki * * | That pressure... that's Conqueror's Haki! Somebody here's a king!
+pirate haki * * | Half the crew just fainted! What's going on?!
+pirate haki * rowdy | HAHA! Now THAT'S a monster! I want to fight them! ...Later!
+pirate haki * cunning | The Haki of kings. Don't get on that one's bad side.
+pirate haki * loyal | Everyone, hold on! Don't pass out! Stay with me!
+marine haki * * | Conqueror's Haki?! Report it! Report it now!
+marine haki * * | My whole squad just went down! What was that?!
+marine haki * dutiful | Stand firm! Don't let it break your will!
+marine haki * stern | The will of a king. That one is dangerous. Mark them.
+marine haki * easy | I... I think I need to sit down. For a year.
+civilian haki * * | Wh-why did everyone just collapse?!
+civilian haki * * | The birds all fell out of the sky... what was that?
+civilian haki * kind | Is everyone alright?! Somebody, help them up!
+civilian haki * timid | I c-can't breathe... what is that feeling?!
+civilian haki * gruff | Bah! What in the blazes was that?! My whole spine went cold!
+civilian haki * chatty | Did you feel that?! Like the whole sky pressing down!
+civilian haki * shrewd | The Haki of a king. In our town. That changes everything.

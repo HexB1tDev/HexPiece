@@ -30,12 +30,33 @@ public final class SeaLines {
      * 4.7.2 (the owner: "more voice lines, more events"): what a fighter or a townsperson shouts in the world, whoever is near (band *):
      * a fighter's battle cry, struck, a win, running, a comrade down; a townsperson's hurt and scared.
      */
-    public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty", "shanks"};
+    public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty", "shanks",
+        "rain", "storm", "night", "haki"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it. 4.7.5: "bounty", a player near it got a new bounty; "shanks", Red-Haired Shanks is about (said instead of an idle word).
      */
-    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks"};
+    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks", "rain", "storm", "night", "haki"};
+
+    /**
+     * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): Shanks about, half
+     * the time him; else a storm, rain or the night, most of the time that; else its own "idle" word.
+     */
+    public static String idleWord(boolean shanks, boolean storm, boolean rain, boolean night, double roll) {
+        if (shanks && roll < 0.5) {
+            return "shanks";
+        }
+        if (storm && roll < 0.7) {
+            return "storm";
+        }
+        if (rain && roll < 0.6) {
+            return "rain";
+        }
+        if (night && roll < 0.5) {
+            return "night";
+        }
+        return "idle";
+    }
 
     /** One line: whose, when, for which bands and tempers (empty: every one), its words. */
     public record Line(String speaker, String situation, Set<String> bands, Set<String> tempers, String text) {

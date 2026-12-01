@@ -308,6 +308,7 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }
+        NpcBarks.haki(player, radius); // 4.7.6: the sea's people just past it felt it
         if (tapped) {
             return; // 4.2.3: a tap is the stare (server/ConquerorStare): no cone, no damage, its stun where its lightning lands
         }
