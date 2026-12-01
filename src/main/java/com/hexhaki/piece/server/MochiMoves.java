@@ -218,6 +218,8 @@ public final class MochiMoves {
     static final float LASSO_CATCH_HURT = 2.5F;
     public static final float LASSO_ARRIVE_HURT = 7.0F;
     static final int LASSO_COOL = 200;
+    /** How far off the look's line (blocks a block along it, past half the body's width and 0.6) the lasso still catches. */
+    static final double LASSO_AIM = 0.05;
     /** Held a moment where they land in front of the user (the reference: "allowing itself as a combo extender"). */
     public static final int LASSO_STUN = 16;
     /** How far in front of the user the one yanked in lands. */
@@ -588,7 +590,9 @@ public final class MochiMoves {
         ItoMoves.cool(player, MochiKit.LASSO, LASSO_COOL);
         animate(player, "mochi_lasso");
         Vec3 look = player.m_20154_();
-        LivingEntity aimed = PikaMoves.aimed(player, reach, 0.9);
+        // the owner: "it's auto catching targets without me actually aiming for them": only whom the crosshair is on (LASSO_AIM: about a
+        // block of give 10 blocks off, three 50 off), never anyone in a wide cone round the look
+        LivingEntity aimed = PikaMoves.aimed(player, reach, LASSO_AIM);
         Vec3 aim = aimed != null ? StyleCombat.middle(aimed) : ItoMoves.chest(player).m_82549_(look.m_82490_(reach));
         fx(player, LASSO, aimed != null ? aimed.m_19879_() : -1, aim, look, LASSO_THROWN, 0, reach, 0);
         sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.0F, 1.15F);
@@ -1680,7 +1684,8 @@ public final class MochiMoves {
         final ServerLevel level;
         final ServerPlayer owner;
         final List<LivingEntity> caught;
-        final Vec3 feet;
+        /** Where the user stands: the catch's spot, then (the owner: cast while falling the arm was left behind) wherever they are now. */
+        Vec3 feet;
         final float yaw0;
         final long born;
         boolean struck;
@@ -1762,6 +1767,9 @@ public final class MochiMoves {
 
         @Override
         public boolean tick(long now) {
+            if (this.owner.m_6084_()) {
+                this.feet = this.owner.m_20182_(); // the swing goes with the user (they may fall while it whirls), never left in the air
+            }
             double t = now - this.born;
             if (!this.owner.m_6084_() || t >= MochiDraw.BUZZ_END) {
                 return true;

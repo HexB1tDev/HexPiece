@@ -411,6 +411,17 @@ public final class MochiDraw {
     /** As {@link #swell}, {@code scale} its size (one's own in first person: {@link #OWN_FIST}, the game's own hand's). */
     public static void swell(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double charge, double age,
                              boolean coat, int seed, double ground, double scale) {
+        swell(sink, x, y, z, wx, wy, wz, charge, age, coat, seed, ground, scale, 0.0);
+    }
+
+    /**
+     * The owner (after 4.8.2: "It actually isn't turning the arm into [dough]. It's just creating a projectile in front of it again"; "the
+     * awakened Z move also turns the fist into mochi like the normal Z move. It can create the same sphere and all, but it needs to be the
+     * arm"): the whole arm is the mochi, the body's own arm hidden (client/mochi/MochiFx.mochiArms): the swollen arm from (x, y, z) the
+     * shoulder, {@code upper} blocks longer than the forearm alone ({@link #UPPER_ARM}), the fist at its end.
+     */
+    public static void swell(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double charge, double age,
+                             boolean coat, int seed, double ground, double scale, double upper) {
         // 4.8.2 (the owner: "I don't understand why the fist gets so big and into the player's face. Like it is horrible. Like it's just
         // meant to make your arm like slightly bigger, made with mochi, and then fire a fist"): no burst of dough any more: the forearm
         // turns to mochi, a little thicker than an arm and growing a little as it is held, the fist at its end, trembling once full
@@ -425,7 +436,7 @@ public final class MochiDraw {
         // the first ticks: it pops into mochi (a small squish past its size, settling)
         double pop = 1.0 + 0.22 * Math.sin(Math.PI * clamp(age / SWELL_BURST)) * (1.0 - clamp(age / SWELL_BURST));
         double form = smooth(age / 3.0);
-        double length = (SWELL_LENGTH + 0.12 * grow) * scale;
+        double length = (SWELL_LENGTH + 0.12 * grow) * scale + upper;
         double thick = ((SWELL_THICK + 0.07 * grow) * pop * form + 0.01) * scale;
         MochiArt.tubeBegin();
         int n = 8;
@@ -461,6 +472,18 @@ public final class MochiDraw {
         double tip = length + fist * 0.4;
         MochiArt.fist(sink, x + wx * tip + sx * shake, y + wy * tip, z + wz * tip + sz * shake, wx, wy, wz, sx, 0, sz, fist, coat, age, seed + 3);
     }
+
+    /** How far from the shoulder (x, y, z) the swollen arm's fist ends ({@link #swell} with {@code upper}): where a ball is held at it. */
+    public static double swellReach(double charge, double age, double scale, double upper) {
+        double grow = ease(charge);
+        double pop = 1.0 + 0.22 * Math.sin(Math.PI * clamp(age / SWELL_BURST)) * (1.0 - clamp(age / SWELL_BURST));
+        double form = smooth(age / 3.0);
+        double fist = ((SWELL_FIST + 0.06 * grow) * pop * form + 0.02) * scale;
+        return (SWELL_LENGTH + 0.12 * grow) * scale + upper + fist * 0.4;
+    }
+
+    /** The upper arm's length (blocks), the shoulder to the elbow: the swollen arm is the whole arm in the third person. */
+    public static final double UPPER_ARM = 0.3;
 
     /** 4.8.2: the swollen forearm's length from the elbow, its half thickness, its fist (a little more each as it fills). */
     public static final double SWELL_LENGTH = 0.62;
@@ -2286,6 +2309,69 @@ public final class MochiDraw {
         MochiArt.tube(sink, 10, MochiArt.MOCHI, 0.0, 0.0);
     }
 
+    /** How far the whirling hand leans out after the mace (the arm's tilt: about 18 degrees). */
+    public static final double BUZZ_ARM_LEAN = 0.32;
+
+    /**
+     * The owner (after 4.8.2: "Your body should be more like adaptive to the movement. It doesn't have any of that. It's just a stick"):
+     * the body's turn {@code t} ticks after the catch (the game's yaw, degrees): twisting after the heavy mace as it goes round (up to
+     * {@link #BUZZ_BODY_SWAY} either way), square again for the raise and the slam.
+     */
+    public static float buzzBodyYaw(double t, float yaw0, double turns) {
+        double m = smooth((t - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
+        double in = smooth(t / 6.0);
+        return (float) (yaw0 - BUZZ_BODY_SWAY * Math.sin(buzzTurn(t, turns)) * in * (1.0 - m));
+    }
+
+    public static final double BUZZ_BODY_SWAY = 18.0;
+
+    /**
+     * As {@link #buzzUpperArm(FireMesh.Sink, double, double, double, double, double, double, double, double, double, double, double)}, a
+     * living arm of dough: from the shoulder of a body turned {@code bodyYaw}, bowing back behind the hand as it is swung round (the hand's
+     * way over the last tick and a half: buzzArm with {@code yaw0}, {@code t}, {@code turns}) with a wave running up it, never a straight
+     * stick.
+     */
+    public static void buzzUpperArm(FireMesh.Sink sink, double fx, double fy, double fz, double bodyYaw, double yaw0, double hx, double hy,
+                                    double hz, double dx, double dy, double dz, double swell, double t, double turns) {
+        double r0 = Math.toRadians(bodyYaw);
+        double sx = fx - Math.cos(r0) * 0.36;
+        double sy = fy + 1.4;
+        double sz = fz - Math.sin(r0) * 0.36;
+        double[] now = buzzArm(t, 0, 0, 0, yaw0, ARM_NOW, turns);
+        double[] was = buzzArm(Math.max(0.0, t - 1.5), 0, 0, 0, yaw0, ARM_WAS, turns);
+        double vx = now[0] - was[0];
+        double vy = now[1] - was[1];
+        double vz = now[2] - was[2];
+        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        double bow = Math.min(0.3, vl * 1.6);
+        double tx = vl > 1.0E-6 ? -vx / vl * bow : 0.0;
+        double ty = vl > 1.0E-6 ? -vy / vl * bow : 0.0;
+        double tz = vl > 1.0E-6 ? -vz / vl * bow : 0.0;
+        // across the arm, level: where the wave sways it
+        double ax = hx - sx;
+        double az = hz - sz;
+        double al = Math.max(1.0E-6, Math.hypot(ax, az));
+        double wx = al > 0.05 ? -az / al : -Math.sin(r0);
+        double wz = al > 0.05 ? ax / al : Math.cos(r0);
+        double grow = 0.2 + 0.02 * swell;
+        MochiArt.tubeBegin();
+        int n = 6;
+        for (int k = 0; k <= n; k++) {
+            double u = k / (double) n;
+            double belly = Math.sin(Math.PI * u);
+            double wave = 0.06 * Math.sin(2.0 * Math.PI * u - t * 0.7) * belly;
+            MochiArt.tubePoint(sx + (hx - sx) * u + tx * belly + wx * wave, sy - 0.12 * (1.0 - u) + (hy - sy) * u + ty * belly,
+                sz + (hz - sz) * u + tz * belly + wz * wave, grow + (0.19 - grow) * u);
+        }
+        // on a little into the band, so the two are one piece of dough
+        MochiArt.tubePoint(hx + dx * 0.2, hy + dy * 0.2, hz + dz * 0.2, 0.185);
+        MochiArt.tube(sink, 10, MochiArt.MOCHI, 0.0, 0.0);
+    }
+
+    /** buzzUpperArm's scratch (the render thread only). */
+    private static final double[] ARM_NOW = new double[8];
+    private static final double[] ARM_WAS = new double[8];
+
     /** 4.8.2: how far the hand is from the shoulder (the mace comes out of the raised hand). */
     public static final double BUZZ_HAND = 0.7;
 
@@ -2326,9 +2412,12 @@ public final class MochiDraw {
         // the whirl: tools/mochi_anims.buzz), and for the raise and the slam the arm lies along the mace
         double hold = smooth(t / 5.0);
         double m = smooth((t - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
-        double ax = mx * m;
+        // the owner (after 4.8.2: "there's no swinging animation. Your arm should be like waving around"): through the whirl the raised
+        // hand leans out after the mace, so the arm circles round with it instead of standing straight up like a stick
+        double lean = BUZZ_ARM_LEAN * (1.0 - m);
+        double ax = mx * m + fwx * lean;
         double ay = (1.0 - m) + my * m;
-        double az = mz * m;
+        double az = mz * m + fwz * lean;
         double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
         out[0] = fx + rx * 0.36 + ax / al * BUZZ_HAND * hold;
         out[1] = fy + 1.4 + ay / al * BUZZ_HAND * hold;

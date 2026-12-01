@@ -553,8 +553,10 @@ public final class MochiFx {
             if (b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END && user instanceof LivingEntity body) {
                 // 3.6.9 (the owner: "the body of the player is not meant to move at all, its only the right arm"): the body held still
                 // facing where it caught, only the arm (the mace) swinging round; 3.6.7: the look stays the player's own
-                body.f_20884_ = b.yaw0;
-                body.f_20883_ = b.yaw0;
+                // the owner ("Your body should be more like adaptive to the movement"): twisting after the mace as it goes round
+                float turned = MochiDraw.buzzBodyYaw(clock - b.caught, b.yaw0, b.turns());
+                body.f_20884_ = turned;
+                body.f_20883_ = turned;
                 if (user == self) {
                     // held where it caught
                     self.m_20334_(0.0, Math.min(0.0, self.m_20184_().f_82480_), 0.0);
@@ -793,6 +795,10 @@ public final class MochiFx {
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
         int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
             && clock - lasso.born < com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40 ? RIGHT : 0;
+        // the owner: Grilled Mochi (Z) and Grilled Lance (awakened Z) turn the arm itself into the mochi while held
+        if (SWELLS.containsKey(user) || LANCES_HELD.containsKey(user)) {
+            arms |= RIGHT;
+        }
         Combo combo = COMBOS.isEmpty() ? null : COMBOS.get(user);
         if (combo != null && clock - combo.born() <= com.hexhaki.piece.mochi.LotusArm.LIFE) {
             arms |= RIGHT;
@@ -827,8 +833,9 @@ public final class MochiFx {
         LivingEntity body = event.getEntity();
         headWas = new float[] {body.f_20885_, body.f_20886_, body.m_146909_(), body.f_19860_};
         headOf = body;
-        body.f_20885_ = b.yaw0;
-        body.f_20886_ = b.yaw0;
+        float turned = MochiDraw.buzzBodyYaw(clock - b.caught + event.getPartialTick(), b.yaw0, b.turns());
+        body.f_20885_ = turned;
+        body.f_20886_ = turned;
         body.m_146926_(0.0F);
         body.f_19860_ = 0.0F;
     }
@@ -1316,19 +1323,28 @@ public final class MochiFx {
                 continue;
             }
             Vec3 look = user.m_20252_(partial);
-            Vec3 hand = shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.6));
+            // the owner: "the awakened Z move also turns the fist into mochi like the normal Z move. It can create the same sphere and all,
+            // but it needs to be the arm": the whole arm the mochi as Grilled Mochi's (the body's own hidden: mochiArms), the ball at its fist
+            Vec3 root = shoulder(minecraft, user, 0, partial);
+            double upper = MochiDraw.UPPER_ARM;
+            double scale = 1.0;
             boolean own = ownView(minecraft, user);
             if (own) {
                 // 4.8.2: one's own in the view's lower right corner, as Grilled Mochi's, pointed in at the crosshair
-                Vec3 corner = ownCorner(user, partial);
-                Vec3 d = user.m_20299_(partial).m_82549_(look.m_82490_(12.0)).m_82546_(corner);
+                root = ownCorner(user, partial);
+                Vec3 d = user.m_20299_(partial).m_82549_(look.m_82490_(12.0)).m_82546_(root);
                 look = d.m_82541_();
-                hand = corner.m_82549_(look.m_82490_(0.5));
+                upper = 0.0;
+                scale = MochiDraw.OWN_FIST;
             }
+            double age = now - e.getValue().born;
+            double charge = Math.min(1.0, age / com.hexhaki.piece.mochi.MochiV2.LANCE_FULL);
+            Vec3 hand = root.m_82549_(look.m_82490_(MochiDraw.swellReach(charge, age, scale, upper) - 0.2 * scale));
             if (!far(hand, cam)) {
+                MochiDraw.swell(SINK, root.f_82479_ - cx, root.f_82480_ - cy, root.f_82481_ - cz, look.f_82479_, look.f_82480_, look.f_82481_, charge,
+                    age, false, e.getKey(), user.m_20318_(partial).f_82480_ - cy, scale, upper);
                 com.hexhaki.piece.mochi.MochiV2.lanceCharge(SINK, hand.f_82479_ - cx, hand.f_82480_ - cy, hand.f_82481_ - cz, look.f_82479_,
-                    look.f_82480_, look.f_82481_, now - e.getValue().born, e.getKey(),
-                    com.hexhaki.piece.mochi.MochiV2.CHARGE_SCALE * (own ? MochiDraw.OWN_FIST : 1.0));
+                    look.f_82480_, look.f_82481_, age, e.getKey(), com.hexhaki.piece.mochi.MochiV2.CHARGE_SCALE * scale);
             }
         }
         for (LanceFly f : LANCES.values()) {
@@ -1365,8 +1381,12 @@ public final class MochiFx {
             }
             Vec3 look = user.m_20252_(partial);
             boolean own = ownView(minecraft, user);
-            // 4.8.2: whirled over the head while X is held (the raised hand swaying round with the loop), gone as it is thrown
-            double y0 = Math.toRadians(yaw(user, partial));
+            // 4.8.2: whirled over the head while X is held (the raised hand swaying round with the loop), gone as it is thrown. The owner
+            // ("in first person, like if you look around, like the arm moves. So basically, my right arm like shows from my left arm, and
+            // you can rotate around"): in one's own view it turns with the look, never with the body (which lags behind the head, so the
+            // arm drifted into the middle of the view and over to the left)
+            Vec3 lookFlat = flat(look);
+            double y0 = own ? Math.atan2(-lookFlat.f_82479_, lookFlat.f_82481_) : yaw(user, partial);
             double rx = -Math.cos(y0);
             double rz = -Math.sin(y0);
             double whirled = (l.thrown < 0 ? now : l.thrown) - l.born;
@@ -1502,25 +1522,28 @@ public final class MochiFx {
                 if (t > MochiDraw.BUZZ_END) {
                     continue;
                 }
-                double[] arm = MochiDraw.buzzArm(t, b.feet.f_82479_, b.feet.f_82480_, b.feet.f_82481_, b.yaw0, BUZZ_ARM, b.turns());
+                // the owner ("if you fall down a block or you cast the move while you're like falling down, your arm is not gonna turn into
+                // mochi"): drawn where the user is now (the server swings it from there too), never left where they caught
+                Vec3 at = feet;
+                double[] arm = MochiDraw.buzzArm(t, at.f_82479_, at.f_82480_, at.f_82481_, b.yaw0, BUZZ_ARM, b.turns());
                 double[] bend = MochiDraw.buzzBend(t, b.yaw0, BUZZ_BEND, b.turns());
-                MochiDraw.buzzUpperArm(SINK, b.feet.f_82479_ - cx, b.feet.f_82480_ - cy, b.feet.f_82481_ - cz, b.yaw0, arm[0] - cx, arm[1] - cy,
-                    arm[2] - cz, arm[3], arm[4], arm[5], MochiDraw.buzzSwell(t));
+                MochiDraw.buzzUpperArm(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, MochiDraw.buzzBodyYaw(t, b.yaw0, b.turns()), b.yaw0,
+                    arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], MochiDraw.buzzSwell(t), t, b.turns());
                 MochiDraw.buzzMace(SINK, arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], arm[6], MochiDraw.buzzSwell(t), bend[0],
                     bend[1], bend[2], bend[3], t, b.seed);
                 if (b.scorch) {
                     com.hexhaki.piece.mochi.MochiV2.scorchBall(SINK, arm[0] + arm[3] * arm[6] - cx, arm[1] + arm[4] * arm[6] - cy,
                         arm[2] + arm[5] * arm[6] - cz, MochiDraw.buzzBall(t), t, b.seed);
-                    com.hexhaki.piece.mochi.MochiV2.scorchColumn(SINK, b.feet.f_82479_ - cx, b.feet.f_82480_ - cy, b.feet.f_82481_ - cz, 6.5,
+                    com.hexhaki.piece.mochi.MochiV2.scorchColumn(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, 6.5,
                         com.hexhaki.piece.mochi.MochiV2.scorchColumnAlpha(t), t, b.seed + 13);
                 }
                 if (t >= MochiDraw.BUZZ_HIT && t < MochiDraw.BUZZ_WHIRL + 4) {
                     double a = Math.min(1.0, (t - MochiDraw.BUZZ_HIT) / 6.0) * (1.0 - Math.max(0.0, (t - MochiDraw.BUZZ_WHIRL) / 4.0));
                     // Scorching: the white swirl faint under its ring of fire (the reference's disc is fire and dark bands)
-                    MochiDraw.buzzVortex(SINK, b.feet.f_82479_ - cx, b.feet.f_82480_ - cy, b.feet.f_82481_ - cz, Math.atan2(arm[5], arm[3]), arm[6],
+                    MochiDraw.buzzVortex(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, Math.atan2(arm[5], arm[3]), arm[6],
                         b.scorch ? a * 0.4 : a);
                     if (b.scorch) {
-                        com.hexhaki.piece.mochi.MochiV2.scorchWhirl(SINK, b.feet.f_82479_ - cx, b.feet.f_82480_ - cy, b.feet.f_82481_ - cz,
+                        com.hexhaki.piece.mochi.MochiV2.scorchWhirl(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz,
                             Math.atan2(arm[5], arm[3]), arm[6], a, t, b.seed + 9);
                     }
                 }
@@ -1701,18 +1724,21 @@ public final class MochiFx {
             }
             Swell s = e.getValue();
             Vec3 look = user.m_20252_(partial);
-            Vec3 elbow = shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.25));
+            // the whole arm is the mochi (the body's own hidden: mochiArms), out of the shoulder along the aim
+            Vec3 elbow = shoulder(minecraft, user, 0, partial);
+            double upper = MochiDraw.UPPER_ARM;
             boolean own = ownView(minecraft, user);
             if (own) {
                 // 4.8.2: one's own in the view's lower right corner, as the game's own hand, pointed in at the crosshair
                 elbow = ownCorner(user, partial);
                 Vec3 d = user.m_20299_(partial).m_82549_(look.m_82490_(12.0)).m_82546_(elbow);
                 look = d.m_82541_();
+                upper = 0.0;
             }
             if (!far(elbow, cam)) {
                 double age = now - s.born;
                 MochiDraw.swell(SINK, elbow.f_82479_ - cx, elbow.f_82480_ - cy, elbow.f_82481_ - cz, look.f_82479_, look.f_82480_, look.f_82481_,
-                    MochiMoves.yakiCharge(age), age, s.coat, e.getKey(), user.m_20318_(partial).f_82480_ - cy, own ? MochiDraw.OWN_FIST : 1.0);
+                    MochiMoves.yakiCharge(age), age, s.coat, e.getKey(), user.m_20318_(partial).f_82480_ - cy, own ? MochiDraw.OWN_FIST : 1.0, upper);
             }
         }
         for (Fist f : FISTS.values()) {

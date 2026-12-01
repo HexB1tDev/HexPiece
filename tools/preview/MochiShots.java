@@ -261,12 +261,17 @@ public final class MochiShots {
                 double hz = 0.7;
                 double to = 6.0;
                 double flight = (to - hz - 0.6) / speed;
-                user(sink, age < full ? "mochi_yaki_charge" : "mochi_yaki_fire", age < full ? age + 20 : age - full, ex, ey, ez);
+                user(sink, age < full ? "mochi_lance_charge" : "mochi_lance_fire", age < full ? age : age - full, ex, ey, ez, age < full ? 1 : 0);
                 if (age < full + flight + 6) {
                     HieShots.body(sink, 0.0 - ex, -ey, to - ez);
                 }
                 if (age < full) {
-                    com.hexhaki.piece.mochi.MochiV2.lanceCharge(sink, hx - ex, hy - ey, hz - ez, 0, 0, 1, age, 5);
+                    // the whole arm the mochi from the shoulder, the ball at its fist (as client/mochi/MochiFx.drawLance)
+                    double charge = Math.min(1.0, age / full);
+                    double up = com.hexhaki.piece.mochi.MochiDraw.UPPER_ARM;
+                    double reach = com.hexhaki.piece.mochi.MochiDraw.swellReach(charge, age, 1.0, up) - 0.2;
+                    com.hexhaki.piece.mochi.MochiDraw.swell(sink, hx - ex, 1.37 - ey, -ez, 0, 0, 1, charge, age, false, 5, -ey, 1.0, up);
+                    com.hexhaki.piece.mochi.MochiV2.lanceCharge(sink, hx - ex, 1.37 - ey, reach - ez, 0, 0, 1, age, 5);
                 } else if (age < full + flight) {
                     double t = age - full;
                     com.hexhaki.piece.mochi.MochiV2.lanceFly(sink, hx - ex, hy - ey, hz + 0.6 + t * speed - ez, 0, 0, 1, t, 5);
@@ -329,9 +334,12 @@ public final class MochiShots {
                 // the fist flying 2.2 a tick, the blast at 14 ahead; 3.6.3: the explosion by how long it was held (held, default full)
                 double held = move.length > 3 ? Double.parseDouble(move[3]) : com.hexhaki.piece.server.MochiMoves.YAKI_FULL;
                 double charge = com.hexhaki.piece.server.MochiMoves.yakiCharge(age < 0 ? com.hexhaki.piece.server.MochiMoves.YAKI_FULL + age : held);
-                user(sink, age < 0 ? "mochi_yaki_charge" : "mochi_yaki_fire", age < 0 ? com.hexhaki.piece.server.MochiMoves.YAKI_FULL + age : age, ex, ey, ez);
+                user(sink, age < 0 ? "mochi_yaki_charge" : "mochi_yaki_fire", age < 0 ? com.hexhaki.piece.server.MochiMoves.YAKI_FULL + age : age, ex, ey, ez,
+                    age < 0 ? 1 : 0);
                 if (age < 0) {
-                    com.hexhaki.piece.mochi.MochiDraw.swell(sink, -0.36 - ex, 1.3 - ey, 0.2 - ez, 0, 0, 1, charge, age + 60, coat, 2, -ey);
+                    // the whole arm the mochi from the shoulder (as client/mochi/MochiFx: the body's own arm hidden)
+                    com.hexhaki.piece.mochi.MochiDraw.swell(sink, -0.36 - ex, 1.37 - ey, -ez, 0, 0, 1, charge, age + 60, coat, 2, -ey, 1.0,
+                        com.hexhaki.piece.mochi.MochiDraw.UPPER_ARM);
                 } else if (age < 6) {
                     com.hexhaki.piece.mochi.MochiDraw.yakiPuff(sink, -0.36 - ex, 1.3 - ey, 1.0 - ez, 0, 0, 1, age, 13);
                     com.hexhaki.piece.mochi.MochiDraw.yaki(sink, -0.36 - ex, 1.3 - ey, 1.0 + age * 2.2 - ez, 0, 0, 1, age, coat, 2, charge);
@@ -403,8 +411,11 @@ public final class MochiShots {
                     com.hexhaki.piece.horo.AstralArt.hide = 0;
                 }
                 double[] bend = com.hexhaki.piece.mochi.MochiDraw.buzzBend(t, 0.0, new double[4], turns);
-                if (armOut) com.hexhaki.piece.mochi.MochiDraw.buzzUpperArm(sink, -ex, -ey, rolled - ez, 0.0, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3],
-                    arm[4], arm[5], com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t));
+                // the living arm (bowing behind the hand, a wave up it); the preview's figure does not twist (posed takes no yaw): only the
+                // shoulder the arm leaves from follows MochiDraw.buzzBodyYaw
+                if (armOut) com.hexhaki.piece.mochi.MochiDraw.buzzUpperArm(sink, -ex, -ey, rolled - ez,
+                    com.hexhaki.piece.mochi.MochiDraw.buzzBodyYaw(t, 0.0F, turns), 0.0, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3], arm[4], arm[5],
+                    com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), t, turns);
                 if (armOut) com.hexhaki.piece.mochi.MochiDraw.buzzMace(sink, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3], arm[4], arm[5], arm[6],
                     com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), bend[0], bend[1], bend[2], bend[3], t, 7);
                 if (scorch && armOut) {
