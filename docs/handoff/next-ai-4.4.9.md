@@ -1128,5 +1128,5 @@ The Leopard and the Imu fruit are gone for good (build.py checks). The clothes s
 Client code only in `client` packages. Never alter the owner's input files. Every Conqueror clip keys the upper body only (the owner,
 2.5.1). Versions roll over at 9 (after 4.4.9 comes 4.5.0; tools/next_version.py). One version per push for the owner to test; release
 notes publish it. A push is done only when both runs are green. Write every new request of the owner verbatim into the handoff the
-moment it arrives. Render and judge every visual, name every defect. Never claim in-game testing. At 98% weekly usage: handoff and
-next-prompt first, commit, push, stop without checking CI.
+moment it arrives. Render and judge every visual, name every defect. Never claim in-game testing. No usage rule any more (the owner:
+"Remove the usage rule"): work until the owner says stop; then handoff and next-prompt first, commit, push.

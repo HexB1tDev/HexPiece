@@ -51,11 +51,6 @@ lambda, or a client event subscriber is not registered for `Dist.CLIENT`.
 RULE: never alter the owner's files (the input jar, their textures and sounds) in place: changes go through the patch or the expansion.
 Original animations may be replaced by reworked ones under `src/main/resources/assets/hexhaki/player_animation/`.
 
-RULE: stopping (the owner: "It's when you reach 98% weekly that you stop ... you release the handoff in prompt first, and then you
-push the update to GitHub without checking"). The moment the weekly usage reaches 98%: write the handoff (`docs/handoff/next-ai-*.md`)
-and the next prompt (`docs/handoff/next-prompt.md`) FIRST, commit everything, push, and stop. No more checks, no CI wait. Keep the
-handoff current while working so this takes one commit. The same at 92% of the 5-hour usage (the owner, 4.5.2: "As soon as you hit 92%
-usage, 92% hourly usage, the one that is 5 hours, immediately stop what you're doing ... save, push an update, and a handoff and a
-prompt. And yeah, call it a day"). The owner says the AI can see the meter ("That's bullshit. You've done it before."): watch it and
-stop at 92% by itself; push a checkpoint (handoff current, unfinished work parked as a patch in docs/handoff/) after every step all
-the same, and stop the moment the owner says so.
+RULE: no usage rule (the owner, after 4.8.2: "Remove the usage rule"): never stop because of the 5-hour or weekly usage; keep working
+until the owner says to stop. When they do: the handoff (`docs/handoff/next-ai-*.md`) and the next prompt (`docs/handoff/next-prompt.md`)
+first, unfinished work parked as a patch in docs/handoff/, commit, push.
