@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.9 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.8.0 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -48,7 +48,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.6 | item 26 continued: the idle word follows the world: "storm" (m_46470_), "rain" (m_46471_), "night" (day time 13000..23000), SeaLines.idleWord; "haki": a Conqueror's release felt just past its radius (section 7m) | green (Build and Release, a6d6283) |
 | 4.7.7 | item 26 continued: the children speak up (NpcBarks speaker "child": react, idle, rain, storm, night, shanks, haki, bounty, playerfell) (section 7m) | green (Build and Release, 6dfd25b) |
 | 4.7.8 | item 26 continued: "playerwon": a fighter felled by a player watched by a townsperson or a child within 16 (NpcBarks.died, 0.7) (section 7m) | green (Build and Release, 347309b) |
-| 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | pushed after 4.7.8 went green; check the runs |
+| 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | green (Build and Release, d10204a) |
+| 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -285,6 +286,14 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    (THE SOLE MISSION until the owner says otherwise: the NPC talk's immersion: HexGhoul's Romance tab (item 25), many more lines and
    reactions to everything in the talk tab, more events, NPCs reacting to Admirals / Fleet Admirals / Emperors / the King of the Pirates,
    speech bubbles over NPCs seen by everyone near whenever they say something. Section 7m.)
+
+27. THE OWNER during 4.8.0 (verbatim, with a screenshot of the clash win card: the slanted gold band, "I won't let you hurt anyone!"
+   and "— hxbt" in Minecraft's font, both underlined in green): "Also about the clash screen, I like it. Don't get me wrong, but I want
+   like the letters to be more detailed. I didn't want a Minecraft font. I wanted like the letters to appear like in the direction that
+   that the bar appears, like on the just following the same direction as that thing, and like being like burning, appearing like with
+   like fire, the fire going to the side of the player, sort of without touching that skin, obviously, just like to like demonstrate how
+   epic this really is." (ui/ClashCutInView: the line and the name in a detailed display lettering, slanted along the band's tilt,
+   burning in letter by letter with fire, the flames streaming toward the player's side of the card without touching the portrait.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -942,6 +951,10 @@ minimize lag and possible bugs"). One version a step, each released and green be
   not running, says "playerwon" (0.7); TOWN_EVENTS + "playerwon" (every civilian temper two ways; the children's in TalkTests' list).
 - 4.7.9 BUILT: NpcBarks.died: a LordOfTheCoast's death: up to 3 random fighters, townsfolk or children within SEA_KING_SEEN 48 say
   "seakingslain"; in both event lists and the children's TalkTests list. NEXT VERSION AFTER 4.7.9 IS 4.8.0 (the owner's rule).
+- 4.8.0 BUILT: SeaTalk.topic: lines "lore" + the topic's index (SeaLines.LORE; by speaker, band, temper) join its own answers: one of
+  them n of n + 2 times (roll-picked, as the rest). ~110 lines: pirates (crew, Devil Fruit, treasure, Marines, dream, bounty), Marines
+  (patrol, why join, pirates about, justice, fruit users, off duty), townsfolk (work, pirates, Marines, strange things, dream, gossip),
+  children (grown up, food, scared of, the sea, best friend, a story). NEXT: the owner's item 27 (the clash card's lettering).
   CAREFUL: pushing while a run is going cancels the branch's running Build (4.7.1's was): wait for green, then push the next.
 - NEXT (in order): (1) DONE in 4.7.3 (above); left: the walk hand in hand, FEELINGS/BABY/BED. THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
   https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by

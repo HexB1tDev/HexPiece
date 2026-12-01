@@ -59,6 +59,12 @@ public final class SeaLines {
         return "idle";
     }
 
+    /**
+     * 4.8.0 (the owner: "more messages ... to literally everything in the tab"): more answers to the topics' page (npc/SeaTalk.topic), by
+     * the topic's index: kept here so the pool grows without code; they join its own few (n of n + 2 times).
+     */
+    public static final String[] LORE = {"lore0", "lore1", "lore2", "lore3", "lore4", "lore5"};
+
     /** One line: whose, when, for which bands and tempers (empty: every one), its words. */
     public record Line(String speaker, String situation, Set<String> bands, Set<String> tempers, String text) {
     }

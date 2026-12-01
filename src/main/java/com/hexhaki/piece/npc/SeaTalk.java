@@ -646,6 +646,18 @@ public final class SeaTalk {
             case CHILD -> childTopic(c, topic, roll);
             default -> civilianTopic(c, topic, roll);
         };
+        // 4.8.0: the answers kept in standing.txt ("lore" + its index) join its own: n of n + 2 times one of them
+        String speaker = switch (c.speaker()) {
+            case PIRATE -> "pirate";
+            case MARINE -> "marine";
+            case CHILD -> "child";
+            default -> "civilian";
+        };
+        List<String> lore = SeaLines.get().find(speaker, SeaLines.LORE[Math.max(0, Math.min(5, topic))], c.standing().band(),
+            c.temper().name());
+        if (!lore.isEmpty() && Math.floorMod(roll * 31 + 7, lore.size() + 2) < lore.size()) {
+            told = SeaLines.fill(lore.get(Math.floorMod(roll * 31 + 7, lore.size() + 2)), c.standing(), c.given());
+        }
         // 4.2.7: and what it makes of the player on that (every other time; a terrified pirate every time)
         String them = c.terrified() || Math.floorMod(roll, 2) == 0 ? said(c, "topic" + topic, roll * 3 + 1) : null;
         return them == null ? told : told + " " + them;

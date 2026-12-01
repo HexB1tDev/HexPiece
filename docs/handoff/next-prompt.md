@@ -22,13 +22,15 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.7.9's GitHub runs (and 4.7.8's) ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1.
-(2) THE SOLE MISSION (the owner's items 25, 26; next-ai-4.4.9.md section 7m): the NPC talk's immersion. HexGhoul's Romance tab is
+(1) Check 4.8.0's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1.
+(2) THE OWNER'S ITEM 27 (next-ai-4.4.9.md section 2, verbatim): the clash win card's lettering (ui/ClashCutInView): detailed
+letters, not Minecraft's font, slanted along the band, burning in with fire streaming toward the player's side without touching the
+portrait; render and judge it (tools/ui_preview.py). (3) THE SOLE MISSION (the owner's items 25, 26; next-ai-4.4.9.md section 7m): the NPC talk's immersion. HexGhoul's Romance tab is
 ported (4.7.3: flirt, the romance page, kiss, hug, talking about us); left of it: the walk hand in hand and the FEELINGS/BABY/BED
 topics. 4.7.4 added ~170 lines and the idle-chatter and player-fallen events; keep going: more lines in every talk choice
 (standing.txt: greet, who, news, chat, topics, brag, advice, rumours are next), more events (4.7.5 a bounty raised and Shanks about, 4.7.6 rain, storm, night and a Conqueror's Haki felt, 4.7.7 the children speak
 up, 4.7.8 the town watches a player's fight, 4.7.9 the Sea King slain cheered; next: a ship sighted, HexGhoul's walk hand in
-hand, more lines in greet/who/news). Next version 4.8.0 (after x.y.9 comes x.(y+1).0). Nothing else
+hand, more lines in greet/who/news). Next version 4.8.1. Nothing else
 until the owner says otherwise.
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
 a player's clip on him; JUDGE THE BODY in every render, the owner: "Have you seen the fucking body"): a MAN, the wide arms, 2.0 blocks tall (the owner chose it from four renders: never

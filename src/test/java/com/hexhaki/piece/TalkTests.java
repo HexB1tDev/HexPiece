@@ -278,6 +278,7 @@ public final class TalkTests {
         java.util.Set<String> situations = new java.util.HashSet<>(java.util.Set.of(SeaLines.SITUATIONS));
         situations.addAll(java.util.List.of(SeaLines.FIGHTER_EVENTS)); // 4.7.2: shouted in the world (server/NpcBarks)
         situations.addAll(java.util.List.of(SeaLines.TOWN_EVENTS));
+        situations.addAll(java.util.List.of(SeaLines.LORE)); // 4.8.0: more answers to the topics
         java.util.Set<String> distinct = new java.util.HashSet<>();
         for (SeaLines.Line line : lines.lines()) {
             Check.that(speakers.contains(line.speaker()) && situations.contains(line.situation()), "a known speaker and situation: " + line);

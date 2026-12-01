@@ -2070,3 +2070,130 @@ child seakingslain * * | THEY BEAT THE SEA KING! THEY'RE A HERO!
 child seakingslain * cheerful | Can I have a tooth? Just one tooth? Pleeease?
 child seakingslain * shy | ...it's not gonna wake up, right?
 child seakingslain * cheeky | Pfft. I could've beaten it. I was just busy.
+# ---- 4.8.0: more answers to the topics (SeaTalk.topic: lore0..lore5 by the topic's index, joined to its own answers)
+# pirates: 0 crew, 1 Devil Fruit, 2 treasure, 3 the Marines, 4 dream, 5 bounty
+pirate lore0 * * | Our cook puts rum in everything. The soup. The bread. The tea. Nobody complains.
+pirate lore0 * * | We lost our navigator to a mermaid last spring. He sends letters. Happy, I think.
+pirate lore0 * rowdy | We've got a lookout who sleeps through storms and wakes up for a single coin hitting the deck!
+pirate lore0 * cunning | Every one of them has a price. The trick is making sure I'm the one paying it.
+pirate lore0 * loyal | They pulled me out of the sea when nobody else would. I'd sink for any of them.
+pirate lore1 * * | A man in a bar swore he'd eaten a Smile fruit. Couldn't stop laughing. Not a power, that. A curse.
+pirate lore1 * * | There's a market on the Grand Line that sells them in the open. Prices that'd buy you a fleet.
+pirate lore1 * rowdy | I'd eat ANY of them! Even one that turns me into a teapot! Power's power!
+pirate lore1 * cunning | Never eat one you can't name. Half the fruits out there make you weaker, not stronger.
+pirate lore1 * loyal | Our captain wouldn't eat one. Said he'd rather swim with us than rule without us.
+pirate lore2 * * | The best treasure I ever found was a cask of hundred-year rum. Drank it in a night. No regrets.
+pirate lore2 * * | They say the old kings buried gold under the lighthouses. That's why the Marines guard them.
+pirate lore2 * rowdy | Treasure's for spending! Gold in a hole is just a heavy rock!
+pirate lore2 * cunning | Follow the merchants who never seem to work. Their money comes from somewhere.
+pirate lore2 * loyal | My treasure's right here. The crew. ...And a little gold. Okay, a lot of gold.
+pirate lore3 * * | Some of them are alright. Most of them are just pirates with paperwork.
+pirate lore3 * * | The young ones chase you with stars in their eyes. The old ones just want to go home.
+pirate lore3 * rowdy | Marines?! I eat Marines for breakfast! ...Their food, I mean. I raid their supply ships.
+pirate lore3 * cunning | Every Marine base has a back door. Every one. Remember that.
+pirate lore3 * loyal | A Marine once pulled my little brother out of a fire. I don't hate them. I just don't trust them.
+pirate lore4 * * | A ship of my own. A crew that sings. And no one telling me where to sail.
+pirate lore4 * * | To see the edge of the world. They say the sea pours off it like a waterfall.
+pirate lore4 * rowdy | To fight every strong person on every sea! And win! Mostly win!
+pirate lore4 * cunning | Enough gold that I never have to dream again.
+pirate lore4 * loyal | To see my captain become King of the Pirates. That's dream enough for me.
+pirate lore5 * * | Not yet. But I keep a space on my wall for the poster.
+pirate lore5 * * | My mother has my poster framed over the fireplace. She's very proud.
+pirate lore5 * rowdy | Higher than yours, probably! ...What IS yours, exactly?
+pirate lore5 * cunning | A small one. Small bounties live long. Big ones get hunted.
+pirate lore5 * loyal | Mine's the crew's. Every berry on my head, I earned beside them.
+# marines: 0 the patrol, 1 why join, 2 pirates around, 3 justice, 4 Devil Fruit users, 5 off duty
+marine lore0 * * | Quiet. Too quiet. That usually means trouble is coming.
+marine lore0 * * | We chased a smuggler three islands yesterday. Turns out he was smuggling cats.
+marine lore0 * dutiful | Every sector checked, every logbook signed. As it should be.
+marine lore0 * stern | Long hours and lazy recruits. I'm fixing the recruits.
+marine lore0 * easy | Sun, sea, and not a single pirate. Best patrol in months.
+marine lore1 * * | Pirates burned my village when I was small. A Marine carried me out.
+marine lore1 * * | Three meals a day and a coat that makes the girls look twice. Honestly.
+marine lore1 * dutiful | Because somebody has to stand between the people and the sea's worst.
+marine lore1 * stern | Order. Without it, the sea eats the weak alive.
+marine lore1 * easy | My father did. And his father. I didn't really get a vote.
+marine lore2 * * | A crew of three was spotted off the north cape. Small fry. Probably.
+marine lore2 * * | Every port has pirates. The question is whether they're behaving.
+marine lore2 * dutiful | If you see a black flag, report it at once. Don't play the hero.
+marine lore2 * stern | Pirates? There's always pirates. We just haven't caught them yet.
+marine lore2 * easy | One tried to sell me a "treasure map" yesterday. It was a napkin.
+marine lore3 * * | Justice is making sure the weak can sleep at night.
+marine lore3 * * | Some say Absolute Justice. Some say Moral Justice. I say: protect the people. That's all.
+marine lore3 * dutiful | It's the promise on our backs. We never break it.
+marine lore3 * stern | Justice is a blade. It doesn't ask if you're sorry.
+marine lore3 * easy | Getting home with everyone still alive. That feels like justice to me.
+marine lore4 * * | Once. He turned into smoke. Couldn't hit him. Couldn't hold him. Seastone's the only answer.
+marine lore4 * * | Seastone cuffs. Never leave the base without them.
+marine lore4 * dutiful | They're strong, but they can't swim. We use the sea against them.
+marine lore4 * stern | Power without discipline. They always overreach.
+marine lore4 * easy | Nope. And if I see one, I'm calling the Vice Admiral. Fast.
+marine lore5 * * | Sleep. Mostly sleep.
+marine lore5 * * | I write letters home. My little sister wants to be a Marine too.
+marine lore5 * dutiful | I train. The sea doesn't take days off, and neither do pirates.
+marine lore5 * stern | Off duty? A Marine is never off duty.
+marine lore5 * easy | Fishing! Napping! Fishing while napping! It's an art.
+# townsfolk: 0 their work, 1 pirates, 2 Marines, 3 strange things, 4 dream, 5 gossip
+civilian lore0 * * | Up before the sun, done after it sets. That's island life.
+civilian lore0 * * | Whatever needs doing. Fishing, mending, selling. Small town, many hands.
+civilian lore0 * kind | I help where I can. The orphans by the docks, mostly.
+civilian lore0 * timid | J-just my little trade. Nothing exciting. Please don't rob me.
+civilian lore0 * gruff | I work. You talk. Guess which one of us is busier.
+civilian lore0 * chatty | Oh, a bit of everything! And I hear EVERYTHING while doing it.
+civilian lore0 * shrewd | I buy low, sell high, and keep my mouth shut about the rest.
+civilian lore1 * * | Some are monsters. Some are kinder than the nobles. You never know which until they land.
+civilian lore1 * kind | Everyone's someone's child. Even pirates.
+civilian lore1 * timid | Th-they scare me. All of them. Even the nice ones.
+civilian lore1 * gruff | They drink all the rum and never pay. Good riddance when they sail.
+civilian lore1 * chatty | One bought my whole stall of apples once. Said they were for his monkey!
+civilian lore1 * shrewd | Pirates pay in gold. Marines pay in promises. You do the maths.
+civilian lore2 * * | They keep us safe. Mostly. When they remember we're here.
+civilian lore2 * kind | The young ones help my mother with her shopping. Sweet boys.
+civilian lore2 * timid | They're very... loud. And they march everywhere.
+civilian lore2 * gruff | Taxes in uniform, that's what they are.
+civilian lore2 * chatty | The new Captain is SO handsome. Everyone's talking about it.
+civilian lore2 * shrewd | A Marine base brings trade. And trouble. Mostly trade.
+civilian lore3 * * | Lights under the sea last night. Green ones. Moving.
+civilian lore3 * * | A ship came in with no crew. Just a cat and a full table set for dinner.
+civilian lore3 * kind | A man washed ashore saying he'd been to an island in the sky. Poor soul. Or lucky soul.
+civilian lore3 * timid | S-something keeps knocking on the cellar door at night. I don't open it.
+civilian lore3 * gruff | Strange? A man paid me in honest coin yesterday. That's strange.
+civilian lore3 * chatty | The baker swears a talking reindeer bought cotton candy from her!
+civilian lore3 * shrewd | Prices on the Grand Line doubled overnight. Something big is coming.
+civilian lore4 * * | A quiet life. A warm house. Calm seas for my children.
+civilian lore4 * kind | That nobody on this island ever goes hungry again.
+civilian lore4 * timid | To never, ever have to see a Sea King again.
+civilian lore4 * gruff | That everyone leaves me alone. Forever.
+civilian lore4 * chatty | To open a tavern! The biggest one! With the best gossip!
+civilian lore4 * shrewd | My own trading ship. Three of them. Then ten.
+civilian lore5 * * | The mayor's nephew ran off with a travelling circus. Again.
+civilian lore5 * kind | The fisherman's wife is expecting twins! Isn't that wonderful?
+civilian lore5 * timid | I heard p-pirates are coming next week. Is it true?
+civilian lore5 * gruff | Gossip's for people with nothing to do. ...The tailor's going bankrupt, by the way.
+civilian lore5 * chatty | Oh, where do I START?! Pull up a chair!
+civilian lore5 * shrewd | Information's worth money. What's it worth to you?
+# children: 0 grown up, 1 food, 2 scared of, 3 the sea, 4 best friend, 5 a story
+child lore0 * * | A pirate! No, a Marine! No, a pirate Marine!
+child lore0 * cheerful | The strongest person in the WORLD!
+child lore0 * shy | ...a doctor. So nobody gets hurt anymore.
+child lore0 * cheeky | Rich! And taller than you!
+child lore1 * * | Meat! Big meat! On the bone!
+child lore1 * cheerful | Cake! Strawberry cake! With MORE cake on top!
+child lore1 * shy | Mama's fish soup. ...Don't tell anyone.
+child lore1 * cheeky | Whatever's on YOUR plate! Hehe!
+child lore2 * * | The dark. And spiders. And spiders in the dark.
+child lore2 * cheerful | Nothing! ...Except thunder. Thunder's mean.
+child lore2 * shy | Lots of things. Is that bad?
+child lore2 * cheeky | Bath time. It's the worst.
+child lore3 * * | I love it! One day I'm gonna sail all of it!
+child lore3 * cheerful | It's so big and blue and SPARKLY!
+child lore3 * shy | It's pretty. But it's really, really deep.
+child lore3 * cheeky | I peed in it once. Don't tell!
+child lore4 * * | The dog by the docks. He doesn't talk but he listens.
+child lore4 * cheerful | Everyone! Everyone's my best friend!
+child lore4 * shy | ...you, maybe? If you want.
+child lore4 * cheeky | Me! I'm my own best friend. I'm the best.
+child lore5 * * | Once upon a time, a boy with a straw hat... no wait, a red hat... ate a magic fruit and became KING!
+child lore5 * cheerful | There's a giant who lives on an island with dinosaurs and he's been fighting for a HUNDRED years!
+child lore5 * shy | ...there's a mermaid who sings to the lonely sailors so they're not lonely anymore.
+child lore5 * cheeky | Once there was a kid who was really cool and it was ME. The end!
