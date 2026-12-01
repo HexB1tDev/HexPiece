@@ -37,7 +37,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | Build #391, Release #256: GREEN |
 | 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | Build #392, Release #257: GREEN |
 | 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
-| 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | pushed; check the runs |
+| 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
