@@ -99,13 +99,16 @@ public final class NpcBarks {
         if (npc instanceof SeaFighter fighter) {
             return fighter.faction() == Faction.MARINE ? "marine" : "pirate";
         }
+        if (npc instanceof com.hexhaki.piece.npc.Child) {
+            return "child"; // 4.7.7: the children speak up too
+        }
         return npc instanceof Civilian ? "civilian" : null;
     }
 
     /** Its temper as standing.txt names it (as npc/SeaTalk takes it: its seed, its uuid's hash). */
     static String temper(LivingEntity npc, String speaker) {
         SeaTalk.Speaker who = speaker.equals("marine") ? SeaTalk.Speaker.MARINE : speaker.equals("pirate") ? SeaTalk.Speaker.PIRATE
-            : SeaTalk.Speaker.CIVILIAN;
+            : speaker.equals("child") ? SeaTalk.Speaker.CHILD : SeaTalk.Speaker.CIVILIAN;
         return SeaTalk.Temper.of(who, npc.m_20148_().hashCode()).name().toLowerCase(Locale.ROOT);
     }
 
@@ -120,7 +123,7 @@ public final class NpcBarks {
             LivingEntity nearest = null;
             double best = 14.0 * 14.0;
             for (LivingEntity npc : level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(14.0), e -> e.m_6084_()
-                && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+                && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
                 double d = npc.m_20280_(player);
                 if (d < best) {
                     best = d;
@@ -193,8 +196,8 @@ public final class NpcBarks {
         String word = SeaLines.idleWord(shanks, level.m_46470_(), level.m_46471_(), time >= 13000L && time < 23000L,
             player.m_217043_().m_188500_());
         List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IDLE_REACH), e -> e.m_6084_()
-            && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running())
-            && !(e instanceof com.hexhaki.piece.npc.Shanks));
+            && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running()
+            || e instanceof com.hexhaki.piece.npc.Child child && !child.running()) && !(e instanceof com.hexhaki.piece.npc.Shanks));
         if (!near.isEmpty()) {
             event(near.get(player.m_217043_().m_188503_(near.size())), word, 1.0);
         }
@@ -212,7 +215,7 @@ public final class NpcBarks {
             }
             double inner = radius * radius;
             List<LivingEntity> felt = new java.util.ArrayList<>(level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(radius + HAKI_FELT),
-                e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks)
+                e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child) && !(e instanceof com.hexhaki.piece.npc.Shanks)
                     && e.m_20280_(player) > inner));
             java.util.Collections.shuffle(felt);
             for (int i = 0; i < Math.min(HAKI_VOICES, felt.size()); i++) {
@@ -235,7 +238,7 @@ public final class NpcBarks {
             LivingEntity nearest = null;
             double best = 16.0 * 16.0;
             for (LivingEntity npc : level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(16.0), e -> e.m_6084_()
-                && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+                && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
                 double d = npc.m_20280_(player);
                 if (d < best) {
                     best = d;
@@ -263,8 +266,8 @@ public final class NpcBarks {
         LivingEntity chosen = null;
         String chosenSpeaker = null;
         double best = REACH * REACH;
-        for (LivingEntity npc : level.m_6443_(LivingEntity.class, around, e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian)
-            && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+        for (LivingEntity npc : level.m_6443_(LivingEntity.class, around, e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian
+            || e instanceof com.hexhaki.piece.npc.Child child && !child.running()) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
             String speaker = speaker(npc);
             if (speaker == null || SEEN.containsKey(npc.m_20148_() + player.m_20148_().toString())) {
                 continue;

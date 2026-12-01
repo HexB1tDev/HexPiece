@@ -338,6 +338,15 @@ public final class TalkTests {
                 }
             }
         }
+        // 4.7.7: the children speak up too: every child's temper reacts to every band and chatters, two ways or more
+        for (String temper : tempersOf("child")) {
+            for (String band : bandsOf("child")) {
+                Check.that(lines.find("child", "react", band, temper).size() >= 2, "a " + temper + " child reacts to " + band + " two ways or more");
+            }
+            for (String word : new String[] {"idle", "rain", "storm", "night", "shanks", "haki", "bounty", "playerfell"}) {
+                Check.that(lines.find("child", word, "n", temper).size() >= 2, "a " + temper + " child says " + word + " two ways or more");
+            }
+        }
         // 4.7.6: the word said unprompted: Shanks first, then the storm, the rain, the night, else its own
         Check.that(SeaLines.idleWord(true, true, true, true, 0.1).equals("shanks") && SeaLines.idleWord(true, true, true, true, 0.6).equals("storm")
             && SeaLines.idleWord(false, false, true, true, 0.55).equals("rain") && SeaLines.idleWord(false, false, false, true, 0.4).equals("night")

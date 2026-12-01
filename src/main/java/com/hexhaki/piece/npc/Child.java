@@ -166,6 +166,11 @@ public class Child extends PathfinderMob implements com.hexhaki.piece.ship.Crew 
         this.talkWith = null;
     }
 
+    /** 4.7.7: whether it is running now (server/NpcBarks: a running child says nothing). */
+    public boolean running() {
+        return this.runFrom != null;
+    }
+
     /** 4.2.6: every lesson mastered at once (the Love Kibble from its parent). */
     public void master() {
         CompoundTag s = this.saved();

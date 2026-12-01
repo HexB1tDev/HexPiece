@@ -1989,3 +1989,50 @@ civilian haki * timid | I c-can't breathe... what is that feeling?!
 civilian haki * gruff | Bah! What in the blazes was that?! My whole spine went cold!
 civilian haki * chatty | Did you feel that?! Like the whole sky pressing down!
 civilian haki * shrewd | The Haki of a king. In our town. That changes everything.
+# ---- 4.7.7: the children speak up too (server/NpcBarks: reactions, chatter, the world's events)
+child react * * | Hi! Hi! Are you going on an adventure?
+child react * * | Mister! Miss! Can I come on your ship one day?
+child react * cheerful | When I grow up I'm gonna be just like you!
+child react * cheerful | Wanna see me do a cartwheel? Watch! WATCH!
+child react * shy | *hides behind a barrel and peeks out*
+child react * shy | H-hello... *waves very small*
+child react * cheeky | Bet I could beat you in a race! Bet I could!
+child react * cheeky | Your boots are muddy! Hehe!
+child react p2,p3 * | That's the one from the wanted poster! The REAL one!
+child react p4,p5 * | THE KING OF THE PIRATES?! No way! NO WAY! Can I touch your hat?!
+child react p4,p5 shy | *stares, mouth wide open, completely frozen*
+child react m2,m3 * | A real Marine officer! Look at that coat!
+child react m4,m5 * | An ADMIRAL! *salutes so hard they fall over*
+child react m4,m5 cheeky | Is it true Admirals can punch through mountains? Show me!
+child idle * * | La la la... I'm a pirate king... la la la...
+child idle * * | I found a shiny shell! It's mine now!
+child idle * cheerful | One day I'm gonna sail all the way to the end of the Grand Line!
+child idle * shy | ...I wonder if the fish get lonely.
+child idle * cheeky | I put a frog in the baker's flour. Shhh!
+child rain * * | Puddles! The best puddles!
+child rain * shy | I don't like getting wet...
+child rain * cheeky | SPLASH! Hehe, you're all wet now!
+child storm * * | The thunder's so loud! I'm hiding!
+child storm * cheerful | Whoa! Did you see that lightning?! Again! Again!
+child storm * shy | Mama! MAMA!
+child night * * | I'm not sleepy... *yawns* I'm not!
+child night * * | Look! A shooting star! Make a wish!
+child night * cheeky | I'm gonna stay up ALL night! Nobody can stop me!
+child shanks * * | That's Red-Haired Shanks! He's so COOL!
+child shanks * cheerful | He gave me his straw hat to hold! ...No he didn't. But he might!
+child shanks * shy | He smiled at me... *blushes*
+child haki * * | Wh-why did everyone fall down?! I'm scared!
+child haki * cheerful | Whoa! My whole body went tingly! Do it again!
+child haki * cheeky | I didn't faint! I'm tougher than the grown-ups!
+child bounty * * | A new poster! I'm gonna pin it on my wall!
+child bounty * cheeky | How many berries is that?! I can't even count that high!
+child playerfell * * | Are they... sleeping? Why aren't they getting up?
+child playerfell * shy | *covers eyes* I don't wanna look!
+child playerfell * cheeky | Get up! Get up! ...Mama, why won't they get up?
+child rain * cheerful | Rain dance! Everybody rain dance with me!
+child storm * cheeky | I'm not scared of thunder! ...Okay, a little bit.
+child shanks * cheeky | I bet I could take his hat. Watch me. ...Next time.
+child haki * shy | I c-can't move... make it stop...
+child bounty * cheerful | They're famous! Famous famous FAMOUS!
+child bounty * shy | That's a scary amount of berries...
+child playerfell * cheerful | Wake up! You can't sleep in the street, silly!
