@@ -51,7 +51,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | green (Build and Release, d10204a) |
 | 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | green (Build and Release, 645e3bf) |
 | 4.8.1 | the owner's item 28: the clash loser (and a release's thrown bodies) plough through blocks until their momentum is spent, a crater and lingering dust where they land; item 27's groundwork (font atlas, canvas rotate/tinted) | green (Build and Release, 5f75a83) |
-| 4.8.2 | the owner's item 27: the clash card's lettering: Bangers glyphs along the band, burning in letter by letter, flames toward the picture stopped short of it | pushed; check the runs |
+| 4.8.2 | the owner's items 27 and 29: the clash card's line and name in the Bangers lettering along the band's slant, slammed in whole as before; NO FIRE (item 29) | pushed (9c4721c); check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -305,6 +305,10 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    And make sure that is a small explosion where they landed, like just a dust explosion, like dust particles around where they crashed
    that linger for a bit." (server/ConquerorClash.launch / ConquerorRelease.throwBack: the thrown body breaks the blocks in its path,
    horizontally, for as long as its momentum lasts, then lies in its crater; a lingering dust burst where it lands.)
+29. THE OWNER after seeing the burning lettering being built (verbatim): "Honestly, no, just forget the fire and just revert it back to
+   the original, not the original, the just keep that font you have, just forget the fire, give me a handoff and a prompt after that is
+   done." (4.8.2: the Bangers lettering along the band kept, NO FIRE, no letter-by-letter burn: the line slams in whole as before. Never
+   add fire to the card again unless the owner asks.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -974,16 +978,14 @@ minimize lag and possible bugs"). One version a step, each released and green be
   Dust (DUST_TICKS 50: cloud and smoke every 3 ticks). Callers: the clash's loser (owner the winner, THROW_SPEED 3.2: ~15 blocks of
   stone, ClashTests.plough) and ConquerorRelease.throwBack (owner the player, start THROUGH_SPEED x sqrt(ticks / 15)). The bubble's
   wind blasts still fly through everything (no owner).
-- 4.8.2 BUILT (item 27): ClashCutInView.letters (ClashFont glyphs, rim then fill tinted, rotated by atan(tilt), each catching
-  PER_LETTER 0.55 ticks after the one before from the band's side: white-hot HOT mixed to the ink over 7 ticks, a pop 1.55 to 1 over 3)
-  and fire (c.batch before the glyphs: 3 tongues a letter, 4 layers 0x6E0804/0xD8261A/0xFF7A14/0xFFE27A, length height x (1.35 + 0.5 x
-  tongue) x strength (1 at the catch to 0.6 after 12 ticks) x flicker, leaning back to the picture's side, every point clamped at skin =
-  picX + side x scale x 0.45 + side x 4; 2 embers a letter). The name "— NAME" at 0.42 of the line's height burns after the line.
-  RENDER: docs/images/clash-card-lettering-4.8.2.png (gold mid-burn and settled, dark). KNOWN FLAW: where the first letters' flames reach
-  the picture they are cut in a straight vertical edge (the clamp squashes their points); better: shorten those tongues so they die out
-  before it. Run the preview with the jar on the classpath (javac/java -cp build/preview:build/classes:build/hexpiece-<v>.jar), or it
-  silently runs an old UiPreview.
-- ITEM 27 GROUNDWORK (4.8.1): DONE: tools/clash_font.py bakes Bangers (OFL, downloaded from
+- 4.8.2 BUILT (items 27, 29): ClashCutInView.letters(c, text, cx, baseY, height, tilt, ink, rim): ClashFont glyphs, the rim copy then the
+  fill copy tinted (UiCanvas.tinted), each at its pen along the slant, rotated by atan(tilt). The line slams in whole (at most 1.25x,
+  never wider than the room beside the picture, grown about its middle: at 1.6x it ran over the picture's head) with the old flash
+  streak; the name "— NAME" at 0.42 of its height under it. A burning version (letter by letter, flames toward the picture) was built and
+  rendered and THE OWNER REJECTED IT (item 29): no fire, never again unless asked. RENDER: docs/images/clash-card-lettering-4.8.2.png
+  (the slam, settled gold, settled dark). Run the preview with the jar on the classpath (javac/java -cp
+  build/preview:build/classes:build/hexpiece-<v>.jar), or it silently runs an old UiPreview.
+- ITEM 27 GROUNDWORK (4.8.1, used by 4.8.2 above): DONE: tools/clash_font.py bakes Bangers (OFL, downloaded from
   raw.githubusercontent.com/google/fonts/main/ofl/bangers/) into textures/gui/clash_font.png (rim copy top half, fill copy at FILL_V
   512) and generates ui/ClashFont (CHARS as code points, U V W H X Y ADVANCE, CAP 41); UiCanvas.rotate(degrees) and tinted(id, u, v,
   uw, vh, texW, texH, argb) (GuiCanvas: PoseStack Axis.f_252403_, RenderSystem.setShaderColor + blend; UiPreview: Graphics2D).

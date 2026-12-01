@@ -23,8 +23,9 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 
 Do next, in this order:
 (1) Check 4.8.2's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1.
-(2) Items 27 (the clash card's burning lettering, 4.8.2) and 28 (the loser ploughing through blocks, 4.8.1) are built; wait for the
-owner's word on them. The card's one known flaw (section 7m): the flames by the first letters are cut straight at the picture's edge.
+(2) Items 27/29 (the clash card's lettering: the Bangers font along the band, NO FIRE: the owner rejected the burning letters, 4.8.2)
+and 28 (the clash loser ploughing through blocks until its momentum is spent, a crater, lingering dust, 4.8.1) are built; wait for the
+owner's word on them.
 (3) THE SOLE MISSION (the owner's items 25, 26; next-ai-4.4.9.md section 7m): the NPC talk's immersion. HexGhoul's Romance tab is
 ported (4.7.3: flirt, the romance page, kiss, hug, talking about us); left of it: the walk hand in hand and the FEELINGS/BABY/BED
 topics. 4.7.4 added ~170 lines and the idle-chatter and player-fallen events; keep going: more lines in every talk choice
