@@ -13,7 +13,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
@@ -30,8 +29,10 @@ import net.minecraftforge.fml.common.Mod;
  * immediately taking effect, then releases all at once when the 30-second timer ends"): the Noro Noro no Mi's slowdown.
  *
  * <ul>
- *   <li>A living body: every tick its motion is cut to {@link #KEEP} of itself (it crawls, falls and jumps in slow motion), and it
- *       carries slowness, weakness and slow falling for its own client (a player moves themself).</li>
+ *   <li>A living body is slowed in time, never stunned (4.8.3, the owner: "it's currently stunning everything when in reality it's
+ *       just meant to slow them down, like slow time like of the creature's hit ... it shouldn't stun them completely"): a creature
+ *       lives one tick in {@link #TIME} (it walks, turns, attacks, jumps and falls as ever, only {@link #TIME} times slower); a
+ *       player, who moves themself, walks at {@link #PLAYER_SLOWNESS}'s pace and floats down.</li>
  *   <li>A projectile (an arrow, a fireball, a trident...): it hangs in the air, crawling along its way at {@link #CRAWL} of its speed
  *       without falling, until the slowdown ends and it flies on at its full speed again.</li>
  *   <li>Delayed Kinetic Force: every blow a slowed body takes from someone (any attacker's: blades, fists, arrows, moves) does nothing
@@ -46,8 +47,11 @@ import net.minecraftforge.fml.common.Mod;
 public final class NoroSlow {
     /** The slowdown's length (ticks: 30 s). */
     public static final int LENGTH = 600;
-    /** A slowed body keeps this much of its motion each tick; a slowed projectile crawls at this much of its speed. */
-    public static final double KEEP = 0.2;
+    /** A slowed creature lives one tick in this many (time runs this many times slower for it). */
+    public static final int TIME = 3;
+    /** A slowed player's Slowness amplifier (3: 40% of their speed, near a third). */
+    static final int PLAYER_SLOWNESS = 3;
+    /** A slowed projectile crawls at this much of its speed. */
     public static final double CRAWL = 0.04;
     /** The stored blows' cap: this share of the body's most health, and this much. */
     static final double MOST_SHARE = 0.6;
@@ -136,15 +140,14 @@ public final class NoroSlow {
         return fresh;
     }
 
-    /** What a slowed body's own client feels (refreshed every second while it lasts): it crawls, strikes slowly and floats down. */
+    /**
+     * What a slowed player's own client feels (refreshed every second while it lasts): they walk slowly and float down. A creature
+     * needs none: its slowed time ({@link #time}) slows everything it does.
+     */
     static void effects(Entity body) {
-        if (body instanceof LivingEntity living) {
-            living.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 30, 5, false, false, false));
-            living.m_7292_(new MobEffectInstance(MobEffects.f_19613_, 30, 1, false, false, false));
-            living.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 30, 0, false, false, false));
-            if (body instanceof Mob mob) {
-                mob.m_21573_().m_26573_();
-            }
+        if (body instanceof Player player) {
+            player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 30, PLAYER_SLOWNESS, false, false, false));
+            player.m_7292_(new MobEffectInstance(MobEffects.f_19591_, 30, 0, false, false, false));
         }
     }
 
@@ -228,6 +231,11 @@ public final class NoroSlow {
             return;
         }
         LivingEntity body = event.getEntity();
+        // the server's alone: a client's own swing posts this event too (LivingEntity.hurt on the client), and in one game the client
+        // shares SLOWED with the built-in server: a client body found there sent packets from the client's world (the owner's crash)
+        if (!(body.m_9236_() instanceof ServerLevel)) {
+            return;
+        }
         Slow s = SLOWED.get(body.m_19879_());
         Entity attacker = event.getSource().m_7639_();
         if (s == null || attacker == null || attacker == body || event.getAmount() <= 0.0F) {
@@ -249,18 +257,22 @@ public final class NoroSlow {
             net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 1.4F + Math.min(0.5F, s.blows * 0.05F));
     }
 
-    /** A slowed body crawls: its motion cut at the start of its own tick (gravity and its legs then add only a little). */
+    /**
+     * A slowed creature's time runs {@link #TIME} times slower: it lives only one tick in {@link #TIME} (the rest are skipped whole:
+     * its legs, its mind, its blows, its fall), so it moves on, slowly, and is never stunned. A player moves themself: never skipped.
+     */
     @SubscribeEvent
-    public static void crawl(LivingEvent.LivingTickEvent event) {
+    public static void time(LivingEvent.LivingTickEvent event) {
         if (SLOWED.isEmpty()) {
             return;
         }
         LivingEntity body = event.getEntity();
-        if (!(body.m_9236_() instanceof ServerLevel) || !SLOWED.containsKey(body.m_19879_())) {
+        if (body instanceof Player || !(body.m_9236_() instanceof ServerLevel level) || !SLOWED.containsKey(body.m_19879_())) {
             return;
         }
-        Vec3 v = body.m_20184_();
-        body.m_20334_(v.f_82479_ * KEEP, v.f_82480_ * KEEP, v.f_82481_ * KEEP);
+        if ((level.m_46467_() + body.m_19879_()) % TIME != 0) {
+            event.setCanceled(true);
+        }
     }
 
     /** The world's tick: projectiles kept crawling, effects refreshed, slowdowns that are over ended (their blows landing). */
