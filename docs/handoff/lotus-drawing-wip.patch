@@ -1,0 +1,1637 @@
+diff --git a/src/main/java/com/hexhaki/piece/client/mochi/MochiFx.java b/src/main/java/com/hexhaki/piece/client/mochi/MochiFx.java
+index 94cbc5c..6fe72e8 100644
+--- a/src/main/java/com/hexhaki/piece/client/mochi/MochiFx.java
++++ b/src/main/java/com/hexhaki/piece/client/mochi/MochiFx.java
+@@ -787,7 +787,7 @@ public final class MochiFx {
+         int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
+             && clock - lasso.born < com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40 ? RIGHT : 0;
+         Combo combo = COMBOS.isEmpty() ? null : COMBOS.get(user);
+-        if (combo != null && clock - combo.born() <= com.hexhaki.piece.mochi.LotusArm.LIFE) {
++        if (combo != null && clock - combo.born() < com.hexhaki.piece.mochi.LotusArm.HOME) {
+             arms |= RIGHT;
+         }
+         if (PUNCHES.isEmpty()) {
+@@ -1555,11 +1555,22 @@ public final class MochiFx {
+             double t = now - c.born();
+             if (body == null && t >= com.hexhaki.piece.mochi.LotusArm.PUNCH) {
+                 // a miss: the arm hauled straight back
+-                t = com.hexhaki.piece.mochi.LotusArm.GROUND + (t - com.hexhaki.piece.mochi.LotusArm.PUNCH) * 1.6;
++                t = com.hexhaki.piece.mochi.LotusArm.BACK + (t - com.hexhaki.piece.mochi.LotusArm.PUNCH) * 1.4;
++            }
++            // the user's own arm: the first punch, then home
++            double[] f = new double[7];
++            if (com.hexhaki.piece.mochi.LotusArm.userFist(t, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, mid.f_82479_ - cx,
++                mid.f_82480_ - cy, mid.f_82481_ - cz, c.fx(), c.fz(), f)) {
++                com.hexhaki.piece.mochi.LotusArm.arm(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, f[0], f[1], f[2], f[3], f[4],
++                    f[5], f[6], t, c.coat(), c.seed());
++            }
++            // the arms waiting where they are flung (their feet anchored where the punch found them)
++            if (body != null && t >= com.hexhaki.piece.mochi.LotusArm.PUNCH) {
++                double[] o = com.hexhaki.piece.mochi.LotusArm.body(Math.min(t, com.hexhaki.piece.mochi.LotusArm.GROUND), c.fx(), c.fz(), new double[3]);
++                Vec3 feet = body.m_20318_(partial);
++                com.hexhaki.piece.mochi.LotusArm.waitingArms(SINK, t, feet.f_82479_ - o[0] - cx, feet.f_82480_ - o[1] - cy, feet.f_82481_ - o[2] - cz,
++                    tall, c.fx(), c.fz(), c.coat(), c.seed());
+             }
+-            double[] f = com.hexhaki.piece.mochi.LotusArm.fist(t, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, mid.f_82479_ - cx,
+-                mid.f_82480_ - cy, mid.f_82481_ - cz, body == null ? 0.0 : tall, c.fx(), c.fz(), new double[7]);
+-            com.hexhaki.piece.mochi.LotusArm.draw(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, f, t, c.coat(), c.seed());
+         }
+         for (Lotus l : LOTUSES) {
+             Entity user = level.m_6815_(l.user);
+diff --git a/src/main/java/com/hexhaki/piece/client/npc/MochiPoses.java b/src/main/java/com/hexhaki/piece/client/npc/MochiPoses.java
+index fbfe480..7279f6b 100644
+--- a/src/main/java/com/hexhaki/piece/client/npc/MochiPoses.java
++++ b/src/main/java/com/hexhaki/piece/client/npc/MochiPoses.java
+@@ -79,9 +79,9 @@ final class MochiPoses {
+         return new float[] {0, 4, 60, 0, 0.0F, 0, 4, 4.0F, 3, 6, 4.0F, 0, 8, 4.0F, 0, 10, 4.0F, 0, 12, 4.0F, 0, 14, 4.0F, 0, 16, 4.0F, 0, 18, 4.0F, 0, 20, 4.0F, 0, 22, 4.0F, 0, 24, 4.0F, 0, 26, 4.0F, 0, 28, 4.0F, 0, 30, 4.0F, 0, 32, 4.0F, 0, 34, 4.0F, 0, 36, 4.0F, 0, 38, 4.0F, 0, 40, 4.0F, 0, 42, 4.0F, 0, 44, 4.0F, 0, 46, 4.0F, 0, 48, 4.0F, 0, 50, 4.0F, 0, 52, 4.0F, 0, 54, 4.0F, 0, 56, 4.0F, 0, 58, 4.0F, 0, 60, 4.0F, 0, 62, 4.0F, 0, 64, 4.0F, 0, 66, 4.0F, 0, 68, 4.0F, 0, 70, 4.0F, 0, 72, 4.0F, 0, 74, 4.0F, 0, 76, 4.0F, 0, 78, 4.0F, 0, 80, 4.0F, 0, 82, 4.0F, 0, 84, 4.0F, 0, 86, 4.0F, 0, 88, 4.0F, 0, 90, 4.0F, 0, 92, 4.0F, 0, 94, 4.0F, 0, 96, 4.0F, 0, 98, 4.0F, 0, 100, 4.0F, 0, 102, 4.0F, 0, 104, 4.0F, 0, 106, 4.0F, 0, 108, 4.0F, 0, 110, 4.0F, 0, 112, 4.0F, 0, 114, 4.0F, 0, 116, 4.0F, 0, 118, 4.0F, 0, 120, 4.0F, 0, 2, 6, 60, 0, -4.0F, 0, 4, -4.0F, 3, 6, -4.0F, 0, 8, -4.0F, 0, 10, -4.0F, 0, 12, -4.0F, 0, 14, -4.0F, 0, 16, -4.0F, 0, 18, -4.0F, 0, 20, -4.0F, 0, 22, -4.0F, 0, 24, -4.0F, 0, 26, -4.0F, 0, 28, -4.0F, 0, 30, -4.0F, 0, 32, -4.0F, 0, 34, -4.0F, 0, 36, -4.0F, 0, 38, -4.0F, 0, 40, -4.0F, 0, 42, -4.0F, 0, 44, -4.0F, 0, 46, -4.0F, 0, 48, -4.0F, 0, 50, -4.0F, 0, 52, -4.0F, 0, 54, -4.0F, 0, 56, -4.0F, 0, 58, -4.0F, 0, 60, -4.0F, 0, 62, -4.0F, 0, 64, -4.0F, 0, 66, -4.0F, 0, 68, -4.0F, 0, 70, -4.0F, 0, 72, -4.0F, 0, 74, -4.0F, 0, 76, -4.0F, 0, 78, -4.0F, 0, 80, -4.0F, 0, 82, -4.0F, 0, 84, -4.0F, 0, 86, -4.0F, 0, 88, -4.0F, 0, 90, -4.0F, 0, 92, -4.0F, 0, 94, -4.0F, 0, 96, -4.0F, 0, 98, -4.0F, 0, 100, -4.0F, 0, 102, -4.0F, 0, 104, -4.0F, 0, 106, -4.0F, 0, 108, -4.0F, 0, 110, -4.0F, 0, 112, -4.0F, 0, 114, -4.0F, 0, 116, -4.0F, 0, 118, -4.0F, 0, 120, -4.0F, 0, 2, 3, 60, 0, 0.0F, 0, 4, -170.0F, 3, 6, -174.374F, 0, 8, -177.756F, 0, 10, -170.665F, 0, 12, -162.676F, 0, 14, -164.578F, 0, 16, -173.802F, 0, 18, -177.892F, 0, 20, -171.325F, 0, 22, -162.969F, 0, 24, -164.108F, 0, 26, -173.204F, 0, 28, -177.974F, 0, 30, -171.976F, 0, 32, -163.31F, 0, 34, -163.678F, 0, 36, -172.584F, 0, 38, -178.0F, 0, 40, -172.613F, 0, 42, -163.697F, 0, 44, -163.293F, 0, 46, -171.946F, 0, 48, -177.971F, 0, 50, -173.232F, 0, 52, -164.129F, 0, 54, -162.954F, 0, 56, -171.294F, 0, 58, -177.887F, 0, 60, -173.829F, 0, 62, -164.6F, 0, 64, -162.663F, 0, 66, -170.634F, 0, 68, -177.748F, 0, 70, -174.4F, 0, 72, -165.11F, 0, 74, -162.424F, 0, 76, -169.969F, 0, 78, -177.556F, 0, 80, -174.94F, 0, 82, -165.653F, 0, 84, -162.236F, 0, 86, -169.304F, 0, 88, -177.312F, 0, 90, -175.445F, 0, 92, -166.226F, 0, 94, -162.103F, 0, 96, -168.644F, 0, 98, -177.017F, 0, 100, -175.913F, 0, 102, -166.825F, 0, 104, -162.024F, 0, 106, -167.994F, 0, 108, -176.673F, 0, 110, -176.341F, 0, 112, -167.446F, 0, 114, -162.0F, 0, 116, -167.358F, 0, 118, -176.283F, 0, 120, -176.724F, 0, 2, 5, 60, 0, 4.0F, 0, 4, -18.0F, 3, 6, -11.301F, 0, 8, -19.961F, 0, 10, -25.972F, 0, 12, -21.218F, 0, 14, -12.118F, 0, 16, -10.961F, 0, 18, -19.309F, 0, 20, -25.89F, 0, 22, -21.815F, 0, 24, -12.589F, 0, 26, -10.67F, 0, 28, -18.649F, 0, 30, -25.752F, 0, 32, -22.387F, 0, 34, -13.097F, 0, 36, -10.429F, 0, 38, -17.984F, 0, 40, -25.561F, 0, 42, -22.927F, 0, 44, -13.64F, 0, 46, -10.24F, 0, 48, -17.32F, 0, 50, -25.318F, 0, 52, -23.434F, 0, 54, -14.212F, 0, 56, -10.105F, 0, 58, -16.66F, 0, 60, -25.024F, 0, 62, -23.903F, 0, 64, -14.81F, 0, 66, -10.025F, 0, 68, -16.009F, 0, 70, -24.682F, 0, 72, -24.331F, 0, 74, -15.431F, 0, 76, -10.0F, 0, 78, -15.372F, 0, 80, -24.293F, 0, 82, -24.716F, 0, 84, -16.069F, 0, 86, -10.03F, 0, 88, -14.753F, 0, 90, -23.861F, 0, 92, -25.054F, 0, 94, -16.721F, 0, 96, -10.116F, 0, 98, -14.157F, 0, 100, -23.388F, 0, 102, -25.343F, 0, 104, -17.382F, 0, 106, -10.256F, 0, 108, -13.587F, 0, 110, -22.878F, 0, 112, -25.581F, 0, 114, -18.047F, 0, 116, -10.449F, 0, 118, -13.048F, 0, 120, -22.334F, 0, 2, 4, 60, 0, 0.0F, 0, 4, 4.0F, 3, 6, 4.0F, 0, 8, 4.0F, 0, 10, 4.0F, 0, 12, 4.0F, 0, 14, 4.0F, 0, 16, 4.0F, 0, 18, 4.0F, 0, 20, 4.0F, 0, 22, 4.0F, 0, 24, 4.0F, 0, 26, 4.0F, 0, 28, 4.0F, 0, 30, 4.0F, 0, 32, 4.0F, 0, 34, 4.0F, 0, 36, 4.0F, 0, 38, 4.0F, 0, 40, 4.0F, 0, 42, 4.0F, 0, 44, 4.0F, 0, 46, 4.0F, 0, 48, 4.0F, 0, 50, 4.0F, 0, 52, 4.0F, 0, 54, 4.0F, 0, 56, 4.0F, 0, 58, 4.0F, 0, 60, 4.0F, 0, 62, 4.0F, 0, 64, 4.0F, 0, 66, 4.0F, 0, 68, 4.0F, 0, 70, 4.0F, 0, 72, 4.0F, 0, 74, 4.0F, 0, 76, 4.0F, 0, 78, 4.0F, 0, 80, 4.0F, 0, 82, 4.0F, 0, 84, 4.0F, 0, 86, 4.0F, 0, 88, 4.0F, 0, 90, 4.0F, 0, 92, 4.0F, 0, 94, 4.0F, 0, 96, 4.0F, 0, 98, 4.0F, 0, 100, 4.0F, 0, 102, 4.0F, 0, 104, 4.0F, 0, 106, 4.0F, 0, 108, 4.0F, 0, 110, 4.0F, 0, 112, 4.0F, 0, 114, 4.0F, 0, 116, 4.0F, 0, 118, 4.0F, 0, 120, 4.0F, 0};
+     }
+ 
+-    /** mochi_lotus (53 ticks) */
++    /** mochi_lotus (19 ticks) */
+     private static float[] a8() {
+-        return new float[] {0, 6, 12, 0, 0.0F, 0, 3, 3.0F, 2, 7, 6.0F, 12, 15, -6.0F, 3, 18, -4.0F, 3, 23, -5.0F, 3, 28, -4.0F, 3, 32, -8.0F, 4, 37, -8.0F, 0, 41, 14.0F, 11, 45, 14.0F, 0, 53, 0.0F, 4, 0, 4, 12, 0, 0.0F, 0, 3, -18.0F, 2, 7, 20.0F, 12, 15, 10.0F, 3, 18, 4.0F, 3, 23, 16.0F, 3, 28, 4.0F, 3, 32, 6.0F, 4, 37, 6.0F, 0, 41, 8.0F, 11, 45, 8.0F, 0, 53, 0.0F, 4, 3, 6, 12, 0, -4.0F, 0, 3, -50.0F, 2, 7, -34.0F, 12, 15, -30.0F, 3, 18, -30.0F, 3, 23, -30.0F, 3, 28, -30.0F, 3, 32, -30.0F, 4, 37, -30.0F, 0, 41, -40.0F, 11, 45, -40.0F, 0, 53, -4.0F, 4, 3, 3, 12, 0, 0.0F, 0, 3, -30.0F, 2, 7, 24.0F, 12, 15, 18.0F, 3, 18, 18.0F, 3, 23, 18.0F, 3, 28, 18.0F, 3, 32, 10.0F, 4, 37, 10.0F, 0, 41, 30.0F, 11, 45, 30.0F, 0, 53, 0.0F, 4, 3, 5, 12, 0, -4.0F, 0, 3, -14.0F, 2, 7, -18.0F, 12, 15, -22.0F, 3, 18, -22.0F, 3, 23, -22.0F, 3, 28, -22.0F, 3, 32, -24.0F, 4, 37, -24.0F, 0, 41, -20.0F, 11, 45, -20.0F, 0, 53, -4.0F, 4, 2, 6, 12, 0, -4.0F, 0, 3, -80.0F, 2, 7, -2.0F, 12, 15, -2.0F, 3, 18, -2.0F, 3, 23, -2.0F, 3, 28, -2.0F, 3, 32, -2.0F, 4, 37, -2.0F, 0, 41, -2.0F, 11, 45, -2.0F, 0, 53, -4.0F, 4, 2, 3, 12, 0, 0.0F, 0, 3, -30.0F, 2, 7, -88.0F, 12, 15, -140.0F, 3, 18, -140.0F, 3, 23, -140.0F, 3, 28, -140.0F, 3, 32, -165.0F, 4, 37, -165.0F, 0, 41, -60.0F, 11, 45, -60.0F, 0, 53, 0.0F, 4, 2, 5, 12, 0, 4.0F, 0, 3, 14.0F, 2, 7, 6.0F, 12, 15, 10.0F, 3, 18, 10.0F, 3, 23, 10.0F, 3, 28, 10.0F, 3, 32, 10.0F, 4, 37, 10.0F, 0, 41, 8.0F, 11, 45, 8.0F, 0, 53, 4.0F, 4, 2, 4, 12, 0, 0.0F, 0, 3, 0.0F, 2, 7, -4.0F, 12, 15, 0.0F, 3, 18, 0.0F, 3, 23, 0.0F, 3, 28, 0.0F, 3, 32, 0.0F, 4, 37, 0.0F, 0, 41, 0.0F, 11, 45, 0.0F, 0, 53, 0.0F, 4};
++        return new float[] {0, 6, 5, 0, 0.0F, 0, 3, 3.0F, 2, 7, 6.0F, 12, 11, 6.0F, 0, 19, 0.0F, 4, 0, 4, 5, 0, 0.0F, 0, 3, -18.0F, 2, 7, 20.0F, 12, 11, 20.0F, 0, 19, 0.0F, 4, 3, 6, 5, 0, -4.0F, 0, 3, -50.0F, 2, 7, -34.0F, 12, 11, -34.0F, 0, 19, -4.0F, 4, 3, 3, 5, 0, 0.0F, 0, 3, -30.0F, 2, 7, 24.0F, 12, 11, 24.0F, 0, 19, 0.0F, 4, 3, 5, 5, 0, -4.0F, 0, 3, -14.0F, 2, 7, -18.0F, 12, 11, -18.0F, 0, 19, -4.0F, 4, 2, 6, 5, 0, -4.0F, 0, 3, -80.0F, 2, 7, -2.0F, 12, 11, -2.0F, 0, 19, -4.0F, 4, 2, 3, 5, 0, 0.0F, 0, 3, -30.0F, 2, 7, -88.0F, 12, 11, -88.0F, 0, 19, 0.0F, 4, 2, 5, 5, 0, 4.0F, 0, 3, 14.0F, 2, 7, 6.0F, 12, 11, 6.0F, 0, 19, 4.0F, 4, 2, 4, 5, 0, 0.0F, 0, 3, 0.0F, 2, 7, -4.0F, 12, 11, -4.0F, 0, 19, 0.0F, 4};
+     }
+ 
+     /** mochi_muddle (50 ticks) */
+diff --git a/src/main/java/com/hexhaki/piece/mochi/LotusArm.java b/src/main/java/com/hexhaki/piece/mochi/LotusArm.java
+index b53d568..d9f40a4 100644
+--- a/src/main/java/com/hexhaki/piece/mochi/LotusArm.java
++++ b/src/main/java/com/hexhaki/piece/mochi/LotusArm.java
+@@ -5,38 +5,42 @@ import com.hexhaki.piece.dragon.FireMesh;
+ /**
+  * 4.8.2: Lotus Mochi Combo, redone (the owner: "this move just has to be redone ... It's super buggy to use. It has barely any range. It
+  * should be more. The arm should also be more realistic. And it should engage with, as soon as you press that move, regardless if the
+- * entity is stunned or not, they are still locked into that action"; the reference: "User summons an armored dough fist and punches and
+- * whoever is hit will be launched up in the air and then thrown back down"). No donuts nor ribbon any more: the user's own right arm is
+- * the move. Ticks from the press:
++ * entity is stunned or not, they are still locked into that action"; then, with a drawing of its path: "So it should first punch the
++ * target back. There should be already an arm, like ready there, that punches them diagonally up, and then to the side, and then up, and
++ * then down, like slamming them on the floor"). Ticks from the press:
+  * <ol>
+- *   <li>drawn back ({@link #WIND}), the arm shot out as armored dough at whom was aimed at on the press, up to {@link #REACH} blocks,
+- *       the fist landing on {@link #PUNCH} wherever they have got to;</li>
+- *   <li>an uppercut carries them {@link #HIGH} up ({@link #LAUNCH});</li>
+- *   <li>three blows in the air ({@link #AIR}), each from another side, knocking them across like a rag doll, the fist on them;</li>
+- *   <li>the fist rises over them swelling into a giant fist ({@link #OVER} to {@link #DOWN}) and drives them straight down into the
+- *       ground ({@link #GROUND});</li>
+- *   <li>the arm hauled back into the shoulder by {@link #LIFE}.</li>
++ *   <li>the user's own right arm, drawn back ({@link #WIND}), shot out as dough at whom was aimed at on the press (up to {@link #REACH}
++ *       blocks), lands on {@link #PUNCH} wherever they have got to and punches them back ({@link #KNOCK} blocks, to {@link #BACK}), then
++ *       is hauled back into the shoulder (by {@link #HOME});</li>
++ *   <li>arms already waiting where they are flung, each grown out of a donut of dough a moment before ({@link #READY}), strike in turn
++ *       ({@link #STRIKES}): diagonally up, to the side, up, and last a giant fist from above slamming them down into the ground
++ *       ({@link #GROUND}); each arm goes back into its donut, and the donuts melt away by {@link #LIFE}.</li>
+  * </ol>
+- * The server moves the one caught along {@link #body} from the punch to the ground, whatever else held them; every client draws the arm
+- * from the user's shoulder to {@link #fist} the same way. White dough without Armament, Haki black with it.
++ * The server moves the one caught along {@link #body} from the punch to the ground, whatever else held them; every client draws the arms
++ * the same way. White dough without Armament, Haki black with it.
+  */
+ public final class LotusArm {
+     public static final double REACH = 20.0;
+     public static final int WIND = 3;
+     public static final int PUNCH = 7;
+-    public static final int LAUNCH = 15;
+-    public static final int[] AIR = {18, 23, 28};
+-    public static final int OVER = 32;
+-    public static final int DOWN = 37;
+-    public static final int GROUND = 41;
+-    public static final int LIFE = 53;
+-    public static final double HIGH = 9.0;
+-    /** How long a blow carries them across. */
+-    public static final double CARRY = 3.0;
+-    /** The arm's half thickness and its fist's half size (armored: a heavier arm than the punches'), the giant fist's swell. */
+-    public static final double ARM = 0.22;
+-    public static final double FIST = 0.4;
+-    public static final double GIANT = 2.6;
++    public static final int BACK = 11;
++    public static final int HOME = 19;
++    public static final double KNOCK = 5.0;
++    /** When each waiting arm strikes: diagonally up, to the side, up, the slam down. */
++    public static final int[] STRIKES = {12, 19, 24, 29};
++    /** How long each carries them. */
++    public static final double[] CARRIES = {5.0, 3.0, 3.0, 4.0};
++    public static final int GROUND = 33;
++    public static final int LIFE = 44;
++    /** How long before its strike a waiting arm's donut forms, how far its donut stands off them. */
++    public static final double READY = 5.0;
++    public static final double STAND = 2.6;
++    /** Each strike's push (along the way from the user to them, across to their left, up), the slam aside. */
++    static final double[][] PUSH = {{-2.0, 0.0, 6.5}, {0.0, 3.5, 0.3}, {0.0, 0.0, 2.6}};
++    /** The arms' half thickness and their fists' half size (armored: heavier than the punches'), the slam's giant fist. */
++    public static final double ARM = 0.21;
++    public static final double FIST = 0.38;
++    public static final double GIANT = 2.4;
+ 
+     private LotusArm() {
+     }
+@@ -56,13 +60,7 @@ public final class LotusArm {
+     }
+ 
+     /**
+-     * Each blow in the air (its way, in the frame of (fx, fz) the way from the user to them and (sx, sz) its left, plus up): it knocks them
+-     * this far over {@link #CARRY} ticks. From their left, from their right, then up and away.
+-     */
+-    static final double[][] BLOWS = {{0.0, 1.9, 0.5}, {0.4, -3.4, 0.3}, {1.8, 1.2, 1.0}};
+-
+-    /**
+-     * Where the one caught has their feet {@code t} ticks from the press (t from {@link #PUNCH} on), from where they stood on the ground
++     * Where the one caught has their feet {@code t} ticks from the press (from {@link #PUNCH} on), from where they stood on the ground
+      * when the fist landed, (fx, fz) the way from the user to them (flat, unit): into out (x, y, z) offsets.
+      */
+     public static double[] body(double t, double fx, double fz, double[] out) {
+@@ -72,31 +70,29 @@ public final class LotusArm {
+         double y = 0.0;
+         double z = 0.0;
+         if (t > PUNCH) {
+-            // the uppercut: up and a little away
+-            double u = ease((t - PUNCH) / (LAUNCH - PUNCH));
+-            x += fx * 0.8 * u;
+-            z += fz * 0.8 * u;
+-            y += HIGH * u;
+-            // each blow: knocked across, the fist carrying them
+-            for (int k = 0; k < AIR.length; k++) {
+-                if (t <= AIR[k]) {
++            // punched back, skimming the ground
++            double u = ease((t - PUNCH) / (BACK - PUNCH));
++            x += fx * KNOCK * u;
++            z += fz * KNOCK * u;
++            y += 0.5 * Math.sin(Math.PI * u);
++            for (int k = 0; k < PUSH.length; k++) {
++                if (t <= STRIKES[k]) {
+                     continue;
+                 }
+-                double c = ease((t - AIR[k]) / CARRY);
+-                double[] b = BLOWS[k];
+-                x += (fx * b[0] + sx * b[1]) * c;
+-                z += (fz * b[0] + sz * b[1]) * c;
+-                y += b[2] * c;
++                double c = ease((t - STRIKES[k]) / CARRIES[k]);
++                double[] p = PUSH[k];
++                x += (fx * p[0] + sx * p[1]) * c;
++                z += (fz * p[0] + sz * p[1]) * c;
++                y += p[2] * c;
+             }
+-            // hanging there between the blows, a little bob
+-            if (t > LAUNCH && t < DOWN) {
+-                y += 0.15 * Math.sin((t - LAUNCH) * 0.5);
++            // hanging between the blows, a little bob
++            if (t > STRIKES[0] + CARRIES[0] && t < STRIKES[3]) {
++                y += 0.12 * Math.sin((t - STRIKES[0]) * 0.6);
+             }
+-            // driven straight down into the ground
+-            if (t > DOWN) {
+-                double top = y;
+-                double d = clamp((t - DOWN) / (GROUND - DOWN));
+-                y = top * (1.0 - d * d);
++            // slammed straight down into the ground
++            if (t > STRIKES[3]) {
++                double d = clamp((t - STRIKES[3]) / (GROUND - STRIKES[3]));
++                y *= 1.0 - d * d;
+             }
+         }
+         out[0] = x;
+@@ -105,93 +101,124 @@ public final class LotusArm {
+         return out;
+     }
+ 
++    /** The way strike {@code k} drives them (unit, world), (fx, fz) the way from the user to them: into out (x, y, z). */
++    public static double[] push(int k, double fx, double fz, double[] out) {
++        if (k >= PUSH.length) {
++            out[0] = 0.0;
++            out[1] = -1.0;
++            out[2] = 0.0;
++            return out;
++        }
++        double[] p = PUSH[k];
++        double x = fx * p[0] - fz * p[1];
++        double z = fz * p[0] + fx * p[1];
++        double y = p[2];
++        double l = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
++        out[0] = x / l;
++        out[1] = y / l;
++        out[2] = z / l;
++        return out;
++    }
++
+     /**
+-     * Where the fist is {@code t} ticks from the press, the shoulder at (ox, oy, oz), the one aimed at's middle at (mx, my, mz) (where
+-     * they are now: before the punch the fist flies to them), and their height {@code tall}; (fx, fz) the way to them: into out (x, y,
+-     * z, the fist's size, its way x, y, z (unit)).
++     * The user's own arm's fist {@code t} ticks from the press (the first punch), the shoulder at (ox, oy, oz), the one aimed at's middle
++     * at (mx, my, mz) (where they are now), (fx, fz) the way to them: into out (x, y, z, the fist's size, its way x, y, z (unit)); false
++     * once it is home (nothing to draw).
+      */
+-    public static double[] fist(double t, double ox, double oy, double oz, double mx, double my, double mz, double tall, double fx, double fz,
+-                                double[] out) {
+-        double sx = -fz;
+-        double sz = fx;
+-        double px;
+-        double py;
+-        double pz;
+-        // where it presses on them: under them in the uppercut, on the side each blow came from, over them from the rise to the ground
+-        double ux = 0.0;
+-        double uy = -1.0;
+-        double uz = 0.0;
+-        double size = FIST;
++    public static boolean userFist(double t, double ox, double oy, double oz, double mx, double my, double mz, double fx, double fz, double[] out) {
++        if (t < 0 || t >= HOME) {
++            return false;
++        }
+         if (t < WIND) {
+-            // drawn back a little by the shoulder
+             double w = smooth(t / WIND);
+             out[0] = ox - fx * 0.15 * w;
+             out[1] = oy - 0.1 * w;
+             out[2] = oz - fz * 0.15 * w;
+             out[3] = FIST * (1.0 + 0.15 * w);
+             way(fx, 0.0, fz, out);
+-            return out;
++            return true;
+         }
++        // where it presses on them: their near side, on their chest
++        double px = mx - fx * (0.35 + FIST);
++        double py = my;
++        double pz = mz - fz * (0.35 + FIST);
+         if (t < PUNCH) {
+-            // shot out at them, a little past and springing back as it lands
+             double u = MochiDraw.elastic((t - WIND) / (PUNCH - WIND));
+-            out[0] = ox + (mx - ox) * u;
+-            out[1] = oy + (my - oy) * u;
+-            out[2] = oz + (mz - oz) * u;
+-            out[3] = FIST;
+-            way(mx - ox, my - oy, mz - oz, out);
+-            return out;
++            out[0] = ox + (px - ox) * u;
++            out[1] = oy + (py - oy) * u;
++            out[2] = oz + (pz - oz) * u;
++        } else if (t < BACK) {
++            out[0] = px;
++            out[1] = py;
++            out[2] = pz;
++        } else {
++            // hauled back into the shoulder from where it left them
++            double b = smooth((t - BACK) / (HOME - BACK));
++            out[0] = px + (ox - px) * b;
++            out[1] = py + (oy - py) * b;
++            out[2] = pz + (oz - pz) * b;
+         }
+-        if (t >= GROUND) {
+-            // hauled back into the shoulder from where it struck the ground
+-            double b = smooth((t - GROUND - 2.0) / (LIFE - GROUND - 2.0));
+-            double gx = mx;
+-            double gy = my - tall * 0.5 + FIST * GIANT * 0.6;
+-            double gz = mz;
+-            out[0] = gx + (ox - gx) * b;
+-            out[1] = gy + (oy - gy) * b;
+-            out[2] = gz + (oz - gz) * b;
+-            out[3] = FIST * (1.0 + (GIANT - 1.0) * (1.0 - b));
+-            way(gx - ox, gy - oy, gz - oz, out);
+-            return out;
+-        }
+-        int last = -1;
+-        for (int k = 0; k < AIR.length; k++) {
+-            if (t > AIR[k] - 1.5) {
+-                last = k;
+-            }
++        out[3] = FIST;
++        way(px - ox, py - oy, pz - oz, out);
++        return true;
++    }
++
++    /**
++     * Waiting arm {@code k} (0 to 3) {@code t} ticks from the press, the one caught's feet anchored at (gx, gy, gz) (where they stood when
++     * the punch landed: their feet now are that plus {@link #body}), {@code tall} high, (fx, fz) the way from the user to them: into out
++     * (its donut x, y, z, the donut's size 0 to 1, the fist x, y, z, the fist's size, its way x, y, z (unit)); false while it is not there.
++     */
++    public static boolean waiting(int k, double t, double gx, double gy, double gz, double tall, double fx, double fz, double[] out) {
++        double s = STRIKES[k];
++        double carry = CARRIES[k];
++        if (t < s - READY || t > s + carry + 6.0) {
++            return false;
+         }
+-        if (t >= OVER) {
+-            // risen over them, swelling into the giant fist, then driving them down
+-            double r = smooth((t - OVER) / (DOWN - OVER));
+-            size = FIST * (1.0 + (GIANT - 1.0) * r);
+-            ux = 0.0;
+-            uy = 1.0;
+-            uz = 0.0;
+-        } else if (last >= 0) {
+-            // on the side the latest blow came from (against the way it knocks them)
+-            double[] b = BLOWS[last];
+-            ux = -(fx * b[0] + sx * b[1]);
+-            uy = -b[2];
+-            uz = -(fz * b[0] + sz * b[1]);
+-            double l = Math.max(1.0E-6, Math.sqrt(ux * ux + uy * uy + uz * uz));
+-            ux /= l;
+-            uy /= l;
+-            uz /= l;
++        double[] b = body(s, fx, fz, new double[3]);
++        double[] d = push(k, fx, fz, new double[3]);
++        double size = k == 3 ? FIST * GIANT : FIST;
++        // its donut stands off where they will be, against the way it will drive them (the slam's over their head)
++        double mx = gx + b[0];
++        double my = gy + b[1] + tall * 0.5;
++        double mz = gz + b[2];
++        double stand = k == 3 ? tall * 0.5 + 3.4 : STAND + 0.35;
++        out[0] = mx - d[0] * stand;
++        out[1] = my - d[1] * stand;
++        out[2] = mz - d[2] * stand;
++        // never under the ground: the diagonal one stands on the ground behind them, its arm up at them
++        if (out[1] < gy + 0.7) {
++            double back = (gy + 0.7 - out[1]) * 0.6;
++            double hl = Math.max(1.0E-6, Math.hypot(d[0], d[2]));
++            out[0] -= d[0] / hl * back;
++            out[2] -= d[2] / hl * back;
++            out[1] = gy + 0.7;
+         }
+-        double off = tall * 0.5 + size * 0.9;
+-        if (uy < 0.5) {
+-            off = 0.35 + size;
++        // the donut forms, holds while its arm strikes, melts away after
++        out[3] = smooth((t - s + READY) / 3.0) * (1.0 - smooth((t - s - carry - 3.0) / 3.0));
++        // its fist: in the hole, shot out to them on the strike, on them while it carries them, back into the hole
++        double[] now = body(Math.min(t, s + carry), fx, fz, new double[3]);
++        double off = k == 3 ? tall * 0.5 + size * 0.9 : 0.35 + size;
++        double px = gx + now[0] - d[0] * off;
++        double py = gy + now[1] + tall * 0.5 - d[1] * off;
++        double pz = gz + now[2] - d[2] * off;
++        double reach;
++        if (t < s - 1.5) {
++            reach = 0.0;
++        } else if (t < s) {
++            reach = MochiDraw.elastic((t - s + 1.5) / 1.5);
++        } else if (t < s + carry) {
++            reach = 1.0;
++        } else {
++            reach = 1.0 - smooth((t - s - carry) / 4.0);
+         }
+-        px = mx + ux * off;
+-        py = my + uy * off;
+-        pz = mz + uz * off;
+-        out[0] = px;
+-        out[1] = py;
+-        out[2] = pz;
+-        out[3] = size;
+-        way(-ux, -uy, -uz, out);
+-        return out;
++        out[4] = out[0] + (px - out[0]) * reach;
++        out[5] = out[1] + (py - out[1]) * reach;
++        out[6] = out[2] + (pz - out[2]) * reach;
++        out[7] = size * (0.4 + 0.6 * Math.max(reach, out[3] * 0.5));
++        out[8] = d[0];
++        out[9] = d[1];
++        out[10] = d[2];
++        return true;
+     }
+ 
+     static void way(double x, double y, double z, double[] out) {
+@@ -202,18 +229,14 @@ public final class LotusArm {
+     }
+ 
+     /**
+-     * The arm and its fist {@code t} ticks from the press: from the shoulder (ox, oy, oz) to the fist (out of {@link #fist}): a heavy rope
+-     * of dough (calm, taut), the fist at its end facing the way it strikes; white, or Haki black with Armament ({@code coat}).
++     * An arm from (ox, oy, oz) to a fist at (px, py, pz), {@code size} its fist's half size, facing (wx, wy, wz) (unit): a heavy rope of
++     * dough (it hangs a little and gives, never a straight pole), the fist at its end; white, or Haki black with Armament ({@code coat}).
+      */
+-    public static void draw(FireMesh.Sink sink, double ox, double oy, double oz, double[] f, double t, boolean coat, int seed) {
+-        if (t < 0 || t > LIFE) {
+-            return;
+-        }
+-        // the bar runs straight into the back of the fist: its end set back from the fist's middle along the way it faces
+-        double bx = f[0] - f[4] * f[3] * 0.4;
+-        double by = f[1] - f[5] * f[3] * 0.4;
+-        double bz = f[2] - f[6] * f[3] * 0.4;
+-        // a long rope of dough: it hangs a little under its own weight and gives as it is swung (never a straight pole)
++    public static void arm(FireMesh.Sink sink, double ox, double oy, double oz, double px, double py, double pz, double size, double wx, double wy,
++                           double wz, double t, boolean coat, int seed) {
++        double bx = px - wx * size * 0.4;
++        double by = py - wy * size * 0.4;
++        double bz = pz - wz * size * 0.4;
+         MochiDraw.wave = 0.2;
+         MochiDraw.thinning = 0.45;
+         MochiDraw.sagging = 1.6;
+@@ -227,7 +250,7 @@ public final class LotusArm {
+                 MochiArt.tubeBegin();
+                 int n = len > 1.2 ? 10 : 3;
+                 for (int k = 0; k <= n; k++) {
+-                    MochiDraw.armAt(ox, oy, oz, bx, by, bz, ARM, f[3], 0.0, coat, t, seed, k / (double) n, at);
++                    MochiDraw.armAt(ox, oy, oz, bx, by, bz, ARM * Math.min(1.6, 0.7 + size * 0.8), size, 0.0, coat, t, seed, k / (double) n, at);
+                     MochiArt.tubePoint(at[0], at[1], at[2], at[3]);
+                 }
+                 MochiArt.bar(sink, coat ? MochiArt.HAKI : MochiArt.MOCHI, 1.0);
+@@ -237,45 +260,88 @@ public final class LotusArm {
+             MochiDraw.thinning = 1.0;
+             MochiDraw.sagging = 1.0;
+         }
+-        // the fist, its knuckles across its way (level across it)
+-        double kx = -f[6];
+-        double kz = f[4];
++        double kx = -wz;
++        double kz = wx;
+         double kl = Math.sqrt(kx * kx + kz * kz);
+         if (kl < 1.0E-4) {
+             kx = 1.0;
+             kz = 0.0;
+             kl = 1.0;
+         }
+-        MochiArt.fist(sink, f[0], f[1], f[2], f[4], f[5], f[6], kx / kl, 0.0, kz / kl, f[3], coat, t, seed);
++        MochiArt.fist(sink, px, py, pz, wx, wy, wz, kx / kl, 0.0, kz / kl, size, coat, t, seed);
++    }
++
++    /** The donut a waiting arm grows out of, at (x, y, z) facing (wx, wy, wz), {@code form} 0 to 1. */
++    public static void donut(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double form, boolean giant) {
++        if (form < 0.03) {
++            return;
++        }
++        double r = (giant ? 1.25 : 0.62) * form;
++        MochiArt.torus(sink, x, y, z, wx, wy, wz, r, r * 0.38, 1.0, MochiArt.MOCHI);
++    }
++
++    /** The waiting arms and their donuts {@code t} ticks from the press (the user's own arm aside: {@link #userFist}, {@link #arm}). */
++    public static void waitingArms(FireMesh.Sink sink, double t, double gx, double gy, double gz, double tall, double fx, double fz, boolean coat,
++                                   int seed) {
++        double[] w = new double[11];
++        for (int k = 0; k < STRIKES.length; k++) {
++            if (!waiting(k, t, gx, gy, gz, tall, fx, fz, w)) {
++                continue;
++            }
++            donut(sink, w[0], w[1], w[2], w[8], w[9], w[10], w[3], k == 3);
++            double dx = w[4] - w[0];
++            double dy = w[5] - w[1];
++            double dz = w[6] - w[2];
++            if (dx * dx + dy * dy + dz * dz > 0.04) {
++                arm(sink, w[0], w[1], w[2], w[4], w[5], w[6], w[7], w[8], w[9], w[10], t, coat, seed + k * 7);
++            } else if (w[3] > 0.3) {
++                // its fist waiting in the hole
++                double kx = -w[10];
++                double kz = w[8];
++                double kl = Math.max(1.0E-4, Math.sqrt(kx * kx + kz * kz));
++                if (kl < 1.0E-3) {
++                    kx = 1.0;
++                    kz = 0.0;
++                    kl = 1.0;
++                }
++                MochiArt.fist(sink, w[0], w[1], w[2], w[8], w[9], w[10], kx / kl, 0.0, kz / kl, w[7], coat, t, seed + k);
++            }
++        }
+     }
+ 
+     /**
+-     * The one caught's tumble {@code t} ticks from the press, as turns about level axes (radians): (axis x, axis z, angle) for the
+-     * uppercut and each blow, the latest last: thrown over backward, then spun over the way each blow drives them.
++     * The one caught's tumble {@code t} ticks from the press, as turns about level axes (radians): (axis x, axis z, angle) for the punch
++     * back and each strike, the latest last: thrown over backward, then spun over the way each strike drives them.
+      */
+     public static int tumble(double t, double fx, double fz, double[] out) {
+-        int n = 0;
+         if (t <= PUNCH || t >= GROUND) {
+             return 0;
+         }
++        int n = 0;
+         double sx = -fz;
+         double sz = fx;
+-        // the uppercut throws them over backward (about their left)
++        // punched back: thrown over backward (about their left)
+         out[n++] = sx;
+         out[n++] = sz;
+-        out[n++] = -1.2 * ease((t - PUNCH) / (LAUNCH - PUNCH));
+-        for (int k = 0; k < AIR.length; k++) {
+-            if (t <= AIR[k]) {
++        out[n++] = -0.9 * ease((t - PUNCH) / (BACK - PUNCH));
++        double[] d = new double[3];
++        for (int k = 0; k < STRIKES.length; k++) {
++            if (t <= STRIKES[k]) {
+                 continue;
+             }
+-            double[] b = BLOWS[k];
+-            double dx = fx * b[0] + sx * b[1];
+-            double dz = fz * b[0] + sz * b[1];
+-            double l = Math.max(1.0E-6, Math.hypot(dx, dz));
+-            // about up x the drive
+-            out[n++] = dz / l;
+-            out[n++] = -dx / l;
+-            out[n++] = 2.6 * ease((t - AIR[k]) / (CARRY + 2.0));
++            push(k, fx, fz, d);
++            double ax = d[2];
++            double az = -d[0];
++            double al = Math.hypot(ax, az);
++            if (al < 0.2) {
++                // driven straight up or down: over about their left
++                ax = sx;
++                az = sz;
++                al = 1.0;
++            }
++            out[n++] = ax / al;
++            out[n++] = az / al;
++            out[n++] = (k == 3 ? 1.2 : 2.4) * ease((t - STRIKES[k]) / (CARRIES[k] + 2.0)) * (d[1] < -0.5 ? -1.0 : 1.0);
+         }
+         return n / 3;
+     }
+diff --git a/src/main/java/com/hexhaki/piece/server/MochiMoves.java b/src/main/java/com/hexhaki/piece/server/MochiMoves.java
+index 0b1fc55..66f048b 100644
+--- a/src/main/java/com/hexhaki/piece/server/MochiMoves.java
++++ b/src/main/java/com/hexhaki/piece/server/MochiMoves.java
+@@ -1188,14 +1188,19 @@ public final class MochiMoves {
+         }
+     }
+ 
+-    /** 4.8.2: the Lotus combo from the punch: carried up, three blows in the air, driven down into the ground (mochi/LotusArm). */
++    /**
++     * 4.8.2: the Lotus combo from the punch (mochi/LotusArm, the owner's drawing): punched back, then the arms waiting there strike in turn,
++     * diagonally up, to the side, up, and a giant fist from above slams them into the ground.
++     */
+     static void launch(ServerPlayer player, LivingEntity caught, Vec3 faced) {
+         ServerLevel level = (ServerLevel) player.m_9236_();
+         Vec3 ground = grounded(player, caught.m_20182_().m_82520_(0.0, 0.5, 0.0));
+         LIVE.add(new Juggled(level, player, caught, ground, now(player) - LotusArm.PUNCH, faced.f_82479_, faced.f_82481_));
+-        for (int k = 0; k < LotusArm.AIR.length; k++) {
++        for (int k = 0; k < LotusArm.STRIKES.length - 1; k++) {
+             int which = k;
+-            later(player, LotusArm.AIR[k] - LotusArm.PUNCH, () -> {
++            later(player, (int) (LotusArm.STRIKES[k] - LotusArm.READY) - LotusArm.PUNCH,
++                () -> sound(player, StyleCombat.middle(caught), MochiSounds.SQUISH, 0.7F, 1.3F));
++            later(player, LotusArm.STRIKES[k] - LotusArm.PUNCH, () -> {
+                 if (!caught.m_6084_()) {
+                     return;
+                 }
+@@ -1204,7 +1209,8 @@ public final class MochiMoves {
+                 fx(player, LOTUS, caught.m_19879_(), StyleCombat.middle(caught), faced, LOTUS_AIR, which, 0, 0);
+             });
+         }
+-        later(player, LotusArm.OVER - LotusArm.PUNCH, () -> sound(player, StyleCombat.middle(caught), MochiSounds.STRETCH, 1.2F, 0.7F));
++        later(player, (int) (LotusArm.STRIKES[3] - LotusArm.READY) - LotusArm.PUNCH,
++            () -> sound(player, StyleCombat.middle(caught), MochiSounds.STRETCH, 1.2F, 0.7F));
+         later(player, LotusArm.GROUND - LotusArm.PUNCH, () -> {
+             if (!caught.m_6084_()) {
+                 return;
+diff --git a/src/main/resources/assets/hexhaki/player_animation/mochi_lotus.json b/src/main/resources/assets/hexhaki/player_animation/mochi_lotus.json
+index 5abca4d..cecfe22 100644
+--- a/src/main/resources/assets/hexhaki/player_animation/mochi_lotus.json
++++ b/src/main/resources/assets/hexhaki/player_animation/mochi_lotus.json
+@@ -2,11 +2,11 @@
+  "version": 3,
+  "name": "mochi_lotus",
+  "author": "HexPiece 3.1.2",
+- "description": "Mochi Mochi: Lotus Mochi Combo: the right arm shot out as armored mochi, the uppercut, the blows in the air and the slam driven from the body.",
++ "description": "Mochi Mochi: Lotus Mochi Combo: the right arm shot out as armored mochi, punching them back into the arms waiting there.",
+  "emote": {
+   "beginTick": 0,
+-  "endTick": 53,
+-  "stopTick": 56,
++  "endTick": 19,
++  "stopTick": 22,
+   "isLoop": false,
+   "returnTick": 0,
+   "degrees": true,
+@@ -328,945 +328,210 @@
+     }
+    },
+    {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "body": {
+-     "yaw": 10.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "body": {
+-     "bend": -6.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "pitch": -140.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "pitch": 18.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "roll": -22.0
+-    }
+-   },
+-   {
+-    "tick": 15,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "body": {
+-     "yaw": 4.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "body": {
+-     "bend": -4.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "pitch": -140.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "pitch": 18.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "roll": -22.0
+-    }
+-   },
+-   {
+-    "tick": 18,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "body": {
+-     "yaw": 16.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "body": {
+-     "bend": -5.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "pitch": -140.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "pitch": 18.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "roll": -22.0
+-    }
+-   },
+-   {
+-    "tick": 23,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "body": {
+-     "yaw": 4.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "body": {
+-     "bend": -4.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "pitch": -140.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "pitch": 18.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "roll": -22.0
+-    }
+-   },
+-   {
+-    "tick": 28,
+-    "easing": "outsine",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "body": {
+-     "yaw": 6.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "body": {
+-     "bend": -8.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "rightArm": {
+-     "pitch": -165.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "leftArm": {
+-     "pitch": 10.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "leftArm": {
+-     "roll": -24.0
+-    }
+-   },
+-   {
+-    "tick": 32,
+-    "easing": "inoutsine",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "body": {
+-     "yaw": 6.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "body": {
+-     "bend": -8.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "rightArm": {
+-     "pitch": -165.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "rightArm": {
+-     "roll": 10.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "leftArm": {
+-     "pitch": 10.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "leftArm": {
+-     "roll": -24.0
+-    }
+-   },
+-   {
+-    "tick": 37,
+-    "easing": "linear",
+-    "leftArm": {
+-     "bend": -30.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "body": {
+-     "yaw": 8.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "body": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "body": {
+-     "bend": 14.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "torso": {
+-     "pitch": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "torso": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "torso": {
+-     "roll": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "torso": {
+-     "bend": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "rightArm": {
+-     "pitch": -60.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "rightArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "rightArm": {
+-     "roll": 8.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "rightArm": {
+-     "bend": -2.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "leftArm": {
+-     "pitch": 30.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "leftArm": {
+-     "yaw": 0.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "leftArm": {
+-     "roll": -20.0
+-    }
+-   },
+-   {
+-    "tick": 41,
+-    "easing": "inexpo",
+-    "leftArm": {
+-     "bend": -40.0
+-    }
+-   },
+-   {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "body": {
+-     "yaw": 8.0
++     "yaw": 20.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "body": {
+      "roll": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "body": {
+-     "bend": 14.0
++     "bend": 6.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "torso": {
+      "pitch": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "torso": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "torso": {
+      "roll": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "torso": {
+      "bend": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "rightArm": {
+-     "pitch": -60.0
++     "pitch": -88.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "rightArm": {
+-     "yaw": 0.0
++     "yaw": -4.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "rightArm": {
+-     "roll": 8.0
++     "roll": 6.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "rightArm": {
+      "bend": -2.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "leftArm": {
+-     "pitch": 30.0
++     "pitch": 24.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "leftArm": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "leftArm": {
+-     "roll": -20.0
++     "roll": -18.0
+     }
+    },
+    {
+-    "tick": 45,
++    "tick": 11,
+     "easing": "linear",
+     "leftArm": {
+-     "bend": -40.0
++     "bend": -34.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "body": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "body": {
+      "roll": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "body": {
+      "bend": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "torso": {
+      "pitch": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "torso": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "torso": {
+      "roll": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "torso": {
+      "bend": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "rightArm": {
+      "pitch": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "rightArm": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "rightArm": {
+      "roll": 4.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "rightArm": {
+      "bend": -4.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "leftArm": {
+      "pitch": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "leftArm": {
+      "yaw": 0.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "leftArm": {
+      "roll": -4.0
+     }
+    },
+    {
+-    "tick": 53,
++    "tick": 19,
+     "easing": "inoutsine",
+     "leftArm": {
+      "bend": -4.0
+diff --git a/tools/mochi_anims.py b/tools/mochi_anims.py
+index 87c6dca..f967bbd 100644
+--- a/tools/mochi_anims.py
++++ b/tools/mochi_anims.py
+@@ -52,31 +52,18 @@ def punch():
+ # ------------------------------------------------------------------------------------------------------ C: Lotus Mochi Combo
+ 
+ def lotus():
+-    # 4.8.2 (mochi/LotusArm, the move redone: the right arm itself is the armored mochi arm, hidden and drawn): the body drives it: drawn
+-    # back (3), twisted into the punch as the fist lands (7), leaning back with the uppercut (15), small jolts with the blows in the air
+-    # (18, 23, 28), rising onto the slam (32 to 37), bent down into it as they hit the ground (41), let down (53); the left arm counters
++    # 4.8.2 (mochi/LotusArm, redone to the owner's drawing): the right arm itself is the mochi (hidden and drawn): drawn back (3), the
++    # body twisted into the punch as the fist lands (7), held while it knocks them back (11), let down as the arm comes home (19); the
++    # arms waiting out there do the rest (no limb of the user's moves for them)
+     wind = p(rightArm=arm(-30, 0, 14, -80), leftArm=arm(-30, 0, -14, -50), body={"yaw": -18, "bend": 3})
+     punch = p(rightArm=arm(-88, -4, 6, -2), leftArm=arm(24, 0, -18, -34), body={"yaw": 20, "bend": 6})
+-    upper = p(rightArm=arm(-140, 0, 10, -2), leftArm=arm(18, 0, -22, -30), body={"yaw": 10, "bend": -6})
+-    jolt_l = p(upper, body={"yaw": 4, "bend": -4})
+-    jolt_r = p(upper, body={"yaw": 16, "bend": -5})
+-    over = p(rightArm=arm(-165, 0, 10, -2), leftArm=arm(10, 0, -24, -30), body={"yaw": 6, "bend": -8})
+-    slam = p(rightArm=arm(-60, 0, 8, -2), leftArm=arm(30, 0, -20, -40), body={"yaw": 8, "bend": 14})
+-    write_parts("mochi_lotus", 53, [
++    write_parts("mochi_lotus", 19, [
+         (0, "linear", REST),
+         (3, "insine", wind),
+         (7, "outexpo", punch),
+-        (15, "outsine", upper),
+-        (18, "outsine", jolt_l),
+-        (23, "outsine", jolt_r),
+-        (28, "outsine", jolt_l),
+-        (32, "inoutsine", over),
+-        (37, "linear", over),
+-        (41, "inexpo", slam),
+-        (45, "linear", slam),
+-        (53, "inoutsine", REST),
+-    ], "Mochi Mochi: Lotus Mochi Combo: the right arm shot out as armored mochi, the uppercut, the blows in the air and the slam driven"
+-       " from the body.", ARMS)
++        (11, "linear", punch),
++        (19, "inoutsine", REST),
++    ], "Mochi Mochi: Lotus Mochi Combo: the right arm shot out as armored mochi, punching them back into the arms waiting there.", ARMS)
+ 
+ # ------------------------------------------------------------------------------------------------------ X: Mochi Muddle
+ 
+diff --git a/tools/preview/MochiShots.java b/tools/preview/MochiShots.java
+index aa83477..7e4e048 100644
+--- a/tools/preview/MochiShots.java
++++ b/tools/preview/MochiShots.java
+@@ -112,9 +112,13 @@ public final class MochiShots {
+                 double by = o[1];
+                 double bz = 10.0 + o[2];
+                 HieShots.body(sink, bx - ex, by - ey, bz - ez);
+-                double[] f = com.hexhaki.piece.mochi.LotusArm.fist(age, -0.36 - ex, 1.37 - ey, -ez, bx - ex, by + 0.9 - ey, bz - ez, 1.8, 0, 1,
+-                    new double[7]);
+-                com.hexhaki.piece.mochi.LotusArm.draw(sink, -0.36 - ex, 1.37 - ey, -ez, f, age, coat, 5);
++                double[] f = new double[7];
++                if (com.hexhaki.piece.mochi.LotusArm.userFist(age, -0.36 - ex, 1.37 - ey, -ez, bx - ex, by + 0.9 - ey, bz - ez, 0, 1, f)) {
++                    com.hexhaki.piece.mochi.LotusArm.arm(sink, -0.36 - ex, 1.37 - ey, -ez, f[0], f[1], f[2], f[3], f[4], f[5], f[6], age, coat, 5);
++                }
++                if (age >= com.hexhaki.piece.mochi.LotusArm.PUNCH) {
++                    com.hexhaki.piece.mochi.LotusArm.waitingArms(sink, age, -ex, -ey, 10.0 - ez, 1.8, 0, 1, coat, 5);
++                }
+             }
+             case "mlotus" -> {
+                 // 3.6.3 |mlotus:age[:c]: the whole combo as the reference times it (MochiDraw.LOTUS_*): the user at the origin facing +z,
