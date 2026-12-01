@@ -1569,9 +1569,21 @@ public final class MochiFx {
             }
             Vec3 from = shoulder(minecraft, user, p.which, partial);
             Vec3 way = user.m_20252_(partial);
+            boolean own = ownView(minecraft, user);
+            if (own) {
+                // the arm rises from below the view's corner (its end never seen), where the game's own hand would be
+                Vec3 f = flat(way);
+                Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
+                from = user.m_20299_(partial).m_82549_(way.m_82490_(0.35)).m_82549_(right.m_82490_(p.which == 0 ? 0.5 : -0.5)).m_82520_(0.0, -0.55, 0.0);
+                // 4.8.2 (the owner: "Especially the first person is pretty fucking bad"): one's own arm comes out of the hand low at the
+                // side of the view and stretches in to the crosshair (never a fist parallel to the look, filling the view beside it)
+                Vec3 aim = user.m_20299_(partial).m_82549_(way.m_82490_(p.reach));
+                Vec3 d = aim.m_82546_(from);
+                way = d.m_82556_() < 1.0E-6 ? way : d.m_82541_();
+            }
             if (!far(from, cam)) {
                 MochiDraw.punch(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, way.f_82479_, way.f_82480_, way.f_82481_, p.reach,
-                    now - p.born, p.coat, p.seed, p.which == 1);
+                    now - p.born, p.coat, p.seed, p.which == 1, own);
             }
         }
         for (Map.Entry<Integer, Swell> e : SWELLS.entrySet()) {

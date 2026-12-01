@@ -82,9 +82,10 @@ public final class MochiMoves {
     static final int M_SLOT = 41;
 
     /** The punches: every so many ticks, how far, how wide, how hard. */
-    static final int PUNCH_EVERY = 8;
-    public static final double PUNCH_REACH = 6.0;
-    static final double PUNCH_ARC = 28.0;
+    /** 4.8.2 (the owner: "a slower M1 that reaches like further"): was every 8 ticks, 6 blocks. */
+    static final int PUNCH_EVERY = 14;
+    public static final double PUNCH_REACH = 10.0;
+    static final double PUNCH_ARC = 20.0;
     static final float PUNCH_DAMAGE = 5.0F;
     /**
      * Grilled Mochi (the owner, for this move as the old C: "should be held, the longer its held the bigger the explosion, only 1 arm should

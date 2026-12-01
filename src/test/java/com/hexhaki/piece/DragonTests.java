@@ -911,7 +911,7 @@ public final class DragonTests {
                 far[0] = Math.max(far[0], xyz[k * 3 + 2]);
             }
         };
-        com.hexhaki.piece.mochi.MochiDraw.punch(section, 0, 0, 0, 0, 0, 1, 6, 4, false, 9);
+        com.hexhaki.piece.mochi.MochiDraw.punch(section, 0, 0, 0, 0, 0, 1, 6, com.hexhaki.piece.mochi.MochiDraw.PUNCH_OUT + 3.0, false, 9);
         double least = 1e9;
         double most = 0;
         double top = 0;

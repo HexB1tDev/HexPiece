@@ -15,14 +15,26 @@ public final class MochiDraw {
 
     // ------------------------------------------------------------------------------------------------------ timing (shared with the server)
 
-    /** A punch: out in {@link #PUNCH_OUT} ticks, held, back by {@link #PUNCH_LIFE}. */
-    public static final double PUNCH_OUT = 3.0;
-    public static final double PUNCH_LIFE = 9.0;
-    /** 3.5.5: a punch's arm, half its width (a bar), and its fist's half width (a little wider: the block at its end). */
+    /**
+     * A punch (4.8.2, the owner: "It should be a slower M1 that reaches like further ... the arms aren't like, actually made of Mochi"):
+     * drawn back over {@link #PUNCH_WIND} ticks (the dough bunching), shot out to land on {@link #PUNCH_OUT}, quivering a beat, then
+     * hauled back in by {@link #PUNCH_LIFE}.
+     */
+    public static final double PUNCH_WIND = 3.0;
+    public static final double PUNCH_OUT = 7.0;
+    public static final double PUNCH_LIFE = 17.0;
+    /** 3.5.5: a punch's arm, half its width (a bar), and its fist's half width (4.8.2: a heavy rope of dough, a big soft fist). */
     public static final double PUNCH_ARM = 0.21;
-    public static final double PUNCH_FIST = 0.29;
+    public static final double PUNCH_FIST = 0.36;
     /** 3.6.3: the punch's arm at rest, an arm's own length (the arm itself is the mochi: client/mochi/MochiFx.mochiArms hides the real one). */
-    public static final double PUNCH_REST = 0.7;
+    public static final double PUNCH_REST = 0.6;
+    /** 4.8.2: how much of {@link #armAt}'s wave and thinning is drawn (1 everywhere but the punch's own heavy arm). */
+    static double wave = 1.0;
+    static double thinning = 1.0;
+    static double sagging = 1.0;
+    /** 4.8.2: one's own punch in first person: the arm a little slimmer, the fist hand-sized (never a box filling the view). */
+    public static final double OWN_ARM = 0.75;
+    public static final double OWN_FIST = 0.6;
     /** A splat of mochi (an impact), a boom of fire. */
     public static final double SPLAT_LIFE = 12.0;
     public static final double BOOM_LIFE = 70.0;
@@ -113,9 +125,9 @@ public final class MochiDraw {
         // more elasticity"): drawn out, the bar thins in its middle the further it stretches (dough keeps its volume), a wave of wobble
         // runs along it side to side and up and down, and it sags a little under its own weight; hardened by Haki it wobbles less
         double stretch = clamp((len - 1.0) / 5.0);
-        double thin = (coat ? 0.18 : 0.34) * stretch;
-        double amp = Math.min(0.32, 0.04 + 0.035 * len) * (coat ? 0.4 : 1.0) * Math.min(1.0, len / 1.2);
-        double hang = sag + 0.025 * len;
+        double thin = (coat ? 0.18 : 0.34) * stretch * thinning;
+        double amp = Math.min(0.32, 0.04 + 0.035 * len) * (coat ? 0.4 : 1.0) * Math.min(1.0, len / 1.2) * wave;
+        double hang = (sag + 0.025 * len) * sagging;
         // across the way, level, and the up square to both
         double ax = -uz;
         double az = ux;
@@ -162,17 +174,53 @@ public final class MochiDraw {
     /** As {@link #punch}, {@code left} the left arm's (its fist a left fist). */
     public static void punch(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double reach, double age,
                              boolean coat, int seed, boolean left) {
+        punch(sink, x, y, z, wx, wy, wz, reach, age, coat, seed, left, false);
+    }
+
+    /** As {@link #punch}; {@code own}: one's own in first person (from off the view's corner, {@link #OWN_ARM}, {@link #OWN_FIST}). */
+    public static void punch(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double reach, double age,
+                             boolean coat, int seed, boolean left, boolean own) {
         if (age < 0 || age > PUNCH_LIFE) {
             return;
         }
-        // 3.6.5 (the owner: "more stretchy ... the arms should have more elasticity"): shot out past its reach and springing back to
-        // it, wobbling there, snapped back; the fist squashing out a little as it lands
-        double out = age < PUNCH_OUT ? elastic(age / PUNCH_OUT) : age < PUNCH_OUT + 2 ? 1.0 + 0.07 * Math.sin((age - PUNCH_OUT) * 3.0)
-            * Math.exp(-(age - PUNCH_OUT)) : 1.0 - smooth((age - PUNCH_OUT - 2) / (PUNCH_LIFE - PUNCH_OUT - 2));
-        double d = PUNCH_REST + (reach - PUNCH_REST) * out;
-        double land = age - PUNCH_OUT * 0.8;
-        double squash = 1.0 + 0.22 * Math.exp(-land * land * 0.8);
-        arm(sink, x, y, z, x + wx * d, y + wy * d, z + wz * d, PUNCH_ARM, PUNCH_FIST * squash, 0.0, coat, age, seed, left);
+        double out = punchOut(age);
+        double d = PUNCH_REST + (reach - PUNCH_REST) * Math.max(0.0, out);
+        // drawn back, the fist bunches up with the dough pulled into it; as it lands it squashes out, then settles
+        double land = age - PUNCH_OUT;
+        double squash = 1.0 + 0.16 * smooth(age / PUNCH_WIND) * (age < PUNCH_OUT ? 1.0 - smooth((age - PUNCH_WIND) / 2.0) : 0.0)
+            + 0.2 * Math.exp(-land * land * 0.6);
+        // 4.8.2: a heavy rope of dough, never a snake: barely a wave while it flies, a ripple running through it as it lands, its middle
+        // hardly thinned (dough keeps its body)
+        wave = 0.08 + (age >= PUNCH_OUT ? 0.2 * Math.exp(-land * 0.6) : 0.0);
+        thinning = 0.4;
+        sagging = 0.25; // taut while it is out
+        try {
+            arm(sink, x, y, z, x + wx * d, y + wy * d, z + wz * d, PUNCH_ARM * (own ? OWN_ARM : 1.0), PUNCH_FIST * squash * (own ? OWN_FIST : 1.0),
+                0.0, coat, age, seed, left);
+        } finally {
+            wave = 1.0;
+            thinning = 1.0;
+            sagging = 1.0;
+        }
+    }
+
+    /**
+     * 4.8.2: how far out a punch is {@code age} ticks in (0 at rest, 1 its reach): drawn back a little, shot out past its reach and
+     * springing back onto it as it lands on {@link #PUNCH_OUT}, a quiver, then hauled back in, slowly at first.
+     */
+    public static double punchOut(double age) {
+        if (age < PUNCH_WIND) {
+            return -0.12 * smooth(age / PUNCH_WIND);
+        }
+        if (age < PUNCH_OUT) {
+            double t = (age - PUNCH_WIND) / (PUNCH_OUT - PUNCH_WIND);
+            return elastic(t) - 0.12 * (1.0 - t);
+        }
+        if (age < PUNCH_OUT + 3.0) {
+            return 1.0 + 0.05 * Math.sin((age - PUNCH_OUT) * 2.5) * Math.exp(-(age - PUNCH_OUT) * 0.8);
+        }
+        double t = (age - PUNCH_OUT - 3.0) / (PUNCH_LIFE - PUNCH_OUT - 3.0);
+        return 1.0 - smooth(t);
     }
 
     /**

@@ -1034,7 +1034,7 @@ public final class HudTests {
             && com.hexhaki.piece.server.MochiMoves.yakiRadius(1.0) > 2.5 * com.hexhaki.piece.server.MochiMoves.yakiRadius(0.0),
             "Grilled Mochi: the longer the hold, the bigger the explosion (the owner)");
         Check.that(com.hexhaki.piece.server.MochiMoves.BUZZ_COOLDOWN == 6000, "Buzz Cut Mochi: five minutes' cooldown (the owner's word)");
-        Check.that(com.hexhaki.piece.mochi.MochiDraw.PUNCH_OUT == 3.0, "the Mochi fruit's strikes land on the drawn beats");
+        Check.that(com.hexhaki.piece.mochi.MochiDraw.PUNCH_OUT == 7.0, "the Mochi fruit's strikes land on the drawn beats");
         // 3.6.3 (the owner: the moves to look "exactly like the reference GIFs"): Lotus Mochi Combo's beats in the reference's order and
         // its body thrown up, held high and driven down onto the ground it left
         int[] air = com.hexhaki.piece.mochi.MochiDraw.LOTUS_AIR;

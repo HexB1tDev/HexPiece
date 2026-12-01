@@ -29,21 +29,23 @@ LEFT_OUT = p(leftArm=mirror(arm(-90, -6, 4, -2)), rightArm=mirror(arm(22, 0, -16
 def punch():
     # the fist chambered by the ribs, then driven straight out from the shoulder (the mochi arm stretches on out of it on tick 3);
     # held a beat while the arm snaps back, then let down
-    chamber_r = p(rightArm=arm(-30, 0, 14, -96), leftArm=arm(-40, 0, -12, -60), body={"yaw": -14, "bend": 2})
-    write_parts("mochi_punch_1", 10, [
+    # 4.8.2 (the owner: "a slower M1 that reaches like further"): on mochi/MochiDraw's new beats: drawn back over 3 ticks, driven out
+    # (the mochi arm lands on tick 7), held through its quiver, let down as the arm is hauled back in (17)
+    chamber_r = p(rightArm=arm(-30, 0, 14, -96), leftArm=arm(-40, 0, -12, -60), body={"yaw": -16, "bend": 3})
+    write_parts("mochi_punch_1", 17, [
         (0, "linear", REST),
-        (1, "insine", chamber_r),
-        (3, "outexpo", RIGHT_OUT),
-        (6, "outsine", p(RIGHT_OUT, rightArm={"pitch": -86})),
-        (10, "inoutsine", REST),
+        (3, "insine", chamber_r),
+        (6, "outexpo", RIGHT_OUT),
+        (10, "outsine", p(RIGHT_OUT, rightArm={"pitch": -86})),
+        (17, "inoutsine", REST),
     ], "Mochi Mochi: Mochi Punch: the right fist driven straight out from the shoulder, the arm stretching on as mochi.", ARMS)
-    chamber_l = p(leftArm=mirror(arm(-30, 0, 14, -96)), rightArm=mirror(arm(-40, 0, -12, -60)), body={"yaw": 14, "bend": 2})
-    write_parts("mochi_punch_2", 10, [
+    chamber_l = p(leftArm=mirror(arm(-30, 0, 14, -96)), rightArm=mirror(arm(-40, 0, -12, -60)), body={"yaw": 16, "bend": 3})
+    write_parts("mochi_punch_2", 17, [
         (0, "linear", REST),
-        (1, "insine", chamber_l),
-        (3, "outexpo", LEFT_OUT),
-        (6, "outsine", p(LEFT_OUT, leftArm={"pitch": -86})),
-        (10, "inoutsine", REST),
+        (3, "insine", chamber_l),
+        (6, "outexpo", LEFT_OUT),
+        (10, "outsine", p(LEFT_OUT, leftArm={"pitch": -86})),
+        (17, "inoutsine", REST),
     ], "Mochi Mochi: Mochi Punch: the left fist driven straight out, the arm stretching on as mochi.", ARMS)
 
 

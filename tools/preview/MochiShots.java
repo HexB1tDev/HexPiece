@@ -297,7 +297,7 @@ public final class MochiShots {
             }
             case "mpunch" -> {
                 user(sink, "mochi_punch_1", age, ex, ey, ez, age <= com.hexhaki.piece.mochi.MochiDraw.PUNCH_LIFE ? 1 : 0);
-                com.hexhaki.piece.mochi.MochiDraw.punch(sink, -0.36 - ex, 1.4 - ey, -ez, 0, 0, 1, 6.0, age, coat, 3);
+                com.hexhaki.piece.mochi.MochiDraw.punch(sink, -0.36 - ex, 1.4 - ey, -ez, 0, 0, 1, 10.0, age, coat, 3);
             }
             case "myaki" -> {
                 // |myaki:t[:c[:held]]: t < 0 held that many ticks back from now (MochiMoves.YAKI_FULL to full: t = -60 a tap, 0 full), else
@@ -424,7 +424,18 @@ public final class MochiShots {
                 double sy = 1.62 - 0.45;
                 double sz = 0.45;
                 switch (what) {
-                    case "punch" -> com.hexhaki.piece.mochi.MochiDraw.punch(sink, sx - ex, sy - ey, sz - ez, 0, 0, 1, 6.0, age, coat, 3);
+                    case "punch" -> {
+                        // 4.8.2: as MochiFx: from the hand at the side of the view in to the crosshair (10 ahead)
+                        double px = -0.5;
+                        double py = 1.62 - 0.55;
+                        double pz = 0.35;
+                        double ax = -px;
+                        double ay = 1.62 - py;
+                        double az = 10.0 - pz;
+                        double al = Math.sqrt(ax * ax + ay * ay + az * az);
+                        com.hexhaki.piece.mochi.MochiDraw.punch(sink, px - ex, py - ey, pz - ez, ax / al, ay / al, az / al, 10.0, age, coat, 3, false,
+                            true);
+                    }
                     case "swell" -> com.hexhaki.piece.mochi.MochiDraw.swell(sink, -0.55 - ex, 1.02 - ey, 1.4 - ez, 0, 0, 1,
                         Math.min(1.0, age / 16.0), age, coat, 2);
                     case "power" -> {
