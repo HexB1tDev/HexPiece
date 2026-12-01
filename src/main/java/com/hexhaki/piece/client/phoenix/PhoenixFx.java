@@ -347,6 +347,12 @@ public final class PhoenixFx {
         return d;
     }
 
+    /** 4.6.7: whether {@code id} is a phoenix now (the human hidden: client/FormPainSounds). */
+    public static boolean inForm(int id) {
+        Entry entry = ENTRIES.isEmpty() ? null : ENTRIES.get(id);
+        return entry != null && PhoenixForm.humanHidden(entry.phase, ticks(entry, 0.0F));
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHuman(RenderPlayerEvent.Pre event) {
         // 3.7.6 (the owner: "the arms of the player SHOULD become the wings"): while a move's wings are out, the arms are the wings
@@ -505,6 +511,10 @@ public final class PhoenixFx {
         float lookPitch = player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial;
         // climbing and dropping tilt it with the look, at speed
         float tilt = -lookPitch * 0.45F * mo.speed * (1.0F - mo.perch);
+        // 4.6.7: it flinches when hurt: rears back and shakes (FormPain; FormHurt set to this player by the caller)
+        float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
+        tilt += com.hexhaki.piece.FormPain.REAR * flinch * com.hexhaki.piece.FormPain.rear(mo.perch);
+        bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
         float s = PhoenixLook.SCALE * grow;
         // in flight its chest held at the player's middle; standing, its claws on the ground; 3.7.0: shaped as the human (the
         // change), its wings' roots where the shoulders are, so the wings open out of the arms

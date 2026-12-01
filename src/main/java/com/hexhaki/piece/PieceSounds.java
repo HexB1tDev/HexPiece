@@ -53,6 +53,10 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.lord.LordRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 4.6.7: the full forms' cries when hurt (Minecraft's sounds, tools/vanilla_sounds.py FORMS; client/FormPainSounds)
+        for (String name : FormPain.SOUNDS) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 3.9.6: the Itsumade's own (Minecraft's sounds, tools/vanilla_sounds.py)
         for (String name : com.hexhaki.piece.server.ItsuServer.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

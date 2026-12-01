@@ -22,17 +22,10 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.6's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1's
-table (and every later version's).
-(2) The rest of the owner's item 18 (section 7k: the fruit forms' damage feedback: every other form drawn by our own meshes, a flinch
-when hurt, the hurt sound under a form, the Zoans' hybrid forms). Build until the version is done; release 4.6.7. Begun at the stop
-(nothing written yet): a pure FormPain (flinch envelope from hurtTime: sharp at the blow, out over 10 ticks; a shake), the flinch put
-into the Dragon's pitch/bank (DragonClient -> DragonRenderer.draw: rear = pitch -), the Phoenix's and the Itsumade's tilt/bank before
-placement() (rear = tilt +); Horo's spirit (HoroFx.skins -> SkinWriter, OverlayTexture.f_118083_) given FormHurt's flash; the human
-grunt swapped for the form's cry on the client (PlaySoundEvent, proven; the player.hurt sounds while a form player's hurtTime is 10:
-level.m_7785_ their form's sound at them, the event's sound null): new piece.form.pain_* in tools/vanilla_sounds.py (Dragon
-entity.ender_dragon.hurt; Phoenix entity.phantom.hurt / entity.parrot.hurt low; Itsumade entity.ravager.hurt / phantom low).
-(3) Shanks's optional parts (section 7j's NOT DONE) only if the owner asks. (4) The owner's word in game.
+(1) Check 4.6.7's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1's
+table.
+(2) The owner's word in game on Shanks (4.6.5/4.6.6) and the forms (4.6.7); write it verbatim into the handoff, then do it. Shanks's
+optional parts (section 7j's NOT DONE) only if the owner asks.
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
 a player's clip on him; JUDGE THE BODY in every render, the owner: "Have you seen the fucking body"): a MAN, the wide arms, 2.0 blocks tall (the owner chose it from four renders: never
 make him bigger again unless asked), no left arm, Gryphon; his Conqueror's Haki answers a player's charge (server/ShanksHaki,
@@ -52,5 +45,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.7 next, then 4.6.8; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.8 next, then 4.6.9, then 4.7.0; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

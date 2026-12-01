@@ -1603,7 +1603,43 @@ public final class DragonTests {
         Check.that(quads < 16000, what + " fits a phone's budget at " + age + " (" + quads + " quads)");
     }
 
+    /**
+     * 4.6.7 (the owner, item 18: the full forms "don't really demonstrate pain"): the flinch sharp at the blow and gone by the end of the
+     * hurt time; rearing in the air, cowering standing (a tail on the ground never sunk into it); a person's grunt told from other
+     * sounds; the forms' cries are registered events of Minecraft's sounds.
+     */
+    static void formPain() throws Exception {
+        Check.that(FormPain.flinch(0, 0.0F) == 0.0F && FormPain.flinch(11, 0.0F) == 0.0F, "no flinch unhurt");
+        float peak = 0.0F;
+        int at = -1;
+        for (int since = 0; since < FormPain.HURT; since++) {
+            float f = FormPain.flinch(FormPain.HURT - since, 0.0F);
+            Check.that(f >= 0.0F && f <= 1.0F, "flinch within 0..1");
+            if (f > peak) {
+                peak = f;
+                at = since;
+            }
+        }
+        Check.that(at == 1 && peak > 0.7F, "the flinch peaks a tick after the blow: " + at + " " + peak);
+        for (int since = 1; since < FormPain.HURT - 1; since++) {
+            Check.that(FormPain.flinch(FormPain.HURT - since, 0.0F) > FormPain.flinch(FormPain.HURT - since - 1, 0.0F),
+                "it eases out after the peak");
+        }
+        Check.that(FormPain.flinch(1, 0.99F) < 0.02F, "gone by the end of the hurt time");
+        Check.that(FormPain.rear(0.0F) == 1.0F && FormPain.rear(1.0F) < 0.0F, "rears in the air, cowers standing");
+        Check.that(FormPain.humanHurt("minecraft", "entity.player.hurt") && FormPain.humanHurt("minecraft", "entity.player.hurt_on_fire")
+            && !FormPain.humanHurt("minecraft", "entity.player.attack.strong") && !FormPain.humanHurt("hexhaki", "entity.player.hurt"),
+            "a person's hurt grunt told from other sounds");
+        String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        for (String cry : FormPain.SOUNDS) {
+            int i = json.indexOf("\"" + cry + "\"");
+            Check.that(i >= 0 && json.indexOf("\"minecraft:entity.", i) > i && json.indexOf("\"minecraft:entity.", i) < i + 400,
+                cry + ": a creature's hurt sound of Minecraft's");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        formPain();
         Path jar;
         try (var files = Files.list(Path.of("build"))) {
             // 4.3.4: the jar just built (the newest: older versions may still lie in build/)

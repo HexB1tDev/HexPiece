@@ -213,6 +213,16 @@ ITSU = {
 }
 
 
+# 4.6.7: the full forms' cries when hurt (FormPain: the owner, item 18, "They don't really demonstrate pain"), in place of a person's
+# grunt (client/FormPainSounds): Kaido's dragon the Ender Dragon's; the Phoenix a screech and a great bird's cry (a parrot's, low);
+# the Itsumade a beast's growl and a low screech
+FORMS = {
+    "piece.form.pain_dragon": [("entity.ender_dragon.hurt", 1.0, 0.9)],
+    "piece.form.pain_phoenix": [("entity.phantom.hurt", 1.0, 1.1), ("entity.parrot.hurt", 1.0, 0.55)],
+    "piece.form.pain_itsumade": [("entity.ravager.hurt", 1.0, 0.8), ("entity.phantom.hurt", 1.0, 0.6)],
+}
+
+
 def entry(sounds, subtitle, distance):
     out = []
     for name, volume, pitch in sounds:
@@ -227,9 +237,10 @@ def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(SHIP.items())):
+                         + list(SHIP.items()) + list(FORMS.items())):
         old = data.get(name)
-        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE and name not in SHIP:
+        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE and name not in SHIP \
+                and name not in FORMS:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -238,7 +249,7 @@ def main():
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
                            distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 16 if name in SHIP else None))
+                                       else 16 if name in SHIP else 32 if name in FORMS else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

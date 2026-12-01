@@ -44,6 +44,10 @@ public final class PhoenixPreview {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
                 H = Integer.parseInt(wh[1]);
+            } else if (args[i].startsWith("--tilt=")) {
+                tilt = Float.parseFloat(args[i].substring(7));
+            } else if (args[i].startsWith("--bank=")) {
+                bankBy = Float.parseFloat(args[i].substring(7));
             } else {
                 shots.add(args[i]);
             }
@@ -408,6 +412,44 @@ public final class PhoenixPreview {
         return sc;
     }
 
+    /** 4.6.7: the flinch's tilt and bank (degrees: --tilt=, --bank=). */
+    static float tilt;
+    static float bankBy;
+
+    /** {@code place} (3x4: rotation x scale, then the translation) turned by Rx(tilt) Rz(bank) in the model's frame about (0, anchor, 0). */
+    static void flinch(float[] place, float tiltDeg, float bankDeg, float anchor) {
+        double tx = Math.toRadians(tiltDeg);
+        double tz = Math.toRadians(bankDeg);
+        double cx = Math.cos(tx), sx = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz);
+        double[] rx = {1, 0, 0, 0, cx, -sx, 0, sx, cx};
+        double[] rz = {cz, -sz, 0, sz, cz, 0, 0, 0, 1};
+        double[] m = new double[9];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                for (int k = 0; k < 3; k++) {
+                    m[i * 3 + j] += rx[i * 3 + k] * rz[k * 3 + j];
+                }
+            }
+        }
+        double[] a = {0, anchor, 0};
+        double[] d = new double[3]; // a - M a
+        for (int i = 0; i < 3; i++) {
+            d[i] = a[i] - (m[i * 3] * a[0] + m[i * 3 + 1] * a[1] + m[i * 3 + 2] * a[2]);
+        }
+        float[] out = new float[12];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                double v = 0;
+                for (int k = 0; k < 3; k++) {
+                    v += place[i * 4 + k] * m[k * 3 + j];
+                }
+                out[i * 4 + j] = (float) v;
+            }
+            out[i * 4 + 3] = (float) (place[i * 4 + 3] + place[i * 4] * d[0] + place[i * 4 + 1] * d[1] + place[i * 4 + 2] * d[2]);
+        }
+        System.arraycopy(out, 0, place, 0, 12);
+    }
+
     static BufferedImage render(String shot) {
         String[] p = shot.split(":");
         String state = p[0];
@@ -463,6 +505,12 @@ public final class PhoenixPreview {
             System.arraycopy(p0, 0, place, 0, 12);
         } else {
             PhoenixForm.preview(model, shape, pose, state, (float) t, place);
+        }
+        if (tilt != 0.0F || bankBy != 0.0F) {
+            // 4.6.7: a hurt phoenix's flinch, as the game composes it (PhoenixFx.placement: R = Ry Rx(tilt) Rz(bank)) about its anchor:
+            // the chest in the air, the feet on the ground
+            boolean onGround = change || state.equals("perch") || state.equals("walk") || state.equals("land");
+            flinch(place, tilt, bankBy, onGround ? shape.feetStand : shape.chest);
         }
         double yaw = Math.toRadians(Double.parseDouble(p[2]));
         double pitch = Math.toRadians(Double.parseDouble(p[3]));

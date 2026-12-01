@@ -608,6 +608,12 @@ public final class ItsuFx {
     /** 4.1.3: how far down the ground is looked for under it in the air (its tail hangs about 36 blocks). */
     static final double BELOW_REACH = 40.0;
 
+    /** 4.6.7: whether {@code id} is the Itsumade now (the human hidden: client/FormPainSounds). */
+    public static boolean inForm(int id) {
+        Entry entry = ENTRIES.isEmpty() ? null : ENTRIES.get(id);
+        return entry != null && ItsuForm.humanHidden(entry.phase, ticks(entry, 0.0F));
+    }
+
     /** The human hidden once the creature is out (or more than half out of it). */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHuman(RenderPlayerEvent.Pre event) {
@@ -788,6 +794,10 @@ public final class ItsuFx {
         float cz = g[shape.chest * 12 + 11];
         float p = mo.perch;
         float[] anchor = {cx + (ax - cx) * p, cy + (footY - cy) * p, cz + (az - cz) * p};
+        // 4.6.7: it flinches when hurt: rears back and shakes (FormPain; FormHurt set to this player by the caller)
+        float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
+        tilt += com.hexhaki.piece.FormPain.REAR * flinch * com.hexhaki.piece.FormPain.rear(mo.perch);
+        bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
         placement(x - camera.f_82479_, y - camera.f_82480_, z - camera.f_82481_, yaw, tilt, bank, s, anchor, PLACE);
         Matrix4f view = stack.m_85850_().m_252922_();
         Vector3f o = view.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));

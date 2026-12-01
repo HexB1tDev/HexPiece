@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.6.5 is the newest: Shanks, section 7j; then item 18, section 7k)
+## 1. Where things stand (4.6.7 is the newest: item 18 done, section 7k; Shanks section 7j)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -35,7 +35,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | Build #384, Release #254: GREEN |
 | 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | Build #390, Release #255: GREEN (checked the next session) |
 | 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | Build #391, Release #256: GREEN |
-| 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | pushed; check the runs |
+| 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | Build #392, Release #257: GREEN |
+| 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -719,7 +720,23 @@ minimize lag and possible bugs"). One version a step, each released and green be
   fire's own u kept) and Itsumade (client/itsumade/ItsuFx) forms always drew OverlayTexture.NO_OVERLAY: no flash ever. FIX:
   client/FormHurt.of(body) (v from LivingEntity.f_20916_ hurtTime, f_20919_ deathTime: proven, joined.tsrg bfz aL/aN, yarn
   hurtTime/deathTime) set per player before each form is drawn, FormHurt.overlay() on its vertices.
-- STILL TO REVIEW (the owner: "double check the fruit users ... They don't really demonstrate pain"): every other form drawn by our own
+- 4.6.7 BUILT (the rest of item 18): FormPain (pure; DragonTests.formPain): flinch(left, partial) from the hurt time (HURT 10: 0 at
+  rest, peaks a tick after the blow ~0.81, eases out, gone by 10), shake(), REAR 20 / SHAKE 8 degrees, rear(perch) (1 in the air,
+  -0.5 standing: a tail on the ground is never sunk), humanHurt(ns, path) (minecraft entity.player.hurt*). client/FormHurt.left/
+  flinch/shake (set by FormHurt.of). DragonClient: pitch -= REAR x flinch x (0.5 + 0.5 x flight) (rear = pitch -), bank += SHAKE x
+  flinch x shake; PhoenixFx.draw and ItsuFx.draw: tilt += REAR x flinch x rear(mo.perch) (rear = tilt +), bank likewise. HoroFx's
+  spirit: SkinWriter.overlay = FormHurt.of(player) for the spirit (the body left behind none). client/FormPainSounds (PlaySoundEvent):
+  a person's hurt grunt while a Dragon/Phoenix/Itsumade player's f_20916_ hurtTime == 10 (set just before Minecraft plays it) is not
+  played; their form's cry is, at them (level.m_7785_). Cries (tools/vanilla_sounds.py FORMS, sounds.json, PieceSounds, subtitles):
+  piece.form.pain_dragon entity.ender_dragon.hurt 0.9; pain_phoenix entity.phantom.hurt 1.1 / entity.parrot.hurt 0.55; pain_itsumade
+  entity.ravager.hurt 0.8 / entity.phantom.hurt 0.6. inForm(id) on DragonClient, PhoenixFx, ItsuFx.
+  RENDERS JUDGED (docs/images/forms-flinch-4.6.7.png; DragonPreview --rear=, PhoenixPreview --tilt=/--bank=, ItsuPreview
+  --ftilt=/--fbank=, each composing the flinch as the game does): the Dragon standing (half rear: its coils kept off the ground; the
+  first try at full rear sank the tail) and flying (rears, tail swings behind); the Phoenix hovering arches back, perched cowers (4.7
+  -> 4.0 tall at the peak); the Itsumade hovering jolts back, standing cowers (its tail lifts: the first try reared and sank its tail
+  into the ground). Defects named: the standing Dragon's jolt is modest (8 degrees at the peak); the previews reframe with the shape's
+  box (not in game). The sounds NOT heard (the AI cannot listen; chosen as Minecraft's own creatures' hurt sounds).
+- (4.6.3's notes, kept:) STILL TO REVIEW (the owner: "double check the fruit users ... They don't really demonstrate pain"): every other form drawn by our own
   meshes (grep OverlayTexture.f_118083_ in client/: the Lord, the gull and the like are not players; look for fruit forms: Mochi,
   Supa arm blades, Gear 5 Nika, Uo/Kaido dragon in DragonRenderer), a pain reaction for the forms (a flinch clip when hurt, as the
   styles' hit reactions do), the hurt sound under a form (vanilla's plays: check the forms do not silence it), and the Zoans' hybrid

@@ -53,6 +53,9 @@ public final class DragonPreview {
                 BufferedImage recoloured = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
                 recoloured.setRGB(0, 0, tw, th, argb, 0, tw);
                 texture = recoloured;
+            } else if (args[i].startsWith("--rear=")) {
+                // 4.6.7: a hurt dragon's flinch (FormPain: DragonClient takes REAR x flinch off its pitch)
+                rear = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--scale=")) {
                 scale = Float.parseFloat(args[i].substring(8));
             } else if (args[i].startsWith("--size=")) {
@@ -110,6 +113,8 @@ public final class DragonPreview {
     }
 
     static DragonForm.Shape shape;
+    /** 4.6.7: degrees taken off the pitch (a hurt dragon rearing back: FormPain.REAR x flinch). */
+    static float rear;
 
     /**
      * A shot as the game places it: {@code g:phase:seconds:flight:lookPitch:bank:camYaw:camPitch:dist[:tx:ty:tz[:groundY]]}: the
@@ -148,7 +153,7 @@ public final class DragonPreview {
         float[] place = new float[12];
         float[] shift = new float[3];
         DragonForm.shift(shape, phase, seconds, shift);
-        DragonForm.placement(anchor, shift, DragonForm.grow(phase, seconds), 0.0F, look * flight, bank, place);
+        DragonForm.placement(anchor, shift, DragonForm.grow(phase, seconds), 0.0F, look * flight - rear, bank, place);
         lastMouth = null;
         float[] in = new float[6];
         if (DragonForm.mouth(shape, pose, DragonForm.jawAngle(mouth, bite), in)) {

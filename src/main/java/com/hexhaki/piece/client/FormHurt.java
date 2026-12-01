@@ -19,7 +19,20 @@ public final class FormHurt {
     /** The body about to be drawn: its flash now; returns the overlay for a vertex with no white flash (u 0). */
     public static int of(LivingEntity body) {
         v = body.f_20916_ > 0 || body.f_20919_ > 0 ? 3 : 10;
+        left = body.f_20919_ > 0 ? 0 : body.f_20916_;
         return overlay();
+    }
+
+    /** 4.6.7: the body last set's hurt ticks left (its flinch: FormPain). */
+    public static int left;
+
+    /** 4.6.7: how much the body last set flinches now (0..1, FormPain.flinch) and its shake (-1..1). */
+    public static float flinch(float partial) {
+        return com.hexhaki.piece.FormPain.flinch(left, partial);
+    }
+
+    public static float shake(float partial) {
+        return com.hexhaki.piece.FormPain.shake(left, partial);
     }
 
     /** The overlay (u 0) for the body last set. */

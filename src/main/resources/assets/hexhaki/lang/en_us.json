@@ -263,5 +263,8 @@
   "item.hexhaki.cannonball": "Cannonball",
   "entity.hexhaki.cannonball": "Cannonball",
   "subtitles.hexhaki.piece.ship.cannon": "Cannon fires",
-  "subtitles.hexhaki.piece.ship.splash": "Shot splashes"
+  "subtitles.hexhaki.piece.ship.splash": "Shot splashes",
+  "subtitles.hexhaki.piece.form.pain_dragon": "Dragon cries out",
+  "subtitles.hexhaki.piece.form.pain_phoenix": "Phoenix cries out",
+  "subtitles.hexhaki.piece.form.pain_itsumade": "Itsumade cries out"
 }

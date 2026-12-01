@@ -181,6 +181,11 @@ public final class DragonClient {
     }
 
     /** Whether the player's human body is hidden now (the dragon is out). */
+    /** 4.6.7: whether {@code id} is a dragon now (the human hidden: client/FormPainSounds). */
+    public static boolean inForm(int id) {
+        return !ENTRIES.isEmpty() && hidden(id, 0.0F);
+    }
+
     static boolean hidden(int id, float partial) {
         Entry entry = ENTRIES.get(id);
         return entry != null && DragonForm.humanHidden(entry.phase, seconds(entry, partial));
@@ -387,6 +392,11 @@ public final class DragonClient {
             float age = (clock + partial) / 20.0F + (e.getKey() % 13) * 0.37F;
             int light = LevelRenderer.m_109541_(level, BlockPos.m_274561_(x, y + DragonForm.HEAD_HEIGHT, z));
             int overlay = com.hexhaki.piece.client.FormHurt.of(player); // 4.6.3: red when hurt
+            // 4.6.7: it flinches when hurt: rears back (its nose up) and shakes (FormPain)
+            float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
+            // on the ground half as far (its long tail swings down as it rears: kept out of the ground), in the air all of it
+            pitch -= com.hexhaki.piece.FormPain.REAR * flinch * (0.5F + 0.5F * flight);
+            bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
             DragonRenderer.draw(e.getKey(), DragonTextures.of(entry.colour), stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
                 z - camera.f_82481_, entry.phase, s, hover, flight, age, yaw, pitch, bank, light, overlay, UoFx.mouth(e.getKey(), partial),
                 UoFx.bite(e.getKey(), partial), entry.mouthOut);

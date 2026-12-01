@@ -233,6 +233,8 @@ public final class HoroFx {
         RenderType type;
         VertexConsumer out;
         int light = 0xF000F0;
+        /** 4.6.7: the spirit's red flash when it is hurt (client/FormHurt); none on the body left behind. */
+        int overlay = net.minecraft.client.renderer.texture.OverlayTexture.f_118083_;
         boolean shaded;
 
         void use(net.minecraft.resources.ResourceLocation skin) {
@@ -254,8 +256,7 @@ public final class HoroFx {
             float z = this.shaded ? (float) nz : 0.0F;
             for (int k = 0; k < 4; k++) {
                 com.hexhaki.piece.client.render.Bulk.vertex(this.out, this.m, this.n, (float) xyz[k * 3], (float) xyz[k * 3 + 1],
-                    (float) xyz[k * 3 + 2], r, g, b, a, uv[k * 2], uv[k * 2 + 1], net.minecraft.client.renderer.texture.OverlayTexture.f_118083_,
-                    this.light, x, y, z);
+                    (float) xyz[k * 3 + 2], r, g, b, a, uv[k * 2], uv[k * 2 + 1], this.overlay, this.light, x, y, z);
             }
         }
 
@@ -473,6 +474,7 @@ public final class HoroFx {
         if (!far(astral.feet, cam)) {
             SKIN.shaded = true;
             SKIN.light = LevelRenderer.m_109541_(level, BlockPos.m_274561_(astral.feet.f_82479_, astral.feet.f_82480_ + 1.0, astral.feet.f_82481_));
+            SKIN.overlay = net.minecraft.client.renderer.texture.OverlayTexture.f_118083_;
             AstralArt.asleep(POSE);
             AstralArt.left(SKIN, POSE, place(astral.feet, cam, Math.toRadians(astral.yaw)));
         }
@@ -480,10 +482,12 @@ public final class HoroFx {
         if (!ownView(minecraft, player) && !far(feet, cam)) {
             SKIN.shaded = false;
             SKIN.light = 0xF000F0;
+            SKIN.overlay = com.hexhaki.piece.client.FormHurt.of(player); // 4.6.7: the spirit is the player: red when hurt
             spiritPose(player, clock + partial - astral.born, partial);
             AstralArt.spirit(SKIN, null, POSE, place(feet, cam, bodyYaw(player, partial)), Math.min(1.0, (clock + partial - astral.born) / 6.0));
         }
         AstralArt.slim = false;
+        SKIN.overlay = net.minecraft.client.renderer.texture.OverlayTexture.f_118083_;
     }
 
     /** Whether this is one's own spirit seen from inside its head (first person: not drawn, as the game draws no body of one's own). */

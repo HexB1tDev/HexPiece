@@ -78,6 +78,10 @@ public final class ItsuPreview {
                 BALL = true;
             } else if (args[i].equals("--ball")) {
                 BALL = true;
+            } else if (args[i].startsWith("--ftilt=")) {
+                FTILT = Float.parseFloat(args[i].substring(8));
+            } else if (args[i].startsWith("--fbank=")) {
+                FBANK = Float.parseFloat(args[i].substring(8));
             } else if (args[i].startsWith("--turn=")) {
                 TURN = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--size=")) {
@@ -108,6 +112,10 @@ public final class ItsuPreview {
         g.dispose();
         ImageIO.write(sheet, "png", new File(args[2]));
     }
+
+    /** 4.6.7: the flinch's tilt and bank (degrees). */
+    static float FTILT;
+    static float FBANK;
 
     static float[] norm3(float x, float y, float z) {
         float l = (float) Math.sqrt(x * x + y * y + z * z);
@@ -350,10 +358,28 @@ public final class ItsuPreview {
         double[] lo = {1e9, 1e9, 1e9};
         double[] hi = {-1e9, -1e9, -1e9};
         List<float[]> placed = new ArrayList<>();
+        // 4.6.7: a hurt Itsumade's flinch (--ftilt=, --fbank=), as ItsuFx.placement composes it (Rx(tilt) Rz(bank) in its frame) about
+        // its anchor: the chest in the air, the feet on the ground
+        double ftx = Math.toRadians(FTILT);
+        double ftz = Math.toRadians(FBANK);
+        double fcx = Math.cos(ftx), fsx = Math.sin(ftx), fcz = Math.cos(ftz), fsz = Math.sin(ftz);
+        double pivotY = ground ? low : chestY;
         for (int i = 0; i < model.parts.length; i++) {
             float[] pos = skinned.get(i * 2);
             float[] wp = new float[pos.length];
             for (int v = 0; v < pos.length / 3; v++) {
+                if (FTILT != 0.0F || FBANK != 0.0F) {
+                    double x0 = pos[v * 3];
+                    double y0 = pos[v * 3 + 1] - pivotY;
+                    double z0 = pos[v * 3 + 2];
+                    double x1 = x0 * fcz - y0 * fsz; // Rz(bank)
+                    double y1 = x0 * fsz + y0 * fcz;
+                    double y2 = y1 * fcx - z0 * fsx; // then Rx(tilt)
+                    double z2 = y1 * fsx + z0 * fcx;
+                    pos[v * 3] = (float) x1;
+                    pos[v * 3 + 1] = (float) (y2 + pivotY);
+                    pos[v * 3 + 2] = (float) z2;
+                }
                 wp[v * 3] = pos[v * 3] * s;
                 wp[v * 3 + 1] = (float) (pos[v * 3 + 1] * s + lift);
                 wp[v * 3 + 2] = pos[v * 3 + 2] * s;
