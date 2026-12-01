@@ -96,6 +96,47 @@ public class UiPreview {
             this.g.setTransform(this.stack.pop());
         }
 
+        public void rotate(float degrees) {
+            this.g.rotate(Math.toRadians(degrees));
+        }
+
+        final java.util.Map<String, BufferedImage> sheets = new java.util.HashMap<>();
+
+        public void tinted(String id, int u, int v, int uw, int vh, int texW, int texH, int argb) {
+            int colon = id.indexOf(':');
+            try {
+                BufferedImage sheet = this.sheets.get(id);
+                if (sheet == null) {
+                    sheet = ImageIO.read(new File("src/main/resources/assets/" + id.substring(0, colon) + "/" + id.substring(colon + 1)));
+                    this.sheets.put(id, sheet);
+                }
+                BufferedImage part = new BufferedImage(uw, vh, BufferedImage.TYPE_INT_ARGB);
+                float r = (argb >> 16 & 255) / 255.0F;
+                float gr = (argb >> 8 & 255) / 255.0F;
+                float b = (argb & 255) / 255.0F;
+                float a = (argb >>> 24 & 255) / 255.0F;
+                for (int py = 0; py < vh; py++) {
+                    for (int px = 0; px < uw; px++) {
+                        int p = sheet.getRGB(u + px, v + py);
+                        int pa = Math.round((p >>> 24) * a);
+                        int pr = Math.round((p >> 16 & 255) * r);
+                        int pg = Math.round((p >> 8 & 255) * gr);
+                        int pb = Math.round((p & 255) * b);
+                        part.setRGB(px, py, pa << 24 | pr << 16 | pg << 8 | pb);
+                    }
+                }
+                java.awt.RenderingHints.Key key = java.awt.RenderingHints.KEY_INTERPOLATION;
+                Object was = this.g.getRenderingHint(key);
+                this.g.setRenderingHint(key, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                this.g.drawImage(part, 0, 0, null);
+                if (was != null) {
+                    this.g.setRenderingHint(key, was);
+                }
+            } catch (Exception missing) {
+                this.fill(0, 0, uw, vh, 0xFFFF00FF);
+            }
+        }
+
         public void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
             int colon = id.indexOf(':');
             File file = new File("src/main/resources/assets/" + id.substring(0, colon) + "/" + id.substring(colon + 1));

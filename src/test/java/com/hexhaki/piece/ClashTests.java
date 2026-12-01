@@ -14,6 +14,7 @@ import com.hexhaki.piece.sword.SwordRules;
 public final class ClashTests {
     public static void main(String[] args) throws Exception {
         rules();
+        plough();
         armament();
         throwing();
         windows();
@@ -61,6 +62,21 @@ public final class ClashTests {
 
     static Blow blade(boolean armed, int ryou) {
         return new Blow(Kind.BLADE, 12, 18, 4.5, 7.0, armed, ryou);
+    }
+
+    /**
+     * 4.8.1 (the owner, item 28: "the blocks should be destroyed ... only stop when their momentum stops"): the clash's loser ploughs about
+     * fifteen blocks of stone (the owner's own number), further through dirt, less through the hardest blocks, far in open air.
+     */
+    static void plough() {
+        double speed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED;
+        double air = com.hexhaki.piece.haki.ConquerorClashRules.ploughed(speed, 0.0, 0.0);
+        double stone = com.hexhaki.piece.haki.ConquerorClashRules.ploughed(speed, 1.5, 2.0);
+        double dirt = com.hexhaki.piece.haki.ConquerorClashRules.ploughed(speed, 0.5, 2.0);
+        double obsidian = com.hexhaki.piece.haki.ConquerorClashRules.ploughed(speed, 50.0, 2.0);
+        Check.that(stone >= 12.0 && stone <= 18.0, "about fifteen blocks of stone ploughed (" + stone + ")");
+        Check.that(dirt > stone && obsidian < stone && obsidian >= 4.0, "softer ground further, the hardest less (" + dirt + ", " + obsidian + ")");
+        Check.that(air > dirt && air < 60.0, "far in open air, never forever (" + air + ")");
     }
 
     static void rules() {

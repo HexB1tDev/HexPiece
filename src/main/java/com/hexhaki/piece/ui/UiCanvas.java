@@ -32,6 +32,18 @@ public interface UiCanvas {
     default void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
     }
 
+    /** 4.8.1: turns what is drawn next by {@code degrees} (clockwise on screen) about the current origin (until {@link #pop}). */
+    default void rotate(float degrees) {
+    }
+
+    /**
+     * 4.8.1: the region ({@code u}, {@code v}, {@code uw} by {@code vh}) of texture {@code id} drawn at the current origin at its own size,
+     * tinted {@code argb} (white glyphs coloured: ui/ClashFont).
+     */
+    default void tinted(String id, int u, int v, int uw, int vh, int texW, int texH, int argb) {
+        this.texture(id, 0, 0, uw, vh, u, v, uw, vh, texW, texH);
+    }
+
     /** Text scaled by {@code factor} with its top-left at (x, y). */
     default void bigText(String text, int x, int y, int argb, boolean shadow, float factor) {
         this.push();

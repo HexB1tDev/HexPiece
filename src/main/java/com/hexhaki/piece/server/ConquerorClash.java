@@ -131,6 +131,9 @@ public final class ConquerorClash {
         final double dz;
         final double y;
         int left;
+        /** 4.8.1: who threw it (null: it flies through everything, as before), and its speed now (blocks a tick) as it ploughs. */
+        LivingEntity owner;
+        double speed;
 
         Blast(Entity body, ServerLevel level, double dx, double dz, int ticks) {
             this.body = body;
@@ -141,6 +144,13 @@ public final class ConquerorClash {
             this.left = ticks;
         }
     }
+
+    /** 4.8.1: where a ploughing body came down: dust lingering there a while (the owner: "dust particles ... that linger for a bit"). */
+    record Dust(ServerLevel level, double x, double y, double z, long until) {
+    }
+
+    static final java.util.List<Dust> DUSTS = new java.util.ArrayList<>();
+    static final int DUST_TICKS = 50;
 
     static final Map<Integer, Clash> CLASHES = new HashMap<>();
     static final Map<UUID, Clash> BY_PLAYER = new HashMap<>();
@@ -347,6 +357,9 @@ public final class ConquerorClash {
                 BY_PLAYER.remove(clash.b.m_20148_(), clash);
             }
         }
+        if (!DUSTS.isEmpty()) {
+            dust(DUSTS.get(0).level().m_46467_());
+        }
         Iterator<Blast> blasts = BLASTS.values().iterator();
         while (blasts.hasNext()) {
             Blast blast = blasts.next();
@@ -450,8 +463,8 @@ public final class ConquerorClash {
             // the blow never stops the clash's end
         }
         BY_PLAYER.remove(loser.m_20148_(), clash);
-        launch(clash.level, loser, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED,
-            ConquerorClashRules.THROW_TICKS, stun);
+        // 4.8.1 (the owner, item 28): ploughing through the blocks in its way until its momentum is spent, down in its crater
+        throwThrough(clash.level, loser, winner, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED, stun);
         ConquerorRelease.hold(clash.level, loser, stun);
         send(clash, S2CConquerorClash.END);
         if (winner instanceof com.hexhaki.piece.npc.Shanks shanks) {
@@ -510,6 +523,19 @@ public final class ConquerorClash {
         }
     }
 
+    /**
+     * 4.8.1 (the owner, item 28): {@code body} thrown by {@code owner} level at ({@code dx}, {@code dz}) a tick, ploughing through the blocks
+     * in its way until its momentum is spent ({@link #plough}), felled for {@code down}.
+     */
+    static void throwThrough(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down) {
+        launch(level, body, dx, dz, ConquerorClashRules.PLOUGH_MOST, down);
+        Blast blast = BLASTS.get(body.m_19879_());
+        if (blast != null) {
+            blast.owner = owner;
+            blast.speed = Math.sqrt(dx * dx + dz * dz);
+        }
+    }
+
     /** {@code body} sent flying level at ({@code dx}, {@code dz}) a tick for {@code ticks}, through everything; a body that lives falls ragdolled for {@code down}. */
     static void launch(ServerLevel level, Entity body, double dx, double dz, int ticks, int down) {
         BLASTS.put(body.m_19879_(), new Blast(body, level, dx, dz, ticks));
@@ -526,6 +552,9 @@ public final class ConquerorClash {
         if (body.m_213877_() || !body.m_6084_() || body.m_9236_() != blast.level) {
             return true;
         }
+        if (blast.owner != null) {
+            return plough(blast);
+        }
         double x = body.m_20185_() + blast.dx;
         double z = body.m_20189_() + blast.dz;
         body.m_6021_(x, blast.y, z);
@@ -541,6 +570,114 @@ public final class ConquerorClash {
         body.m_20256_(new Vec3(blast.dx * 0.15, 0.0, blast.dz * 0.15));
         body.f_19864_ = true;
         return true;
+    }
+
+    /**
+     * 4.8.1 (the owner, item 28: "the blocks should be destroyed ... where they're flying towards ... only stop when their momentum stops.
+     * When they actually stop, the blocks no longer get destroyed and they just lay in the crater that they made. And make sure that is a
+     * small explosion where they landed, like just a dust explosion"): one tick of a thrown body's flight, half a block at a time: every
+     * block its body would be in bursts (its own break, seen and heard) and is torn out as a crater's are (server/Scars: nothing dropped,
+     * protected and claimed blocks and block entities left, grown back {@link Craters#REPAIR} later, the mobGriefing rule obeyed; with
+     * none of that allowed it flies through as before), each taking its hardness's share of the speed (ConquerorClashRules.breakCost);
+     * an unbreakable block stops it dead. Its speed spent: down where it is, a small crater round it, a burst of dust that lingers.
+     */
+    static boolean plough(Blast blast) {
+        Entity body = blast.body;
+        ServerLevel level = blast.level;
+        double length = Math.max(1.0E-6, Math.sqrt(blast.dx * blast.dx + blast.dz * blast.dz));
+        double ux = blast.dx / length;
+        double uz = blast.dz / length;
+        boolean griefing = level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_);
+        double moved = 0.0;
+        boolean stopped = false;
+        while (moved < blast.speed && blast.speed > ConquerorClashRules.PLOUGH_STOP) {
+            double step = Math.min(0.5, blast.speed - moved);
+            double nx = body.m_20185_() + ux * step;
+            double nz = body.m_20189_() + uz * step;
+            net.minecraft.world.phys.AABB box = body.m_20191_();
+            double ox = nx - body.m_20185_();
+            double oy = blast.y - body.m_20186_();
+            double oz = nz - body.m_20189_();
+            double cost = smash(blast, level, griefing, box.f_82288_ + ox, box.f_82289_ + oy, box.f_82290_ + oz, box.f_82291_ + ox,
+                box.f_82292_ + oy, box.f_82293_ + oz);
+            if (cost < 0.0) {
+                stopped = true;
+                break;
+            }
+            blast.speed -= cost * step / 0.5;
+            body.m_6021_(nx, blast.y, nz);
+            moved += step;
+        }
+        blast.speed *= ConquerorClashRules.PLOUGH_DRAG;
+        body.m_20256_(new Vec3(ux * blast.speed, 0.0, uz * blast.speed));
+        body.f_19864_ = true;
+        if (!stopped && blast.speed > ConquerorClashRules.PLOUGH_STOP && --blast.left > 0) {
+            return false;
+        }
+        // down: in its crater (out of a block only if it is still in one it could not break)
+        for (int up = 0; up < 48 && !level.m_45786_(body); up++) {
+            body.m_6021_(body.m_20185_(), Math.floor(body.m_20186_()) + 1.0, body.m_20189_());
+        }
+        body.m_20256_(Vec3.f_82478_);
+        body.f_19864_ = true;
+        Vec3 at = body.m_20182_();
+        if (griefing) {
+            Craters.open(level, blast.owner, at.m_82520_(0.0, 0.4, 0.0), 1.6);
+        }
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, at.f_82479_, at.f_82480_ + 0.4, at.f_82481_, 40, 1.3, 0.4, 1.3, 0.09);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123759_, at.f_82479_, at.f_82480_ + 0.5, at.f_82481_, 24, 0.9, 0.5, 0.9, 0.06);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123755_, at.f_82479_, at.f_82480_ + 0.3, at.f_82481_, 12, 1.0, 0.3, 1.0, 0.03);
+        if (blast.owner != null) {
+            com.hexhaki.piece.PieceSounds.playAt(blast.owner, at.f_82479_, at.f_82480_, at.f_82481_, "piece.gura.boom", 0.7F, 1.35F);
+        }
+        DUSTS.add(new Dust(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_46467_() + DUST_TICKS));
+        return true;
+    }
+
+    /**
+     * 4.8.1: every block in the box (min to max) bursts and is torn out (the speed it costs), or -1 when an unbreakable block is in the way.
+     * A block it may not tear (claimed, protected, a block entity, no mobGriefing, the scars' budget spent) it passes through.
+     */
+    static double smash(Blast blast, ServerLevel level, boolean griefing, double x0, double y0, double z0, double x1, double y1, double z1) {
+        double cost = 0.0;
+        Scars scars = Scars.of(level);
+        for (int x = (int) Math.floor(x0); x <= (int) Math.floor(x1 - 1.0E-7); x++) {
+            for (int y = (int) Math.floor(y0); y <= (int) Math.floor(y1 - 1.0E-7); y++) {
+                for (int z = (int) Math.floor(z0); z <= (int) Math.floor(z1 - 1.0E-7); z++) {
+                    net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
+                    net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+                    if (state.m_60795_() || !state.m_60819_().m_76178_()) {
+                        continue;
+                    }
+                    float hardness = state.m_60800_(level, pos);
+                    if (hardness < 0.0F) {
+                        return -1.0;
+                    }
+                    cost += ConquerorClashRules.breakCost(hardness);
+                    if (griefing && scars.room()) {
+                        level.m_46796_(2001, pos, net.minecraft.world.level.block.Block.m_49956_(state));
+                        scars.tear(blast.owner, pos, java.util.List.of(), Craters.REPAIR);
+                    }
+                }
+            }
+        }
+        return cost;
+    }
+
+    /** 4.8.1: the dust where a ploughing body came down, lingering {@link #DUST_TICKS} ticks. */
+    static void dust(long now) {
+        java.util.Iterator<Dust> it = DUSTS.iterator();
+        while (it.hasNext()) {
+            Dust dust = it.next();
+            if (now >= dust.until()) {
+                it.remove();
+                continue;
+            }
+            if (now % 3 == 0) {
+                dust.level().m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, dust.x(), dust.y() + 0.3, dust.z(), 5, 1.6, 0.3, 1.6, 0.012);
+                dust.level().m_8767_(net.minecraft.core.particles.ParticleTypes.f_123762_, dust.x(), dust.y() + 0.2, dust.z(), 3, 1.4, 0.2, 1.4, 0.01);
+            }
+        }
     }
 
     /** A body flying through everything is not hurt by the walls it passes (nor anything else while it flies). */
@@ -570,6 +707,7 @@ public final class ConquerorClash {
         CLASHES.clear();
         BY_PLAYER.clear();
         BLASTS.clear();
+        DUSTS.clear();
         CHARGING_SINCE.clear();
     }
 }

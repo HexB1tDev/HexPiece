@@ -82,6 +82,29 @@ public final class GuiCanvas implements UiCanvas {
     }
 
     @Override
+    public void rotate(float degrees) {
+        this.graphics.m_280168_().m_252781_(com.mojang.math.Axis.f_252403_.m_252977_(degrees));
+    }
+
+    @Override
+    public void tinted(String id, int u, int v, int uw, int vh, int texW, int texH, int argb) {
+        int colon = id.indexOf(':');
+        if (colon <= 0) {
+            return;
+        }
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor((argb >> 16 & 255) / 255.0F, (argb >> 8 & 255) / 255.0F, (argb & 255) / 255.0F,
+            (argb >>> 24 & 255) / 255.0F);
+        try {
+            this.graphics.m_280411_(ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1)), 0, 0, uw, vh, u, v, uw, vh,
+                texW, texH);
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+    }
+
+    @Override
     public void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
         int colon = id.indexOf(':');
         if (colon > 0) {

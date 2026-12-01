@@ -53,6 +53,40 @@ public final class ConquerorClashRules {
     public static final int BLAST_DOWN = 70;
     /** The loser, sent flying: speed and flight. */
     public static final double THROW_SPEED = 3.2;
+    /**
+     * 4.8.1 (the owner, item 28: "the blocks should be destroyed, like directly, like where they're flying towards ... only stop when their
+     * momentum stops ... they just lay in the crater that they made"): a thrown body ploughs level through the blocks in its way: its
+     * speed (blocks a tick) is kept by {@link #PLOUGH_DRAG} a tick and loses {@link #breakCost} for each block it smashes; at
+     * {@link #PLOUGH_STOP} it is down, in its crater (server/ConquerorClash.plough). At most {@link #PLOUGH_MOST} ticks.
+     */
+    public static final double PLOUGH_DRAG = 0.93;
+    public static final double PLOUGH_STOP = 0.3;
+    public static final int PLOUGH_MOST = 80;
+
+    /** The speed a smashed block of {@code hardness} takes from the body (dirt 0.035, stone 0.065, obsidian-hard ones at most 0.17). */
+    public static double breakCost(double hardness) {
+        return 0.02 + 0.03 * Math.max(0.0, Math.min(5.0, hardness));
+    }
+
+    /**
+     * How far (blocks) a body thrown at {@code speed} ploughs through ground of {@code hardness} where it smashes {@code perBlock} blocks
+     * for each block it goes (0: open air).
+     */
+    public static double ploughed(double speed, double hardness, double perBlock) {
+        double v = speed;
+        double went = 0.0;
+        for (int tick = 0; tick < PLOUGH_MOST && v > PLOUGH_STOP; tick++) {
+            double moved = 0.0;
+            while (moved < v && v > PLOUGH_STOP) {
+                double step = Math.min(0.5, v - moved);
+                v -= breakCost(hardness) * perBlock * step;
+                moved += step;
+            }
+            went += moved;
+            v *= PLOUGH_DRAG;
+        }
+        return went;
+    }
     public static final int THROW_TICKS = 20;
     // 4.4.6: what follows the bar reaching a side (the shatter, the winner's cut-in, the bubble's explosion) is haki/ClashFinale's
 

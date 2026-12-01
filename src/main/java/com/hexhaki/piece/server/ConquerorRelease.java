@@ -402,8 +402,11 @@ public final class ConquerorRelease {
             // loser is: ConquerorClash.launch), the further the stronger the throw, then let down where there is room, felled
             // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket"): no more of the original's Impact launch here
             // (it held the body a few ticks, then threw it up 0.55 + 0.12 x speed blocks a tick: after the level flight, a rocket)
+            // 4.8.1 (the owner, item 28): ploughing through the blocks in its way until its momentum is spent (the stronger the throw, the
+            // faster it starts: as far as before in open air), down in its crater, a burst of dust
             int ticks = throughTicks(speed);
-            ConquerorClash.launch(level, body, away.f_82479_ * THROUGH_SPEED, away.f_82481_ * THROUGH_SPEED, ticks, Math.max(40, stun));
+            double start = THROUGH_SPEED * Math.sqrt(ticks / 15.0);
+            ConquerorClash.throwThrough(level, body, player, away.f_82479_ * start, away.f_82481_ * start, Math.max(40, stun));
         } catch (RuntimeException failure) {
             // a throw never stops the release
         }

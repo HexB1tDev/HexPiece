@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.8.0 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.8.1 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -49,7 +49,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.7 | item 26 continued: the children speak up (NpcBarks speaker "child": react, idle, rain, storm, night, shanks, haki, bounty, playerfell) (section 7m) | green (Build and Release, 6dfd25b) |
 | 4.7.8 | item 26 continued: "playerwon": a fighter felled by a player watched by a townsperson or a child within 16 (NpcBarks.died, 0.7) (section 7m) | green (Build and Release, 347309b) |
 | 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | green (Build and Release, d10204a) |
-| 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | pushed; check the runs |
+| 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | green (Build and Release, 645e3bf) |
+| 4.8.1 | the owner's item 28: the clash loser (and a release's thrown bodies) plough through blocks until their momentum is spent, a crater and lingering dust where they land; item 27's groundwork (font atlas, canvas rotate/tinted) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -294,6 +295,15 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    like fire, the fire going to the side of the player, sort of without touching that skin, obviously, just like to like demonstrate how
    epic this really is." (ui/ClashCutInView: the line and the name in a detailed display lettering, slanted along the band's tilt,
    burning in letter by letter with fire, the flames streaming toward the player's side of the card without touching the portrait.)
+28. THE OWNER right after item 27 (verbatim): "Also, another bug that I got to report is that I said I wanted the entities to go directly
+   horizontally and destroy a bunch of blocks on there, like when they go like forward. Currently, they're just being projected at
+   extreme speeds, but no blocks are being destroyed or anything. Like where the mob or entity that clashed with the player like is sent,
+   like the blocks should be destroyed, like directly, like where they're flying towards. You know what I mean? Like let's say a maximum
+   of like I don't know 15 blocks. I don't know, bro. Just I guess like only stop when their momentum stops. Not even a limit of blocks,
+   just like the momentum. When they actually stop, the blocks no longer get destroyed and they just lay in the crater that they made.
+   And make sure that is a small explosion where they landed, like just a dust explosion, like dust particles around where they crashed
+   that linger for a bit." (server/ConquerorClash.launch / ConquerorRelease.throwBack: the thrown body breaks the blocks in its path,
+   horizontally, for as long as its momentum lasts, then lies in its crater; a lingering dust burst where it lands.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -955,6 +965,22 @@ minimize lag and possible bugs"). One version a step, each released and green be
   them n of n + 2 times (roll-picked, as the rest). ~110 lines: pirates (crew, Devil Fruit, treasure, Marines, dream, bounty), Marines
   (patrol, why join, pirates about, justice, fruit users, off duty), townsfolk (work, pirates, Marines, strange things, dream, gossip),
   children (grown up, food, scared of, the sea, best friend, a story). NEXT: the owner's item 27 (the clash card's lettering).
+- 4.8.1 BUILT (item 28): ConquerorClash.throwThrough(level, body, owner, dx, dz, down): a Blast with an owner ploughs
+  (ConquerorClash.plough): half-block steps, smash() bursts (level event 2001) and tears (Scars.tear, Craters.REPAIR, mobGriefing obeyed,
+  the scars' budget) every block in the body's box, each costing ConquerorClashRules.breakCost(hardness) = 0.02 + 0.03 x min(5, hardness)
+  of the speed; an unbreakable block stops it; speed x PLOUGH_DRAG 0.93 a tick; down at PLOUGH_STOP 0.3 (or PLOUGH_MOST 80 ticks): lifted
+  only out of a block it could not break, Craters.open radius 1.6, CLOUD/POOF/LARGE_SMOKE burst, piece.gura.boom 0.7 at pitch 1.35,
+  Dust (DUST_TICKS 50: cloud and smoke every 3 ticks). Callers: the clash's loser (owner the winner, THROW_SPEED 3.2: ~15 blocks of
+  stone, ClashTests.plough) and ConquerorRelease.throwBack (owner the player, start THROUGH_SPEED x sqrt(ticks / 15)). The bubble's
+  wind blasts still fly through everything (no owner).
+- ITEM 27 IN PROGRESS (the clash card's lettering): DONE: tools/clash_font.py bakes Bangers (OFL, downloaded from
+  raw.githubusercontent.com/google/fonts/main/ofl/bangers/) into textures/gui/clash_font.png (rim copy top half, fill copy at FILL_V
+  512) and generates ui/ClashFont (CHARS as code points, U V W H X Y ADVANCE, CAP 41); UiCanvas.rotate(degrees) and tinted(id, u, v,
+  uw, vh, texW, texH, argb) (GuiCanvas: PoseStack Axis.f_252403_, RenderSystem.setShaderColor + blend; UiPreview: Graphics2D).
+  TO DO: ui/ClashCutInView: draw the line and the name with ClashFont glyphs along the band's tilt (rotate by atan(tilt)), burning in
+  letter by letter from the side the band came from (white-hot, a pop), flame tongues (outer red, orange, yellow core; c.shape in a
+  c.batch BEFORE the glyphs: shapes flush at the batch's end, texture blits draw at once) streaming toward the portrait's side and
+  clamped short of the portrait (picX + side x scale x 0.45), embers; render with tools/preview/CutInPreview.java and judge.
   CAREFUL: pushing while a run is going cancels the branch's running Build (4.7.1's was): wait for green, then push the next.
 - NEXT (in order): (1) DONE in 4.7.3 (above); left: the walk hand in hand, FEELINGS/BABY/BED. THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
   https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by
