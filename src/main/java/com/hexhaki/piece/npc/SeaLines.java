@@ -22,7 +22,16 @@ public final class SeaLines {
     public static final String PATH = "/assets/hexhaki/talk/standing.txt";
     public static final String[] SPEAKERS = {"pirate", "marine", "civilian"};
     public static final String[] SITUATIONS = {"greet", "who", "news", "invite", "insult", "kind", "chat", "topic0", "topic1", "topic2", "topic3",
-        "topic4", "topic5", "seaking", "brag", "joke", "advice", "rumours", "compliment", "drink"};
+        "topic4", "topic5", "seaking", "brag", "joke", "advice", "rumours", "compliment", "drink",
+        // 4.7.2 (the owner: "more like reactions to admirals, King of the Pirates, like the speech bubbles showing up for everyone"): said out
+        // loud when a player of some name comes near (server/NpcBarks), by who they are
+        "react"};
+    /**
+     * 4.7.2 (the owner: "more voice lines, more events"): what a fighter or a townsperson shouts in the world, whoever is near (band *):
+     * a fighter's battle cry, struck, a win, running, a comrade down; a townsperson's hurt and scared.
+     */
+    public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown"};
+    public static final String[] TOWN_EVENTS = {"hurt", "scared"};
 
     /** One line: whose, when, for which bands and tempers (empty: every one), its words. */
     public record Line(String speaker, String situation, Set<String> bands, Set<String> tempers, String text) {

@@ -225,6 +225,8 @@ public final class SeaTalkServer {
             : npc instanceof Child child ? child.look() : 0;
         PieceNetwork.sendTo(player, new S2CSeaTalk(npc.m_19879_(), c.given(), SeaTalk.title(c), c.temper().label, c.speaker().ordinal(), look,
             c.regard(), c.ally(), SeaTalk.tag(c), mode.ordinal(), page.line(), choices, labels));
+        // 4.7.2 (the owner: "the speech bubbles showing up for everyone, like when they say something"): said out loud, over its head
+        Bubbles.say(npc, page.line());
     }
 
     /** Ends the talk: the screen closed, the NPC free to go. */

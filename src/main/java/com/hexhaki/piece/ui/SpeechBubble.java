@@ -33,13 +33,41 @@ public final class SpeechBubble {
     private SpeechBubble() {
     }
 
-    /** {@code text} wrapped at word breaks to lines no wider than {@link #MAX_WIDTH} font pixels. */
+    /** 4.7.2: a long line's width (font pixels): more than two lines at {@link #MAX_WIDTH} is wrapped this wide. */
+    public static final int LONG_WIDTH = 170;
+    /** 4.7.2: the most lines a bubble shows (a longer speech is cut with an ellipsis). */
+    public static final int MOST_LINES = 7;
+
+    /** 4.7.2: how long {@code text} stays up (ticks): long enough to read it, by its length. */
+    public static int ticks(String text) {
+        int n = text == null ? 0 : text.length();
+        return Math.max(60, Math.min(260, 40 + Math.round(n * 2.4F)));
+    }
+
+    /**
+     * {@code text} wrapped at word breaks to lines no wider than {@link #MAX_WIDTH} font pixels; 4.7.2: a longer speech (more than two
+     * lines) wrapped {@link #LONG_WIDTH} wide, at most {@link #MOST_LINES} lines.
+     */
     public static List<String> wrap(String text) {
+        List<String> narrow = wrap(text, MAX_WIDTH);
+        if (narrow.size() <= 2) {
+            return narrow;
+        }
+        List<String> wide = wrap(text, LONG_WIDTH);
+        if (wide.size() > MOST_LINES) {
+            List<String> cut = new ArrayList<>(wide.subList(0, MOST_LINES));
+            cut.set(MOST_LINES - 1, cut.get(MOST_LINES - 1) + "...");
+            return cut;
+        }
+        return wide;
+    }
+
+    static List<String> wrap(String text, int maxWidth) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split(" ")) {
             String tried = line.length() == 0 ? word : line + " " + word;
-            if (line.length() > 0 && com.hexhaki.piece.wanted.PosterSheet.width(tried) > MAX_WIDTH) {
+            if (line.length() > 0 && com.hexhaki.piece.wanted.PosterSheet.width(tried) > maxWidth) {
                 out.add(line.toString());
                 line = new StringBuilder(word);
             } else {
@@ -58,7 +86,7 @@ public final class SpeechBubble {
                 String a = String.join(" ", java.util.Arrays.copyOfRange(words, 0, k));
                 String b = String.join(" ", java.util.Arrays.copyOfRange(words, k, words.length));
                 float worst = Math.max(com.hexhaki.piece.wanted.PosterSheet.width(a), com.hexhaki.piece.wanted.PosterSheet.width(b));
-                if (worst <= MAX_WIDTH && worst < best) {
+                if (worst <= maxWidth && worst < best) {
                     best = worst;
                     at = k;
                 }

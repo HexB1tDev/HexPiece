@@ -208,7 +208,9 @@ public final class TalkTests {
         SeaLines.use(lines);
         java.util.Set<String> speakers = new java.util.HashSet<>(java.util.Set.of(SeaLines.SPEAKERS));
         speakers.add("child"); // 4.2.8: a child's fear of a sea king
-        java.util.Set<String> situations = java.util.Set.of(SeaLines.SITUATIONS);
+        java.util.Set<String> situations = new java.util.HashSet<>(java.util.Set.of(SeaLines.SITUATIONS));
+        situations.addAll(java.util.List.of(SeaLines.FIGHTER_EVENTS)); // 4.7.2: shouted in the world (server/NpcBarks)
+        situations.addAll(java.util.List.of(SeaLines.TOWN_EVENTS));
         java.util.Set<String> distinct = new java.util.HashSet<>();
         for (SeaLines.Line line : lines.lines()) {
             Check.that(speakers.contains(line.speaker()) && situations.contains(line.situation()), "a known speaker and situation: " + line);
@@ -257,6 +259,21 @@ public final class TalkTests {
                 }
             }
         }
+        // 4.7.2 (the owner: "more voice lines, more events"): every fighter's temper has every fighter's shout, every townsperson's theirs,
+        // at least two ways each, whoever is near (band "n" stands for anyone: the shouts are written for every band)
+        for (String speaker : new String[] {"pirate", "marine", "civilian"}) {
+            String[] events = speaker.equals("civilian") ? SeaLines.TOWN_EVENTS : SeaLines.FIGHTER_EVENTS;
+            for (String temper : tempersOf(speaker)) {
+                for (String event : events) {
+                    Check.that(lines.find(speaker, event, "n", temper).size() >= 2, speaker + " " + temper + " shouts " + event + " two ways or more");
+                    Check.that(lines.find(speaker, event, "p5", temper).equals(lines.find(speaker, event, "n", temper)),
+                        speaker + " " + event + ": the same whoever is near");
+                }
+            }
+        }
+        // 4.7.2: a famous player is reacted to by who they are: the King of the Pirates, the Fleet Admiral, an Admiral (pirates in terror)
+        Check.that(!lines.find("civilian", "react", "p5", "timid").isEmpty() && !lines.find("marine", "react", "m5", "stern").isEmpty()
+            && !lines.find("pirate", "react", "m4", "rowdy").isEmpty(), "reactions to the greatest names");
         Check.that(sentences.size() >= 2000, "thousands of things said (" + sentences.size() + " distinct)");
         Check.that(lines.lines().size() >= 1000, "a thousand hand-written lines and more (" + lines.lines().size() + ")");
         // 4.3.3 (the owner: "more interactions"): the page of other things, from the first page, its answers, its way back

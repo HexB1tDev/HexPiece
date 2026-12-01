@@ -1370,3 +1370,249 @@ marine news m4 * | The newspapers count your honor: {figure}. The pirates count 
 marine kind m5 * | {figure} honor. You carry the whole Navy, {title}. Rest when you can.
 civilian news m1 * | The town crier read it out: a {title} with {figure} honor, here to protect us!
 civilian kind m2 * | {figure} honor, and you fixed our gate yourself. Thank you, {title}.
+
+# ================================================================== 4.7.2: REACT (said out loud when a player of some name walks by: server/NpcBarks)
+# (the owner: "more like reactions to admirals, King of the Pirates, like the speech bubbles showing up for everyone")
+pirate react p0 * | Oi, new blood on the docks. Keep your head down, rookie.
+pirate react p0 * | Ha! Look at that one. Not a single berry on their head.
+pirate react p0 rowdy | Fresh meat! Somebody buy the rookie a drink!
+pirate react p0 cunning | A nobody. For now. I'll remember the face.
+pirate react p0 loyal | Welcome to the life, kid. Stick with your crew.
+pirate react p1 * | Hey! That's the one off the posters!
+pirate react p1 * | {figure} berries walking right past us. Lucky the Marines aren't here.
+pirate react p1 rowdy | Dangerous, they call you! Ha! I like you already!
+pirate react p1 cunning | Wanted pirate at twelve o'clock. Mind your purse.
+pirate react p1 loyal | That's a real wanted pirate. Show some respect, boys.
+pirate react p2 * | That's a Super-Nova! The whole sea's been talking about them!
+pirate react p2 * | I saw that poster in three ports this week. {figure}!
+pirate react p2 rowdy | Make way, make way! New blood with a real bounty coming through!
+pirate react p2 cunning | A Super-Nova this far out. Something big's going on.
+pirate react p2 loyal | Super-Nova. Keep that crew close, they'll be hunting you now.
+pirate react p3 * | A Warlord... Don't stare. Don't you dare stare.
+pirate react p3 * | Bow your head, idiot. That's a Warlord.
+pirate react p3 rowdy | {figure} on one head! I'd never sleep again!
+pirate react p3 cunning | The government's own pirate. Smile, but keep your hand on your blade.
+pirate react p3 loyal | A Warlord. Even the Marines have to tip their caps to that one.
+pirate react p4 * | An Emperor of the Sea... here? Everybody, mind your manners!
+pirate react p4 * | My knees just gave out. That's an Emperor.
+pirate react p4 rowdy | Captain! CAPTAIN! An Emperor's walking our way!
+pirate react p4 cunning | Every crew in these waters pays that one tribute. Don't forget it.
+pirate react p4 loyal | An Emperor... I'd follow that flag to the end of the world.
+pirate react p5 * | The King of the Pirates... I'm looking at the King of the Pirates!
+pirate react p5 * | Kneel, you fools! The King of the Pirates walks among us!
+pirate react p5 rowdy | I'll tell my grandkids about today! If I live that long!
+pirate react p5 cunning | So the treasure was real. And that one found it.
+pirate react p5 loyal | The greatest pirate who ever lived. My whole life led to this moment.
+pirate react n * | Who's the drifter? No flag, no crew.
+pirate react n * | Keep an eye on the flagless one.
+pirate react n rowdy | Hey, drifter! You lost, or just looking for trouble?
+pirate react n cunning | No flag means no friends. Interesting.
+pirate react n loyal | A drifter. Every captain was one once.
+pirate react m4 * | A-an Admiral! Run! RUN FOR YOUR LIVES!
+pirate react m4 * | It's an Admiral! Nobody move... no, everybody RUN!
+pirate react m4 rowdy | Oh no. Oh no no no. That's an ADMIRAL!
+pirate react m4 cunning | An Admiral. I was never here. You never saw me.
+pirate react m4 loyal | Captain, forgive me... I can't fight THAT.
+pirate react m5 * | The Fleet Admiral! We're dead. We're all dead!
+pirate react m5 * | Don't look them in the eye. Don't even breathe.
+pirate react m5 rowdy | THE FLEET ADMIRAL! SCATTER! SCATTER!
+pirate react m5 cunning | The Fleet Admiral himself. Every bounty in this port just became a death sentence.
+pirate react m5 loyal | Tell the crew... tell them I ran. I'm sorry.
+marine react m0 * | Morning, sailor. Keep that uniform clean.
+marine react m0 * | Another fresh face on patrol. Stay sharp out there.
+marine react m0 dutiful | Shoulders back, recruit. The people are watching.
+marine react m0 stern | You call that a salute? We'll work on it.
+marine react m0 easy | Hey, new guy! Don't let the sergeant scare you.
+marine react m1 * | Lieutenant on deck!
+marine react m1 * | Good day, Lieutenant. All quiet on our watch.
+marine react m1 dutiful | Lieutenant! The patrol is on schedule, sir!
+marine react m1 stern | Lieutenant. Your squad's boots could use a polish.
+marine react m1 easy | Lieutenant! Coffee's fresh in the mess, if you want some.
+marine react m2 * | Captain, sir! Salute!
+marine react m2 * | Captain on the docks! Look lively!
+marine react m2 dutiful | Captain! It's an honor to serve with you!
+marine react m2 stern | The Captain's here. Straighten that line.
+marine react m2 easy | Captain! Heard you sank a pirate ship last week. Nice work!
+marine react m3 * | Vice Admiral! ATTENTION!
+marine react m3 * | A Vice Admiral... in person. Salute, you fools!
+marine react m3 dutiful | Vice Admiral, sir! It's the honor of my career!
+marine react m3 stern | Vice Admiral present. Every man at his post, now!
+marine react m3 easy | Whoa. A real Vice Admiral. My mom's never gonna believe this.
+marine react m4 * | ADMIRAL ON DECK! SALUTE!
+marine react m4 * | An Admiral! The pirates won't sleep tonight!
+marine react m4 dutiful | Admiral, sir! My life is yours to command!
+marine react m4 stern | The Admiral. Not a single mistake today, understood?
+marine react m4 easy | That's an Admiral. I think I forgot how to breathe.
+marine react m5 * | THE FLEET ADMIRAL! EVERYONE, ATTENTION!
+marine react m5 * | Fleet Admiral, sir! The whole Navy stands with you!
+marine react m5 dutiful | Fleet Admiral! Justice itself walks among us!
+marine react m5 stern | The Fleet Admiral. Stand straight. Breathe later.
+marine react m5 easy | I never thought I'd see the Fleet Admiral with my own eyes.
+marine react n * | Civilian, keep your distance from the patrol.
+marine react n * | No flag? Then mind your behavior in this town.
+marine react n dutiful | Stay safe, traveler. The Navy is watching these waters.
+marine react n stern | You. Drifter. I've got my eye on you.
+marine react n easy | Hey there, traveler. Need directions?
+civilian react p0 * | A pirate... a small one, at least.
+civilian react p0 * | Hide the valuables, there's a pirate about.
+civilian react p0 kind | A young pirate. I hope they find a better way.
+civilian react p0 timid | P-pirate! ...Oh. Just a little one.
+civilian react p0 gruff | Pirates. Every week, another one.
+civilian react p0 chatty | Ooh, a pirate! A real one! Not a famous one, but still!
+civilian react p0 shrewd | No bounty yet. Probably harmless. Probably.
+civilian react p1 * | That's the pirate from the poster! Get inside!
+civilian react p1 * | {figure} berries, and they're walking down OUR street.
+civilian react p1 kind | Even wanted pirates have mothers somewhere.
+civilian react p1 timid | Mother, close the shutters! A wanted pirate!
+civilian react p1 gruff | If they break anything, they're paying for it.
+civilian react p1 chatty | I've seen that face on a poster! Wait till I tell everyone!
+civilian react p1 shrewd | That bounty could buy this whole street.
+civilian react p2 * | A Super-Nova! In our town! What do they want here?
+civilian react p2 * | Don't look, don't look, just keep walking.
+civilian react p2 kind | Everyone says they're dangerous. They look tired to me.
+civilian react p2 timid | *ducks behind a barrel* Don't see me, don't see me...
+civilian react p2 gruff | Super-Nova or not, nobody's getting a free meal here.
+civilian react p2 chatty | Everyone's whispering about that one! Everyone!
+civilian react p2 shrewd | When Super-Novas show up, the Marines follow. Bad for business.
+civilian react p3 * | A Warlord... the government lets them do as they please.
+civilian react p3 * | That's a Warlord. Even the Marines leave them be.
+civilian react p3 kind | Pray they're in a good mood today.
+civilian react p3 timid | I can't move. My legs won't move.
+civilian react p3 gruff | Government pirates. What a world.
+civilian react p3 chatty | A Warlord! Here! Oh, my sister will be so jealous!
+civilian react p3 shrewd | A Warlord in port means a deal is being made somewhere.
+civilian react p4 * | An Emperor of the Sea... is our town under their flag now?
+civilian react p4 * | The Emperor! Quick, everyone, bow!
+civilian react p4 kind | They say an Emperor's flag keeps the other pirates away. Maybe we're safe now.
+civilian react p4 timid | *drops everything and hides* An Emperor! An EMPEROR!
+civilian react p4 gruff | Whole fleets answer to that one. Don't make them angry.
+civilian react p4 chatty | An Emperor of the Sea! In my lifetime! On my street!
+civilian react p4 shrewd | If an Emperor wants this town, no Navy on earth will stop them.
+civilian react p5 * | The King of the Pirates... it's really them!
+civilian react p5 * | The King of the Pirates is HERE! Somebody fetch the mayor!
+civilian react p5 kind | My father said this day would come. I wish he could see it.
+civilian react p5 timid | The King... the King of the Pirates looked at me. I'm going to faint.
+civilian react p5 gruff | Everything in the world changed because of that one. Everything.
+civilian react p5 chatty | The King of the Pirates! I have to touch their coat! No, no, I'll die!
+civilian react p5 shrewd | The whole world turned upside down when that one found the treasure.
+civilian react m0 * | Morning, sailor. Thank you for the patrols.
+civilian react m0 * | A young Marine. Stay safe out there.
+civilian react m0 kind | You look hungry, dear. Come by the bakery later.
+civilian react m0 timid | Oh! A Marine. Good. Good, that's good.
+civilian react m0 gruff | Another kid in a uniform. Hope they're up for it.
+civilian react m0 chatty | The Navy's out early today! Busy busy!
+civilian react m0 shrewd | Recruits on patrol. Must be quiet seas.
+civilian react m1 * | Good day, Lieutenant!
+civilian react m1 * | A Lieutenant! We feel safer already.
+civilian react m1 kind | Thank you for keeping the pirates away, Lieutenant.
+civilian react m1 timid | L-Lieutenant, sir! I didn't do anything!
+civilian react m1 gruff | Lieutenant. The harbor needs more patrols, tell your Captain.
+civilian react m1 chatty | Lieutenant! Did you catch the pirate who stole my neighbor's goat?
+civilian react m1 shrewd | A Lieutenant in town. Pirates must be close.
+civilian react m2 * | A Navy Captain! The town is honored.
+civilian react m2 * | With a Captain here, no pirate would dare.
+civilian react m2 kind | Captain! Will you stay for supper? We insist!
+civilian react m2 timid | A C-Captain! I'll stay out of the way!
+civilian react m2 gruff | About time the Navy sent someone with rank.
+civilian react m2 chatty | Captain! Captain! Is it true you fought a sea king?
+civilian react m2 shrewd | A Captain this far out. Something's brewing.
+civilian react m3 * | A Vice Admiral in our little town!
+civilian react m3 * | Children, look! A real Vice Admiral!
+civilian react m3 kind | Someone hang the flags! A Vice Admiral is visiting!
+civilian react m3 timid | *bows so low they nearly fall over*
+civilian react m3 gruff | A Vice Admiral. Hm. Maybe they'll finally fix the docks.
+civilian react m3 chatty | A Vice Admiral! I'm going to tell everyone I shook their hand! I didn't, but I will!
+civilian react m3 shrewd | When Vice Admirals come to town, prices go up.
+civilian react m4 * | An Admiral... the strongest the Navy has!
+civilian react m4 * | Justice walks among us today.
+civilian react m4 kind | Even the sea seems calmer with an Admiral here.
+civilian react m4 timid | An Admiral! I- I have to sit down.
+civilian react m4 gruff | An Admiral. No pirate's coming near this town for a year.
+civilian react m4 chatty | An Admiral! They can freeze the sea, you know! Or was it light? One of those!
+civilian react m4 shrewd | An Admiral in port. Whatever's coming, it's big.
+civilian react m5 * | The Fleet Admiral! The whole world's justice, right here!
+civilian react m5 * | Bow, everyone! It's the Fleet Admiral!
+civilian react m5 kind | I'll remember this day forever. The Fleet Admiral smiled at us.
+civilian react m5 timid | The F-Fleet Admiral... I'm not worthy, I'm not worthy...
+civilian react m5 gruff | The Fleet Admiral himself. Whatever happens next, it's history.
+civilian react m5 chatty | THE FLEET ADMIRAL! Grandma! GRANDMA, COME LOOK!
+civilian react m5 shrewd | The Fleet Admiral doesn't leave headquarters for nothing.
+civilian react n * | A traveler? Welcome to town.
+civilian react n * | New face. Where'd you sail in from?
+civilian react n kind | Good day, stranger! The inn has warm beds.
+civilian react n timid | Oh! A stranger. H-hello.
+civilian react n gruff | Strangers. Watch your step here.
+civilian react n chatty | A traveler! Tell me everything! Where are you from?
+civilian react n shrewd | No flag, no trouble. Hopefully.
+
+# ================================================================== 4.7.2: EVENTS (shouted in the world, whoever is near: server/NpcBarks)
+pirate battle * * | Your head's worth a fortune!
+pirate battle * * | Cut 'em down!
+pirate battle * rowdy | Ha! Finally, a real fight!
+pirate battle * rowdy | Come on! Come ON!
+pirate battle * cunning | Nothing personal. It's business.
+pirate battle * cunning | Strike first, ask questions never.
+pirate battle * loyal | For the captain!
+pirate battle * loyal | Nobody touches my crew!
+pirate struck * * | Argh! You'll pay for that!
+pirate struck * * | Gah! Lucky shot!
+pirate struck * rowdy | That all you've got?!
+pirate struck * cunning | Tch. Sloppy of me.
+pirate struck * loyal | I've had worse! Keep fighting!
+pirate victory * * | Ha! Who's next?
+pirate victory * * | That's how pirates do it!
+pirate victory * rowdy | Too easy! Somebody give me a real fight!
+pirate victory * cunning | Check their pockets.
+pirate victory * loyal | For the captain. Always for the captain.
+pirate flee * * | RUN! It's hopeless!
+pirate flee * * | I'm not dying here!
+pirate flee * rowdy | Nope! Nope! I'm out!
+pirate flee * cunning | Live today, steal tomorrow!
+pirate flee * loyal | Retreat! Tell the captain!
+pirate allydown * * | Man down! Avenge them!
+pirate allydown * * | No! They got one of ours!
+pirate allydown * rowdy | You killed my drinking buddy! You're DEAD!
+pirate allydown * cunning | One less share to split... but still. You'll pay.
+pirate allydown * loyal | Brother! ...I'll make them pay, I swear it!
+marine battle * * | In the name of justice!
+marine battle * * | Pirate scum! Surrender!
+marine battle * dutiful | Hold the line! For the Navy!
+marine battle * dutiful | By order of the World Government, stand down!
+marine battle * stern | You had your chance to run.
+marine battle * stern | Formation! Now!
+marine battle * easy | Aw, man, I just finished lunch. Fine!
+marine battle * easy | Okay, okay, justice time!
+marine struck * * | Ngh! Stand firm!
+marine struck * * | Is that all, pirate?
+marine struck * dutiful | I won't fall! Not while I wear this coat!
+marine struck * stern | I've taken worse in training.
+marine struck * easy | Ow! Okay, that one hurt!
+marine victory * * | Justice is served.
+marine victory * * | Target subdued!
+marine victory * dutiful | Another one for the prison ships.
+marine victory * stern | Pathetic. Next.
+marine victory * easy | Phew! Somebody write that in the report!
+marine flee * * | Fall back! Regroup!
+marine flee * * | We need reinforcements!
+marine flee * dutiful | Fall back and protect the civilians!
+marine flee * stern | Tactical retreat! That's an order!
+marine flee * easy | Nope! Calling for backup! Lots of backup!
+marine allydown * * | Man down! Medic!
+marine allydown * * | They got him! Close ranks!
+marine allydown * dutiful | You'll answer for that, pirate!
+marine allydown * stern | Leave him. Finish the job first.
+marine allydown * easy | Hey! HEY! That's my friend!
+civilian hurt * * | Ow! Please, stop!
+civilian hurt * * | Help! Somebody help!
+civilian hurt * kind | Why would you do that? I never hurt anyone!
+civilian hurt * timid | Ah! I'm sorry! I'm sorry, whatever I did!
+civilian hurt * gruff | Hey! You'll pay for that!
+civilian hurt * chatty | OW! Marines! MARINES! Somebody call the Marines!
+civilian hurt * shrewd | That's assault! I know my rights!
+civilian scared * * | A fight! Run!
+civilian scared * * | Get the children indoors!
+civilian scared * kind | Everyone, inside! Quickly, quickly!
+civilian scared * timid | Oh no, oh no, oh no!
+civilian scared * gruff | Not again! Every week with these fights!
+civilian scared * chatty | They're fighting! Right here! Somebody do something!
+civilian scared * shrewd | Close the shop! Lock it up! Now!

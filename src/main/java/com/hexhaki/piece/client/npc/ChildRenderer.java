@@ -53,6 +53,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         pose.m_85841_(size, size, size);
         super.m_7392_(child, yaw, partial, pose, buffers, light);
         pose.m_85849_();
+        Bubbles.draw(child, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
 
     static final class Blink extends RenderLayer<Child, PlayerModel<Child>> {

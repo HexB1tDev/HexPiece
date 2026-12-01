@@ -1,0 +1,72 @@
+package com.hexhaki.piece.client.npc;
+
+import com.hexhaki.piece.network.S2CBubble;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.7.2: what each NPC near is saying out loud (network/S2CBubble), drawn over its head by its renderer (SeaFighterRenderer,
+ * CivilianRenderer, ChildRenderer: {@link #draw}) as a speech bubble (BubbleDraw), for as long as the server gave it.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class Bubbles {
+    record Said(String text, long start, int ticks) {
+    }
+
+    private static final Map<Integer, Said> SAID = new HashMap<>();
+    private static long clock;
+
+    private Bubbles() {
+    }
+
+    public static void accept(S2CBubble message) {
+        SAID.put(message.entity(), new Said(message.text(), clock, message.ticks()));
+    }
+
+    /** Whether {@code entity} is saying something now. */
+    public static boolean saying(Entity entity) {
+        Said s = SAID.get(entity.m_19879_());
+        return s != null && clock - s.start() < s.ticks();
+    }
+
+    /** {@code entity}'s bubble, if it is saying something (its renderer calls this with the pose at its feet). */
+    static void draw(Entity entity, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        Said s = SAID.get(entity.m_19879_());
+        if (s == null) {
+            return;
+        }
+        float age = clock - s.start() + partial;
+        if (age > s.ticks()) {
+            return;
+        }
+        BubbleDraw.draw(entity, s.text(), age, s.ticks(), partial, pose, buffers, light);
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (Minecraft.m_91087_().m_91104_()) {
+            return; // paused
+        }
+        clock++;
+        if (!SAID.isEmpty() && clock % 100 == 0) {
+            SAID.values().removeIf(s -> clock - s.start() > s.ticks() + 20);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        SAID.clear();
+    }
+}

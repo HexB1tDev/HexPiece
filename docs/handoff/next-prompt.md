@@ -22,13 +22,10 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.7.1's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
-them in next-ai-4.4.9.md section 1's table.
-(1b) FIRST BUILD: the owner's item 25 (next-ai-4.4.9.md section 2): the ROMANCE choices are gone from the NPC talk menu ("You can no
-longer kiss NPCs"). Nobody removed them on purpose; the code is in npc/SeaTalk.java (~341, ~965), npc/SeaBonds, server/FamilyServer:
-find why they no longer show and restore them exactly as 4.2.0 made them; render the menu; release 4.7.2. (4.7.0 fixed the clash's dropped taps: the owner could never win a clash; a player-vs-player clash was mastery alone.)
-(2) The owner's word in game (Shanks in 4.6.5-4.6.9, the forms 4.6.7, the body lock and throws 4.6.9); write it verbatim into the
-handoff, then do it. Still asked of the owner: idle moves remade for Shanks's one straight arm, or skip (they have not answered).
+(1) Check 4.7.2's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1.
+(2) THE SOLE MISSION (the owner's items 25, 26; next-ai-4.4.9.md section 7m): the NPC talk's immersion: HexGhoul's Romance tab ported
+(kiss, hug, flirt, partner talk, hand in hand; HexGhoul's own gestures), then many more lines and reactions in every talk choice, then
+more events. Nothing else until the owner says otherwise.
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
 a player's clip on him; JUDGE THE BODY in every render, the owner: "Have you seen the fucking body"): a MAN, the wide arms, 2.0 blocks tall (the owner chose it from four renders: never
 make him bigger again unless asked), no left arm, Gryphon; his Conqueror's Haki answers a player's charge (server/ShanksHaki,
@@ -48,5 +45,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.7.2 next, then 4.7.3; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.7.3 next, then 4.7.4; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

@@ -1,0 +1,234 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.PieceProfile;
+import com.hexhaki.piece.Standing;
+import com.hexhaki.piece.npc.Civilian;
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.npc.SeaLines;
+import com.hexhaki.piece.npc.SeaTalk;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.7.2 (the owner: "more voice lines, more events, more like reactions to admirals, King of the Pirates, like the speech bubbles showing
+ * up for everyone, like when they say something ... I want this to be the most immersive fucking mod in the entire world"): the sea's
+ * people speak up in the world, out loud (server/Bubbles: a speech bubble everyone near sees), from talk/standing.txt (npc/SeaLines):
+ * <ul>
+ *   <li>REACT: a player of some name walking by: the pirates, Marines and townsfolk within {@link #REACH} react to who they are (their
+ *       rank band: a King of the Pirates with awe, an Admiral with salutes from Marines and terror from pirates, a nobody now and then
+ *       with a word), a Marine saluting an officer from Captain up; each NPC once in {@link #AGAIN} for the same player, one at a time.</li>
+ *   <li>EVENTS: a fighter's battle cry, struck, its foe down, running for its life, a comrade fallen near it; a townsperson hurt, or
+ *       scared by a fight near it; each NPC at most once in {@link #GAP}.</li>
+ * </ul>
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class NpcBarks {
+    /** How near a player an NPC reacts to them (blocks), and how often a player is looked at (ticks). */
+    static final double REACH = 10.0;
+    static final int LOOK_EVERY = 30;
+    /** The same NPC reacts to the same player again only after this (ticks: 5 minutes). */
+    static final long AGAIN = 6000;
+    /** A player is reacted to at most this often by anyone (ticks): one voice at a time. */
+    static final long PLAYER_GAP = 100;
+    /** An NPC shouts again only after this (ticks). */
+    static final long GAP = 80;
+
+    static final Map<String, Long> SEEN = new HashMap<>();
+    static final Map<UUID, Long> LAST = new HashMap<>();
+    static final Map<Integer, Long> NEXT = new HashMap<>();
+
+    private NpcBarks() {
+    }
+
+    /** How likely a player of band level {@code level} (0..5) is reacted to on a look: a nobody now and then, the famous always. */
+    static double chance(int level, boolean drifter) {
+        if (drifter) {
+            return 0.06;
+        }
+        return switch (Math.max(0, Math.min(5, level))) {
+            case 0 -> 0.06;
+            case 1 -> 0.2;
+            case 2 -> 0.45;
+            case 3 -> 0.8;
+            default -> 1.0;
+        };
+    }
+
+    /** {@code npc} shouts its {@code event} line (chance {@code chance}), unless it spoke a moment ago. */
+    public static void event(LivingEntity npc, String event, double chance) {
+        try {
+            if (!(npc.m_9236_() instanceof ServerLevel level) || npc instanceof com.hexhaki.piece.npc.Shanks) {
+                return;
+            }
+            long now = level.m_46467_();
+            Long next = NEXT.get(npc.m_19879_());
+            if (next != null && now < next || npc.m_217043_().m_188500_() >= chance) {
+                return;
+            }
+            String speaker = speaker(npc);
+            if (speaker == null) {
+                return;
+            }
+            List<String> lines = SeaLines.get().find(speaker, event, "n", temper(npc, speaker));
+            if (lines.isEmpty()) {
+                return;
+            }
+            NEXT.put(npc.m_19879_(), now + GAP);
+            Bubbles.say(npc, lines.get(npc.m_217043_().m_188503_(lines.size())));
+        } catch (RuntimeException failure) {
+            // words never stop the game
+        }
+    }
+
+    /** "pirate", "marine", "civilian", or null (a child, anyone else). */
+    static String speaker(LivingEntity npc) {
+        if (npc instanceof SeaFighter fighter) {
+            return fighter.faction() == Faction.MARINE ? "marine" : "pirate";
+        }
+        return npc instanceof Civilian ? "civilian" : null;
+    }
+
+    /** Its temper as standing.txt names it (as npc/SeaTalk takes it: its seed, its uuid's hash). */
+    static String temper(LivingEntity npc, String speaker) {
+        SeaTalk.Speaker who = speaker.equals("marine") ? SeaTalk.Speaker.MARINE : speaker.equals("pirate") ? SeaTalk.Speaker.PIRATE
+            : SeaTalk.Speaker.CIVILIAN;
+        return SeaTalk.Temper.of(who, npc.m_20148_().hashCode()).name().toLowerCase(Locale.ROOT);
+    }
+
+    /** A comrade fallen: the nearest of its side near it cries out. */
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof SeaFighter fallen) || !(fallen.m_9236_() instanceof ServerLevel level)
+            || fallen instanceof com.hexhaki.piece.npc.Shanks) {
+            return;
+        }
+        SeaFighter nearest = null;
+        double best = 14.0 * 14.0;
+        for (SeaFighter other : level.m_6443_(SeaFighter.class, fallen.m_20191_().m_82400_(14.0),
+            o -> o != fallen && o.m_6084_() && o.faction() == fallen.faction())) {
+            double d = other.m_20280_(fallen);
+            if (d < best) {
+                best = d;
+                nearest = other;
+            }
+        }
+        if (nearest != null) {
+            event(nearest, "allydown", 0.85);
+        }
+    }
+
+    /** Every {@link #LOOK_EVERY} ticks: the players near the sea's people, reacted to by who they are. */
+    @SubscribeEvent
+    public static void tick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
+            return;
+        }
+        long now = level.m_46467_();
+        if (now % LOOK_EVERY != 0) {
+            return;
+        }
+        try {
+            for (ServerPlayer player : level.m_6907_()) {
+                if (!player.m_6084_() || player.m_5833_()) {
+                    continue;
+                }
+                Long last = LAST.get(player.m_20148_());
+                if (last != null && now - last < PLAYER_GAP) {
+                    continue;
+                }
+                react(level, player, now);
+            }
+            if (now % 2400 == 0) {
+                SEEN.values().removeIf(t -> now - t > AGAIN);
+                NEXT.values().removeIf(t -> t < now);
+            }
+        } catch (RuntimeException failure) {
+            // words never stop the game
+        }
+    }
+
+    /** The nearest of the sea's people near {@code player} that has not yet reacted to them reacts, by who they are. */
+    static void react(ServerLevel level, ServerPlayer player, long now) {
+        PieceProfile profile = ProfileServer.of(player);
+        Standing standing = new Standing(profile.faction(), profile.renown());
+        boolean drifter = !profile.faction().choice();
+        if (player.m_217043_().m_188500_() >= chance(standing.level(), drifter)) {
+            return;
+        }
+        String band = standing.band();
+        AABB around = player.m_20191_().m_82400_(REACH);
+        LivingEntity chosen = null;
+        String chosenSpeaker = null;
+        double best = REACH * REACH;
+        for (LivingEntity npc : level.m_6443_(LivingEntity.class, around, e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian)
+            && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+            String speaker = speaker(npc);
+            if (speaker == null || SEEN.containsKey(npc.m_20148_() + player.m_20148_().toString())) {
+                continue;
+            }
+            if (npc instanceof SeaFighter fighter && (fighter.busy() && !(speaker.equals("pirate") && standing.admiral()))) {
+                continue;
+            }
+            if (npc instanceof Civilian civilian && civilian.running()) {
+                continue;
+            }
+            // a fighter of the other side reacts only in terror (a pirate before an Admiral): else it fights, it doesn't talk
+            if (speaker.equals("pirate") && profile.faction() == Faction.MARINE && !standing.admiral()) {
+                continue;
+            }
+            if (speaker.equals("marine") && profile.faction() == Faction.PIRATE) {
+                continue;
+            }
+            Long next = NEXT.get(npc.m_19879_());
+            if (next != null && now < next) {
+                continue;
+            }
+            double d = npc.m_20280_(player);
+            if (d < best) {
+                best = d;
+                chosen = npc;
+                chosenSpeaker = speaker;
+            }
+        }
+        if (chosen == null) {
+            return;
+        }
+        List<String> lines = SeaLines.get().find(chosenSpeaker, "react", band, temper(chosen, chosenSpeaker));
+        if (lines.isEmpty()) {
+            return;
+        }
+        String line = SeaLines.fill(lines.get(chosen.m_217043_().m_188503_(lines.size())), standing, "");
+        SEEN.put(chosen.m_20148_() + player.m_20148_().toString(), now);
+        LAST.put(player.m_20148_(), now);
+        NEXT.put(chosen.m_19879_(), now + GAP);
+        if (chosen instanceof SeaFighter fighter) {
+            // a Marine salutes an officer from Captain up
+            boolean salute = chosenSpeaker.equals("marine") && profile.faction() == Faction.MARINE && standing.level() >= 2;
+            fighter.greet(player, salute ? Gesture.SALUTE : Gesture.NONE);
+        } else if (chosen instanceof Civilian civilian) {
+            civilian.glance(player);
+        }
+        Bubbles.say(chosen, line);
+    }
+
+    @SubscribeEvent
+    public static void stopping(ServerStoppingEvent event) {
+        SEEN.clear();
+        LAST.clear();
+        NEXT.clear();
+    }
+}

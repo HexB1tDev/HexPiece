@@ -18,14 +18,28 @@ public class BubblePreview {
     public static void main(String[] args) throws Exception {
         int scale = 3;
         List<String> all = new ArrayList<>();
-        for (String[] set : ShanksRules.LINES) {
-            for (String l : set) {
-                all.add(l);
+        if (args.length > 1 && args[1].equals("long")) {
+            // 4.7.2: what the sea's people say out loud (talk lines and reactions: long ones wrap wider, at most 7 lines)
+            all.add("Ha! A fresh one! No bounty yet? Don't worry, kid, the Marines will get round to you.");
+            all.add("The King of the Pirates... I'm looking at the King of the Pirates!");
+            all.add("ADMIRAL ON DECK! SALUTE!");
+            all.add("Your poster's up on the board in the last port. Terrible drawing. Good number.");
+            all.add("An Emperor of the Sea... is our town under their flag now?");
+            all.add("Cut 'em down!");
+            all.add("Welcome to the sea, rookie. Everyone starts with nothing. Even the Emperors did. Stick close to your crew and you'll live"
+                + " long enough to earn a bounty, and maybe one day they'll print your face on every wall from here to the Grand Line.");
+            all.add("THE FLEET ADMIRAL! Grandma! GRANDMA, COME LOOK!");
+            all.add("Ow! Please, stop!");
+        } else {
+            for (String[] set : ShanksRules.LINES) {
+                for (String l : set) {
+                    all.add(l);
+                }
             }
         }
         int cols = 3;
-        int cw = 420;
-        int ch = 120;
+        int cw = 600;
+        int ch = args.length > 1 && args[1].equals("long") ? 210 : 120;
         int rows = (all.size() + cols - 1) / cols + 1;
         BufferedImage img = new BufferedImage(cols * cw, rows * ch, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();

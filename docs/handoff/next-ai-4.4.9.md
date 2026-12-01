@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.1 is the newest: section 7l; 4.7.2 next)
+## 1. Where things stand (4.7.2 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -40,7 +40,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
 | 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
 | 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | Build #398, Release #261: GREEN |
-| 4.7.1 | the owner's item 24: no rocket at the clash's end (attacker-less blow, no delayed Impact lift, no rising while down), the clash centred between the eyes, one explosion (section 7l) | pushed at the stop (90%+ of 5 h); runs NOT checked |
+| 4.7.1 | the owner's item 24: no rocket at the clash's end (attacker-less blow, no delayed Impact lift, no rising while down), the clash centred between the eyes, one explosion (section 7l) | Release #262 GREEN; Build #400 cancelled by the handoff push, Build #401 (same code + docs) GREEN |
+| 4.7.2 | the owner's item 26 begun: speech bubbles over every NPC for everyone near (talk lines said out loud), reactions to a player's rank, event barks (section 7m) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -265,6 +266,18 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    why the romance choices no longer show in the talk menu (client/npc/SeaTalkScreen + npc/SeaTalk's option list: who "can" since 4.5.1's
    ranks and sides, the regard, the menu's pages), restore them exactly as they were in 4.2.0 (kissing and the rest), render the talk
    menu with them (tools/ui_preview.py / UiPreview) and release.
+   THE OWNER, next (verbatim, voice-typed: "Hex Google" = HexGhoul): "It's just copying the Romance tab from Hex Google, bro. That's all it
+   takes. It's just copying, adapting it. The animations are already built. You just have to copy them."
+   (So: HexGhoul's Romance tab (kissing and the rest, its animations) copied into HexPiece's NPC talk menu and adapted. HexPiece never had
+   it: its 4.2.0 romance was only COURT/PROPOSE/FAMILY; "Kiss" in this repo is only HexGhoul's allowlist note, 4.1.15's kiss in the rain.)
+
+26. THE OWNER, the next day (verbatim): "Carry on." Then (verbatim): "We also have to add more messages and more reactions to literally
+   everything in the tab. This is your mission for today and sole mission that you're going to continue. It is simply just adding more
+   voice lines, more events, more like reactions to admirals, King of the Pirates, like the speech bubbles showing up for everyone, like
+   when they say something or whatever. I want this to be the most immersive fucking mod in the entire world, you understand that?"
+   (THE SOLE MISSION until the owner says otherwise: the NPC talk's immersion: HexGhoul's Romance tab (item 25), many more lines and
+   reactions to everything in the talk tab, more events, NPCs reacting to Admirals / Fleet Admirals / Emperors / the King of the Pirates,
+   speech bubbles over NPCs seen by everyone near whenever they say something. Section 7m.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -862,6 +875,32 @@ minimize lag and possible bugs"). One version a step, each released and green be
   (endAt + 3, 7, 12) are gone: the centre's and the loser's only. NOT rendered (Minecraft's renderer); NOT seen in game.
 - HIS TAG (the owner: "Shanks should have the title of Emperor of the Sea, like in red"): Shanks.setup names him Shanks.tag() ("☠
   Emperor Of The Sea ") in red + "Shanks" (as NameTitles does a pirate player's).
+
+### 7m. THE SOLE MISSION (the owner's items 25, 26): the NPC talk's immersion
+- 4.7.2 BUILT: SPEECH BUBBLES FOR EVERYONE: network/S2CBubble (46, PROTOCOL 37: entity, text (S2CSeaTalk.text), ticks), server/Bubbles.say
+  (PieceNetwork.around: everyone tracking it), client/npc/Bubbles (by entity id, a clock), drawn by SeaFighterRenderer (every fighter;
+  Shanks's own synced lines when it says nothing else), CivilianRenderer (new m_7392_), ChildRenderer through client/npc/BubbleDraw.
+  ui/SpeechBubble: ticks(text) 60..260 by length; wrap(): two balanced lines at 116 px, else 170 px wide, at most 7 lines ("...").
+  SeaTalkServer.send says every page's line out loud (Bubbles.say). REACTIONS AND EVENTS: server/NpcBarks: every 30 ticks a player not
+  reacted to within 100 ticks, chance by their band level (0 6%, 1 20%, 2 45%, 3 80%, 4-5 always; a drifter 6%): the nearest
+  SeaFighter/Civilian within 10 (not Shanks, not fighting or running unless a pirate before an Admiral; never a fighter of the other
+  side, except a pirate's terror of an Admiral) not seen with them in 6000 ticks says a "react" line (standing.txt, by their band and
+  its temper; a Marine SALUTEs an officer from Captain up: SeaFighter.greet; a townsperson looks: Civilian.glance). event(npc, event,
+  chance): an NPC's shout at most every 80 ticks: SeaFighter battle (a new foe, 0.5), struck (0.35), victory (its foe dead near it, 0.8),
+  flee (1.0); LivingDeathEvent: the nearest of its side within 14 "allydown" (0.85); Civilian hurt (0.7), scared (a fight near it, 0.4).
+  SeaLines.SITUATIONS + "react" (every speaker, band, temper covered, TalkTests), FIGHTER_EVENTS, TOWN_EVENTS (band *; every temper two
+  ways, TalkTests). ~250 new lines in standing.txt. RENDER: docs/images/npc-bubbles-4.7.2.png (long speeches wrap wide; the sheet's
+  tall bubble overlaps the one above it: the sheet only). The in-world bubbles NOT rendered (Minecraft's renderer).
+- NEXT (in order): (1) THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
+  https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by
+  regard: STRANGER/WARM/CLOSE_FLIRT, NOT_TYPE, per HexGhoul's 12 tempers; partner topics LOVE, MET, FUTURE, JEALOUS, DANGER, SWEET,
+  FEELINGS, BABY, BED; kissed(), hugged()), server/HumanTalk (the romance page "Be sweet to NAME. (romance)": I love you, Kiss, Hug, Talk
+  about us, a walk hand in hand, the ring, Back; a kiss: the NPC walks up and plays its KISS gesture then KISSED, its line), npc/EtoGesture
+  (KISS, BLUSH, KISSED, HUG, HAND, PECK...) posed in client/animation (EtoPose, MoodKissPose: never an arm raised across the face).
+  Map HexGhoul's 12 tempers to HexPiece's (pirate ROWDY~BOLD/PLAYFUL, CUNNING~SARCASTIC/FLIRTY, LOYAL~KIND/ROMANTIC; marine DUTIFUL~STOIC,
+  STERN~GRUMPY, EASY~CHEERFUL; civilian KIND, TIMID~SHY/NERVOUS, GRUFF~GRUMPY, CHATTY~CHEERFUL, SHREWD~SARCASTIC), port the gestures into
+  npc/Gesture + GesturePose, render every one (judge the body). (2) More lines in every talk choice (standing.txt: the owner's "more
+  messages and more reactions to literally everything in the tab"). (3) More events.
 
 ## 5. This session's tools and how-tos
 

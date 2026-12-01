@@ -179,7 +179,11 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             pose.m_85841_(SHANKS_WIDTH, SHANKS_HEIGHT, SHANKS_WIDTH);
             this.drawn(fighter, yaw, partial, pose, buffers, light);
             pose.m_85849_();
-            // 4.6.9: his speech bubble (npc/ShanksRules' lines: threatened, struck, after a clash)
+            // 4.6.9: his speech bubble (npc/ShanksRules' lines: threatened, struck, after a clash); 4.7.2: or what he says out loud
+            if (Bubbles.saying(fighter)) {
+                Bubbles.draw(fighter, partial, pose, buffers, light);
+                return;
+            }
             com.hexhaki.piece.npc.Shanks s = (com.hexhaki.piece.npc.Shanks) fighter;
             String said = com.hexhaki.piece.npc.ShanksRules.line(s.bubble());
             if (said != null && fighter.m_9236_() != null) {
@@ -189,6 +193,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             return;
         }
         this.drawn(fighter, yaw, partial, pose, buffers, light);
+        Bubbles.draw(fighter, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
 
     void drawn(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {

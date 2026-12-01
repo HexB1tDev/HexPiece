@@ -453,6 +453,23 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return false;
     }
 
+    /** 4.7.2: turns to {@code other} and does {@code gesture} now (a salute to a great officer: server/NpcBarks). */
+    public void greet(LivingEntity other, Gesture gesture) {
+        if (this.foe != null || this.move != null || this.m_9236_() == null) {
+            return;
+        }
+        this.face(other);
+        this.f_20885_ = this.f_20883_;
+        if (gesture != null && gesture != Gesture.NONE) {
+            this.setGesture(gesture, this.m_9236_().m_46467_());
+        }
+    }
+
+    /** 4.7.2: whether it is fighting or running now (no words of greeting then). */
+    public boolean busy() {
+        return this.foe != null || this.move != null || this.runFrom != null;
+    }
+
     void face(LivingEntity target) {
         double dx = target.m_20185_() - this.m_20185_();
         double dz = target.m_20189_() - this.m_20189_();
@@ -477,12 +494,18 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
             return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
+            if (!this.foe.m_6084_() && this.foe.m_20280_(this) < 24.0 * 24.0) {
+                com.hexhaki.piece.server.NpcBarks.event(this, "victory", 0.8); // 4.7.2: its foe down
+            }
             this.foe = null;
         }
         if (--this.retarget <= 0) {
             this.retarget = 10;
             LivingEntity found = this.findFoe();
             if (found != null) {
+                if (found != this.foe) {
+                    com.hexhaki.piece.server.NpcBarks.event(this, "battle", 0.5); // 4.7.2: its battle cry
+                }
                 this.foe = found;
             }
         }
@@ -590,6 +613,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
 
     /** 4.2.7: it runs from {@code from} for its life (TERROR_RUN ticks; again while they are near), fighting no one. */
     public void flee(LivingEntity from, long now) {
+        if (this.runFrom != from) {
+            com.hexhaki.piece.server.NpcBarks.event(this, "flee", 1.0); // 4.7.2: running for its life
+        }
         this.runFrom = from;
         this.runUntil = now + TERROR_RUN;
         this.foe = null;
@@ -1062,6 +1088,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         boolean hurt = super.m_6469_(source, amount);
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.foeOrRevenge(attacker)) {
             this.foe = attacker;
+        }
+        if (hurt && this.m_6084_() && source.m_7639_() instanceof LivingEntity attacker && attacker != this) {
+            com.hexhaki.piece.server.NpcBarks.event(this, "struck", 0.35); // 4.7.2: struck
         }
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && this.dreads(attacker) && this.m_9236_() != null) {
             this.flee(attacker, this.m_9236_().m_46467_()); // 4.2.7: struck by an Admiral, it runs

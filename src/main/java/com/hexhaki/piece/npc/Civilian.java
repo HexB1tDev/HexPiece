@@ -127,6 +127,9 @@ public class Civilian extends PathfinderMob {
             // a fight near it: it runs from the one fighting
             AABB around = this.m_20191_().m_82400_(CivilianRules.FIGHT_NEAR);
             for (SeaFighter fighter : level.m_6443_(SeaFighter.class, around, SeaFighter::fighting)) {
+                if (this.runFrom == null) {
+                    com.hexhaki.piece.server.NpcBarks.event(this, "scared", 0.4); // 4.7.2: a fight near it
+                }
                 this.run(fighter, now);
                 break;
             }
@@ -155,12 +158,27 @@ public class Civilian extends PathfinderMob {
         }
     }
 
+    /** 4.7.2: turns to look at {@code other} a moment (a famous player passing: server/NpcBarks). */
+    public void glance(LivingEntity other) {
+        if (this.runFrom == null) {
+            this.m_21563_().m_24960_(other, 30.0F, 30.0F);
+        }
+    }
+
+    /** 4.7.2: whether it is running now. */
+    public boolean running() {
+        return this.runFrom != null;
+    }
+
     /** Struck, it runs from whoever struck it. */
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
         boolean hurt = super.m_6469_(source, amount);
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             this.run(attacker, this.m_9236_().m_46467_());
+            if (this.m_6084_()) {
+                com.hexhaki.piece.server.NpcBarks.event(this, "hurt", 0.7); // 4.7.2: struck
+            }
         }
         return hurt;
     }

@@ -47,6 +47,14 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         return SKINS[Math.floorMod(civilian.look(), SKINS.length)];
     }
 
+    /** 4.7.2: what it says out loud, in a speech bubble over its head (client/npc/Bubbles). */
+    @Override
+    public void m_7392_(Civilian civilian, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
+                        net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        super.m_7392_(civilian, yaw, partial, pose, buffers, light);
+        Bubbles.draw(civilian, partial, pose, buffers, light);
+    }
+
     static final class Blink extends RenderLayer<Civilian, PlayerModel<Civilian>> {
         Blink(RenderLayerParent<Civilian, PlayerModel<Civilian>> parent) {
             super(parent);
