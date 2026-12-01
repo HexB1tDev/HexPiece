@@ -147,5 +147,23 @@ public final class HakiFalls {
         }
         long now = level.m_46467_();
         DOWN.values().removeIf(down -> down.level() == level && (now >= down.until() + StunFall.GETUP_TICKS || now < down.start()));
+        // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket into the moon"): a body knocked down never rises:
+        // whatever pushes it up while it lies stunned (a delayed launch, a hit) is taken off; it may still fall, and be flown level
+        for (java.util.Map.Entry<Integer, Down> e : DOWN.entrySet()) {
+            if (e.getValue().level() != level) {
+                continue;
+            }
+            net.minecraft.world.entity.Entity body = level.m_6815_(e.getKey());
+            if (body instanceof LivingEntity living && living.m_6084_()) {
+                Vec3 motion = living.m_20184_();
+                if (motion.f_82480_ > RISE_MOST) {
+                    living.m_20256_(new Vec3(motion.f_82479_, 0.0, motion.f_82481_));
+                    living.f_19864_ = true;
+                }
+            }
+        }
     }
+
+    /** 4.7.1: the most a knocked-down body may rise a tick (blocks): a bounce off the ground, never a launch. */
+    static final double RISE_MOST = 0.12;
 }

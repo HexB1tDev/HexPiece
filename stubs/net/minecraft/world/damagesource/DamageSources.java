@@ -4,4 +4,5 @@ package net.minecraft.world.damagesource;
 public class DamageSources {
     /** mobAttack */ public DamageSource m_269333_(net.minecraft.world.entity.LivingEntity mob) { throw new UnsupportedOperationException(); }
     /** playerAttack */ public DamageSource m_269075_(net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }
+    /** magic (4.7.1: the clash's blow, no attacker; the original references it) */ public DamageSource m_269425_() { throw new UnsupportedOperationException(); }
 }

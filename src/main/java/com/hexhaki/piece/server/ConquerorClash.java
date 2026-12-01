@@ -92,7 +92,9 @@ public final class ConquerorClash {
             this.b = b;
             this.atA = a.m_20182_();
             this.atB = b.m_20182_();
-            this.middle = this.atA.m_82549_(this.atB).m_82490_(0.5);
+            // 4.7.1: the bubble's heart the middle of the line between their eyes (as the clients draw it: the owner, "exactly in the middle")
+            this.middle = this.atA.m_82549_(this.atB).m_82490_(0.5).m_82520_(0.0,
+                ((a.m_146892_().f_82480_ - a.m_20186_()) + (b.m_146892_().f_82480_ - b.m_20186_())) / 2.0, 0.0);
             this.radius = ConquerorClashRules.bubble(this.atA.m_82554_(this.atB));
             this.start = level.m_46467_();
             this.masteryA = mastery(a);
@@ -301,10 +303,12 @@ public final class ConquerorClash {
         party.f_20885_ = yaw;
     }
 
-    /** Where the two Haki meet now (at the chest's height). */
+    /** Where the two Haki meet now: 4.7.1 the middle of the line between their eyes (as the clients draw it). */
     static Vec3 meeting(Clash clash) {
         double t = ConquerorClashRules.meeting(clash.v);
-        return clash.atA.m_82549_(clash.atB.m_82546_(clash.atA).m_82490_(t)).m_82520_(0.0, 1.3, 0.0);
+        Vec3 eyeA = clash.atA.m_82520_(0.0, clash.a.m_146892_().f_82480_ - clash.a.m_20186_(), 0.0);
+        Vec3 eyeB = clash.atB.m_82520_(0.0, clash.b.m_146892_().f_82480_ - clash.b.m_20186_(), 0.0);
+        return eyeA.m_82549_(eyeB.m_82546_(eyeA).m_82490_(t));
     }
 
     /** M1 tapped by {@code player} (C2SConquerorTap). */
@@ -411,12 +415,12 @@ public final class ConquerorClash {
             wind(clash);
             if (since == ClashFinale.CUT_IN) {
                 Vec3 m = clash.middle;
-                com.hexhaki.piece.PieceSounds.playAt(winner, m.f_82479_, m.f_82480_ + 1.0, m.f_82481_, "piece.gura.rumble", 2.5F, 0.6F);
+                com.hexhaki.piece.PieceSounds.playAt(winner, m.f_82479_, m.f_82480_, m.f_82481_, "piece.gura.rumble", 2.5F, 0.6F);
             }
             return false;
         }
         Vec3 meet = loser.m_20182_().m_82520_(0.0, 1.2, 0.0);
-        Vec3 mid = clash.middle.m_82520_(0.0, 1.0, 0.0);
+        Vec3 mid = clash.middle;
         clash.level.m_6263_(null, mid.f_82479_, mid.f_82480_, mid.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 6.0F,
             0.8F);
         clash.level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F,
@@ -434,11 +438,13 @@ public final class ConquerorClash {
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
         int stun = ConquerorClashRules.loserStun(alignment(winner));
         // 4.6.9 (the owner: "plus make it deal damage as well"): the winner's blow hurts the loser (before it flies: a body flying is
-        // spared every hurt, attacked() below), never to death
+        // spared every hurt, attacked() below), never to death. 4.7.1 (the owner: "Upon winning the clash, the entities go flying ...
+        // up into the sky like a fucking rocket"): a hurt with no attacker (Minecraft's magic): an attack set off every on-hit launch
+        // (vanilla's knockback lift, the original's Haki and fruit hits: a delayed launch up after the level flight)
         try {
             float blow = ConquerorClashRules.loserDamage(loser.m_21233_(), loser.m_21223_());
             if (blow > 0.0F) {
-                loser.m_6469_(winner instanceof ServerPlayer w ? w.m_269291_().m_269075_(w) : loser.m_269291_().m_269333_(winner), blow);
+                loser.m_6469_(loser.m_269291_().m_269425_(), blow);
             }
         } catch (RuntimeException failure) {
             // the blow never stops the clash's end

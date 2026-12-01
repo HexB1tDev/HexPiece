@@ -99,9 +99,13 @@ public final class ConquerorClashRules {
         return masteryB > masteryA ? -1 : 1;
     }
 
-    /** Where the two Haki meet along A to B (0 at A, 1 at B): the middle, pushed toward the one losing. */
+    /**
+     * Where the two Haki meet along A to B (0 at A, 1 at B). 4.7.1 (the owner: "regardless of how the player and the entity are
+     * standing, it should be always in the center of them ... pretty much exactly in the middle"): always the middle (it slid toward the
+     * one losing; the bar shows who is winning). {@code v} is kept for the callers.
+     */
     public static double meeting(double v) {
-        return 0.5 + 0.3 * clamp(v, -1.0, 1.0);
+        return 0.5;
     }
 
     /** The bubble's radius round the middle of the two, {@code gap} apart. */

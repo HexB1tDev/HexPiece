@@ -142,7 +142,24 @@ public final class ConquerorClashFx {
 
     /** The bubble's heart (world): between the two, a block up. */
     static Vec3 middle(S2CConquerorClash m) {
-        return new Vec3((m.ax() + m.bx()) / 2.0, (m.ay() + m.by()) / 2.0 + 1.0, (m.az() + m.bz()) / 2.0);
+        // 4.7.1 (the owner: "it should be always in the center of them ... from their point of view of their heads ... exactly in the
+        // middle"): the midpoint of the line between their eyes
+        return new Vec3((m.ax() + m.bx()) / 2.0, (eyeY(m, true) + eyeY(m, false)) / 2.0, (m.az() + m.bz()) / 2.0);
+    }
+
+    /** 4.7.1: a party's eyes' height (world y): where they stood plus their eye height (a player's 1.62 if not seen). */
+    static double eyeY(S2CConquerorClash m, boolean a) {
+        double feet = a ? m.ay() : m.by();
+        Minecraft minecraft = Minecraft.m_91087_();
+        Entity who = minecraft.f_91073_ == null ? null : minecraft.f_91073_.m_6815_(a ? m.a() : m.b());
+        double eye = 1.62;
+        if (who != null) {
+            double h = who.m_146892_().f_82480_ - who.m_20186_();
+            if (h > 0.2 && h < 4.0) {
+                eye = h;
+            }
+        }
+        return feet + eye;
     }
 
     /** The winner's colour (rgb), once there is one. */
@@ -152,8 +169,11 @@ public final class ConquerorClashFx {
 
     /** Where the two Haki meet with the bar at {@code v} (world). */
     static Vec3 meeting(S2CConquerorClash m, double v) {
+        // 4.7.1: on the line between their eyes, always its middle (ConquerorClashRules.meeting)
         double t = ConquerorClashRules.meeting(v);
-        return new Vec3(m.ax() + (m.bx() - m.ax()) * t, m.ay() + (m.by() - m.ay()) * t + 1.3, m.az() + (m.bz() - m.az()) * t);
+        double ya = eyeY(m, true);
+        double yb = eyeY(m, false);
+        return new Vec3(m.ax() + (m.bx() - m.ax()) * t, ya + (yb - ya) * t, m.az() + (m.bz() - m.az()) * t);
     }
 
     @SubscribeEvent
@@ -199,15 +219,8 @@ public final class ConquerorClashFx {
                     com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG), SoundSource.PLAYERS,
                     1.6F + random.nextFloat() * 0.8F, 0.85F + random.nextFloat() * 0.3F, false);
             }
-            // 4.4.6: the explosion's lightning out of the bubble's skin, a few ticks after its heart's
-            if (e.endAt >= 0 && (now - e.endAt == 3 || now - e.endAt == 7 || now - e.endAt == 12)) {
-                java.util.SplittableRandom random = new java.util.SplittableRandom(m.id() * 977L + now);
-                Vec3 heart = middle(m);
-                double[] dir = com.hexhaki.piece.haki.Sphere.unit(random);
-                double r = m.radius() * (1.0 + ClashFinale.SWELL);
-                HakiBolts.clash(level, heart.f_82479_ + dir[0] * r, heart.f_82480_ + Math.abs(dir[1]) * r * 0.6, heart.f_82481_ + dir[2] * r,
-                    1.5, 2.5F, winnerColor(e), winnerColor(e), m.id() * 53L + now);
-            }
+            // 4.7.1 (the owner: "When the clash ends, there's multiple explosions happening ... not meant to be there"): no more
+            // bursts out of the bubble's skin after its heart's: the centre's explosion and the one on the loser only
         }
     }
 
@@ -265,7 +278,9 @@ public final class ConquerorClashFx {
         for (Entry e : ENTRIES.values()) {
             S2CConquerorClash m = e.last;
             double age = now - e.started + partial;
-            double[] middle = {(m.ax() + m.bx()) / 2.0 - cam.f_82479_, (m.ay() + m.by()) / 2.0 + 1.0 - cam.f_82480_,
+            double eyeA = eyeY(m, true);
+            double eyeB = eyeY(m, false);
+            double[] middle = {(m.ax() + m.bx()) / 2.0 - cam.f_82479_, (eyeA + eyeB) / 2.0 - cam.f_82480_,
                 (m.az() + m.bz()) / 2.0 - cam.f_82481_};
             if (e.endAt >= 0) {
                 ClashArt.explosion(middle, m.radius(), now - e.endAt + partial, winnerColor(e), shine, sink);
@@ -286,7 +301,7 @@ public final class ConquerorClashFx {
             double my = meet.f_82480_ - cam.f_82480_;
             double mz = meet.f_82481_ - cam.f_82481_;
             double ax = m.ax() - meet.f_82479_;
-            double ay = m.ay() + 1.3 - meet.f_82480_;
+            double ay = eyeA - meet.f_82480_;
             double az = m.az() - meet.f_82481_;
             double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
             ClashArt.impact(mx, my, mz, ax / al, ay / al, az / al, age, colorA, colorB, shine, sink);
@@ -294,11 +309,11 @@ public final class ConquerorClashFx {
             double shineA = e.won < 0 ? shine * (1.0 - gone) : shine;
             double shineB = e.won > 0 ? shine * (1.0 - gone) : shine;
             if (shineA > 0.01) {
-                ClashArt.stream(new double[] {m.ax() - cam.f_82479_, m.ay() + 1.3 - cam.f_82480_, m.az() - cam.f_82481_}, to, age, m.colorA(),
+                ClashArt.stream(new double[] {m.ax() - cam.f_82479_, eyeA - cam.f_82480_, m.az() - cam.f_82481_}, to, age, m.colorA(),
                     shineA, sink);
             }
             if (shineB > 0.01) {
-                ClashArt.stream(new double[] {m.bx() - cam.f_82479_, m.by() + 1.3 - cam.f_82480_, m.bz() - cam.f_82481_}, to, age, m.colorB(),
+                ClashArt.stream(new double[] {m.bx() - cam.f_82479_, eyeB - cam.f_82480_, m.bz() - cam.f_82481_}, to, age, m.colorB(),
                     shineB, sink);
             }
             ClashArt.bubble(middle, m.radius() * (1.0 + ClashFinale.SWELL * swell), age, shine, sink);
@@ -306,7 +321,9 @@ public final class ConquerorClashFx {
                 ClashArt.swollen(middle, m.radius(), age, swell, winnerColor(e), shine, sink);
             }
             // the pressure wave of the collision, standing square to the line between them, its foot racing out over the ground
-            ClashArt.wave(mx, my, mz, ax / al, ay / al, az / al, 1.3, m.radius() * 1.6, age, m.colorA(), m.colorB(), shine, sink);
+            // its foot on the ground under the meeting point (their feet's height)
+            double feet = meet.f_82480_ - (m.ay() + m.by()) / 2.0;
+            ClashArt.wave(mx, my, mz, ax / al, ay / al, az / al, Math.max(0.5, feet), m.radius() * 1.6, age, m.colorA(), m.colorB(), shine, sink);
         }
     }
 

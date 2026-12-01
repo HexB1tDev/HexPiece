@@ -389,16 +389,20 @@ public final class ConquerorRelease {
             Vec3 away = body.m_20182_().m_82546_(player.m_20182_());
             away = new Vec3(away.f_82479_, 0.0, away.f_82481_);
             away = away.m_82556_() < 1.0E-6 ? player.m_20154_() : away.m_82541_();
-            Vec3 thrown = away.m_82490_(speed).m_82520_(0.0, 0.55 + 0.12 * speed, 0.0);
-            com.hexhaki.fx.Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, thrown));
             HakiFalls.knockDown(level, body, Math.max(40, stun), false);
+            if (body.m_20159_() || ConquerorClash.busy(body)) {
+                // riding or in a clash: not flown (2.9.4's throw, with its lift, as before)
+                Vec3 thrown = away.m_82490_(speed).m_82520_(0.0, 0.55 + 0.12 * speed, 0.0);
+                com.hexhaki.fx.Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, thrown));
+                return;
+            }
             // 4.6.9 (the owner: "while being projected, like people should go through blocks, at least quite a few. Like you're meant to be
             // thrown backwards quite a lot, bro, in addition to the stun"): flown level straight back through everything (as the clash's
             // loser is: ConquerorClash.launch), the further the stronger the throw, then let down where there is room, felled
-            if (!body.m_20159_() && !ConquerorClash.busy(body)) {
-                int ticks = throughTicks(speed);
-                ConquerorClash.launch(level, body, away.f_82479_ * THROUGH_SPEED, away.f_82481_ * THROUGH_SPEED, ticks, Math.max(40, stun));
-            }
+            // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket"): no more of the original's Impact launch here
+            // (it held the body a few ticks, then threw it up 0.55 + 0.12 x speed blocks a tick: after the level flight, a rocket)
+            int ticks = throughTicks(speed);
+            ConquerorClash.launch(level, body, away.f_82479_ * THROUGH_SPEED, away.f_82481_ * THROUGH_SPEED, ticks, Math.max(40, stun));
         } catch (RuntimeException failure) {
             // a throw never stops the release
         }

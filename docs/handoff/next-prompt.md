@@ -22,7 +22,8 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) 4.7.0's runs were GREEN (Build #398, Release #261); record every later version's in next-ai-4.4.9.md section 1's table. (4.7.0 fixed the clash's dropped taps: the owner could never win a clash; a player-vs-player clash was mastery alone.)
+(1) Check 4.7.1's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
+them in next-ai-4.4.9.md section 1's table. (4.7.0 fixed the clash's dropped taps: the owner could never win a clash; a player-vs-player clash was mastery alone.)
 (2) The owner's word in game (Shanks in 4.6.5-4.6.9, the forms 4.6.7, the body lock and throws 4.6.9); write it verbatim into the
 handoff, then do it. Still asked of the owner: idle moves remade for Shanks's one straight arm, or skip (they have not answered).
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
@@ -44,5 +45,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.7.1 next, then 4.7.2; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.7.2 next, then 4.7.3; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

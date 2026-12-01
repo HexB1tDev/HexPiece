@@ -394,6 +394,7 @@ m_269075_ (Lbyo;)Lben;
 m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
+m_269425_ ()Lben;
 m_269533_ (Lanl;)Z
 m_271703_ (Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lfjx;Leov$a;II)I
 m_274545_ (Leox;IIIFFLbfz;)V
@@ -607,7 +608,6 @@ m_6426_ ()Lrk;
 m_6443_ (Ljava/lang/Class;Leed;Ljava/util/function/Predicate;)Ljava/util/List;
 m_6453_ (DDDFFIZ)V
 m_6469_ (Lben;F)Z
-m_6593_ (Lsw;)V
 m_6596_ ()V
 m_6643_ ()I
 m_6662_ ()Leeg$a;

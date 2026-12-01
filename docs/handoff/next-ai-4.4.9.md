@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.0 is the newest: section 7l; 4.7.1 next)
+## 1. Where things stand (4.7.1 is the newest: section 7l; 4.7.2 next)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -40,6 +40,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
 | 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
 | 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | Build #398, Release #261: GREEN |
+| 4.7.1 | the owner's item 24: no rocket at the clash's end (attacker-less blow, no delayed Impact lift, no rising while down), the clash centred between the eyes, one explosion (section 7l) | pushed at the stop (90%+ of 5 h); runs NOT checked |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -238,6 +239,22 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    FOUND: ConquerorClash.Clash.lastTapA/B started at Long.MIN_VALUE, and tap() checked now - lastTap >= TAP_GAP: the subtraction
    overflows to a huge negative, so EVERY player tap was dropped since 3.8.2 (a player-vs-player clash was decided by mastery alone;
    against Shanks his AI taps, added straight to tapsB, always counted). 4.7.0 fixes it (section 7l).
+
+24. THE OWNER after 4.7.0 (verbatim): "Another bug. Upon winning the clash, the entities go flying, bro. They should go in a vertical line,
+   not a vertical, horizontal line, like straight. You know what I mean? They shouldn't go up into the sky like a fucking rocket into
+   the moon. Like, holy shit, they're flying, bro."
+   (= the clash's loser and the bodies its wind blasts must fly level, straight out, never up. 4.7.1: section 7l.)
+   Then (verbatim, with a drawing: a leaning black figure on the left, a standing red one on the right, a red line from each head to a
+   red circle exactly between them, at head height): "Also, while you're at it, the bubble that's generated, like, of the clash should
+   be in the exact center of the two players or entity and player. Currently, it's a little off, or it's just a little strange. I don't
+   know how to explain. But yeah, regardless of how the player and the entity are standing, it should be always in the center of them.
+   I'm gonna draw a little image just to illustrate. Because it should be like from their point of view of their heads, like while
+   they're how they're looking at each other. It should be like in the middle of that, pretty much exactly in the middle."
+   Then (verbatim, with a screenshot at night: two red-and-black lightning bursts far apart over a snowy hill, cracks on the ground):
+   "Found another bug. When the clash ends, there's multiple explosions happening. Like instead of being in all like the big explosion
+   happening from the center where the clash was happening, or like on the entity's face, just to demonstrate the impact that they
+   took, like multiple explosions happen around which are not meant to be there."
+   (= at the end only the centre's explosion and the one on the loser; ConquerorClashFx threw three more out of the bubble's skin.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -822,6 +839,17 @@ minimize lag and possible bugs"). One version a step, each released and green be
   player at 8 clicks a second beats a 700 tapping 5). The same overflow fixed in FruitEnergy (spentAt: no regain before the first spend;
   deniedAt: the out-of-energy notice never came) and ConquerorClashFx.tappedAt. LESSON: never start a "last time" at Long.MIN_VALUE when
   it is subtracted from (PikaMoves already said so); grep for it.
+- 4.7.1 (the owner's item 24: "Upon winning the clash, the entities go flying ... like a fucking rocket"; the clash's bubble "should be
+  always in the center of them ... from their point of view of their heads"; "multiple explosions happen around which are not meant to
+  be there"): (1) ConquerorClash's end blow is DamageSources.m_269425_ magic (no attacker: an attack set off on-hit launches; the
+  original references magic, stubbed + srg-shapes); (2) ConquerorRelease.throwBack no longer calls the original's Impact.hit (javap: it
+  holds the body hitstop ticks, then launches it with the spec's vector: 0.55 + 0.12 x speed up: after 4.6.9's level flight, a rocket),
+  only for a rider or one in a clash; (3) HakiFalls.fallTick: a knocked-down body's upward speed past RISE_MOST 0.12 is taken off each
+  tick (it may fall; it is flown level). CENTRED: ConquerorClashRules.meeting(v) is always 0.5 (it slid toward the loser); the clients
+  (ConquerorClashFx.eyeY: feet + the entity's eye height, m_146892_, a player's 1.62 unseen) put the meeting point, the streams' starts,
+  the impact and the bubble's heart (middle) on the line between the two pairs of eyes, its middle; the wave's foot at their feet; the
+  server's Clash.middle and meeting() the same (the wind's catch, the sounds). ONE EXPLOSION: the three bursts out of the bubble's skin
+  (endAt + 3, 7, 12) are gone: the centre's and the loser's only. NOT rendered (Minecraft's renderer); NOT seen in game.
 - HIS TAG (the owner: "Shanks should have the title of Emperor of the Sea, like in red"): Shanks.setup names him Shanks.tag() ("☠
   Emperor Of The Sea ") in red + "Shanks" (as NameTitles does a pirate player's).
 

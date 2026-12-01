@@ -499,8 +499,8 @@ public final class LightningTests {
             && com.hexhaki.piece.haki.ConquerorClashRules.winner(0.0, true, 100, 900) == -1
             && com.hexhaki.piece.haki.ConquerorClashRules.winner(0.5, false, 0, 0) == 0, "time up: whoever is ahead, then the greater mastery");
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0), 0.5, 1e-9, "they meet in the middle at the start");
-        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.meeting(1) > 0.75 && com.hexhaki.piece.haki.ConquerorClashRules.meeting(-1) < 0.25,
-            "the meeting point is pushed toward the one losing");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.0) == 0.5 && com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.9) == 0.5
+            && com.hexhaki.piece.haki.ConquerorClashRules.meeting(-0.9) == 0.5, "4.7.1: the meeting point always the middle (the owner)");
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 15, 1e-9, "the bubble holds both with room");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.caught(16.5, 15) && !com.hexhaki.piece.haki.ConquerorClashRules.caught(17.5, 15),
             "the wind takes what comes near its skin");
