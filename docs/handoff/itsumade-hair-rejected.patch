@@ -1,0 +1,147 @@
+diff --git a/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java b/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
+index 75f896f..01026e2 100644
+--- a/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
++++ b/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
+@@ -164,6 +164,7 @@ public final class ItsuForm {
+         public final int[][][] toes;
+         /** The mane's six roots on the head, and its locks (each its three bones, root first). */
+         public final int[] mane;
++
+         public final int[][] locks;
+         /** 4.3.6: each lock's tip at rest from its last joint (model axes: the farthest point of what that joint carries). */
+         float[][] lockTip;
+@@ -239,6 +240,7 @@ public final class ItsuForm {
+         final float[] shankLen = new float[2];
+ 
+         public Shape(DragonModel m) {
++            hairUp(m); // before anything reads the model: the hair's shape and bones drawn up onto the head
+             this.root = m.bone("Body.Root");
+             this.spine = m.bone("Spine.01");
+             this.chest = m.bone("Chest");
+@@ -2542,7 +2544,8 @@ public final class ItsuForm {
+                 float wgt = HAIR_HANG[j];
+                 float sway = HAIR_SWAY * (j + 1) * (float) Math.sin(t * 1.7 + ph - j * 0.9);
+                 float swayZ = HAIR_SWAY * 0.7F * (j + 1) * (float) Math.sin(t * 1.1 + ph * 1.3 - j * 0.7);
+-                // in the air the wind of its going lays the mane back along the neck; standing it hangs
++                // in the air the wind of its going lays the mane back along the neck; standing it hangs (straight down, as the owner's
++                // reference: rooted on the crown now and shorter, hairUp)
+                 float fall = 1.0F - 0.75F * air;
+                 float blow = wind * HAIR_WIND;
+                 float dx = carried[0] + wgt * (back[0] * blow) + sway;
+@@ -2555,6 +2558,92 @@ public final class ItsuForm {
+ 
+     /** How much each joint of a lock is drawn to the world's down (and the wind): its root least. */
+     static final float[] HAIR_HANG = {0.1F, 0.22F, 0.36F};
++    /**
++     * The owner (after 4.8.2: "The hair is wrong ... It should be on the head, not below it"; "it's not meant to fucking drape to the
++     * ground. It's not meant to be that long"; "the hair is meant to be up, like moved up into the head"; their reference: long straight
++     * hair from the top of the head, parted in the middle, falling down both sides of the face to about the end of the beak): the mane as
++     * modelled hangs from the temples to well under the jaw. Its shape and its bones together (in memory: the owner's file is never
++     * changed) are drawn up along the model's up: its top to the crown, its length {@link #HAIR_KEEP} of what it was, nothing moved across
++     * or front to back (so as wide as it was, nothing stretched: the bones' rests and binds moved with their dough, every bind of this
++     * model unturned). Once a model ({@link #RESHAPED}).
++     */
++    static void hairUp(DragonModel m) {
++        synchronized (RESHAPED) {
++            if (!RESHAPED.add(m)) {
++                return;
++            }
++        }
++        float crown = -Float.MAX_VALUE;
++        float top = -Float.MAX_VALUE;
++        for (DragonModel.Part part : m.parts) {
++            boolean head = part.name.startsWith("Painted Head");
++            boolean hair = hairPart(part.name);
++            for (int v = 0; head || hair ? v < part.vertices() : false; v++) {
++                if (head) {
++                    crown = Math.max(crown, part.pos[v * 3 + 1]);
++                } else {
++                    top = Math.max(top, part.pos[v * 3 + 1]);
++                }
++            }
++        }
++        if (crown == -Float.MAX_VALUE || top == -Float.MAX_VALUE) {
++            return;
++        }
++        float to = crown + HAIR_OVER;
++        for (DragonModel.Part part : m.parts) {
++            if (!hairPart(part.name)) {
++                continue;
++            }
++            for (int v = 0; v < part.vertices(); v++) {
++                part.pos[v * 3 + 1] = to - (top - part.pos[v * 3 + 1]) * HAIR_KEEP;
++                // the normal of a shape squashed along y: its y part grows by 1 / HAIR_KEEP
++                float nx = part.nrm[v * 3];
++                float ny = part.nrm[v * 3 + 1] / HAIR_KEEP;
++                float nz = part.nrm[v * 3 + 2];
++                float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
++                if (l > 1.0E-6F) {
++                    part.nrm[v * 3] = nx / l;
++                    part.nrm[v * 3 + 1] = ny / l;
++                    part.nrm[v * 3 + 2] = nz / l;
++                }
++            }
++        }
++        // the hair's bones with it: each one's rest place (minus its bind's move: no bind here is turned) drawn up the same way, its
++        // rest move from its parent made again
++        int n = m.bones();
++        float[] y = new float[n];
++        boolean[] moved = new boolean[n];
++        for (int b = 0; b < n; b++) {
++            y[b] = -m.inverseBind[b * 12 + 7];
++            String name = m.names[b];
++            if (name.startsWith("Mane.Sway") || name.startsWith("Lock.")) {
++                moved[b] = true;
++                y[b] = to - (top - y[b]) * HAIR_KEEP;
++            }
++        }
++        for (int b = 0; b < n; b++) {
++            if (!moved[b]) {
++                continue;
++            }
++            m.inverseBind[b * 12 + 7] = -y[b];
++            int p = m.parent[b];
++            float py = p < 0 ? 0.0F : -m.inverseBind[p * 12 + 7];
++            m.restT[b * 3 + 1] = y[b] - (p >= 0 && moved[p] ? y[p] : py);
++        }
++    }
++
++    /** The mane's own parts (its undercoat, its locks, the locks framing the face, their carved strands and lights). */
++    static boolean hairPart(String name) {
++        return name.startsWith("Mane") || name.startsWith("Deep mane lock") || name.startsWith("Surface mane lock")
++            || name.startsWith("Beard framing sickle") || name.startsWith("Carved flowing mane striae") || name.startsWith("Fine bronze strand");
++    }
++
++    /** How much of its length the hair keeps (to about the end of the beak), and how far over the crown its top sits (model units). */
++    static final float HAIR_KEEP = 0.68F;
++    static final float HAIR_OVER = 0.05F;
++    /** The models whose hair has been drawn up (each once). */
++    static final java.util.Set<DragonModel> RESHAPED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
++
+     /** How hard the wind of its flight blows the mane back. */
+     static float HAIR_WIND = 2.4F;
+     /** The mane's idle sway (a lock's last joint about three times this: a few degrees, all the mane together). */
+@@ -2952,6 +3041,23 @@ public final class ItsuForm {
+     /** 4.0.9: the black fire's heat colour (r, g, b added at full heat): a deep violet glow running along its tongues. */
+     public static final float[] RIBBON_GLOW = {0.26F, 0.05F, 0.40F};
+ 
++    /**
++     * The owner (after 4.8.2: "The arch is meant to be black flames, not purple"): the black ribbon's colour from the model's ({@code
++     * r, g, b}) and its {@code heat}: taken down to a near black (its own light and dark kept, its purple gone), only a faint smoky sheen
++     * running along its tongues as they burn; into out.
++     */
++    public static void ribbonColour(float r, float g, float b, float heat, float[] out) {
++        float lum = 0.3F * r + 0.55F * g + 0.15F * b;
++        float base = BLACK_FLAME * lum;
++        out[0] = Math.min(1.0F, base + heat * BLACK_SHEEN[0]);
++        out[1] = Math.min(1.0F, base + heat * BLACK_SHEEN[1]);
++        out[2] = Math.min(1.0F, base * 1.08F + heat * BLACK_SHEEN[2]);
++    }
++
++    /** How much of the model's lightness the black flames keep, and their burning sheen (a cold smoky grey, never violet). */
++    static final float BLACK_FLAME = 0.16F;
++    static final float[] BLACK_SHEEN = {0.10F, 0.10F, 0.12F};
++
+     // ------------------------------------------------------------------------------------------------------------------ the gust
+ 
+     public static final float GUST_RAISE = 0.35F;

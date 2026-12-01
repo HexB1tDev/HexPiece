@@ -892,6 +892,9 @@ public final class ItsuFx {
      * ribbon unshaded, the fire hotter where its heat runs: toward white-gold), the world's light (the fire and the ribbon full bright),
      * every normal the world's up (the game's own lights shade no side of it again).
      */
+    /** The black flames' colour, scratch (the render thread only). */
+    private static final float[] BLACK = new float[3];
+
     static void emit(VertexConsumer out, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, Vector3f up, int light,
                      float seconds, float alive) {
         int[] q = part.quads;
@@ -914,10 +917,12 @@ public final class ItsuFx {
                 b = Math.min(1.0F, b * 1.1F * lit2 * lit2 + heat * 0.35F);
             } else if (kind == ItsuForm.RIBBON) {
                 // 4.0.9: the black fire's glow running along its tongues as the mane's heat runs along its flames
+                // the owner: "The arch is meant to be black flames, not purple" (ItsuForm.ribbonColour)
                 float heat = alive * ItsuForm.heat(shape, index, k, seconds);
-                r = Math.min(1.0F, r + heat * ItsuForm.RIBBON_GLOW[0]);
-                g = Math.min(1.0F, g + heat * ItsuForm.RIBBON_GLOW[1]);
-                b = Math.min(1.0F, b + heat * ItsuForm.RIBBON_GLOW[2]);
+                ItsuForm.ribbonColour(r, g, b, heat, BLACK);
+                r = BLACK[0];
+                g = BLACK[1];
+                b = BLACK[2];
             } else {
                 float d = nrm[k * 3] * LIGHT[0] + nrm[k * 3 + 1] * LIGHT[1] + nrm[k * 3 + 2] * LIGHT[2];
                 float shade = SHADE + (1.0F - SHADE) * Math.max(0.0F, d / 1.035F);

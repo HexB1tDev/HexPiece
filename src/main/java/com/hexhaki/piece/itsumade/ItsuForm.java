@@ -2952,6 +2952,23 @@ public final class ItsuForm {
     /** 4.0.9: the black fire's heat colour (r, g, b added at full heat): a deep violet glow running along its tongues. */
     public static final float[] RIBBON_GLOW = {0.26F, 0.05F, 0.40F};
 
+    /**
+     * The owner (after 4.8.2: "The arch is meant to be black flames, not purple"): the black ribbon's colour from the model's ({@code
+     * r, g, b}) and its {@code heat}: taken down to a near black (its own light and dark kept, its purple gone), only a faint smoky sheen
+     * running along its tongues as they burn; into out.
+     */
+    public static void ribbonColour(float r, float g, float b, float heat, float[] out) {
+        float lum = 0.3F * r + 0.55F * g + 0.15F * b;
+        float base = BLACK_FLAME * lum;
+        out[0] = Math.min(1.0F, base + heat * BLACK_SHEEN[0]);
+        out[1] = Math.min(1.0F, base + heat * BLACK_SHEEN[1]);
+        out[2] = Math.min(1.0F, base * 1.08F + heat * BLACK_SHEEN[2]);
+    }
+
+    /** How much of the model's lightness the black flames keep, and their burning sheen (a cold smoky grey, never violet). */
+    static final float BLACK_FLAME = 0.16F;
+    static final float[] BLACK_SHEEN = {0.10F, 0.10F, 0.12F};
+
     // ------------------------------------------------------------------------------------------------------------------ the gust
 
     public static final float GUST_RAISE = 0.35F;

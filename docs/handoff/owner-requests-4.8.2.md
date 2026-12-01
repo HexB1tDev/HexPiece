@@ -69,3 +69,29 @@ know. It's just the AI didn't give a shit about me, like I said. Okay, I got a p
 (Pictures: the Itsumade's long brown "hair" hanging below its head and face, the owner's green line drawing it arching over the top of the
 head and down its sides; the flame arch purple and broken on the right; Buzz Cut: the mochi arm a white tube floating above the head while
 the player's own skin arms stay as they are.)
+
+## 5. The Itsumade's hair, then the target look for the whole creature
+
+After the first try (locks laid back): "Do you approve that? Does it look good to you? Like, honestly, you're looking at this, does it
+look good to you? See? Like, how do you pass this? I'm genuinely asking. Look at how buggy that is. This cannot pass. If you pass this
+shit, I don't understand what you're doing here." (their crops: a lock standing up over the head like a handle, strands across the eye.)
+"It's not our right, bro. It's not really a main, bro. I mean, yeah, sure, like hangs like over the fucking neck, sure, but it's not meant
+to fucking drape to the ground. It's not meant to be that long, bro. Like the hair is meant to be up, like moved up into the head. Like,
+don't you see how weird it looks?" (their picture: an arrow from the hair up into the head.) "I mean, look at the fucking reference,
+dude." (the anime face: long straight hair from the top of the head, parted in the middle, down both sides of the face.) "That does not
+look good to me, bro. What the fuck?" "I need a side view, bro. I need a side view of the head, of the entire head." Then, seeing the
+squashed hair from the side: "Oh, hell no, bro. What the fuck is that? That's even worse than I thought." (reverted; the try is
+docs/handoff/itsumade-hair-rejected.patch.)
+
+"Redo the hair so that it looks exactly like this. And the same for everything else. This is our target look is exactly this. This is
+the target and final look." THE TARGET (an anime frame; it did not reach the disk: ask the owner to attach it as a file): the Itsumade
+hovering, seen from the front a little to its right, its head turned to the viewer's left:
+- the head: a long pointed yellow-orange beak with a row of white teeth, a red band across the forehead, a teal-blue eye marking, an
+  orange-red cap on the crown; the HAIR long, straight, golden tan (darker brown strands), hanging STRAIGHT DOWN from the top and the
+  back half of the head (behind the eye), the beak, the eye and the whole face clear of it, falling past the jaw to the upper chest
+  (about twice the head's height), its ends even, a curtain as wide as the head behind the face;
+- the neck: long, cream white, an S; round its base the white swirling cloud collar and an orange-red flame ruff;
+- the body: the belly pale yellow with crosswise segments, purple thighs, brown scaled legs with white-tipped talons;
+- the wings: huge and spread, purple leading edge, then mint green, yellow and red bands of feathers;
+- THE ARCH: a single clean continuous ring of BLACK flames (black smoke with a dark outline, wavy tongues and swirls, a faint dark
+  purple-red glow at its edges) from behind the head on the left, up over the head and down the right side to the wing: never broken.

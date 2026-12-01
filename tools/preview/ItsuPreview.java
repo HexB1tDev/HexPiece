@@ -437,11 +437,13 @@ public final class ItsuPreview {
                     heat = rest ? 0.0F : 0.55F * ItsuForm.heat(shape, i, v, t);
                 } else if (kind == ItsuForm.RIBBON) {
                     lit = 1.0F;
-                    // 4.0.9: the black fire's violet glow along its tongues (as client/itsumade/ItsuFx.emit adds it)
+                    // the black flames (as client/itsumade/ItsuFx.emit: ItsuForm.ribbonColour)
                     float glow = rest ? 0.0F : ItsuForm.heat(shape, i, v, t);
-                    cr = Math.min(1.0F, cr + glow * ItsuForm.RIBBON_GLOW[0]);
-                    cg = Math.min(1.0F, cg + glow * ItsuForm.RIBBON_GLOW[1]);
-                    cb = Math.min(1.0F, cb + glow * ItsuForm.RIBBON_GLOW[2]);
+                    float[] bl = new float[3];
+                    ItsuForm.ribbonColour(cr, cg, cb, glow, bl);
+                    cr = bl[0];
+                    cg = bl[1];
+                    cb = bl[2];
                 } else {
                     float d = nrm[v * 3] * LIGHT[0] + nrm[v * 3 + 1] * LIGHT[1] + nrm[v * 3 + 2] * LIGHT[2];
                     lit = 0.55F + 0.5F * Math.max(0.0F, d);

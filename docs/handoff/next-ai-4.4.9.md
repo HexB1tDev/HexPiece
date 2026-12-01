@@ -1058,6 +1058,28 @@ DONE this session (pushed, Build runs green through #429; never tested in game b
   free" (asked the owner what restrains them: moving or turning during a move, moves blocking each other until they end, or cooldowns; no
   answer yet).
 
+### 7o. THE SESSION AFTER (unversioned pushes, VERSION still 4.8.2; the owner's words verbatim: docs/handoff/owner-requests-4.8.2.md)
+
+DONE (pushed): Phoenix: the flight grows the tail with the wings (no talons: the owner: "forget the talons ... Do the wings and the
+tail of the phoenix. That's enough."; PhoenixForm.humanTail, PhoenixFx.tail, PhoenixMoves.WINGS_FLIGHT; landing burns them away).
+Observation Haki reworked (server/ObservationServer, client/haki/ObservationClient and ObservationFlames, haki/ObservationFlame,
+network C2SObservation 47 / S2CPerceive 48, tools/observation_anims.py, tools/observation_sounds.py, ObservationFlameShots): J held,
+dodge and arrow catch at mastery/1000, no counter, the old switch dormant (PiecePatch TRAMPOLINES toggleObservation and
+observationProjectileImpact, WIDENED catchAndReturnProjectile). Mochi: Z and awakened Z turn the arm itself into mochi (mochiArms,
+MochiDraw.swell with upper, swellReach); Elastic Lasso's yaw was converted to radians twice (fixed), catches only on the crosshair
+(LASSO_AIM 0.05); Buzz Cut follows the user's live position (server Whirl.feet each tick), the arm leans after the mace and bows
+(buzzUpperArm living arm, BUZZ_ARM_LEAN), the body twists (buzzBodyYaw). Itsumade: the arch is black flames (ItsuForm.ribbonColour).
+
+OPEN (the owner's Itsumade list, in this order of what is left): THE HAIR (two tries rejected: squashing the owner's mane toward the
+crown, docs/handoff/itsumade-hair-rejected.patch, "That's even worse"): the owner's reference is long straight chestnut hair from the
+crown, parted in the middle, falling down both sides of the face to the chest, smooth, hugging the head; the owner's mane mesh (locks
+from the temples, choppy, orange) cannot be squashed into it: build new hair geometry after the reference (or ask for the model's hair
+redone). The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
+"doesn't look menacing" (neck stretched, head low and level, beak forward); the tail jittering in flight; the Yokai Beam's first person
+(the beam not seen, the camera at a player's height: do it as the dragon's camera); the bow move becomes Devil Embers (dozens of small
+fireballs straight from the open mouth where it looks, burn and damage, no explosion; the roar gone); Thy Death: better lightning,
+only on the ground, never under water, not too far; better transformation sounds (CC0).
+
 ## 5. This session's tools and how-tos
 
 - Previews compile against the built jar: `javac -nowarn -cp build/classes:build/hexpiece-<v>.jar -sourcepath tools/preview -d
