@@ -1006,6 +1006,27 @@ public final class MochiV2 {
     public static final double LASSO_HOLD = 2.0;
     public static final double LASSO_PULL = 7.0;
     public static final double LASSO_REACH = 14.0;
+    /**
+     * 4.8.2 (the owner: "the more the player spins, the more range it gets ... up to 100 blocks max, like on the full charge"): held, the
+     * reach grows from {@link #LASSO_REACH} to {@link #LASSO_REACH_MOST} by {@link #LASSO_FULL} ticks; thrown by itself at
+     * {@link #LASSO_MOST}; its band shoots out at {@link #LASSO_SPEED} blocks a tick (never quicker than {@link #LASSO_SHOOT}); the loop
+     * whirls {@link #LASSO_SPIN} radians a tick over the head.
+     */
+    public static final double LASSO_REACH_MOST = 100.0;
+    public static final double LASSO_FULL = 80.0;
+    public static final int LASSO_MOST = 120;
+    public static final double LASSO_SPEED = 8.0;
+    public static final double LASSO_SPIN = 0.62;
+
+    /** How far the lasso reaches after {@code held} ticks of whirling. */
+    public static double lassoReach(double held) {
+        return LASSO_REACH + (LASSO_REACH_MOST - LASSO_REACH) * smooth(held / LASSO_FULL);
+    }
+
+    /** How long its band takes to shoot out {@code dist} blocks. */
+    public static double lassoShoot(double dist) {
+        return Math.max(LASSO_SHOOT, dist / LASSO_SPEED);
+    }
     public static final double LASSO_BACK = 3.0;
     public static final double LASSO_LIFE = LASSO_THROW + LASSO_SHOOT + LASSO_HOLD + LASSO_PULL + LASSO_BACK;
     /** The bursts' life. */
@@ -1015,69 +1036,88 @@ public final class MochiV2 {
 
     /** When the lasso's band has its end out to where it goes (0 to 1 and past it, springing), {@code age} ticks from the throw. */
     public static double lassoOut(double age, boolean caught) {
+        return lassoOut(age, caught, LASSO_SHOOT);
+    }
+
+    /** As {@link #lassoOut(double, boolean)}, its band {@code shoot} ticks reaching out (MochiV2.lassoShoot). */
+    public static double lassoOut(double age, boolean caught, double shoot) {
         if (age < 0) {
             return 0.0;
         }
-        if (age < LASSO_SHOOT) {
-            return MochiDraw.elastic(age / LASSO_SHOOT);
+        if (age < shoot) {
+            return MochiDraw.elastic(age / shoot);
         }
         if (caught) {
             return 1.0;
         }
         // a miss: held a beat, then it springs back into the hand
-        return 1.0 - smooth((age - LASSO_SHOOT - 1.0) / 4.0);
+        return 1.0 - smooth((age - shoot - 1.0) / (4.0 + shoot * 0.4));
     }
 
     /**
-     * The lasso whirled (frames 12 to 19): the user's feet at (x, y, z), the hand at (hx, hy, hz), {@code age} ticks from the press: the
-     * band whirled out of the hand round the user in a loop, white wind sweeping round, magenta rings whirling, black bits on the ground.
+     * The lasso whirled over the head (4.8.2: "on top of the player, like the arm like pointed up"): the user's feet at (x, y, z), the
+     * raised hand at (hx, hy, hz), {@code age} ticks from the press, {@code charge} (0 to 1) how far it has been whirled up, {@code off}
+     * 0 to 1 as it goes once thrown: a loop of mochi spinning level over the hand (wider the more it is whirled), the band from the hand
+     * out to it, white wind and magenta rings whirling round it.
      */
-    public static void lassoWhirl(FireMesh.Sink sink, double x, double y, double z, double hx, double hy, double hz, double age, int seed) {
-        if (age < 0 || age > LASSO_THROW + 4.0) {
+    public static void lassoWhirl(FireMesh.Sink sink, double x, double y, double z, double hx, double hy, double hz, double age, double charge,
+                                  double off, int seed) {
+        lassoWhirl(sink, x, y, z, hx, hy, hz, age, charge, off, seed, 1.0, 0.0);
+    }
+
+    /**
+     * As above, the user's right (rx, 0, rz) (level, unit): the loop turns in the body's own frame, out to the right and round to the
+     * front. 4.8.2 (the owner: "The arm should become the whip, like the lasso. It's not even the arm itself ... it's just like a noodle,
+     * like hovering above"): (hx, hy, hz) is the right shoulder, and the arm itself is the lasso (client/mochi/MochiFx hides the real
+     * one): one band of mochi rising out of the shoulder as the arm, up over the head, into the loop and round it.
+     */
+    public static void lassoWhirl(FireMesh.Sink sink, double x, double y, double z, double hx, double hy, double hz, double age, double charge,
+                                  double off, int seed, double rx, double rz) {
+        if (age < 0 || off < 0.02) {
             return;
         }
-        double on = smooth(age / 2.0);
-        double off = 1.0 - smooth((age - LASSO_THROW) / 4.0);
-        double a0 = age * 0.95;
-        // the band: out of the hand and round in a loop at the chest, its reach growing as it whirls
-        if (age < LASSO_THROW + 0.5) {
-            double reach = 0.6 + 1.2 * on;
-            MochiArt.tubeBegin();
-            for (int k = 0; k <= 16; k++) {
-                double t = k / 16.0;
-                double a = a0 - 5.0 * t;
-                double r = reach * (0.25 + 0.75 * Math.min(1.0, t * 1.6));
-                double bob = 0.12 * Math.sin(t * 9.0 - age * 1.4);
-                double px = x + Math.cos(a) * r;
-                double py = y + 1.35 + 0.25 * t + bob;
-                double pz = z + Math.sin(a) * r;
-                if (k == 0) {
-                    px = hx;
-                    py = hy;
-                    pz = hz;
-                }
-                MochiArt.tubePoint(px, py, pz, 0.12 * (1.0 - 0.3 * t) * on + 0.02);
-            }
-            MochiArt.bar(sink, MochiArt.MOCHI, 1.0);
+        double on = smooth(age / 4.0) * off;
+        double spin = age * LASSO_SPIN;
+        double loop = (0.7 + 0.9 * charge) * on + 0.05;
+        // the way the loop leads at angle a: (right cos a + front sin a), the front (rz, -rx)
+        double lx = rx * Math.cos(spin) + rz * Math.sin(spin);
+        double lz = rz * Math.cos(spin) - rx * Math.sin(spin);
+        // the arm's top (where the hand would be): straight up from the shoulder, swaying round a little with the loop
+        double tx = hx + lx * 0.14;
+        double ty = hy + 0.8;
+        double tz = hz + lz * 0.14;
+        // the loop over it, its middle a little out from the top the way the band leads it
+        double cx = tx + lx * loop * 0.55;
+        double cy = ty + 0.5 + 0.1 * charge;
+        double cz = tz + lz * loop * 0.55;
+        double ex = cx + lx * loop;
+        double ez = cz + lz * loop;
+        double arm = 0.12;
+        double rope = 0.075 + 0.02 * charge;
+        MochiArt.tubeBegin();
+        // the arm: out of the shoulder (an arm's thickness), straight up, thinning as it is drawn out into the band
+        MochiArt.tubePoint(hx, hy - 0.08, hz, arm);
+        MochiArt.tubePoint(hx + (tx - hx) * 0.5, hy + 0.4, hz + (tz - hz) * 0.5, arm * 0.95);
+        MochiArt.tubePoint(tx, ty, tz, arm * 0.8);
+        // on up and out into the loop where it joins it (the honda), then round the loop once back to it
+        MochiArt.tubePoint(tx + (ex - tx) * 0.5, ty + (cy - 0.14 - ty) * 0.6 + 0.08, tz + (ez - tz) * 0.5, (arm * 0.8 + rope) * 0.5);
+        int n = 20;
+        for (int k = 0; k <= n; k++) {
+            double a = spin + 2 * Math.PI * k / n;
+            // dipping a little where the band pulls it, as a spun rope does
+            double dip = 0.14 * Math.cos(a - spin) - 0.04 * Math.sin(2 * a + age * 0.5);
+            MochiArt.tubePoint(cx + (rx * Math.cos(a) + rz * Math.sin(a)) * loop, cy - dip, cz + (rz * Math.cos(a) - rx * Math.sin(a)) * loop, rope);
         }
-        double fx = on * off;
-        if (fx < 0.02) {
-            return;
+        MochiArt.bar(sink, MochiArt.MOCHI, 1.0);
+        // white wind whirling round the loop, magenta rings of Haki round it, both wider as it is whirled up
+        for (int k = 0; k < 2; k++) {
+            FireMesh.arc(sink, cx, cy + 0.1 * k, cz, 0.06 * Math.cos(k), 1, 0.06 * Math.sin(k), loop * (1.35 + 0.35 * k), 0.3, spin * 1.05 + k * 2.4,
+                2.4, 0.12, 0xFFFFFF, 0.6 * on);
         }
-        // white wind sweeping round (frame 13), magenta rings whirling (15 to 19)
-        for (int k = 0; k < 3; k++) {
-            FireMesh.arc(sink, x, y + 0.9 + 0.35 * k, z, 0.08 * Math.cos(k), 1, 0.08 * Math.sin(k), 2.2 + 0.6 * k, 0.4, a0 * 1.2 + k * 2.0, 2.6, 0.15,
-                0xFFFFFF, 0.75 * fx);
-        }
-        for (int k = 0; k < 4; k++) {
-            double tilt = 0.12 * Math.sin(k * 1.7 + seed);
-            FireMesh.arc(sink, x, y + 0.5 + 0.3 * k, z, tilt, 1, -tilt, 1.2 + 0.45 * k, 0.28, a0 * (1.4 - 0.1 * k) + k * 1.6, 3.6, 0.1,
-                k % 2 == 0 ? MAGENTA : DEEP, 0.85 * fx);
-        }
-        for (int k = 0; k < 10; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(seed, k + 900) + age * 0.3;
-            double d = 1.0 + 1.6 * FireMesh.rand(seed, k + 910);
-            FireMesh.shard(sink, x + Math.cos(a) * d, y + 0.06, z + Math.sin(a) * d, 0.08, age * 0.4 + k, seed + k, INK, fx);
+        for (int k = 0; k < 2; k++) {
+            double tilt = 0.1 * Math.sin(k * 1.7 + seed);
+            FireMesh.arc(sink, cx, cy - 0.15 + 0.3 * k, cz, tilt, 1, -tilt, loop * (1.15 + 0.3 * k), 0.2, spin * (1.2 - 0.1 * k) + k * 1.6, 3.2, 0.08,
+                k % 2 == 0 ? MAGENTA : DEEP, 0.75 * on * (0.4 + 0.6 * charge));
         }
     }
 
@@ -1089,10 +1129,16 @@ public final class MochiV2 {
      */
     public static void lassoBand(FireMesh.Sink sink, double hx, double hy, double hz, double ex, double ey, double ez, double age, boolean caught,
                                  double back, int seed) {
+        lassoBand(sink, hx, hy, hz, ex, ey, ez, age, caught, back, seed, LASSO_SHOOT);
+    }
+
+    /** As above, its band {@code shoot} ticks reaching out (lassoShoot of its length). */
+    public static void lassoBand(FireMesh.Sink sink, double hx, double hy, double hz, double ex, double ey, double ez, double age, boolean caught,
+                                 double back, int seed, double shoot) {
         if (age < 0) {
             return;
         }
-        double out = lassoOut(age, caught);
+        double out = lassoOut(age, caught, shoot);
         if (back >= 0) {
             out *= 1.0 - smooth(back / LASSO_BACK);
         }
@@ -1116,7 +1162,7 @@ public final class MochiV2 {
         double vy = az * ux - ax * uz;
         double vz = ax * uy;
         double reach = len * out;
-        double wave = 0.3 * Math.exp(-Math.max(0.0, age - LASSO_SHOOT) * 0.25) + 0.05;
+        double wave = 0.3 * Math.exp(-Math.max(0.0, age - shoot) * 0.25) + 0.05;
         double thin = Math.min(0.4, reach / 30.0);
         MochiArt.tubeBegin();
         int n = 18;
@@ -1125,13 +1171,9 @@ public final class MochiV2 {
             double belly = Math.sin(Math.PI * t);
             double side = wave * belly * Math.sin(2 * Math.PI * 1.5 * t - age * 1.3 + seed);
             double rise = 0.5 * wave * belly * Math.cos(2 * Math.PI * 1.1 * t - age * 1.1 + seed);
-            // the zig-zag kink by its end (the GIF's): out one way, back the other, then on to the end
+            // 4.8.2 (the owner: "with more realism"): no zig-zag kink by its end any more: a band of dough stretched taut, its wave
+            // dying away once it has reached them
             double kink = 0.0;
-            if (t > 0.78 && t < 0.97) {
-                double u = (t - 0.78) / 0.19;
-                kink = (u < 0.5 ? u * 2.0 : 2.0 - u * 2.0) * 0.85 * Math.min(1.0, reach / 4.0);
-                kink = t < 0.875 ? kink : -kink;
-            }
             double along = reach * t;
             MochiArt.tubePoint(hx + ux * along + ax * (side + kink) + vx * rise, hy + uy * along + vy * rise + 0.6 * kink, hz + uz * along
                 + az * (side + kink) + vz * rise, 0.2 * (1.0 - thin * belly));
@@ -1140,7 +1182,7 @@ public final class MochiV2 {
         double tx = hx + ux * reach;
         double ty = hy + uy * reach;
         double tz = hz + uz * reach;
-        if (caught && age >= LASSO_SHOOT) {
+        if (caught && age >= shoot) {
             // a loop of the band round them
             MochiArt.torus(sink, tx, ty, tz, 0, 1, 0, 0.5, 0.14, 1.0, MochiArt.MOCHI);
         } else {

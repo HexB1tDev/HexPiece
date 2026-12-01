@@ -279,25 +279,33 @@ def lance():
 # ------------------------------------------------------------------------------------------------------ awakened X: Elastic Lasso
 
 def lasso():
-    # 3.6.6 (the reference's Elastic Lasso, frames 12 to 42): the right arm raised and whirling the lasso round overhead (to
-    # MochiV2.LASSO_THROW, 8), thrown forward (9), held out as the band reaches them, then hauled back with the body leaning into it
-    # (13 to 20) as they are yanked in
-    up = p(rightArm=arm(-130, 0, 62, -10), body={"yaw": 8, "bend": -4})
-    beats = [(0, "linear", REST), (2, "outsine", up)]
-    for k, t in enumerate((3, 4, 5, 6, 7)):
-        beats.append((t, "linear", p(up, rightArm={"yaw": (-25 if k % 2 == 0 else 10), "roll": 62 + (10 if k % 2 == 0 else -6)})))
+    # 4.8.2 (the owner: "While swinging while holding the key, the lasso should be like above the player ... on top of the player, like
+    # the arm like pointed up, and also swinging a little bit, like in the same direction that the lasso is going"): held, the right arm
+    # straight up, its hand circling with the loop (mochi/MochiV2.LASSO_SPIN radians a tick: out to the right, round to the front, as
+    # MochiV2.lassoWhirl turns it), up to MochiV2.LASSO_MOST (120) ticks
+    import math
+    spin = 0.62
+    beats = [(0, "linear", REST), (4, "outsine", p(rightArm=arm(-170, 4, -18, -4), body={"yaw": 4}))]
+    for t in range(6, 121, 2):
+        a = t * spin
+        beats.append((t, "linear", p(rightArm=arm(-170 + 8 * math.sin(a), 4, -18 - 8 * math.cos(a), -4), body={"yaw": 4})))
+    write_parts("mochi_lasso_hold", 120, beats,
+                "Mochi Mochi: awakened, Elastic Lasso held: the right arm straight up, its hand circling with the lasso whirled overhead.",
+                ("body", "rightArm"))
+    # let go: thrown forward from overhead, held out while the band flies (up to MochiV2.lassoShoot, about 12 ticks at 100 blocks),
+    # then hauled back with the body leaning into it as they are yanked in
+    up = p(rightArm=arm(-170, 4, -18, -4), body={"yaw": 4})
     throw = p(rightArm=arm(-82, 0, 6, -4), body={"yaw": 18, "bend": 8})
     haul = p(rightArm=arm(-40, 10, 20, -60), body={"yaw": -6, "bend": -8})
-    beats += [
-        (9, "outexpo", throw),
-        (13, "linear", throw),
+    write_parts("mochi_lasso", 30, [
+        (0, "linear", up),
+        (2, "outexpo", throw),
+        (12, "linear", throw),
         (17, "insine", haul),
-        (20, "linear", haul),
-        (26, "inoutsine", REST),
-    ]
-    write_parts("mochi_lasso", 26, beats,
-                "Mochi Mochi: awakened, Elastic Lasso: the lasso whirled overhead, thrown, and the one it catches hauled back in.",
-                ("body", "torso", "rightArm"))
+        (23, "linear", haul),
+        (30, "inoutsine", REST),
+    ], "Mochi Mochi: awakened, Elastic Lasso thrown: whipped forward from overhead, the one it catches hauled back in.",
+        ("body", "torso", "rightArm"))
 
 
 # ------------------------------------------------------------------------------------------------------ awakened C: Oblivion

@@ -843,7 +843,7 @@ public final class DragonTests {
         for (int age = 0; age <= (int) com.hexhaki.piece.mochi.MochiV2.LASSO_LIFE + 4; age++) {
             count[0] = 0;
             double t = age - com.hexhaki.piece.mochi.MochiV2.LASSO_THROW;
-            com.hexhaki.piece.mochi.MochiV2.lassoWhirl(sink, 0, -1.6, 2.0, -0.4, -0.2, 2.4, age, 3);
+            com.hexhaki.piece.mochi.MochiV2.lassoWhirl(sink, 0, -1.6, 2.0, -0.4, 0.6, 2.4, age, 1.0, 1.0, 3);
             com.hexhaki.piece.mochi.MochiV2.pinkBurst(sink, -0.4, -0.2, 2.8, 1.4, t * 2.0, 4);
             com.hexhaki.piece.mochi.MochiV2.lassoBand(sink, -0.4, -0.2, 2.4, 0.2, -0.6, 14.0, t, true, -1.0, 5);
             com.hexhaki.piece.mochi.MochiV2.pinkBurst(sink, 0.2, -0.6, 14.0, 0.8, t - 3.0, 6);

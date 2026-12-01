@@ -2133,20 +2133,8 @@ public final class MochiDraw {
         double cx = sx + dx * reach;
         double cy = sy + dy * reach;
         double cz = sz + dz * reach;
-        // the splash of dough cupping the ball (white tongues reaching round it)
-        double[] b = new double[6];
-        FireMesh.basis(dx, dy, dz, b);
-        for (int k = 0; k < 5 && swell > 0.1; k++) {
-            double a = 2 * Math.PI * (k + 0.3 * FireMesh.rand(seed, k + 50)) / 5.0;
-            double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-            double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-            double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-            double px = cx - dx * ball * 0.75 + ox * ball * 0.55;
-            double py = cy - dy * ball * 0.75 + oy * ball * 0.55;
-            double pz = cz - dz * ball * 0.75 + oz * ball * 0.55;
-            MochiArt.cone(sink, cx - dx * ball * 1.2, cy - dy * ball * 1.2, cz - dz * ball * 1.2, px + dx * ball * 0.4, py + dy * ball * 0.4,
-                pz + dz * ball * 0.4, ball * 0.22 * swell, MochiArt.MOCHI);
-        }
+        // 4.8.2 (the owner, of the white tongues that cupped the ball: "Are you not seeing like the branch? ... what the fuck is that?"):
+        // gone; the arm runs straight into the ball
         // the ball: glossy Haki black lit crimson, spikes all round it (shrinking away into the arm as it contracts back)
         if (swell < 0.1) {
             return;

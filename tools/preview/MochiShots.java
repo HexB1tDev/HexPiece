@@ -255,18 +255,20 @@ public final class MochiShots {
                 // 3.6.6 |mlasso:age[:miss]: Elastic Lasso from the press, the user at the origin facing +z, a body 9 ahead caught and yanked
                 // back to 1.6 ahead (or missed: the band springs back)
                 boolean miss = move.length > 2 && move[2].equals("miss");
-                double thrown = com.hexhaki.piece.mochi.MochiV2.LASSO_THROW;
+                double thrown = 40.0; // 4.8.2: whirled over the head 40 ticks, then let go
                 double caughtAt = thrown + com.hexhaki.piece.mochi.MochiV2.LASSO_SHOOT;
                 double pullFrom = caughtAt + com.hexhaki.piece.mochi.MochiV2.LASSO_HOLD;
                 double arrive = pullFrom + com.hexhaki.piece.mochi.MochiV2.LASSO_PULL;
                 double bz = miss ? 15.0 : age <= pullFrom ? 9.0 : age >= arrive ? 1.6 : 9.0 - 7.4 * (age - pullFrom) / (arrive - pullFrom);
                 double by = miss ? 0.0 : age > pullFrom && age < arrive ? 0.5 * Math.sin(Math.PI * (age - pullFrom) / (arrive - pullFrom)) : 0.0;
-                user(sink, "mochi_lasso", age, ex, ey, ez);
+                user(sink, age < thrown ? "mochi_lasso_hold" : "mochi_lasso", age < thrown ? age : age - thrown, ex, ey, ez, 1); // the arm is the lasso
                 HieShots.body(sink, 0.2 - ex, by - ey, bz - ez);
                 double hx = -0.36;
-                double hy = 1.5;
-                double hz = 0.4;
-                com.hexhaki.piece.mochi.MochiV2.lassoWhirl(sink, -ex, -ey, -ez, hx - ex, hy - ey, hz - ez, age, 7);
+                double hy = 1.37;
+                double hz = 0.0;
+                double spin = age * com.hexhaki.piece.mochi.MochiV2.LASSO_SPIN;
+                com.hexhaki.piece.mochi.MochiV2.lassoWhirl(sink, -ex, -ey, -ez, -0.36 - ex, 1.37 - ey, -ez,
+                    age, Math.min(1.0, Math.min(age, thrown) / 80.0), age > thrown ? Math.max(0.0, 1.0 - (age - thrown) / 3.0) : 1.0, 7, -1.0, 0.0);
                 if (age >= thrown) {
                     // the throw's burst is quick (frames 21 to 23): played twice as fast
                     com.hexhaki.piece.mochi.MochiV2.pinkBurst(sink, hx - ex, hy - ey, hz + 0.4 - ez, 1.4, (age - thrown) * 2.0, 8);

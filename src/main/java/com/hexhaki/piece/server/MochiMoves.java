@@ -268,6 +268,8 @@ public final class MochiMoves {
         /** 3.6.6: Grilled Lance held since (-1 not), let go before it was full. */
         long lanceSince = -1;
         boolean lanceLetGo;
+        /** 4.8.2: Elastic Lasso held since (-1 not). */
+        long lassoSince = -1;
         /** 3.6.6: Power Mochi out until (-1 none), the next punch, which donut punches next. */
         long powerUntil = -1;
         long powerNext;
@@ -553,32 +555,49 @@ public final class MochiMoves {
      * whirled round the user, thrown at whom is aimed at within MochiV2.LASSO_REACH; caught, they are yanked back along it to land in
      * front of the user, hurt and held a moment (a combo extender).
      */
+    /**
+     * X awakened, held (4.8.2, the owner: "Elastic lasso ... should be a held move ... While swinging while holding the key, the lasso
+     * should be ... on top of the player, like the arm like pointed up, and also swinging a little bit, like in the same direction that
+     * the lasso is going. And the more the player spins, the more range it gets ... up to 100 blocks max, like on the full charge"):
+     * the lasso whirled over the head while X is held (MochiV2.lassoReach: 14 blocks growing to 100 at MochiV2.LASSO_FULL), thrown when
+     * it is let go (or at MochiV2.LASSO_MOST).
+     */
     static void lasso(ServerPlayer player, State s, long now) {
-        if (!ItoMoves.ready(player, MochiKit.LASSO)) {
+        if (s.lassoSince >= 0 || !ItoMoves.ready(player, MochiKit.LASSO)) {
             return;
         }
-        ItoMoves.cool(player, MochiKit.LASSO, LASSO_COOL);
-        s.busyUntil = now + (long) MochiV2.LASSO_THROW + 4;
-        animate(player, "mochi_lasso");
-        fx(player, LASSO, ++seeds, player.m_20182_(), Vec3.f_82478_, LASSO_WHIRL, 0, 0, 0);
+        s.lassoSince = now;
+        s.busyUntil = now + MochiV2.LASSO_MOST + 2;
+        animate(player, "mochi_lasso_hold");
+        fx(player, LASSO, ++seeds, player.m_20182_(), Vec3.f_82478_, LASSO_WHIRL, 0, 0, MochiV2.LASSO_MOST);
         sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 0.9F, 0.75F);
-        later(player, (int) MochiV2.LASSO_THROW, () -> {
-            Vec3 look = player.m_20154_();
-            LivingEntity aimed = PikaMoves.aimed(player, MochiV2.LASSO_REACH, 0.9);
-            Vec3 aim = aimed != null ? StyleCombat.middle(aimed) : ItoMoves.chest(player).m_82549_(look.m_82490_(MochiV2.LASSO_REACH));
-            fx(player, LASSO, aimed != null ? aimed.m_19879_() : -1, aim, look, LASSO_THROWN, 0, 0, 0);
-            sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.0F, 1.15F);
-            if (aimed == null) {
+    }
+
+    /** The held lasso let go: thrown as far as it has been whirled up to, at whom is aimed at (or that far along the look). */
+    static void lassoThrow(ServerPlayer player, State s) {
+        long now = now(player);
+        double reach = MochiV2.lassoReach(now - s.lassoSince);
+        s.lassoSince = -1;
+        s.busyUntil = now + 4;
+        ItoMoves.cool(player, MochiKit.LASSO, LASSO_COOL);
+        animate(player, "mochi_lasso");
+        Vec3 look = player.m_20154_();
+        LivingEntity aimed = PikaMoves.aimed(player, reach, 0.9);
+        Vec3 aim = aimed != null ? StyleCombat.middle(aimed) : ItoMoves.chest(player).m_82549_(look.m_82490_(reach));
+        fx(player, LASSO, aimed != null ? aimed.m_19879_() : -1, aim, look, LASSO_THROWN, 0, reach, 0);
+        sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.0F, 1.15F);
+        if (aimed == null) {
+            return;
+        }
+        double dist = aim.m_82554_(ItoMoves.chest(player));
+        later(player, (int) Math.ceil(MochiV2.lassoShoot(dist)), () -> {
+            if (!aimed.m_6084_()) {
                 return;
             }
-            later(player, (int) MochiV2.LASSO_SHOOT, () -> {
-                if (!aimed.m_6084_()) {
-                    return;
-                }
-                hit(player, aimed, LASSO_CATCH_HURT, Vec3.f_82478_);
-                long from = now(player) + (long) MochiV2.LASSO_HOLD;
-                LIVE.add(new Yank((ServerLevel) player.m_9236_(), player, aimed, from, from + (long) MochiV2.LASSO_PULL));
-            });
+            hit(player, aimed, LASSO_CATCH_HURT, Vec3.f_82478_);
+            long from = now(player) + (long) MochiV2.LASSO_HOLD;
+            // the pull as long as the band is (from 100 blocks about 15 ticks)
+            LIVE.add(new Yank((ServerLevel) player.m_9236_(), player, aimed, from, from + (long) (MochiV2.LASSO_PULL + dist / 12.0)));
         });
     }
 
@@ -861,6 +880,9 @@ public final class MochiMoves {
         }
         if (s != null && slot == N_SLOT) {
             s.scorchHeld = false; // Scorching Buzz Cut: let go, the wheel swings
+        }
+        if (s != null && slot == MochiKit.LASSO.slot() && s.lassoSince >= 0) {
+            lassoThrow(player, s);
         }
         if (s != null && slot == MochiKit.LANCE.slot() && s.lanceSince >= 0) {
             if (now(player) - s.lanceSince >= MochiV2.LANCE_FULL) {
@@ -1854,6 +1876,9 @@ public final class MochiMoves {
         if (s.anemoneSince >= 0) {
             anemoneTick(player, s, now);
         }
+        if (s.lassoSince >= 0 && (!s.awakened || now - s.lassoSince >= MochiV2.LASSO_MOST)) {
+            lassoThrow(player, s); // whirled its longest: it goes by itself
+        }
     }
 
     static void forget(ServerPlayer player) {
@@ -1873,6 +1898,7 @@ public final class MochiMoves {
             fx(player, LANCE, 0, player.m_20182_(), Vec3.f_82478_, LANCE_DROP, 0, 0, 0);
         }
         s.stormSince = -1;
+        s.lassoSince = -1;
         powerEnd(player, s);
         if (s.awakened) {
             fx(player, AWAKEN, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);

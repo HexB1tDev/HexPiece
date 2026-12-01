@@ -141,6 +141,8 @@ public final class MochiFx {
         int body = -1;
         Vec3 aim;
         long arrived = -1;
+        /** 4.8.2: how long its band takes to shoot out (MochiV2.lassoShoot of the way from the hand to its end). */
+        double shoot = com.hexhaki.piece.mochi.MochiV2.LASSO_SHOOT;
 
         Lasso(long born) {
             this.born = born;
@@ -438,6 +440,9 @@ public final class MochiFx {
                         l.thrown = clock;
                         l.body = m.id();
                         l.aim = at;
+                        Entity user = Minecraft.m_91087_().f_91073_ != null ? Minecraft.m_91087_().f_91073_.m_6815_(m.user()) : null;
+                        double dist = user != null ? at.m_82554_(user.m_20182_().m_82520_(0.0, 1.2, 0.0)) : m.size();
+                        l.shoot = com.hexhaki.piece.mochi.MochiV2.lassoShoot(dist);
                     }
                 } else {
                     Lasso l = LASSOS.get(m.user());
@@ -763,7 +768,9 @@ public final class MochiFx {
             return;
         }
         // 4.8.2: Grilled Mochi's (and Grilled Lance's) forearm of mochi is one's hand in first person while it is held
-        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && (SWELLS.containsKey(id) || LANCES_HELD.containsKey(id))) {
+        Lasso whirled = LASSOS.isEmpty() ? null : LASSOS.get(id);
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && (SWELLS.containsKey(id) || LANCES_HELD.containsKey(id)
+            || whirled != null && whirled.thrown < 0)) {
             event.setCanceled(true);
             return;
         }
@@ -792,10 +799,13 @@ public final class MochiFx {
         if (b != null && b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END) {
             return RIGHT; // 3.6.3: the right arm is the mace (MochiDraw.buzzMace)
         }
+        // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand
+        Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
+        int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
+            && clock - lasso.born < com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40 ? RIGHT : 0;
         if (PUNCHES.isEmpty()) {
-            return 0;
+            return arms;
         }
-        int arms = 0;
         for (Punch p : PUNCHES) {
             if (p.user == user && clock - p.born <= MochiDraw.PUNCH_LIFE) {
                 arms |= p.which == 0 ? RIGHT : LEFT;
@@ -929,7 +939,7 @@ public final class MochiFx {
             + com.hexhaki.piece.mochi.MochiV2.MOGURA_GONE + 1);
         LANCES.values().removeIf(f -> clock - f.born > f.flight + 1);
         LANCE_HITS.removeIf(h -> clock - h.born > com.hexhaki.piece.mochi.MochiV2.LANCE_LIFE + 1);
-        LASSOS.entrySet().removeIf(e -> clock - e.getValue().born > com.hexhaki.piece.mochi.MochiV2.LASSO_LIFE + 12
+        LASSOS.entrySet().removeIf(e -> clock - e.getValue().born > com.hexhaki.piece.mochi.MochiV2.LASSO_LIFE + com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40
             || e.getValue().arrived >= 0 && clock - e.getValue().arrived > com.hexhaki.piece.mochi.MochiV2.LASSO_BACK + 1
             || level.m_6815_(e.getKey()) == null);
         PINK_BURSTS.removeIf(b -> clock - b.born > com.hexhaki.piece.mochi.MochiV2.BURST_LIFE + 1);
@@ -1324,12 +1334,27 @@ public final class MochiFx {
                 continue;
             }
             Vec3 look = user.m_20252_(partial);
-            Vec3 hand = ownView(minecraft, user) ? ownHand(user, 0.9, partial) : shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.4));
-            com.hexhaki.piece.mochi.MochiV2.lassoWhirl(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, hand.f_82479_ - cx,
-                hand.f_82480_ - cy, hand.f_82481_ - cz, now - l.born, e.getKey());
+            boolean own = ownView(minecraft, user);
+            // 4.8.2: whirled over the head while X is held (the raised hand swaying round with the loop), gone as it is thrown
+            double y0 = Math.toRadians(yaw(user, partial));
+            double rx = -Math.cos(y0);
+            double rz = -Math.sin(y0);
+            double whirled = (l.thrown < 0 ? now : l.thrown) - l.born;
+            double charge = (com.hexhaki.piece.mochi.MochiV2.lassoReach(whirled) - com.hexhaki.piece.mochi.MochiV2.LASSO_REACH)
+                / (com.hexhaki.piece.mochi.MochiV2.LASSO_REACH_MOST - com.hexhaki.piece.mochi.MochiV2.LASSO_REACH);
+            double off = l.thrown < 0 ? 1.0 : 1.0 - Math.min(1.0, (now - l.thrown) / 3.0);
+            double spin = (now - l.born) * com.hexhaki.piece.mochi.MochiV2.LASSO_SPIN;
+            Vec3 lead = new Vec3(rx * Math.cos(spin) + rz * Math.sin(spin), 0.0, rz * Math.cos(spin) - rx * Math.sin(spin));
+            // the arm itself is the lasso: out of the right shoulder (in first person just off the view's right edge)
+            Vec3 arm = own ? user.m_20299_(partial).m_82520_(rx * 0.42, -0.3, rz * 0.42).m_82549_(flat(look).m_82490_(0.1))
+                : shoulder(minecraft, user, 0, partial);
+            com.hexhaki.piece.mochi.MochiV2.lassoWhirl(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, arm.f_82479_ - cx,
+                arm.f_82480_ - cy, arm.f_82481_ - cz, now - l.born, charge, off, e.getKey(), rx, rz);
             if (l.thrown < 0) {
                 continue;
             }
+            // thrown: the arm whips out as the band, straight out of the shoulder
+            Vec3 hand = own ? ownCorner(user, partial) : shoulder(minecraft, user, 0, partial);
             double age = now - l.thrown;
             // the throw's burst is quick (the reference's frames 21 to 23)
             com.hexhaki.piece.mochi.MochiV2.pinkBurst(SINK, hand.f_82479_ - cx + look.f_82479_ * 0.4, hand.f_82480_ - cy + look.f_82480_ * 0.4,
@@ -1337,10 +1362,10 @@ public final class MochiFx {
             Entity body = l.body >= 0 ? level.m_6815_(l.body) : null;
             Vec3 end = body != null ? body.m_20318_(partial).m_82520_(0.0, body.m_20206_() * 0.5, 0.0) : l.aim;
             com.hexhaki.piece.mochi.MochiV2.lassoBand(SINK, hand.f_82479_ - cx, hand.f_82480_ - cy, hand.f_82481_ - cz, end.f_82479_ - cx,
-                end.f_82480_ - cy, end.f_82481_ - cz, age, body != null, l.arrived >= 0 ? now - l.arrived : -1.0, e.getKey());
-            if (body != null && age >= com.hexhaki.piece.mochi.MochiV2.LASSO_SHOOT) {
+                end.f_82480_ - cy, end.f_82481_ - cz, age, body != null, l.arrived >= 0 ? now - l.arrived : -1.0, e.getKey(), l.shoot);
+            if (body != null && age >= l.shoot) {
                 com.hexhaki.piece.mochi.MochiV2.pinkBurst(SINK, l.aim.f_82479_ - cx, l.aim.f_82480_ - cy, l.aim.f_82481_ - cz, 0.8,
-                    age - com.hexhaki.piece.mochi.MochiV2.LASSO_SHOOT, e.getKey() + 5);
+                    age - l.shoot, e.getKey() + 5);
             }
         }
         for (Oblivion o : OBLIVIONS) {
