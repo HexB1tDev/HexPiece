@@ -95,3 +95,32 @@ hovering, seen from the front a little to its right, its head turned to the view
 - the wings: huge and spread, purple leading edge, then mint green, yellow and red bands of feathers;
 - THE ARCH: a single clean continuous ring of BLACK flames (black smoke with a dark outline, wavy tongues and swirls, a faint dark
   purple-red glow at its edges) from behind the head on the left, up over the head and down the right side to the wing: never broken.
+
+## 6. After Devil Embers (verbatim)
+
+"Remove the usage rule, set a wake up for 21:32 lisbon time" (done: CLAUDE.md, a wake-up at 21:32). "Continue work now".
+
+"Think back to the work, I've spotted a bug that after using the lasso, your arm disappears. It eventually returns, it just takes a
+while." (picture: the player with the right arm missing.)
+
+"Shorten the hair, bro. This is horrible. Like, the hair is way too long. And the neck has hair, bro. Like, what the fuck is this? Like,
+you don't understand how hair works, do you? I think I see the whole problem with this fruit now. I think I'm starting to get the
+picture. It's that the neck isn't properly attached to the head, and then the hair is just a mess. Okay, yeah, I see it. I'm gonna try to
+solve it by myself." Then, with a file (Itsumade_Head_Mane_Rework.bbmodel): "Updated mane model for the head (adapt it to our stuff)".
+
+"Also, for more epic purposes, during a clash of wills, or aka like the hockey clash, the screen should lightly shake, but for the both
+users that are clashing, it should like shake quite a bit, but just enough so that like you can feel it, so that you can show power. For
+anyone nearby, like it shakes a bit more than the users. And I also want an effect on the screen when anyone, literally anyone, is
+stunned by any type of Conqueror's Hockey. Like the screen blinking, like as if they're blinking or something. I want something like
+just to see that show that they're dazed. Be careful not to change the background. Not to change the bar on the screen while the screen
+is shaking. Make sure that none of that moves. It's just the screen, that is not the bar of the M1 spam thing that moves. Make sure that
+that does not move at all. There was something else I wanted. God, there's something else that I wanted, but I forgot, bro. Oh yeah.
+There's two problems. If you're holding a weapon, there should be no animation of in terms of the arms, there should be no animation on
+the Conqueror's clash, you know what I mean? So just animate the legs and the body, just leave the arms in the position alone, so that it
+can have the blades like normal animations. Also the images on the screen, like the one that shows up with the bar the thing of who won
+and the quote, make sure that the weapons don't appear and the image is predefined, if possible, if that is even possible, because
+sometimes when you're holding weapons it looks weird. Oh yeah, and another thing is that again, the player in the entity or other player
+that are clashing, in the Conqueror's clash, their bodies should be rotated towards the sphere that is forming, so that they shouldn't
+be able to move their body. They can look around, but their head does not move, and the body neither. It just they're since they're in
+the clash, they don't need to move their bodies. It looks weird right now, because sometimes the NPC is gonna looks behind them, or the
+player moves around and the body moves. It's strange." ("hockey" is the speech-to-text of "Haki".)
