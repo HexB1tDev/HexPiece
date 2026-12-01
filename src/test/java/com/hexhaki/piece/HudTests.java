@@ -1086,7 +1086,7 @@ public final class HudTests {
             && com.hexhaki.piece.mochi.MochiArt.CHURN >= 0.1, "Mochi: the arms overshoot and spring back (" + most + "), the dough alive");
         // 3.6.4 (the owner: "Dough base + V2 awakened"): M turns the Awakening on; its kit, the reference's DoughV2, in the same keys
         java.util.List<com.hexhaki.fruit.FruitMove> awake = com.hexhaki.piece.server.MochiKit.AWAKENED;
-        String[] awakeNames = {"Trident Lacerations", "Grilled Lance", "Elastic Lasso", "Oblivion", "Power Mochi", "Blazing Storm",
+        String[] awakeNames = {"Fist", "Grilled Lance", "Elastic Lasso", "Oblivion", "Power Mochi", "Blazing Storm",
             "Scorching Buzz Cut", "Awakening"};
         Check.that(awake.size() == keys.length, "the awakened Mochi keys: eight");
         for (int i = 0; i < keys.length; i++) {

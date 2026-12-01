@@ -1428,7 +1428,13 @@ public final class MochiDraw {
     // the donuts puff away, and white splats lie over the ground fading (ANEMONE_LINGER).
 
     /** Mochi Anemone: how many donuts hang over its area (and how many stand in the ground round it), the highest, how long it lingers. */
-    public static final int ANEMONE_DONUTS = 20;
+    public static final int ANEMONE_DONUTS = 26;
+    /**
+     * The owner: "should take a little longer for it to start actually throwing the punches. So the enemy has a chance to get away":
+     * the donuts gather one by one over this many ticks before the first fist (MochiMoves.anemone waits for it).
+     */
+    public static final int ANEMONE_WINDUP = 30;
+    static final double ANEMONE_STEP = (ANEMONE_WINDUP - 4.0) / ANEMONE_DONUTS;
     public static final int ANEMONE_ARCHES = 8;
     public static final double ANEMONE_HIGH = 5.5;
     public static final double ANEMONE_LINGER = 50.0;
@@ -1438,7 +1444,7 @@ public final class MochiDraw {
     /** Where Anemone donut {@code k} hangs from the area's middle on the ground, {@code radius} round: into out (x, y, z). */
     public static double[] anemoneDonut(int k, double radius, int seed, double[] out) {
         double a = 2 * Math.PI * (k * 0.618 + 0.25 * FireMesh.rand(seed, k));
-        double r = radius * (0.35 + 1.25 * FireMesh.rand(seed, k + 20));
+        double r = radius * (0.25 + 0.8 * FireMesh.rand(seed, k + 20)); // within the (wider, 4.8.2) area, never over the user
         out[0] = Math.cos(a) * r;
         out[1] = 1.4 + (ANEMONE_HIGH - 1.4) * FireMesh.rand(seed, k + 40);
         out[2] = Math.sin(a) * r;
@@ -1464,9 +1470,9 @@ public final class MochiDraw {
             double cx = x + d[0];
             double cy = y + d[1] + 0.15 * Math.sin(age * 0.2 + k);
             double cz = z + d[2];
-            double f = smooth((age - k * 0.25) / 3.0) * form * (1.0 - going);
+            double f = smooth((age - k * ANEMONE_STEP) / 3.0) * form * (1.0 - going);
             if (f < 0.02) {
-                if (over && ended < 8.0 && smooth((age - k * 0.25) / 3.0) > 0.5) {
+                if (over && ended < 8.0 && smooth((age - k * ANEMONE_STEP) / 3.0) > 0.5) {
                     splat(sink, cx, cy, cz, 0, -1, 0, 0.6, ended * 1.6, seed + k);
                 }
                 continue;

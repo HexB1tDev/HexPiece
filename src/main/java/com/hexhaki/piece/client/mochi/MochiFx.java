@@ -220,12 +220,19 @@ public final class MochiFx {
         final boolean coat;
         long ended = -1;
         long fired = -100;
+        /** Where it hangs (fixed where it rose: it never follows its user), the way faced then, the ground under it then. */
+        final Vec3 at;
+        final Vec3 way;
+        final double ground;
 
-        Chestnut(long born, long until, int seed, boolean coat) {
+        Chestnut(long born, long until, int seed, boolean coat, Vec3 at, Vec3 way, double ground) {
             this.born = born;
             this.until = until;
             this.seed = seed;
             this.coat = coat;
+            this.at = at;
+            this.way = way;
+            this.ground = ground;
         }
     }
 
@@ -307,6 +314,28 @@ public final class MochiFx {
         list.add(value);
     }
 
+    /**
+     * The owner: "the awakening. I don't want the M1s. I just want default Minecraft M1s": awakened, the attack button is the game's own
+     * punch again (the original's fruit keys take it otherwise), except while Power Mochi's donuts are out (their fists are the click).
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void vanillaPunch(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack() || !event.isCanceled()) {
+            return;
+        }
+        net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (self == null || !com.hexhaki.fruit.client.FruitClient.active() || com.hexhaki.fruit.client.FruitClient.fruit(self.m_19879_()) != Fruit.MOCHI
+            || !awakened(self.m_19879_())) {
+            return;
+        }
+        PowerOn power = POWERS.get(self.m_19879_());
+        if (power != null && power.gone < 0) {
+            return;
+        }
+        event.setCanceled(false);
+        event.setSwingHand(true);
+    }
+
     static <T> void put(Map<Integer, T> map, int key, T value) {
         if (map.size() < MOST || map.containsKey(key)) {
             map.put(key, value);
@@ -351,7 +380,7 @@ public final class MochiFx {
             case MochiMoves.LOTUS -> lotus(m, at, a, phase, coat);
             case MochiMoves.CHESTNUT -> {
                 if (phase == 1) {
-                    put(CHESTNUTS, m.user(), new Chestnut(clock, clock + m.ticks(), m.id(), coat));
+                    put(CHESTNUTS, m.user(), new Chestnut(clock, clock + m.ticks(), m.id(), coat, at, flat(a), m.by()));
                 } else {
                     Chestnut c = CHESTNUTS.get(m.user());
                     if (c != null && c.ended < 0) {
@@ -1580,22 +1609,23 @@ public final class MochiFx {
                 continue;
             }
             Chestnut c = e.getValue();
-            Vec3 at = MochiMoves.chestnutAt(user.m_20318_(partial), user.m_146908_(), user.m_20206_());
+            Vec3 at = c.at;
             if (far(at, cam)) {
                 continue;
             }
             // 3.6.3: on the reference's beats (MochiDraw.CHESTNUT_*): the comet out of the right hand, the disc tilted toward the aim, its
             // end (the server's, or its time run out) the fall onto the user and the splat round their feet
             Vec3 feet = user.m_20318_(partial);
-            Vec3 way = flat(user.m_20252_(partial));
-            Vec3 hand = feet.m_82520_(-way.f_82481_ * 0.4 + way.f_82479_ * 0.2, 1.4, way.f_82479_ * 0.4 + way.f_82481_ * 0.2);
+            Vec3 way = c.way;
+            Vec3 look = flat(user.m_20252_(partial));
+            Vec3 hand = feet.m_82520_(-look.f_82481_ * 0.4 + look.f_82479_ * 0.2, 1.4, look.f_82479_ * 0.4 + look.f_82481_ * 0.2);
             double ended = c.ended >= 0 ? now - c.ended : now > c.until ? now - c.until : -1.0;
             MochiDraw.chestnut(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, hand.f_82479_ - cx, hand.f_82480_ - cy, hand.f_82481_ - cz,
-                way.f_82479_, way.f_82481_, feet.f_82480_ - cy, now - c.born, ended, now - c.fired, c.coat, c.seed);
+                way.f_82479_, way.f_82481_, c.ground - cy, now - c.born, ended, now - c.fired, c.coat, c.seed);
         }
         for (Spike s : SPIKES) {
-            Entity user = level.m_6815_(s.user);
-            Vec3 from = user != null ? MochiMoves.chestnutAt(user.m_20318_(partial), user.m_146908_(), user.m_20206_()) : s.at;
+            Chestnut from0 = CHESTNUTS.get(s.user);
+            Vec3 from = from0 != null ? from0.at : s.at;
             if (!far(s.at, cam)) {
                 MochiDraw.spike(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, s.at.f_82479_ - cx, s.at.f_82480_ - cy, s.at.f_82481_ - cz,
                     now - s.born);

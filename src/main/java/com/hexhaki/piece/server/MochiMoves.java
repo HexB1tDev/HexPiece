@@ -128,9 +128,10 @@ public final class MochiMoves {
     public static final double CHESTNUT_RANGE = 16.0;
     static final float CHESTNUT_HURT = 1.1F;
     /** Mochi Anemone: how long it may be held, how far off its area can be, the area's radius, a volley every so many ticks. */
-    public static final int ANEMONE_MOST = 100;
-    public static final double ANEMONE_RANGE = 14.0;
-    public static final double ANEMONE_RADIUS = 3.4;
+    public static final int ANEMONE_MOST = 100 + MochiDraw.ANEMONE_WINDUP;
+    public static final double ANEMONE_RANGE = 16.0;
+    /** The owner: "should have a wider range. It should be wider" (was 3.4). */
+    public static final double ANEMONE_RADIUS = 6.0;
     static final int ANEMONE_EVERY = 3;
     /** Buzz Cut Mochi: how far and how long the wheel rolls, its size; five minutes' cooldown (the owner's own word for it). */
     /**
@@ -723,7 +724,14 @@ public final class MochiMoves {
      * fireball at each shoulder, two burning donuts out of them for MochiV2.POWER_TICKS ticks.
      */
     static void power(ServerPlayer player, State s, long now) {
-        if (now < s.powerUntil || !ItoMoves.ready(player, MochiKit.POWER)) {
+        if (now < s.powerUntil) {
+            // the owner: "whenever recasting the move, it should like cancel it ... it goes on cooldown"
+            powerEnd(player, s);
+            ItoMoves.cool(player, MochiKit.POWER, POWER_COOL);
+            sound(player, ItoMoves.chest(player), MochiSounds.SQUISH, 0.9F, 1.2F);
+            return;
+        }
+        if (!ItoMoves.ready(player, MochiKit.POWER)) {
             return;
         }
         ItoMoves.cool(player, MochiKit.POWER, POWER_COOL);
@@ -868,10 +876,10 @@ public final class MochiMoves {
         State s = state(player);
         long now = now(player);
         if (s.awakened) {
+            // the owner: "I don't want the M1s. I just want default Minecraft M1s ... I don't want this trident": awakened, the left
+            // click is the game's own (client/mochi/MochiFx.vanillaPunch); only Power Mochi's donuts still take it while they are out
             if (now < s.powerUntil) {
                 powerPunch(player, s, now);
-            } else {
-                tridentSwing(player, s, now);
             }
             return;
         }
@@ -1246,9 +1254,12 @@ public final class MochiMoves {
         ItoMoves.cool(player, MochiKit.CHESTNUT, 260);
         s.busyUntil = now + 6;
         animate(player, "mochi_chestnut");
-        fx(player, CHESTNUT, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, 0, 0, CHESTNUT_TICKS);
+        // the owner: "once you put it in the air, it should just remain in the air. It shouldn't follow the player around": its place
+        // fixed where it rose (sent: x, y, z the donut, a the way faced, by the ground under it then)
+        Vec3 fixed = chestnutAt(player.m_20182_(), player.m_146908_(), player.m_20206_());
+        fx(player, CHESTNUT, ++seeds, fixed, ItoMoves.flat(player), 1, player.m_20186_(), 0, CHESTNUT_TICKS);
         sound(player, ItoMoves.chest(player), MochiSounds.SQUISH, 1.0F, 1.1F);
-        LIVE.add(new Chestnut((ServerLevel) player.m_9236_(), player, now));
+        LIVE.add(new Chestnut((ServerLevel) player.m_9236_(), player, now, fixed));
     }
 
     /** Where Chestnut Mochi's donut floats over {@code player} (over the right shoulder, a little behind). */
@@ -1262,11 +1273,13 @@ public final class MochiMoves {
         final ServerLevel level;
         final ServerPlayer owner;
         final long born;
+        final Vec3 at;
 
-        Chestnut(ServerLevel level, ServerPlayer owner, long born) {
+        Chestnut(ServerLevel level, ServerPlayer owner, long born, Vec3 at) {
             this.level = level;
             this.owner = owner;
             this.born = born;
+            this.at = at;
         }
 
         @Override
@@ -1285,11 +1298,11 @@ public final class MochiMoves {
             if (age < MochiDraw.CHESTNUT_FORM || age % CHESTNUT_EVERY != 0) {
                 return false;
             }
-            Vec3 from = chestnutAt(this.owner.m_20182_(), this.owner.m_146908_(), this.owner.m_20206_());
+            Vec3 from = this.at;
             LivingEntity best = null;
             double bestD = CHESTNUT_RANGE * CHESTNUT_RANGE;
             for (LivingEntity body : ItoMoves.foes(this.owner, from, CHESTNUT_RANGE)) {
-                double d = body.m_20280_(this.owner);
+                double d = body.m_20182_().m_82557_(from);
                 if (d < bestD) {
                     bestD = d;
                     best = body;
@@ -1323,7 +1336,7 @@ public final class MochiMoves {
             return;
         }
         s.anemoneSince = now;
-        s.anemoneNext = now + 5;
+        s.anemoneNext = now + MochiDraw.ANEMONE_WINDUP;
         s.anemoneAt = grounded(player, ItoMoves.looked(player, ANEMONE_RANGE));
         animate(player, "mochi_donuts");
         fx(player, ANEMONE, ++seeds, s.anemoneAt, Vec3.f_82478_, 1, 0, ANEMONE_RADIUS, ANEMONE_MOST);
