@@ -2048,3 +2048,25 @@ child playerwon * * | WHOA! Did you see that?! POW! BAM!
 child playerwon * cheerful | That was AMAZING! Teach me! Teach me!
 child playerwon * shy | *peeks out from behind mama* ...Is it over?
 child playerwon * cheeky | I could've done that. Easy. ...Probably.
+# ---- 4.7.9: the Sea King slain, seen from within 48 blocks (NpcBarks.died)
+pirate seakingslain * * | The Sea King's DOWN! Somebody's eating well tonight!
+pirate seakingslain * * | Did that just happen?! They killed a Sea King!
+pirate seakingslain * rowdy | YAHAHA! Sea King steaks for everyone!
+pirate seakingslain * cunning | A Sea King's hide sells for a fortune. Who's got a knife?
+pirate seakingslain * loyal | We're safe! The waters are safe again!
+marine seakingslain * * | The Sea King has been neutralised! Note it in the log!
+marine seakingslain * * | Unbelievable. That thing sank three of our ships.
+marine seakingslain * dutiful | The coast is safe. The townsfolk can fish again.
+marine seakingslain * stern | Impressive. Dangerous. Both.
+marine seakingslain * easy | I'm writing home about this. Nobody's gonna believe me.
+civilian seakingslain * * | The Sea King is dead! We can go back to the water!
+civilian seakingslain * * | Bless them! Bless whoever did that!
+civilian seakingslain * kind | Our fishermen are safe. Thank goodness.
+civilian seakingslain * timid | I-is it really dead? Really, really dead?
+civilian seakingslain * gruff | About time somebody dealt with that overgrown eel.
+civilian seakingslain * chatty | A Sea King! Slain! The festival this year is going to be ENORMOUS!
+civilian seakingslain * shrewd | Sea King meat, Sea King scales... this will make someone very rich.
+child seakingslain * * | THEY BEAT THE SEA KING! THEY'RE A HERO!
+child seakingslain * cheerful | Can I have a tooth? Just one tooth? Pleeease?
+child seakingslain * shy | ...it's not gonna wake up, right?
+child seakingslain * cheeky | Pfft. I could've beaten it. I was just busy.

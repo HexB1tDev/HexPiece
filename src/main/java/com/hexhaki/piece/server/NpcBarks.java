@@ -119,6 +119,17 @@ public final class NpcBarks {
     /** A comrade fallen: the nearest of its side near it cries out. 4.7.4: a player fallen: the nearest of the sea's people near it. */
     @SubscribeEvent
     public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof com.hexhaki.piece.npc.LordOfTheCoast lord && lord.m_9236_() instanceof ServerLevel sea) {
+            // 4.7.9: the Sea King slain: up to three of the sea's people who saw it (within 48) cheer
+            List<LivingEntity> saw = new java.util.ArrayList<>(sea.m_6443_(LivingEntity.class, lord.m_20191_().m_82400_(SEA_KING_SEEN),
+                e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child)
+                    && !(e instanceof com.hexhaki.piece.npc.Shanks)));
+            java.util.Collections.shuffle(saw);
+            for (int i = 0; i < Math.min(3, saw.size()); i++) {
+                event(saw.get(i), "seakingslain", 1.0);
+            }
+            return;
+        }
         if (event.getEntity() instanceof ServerPlayer player && player.m_9236_() instanceof ServerLevel level) {
             LivingEntity nearest = null;
             double best = 14.0 * 14.0;
@@ -233,6 +244,9 @@ public final class NpcBarks {
             // words never stop the game
         }
     }
+
+    /** 4.7.9: how far off the Sea King's fall is seen (blocks). */
+    static final double SEA_KING_SEEN = 48.0;
 
     /** 4.7.5: how near Shanks is talked of (blocks from the player). */
     static final double SHANKS_NEAR = 32.0;

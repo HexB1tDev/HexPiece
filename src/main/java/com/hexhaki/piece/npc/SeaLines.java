@@ -31,13 +31,13 @@ public final class SeaLines {
      * a fighter's battle cry, struck, a win, running, a comrade down; a townsperson's hurt and scared.
      */
     public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty", "shanks",
-        "rain", "storm", "night", "haki"};
+        "rain", "storm", "night", "haki", "seakingslain"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it. 4.7.5: "bounty", a player near it got a new bounty; "shanks", Red-Haired Shanks is about (said instead of an idle word).
      */
     public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks", "rain", "storm", "night", "haki",
-        "playerwon"};
+        "playerwon", "seakingslain"};
 
     /**
      * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): Shanks about, half
