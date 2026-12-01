@@ -715,7 +715,9 @@ public final class PhoenixFx {
                     DragonModel.Part part = m.parts[i];
                     PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
                     PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
+                    heatShare = 0.28F;
                     emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, rootX, span, length, wingAt);
+                    heatShare = 1.0F;
                 }
             }
             if (wingAt > 0.01F && wingAt < 0.99F) {
@@ -732,6 +734,13 @@ public final class PhoenixFx {
         }
     }
 
+    /**
+     * 4.8.2 (the owner: "the wings, whenever using an ability that is like outside of transformation, they're appearing as white instead
+     * of like the fiery blue"): the arms' wings are nearly all far out from the body, where the heat's white runs hottest: their heat
+     * drawn at this share, so they burn blue with only streaks of white (the whole phoenix's at 1).
+     */
+    static float heatShare = 1.0F;
+
     private static final float[] ARM = new float[12];
     /** The arms' fire, in an arm's own frame (armWings). */
     private static final Writer ARM_SINK = new Writer();
@@ -739,7 +748,7 @@ public final class PhoenixFx {
     /** Each human's temporary wings' pose (by entity id) and skinned arrays. */
     static final Map<Integer, Entry> WING_POSES = new HashMap<>();
     /** The temporary wings' size (blocks a model unit: each about 1.6 blocks long, from the shoulder past the hand). */
-    static final float WINGS_SCALE = 0.18F;
+    static final float WINGS_SCALE = 0.27F; // 4.8.2 (the owner: "they should be bigger"): 1.5 times (was 0.18, about 1.6 blocks)
 
     /**
      * The model's place (3 x 4 row-major, blocks, camera-relative): its point {@code anchor} high (model units) at (x, y, z), facing the
@@ -836,7 +845,7 @@ public final class PhoenixFx {
             int overlay = com.hexhaki.piece.client.FormHurt.overlay(); // 4.6.3: red when hurt
             if (fire) {
                 float heat = PhoenixForm.heat(index, reach[k], x, z, seconds);
-                overlay = Math.round(15.0F * Math.min(1.0F, heat * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | com.hexhaki.piece.client.FormHurt.v << 16;
+                overlay = Math.round(15.0F * Math.min(1.0F, heat * heatShare * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | com.hexhaki.piece.client.FormHurt.v << 16;
             } else {
                 PhoenixLook.tint(part.kind, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], light, TINT);
             }

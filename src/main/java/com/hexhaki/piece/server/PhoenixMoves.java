@@ -1111,7 +1111,9 @@ public final class PhoenixMoves {
                 this.over = true;
                 // the massive blast: wide (the phoenix's the widest), harder the bigger the sphere (3.7.6: a great explosion, no bird)
                 boolean bird = this.bird;
-                double radius = bird ? 7.0 : 2.5 + 2.0 * this.size;
+                // 4.8.2 (the owner: "The explosion of the final move on the transformed and the untransformed version, the explosion is far
+                // too small"): about twice (were 7, and 2.5 + 2 the size)
+                double radius = bird ? 14.0 : 5.5 + 4.0 * this.size;
                 float hurt = bird ? BLUE_BIRD_HURT : BLUE_HURT * (float) (0.8 + 0.4 * this.size);
                 UoMoves.explode(this.user, this.level, this.at, this.step.m_82541_(), radius, ItoMoves.coated(this.user) ? hurt * 1.25F : hurt, 0,
                     1.4);

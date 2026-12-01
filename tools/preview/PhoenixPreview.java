@@ -629,7 +629,7 @@ public final class PhoenixPreview {
                 double[] xa = side == 0 ? q : new double[] {-q[0], -q[1], -q[2]};
                 double[] o = {OX + sgn * 0.375, OY + 1.375, OZ};
                 // the world's down in the arm's frame (x across, z behind)
-                PhoenixForm.armWing(wp, shape, side, 0.18F, (float) -xa[1], 0.0F, arm);
+                PhoenixForm.armWing(wp, shape, side, 0.27F, (float) -xa[1], 0.0F, arm);
                 int root = shape.wing[side][0];
                 int tipBone = shape.wing[side][4];
                 float rootX = wp.global[root * 12 + 3];
