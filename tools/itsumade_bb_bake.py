@@ -18,6 +18,9 @@ Blockbench (input/itsumade_v2/Itsumade_Compressed.bbmodel: "<lz>"-packed, tools/
 Blockbench shows an animated turn (x, y, z) as (-x, -y, z) on the bone and a move (x, y, z) as (-x, y, z) (its animators' own sign
 convention); both are read that way here.
 
+After 4.8.2: the owner's head, mane and neck-root rework (input/itsumade_v4/Itsumade_Head_Mane_NeckRoot_Rework.bbmodel: the neck's
+last pieces widened into the head) is the source; its mane (MANE_REMADE) is left out for the remade one (tools/itsumade_mane.py), as the
+owner chose ("Remake mane and flames": their model kept as it is).
 Usage: python3 tools/itsumade_bb_bake.py [--raw] (--raw: the keys as written, without that convention: for comparison only)
 """
 import base64
@@ -36,12 +39,13 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bbmodel_unpack  # noqa: E402
 import mesh_reduce  # noqa: E402
+import itsumade_mane  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # after 4.8.2 the owner's own rework of the head's mane ("Updated mane model for the head (adapt it to our stuff)": the old hanging locks,
 # the nape's locks and the carved strands gone, a sculpted mane of swept locks and undercoat on the head in their place), the rest the
 # same model as input/itsumade_v2/Itsumade_Compressed.bbmodel
-SRC = os.path.join(ROOT, "input", "itsumade_v3", "Itsumade_Head_Mane_Rework.bbmodel.gz")
+SRC = os.path.join(ROOT, "input", "itsumade_v4", "Itsumade_Head_Mane_NeckRoot_Rework.bbmodel.gz")
 OUT_MODEL = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "itsumade", "itsumade.sry")
 OUT_TEXTURE = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "textures", "piece", "itsumade", "itsumade.png")
 EXTENT = 128.0
@@ -51,6 +55,8 @@ UNIT = 4.0
 ATLAS_W, ATLAS_H = 4096, 2048
 HEAD_W = 2048
 BODY, FIRE, RIBBON, HAIR = 0, 2, 3, 4
+# after 4.8.2: the file's mane, left out for the remade one (tools/itsumade_mane.py)
+MANE_REMADE = ("Sculpted mane", "Fine bronze strand lights", "Beard framing sickle")
 # clips made into loops: their last seconds crossfaded into their first (fast_forward_flight's 4 s of beats end off its start)
 LOOP_FADE = {"fast_forward_flight": 0.4}
 # the phone's budget (the owner plays on a phone: 140k faces is near five times the old Itsumade's 30k): each mesh of more than
@@ -379,11 +385,26 @@ def main():
               (2048.0 / ATLAS_W, 0.0, HEAD_W / ATLAS_W, head_h / ATLAS_H, 256.0 * hw / hh, 256.0)]
     # ---- the parts
     parts = {}
+    head_pts = []
+    mane_texels = []
     for e in model["elements"]:
         if e.get("type") != "mesh":
             continue
         name = e["name"].split(" • ")[0].strip()
         bone = owner.get(e["uuid"], 0)
+        if name.startswith(MANE_REMADE):
+            # after 4.8.2 (the owner chose: keep their model, remake the mane): the file's mane left out (tools/itsumade_mane.py's in its
+            # place), its painted colours read for the new one's
+            if name.startswith("Sculpted mane"):
+                for f in e["faces"].values():
+                    uvs = [f.get("uv", {}).get(v) for v in f["vertices"]]
+                    uvs = [x for x in uvs if x is not None]
+                    if uvs:
+                        t = f.get("texture", 0)
+                        t = 0 if t is None or t is False else int(t)
+                        mu = np.mean(np.array(uvs, float), axis=0)
+                        mane_texels.append(sample(sources[min(t, len(sources) - 1)], mu[0], mu[1], places[min(t, len(places) - 1)]))
+            continue
         part = parts.setdefault(name, {"kind": kind_of(name, names[bone]), "verts": [], "quads": [], "index": {}})
         o = np.array(e["origin"], float)
         r = rot(e.get("rotation", [0, 0, 0]))
@@ -391,6 +412,8 @@ def main():
         at = {k: i for i, k in enumerate(keys)}
         pts = np.array([to_old(o + r @ np.array(e["vertices"][k], float)) for k in keys])
         pts = mane.place(e, bone, pts)
+        if name == "Painted Head":
+            head_pts.extend(pts)
         raw = []
         for f in e["faces"].values():
             vs = f["vertices"]
@@ -465,6 +488,26 @@ def main():
                     part["verts"].append((pts[v], uv, n / ln if ln > 1e-12 else np.array([0.0, 1.0, 0.0]), bone, col))
                 ids.append(idx)
             part["quads"].append(ids if len(ids) == 4 else [ids[0], ids[1], ids[2], ids[2]])
+    # ---- after 4.8.2: the new mane (tools/itsumade_mane.py): its bones under the Head, its locks skinned along them
+    cols = np.array(mane_texels, float)
+    lum = cols @ np.array([0.3, 0.59, 0.11])
+    order = np.argsort(lum)
+    palette = [np.median(cols, axis=0) * 255.0, cols[order[int(0.12 * len(order))]] * 255.0, cols[order[int(0.92 * len(order))]] * 255.0]
+    head_bone = names.index("Head")
+    new_bones, new_parts = itsumade_mane.build(np.array(head_pts), palette, head_bone)
+    first = len(names)
+    for bname, bparent, borigin in new_bones:
+        names.append(bname)
+        parent.append(first + bparent[1] if isinstance(bparent, tuple) else bparent)
+        origin.append(np.asarray(borigin, float))
+    nb = len(names)
+
+    def bone_of(i):
+        return i if not isinstance(i, tuple) else first + i[1]
+    for pname, (verts, quads) in new_parts.items():
+        parts[pname] = {"kind": HAIR, "verts": [(pos, white, nrm, [(bone_of(b), w) for b, w in bw], col)
+                                                for pos, nrm, bw, col in verts], "quads": quads, "index": {}}
+    print(f"the mane remade: {len(new_bones)} bones, palette {[tuple(int(c) for c in x) for x in palette]}")
     for name, part in parts.items():
         if len(part["verts"]) > 65535:
             raise SystemExit(f"{name}: {len(part['verts'])} vertices (more than a part may hold)")
@@ -558,8 +601,19 @@ def main():
                 w(struct.pack(">h", int(round(max(-1.0, min(1.0, c / EXTENT)) * 32767))))
             w(struct.pack(">HH", int(round(min(max(uv[0], 0.0), 1.0) * 65535)), int(round(min(max(uv[1], 0.0), 1.0) * 65535))))
             w(struct.pack(">bbb", *(int(round(max(-1.0, min(1.0, c)) * 127)) for c in n)))
-            w(struct.pack(">4H", bone, 0, 0, 0))
-            w(struct.pack(">BBBB", 255, 0, 0, 0))
+            if isinstance(bone, list):
+                # a blend (the remade mane's locks): up to four bones, their weights in 255ths summing to 255
+                bw = sorted(bone, key=lambda x: -x[1])[:4]
+                total_w = sum(x[1] for x in bw)
+                ws = [int(round(x[1] / total_w * 255)) for x in bw]
+                ws[0] += 255 - sum(ws)
+                bw = bw + [(0, 0.0)] * (4 - len(bw))
+                ws = ws + [0] * (4 - len(ws))
+                w(struct.pack(">4H", *(x[0] for x in bw)))
+                w(struct.pack(">BBBB", *ws))
+            else:
+                w(struct.pack(">4H", bone, 0, 0, 0))
+                w(struct.pack(">BBBB", 255, 0, 0, 0))
             w(struct.pack(">BBB", *col))
         for q in part["quads"]:
             w(struct.pack(">4H", *q))

@@ -975,7 +975,7 @@ public final class DragonTests {
             && sh.wing[0][7] >= 0 && sh.wing[1][7] >= 0 && sh.camber[0][7] >= 0 && sh.camber[1][7] >= 0 && sh.leg[0][2] >= 0
             && sh.leg[1][2] >= 0 && sh.toes[0][3][3] >= 0 && sh.toes[1][3][3] >= 0 && sh.mane.length == 6
             // after 4.8.2: the owner's own sculpted mane (9 swept locks and 9 undercoats a side, each on its pivot) replaced the hanging locks
-            && (sh.locks.length >= 50 || sh.sculpted.length == 36),
+            && (sh.locks.length >= 50 || sh.sculpted.length == 36 || sh.remadeMane && sh.locks.length >= 24),
             "the Itsumade's rig is whole (" + sh.tail.length + " tail joints, " + sh.locks.length + " locks, " + sh.sculpted.length + " sculpted)");
         int faces = 0;
         for (com.hexhaki.piece.dragon.DragonModel.Part part : m.parts) {

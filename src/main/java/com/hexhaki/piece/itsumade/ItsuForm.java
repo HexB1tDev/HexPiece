@@ -162,6 +162,10 @@ public final class ItsuForm {
         public final int[][] leg;
         /** [side][Inner, Middle, Outer, Hallux][01, 02, 03, Claw]. */
         public final int[][][] toes;
+        /** After 4.8.2: the neck's last joints, toward the head (Neck.08 to Neck.11): neckEase shares the head's turn along them. */
+        public final int[] neckEnd;
+        /** After 4.8.2: whether the locks are the remade mane's (tools/itsumade_mane.py). */
+        public final boolean remadeMane;
         /** The mane's six roots on the head, and its locks (each its three bones, root first). */
         public final int[] mane;
         /** The owner's sculpted mane's pieces' pivots (empty for the old model). */
@@ -300,9 +304,15 @@ public final class ItsuForm {
                     roots.add(b);
                 }
             }
+            // after 4.8.2: the remade mane's locks (tools/itsumade_mane.py: "Lock.Hair.*") when the model has them, alone (the file's
+            // old lock bones are left with nothing on them)
+            boolean remade = false;
+            for (int b = 0; b < m.bones() && !remade; b++) {
+                remade = m.names[b].startsWith("Lock.Hair.");
+            }
             for (int b = 0; b < m.bones(); b++) {
                 String name = m.names[b];
-                if (name.startsWith("Lock.") && name.endsWith(".01")) {
+                if (name.startsWith(remade ? "Lock.Hair." : "Lock.") && name.endsWith(".01")) {
                     String stem = name.substring(0, name.length() - 3);
                     chains.add(new int[] {b, m.bone(stem + ".02"), m.bone(stem + ".03")});
                 }
@@ -318,6 +328,15 @@ public final class ItsuForm {
             }
             this.sculpted = sculpted.stream().mapToInt(Integer::intValue).toArray();
             this.locks = chains.toArray(new int[0][]);
+            this.remadeMane = remade;
+            java.util.List<Integer> ends = new java.util.ArrayList<>();
+            for (String end : new String[] {"Neck.08", "Neck.09", "Neck.10", "Neck.11"}) {
+                int b = m.bone(end);
+                if (b >= 0) {
+                    ends.add(b);
+                }
+            }
+            this.neckEnd = ends.stream().mapToInt(Integer::intValue).toArray();
             for (int s = 0; s < 2; s++) {
                 float sgn = s == 0 ? 1.0F : -1.0F;
                 int[] w = this.wing[s];
@@ -1584,6 +1603,7 @@ public final class ItsuForm {
         // flying fast"): the owner's fast flight's own neck curled it up and dropped the head into a hook: at speed the stretched neck
         // holds (the head level down the look, the beak ahead), the clip's neck only a trace on it
         applyGroup(m, sh, pose, GR_NECK, air * NECK_CLIP * (1.0F - aiming) * (1.0F - FAST_NECK_CALM * w[T_FAST]), true);
+        neckEase(sh, pose);
         // ---- the jaw (the owner's own beak, opened as far as the mouth asks)
         float mouth = mo.mouth >= 0.0F ? mo.mouth : ambientMouth(t, mo.perch);
         mouth = Math.max(mouth, biteMouth(mo.bite));
@@ -1631,6 +1651,9 @@ public final class ItsuForm {
             if (sh.group[b] == GR_MANE) {
                 // the roots' sway the owner's on top; the locks streaming as theirs in the fast flight
                 boolean lock = m.names[b].startsWith("Lock.");
+                if (lock && sh.remadeMane) {
+                    continue; // after 4.8.2: the remade mane is in none of the owner's clips (hair alone hangs and blows it)
+                }
                 apply(m, sh, pose, b, lock ? air * w[T_FAST] * MANE_CLIP : air, !lock);
             }
         }
@@ -1654,6 +1677,33 @@ public final class ItsuForm {
         }
         pose.solve();
     }
+
+    /**
+     * After 4.8.2 (the owner: "the neck is not even attached to the head"): the head's turn against the neck's last joint (at rest none:
+     * the neck runs into the skull as the owner modelled it) shared out along the neck's last joints, the head kept facing exactly as it
+     * was. Flying, the neck stretched ahead and the head held level down the look turned the head some 90 degrees on the neck's end at
+     * that one joint (the neck and the head are rigid pieces, a piece a bone): the neck's end stood out under the head like a stump, the
+     * head floating over it. Shared, the neck curves up into the head and meets it as it does at rest.
+     */
+    static void neckEase(Shape sh, DragonPose pose) {
+        if (sh.neckEnd.length == 0 || sh.head < 0) {
+            return;
+        }
+        int head = sh.head;
+        float[] was = globalQ(pose, head);
+        float[] kink = {pose.q[head * 4], pose.q[head * 4 + 1], pose.q[head * 4 + 2], pose.q[head * 4 + 3]};
+        for (int i = 0; i < sh.neckEnd.length; i++) {
+            int b = sh.neckEnd[i];
+            float[] r = nlerp(new float[] {0, 0, 0, 1}, kink, NECK_EASE[Math.min(i, NECK_EASE.length - 1)]);
+            float[] l = {pose.q[b * 4], pose.q[b * 4 + 1], pose.q[b * 4 + 2], pose.q[b * 4 + 3]};
+            System.arraycopy(qMul(l, r), 0, pose.q, b * 4, 4);
+        }
+        float[] local = qMul(qConj(globalQ(pose, sh.parent[head])), was);
+        System.arraycopy(local, 0, pose.q, head * 4, 4);
+    }
+
+    /** How much of the head's turn on the neck each of the neck's last joints takes (Neck.08 to Neck.11); the head keeps the rest. */
+    static final float[] NECK_EASE = {0.14F, 0.16F, 0.18F, 0.2F};
 
     /** 4.3.4: past this speed the owner's fast flight takes over from their flight, over this much more. */
     static float FAST_FROM = 0.5F;
@@ -2626,6 +2676,23 @@ public final class ItsuForm {
                 float[] rest = to >= 0 ? sh.dir(b, to) : sh.dir(sh.parent[b], b);
                 float[] pq = globalQ(pose, sh.parent[b]);
                 float[] carried = qRotate(pq, rest);
+                if (sh.remadeMane) {
+                    // after 4.8.2, the remade mane: straight hair, hanging by its weight whatever the head does (each joint mostly to
+                    // the world's down, a little of the head's tilt kept at the root), laid back by the wind of its flight as it gathers
+                    // speed (hovering, it hangs), a slow sway down each lock
+                    float g = MANE_WEIGHT[j];
+                    float own = 0.8F + 0.4F * hash(k * 71 + 5);
+                    float blow = own * MANE_WIND * (air * (0.04F + 0.96F * mo.speed) * (1.0F - 0.45F * mo.dive) + mo.perch * mo.walk * 0.12F);
+                    // the flutter: each lock rippling in the wind, out of step with its neighbours, more the faster it goes
+                    float flutter = MANE_SWAY * (1.0F + MANE_FLUTTER * blow) * (j + 1);
+                    float sx = flutter * (float) Math.sin(t * (1.3 + 5.0 * blow) + ph * 40.0F - j * 0.9);
+                    float sz = flutter * 0.6F * (float) Math.sin(t * (0.9 + 3.5 * blow) + ph * 53.0F - j * 0.7);
+                    float sy = flutter * 0.8F * blow * (float) Math.sin(t * (1.1 + 6.0 * blow) + ph * 29.0F - j * 1.1);
+                    // the wind of its going: it flies along its own -z (the clips pitch its body under the root, so the root's down
+                    // is no guide to it), the wind toward +z
+                    aim(pose, sh, b, rest, carried[0] * (1.0F - g) + sx, carried[1] * (1.0F - g) - g + sy, carried[2] * (1.0F - g) + blow + sz);
+                    continue;
+                }
                 float wgt = HAIR_HANG[j];
                 float sway = HAIR_SWAY * (j + 1) * (float) Math.sin(t * 1.7 + ph - j * 0.9);
                 float swayZ = HAIR_SWAY * 0.7F * (j + 1) * (float) Math.sin(t * 1.1 + ph * 1.3 - j * 0.7);
@@ -2639,6 +2706,13 @@ public final class ItsuForm {
             }
         }
     }
+
+    /** After 4.8.2, the remade mane: how much each joint hangs to the world's down (the rest the head's tilt), the wind, the sway. */
+    static final float[] MANE_WEIGHT = {0.7F, 0.85F, 0.95F};
+    static float MANE_WIND = 1.7F;
+    static float MANE_SWAY = 0.025F;
+    /** How much more the remade mane's locks ripple in the wind (times the wind's push). */
+    static float MANE_FLUTTER = 3.0F;
 
     /** How much each joint of a lock is drawn to the world's down (and the wind): its root least. */
     static final float[] HAIR_HANG = {0.1F, 0.22F, 0.36F};
