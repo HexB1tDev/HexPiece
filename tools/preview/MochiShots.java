@@ -397,8 +397,8 @@ public final class MochiShots {
                 double[] arm = com.hexhaki.piece.mochi.MochiDraw.buzzArm(t, 0, 0, rolled, 0.0, new double[8], turns);
                 boolean armOut = t <= com.hexhaki.piece.mochi.MochiDraw.BUZZ_END;
                 if (t >= 2) {
-                    // the right arm is the mace until the move ends (MochiFx.mochiArms), then the player's own again
-                    com.hexhaki.piece.horo.AstralArt.hide = t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_END ? 1 : 0;
+                    // 4.8.2: the right arm drawn (raised, the mace out of its hand), as MochiFx.mochiArms now leaves it
+                    com.hexhaki.piece.horo.AstralArt.hide = 0;
                     ItoShots.posed(sink, "mochi_buzz", (float) t, 0.0, 0.0, rolled, 0.0, 0.9, rolled, ex, ey, ez, 0.0, 0.0);
                     com.hexhaki.piece.horo.AstralArt.hide = 0;
                 }

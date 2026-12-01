@@ -131,24 +131,28 @@ def chestnut():
 # ------------------------------------------------------------------------------------------------------ N: Buzz Cut Mochi
 
 def buzz():
-    # 3.6.3, from the catch on (mochi/MochiDraw.BUZZ_*; the right arm itself is the mace, hidden and drawn by MochiDraw.buzzMace).
-    # 3.6.9 (the owner: "the body of the player is not meant to move at all, its only the right arm"): the right arm alone is keyed
-    # (held out where the mace leaves the shoulder, raised for the lift, down for the slam); no body, no other limb
-    out = p(rightArm=arm(-88, 0, 8, -2))
-    # 4.8.2: on MochiDraw's new beats: the long whirl (to 120), raised (130), hung overhead 2 s (to 170), slammed (173), back (183, 193)
-    beats = [
-        (0, "linear", REST),
-        (5, "outsine", out),
-        (120, "linear", out),
-        (130, "outsine", p(rightArm=arm(-160, 0, 10, -2))),
-        (170, "linear", p(rightArm=arm(-160, 0, 10, -2))),
-        (173, "inexpo", p(rightArm=arm(-50, 0, 8, -2))),
-        (183, "linear", p(rightArm=arm(-50, 0, 8, -2))),
+    # 4.8.2 (the owner: "the buzzcut mochi needed an animation as well while the thing is spinning ... just the hands like in a combat
+    # ready posture, like one arm to the side and then one arm in the air spinning that thing"): from the catch on (mochi/MochiDraw.BUZZ_*;
+    # the mace comes out of the right hand, MochiDraw.buzzArm): the right arm straight up in the air, the left out to the side, braced,
+    # through the whole whirl (to 120); the right arm along the mace as it is raised (130) and hung (to 170), driven down with the slam
+    # (173), the body bent into it; let down (193)
+    ready = p(rightArm=arm(-174, 0, -10, -2), leftArm=arm(-12, 0, -78, -18), body={"bend": 6})
+    raised = p(rightArm=arm(-160, 0, -8, -2), leftArm=arm(-12, 0, -70, -18), body={"bend": 2})
+    slam = p(rightArm=arm(-50, 0, 8, -2), leftArm=arm(28, 0, -36, -24), body={"bend": 14})
+    beats = [(0, "linear", REST), (5, "outsine", ready)]
+    # braced and bobbing a little with the whirl's pull
+    for t in range(20, 120, 20):
+        beats.append((t, "inoutsine", p(ready, body={"bend": 6 + (2 if (t // 20) % 2 else -1)})))
+    beats += [
+        (120, "linear", ready),
+        (130, "outsine", raised),
+        (170, "linear", raised),
+        (173, "inexpo", slam),
+        (183, "linear", slam),
         (193, "inoutsine", REST),
     ]
-    write_parts("mochi_buzz", 193, beats, "Mochi Mochi: Buzz Cut Mochi: the right arm (the mace) out, raised overhead and slammed down; the"
-                " body still.", ("rightArm",))
-
+    write_parts("mochi_buzz", 193, beats, "Mochi Mochi: Buzz Cut Mochi: the right arm up in the air whirling the mace out of its hand, the"
+                " left out to the side, braced; raised overhead and slammed down.", ("body", "rightArm", "leftArm"))
 
 # ------------------------------------------------------------------------------------------------------ Z: Grilled Mochi
 

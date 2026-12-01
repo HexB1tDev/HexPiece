@@ -785,10 +785,7 @@ public final class MochiFx {
      * punch's arm while it is out, both of Kaku Mochi's.
      */
     static int mochiArms(int user) {
-        Buzz b = WHEELS.isEmpty() ? null : WHEELS.get(user);
-        if (b != null && b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END) {
-            return RIGHT; // 3.6.3: the right arm is the mace (MochiDraw.buzzMace)
-        }
+        // 4.8.2: Buzz Cut's right arm is drawn (raised, the mace coming out of its hand: MochiDraw.buzzArm), never hidden
         // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand; Lotus Mochi Combo: its arm
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
         int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)

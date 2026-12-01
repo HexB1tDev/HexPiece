@@ -2154,7 +2154,8 @@ public final class MochiDraw {
         if (t < BUZZ_WHIRL) {
             // just high enough that the giant ball skims over the ground as it whirls, however far out the spiral has swung it
             double r = buzzReach(t);
-            return Math.max(0.04, Math.asin(Math.max(-0.9, Math.min(0.9, (buzzBall(t) * 1.05 + 0.2 - 1.4) / Math.max(1.0, r)))));
+            // 4.8.2: from the raised hand (the shoulder's height and an arm over it)
+            return Math.max(0.04, Math.asin(Math.max(-0.9, Math.min(0.9, (buzzBall(t) * 1.05 + 0.2 - 1.4 - BUZZ_HAND) / Math.max(1.0, r)))));
         }
         if (t < BUZZ_RAISED) {
             return 0.3 + (1.62 - 0.3) * smooth((t - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
@@ -2263,6 +2264,9 @@ public final class MochiDraw {
         return out;
     }
 
+    /** 4.8.2: how far the hand is from the shoulder (the mace comes out of the raised hand). */
+    public static final double BUZZ_HAND = 0.7;
+
     /** 3.6.3: the spiked ball's biggest radius. */
     public static final double BUZZ_BALL = 2.5;
 
@@ -2292,12 +2296,24 @@ public final class MochiDraw {
         double rx = -Math.cos(r0);
         double rz = -Math.sin(r0);
         double lift = buzzLift(t);
-        out[0] = fx + rx * 0.36;
-        out[1] = fy + 1.4;
-        out[2] = fz + rz * 0.36;
-        out[3] = fwx * Math.cos(lift);
-        out[4] = Math.sin(lift);
-        out[5] = fwz * Math.cos(lift);
+        double mx = fwx * Math.cos(lift);
+        double my = Math.sin(lift);
+        double mz = fwz * Math.cos(lift);
+        // 4.8.2 (the owner: "the buzzcut mochi needed an animation as well while the thing is spinning ... one arm to the side and then one
+        // arm in the air spinning that thing"): the mace comes out of the raised right hand (the arm itself drawn, raised straight up in
+        // the whirl: tools/mochi_anims.buzz), and for the raise and the slam the arm lies along the mace
+        double hold = smooth(t / 5.0);
+        double m = smooth((t - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
+        double ax = mx * m;
+        double ay = (1.0 - m) + my * m;
+        double az = mz * m;
+        double al = Math.max(1.0E-6, Math.sqrt(ax * ax + ay * ay + az * az));
+        out[0] = fx + rx * 0.36 + ax / al * BUZZ_HAND * hold;
+        out[1] = fy + 1.4 + ay / al * BUZZ_HAND * hold;
+        out[2] = fz + rz * 0.36 + az / al * BUZZ_HAND * hold;
+        out[3] = mx;
+        out[4] = my;
+        out[5] = mz;
         out[6] = buzzReach(t);
         out[7] = yaw0;
         return out;
