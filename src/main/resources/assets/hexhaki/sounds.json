@@ -2610,5 +2610,14 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.haki.dodge": {
+    "subtitle": "subtitles.hexhaki.piece.haki.dodge",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/haki/dodge",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

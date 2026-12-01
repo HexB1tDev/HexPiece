@@ -1,0 +1,5 @@
+The Observation rework's dodge (tools/observation_sounds.py). Every recording is CC0 1.0 (public domain) on Freesound.org; the files
+here are cut from its high-quality preview, made mono, peak-normalised and faded (a loop: its end crossfaded into its
+start). Nothing is made by hand. Thanks to every author named.
+
+dodge.ogg: "Fast whoosh, bamboo swoosh through air, version 1" by zapsplat.com, https://freesound.org/people/zapsplat.com/sounds/719636/ (CC0 1.0), from 0.0 s, 0.45 s long, 3.0 dB quieter

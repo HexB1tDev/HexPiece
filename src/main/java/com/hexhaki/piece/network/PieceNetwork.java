@@ -33,8 +33,8 @@ public final class PieceNetwork {
      * the Conqueror's will: S2COpenWill (41), C2SWill (42), S2CConquerorClash carries the two wills. 34 (4.5.0): S2CHold (43), the
      * releaser held still; the release's storm drawn in waves (both sides draw it from its seed). 35 (4.5.2): S2CGull (44), the wanted
      * poster seagull; S2CProfile's renown seen by everyone (4.5.1). 36 (4.6.9): S2CLock (45), a knocked-down player locked. 37 (4.7.2): S2CBubble (46), an NPC's
-     * words in a speech bubble. */
-    private static final String PROTOCOL = "37";
+     * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. */
+    private static final String PROTOCOL = "38";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -111,6 +111,9 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(45, S2CLock.class, S2CLock::encode, S2CLock::decode, S2CLock::handle);
         // 4.7.2: an NPC's words in a speech bubble for everyone near (client/npc/Bubbles)
         CHANNEL.registerMessage(46, S2CBubble.class, S2CBubble::encode, S2CBubble::decode, S2CBubble::handle);
+        // the owner's Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
+        CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, C2SObservation::handle);
+        CHANNEL.registerMessage(48, S2CPerceive.class, S2CPerceive::encode, S2CPerceive::decode, S2CPerceive::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -384,7 +384,8 @@ public final class PiecePatch implements Opcodes {
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
     static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
-            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"}};
+            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"},
+        {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}};
     /**
      * 2.2.5: int constants: class, method, from, to, how many. The Conqueror's supreme (JoyBoy) release asked for mastery 1000: any
      * mastery now ({@link #CALL_REDIRECTS}: no JoyBoy switch either). 2.3.7: the Galaxy Fist's Armament 520.
@@ -409,6 +410,13 @@ public final class PiecePatch implements Opcodes {
         // and the player knockdown animations
         {CONTROLLER, "knockDown", "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;IZ)V",
             "com/hexhaki/piece/server/HakiFalls", "knockDown"},
+        // the owner's Observation rework ("J ... becomes a held key ... We're going to rework it completely"): J held (C2SObservation,
+        // server/ObservationServer) is Observation now; the original's switch does nothing but keep its old flag off, and its shot hook
+        // only catches (by chance) for a holder
+        {CONTROLLER, "toggleObservation", "(Lnet/minecraft/server/level/ServerPlayer;)V", "com/hexhaki/piece/server/ObservationServer",
+            "legacyToggle"},
+        {"com/hexhaki/gameplay/HakiEvents", "observationProjectileImpact", "(Lnet/minecraftforge/event/entity/ProjectileImpactEvent;)V",
+            "com/hexhaki/piece/server/ObservationServer", "projectile"},
     };
     /** 2.1.3: once Ryou is unlocked, switching Armament on brings it (RyouServer.afterArmament runs before every return). */
     static final String[] AFTER_ARMAMENT = {CONTROLLER, "toggleArmament", "(Lnet/minecraft/server/level/ServerPlayer;)V", RYOU_SERVER, "afterArmament"};

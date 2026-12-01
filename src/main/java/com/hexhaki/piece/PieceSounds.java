@@ -20,6 +20,8 @@ import net.minecraftforge.registries.RegistryObject;
 public final class PieceSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, HexPiece.MODID);
     private static final Map<String, RegistryObject<SoundEvent>> BY_NAME = new HashMap<>();
+    /** The Observation rework's dodge (server/ObservationServer.dodge). */
+    public static final String DODGE = "piece.haki.dodge";
 
     static {
         for (String name : SwordSounds.ALL) {
@@ -42,6 +44,8 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.haki.ConquerorMix.CLASH) { // 4.4.6: the clash's own
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // the Observation rework: the dodge's swish (a CC0 recording, tools/observation_sounds.py)
+        BY_NAME.put(DODGE, SOUNDS.register(DODGE, () -> SoundEvent.m_262824_(HexHaki.id(DODGE))));
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }

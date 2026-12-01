@@ -98,6 +98,7 @@ f_267362_
 f_268419_
 f_268576_
 f_268671_
+f_268738_
 f_268745_
 f_279569_
 f_35935_
@@ -224,6 +225,8 @@ m_128473_ (Ljava/lang/String;)V
 m_128728_ (I)Lqr;
 m_129202_ (Ldcb;)Lqr;
 m_130103_ (J)Lsf;
+m_130130_ (I)Lsf;
+m_130242_ ()I
 m_130258_ ()J
 m_130938_ (Ljava/util/function/UnaryOperator;)Ltj;
 m_130940_ (Ln;)Ltj;
@@ -746,6 +749,7 @@ m_82390_ (Leei;)Z
 m_82399_ ()Leei;
 m_82400_ (D)Leed;
 m_82425_ ()Lgu;
+m_82443_ ()Lbfj;
 m_82450_ ()Leei;
 m_82490_ (D)Leei;
 m_82520_ (DDD)Leei;

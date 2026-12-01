@@ -170,7 +170,7 @@ public final class AbilityHud {
             }
         }
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
-            HakiClientState.armamentOn, HakiClientState.observationOn, HakiClientState.acocOn, slots, HakiClientState.energy,
+            HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
             HakiClientState.maxEnergy);
     }
 

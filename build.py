@@ -110,6 +110,7 @@ PATCHED = {
     "com/hexhaki/client/render/HakiPhysiqueLayer.class",
     "com/hexhaki/client/render/HakiChestLayer.class",
     "com/hexhaki/gameplay/HakiServerController.class",
+    "com/hexhaki/gameplay/HakiEvents.class",  # the Observation rework: its shot hook catches for J's holder, its catch made public
     "com/hexhaki/devilfruit/gameplay/GearServerController.class",  # 3.1.5: its effects throw the Conqueror's lightning (gearLightning)
     # 3.2.3: the Nika fruit on the fruit keys Z X C V B N M (nikaKeys), its stretch moves untransformed (gearUntransformed), drums
     "com/hexhaki/client/devilfruit/GearKeys.class",
