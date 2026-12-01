@@ -60,6 +60,8 @@ final class PhoenixMoveFx {
         long start;
         int ticks;
         int pose;
+        /** Since when the flight's tail has been growing (-1: no tail: only the flight grows it, PhoenixMoves.WINGS_FLIGHT). */
+        long tail = -1;
     }
 
     static final List<Fx> FX = new ArrayList<>();
@@ -85,16 +87,23 @@ final class PhoenixMoveFx {
             case PhoenixMoves.WINGS -> {
                 Wings had = WINGS.get(m.user());
                 if (phase == 0) {
-                    WINGS.remove(m.user());
+                    // the flight over (landed, or the game's own jump twice): the wings and the tail burn away from now, as a move's do
+                    if (had != null && now - had.start < had.ticks) {
+                        had.ticks = (int) Math.max(1, now - had.start);
+                    }
                 } else if (had != null && now - had.start < had.ticks) {
                     // 3.7.6: wings already out (or still burning away): kept, held on for this move's ticks (they never burn in twice)
                     had.ticks = (int) (now - had.start) + Math.max(1, m.ticks());
                     had.pose = Math.round(m.by());
+                    if (had.pose == PhoenixMoves.WINGS_FLIGHT && had.tail < 0) {
+                        had.tail = now;
+                    }
                 } else {
                     Wings w = new Wings();
                     w.start = now;
                     w.ticks = Math.max(1, m.ticks());
                     w.pose = Math.round(m.by());
+                    w.tail = w.pose == PhoenixMoves.WINGS_FLIGHT ? now : -1;
                     WINGS.put(m.user(), w);
                 }
             }

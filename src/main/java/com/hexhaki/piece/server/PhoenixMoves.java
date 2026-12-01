@@ -55,6 +55,8 @@ public final class PhoenixMoves {
     public static final int WINGS = 404;
     public static final int WINGS_SWEPT = 0;
     public static final int WINGS_SPREAD = 1;
+    /** The human's flight (the owner: "Do the wings and the tail of the phoenix. That's enough."): the wings spread and the tail grown. */
+    public static final int WINGS_FLIGHT = 2;
     /** The phoenix's pose for a move: user; bx the act (ACT_*: 0 none), ticks how long. */
     public static final int ACT = 405;
     public static final int ACT_SWEEP = 1;
@@ -1251,7 +1253,7 @@ public final class PhoenixMoves {
             player.m_6885_();
             player.m_20256_(player.m_20184_().m_82520_(0.0, 0.45, 0.0));
             player.f_19864_ = true;
-            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_SPREAD, 40);
+            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_FLIGHT, 40);
             ItoMoves.animate(player, "phoenix_glide");
             sound(player, player.m_20182_(), UoSounds.EXPLODE, 0.5F, 1.6F);
         } else {
@@ -1277,7 +1279,7 @@ public final class PhoenixMoves {
             return;
         }
         if (player.f_19797_ % 20 == 0) {
-            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_SPREAD, 40);
+            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_FLIGHT, 40);
         }
         if (player.f_19797_ % 40 == 0) {
             ItoMoves.animate(player, "phoenix_glide"); // the wings spread, beating

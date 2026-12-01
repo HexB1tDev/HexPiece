@@ -115,6 +115,9 @@ public final class PhoenixPreview {
         java.util.function.BiConsumer<com.hexhaki.piece.dragon.FireMesh.Sink, double[]> fire;
         /** 3.7.7: the scene needs the open beak's place (BEAK, from the skinned bill). */
         boolean beak;
+        /** The human's flight: the phoenix's tail on the small of the back too (PhoenixForm.humanTail), swung back by {@code tailBack}. */
+        boolean tail;
+        float tailBack;
     }
 
     /** 3.7.7: the gape's point and the beak's way in the world (PhoenixForm.gape), [6] 1 when found this frame. */
@@ -364,6 +367,16 @@ public final class PhoenixPreview {
             case "m-tornado2" -> {
                 sc.fire = (sink, e) -> com.hexhaki.piece.phoenix.PhoenixBlast.tornado(sink, -e[0], -e[1], -e[2], t, Math.min(1.0, t / 6.0), 1.4, 3);
             }
+            case "m-flight", "m-flightfast" -> {
+                // the human flying on the phoenix's wings (server/PhoenixMoves.fly): the arms the wings and the tail on the small of the
+                // back, held 30 ticks, burning in and away (client/phoenix/PhoenixFx.armWings, humanTail)
+                sc.human = true;
+                sc.wings = 1;
+                sc.held = 30.0F;
+                sc.raise = 95.0;
+                sc.tail = true;
+                sc.tailBack = state.equals("m-flightfast") ? 50.0F : 12.0F;
+            }
             case "m-armwings" -> {
                 // 3.7.6: the arms become the wings (held 24 ticks, the arms out level), burning in and burning away
                 sc.human = true;
@@ -448,6 +461,82 @@ public final class PhoenixPreview {
             out[i * 4 + 3] = (float) (place[i * 4 + 3] + place[i * 4] * d[0] + place[i * 4 + 1] * d[1] + place[i * 4 + 2] * d[2]);
         }
         System.arraycopy(out, 0, place, 0, 12);
+    }
+
+    /**
+     * The flight's tail on the stand-in (as client/phoenix/PhoenixFx.armWings draws it): the body's frame (the neck at the origin, y down,
+     * the front -z, the player's right -x) put in the world (the stand-in faces -Z, its right +X, its neck 1.5 up); taking shape out of
+     * the fire from its root down as the wings do from the shoulder.
+     */
+    static void tail(Raster ra, Scene sc, float ticks, float[] tint) {
+        float shown = PhoenixForm.wingShown(ticks, sc.held);
+        if (shown < 0.01F) {
+            return;
+        }
+        DragonPose tp = new DragonPose(model);
+        PhoenixForm.Motion tm = new PhoenixForm.Motion();
+        tm.form = 0.0F;
+        PhoenixForm.pose(model, shape, tp, tm, ticks / 20.0F * PhoenixForm.beatRate(tm), ticks / 20.0F);
+        float[] m = new float[12];
+        PhoenixForm.humanTail(tp, shape, 0.27F, sc.tailBack, m);
+        int root = shape.tailRoot;
+        float rootY = tp.global[root * 12 + 7];
+        float lowest = rootY;
+        List<float[]> parts = new ArrayList<>();
+        for (int i = 0; i < model.parts.length; i++) {
+            if (!PhoenixForm.tailPart(shape, i)) {
+                parts.add(null);
+                continue;
+            }
+            DragonModel.Part part = model.parts[i];
+            float[] pos = new float[part.vertices() * 3];
+            float[] nrm = new float[part.vertices() * 3];
+            PhoenixForm.skin(shape, tp, i, part, pos, nrm, tm, ticks / 20.0F);
+            PhoenixForm.flame(shape, i, part, pos, nrm, ticks / 20.0F);
+            for (int v = 0; v < part.vertices(); v++) {
+                lowest = Math.min(lowest, pos[v * 3 + 1]);
+            }
+            parts.add(pos);
+        }
+        float length = Math.max(1.0F, (rootY - lowest) * 1.05F);
+        if (shown < 0.99F) {
+            float my = rootY - shown * length;
+            double lx = m[1] * my + m[2] * 0.6 + m[3];
+            double ly = m[5] * my + m[6] * 0.6 + m[7];
+            double lz = m[9] * my + m[10] * 0.6 + m[11];
+            double[] at = {OX - lx, OY + 1.5 - ly, OZ + lz};
+            sc.more.add((sink, e) -> com.hexhaki.piece.phoenix.PhoenixFire.front(sink, at[0] - e[0], at[1] - e[1], at[2] - e[2], 0.2, ticks, 41));
+        }
+        for (int i = 0; i < model.parts.length; i++) {
+            float[] pos = parts.get(i);
+            if (pos == null) {
+                continue;
+            }
+            DragonModel.Part part = model.parts[i];
+            float[] col = new float[part.vertices() * 4];
+            float[] down = new float[part.vertices()];
+            PhoenixLook.glowing(part.kind, tint);
+            for (int v = 0; v < part.vertices(); v++) {
+                float x = pos[v * 3];
+                float y = pos[v * 3 + 1];
+                float z = pos[v * 3 + 2];
+                down[v] = -y;
+                double lx = m[0] * x + m[1] * y + m[2] * z + m[3];
+                double ly = m[4] * x + m[5] * y + m[6] * z + m[7];
+                double lz = m[8] * x + m[9] * y + m[10] * z + m[11];
+                pos[v * 3] = (float) (OX - lx);
+                pos[v * 3 + 1] = (float) (OY + 1.5 - ly);
+                pos[v * 3 + 2] = (float) (OZ + lz);
+                col[v * 4] = tint[0];
+                col[v * 4 + 1] = tint[1];
+                col[v * 4 + 2] = tint[2];
+            }
+            if (shown < 1.0F) {
+                ra.meshShown(part, pos, col, down, -rootY, 1.0F, length, shown);
+            } else {
+                ra.mesh(part, pos, col);
+            }
+        }
     }
 
     static BufferedImage render(String shot) {
@@ -699,6 +788,9 @@ public final class PhoenixPreview {
                     }
                 }
             }
+        }
+        if (sc != null && sc.tail) {
+            tail(ra, sc, ticks, tint);
         }
         // the tongues of fire streaming off the body (PhoenixFire.burn), alpha blended over, far to near
         if (!state.equals("rest") && !state.startsWith("t") && !state.equals("soar")) {

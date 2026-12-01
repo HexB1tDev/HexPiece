@@ -716,7 +716,7 @@ public final class PhoenixFx {
                     PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
                     PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
                     heatShare = 0.28F;
-                    emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, rootX, span, length, wingAt);
+                    emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
                     heatShare = 1.0F;
                 }
             }
@@ -732,7 +732,80 @@ public final class PhoenixFx {
             }
             pose.m_85849_();
         }
+        if (w.tail >= 0) {
+            tail(pose, buffers, player, body, partial, w, m, entry, mo, seconds, out, ny);
+        }
     }
+
+    /**
+     * The owner ("Do the wings and the tail of the phoenix. That's enough."): a human flying on the phoenix's wings grows its tail too,
+     * on the small of the back (PhoenixForm.humanTail), coming and going with the wings (since the flight began: Wings.tail): it takes
+     * shape out of the fire from its root down and burns away from its tips back; its streamers hang behind as they slow and stream
+     * straight back at speed (swung back up to {@link #TAIL_SWING} degrees as the player moves). Drawn in the player's own layer.
+     */
+    static void tail(PoseStack pose, MultiBufferSource buffers, Player player, PlayerModel<?> body, float partial, PhoenixMoveFx.Wings w, DragonModel m,
+                     Entry entry, PhoenixForm.Motion mo, float seconds, VertexConsumer out, Vector3f ny) {
+        float t = clock + partial - w.tail;
+        float held = w.start + w.ticks - w.tail;
+        float shown = PhoenixForm.wingShown(t, held);
+        if (shown < 0.01F || shape.tailRoot < 0) {
+            return;
+        }
+        double dx = player.m_20185_() - player.f_19854_;
+        double dy = player.m_20186_() - player.f_19855_;
+        double dz = player.m_20189_() - player.f_19856_;
+        float speed = (float) Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / TAIL_FAST);
+        pose.m_85836_();
+        body.f_102810_.m_104299_(pose);
+        Matrix4f frame = pose.m_85850_().m_252922_();
+        Vector3f o = frame.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));
+        Vector3f ax = frame.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
+        Vector3f ay = frame.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
+        Vector3f az = frame.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
+        float[] v = {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
+        PhoenixForm.humanTail(entry.pose, shape, WINGS_SCALE, TAIL_HANG + (TAIL_SWING - TAIL_HANG) * speed, ARM);
+        float[] mat = mul(v, ARM);
+        float rootY = entry.pose.global[shape.tailRoot * 12 + 7];
+        float lowest = rootY;
+        for (int i = 0; i < m.parts.length; i++) {
+            if (!PhoenixForm.tailPart(shape, i)) {
+                continue;
+            }
+            DragonModel.Part part = m.parts[i];
+            PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
+            PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
+            float[] p = entry.pos[i];
+            for (int k = 0; k < part.vertices(); k++) {
+                lowest = Math.min(lowest, p[k * 3 + 1]);
+            }
+        }
+        float length = Math.max(1.0F, (rootY - lowest) * 1.05F);
+        out = buffers.m_6299_(RenderType.m_110458_(TEXTURE)); // fetched again: the arms' fire may have taken the shared buffer since
+        for (int i = 0; i < m.parts.length; i++) {
+            if (!PhoenixForm.tailPart(shape, i)) {
+                continue;
+            }
+            heatShare = 0.28F;
+            emit(out, shape, i, m.parts[i], entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 1, rootY, -1.0F, length, shown);
+            heatShare = 1.0F;
+        }
+        if (shown < 0.99F) {
+            // the burning edge where it has taken shape so far
+            float my = rootY - shown * length;
+            float lx = ARM[1] * my + ARM[2] * 0.7F + ARM[3];
+            float ly = ARM[5] * my + ARM[6] * 0.7F + ARM[7];
+            float lz = ARM[9] * my + ARM[10] * 0.7F + ARM[11];
+            ARM_SINK.matrix = frame;
+            ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
+            PhoenixFire.front(ARM_SINK, lx, ly, lz, 0.2, clock + partial, player.m_19879_() * 4 + 3);
+        }
+        pose.m_85849_();
+    }
+
+    /** The tail swung back from hanging (degrees about its root) to streaming straight out behind, and the speed it streams at (blocks a tick). */
+    static final float TAIL_HANG = 12.0F;
+    static final float TAIL_SWING = 70.0F;
+    static final double TAIL_FAST = 0.45;
 
     /**
      * 4.8.2 (the owner: "the wings, whenever using an ability that is like outside of transformation, they're appearing as white instead
@@ -810,15 +883,16 @@ public final class PhoenixFx {
      */
     static void emit(VertexConsumer out, PhoenixForm.Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float upX,
                      float upY, float upZ, float seconds) {
-        emit(out, sh, index, part, pos, nrm, m, upX, upY, upZ, seconds, 0.0F, 0.0F, 1.0F, 2.0F);
+        emit(out, sh, index, part, pos, nrm, m, upX, upY, upZ, seconds, 0, 0.0F, 0.0F, 1.0F, 2.0F);
     }
 
     /**
      * As above, 3.7.6 only the quads within {@code shown} of the way out along the span (the model's x from {@code rootX} by {@code span},
-     * over {@code length}): a wing taking shape out of the fire, or burning away.
+     * over {@code length}): a wing taking shape out of the fire, or burning away. The flight's tail measures its way along the model's y
+     * ({@code axis} 1: from its root down) instead of x (0).
      */
     static void emit(VertexConsumer out, PhoenixForm.Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float upX,
-                     float upY, float upZ, float seconds, float rootX, float span, float length, float shown) {
+                     float upY, float upZ, float seconds, int axis, float rootX, float span, float length, float shown) {
         int[] q = part.quads;
         float[] uv = part.uv;
         float[] light = PhoenixLook.LIGHT;
@@ -832,7 +906,7 @@ public final class PhoenixFx {
             if (shown < 1.0F && i % 4 == 0) {
                 float far = -Float.MAX_VALUE;
                 for (int j = 0; j < 4; j++) {
-                    far = Math.max(far, (pos[q[i + j] * 3] - rootX) * span / length);
+                    far = Math.max(far, (pos[q[i + j] * 3 + axis] - rootX) * span / length);
                 }
                 if (far > shown) {
                     i += 3;

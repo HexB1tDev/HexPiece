@@ -1217,6 +1217,44 @@ public final class PhoenixForm {
     static final float DROOP = 1.5F;
 
     /**
+     * The owner ("Do the wings and the tail of the phoenix. That's enough."): a human flying on the phoenix's wings (server/PhoenixMoves.fly)
+     * grows its tail too: the 3 x 4 move (row-major) from the phoenix's model space, posed as {@code pose}, to the player model's body's
+     * frame (blocks: the neck at the origin, y down the body, the front -z, the player's right -x): the tail's root ({@link Shape#tailRoot})
+     * on the small of the back ({@link #TAIL_AT}), scaled by {@code scale}, turned half round about z (the phoenix's model has y up and
+     * its right +x: nothing mirrored), its streamers swung back by {@code back} degrees about the root (trailing behind at speed).
+     */
+    public static void humanTail(com.hexhaki.piece.dragon.DragonPose pose, Shape sh, float scale, float back, float[] out) {
+        int root = sh.tailRoot;
+        float rx = root < 0 ? 0.0F : pose.global[root * 12 + 3];
+        float ry = root < 0 ? sh.chest - 1.0F : pose.global[root * 12 + 7];
+        float rz = root < 0 ? 0.6F : pose.global[root * 12 + 11];
+        double a = Math.toRadians(-back);
+        float c = (float) Math.cos(a);
+        float s = (float) Math.sin(a);
+        // Rz(180) * scale * Rx(a): x' = -x, y' = -(y c - z s), z' = y s + z c (a negative swings the hanging streamers back to +z)
+        out[0] = -scale;
+        out[1] = 0.0F;
+        out[2] = 0.0F;
+        out[4] = 0.0F;
+        out[5] = -scale * c;
+        out[6] = scale * s;
+        out[8] = 0.0F;
+        out[9] = scale * s;
+        out[10] = scale * c;
+        out[3] = -(out[0] * rx) + TAIL_AT[0];
+        out[7] = -(out[5] * ry + out[6] * rz) + TAIL_AT[1];
+        out[11] = -(out[9] * ry + out[10] * rz) + TAIL_AT[2];
+    }
+
+    /** Where the human's tail's root sits in the body's frame (blocks): the middle of the small of the back, just behind it. */
+    public static final float[] TAIL_AT = {0.0F, 10.5F / 16.0F, 2.4F / 16.0F};
+
+    /** Whether a part is the tail's (its three streamers and its blue fan): the human's flight draws these with its arms' wings. */
+    public static boolean tailPart(Shape sh, int index) {
+        return sh.wings[index] && sh.wingSide[index] < 0;
+    }
+
+    /**
      * 3.7.6, the arms' wings coming and going as the whole change does, never grown or shrunk (the owner: "burn and shape into the wings
      * like the full transformation, not just shrink into being"; "the disappear animation should be the same as the de-transformation,
      * arms burning slowly and turning back to normal"; "this whole shrinking the model till it disappears sucks major ass, I dont wanna
