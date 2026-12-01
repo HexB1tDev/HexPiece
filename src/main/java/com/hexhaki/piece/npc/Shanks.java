@@ -35,6 +35,9 @@ public class Shanks extends SeaFighter {
     /** 4.6.5: the Conqueror clip he plays (ShanksRules.CLIPS code, 0: none) and the game tick it began (client/npc/SeaFighterRenderer). */
     static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
+    /** 4.6.9: the line in his speech bubble (ShanksRules code, 0: none) and the game tick it began. */
+    static final EntityDataAccessor<Integer> BUBBLE = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> BUBBLE_START = SynchedEntityData.m_135353_(Shanks.class, EntityDataSerializers.f_135028_);
 
     public Shanks(EntityType<? extends SeaFighter> type, Level level) {
         super(type, level);
@@ -45,7 +48,26 @@ public class Shanks extends SeaFighter {
         super.m_8097_();
         this.f_19804_.m_135372_(CLIP, 0);
         this.f_19804_.m_135372_(CLIP_START, 0);
+        this.f_19804_.m_135372_(BUBBLE, 0);
+        this.f_19804_.m_135372_(BUBBLE_START, 0);
     }
+
+    /** 4.6.9: says line {@code code} (ShanksRules.say) in his speech bubble, from now. */
+    public void say(int code) {
+        this.f_19804_.m_135381_(BUBBLE, code);
+        this.f_19804_.m_135381_(BUBBLE_START, (int) (this.m_9236_().m_46467_() & 0x3FFFFFFF));
+    }
+
+    public int bubble() {
+        return this.f_19804_.m_135370_(BUBBLE);
+    }
+
+    public int bubbleStart() {
+        return this.f_19804_.m_135370_(BUBBLE_START);
+    }
+
+    /** 4.6.9: when he last said a struck line (game tick). */
+    private long struckSaid = Long.MIN_VALUE / 2;
 
     /** 4.6.5: plays his Conqueror clip {@code code} (ShanksRules) from now; 0 stops it. */
     public void clip(int code) {
@@ -77,6 +99,11 @@ public class Shanks extends SeaFighter {
             .m_22268_(Attributes.f_22278_, 0.8);
     }
 
+    /** 4.6.9: his tag before his name: the pirate skull and his rank, Emperor Of The Sea (PieceRules' casing, the owner's). */
+    public static String tag() {
+        return com.hexhaki.piece.PieceRules.PIRATE_TAG + " " + com.hexhaki.piece.PieceRules.rankName(com.hexhaki.piece.Faction.PIRATE, RANK) + " ";
+    }
+
     /** 4.6.5: a man, whatever look a save holds. */
     @Override
     public boolean female() {
@@ -103,6 +130,10 @@ public class Shanks extends SeaFighter {
         this.m_21051_(Attributes.f_22276_).m_22100_(HEALTH);
         this.m_21051_(Attributes.f_22279_).m_22100_(SPEED);
         this.m_21153_(this.m_21233_());
+        // 4.6.9 (the owner: "Shanks should have the title of Emperor of the Sea, like in red, just like the pirates have the rank"): his
+        // tag as a pirate player's title before the name (server/NameTitles): the skull and his rank in red, then "Shanks"
+        this.m_6593_(net.minecraft.network.chat.Component.m_237113_(tag()).m_130940_(net.minecraft.ChatFormatting.RED)
+            .m_7220_(net.minecraft.network.chat.Component.m_237113_("Shanks")));
     }
 
     /** 4.6.5: the one he beat in a clash and spared (server/ShanksHaki.won): not his foe again until they strike him again. */
@@ -163,7 +194,15 @@ public class Shanks extends SeaFighter {
                 return false;
             }
         }
-        return super.m_6469_(source, amount);
+        LivingEntity was = this.foe;
+        boolean hurt = super.m_6469_(source, amount);
+        // 4.6.9: struck by someone new: a line in his bubble (now and then)
+        if (hurt && this.m_9236_() instanceof ServerLevel level && this.foe != null && this.foe != was
+            && !com.hexhaki.piece.server.ConquerorClash.busy(this) && level.m_46467_() - this.struckSaid >= ShanksRules.STRUCK_EVERY) {
+            this.struckSaid = level.m_46467_();
+            this.say(ShanksRules.say(ShanksRules.SAY_STRUCK, this.m_217043_().m_188503_(ShanksRules.STRUCK.length)));
+        }
+        return hurt;
     }
 
     /** An Emperor dreads no one (the sea's pirates run from an Admiral; he does not). */

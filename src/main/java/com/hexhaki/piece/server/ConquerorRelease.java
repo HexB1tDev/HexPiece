@@ -340,14 +340,6 @@ public final class ConquerorRelease {
         }
         boolean evil = com.hexhaki.piece.Alignment.evil(r.alignment);
         Vec3 at = player.m_20182_();
-        // 2.9.4 (the owner: "whenever an entity is in the radius, like close to the player, and gets like hit directly with Conqueror's
-        // release, I think they should be ragdoll and push far, like the explosion in the dragon blast breath. But even further ... they
-        // should be projected backwards and ragdolled instantly"): everything in the radius thrown straight back from the releaser and
-        // felled at once, in the air; further the fuller the charge (a full one further than Blast Breath's biggest blast throws)
-        for (LivingEntity body : taken(player, level, radius)) {
-            throwBack(player, level, body, r.full ? THROW_FULL : THROW_LEAST + (THROW_FULL - THROW_LEAST) * 0.7 * Math.max(0.0F, power),
-                r.stun);
-        }
         if (!r.full) {
             // 2.6.0: a held release fells for its hold's stun what it takes in its radius (the original only what its push overwhelmed,
             // for 3 to 4 seconds); a full charge does it in forceMax
@@ -372,6 +364,15 @@ public final class ConquerorRelease {
                 hold(level, body, r.stun);
             }
         }
+        // 4.6.9: the throws after the lightning's hurt (a body flying through everything is spared every hurt: ConquerorClash.attacked)
+        // 2.9.4 (the owner: "whenever an entity is in the radius, like close to the player, and gets like hit directly with Conqueror's
+        // release, I think they should be ragdoll and push far, like the explosion in the dragon blast breath. But even further ... they
+        // should be projected backwards and ragdolled instantly"): everything in the radius thrown straight back from the releaser and
+        // felled at once, in the air; further the fuller the charge (a full one further than Blast Breath's biggest blast throws)
+        for (LivingEntity body : taken(player, level, radius)) {
+            throwBack(player, level, body, r.full ? THROW_FULL : THROW_LEAST + (THROW_FULL - THROW_LEAST) * 0.7 * Math.max(0.0F, power),
+                r.stun);
+        }
     }
 
     /** 2.9.4: how hard the release throws what is in its radius (Blast Breath's biggest blast: 7): a tap, the least held, a full charge. */
@@ -391,9 +392,26 @@ public final class ConquerorRelease {
             Vec3 thrown = away.m_82490_(speed).m_82520_(0.0, 0.55 + 0.12 * speed, 0.0);
             com.hexhaki.fx.Impact.hit(player, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, thrown));
             HakiFalls.knockDown(level, body, Math.max(40, stun), false);
+            // 4.6.9 (the owner: "while being projected, like people should go through blocks, at least quite a few. Like you're meant to be
+            // thrown backwards quite a lot, bro, in addition to the stun"): flown level straight back through everything (as the clash's
+            // loser is: ConquerorClash.launch), the further the stronger the throw, then let down where there is room, felled
+            if (!body.m_20159_() && !ConquerorClash.busy(body)) {
+                int ticks = throughTicks(speed);
+                ConquerorClash.launch(level, body, away.f_82479_ * THROUGH_SPEED, away.f_82481_ * THROUGH_SPEED, ticks, Math.max(40, stun));
+            }
         } catch (RuntimeException failure) {
             // a throw never stops the release
         }
+    }
+
+    /** 4.6.9: a thrown body's flight through everything: blocks a tick, and how long by the throw's strength (THROW_LEAST..THROW_FULL). */
+    static final double THROUGH_SPEED = 2.4;
+    static final int THROUGH_LEAST = 5;
+    static final int THROUGH_FULL = 15;
+
+    static int throughTicks(double speed) {
+        double t = Math.max(0.0, Math.min(1.0, (speed - THROW_TAP) / (THROW_FULL - THROW_TAP)));
+        return (int) Math.round(THROUGH_LEAST + (THROUGH_FULL - THROUGH_LEAST) * t);
     }
 
     /**

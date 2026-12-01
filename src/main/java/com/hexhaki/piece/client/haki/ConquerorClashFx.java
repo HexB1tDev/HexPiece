@@ -226,18 +226,21 @@ public final class ConquerorClashFx {
         return null;
     }
 
-    /** M1 in a clash is a tap of the tug, never an attack. */
-    @SubscribeEvent
-    public static void attack(InputEvent.InteractionKeyMappingTriggered event) {
-        if (ENTRIES.isEmpty() || !event.isAttack()) {
-            return;
-        }
-        Entry e = mine();
+    /** 4.6.9: whether this client's player is in a clash now (client/BodyLock locks them: no moving, no other ability, M1 a tap). */
+    public static boolean inClash() {
+        return !ENTRIES.isEmpty() && mine() != null;
+    }
+
+    /**
+     * M1 in a clash is a tap of the tug, never an attack. 4.6.9: client/BodyLock takes every M1 click first (at the tick's start, before
+     * Minecraft or the original's fruit M1 sees it: the original's FruitKeys cancelled the click with a fruit active, so the taps never
+     * came and Shanks was "unbeatable no matter what") and sends each here.
+     */
+    public static void tap() {
+        Entry e = ENTRIES.isEmpty() ? null : mine();
         if (e == null) {
             return;
         }
-        event.setCanceled(true);
-        event.setSwingHand(false);
         Minecraft minecraft = Minecraft.m_91087_();
         long now = minecraft.f_91073_ == null ? 0 : minecraft.f_91073_.m_46467_();
         if (e.won == 0 && now - e.started >= ConquerorClashRules.INTRO) {

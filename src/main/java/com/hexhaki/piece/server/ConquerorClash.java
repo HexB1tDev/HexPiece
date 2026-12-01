@@ -38,7 +38,8 @@ import net.minecraftforge.fml.common.Mod;
  * the tug of "TAP M1" (each one's taps, {@link #tap}; the stronger Haki presses on its own), the meeting point sliding toward the one
  * losing. All the while a wind blows out of the bubble round them: any body (not the two) that comes inside it or near its skin is
  * blasted out level through everything in its way and falls ragdolled ({@link Blast}). The bar at a side (or the time up): the winner's
- * blow sends the loser flying level through everything, ragdolled, stunned for double the winner's longest Conqueror's stun.
+ * blow sends the loser flying level through everything, ragdolled, stunned for double the winner's longest Conqueror's stun (4.6.9: a
+ * quarter more than it, and the blow hurts: ConquerorClashRules.loserStun, loserDamage).
  * 4.4.6 (the owner: "posed while clashing"; "the bar shatters ... a picture of the player ... after that is when the massive bubble of
  * haki explodes stunning the player who lost"): both pushing their will (conqueror_clash), no other clip of theirs played over it
  * (ConquerorRelease.animate refuses them while in a clash); the bar at a side: the winner shows their will (their clip by their look),
@@ -432,6 +433,16 @@ public final class ConquerorClash {
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
         int stun = ConquerorClashRules.loserStun(alignment(winner));
+        // 4.6.9 (the owner: "plus make it deal damage as well"): the winner's blow hurts the loser (before it flies: a body flying is
+        // spared every hurt, attacked() below), never to death
+        try {
+            float blow = ConquerorClashRules.loserDamage(loser.m_21233_(), loser.m_21223_());
+            if (blow > 0.0F) {
+                loser.m_6469_(winner instanceof ServerPlayer w ? w.m_269291_().m_269075_(w) : loser.m_269291_().m_269333_(winner), blow);
+            }
+        } catch (RuntimeException failure) {
+            // the blow never stops the clash's end
+        }
         BY_PLAYER.remove(loser.m_20148_(), clash);
         launch(clash.level, loser, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED,
             ConquerorClashRules.THROW_TICKS, stun);
@@ -439,6 +450,9 @@ public final class ConquerorClash {
         send(clash, S2CConquerorClash.END);
         if (winner instanceof com.hexhaki.piece.npc.Shanks shanks) {
             ShanksHaki.won(shanks, loser); // 4.6.5: he spares the one he beat
+        }
+        if (loser instanceof com.hexhaki.piece.npc.Shanks shanks) {
+            ShanksHaki.lost(shanks); // 4.6.9: he takes it well
         }
         return true;
     }

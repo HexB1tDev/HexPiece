@@ -103,9 +103,22 @@ public final class ConquerorClashRules {
         return distance <= radius + SKIN;
     }
 
-    /** The loser's stun (ticks): double the most a Conqueror's release of the winner's alignment fells for. */
+    /**
+     * 4.6.9 (the owner: "Instead of making the stun doubled on the Conqueror clash, just increase the stun by a little bit more than the
+     * total of what it would be, plus make it deal damage as well"): the loser's stun is a quarter more than the most a Conqueror's
+     * release of the winner's alignment fells for (it was double), and the blow takes {@link #LOSER_DAMAGE} of their health.
+     */
+    public static final double LOSER_STUN = 1.25;
+    /** The share of the loser's most health the winner's blow takes (never all of it: {@link #loserDamage}). */
+    public static final float LOSER_DAMAGE = 0.3F;
+
     public static int loserStun(int winnerAlignment) {
-        return 2 * ConquerorStun.most(winnerAlignment);
+        return (int) Math.round(LOSER_STUN * ConquerorStun.most(winnerAlignment));
+    }
+
+    /** The winner's blow on a loser of {@code maxHealth} with {@code health} left: a share of their most, never below half a heart left. */
+    public static float loserDamage(float maxHealth, float health) {
+        return Math.max(0.0F, Math.min(LOSER_DAMAGE * maxHealth, health - 1.0F));
     }
 
     static double clamp(double x, double lo, double hi) {

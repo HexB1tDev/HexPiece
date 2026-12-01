@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +26,8 @@ import net.minecraftforge.fml.common.Mod;
  * 4.6.5: Shanks's Conqueror's Haki (npc/ShanksRules has the owner's words and the numbers). A player within {@link ShanksRules#REACH}
  * starting to charge their Conqueror's release is answered: he stands, turns to them and charges his own, seen and heard as a player's
  * (the original's charge lightning, S2CHakiVisual CONQUEROR_CHARGE at his place, on the original's rhythm; the charge's held sound;
- * the good charge clip on his model; his colour, the red with the pure black core, told to the clients as a player's is). When the
+ * the good charge clip on his model; his colour, the red with the pure black core, told to the clients as a player's is; 4.6.9 his
+ * lines in a speech bubble over his head while threatened). When the
  * player lets go after two seconds or more, their release meets his charge: the clash (server/ConquerorClash takes him as a party).
  * When they let go sooner, stop charging or go, he lets his charge go with it, quietly. A player's release or stare never fells him
  * (ConquerorRelease.target, ConquerorStare.takes): only a clash beats him.
@@ -47,10 +47,8 @@ public final class ShanksHaki {
     }
 
     static final Map<Integer, Charge> CHARGES = new HashMap<>();
-    /** His lines in chat as he answers a charge (short, original, in his manner: calm, a warning). */
-    static final String[] ANSWER = {"Easy now.", "You sure about this, kid?", "So that's your will. Let's see it.", "Hm. Not bad."};
-    /** As he spares the one he beat. */
-    static final String[] SPARE = {"Go home and get stronger.", "That's enough for today.", "Get up when you're ready. I'll be here."};
+    /** 4.6.9: when his last threatened line was said (by his entity id, game tick). */
+    static final Map<Integer, Long> SAID = new HashMap<>();
 
     private ShanksHaki() {
     }
@@ -72,6 +70,11 @@ public final class ShanksHaki {
                 }
                 stand(shanks);
                 shanks.faceTo(player);
+                // 4.6.9: threatened: a new line in his bubble now and then while the charge goes on
+                Long said = SAID.get(shanks.m_19879_());
+                if (said == null || now - said >= ShanksRules.THREAT_EVERY) {
+                    threatened(shanks, now);
+                }
                 long ticks = now - charge.since;
                 int power = ShanksRules.charge(ticks);
                 if (ticks - charge.lastVisual >= ShanksRules.visualGap(power)) {
@@ -111,11 +114,24 @@ public final class ShanksHaki {
         stand(shanks);
         tellColour(shanks);
         ConquerorAura.npcCharge(shanks, true, 100.0 / ShanksRules.chargeRate());
-        say(shanks, level, ANSWER[Math.floorMod((int) (now / 2) + shanks.m_19879_(), ANSWER.length)]);
+        threatened(shanks, now);
+    }
+
+    /** 4.6.9: a threatened line in his bubble (the owner's own, "Are you sure you want to do this?", first; then others, never twice running). */
+    static void threatened(Shanks shanks, long now) {
+        Long said = SAID.get(shanks.m_19879_());
+        int index = said == null ? 0 : 1 + shanks.m_217043_().m_188503_(ShanksRules.THREATENED.length - 1);
+        int code = ShanksRules.say(ShanksRules.SAY_THREATENED, index);
+        if (code == shanks.bubble()) {
+            code = ShanksRules.say(ShanksRules.SAY_THREATENED, index + 1);
+        }
+        shanks.say(code);
+        SAID.put(shanks.m_19879_(), now);
     }
 
     /** His charge let go (the one he answered let go, or went): no release of his own. */
     static void letGo(Shanks shanks) {
+        SAID.remove(shanks.m_19879_());
         if (CHARGES.remove(shanks.m_19879_()) != null) {
             ConquerorAura.npcCharge(shanks, false, 0.0);
             if (!ConquerorClash.busy(shanks)) {
@@ -156,6 +172,7 @@ public final class ShanksHaki {
 
     /** His charge goes into a clash (server/ConquerorClash): it ends without a release; the clash poses him. */
     static void taken(Shanks shanks) {
+        SAID.remove(shanks.m_19879_());
         if (CHARGES.remove(shanks.m_19879_()) != null) {
             ConquerorAura.npcCharge(shanks, false, 0.0);
         }
@@ -164,9 +181,12 @@ public final class ShanksHaki {
     /** The clash over: he won, and spares the one he beat (never their foe for it; a new blow makes them one again). */
     static void won(Shanks shanks, LivingEntity loser) {
         shanks.spare(loser);
-        if (shanks.m_9236_() instanceof ServerLevel level) {
-            say(shanks, level, SPARE[Math.floorMod(shanks.m_19879_() + (int) (level.m_46467_() / 7), SPARE.length)]);
-        }
+        shanks.say(ShanksRules.say(ShanksRules.SAY_SPARED, shanks.m_217043_().m_188503_(ShanksRules.SPARED.length)));
+    }
+
+    /** 4.6.9: the clash over, he lost: a line of his (he takes it well). */
+    static void lost(Shanks shanks) {
+        shanks.say(ShanksRules.say(ShanksRules.SAY_BEATEN, shanks.m_217043_().m_188503_(ShanksRules.BEATEN.length)));
     }
 
     /** The clients near told his colour as a player's is (client/haki/RyouColors: his lightning and his clash in it). */
@@ -199,18 +219,9 @@ public final class ShanksHaki {
         shanks.m_20256_(new Vec3(0.0, Math.min(0.0, motion.f_82480_), 0.0));
     }
 
-    /** A line of his, to the players within 48 blocks. */
-    static void say(Shanks shanks, ServerLevel level, String line) {
-        Component text = Component.m_237113_("§c<Shanks> §f" + line);
-        for (ServerPlayer player : level.m_6907_()) {
-            if (player.m_20280_(shanks) <= 48.0 * 48.0) {
-                player.m_5661_(text, false);
-            }
-        }
-    }
-
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
         CHARGES.clear();
+        SAID.clear();
     }
 }

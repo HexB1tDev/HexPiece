@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.6.8 is the newest: Shanks's Armament and Observation, section 7j; item 18 done, section 7k)
+## 1. Where things stand (4.6.9 is the newest: section 7l; then 4.7.0 next)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -38,6 +38,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | Build #392, Release #257: GREEN |
 | 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
+| 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -209,6 +210,27 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    (The AI had called that card "reads right": WRONG. LESSON: judge the BODY in every render, not only that the pose "reads"; an NPC
    has no elbows, so a player's clip on an NPC is a straight log of an arm. 4.6.4 drew him on the slim Alex model; 4.6.5 on the wide
    one. 4.6.6: his OWN clips (tools/shanks_anims.py), section 7j.)
+
+22. THE OWNER after 4.6.8 (verbatim, voice-typed: "hockey" = Haki, "Hex Kagune" = their other mod): "Instead of making the stun
+   doubled on the Conqueror clash, just increase the stun by a little bit more than the total of what it would be, plus make it deal
+   damage as well. Also, I'm fully maxed Conqueror, and Shanks is still kicking my ass, which is not good. I mean, it should be just a
+   little easier, no? Also, while NPC is being currently threatened, just like a player's charging Conqueror's hockey right in front of
+   them, like Shanks gets a speech bubble, just like in Hex Kagune or Hex Ghoul. I'm sorry, saying like, "Are you sure you want to do
+   this?" or like stuff like that. A bunch of voice lines like that."
+   Then (verbatim): "Also, when you get ragdolled, the stun clearly isn't a stun. Players can still move. Like, they can still use and
+   use abilities while they're in the ragdoll state, which should not be possible, mind you."
+   Then (verbatim): "Also, there's another bug where during the Conquerors clash, people are being able to use their fruit abilities and
+   everything else, bro. Their movement should be locked onto that thing. Like the body shouldn't move, or like you can look around and
+   rotate, but like you shouldn't be able to, um to move like from the place or like move your body around, because it just makes it
+   look horrible. Also, Shanks is fucking unbeatable. No matter what I do, it's unbeatable, bro. This is ridiculous. Also, during a
+   ragdoll, the player should be forced into first person, if you ask me."
+   Then (verbatim): "Also, I must insist that while being projected, like people should go through blocks, at least quite a few. Like
+   you're meant to be thrown backwards quite a lot, bro, in addition to the stun."
+   Then, of the bubble's first lines (verbatim): "What the fuck are those voice lines? I mean, when he's being actively threatened by a guy
+   charging massive amounts of Conqueror Haki, that shouldn't be the fucking, it shouldn't be a playful thing. Like, you should actually
+   get, like, serious, like, are you sure you're gonna do this? Like, type of thing, you know what I mean?"
+   (So his threatened and struck lines are grave, never playful; never write him joking while threatened.)
+   (4.6.9: section 7l.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -751,6 +773,43 @@ minimize lag and possible bugs"). One version a step, each released and green be
   Supa arm blades, Gear 5 Nika, Uo/Kaido dragon in DragonRenderer), a pain reaction for the forms (a flinch clip when hurt, as the
   styles' hit reactions do), the hurt sound under a form (vanilla's plays: check the forms do not silence it), and the Zoans' hybrid
   forms. NOT rendered (the flash is the game's own overlay texture; it cannot be drawn here).
+
+### 7l. 4.6.9 BUILT: the owner's item 22 (verbatim in section 2)
+- THE TAP BUG ("Shanks is fucking unbeatable. No matter what I do"): the original's com.hexhaki.fruit.client.FruitKeys.interact cancels
+  InputEvent.InteractionKeyMappingTriggered for the attack while a fruit is active (javap), and a cancelled event never reached
+  ConquerorClashFx.attack: with a fruit, no clash taps reached the server (and the fruit M1 fired mid-clash). Now client/BodyLock
+  (ClientTickEvent START, HIGHEST) consumes every keyAttack click in a clash and sends each as ConquerorClashFx.tap() before Minecraft or
+  any mod sees it; ConquerorClashFx.attack is gone (tap(), inClash() public).
+- EASIER (the owner, maxed, "just a little easier"): ShanksRules MASTERY 700 (was 850), TAPS 0.22, PRESS 0.06, LEAST 0.18, MOST 0.28:
+  maxed wins at ~4 clicks a second, 700 at 6, 500 at 7, 300 at 11, 0 never (NpcTests.shanks simulates).
+- BODY LOCK (the owner: abilities and movement during the clash; "the stun clearly isn't a stun"; "forced into first person"):
+  client/BodyLock: locked while in a clash (ConquerorClashFx.inClash) or knocked down (network/S2CLock 45, PROTOCOL 36, sent by
+  HakiFalls.knockDown to a ServerPlayer for its down time + StunFall.GETUP_TICKS): MovementInputUpdateEvent zeroes forward/left impulse,
+  jump, sneak (the look free); START: keyAttack consumed (taps in a clash) and setDown(false), keyUse swallowed, the original's
+  com.hexhaki.client.HakiKeys (14 keys) and PieceKeys (7) swallowed (consumeClick until none, setDown false); InteractionKeyMappingTriggered
+  cancelled (HIGHEST); knocked down: Options.setCameraType(FIRST_PERSON), the camera before restored after. KeyMapping.m_7249_ setDown
+  (allowlisted) added to stubs and srg-shapes. NOT gated on the server (the original's C2S packets): a modified client could still act.
+- CLASH END (the owner: "a little bit more than the total ... plus make it deal damage"): ConquerorClashRules.LOSER_STUN 1.25 x
+  ConquerorStun.most(winner's alignment) (was 2x), loserDamage = 30% of max health, never below 1 health left (LightningTests); dealt
+  in ConquerorClash.step before the loser flies (a flying body is spared every hurt): playerAttack (a player winner) or mobAttack
+  (Shanks, m_269333_ proven).
+- THROWN THROUGH BLOCKS (the owner: "people should go through blocks, at least quite a few ... thrown backwards quite a lot"):
+  ConquerorRelease.throwBack also ConquerorClash.launch()es the body level straight back through everything, THROUGH_SPEED 2.4 b/tick
+  for throughTicks(speed) 5..15 ticks (12..36 blocks; a full release 36), then let down where there is room, felled; not a passenger
+  nor one in a clash. apply() now hurts what the lightning struck BEFORE the throws (a flying body is spared every hurt).
+- SPEECH BUBBLE (the owner: "Shanks gets a speech bubble, just like in Hex Kagune or Hex Ghoul ... 'Are you sure you want to do this?'
+  ... A bunch of voice lines"; then "it shouldn't be a playful thing ... get, like, serious"): ui/SpeechBubble (pure: wrap to two
+  balanced lines in Minecraft's font widths, a white box with stepped corners and a dark outline, a tail down to the speaker; pop() and
+  alpha()); client/npc/BubbleDraw draws it over his head as a name tag is drawn (a fortieth of a block a pixel, turned to the camera
+  about the up axis, the text in Minecraft's font in front of the paper; RenderType.text on SwordFx.WHITE_TEXTURE). Shanks synced
+  BUBBLE/BUBBLE_START, say(code); ShanksRules THREATENED (the owner's line first, then grave lines only), STRUCK (grave), SPARED,
+  BEATEN; BUBBLE_TICKS 70, THREAT_EVERY 90, STRUCK_EVERY 200. ShanksHaki: threatened() on answering a charge and every 90 ticks while
+  it goes on (never the same line twice running); won(): SPARED; lost(): BEATEN; Shanks.m_6469_: a new foe -> STRUCK. The chat lines
+  are gone. RENDER JUDGED: docs/images/shanks-bubble-4.6.9.png (tools/preview/BubblePreview: every line; the first wrap left single
+  words alone below: balanced now). Defect named: the pop-in frames overlap in the sheet (the sheet only). The in-world draw is NOT
+  rendered (Minecraft's renderer).
+- HIS TAG (the owner: "Shanks should have the title of Emperor of the Sea, like in red"): Shanks.setup names him Shanks.tag() ("☠
+  Emperor Of The Sea ") in red + "Shanks" (as NameTitles does a pirate player's).
 
 ## 5. This session's tools and how-tos
 

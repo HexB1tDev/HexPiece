@@ -1,0 +1,140 @@
+package com.hexhaki.piece.client;
+
+import com.hexhaki.piece.client.haki.ConquerorClashFx;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.6.9: one's own body locked (the owner, verbatim: "when you get ragdolled, the stun clearly isn't a stun. Players can still move.
+ * Like, they can still use and use abilities while they're in the ragdoll state, which should not be possible"; "during the Conquerors
+ * clash, people are being able to use their fruit abilities and everything else, bro. Their movement should be locked ... you can look
+ * around and rotate, but like you shouldn't be able to ... move from the place or move your body around"; "during a ragdoll, the player
+ * should be forced into first person"). Locked while knocked down (network/S2CLock from server/HakiFalls) and while in a Conqueror's
+ * clash (client/haki/ConquerorClashFx): no walking, jumping or sneaking (the look stays free); no attacking, no using items; every
+ * ability key of the original's (HakiKeys) and of HexPiece's (PieceKeys) swallowed at the tick's very start, before anything reads it.
+ * In a clash every M1 click is a tap of the tug (taken here first: the original's fruit M1 cancelled them). Knocked down, the camera is
+ * first person (the one chosen before comes back when they get up).
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class BodyLock {
+    private static int stunLeft;
+    private static CameraType before;
+
+    private BodyLock() {
+    }
+
+    /** S2CLock: knocked down for {@code ticks}. */
+    public static void stun(int ticks) {
+        stunLeft = Math.max(stunLeft, Math.max(0, ticks));
+    }
+
+    public static boolean stunned() {
+        return stunLeft > 0;
+    }
+
+    /** Whether one's own body is locked now (knocked down, or in a clash). */
+    public static boolean locked() {
+        return stunLeft > 0 || ConquerorClashFx.inClash();
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void tick(TickEvent.ClientTickEvent event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ == null) {
+            stunLeft = 0;
+            before = null;
+            return;
+        }
+        if (event.phase == TickEvent.Phase.END) {
+            if (stunLeft > 0) {
+                stunLeft--;
+            }
+            return;
+        }
+        boolean clash = ConquerorClashFx.inClash();
+        if (clash || stunLeft > 0) {
+            // M1: a tap of the tug in a clash, nothing knocked down
+            while (minecraft.f_91066_.f_92096_.m_90859_()) {
+                if (clash) {
+                    ConquerorClashFx.tap();
+                }
+            }
+            minecraft.f_91066_.f_92096_.m_7249_(false);
+            swallow(minecraft.f_91066_.f_92095_);
+            for (KeyMapping key : abilityKeys()) {
+                swallow(key);
+            }
+        }
+        // knocked down: first person (the camera chosen before comes back as they get up)
+        try {
+            if (stunLeft > 0) {
+                if (before == null) {
+                    before = minecraft.f_91066_.m_92176_();
+                }
+                if (minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON) {
+                    minecraft.f_91066_.m_92157_(CameraType.FIRST_PERSON);
+                }
+            } else if (before != null) {
+                minecraft.f_91066_.m_92157_(before);
+                before = null;
+            }
+        } catch (RuntimeException failure) {
+            before = null; // the camera stays as it is
+        }
+    }
+
+    static void swallow(KeyMapping key) {
+        if (key == null) {
+            return;
+        }
+        while (key.m_90859_()) {
+            // the press is used up: nothing reads it
+        }
+        key.m_7249_(false);
+    }
+
+    /** The ability keys: the original's Haki and fruit keys (com.hexhaki.client.HakiKeys), HexPiece's styles' and fruits' (PieceKeys). */
+    static KeyMapping[] abilityKeys() {
+        return new KeyMapping[] {com.hexhaki.client.HakiKeys.ARMAMENT, com.hexhaki.client.HakiKeys.OBSERVATION,
+            com.hexhaki.client.HakiKeys.CONQUEROR, com.hexhaki.client.HakiKeys.MODE, com.hexhaki.client.HakiKeys.ACOC,
+            com.hexhaki.client.HakiKeys.DOMINION, com.hexhaki.client.HakiKeys.STRIKE, com.hexhaki.client.HakiKeys.CONVERGENCE,
+            com.hexhaki.client.HakiKeys.MASTERY, com.hexhaki.client.HakiKeys.LOADOUT, com.hexhaki.client.HakiKeys.STAR_GUN,
+            com.hexhaki.client.HakiKeys.SLOT_6, com.hexhaki.client.HakiKeys.SLOT_7, com.hexhaki.client.HakiKeys.SLOT_8,
+            PieceKeys.SPECIAL_A, PieceKeys.SPECIAL_B, PieceKeys.EXTRA_C, PieceKeys.EXTRA_V, PieceKeys.EXTRA_B, PieceKeys.FRUIT_N,
+            PieceKeys.FRUIT_M};
+    }
+
+    /** No attacking, using or picking while locked (in a clash an attack that still comes is a tap). */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!locked()) {
+            return;
+        }
+        if (event.isAttack() && ConquerorClashFx.inClash()) {
+            ConquerorClashFx.tap();
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+    }
+
+    /** No walking, jumping or sneaking while locked (the look is free). */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void still(MovementInputUpdateEvent event) {
+        if (event.getEntity() != Minecraft.m_91087_().f_91074_ || !locked()) {
+            return;
+        }
+        net.minecraft.client.player.Input input = event.getInput();
+        input.f_108566_ = 0.0F;
+        input.f_108567_ = 0.0F;
+        input.f_108572_ = false;
+        input.f_108573_ = false;
+    }
+}

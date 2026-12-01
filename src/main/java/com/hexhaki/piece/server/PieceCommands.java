@@ -175,7 +175,7 @@ public final class PieceCommands {
         shanks.m_7678_(x, player.m_20186_(), z, player.m_146908_() + 180.0F, 0.0F);
         shanks.setup(com.hexhaki.piece.npc.Shanks.LOOK, com.hexhaki.piece.style.FightingStyle.SWORDSMAN, com.hexhaki.piece.sword.Katana.GRYPHON,
             com.hexhaki.piece.npc.Shanks.RANK);
-        shanks.m_6593_(Component.m_237113_("Shanks"));
+        // (his name, the Emperor's tag before it: npc/Shanks.setup)
         shanks.getPersistentData().m_128379_("HexPieceStays", true);
         player.m_284548_().m_7967_(shanks);
         return 1;

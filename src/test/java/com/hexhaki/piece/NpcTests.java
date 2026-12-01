@@ -234,14 +234,13 @@ public final class NpcTests {
         // 4.6.5 (the owner: "shanks is a man btw!"): his look a man's of the captains' tier, whatever SeaFighter reads from it
         Check.that(!SeaRules.female(com.hexhaki.piece.npc.Shanks.LOOK) && SeaRules.rankOf(com.hexhaki.piece.npc.Shanks.LOOK) == 2,
             "Shanks's look: a man, a captain's sword mastery");
-        Check.that(clash(200, 1.0) < 0, "a player at 200 mastery never beats him, even clicking every tick (20 a second)");
-        Check.that(clash(300, 0.8) < 0, "a player at 300 loses even clicking 16 a second");
-        Check.that(clash(500, 0.5) < 0, "a player at 500 clicking 10 a second loses");
-        Check.that(clash(650, 0.65) > 0, "a player at 650 clicking 13 a second wins");
-        Check.that(clash(700, 0.3) < 0 && clash(700, 0.5) > 0, "at 700: 6 a second loses, 10 wins");
-        Check.that(clash(850, 0.45) > 0 && clash(850, 0.25) < 0, "at his own mastery: 9 a second wins, 5 loses");
-        Check.that(clash(1000, 0.35) > 0, "a master clicking 7 a second wins");
-        Check.that(clash(1000, 0.2) < 0, "a master who barely clicks (4 a second) loses");
+        // 4.6.9 (the owner, maxed: "it should be just a little easier"; "Shanks is fucking unbeatable"): easier, still not for a fresh one
+        Check.that(clash(1000, 0.2) > 0, "a maxed Conqueror beats him clicking 4 a second");
+        Check.that(clash(1000, 0.1) < 0, "a maxed Conqueror who clicks twice a second loses");
+        Check.that(clash(700, 0.3) > 0, "at 700, 6 a second wins");
+        Check.that(clash(500, 0.35) > 0 && clash(500, 0.2) < 0, "at 500: 7 a second wins, 4 loses");
+        Check.that(clash(300, 0.55) > 0 && clash(300, 0.35) < 0, "at 300: 11 a second wins, 7 loses");
+        Check.that(clash(0, 1.0) < 0, "a fresh Conqueror never beats him, even clicking every tick");
         // his rate: steady, harder as he loses, never past the clash's one tap a tick
         Check.that(com.hexhaki.piece.npc.ShanksRules.rate(-1.0) > com.hexhaki.piece.npc.ShanksRules.rate(0.0)
             && com.hexhaki.piece.npc.ShanksRules.rate(0.0) > com.hexhaki.piece.npc.ShanksRules.rate(1.0), "he presses harder when losing");
@@ -256,8 +255,8 @@ public final class NpcTests {
         // his charge: a player's, full in about 55 ticks at his mastery; it reaches a clash's two seconds well charged
         Check.that(com.hexhaki.piece.npc.ShanksRules.charge(0) == 0 && com.hexhaki.piece.npc.ShanksRules.charge(1000) == 100,
             "his charge 0 to 100");
-        Check.that(com.hexhaki.piece.npc.ShanksRules.charge(com.hexhaki.piece.haki.ConquerorClashRules.HOLD_LEAST) >= 70,
-            "two seconds in, his charge is past 70");
+        Check.that(com.hexhaki.piece.npc.ShanksRules.charge(com.hexhaki.piece.haki.ConquerorClashRules.HOLD_LEAST) >= 60,
+            "two seconds in, his charge is past 60");
         Check.that(com.hexhaki.piece.npc.ShanksRules.visualGap(50) == 24 && com.hexhaki.piece.npc.ShanksRules.visualGap(99) == 36,
             "his charge's lightning on the original's rhythm");
         // his clips are the players' own, upper body; codes both ways
@@ -294,6 +293,31 @@ public final class NpcTests {
         // 4.6.8: his Observation: a quarter of the blows, never twice within three seconds
         Check.that(com.hexhaki.piece.npc.ShanksRules.sidesteps(60, 0.1) && !com.hexhaki.piece.npc.ShanksRules.sidesteps(59, 0.1)
             && !com.hexhaki.piece.npc.ShanksRules.sidesteps(600, 0.3), "he side-steps a quarter of the blows, at most every 3 seconds");
+        // 4.6.9 (the owner: "He should have the Emperor of the Sea tag"): his tag, as a pirate's title, before his name
+        Check.that(PieceRules.rankName(Faction.PIRATE, com.hexhaki.piece.npc.Shanks.RANK).equals("Emperor Of The Sea"),
+            "his rank: Emperor Of The Sea");
+        // 4.6.9: his speech bubble's lines: the owner's own first, codes both ways, every line in at most two balanced lines
+        Check.that(com.hexhaki.piece.npc.ShanksRules.THREATENED[0].equals("Are you sure you want to do this?"), "the owner's own line first");
+        for (int set = 1; set <= com.hexhaki.piece.npc.ShanksRules.LINES.length; set++) {
+            String[] lines = com.hexhaki.piece.npc.ShanksRules.LINES[set - 1];
+            Check.that(lines.length >= 3, "a bunch of lines: set " + set);
+            for (int k = 0; k < lines.length; k++) {
+                int code = com.hexhaki.piece.npc.ShanksRules.say(set, k);
+                Check.that(lines[k].equals(com.hexhaki.piece.npc.ShanksRules.line(code)), "a line's code both ways: " + lines[k]);
+                java.util.List<String> wrapped = com.hexhaki.piece.ui.SpeechBubble.wrap(lines[k]);
+                Check.that(wrapped.size() <= 2, "at most two lines in the bubble: " + lines[k]);
+                if (wrapped.size() == 2) {
+                    Check.that(wrapped.get(1).contains(" ") || wrapped.get(0).split(" ").length <= 2, "no word alone below: " + lines[k]);
+                }
+                for (String w : wrapped) {
+                    Check.that(com.hexhaki.piece.wanted.PosterSheet.width(w) <= com.hexhaki.piece.ui.SpeechBubble.MAX_WIDTH, "fits: " + w);
+                }
+            }
+        }
+        Check.that(com.hexhaki.piece.npc.ShanksRules.line(0) == null && com.hexhaki.piece.npc.ShanksRules.line(199) == null, "no line for 0");
+        Check.that(com.hexhaki.piece.ui.SpeechBubble.pop(0) < 0.05F && com.hexhaki.piece.ui.SpeechBubble.pop(5) == 1.0F
+            && com.hexhaki.piece.ui.SpeechBubble.alpha(65, 70) < 1.0F && com.hexhaki.piece.ui.SpeechBubble.alpha(20, 70) == 1.0F,
+            "the bubble pops in and fades out");
         // his will: never a player's, the red with the pure black core, his own lines, short enough for the card
         com.hexhaki.piece.haki.ConquerorWill will = com.hexhaki.piece.haki.ConquerorWill.SHANKS;
         Check.that(!will.chosen() && will.haki == com.hexhaki.piece.haki.HakiColour.RED, "his will: not the questions', the red");

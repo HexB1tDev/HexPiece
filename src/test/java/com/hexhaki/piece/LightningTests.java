@@ -504,9 +504,15 @@ public final class LightningTests {
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 15, 1e-9, "the bubble holds both with room");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.caught(16.5, 15) && !com.hexhaki.piece.haki.ConquerorClashRules.caught(17.5, 15),
             "the wind takes what comes near its skin");
-        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100) == 2 * com.hexhaki.piece.haki.ConquerorStun.HOLD_MAX
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) == 2 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX,
-            "the loser is stunned double the winner's longest Conqueror's stun");
+        // 4.6.9 (the owner): a quarter more than the most a release of the winner's alignment fells for, no longer double; and a blow
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.HOLD_MAX)
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX)
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) > com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) < 2 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX,
+            "the loser's stun: a little more than the winner's most");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 20.0F) == 6.0F
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 3.0F) == 2.0F
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 1.0F) == 0.0F, "the loser's blow: 30%, never to death");
         // the art: within a small budget, finite, every quad facing the eye or flat
         int[] quads = {0};
         boolean[] finite = {true};

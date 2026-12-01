@@ -7,24 +7,73 @@ package com.hexhaki.piece.npc;
  * reasonable amount of Conqueror's [Haki] progress done."
  *
  * <p>His side of a clash (server/ConquerorClash, haki/ConquerorClashRules) is a player's with {@link #MASTERY} of the 1000, tapping
- * {@link #rate} times a tick: steady, harder when the bar comes against him, easier when he is ahead. Against him a player near 300
- * mastery loses even clicking 16 times a second for the whole clash; near 500 they must click about 12 a second, near 700 about 8; a
- * master wins at about 6 (NpcTests.shanks runs the clash's own rules).
+ * {@link #rate} times a tick: steady, harder when the bar comes against him, easier when he is ahead. 4.6.9: a maxed Conqueror (1000)
+ * beats him clicking about 4 times a second; near 500 about 7; near 300 about 10; a fresh one cannot (NpcTests.shanks runs the
+ * clash's own rules).
  */
 public final class ShanksRules {
-    /** His Conqueror's mastery (of 1000): an Emperor's. */
-    public static final int MASTERY = 850;
+    /**
+     * His Conqueror's mastery (of 1000). 4.6.9 (the owner, maxed: "Shanks is still kicking my ass ... it should be just a little
+     * easier"; then "Shanks is fucking unbeatable. No matter what I do"): 700 (was 850). The unbeatable part was a bug (the original's
+     * fruit M1 cancelled the clash's taps: client/BodyLock now takes every click as a tap first).
+     */
+    public static final int MASTERY = 700;
     /** A player charging their Conqueror's release this near (blocks) is answered with his own charge. */
     public static final double REACH = 24.0;
     /** He lets his charge go when the one he answers is this far (blocks). */
     public static final double LETS_GO = 40.0;
-    /** His taps a tick in a clash, about 6.4 a second, and how much the bar's place moves it (both ways), within LEAST..MOST. */
-    public static final double TAPS = 0.32;
-    public static final double PRESS = 0.10;
-    public static final double LEAST = 0.26;
-    public static final double MOST = 0.42;
+    /** His taps a tick in a clash, about 4.4 a second (4.6.9; was 6.4), and how much the bar's place moves it, within LEAST..MOST. */
+    public static final double TAPS = 0.22;
+    public static final double PRESS = 0.06;
+    public static final double LEAST = 0.18;
+    public static final double MOST = 0.28;
     /** His alignment (Alignment: -100..100): good (the loser's stun and the cut-in's friendly look by it). */
     public static final int ALIGNMENT = 80;
+
+    /**
+     * 4.6.9 (the owner: "while NPC is being currently threatened, just like a player's charging Conqueror's [Haki] right in front of them,
+     * like Shanks gets a speech bubble, just like in Hex Kagune or Hex Ghoul ... saying like, "Are you sure you want to do this?" ... A
+     * bunch of voice lines like that"): his lines in a speech bubble over his head (client/npc/SeaFighterRenderer, ui/SpeechBubble),
+     * short, his own (the owner's own line first), by code: set x 100 + index (0: none).
+     */
+    public static final String[] THREATENED = {"Are you sure you want to do this?", "Are you sure you're ready for this?",
+        "Think hard. There's no going back.", "Stop. Right now.", "You don't know who you're facing.", "Do you really want to test my will?",
+        "This is your last warning.", "Don't. You'll regret this.", "I won't ask again.", "So you've made your choice."};
+    /**
+     * When someone strikes him first. 4.6.9 (the owner, of the first lines: "when he's being actively threatened by a guy charging massive
+     * amounts of Conqueror Haki ... it shouldn't be a playful thing ... you should actually get, like, serious"): grave, never playful.
+     */
+    public static final String[] STRUCK = {"That was a mistake.", "You'll regret that.", "You picked the wrong man.", "Now you've done it."};
+    /** Winning a clash, sparing the one he beat. */
+    public static final String[] SPARED = {"Go home and get stronger.", "That's enough for today.", "Get up when you're ready."};
+    /** Losing one. */
+    public static final String[] BEATEN = {"Ha! Not bad at all.", "You've got a real will, kid.", "Heh. You win this one."};
+    public static final String[][] LINES = {THREATENED, STRUCK, SPARED, BEATEN};
+    public static final int SAY_THREATENED = 1;
+    public static final int SAY_STRUCK = 2;
+    public static final int SAY_SPARED = 3;
+    public static final int SAY_BEATEN = 4;
+    /** How long a bubble shows (ticks), and how often a new threatened line comes while the charge goes on. */
+    public static final int BUBBLE_TICKS = 70;
+    public static final int THREAT_EVERY = 90;
+    /** The least ticks between two struck lines. */
+    public static final int STRUCK_EVERY = 200;
+
+    /** The code of line {@code index} of set {@code set} (SAY_*). */
+    public static int say(int set, int index) {
+        String[] lines = LINES[Math.max(0, Math.min(LINES.length - 1, set - 1))];
+        return set * 100 + Math.floorMod(index, lines.length);
+    }
+
+    /** The line of {@code code}, or null (0, or a code out of range). */
+    public static String line(int code) {
+        int set = code / 100;
+        int index = code % 100;
+        if (set < 1 || set > LINES.length || index < 0 || index >= LINES[set - 1].length) {
+            return null;
+        }
+        return LINES[set - 1][index];
+    }
 
     /** 4.6.8: his Observation: the share of blows he side-steps, and the least ticks between two side-steps. */
     public static final double SIDESTEP = 0.25;

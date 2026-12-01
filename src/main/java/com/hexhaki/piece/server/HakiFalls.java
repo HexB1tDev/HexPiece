@@ -80,6 +80,11 @@ public final class HakiFalls {
             mob.m_6710_(null);
             mob.m_21573_().m_26573_();
         }
+        if (body instanceof net.minecraft.server.level.ServerPlayer player) {
+            // 4.6.9 (the owner: "the stun clearly isn't a stun. Players can still move"): their client locked while they lie there
+            PieceNetwork.sendTo(player, new com.hexhaki.piece.network.S2CLock(
+                (int) Math.max(down, data.m_128454_(STUN) - now) + StunFall.GETUP_TICKS));
+        }
         int id = body.m_19879_();
         Down was = DOWN.get(id);
         if (was != null && was.level() == level && now < was.until() + StunFall.GETUP_TICKS) {

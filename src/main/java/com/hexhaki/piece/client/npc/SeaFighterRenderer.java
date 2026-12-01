@@ -179,6 +179,13 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             pose.m_85841_(SHANKS_WIDTH, SHANKS_HEIGHT, SHANKS_WIDTH);
             this.drawn(fighter, yaw, partial, pose, buffers, light);
             pose.m_85849_();
+            // 4.6.9: his speech bubble (npc/ShanksRules' lines: threatened, struck, after a clash)
+            com.hexhaki.piece.npc.Shanks s = (com.hexhaki.piece.npc.Shanks) fighter;
+            String said = com.hexhaki.piece.npc.ShanksRules.line(s.bubble());
+            if (said != null && fighter.m_9236_() != null) {
+                float age = ((fighter.m_9236_().m_46467_() & 0x3FFFFFFF) - s.bubbleStart() & 0x3FFFFFFF) + partial;
+                BubbleDraw.draw(fighter, said, age, com.hexhaki.piece.npc.ShanksRules.BUBBLE_TICKS, partial, pose, buffers, light);
+            }
             return;
         }
         this.drawn(fighter, yaw, partial, pose, buffers, light);
