@@ -793,8 +793,7 @@ public final class MochiFx {
         }
         // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand; Lotus Mochi Combo: its arm
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
-        int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
-            && clock - lasso.born < com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40 ? RIGHT : 0;
+        int arms = lasso != null && lassoArm(lasso) ? RIGHT : 0;
         // the owner: Grilled Mochi (Z) and Grilled Lance (awakened Z) turn the arm itself into the mochi while held
         if (SWELLS.containsKey(user) || LANCES_HELD.containsKey(user)) {
             arms |= RIGHT;
@@ -812,6 +811,30 @@ public final class MochiFx {
             }
         }
         return arms;
+    }
+
+    /**
+     * Whether the lasso is the right arm now (the real one hidden). The owner (after 4.8.2: "after using the lasso, your arm disappears. It
+     * eventually returns, it just takes a while"): a miss never arrives, so the arm stayed gone the longest hold's whole time (8 s); now
+     * it is the lasso while whirled, while its band shoots out and springs back (a miss), or pulls whom it caught in and goes back into
+     * the hand, never longer than the longest pull.
+     */
+    static boolean lassoArm(Lasso l) {
+        if (clock - l.born >= com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40) {
+            return false;
+        }
+        if (l.thrown < 0) {
+            return true;
+        }
+        double since = clock - l.thrown;
+        double back = com.hexhaki.piece.mochi.MochiV2.LASSO_BACK;
+        if (l.body < 0) {
+            return since <= l.shoot * 2.0 + back;
+        }
+        if (l.arrived >= 0) {
+            return clock - l.arrived <= back;
+        }
+        return since <= l.shoot + com.hexhaki.piece.mochi.MochiV2.LASSO_HOLD + com.hexhaki.piece.mochi.MochiV2.LASSO_PULL + 20.0 + back;
     }
 
     /**
@@ -944,6 +967,7 @@ public final class MochiFx {
         LANCE_HITS.removeIf(h -> clock - h.born > com.hexhaki.piece.mochi.MochiV2.LANCE_LIFE + 1);
         LASSOS.entrySet().removeIf(e -> clock - e.getValue().born > com.hexhaki.piece.mochi.MochiV2.LASSO_LIFE + com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40
             || e.getValue().arrived >= 0 && clock - e.getValue().arrived > com.hexhaki.piece.mochi.MochiV2.LASSO_BACK + 1
+            || e.getValue().thrown >= 0 && !lassoArm(e.getValue()) && clock - e.getValue().thrown > e.getValue().shoot * 2.0 + 8.0
             || level.m_6815_(e.getKey()) == null);
         PINK_BURSTS.removeIf(b -> clock - b.born > com.hexhaki.piece.mochi.MochiV2.BURST_LIFE + 1);
         OBLIVIONS.removeIf(o -> clock - o.born > com.hexhaki.piece.mochi.MochiV2.OBL_LIFE + 1);

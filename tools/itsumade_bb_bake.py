@@ -38,7 +38,10 @@ import bbmodel_unpack  # noqa: E402
 import mesh_reduce  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "input", "itsumade_v2", "Itsumade_Compressed.bbmodel")
+# after 4.8.2 the owner's own rework of the head's mane ("Updated mane model for the head (adapt it to our stuff)": the old hanging locks,
+# the nape's locks and the carved strands gone, a sculpted mane of swept locks and undercoat on the head in their place), the rest the
+# same model as input/itsumade_v2/Itsumade_Compressed.bbmodel
+SRC = os.path.join(ROOT, "input", "itsumade_v3", "Itsumade_Head_Mane_Rework.bbmodel.gz")
 OUT_MODEL = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "itsumade", "itsumade.sry")
 OUT_TEXTURE = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "textures", "piece", "itsumade", "itsumade.png")
 EXTENT = 128.0
@@ -58,6 +61,7 @@ SHARES = [
     (("Joint lining",), 0.3), (("Ventral shield incisions", "Soft lip of every belly shield", "Short lateral shield creases"), 0.35),
     (("Dorsal flick", "Cloud mantle", "Flame collar", "Terminal fire", "Black cloud", "Cloud collar", "Ember ruff"), 0.45),
     (("Carved flowing mane striae", "Fine bronze strand lights"), 0.5),
+    (("Sculpted mane",), 0.7),
     (("L  /  crimson remex", "R  /  crimson remex", "L  /  saffron", "R  /  saffron", "L  /  celadon", "R  /  celadon", "L  /  dorsal",
       "R  /  dorsal", "L  /  shoulder covert", "R  /  shoulder covert", "L  /  tibial", "R  /  tibial", "L  /  rump", "R  /  rump"), 0.6),
 ]
@@ -80,7 +84,7 @@ OLD_KINDS = {
     "Beard framing sickle": HAIR, "Black cloud": RIBBON, "Cloud collar  /  incised comma": RIBBON, "Cloud mantle": RIBBON,
     "Continuous flame-edged dorsal fin": FIRE, "Deep mane lock": HAIR, "Dorsal flick": FIRE, "Ember ruff": FIRE, "Flame collar": FIRE,
     "Mane  /": HAIR, "Nape  /": HAIR, "Surface mane lock": HAIR, "Terminal fire": FIRE, "Carved flowing mane striae": HAIR,
-    "Fine bronze strand lights": HAIR,
+    "Fine bronze strand lights": HAIR, "Sculpted mane": HAIR,
 }
 
 

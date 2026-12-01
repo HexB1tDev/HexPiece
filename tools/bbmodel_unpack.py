@@ -56,8 +56,14 @@ def lzutf8_decompress(data):
 
 
 def load(path):
-    with open(path, "r", encoding="utf-8", newline="") as h:  # (no newline translation: the packed text holds carriage returns)
-        text = h.read()
+    if path.endswith(".gz"):
+        # the owner's file kept gzipped in the repository (its text exactly as they saved it)
+        import gzip
+        with gzip.open(path, "rt", encoding="utf-8", newline="") as h:
+            text = h.read()
+    else:
+        with open(path, "r", encoding="utf-8", newline="") as h:  # (no newline translation: the packed text holds carriage returns)
+            text = h.read()
     if text.startswith("<lz>"):
         text = lzutf8_decompress(binary_string_decode(text[4:])).decode("utf-8")
     return json.loads(text)

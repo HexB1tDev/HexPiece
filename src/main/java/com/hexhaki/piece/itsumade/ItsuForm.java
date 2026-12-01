@@ -164,6 +164,8 @@ public final class ItsuForm {
         public final int[][][] toes;
         /** The mane's six roots on the head, and its locks (each its three bones, root first). */
         public final int[] mane;
+        /** The owner's sculpted mane's pieces' pivots (empty for the old model). */
+        public final int[] sculpted;
         public final int[][] locks;
         /** 4.3.6: each lock's tip at rest from its last joint (model axes: the farthest point of what that joint carries). */
         float[][] lockTip;
@@ -172,6 +174,8 @@ public final class ItsuForm {
          * lowest, its frontmost, rearmost and either side's, and the next joint: the mane's lowest points whatever way it is turned.
          */
         float[][][][] lockPoints;
+        /** The sculpted mane's pieces' extreme points (rest, from each pivot): kept over the ground as the locks' are (maneClear). */
+        float[][][] sculptPoints;
         /** Each bone's rest place (model space), 3 a bone. */
         public final float[] rest;
         public final int[] parent;
@@ -304,6 +308,15 @@ public final class ItsuForm {
                 }
             }
             this.mane = roots.stream().mapToInt(Integer::intValue).toArray();
+            // after 4.8.2: the owner's own sculpted mane ("Updated mane model for the head"), each lock and undercoat piece on its own
+            // pivot on the head (tools/itsumade_bb_bake.py): swayed and blown back about it (hair)
+            java.util.List<Integer> sculpted = new java.util.ArrayList<>();
+            for (int b = 0; b < m.bones(); b++) {
+                if (m.names[b].startsWith("Sculpted mane")) {
+                    sculpted.add(b);
+                }
+            }
+            this.sculpted = sculpted.stream().mapToInt(Integer::intValue).toArray();
             this.locks = chains.toArray(new int[0][]);
             for (int s = 0; s < 2; s++) {
                 float sgn = s == 0 ? 1.0F : -1.0F;
@@ -470,6 +483,48 @@ public final class ItsuForm {
                     }
                     this.lockPoints[k][j] = pts.toArray(new float[0][]);
                 }
+            }
+            // the sculpted mane's pieces: each one's extreme points from its pivot, as the locks' joints'
+            this.sculptPoints = new float[this.sculpted.length][][];
+            java.util.Map<Integer, Integer> pieceOf = new java.util.HashMap<>();
+            for (int k = 0; k < this.sculpted.length; k++) {
+                pieceOf.put(this.sculpted[k], k);
+            }
+            float[][][] pieceBest = new float[this.sculpted.length][15][];
+            float[][] pieceScore = new float[this.sculpted.length][15];
+            for (float[] row : pieceScore) {
+                java.util.Arrays.fill(row, -Float.MAX_VALUE);
+            }
+            for (DragonModel.Part part : m.parts) {
+                if (part.bone16 == null || pieceOf.isEmpty()) {
+                    continue;
+                }
+                for (int v = 0; v < part.vertices(); v++) {
+                    Integer k = pieceOf.get(part.bone16[v * 4] & 0xFFFF);
+                    if (k == null) {
+                        continue;
+                    }
+                    int b = this.sculpted[k];
+                    float[] o = {part.pos[v * 3] - rx(b), part.pos[v * 3 + 1] - ry(b), part.pos[v * 3 + 2] - rz(b)};
+                    float[] sc = {o[0] * o[0] + o[1] * o[1] + o[2] * o[2], -o[1], o[1], -o[2], o[2], -o[0], o[0],
+                        o[0] + o[1] + o[2], o[0] + o[1] - o[2], o[0] - o[1] + o[2], o[0] - o[1] - o[2], -o[0] + o[1] + o[2],
+                        -o[0] + o[1] - o[2], -o[0] - o[1] + o[2], -o[0] - o[1] - o[2]};
+                    for (int c = 0; c < 15; c++) {
+                        if (sc[c] > pieceScore[k][c]) {
+                            pieceScore[k][c] = sc[c];
+                            pieceBest[k][c] = o;
+                        }
+                    }
+                }
+            }
+            for (int k = 0; k < this.sculpted.length; k++) {
+                java.util.List<float[]> pts = new java.util.ArrayList<>();
+                for (float[] o : pieceBest[k]) {
+                    if (o != null) {
+                        pts.add(o);
+                    }
+                }
+                this.sculptPoints[k] = pts.toArray(new float[0][]);
             }
             float[] far = new float[this.locks.length];
             for (DragonModel.Part part : m.parts) {
@@ -1525,7 +1580,10 @@ public final class ItsuForm {
         neck(pose, sh, mo, t, flap, beat);
         // (not while the beak aims the Yokai Beam: it points exactly down the look, as the server starts it)
         float aiming = Math.max(clamp(mo.pour), mo.charge > 0.0F ? 1.0F : 0.0F);
-        applyGroup(m, sh, pose, GR_NECK, air * NECK_CLIP * (1.0F - aiming), true);
+        // after 4.8.2 (the owner: "when it's going at max speed, the head looks like he's retarded ... it doesn't look menacing when it's
+        // flying fast"): the owner's fast flight's own neck curled it up and dropped the head into a hook: at speed the stretched neck
+        // holds (the head level down the look, the beak ahead), the clip's neck only a trace on it
+        applyGroup(m, sh, pose, GR_NECK, air * NECK_CLIP * (1.0F - aiming) * (1.0F - FAST_NECK_CALM * w[T_FAST]), true);
         // ---- the jaw (the owner's own beak, opened as far as the mouth asks)
         float mouth = mo.mouth >= 0.0F ? mo.mouth : ambientMouth(t, mo.perch);
         mouth = Math.max(mouth, biteMouth(mo.bite));
@@ -1580,6 +1638,7 @@ public final class ItsuForm {
         // 4.3.6: the mane never through the ground (the head low in the bite's lunge: its locks hang 2 to 3 units)
         pose.solve();
         maneClear(sh, pose, sh.floorNow);
+        sculptClear(sh, pose, sh.floorNow);
         // the fire alive: the owner's own (ribbon_fire: the tail's flicks and lobes, the collar's lappets, the ribbon's wisps)
         if (sh.fire != null) {
             float[] q = new float[4];
@@ -1601,6 +1660,8 @@ public final class ItsuForm {
     static float FAST_OVER = 0.35F;
     /** 4.3.4: how much of the owner's own neck sway rides on the look in the air, and of their streaming mane in the fast flight. */
     static float NECK_CLIP = 0.6F;
+    /** How much of the owner's own neck sway the fast flight takes off (the stretched neck and the level head kept). */
+    static float FAST_NECK_CALM = 0.9F;
     static float MANE_CLIP = 0.8F;
     /** 4.3.4: the take-off's crouch (its share of the run before the first beat). */
     static float TAKEOFF_CROUCH = 0.16F;
@@ -2537,6 +2598,14 @@ public final class ItsuForm {
             turn(pose, root, sx, 1, 0, 0);
             turn(pose, root, sz, 0, 0, 1);
         }
+        // the owner's sculpted mane: every piece a little alive on its pivot, out of step with its neighbours, laid back by the wind of
+        // the flight (about its across axis: its tip back toward +z)
+        for (int i = 0; i < sh.sculpted.length; i++) {
+            int b = sh.sculpted[i];
+            float ph = 6.2832F * hash(b * 37 + 11);
+            turn(pose, b, SCULPT_SWAY * (float) Math.sin(t * 1.6F + ph) - SCULPT_WIND * wind, 1, 0, 0);
+            turn(pose, b, SCULPT_SWAY * 0.7F * (float) Math.sin(t * 1.1F + ph * 1.3F), 0, 0, 1);
+        }
         // the world's down and the wind (backward: the body's travel) in model space
         float[] rq = globalQ(pose, sh.root);
         float[] back = qRotate(rq, new float[] {0.0F, -1.0F, 0.0F});
@@ -2573,6 +2642,9 @@ public final class ItsuForm {
 
     /** How much each joint of a lock is drawn to the world's down (and the wind): its root least. */
     static final float[] HAIR_HANG = {0.1F, 0.22F, 0.36F};
+    /** The sculpted mane's idle sway and how far the wind of its flight lays it back (degrees). */
+    static float SCULPT_SWAY = 3.0F;
+    static float SCULPT_WIND = -22.0F;
     /** How hard the wind of its flight blows the mane back. */
     static float HAIR_WIND = 2.4F;
     /** The mane's idle sway (a lock's last joint about three times this: a few degrees, all the mane together). */
@@ -3154,6 +3226,52 @@ public final class ItsuForm {
                     float[] d = qRotate(q, o);
                     p = new float[] {p[0] + d[0], p[1] + d[1], p[2] + d[2]};
                 }
+            }
+        }
+    }
+
+    /** The owner's sculpted mane's pieces kept over the ground as the locks are: each turned up about its pivot until its lowest point clears it. */
+    static void sculptClear(Shape sh, DragonPose pose, float ground) {
+        float floor = ground + MANE_CLEAR;
+        float[] g = pose.global;
+        for (int k = 0; k < sh.sculpted.length; k++) {
+            int b = sh.sculpted[k];
+            float[][] pts = sh.sculptPoints[k];
+            if (pts.length == 0) {
+                continue;
+            }
+            float[] p = {g[b * 12 + 3], g[b * 12 + 7], g[b * 12 + 11]};
+            float[] q = globalQ(pose, b);
+            boolean turned = false;
+            for (int pass = 0; pass < 4; pass++) {
+                float low = Float.MAX_VALUE;
+                float[] lowest = null;
+                for (float[] o : pts) {
+                    float[] d = qRotate(q, o);
+                    if (p[1] + d[1] < low) {
+                        low = p[1] + d[1];
+                        lowest = d;
+                    }
+                }
+                if (low >= floor || lowest == null) {
+                    break;
+                }
+                float hx = lowest[0];
+                float hz = lowest[2];
+                float hh = (float) Math.sqrt(hx * hx + hz * hz);
+                float[] axis = hh > 1.0E-5F ? new float[] {-hz / hh, 0.0F, hx / hh} : new float[] {1.0F, 0.0F, 0.0F};
+                float reach = (float) Math.sqrt(lowest[0] * lowest[0] + lowest[1] * lowest[1] + lowest[2] * lowest[2]);
+                float now = (float) Math.asin(clampf(lowest[1] / Math.max(reach, 1.0E-5F), -1.0F, 1.0F));
+                float want = (float) Math.asin(clampf((floor - p[1]) / Math.max(reach, 1.0E-5F), -1.0F, 1.0F));
+                float lift = (float) Math.toDegrees(want - now) + 1.0F;
+                float[] r = qAxis(axis[0], axis[1], axis[2], -lift);
+                float[] r2 = qAxis(axis[0], axis[1], axis[2], lift);
+                q = qRotate(r, lowest)[1] >= qRotate(r2, lowest)[1] ? qMul(r, q) : qMul(r2, q);
+                turned = true;
+            }
+            if (turned) {
+                float[] pq = globalQ(pose, sh.parent[b]);
+                System.arraycopy(qMul(qConj(pq), q), 0, pose.q, b * 4, 4);
             }
         }
     }
