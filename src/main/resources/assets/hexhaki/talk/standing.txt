@@ -1835,3 +1835,86 @@ civilian playerfell * timid | I-I didn't see anything! I didn't see anything!
 civilian playerfell * gruff | Bah. Fool got themselves killed. The sea's no place for amateurs.
 civilian playerfell * chatty | Did you SEE that?! Right there in the street!
 civilian playerfell * shrewd | Somebody check if they had a bounty.
+# ---- 4.7.4: more advice, brags, rumours and chat for the fighters (by band: the famous keep their own lines)
+pirate advice p0,p1,n * | Never sail into a fog you can't see the end of. Trust me.
+pirate advice p0,p1,n * | Always keep one berry hidden in your boot. Always.
+pirate advice p0,p1,n * | If the Marines catch you, act stupid. They expect it, and it works.
+pirate advice p0,p1,n rowdy | Hit first, ask questions never! Works every time!
+pirate advice p0,p1,n cunning | Learn who owes who. That's worth more than any treasure map.
+pirate advice p0,p1,n loyal | Pick your crew like you'd pick family. You'll die beside them.
+pirate advice p2,p3 * | At your level, the bounty hunters get smarter. Watch the quiet ones.
+pirate advice p2,p3 cunning | The Warlords watch every rising name. Don't give them an excuse.
+pirate advice p4,p5 * | Advice? For you? ...Don't trust anyone who smiles too much at you.
+marine advice m0,m1,n * | Keep your rifle clean and your mouth shut. You'll go far.
+marine advice m0,m1,n * | Never chase a pirate onto his own ship. That's how you lose your head.
+marine advice m0,m1,n dutiful | Study the bounty posters every morning. You'll know them when you see them.
+marine advice m0,m1,n stern | Discipline wins battles. Courage just gets you killed faster.
+marine advice m0,m1,n easy | Volunteer for the kitchen duty. Best food, least shooting.
+marine advice m2,m3 * | A good officer eats last. Your men will notice.
+marine advice m2,m3 stern | Never let your crew see you doubt an order.
+marine advice m4,m5 * | You don't need advice, sir. But... don't forget the people you're protecting.
+marine brag m0,m1,n * | I hit a target at two hundred paces last week. Moving!
+marine brag m0,m1,n dutiful | Three commendations this year. Not that I'm counting.
+marine brag m0,m1,n stern | Twelve arrests this month. The highest in the unit.
+marine brag m0,m1,n easy | I once out-ate the whole mess hall. They still talk about it.
+marine brag m2,m3 * | My ship hasn't lost a single pirate chase in two years.
+marine brag m4,m5 * | Me? Brag? Before you, sir? I wouldn't dare.
+marine rumours m0,m1,n * | They say a Sea King swallowed a whole Marine frigate off the reef last month.
+marine rumours m0,m1,n * | Word is HQ's planning something big. Nobody knows what.
+marine rumours m0,m1,n easy | Rumour has it the Commodore has a secret stash of cookies. I'm finding it.
+marine rumours m0,m1,n stern | They say there's a traitor in the ranks. I'll find them.
+marine rumours m2,m3,m4,m5 * | The men speak of you in the barracks, {title}. All of it good.
+pirate rumours p0,p1,n * | I heard there's a treasure on a sunken island east of here. Nobody's come back from it.
+pirate rumours p0,p1,n * | Word is an Emperor's ship was seen near these waters. Keep your head down.
+pirate rumours p0,p1,n rowdy | They say there's a bar on the Grand Line where the rum never runs out!
+pirate rumours p0,p1,n cunning | The Marines are moving ships south. Something's got them spooked.
+pirate rumours p0,p1,n loyal | They say Red-Haired Shanks once spared a whole crew just because they made him laugh.
+pirate rumours p2,p3,p4,p5 * | Every tavern on this sea talks about you now, {title}. And not quietly.
+pirate chat p0,p1,n * | Ever wonder what's at the end of the Grand Line? I think about it every night.
+pirate chat p0,p1,n * | My old captain used to say the sea remembers everyone who sails her.
+pirate chat p0,p1,n rowdy | You ever fought a Sea King bare-handed? No? Me neither. But I would!
+pirate chat p0,p1,n cunning | Funny how the honest merchants always have the best locks.
+pirate chat p0,p1,n loyal | I'd follow my captain into the deepest storm. Wouldn't you?
+marine chat m0,m1,n * | The academy food was terrible. The ship food's worse.
+marine chat m0,m1,n * | My mother wanted me to be a baker. Now look at me.
+marine chat m0,m1,n dutiful | I joined to protect people. Some days that's harder than it sounds.
+marine chat m0,m1,n stern | Pirates think the sea is lawless. We're here to prove them wrong.
+marine chat m0,m1,n easy | Want to know a secret? I get seasick. Every single voyage.
+# ---- 4.7.5: a player near it got a new bounty (server/BountyPosters -> NpcBarks.bounty)
+pirate bounty * * | Did you hear that?! Their bounty just went up! HA!
+pirate bounty * * | A new poster! Drinks for the wanted one!
+pirate bounty * * | The World Government's scared of you now, mate!
+pirate bounty * rowdy | WOOO! Higher! Make it HIGHER!
+pirate bounty * cunning | A bigger bounty means bigger hunters. Sleep with one eye open.
+pirate bounty * loyal | That's our kind of trouble! I'm proud to sail the same sea as you!
+marine bounty * * | A new bounty's been issued! Somebody report this to HQ!
+marine bounty * * | That bounty just went up. The higher-ups won't be happy.
+marine bounty * dutiful | Another wanted criminal. I'll memorise the poster.
+marine bounty * stern | The price on your head grows. So does our resolve.
+marine bounty * easy | Whoa. That's a lot of zeroes.
+civilian bounty * * | Did you see the new poster? That's them! Right there!
+civilian bounty * * | A seagull just dropped a wanted poster! For them!
+civilian bounty * kind | Oh dear. I hope that bounty doesn't bring trouble to our town.
+civilian bounty * timid | A w-wanted criminal?! Right here?! Mum!
+civilian bounty * gruff | Hmph. More berries on their head than in my whole shop.
+civilian bounty * chatty | Oh, the whole market is going to talk about THIS!
+civilian bounty * shrewd | With a bounty like that, someone in town will try to collect.
+# ---- 4.7.5: Red-Haired Shanks about (NpcBarks.idle, half the time with him within 32 blocks)
+pirate shanks * * | Is that... Red-Haired Shanks?! An Emperor, here?!
+pirate shanks * * | Don't stare at him! Don't stare! ...Okay, a little.
+pirate shanks * * | They say he lost his arm for a kid's sake. Some Emperor.
+pirate shanks * rowdy | I could take him! ...Probably not. Definitely not. Never mind.
+pirate shanks * cunning | Whatever he's here for, stay out of it. Emperors don't share.
+pirate shanks * loyal | They say his crew would die for him. That's a real captain.
+marine shanks * * | That's an Emperor of the Sea. Send word to HQ, quietly.
+marine shanks * * | Nobody engage. That's an order. Not without an Admiral.
+marine shanks * dutiful | We hold position. Protect the town if he moves.
+marine shanks * stern | An Emperor walking free in our waters. Disgraceful.
+marine shanks * easy | I am NOT getting paid enough to arrest that guy.
+civilian shanks * * | Red-Haired Shanks! In our town! He seems... friendly?
+civilian shanks * * | He bought a round for the whole tavern last night, you know.
+civilian shanks * kind | He helped old Martha carry her nets. An Emperor! Imagine.
+civilian shanks * timid | Th-that's an Emperor. I'm going inside now.
+civilian shanks * gruff | Emperor or not, he still owes me for that barrel of sake.
+civilian shanks * chatty | Shanks! The real one! I touched his cloak! I'm never washing my hand!
+civilian shanks * shrewd | An Emperor in port. Prices are going up tomorrow, mark my words.

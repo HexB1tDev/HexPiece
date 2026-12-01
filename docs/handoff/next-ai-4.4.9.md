@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.4 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.7.5 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -43,7 +43,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.1 | the owner's item 24: no rocket at the clash's end (attacker-less blow, no delayed Impact lift, no rising while down), the clash centred between the eyes, one explosion (section 7l) | Release #262 GREEN; Build #400 cancelled by the handoff push, Build #401 (same code + docs) GREEN |
 | 4.7.2 | the owner's item 26 begun: speech bubbles over every NPC for everyone near (talk lines said out loud), reactions to a player's rank, event barks (section 7m) | green (Build and Release, c063c7e) |
 | 4.7.3 | the owner's item 25: HexGhoul's Romance tab copied: flirt, the romance page (I love you, kiss, hug, talking about us), the kiss and hug acted with HexGhoul's gestures, townsfolk gestures (section 7m) | green (Build and Release, c658825) |
-| 4.7.4 | the owner's item 26 continued: ~170 new lines (the fighters' and townsfolk's shouts tripled, kind/drink/compliment/joke/Sea King), new events: idle chatter, a player fallen (section 7m) | pushed; check the runs |
+| 4.7.4 | the owner's item 26 continued: ~170 new lines (the fighters' and townsfolk's shouts tripled, kind/drink/compliment/joke/Sea King), new events: idle chatter, a player fallen (section 7m) | green (Build and Release, 49b23af) |
+| 4.7.5 | item 26 continued: events "bounty" (BountyPosters.publish/post -> NpcBarks.bounty) and "shanks" (idle words of him within 32), fighters' advice/brag/rumours/chat by low band (section 7m) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -920,6 +921,10 @@ minimize lag and possible bugs"). One version a step, each released and green be
   two ways or more). server/NpcBarks: each look (30 ticks) a player has IDLE_CHANCE 0.025 of one NPC within 12 (a fighter not busy, a
   townsperson not running, not Shanks) saying an "idle" line (about once a minute, the GAP still holds); a player's LivingDeathEvent:
   the nearest NPC within 14 says "playerfell" (0.9).
+- 4.7.5 BUILT: events "bounty" (BountyPosters.publish and post call NpcBarks.bounty: the nearest NPC within 16, chance 1) and "shanks"
+  (NpcBarks.idle: with a Shanks within SHANKS_NEAR 32 of the player, half the time the idle word is a "shanks" line), both in
+  FIGHTER_EVENTS and TOWN_EVENTS (every temper two ways). Fighters' advice/brag/rumours/chat: new lines for p0,p1,n and m0,m1,n (the
+  famous bands keep theirs: a pirate before an Admiral stays terrified; never add band * casual lines to pirate/marine greet, who, chat).
 - NEXT (in order): (1) DONE in 4.7.3 (above); left: the walk hand in hand, FEELINGS/BABY/BED. THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
   https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by
   regard: STRANGER/WARM/CLOSE_FLIRT, NOT_TYPE, per HexGhoul's 12 tempers; partner topics LOVE, MET, FUTURE, JEALOUS, DANGER, SWEET,

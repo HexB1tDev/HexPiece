@@ -186,11 +186,41 @@ public final class NpcBarks {
 
     /** 4.7.4: one of the sea's people near {@code player}, standing about, says a word to itself or its crew (talk/standing.txt "idle"). */
     static void idle(ServerLevel level, ServerPlayer player) {
+        // 4.7.5: Red-Haired Shanks about: half the time it is him they talk of
+        boolean shanks = player.m_217043_().m_188499_() && !level.m_6443_(com.hexhaki.piece.npc.Shanks.class,
+            player.m_20191_().m_82400_(SHANKS_NEAR), com.hexhaki.piece.npc.Shanks::m_6084_).isEmpty();
         List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IDLE_REACH), e -> e.m_6084_()
             && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running())
             && !(e instanceof com.hexhaki.piece.npc.Shanks));
         if (!near.isEmpty()) {
-            event(near.get(player.m_217043_().m_188503_(near.size())), "idle", 1.0);
+            event(near.get(player.m_217043_().m_188503_(near.size())), shanks ? "shanks" : "idle", 1.0);
+        }
+    }
+
+    /** 4.7.5: how near Shanks is talked of (blocks from the player). */
+    static final double SHANKS_NEAR = 32.0;
+
+    /** 4.7.5: {@code player}'s new bounty published (server/BountyPosters): the nearest of the sea's people within 16 says so. */
+    public static void bounty(ServerPlayer player) {
+        try {
+            if (!(player.m_9236_() instanceof ServerLevel level)) {
+                return;
+            }
+            LivingEntity nearest = null;
+            double best = 16.0 * 16.0;
+            for (LivingEntity npc : level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(16.0), e -> e.m_6084_()
+                && (e instanceof SeaFighter || e instanceof Civilian) && !(e instanceof com.hexhaki.piece.npc.Shanks))) {
+                double d = npc.m_20280_(player);
+                if (d < best) {
+                    best = d;
+                    nearest = npc;
+                }
+            }
+            if (nearest != null) {
+                event(nearest, "bounty", 1.0);
+            }
+        } catch (RuntimeException failure) {
+            // words never stop the game
         }
     }
 

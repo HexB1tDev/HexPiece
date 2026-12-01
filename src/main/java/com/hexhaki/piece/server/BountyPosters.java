@@ -90,6 +90,7 @@ public final class BountyPosters {
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
         player.m_5661_(Component.m_237113_("Your bounty is now " + PieceRules.berries(bounty) + " berries."), false);
+        NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
     }
 
     /** A new poster published now: the world told the new bounty, the seagull sent with it. */
@@ -103,6 +104,7 @@ public final class BountyPosters {
         String was = PieceRules.title(Faction.PIRATE, before);
         String now = PieceRules.title(Faction.PIRATE, bounty);
         player.m_5661_(Component.m_237113_("A new wanted poster: " + PieceRules.berries(bounty) + " berries. A seagull is bringing it."), false);
+        NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
         if (!now.equals(was)) {
             player.m_5661_(Component.m_237113_("The world now calls you: " + now), false);
         }
