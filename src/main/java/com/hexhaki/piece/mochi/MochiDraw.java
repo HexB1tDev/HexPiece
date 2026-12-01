@@ -2264,6 +2264,28 @@ public final class MochiDraw {
         return out;
     }
 
+    /**
+     * 4.8.2 (the owner: "the arm is not turning into the mochi when it's meant to ... the body is always turning into the mochi. That's
+     * the point of this fruit"): the raised right arm itself is mochi (the real one hidden): from the shoulder up to where the mace's band
+     * goes on out of it (buzzArm's start, (hx, hy, hz)), one with the band (as thick where they meet), a user standing at (fx, fy, fz) who
+     * faced {@code yaw0} at the catch; (dx, dy, dz) the band's way on out of it.
+     */
+    public static void buzzUpperArm(FireMesh.Sink sink, double fx, double fy, double fz, double yaw0, double hx, double hy, double hz, double dx,
+                                    double dy, double dz, double swell) {
+        double r0 = Math.toRadians(yaw0);
+        double sx = fx - Math.cos(r0) * 0.36;
+        double sy = fy + 1.4;
+        double sz = fz - Math.sin(r0) * 0.36;
+        double grow = 0.2 + 0.02 * swell;
+        MochiArt.tubeBegin();
+        MochiArt.tubePoint(sx, sy - 0.12, sz, grow);
+        MochiArt.tubePoint(sx + (hx - sx) * 0.5, sy + (hy - sy) * 0.5, sz + (hz - sz) * 0.5, grow * 0.98);
+        MochiArt.tubePoint(hx, hy, hz, 0.19);
+        // on a little into the band, so the two are one piece of dough
+        MochiArt.tubePoint(hx + dx * 0.2, hy + dy * 0.2, hz + dz * 0.2, 0.185);
+        MochiArt.tube(sink, 10, MochiArt.MOCHI, 0.0, 0.0);
+    }
+
     /** 4.8.2: how far the hand is from the shoulder (the mace comes out of the raised hand). */
     public static final double BUZZ_HAND = 0.7;
 

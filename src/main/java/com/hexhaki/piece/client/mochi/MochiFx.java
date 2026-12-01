@@ -785,7 +785,10 @@ public final class MochiFx {
      * punch's arm while it is out, both of Kaku Mochi's.
      */
     static int mochiArms(int user) {
-        // 4.8.2: Buzz Cut's right arm is drawn (raised, the mace coming out of its hand: MochiDraw.buzzArm), never hidden
+        Buzz b = WHEELS.isEmpty() ? null : WHEELS.get(user);
+        if (b != null && b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END) {
+            return RIGHT; // the right arm is mochi: raised up out of the shoulder into the mace (MochiDraw.buzzUpperArm, buzzMace)
+        }
         // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand; Lotus Mochi Combo: its arm
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
         int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
@@ -1501,6 +1504,8 @@ public final class MochiFx {
                 }
                 double[] arm = MochiDraw.buzzArm(t, b.feet.f_82479_, b.feet.f_82480_, b.feet.f_82481_, b.yaw0, BUZZ_ARM, b.turns());
                 double[] bend = MochiDraw.buzzBend(t, b.yaw0, BUZZ_BEND, b.turns());
+                MochiDraw.buzzUpperArm(SINK, b.feet.f_82479_ - cx, b.feet.f_82480_ - cy, b.feet.f_82481_ - cz, b.yaw0, arm[0] - cx, arm[1] - cy,
+                    arm[2] - cz, arm[3], arm[4], arm[5], MochiDraw.buzzSwell(t));
                 MochiDraw.buzzMace(SINK, arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], arm[6], MochiDraw.buzzSwell(t), bend[0],
                     bend[1], bend[2], bend[3], t, b.seed);
                 if (b.scorch) {
