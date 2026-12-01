@@ -256,6 +256,16 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    took, like multiple explosions happen around which are not meant to be there."
    (= at the end only the centre's explosion and the one on the loser; ConquerorClashFx threw three more out of the bubble's skin.)
 
+25. THE OWNER after 4.7.1 (verbatim): "I also never told you to get rid of the romance tab in the dialogue of NPCs. Like, it's gone. You can
+   no longer kiss NPCs or anything like that. I don't know why you didn't include that. It feels like it's on purpose, not gonna lie.
+   Just trying to fuck up with me or some shit. I don't know, bro."
+   FOUND AT THE STOP (91% of 5 h, not fixed): no session removed it on purpose: the romance code is still in npc/SeaTalk.java (4.2.0:
+   line ~341 "romance, with a man or a woman who can (a townsperson, or a fighter of the player's own side)", line ~965 the regard gate
+   c.regard() < SeaBonds.ROMANCE) and server/FamilyServer, npc/SeaBonds. This session never touched the dialogue. FIRST THING NEXT: find
+   why the romance choices no longer show in the talk menu (client/npc/SeaTalkScreen + npc/SeaTalk's option list: who "can" since 4.5.1's
+   ranks and sides, the regard, the menu's pages), restore them exactly as they were in 4.2.0 (kissing and the rest), render the talk
+   menu with them (tools/ui_preview.py / UiPreview) and release.
+
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
 "Also Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki, as soon as you unlock it a Menu will pop on the

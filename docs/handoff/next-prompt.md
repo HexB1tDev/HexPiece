@@ -23,7 +23,10 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 
 Do next, in this order:
 (1) Check 4.7.1's GitHub runs ("Build HexPiece", "Release HexPiece"; pushed at the stop, never checked) and fix anything red; record
-them in next-ai-4.4.9.md section 1's table. (4.7.0 fixed the clash's dropped taps: the owner could never win a clash; a player-vs-player clash was mastery alone.)
+them in next-ai-4.4.9.md section 1's table.
+(1b) FIRST BUILD: the owner's item 25 (next-ai-4.4.9.md section 2): the ROMANCE choices are gone from the NPC talk menu ("You can no
+longer kiss NPCs"). Nobody removed them on purpose; the code is in npc/SeaTalk.java (~341, ~965), npc/SeaBonds, server/FamilyServer:
+find why they no longer show and restore them exactly as 4.2.0 made them; render the menu; release 4.7.2. (4.7.0 fixed the clash's dropped taps: the owner could never win a clash; a player-vs-player clash was mastery alone.)
 (2) The owner's word in game (Shanks in 4.6.5-4.6.9, the forms 4.6.7, the body lock and throws 4.6.9); write it verbatim into the
 handoff, then do it. Still asked of the owner: idle moves remade for Shanks's one straight arm, or skip (they have not answered).
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
