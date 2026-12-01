@@ -83,6 +83,10 @@ public final class Tumbles {
 
     /** 2.4.4: a Haki stun knocked a body down (or keeps one down longer: its fall is not started over). */
     public static void fall(S2CFall message) {
+        if (message.down() < 0) {
+            FALLEN.remove(message.id()); // 4.8.2: lifted out of its fall at once (server/HakiFalls.lift)
+            return;
+        }
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         double length = Math.hypot(message.dx(), message.dz());
         if (level == null || length < 1.0E-4) {

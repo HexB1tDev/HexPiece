@@ -2,6 +2,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.mochi.LotusArm;
 import com.hexhaki.piece.mochi.MochiDraw;
 import com.hexhaki.piece.mochi.MochiSounds;
 import com.hexhaki.piece.mochi.MochiV2;
@@ -119,7 +120,7 @@ public final class MochiMoves {
      * Lotus Mochi Combo: its reach (the reference: the fist reaches the one about six blocks ahead), its blows: the punch, each blow in
      * the air, the slam (its beats are the art's: MochiDraw.LOTUS_*).
      */
-    public static final double LOTUS_REACH = 8.0;
+    public static final double LOTUS_REACH = LotusArm.REACH;
     public static final float LOTUS_PUNCH_HURT = 6.0F;
     public static final float LOTUS_AIR_HURT = 3.0F;
     public static final float LOTUS_SLAM_HURT = 12.0F;
@@ -1139,74 +1140,77 @@ public final class MochiMoves {
         if (!ItoMoves.ready(player, MochiKit.LOTUS)) {
             return;
         }
+        // 4.8.2 (mochi/LotusArm): whom it is for is decided on the press, up to LotusArm.REACH away, and they are locked into it from then
+        LivingEntity aimed = PikaMoves.aimed(player, LotusArm.REACH, 0.8);
+        if (aimed == null) {
+            List<LivingEntity> ahead = ItoMoves.ahead(player, LotusArm.REACH, PUNCH_ARC);
+            aimed = ahead.isEmpty() ? null : ahead.get(0);
+        }
         ItoMoves.cool(player, MochiKit.LOTUS, 240);
-        s.busyUntil = now + MochiDraw.LOTUS_PUNCH + 4;
+        s.busyUntil = now + (aimed != null ? LotusArm.GROUND + 4 : LotusArm.PUNCH + 8);
         int seed = ++seeds;
         animate(player, "mochi_lotus");
-        fx(player, LOTUS, seed, player.m_20182_(), player.m_20154_(), LOTUS_PUNCH, 0, LOTUS_REACH, (int) MochiDraw.LOTUS_LIFE);
+        Vec3 f = ItoMoves.flat(player);
+        Vec3 at = ItoMoves.chest(player).m_82549_(player.m_20154_().m_82490_(LotusArm.REACH));
+        if (aimed != null) {
+            Vec3 d = aimed.m_20182_().m_82546_(player.m_20182_());
+            Vec3 flat = new Vec3(d.f_82479_, 0.0, d.f_82481_);
+            f = flat.m_82556_() < 1.0E-6 ? f : flat.m_82541_();
+            at = StyleCombat.middle(aimed);
+        }
+        fx(player, LOTUS, aimed != null ? aimed.m_19879_() : -1, at, f, LOTUS_PUNCH, 0, LotusArm.REACH, LotusArm.LIFE);
         sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.0F, 0.9F);
-        later(player, (int) MochiDraw.LOTUS_BALL, () -> sound(player, ItoMoves.chest(player), MochiSounds.SLAM, 0.7F, 1.3F));
-        later(player, MochiDraw.LOTUS_PUNCH, () -> {
-            LivingEntity body = PikaMoves.aimed(player, LOTUS_REACH, 0.8);
-            if (body == null) {
-                List<LivingEntity> ahead = ItoMoves.ahead(player, LOTUS_REACH, PUNCH_ARC);
-                body = ahead.isEmpty() ? null : ahead.get(0);
-            }
-            sound(player, ItoMoves.chest(player), MochiSounds.STRETCH, 1.1F, 1.2F);
-            if (body == null) {
+        if (aimed == null) {
+            return;
+        }
+        LivingEntity caught = aimed;
+        Vec3 faced = f;
+        // held where they stand until the fist lands (never drawn in glue: the fist is on its way)
+        free(caught);
+        stick(player, caught, LotusArm.PUNCH, false);
+        later(player, LotusArm.PUNCH, () -> {
+            if (!caught.m_6084_() || !player.m_6084_()) {
                 return;
             }
-            LivingEntity caught = body;
-            Vec3 f = ItoMoves.flat(player);
-            fx(player, LOTUS, caught.m_19879_(), StyleCombat.middle(caught), f, LOTUS_HIT, 0, 0, 0);
-            hit(player, caught, LOTUS_PUNCH_HURT, f.m_82490_(0.05));
-            stick(player, caught, MochiDraw.LOTUS_LAUNCH - MochiDraw.LOTUS_PUNCH);
-            later(player, MochiDraw.LOTUS_LAUNCH - MochiDraw.LOTUS_PUNCH, () -> launch(player, caught, seed));
+            free(caught);
+            sound(player, StyleCombat.middle(caught), MochiSounds.PUNCH, 1.2F, 0.8F);
+            fx(player, LOTUS, caught.m_19879_(), StyleCombat.middle(caught), faced, LOTUS_HIT, 0, 0, 0);
+            hit(player, caught, LOTUS_PUNCH_HURT, Vec3.f_82478_);
+            launch(player, caught, faced);
         });
     }
 
-    /** The Lotus combo's launch: the one hit thrown up and juggled to the ground (the art's beats, from the launch). */
-    static void launch(ServerPlayer player, LivingEntity caught, int seed) {
-        if (!caught.m_6084_()) {
-            return;
+    /** 4.8.2: whatever held {@code body} lets go of it (the mochi's glue, a Haki knockdown): the combo moves it from now on. */
+    static void free(LivingEntity body) {
+        STUCK_UNTIL.remove(body.m_19879_());
+        if (body.m_9236_() instanceof ServerLevel level) {
+            HakiFalls.lift(level, body);
         }
-        STUCK_UNTIL.remove(caught.m_19879_());
+    }
+
+    /** 4.8.2: the Lotus combo from the punch: carried up, three blows in the air, driven down into the ground (mochi/LotusArm). */
+    static void launch(ServerPlayer player, LivingEntity caught, Vec3 faced) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        Vec3 from = caught.m_20182_();
-        Vec3 ground = grounded(player, from);
-        int start = MochiDraw.LOTUS_LAUNCH;
-        // 3.6.4 (the owner: "from donut to donut ... glued with each punch to the next, fast"): the body knocked along the stations the
-        // way the user faced at the punch (MochiDraw.lotusBody); each blow lands as its donut's fist reaches it (the client draws the
-        // donuts from the launch: MochiDraw.lotusDonut)
-        Vec3 faced = ItoMoves.flat(player);
-        LIVE.add(new Juggled(level, player, caught, ground, now(player) - start, faced.f_82479_, faced.f_82481_));
-        sound(player, from, MochiSounds.SLAM, 1.0F, 1.4F);
-        int[] air = MochiDraw.LOTUS_AIR;
-        for (int k = 0; k < air.length; k++) {
+        Vec3 ground = grounded(player, caught.m_20182_().m_82520_(0.0, 0.5, 0.0));
+        LIVE.add(new Juggled(level, player, caught, ground, now(player) - LotusArm.PUNCH, faced.f_82479_, faced.f_82481_));
+        for (int k = 0; k < LotusArm.AIR.length; k++) {
             int which = k;
-            later(player, air[k] - start, () -> {
+            later(player, LotusArm.AIR[k] - LotusArm.PUNCH, () -> {
                 if (!caught.m_6084_()) {
                     return;
                 }
-                double[] d = MochiDraw.lotusDonut(which, faced.f_82479_, faced.f_82481_, new double[6]);
                 hit(player, caught, LOTUS_AIR_HURT, Vec3.f_82478_);
                 sound(player, StyleCombat.middle(caught), MochiSounds.PUNCH, 1.0F, 0.9F + 0.08F * which);
-                fx(player, LOTUS, caught.m_19879_(), StyleCombat.middle(caught), new Vec3(d[3], d[4], d[5]), LOTUS_AIR, which, 0, 0);
+                fx(player, LOTUS, caught.m_19879_(), StyleCombat.middle(caught), faced, LOTUS_AIR, which, 0, 0);
             });
         }
-        later(player, MochiDraw.LOTUS_DROP - start, () -> {
-            if (caught.m_6084_()) {
-                double[] last = MochiDraw.lotusBody(MochiDraw.LOTUS_FALL, faced.f_82479_, faced.f_82481_, new double[3]);
-                Vec3 top = ground.m_82520_(last[0], last[1] + 7.0, last[2]);
-                fx(player, LOTUS, caught.m_19879_(), top, new Vec3(0, -1, 0), LOTUS_SLAM, 0, 0, (int) MochiDraw.LOTUS_SLAM_LIFE);
-                sound(player, top, MochiSounds.STRETCH, 1.2F, 0.7F);
-            }
-        });
-        later(player, MochiDraw.LOTUS_GROUND - start, () -> {
+        later(player, LotusArm.OVER - LotusArm.PUNCH, () -> sound(player, StyleCombat.middle(caught), MochiSounds.STRETCH, 1.2F, 0.7F));
+        later(player, LotusArm.GROUND - LotusArm.PUNCH, () -> {
             if (!caught.m_6084_()) {
                 return;
             }
             Vec3 at = new Vec3(caught.m_20185_(), ground.f_82480_, caught.m_20189_());
+            caught.m_6021_(at.f_82479_, at.f_82480_, at.f_82481_);
             fx(player, LOTUS, ++seeds, at, new Vec3(0, 1, 0), LOTUS_GROUND, 0, 0, (int) MochiDraw.LOTUS_GROUND_LIFE);
             hit(player, caught, LOTUS_SLAM_HURT, new Vec3(0, -0.6, 0));
             HakiFalls.knockDown(level, caught, 30, false);
@@ -1250,10 +1254,12 @@ public final class MochiMoves {
         @Override
         public boolean tick(long now) {
             double age = now - this.born;
-            if (!this.body.m_6084_() || this.body.m_9236_() != this.level || !this.owner.m_6084_() || age >= MochiDraw.LOTUS_GROUND) {
+            if (!this.body.m_6084_() || this.body.m_9236_() != this.level || !this.owner.m_6084_() || age >= LotusArm.GROUND) {
                 return true;
             }
-            MochiDraw.lotusBody(age, this.wx, this.wz, this.at);
+            // 4.8.2: whatever else would hold them (a knockdown, glue) lets go: the combo has them
+            STUCK_UNTIL.remove(this.body.m_19879_());
+            LotusArm.body(age, this.wx, this.wz, this.at);
             this.body.m_20256_(Vec3.f_82478_);
             this.body.f_19864_ = true;
             this.body.f_19789_ = 0.0F;

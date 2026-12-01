@@ -52,24 +52,31 @@ def punch():
 # ------------------------------------------------------------------------------------------------------ C: Lotus Mochi Combo
 
 def lotus():
-    # 3.6.3, on the reference's beats (mochi/MochiDraw.LOTUS_*): the left hand flings the ribbon up and over to the left (tick 4), held
-    # out at the donut while it forms, pulled back with the flash (31), thrust out with its punch (34), both arms swept up with the
-    # launch (39), then let down
-    fling = p(leftArm=mirror(arm(-125, 0, 80, -8)), body={"yaw": -12, "bend": -4})
-    held = p(leftArm=mirror(arm(-80, 0, 70, -6)), body={"yaw": -16, "bend": 0})
-    write_parts("mochi_lotus", 46, [
+    # 4.8.2 (mochi/LotusArm, the move redone: the right arm itself is the armored mochi arm, hidden and drawn): the body drives it: drawn
+    # back (3), twisted into the punch as the fist lands (7), leaning back with the uppercut (15), small jolts with the blows in the air
+    # (18, 23, 28), rising onto the slam (32 to 37), bent down into it as they hit the ground (41), let down (53); the left arm counters
+    wind = p(rightArm=arm(-30, 0, 14, -80), leftArm=arm(-30, 0, -14, -50), body={"yaw": -18, "bend": 3})
+    punch = p(rightArm=arm(-88, -4, 6, -2), leftArm=arm(24, 0, -18, -34), body={"yaw": 20, "bend": 6})
+    upper = p(rightArm=arm(-140, 0, 10, -2), leftArm=arm(18, 0, -22, -30), body={"yaw": 10, "bend": -6})
+    jolt_l = p(upper, body={"yaw": 4, "bend": -4})
+    jolt_r = p(upper, body={"yaw": 16, "bend": -5})
+    over = p(rightArm=arm(-165, 0, 10, -2), leftArm=arm(10, 0, -24, -30), body={"yaw": 6, "bend": -8})
+    slam = p(rightArm=arm(-60, 0, 8, -2), leftArm=arm(30, 0, -20, -40), body={"yaw": 8, "bend": 14})
+    write_parts("mochi_lotus", 53, [
         (0, "linear", REST),
-        (2, "insine", p(leftArm=mirror(arm(-15, 0, 20, -30)), body={"yaw": 8, "bend": 2})),
-        (4, "outexpo", fling),
-        (8, "outsine", held),
-        (28, "linear", p(held, leftArm={"pitch": -84})),
-        (31, "insine", p(leftArm=mirror(arm(-40, 0, 40, -60)), body={"yaw": -6, "bend": 2})),
-        (34, "outexpo", p(leftArm=mirror(arm(-95, 10, 10, -2)), body={"yaw": -20, "bend": 4})),
-        (39, "outexpo", p(leftArm=mirror(arm(-20, 0, 150, -10)), rightArm=arm(-20, 0, 150, -10), body={"yaw": 0, "bend": -6})),
-        (46, "inoutsine", REST),
-    ], "Mochi Mochi: Lotus Mochi Combo: the left hand flings the dough out to the side, holds the donut, thrusts its punch, sweeps the "
-       "launch up.", ARMS)
-
+        (3, "insine", wind),
+        (7, "outexpo", punch),
+        (15, "outsine", upper),
+        (18, "outsine", jolt_l),
+        (23, "outsine", jolt_r),
+        (28, "outsine", jolt_l),
+        (32, "inoutsine", over),
+        (37, "linear", over),
+        (41, "inexpo", slam),
+        (45, "linear", slam),
+        (53, "inoutsine", REST),
+    ], "Mochi Mochi: Lotus Mochi Combo: the right arm shot out as armored mochi, the uppercut, the blows in the air and the slam driven"
+       " from the body.", ARMS)
 
 # ------------------------------------------------------------------------------------------------------ X: Mochi Muddle
 

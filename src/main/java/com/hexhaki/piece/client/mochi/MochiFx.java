@@ -201,6 +201,12 @@ public final class MochiFx {
         }
     }
 
+    /** 4.8.2: Lotus Mochi Combo (mochi/LotusArm) by its user: whom it is for (-1 a miss), since, where it was aimed, the way to them. */
+    record Combo(int body, long born, boolean coat, int seed, Vec3 at, double fx, double fz) {
+    }
+
+    static final Map<Integer, Combo> COMBOS = new HashMap<>();
+
     /** 3.6.3: the one the Lotus fist hit, thrown up from {@code ground} (feet) at {@code born}. */
     record LotusRise(int body, Vec3 ground, long born, int seed, double wx, double wz, boolean coat) {
     }
@@ -639,32 +645,9 @@ public final class MochiFx {
     /** 3.6.3: a Lotus Mochi Combo message (its phases: server/MochiMoves.LOTUS). */
     static void lotus(S2CUoFx m, Vec3 at, Vec3 a, int phase, boolean coat) {
         switch (phase) {
-            case MochiMoves.LOTUS_PUNCH -> add(LOTUSES, new Lotus(m.user(), clock, coat, m.id()));
-            case MochiMoves.LOTUS_HIT -> {
-                Vec3 feet = at;
-                ClientLevel level = Minecraft.m_91087_().f_91073_;
-                Entity body = level == null ? null : level.m_6815_(m.id());
-                if (body != null) {
-                    feet = body.m_20182_();
-                }
-                for (Lotus l : LOTUSES) {
-                    if (l.user == m.user() && clock - l.born <= MochiDraw.LOTUS_PUNCH + 2) {
-                        l.body = m.id();
-                        l.ground = feet.f_82480_;
-                    }
-                }
+            case MochiMoves.LOTUS_PUNCH -> {
                 Vec3 way = flat(a);
-                add(RISES, new LotusRise(m.id(), feet, clock + (MochiDraw.LOTUS_LAUNCH - MochiDraw.LOTUS_PUNCH), m.id() * 31 + 7, way.f_82479_,
-                    way.f_82481_, coat));
-            }
-            case MochiMoves.LOTUS_SLAM -> {
-                double ground = at.f_82480_ - 7.0 - MochiDraw.LOTUS_HIGH;
-                for (LotusRise r : RISES) {
-                    if (r.body == m.id()) {
-                        ground = r.ground.f_82480_;
-                    }
-                }
-                add(SLAMS, new LotusSlam(m.id(), at, ground, clock, coat, m.id() * 17 + 5));
+                put(COMBOS, m.user(), new Combo(m.id(), clock, coat, m.user() * 31 + (int) clock, at, way.f_82479_, way.f_82481_));
             }
             case MochiMoves.LOTUS_GROUND -> add(GROUNDS, new LotusGround(at, clock, m.id()));
             default -> {
@@ -799,10 +782,14 @@ public final class MochiFx {
         if (b != null && b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END) {
             return RIGHT; // 3.6.3: the right arm is the mace (MochiDraw.buzzMace)
         }
-        // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand
+        // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand; Lotus Mochi Combo: its arm
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
         int arms = lasso != null && (lasso.arrived < 0 || clock - lasso.arrived <= com.hexhaki.piece.mochi.MochiV2.LASSO_BACK)
             && clock - lasso.born < com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40 ? RIGHT : 0;
+        Combo combo = COMBOS.isEmpty() ? null : COMBOS.get(user);
+        if (combo != null && clock - combo.born() <= com.hexhaki.piece.mochi.LotusArm.LIFE) {
+            arms |= RIGHT;
+        }
         if (PUNCHES.isEmpty()) {
             return arms;
         }
@@ -919,6 +906,7 @@ public final class MochiFx {
         STUCKS.values().removeIf(s -> clock - s.born > s.ticks + 1);
         MUDDLES.removeIf(u -> clock - u.born > MochiDraw.MUDDLE_LIE + 1);
         LOTUSES.removeIf(l -> clock - l.born > MochiDraw.LOTUS_LIFE + 1);
+        COMBOS.entrySet().removeIf(e -> clock - e.getValue().born() > com.hexhaki.piece.mochi.LotusArm.LIFE + 1);
         SLAMS.removeIf(l -> clock - l.born > MochiDraw.LOTUS_SLAM_LIFE + 1);
         RISES.removeIf(r -> clock - r.born > MochiDraw.LOTUS_GROUND - MochiDraw.LOTUS_LAUNCH + 2);
         GROUNDS.removeIf(g -> clock - g.born > MochiDraw.LOTUS_GROUND_LIFE + 1);
@@ -949,7 +937,7 @@ public final class MochiFx {
 
     static boolean empty() {
         return PUNCHES.isEmpty() && SPLATS.isEmpty() && BOOMS.isEmpty() && SWELLS.isEmpty() && FISTS.isEmpty() && WHEELS.isEmpty()
-            && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
+            && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
             && GROUNDS.isEmpty() && CHESTNUTS.isEmpty()
             && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && carry == null && BURSTS.isEmpty()
             && SWINGS.isEmpty() && STRUCK.isEmpty() && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
@@ -1083,6 +1071,9 @@ public final class MochiFx {
      */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void lotusTumble(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        if (!COMBOS.isEmpty()) {
+            comboTumble(event);
+        }
         if (RISES.isEmpty()) {
             return;
         }
@@ -1125,6 +1116,37 @@ public final class MochiFx {
         stack.m_252880_(0.0F, -pivot, 0.0F);
         TUMBLING.add(entity);
     }
+
+    /** 4.8.2: the one Lotus Mochi Combo has caught tumbles like a rag doll with each blow (mochi/LotusArm.tumble). */
+    static void comboTumble(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        LivingEntity entity = event.getEntity();
+        if (TUMBLING.contains(entity)) {
+            return;
+        }
+        for (Combo c : COMBOS.values()) {
+            if (c.body() != entity.m_19879_()) {
+                continue;
+            }
+            double t = clock + event.getPartialTick() - c.born();
+            int n = com.hexhaki.piece.mochi.LotusArm.tumble(t, c.fx(), c.fz(), TURNS);
+            if (n == 0) {
+                return;
+            }
+            float pivot = entity.m_20206_() * 0.5F;
+            PoseStack stack = event.getPoseStack();
+            stack.m_85836_();
+            stack.m_252880_(0.0F, pivot, 0.0F);
+            // the latest turn outermost
+            for (int i = n - 1; i >= 0; i--) {
+                stack.m_252781_(new org.joml.Quaternionf().rotateAxis((float) TURNS[i * 3 + 2], (float) TURNS[i * 3], 0.0F, (float) TURNS[i * 3 + 1]));
+            }
+            stack.m_252880_(0.0F, -pivot, 0.0F);
+            TUMBLING.add(entity);
+            return;
+        }
+    }
+
+    private static final double[] TURNS = new double[12];
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void lotusTumbled(net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> event) {
@@ -1516,6 +1538,29 @@ public final class MochiFx {
 
     /** 3.6.3: Lotus Mochi Combo, every phase of it (MochiDraw.lotus, lotusRise, lotusAir, lotusSlam, lotusGround). */
     static void drawLotus(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial, double now, double cx, double cy, double cz) {
+        // 4.8.2: the redone combo (mochi/LotusArm): the user's own arm from the shoulder to its fist, wherever the one caught is
+        for (Map.Entry<Integer, Combo> e : COMBOS.entrySet()) {
+            Entity user = level.m_6815_(e.getKey());
+            if (user == null) {
+                continue;
+            }
+            Combo c = e.getValue();
+            Vec3 from = ownView(minecraft, user) ? ownCorner(user, partial) : shoulder(minecraft, user, 0, partial);
+            Entity body = c.body() >= 0 ? level.m_6815_(c.body()) : null;
+            double tall = body != null ? body.m_20206_() : 1.8;
+            Vec3 mid = body != null ? body.m_20318_(partial).m_82520_(0.0, tall * 0.5, 0.0) : c.at();
+            if (far(mid, cam) && far(from, cam)) {
+                continue;
+            }
+            double t = now - c.born();
+            if (body == null && t >= com.hexhaki.piece.mochi.LotusArm.PUNCH) {
+                // a miss: the arm hauled straight back
+                t = com.hexhaki.piece.mochi.LotusArm.GROUND + (t - com.hexhaki.piece.mochi.LotusArm.PUNCH) * 1.6;
+            }
+            double[] f = com.hexhaki.piece.mochi.LotusArm.fist(t, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, mid.f_82479_ - cx,
+                mid.f_82480_ - cy, mid.f_82481_ - cz, body == null ? 0.0 : tall, c.fx(), c.fz(), new double[7]);
+            com.hexhaki.piece.mochi.LotusArm.draw(SINK, from.f_82479_ - cx, from.f_82480_ - cy, from.f_82481_ - cz, f, t, c.coat(), c.seed());
+        }
         for (Lotus l : LOTUSES) {
             Entity user = level.m_6815_(l.user);
             if (user == null) {

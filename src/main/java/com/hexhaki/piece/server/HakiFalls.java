@@ -136,6 +136,18 @@ public final class HakiFalls {
     }
 
     /** True while {@code body} lies stunned (or is getting up). */
+    /**
+     * 4.8.2: {@code body} lifted out of its knockdown at once (Lotus Mochi Combo has caught it: "regardless if the entity is stunned or
+     * not, they are still locked into that action"): the original's forced stun ended, every client near told to stand it up.
+     */
+    public static void lift(ServerLevel level, LivingEntity body) {
+        if (DOWN.remove(body.m_19879_()) == null) {
+            return;
+        }
+        body.getPersistentData().m_128356_(STUN, 0L);
+        PieceNetwork.around(body, new S2CFall(body.m_19879_(), 0.0F, 0.0F, -1, 0L));
+    }
+
     public static boolean down(LivingEntity body) {
         return body != null && DOWN.containsKey(body.m_19879_());
     }

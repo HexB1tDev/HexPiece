@@ -100,6 +100,22 @@ public final class MochiShots {
                     com.hexhaki.piece.mochi.MochiDraw.stuck(sink, 0.4 - ex, -ey, 6.0 - ez, 1.8, Math.min(1.0, since / 3.0), since, 4);
                 }
             }
+            case "mcombo" -> {
+                // 4.8.2 |mcombo:age[:c]: the redone Lotus Mochi Combo (mochi/LotusArm) from the press, the user at the origin facing +z, a
+                // body 10 ahead: the arm shot out, the uppercut, the blows in the air, the slam
+                user(sink, "mochi_lotus", age, ex, ey, ez, age <= com.hexhaki.piece.mochi.LotusArm.LIFE ? 1 : 0);
+                double[] o = new double[3];
+                if (age > com.hexhaki.piece.mochi.LotusArm.PUNCH) {
+                    com.hexhaki.piece.mochi.LotusArm.body(Math.min(age, com.hexhaki.piece.mochi.LotusArm.GROUND), 0, 1, o);
+                }
+                double bx = o[0];
+                double by = o[1];
+                double bz = 10.0 + o[2];
+                HieShots.body(sink, bx - ex, by - ey, bz - ez);
+                double[] f = com.hexhaki.piece.mochi.LotusArm.fist(age, -0.36 - ex, 1.37 - ey, -ez, bx - ex, by + 0.9 - ey, bz - ez, 1.8, 0, 1,
+                    new double[7]);
+                com.hexhaki.piece.mochi.LotusArm.draw(sink, -0.36 - ex, 1.37 - ey, -ez, f, age, coat, 5);
+            }
             case "mlotus" -> {
                 // 3.6.3 |mlotus:age[:c]: the whole combo as the reference times it (MochiDraw.LOTUS_*): the user at the origin facing +z,
                 // the one hit 7 ahead, thrown up at LOTUS_LAUNCH; 3.6.4: knocked from donut to donut in the air, tumbling as client/mochi/
