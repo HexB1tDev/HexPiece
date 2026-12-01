@@ -162,6 +162,18 @@ public final class ItsuForm {
         public final int[][] leg;
         /** [side][Inner, Middle, Outer, Hallux][01, 02, 03, Claw]. */
         public final int[][][] toes;
+        /**
+         * After 4.8.2 (the owner chose "Remake mane and flames"): the file's fire and its arch's pieces are no longer drawn
+         * ({@link #hiddenPart}); itsumade/ItsuFlames draws the fire in their places: the arch through {@link #archBones} (one end over
+         * the top to the other), a tongue at each of the file's flame pieces ({@link #fireBone}: where it grew from, {@link
+         * #fireRoot}, and its farthest point, {@link #fireTip}, at rest, carried by the bone; {@link #fireHot} the tail's tip).
+         */
+        public final boolean[] hiddenPart;
+        public final int[] archBones;
+        public final int[] fireBone;
+        public final float[][] fireRoot;
+        public final float[][] fireTip;
+        public final boolean[] fireHot;
         /** After 4.8.2: the neck's last joints, toward the head (Neck.08 to Neck.11): neckEase shares the head's turn along them. */
         public final int[] neckEnd;
         /** After 4.8.2: whether the locks are the remade mane's (tools/itsumade_mane.py). */
@@ -337,6 +349,70 @@ public final class ItsuForm {
                 }
             }
             this.neckEnd = ends.stream().mapToInt(Integer::intValue).toArray();
+            // after 4.8.2: the remade fire's places (the file's flame pieces, no longer drawn)
+            this.hiddenPart = new boolean[m.parts.length];
+            java.util.List<Integer> fBone = new java.util.ArrayList<>();
+            java.util.List<float[]> fRoot = new java.util.ArrayList<>();
+            java.util.List<float[]> fTip = new java.util.ArrayList<>();
+            java.util.List<Boolean> fHot = new java.util.ArrayList<>();
+            for (int i = 0; i < m.parts.length; i++) {
+                DragonModel.Part part = m.parts[i];
+                String pn = part.name;
+                int pk = part.kind;
+                boolean archPiece = pk == RIBBON && (pn.startsWith("Black cloud") || pn.startsWith("Cloud mantle"));
+                this.hiddenPart[i] = archPiece || pk == FIRE;
+                if (pk != FIRE || pn.startsWith("Continuous flame-edged") || pn.contains("continuous base") || part.vertices() == 0) {
+                    continue;
+                }
+                int fb = part.bone16 != null ? part.bone16[0] : part.bone[0];
+                float bx = -m.inverseBind[fb * 12 + 3];
+                float by = -m.inverseBind[fb * 12 + 7];
+                float bz = -m.inverseBind[fb * 12 + 11];
+                int near = 0;
+                float nearD = Float.MAX_VALUE;
+                for (int v = 0; v < part.vertices(); v++) {
+                    float dx = part.pos[v * 3] - bx;
+                    float dy = part.pos[v * 3 + 1] - by;
+                    float dz = part.pos[v * 3 + 2] - bz;
+                    float d = dx * dx + dy * dy + dz * dz;
+                    if (d < nearD) {
+                        nearD = d;
+                        near = v;
+                    }
+                }
+                int far = near;
+                float farD = -1.0F;
+                for (int v = 0; v < part.vertices(); v++) {
+                    float dx = part.pos[v * 3] - part.pos[near * 3];
+                    float dy = part.pos[v * 3 + 1] - part.pos[near * 3 + 1];
+                    float dz = part.pos[v * 3 + 2] - part.pos[near * 3 + 2];
+                    float d = dx * dx + dy * dy + dz * dz;
+                    if (d > farD) {
+                        farD = d;
+                        far = v;
+                    }
+                }
+                fBone.add(fb);
+                fRoot.add(new float[] {part.pos[near * 3], part.pos[near * 3 + 1], part.pos[near * 3 + 2]});
+                fTip.add(new float[] {part.pos[far * 3], part.pos[far * 3 + 1], part.pos[far * 3 + 2]});
+                fHot.add(pn.startsWith("Terminal fire"));
+            }
+            this.fireBone = fBone.stream().mapToInt(Integer::intValue).toArray();
+            this.fireRoot = fRoot.toArray(new float[0][]);
+            this.fireTip = fTip.toArray(new float[0][]);
+            this.fireHot = new boolean[fHot.size()];
+            for (int i = 0; i < this.fireHot.length; i++) {
+                this.fireHot[i] = fHot.get(i);
+            }
+            java.util.List<Integer> arch = new java.util.ArrayList<>();
+            for (String an : new String[] {"Aura.R.05", "Aura.R.04", "Aura.R.03", "Aura.R.02", "Aura.L.01", "Aura.L.02", "Aura.L.03",
+                "Aura.L.04", "Aura.L.05"}) {
+                int b = m.bone(an);
+                if (b >= 0) {
+                    arch.add(b);
+                }
+            }
+            this.archBones = arch.stream().mapToInt(Integer::intValue).toArray();
             for (int s = 0; s < 2; s++) {
                 float sgn = s == 0 ? 1.0F : -1.0F;
                 int[] w = this.wing[s];
@@ -3025,6 +3101,38 @@ public final class ItsuForm {
      * (client/itsumade/ItsuFx.camera).
      */
     static final float[] EYE = {1.97F, 7.73F, -1.76F};
+
+    /**
+     * After 4.8.2: the remade fire's places as {@code pose} carries them (model space): the arch's points ({@code arch}, x y z each, one
+     * end over the top to the other: Shape.archBones' pivots), and each flame's root, its way (unit) and its length ({@code roots},
+     * {@code ways}, {@code sizes}: Shape.fireBone's).
+     */
+    public static void flames(Shape sh, DragonPose pose, float[] arch, float[] roots, float[] ways, float[] sizes) {
+        float[] g = pose.global;
+        for (int i = 0; i < sh.archBones.length; i++) {
+            int b = sh.archBones[i];
+            arch[i * 3] = g[b * 12 + 3];
+            arch[i * 3 + 1] = g[b * 12 + 7];
+            arch[i * 3 + 2] = g[b * 12 + 11];
+        }
+        float[] r = new float[3];
+        float[] tip = new float[3];
+        for (int i = 0; i < sh.fireBone.length; i++) {
+            carried(sh, pose, sh.fireBone[i], sh.fireRoot[i], r);
+            carried(sh, pose, sh.fireBone[i], sh.fireTip[i], tip);
+            float dx = tip[0] - r[0];
+            float dy = tip[1] - r[1];
+            float dz = tip[2] - r[2];
+            float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            roots[i * 3] = r[0];
+            roots[i * 3 + 1] = r[1];
+            roots[i * 3 + 2] = r[2];
+            ways[i * 3] = l > 1.0E-6F ? dx / l : 0.0F;
+            ways[i * 3 + 1] = l > 1.0E-6F ? dy / l : 1.0F;
+            ways[i * 3 + 2] = l > 1.0E-6F ? dz / l : 0.0F;
+            sizes[i] = l;
+        }
+    }
 
     /** Its brow between the eyes as {@code pose} carries it now (model space). */
     public static float[] eyeNow(Shape sh, DragonPose pose) {

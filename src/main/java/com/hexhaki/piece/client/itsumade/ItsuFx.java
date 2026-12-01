@@ -136,6 +136,17 @@ public final class ItsuFx {
         /** 4.0.5: points of its fire and of its black ribbon (world, 3 a point) as drawn last, for the change's particles. */
         double[] fire = new double[0];
         double[] ribbon = new double[0];
+        /**
+         * After 4.8.2: the remade fire's places as drawn last (world: itsumade/ItsuFlames over ItsuForm.flames), how far the change
+         * has grown its fire and its arch, and whether its body was drawn this frame (not one's own in first person).
+         */
+        double[] arch = new double[0];
+        double[] fireRoot = new double[0];
+        double[] fireWay = new double[0];
+        double[] fireSize = new double[0];
+        float grownFire = 1.0F;
+        float grownRibbon = 1.0F;
+        boolean flamesDrawn;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -752,6 +763,7 @@ public final class ItsuFx {
                 }
                 com.hexhaki.piece.client.FormHurt.of(player);
                 entry.shown = false;
+                entry.flamesDrawn = false;
                 if (player == minecraft.f_91074_ && firstPerson) {
                     firstPersonFx(entry, player, camera, partial); // the eye is inside it: only the world and its fire are seen
                     continue;
@@ -868,10 +880,16 @@ public final class ItsuFx {
             DragonModel.Part part = m.parts[i];
             entry.pose.skin(part, entry.pos[i], entry.nrm[i]);
             ItsuForm.fold(shape, entry.pose, mo, i, entry.pos[i], entry.nrm[i]);
+            if (shape.hiddenPart[i]) {
+                continue; // after 4.8.2: the file's fire and arch, remade (itsumade/ItsuFlames, drawn with the effects)
+            }
             ItsuForm.flow(shape, i, entry.pos[i], entry.nrm[i], seconds, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, wind, alive);
             ItsuForm.ribbonGrown(shape, entry.pose, i, entry.pos[i], mo.grown[ItsuForm.G_RIBBON]);
             emit(out, i, part, entry.pos[i], entry.nrm[i], mat, up, light, seconds, alive);
         }
+        entry.grownFire = changing ? mo.grown[ItsuForm.G_FIRE] : 1.0F;
+        entry.grownRibbon = changing ? mo.grown[ItsuForm.G_RIBBON] : 1.0F;
+        entry.flamesDrawn = true;
         entry.drawnScale = s;
         record(entry, m, camera);
         entry.gape = ItsuForm.gape(shape, entry.pose) * s;
@@ -933,6 +951,7 @@ public final class ItsuFx {
         for (int r = 0; r < 3; r++) {
             entry.mouthWay[r] /= wl;
         }
+        flamesOf(entry, camera);
         boolean changing = entry.phase == ItsuForm.FORMING || entry.phase == ItsuForm.UNFORMING;
         if (entry.bowUntil < clock && !changing) {
             return;
@@ -942,6 +961,74 @@ public final class ItsuFx {
             entry.fire = points(entry, m, camera, ItsuForm.FIRE, 11);
             entry.ribbon = points(entry, m, camera, ItsuForm.RIBBON, 23);
         }
+    }
+
+    private static float[] archScratch = new float[0];
+    private static float[] rootScratch = new float[0];
+    private static float[] wayScratch = new float[0];
+    private static float[] sizeScratch = new float[0];
+
+    /** After 4.8.2: the remade fire's places (ItsuForm.flames) as drawn now, into the world (as the mouth: PLACE, the camera). */
+    static void flamesOf(Entry entry, Vec3 camera) {
+        int na = shape.archBones.length;
+        int nf = shape.fireBone.length;
+        if (archScratch.length != na * 3 || rootScratch.length != nf * 3) {
+            archScratch = new float[na * 3];
+            rootScratch = new float[nf * 3];
+            wayScratch = new float[nf * 3];
+            sizeScratch = new float[nf];
+        }
+        if (entry.arch.length != na * 3 || entry.fireRoot.length != nf * 3) {
+            entry.arch = new double[na * 3];
+            entry.fireRoot = new double[nf * 3];
+            entry.fireWay = new double[nf * 3];
+            entry.fireSize = new double[nf];
+        }
+        ItsuForm.flames(shape, entry.pose, archScratch, rootScratch, wayScratch, sizeScratch);
+        double[] cam = {camera.f_82479_, camera.f_82480_, camera.f_82481_};
+        for (int i = 0; i < na; i++) {
+            for (int r = 0; r < 3; r++) {
+                entry.arch[i * 3 + r] = PLACE[r * 4] * archScratch[i * 3] + PLACE[r * 4 + 1] * archScratch[i * 3 + 1]
+                    + PLACE[r * 4 + 2] * archScratch[i * 3 + 2] + PLACE[r * 4 + 3] + cam[r];
+            }
+        }
+        double s = Math.max(1.0E-6, Math.sqrt(PLACE[0] * PLACE[0] + PLACE[4] * PLACE[4] + PLACE[8] * PLACE[8]));
+        for (int i = 0; i < nf; i++) {
+            double wl = 0.0;
+            for (int r = 0; r < 3; r++) {
+                entry.fireRoot[i * 3 + r] = PLACE[r * 4] * rootScratch[i * 3] + PLACE[r * 4 + 1] * rootScratch[i * 3 + 1]
+                    + PLACE[r * 4 + 2] * rootScratch[i * 3 + 2] + PLACE[r * 4 + 3] + cam[r];
+                double w = PLACE[r * 4] * wayScratch[i * 3] + PLACE[r * 4 + 1] * wayScratch[i * 3 + 1] + PLACE[r * 4 + 2] * wayScratch[i * 3 + 2];
+                entry.fireWay[i * 3 + r] = w;
+                wl += w * w;
+            }
+            wl = Math.max(1.0E-9, Math.sqrt(wl));
+            for (int r = 0; r < 3; r++) {
+                entry.fireWay[i * 3 + r] /= wl;
+            }
+            entry.fireSize[i] = sizeScratch[i] * s;
+        }
+    }
+
+    private static double[] archEye = new double[0];
+    private static double[] rootEye = new double[0];
+
+    /** After 4.8.2: its remade fire (itsumade/ItsuFlames), eye-relative: the black arch, the orange tongues streaming in its wind. */
+    static void flames(Entry entry, Vec3 camera, float now, int seed) {
+        if (archEye.length != entry.arch.length || rootEye.length != entry.fireRoot.length) {
+            archEye = new double[entry.arch.length];
+            rootEye = new double[entry.fireRoot.length];
+        }
+        double[] cam = {camera.f_82479_, camera.f_82480_, camera.f_82481_};
+        for (int i = 0; i < archEye.length; i++) {
+            archEye[i] = entry.arch[i] - cam[i % 3];
+        }
+        for (int i = 0; i < rootEye.length; i++) {
+            rootEye[i] = entry.fireRoot[i] - cam[i % 3];
+        }
+        com.hexhaki.piece.itsumade.ItsuFlames.arch(SINK, archEye, archEye.length / 3, entry.drawnScale, entry.grownRibbon, now, seed);
+        com.hexhaki.piece.itsumade.ItsuFlames.fire(SINK, rootEye, entry.fireWay, entry.fireSize, shape.fireHot, entry.fireSize.length,
+            entry.grownFire, -entry.vx, -entry.vy, -entry.vz, now, seed + 3);
     }
 
     /** Points of its parts of one kind as drawn now (world, 3 a point): every {@code every}th vertex. */
@@ -1118,6 +1205,10 @@ public final class ItsuFx {
                 Entry entry = e.getValue();
                 if (!entry.shown) {
                     continue;
+                }
+                if (entry.flamesDrawn && shape != null) {
+                    any = true;
+                    flames(entry, camera, now, e.getKey());
                 }
                 double s = entry.drawnScale;
                 double mx = entry.mouth[0] - camera.f_82479_;

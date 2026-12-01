@@ -46,6 +46,8 @@ public final class ItsuPreview {
      */
     static boolean FP;
     static boolean EYE_MARK;
+    /** After 4.8.2: --oldfire: the file's own fire and arch pieces drawn as before (to compare with the remade ones). */
+    static boolean OLD_FIRE;
     static float STAND = Float.NaN;
 
     public static void main(String[] args) throws Exception {
@@ -83,6 +85,8 @@ public final class ItsuPreview {
             } else if (args[i].equals("--fp")) {
                 FP = true;
                 GIF = true;
+            } else if (args[i].equals("--oldfire")) {
+                OLD_FIRE = true;
             } else if (args[i].equals("--eye")) {
                 EYE_MARK = true;
             } else if (args[i].equals("--gif")) {
@@ -474,6 +478,9 @@ public final class ItsuPreview {
             float[] nrm = skinned.get(i * 2 + 1);
             float[] col = new float[part.vertices() * 4];
             int kind = shape.kind[i];
+            if (shape.hiddenPart[i] && !OLD_FIRE) {
+                continue; // after 4.8.2: the file's fire and arch, remade (itsumade/ItsuFlames, drawn below)
+            }
             if (HIDE.contains(kind) || !ONLY.isEmpty() && ONLY.stream().noneMatch(part.name::contains)
                 || SKIP.stream().anyMatch(part.name::contains)) {
                 continue;
@@ -506,6 +513,49 @@ public final class ItsuPreview {
                 col[v * 4 + 3] = heat;
             }
             ra.mesh(part, wp, col);
+        }
+        if (!OLD_FIRE && !FP) {
+            // after 4.8.2: the remade fire (itsumade/ItsuFlames) at the file's flames' places as this pose carries them, as the game
+            // draws it: the black arch, the orange tongues (the wind of the flight toward +z, the way it does not go)
+            float[] arch = new float[shape.archBones.length * 3];
+            float[] roots = new float[shape.fireBone.length * 3];
+            float[] ways = new float[shape.fireBone.length * 3];
+            float[] sizes = new float[shape.fireBone.length];
+            ItsuForm.flames(shape, pose, arch, roots, ways, sizes);
+            double[] e = ra.eye;
+            com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+                double[] q = new double[16];
+                for (int k = 0; k < 4; k++) {
+                    q[k * 3] = xyz[k * 3] + e[0];
+                    q[k * 3 + 1] = xyz[k * 3 + 1] + e[1];
+                    q[k * 3 + 2] = xyz[k * 3 + 2] + e[2];
+                    q[12 + k] = argb[k];
+                }
+                ra.blend(q);
+            };
+            double[] ae = new double[arch.length];
+            for (int k = 0; k < arch.length / 3; k++) {
+                ae[k * 3] = arch[k * 3] * s - e[0];
+                ae[k * 3 + 1] = arch[k * 3 + 1] * s + lift - e[1];
+                ae[k * 3 + 2] = arch[k * 3 + 2] * s - e[2];
+            }
+            double[] re = new double[roots.length];
+            double[] we = new double[ways.length];
+            double[] se = new double[sizes.length];
+            for (int k = 0; k < sizes.length; k++) {
+                re[k * 3] = roots[k * 3] * s - e[0];
+                re[k * 3 + 1] = roots[k * 3 + 1] * s + lift - e[1];
+                re[k * 3 + 2] = roots[k * 3 + 2] * s - e[2];
+                we[k * 3] = ways[k * 3];
+                we[k * 3 + 1] = ways[k * 3 + 1];
+                we[k * 3 + 2] = ways[k * 3 + 2];
+                se[k] = sizes[k] * s;
+            }
+            double ticks = t * 20.0;
+            double wind = (1.0 - mo.perch) * mo.speed * 0.6;
+            com.hexhaki.piece.itsumade.ItsuFlames.arch(sink, ae, arch.length / 3, s, rest ? 1.0 : mo.grown[ItsuForm.G_RIBBON], ticks, 7);
+            com.hexhaki.piece.itsumade.ItsuFlames.fire(sink, re, we, se, shape.fireHot, sizes.length, rest ? 1.0 : mo.grown[ItsuForm.G_FIRE], 0.0,
+                0.0, wind, ticks, 11);
         }
         if (mo.pour > 0.0F || mo.charge > 0.0F) {
             // 4.0.8: the beam as the server burns it: from ItsuForm.mouthOffset (yellow) along the look (red); and the drawn beak's
