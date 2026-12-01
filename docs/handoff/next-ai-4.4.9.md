@@ -51,7 +51,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | green (Build and Release, d10204a) |
 | 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | green (Build and Release, 645e3bf) |
 | 4.8.1 | the owner's item 28: the clash loser (and a release's thrown bodies) plough through blocks until their momentum is spent, a crater and lingering dust where they land; item 27's groundwork (font atlas, canvas rotate/tinted) | green (Build and Release, 5f75a83) |
-| 4.8.2 | the owner's items 27 and 29: the clash card's line and name in the Bangers lettering along the band's slant, slammed in whole as before; NO FIRE (item 29) | pushed (9c4721c); check the runs |
+| 4.8.2 | the owner's items 27 and 29: the clash card's line and name in the Bangers lettering along the band's slant, slammed in whole as before; NO FIRE (item 29) | Release #273 GREEN (9c4721c); Build #412 cancelled by the handoff push, Build #413 (de4ef36, same code + docs) GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -309,6 +309,12 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    the original, not the original, the just keep that font you have, just forget the fire, give me a handoff and a prompt after that is
    done." (4.8.2: the Bangers lettering along the band kept, NO FIRE, no letter-by-letter burn: the line slams in whole as before. Never
    add fire to the card again unless the owner asks.)
+
+30. THE OWNER at the start of the session after 4.8.2 (verbatim): "Today, we're going to be doing a major rework. The mod is, we're
+   entering a solid state where it's playable. So today we're going to be doing a fruit overhaul. Like I'm going to list a bunch of
+   things, and I mean a bunch of things that I don't like and I want changed. And you're going to help me with it. Is that understood?"
+   (THE FRUIT OVERHAUL replaces the NPC-talk mission as the work of this session: the owner lists what they dislike in the fruits and
+   each item is changed exactly as asked. Their list goes in verbatim, item by item, below.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
