@@ -317,7 +317,12 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                     pose.m_252781_(Axis.f_252403_.m_252977_(-90.0F));
                     pose.m_252781_(Axis.f_252529_.m_252977_(-90.0F));
                     pose.m_252880_(0.0F, -(KatanaRenderer.GRIP - wrist[1]) * KatanaRenderer.px(katana), 0.0F);
-                    KatanaRenderer.draw(pose, buffers, katana, true, false, light, 1.0F);
+                    // 4.6.8 (the owner: Shanks "can use every move set, including Haki"): his Armament on Gryphon's blade, coated as it is
+                    // drawn (from the guard to the point, as a player's: KatanaRenderer's coat), held coated while it is out
+                    float coat = !(fighter instanceof com.hexhaki.piece.npc.Shanks) ? 0.0F
+                        : anim == SwordAnims.DRAW || anim == SwordAnims.QUICK_DRAW || anim == SwordAnims.CHARGE_DRAW
+                        ? Math.min(1.0F, ticks / Math.max(1.0F, SwordAnims.duration(anim, katana))) : 1.0F;
+                    KatanaRenderer.draw(pose, buffers, katana, true, false, light, 1.0F, coat);
                     pose.m_85849_();
                 }
             } catch (RuntimeException failure) {

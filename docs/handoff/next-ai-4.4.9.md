@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.6.7 is the newest: item 18 done, section 7k; Shanks section 7j)
+## 1. Where things stand (4.6.8 is the newest: Shanks's Armament and Observation, section 7j; item 18 done, section 7k)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -36,7 +36,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | Build #390, Release #255: GREEN (checked the next session) |
 | 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | Build #391, Release #256: GREEN |
 | 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | Build #392, Release #257: GREEN |
-| 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | pushed; check the runs |
+| 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
+| 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -669,6 +670,15 @@ minimize lag and possible bugs"). One version a step, each released and green be
   chest), docs/images/shanks-card-4.6.6.png (the card nearly face-on as the inventory figure is drawn: his face, chest, cloak and
   Gryphon's hilt seen, the raised hand over the band's top edge). Defects named: the band cuts him at mid-thigh (every winner's); from
   his right side the raised arm hides part of his face (the near arm).
+- 4.6.8 BUILT (item 17: "He can use every move set, including Haki"): ARMAMENT: SeaFighterRenderer.KatanaLayer draws his drawn
+  Gryphon with KatanaRenderer's coat (the players' progressive blade coat, 2.6.1: the blade only): rising over the draw clip (DRAW,
+  QUICK_DRAW, CHARGE_DRAW: ticks / duration), 1 while out. Not re-rendered (the same renderer and coat as a player's blade, judged in
+  2.6.1/2.6.3). OBSERVATION: Shanks.m_6469_: a blow from a living attacker, not in a clash or a charge: ShanksRules.sidesteps(since,
+  roll) (SIDESTEP 0.25, SIDESTEP_GAP 60 ticks): no damage, he moves aside square to the blow and a little back (0.9 / 0.35 a tick, a
+  hop of 0.18), the sword's swing sound, the attacker his foe. NpcTests checks the rule.
+- NOT DONE of item 17 (tell the owner if asked): Ayato's (HexGhoul) ambient animations: the HexGhoul repository is not attached here,
+  and an NPC has no elbows, so a player's ambient clip would be the straight arms the owner raged at (item 21): ask the owner before
+  porting; they would need remaking for his one straight arm as tools/shanks_anims.py does.
 - (4.6.4's plan, kept:) RENDER him beside a player and judge (his 1.45 x 2.0 scale, the hidden arm, Gryphon in the right hand: the katana
   layer may hold it in the left for some clips: check), then the Haki part of the design below (items 4 and 5): ConquerorClash takes
   ServerPlayer a/b throughout (HakiData, RyouServer.color, face() teleports, S2CConquerorClash by entity ids, client clips by player):

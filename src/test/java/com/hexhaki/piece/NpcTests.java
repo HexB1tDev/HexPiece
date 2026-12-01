@@ -291,6 +291,9 @@ public final class NpcTests {
             }
             Check.that(arms >= 3, name + ": its arm keyed");
         }
+        // 4.6.8: his Observation: a quarter of the blows, never twice within three seconds
+        Check.that(com.hexhaki.piece.npc.ShanksRules.sidesteps(60, 0.1) && !com.hexhaki.piece.npc.ShanksRules.sidesteps(59, 0.1)
+            && !com.hexhaki.piece.npc.ShanksRules.sidesteps(600, 0.3), "he side-steps a quarter of the blows, at most every 3 seconds");
         // his will: never a player's, the red with the pure black core, his own lines, short enough for the card
         com.hexhaki.piece.haki.ConquerorWill will = com.hexhaki.piece.haki.ConquerorWill.SHANKS;
         Check.that(!will.chosen() && will.haki == com.hexhaki.piece.haki.HakiColour.RED, "his will: not the questions', the red");

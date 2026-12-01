@@ -22,9 +22,9 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.7's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1's
+(1) Check 4.6.8's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1's
 table.
-(2) The owner's word in game on Shanks (4.6.5/4.6.6) and the forms (4.6.7); write it verbatim into the handoff, then do it. Shanks's
+(2) The owner's word in game on Shanks (4.6.5, 4.6.6, 4.6.8) and the forms (4.6.7); write it verbatim into the handoff, then do it. Shanks's
 optional parts (section 7j's NOT DONE) only if the owner asks.
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put
 a player's clip on him; JUDGE THE BODY in every render, the owner: "Have you seen the fucking body"): a MAN, the wide arms, 2.0 blocks tall (the owner chose it from four renders: never
@@ -45,5 +45,5 @@ verify/api-allowlist.txt). THE LEOPARD AND THE IMU FRUIT ARE GONE FOR GOOD (CLAU
 The rules that matter most: answer in English and do exactly what the owner asks, nothing unasked (a look they did not mention stays
 exactly as it is); write every new request verbatim into the handoff the moment it arrives; never claim in-game testing; render and
 judge every animation, effect and menu yourself and NAME EVERY DEFECT you see before calling it done; never key the head or unused
-limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.8 next, then 4.6.9, then 4.7.0; never a skip); a push is done only
+limbs (every Conqueror clip the upper body only); versions roll over at 9 (4.6.9 next, then 4.7.0; never a skip); a push is done only
 when GitHub's runs are green; at 98% weekly usage write the handoff and this prompt first, commit, push and stop without checking CI.

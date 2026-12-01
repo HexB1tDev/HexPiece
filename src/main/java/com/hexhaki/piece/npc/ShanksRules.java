@@ -26,6 +26,15 @@ public final class ShanksRules {
     /** His alignment (Alignment: -100..100): good (the loser's stun and the cut-in's friendly look by it). */
     public static final int ALIGNMENT = 80;
 
+    /** 4.6.8: his Observation: the share of blows he side-steps, and the least ticks between two side-steps. */
+    public static final double SIDESTEP = 0.25;
+    public static final long SIDESTEP_GAP = 60;
+
+    /** Whether a blow {@code since} ticks after his last side-step is side-stepped ({@code roll} 0..1). */
+    public static boolean sidesteps(long since, double roll) {
+        return since >= SIDESTEP_GAP && roll < SIDESTEP;
+    }
+
     /**
      * His clips by code (0: none): his OWN (tools/shanks_anims.py; client/npc/ConquerorPoses), made for his body as it is drawn: the right
      * arm only, straight (an NPC has no elbows), never the head. The players' clips laid a straight arm across his face and pushed a

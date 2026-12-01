@@ -133,10 +133,35 @@ public class Shanks extends SeaFighter {
         return super.foeOrRevenge(other);
     }
 
+    /** 4.6.8: when his Observation last let him side-step a blow (game tick). */
+    private long sidestepped = Long.MIN_VALUE / 2;
+
     @Override
     public boolean m_6469_(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (this.spared != null && source.m_7639_() instanceof LivingEntity attacker && attacker.m_20148_().equals(this.spared)) {
             this.spared = null; // struck again: a foe again
+        }
+        // 4.6.8 (the owner: "He can use every move set, including Haki"): his Observation Haki: now and then he sees a blow coming and
+        // side-steps it (never in a clash or while charging his Conqueror's Haki)
+        if (this.m_9236_() instanceof ServerLevel level && source.m_7639_() instanceof LivingEntity attacker && attacker != this
+            && !com.hexhaki.piece.server.ConquerorClash.busy(this) && !com.hexhaki.piece.server.ShanksHaki.charging(this)) {
+            long now = level.m_46467_();
+            if (ShanksRules.sidesteps(now - this.sidestepped, this.m_217043_().m_188500_())) {
+                this.sidestepped = now;
+                this.foe = attacker; // a foe all the same
+                double dx = this.m_20185_() - attacker.m_20185_();
+                double dz = this.m_20189_() - attacker.m_20189_();
+                double l = Math.max(1.0E-6, Math.hypot(dx, dz));
+                double side = this.m_217043_().m_188499_() ? 1.0 : -1.0;
+                // aside (square to the blow) and a little back
+                double vx = (-dz / l * side * 0.9 + dx / l * 0.35);
+                double vz = (dx / l * side * 0.9 + dz / l * 0.35);
+                this.m_20256_(new net.minecraft.world.phys.Vec3(vx, 0.18, vz));
+                this.f_19864_ = true;
+                com.hexhaki.piece.PieceSounds.playAt(this, this.m_20185_(), this.m_20186_() + 1.0, this.m_20189_(),
+                    com.hexhaki.piece.sword.SwordSounds.SWING, 0.8F, 1.3F);
+                return false;
+            }
         }
         return super.m_6469_(source, amount);
     }
