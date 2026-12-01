@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.2 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.7.3 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -41,7 +41,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
 | 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | Build #398, Release #261: GREEN |
 | 4.7.1 | the owner's item 24: no rocket at the clash's end (attacker-less blow, no delayed Impact lift, no rising while down), the clash centred between the eyes, one explosion (section 7l) | Release #262 GREEN; Build #400 cancelled by the handoff push, Build #401 (same code + docs) GREEN |
-| 4.7.2 | the owner's item 26 begun: speech bubbles over every NPC for everyone near (talk lines said out loud), reactions to a player's rank, event barks (section 7m) | pushed; check the runs |
+| 4.7.2 | the owner's item 26 begun: speech bubbles over every NPC for everyone near (talk lines said out loud), reactions to a player's rank, event barks (section 7m) | green (Build and Release, c063c7e) |
+| 4.7.3 | the owner's item 25: HexGhoul's Romance tab copied: flirt, the romance page (I love you, kiss, hug, talking about us), the kiss and hug acted with HexGhoul's gestures, townsfolk gestures (section 7m) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -891,7 +892,28 @@ minimize lag and possible bugs"). One version a step, each released and green be
   SeaLines.SITUATIONS + "react" (every speaker, band, temper covered, TalkTests), FIGHTER_EVENTS, TOWN_EVENTS (band *; every temper two
   ways, TalkTests). ~250 new lines in standing.txt. RENDER: docs/images/npc-bubbles-4.7.2.png (long speeches wrap wide; the sheet's
   tall bubble overlaps the one above it: the sheet only). The in-world bubbles NOT rendered (Minecraft's renderer).
-- NEXT (in order): (1) THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
+- 4.7.3 BUILT: THE ROMANCE TAB (item 25), HexGhoul's copied. tools/port_romance.py generates npc/SeaRomance (HexGhoul's
+  village/HumanRomance + HumanPersona tables: flirt by regard STRANGER/WARM/CLOSE, NOT_TYPE, LOVE_OPEN, the partner topics LOVE MET FUTURE
+  JEALOUS DANGER SWEET, KISSED, HUGGED, LOVED, PROPOSED, WALK, "village" -> "town"; HexGhoul's 12 voices mapped from HexPiece's 14 tempers
+  in SeaRomance.voice). npc/SeaTalk: Choices FLIRT, SWEET, LOVE_YOU, KISS, HUG, US, US_LOVE..US_SWEET (appended: sent by ordinal),
+  Choice.ROMANCE / ABOUT_US pages, Effects ROMANCE, ABOUT_US, KISS, HUG; open(): a partner gets SWEET ("Be sweet to NAME. (romance)"),
+  one who could fall for them FLIRT (can && !taken && !playerTaken); romance(c) and aboutUs(c) pages; romance(c, choice) answers (FLIRT
+  regard FLIRTED 3, once a day: SeaTalkServer.remember "SFLIRT"; no kiss before they are together: NOT_YET). server/SeaTalkServer: Modes
+  ROMANCE, ABOUT_US (BACK from ABOUT_US to the romance page); KISS/HUG close the talk and start server/RomanceActs: the NPC walks up
+  (m_26519_ every 5 ticks) to RomanceRules.NEAR 1.3; HUG: Gesture.HUG, hearts 6, SeaRomance.hugged in its bubble; KISS: Gesture.KISS and
+  an action-bar hint, then HexGhoul's EtoRules.kiss (npc/RomanceRules: a sneak tap < 8 ticks a peck, held a BLUSH until it comes up
+  (most 600), off past 4 blocks or 160 ticks unanswered HANGING: Gesture.CROSS and a RomanceRules.HANGING line); KISSED: hearts 8 and
+  SeaRomance.kissed. Dropped when the player goes, after 1200 ticks, past 16 blocks walking, a fighter with a foe. Hooks: SeaFighter
+  m_8024_ (with no foe, before talking) and Civilian m_8024_ (not running), both act(Gesture, now). npc/Gesture KISS(600) BLUSH(600)
+  KISSED(30) HUG(50) (never idle: Gesture.idle(); BLUSH and KISSED follow() with no fade in), npc/GesturePose from HexGhoul's EtoPose
+  in degrees (lean 19.5/22.9, the legs swung back under, chin up, 0.6 px on the toes). HexGhoul's rig turns a right arm IN with +Y; this
+  model with -: the KISSED clasp is CRACK's (-60, -26, -22) and the arms open out from behind the back, swing forward at the sides and only
+  then turn in (the lint found them through the hips and the chest). HUG: arms straight out to the one in front (-80, -10, -6).
+  Civilian: synced GESTURE/GESTURE_START; CivilianRenderer.Model poses it as SeaFighterRenderer.Model. TalkTests.romance (every temper,
+  every page, the words, HexGhoul's kiss rules), NpcTests (the idle gestures only). RENDER: docs/images/romance-gestures-4.7.3.png
+  (KISS t24, KISSED t4 t8 t16, HUG t12 t24; front and 3/4; lint 0 at every tick). NOT PORTED YET: HexGhoul's "walk hand in hand" (HAND
+  gesture, walking together), its FEELINGS, BABY, BED topics, the PECK gesture, the NPC asking for a kiss by itself.
+- NEXT (in order): (1) DONE in 4.7.3 (above); left: the walk hand in hand, FEELINGS/BABY/BED. THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
   https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by
   regard: STRANGER/WARM/CLOSE_FLIRT, NOT_TYPE, per HexGhoul's 12 tempers; partner topics LOVE, MET, FUTURE, JEALOUS, DANGER, SWEET,
   FEELINGS, BABY, BED; kissed(), hugged()), server/HumanTalk (the romance page "Be sweet to NAME. (romance)": I love you, Kiss, Hug, Talk

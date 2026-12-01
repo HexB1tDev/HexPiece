@@ -266,6 +266,14 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return false;
     }
 
+    /** 4.7.3: does {@code gesture} from {@code now} (a kiss, a hug: server/RomanceActs; NONE: stops). */
+    public void act(Gesture gesture, long now) {
+        this.setGesture(gesture, now);
+        if (gesture == Gesture.NONE) {
+            this.nextGesture = now + Gesture.pause(this.m_217043_().m_188500_());
+        }
+    }
+
     /** 2.3.3: any gesture dropped at once (a foe found, a move begun). */
     void endGesture(long now) {
         if (this.gesture() != Gesture.NONE) {
@@ -526,6 +534,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
             return;
         }
         if (this.foe == null) {
+            if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
+                return; // 4.7.3: a kiss or a hug asked for
+            }
             // 4.1.9: talking, it stands and faces whoever it talks with; sailing with a player, it follows them
             if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
                 this.m_21573_().m_26573_();

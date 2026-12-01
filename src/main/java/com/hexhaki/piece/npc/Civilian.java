@@ -28,6 +28,9 @@ import net.minecraft.world.phys.AABB;
  */
 public class Civilian extends PathfinderMob {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** 4.7.3: its gesture as every client sees it (a kiss, a hug: server/RomanceActs), and since when (game ticks mod 2^30). */
+    static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
     private boolean ready;
@@ -52,6 +55,23 @@ public class Civilian extends PathfinderMob {
     protected void m_8097_() {
         super.m_8097_();
         this.f_19804_.m_135372_(LOOK, 0);
+        this.f_19804_.m_135372_(GESTURE, 0);
+        this.f_19804_.m_135372_(GESTURE_START, 0);
+    }
+
+    /** 4.7.3: its gesture (NONE: none), and since when (game ticks mod 2^30). */
+    public Gesture gesture() {
+        return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
+    }
+
+    public int gestureStart() {
+        return this.f_19804_.m_135370_(GESTURE_START);
+    }
+
+    /** 4.7.3: does {@code gesture} from {@code now} (NONE: stops). */
+    public void act(Gesture gesture, long now) {
+        this.f_19804_.m_135381_(GESTURE, gesture.ordinal());
+        this.f_19804_.m_135381_(GESTURE_START, (int) (now & 0x3FFFFFFF));
     }
 
     @Override
@@ -144,6 +164,9 @@ public class Civilian extends PathfinderMob {
             return;
         }
         this.runFrom = null;
+        if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
+            return; // 4.7.3: a kiss or a hug asked for
+        }
         if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
             this.m_21573_().m_26573_();
             this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);

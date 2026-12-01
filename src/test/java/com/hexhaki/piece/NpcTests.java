@@ -174,7 +174,9 @@ public final class NpcTests {
             Check.that(com.hexhaki.piece.npc.Gesture.pause(0.0) >= 100 && com.hexhaki.piece.npc.Gesture.pause(1.0) <= 400,
                 "a pause of seconds between gestures");
         }
-        Check.that(seen.size() == com.hexhaki.piece.npc.Gesture.values().length - 1, "every gesture comes up");
+        long idle = java.util.Arrays.stream(com.hexhaki.piece.npc.Gesture.values()).filter(com.hexhaki.piece.npc.Gesture::idle).count();
+        Check.that(seen.size() == idle && seen.stream().allMatch(com.hexhaki.piece.npc.Gesture::idle),
+            "every idle gesture comes up, never a kiss or a hug (4.7.3)");
         for (com.hexhaki.piece.npc.Gesture g : com.hexhaki.piece.npc.Gesture.values()) {
             if (g == com.hexhaki.piece.npc.Gesture.NONE) {
                 continue;
@@ -184,7 +186,7 @@ public final class NpcTests {
             float[][] end = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks);
             float[][] after = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks + 1.0F);
             for (int part = 0; part < com.hexhaki.piece.npc.GesturePose.PARTS; part++) {
-                Check.that(start[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F
+                Check.that((g.follows() || start[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F)
                     && end[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F
                     && after[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] == 0.0F, g + ": eases in from and out to the fighter's own pose");
             }

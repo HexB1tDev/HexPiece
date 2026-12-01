@@ -238,6 +238,49 @@ public final class GesturePose {
                 p[HEAD][YAW] = -9.0F + 6.0F * kick;
                 p[HEAD][ROLL] = 5.0F;
             }
+            case KISS -> {
+                kiss(p, KISS_LEAN, t);
+                legs = true;
+            }
+            case BLUSH -> {
+                // from the kiss's lean into the blush's, no fade between them (the gestures follow each other)
+                kiss(p, KISS_LEAN + (BLUSH_LEAN - KISS_LEAN) * smooth(t / 6.0F), t);
+                p[HEAD][ROLL] = 6.9F * (float) Math.sin(t * 0.08);
+                legs = true;
+            }
+            case KISSED -> {
+                // the hands come from behind the back to clasp at the chest, the lean straightens, a happy bounce (HexGhoul's: no fade
+                // from the kiss before it)
+                float k = smooth(t / 6.0F);
+                float[][] from = new float[PARTS][WEIGHT + 1];
+                kiss(from, KISS_LEAN, t);
+                // (HexGhoul's rig turns a right arm in with +Y; this model with -: the clasp is CRACK's fists-together, judged in its render)
+                // (the arms swing forward at the body's sides first and only then turn in: turned in on the way, they went through the chest)
+                // (and the hands open out from behind the back before that: still turned in, they swept through the hips)
+                float in = smooth((t - 4.0F) / 4.0F);
+                float open = 1.0F - smooth(t / 2.5F);
+                arm(p, RIGHT_ARM, mix(from[RIGHT_ARM][PITCH], -60.0F, k), -26.0F * in, from[RIGHT_ARM][ROLL] * open - 22.0F * in);
+                arm(p, LEFT_ARM, mix(from[LEFT_ARM][PITCH], -60.0F, k), 26.0F * in, from[LEFT_ARM][ROLL] * open + 22.0F * in);
+                p[BODY][PITCH] = from[BODY][PITCH] * (1.0F - k);
+                p[RIGHT_LEG][PITCH] = from[RIGHT_LEG][PITCH] * (1.0F - k);
+                p[LEFT_LEG][PITCH] = from[LEFT_LEG][PITCH] * (1.0F - k);
+                p[HEAD][PITCH] = from[HEAD][PITCH] * (1.0F - k);
+                p[HEAD][ROLL] = 11.5F * k;
+                p[BODY][Y] = t < 16.0F ? 0.15F * (float) Math.sin(Math.PI * t / 16.0) : 0.0F;
+                legs = true;
+            }
+            case HUG -> {
+                // both arms out and around the one in front (they stop 1.3 blocks off: straight arms just reach their sides), a little in
+                arm(p, RIGHT_ARM, -80.0F, -10.0F, -6.0F);
+                arm(p, LEFT_ARM, -80.0F, 10.0F, 6.0F);
+                p[BODY][PITCH] = -6.9F;
+                p[RIGHT_LEG][PITCH] = -6.9F;
+                p[LEFT_LEG][PITCH] = -6.9F;
+                p[HEAD][PITCH] = -5.7F;
+                p[HEAD][ROLL] = 11.5F;
+                p[BODY][Y] = t < 6.0F ? 0.0625F * (float) Math.sin(Math.PI * t / 6.0) : 0.0F;
+                legs = true;
+            }
             default -> {
                 return p;
             }
@@ -254,8 +297,35 @@ public final class GesturePose {
         return p;
     }
 
-    /** In over {@link #IN} ticks, out over the last {@link #OUT}. */
+    /**
+     * 4.7.3: HexGhoul's EtoPose kiss, in degrees (its radians: lean 0.34, the arms 0.55 back and 0.22 in, the chin 0.32 up, 0.6 px up on
+     * the toes, a 0.035 sway): waiting for a kiss, the hands behind the back, the top half leaning in by {@code lean} degrees (the whole
+     * body tipped forward about the hips, the legs swung back under it by as much, so only what is above them leans), chin up, on the toes.
+     */
+    static void kiss(float[][] p, float lean, float t) {
+        arm(p, RIGHT_ARM, 31.5F, 0.0F, -12.6F);
+        arm(p, LEFT_ARM, 31.5F, 0.0F, 12.6F);
+        p[BODY][PITCH] = -lean;
+        p[RIGHT_LEG][PITCH] = -lean;
+        p[LEFT_LEG][PITCH] = -lean;
+        p[HEAD][PITCH] = -18.3F;
+        p[BODY][Y] = 0.6F / 16.0F;
+        p[BODY][ROLL] = 2.0F * (float) Math.sin(t * 0.12);
+    }
+
+    /** 4.7.3: how far the top half leans in for a kiss, and blushing (degrees: HexGhoul's 0.34 and 0.4 radians). */
+    static final float KISS_LEAN = 19.5F;
+    static final float BLUSH_LEAN = 22.9F;
+
+    static float mix(float a, float b, float k) {
+        return a + (b - a) * k;
+    }
+
+    /** In over {@link #IN} ticks, out over the last {@link #OUT} (4.7.3: the blush and the kissed follow the kiss with no fade in). */
     public static float envelope(Gesture gesture, float t) {
+        if (gesture.follows()) {
+            return smooth(Math.min(1.0F, Math.max(0.0F, (gesture.ticks - t) / OUT)));
+        }
         float in = smooth(Math.min(1.0F, t / IN));
         float out = smooth(Math.min(1.0F, Math.max(0.0F, (gesture.ticks - t) / OUT)));
         return Math.min(in, out);

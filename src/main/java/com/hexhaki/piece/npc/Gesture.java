@@ -45,7 +45,19 @@ public enum Gesture {
     /** 2.4.3, a recruit's: the weight from foot to foot, hands wrung in front, quick glances over each shoulder. */
     FIDGET(90),
     /** 2.4.3, a recruit's: head hung, a toe scuffed at the deck, then something kicked away, a sigh. */
-    SCUFF(80);
+    SCUFF(80),
+    /**
+     * 4.7.3 (the owner: "It's just copying the Romance tab from Hex Ghoul ... The animations are already built. You just have to copy
+     * them"): HexGhoul's EtoPose kiss: hands behind the back, the top half leaning in, chin up, on the toes, swaying a little; held while
+     * it waits for the kiss (server/RomanceActs ends it).
+     */
+    KISS(600),
+    /** 4.7.3, HexGhoul's: the kiss held long: leaning in further, the head rocking, blushing. */
+    BLUSH(600),
+    /** 4.7.3, HexGhoul's: kissed: the hands clasped at the chest, a happy bounce, the head tipped. */
+    KISSED(30),
+    /** 4.7.3, HexGhoul's: the hug: both arms out and around, leaning in, the head on one side. */
+    HUG(50);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -77,6 +89,9 @@ public enum Gesture {
         int[] base = side == Faction.MARINE ? MARINE : PIRATE;
         int[] extra = RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))];
         int i = gesture.ordinal();
+        if (i >= base.length || i >= extra.length) {
+            return 0; // 4.7.3: the romance's gestures are never idle ones
+        }
         return Math.max(0, base[i] + extra[i]);
     }
 
@@ -103,6 +118,16 @@ public enum Gesture {
     /** Ticks between one gesture's end and the next one's start, for a random draw {@code roll} (0 to 1): 6 to 18 seconds. */
     public static int pause(double roll) {
         return 120 + (int) Math.round(Math.max(0.0, Math.min(1.0, roll)) * 240.0);
+    }
+
+    /** 4.7.3: whether it is one of the idle ones ({@link #pick}); the romance's (a kiss, a hug: server/RomanceActs) are not. */
+    public boolean idle() {
+        return this != NONE && this.ordinal() <= SCUFF.ordinal();
+    }
+
+    /** 4.7.3: whether it follows another at once, from its pose, with no fade in (the blush and the kissed follow the kiss). */
+    public boolean follows() {
+        return this == BLUSH || this == KISSED;
     }
 
     /** True if it is over {@code age} ticks in. */

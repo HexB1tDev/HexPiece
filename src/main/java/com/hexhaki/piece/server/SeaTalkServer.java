@@ -50,7 +50,9 @@ public final class SeaTalkServer {
     enum Mode {
         MAIN, TOPICS, LESSONS,
         /** 4.3.2: the page of other things to say. */
-        SOCIAL
+        SOCIAL,
+        /** 4.7.3: HexGhoul's romance page, and talking about the two of them. */
+        ROMANCE, ABOUT_US
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
@@ -140,7 +142,25 @@ public final class SeaTalkServer {
                 send(player, npc, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);
                 return;
             }
+            case KISS, HUG -> {
+                // 4.7.3: HexGhoul's: the talk ends and the partner comes to them for it (server/RomanceActs)
+                close(player, npc);
+                RomanceActs.start(player, npc, reply.effect() == SeaTalk.Effect.KISS);
+                return;
+            }
+            case ROMANCE, ABOUT_US -> {
+                SeaTalk.Page romance = reply.effect() == SeaTalk.Effect.ROMANCE ? SeaTalk.romance(after) : SeaTalk.aboutUs(after);
+                send(player, npc, after, new SeaTalk.Page(reply.line(), romance.choices(), romance.labels()),
+                    reply.effect() == SeaTalk.Effect.ROMANCE ? Mode.ROMANCE : Mode.ABOUT_US);
+                return;
+            }
             default -> {
+                if (talking.mode() == Mode.ABOUT_US && reply.effect() == SeaTalk.Effect.BACK) {
+                    // 4.7.3: back from talking about the two of them: the romance page
+                    SeaTalk.Page romance = SeaTalk.romance(after);
+                    send(player, npc, after, new SeaTalk.Page(reply.line(), romance.choices(), romance.labels()), Mode.ROMANCE);
+                    return;
+                }
             }
         }
         switch (reply.effect()) {
@@ -308,7 +328,7 @@ public final class SeaTalkServer {
             case CHAT -> bond.m_128405_("Chat", day);
             case NEWS -> bond.m_128405_("News", day);
             case KIND_WORD -> bond.m_128405_("Kind", day);
-            case JOKE, COMPLIMENT, DRINK -> bond.m_128405_("S" + choice.name(), day); // 4.3.2: once a day each
+            case JOKE, COMPLIMENT, DRINK, FLIRT -> bond.m_128405_("S" + choice.name(), day); // 4.3.2: once a day each (4.7.3: a flirt)
             default -> {
                 int topic = choice.topic();
                 if (topic >= 0) {

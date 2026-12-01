@@ -76,10 +76,26 @@ public final class SeaTalk {
         ADVICE("Any advice for me?"),
         RUMOURS("What do people say about me?"),
         COMPLIMENT("You're alright, you know that?"),
-        DRINK("Let's have a drink!");
+        DRINK("Let's have a drink!"),
+        // 4.7.3 (the owner: "the romance tab ... It's just copying the Romance tab from Hex Ghoul"): HexGhoul's romance (npc/SeaRomance)
+        FLIRT("You look good today."),
+        SWEET("Be sweet. (romance)"),
+        LOVE_YOU("I love you."),
+        KISS("Kiss me."),
+        HUG("Come here. (a hug)"),
+        US("Let's talk about us."),
+        US_LOVE("What do you love about me?"),
+        US_MET("Do you remember when we met?"),
+        US_FUTURE("Where do you see us in a year?"),
+        US_JEALOUS("Do you ever get jealous?"),
+        US_DANGER("What if I were in danger?"),
+        US_SWEET("Tell me something sweet.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
+        /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
+        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, US};
+        public static final Choice[] ABOUT_US = {US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET};
 
         private final String text;
 
@@ -112,7 +128,9 @@ public final class SeaTalk {
         /** 4.2.0: they become the player's partner; they marry; the night together (a fade; a child conceived); the lessons' page. */
         PARTNER, MARRY, NIGHT, LESSONS,
         /** 4.3.2: the page of other things to say. */
-        SOCIAL
+        SOCIAL,
+        /** 4.7.3: the romance page; talking about the two of them; a kiss; a hug (the NPC comes to them: server/RomanceActs). */
+        ROMANCE, ABOUT_US, KISS, HUG
     }
 
     /**
@@ -349,6 +367,12 @@ public final class SeaTalk {
             } else if (f.married() && f.expecting() < 0.0) {
                 out.add(Choice.FAMILY);
             }
+            // 4.7.3: HexGhoul's romance: flirting with one who could fall for them; a partner's romance page
+            if (f.partner()) {
+                out.add(Choice.SWEET);
+            } else if (!f.playerTaken()) {
+                out.add(Choice.FLIRT);
+            }
         }
         out.add(Choice.MORE);
         if (!c.ally() && !f.partner()) {
@@ -379,6 +403,12 @@ public final class SeaTalk {
                 out.add("What did you do today?");
             } else if (choice == Choice.INSULT && c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
                 out.add("Hand over your valuables.");
+            } else if (choice == Choice.SWEET) {
+                out.add("Be sweet to " + c.given() + ". (romance)"); // 4.7.3: HexGhoul's words
+            } else if (choice == Choice.KISS) {
+                out.add("Kiss " + c.given() + ".");
+            } else if (choice == Choice.HUG) {
+                out.add("Hug " + c.given() + ".");
             } else {
                 out.add("");
             }
@@ -392,6 +422,9 @@ public final class SeaTalk {
             return childAnswer(c, choice);
         }
         switch (choice) {
+            case FLIRT, SWEET, LOVE_YOU, KISS, HUG, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
+                return romance(c, choice);
+            }
             case COURT -> {
                 return court(c);
             }
@@ -851,6 +884,69 @@ public final class SeaTalk {
     }
 
     /**
+     * 4.7.3 (the owner: "It's just copying the Romance tab from Hex Ghoul"): the romance page, HexGhoul's: "I love you.", a kiss, a hug,
+     * talking about the two of them; the ring and the family as on the first page; back.
+     */
+    public static Page romance(Context c) {
+        List<Choice> choices = new ArrayList<>(List.of(Choice.ROMANCE));
+        Family f = c.family();
+        if (f.stage() == 1) {
+            choices.add(Choice.PROPOSE);
+        } else if (f.married() && f.expecting() < 0.0) {
+            choices.add(Choice.FAMILY);
+        }
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        return new Page(pick(ROMANCE_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
+    }
+
+    /** 4.7.3: talking about the two of them (HexGhoul's partner's topics), and back to the romance page. */
+    public static Page aboutUs(Context c) {
+        List<Choice> choices = new ArrayList<>(List.of(Choice.ABOUT_US));
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        return new Page(pick(US_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
+    }
+
+    /** 4.7.3: what it says to HexGhoul's romance (npc/SeaRomance), in its temper's voice. */
+    static Reply romance(Context c, Choice choice) {
+        Family f = c.family();
+        int roll = c.seed() * 31 + c.regard() * 7 + choice.ordinal() * 13 + Math.floorMod(c.learned(), 97);
+        boolean can = f.opposite() && (c.speaker() == Speaker.CIVILIAN || c.sameSide()) && !f.taken();
+        if (choice == Choice.FLIRT) {
+            if (!can || f.playerTaken()) {
+                return new Reply(f.taken() ? pick(FLIRT_TAKEN, roll) : SeaRomance.flirt(c.temper(), c.regard(), false, roll), 0, Effect.NONE);
+            }
+            return new Reply(SeaRomance.flirt(c.temper(), c.regard(), true, roll), FLIRTED, Effect.NONE);
+        }
+        if (!f.partner()) {
+            return new Reply(pick(NOT_YET, roll), 0, Effect.NONE);
+        }
+        return switch (choice) {
+            case SWEET -> new Reply(pick(ROMANCE_OPENED, roll), 0, Effect.ROMANCE);
+            case LOVE_YOU -> new Reply(SeaRomance.loved(c.temper(), roll), 0, Effect.ROMANCE);
+            case KISS -> new Reply("", 0, Effect.KISS);
+            case HUG -> new Reply("", 0, Effect.HUG);
+            case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
+            default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),
+                0, Effect.ABOUT_US);
+        };
+    }
+
+    /** 4.7.3: trust a flirt that lands brings (once a day: the server keeps it, as a joke's). */
+    public static final int FLIRTED = 3;
+
+    static final String[] ROMANCE_OPENED = {"Mm? What is it, love?", "*smiles* Hi, you.", "Come here. What's on your mind?",
+        "You've got that look again. What is it?", "I was just thinking about you. Funny, that.", "Yes? I'm all yours.",
+        "*leans against you* Talk to me.", "Hey, you. I missed you."};
+    static final String[] US_OPENED = {"Us? I like talking about us.", "Ask me anything. I'll be honest.",
+        "*takes your hand* Go on, then.", "About us? You've got my whole attention.", "Mm. Sit with me. Ask away."};
+    static final String[] NOT_YET = {"We're not there yet. Slow down.", "Easy. Ask me properly first.",
+        "That's for someone I'm with. We're not, yet."};
+    static final String[] FLIRT_TAKEN = {"I'm spoken for. Flattered, though.", "Careful. Someone's waiting for me at home.",
+        "You're sweet. But my heart's already taken."};
+
+    /**
      * 4.3.2 (the owner: "more interactions"): the page of other things to say (bragging, a joke, advice, what people say about the player,
      * a compliment, a drink), and the way back.
      */
@@ -864,6 +960,7 @@ public final class SeaTalk {
     /** What it trusts them more for, once a day (the server keeps the day): a joke shared, a compliment, a drink. */
     public static int socialRegard(Choice choice) {
         return switch (choice) {
+            case FLIRT -> FLIRTED; // 4.7.3
             case JOKE -> 2;
             case COMPLIMENT -> SeaBonds.KIND;
             case DRINK -> SeaBonds.CHAT;
