@@ -39,7 +39,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
 | 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
-| 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | pushed; check the runs |
+| 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | Build #398, Release #261: GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
