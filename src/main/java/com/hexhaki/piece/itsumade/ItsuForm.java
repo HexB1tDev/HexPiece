@@ -944,6 +944,22 @@ public final class ItsuForm {
         /** Each tail joint's swing to the side and up (degrees), lagging the one before it: the turn running down the tail. */
         final float[] tailYaw = new float[24];
         final float[] tailPitch = new float[24];
+        /**
+         * The owner (after 4.8.2: "the tail when flying keeps like freaking out and jittering non-stop"): the swing is carried on once a
+         * game tick, the creature drawn every frame: each frame draws it between the last tick's ({@code tailYawO}, {@code tailPitchO})
+         * and this one's by {@link #partial} (it stepped twenty times a second before, a shudder while it swung).
+         */
+        final float[] tailYawO = new float[24];
+        final float[] tailPitchO = new float[24];
+        public float partial = 1.0F;
+
+        float yaw(int k) {
+            return this.tailYawO[k] + (this.tailYaw[k] - this.tailYawO[k]) * this.partial;
+        }
+
+        float pitch(int k) {
+            return this.tailPitchO[k] + (this.tailPitch[k] - this.tailPitchO[k]) * this.partial;
+        }
         /** Each mane root's swing (degrees: about the head's across axis, about its fore-and-aft axis) and their speeds. */
         final float[] hairX = new float[8];
         final float[] hairZ = new float[8];
@@ -1251,6 +1267,8 @@ public final class ItsuForm {
         float yawGoal = clampf(-mo.turnRate * TAIL_SWING * (0.4F + 0.6F * air), -TAIL_SWING_MOST, TAIL_SWING_MOST);
         float pitchGoal = clampf(mo.climb * 3.0F * air, -18.0F, 18.0F);
         float k = 1.0F - (float) Math.exp(-TAIL_FOLLOW * dt);
+        System.arraycopy(sp.tailYaw, 0, sp.tailYawO, 0, sp.tailYaw.length);
+        System.arraycopy(sp.tailPitch, 0, sp.tailPitchO, 0, sp.tailPitch.length);
         for (int i = sp.tailYaw.length - 1; i > 0; i--) {
             sp.tailYaw[i] += (sp.tailYaw[i - 1] - sp.tailYaw[i]) * k;
             sp.tailPitch[i] += (sp.tailPitch[i - 1] - sp.tailPitch[i]) * k;
@@ -1600,8 +1618,8 @@ public final class ItsuForm {
         float[] across = qRotate(rq, new float[] {1.0F, 0.0F, 0.0F});
         for (int i = 0; i < n; i++) {
             int k = Math.min(i * sp.tailYaw.length / n, sp.tailYaw.length - 1);
-            float yaw = sp.tailYaw[k] * air;
-            float pitch = sp.tailPitch[k] * air;
+            float yaw = sp.yaw(k) * air;
+            float pitch = sp.pitch(k) * air;
             float[] pq = globalQ(pose, sh.parent[sh.tail[i]]);
             float[] up = qRotate(qConj(pq), new float[] {0.0F, 1.0F, 0.0F});
             float[] ac = qRotate(qConj(pq), across);
@@ -2411,8 +2429,8 @@ public final class ItsuForm {
             float u = i / (float) (n - 1);
             float radius = 0.55F - 0.35F * u;
             // ---- the air: back along the body, a little low, a slow wave; pressed down in the stall
-            float swingYaw = (float) Math.toRadians(sp.tailYaw[Math.min(i * sp.tailYaw.length / n, sp.tailYaw.length - 1)]);
-            float swingPitch = (float) Math.toRadians(sp.tailPitch[Math.min(i * sp.tailPitch.length / n, sp.tailPitch.length - 1)]);
+            float swingYaw = (float) Math.toRadians(sp.yaw(Math.min(i * sp.tailYaw.length / n, sp.tailYaw.length - 1)));
+            float swingPitch = (float) Math.toRadians(sp.pitch(Math.min(i * sp.tailPitch.length / n, sp.tailPitch.length - 1)));
             // 4.1.3 (the owner: "the body overall is stiff"; the anime: its tail a thin serpent): a wave running down it to its tip,
             // across and (less) up and down, growing toward the tip; slow and wide hovering (hanging), quicker and flatter flying
             float hov = 1.0F - smooth(mo.speed / 0.5F);

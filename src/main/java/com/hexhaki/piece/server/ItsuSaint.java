@@ -82,8 +82,8 @@ public final class ItsuSaint {
     public static final double DEATH_RADIUS = 25.0;
     public static final double DEATH_BLAST = 1.5;
     public static final double CLOUD_HEIGHT = 34.0;
-    /** How far Thy Death can be aimed (blocks). */
-    static final double DEATH_AIM = 96.0;
+    /** How far Thy Death can be aimed (blocks; the owner: "not too far away"). */
+    static final double DEATH_AIM = 48.0;
     static final float DEATH_DAMAGE = 10.0F;
     static final int DEATH_STUN = 50;
     static final int DEATH_COOL = 900;
@@ -456,14 +456,19 @@ public final class ItsuSaint {
         if (s.stormFrom >= 0 || !ready(player, ItsuKit.DEATH)) {
             return;
         }
+        // 4.0.2 (the owner: "meant to be a cloud over a specific area that I aimed at ... instead it's a fucking cloud surrounding me that
+        // keeps following me"): the storm stands over the spot looked at, and stays there. After 4.8.2 (the owner: "you can point at the
+        // bottom of the sea, and there will be a fucking cloud generating under the sea ... It should be within reason ... only aimed on
+        // the floor allowed, no underwater, and not too far away"): only the ground the look meets within DEATH_AIM (water stops the look
+        // and is refused, the sky is refused, a wall only with ground at its foot); refused, nothing is spent
+        Vec3 centre = deathSpot(player);
+        if (centre == null) {
+            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Thy Death must be aimed at the ground, not too far and never at water."),
+                true);
+            return;
+        }
         cool(player, ItsuKit.DEATH, DEATH_COOL);
         s.stormFrom = now;
-        // 4.0.2 (the owner: "meant to be a cloud over a specific area that I aimed at ... instead it's a fucking cloud surrounding me that
-        // keeps following me"): the storm stands over the spot looked at (the first block on the look within DEATH_AIM, or its end),
-        // and stays there
-        Vec3 aimed = ItoMoves.looked(player, DEATH_AIM);
-        Vec3 ground = ItoMoves.ground((ServerLevel) player.m_9236_(), aimed, 4.0, 64.0);
-        Vec3 centre = ground != null ? ground : aimed;
         s.stormX = centre.f_82479_;
         s.stormZ = centre.f_82481_;
         s.stormY = centre.f_82480_;
@@ -472,6 +477,25 @@ public final class ItsuSaint {
         ItoMoves.fx(player, STORM, 1, centre, Vec3.f_82478_, s.cloudY, DEATH_RADIUS, 0, DEATH_TICKS);
         play(player, player.m_20182_(), ModSounds.CONQUEROR_SUPREME_RUMBLE.get(), 2.5F, 0.6F);
     }
+
+    /** Where Thy Death may stand: the ground the look meets within {@link #DEATH_AIM} (not water, not the sky, not a wall high up), or null. */
+    static Vec3 deathSpot(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 eye = player.m_146892_();
+        Vec3 to = eye.m_82549_(player.m_20154_().m_82490_(DEATH_AIM));
+        BlockHitResult hit = level.m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        if (hit.m_6662_() != HitResult.Type.BLOCK || !level.m_8055_(hit.m_82425_()).m_60819_().m_76178_()) {
+            return null; // the sky, or water (or lava) met first
+        }
+        Vec3 ground = ItoMoves.ground(level, hit.m_82450_(), 0.5, DEATH_FOOT);
+        if (ground == null || !level.m_6425_(net.minecraft.core.BlockPos.m_274446_(ground.m_82520_(0.0, 0.5, 0.0))).m_76178_()) {
+            return null; // a wall high off the ground, or the ground under water
+        }
+        return ground;
+    }
+
+    /** How far under the point looked at the ground may be (a wall's foot). */
+    static final double DEATH_FOOT = 3.0;
 
     /**
      * One bolt of Thy Death: somewhere in the circle round the player (spread over its whole area), onto the ground under it (the first

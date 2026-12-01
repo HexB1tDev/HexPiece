@@ -758,6 +758,7 @@ public final class ItsuFx {
         mo.charge = entry.chargeFrom < 0 ? 0.0F : Math.min(1.0F, (now - entry.chargeFrom) / 80.0F);
         mo.pour = entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife ? 1.0F : 0.0F;
         mo.springs = b.springs;
+        b.springs.partial = partial; // the tail drawn between the last tick's swing and this one's (ItsuForm.Springs)
         mo.turnRate = b.turnRate;
         mo.climb = b.climb;
         mo.below = b.below; // 4.1.3: the ground below (ItsuForm.floor)

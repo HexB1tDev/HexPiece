@@ -1068,7 +1068,9 @@ dodge and arrow catch at mastery/1000, no counter, the old switch dormant (Piece
 observationProjectileImpact, WIDENED catchAndReturnProjectile). Mochi: Z and awakened Z turn the arm itself into mochi (mochiArms,
 MochiDraw.swell with upper, swellReach); Elastic Lasso's yaw was converted to radians twice (fixed), catches only on the crosshair
 (LASSO_AIM 0.05); Buzz Cut follows the user's live position (server Whirl.feet each tick), the arm leans after the mace and bows
-(buzzUpperArm living arm, BUZZ_ARM_LEAN), the body twists (buzzBodyYaw). Itsumade: the arch is black flames (ItsuForm.ribbonColour).
+(buzzUpperArm living arm, BUZZ_ARM_LEAN), the body twists (buzzBodyYaw). Itsumade: the arch is black flames (ItsuForm.ribbonColour); Thy Death only on the ground the look meets within 48
+blocks, never water nor the sky (ItsuSaint.deathSpot; refused: nothing spent, an action-bar line); the tail drawn between ticks (it
+stepped 20 times a second while it swung: ItsuForm.Springs.tailYawO/partial).
 
 OPEN (the owner's Itsumade list, in this order of what is left): THE HAIR (two tries rejected: squashing the owner's mane toward the
 crown, docs/handoff/itsumade-hair-rejected.patch, "That's even worse"): the owner's reference is long straight chestnut hair from the
@@ -1077,7 +1079,8 @@ from the temples, choppy, orange) cannot be squashed into it: build new hair geo
 redone). A THIRD TRY waits for the owner's word (docs/handoff/itsumade-hair-try3.patch, not applied: ItsuForm.hairBack moves the
 mane's shape and bones behind the eye (HAIR_BACK 0.38 of its depth), its top onto the crown, 0.9 of its length, hanging as before; the
 render sent to the owner: the face clear, the hair falling behind it to the chest; a few strands still over the cheek on the far side,
-the locks faceted as modelled, a little more orange than the target): apply it with git apply once they approve. The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
+the locks faceted as modelled, a little more orange than the target): apply it with git apply once they approve. Thy Death's lightning "doesn't look right ... not very accurate": its bolts ARE the release's (ItsuArt.skyStroke =
+ConquerorStorm.between), so ask the owner what is off (scattered over 25 blocks instead of on the aim? their look?). The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
 "doesn't look menacing" (neck stretched, head low and level, beak forward); the tail jittering in flight; the Yokai Beam's first person
 (the beam not seen, the camera at a player's height: do it as the dragon's camera); the bow move becomes Devil Embers (dozens of small
 fireballs straight from the open mouth where it looks, burn and damage, no explosion; the roar gone); Thy Death: better lightning,
