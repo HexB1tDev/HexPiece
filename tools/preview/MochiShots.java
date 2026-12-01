@@ -436,8 +436,18 @@ public final class MochiShots {
                         com.hexhaki.piece.mochi.MochiDraw.punch(sink, px - ex, py - ey, pz - ez, ax / al, ay / al, az / al, 10.0, age, coat, 3, false,
                             true);
                     }
-                    case "swell" -> com.hexhaki.piece.mochi.MochiDraw.swell(sink, -0.55 - ex, 1.02 - ey, 1.4 - ez, 0, 0, 1,
-                        Math.min(1.0, age / 16.0), age, coat, 2);
+                    case "swell" -> {
+                        // 4.8.2: as MochiFx.ownCorner, pointed in at the crosshair 12 ahead
+                        double px = -0.52;
+                        double py = 1.62 - 0.52;
+                        double pz = 0.45;
+                        double ax = -px;
+                        double ay = 1.62 - py;
+                        double az = 12.0 - pz;
+                        double al = Math.sqrt(ax * ax + ay * ay + az * az);
+                        com.hexhaki.piece.mochi.MochiDraw.swell(sink, px - ex, py - ey, pz - ez, ax / al, ay / al, az / al, Math.min(1.0, age / 60.0),
+                            age, coat, 2, Double.NaN, com.hexhaki.piece.mochi.MochiDraw.OWN_FIST);
+                    }
                     case "power" -> {
                         // 3.6.6 |mfirst:age:-:power[:punch[:side]]: Power Mochi's donuts where client/mochi/MochiFx.powerPlace puts them
                         // in one's own first person (2 ahead, 1.7 out, 0.55 low), a punch from side onto the crosshair 6 out

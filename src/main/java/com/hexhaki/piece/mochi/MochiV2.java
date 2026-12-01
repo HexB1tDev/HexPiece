@@ -630,24 +630,69 @@ public final class MochiV2 {
     public static final double LANCE_INK = 11.0;
     public static final double LANCE_FULL = 16.0;
     public static final int LANCE_MOST = 60;
-    public static final double LANCE_SPEED = 1.6;
-    public static final double LANCE_RANGE = 18.0;
+    /** 4.8.2 (the owner: "this one needs more range, a bigger explosion. Well, bigger 2 explosions"): was 1.6 a tick, 18 blocks. */
+    public static final double LANCE_SPEED = 2.4;
+    public static final double LANCE_RANGE = 36.0;
     public static final double LANCE_BALL = 0.75;
     public static final double LANCE_BOOM = 22.0;
     public static final double LANCE_BOOM2 = 46.0;
     public static final double LANCE_LIFE = LANCE_BOOM2 + 32.0;
     /** The first blast's size (MochiDraw.boom), the second's reach. */
-    public static final double LANCE_BOOM_SIZE = 3.6;
-    public static final double LANCE_BOOM2_SIZE = 5.5;
+    /** 4.8.2: both blasts bigger (were 3.6 and 5.5). */
+    public static final double LANCE_BOOM_SIZE = 5.4;
+    public static final double LANCE_BOOM2_SIZE = 8.5;
+    /**
+     * 4.8.2 (the owner, of Grilled Lance: "It's the same problem as the normal Z move ... And the first person is equally as bad"): the
+     * charge drawn at this share of its size about the hand (the arm a little bigger, never a great ball in the face).
+     */
+    public static final double CHARGE_SCALE = 0.5;
     static final int CHUNK = 0x4A2216;
 
     /**
      * Grilled Lance held, {@code age} ticks from the press: the hand at (x, y, z), the arm's way (wx, wy, wz) (unit, the look).
      */
     public static void lanceCharge(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, int seed) {
+        lanceCharge(sink, x, y, z, wx, wy, wz, age, seed, CHARGE_SCALE);
+    }
+
+    /** As {@link #lanceCharge}, the whole of it drawn at {@code scale} about the hand (x, y, z). */
+    public static void lanceCharge(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, int seed,
+                                   double scale) {
         if (age < 0) {
             return;
         }
+        SCALED.to = sink;
+        SCALED.cx = x;
+        SCALED.cy = y;
+        SCALED.cz = z;
+        SCALED.k = scale;
+        lanceChargeFull(SCALED, x, y, z, wx, wy, wz, age, seed);
+        SCALED.to = null;
+    }
+
+    /** A sink drawing every quad scaled by k about (cx, cy, cz) (the render thread only). */
+    static final class Scaled implements FireMesh.Sink {
+        FireMesh.Sink to;
+        double cx;
+        double cy;
+        double cz;
+        double k;
+        final double[] at = new double[12];
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            for (int i = 0; i < 4; i++) {
+                this.at[i * 3] = this.cx + (xyz[i * 3] - this.cx) * this.k;
+                this.at[i * 3 + 1] = this.cy + (xyz[i * 3 + 1] - this.cy) * this.k;
+                this.at[i * 3 + 2] = this.cz + (xyz[i * 3 + 2] - this.cz) * this.k;
+            }
+            this.to.quad(this.at, argb);
+        }
+    }
+
+    private static final Scaled SCALED = new Scaled();
+
+    static void lanceChargeFull(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, int seed) {
         double[] b = B6;
         FireMesh.basis(wx, wy, wz, b);
         // the white puff of mochi round the hand (frame 14), swelling a little past its size and settling into the forearm

@@ -405,106 +405,70 @@ public final class MochiDraw {
      */
     public static void swell(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double charge, double age,
                              boolean coat, int seed, double ground) {
-        double shake = charge > 0.6 ? 0.03 * Math.sin(age * 3.1) * charge : 0.0;
-        double[] b = B;
-        MochiArt.axes(wx, wy, wz, b);
-        // its side (across the way, level) and its up
+        swell(sink, x, y, z, wx, wy, wz, charge, age, coat, seed, ground, 1.0);
+    }
+
+    /** As {@link #swell}, {@code scale} its size (one's own in first person: {@link #OWN_FIST}, the game's own hand's). */
+    public static void swell(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double charge, double age,
+                             boolean coat, int seed, double ground, double scale) {
+        // 4.8.2 (the owner: "I don't understand why the fist gets so big and into the player's face. Like it is horrible. Like it's just
+        // meant to make your arm like slightly bigger, made with mochi, and then fire a fist"): no burst of dough any more: the forearm
+        // turns to mochi, a little thicker than an arm and growing a little as it is held, the fist at its end, trembling once full
+        double shake = charge > 0.85 ? 0.012 * Math.sin(age * 3.1) : 0.0;
+        // its side (across the way, level)
         double sx = -wz;
         double sz = wx;
         double sl = Math.max(1.0E-6, Math.hypot(sx, sz));
         sx /= sl;
         sz /= sl;
-        double ux = wy * sz;
-        double uy = wz * sx - wx * sz;
-        double uz = -wy * sx;
-        double ul = Math.max(1.0E-6, Math.sqrt(ux * ux + uy * uy + uz * uz));
-        ux /= ul;
-        uy /= ul;
-        uz /= ul;
-        // the arm it settles into: length and thickness by the hold
-        double length = 1.5 + 0.9 * ease(charge);
-        double thick = 0.38 + 0.2 * ease(charge);
-        // the burst: up past its size and settling (0 before, 1 at its biggest, 0 once settled)
-        double burst = age < SWELL_BURST ? Math.sin(Math.PI * Math.min(1.0, age / SWELL_BURST)) * (1.0 - 0.3 * age / SWELL_BURST) : 0.0;
-        double settle = smooth((age - 2.0) / (SWELL_BURST - 2.0));
-        double cxm = x + wx * length * 0.5;
-        double cym = y + wy * length * 0.5;
-        double czm = z + wz * length * 0.5;
-        int n = SWELL_LUMPS;
-        for (int k = 0; k < n; k++) {
-            double t = (k + 0.5) / n;
-            // settled: along the arm, lumpy (a little up, down and to the sides), a little smaller toward the fist
-            double ra = 2 * Math.PI * FireMesh.rand(seed, k + 5);
-            double off = thick * 0.25 * FireMesh.rand(seed, k + 9);
-            double px = x + wx * length * t + (sx * Math.cos(ra) + ux * Math.sin(ra)) * off + shake;
-            double py = y + wy * length * t + uy * Math.sin(ra) * off;
-            double pz = z + wz * length * t + (sz * Math.cos(ra) + uz * Math.sin(ra)) * off;
-            double pr = thick * (0.95 + 0.3 * FireMesh.rand(seed, k + 17)) * (1.0 - 0.15 * t);
-            // in the burst: thrown out round the arm's middle, swollen
-            double ba = 2 * Math.PI * (k + FireMesh.rand(seed, k + 21)) / n;
-            double bu = FireMesh.rand(seed, k + 23) * 1.4 - 0.3;
-            double bd = 1.25 * burst;
-            double qx = cxm + (sx * Math.cos(ba) + ux * bu * 0.6) * bd;
-            double qy = cym + Math.abs(bu) * bd + 0.4 * burst;
-            double qz = czm + (sz * Math.cos(ba) + uz * bu * 0.6) * bd;
-            double qr = 1.0 + 0.6 * FireMesh.rand(seed, k + 29);
-            double gx = qx + (px - qx) * settle;
-            double gy = qy + (py - qy) * settle;
-            double gz = qz + (pz - qz) * settle;
-            double gr = qr * burst * (1.0 - settle) + pr * settle + 0.05;
-            // grows out of the arm in the first ticks
-            gr *= smooth(age / 2.5);
-            if (gr > 0.03) {
-                MochiArt.blob(sink, gx, gy, gz, b[0], b[1], b[2], b[3], b[4], b[5], gr * 1.15, gr, gr, 0.9, 0.16, age, seed + k, MochiArt.MOCHI, 1.0);
-            }
+        double grow = ease(charge);
+        // the first ticks: it pops into mochi (a small squish past its size, settling)
+        double pop = 1.0 + 0.22 * Math.sin(Math.PI * clamp(age / SWELL_BURST)) * (1.0 - clamp(age / SWELL_BURST));
+        double form = smooth(age / 3.0);
+        double length = (SWELL_LENGTH + 0.12 * grow) * scale;
+        double thick = ((SWELL_THICK + 0.07 * grow) * pop * form + 0.01) * scale;
+        MochiArt.tubeBegin();
+        int n = 8;
+        for (int k = 0; k <= n; k++) {
+            double t = k / (double) n;
+            // a soft lump of dough breathing along it, rounded off at the elbow, a little narrower into the wrist
+            double lump = 1.0 + 0.08 * Math.sin(t * 9.0 + age * 0.25 + seed) * Math.sin(Math.PI * t);
+            double r = thick * lump * (0.55 + 0.45 * Math.sqrt(Math.sin(Math.PI * Math.min(1.0, t * 1.6 + 0.08)))) * (1.0 - 0.12 * t);
+            MochiArt.tubePoint(x + wx * length * t + sx * shake, y + wy * length * t, z + wz * length * t + sz * shake, r);
         }
-        // splatters thrown off the burst
-        if (age < SWELL_BURST + 4) {
-            for (int k = 0; k < 8; k++) {
-                double t = Math.min(1.0, age / (SWELL_BURST + 4));
-                double a = 2 * Math.PI * (k + FireMesh.rand(seed, k + 40)) / 8.0;
-                double up = 0.3 + 0.9 * FireMesh.rand(seed, k + 41);
-                double d = 0.6 + 2.2 * ease(t);
-                double fall = 2.2 * t * t;
-                MochiArt.ball(sink, cxm + sx * Math.cos(a) * d + ux * up * d * 0.3, cym + up * d * 0.6 - fall, czm + sz * Math.cos(a) * d + uz * up * d * 0.3,
-                    0.1 * (1.0 - t) + 0.04, sx * Math.cos(a), up, sz * Math.cos(a), 1.4, 0.0, age, seed + 40 + k, MochiArt.MOCHI);
-            }
-        }
-        // drips hanging off its underside, drops falling from them onto the ground and splatting there
-        if (settle > 0.5) {
-            for (int k = 0; k < 3; k++) {
-                double on = (0.25 + 0.3 * k) * length;
+        MochiArt.tube(sink, 12, coat ? MochiArt.HAKI : MochiArt.MOCHI, 0.0, 0.0);
+        // a drip or two hanging off its underside once it is full, falling onto the ground and splatting there
+        if (charge > 0.5 && form > 0.9) {
+            for (int k = 0; k < 2; k++) {
+                double on = (0.35 + 0.35 * k) * length;
                 double hx = x + wx * on;
-                double hy = y + wy * on - thick * 0.85;
+                double hy = y + wy * on - thick * 0.8;
                 double hz = z + wz * on;
-                double len = thick * (0.5 + 0.25 * Math.sin(age * 0.13 + k));
+                double len = thick * (0.4 + 0.2 * Math.sin(age * 0.13 + k));
                 MochiArt.tubeBegin();
                 for (int q = 0; q <= 3; q++) {
                     double f = q / 3.0;
-                    MochiArt.tubePoint(hx, hy - len * f, hz, thick * 0.22 * (1.0 - 0.6 * f));
+                    MochiArt.tubePoint(hx, hy - len * f, hz, thick * 0.2 * (1.0 - 0.6 * f));
                 }
                 MochiArt.tube(sink, 8, MochiArt.MOCHI, 0.0, 0.0);
                 double bottom = Double.isNaN(ground) ? hy - len - 1.4 : ground;
                 double fall = (age * 0.07 + k * 0.37) % 1.0;
                 double dy = hy - len - (hy - len - bottom) * fall * fall;
-                MochiArt.ball(sink, hx, dy, hz, thick * 0.12, 0, 1, 0, 1.3, 0.0, age, seed + 20 + k, MochiArt.MOCHI);
-                if (!Double.isNaN(ground)) {
-                    double sp = 0.28 + 0.1 * k;
-                    MochiArt.blob(sink, hx + sx * 0.2 * k, ground + 0.03, hz + sz * 0.2 * k, 1, 0, 0, 0, 1, 0, sp, 0.04, sp * 0.8, 0.7, 0.3, age,
-                        seed + 60 + k, MochiArt.MOCHI, 1.0);
-                }
+                MochiArt.ball(sink, hx, dy, hz, thick * 0.1, 0, 1, 0, 1.3, 0.0, age, seed + 20 + k, MochiArt.MOCHI);
             }
         }
-        double tip = length + thick * 0.55;
-        MochiArt.fist(sink, x + wx * tip + shake, y + wy * tip, z + wz * tip, wx, wy, wz, sx, 0, sz, (0.34 + 0.22 * charge) * smooth(age / 3.0) + 0.02,
-            coat, age, seed + 3);
+        double fist = ((SWELL_FIST + 0.06 * grow) * pop * form + 0.02) * scale;
+        double tip = length + fist * 0.4;
+        MochiArt.fist(sink, x + wx * tip + sx * shake, y + wy * tip, z + wz * tip + sz * shake, wx, wy, wz, sx, 0, sz, fist, coat, age, seed + 3);
     }
 
-    /** 3.6.3: the swell's burst (ticks): up to its biggest and settled into the arm of dough. */
-    public static final double SWELL_BURST = 10.0;
+    /** 4.8.2: the swollen forearm's length from the elbow, its half thickness, its fist (a little more each as it fills). */
+    public static final double SWELL_LENGTH = 0.62;
+    public static final double SWELL_THICK = 0.17;
+    public static final double SWELL_FIST = 0.27;
 
-    /** 3.6.3: how many lumps of dough make the swollen arm. */
-    static final int SWELL_LUMPS = 6;
+    /** 3.6.3: the swell's pop (ticks): 4.8.2 a small squish past its size as the forearm turns to mochi, settling. */
+    public static final double SWELL_BURST = 8.0;
 
     /**
      * Yaki Mochi fired: the burning fist at (x, y, z) flying along (wx, wy, wz) (unit), {@code age} ticks into its flight: a big fist

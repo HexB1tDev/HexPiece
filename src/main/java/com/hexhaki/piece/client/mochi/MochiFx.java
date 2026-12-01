@@ -762,6 +762,11 @@ public final class MochiFx {
             event.setCanceled(true);
             return;
         }
+        // 4.8.2: Grilled Mochi's (and Grilled Lance's) forearm of mochi is one's hand in first person while it is held
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && (SWELLS.containsKey(id) || LANCES_HELD.containsKey(id))) {
+            event.setCanceled(true);
+            return;
+        }
         // 3.6.3: one's own arm turned into mochi is not drawn as a hand too (the main hand the right arm, the off hand the left)
         int arms = mochiArms(id);
         if (arms != 0 && (arms & (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? RIGHT : LEFT)) != 0) {
@@ -1042,6 +1047,14 @@ public final class MochiFx {
 
     static final double OWN_SWELL = 1.4;
 
+    /** 4.8.2: one's own right arm's start in first person: below the view's lower right corner (its end never seen). */
+    static Vec3 ownCorner(Entity user, float partial) {
+        Vec3 look = user.m_20252_(partial);
+        Vec3 f = flat(look);
+        Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
+        return user.m_20299_(partial).m_82549_(look.m_82490_(0.45)).m_82549_(right.m_82490_(0.52)).m_82520_(0.0, -0.52, 0.0);
+    }
+
     /** Where both shoulders' middle is (Kaku Mochi's arms rise from it). */
     static Vec3 chest(Entity user, float partial) {
         return user.m_20318_(partial).m_82520_(0.0, user.m_20206_() * 0.76, 0.0);
@@ -1263,10 +1276,19 @@ public final class MochiFx {
                 continue;
             }
             Vec3 look = user.m_20252_(partial);
-            Vec3 hand = ownView(minecraft, user) ? ownHand(user, OWN_SWELL, partial) : shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.6));
+            Vec3 hand = shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.6));
+            boolean own = ownView(minecraft, user);
+            if (own) {
+                // 4.8.2: one's own in the view's lower right corner, as Grilled Mochi's, pointed in at the crosshair
+                Vec3 corner = ownCorner(user, partial);
+                Vec3 d = user.m_20299_(partial).m_82549_(look.m_82490_(12.0)).m_82546_(corner);
+                look = d.m_82541_();
+                hand = corner.m_82549_(look.m_82490_(0.5));
+            }
             if (!far(hand, cam)) {
                 com.hexhaki.piece.mochi.MochiV2.lanceCharge(SINK, hand.f_82479_ - cx, hand.f_82480_ - cy, hand.f_82481_ - cz, look.f_82479_,
-                    look.f_82480_, look.f_82481_, now - e.getValue().born, e.getKey());
+                    look.f_82480_, look.f_82481_, now - e.getValue().born, e.getKey(),
+                    com.hexhaki.piece.mochi.MochiV2.CHARGE_SCALE * (own ? MochiDraw.OWN_FIST : 1.0));
             }
         }
         for (LanceFly f : LANCES.values()) {
@@ -1593,11 +1615,18 @@ public final class MochiFx {
             }
             Swell s = e.getValue();
             Vec3 look = user.m_20252_(partial);
-            Vec3 elbow = ownView(minecraft, user) ? ownHand(user, OWN_SWELL, partial) : shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.25));
+            Vec3 elbow = shoulder(minecraft, user, 0, partial).m_82549_(look.m_82490_(0.25));
+            boolean own = ownView(minecraft, user);
+            if (own) {
+                // 4.8.2: one's own in the view's lower right corner, as the game's own hand, pointed in at the crosshair
+                elbow = ownCorner(user, partial);
+                Vec3 d = user.m_20299_(partial).m_82549_(look.m_82490_(12.0)).m_82546_(elbow);
+                look = d.m_82541_();
+            }
             if (!far(elbow, cam)) {
                 double age = now - s.born;
                 MochiDraw.swell(SINK, elbow.f_82479_ - cx, elbow.f_82480_ - cy, elbow.f_82481_ - cz, look.f_82479_, look.f_82480_, look.f_82481_,
-                    MochiMoves.yakiCharge(age), age, s.coat, e.getKey(), user.m_20318_(partial).f_82480_ - cy);
+                    MochiMoves.yakiCharge(age), age, s.coat, e.getKey(), user.m_20318_(partial).f_82480_ - cy, own ? MochiDraw.OWN_FIST : 1.0);
             }
         }
         for (Fist f : FISTS.values()) {
