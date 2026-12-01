@@ -1072,19 +1072,42 @@ MochiDraw.swell with upper, swellReach); Elastic Lasso's yaw was converted to ra
 blocks, never water nor the sky (ItsuSaint.deathSpot; refused: nothing spent, an action-bar line); the tail drawn between ticks (it
 stepped 20 times a second while it swung: ItsuForm.Springs.tailYawO/partial).
 
-OPEN (the owner's Itsumade list, in this order of what is left): THE HAIR (two tries rejected: squashing the owner's mane toward the
-crown, docs/handoff/itsumade-hair-rejected.patch, "That's even worse"): the owner's reference is long straight chestnut hair from the
-crown, parted in the middle, falling down both sides of the face to the chest, smooth, hugging the head; the owner's mane mesh (locks
-from the temples, choppy, orange) cannot be squashed into it: build new hair geometry after the reference (or ask for the model's hair
-redone). A THIRD TRY waits for the owner's word (docs/handoff/itsumade-hair-try3.patch, not applied: ItsuForm.hairBack moves the
-mane's shape and bones behind the eye (HAIR_BACK 0.38 of its depth), its top onto the crown, 0.9 of its length, hanging as before; the
-render sent to the owner: the face clear, the hair falling behind it to the chest; a few strands still over the cheek on the far side,
-the locks faceted as modelled, a little more orange than the target): apply it with git apply once they approve. Thy Death's lightning "doesn't look right ... not very accurate": its bolts ARE the release's (ItsuArt.skyStroke =
-ConquerorStorm.between), so ask the owner what is off (scattered over 25 blocks instead of on the aim? their look?). The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
-"doesn't look menacing" (neck stretched, head low and level, beak forward); the tail jittering in flight; the Yokai Beam's first person
-(the beam not seen, the camera at a player's height: do it as the dragon's camera); the bow move becomes Devil Embers (dozens of small
-fireballs straight from the open mouth where it looks, burn and damage, no explosion; the roar gone); Thy Death: better lightning,
-only on the ground, never under water, not too far; better transformation sounds (CC0).
+DONE (pushed, later): the Conqueror's clash list (the owner, owner-requests section 6): the view shakes in a clash (ConquerorClashFx.shake:
+the two clashing SHAKE_PARTY 0.9 degrees, anyone near SHAKE_NEAR 1.1 fading by SHAKE_REACH 48 blocks; only the camera turns, so the HUD
+and the M1 bar never move); anyone stunned by any Conqueror's Haki sees through heavy eyelids (ui/DazeView, client/haki/DazeBlink, from
+client/fx/Tumbles.fall; tools/preview/DazePreview); with something in the main hand the clash clips keep the arms alone (*_armed clips,
+tools/clash_armed_clips.py; server/ConquerorClash.clip); the winner's cut-in draws empty hands (ClashPortrait.hiding, Sword/GunLayer);
+both clashing bodies drawn facing the bubble's heart, head and body still (ConquerorClashFx.faceHeart/faceBack). Mochi: the lasso's arm
+comes back as soon as its band is back (MochiFx.lassoArm). Itsumade:
+- First person (the owner: "You can't see the beam in your screen ... the camera angle does not reflect the size of the creature"):
+  one's own eye is the creature's (ItsuForm.EYE, the brow marking found in the atlas; ItsuForm.eyeOffset averaged over the idle;
+  ItsuFx.firstPerson through DragonCamera.position), the block outline hidden there (RenderHighlightEvent.Block stub + allowlist); the
+  charge, the beam and Devil Embers leave from under the middle of the view (itsumade/ItsuView), the beam's start kept clear of the eye
+  (ItsuArt.beam fromEye: no sun, halo nor near glow; no lens streaks). ItsuPreview --fp draws it, --eye marks the eye.
+- The owner's neck-root rework is the bake's source (input/itsumade_v4; tools/itsumade_bb_bake.py SRC): the neck's last pieces widened.
+- The neck attached (the owner: "the neck is not even attached to the head"): flying, the head stood turned 91 degrees on the neck's
+  last joint; ItsuForm.neckEase shares that turn along Neck.08 to Neck.11 (NECK_EASE), the head's facing kept (33 left flying).
+- The mane and the flames REMADE (the owner: "use the model I sent you in it's entirety and change the mane and the flames"; asked,
+  they chose "Remake mane and flames": their model kept as it is). The mane: tools/itsumade_mane.py (run by the bake; the file's
+  sculpted mane, fine strands and beard sickles left out, MANE_REMADE): straight golden-tan locks parted on the crown, two even curtains
+  beside the face to just past the beak, none down the back where the neck comes in; each lock on its own three bones
+  (Lock.Hair.<side>.<layer>.<n>.01-03) that ItsuForm.hair hangs by its weight and lays back with a flutter in the wind (Shape.remadeMane;
+  MANE_WEIGHT, MANE_WIND, MANE_FLUTTER; the owner's clips no longer pull those bones). The flames: itsumade/ItsuFlames (pure, the game's
+  ItsuFx.flamesOf/flames and ItsuPreview draw the same): the arch one band through the Aura bones (Shape.archBones), black flame
+  tongues off it, a faint purple-red rim; an orange tongue (and a second) at each of the file's 78 flame pieces (Shape.fireBone,
+  fireRoot, fireTip; the tail's tip white-hot); the file's fire and arch pieces kept but not drawn (Shape.hiddenPart; ItsuPreview
+  --oldfire draws them to compare). Renders sent: the mane's and the flames' review sheets. docs/handoff/itsumade-hair-*.patch are
+  obsolete.
+
+OPEN (in order): the owner's word on the remade mane and flames. Better transformation sounds (CC0): the dragon's roar
+(UoSounds.ROAR) still plays at the change's scream (server/ItsuServer SCREAM) and the Yokai Beam's release (server/ItsuMoves): the owner
+of the Bow's: "I don't want that roar anywhere near me again": replace it everywhere in the Itsumade, and the bone cracks
+(piece.itsu.crack is Minecraft's bone block break). CC0 candidates found (tools/web_sounds.fetch checks the licence; choose by
+spectrogram): screams slugzilla 111244 "phoenixscreech1", Khrinx 565024, NaturesTemper 518297, szegvari 546508, Voices_Of_Marz 433735;
+bones Firestorm002 215140, Sheyvan 523250, ericnorcross81 574752, morgothFLOW 124971, BrassKnucklesFilms 192146; fire magnuswaker 592572,
+Za-Games 539972, scarbelly25 33943, ReadeOnly 186932, NearTheAtmoshphere 683179, kyles 637533. Thy Death's lightning ("doesn't look
+right"): its bolts ARE the release's (ItsuArt.skyStroke = ConquerorStorm.between): ask the owner what is off. Ask the owner to attach
+the target frame (owner-requests section 5) as a file.
 
 ## 5. This session's tools and how-tos
 

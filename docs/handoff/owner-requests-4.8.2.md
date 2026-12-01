@@ -124,3 +124,11 @@ that are clashing, in the Conqueror's clash, their bodies should be rotated towa
 be able to move their body. They can look around, but their head does not move, and the body neither. It just they're since they're in
 the clash, they don't need to move their bodies. It looks weird right now, because sometimes the NPC is gonna looks behind them, or the
 player moves around and the body moves. It's strange." ("hockey" is the speech-to-text of "Haki".)
+
+## 7. The neck, the mane and the flames (verbatim)
+
+(Pointing at a flight render: the mane hanging in a curtain to the talons) "???". (A side crop in flight) "look at the neck bro my god".
+"I do not accept this, use the model I sent you in it's entirety and change the mane and the flames, this is no longer even remotely
+acceptable". Asked whether to show their Blockbench model exactly, or keep their model and remake the mane and the flames, they chose
+"Remake mane and flames". With a file (Itsumade_Head_Mane_NeckRoot_Rework.bbmodel: the neck's last pieces widened into the head):
+input/itsumade_v4. Then: "the neck is not even attached to the head" (their crop: the head in flight, the neck's end under it).
