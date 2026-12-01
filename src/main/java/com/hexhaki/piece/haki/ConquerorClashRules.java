@@ -26,6 +26,17 @@ public final class ConquerorClashRules {
     public static final double TAP = 0.045;
     /** The least ticks between two taps that count (no more than 20 a second, whatever clicks faster). */
     public static final int TAP_GAP = 1;
+    /**
+     * 4.7.0: "no tap yet" (a tick far in the past, never Long.MIN_VALUE: now minus that overflows to a huge negative, and from 3.8.2 to
+     * 4.6.9 every player's tap was dropped for it: the owner, maxed, "No matter how fast I click M1, I cannot win").
+     */
+    public static final long NEVER = Long.MIN_VALUE / 4;
+
+    /** Whether a tap at {@code now} counts after the last that did at {@code last} (NEVER: none yet). */
+    public static boolean counts(long now, long last) {
+        return now - last >= TAP_GAP;
+    }
+
     /** The stronger Haki's own press a tick, at the weights' whole difference. */
     public static final double DRIFT = 0.004;
     /** Mastery added to both sides in the weight (a fresh Conqueror still has some say against a master). */

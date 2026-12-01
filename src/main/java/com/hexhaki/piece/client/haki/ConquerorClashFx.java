@@ -55,7 +55,7 @@ public final class ConquerorClashFx {
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
     /** When the local player's last tap landed (client game tick), for the bar's pulse. */
-    static long tappedAt = Long.MIN_VALUE;
+    static long tappedAt = Long.MIN_VALUE / 4;
     static double tapLight;
 
     private ConquerorClashFx() {

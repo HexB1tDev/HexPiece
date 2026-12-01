@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.6.9 is the newest: section 7l; then 4.7.0 next)
+## 1. Where things stand (4.7.0 is the newest: section 7l; 4.7.1 next)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -39,6 +39,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
 | 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
+| 4.7.0 | the owner's item 23: player clash taps were never counted (Long.MIN_VALUE overflow since 3.8.2): fixed; the same overflow in FruitEnergy (section 7l) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -231,6 +232,12 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    get, like, serious, like, are you sure you're gonna do this? Like, type of thing, you know what I mean?"
    (So his threatened and struck lines are grave, never playful; never write him joking while threatened.)
    (4.6.9: section 7l.)
+
+23. THE OWNER after 4.6.9 (verbatim): "Dude, this is impossible to win. No matter how fast I click M1, I cannot win, and I'm max
+   conqueror hockey. What is this shit?"
+   FOUND: ConquerorClash.Clash.lastTapA/B started at Long.MIN_VALUE, and tap() checked now - lastTap >= TAP_GAP: the subtraction
+   overflows to a huge negative, so EVERY player tap was dropped since 3.8.2 (a player-vs-player clash was decided by mastery alone;
+   against Shanks his AI taps, added straight to tapsB, always counted). 4.7.0 fixes it (section 7l).
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -808,6 +815,13 @@ minimize lag and possible bugs"). One version a step, each released and green be
   are gone. RENDER JUDGED: docs/images/shanks-bubble-4.6.9.png (tools/preview/BubblePreview: every line; the first wrap left single
   words alone below: balanced now). Defect named: the pop-in frames overlap in the sheet (the sheet only). The in-world draw is NOT
   rendered (Minecraft's renderer).
+- 4.7.0 (the owner's item 23: "No matter how fast I click M1, I cannot win"): THE REAL CAUSE: ConquerorClash.Clash.lastTapA/B =
+  Long.MIN_VALUE and tap() tested now - lastTap >= TAP_GAP: now - MIN_VALUE overflows negative: every player tap dropped since 3.8.2
+  (4.6.9's BodyLock got the clicks to the server, which still threw them away). Now ConquerorClashRules.NEVER (MIN_VALUE / 4) and
+  counts(now, last); LightningTests checks the first tap counts at any game time, one a tick, and a whole clash through counts() (a maxed
+  player at 8 clicks a second beats a 700 tapping 5). The same overflow fixed in FruitEnergy (spentAt: no regain before the first spend;
+  deniedAt: the out-of-energy notice never came) and ConquerorClashFx.tappedAt. LESSON: never start a "last time" at Long.MIN_VALUE when
+  it is subtracted from (PikaMoves already said so); grep for it.
 - HIS TAG (the owner: "Shanks should have the title of Emperor of the Sea, like in red"): Shanks.setup names him Shanks.tag() ("☠
   Emperor Of The Sea ") in red + "Shanks" (as NameTitles does a pirate player's).
 

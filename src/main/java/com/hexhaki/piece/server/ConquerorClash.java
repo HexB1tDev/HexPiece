@@ -76,8 +76,8 @@ public final class ConquerorClash {
         double v;
         int tapsA;
         int tapsB;
-        long lastTapA = Long.MIN_VALUE;
-        long lastTapB = Long.MIN_VALUE;
+        long lastTapA = ConquerorClashRules.NEVER;
+        long lastTapB = ConquerorClashRules.NEVER;
         /** 4.6.5: an NPC side's taps not yet whole (npc/ShanksRules.taps). */
         final double[] carryA = {0.0};
         final double[] carryB = {0.0};
@@ -314,10 +314,10 @@ public final class ConquerorClash {
             return;
         }
         long now = clash.level.m_46467_();
-        if (player == clash.a && now - clash.lastTapA >= ConquerorClashRules.TAP_GAP) {
+        if (player == clash.a && ConquerorClashRules.counts(now, clash.lastTapA)) {
             clash.lastTapA = now;
             clash.tapsA++;
-        } else if (player == clash.b && now - clash.lastTapB >= ConquerorClashRules.TAP_GAP) {
+        } else if (player == clash.b && ConquerorClashRules.counts(now, clash.lastTapB)) {
             clash.lastTapB = now;
             clash.tapsB++;
         }

@@ -504,6 +504,32 @@ public final class LightningTests {
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 15, 1e-9, "the bubble holds both with room");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.caught(16.5, 15) && !com.hexhaki.piece.haki.ConquerorClashRules.caught(17.5, 15),
             "the wind takes what comes near its skin");
+        // 4.7.0 (the owner, maxed: "No matter how fast I click M1, I cannot win"): the first tap counts (lastTap started at Long.MIN_VALUE,
+        // and now - MIN_VALUE overflowed: every player tap was dropped), then one a tick at most, at any game time
+        for (long now : new long[] {0L, 1L, 30L, 24000L, 1_000_000_000L, Long.MAX_VALUE / 8}) {
+            Check.that(com.hexhaki.piece.haki.ConquerorClashRules.counts(now, com.hexhaki.piece.haki.ConquerorClashRules.NEVER),
+                "the first tap counts at game time " + now);
+            Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.counts(now, now)
+                && com.hexhaki.piece.haki.ConquerorClashRules.counts(now + 1, now), "one tap a tick at " + now);
+        }
+        Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.counts(100L, Long.MIN_VALUE), "(the overflow this guards against)");
+        // a whole clash as the server steps it, a maxed player tapping as fast as a person clicks (8 a second) through tap()'s rule
+        {
+            double bar = 0.0;
+            long last = com.hexhaki.piece.haki.ConquerorClashRules.NEVER;
+            int victor = 0;
+            for (long t = 0; t < com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST && victor == 0; t++) {
+                int a = 0;
+                if (t % 5 < 2 && com.hexhaki.piece.haki.ConquerorClashRules.counts(t, last)) {
+                    last = t;
+                    a = 1;
+                }
+                bar = com.hexhaki.piece.haki.ConquerorClashRules.step(bar, a, (t % 4 == 0) ? 1 : 0, 1000, 700);
+                victor = com.hexhaki.piece.haki.ConquerorClashRules.winner(bar, t == com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST - 1, 1000,
+                    700);
+            }
+            Check.that(victor == 1, "a maxed player clicking 8 a second beats a 700 tapping 5 a second");
+        }
         // 4.6.9 (the owner): a quarter more than the most a release of the winner's alignment fells for, no longer double; and a blow
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.HOLD_MAX)
             && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX)

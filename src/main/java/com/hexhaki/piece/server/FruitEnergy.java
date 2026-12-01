@@ -69,9 +69,9 @@ public final class FruitEnergy {
     /** A player's energy and when it last spent. */
     static final class Pool {
         double energy = MOST;
-        long spentAt = Long.MIN_VALUE;
+        long spentAt = Long.MIN_VALUE / 4; // 4.7.0: never MIN_VALUE (now - it overflowed: no regain before the first spend)
         int sent = -1;
-        long deniedAt = Long.MIN_VALUE;
+        long deniedAt = Long.MIN_VALUE / 4; // 4.7.0: never MIN_VALUE (now - it overflowed: the out-of-energy notice never came)
     }
 
     private static final Map<UUID, Pool> POOLS = new HashMap<>();
