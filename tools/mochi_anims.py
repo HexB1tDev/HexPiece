@@ -112,17 +112,18 @@ def buzz():
     # 3.6.9 (the owner: "the body of the player is not meant to move at all, its only the right arm"): the right arm alone is keyed
     # (held out where the mace leaves the shoulder, raised for the lift, down for the slam); no body, no other limb
     out = p(rightArm=arm(-88, 0, 8, -2))
+    # 4.8.2: on MochiDraw's new beats: the long whirl (to 120), raised (130), hung overhead 2 s (to 170), slammed (173), back (183, 193)
     beats = [
         (0, "linear", REST),
         (5, "outsine", out),
-        (52, "linear", out),
-        (60, "outsine", p(rightArm=arm(-160, 0, 10, -2))),
-        (63, "linear", p(rightArm=arm(-160, 0, 10, -2))),
-        (66, "inexpo", p(rightArm=arm(-50, 0, 8, -2))),
-        (76, "linear", p(rightArm=arm(-50, 0, 8, -2))),
-        (86, "inoutsine", REST),
+        (120, "linear", out),
+        (130, "outsine", p(rightArm=arm(-160, 0, 10, -2))),
+        (170, "linear", p(rightArm=arm(-160, 0, 10, -2))),
+        (173, "inexpo", p(rightArm=arm(-50, 0, 8, -2))),
+        (183, "linear", p(rightArm=arm(-50, 0, 8, -2))),
+        (193, "inoutsine", REST),
     ]
-    write_parts("mochi_buzz", 86, beats, "Mochi Mochi: Buzz Cut Mochi: the right arm (the mace) out, raised overhead and slammed down; the"
+    write_parts("mochi_buzz", 193, beats, "Mochi Mochi: Buzz Cut Mochi: the right arm (the mace) out, raised overhead and slammed down; the"
                 " body still.", ("rightArm",))
 
 

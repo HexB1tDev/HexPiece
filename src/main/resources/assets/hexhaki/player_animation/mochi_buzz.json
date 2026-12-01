@@ -5,8 +5,8 @@
  "description": "Mochi Mochi: Buzz Cut Mochi: the right arm (the mace) out, raised overhead and slammed down; the body still.",
  "emote": {
   "beginTick": 0,
-  "endTick": 86,
-  "stopTick": 89,
+  "endTick": 193,
+  "stopTick": 196,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -69,168 +69,168 @@
     }
    },
    {
-    "tick": 52,
+    "tick": 120,
     "easing": "linear",
     "rightArm": {
      "pitch": -88.0
     }
    },
    {
-    "tick": 52,
+    "tick": 120,
     "easing": "linear",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 52,
+    "tick": 120,
     "easing": "linear",
     "rightArm": {
      "roll": 8.0
     }
    },
    {
-    "tick": 52,
+    "tick": 120,
     "easing": "linear",
     "rightArm": {
      "bend": -2.0
     }
    },
    {
-    "tick": 60,
+    "tick": 130,
     "easing": "outsine",
     "rightArm": {
      "pitch": -160.0
     }
    },
    {
-    "tick": 60,
+    "tick": 130,
     "easing": "outsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 60,
+    "tick": 130,
     "easing": "outsine",
     "rightArm": {
      "roll": 10.0
     }
    },
    {
-    "tick": 60,
+    "tick": 130,
     "easing": "outsine",
     "rightArm": {
      "bend": -2.0
     }
    },
    {
-    "tick": 63,
+    "tick": 170,
     "easing": "linear",
     "rightArm": {
      "pitch": -160.0
     }
    },
    {
-    "tick": 63,
+    "tick": 170,
     "easing": "linear",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 63,
+    "tick": 170,
     "easing": "linear",
     "rightArm": {
      "roll": 10.0
     }
    },
    {
-    "tick": 63,
+    "tick": 170,
     "easing": "linear",
     "rightArm": {
      "bend": -2.0
     }
    },
    {
-    "tick": 66,
+    "tick": 173,
     "easing": "inexpo",
     "rightArm": {
      "pitch": -50.0
     }
    },
    {
-    "tick": 66,
+    "tick": 173,
     "easing": "inexpo",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 66,
+    "tick": 173,
     "easing": "inexpo",
     "rightArm": {
      "roll": 8.0
     }
    },
    {
-    "tick": 66,
+    "tick": 173,
     "easing": "inexpo",
     "rightArm": {
      "bend": -2.0
     }
    },
    {
-    "tick": 76,
+    "tick": 183,
     "easing": "linear",
     "rightArm": {
      "pitch": -50.0
     }
    },
    {
-    "tick": 76,
+    "tick": 183,
     "easing": "linear",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 76,
+    "tick": 183,
     "easing": "linear",
     "rightArm": {
      "roll": 8.0
     }
    },
    {
-    "tick": 76,
+    "tick": 183,
     "easing": "linear",
     "rightArm": {
      "bend": -2.0
     }
    },
    {
-    "tick": 86,
+    "tick": 193,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 86,
+    "tick": 193,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 86,
+    "tick": 193,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 4.0
     }
    },
    {
-    "tick": 86,
+    "tick": 193,
     "easing": "inoutsine",
     "rightArm": {
      "bend": -4.0

@@ -1575,9 +1575,67 @@ public final class MochiMoves {
             this.born = born;
         }
 
+        /** 4.8.2: damage owed to each body for the blocks it was smashed through, paid every few ticks. */
+        final Map<Integer, Float> owed = new HashMap<>();
+
         @Override
         public ServerLevel level() {
             return this.level;
+        }
+
+        /** 4.8.2: the ball and the bodies on it smash through what they meet (MochiMoves.smashBall). */
+        void smash(double t, double turns) {
+            if (!this.level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_)) {
+                return;
+            }
+            int[] shown = {0};
+            // the ball's way since the last tick, sampled a radius apart (it whirls up to some blocks a tick at the end)
+            double[] a0 = MochiDraw.buzzArm(Math.max(MochiDraw.BUZZ_HIT, t - 1.0), this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_,
+                this.yaw0, new double[8], turns);
+            double[] a1 = MochiDraw.buzzArm(t, this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_, this.yaw0, new double[8], turns);
+            double radius = MochiDraw.buzzBall(t);
+            double gx = a1[0] + a1[3] * a1[6] - (a0[0] + a0[3] * a0[6]);
+            double gy = a1[1] + a1[4] * a1[6] - (a0[1] + a0[4] * a0[6]);
+            double gz = a1[2] + a1[5] * a1[6] - (a0[2] + a0[5] * a0[6]);
+            int n = Math.max(1, Math.min(10, (int) Math.ceil(Math.sqrt(gx * gx + gy * gy + gz * gz) / Math.max(0.5, radius))));
+            double[] a = new double[8];
+            for (int i = 1; i <= n; i++) {
+                double ti = t - 1.0 + i / (double) n;
+                if (ti < MochiDraw.BUZZ_HIT) {
+                    continue;
+                }
+                MochiDraw.buzzArm(ti, this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_, this.yaw0, a, turns);
+                Vec3 c = new Vec3(a[0] + a[3] * a[6], a[1] + a[4] * a[6], a[2] + a[5] * a[6]);
+                smashBall(this.level, this.owner, this.feet, c, MochiDraw.buzzBall(ti) * 0.95, shown);
+            }
+            // the bodies stuck on it: the blocks in their way burst, each one hurting them
+            Scars scars = Scars.of(this.level);
+            for (LivingEntity body : this.caught) {
+                net.minecraft.world.phys.AABB box = body.m_20191_();
+                int torn = 0;
+                for (int x = (int) Math.floor(box.f_82288_); x <= (int) Math.floor(box.f_82291_ - 1.0E-7); x++) {
+                    for (int y = (int) Math.floor(box.f_82289_); y <= (int) Math.floor(box.f_82292_ - 1.0E-7); y++) {
+                        for (int z = (int) Math.floor(box.f_82290_); z <= (int) Math.floor(box.f_82293_ - 1.0E-7); z++) {
+                            if (scars.room() && tear(this.level, scars, this.owner, new net.minecraft.core.BlockPos(x, y, z), shown)) {
+                                torn++;
+                            }
+                        }
+                    }
+                }
+                if (torn > 0) {
+                    this.owed.merge(body.m_19879_(), torn * BUZZ_BLOCK_HURT, Float::sum);
+                }
+            }
+            if (((long) t) % 4 == 0 && !this.owed.isEmpty()) {
+                for (LivingEntity body : this.caught) {
+                    Float due = this.owed.remove(body.m_19879_());
+                    if (due != null && body.m_6084_()) {
+                        body.f_19802_ = 0;
+                        MaguMoves.hurt(this.owner, body, Math.min(BUZZ_BLOCK_HURT_MOST, due) * (this.scorch ? 1.25F : 1.0F));
+                    }
+                }
+                this.owed.clear();
+            }
         }
 
         @Override
@@ -1622,6 +1680,7 @@ public final class MochiMoves {
                     body.f_19789_ = 0.0F;
                     body.m_6021_(at[0], at[1], at[2]);
                 }
+                smash(t, turns);
             }
             if (!this.slammed && t >= MochiDraw.BUZZ_SLAM) {
                 this.slammed = true;
@@ -1648,6 +1707,62 @@ public final class MochiMoves {
             }
             return false;
         }
+    }
+
+    /**
+     * 4.8.2 (the owner: "during this stage, like where it's spinning around, it should like break any blocks that it comes into contact
+     * with, and then repairs after ... while dragging some mobs or whatever blocks they hit while the thing is spinning get destroyed
+     * instantly, and they also take damage from that, from any block that is destroyed in their path"): the blocks the giant ball
+     * sweeps through since the last tick (sampled along its way) and the blocks in the boxes of the bodies stuck to it burst and are torn
+     * out (server/Scars: nothing dropped, grown back after Craters.REPAIR, the world's mobGriefing rule, claims and block entities
+     * obeyed); each body takes {@link #BUZZ_BLOCK_HURT} for every block it is smashed through.
+     */
+    static final float BUZZ_BLOCK_HURT = 1.0F;
+    static final float BUZZ_BLOCK_HURT_MOST = 5.0F;
+
+    // (Whirl's own; here so the whirl's class keeps to its beats)
+    static int smashBall(ServerLevel level, ServerPlayer owner, Vec3 feet, Vec3 c, double radius, int[] shown) {
+        Scars scars = Scars.of(level);
+        int torn = 0;
+        double rr = radius * radius;
+        int r = (int) Math.ceil(radius);
+        int bx = (int) Math.floor(c.f_82479_);
+        int by = (int) Math.floor(c.f_82480_);
+        int bz = (int) Math.floor(c.f_82481_);
+        for (int x = bx - r; x <= bx + r; x++) {
+            for (int y = by - r; y <= by + r; y++) {
+                for (int z = bz - r; z <= bz + r; z++) {
+                    double dx = x + 0.5 - c.f_82479_;
+                    double dy = y + 0.5 - c.f_82480_;
+                    double dz = z + 0.5 - c.f_82481_;
+                    if (dx * dx + dy * dy + dz * dz > rr || !scars.room()) {
+                        continue;
+                    }
+                    // never the ground the user stands on
+                    double fx = x + 0.5 - feet.f_82479_;
+                    double fz = z + 0.5 - feet.f_82481_;
+                    if (fx * fx + fz * fz < 2.5 && y < feet.f_82480_ + 0.1) {
+                        continue;
+                    }
+                    if (tear(level, scars, owner, new net.minecraft.core.BlockPos(x, y, z), shown)) {
+                        torn++;
+                    }
+                }
+            }
+        }
+        return torn;
+    }
+
+    /** One block burst and torn out (grown back later); whether it was. */
+    static boolean tear(ServerLevel level, Scars scars, ServerPlayer owner, net.minecraft.core.BlockPos pos, int[] shown) {
+        net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+        if (state.m_60795_() || !state.m_60819_().m_76178_() || state.m_60800_(level, pos) < 0.0F) {
+            return false;
+        }
+        if (shown[0]++ < 14) {
+            level.m_46796_(2001, pos, net.minecraft.world.level.block.Block.m_49956_(state));
+        }
+        return scars.tear(owner, pos, java.util.List.of(), Craters.REPAIR) > 0;
     }
 
     // ------------------------------------------------------------------------------------------------------ holding fast

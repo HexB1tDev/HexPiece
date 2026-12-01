@@ -1622,18 +1622,25 @@ public final class MochiDraw {
     public static final double BUZZ_SPEED = 0.95;
     /** From the catch: unrolled, the swing's blow, the whirl's end, overhead, the slam begins, the ground, the arm back, all done. */
     public static final double BUZZ_UNROLL = 4.0;
+    // 4.8.2 (the owner: "it's too fast, and there's not enough swings. Like it should be like starting with a slow spin around, like
+    // dragging anything that it catches, like a slow spin. Okay, like really slow, and then increasing speed in the thing getting wider
+    // ... and then hanging up in like it just hangs up in the air a little bit for like 2 seconds, and then it's slammed down hard"):
+    // the whirl over 113 ticks from a crawl to a blur, raised over 10, hung overhead 40 (2 s), slammed in 3
     public static final int BUZZ_HIT = 7;
-    public static final double BUZZ_WHIRL = 52.0;
-    public static final double BUZZ_RAISED = 60.0;
-    public static final double BUZZ_DOWN = 63.0;
-    public static final int BUZZ_SLAM = 66;
-    public static final double BUZZ_BACK = 76.0;
-    public static final double BUZZ_END = 86.0;
+    public static final double BUZZ_WHIRL = 120.0;
+    public static final double BUZZ_RAISED = 130.0;
+    public static final double BUZZ_DOWN = 170.0;
+    public static final int BUZZ_SLAM = 173;
+    public static final double BUZZ_BACK = 183.0;
+    public static final double BUZZ_END = 193.0;
     public static final double BUZZ_CRATER_LIFE = 110.0;
-    /** The whirl's turns, the mace's reach: unrolled, whirling at its longest. */
-    public static final double BUZZ_TURNS = 5.0;
+    /** The whirl's turns (4.8.2: 8, were 5), the mace's reach: unrolled, whirling at its longest. */
+    public static final double BUZZ_TURNS = 8.0;
     /** 3.6.8 (the owner: "the awakened version of Buzz Cut should create a much bigger crater and spin 2 more times"): Scorching's. */
-    public static final double SCORCH_TURNS = 7.0;
+    public static final double SCORCH_TURNS = BUZZ_TURNS + 2.0;
+    /** 4.8.2: the whirl's share of its turns that grows as the time does (the rest speeding up: a crawl at first, a blur at its end). */
+    static final double WHIRL_EVEN = 0.12;
+    static final double WHIRL_POWER = 2.4;
     /** How much bigger Scorching Buzz Cut's crater is than Buzz Cut's (every piece of it scaled about its middle). */
     public static final double SCORCH_CRATER_SCALE = 1.9;
     public static final double BUZZ_REACH = 3.4;
@@ -1664,11 +1671,9 @@ public final class MochiDraw {
             return -1.75 * (1.0 - u * u);
         }
         if (t < BUZZ_WHIRL) {
-            // whirled round BUZZ_TURNS times, speeding up over its first third, ending facing the way it began
+            // 4.8.2: whirled round BUZZ_TURNS times from a slow drag speeding up the whole way to a blur, ending facing the way it began
             double u = (t - BUZZ_HIT) / (BUZZ_WHIRL - BUZZ_HIT);
-            double k = 0.3;
-            double g = u < k ? u * u / (2 * k) : k / 2 + (u - k);
-            return 2 * Math.PI * turns * g / (1.0 - k / 2);
+            return 2 * Math.PI * turns * (WHIRL_EVEN * u + (1.0 - WHIRL_EVEN) * Math.pow(u, WHIRL_POWER));
         }
         return 2 * Math.PI * turns;
     }
@@ -1745,25 +1750,53 @@ public final class MochiDraw {
 
     /** As {@link #buzzStuck(double, int, double, double, double, double, double[])}, whirled round {@code turns} times. */
     public static double[] buzzStuck(double t, int k, double fx, double fy, double fz, double yaw0, double[] out, double turns) {
-        double[] arm = buzzArm(Math.min(t, BUZZ_SLAM), fx, fy, fz, yaw0, new double[8], turns);
-        double ball = buzzBall(Math.min(t, BUZZ_SLAM));
+        // 4.8.2 (the owner: "They're being dragged on top of the massive mace instead of being like along with it ... They should be in
+        // front of the hammer at all times, like as if they're stuck to it ... in the face they got caught on"): pressed onto the ball's
+        // leading face, the side it is driven toward: round the whirl the way it turns, over the raise and the slam the way it comes
+        // down (forward at the top, under it at the ground)
+        double tt = Math.min(t, BUZZ_SLAM);
+        double[] arm = buzzArm(tt, fx, fy, fz, yaw0, new double[8], turns);
+        double ball = buzzBall(tt);
         double cx = arm[0] + arm[3] * arm[6];
         double cy = arm[1] + arm[4] * arm[6];
         double cz = arm[2] + arm[5] * arm[6];
-        // across the arm, level: (-dz, dx)
-        double ax = -arm[5];
-        double az = arm[3];
-        double al = Math.max(1.0E-6, Math.hypot(ax, az));
-        double side = (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * 0.55 * ball / Math.max(1, k + 1) * Math.min(1, k);
+        // round the whirl: level, square to the arm, the way the turn drives it (counter-clockwise seen from above)
+        double hl = Math.max(1.0E-6, Math.hypot(arm[3], arm[5]));
+        double wx = -arm[5] / hl;
+        double wz = arm[3] / hl;
+        double wy = 0.0;
+        // over the raise and the slam: square to the arm, down the way the arm swings down
+        double lift = buzzLift(tt);
+        double vx = Math.sin(lift) * arm[3] / hl;
+        double vy = -Math.cos(lift);
+        double vz = Math.sin(lift) * arm[5] / hl;
+        double m = smooth((tt - BUZZ_WHIRL) / (BUZZ_RAISED - BUZZ_WHIRL));
+        double lx = wx + (vx - wx) * m;
+        double ly = wy + (vy - wy) * m;
+        double lz = wz + (vz - wz) * m;
+        double ll = Math.max(1.0E-6, Math.sqrt(lx * lx + ly * ly + lz * lz));
+        lx /= ll;
+        ly /= ll;
+        lz /= ll;
+        // more than one: side by side over the face (along the arm), the first in its middle
+        double along = (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * 0.7;
+        double ax = arm[3];
+        double ay = arm[4];
+        double az = arm[5];
+        // the body's middle just off the face (half a body's width), its feet a body's half height under that
+        double off = ball + 0.35;
+        double mx = cx + lx * off + ax * along;
+        double my = cy + ly * off + ay * along;
+        double mz = cz + lz * off + az * along;
         if (t >= BUZZ_SLAM) {
-            out[0] = cx + ax / al * side;
+            out[0] = mx;
             out[1] = fy;
-            out[2] = cz + az / al * side;
+            out[2] = mz;
             return out;
         }
-        out[0] = cx + ax / al * side;
-        out[1] = cy + ball * 0.75;
-        out[2] = cz + az / al * side;
+        out[0] = mx;
+        out[1] = my - 0.9;
+        out[2] = mz;
         return out;
     }
 
@@ -2270,35 +2303,16 @@ public final class MochiDraw {
         if (age < 5.0) {
             MochiArt.glow(sink, x, y + 1.0, z, 3.0 + 2.5 * age / 5.0, 0xFFFFFF, 0.95 * (1.0 - age / 5.0));
         }
-        double stay = 1.0 - smooth((age - BUZZ_CRATER_LIFE + 25.0) / 25.0);
-        double spread = ease(age / 4.0);
-        // the black star: splats radiating, and cracks running out of it
-        MochiArt.blob(sink, x, y + 0.03, z, 1, 0, 0, 0, 1, 0, 2.3 * spread + 0.05, 0.03, 2.1 * spread + 0.05, 0.8, 0.45, 0, seed, MochiArt.INK,
-            stay);
-        // its long thin splattered rays (the reference's frame 190: a black star twice the user's height across and more)
-        for (int k = 0; k < 16; k++) {
-            double a = 2 * Math.PI * (k + 0.4 * FireMesh.rand(seed, k)) / 16.0;
-            double len = (2.2 + 3.2 * FireMesh.rand(seed, k + 10)) * spread + 0.05;
-            MochiArt.blob(sink, x + Math.cos(a) * len * 0.6, y + 0.025, z + Math.sin(a) * len * 0.6, Math.cos(a), 0, Math.sin(a), 0, 1, 0, len * 0.55,
-                0.02, 0.14 + 0.12 * FireMesh.rand(seed, k + 20), 0.9, 0.25, 0, seed + k, MochiArt.INK, stay);
-            if (k % 2 == 0) {
-                double d = len * (1.15 + 0.2 * FireMesh.rand(seed, k + 30));
-                MochiArt.blob(sink, x + Math.cos(a) * d, y + 0.025, z + Math.sin(a) * d, 1, 0, 0, 0, 1, 0, 0.18, 0.02, 0.16, 0.8, 0.4, 0, seed + 40 + k,
-                    MochiArt.INK, stay);
-            }
-        }
-        double crack = ease(age / 6.0) * stay;
-        for (int k = 0; k < 9; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(seed, k + 40);
-            double px = x + Math.cos(a) * 1.2;
-            double pz = z + Math.sin(a) * 1.2;
-            double len = (2.5 + 3.0 * FireMesh.rand(seed, k + 50)) * crack;
-            double bend = (FireMesh.rand(seed, k + 60) - 0.5) * 0.8;
-            FireMesh.streak(sink, px + Math.cos(a + bend) * len, y + 0.04, pz + Math.sin(a + bend) * len, -Math.cos(a + bend), 0, -Math.sin(a + bend), len,
-                0.07, 0x0B0A0E, 0.9 * stay);
-        }
-        // red streaks of Haki sprayed up out of the blow (frames 165 to 182: a fan of thin crimson spikes, a few white), and red specks
-        // spattered over the black that fade (frames 175 to 190)
+        // 4.8.2 (the owner: "a big explosion of dust and clouds should like appear ... There shouldn't be any craters or anything in terms
+        // of like draws on the floor. It should actually be just block destruction that then self-repairs" (server/Craters)): nothing
+        // drawn on the ground any more (no black star, cracks, specks nor rubble); the blow's flash, its red streaks, rocks thrown, and
+        // a great cloud of dust bursting out, rolling along the ground and billowing up, lingering
+        dust(sink, x, y, z, age, seed);
+        haki(sink, x, y, z, age, seed);
+    }
+
+    /** 4.8.2: the slam's red streaks of Haki and the rocks it throws (all in the air: nothing lies on the ground). */
+    static void haki(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
         if (age < 16.0) {
             double f = age / 16.0;
             for (int k = 0; k < 32; k++) {
@@ -2306,57 +2320,64 @@ public final class MochiDraw {
                 double up = 0.6 + 2.6 * FireMesh.rand(seed, k + 80);
                 double ul = Math.sqrt(1.0 + up * up);
                 double len = (2.0 + 4.5 * FireMesh.rand(seed, k + 90)) * ease(Math.min(1.0, f * 3.0));
-                // out of the rim of the giant ball lying in it
                 double rim = BUZZ_BALL * (1.0 + 0.15 * FireMesh.rand(seed, k + 99));
                 double h = 0.2 + 1.6 * FireMesh.rand(seed, k + 98);
-                FireMesh.ray(sink, x + Math.cos(a) * rim, y + h, z + Math.sin(a) * rim, Math.cos(a) / ul, up / ul, Math.sin(a) / ul, len, 0.14 + 0.12 * FireMesh.rand(seed, k + 95), 0, 0.0,
-                    k % 5 == 0 ? 0xFFFFFF : k % 2 == 0 ? 0xE0101E : 0xB00818, 1.0 - f * f);
+                FireMesh.ray(sink, x + Math.cos(a) * rim, y + h, z + Math.sin(a) * rim, Math.cos(a) / ul, up / ul, Math.sin(a) / ul, len,
+                    0.14 + 0.12 * FireMesh.rand(seed, k + 95), 0, 0.0, k % 5 == 0 ? 0xFFFFFF : k % 2 == 0 ? 0xE0101E : 0xB00818, 1.0 - f * f);
             }
             FireMesh.ring(sink, x, y + 0.2, z, 0, 1, 0, 1.0 + 8.0 * ease(f), 0.35, 0.15, 0xFFFFFF, 0.75 * (1.0 - f));
         }
-        if (age < 30.0) {
-            double f = 1.0 - age / 30.0;
-            for (int k = 0; k < 12; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(seed, k + 150);
-                double d = (0.6 + 3.2 * FireMesh.rand(seed, k + 160)) * spread;
-                MochiArt.blob(sink, x + Math.cos(a) * d, y + 0.05, z + Math.sin(a) * d, Math.cos(a), 0, Math.sin(a), 0, 1, 0,
-                    0.12 + 0.2 * FireMesh.rand(seed, k + 170), 0.02, 0.07 + 0.08 * FireMesh.rand(seed, k + 180), 0.9, 0.3, 0, seed + 150 + k,
-                    MochiArt.HAKI_CRIMSON, f);
-            }
-        }
-        // pale dust rolling out
-        if (age < 40.0) {
-            for (int k = 0; k < 7; k++) {
-                double a = 2 * Math.PI * k / 7.0 + 0.3;
-                double d = 1.8 + 3.5 * ease(age / 20.0);
-                FireMesh.shell(sink, x + Math.cos(a) * d, y + 0.5 + 0.02 * age, z + Math.sin(a) * d, 0.8 + 0.035 * age, 0xDDD6CA, 0.5 * (1.0 - age / 40.0),
-                    0.0);
-            }
-        }
-        // rocks of the ground thrown up and falling round it, and (the owner's clip from the show) a vast field of grey rubble blocks
-        // heaved up round the blow, tilted every way, lying there
         double[] t = new double[4];
-        double fade = Math.min(1.0, (BUZZ_CRATER_LIFE - age) / 10.0);
         for (int k = 0; k < 24; k++) {
             com.hexhaki.piece.ironfist.IronArt.thrown(k, seed + 600, 9.0, 0.75, age, t);
             if (t[1] < -0.3) {
                 continue;
             }
-            com.hexhaki.piece.ironfist.IronArt.chunk(sink, x + t[0], y + 0.3 + t[1], z + t[2], 0.4 + 0.6 * FireMesh.rand(seed, k + 120), t[3], seed + k, fade);
+            com.hexhaki.piece.ironfist.IronArt.chunk(sink, x + t[0], y + 0.3 + t[1], z + t[2], 0.4 + 0.6 * FireMesh.rand(seed, k + 120), t[3], seed + k,
+                1.0);
         }
-        double heave = ease(age / 3.0);
-        for (int k = 0; k < 40; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(seed, k + 700);
-            double d = 2.0 + 7.5 * Math.sqrt(FireMesh.rand(seed, k + 710));
-            double size = (0.45 + 0.65 * FireMesh.rand(seed, k + 720)) * (1.0 - 0.35 * d / 9.5);
-            double tilt = 0.4 + 0.8 * FireMesh.rand(seed, k + 730);
-            double nx = Math.cos(a) * Math.sin(tilt);
-            double nz = Math.sin(a) * Math.sin(tilt);
-            double ny = Math.cos(tilt);
-            double ux = -Math.sin(a);
-            double uz = Math.cos(a);
-            plank(sink, x + Math.cos(a) * d, y + size * 0.6 * heave - 0.1, z + Math.sin(a) * d, ux, 0, uz, nx, ny, nz, size, size * 0.8, size * 0.45,
-                RUBBLE[k % RUBBLE.length], fade);
+    }
+
+    /** 4.8.2: the slam's dust: the colours of a cloud of earth (light to shaded). */
+    static final int[] DUST = {0xE6DFD3, 0xD6CDBE, 0xC4BAAA, 0xAEA493};
+
+    /**
+     * 4.8.2: the slam's great cloud of dust at (x, y, z) (the ground), {@code age} ticks in: a burst rolling out along the ground in a
+     * ring far round the blow, a column of cloud billowing up out of its middle and spreading, both swelling and thinning slowly away
+     * over {@link #BUZZ_CRATER_LIFE}.
+     */
+    public static void dust(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
+        if (age < 0 || age > BUZZ_CRATER_LIFE) {
+            return;
+        }
+        double life = age / BUZZ_CRATER_LIFE;
+        double fade = Math.pow(1.0 - life, 1.4);
+        if (fade < 0.08) {
+            return; // too faint to see: never drawn (the budget)
+        }
+        double grown = Math.min(age, 70.0);
+        // the burst along the ground: two rings of rolling clouds, the outer one faster and further
+        for (int ring = 0; ring < 2; ring++) {
+            int n = ring == 0 ? 9 : 11;
+            double far = ring == 0 ? 6.5 : 11.0;
+            double out = ease(Math.min(1.0, age / (ring == 0 ? 14.0 : 22.0)));
+            for (int k = 0; k < n; k++) {
+                double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 900 + ring * 40)) / n;
+                double d = 1.2 + (far - 1.2) * out * (0.8 + 0.3 * FireMesh.rand(seed, k + 910 + ring * 40));
+                double r = (1.7 + 0.8 * ring + 0.045 * grown) * (0.8 + 0.4 * FireMesh.rand(seed, k + 920 + ring * 40)) * (0.5 + 0.5 * out);
+                double rise = 0.35 * r + 0.012 * age;
+                FireMesh.shell(sink, x + Math.cos(a) * d, y + rise, z + Math.sin(a) * d, r, DUST[(k + ring) % DUST.length],
+                    0.62 * fade * Math.min(1.0, age / 2.0), 0.0);
+            }
+        }
+        // the column billowing up out of the middle, spreading as it climbs
+        for (int k = 0; k < 7; k++) {
+            double a = 2 * Math.PI * FireMesh.rand(seed, k + 960);
+            double h = (1.0 + 7.0 * FireMesh.rand(seed, k + 970)) * ease(Math.min(1.0, age / 30.0));
+            double d = (0.5 + 2.2 * FireMesh.rand(seed, k + 980)) * (0.6 + 0.4 * ease(age / 30.0));
+            double r = (1.8 + 0.05 * grown) * (0.75 + 0.5 * FireMesh.rand(seed, k + 990));
+            FireMesh.shell(sink, x + Math.cos(a) * d, y + 0.6 + h, z + Math.sin(a) * d, r, DUST[k % DUST.length], 0.55 * fade * Math.min(1.0, age / 3.0),
+                0.0);
         }
     }
 

@@ -867,7 +867,8 @@ public final class DragonTests {
             }
         }
         // 3.6.6: Scorching Buzz Cut: its fire over Buzz Cut's heaviest (the wheel at speed, the whirl, the column, the ball, the slam)
-        for (int t = 0; t <= (int) com.hexhaki.piece.mochi.MochiDraw.BUZZ_END; t++) {
+        // 4.8.2: the slam's blast from the slam on (the long whirl and the blast never at once), to the blast's end
+        for (int t = 0; t <= com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM + (int) com.hexhaki.piece.mochi.MochiDraw.BUZZ_CRATER_LIFE; t++) {
             count[0] = 0;
             com.hexhaki.piece.mochi.MochiDraw.buzzWheel(sink, 0, -0.3, 6.0, 0, 1, t * 0.9, 1.0, 1.0, t, 3);
             com.hexhaki.piece.mochi.MochiV2.scorchWheel(sink, 0, -0.3, 6.0, 0, 1, t * 0.9, 1.0, 1.0, t, 3);
@@ -880,8 +881,8 @@ public final class DragonTests {
             com.hexhaki.piece.mochi.MochiDraw.buzzVortex(sink, 0, -1.6, 8.0, Math.atan2(sArm[5], sArm[3]), sArm[6], 1.0);
             com.hexhaki.piece.mochi.MochiV2.scorchWhirl(sink, 0, -1.6, 8.0, Math.atan2(sArm[5], sArm[3]), sArm[6], 1.0, t, 5);
             com.hexhaki.piece.mochi.MochiV2.scorchColumn(sink, 0, -1.6, 8.0, 6.5, 1.0, t, 6);
-            com.hexhaki.piece.mochi.MochiDraw.buzzCrater(sink, 0, -1.6, 14.0, t, 7);
-            com.hexhaki.piece.mochi.MochiV2.scorchCrater(sink, 0, -1.6, 14.0, t, 8);
+            com.hexhaki.piece.mochi.MochiDraw.buzzCrater(sink, 0, -1.6, 14.0, t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 7);
+            com.hexhaki.piece.mochi.MochiV2.scorchCrater(sink, 0, -1.6, 14.0, t - com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 8);
             check(count[0], finite[0], "Scorching Buzz Cut (every piece at once)", t);
         }
         // 3.6.6: Grilled Lance: every tick of its charge, its flight, and everything where it strikes (both blasts), near and far
