@@ -867,7 +867,7 @@ public final class MochiMoves {
         } else if (slot == MochiKit.MUDDLE.slot()) {
             muddle(player, s, now);
         } else if (slot == MochiKit.LOTUS.slot()) {
-            lotus(player, s, now);
+            claw(player, s, now); // 4.8.2: the claw in Lotus Mochi Combo's place
         } else if (slot == MochiKit.CHESTNUT.slot()) {
             chestnut(player, s, now);
         } else if (slot == MochiKit.ANEMONE.slot()) {
@@ -1065,6 +1065,29 @@ public final class MochiMoves {
         if (!ItoMoves.ready(player, MochiKit.MUDDLE)) {
             return;
         }
+        ItoMoves.cool(player, MochiKit.MUDDLE, 240);
+        // 3.6.3 (the reference's beats: MochiDraw.MUDDLE_*): the charge with the arms out, the dive, the splash at MUDDLE_START
+        s.busyUntil = now + MochiDraw.MUDDLE_START + 14;
+        int seed = ++seeds;
+        animate(player, "mochi_muddle");
+        sound(player, ItoMoves.chest(player), MochiSounds.INFLATE, 0.8F, 0.8F);
+        later(player, MochiDraw.MUDDLE_START - 4, () -> {
+            Vec3 f = ItoMoves.flat(player);
+            Vec3 from = grounded(player, player.m_20182_());
+            // drawn from 4 ticks before the splash (the dough engulfing the user)
+            fx(player, MUDDLE, seed, from, f, 0, 0, MochiDraw.MUDDLE_LENGTH, (int) MochiDraw.MUDDLE_LIE + 4);
+            later(player, 4, () -> {
+                sound(player, from, MochiSounds.SQUISH, 1.3F, 0.7F);
+                LIVE.add(new Muddle((ServerLevel) player.m_9236_(), player, from, f, now(player)));
+            });
+        });
+    }
+
+    /** 4.8.2: C (the owner: "this is a replacement for the Lotus"): the claw. */
+    static void claw(ServerPlayer player, State s, long now) {
+        if (!ItoMoves.ready(player, MochiKit.LOTUS)) {
+            return;
+        }
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
@@ -1079,7 +1102,7 @@ public final class MochiMoves {
             (int) Math.floor(ground.f_82481_))).m_60819_().m_76178_()) {
             return; // no floor under it, or under water
         }
-        ItoMoves.cool(player, MochiKit.MUDDLE, 240);
+        ItoMoves.cool(player, MochiKit.LOTUS, 240);
         s.busyUntil = now + 8;
         boolean coat = coated(player);
         int seed = ++seeds;
