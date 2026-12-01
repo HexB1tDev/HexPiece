@@ -135,7 +135,20 @@ def bluebird():
     ], "Tori Tori, Model: Phoenix: Bluebird let go: both arms thrust out after the ball.", PARTS)
 
 
+def glide():
+    # 4.8.2 (the owner: "fly in a badass way with it"): the human's flight (server/PhoenixMoves.fly): the arms (the wings) spread wide,
+    # beating slowly, the body leaning into the flight; 40 ticks, played again every 40 while they fly
+    import math
+    beats = [(0, "linear", WINGS)]
+    for t in range(4, 41, 4):
+        f = math.sin(t / 40.0 * 2.0 * math.pi * 2.0)
+        beats.append((t, "inoutsine", p(WINGS, rightArm={"roll": WINGS["rightArm"]["roll"] + 14 * f},
+                                        leftArm={"roll": WINGS["leftArm"]["roll"] - 14 * f}, body={"bend": 10})))
+    write_parts("phoenix_glide", 40, beats, "Tori Tori, Model: Phoenix: flying as a human: the arms spread as wings, beating slowly.", PARTS)
+
+
 def main():
+    glide()
     write_parts("phoenix_form", 40, [
         (0, "linear", REST),
         (10, "outsine", LEVEL),

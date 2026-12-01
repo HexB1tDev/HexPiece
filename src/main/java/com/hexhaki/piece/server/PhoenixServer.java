@@ -157,6 +157,9 @@ public final class PhoenixServer {
 
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer flyer) {
+            PhoenixMoves.flightTick(flyer); // 4.8.2: the human's flight
+        }
         if (event.phase != TickEvent.Phase.END || STATES.isEmpty() || !(event.player instanceof ServerPlayer player)) {
             return;
         }

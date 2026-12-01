@@ -1220,7 +1220,74 @@ public final class PhoenixMoves {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------ flight (4.8.2)
+
+    /**
+     * 4.8.2 (the owner: "Whenever a player starts like double clicks like space, they should start forming and transforming their arms ...
+     * and like fly in a badass way with it"): the human's flight, toggled by jump pressed twice (client/FruitKeyN, ability
+     * {@link #FLY_ABILITY}): the arms burn into the phoenix's wings, spread while they fly (sprinting doubles the speed: the game's own
+     * flight), ended by jump twice again or by landing. Never in the whole phoenix (it has its own flight) nor while it changes.
+     */
+    public static final int FLY_ABILITY = 42;
+    static final float FLY_SPEED = 0.11F;
+    static final java.util.Set<UUID> FLYING = new java.util.HashSet<>();
+
+    static void flight(ServerPlayer player) {
+        if (PhoenixServer.phase(player) != PhoenixForm.HUMAN || player.m_20159_()) {
+            return;
+        }
+        if (!FLYING.contains(player.m_20148_())) {
+            fly(player, true); // ended by the game's own jump twice or by landing (flightTick)
+        }
+    }
+
+    static void fly(ServerPlayer player, boolean on) {
+        net.minecraft.world.entity.player.Abilities a = player.m_150110_();
+        if (on) {
+            FLYING.add(player.m_20148_());
+            a.f_35936_ = true;
+            a.f_35935_ = true;
+            a.m_35943_(FLY_SPEED);
+            player.m_6885_();
+            player.m_20256_(player.m_20184_().m_82520_(0.0, 0.45, 0.0));
+            player.f_19864_ = true;
+            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_SPREAD, 40);
+            ItoMoves.animate(player, "phoenix_glide");
+            sound(player, player.m_20182_(), UoSounds.EXPLODE, 0.5F, 1.6F);
+        } else {
+            FLYING.remove(player.m_20148_());
+            if (!player.m_7500_() && !player.m_5833_()) {
+                a.f_35936_ = false;
+                a.f_35935_ = false;
+            }
+            a.m_35943_(0.05F);
+            player.m_6885_();
+            fx(player, WINGS, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
+            ItoMoves.animate(player, "phoenix_unform"); // the arms let down
+        }
+    }
+
+    /** Each tick of a flying human: the wings kept spread (sent again every second), the flight ended once they stop flying or land. */
+    static void flightTick(ServerPlayer player) {
+        if (FLYING.isEmpty() || !FLYING.contains(player.m_20148_())) {
+            return;
+        }
+        if (!player.m_6084_() || PhoenixServer.phase(player) != PhoenixForm.HUMAN || !player.m_150110_().f_35935_) {
+            fly(player, false);
+            return;
+        }
+        if (player.f_19797_ % 20 == 0) {
+            fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_SPREAD, 40);
+        }
+        if (player.f_19797_ % 40 == 0) {
+            ItoMoves.animate(player, "phoenix_glide"); // the wings spread, beating
+        }
+    }
+
     static void forget(ServerPlayer player) {
+        if (FLYING.contains(player.m_20148_())) {
+            fly(player, false);
+        }
         State s = STATES.remove(player.m_20148_());
         if (s != null && s.move != null) {
             fx(player, ACT, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);

@@ -71,6 +71,8 @@ public final class PhoenixKit extends FruitKit {
         if (kind == 0 && ability == FORM.slot()) {
             PhoenixMoves.forget(player);
             PhoenixServer.toggle(player);
+        } else if (kind == 0 && ability == PhoenixMoves.FLY_ABILITY) {
+            PhoenixMoves.flight(player); // 4.8.2: jump twice: the arms into wings, flying
         } else if (kind == 0) {
             PhoenixMoves.press(player, ability);
         } else if (kind == 1) {
