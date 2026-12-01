@@ -214,7 +214,9 @@ public final class ConquerorClash {
     /** 4.6.5: a clip of the clash's on a party (a player's through the original's animations; Shanks's on his model). */
     static void clip(LivingEntity party, String name, int fade) {
         if (party instanceof ServerPlayer player) {
-            ConquerorRelease.clashClip(player, name, fade);
+            // the owner (after 4.8.2): with a weapon (anything) in hand the clash moves the body and the legs only, the arms left to the
+            // blade's own animations (the clips' _armed copies: tools/clash_armed_clips.py)
+            ConquerorRelease.clashClip(player, player.m_21205_().m_41619_() ? name : name + "_armed", fade);
         } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
             shanks.clip(com.hexhaki.piece.npc.ShanksRules.clip(name));
         }

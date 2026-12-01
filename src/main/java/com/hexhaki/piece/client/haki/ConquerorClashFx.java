@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -223,6 +224,118 @@ public final class ConquerorClashFx {
             // bursts out of the bubble's skin after its heart's: the centre's explosion and the one on the loser only
         }
     }
+
+    // ------------------------------------------------------------------------------------------------------ after 4.8.2 (the owner's list)
+
+    /**
+     * The owner: "the player in the entity or other player that are clashing ... their bodies should be rotated towards the sphere that is
+     * forming, so that they shouldn't be able to move their body. They can look around, but their head does not move, and the body
+     * neither": while a clash holds, both of its bodies (players and NPCs) are drawn turned to the bubble's heart, their heads with them,
+     * level, whatever they look at; only this frame's drawing (put back as soon as the body is drawn: the look itself is untouched).
+     */
+    private static final java.util.Map<LivingEntity, float[]> TURNED = new java.util.IdentityHashMap<>();
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void faceHeart(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        if (ENTRIES.isEmpty() || event.isCanceled()) {
+            return;
+        }
+        LivingEntity body = event.getEntity();
+        int id = body.m_19879_();
+        for (Entry e : ENTRIES.values()) {
+            S2CConquerorClash m = e.last;
+            if (m == null || e.endAt >= 0 || m.a() != id && m.b() != id) {
+                continue;
+            }
+            Vec3 heart = middle(m);
+            float yaw = (float) Math.toDegrees(Math.atan2(-(heart.f_82479_ - body.m_20185_()), heart.f_82481_ - body.m_20189_()));
+            TURNED.put(body, new float[] {body.f_20883_, body.f_20884_, body.f_20885_, body.f_20886_, body.m_146909_(), body.f_19860_});
+            body.f_20883_ = yaw;
+            body.f_20884_ = yaw;
+            body.f_20885_ = yaw;
+            body.f_20886_ = yaw;
+            body.m_146926_(0.0F);
+            body.f_19860_ = 0.0F;
+            return;
+        }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void faceBack(net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+        if (TURNED.isEmpty()) {
+            return;
+        }
+        LivingEntity body = event.getEntity();
+        float[] was = TURNED.remove(body);
+        if (was != null) {
+            body.f_20883_ = was[0];
+            body.f_20884_ = was[1];
+            body.f_20885_ = was[2];
+            body.f_20886_ = was[3];
+            body.m_146926_(was[4]);
+            body.f_19860_ = was[5];
+        }
+    }
+
+    /**
+     * The owner: "during a clash of wills ... the screen should lightly shake, but for the both users that are clashing, it should like
+     * shake quite a bit, but just enough so that like you can feel it, so that you can show power. For anyone nearby, like it shakes a bit
+     * more than the users ... Make sure that none of that moves ... not the bar of the M1 spam thing": the view itself turned a little
+     * (ViewportEvent's roll and pitch: the world drawn shaken, the HUD and the clash's bar never), for the two {@link #SHAKE_PARTY}
+     * degrees, for anyone near {@link #SHAKE_NEAR} fading out by {@link #SHAKE_REACH} blocks; harder as the bubble swells and in the
+     * moment it explodes.
+     */
+    @SubscribeEvent
+    public static void shake(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        if (ENTRIES.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ == null || minecraft.f_91073_ == null) {
+            return;
+        }
+        int self = minecraft.f_91074_.m_19879_();
+        Vec3 me = minecraft.f_91074_.m_20182_();
+        double t = minecraft.f_91073_.m_46467_() + event.getPartialTick();
+        double amp = 0.0;
+        for (Entry e : ENTRIES.values()) {
+            S2CConquerorClash m = e.last;
+            if (m == null) {
+                continue;
+            }
+            double after = e.endAt >= 0 ? t - e.endAt : -1.0;
+            if (after > 14.0) {
+                continue;
+            }
+            double a;
+            if (m.a() == self || m.b() == self) {
+                a = SHAKE_PARTY;
+            } else {
+                double d = me.m_82554_(middle(m));
+                if (d > SHAKE_REACH) {
+                    continue;
+                }
+                a = SHAKE_NEAR * (1.0 - 0.75 * d / SHAKE_REACH);
+            }
+            double swell = e.won != 0 && e.wonAt >= 0 ? ClashFinale.swell(t - e.wonAt) : 0.0;
+            a *= 1.0 + 0.6 * swell;
+            if (after >= 0.0) {
+                a *= 2.2 * (1.0 - after / 14.0); // the explosion's jolt, dying away
+            }
+            amp = Math.max(amp, a);
+        }
+        if (amp > 0.0) {
+            double roll = amp * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 6.7 + 1.1));
+            double pitch = amp * 0.55 * (Math.sin(t * 3.7 + 0.4) + 0.4 * Math.sin(t * 8.3));
+            event.setRoll(event.getRoll() + (float) roll);
+            event.setPitch(Math.max(-90.0F, Math.min(90.0F, event.getPitch() + (float) pitch)));
+        }
+    }
+
+    /** The shake's size (degrees) for the two in the clash and for those near it, and how far it reaches (blocks). */
+    static final double SHAKE_PARTY = 0.9;
+    static final double SHAKE_NEAR = 1.1;
+    static final double SHAKE_REACH = 48.0;
 
     /** The clash this client's player is in, or null. */
     static Entry mine() {

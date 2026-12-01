@@ -504,3 +504,7 @@ M net/minecraft/world/entity/PathfinderMob m_6453_ (DDDFFIZ)V   # [srg] lerpTo, 
 # --- 4.6.3: the full forms flash red when hurt (client/FormHurt) ----------------------------------------------------------------------------
 F net/minecraft/world/entity/LivingEntity f_20916_ I   # [srg] hurtTime: joined.tsrg bfz "aL  f_20916_"; intermediary FIELD bfz I field_6235 (yarn hurtTime)
 F net/minecraft/world/entity/LivingEntity f_20919_ I   # [srg] deathTime: joined.tsrg bfz "aN  f_20919_"; intermediary FIELD bfz I field_6213 (yarn deathTime)
+
+# --- after 4.8.2: the clash's cut-in picture with no weapons (client/haki/ClashPortrait sets the hands' items aside for the picture) ---
+F net/minecraft/world/entity/EquipmentSlot MAINHAND Lnet/minecraft/world/entity/EquipmentSlot;   # [srg] joined.tsrg bfo C_516_ "a MAINHAND 20724" (enum constants keep their names; bfo = EquipmentSlot as CHEST is proven in verify/hexghoul-allowlist.txt)
+F net/minecraft/world/entity/EquipmentSlot OFFHAND Lnet/minecraft/world/entity/EquipmentSlot;   # [srg] joined.tsrg bfo C_516_ "b OFFHAND 20725"

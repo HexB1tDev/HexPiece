@@ -64,6 +64,9 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
     @Override
     public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                         float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (com.hexhaki.piece.client.haki.ClashPortrait.hiding()) {
+            return; // the clash's cut-in picture shows no weapons (the owner, after 4.8.2)
+        }
         try {
             Katana katana = SwordClient.katana(player.m_19879_());
             if (katana == null || player.m_20145_()) {

@@ -88,6 +88,10 @@ public final class Tumbles {
             return;
         }
         ClientLevel level = Minecraft.m_91087_().f_91073_;
+        // the owner (after 4.8.2): one's own body stunned by the Conqueror's Haki: the view dazed (heavy lids, slow blinks)
+        if (Minecraft.m_91087_().f_91074_ != null && message.id() == Minecraft.m_91087_().f_91074_.m_19879_()) {
+            com.hexhaki.piece.client.haki.DazeBlink.stunned(message.down());
+        }
         double length = Math.hypot(message.dx(), message.dz());
         if (level == null || length < 1.0E-4) {
             return;

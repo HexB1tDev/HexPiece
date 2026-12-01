@@ -54,6 +54,9 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
     @Override
     public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                         float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (com.hexhaki.piece.client.haki.ClashPortrait.hiding()) {
+            return; // the clash's cut-in picture shows no weapons (the owner, after 4.8.2)
+        }
         try {
             Gun gun = GunClient.gun(player.m_19879_());
             if (gun == null || player.m_20145_() || FirstPersonMode.isFirstPersonPass()) {

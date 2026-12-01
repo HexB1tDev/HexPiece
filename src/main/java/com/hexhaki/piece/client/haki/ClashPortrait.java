@@ -12,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
  * colour round it (the model drawn in their colour a little out each way behind it), turned a touch away. Friendly: in full light, a
  * warm glow round it, turned a touch toward the hand held out.
  */
-final class ClashPortrait {
+public final class ClashPortrait {
     private ClashPortrait() {
     }
 
@@ -27,6 +27,30 @@ final class ClashPortrait {
             // 4.6.5: drawn 1.7 times a figure's height (client/npc/SeaFighterRenderer): brought to a player's size in the band
             scale = Math.max(1, Math.round(scale / com.hexhaki.piece.client.npc.SeaFighterRenderer.SHANKS_HEIGHT));
         }
+        // the owner (after 4.8.2: "the images on the screen ... make sure that the weapons don't appear"): the hands' items set aside for
+        // the picture (and the drawn blades and guns skip it: SwordLayer, GunLayer ask hiding()), put back the same frame
+        net.minecraft.world.item.ItemStack main = who.m_6844_(net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        net.minecraft.world.item.ItemStack off = who.m_6844_(net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+        HIDING = true;
+        who.m_8061_(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.f_41583_);
+        who.m_8061_(net.minecraft.world.entity.EquipmentSlot.OFFHAND, net.minecraft.world.item.ItemStack.f_41583_);
+        try {
+            figure(graphics, who, x, feet, scale, x0, y0, x1, y1, look, color);
+        } finally {
+            who.m_8061_(net.minecraft.world.entity.EquipmentSlot.MAINHAND, main);
+            who.m_8061_(net.minecraft.world.entity.EquipmentSlot.OFFHAND, off);
+            HIDING = false;
+        }
+    }
+
+    /** True while the cut-in's picture is drawn (the weapons' own layers draw nothing then). */
+    private static boolean HIDING;
+
+    public static boolean hiding() {
+        return HIDING;
+    }
+
+    static void figure(GuiGraphics graphics, LivingEntity who, int x, int feet, int scale, int x0, int y0, int x1, int y1, int look, int color) {
         boolean dark = look == ClashFinale.DARK;
         float turn = dark ? 16.0F : -20.0F;
         float r = ((color >> 16) & 255) / 255.0F;
