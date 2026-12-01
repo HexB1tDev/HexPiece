@@ -1,0 +1,109 @@
+diff --git a/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java b/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
+index 1b92be0..2115e25 100644
+--- a/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
++++ b/src/main/java/com/hexhaki/piece/itsumade/ItsuForm.java
+@@ -239,6 +239,7 @@ public final class ItsuForm {
+         final float[] shankLen = new float[2];
+ 
+         public Shape(DragonModel m) {
++            hairBack(m); // before anything reads the model: the hair's shape and bones moved behind the face, onto the crown
+             this.root = m.bone("Body.Root");
+             this.spine = m.bone("Spine.01");
+             this.chest = m.bone("Chest");
+@@ -2949,6 +2950,96 @@ public final class ItsuForm {
+         return clamp((1.0F - r) * 0.3F + band * band * band * 0.5F * (0.3F + 0.7F * r));
+     }
+ 
++    /**
++     * The owner's target (an anime frame: long straight golden hair hanging straight down from the top and the back half of the head,
++     * behind the eye, the whole face clear, to the upper chest; "it's not meant to fucking drape to the ground"; "the hair is meant to
++     * be up, like moved up into the head"): the mane as modelled hangs round the face from the temples. Its shape and its bones together
++     * (in memory: the owner's file is never changed; every bind of this model is unturned, so a bone's rest place is minus its bind's
++     * move) are moved back behind the eye (front to back drawn toward the back of the head to {@link #HAIR_BACK} of its depth), its top
++     * up to the crown, its length {@link #HAIR_KEEP} of what it was; it hangs as before. Once a model ({@link #RESHAPED}).
++     */
++    static void hairBack(DragonModel m) {
++        synchronized (RESHAPED) {
++            if (!RESHAPED.add(m)) {
++                return;
++            }
++        }
++        float crown = -Float.MAX_VALUE;
++        float top = -Float.MAX_VALUE;
++        float rear = Float.MAX_VALUE;
++        for (DragonModel.Part part : m.parts) {
++            boolean head = part.name.startsWith("Painted Head");
++            boolean hair = hairPart(part.name);
++            for (int v = 0; (head || hair) && v < part.vertices(); v++) {
++                if (head) {
++                    crown = Math.max(crown, part.pos[v * 3 + 1]);
++                } else {
++                    top = Math.max(top, part.pos[v * 3 + 1]);
++                    rear = Math.min(rear, part.pos[v * 3]);
++                }
++            }
++        }
++        if (crown == -Float.MAX_VALUE || top == -Float.MAX_VALUE) {
++            return;
++        }
++        float to = crown + HAIR_OVER;
++        for (DragonModel.Part part : m.parts) {
++            if (!hairPart(part.name)) {
++                continue;
++            }
++            for (int v = 0; v < part.vertices(); v++) {
++                part.pos[v * 3] = rear + (part.pos[v * 3] - rear) * HAIR_BACK;
++                part.pos[v * 3 + 1] = to - (top - part.pos[v * 3 + 1]) * HAIR_KEEP;
++                float nx = part.nrm[v * 3] / HAIR_BACK;
++                float ny = part.nrm[v * 3 + 1] / HAIR_KEEP;
++                float nz = part.nrm[v * 3 + 2];
++                float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
++                if (l > 1.0E-6F) {
++                    part.nrm[v * 3] = nx / l;
++                    part.nrm[v * 3 + 1] = ny / l;
++                    part.nrm[v * 3 + 2] = nz / l;
++                }
++            }
++        }
++        int n = m.bones();
++        float[] x = new float[n];
++        float[] y = new float[n];
++        boolean[] moved = new boolean[n];
++        for (int b = 0; b < n; b++) {
++            x[b] = -m.inverseBind[b * 12 + 3];
++            y[b] = -m.inverseBind[b * 12 + 7];
++            String name = m.names[b];
++            if (name.startsWith("Mane.Sway") || name.startsWith("Lock.")) {
++                moved[b] = true;
++                x[b] = rear + (x[b] - rear) * HAIR_BACK;
++                y[b] = to - (top - y[b]) * HAIR_KEEP;
++            }
++        }
++        for (int b = 0; b < n; b++) {
++            if (!moved[b]) {
++                continue;
++            }
++            int p = m.parent[b];
++            m.inverseBind[b * 12 + 3] = -x[b];
++            m.inverseBind[b * 12 + 7] = -y[b];
++            m.restT[b * 3] = x[b] - (p < 0 ? 0.0F : x[p]);
++            m.restT[b * 3 + 1] = y[b] - (p < 0 ? 0.0F : y[p]);
++        }
++    }
++
++    /** The mane's own parts (its undercoat, its locks, the locks framing the face, their carved strands and lights). */
++    static boolean hairPart(String name) {
++        return name.startsWith("Mane") || name.startsWith("Deep mane lock") || name.startsWith("Surface mane lock")
++            || name.startsWith("Beard framing sickle") || name.startsWith("Carved flowing mane striae") || name.startsWith("Fine bronze strand");
++    }
++
++    /** The hair's depth kept front to back (behind the eye), its length kept, how far over the crown its top sits (model units). */
++    static final float HAIR_BACK = 0.38F;
++    static final float HAIR_KEEP = 0.9F;
++    static final float HAIR_OVER = 0.05F;
++    /** The models whose hair has been moved (each once). */
++    static final java.util.Set<DragonModel> RESHAPED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
++
+     /** 4.0.9: the black fire's heat colour (r, g, b added at full heat): a deep violet glow running along its tongues. */
+     public static final float[] RIBBON_GLOW = {0.26F, 0.05F, 0.40F};
+ 

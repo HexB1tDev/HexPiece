@@ -1074,7 +1074,10 @@ OPEN (the owner's Itsumade list, in this order of what is left): THE HAIR (two t
 crown, docs/handoff/itsumade-hair-rejected.patch, "That's even worse"): the owner's reference is long straight chestnut hair from the
 crown, parted in the middle, falling down both sides of the face to the chest, smooth, hugging the head; the owner's mane mesh (locks
 from the temples, choppy, orange) cannot be squashed into it: build new hair geometry after the reference (or ask for the model's hair
-redone). The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
+redone). A THIRD TRY waits for the owner's word (docs/handoff/itsumade-hair-try3.patch, not applied: ItsuForm.hairBack moves the
+mane's shape and bones behind the eye (HAIR_BACK 0.38 of its depth), its top onto the crown, 0.9 of its length, hanging as before; the
+render sent to the owner: the face clear, the hair falling behind it to the chest; a few strands still over the cheek on the far side,
+the locks faceted as modelled, a little more orange than the target): apply it with git apply once they approve. The arch's shape "broken on the right side" (not seen in previews: render from the owner's angles); the fast flight's head
 "doesn't look menacing" (neck stretched, head low and level, beak forward); the tail jittering in flight; the Yokai Beam's first person
 (the beam not seen, the camera at a player's height: do it as the dragon's camera); the bow move becomes Devil Embers (dozens of small
 fireballs straight from the open mouth where it looks, burn and damage, no explosion; the roar gone); Thy Death: better lightning,
