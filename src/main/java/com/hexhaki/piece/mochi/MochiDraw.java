@@ -639,6 +639,99 @@ public final class MochiDraw {
     }
 
     /**
+     * 4.8.2: Mochi Muddle's sheet of dough on the ground at (x, y, z) (the user's feet), flowing out along (wx, wz) (flat, unit),
+     * {@code age} ticks from the splash: one smooth surface lying on the ground (thickest down its middle, thinning to nothing at its
+     * edges): a pool round the user, a mound at first that flattens; from MUDDLE_RUN a tongue of it flowing out ahead at MUDDLE_SPEED, its
+     * front rounded with a thicker lip rolling ahead of it, its sides softly wavy, widening a little after the front has passed.
+     */
+    static void muddleSheet(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, int seed, double fade) {
+        double pool = ease(age / 5.0);
+        if (pool < 0.02 || fade < 0.02) {
+            return;
+        }
+        double px = -wz;
+        double pz = wx;
+        double reach = muddleReach(age);
+        double back = -MUDDLE_POOL * pool;
+        double end = Math.max(reach, MUDDLE_POOL * pool);
+        int nu = Math.min(48, (int) Math.ceil((end - back) / 0.3) + 1);
+        int nv = 12;
+        double[] xyz = new double[12];
+        int[] argb = new int[4];
+        double[] at = new double[4];
+        for (int i = 0; i < nu; i++) {
+            for (int j = 0; j < nv; j++) {
+                for (int c = 0; c < 4; c++) {
+                    int ii = i + (c == 1 || c == 2 ? 1 : 0);
+                    int jj = j + (c >= 2 ? 1 : 0);
+                    double u = back + (end - back) * ii / nu;
+                    double t = -1.0 + 2.0 * jj / nv;
+                    sheetPoint(u, Math.sin(Math.PI * 0.5 * t), age, seed, pool, reach, fade, at);
+                    double v = at[0];
+                    xyz[c * 3] = x + wx * u + px * v;
+                    xyz[c * 3 + 1] = y + 0.02 + at[1];
+                    xyz[c * 3 + 2] = z + wz * u + pz * v;
+                    // its slope across (at[2]) and along (at[3]) make its normal
+                    double nx = -(wx * at[3] + px * at[2]);
+                    double nz = -(wz * at[3] + pz * at[2]);
+                    double nl = Math.sqrt(nx * nx + 1.0 + nz * nz);
+                    argb[c] = MochiArt.shade(xyz[c * 3], xyz[c * 3 + 1], xyz[c * 3 + 2], nx / nl, 1.0 / nl, nz / nl, MochiArt.MOCHI, 1.0);
+                }
+                sink.quad(xyz, argb);
+            }
+        }
+    }
+
+    /**
+     * 4.8.2: the Muddle sheet's point {@code u} along and {@code s} across (-1 to 1, edge to edge): into out (its offset across, its
+     * height over the ground, its slope across, its slope along).
+     */
+    static double[] sheetPoint(double u, double s, double age, int seed, double pool, double reach, double fade, double[] out) {
+        double h0 = sheetHalf(u, age, seed, pool, reach);
+        double h = sheetHeight(u, s, age, pool, reach, fade);
+        out[0] = s * h0;
+        out[1] = h;
+        double e = 0.05;
+        double hw = Math.max(0.05, h0);
+        // across: the height's change per block sideways; along: per block forward (the edge moving with it)
+        out[2] = (sheetHeight(u, Math.min(1.0, s + e), age, pool, reach, fade) - sheetHeight(u, Math.max(-1.0, s - e), age, pool, reach, fade))
+            / (2.0 * e * hw);
+        out[3] = (sheetHeight(u + e, s, age, pool, reach, fade) - sheetHeight(u - e, s, age, pool, reach, fade)) / (2.0 * e);
+        return out;
+    }
+
+    /** 4.8.2: the Muddle sheet's half width {@code u} along: the round pool, the tongue flowing out, its rounded front. */
+    static double sheetHalf(double u, double age, int seed, double pool, double reach) {
+        double r = MUDDLE_POOL * pool;
+        double round = u * u < r * r ? Math.sqrt(r * r - u * u) : 0.0;
+        double run = 0.0;
+        if (u >= 0.0 && u <= reach) {
+            // widening a little once the front has passed
+            double since = age - MUDDLE_RUN - u / MUDDLE_SPEED;
+            run = muddleWidth(u) * 0.5 * (0.6 + 0.4 * smooth(since / 14.0));
+            double front = Math.min(1.4, run);
+            if (u > reach - front) {
+                double f = (u - (reach - front)) / front;
+                run *= Math.sqrt(Math.max(0.0, 1.0 - f * f));
+            }
+        }
+        double half = Math.max(round, run);
+        // its sides softly wavy, as a liquid's edge
+        return half * (1.0 + 0.08 * Math.sin(u * 1.9 + seed) + 0.05 * Math.sin(u * 4.3 + seed * 1.7));
+    }
+
+    /** 4.8.2: the Muddle sheet's height {@code u} along, {@code s} across (thinning to nothing at its edges). */
+    static double sheetHeight(double u, double s, double age, double pool, double reach, double fade) {
+        double lens = Math.sqrt(Math.max(0.0, 1.0 - s * s));
+        // a mound round the user's legs at first, flattening; the lip rolling ahead at the front while it flows; a faint ripple
+        double mound = 0.42 * (1.0 - smooth((age - 12.0) / 10.0)) * Math.exp(-u * u / 1.2);
+        double flowing = reach > 0.0 && reach < MUDDLE_LENGTH ? 1.0 : 0.45;
+        double lip = reach > 0.0 ? 0.12 * flowing * Math.exp(-(reach - 0.45 - u) * (reach - 0.45 - u) / 0.25) : 0.0;
+        double ripple = 0.012 * Math.sin(u * 4.0 - age * 0.35);
+        return (0.07 + mound + lip + ripple) * lens * fade * pool;
+    }
+
+    /**
      * Mochi Muddle (X): its splash at (x, y, z) (the ground at the user's feet) and the puddle running from it along (wx, wz) (flat,
      * unit); {@code age} ticks from the splash (from -4: the dough engulfing the user just before it).
      */
@@ -696,48 +789,12 @@ public final class MochiDraw {
                 MochiArt.cone(sink, bx, y + 0.05, bz, bx + Math.cos(a) * h * 0.6, y + h, bz + Math.sin(a) * h * 0.6, 0.16, MochiArt.MOCHI);
             }
         }
-        // ---- the pool round the user (frames 56 to 66): a thick mound round their legs at first, flattening into the puddle
-        double pool = ease(age / 5.0) * fade;
-        double mound = 1.0 - smooth((age - 12.0) / 10.0);
-        if (pool > 0.02) {
-            MochiArt.blob(sink, x, y + 0.06, z, wx, 0, wz, 0, 1, 0, MUDDLE_POOL * pool, (0.14 + 0.45 * mound) * pool, MUDDLE_POOL * 0.9 * pool, 0.85,
-                0.35, age, seed + 5, MochiArt.MOCHI, 1.0);
-            if (mound > 0.05) {
-                MochiArt.blob(sink, x, y + 0.3 * mound, z, wx, 0, wz, 0, 1, 0, 0.9, 0.6 * mound, 0.8, 0.7, 0.4, age, seed + 6, MochiArt.MOCHI, 1.0);
-            }
-        }
-        // ---- the puddle running out ahead (frames 70 to 82), spreading wider (to 128)
-        double reach = muddleReach(age);
-        int n = (int) Math.ceil(reach / 1.1);
-        for (int k = 1; k <= n; k++) {
-            double d = Math.min(reach, k * 1.1);
-            double front = Math.max(0.0, 1.0 - (reach - d) / 1.8);
-            double w = muddleWidth(d) * (0.75 + 0.25 * smooth((age - MUDDLE_RUN - d / MUDDLE_SPEED) / 12.0));
-            double wob = (FireMesh.rand(seed, k + 80) - 0.5) * w * 0.25;
-            double h = (0.1 + 0.16 * front) * fade;
-            MochiArt.blob(sink, x + wx * d + px * wob, y + 0.05, z + wz * d + pz * wob, wx, 0, wz, 0, 1, 0, 0.8, h, w * 0.5, 0.85, 0.3, age,
-                seed + 100 + k, MochiArt.MOCHI, 1.0);
-        }
-        // ---- the spiky splashed edges (frames 100 to 128): flat spikes of dough radiating out from the puddle's rim, like spilled paint
+        // ---- 4.8.2 (the owner: "The mat that it leaves on the floor, it's very unrealistic the way it spreads ... The mats should spread
+        // more realistically, like on the floor"): no separate lumps nor spikes any more: one sheet of dough flowing out over the ground
+        // as a thick liquid does (muddleSheet)
         double spread = smooth((age - 4.0) / 10.0) * fade;
-        int spikes = 36;
-        for (int k = 0; k < spikes && spread > 0.02; k++) {
-            double t = FireMesh.rand(seed, k + 200);
-            double along = -MUDDLE_POOL * 0.6 + t * (MUDDLE_POOL * 0.6 + Math.max(0.5, reach));
-            if (along > MUDDLE_POOL * 0.6 && along > reach) {
-                continue;
-            }
-            double side = k % 2 == 0 ? 1.0 : -1.0;
-            double half = along < MUDDLE_POOL * 0.6 ? MUDDLE_POOL * 0.85 : muddleWidth(along) * 0.45;
-            double out = (0.5 + 1.3 * FireMesh.rand(seed, k + 210)) * spread;
-            double ox = x + wx * along + px * side * (half + out * 0.5);
-            double oz = z + wz * along + pz * side * (half + out * 0.5);
-            double ang = (FireMesh.rand(seed, k + 220) - 0.5) * 0.9;
-            double dx = px * side * Math.cos(ang) + wx * Math.sin(ang);
-            double dz = pz * side * Math.cos(ang) + wz * Math.sin(ang);
-            MochiArt.blob(sink, ox, y + 0.04, oz, dx, 0, dz, 0, 1, 0, out * 0.75 + 0.1, 0.035, 0.09 + 0.06 * FireMesh.rand(seed, k + 230), 0.9, 0.1,
-                age, seed + 240 + k, MochiArt.MOCHI, 1.0);
-        }
+        double reach = muddleReach(age);
+        muddleSheet(sink, x, y, z, wx, wz, age, seed, fade);
         // ---- splats thrown round it
         for (int k = 0; k < 8 && spread > 0.02; k++) {
             double a = 2 * Math.PI * FireMesh.rand(seed, k + 300);
