@@ -22,8 +22,7 @@ and pink glow, King gold core and yellow glow, decided by questions when it awak
 (vivid electric blue fading into teal-green, haki/HakiColour.ITSU_*), and the questions again when that fruit is lost.
 
 Do next, in this order:
-(1) Check 4.6.9's GitHub runs ("Build HexPiece", "Release HexPiece") and fix anything red; record them in next-ai-4.4.9.md section 1's
-table.
+(1) 4.6.9's runs were GREEN (Build #396, Release #260); record every later version's in next-ai-4.4.9.md section 1's table.
 (2) The owner's word in game (Shanks in 4.6.5-4.6.9, the forms 4.6.7, the body lock and throws 4.6.9); write it verbatim into the
 handoff, then do it. Still asked of the owner: idle moves remade for Shanks's one straight arm, or skip (they have not answered).
 SHANKS (the owner, section 2 items 17, 19, 20, 21; 4.6.6 his OWN clips, tools/shanks_anims.py: an NPC has no elbows, so never put

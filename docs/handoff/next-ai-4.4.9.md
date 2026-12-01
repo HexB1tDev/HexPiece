@@ -38,7 +38,7 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | Build #392, Release #257: GREEN |
 | 4.6.7 | item 18 finished: the full forms flinch when hurt (rear in the air, cower standing), cry as the creature (not a person's grunt), Horo's spirit flashes (section 7k) | Build #393, Release #258: GREEN |
 | 4.6.8 | Shanks's Armament (Gryphon's blade coated as it is drawn) and Observation (side-steps a quarter of the blows, 3 s apart) (item 17's "including Haki"; section 7j) | Build #394, Release #259: GREEN |
-| 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | pushed; check the runs |
+| 4.6.9 | the owner's item 22: Shanks beatable (the M1-tap bug) and easier, the body lock (clash and ragdoll), the clash's stun 1.25x and damage, thrown through blocks, Shanks's speech bubble and Emperor tag (section 7l) | Build #396, Release #260: GREEN |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
