@@ -32,6 +32,11 @@ public final class ItsuArt {
      * white-hot core: glows of yellow, orange and red round it, two lens streaks across the view through it, at {@code alpha}.
      */
     public static void sun(FireMesh.Sink sink, double x, double y, double z, double radius, double alpha, double time) {
+        sun(sink, x, y, z, radius, alpha, time, true);
+    }
+
+    /** {@code streaked} false: without the lens streaks (a sun just before the eye: they would cut the whole view across). */
+    public static void sun(FireMesh.Sink sink, double x, double y, double z, double radius, double alpha, double time, boolean streaked) {
         if (radius <= 0.01 || alpha <= 0.01) {
             return;
         }
@@ -41,7 +46,9 @@ public final class ItsuArt {
         FireMesh.shell(sink, x, y, z, radius * 2.1 * pulse, 0xFF8A2A, 0.08 * alpha, 0.3 * alpha);
         FireMesh.shell(sink, x, y, z, radius * 1.35, 0xFFE27A, 0.1 * alpha, 0.5 * alpha);
         FireMesh.shell(sink, x, y, z, radius, 0xFFFFF6, alpha, 0.95 * alpha);
-        streaks(sink, x, y, z, radius * 7.0, radius * 0.07, alpha, 0);
+        if (streaked) {
+            streaks(sink, x, y, z, radius * 7.0, radius * 0.07, alpha, 0);
+        }
     }
 
     /**
@@ -100,8 +107,14 @@ public final class ItsuArt {
 
     public static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double time, int seed, double wx, double wy,
                             double wz) {
+        ball(sink, x, y, z, radius, time, seed, wx, wy, wz, false);
+    }
+
+    /** {@code fromEye}: one's own charge in first person, just under the eye (itsumade/ItsuView): its sun without the lens streaks. */
+    public static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double time, int seed, double wx, double wy,
+                            double wz, boolean fromEye) {
         try {
-            sun(sink, x, y, z, radius * 0.55, 1.0, time);
+            sun(sink, x, y, z, radius * 0.55, 1.0, time, !fromEye);
             double l = Math.sqrt(wx * wx + wy * wy + wz * wz);
             if (l > 1.0E-6) {
                 halo(sink, x, y, z, wx / l, wy / l, wz / l, radius * 1.6, 0.8, time);
@@ -110,6 +123,9 @@ public final class ItsuArt {
             FireMesh.palette(FireMesh.BAND);
         }
     }
+
+    /** In first person the beam's light starts this many widths out (ItsuArt.beam's fromEye). */
+    static final double EYE_CLEAR = 4.0;
 
     /** The reference's orange halo: a thin bright ring square to {@code n}, short rays standing out of it, turning slowly. */
     public static void halo(FireMesh.Sink sink, double x, double y, double z, double nx, double ny, double nz, double radius, double alpha,
@@ -145,16 +161,37 @@ public final class ItsuArt {
      */
     public static void beam(FireMesh.Sink sink, double x, double y, double z, double[] w, double reach, double width, double fade, double age,
                             int seed, double flare) {
+        beam(sink, x, y, z, w, reach, width, fade, age, seed, flare, false);
+    }
+
+    /**
+     * After 4.8.2: {@code fromEye}: one's own beam in first person, leaving from just under the eye (itsumade/ItsuView): its light along
+     * it only from {@link #EYE_CLEAR} widths out, no sun nor halo where it leaves (they stood before the eye and hid the view and the
+     * crosshair in orange), its core thin where it leaves and full farther out; the rest the same.
+     */
+    public static void beam(FireMesh.Sink sink, double x, double y, double z, double[] w, double reach, double width, double fade, double age,
+                            int seed, double flare, boolean fromEye) {
         try {
             double[] bb = new double[6];
             FireMesh.basis(w[0], w[1], w[2], bb);
-            // the white-hot core
-            FireMesh.tube(sink, x, y, z, x + w[0] * reach, y + w[1] * reach, z + w[2] * reach, width * 0.16, width * 0.26, 0xFFFFF6, 0xFFF4B0,
-                0xFFD25A, 0.4, fade, 0.06, age, seed);
+            // the white-hot core (from the eye: thin where it leaves, under the view, full by twice the flare)
+            if (fromEye && reach > flare * 2.0) {
+                double k = flare * 2.0;
+                FireMesh.tube(sink, x, y, z, x + w[0] * k, y + w[1] * k, z + w[2] * k, width * 0.1, width * 0.2, 0xFFFFF6, 0xFFF8D0,
+                    0xFFD25A, 0.4, fade, 0.06, age, seed);
+                FireMesh.tube(sink, x + w[0] * k, y + w[1] * k, z + w[2] * k, x + w[0] * reach, y + w[1] * reach, z + w[2] * reach, width * 0.2,
+                    width * 0.26, 0xFFF8D0, 0xFFF4B0, 0xFFD25A, 0.4, fade, 0.06, age, seed + 1);
+            } else {
+                FireMesh.tube(sink, x, y, z, x + w[0] * reach, y + w[1] * reach, z + w[2] * reach, width * 0.16, width * 0.26, 0xFFFFF6,
+                    0xFFF4B0, 0xFFD25A, 0.4, fade, 0.06, age, seed);
+            }
             // its light along it
             int glows = (int) Math.max(2, Math.min(24, reach / Math.max(1.0, width * 1.5)));
             for (int k = 0; k < glows; k++) {
                 double d = reach * (k + 0.5) / glows;
+                if (fromEye && d < width * EYE_CLEAR) {
+                    continue;
+                }
                 com.hexhaki.piece.dragon.UoFire.glow(sink, x + w[0] * d, y + w[1] * d, z + w[2] * d, width * 1.5, 0xFF8A2A, 0.22 * fade);
             }
             // three thin laser lines turning round it
@@ -203,7 +240,10 @@ public final class ItsuArt {
                     prev = p;
                 }
             }
-            // where it leaves: its sun and its halo
+            // where it leaves: its sun and its halo (from the eye neither: they would stand just before it)
+            if (fromEye) {
+                return;
+            }
             sun(sink, x, y, z, width * 0.45, fade, age);
             halo(sink, x + w[0] * width * 0.6, y + w[1] * width * 0.6, z + w[2] * width * 0.6, w[0], w[1], w[2], width * 1.4, 0.8 * fade, age);
         } finally {

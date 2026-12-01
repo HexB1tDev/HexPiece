@@ -2921,28 +2921,69 @@ public final class ItsuForm {
         pose(m, sh, pose, mo, 0.0F);
         float[] mouth = new float[6];
         mouth(sh, pose, mouth);
-        float ax;
-        float ay;
-        float az;
-        if (ground) {
-            float[] f = new float[3];
-            footing(sh, pose, f);
-            ax = f[0];
-            ay = f[1];
-            az = f[2];
-        } else {
-            float[] g = pose.global;
-            ax = g[sh.chest * 12 + 3];
-            ay = g[sh.chest * 12 + 7] - heave(mo, 0.0F) - chestHeight;
-            az = g[sh.chest * 12 + 11];
-        }
-        out[0] = (mouth[0] - ax) * SCALE;
-        out[1] = (mouth[1] - ay) * SCALE;
-        out[2] = (mouth[2] - az) * SCALE;
+        float[] a = new float[3];
+        anchor(sh, pose, mo, ground, chestHeight, a);
+        out[0] = (mouth[0] - a[0]) * SCALE;
+        out[1] = (mouth[1] - a[1]) * SCALE;
+        out[2] = (mouth[2] - a[2]) * SCALE;
         out[3] = mouth[3];
         out[4] = mouth[4];
         out[5] = mouth[5];
     }
+
+    /** The point the game anchors it at (model space), posed as {@code mo}: on the ground under its toes, in the air chestHeight under its chest. */
+    static void anchor(Shape sh, DragonPose pose, Motion mo, boolean ground, float chestHeight, float[] out) {
+        if (ground) {
+            footing(sh, pose, out);
+        } else {
+            float[] g = pose.global;
+            out[0] = g[sh.chest * 12 + 3];
+            out[1] = g[sh.chest * 12 + 7] - heave(mo, 0.0F) - chestHeight;
+            out[2] = g[sh.chest * 12 + 11];
+        }
+    }
+
+    /**
+     * After 4.8.2 (the owner: "when you're on the floor, you can clearly tell that the camera angle does not reflect the size of the
+     * creature. It's like you're just playing as a normal player ... Take the example of the dragon. The dragon does it right. The camera
+     * is well placed"): the middle of its brow between the eyes, at rest (model space): the middle of the teal marking on the Painted
+     * Head (found by its colour in the atlas), on the beak's midline (MOUTH_IN's z). The first-person camera sits there
+     * (client/itsumade/ItsuFx.camera).
+     */
+    static final float[] EYE = {1.97F, 7.73F, -1.76F};
+
+    /** Its brow between the eyes as {@code pose} carries it now (model space). */
+    public static float[] eyeNow(Shape sh, DragonPose pose) {
+        float[] eye = new float[3];
+        carried(sh, pose, sh.head, EYE, eye);
+        return eye;
+    }
+
+    /**
+     * Where its eyes are from the point the game anchors it at (as {@link #mouthOffset}: blocks along its own axes, +x its right, +y
+     * up, -z ahead; turn it by the body's facing), standing ({@code ground}) or hovering, looking ahead: their middle over its idle
+     * ({@link #EYE_SAMPLES} poses {@link #EYE_STEP} s apart; the idle sways the head a block and a half and bobs it one), on its body's
+     * midline (a camera there never sways).
+     */
+    public static void eyeOffset(DragonModel m, Shape sh, DragonPose pose, boolean ground, float chestHeight, float[] out) {
+        Motion mo = new Motion();
+        mo.perch = ground ? 1.0F : 0.0F;
+        float[] eye = new float[3];
+        float[] a = new float[3];
+        out[0] = 0.0F;
+        out[1] = 0.0F;
+        out[2] = 0.0F;
+        for (int i = 0; i < EYE_SAMPLES; i++) {
+            pose(m, sh, pose, mo, i * EYE_STEP);
+            carried(sh, pose, sh.head, EYE, eye);
+            anchor(sh, pose, mo, ground, chestHeight, a);
+            out[1] += (eye[1] - a[1]) * SCALE / EYE_SAMPLES;
+            out[2] += (eye[2] - a[2]) * SCALE / EYE_SAMPLES;
+        }
+    }
+
+    static final int EYE_SAMPLES = 20;
+    static final float EYE_STEP = 0.5F;
 
     // ------------------------------------------------------------------------------------------------------------------ alive
 

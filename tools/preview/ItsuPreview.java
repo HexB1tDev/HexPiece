@@ -39,6 +39,13 @@ public final class ItsuPreview {
     /** 4.3.4: --gif: the moves' frames as the game draws them (no markers; the charge's ball and the beam the game's own art). */
     static boolean GIF;
     static float AIR = 7.0F;
+    /**
+     * After 4.8.2: --fp: one's own first person as the game draws it (client/itsumade/ItsuFx.firstPerson): the body not drawn, the eye
+     * between its eyes (ItsuForm.eyeOffset from where the game anchors it), looking along the look; the charge's ball, the beam and the
+     * embers out of the place under the view (ItsuFx.underView). --eye: that eye marked (magenta) in an outside view.
+     */
+    static boolean FP;
+    static boolean EYE_MARK;
     static float STAND = Float.NaN;
 
     public static void main(String[] args) throws Exception {
@@ -73,6 +80,11 @@ public final class ItsuPreview {
             } else if (args[i].startsWith("--air=")) {
                 // 4.1.3: how high its chest flies over the ground (blocks; 7 unless given): the pose told the ground's distance
                 AIR = Float.parseFloat(args[i].substring(6));
+            } else if (args[i].equals("--fp")) {
+                FP = true;
+                GIF = true;
+            } else if (args[i].equals("--eye")) {
+                EYE_MARK = true;
             } else if (args[i].equals("--gif")) {
                 GIF = true;
                 BALL = true;
@@ -409,8 +421,40 @@ public final class ItsuPreview {
         }
         double[] eye = {target[0] + dist * Math.cos(pitch) * Math.sin(yaw), target[1] + dist * Math.sin(pitch),
             target[2] + dist * Math.cos(pitch) * Math.cos(yaw)};
+        // after 4.8.2: the game's first-person eye (client/itsumade/ItsuFx.firstPerson): from where it is anchored (the player's feet),
+        // ItsuForm.eyeOffset standing and hovering eased by the perch; the look along the state's look and turn
+        double[] fpEye;
+        double[] fpLook;
+        {
+            float chest = ItsuForm.chestHeight(model, shape);
+            float[] eg = new float[3];
+            float[] ea = new float[3];
+            ItsuForm.eyeOffset(model, shape, new DragonPose(model), true, chest, eg);
+            ItsuForm.eyeOffset(model, shape, new DragonPose(model), false, chest, ea);
+            double[] an = anchor(pose, mo, ground, s, t);
+            float k = rest ? 1.0F : mo.perch;
+            fpEye = new double[] {an[0] + ea[0] + (eg[0] - ea[0]) * k, an[1] + ea[1] + (eg[1] - ea[1]) * k, an[2] + ea[2] + (eg[2] - ea[2]) * k};
+            double pr = Math.toRadians(mo.look);
+            double tr = Math.toRadians(mo.turn);
+            fpLook = new double[] {Math.sin(tr) * Math.cos(pr), -Math.sin(pr), -Math.cos(tr) * Math.cos(pr)};
+        }
+        if (FP) {
+            eye = fpEye;
+            target = new double[] {fpEye[0] + fpLook[0], fpEye[1] + fpLook[1], fpEye[2] + fpLook[2]};
+        }
         Raster ra = new Raster(W * SS, H * SS, eye, target);
         ra.ground(0.0);
+        if (EYE_MARK) {
+            System.err.printf("%s: the first-person eye at (%.2f %.2f %.2f)%n", state, fpEye[0], fpEye[1], fpEye[2]);
+            ra.box(fpEye[0] - 0.18, fpEye[1] - 0.18, fpEye[2] - 0.18, fpEye[0] + 0.18, fpEye[1] + 0.18, fpEye[2] + 0.18, 0xFF20FF);
+            // and the brow as this pose carries it (cyan): where the eyes are drawn now
+            float[] be = ItsuForm.eyeNow(shape, pose);
+            double bx = be[0] * s;
+            double by = be[1] * s + lift;
+            double bz = be[2] * s;
+            System.err.printf("%s: the brow as posed at (%.2f %.2f %.2f)%n", state, bx, by, bz);
+            ra.box(bx - 0.15, by - 0.15, bz - 0.15, bx + 0.15, by + 0.15, bz + 0.15, 0x20FFFF);
+        }
         if (change) {
             if (!ItsuForm.humanHidden(phase, t * 20.0F)) {
                 // 3.9.5: the human swelling as it convulses (ItsuForm.humanScale), its arms thrown wide before the swap
@@ -418,10 +462,13 @@ public final class ItsuPreview {
                 double raise = phase == ItsuForm.FORMING ? (t * 20.0F >= 16.0F ? 85.0 : 20.0) : 15.0;
                 ra.humanK(k, raise);
             }
-        } else {
+        } else if (!FP) {
             ra.figure(lo[0] - 1.5, 0.0, 0.0);
+        } else {
+            // first person: a player 10 blocks ahead of the eye, a little to the left, for the scale
+            ra.figure(fpEye[0] - 2.0, 0.0, fpEye[2] - 10.0);
         }
-        for (int i = 0; i < model.parts.length; i++) {
+        for (int i = 0; i < model.parts.length && !FP; i++) {
             DragonModel.Part part = model.parts[i];
             float[] wp = placed.get(i);
             float[] nrm = skinned.get(i * 2 + 1);
@@ -497,6 +544,18 @@ public final class ItsuPreview {
             double mx = m[0] * s;
             double my = m[1] * s + lift;
             double mz = m[2] * s;
+            double gapeNow = ItsuForm.gape(shape, pose) * s;
+            if (FP) {
+                // the game's first person: out of the place under the view (ItsuFx.underView), along the look
+                double[] u = com.hexhaki.piece.itsumade.ItsuView.underView(fpEye, fpLook);
+                mx = u[0];
+                my = u[1];
+                mz = u[2];
+                m[3] = (float) fpLook[0];
+                m[4] = (float) fpLook[1];
+                m[5] = (float) fpLook[2];
+                gapeNow = com.hexhaki.piece.itsumade.ItsuView.FIRST_GAPE;
+            }
             if (!GIF) {
                 ra.box(mx - 0.1, my - 0.1, mz - 0.1, mx + 0.1, my + 0.1, mz + 0.1, 0x20E0E0);
                 System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1],
@@ -518,7 +577,7 @@ public final class ItsuPreview {
                         q[12 + k] = argb[k];
                     }
                     ra.blend(q);
-                }, mx - e[0], my - e[1], mz - e[2], d, front, width, 1.0, age, 7, 4.0);
+                }, mx - e[0], my - e[1], mz - e[2], d, front, width, 1.0, age, 7, 4.0, FP);
             }
             if (GIF && state.equals("embers")) {
                 // Devil Embers as client/itsumade/ItsuFx draws them: two small fireballs a tick out of the beak along the look (spread a
@@ -574,11 +633,23 @@ public final class ItsuPreview {
                         q[12 + k] = argb[k];
                     }
                     ra.blend(q);
-                }, mx - e[0], my - e[1], mz - e[2], com.hexhaki.piece.itsumade.ItsuArt.ballRadius(s, c, ItsuForm.gape(shape, pose) * s),
-                    t * 20.0, 7, m[3], m[4], m[5]);
+                }, mx - e[0], my - e[1], mz - e[2], com.hexhaki.piece.itsumade.ItsuArt.ballRadius(s, c, gapeNow),
+                    t * 20.0, 7, m[3], m[4], m[5], FP);
             }
         }
         return ra.image(W, H);
+    }
+
+    /** Where the game anchors it (the player's feet) in this frame: on the ground under its toes, in the air chestHeight under its chest. */
+    static double[] anchor(DragonPose pose, ItsuForm.Motion mo, boolean ground, float s, float t) {
+        if (ground) {
+            float[] f = new float[3];
+            ItsuForm.footing(shape, pose, f);
+            return new double[] {f[0] * s, 0.0, f[2] * s};
+        }
+        float[] g = pose.global;
+        return new double[] {g[shape.chest * 12 + 3] * s, AIR - ItsuForm.chestHeight(model, shape) * s - ItsuForm.heave(mo, t) * s,
+            g[shape.chest * 12 + 11] * s};
     }
 
     static final class Raster {

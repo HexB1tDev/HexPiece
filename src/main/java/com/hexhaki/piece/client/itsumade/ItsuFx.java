@@ -67,6 +67,11 @@ public final class ItsuFx {
     private static boolean fromFirstPerson;
     private static DragonModel model;
     private static ItsuForm.Shape shape;
+    /** After 4.8.2: its eyes from the player's feet standing and hovering (ItsuForm.eyeOffset), found once: the first-person camera. */
+    private static final float[] EYE_GROUND = new float[3];
+    private static final float[] EYE_AIR = new float[3];
+    /** One's own first-person camera as last placed (world; null when not first person in it). */
+    private static Vec3 firstEye;
     /** How high its chest stands over its feet (ItsuForm.chestHeight), found once. */
     private static float chestHeight = 3.0F;
     private static boolean failed;
@@ -155,6 +160,8 @@ public final class ItsuFx {
                 model = DragonModel.read(in);
                 shape = new ItsuForm.Shape(model);
                 chestHeight = ItsuForm.chestHeight(model, shape);
+                ItsuForm.eyeOffset(model, shape, new DragonPose(model), true, chestHeight, EYE_GROUND);
+                ItsuForm.eyeOffset(model, shape, new DragonPose(model), false, chestHeight, EYE_AIR);
             } catch (java.io.IOException | RuntimeException e) {
                 failed = true;
                 HexPiece.LOGGER.error("HexPiece: the Itsumade's model could not be read", e);
@@ -187,8 +194,21 @@ public final class ItsuFx {
             double speed = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
             double life = m.ticks();
             ClientLevel level = Minecraft.m_91087_().f_91073_;
+            double ex = m.x();
+            double ey = m.y();
+            double ez = m.z();
+            Minecraft mc = Minecraft.m_91087_();
+            if (firstEye != null && mc.f_91074_ != null && m.user() == mc.f_91074_.m_19879_()
+                && mc.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+                // after 4.8.2: one's own, in first person, out of the same place under the view as the beam (the beak is out of sight)
+                Vec3 look = mc.f_91074_.m_20252_(1.0F);
+                double[] at = underView(firstEye, new double[] {look.f_82479_, look.f_82480_, look.f_82481_});
+                ex = at[0];
+                ey = at[1];
+                ez = at[2];
+            }
             if (level != null) {
-                Vec3 from = new Vec3(m.x(), m.y(), m.z());
+                Vec3 from = new Vec3(ex, ey, ez);
                 net.minecraft.world.phys.BlockHitResult wall = level.m_45547_(new net.minecraft.world.level.ClipContext(from,
                     from.m_82520_(vx * life, vy * life, vz * life), net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, null));
@@ -196,7 +216,7 @@ public final class ItsuFx {
                     life = Math.min(life, wall.m_82450_().m_82554_(from) / speed);
                 }
             }
-            EMBERS.add(new double[] {m.x(), m.y(), m.z(), vx, vy, vz, clock, life, m.id(), m.user()});
+            EMBERS.add(new double[] {ex, ey, ez, vx, vy, vz, clock, life, m.id(), m.user()});
             return;
         }
         if (m.kind() == ItsuMoves.EMBER_HIT) {
@@ -733,7 +753,8 @@ public final class ItsuFx {
                 com.hexhaki.piece.client.FormHurt.of(player);
                 entry.shown = false;
                 if (player == minecraft.f_91074_ && firstPerson) {
-                    continue; // the eye is inside it: only the world is seen
+                    firstPersonFx(entry, player, camera, partial); // the eye is inside it: only the world and its fire are seen
+                    continue;
                 }
                 draw(m, entry, player, level, stack, out, camera, partial, e.getKey());
             }
@@ -856,6 +877,35 @@ public final class ItsuFx {
         entry.gape = ItsuForm.gape(shape, entry.pose) * s;
         entry.alive = alive;
         entry.shown = true;
+    }
+
+    /**
+     * After 4.8.2 (the owner: "The yokai beam ... You can't see the beam in your screen"): one's own Itsumade in first person is not
+     * drawn, which left its mouth unknown and the charge and the beam undrawn; now its mouth is just under the middle of the view
+     * (itsumade/ItsuView.underView: along the beam while it pours, the look held by client/dragon/AimLock; else along the look), so
+     * the charge's ball and the beam are seen leaving from under the brow toward the crosshair.
+     */
+    static void firstPersonFx(Entry entry, Player player, Vec3 camera, float partial) {
+        float size = ItsuForm.size(entry.phase, ticks(entry, partial));
+        if (size < 0.02F) {
+            return;
+        }
+        boolean pouring = entry.beamFrom >= 0 && clock + partial - entry.beamFrom < entry.beamLife + 6;
+        Vec3 look = player.m_20252_(partial);
+        double[] w = pouring ? entry.beamWay : new double[] {look.f_82479_, look.f_82480_, look.f_82481_};
+        double[] at = underView(camera, w);
+        for (int r = 0; r < 3; r++) {
+            entry.mouth[r] = at[r];
+            entry.mouthWay[r] = w[r];
+        }
+        entry.drawnScale = ItsuForm.SCALE * size;
+        entry.gape = com.hexhaki.piece.itsumade.ItsuView.FIRST_GAPE;
+        entry.shown = true;
+    }
+
+    /** The place under the view the fire leaves from in first person (ItsuView.underView). */
+    static double[] underView(Vec3 eye, double[] w) {
+        return com.hexhaki.piece.itsumade.ItsuView.underView(new double[] {eye.f_82479_, eye.f_82480_, eye.f_82481_}, w);
     }
 
     /** Skin points kept for the Bow's bolts (every this many vertices of the body's parts). */
@@ -1078,7 +1128,7 @@ public final class ItsuFx {
                     double c = Math.min(1.0, (now - entry.chargeFrom) / 80.0);
                     // 4.1.2 (the owner: "the beam is still off too"): in the open beak, its sun no wider than the gape
                     com.hexhaki.piece.itsumade.ItsuArt.ball(SINK, mx, my, mz, com.hexhaki.piece.itsumade.ItsuArt.ballRadius(s, c, entry.gape), now, e.getKey(),
-                        entry.mouthWay[0], entry.mouthWay[1], entry.mouthWay[2]);
+                        entry.mouthWay[0], entry.mouthWay[1], entry.mouthWay[2], fromEye(e.getKey()));
                 }
                 if (entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife + 6) {
                     any = true;
@@ -1117,8 +1167,15 @@ public final class ItsuFx {
 
     /** The beam out of the jaws along its way, as far as the first block (or its length), its front racing out, thinning at its end. */
     static void beam(ClientLevel level, Entry entry, Vec3 camera, double mx, double my, double mz, float age, int seed) {
+        // after 4.8.2: one's own in first person leaves from under the eye (firstPersonFx): its start kept clear of the view
         beamLine(level, camera, new Vec3(entry.mouth[0], entry.mouth[1], entry.mouth[2]), entry.beamWay, entry.beamLength, entry.beamWidth,
-            entry.beamLife, age, seed, com.hexhaki.piece.dragon.UoFire.BEAM_SPEED, 4.0);
+            entry.beamLife, age, seed, com.hexhaki.piece.dragon.UoFire.BEAM_SPEED, 4.0, fromEye(seed));
+    }
+
+    /** Whether {@code id} is one's own player seen in first person (its fire leaving from under the eye: firstPersonFx). */
+    static boolean fromEye(int id) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        return minecraft.f_91074_ != null && id == minecraft.f_91074_.m_19879_() && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
     }
 
     /**
@@ -1129,6 +1186,11 @@ public final class ItsuFx {
      */
     static double beamLine(ClientLevel level, Vec3 camera, Vec3 from, double[] w, double length, double widthAt, int life, float age, int seed,
                            double speed, double flare) {
+        return beamLine(level, camera, from, w, length, widthAt, life, age, seed, speed, flare, false);
+    }
+
+    static double beamLine(ClientLevel level, Vec3 camera, Vec3 from, double[] w, double length, double widthAt, int life, float age, int seed,
+                           double speed, double flare, boolean fromEye) {
         double front = Math.min(length, age * speed + 1.0);
         Vec3 to = from.m_82520_(w[0] * front, w[1] * front, w[2] * front);
         net.minecraft.world.phys.BlockHitResult hit = level.m_45547_(new net.minecraft.world.level.ClipContext(from, to,
@@ -1137,7 +1199,7 @@ public final class ItsuFx {
         double fade = age > life ? Math.max(0.0, 1.0 - (age - life) / 6.0) : 1.0;
         double width = widthAt * fade * (0.9 + 0.1 * Math.sin(age * 1.7));
         com.hexhaki.piece.itsumade.ItsuArt.beam(SINK, from.f_82479_ - camera.f_82479_, from.f_82480_ - camera.f_82480_,
-            from.f_82481_ - camera.f_82481_, w, reach, width, fade, age, seed, flare);
+            from.f_82481_ - camera.f_82481_, w, reach, width, fade, age, seed, flare, fromEye);
         return reach;
     }
 
@@ -1148,7 +1210,8 @@ public final class ItsuFx {
     public static Vec3 camera(Entity entity, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         CameraType type = minecraft.f_91066_.m_92176_();
-        if (ENTRIES.isEmpty() || entity != minecraft.f_91074_ || type == CameraType.FIRST_PERSON) {
+        firstEye = null;
+        if (ENTRIES.isEmpty() || entity != minecraft.f_91074_) {
             return null;
         }
         Entry entry = ENTRIES.get(entity.m_19879_());
@@ -1158,6 +1221,9 @@ public final class ItsuFx {
         float out = presence(entry, partial);
         if (out <= 0.0F) {
             return null;
+        }
+        if (type == CameraType.FIRST_PERSON) {
+            return firstEye = firstPerson(entity, entry, out, partial);
         }
         // 3.9.5 (the owner: "when you switch to one of the modes in third person, you're gonna see just his feet"): both views (behind
         // and in front, the look turned round), pulled back and raised to its body (its chest stands chestHeight over its feet)
@@ -1171,6 +1237,52 @@ public final class ItsuFx {
         Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, eye.m_82520_(0.0, up, 0.0));
         return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
             -look.f_82481_ * back));
+    }
+
+    /**
+     * After 4.8.2 (the owner: "when you're on the floor, you can clearly tell that the camera angle does not reflect the size of the
+     * creature ... Take the example of the dragon. The dragon does it right"): one's own first-person eye is the Itsumade's (between its
+     * eyes, ItsuForm.eyeOffset: 8 blocks up and 7.7 ahead of the feet standing, 9.5 up and 4.7 ahead hovering, eased between the two as
+     * it lands and takes off), carried ahead of the body as the body faces (the look itself free, as a head at the end of its neck),
+     * coming up out of the player's own eye as it grows, and kept off any block between that eye and it. Only the view moves: what the
+     * player reaches and breaks is still the game's own (the block outline hidden here: {@link #noOutline}).
+     */
+    static Vec3 firstPerson(Entity entity, Entry entry, float out, float partial) {
+        float perch = entry.was.perch + (entry.motion.perch - entry.was.perch) * partial;
+        boolean changing = entry.phase == ItsuForm.FORMING || entry.phase == ItsuForm.UNFORMING;
+        if (changing) {
+            perch = 1.0F;
+        }
+        double ox = EYE_AIR[0] + (EYE_GROUND[0] - EYE_AIR[0]) * perch;
+        double oy = EYE_AIR[1] + (EYE_GROUND[1] - EYE_AIR[1]) * perch;
+        double oz = EYE_AIR[2] + (EYE_GROUND[2] - EYE_AIR[2]) * perch;
+        float yaw = entry.yawO + wrap(entry.yaw - entry.yawO) * partial;
+        if (changing && entity instanceof Player player) {
+            yaw = player.f_20884_ + wrap(player.f_20883_ - player.f_20884_) * partial; // as the human's body faces (as draw turns it)
+        }
+        // turned by the body's facing as server/ItsuMoves.mouth turns the beak's offset
+        double a = Math.toRadians(180.0 - yaw);
+        double c = Math.cos(a);
+        double sn = Math.sin(a);
+        Vec3 feet = entity.m_20318_(partial);
+        Vec3 eye = entity.m_20299_(partial);
+        double tx = feet.f_82479_ + c * ox + sn * oz;
+        double ty = feet.f_82480_ + oy;
+        double tz = feet.f_82481_ - sn * ox + c * oz;
+        tx = eye.f_82479_ + (tx - eye.f_82479_) * out;
+        ty = eye.f_82480_ + (ty - eye.f_82480_) * out;
+        tz = eye.f_82481_ + (tz - eye.f_82481_) * out;
+        Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, new Vec3(eye.f_82479_, ty, eye.f_82481_));
+        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, new Vec3(tx, raised.f_82480_, tz));
+    }
+
+    /** After 4.8.2: no block outline in one's own Itsumade's first person (the game still picks blocks from the player's own eye). */
+    @SubscribeEvent
+    public static void noOutline(net.minecraftforge.client.event.RenderHighlightEvent.Block event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && selfOut()) {
+            event.setCanceled(true);
+        }
     }
 
     /** Whether one's own player is the Itsumade (from the change to the way back). */

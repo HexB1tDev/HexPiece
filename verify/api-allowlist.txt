@@ -508,3 +508,5 @@ F net/minecraft/world/entity/LivingEntity f_20919_ I   # [srg] deathTime: joined
 # --- after 4.8.2: the clash's cut-in picture with no weapons (client/haki/ClashPortrait sets the hands' items aside for the picture) ---
 F net/minecraft/world/entity/EquipmentSlot MAINHAND Lnet/minecraft/world/entity/EquipmentSlot;   # [srg] joined.tsrg bfo C_516_ "a MAINHAND 20724" (enum constants keep their names; bfo = EquipmentSlot as CHEST is proven in verify/hexghoul-allowlist.txt)
 F net/minecraft/world/entity/EquipmentSlot OFFHAND Lnet/minecraft/world/entity/EquipmentSlot;   # [srg] joined.tsrg bfo C_516_ "b OFFHAND 20725"
+C net/minecraftforge/client/event/RenderHighlightEvent$Block                    # [forge] 1.20.1 client/event/RenderHighlightEvent.java line 106-107 (@Cancelable public static class Block extends RenderHighlightEvent: the block outline, posted by ForgeHooksClient.onDrawHighlight before LevelRenderer draws it)
+M net/minecraftforge/client/event/RenderHighlightEvent$Block setCanceled (Z)V   # [forge] eventbus Event.setCanceled, the event is @Cancelable (line 106)
