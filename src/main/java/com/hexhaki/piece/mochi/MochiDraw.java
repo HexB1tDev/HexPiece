@@ -651,13 +651,20 @@ public final class MochiDraw {
     public static final double CLAW_HOLD = 52.0;
     public static final double CLAW_LIFE = 74.0;
     /** The puddle's radius, the claw's height (both bigger by CLAW_HAKI with Armament). */
-    public static final double CLAW_RADIUS = 2.4;
-    public static final double CLAW_HIGH = 4.8;
+    /** 4.8.2 (the owner: "this shit is meant to be big. I mean big"): about twice what it first was (2.4 and 4.8), its mass with it. */
+    public static final double CLAW_RADIUS = 4.4;
+    public static final double CLAW_HIGH = 9.6;
+    static final double CLAW_MASS = 2.0;
     public static final double CLAW_HAKI = 1.3;
     static final int CLAW_SPIKES = 7;
 
     /** The claw at (x, y, z) (the ground), {@code age} ticks from the press, {@code coat} Armament (bigger, its tips Haki black). */
     public static void claw(FireMesh.Sink sink, double x, double y, double z, double age, boolean coat, int seed) {
+        claw(sink, x, y, z, 0.0, 1.0, age, coat, seed);
+    }
+
+    /** As above, (fx, fz) the way from the user to it (flat, unit): the claw faces back at the user, its hook over the one it caught. */
+    public static void claw(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double age, boolean coat, int seed) {
         if (age < 0 || age > CLAW_LIFE) {
             return;
         }
@@ -665,43 +672,234 @@ public final class MochiDraw {
         double gone = 1.0 - smooth((age - CLAW_LIFE + 14.0) / 14.0);
         // ---- the puddle: a round sheet of mochi spreading over the ground, thickest in its middle, soft wavy edge
         double form = ease(age / CLAW_FORM) * gone;
-        clawPuddle(sink, x, y, z, CLAW_RADIUS * big * form, 0.16 * big * form + 0.02, age, seed);
+        clawPuddle(sink, x, y, z, CLAW_RADIUS * big * form, 0.24 * big * form + 0.02, age, seed);
         // ---- the claw: bursting up out of it (past its height a little, settling), sinking back into it at the end
         double rise = age < CLAW_RISE ? 0.0 : elastic((age - CLAW_RISE) / (CLAW_UP - CLAW_RISE));
         double sink0 = 1.0 - smooth((age - CLAW_HOLD) / (CLAW_LIFE - 16.0 - CLAW_HOLD));
         double v = rise * sink0;
         if (v > 0.02) {
+            // risen up out of the ground (from under it, never scaled up from nothing)
             double h = CLAW_HIGH * big;
-            // the great horn in its middle, leaning a little, lumpy
-            double la = 2 * Math.PI * FireMesh.rand(seed, 1);
-            double lean = 0.5 * big;
-            double trunk = 1.45 * big * Math.min(1.0, v * 1.4);
-            clawSpike(sink, x, y - 0.4, z, Math.cos(la) * lean, h * v, Math.sin(la) * lean, 0.0, trunk, coat, age, seed);
-            // the claws jutting out of its sides at every height, leaning out and curling up at their tips (the reference's)
-            for (int k = 0; k < CLAW_SPIKES; k++) {
-                double a = 2 * Math.PI * (k + 0.35 * FireMesh.rand(seed, k + 10)) / CLAW_SPIKES;
-                double at = h * v * (0.04 + 0.5 * FireMesh.rand(seed, k + 50));
-                double side = trunk * Math.pow(1.0 - at / Math.max(0.1, h * v), 1.05) * 0.75;
-                double tall = h * (0.28 + 0.3 * FireMesh.rand(seed, k + 20)) * v;
-                double out = (1.1 + 0.8 * FireMesh.rand(seed, k + 30)) * big;
-                double bx = x + Math.cos(la) * lean * at / Math.max(0.1, h) + Math.cos(a) * side;
-                double bz = z + Math.sin(la) * lean * at / Math.max(0.1, h) + Math.sin(a) * side;
-                clawSpike(sink, bx, y - 0.4 + at, bz, Math.cos(a) * out, tall, Math.sin(a) * out, 0.4 * big, 0.48 * big * Math.min(1.0, v * 1.4), coat,
-                    age, seed + 40 + k);
-            }
+            clawShape(sink, x, y - h * (1.0 - v), z, fx, fz, h, coat);
         }
         // ---- the burst as it breaks out: dough flung out round it, a splash ring
         double burst = age - CLAW_RISE;
         if (burst >= 0.0 && burst < SPLAT_LIFE) {
-            splat(sink, x, y + 0.3, z, 0, 1, 0, 2.2 * big, burst, seed + 90);
+            splat(sink, x, y + 0.3, z, 0, 1, 0, 3.6 * big, burst, seed + 90);
             for (int k = 0; k < 10; k++) {
                 double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 100)) / 10.0;
                 double t = burst / SPLAT_LIFE;
                 double d = CLAW_RADIUS * big * (0.8 + 0.6 * ease(t * 1.5));
                 double up = 1.6 * t - 2.4 * t * t;
-                double r = 0.26 * big * (1.0 - t) + 0.04;
+                double r = 0.45 * big * (1.0 - t) + 0.05;
                 MochiArt.ball(sink, x + Math.cos(a) * d, y + 0.2 + Math.max(0.0, up), z + Math.sin(a) * d, r, Math.cos(a), 0.6, Math.sin(a), 1.4, 0.15,
                     age, seed + 110 + k, MochiArt.MOCHI);
+            }
+        }
+    }
+
+    /**
+     * 4.8.2, the owner's drawing (a flame-like claw: a wide trunk, a tall middle tongue to the top, a great tongue up its left that hooks
+     * over like a talon, a smaller one up its right, one out low on its left, a small one curling up at the front of its foot): each
+     * tongue as (its foot, its bend, its point) in the claw's own frame (across to its right, up, out toward the user), in heights, and its
+     * foot's half thickness, its last two pieces Haki black with Armament.
+     */
+    static final double[][] CLAW_TONGUES = {
+        // across, up, out (foot) | across, up, out (bend) | across, up, out (point) | foot's half thickness
+        {0.0, 0.05, 0.0, 0.18, 0.62, -0.02, 0.08, 1.0, 0.0, 0.25},
+        {-0.16, 0.34, 0.05, -0.01, 1.02, 0.1, -0.19, 0.72, 0.16, 0.15},
+        {0.17, 0.3, -0.06, 0.32, 0.46, -0.1, 0.38, 0.6, -0.08, 0.1},
+        {-0.12, 0.24, 0.1, -0.3, 0.38, 0.14, -0.28, 0.56, 0.12, 0.1},
+        {0.08, 0.04, 0.16, 0.24, 0.14, 0.24, 0.22, 0.28, 0.2, 0.08},
+        {-0.04, 0.2, -0.16, -0.12, 0.5, -0.3, -0.04, 0.66, -0.26, 0.12},
+    };
+
+    /** 4.8.2: the claw at (x, y, z) (its foot), facing back along -(fx, fz), {@code h} high (CLAW_TONGUES). */
+    static void clawShape(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double h, boolean coat) {
+        // its frame: across (to the right as the user sees it: the drawing's left is the user's left), up, out (toward the user)
+        double ox = -fx;
+        double oz = -fz;
+        double ax = oz;
+        double az = -ox;
+        // the trunk: wide at its foot (under the puddle), narrowing up into the tongues
+        MochiArt.tubeBegin();
+        for (int k = 0; k <= 6; k++) {
+            double t = k / 6.0;
+            MochiArt.tubePoint(x + ax * 0.03 * h * t, y - 0.06 * h + 0.58 * h * t, z + az * 0.03 * h * t, h * (0.3 - 0.17 * t) * (1.0 + 0.05 * Math.sin(t * 9.0)));
+        }
+        MochiArt.tube(sink, 14, CLAW_GREY, 0.0, 0.0);
+        int n = 12;
+        for (double[] g : CLAW_TONGUES) {
+            int cut = coat ? n - 2 : n;
+            double[][] pts = new double[n + 1][4];
+            for (int k = 0; k <= n; k++) {
+                double t = k / (double) n;
+                // a smooth curve through its bend (quadratic), tapering to a sharp point
+                double a0 = (1.0 - t) * (1.0 - t);
+                double a1 = 2.0 * t * (1.0 - t);
+                double a2 = t * t;
+                double u = g[0] * a0 + g[3] * a1 + g[6] * a2;
+                double up = g[1] * a0 + g[4] * a1 + g[7] * a2;
+                double w = g[2] * a0 + g[5] * a1 + g[8] * a2;
+                pts[k][0] = x + (ax * u + ox * w) * h;
+                pts[k][1] = y + up * h;
+                pts[k][2] = z + (az * u + oz * w) * h;
+                pts[k][3] = g[9] * h * Math.pow(1.0 - t, 0.9) + 0.03;
+            }
+            MochiArt.tubeBegin();
+            for (int k = 0; k <= cut; k++) {
+                MochiArt.tubePoint(pts[k][0], pts[k][1], pts[k][2], pts[k][3] * (coat && k == cut ? 0.92 : 1.0));
+            }
+            MochiArt.tube(sink, 12, CLAW_GREY, 0.0, 0.0);
+            if (coat) {
+                MochiArt.tubeBegin();
+                for (int k = cut; k <= n; k++) {
+                    MochiArt.tubePoint(pts[k][0], pts[k][1], pts[k][2], pts[k][3] * (k == cut ? 1.06 : 1.0));
+                }
+                MochiArt.tube(sink, 12, MochiArt.HAKI, 0.0, 0.0);
+            }
+        }
+    }
+
+    /** 4.8.2: the claw's grey (the reference's: a pale cool grey mochi, cut in flat bands of shade). */
+    static final int[] CLAW_GREY = {0xEEF0F4, 0xD3D6DE, 0xB8BCC7, 0x9DA2AF, 0x7F8494};
+
+    /**
+     * 4.8.2 (after the owner's picture, "HOW DOES THAT LOOK LIKE THE REFERENCE"): the claw as one mass like a tall flame: a broad trunk
+     * tapering to a sharp top spike, and up its sides layer on layer of broad curved blades sweeping out and up to sharp points, smaller
+     * the higher (the lowest the widest), all of a flat-shaded grey; with Armament their points and the top spike Haki black. At (x, y,
+     * z) (the ground), {@code high} tall, {@code big} its scale, {@code v} 0 to 1 how far it has come up.
+     */
+    static void clawMass(FireMesh.Sink sink, double x, double y, double z, double high, double big, double v, boolean coat, int seed) {
+        double h = high * v;
+        double la = 2 * Math.PI * FireMesh.rand(seed, 1);
+        double lean = 0.3 * big;
+        double lx = Math.cos(la) * lean;
+        double lz = Math.sin(la) * lean;
+        // the trunk: broad at its foot (sunk a little into the puddle), tapering to the top spike
+        int n = 10;
+        int cut = coat ? 8 : n;
+        MochiArt.tubeBegin();
+        for (int k = 0; k <= cut; k++) {
+            double t = k / (double) n;
+            MochiArt.tubePoint(x + lx * t * t, y - 0.3 + h * t, z + lz * t * t, (1.5 * big * Math.pow(1.0 - t, 1.25) + 0.03) * (coat && k == cut ? 0.9 : 1.0));
+        }
+        MochiArt.tube(sink, 12, CLAW_GREY, 0.0, 0.0);
+        if (coat) {
+            MochiArt.tubeBegin();
+            for (int k = cut; k <= n; k++) {
+                double t = k / (double) n;
+                MochiArt.tubePoint(x + lx * t * t, y - 0.3 + h * t, z + lz * t * t, (1.5 * big * Math.pow(1.0 - t, 1.25) + 0.03) * (k == cut ? 1.08 : 1.0));
+            }
+            MochiArt.tube(sink, 12, MochiArt.HAKI, 0.0, 0.0);
+        }
+        // the blades up its sides: four layers, five, five, four, three round, each turned from the last
+        // broad lobes hugging the trunk and sweeping up it, overlapping into one solid flame (never splayed out with gaps)
+        int[] count = {6, 6, 5, 4};
+        double[] at = {0.04, 0.22, 0.42, 0.6};
+        double[] len = {0.56, 0.48, 0.4, 0.33};
+        double[] out = {0.95, 0.8, 0.62, 0.45};
+        for (int layer = 0; layer < count.length; layer++) {
+            for (int k = 0; k < count[layer]; k++) {
+                double a = 2 * Math.PI * (k + 0.5 * layer + 0.3 * FireMesh.rand(seed, layer * 10 + k)) / count[layer];
+                double hb = h * at[layer];
+                double tb = hb / Math.max(0.1, h);
+                double rb = 1.5 * big * Math.pow(1.0 - tb, 1.25) * 0.7;
+                double bx = x + lx * tb * tb + Math.cos(a) * rb;
+                double by = y - 0.3 + hb;
+                double bz = z + lz * tb * tb + Math.sin(a) * rb;
+                double size = 0.85 + 0.3 * FireMesh.rand(seed, layer * 10 + k + 5);
+                clawBlade(sink, bx, by, bz, Math.cos(a), Math.sin(a), out[layer] * big * size * v, high * len[layer] * size * v,
+                    1.05 * big * size * (1.0 - 0.13 * layer), coat, seed + layer * 10 + k);
+            }
+        }
+    }
+
+    /**
+     * 4.8.2: one blade of the claw from its foot (x, y, z) on the trunk, facing out along (ox, 0, oz) (unit, level): sweeping out
+     * {@code reach} and up {@code tall}, turning upright toward its sharp point, {@code wide} across at its foot, thin edge to edge (a
+     * rhombus in section), flat-shaded grey; its point (its last third) Haki black with Armament.
+     */
+    static void clawBlade(FireMesh.Sink sink, double x, double y, double z, double ox, double oz, double reach, double tall, double wide, boolean coat,
+                          int seed) {
+        int n = 7;
+        // across the blade (level, square to its way out) and its thickness
+        double wx = -oz;
+        double wz = ox;
+        double[][] ring = new double[n + 1][12];
+        for (int k = 0; k <= n; k++) {
+            double t = k / (double) n;
+            // out fast at first, then up: a flame's tongue
+            double o = reach * (1.0 - (1.0 - t) * (1.0 - t));
+            double cx = x + ox * o;
+            double cy = y + tall * Math.pow(t, 1.15);
+            double cz = z + oz * o;
+            double w = wide * Math.pow(1.0 - t, 0.7) + 0.01;
+            double th = 0.22 * wide * (1.0 - t) + 0.01;
+            // the blade's own facing: out and up along its way (its thickness across that)
+            double ux = ox * (1.0 - t) * 0.8;
+            double uy = 0.6 + 0.4 * t;
+            double uz = oz * (1.0 - t) * 0.8;
+            double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+            // its face's normal: square to across and to its way: out and down-ish (across x way)
+            double nx = wz * uy / ul;
+            double ny = (wx * uz - wz * ux) / ul;
+            double nz = -wx * uy / ul;
+            double[] r = ring[k];
+            r[0] = cx + wx * w;
+            r[1] = cy;
+            r[2] = cz + wz * w;
+            r[3] = cx + nx * th;
+            r[4] = cy + ny * th;
+            r[5] = cz + nz * th;
+            r[6] = cx - wx * w;
+            r[7] = cy;
+            r[8] = cz - wz * w;
+            r[9] = cx - nx * th;
+            r[10] = cy - ny * th;
+            r[11] = cz - nz * th;
+        }
+        double[] xyz = new double[12];
+        int[] argb = new int[4];
+        int tip = coat ? n - 2 : n + 1; // only the points black (the reference's thin black tips)
+        for (int k = 0; k < n; k++) {
+            int[] bands = k >= tip ? MochiArt.HAKI : CLAW_GREY;
+            for (int f = 0; f < 4; f++) {
+                int g = (f + 1) % 4;
+                double[] a = ring[k];
+                double[] b = ring[k + 1];
+                xyz[0] = a[f * 3];
+                xyz[1] = a[f * 3 + 1];
+                xyz[2] = a[f * 3 + 2];
+                xyz[3] = a[g * 3];
+                xyz[4] = a[g * 3 + 1];
+                xyz[5] = a[g * 3 + 2];
+                xyz[6] = b[g * 3];
+                xyz[7] = b[g * 3 + 1];
+                xyz[8] = b[g * 3 + 2];
+                xyz[9] = b[f * 3];
+                xyz[10] = b[f * 3 + 1];
+                xyz[11] = b[f * 3 + 2];
+                // one flat shade a face (the reference's cel look)
+                double e1x = xyz[3] - xyz[0];
+                double e1y = xyz[4] - xyz[1];
+                double e1z = xyz[5] - xyz[2];
+                double e2x = xyz[9] - xyz[0];
+                double e2y = xyz[10] - xyz[1];
+                double e2z = xyz[11] - xyz[2];
+                double fx = e1y * e2z - e1z * e2y;
+                double fy = e1z * e2x - e1x * e2z;
+                double fz = e1x * e2y - e1y * e2x;
+                double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+                if (fl < 1.0E-9) {
+                    continue;
+                }
+                int c = MochiArt.shade((xyz[0] + xyz[6]) * 0.5, (xyz[1] + xyz[7]) * 0.5, (xyz[2] + xyz[8]) * 0.5, fx / fl, fy / fl, fz / fl, bands, 1.0);
+                argb[0] = c;
+                argb[1] = c;
+                argb[2] = c;
+                argb[3] = c;
+                sink.quad(xyz, argb);
             }
         }
     }

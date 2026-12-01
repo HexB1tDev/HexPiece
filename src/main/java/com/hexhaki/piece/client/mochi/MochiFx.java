@@ -208,7 +208,7 @@ public final class MochiFx {
     static final Map<Integer, Combo> COMBOS = new HashMap<>();
 
     /** 4.8.2: X's claw (MochiDraw.claw): where, since, Armament. */
-    record ClawUp(Vec3 at, long born, boolean coat, int seed) {
+    record ClawUp(Vec3 at, Vec3 way, long born, boolean coat, int seed) {
     }
 
     private static final List<ClawUp> CLAWS = new ArrayList<>();
@@ -391,7 +391,7 @@ public final class MochiFx {
             case MochiMoves.SPLAT -> add(SPLATS, new Splat(at, unit(a), m.size(), clock, m.id()));
             case MochiMoves.BOOM -> add(BOOMS, new Boom(at, m.size(), clock, m.id()));
             case MochiMoves.MUDDLE -> add(MUDDLES, new Muddle(at, flat(a), m.size(), clock, m.ticks(), m.id()));
-            case MochiMoves.CLAW -> add(CLAWS, new ClawUp(at, clock, coat, m.id()));
+            case MochiMoves.CLAW -> add(CLAWS, new ClawUp(at, flat(a), clock, coat, m.id()));
             case MochiMoves.LOTUS -> lotus(m, at, a, phase, coat);
             case MochiMoves.CHESTNUT -> {
                 if (phase == 1) {
@@ -1646,7 +1646,8 @@ public final class MochiFx {
         drawAwake(minecraft, level, cam, partial, now, cx, cy, cz);
         for (ClawUp c : CLAWS) {
             if (!far(c.at(), cam)) {
-                MochiDraw.claw(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, now - c.born(), c.coat(), c.seed());
+                MochiDraw.claw(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.way().f_82479_, c.way().f_82481_, now - c.born(),
+                    c.coat(), c.seed());
             }
         }
         for (Muddle u : MUDDLES) {

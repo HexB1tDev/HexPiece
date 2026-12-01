@@ -1084,7 +1084,7 @@ public final class MochiMoves {
         boolean coat = coated(player);
         int seed = ++seeds;
         animate(player, "mochi_claw");
-        fx(player, CLAW, seed, ground, Vec3.f_82478_, 0, 0, MochiDraw.CLAW_RADIUS, (int) MochiDraw.CLAW_LIFE);
+        fx(player, CLAW, seed, ground, ItoMoves.flat(player), 0, 0, MochiDraw.CLAW_RADIUS, (int) MochiDraw.CLAW_LIFE);
         sound(player, ground, MochiSounds.SQUISH, 1.2F, 0.7F);
         LIVE.add(new Claw(level, player, ground, now, coat));
     }
