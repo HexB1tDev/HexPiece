@@ -122,35 +122,63 @@ public final class ClashCutInView {
         int clipTop = (int) Math.round(headTop - 6);
         int clipBottom = (int) Math.round(bottomAt.applyAsDouble(picX) - 1);
         portrait.draw(picX, feet, scale, picX - scale, clipTop, picX + scale, clipBottom, s.look, s.color);
-        // the line, slammed in a moment after the band, and the winner's name under it
+        // the line, slammed in a moment after the band, and the winner's name under it. 4.8.2 (the owner, item 27: "I want like the letters
+        // to be more detailed. I didn't want a Minecraft font. I wanted like the letters to appear ... following the same direction as that
+        // thing"; then, item 29: "just forget the fire ... just keep that font you have"): in a display lettering (ui/ClashFont), rimmed,
+        // along the band's slant; slammed in whole as before, no fire
         double since = t - 3.0;
         if (since >= 0) {
-            double slam = since < 3.0 ? 1.0 + 0.6 * Math.pow(1.0 - since / 3.0, 2.0) : 1.0;
             int avail = (int) (width * 0.62);
-            float factor = 2.4F;
-            int w = c.width(s.line);
-            if (w * factor > avail) {
-                factor = Math.max(1.2F, avail / (float) Math.max(1, w));
-            }
-            int textY = (int) Math.round(cy + (textX - width / 2.0) * tilt - 10);
+            double fit = Math.max(14.0, bh * 0.58);
+            double lineW = ClashFont.width(s.line) * fit / ClashFont.CAP;
+            double capH = lineW > avail ? fit * avail / lineW : fit;
+            // the slam: a quarter bigger at first, never wider than the room beside the picture (at 1.6 it ran over the picture's head)
+            double room = avail * 1.08 / Math.max(1.0, ClashFont.width(s.line) * capH / ClashFont.CAP);
+            double slam = since < 3.0 ? Math.min(Math.max(1.0, room), 1.0 + 0.25 * Math.pow(1.0 - since / 3.0, 2.0)) : 1.0;
+            double baseY = cy + (textX - width / 2.0) * tilt + capH * 0.42;
             int ink = dark ? ClashBarView.mix(s.color, WHITE, 0.72) : WARM;
+            int rim = dark ? 0xFF0A0306 : 0xFF3A1404;
             if (since < 3.0) {
                 // the slam's flash: a slanted streak of light behind the words, gone in three ticks
                 double f = 1.0 - since / 3.0;
-                float tw = (float) (w * factor * slam / 2) + 14;
-                float ty0 = textY - 5;
-                float ty1 = textY + 10 * factor;
+                float tw = (float) (ClashFont.width(s.line) * capH / ClashFont.CAP * slam / 2) + 14;
+                float ty0 = (float) (baseY - capH * 1.25);
+                float ty1 = (float) (baseY + capH * 0.35);
                 float lean = 10;
                 c.shape(new float[] {textX - tw + lean, textX + tw + lean, textX + tw - lean, textX - tw - lean},
                     new float[] {ty0, ty0, ty1, ty1}, withAlpha(dark ? ClashBarView.mix(s.color, WHITE, 0.6) : WHITE, (int) (150 * f)));
             }
-            ClashBarView.outlined(c, s.line, textX, textY, ink | 0xFF000000, (float) (factor * slam));
-            String who = "— " + s.name;
-            if (dark) {
-                c.text(who, textX - c.width(who) / 2, textY + (int) (11 * factor) + 6, ClashBarView.mix(s.color, WHITE, 0.45), true);
-            } else {
-                c.text(who, textX - c.width(who) / 2, textY + (int) (11 * factor) + 6, 0xFF4A2808, false);
+            letters(c, s.line, textX, baseY + capH * (slam - 1.0) * 0.5, capH * slam, tilt, ink, rim); // grown about its middle
+            double nameH = Math.max(8.0, capH * 0.42);
+            int nameInk = dark ? ClashBarView.mix(s.color, WHITE, 0.45) : 0xFFFFF4DC;
+            letters(c, "\u2014 " + s.name, textX, baseY + capH * 0.5 + nameH * 1.05, nameH, tilt, nameInk, rim);
+        }
+    }
+
+    /**
+     * 4.8.2: {@code text} centred on ({@code cx}, its baseline at {@code baseY} there) {@code height} GUI pixels a capital, along the slant
+     * {@code tilt}, each letter rimmed in {@code rim} and filled {@code ink} (ui/ClashFont).
+     */
+    static void letters(UiCanvas c, String text, double cx, double baseY, double height, double tilt, int ink, int rim) {
+        double k = height / ClashFont.CAP;
+        double angle = Math.atan(tilt);
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        double pen = -ClashFont.width(text) * k / 2.0;
+        for (int i = 0; i < text.length(); i++) {
+            int g = ClashFont.index(text.charAt(i));
+            if (text.charAt(i) != ' ') {
+                c.push();
+                c.translate((float) (cx + pen * cos), (float) (baseY + pen * sin));
+                c.rotate((float) Math.toDegrees(angle));
+                c.scale((float) k);
+                c.translate(ClashFont.x(g), ClashFont.y(g));
+                c.tinted(ClashFont.TEXTURE, ClashFont.u(g), ClashFont.v(g), ClashFont.w(g), ClashFont.h(g), ClashFont.ATLAS, ClashFont.ATLAS, rim);
+                c.tinted(ClashFont.TEXTURE, ClashFont.u(g), ClashFont.v(g) + ClashFont.FILL_V, ClashFont.w(g), ClashFont.h(g), ClashFont.ATLAS,
+                    ClashFont.ATLAS, ink);
+                c.pop();
             }
+            pen += ClashFont.advance(g) * k;
         }
     }
 

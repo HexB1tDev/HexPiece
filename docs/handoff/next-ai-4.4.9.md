@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.8.1 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.8.2 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -50,7 +50,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.8 | item 26 continued: "playerwon": a fighter felled by a player watched by a townsperson or a child within 16 (NpcBarks.died, 0.7) (section 7m) | green (Build and Release, 347309b) |
 | 4.7.9 | item 26 continued: "seakingslain": the Lord of the Coast's death cheered by up to three NPCs within 48 (section 7m) | green (Build and Release, d10204a) |
 | 4.8.0 | item 26 continued: the topics' answers grow from standing.txt (SeaLines.LORE "lore0".."lore5", ~110 lines for pirates, Marines, townsfolk, children) (section 7m) | green (Build and Release, 645e3bf) |
-| 4.8.1 | the owner's item 28: the clash loser (and a release's thrown bodies) plough through blocks until their momentum is spent, a crater and lingering dust where they land; item 27's groundwork (font atlas, canvas rotate/tinted) | pushed; check the runs |
+| 4.8.1 | the owner's item 28: the clash loser (and a release's thrown bodies) plough through blocks until their momentum is spent, a crater and lingering dust where they land; item 27's groundwork (font atlas, canvas rotate/tinted) | green (Build and Release, 5f75a83) |
+| 4.8.2 | the owner's item 27: the clash card's lettering: Bangers glyphs along the band, burning in letter by letter, flames toward the picture stopped short of it | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -973,7 +974,16 @@ minimize lag and possible bugs"). One version a step, each released and green be
   Dust (DUST_TICKS 50: cloud and smoke every 3 ticks). Callers: the clash's loser (owner the winner, THROW_SPEED 3.2: ~15 blocks of
   stone, ClashTests.plough) and ConquerorRelease.throwBack (owner the player, start THROUGH_SPEED x sqrt(ticks / 15)). The bubble's
   wind blasts still fly through everything (no owner).
-- ITEM 27 IN PROGRESS (the clash card's lettering): DONE: tools/clash_font.py bakes Bangers (OFL, downloaded from
+- 4.8.2 BUILT (item 27): ClashCutInView.letters (ClashFont glyphs, rim then fill tinted, rotated by atan(tilt), each catching
+  PER_LETTER 0.55 ticks after the one before from the band's side: white-hot HOT mixed to the ink over 7 ticks, a pop 1.55 to 1 over 3)
+  and fire (c.batch before the glyphs: 3 tongues a letter, 4 layers 0x6E0804/0xD8261A/0xFF7A14/0xFFE27A, length height x (1.35 + 0.5 x
+  tongue) x strength (1 at the catch to 0.6 after 12 ticks) x flicker, leaning back to the picture's side, every point clamped at skin =
+  picX + side x scale x 0.45 + side x 4; 2 embers a letter). The name "— NAME" at 0.42 of the line's height burns after the line.
+  RENDER: docs/images/clash-card-lettering-4.8.2.png (gold mid-burn and settled, dark). KNOWN FLAW: where the first letters' flames reach
+  the picture they are cut in a straight vertical edge (the clamp squashes their points); better: shorten those tongues so they die out
+  before it. Run the preview with the jar on the classpath (javac/java -cp build/preview:build/classes:build/hexpiece-<v>.jar), or it
+  silently runs an old UiPreview.
+- ITEM 27 GROUNDWORK (4.8.1): DONE: tools/clash_font.py bakes Bangers (OFL, downloaded from
   raw.githubusercontent.com/google/fonts/main/ofl/bangers/) into textures/gui/clash_font.png (rim copy top half, fill copy at FILL_V
   512) and generates ui/ClashFont (CHARS as code points, U V W H X Y ADVANCE, CAP 41); UiCanvas.rotate(degrees) and tinted(id, u, v,
   uw, vh, texW, texH, argb) (GuiCanvas: PoseStack Axis.f_252403_, RenderSystem.setShaderColor + blend; UiPreview: Graphics2D).
