@@ -26,8 +26,12 @@ public final class ShanksRules {
     /** His alignment (Alignment: -100..100): good (the loser's stun and the cut-in's friendly look by it). */
     public static final int ALIGNMENT = 80;
 
-    /** His clips (client/npc/ConquerorPoses: the players' own Conqueror clips, upper body), by code (0: none). */
-    public static final String[] CLIPS = {"", "conqueror_good_charge", "conqueror_clash", "conqueror_will_friendly", "conqueror_clash_overwhelmed"};
+    /**
+     * His clips by code (0: none): his OWN (tools/shanks_anims.py; client/npc/ConquerorPoses), made for his body as it is drawn: the right
+     * arm only, straight (an NPC has no elbows), never the head. The players' clips laid a straight arm across his face and pushed a
+     * block of an arm over his chest on the card (the owner: "Have you seen the fucking body").
+     */
+    public static final String[] CLIPS = {"", "shanks_charge", "shanks_clash", "shanks_win", "shanks_lose"};
     public static final int CHARGE = 1;
     public static final int CLASH = 2;
     public static final int WIN = 3;
@@ -36,14 +40,20 @@ public final class ShanksRules {
     private ShanksRules() {
     }
 
-    /** The code of the clip {@code name} (0 for one he does not play). */
+    /** The code of the clip {@code name}: his own, or the clash's player clip it stands for (server/ConquerorClash), 0 for none. */
     public static int clip(String name) {
         for (int i = 1; i < CLIPS.length; i++) {
             if (CLIPS[i].equals(name)) {
                 return i;
             }
         }
-        return 0;
+        return switch (name) {
+            case "conqueror_good_charge", "conqueror_evil_charge", "conqueror_gear5_charge" -> CHARGE;
+            case "conqueror_clash" -> CLASH;
+            case "conqueror_will_friendly", "conqueror_will_dark" -> WIN;
+            case "conqueror_clash_overwhelmed" -> LOSE;
+            default -> 0;
+        };
     }
 
     /** His tap rate a tick with the bar at {@code barHis} (1: at his foe's side, he is winning; -1: at his own, he is losing). */

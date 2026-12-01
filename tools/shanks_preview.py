@@ -210,8 +210,8 @@ def clips_sheet(out):
     """Shanks in each of his Conqueror clips (npc/ShanksRules.CLIPS) at a few moments, front and three-quarter, as his renderer draws them."""
     sw, sh = renderer_scale()
     shanks = Image.open(TEX / "shanks.png")
-    clips = [("conqueror_good_charge", (10, 40, 120, 180)), ("conqueror_clash", (0, 12, 26, 40)),
-             ("conqueror_will_friendly", (10, 30, 50, 76)), ("conqueror_clash_overwhelmed", (6, 20, 40, 60))]
+    clips = [("shanks_charge", (4, 8, 28, 48)), ("shanks_clash", (3, 6, 16, 36)), ("shanks_win", (4, 7, 30, 76)),
+             ("shanks_lose", (2, 4, 14, 60))]
     tw, th = 230, 300
     sheet = Image.new("RGB", (tw * 8, th * len(clips)), (255, 255, 255))
     for row, (clip, ticks) in enumerate(clips):
@@ -221,7 +221,7 @@ def clips_sheet(out):
             draw_figure(canvas, cam, shanks, True, (sw, sh, sw), (0.0, 0.0), left_arm=False, pose=clip_pose(clip, tick))
             draw_gryphon(canvas, cam, (sw, sh, sw), (0.0, 0.0), katana_size())
             img = canvas.image()
-            ImageDraw.Draw(img).text((6, 4), f"{clip.replace('conqueror_', '')} t{tick} yaw{yaw}", fill=(20, 20, 20))
+            ImageDraw.Draw(img).text((6, 4), f"{clip} t{tick} yaw{yaw}", fill=(20, 20, 20))
             sheet.paste(img, (col * tw, row * th))
     sheet.save(out)
     print(out)

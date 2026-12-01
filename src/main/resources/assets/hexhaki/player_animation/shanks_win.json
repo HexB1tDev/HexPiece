@@ -1,0 +1,87 @@
+{
+ "version": 3,
+ "name": "shanks_win",
+ "author": "HexPiece 4.6.5",
+ "description": "Shanks winning a Conqueror's clash: the hand raised beside his head, standing tall, turned a touch toward the one he beat.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 76,
+  "stopTick": 76,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "body": {
+     "bend": 16.0,
+     "yaw": 14.0
+    },
+    "rightArm": {
+     "pitch": -92.0,
+     "yaw": 4.0,
+     "roll": 2.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 7,
+    "easing": "outquad",
+    "body": {
+     "bend": -4.0,
+     "yaw": 12.0
+    },
+    "rightArm": {
+     "pitch": -150.0,
+     "yaw": 0.0,
+     "roll": -34.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inoutsine",
+    "body": {
+     "bend": -3.0,
+     "yaw": 12.0
+    },
+    "rightArm": {
+     "pitch": -146.0,
+     "yaw": 0.0,
+     "roll": -30.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 60,
+    "easing": "inoutsine",
+    "body": {
+     "bend": -3.0,
+     "yaw": 12.0
+    },
+    "rightArm": {
+     "pitch": -148.0,
+     "yaw": 0.0,
+     "roll": -32.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 76,
+    "easing": "inoutsine",
+    "body": {
+     "bend": 0.0,
+     "yaw": 8.0
+    },
+    "rightArm": {
+     "pitch": -10.0,
+     "yaw": 0.0,
+     "roll": 10.0,
+     "bend": 0.0
+    }
+   }
+  ]
+ }
+}

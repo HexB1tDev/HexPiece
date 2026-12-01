@@ -33,7 +33,7 @@ def main():
         emote = data["emote"]
         timing[name] = (int(emote["endTick"]), int(emote.get("returnTick", 0)) if emote.get("isLoop") else -1)
     sa.java_poses(names, "ConquerorPoses", "tools/conqueror_poses.py",
-                  "the players' Conqueror clips Shanks plays (npc/ShanksRules.CLIPS), for NPCs")
+                  "Shanks's own Conqueror clips (npc/ShanksRules.CLIPS, tools/shanks_anims.py), for NPCs")
     path = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/client/npc/ConquerorPoses.java")
     text = open(path, encoding="utf-8").read().rstrip()
     assert text.endswith("}")

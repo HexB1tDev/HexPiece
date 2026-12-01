@@ -34,7 +34,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.6.2 | the wanted poster as the owner's reference, delivered only on a rank up (section 7h) | Build #383, Release #253: GREEN |
 | 4.6.3 | item 18 begun: the Dragon, Phoenix and Itsumade full forms flash red when hurt (section 7k) | Build #384, Release #254: GREEN |
 | 4.6.4 | Shanks's first part (section 7j: entity, size, skin, no left arm, Gryphon, calm AI, /hexpiece shanks) | Build #390, Release #255: GREEN (checked the next session) |
-| 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | pushed; check the runs |
+| 4.6.5 | Shanks fixed (a man, wide arms, the owner's 2.0 blocks, 600 health) and his Conqueror's Haki: answers a player's charge, the clash with him, his card and lines (section 7j) | Build #391, Release #256: GREEN |
+| 4.6.6 | Shanks's own Conqueror clips for his one straight NPC arm (the owner's item 21): charge, clash, win (a raised hand: the card shows his face and chest), loss (section 7j) | pushed; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -199,6 +200,13 @@ At this session's start: five_hour 0.02, seven_day 0.66.
    "2.0 blocks" ("1.07x a player: his height in the show (199 cm)"). So Shanks is drawn at 1.0 (an NPC figure is 2.0 blocks; a
    player 1.875), box 0.6 x 1.95: SeaFighterRenderer.SHANKS_WIDTH/SHANKS_HEIGHT 1.0, PieceEntities.SHANKS. Never make him bigger
    again unless the owner asks.
+
+21. THE OWNER on 4.6.5's card (a crop of docs/images/shanks-card-4.6.5.png: Shanks's straight arm pushed at the camera as a block over
+   his chest), verbatim: "How the fuck can you say that shit looks good, bro? How do you pass that? Have you seen the fucking body, you
+   disgusting piece of shit?" Then: "With fucking Alex model, you fucking piece of shit."
+   (The AI had called that card "reads right": WRONG. LESSON: judge the BODY in every render, not only that the pose "reads"; an NPC
+   has no elbows, so a player's clip on an NPC is a straight log of an arm. 4.6.4 drew him on the slim Alex model; 4.6.5 on the wide
+   one. 4.6.6: his OWN clips (tools/shanks_anims.py), section 7j.)
 
 ## 3. DONE: 4.4.9, the Conqueror's will (the owner, verbatim)
 
@@ -649,6 +657,17 @@ minimize lag and possible bugs"). One version a step, each released and green be
     Observation side-steps; Ayato's (HexGhoul) ambient animations (the owner offered them: "You can grab animations from ... Ayato";
     the HexGhoul repository is not attached to this session).
   - NOT seen in game (only the owner can).
+- 4.6.6 BUILT (the owner's item 21: the card's "body"): his OWN clips, tools/shanks_anims.py -> player_animation/shanks_charge (chest
+  out, the arm a little back and out, a slow breath; loops from 8), shanks_clash (the open hand thrust at the foe, leaning in,
+  straining; loops from 6), shanks_win (the hand raised beside his head, standing tall, turned a touch), shanks_lose (blown back, the
+  arm flung back and out): the RIGHT ARM and the body's bend and turn only, never the head, never the left arm, no elbow bend (an NPC
+  is drawn straight: what is keyed is drawn). NOTE the roll sign: a hanging right arm goes out with roll +, a RAISED one goes in with
+  roll + (its first render crossed his face): out with roll -. ShanksRules.CLIPS are these; clip(name) maps the clash's player clip
+  names to them; StylePoser routes "shanks_" to ConquerorPoses (tools/conqueror_poses.py, run by shanks_anims.py).
+  RENDERS JUDGED (the body this time): docs/images/shanks-clips-4.6.6.png (each clip from two sides: no arm across the face or the
+  chest), docs/images/shanks-card-4.6.6.png (the card nearly face-on as the inventory figure is drawn: his face, chest, cloak and
+  Gryphon's hilt seen, the raised hand over the band's top edge). Defects named: the band cuts him at mid-thigh (every winner's); from
+  his right side the raised arm hides part of his face (the near arm).
 - (4.6.4's plan, kept:) RENDER him beside a player and judge (his 1.45 x 2.0 scale, the hidden arm, Gryphon in the right hand: the katana
   layer may hold it in the left for some clips: check), then the Haki part of the design below (items 4 and 5): ConquerorClash takes
   ServerPlayer a/b throughout (HakiData, RyouServer.color, face() teleports, S2CConquerorClash by entity ids, client clips by player):

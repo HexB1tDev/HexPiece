@@ -1,0 +1,73 @@
+{
+ "version": 3,
+ "name": "shanks_lose",
+ "author": "HexPiece 4.6.5",
+ "description": "Shanks losing a Conqueror's clash: blown back, leaning back from the blast, the arm flung back and out.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 60,
+  "stopTick": 60,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "body": {
+     "bend": 16.0,
+     "yaw": 14.0
+    },
+    "rightArm": {
+     "pitch": -92.0,
+     "yaw": 4.0,
+     "roll": 2.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 4,
+    "easing": "outquad",
+    "body": {
+     "bend": -18.0,
+     "yaw": -10.0
+    },
+    "rightArm": {
+     "pitch": 34.0,
+     "yaw": 0.0,
+     "roll": 46.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 14,
+    "easing": "inoutsine",
+    "body": {
+     "bend": -14.0,
+     "yaw": -8.0
+    },
+    "rightArm": {
+     "pitch": 26.0,
+     "yaw": 0.0,
+     "roll": 38.0,
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 60,
+    "easing": "inoutsine",
+    "body": {
+     "bend": -10.0,
+     "yaw": -6.0
+    },
+    "rightArm": {
+     "pitch": 18.0,
+     "yaw": 0.0,
+     "roll": 26.0,
+     "bend": 0.0
+    }
+   }
+  ]
+ }
+}

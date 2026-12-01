@@ -270,6 +270,27 @@ public final class NpcTests {
         Check.that(com.hexhaki.piece.npc.ShanksRules.clip(com.hexhaki.piece.haki.ClashFinale.LOSE_CLIP) == com.hexhaki.piece.npc.ShanksRules.LOSE,
             "losing, the overwhelmed clip");
         Check.that(com.hexhaki.piece.npc.ShanksRules.clip("conqueror_clash") == com.hexhaki.piece.npc.ShanksRules.CLASH, "the clash clip");
+        // 4.6.6 (the owner: "Have you seen the fucking body"): his own clips, made for his body as it is drawn: the right arm and the
+        // body only (never the head, never the left arm he does not have), no elbow bend (an NPC is drawn straight)
+        for (int i = 1; i < com.hexhaki.piece.npc.ShanksRules.CLIPS.length; i++) {
+            String name = com.hexhaki.piece.npc.ShanksRules.CLIPS[i];
+            Check.that(name.startsWith("shanks_"), "his own clip: " + name);
+            String json;
+            try {
+                json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + name + ".json"));
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException(failure);
+            }
+            Check.that(!json.contains("\"head\"") && !json.contains("\"leftArm\"") && !json.contains("Leg\""),
+                name + ": the right arm and the body only, never the head, the left arm or the legs");
+            java.util.regex.Matcher arm = java.util.regex.Pattern.compile("\"rightArm\": \\{[^}]*\"bend\": (-?[0-9.]+)").matcher(json);
+            int arms = 0;
+            while (arm.find()) {
+                arms++;
+                Check.that(Double.parseDouble(arm.group(1)) == 0.0, name + ": no elbow bend keyed on the arm");
+            }
+            Check.that(arms >= 3, name + ": its arm keyed");
+        }
         // his will: never a player's, the red with the pure black core, his own lines, short enough for the card
         com.hexhaki.piece.haki.ConquerorWill will = com.hexhaki.piece.haki.ConquerorWill.SHANKS;
         Check.that(!will.chosen() && will.haki == com.hexhaki.piece.haki.HakiColour.RED, "his will: not the questions', the red");
