@@ -51,6 +51,22 @@ def punch():
 
 # ------------------------------------------------------------------------------------------------------ C: Lotus Mochi Combo
 
+def claw():
+    # 4.8.2: X, the claw: the right hand thrust down at the spot looked at (the puddle spreads), then flung up as the claw bursts out of
+    # it (MochiDraw.CLAW_RISE, 8); the right arm and the body only
+    down = p(rightArm=arm(-50, 0, 8, -6), body={"yaw": 10, "bend": 8})
+    up = p(rightArm=arm(-150, 0, 12, -4), body={"yaw": 6, "bend": -6})
+    write_parts("mochi_claw", 18, [
+        (0, "linear", REST),
+        (3, "outexpo", down),
+        (7, "linear", down),
+        (9, "outexpo", up),
+        (12, "linear", up),
+        (18, "inoutsine", REST),
+    ], "Mochi Mochi: the claw: the hand thrust down at the spot, then flung up as the spiked claw bursts out of the ground.",
+        ("body", "rightArm"))
+
+
 def lotus():
     # 4.8.2 (mochi/LotusArm, the move redone: the right arm itself is the armored mochi arm, hidden and drawn): the body drives it: drawn
     # back (3), twisted into the punch as the fist lands (7), leaning back with the uppercut (15), small jolts with the blows in the air
@@ -359,6 +375,7 @@ def main():
     punch()
     lotus()
     muddle()
+    claw()
     chestnut()
     buzz()
     yaki()

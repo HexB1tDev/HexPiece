@@ -22,8 +22,8 @@ public final class MochiKit extends FruitKit {
             + " fist flies out on a jet of fire. Whoever it hits is carried along on it until it explodes: the longer the hold, the bigger"
             + " the explosion.");
     public static final FruitMove MUDDLE = new FruitMove("Mochi Muddle", "[X]", 0, "mochi_muddle",
-        "A trail of mochi pours out along the ground in front of you; whoever it reaches or who walks into it is stuck fast and hurt, the"
-            + " more the nearer its start.");
+        "Where you look, up to 25 blocks off on the ground, a puddle of mochi spreads, holding whoever is on it, and a great spiked claw of"
+            + " mochi bursts up out of it, throwing them up. Bigger with Armament, its tips black with Haki.");
     public static final FruitMove LOTUS = new FruitMove("Lotus Mochi Combo", "[C]", 0, "mochi_lotus",
         "A Haki fist out of a donut of mochi pounds the one in front of you five times, uppercuts them high into the air, and a giant fist"
             + " slams them back down into the ground.");

@@ -235,6 +235,11 @@ public final class MochiMoves {
      * every volley: the move can be aimed): MochiV2.STORM_* its beats.
      */
     public static final int STORM = 290;
+    /** 4.8.2: X, the claw (mochi/MochiDraw.claw): x, y, z the ground where it bursts up (bz: Armament). */
+    public static final int CLAW = 291;
+    /** How far off it may be, its blow as it bursts up, how long whoever is on its puddle is held before. */
+    public static final double CLAW_RANGE = 25.0;
+    static final float CLAW_HURT = 9.0F;
     public static final int STORM_ON = 0;
     public static final int STORM_AIM = 1;
     static final int STORM_EVERY = 4;
@@ -1049,26 +1054,92 @@ public final class MochiMoves {
      * (MochiDraw.MUDDLE_*): the charge with the arms out, the dive into a splash at the user's feet, a pool round them, the puddle
      * running out ahead from MUDDLE_RUN.
      */
+    /**
+     * 4.8.2: X (the owner: "Wherever the player is looking ... Up to like, let's say 25 blocks, and that is not underwater ... or on the sky
+     * ... It has to be on the floor. This like dough puddle starts emerging, and out from under it, like a massive spiky claw ... made of
+     * ... mochi. Like emerges from the ground, and if it has haki on it, it's bigger, and the tips are coated with haki"): where the user
+     * looks within {@link #CLAW_RANGE}, on the ground (nothing when they look at the sky or at water), a puddle of mochi spreads, holding
+     * whoever is on it, and a great spiked claw bursts up out of it on MochiDraw.CLAW_RISE, striking them and throwing them up.
+     */
     static void muddle(ServerPlayer player, State s, long now) {
         if (!ItoMoves.ready(player, MochiKit.MUDDLE)) {
             return;
         }
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 eye = player.m_146892_();
+        Vec3 look = player.m_20154_();
+        BlockHitResult hit = level.m_45547_(new ClipContext(eye, eye.m_82549_(look.m_82490_(CLAW_RANGE)), ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.ANY, player));
+        if (hit.m_6662_() != HitResult.Type.BLOCK || !level.m_8055_(hit.m_82425_()).m_60819_().m_76178_()) {
+            return; // the sky, or water: nowhere for it to come up
+        }
+        Vec3 spot = hit.m_82450_().m_82546_(look.m_82490_(0.25));
+        Vec3 ground = ItoMoves.ground(level, spot.m_82520_(0.0, 0.6, 0.0), 0.6, 6.0);
+        if (ground == null || !level.m_8055_(new net.minecraft.core.BlockPos((int) Math.floor(ground.f_82479_), (int) Math.floor(ground.f_82480_ + 0.1),
+            (int) Math.floor(ground.f_82481_))).m_60819_().m_76178_()) {
+            return; // no floor under it, or under water
+        }
         ItoMoves.cool(player, MochiKit.MUDDLE, 240);
-        // 3.6.3 (the reference's beats: MochiDraw.MUDDLE_*): the charge with the arms out, the dive, the splash at MUDDLE_START
-        s.busyUntil = now + MochiDraw.MUDDLE_START + 14;
+        s.busyUntil = now + 8;
+        boolean coat = coated(player);
         int seed = ++seeds;
-        animate(player, "mochi_muddle");
-        sound(player, ItoMoves.chest(player), MochiSounds.INFLATE, 0.8F, 0.8F);
-        later(player, MochiDraw.MUDDLE_START - 4, () -> {
-            Vec3 f = ItoMoves.flat(player);
-            Vec3 from = grounded(player, player.m_20182_());
-            // drawn from 4 ticks before the splash (the dough engulfing the user)
-            fx(player, MUDDLE, seed, from, f, 0, 0, MochiDraw.MUDDLE_LENGTH, (int) MochiDraw.MUDDLE_LIE + 4);
-            later(player, 4, () -> {
-                sound(player, from, MochiSounds.SQUISH, 1.3F, 0.7F);
-                LIVE.add(new Muddle((ServerLevel) player.m_9236_(), player, from, f, now(player)));
-            });
-        });
+        animate(player, "mochi_claw");
+        fx(player, CLAW, seed, ground, Vec3.f_82478_, 0, 0, MochiDraw.CLAW_RADIUS, (int) MochiDraw.CLAW_LIFE);
+        sound(player, ground, MochiSounds.SQUISH, 1.2F, 0.7F);
+        LIVE.add(new Claw(level, player, ground, now, coat));
+    }
+
+    /** 4.8.2: the claw's puddle and its burst. */
+    static final class Claw implements UoMoves.Live {
+        final ServerLevel level;
+        final ServerPlayer owner;
+        final Vec3 at;
+        final long born;
+        final boolean coat;
+        final Set<Integer> held = new HashSet<>();
+
+        Claw(ServerLevel level, ServerPlayer owner, Vec3 at, long born, boolean coat) {
+            this.level = level;
+            this.owner = owner;
+            this.at = at;
+            this.born = born;
+            this.coat = coat;
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            long age = now - this.born;
+            if (!this.owner.m_6084_() || age > MochiDraw.CLAW_RISE) {
+                return true;
+            }
+            double radius = MochiDraw.CLAW_RADIUS * (this.coat ? MochiDraw.CLAW_HAKI : 1.0);
+            List<LivingEntity> on = ItoMoves.foes(this.owner, this.at.m_82520_(0.0, 0.6, 0.0), radius + 0.4);
+            if (age < MochiDraw.CLAW_RISE) {
+                // the puddle holds whoever is on it until the claw comes up
+                for (LivingEntity body : on) {
+                    if (this.held.add(body.m_19879_())) {
+                        stick(this.owner, body, (int) (MochiDraw.CLAW_RISE - age) + 2);
+                    }
+                }
+                return false;
+            }
+            for (LivingEntity body : on) {
+                STUCK_UNTIL.remove(body.m_19879_());
+                Vec3 out = body.m_20182_().m_82546_(this.at);
+                Vec3 flat = new Vec3(out.f_82479_, 0.0, out.f_82481_);
+                flat = flat.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : flat.m_82541_();
+                hit(this.owner, body, CLAW_HURT, flat.m_82490_(0.35).m_82520_(0.0, this.coat ? 1.15 : 0.95, 0.0));
+            }
+            sound(this.owner, this.at, MochiSounds.SLAM, 1.5F, 0.8F);
+            // POINT ONE: the Conqueror's lightning out of the burst
+            ConquerorAura.exploded(this.owner, this.level, this.at.m_82520_(0.0, 1.0, 0.0), 2.5 + radius);
+            return true;
+        }
     }
 
     /** The trail lying on the ground: who is on it is glued and hurt (each once). */

@@ -206,6 +206,7 @@ public final class HandMoves {
             case "mochi_power" -> new Move(UP_DOWN, 0);
             case "mochi_lasso" -> new Move(THROW, 0);
             case "mochi_lasso_hold" -> new Move(RAISED, 0); // 4.8.2: the lasso whirled overhead while X is held
+            case "mochi_claw" -> new Move(UP_DOWN, 0); // 4.8.2: X: the hand thrust down at the spot, flung up as the claw bursts out
             case "mochi_oblivion" -> new Move(DOWN, 0);
             case "mochi_storm" -> new Move(PUSH, 0.6);
             case "mochi_power_1", "mochi_power_2" -> new Move(POINT, 0);

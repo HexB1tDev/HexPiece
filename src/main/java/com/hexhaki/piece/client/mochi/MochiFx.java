@@ -207,6 +207,12 @@ public final class MochiFx {
 
     static final Map<Integer, Combo> COMBOS = new HashMap<>();
 
+    /** 4.8.2: X's claw (MochiDraw.claw): where, since, Armament. */
+    record ClawUp(Vec3 at, long born, boolean coat, int seed) {
+    }
+
+    private static final List<ClawUp> CLAWS = new ArrayList<>();
+
     /** 3.6.3: the one the Lotus fist hit, thrown up from {@code ground} (feet) at {@code born}. */
     record LotusRise(int body, Vec3 ground, long born, int seed, double wx, double wz, boolean coat) {
     }
@@ -385,6 +391,7 @@ public final class MochiFx {
             case MochiMoves.SPLAT -> add(SPLATS, new Splat(at, unit(a), m.size(), clock, m.id()));
             case MochiMoves.BOOM -> add(BOOMS, new Boom(at, m.size(), clock, m.id()));
             case MochiMoves.MUDDLE -> add(MUDDLES, new Muddle(at, flat(a), m.size(), clock, m.ticks(), m.id()));
+            case MochiMoves.CLAW -> add(CLAWS, new ClawUp(at, clock, coat, m.id()));
             case MochiMoves.LOTUS -> lotus(m, at, a, phase, coat);
             case MochiMoves.CHESTNUT -> {
                 if (phase == 1) {
@@ -906,6 +913,7 @@ public final class MochiFx {
         STUCKS.values().removeIf(s -> clock - s.born > s.ticks + 1);
         MUDDLES.removeIf(u -> clock - u.born > MochiDraw.MUDDLE_LIE + 1);
         LOTUSES.removeIf(l -> clock - l.born > MochiDraw.LOTUS_LIFE + 1);
+        CLAWS.removeIf(c -> clock - c.born() > MochiDraw.CLAW_LIFE + 1);
         COMBOS.entrySet().removeIf(e -> clock - e.getValue().born() > com.hexhaki.piece.mochi.LotusArm.LIFE + 1);
         SLAMS.removeIf(l -> clock - l.born > MochiDraw.LOTUS_SLAM_LIFE + 1);
         RISES.removeIf(r -> clock - r.born > MochiDraw.LOTUS_GROUND - MochiDraw.LOTUS_LAUNCH + 2);
@@ -937,7 +945,7 @@ public final class MochiFx {
 
     static boolean empty() {
         return PUNCHES.isEmpty() && SPLATS.isEmpty() && BOOMS.isEmpty() && SWELLS.isEmpty() && FISTS.isEmpty() && WHEELS.isEmpty()
-            && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
+            && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && CLAWS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
             && GROUNDS.isEmpty() && CHESTNUTS.isEmpty()
             && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && carry == null && BURSTS.isEmpty()
             && SWINGS.isEmpty() && STRUCK.isEmpty() && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
@@ -1636,6 +1644,11 @@ public final class MochiFx {
         double cz = cam.f_82481_;
         double now = clock + partial;
         drawAwake(minecraft, level, cam, partial, now, cx, cy, cz);
+        for (ClawUp c : CLAWS) {
+            if (!far(c.at(), cam)) {
+                MochiDraw.claw(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, now - c.born(), c.coat(), c.seed());
+            }
+        }
         for (Muddle u : MUDDLES) {
             if (far(u.at, cam) && far(u.at.m_82549_(u.way.m_82490_(u.length)), cam)) {
                 continue;

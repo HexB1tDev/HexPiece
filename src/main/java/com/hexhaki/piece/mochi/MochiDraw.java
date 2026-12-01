@@ -638,6 +638,147 @@ public final class MochiDraw {
         return MUDDLE_NEAR + (MUDDLE_FAR - MUDDLE_NEAR) * clamp(along / MUDDLE_LENGTH);
     }
 
+    // ------------------------------------------------------------------------------------------------------ X: the claw
+    // 4.8.2 (the owner, with a picture: a great grey-white spike of mochi with dark claws bursting out of a white splash on the ground):
+    // "Wherever the player is looking ... Up to like, let's say 25 blocks ... It has to be on the floor. This like dough puddle starts
+    // emerging, and out from under it, like a massive spiky claw ... made of ... mochi. Like emerges from the ground, and if it has haki on
+    // it, it's bigger, and the tips are coated with haki." Ticks from the press: CLAW_*.
+
+    /** The puddle spreads (to CLAW_FORM), the claw bursts up out of it (CLAW_RISE to CLAW_UP), stands, sinks back (CLAW_HOLD on), gone. */
+    public static final double CLAW_FORM = 7.0;
+    public static final int CLAW_RISE = 8;
+    public static final double CLAW_UP = 12.0;
+    public static final double CLAW_HOLD = 52.0;
+    public static final double CLAW_LIFE = 74.0;
+    /** The puddle's radius, the claw's height (both bigger by CLAW_HAKI with Armament). */
+    public static final double CLAW_RADIUS = 2.4;
+    public static final double CLAW_HIGH = 4.8;
+    public static final double CLAW_HAKI = 1.3;
+    static final int CLAW_SPIKES = 7;
+
+    /** The claw at (x, y, z) (the ground), {@code age} ticks from the press, {@code coat} Armament (bigger, its tips Haki black). */
+    public static void claw(FireMesh.Sink sink, double x, double y, double z, double age, boolean coat, int seed) {
+        if (age < 0 || age > CLAW_LIFE) {
+            return;
+        }
+        double big = coat ? CLAW_HAKI : 1.0;
+        double gone = 1.0 - smooth((age - CLAW_LIFE + 14.0) / 14.0);
+        // ---- the puddle: a round sheet of mochi spreading over the ground, thickest in its middle, soft wavy edge
+        double form = ease(age / CLAW_FORM) * gone;
+        clawPuddle(sink, x, y, z, CLAW_RADIUS * big * form, 0.16 * big * form + 0.02, age, seed);
+        // ---- the claw: bursting up out of it (past its height a little, settling), sinking back into it at the end
+        double rise = age < CLAW_RISE ? 0.0 : elastic((age - CLAW_RISE) / (CLAW_UP - CLAW_RISE));
+        double sink0 = 1.0 - smooth((age - CLAW_HOLD) / (CLAW_LIFE - 16.0 - CLAW_HOLD));
+        double v = rise * sink0;
+        if (v > 0.02) {
+            double h = CLAW_HIGH * big;
+            // the great horn in its middle, leaning a little, lumpy
+            double la = 2 * Math.PI * FireMesh.rand(seed, 1);
+            double lean = 0.5 * big;
+            double trunk = 1.45 * big * Math.min(1.0, v * 1.4);
+            clawSpike(sink, x, y - 0.4, z, Math.cos(la) * lean, h * v, Math.sin(la) * lean, 0.0, trunk, coat, age, seed);
+            // the claws jutting out of its sides at every height, leaning out and curling up at their tips (the reference's)
+            for (int k = 0; k < CLAW_SPIKES; k++) {
+                double a = 2 * Math.PI * (k + 0.35 * FireMesh.rand(seed, k + 10)) / CLAW_SPIKES;
+                double at = h * v * (0.04 + 0.5 * FireMesh.rand(seed, k + 50));
+                double side = trunk * Math.pow(1.0 - at / Math.max(0.1, h * v), 1.05) * 0.75;
+                double tall = h * (0.28 + 0.3 * FireMesh.rand(seed, k + 20)) * v;
+                double out = (1.1 + 0.8 * FireMesh.rand(seed, k + 30)) * big;
+                double bx = x + Math.cos(la) * lean * at / Math.max(0.1, h) + Math.cos(a) * side;
+                double bz = z + Math.sin(la) * lean * at / Math.max(0.1, h) + Math.sin(a) * side;
+                clawSpike(sink, bx, y - 0.4 + at, bz, Math.cos(a) * out, tall, Math.sin(a) * out, 0.4 * big, 0.48 * big * Math.min(1.0, v * 1.4), coat,
+                    age, seed + 40 + k);
+            }
+        }
+        // ---- the burst as it breaks out: dough flung out round it, a splash ring
+        double burst = age - CLAW_RISE;
+        if (burst >= 0.0 && burst < SPLAT_LIFE) {
+            splat(sink, x, y + 0.3, z, 0, 1, 0, 2.2 * big, burst, seed + 90);
+            for (int k = 0; k < 10; k++) {
+                double a = 2 * Math.PI * (k + 0.5 * FireMesh.rand(seed, k + 100)) / 10.0;
+                double t = burst / SPLAT_LIFE;
+                double d = CLAW_RADIUS * big * (0.8 + 0.6 * ease(t * 1.5));
+                double up = 1.6 * t - 2.4 * t * t;
+                double r = 0.26 * big * (1.0 - t) + 0.04;
+                MochiArt.ball(sink, x + Math.cos(a) * d, y + 0.2 + Math.max(0.0, up), z + Math.sin(a) * d, r, Math.cos(a), 0.6, Math.sin(a), 1.4, 0.15,
+                    age, seed + 110 + k, MochiArt.MOCHI);
+            }
+        }
+    }
+
+    /**
+     * One spike of the claw from its foot (x, y, z) to its tip (x + ox, y + up, z + oz), curling back in at its tip by {@code curl} (the
+     * claws: out and back in, as a talon), {@code r} its foot's half width: a lumpy tapering tube of mochi, its last third Haki black
+     * with Armament.
+     */
+    static void clawSpike(FireMesh.Sink sink, double x, double y, double z, double ox, double up, double oz, double curl, double r, boolean coat,
+                          double age, int seed) {
+        int n = 10;
+        double ol = Math.max(1.0E-6, Math.hypot(ox, oz));
+        double[] px = new double[n + 1];
+        double[] py = new double[n + 1];
+        double[] pz = new double[n + 1];
+        double[] pr = new double[n + 1];
+        for (int k = 0; k <= n; k++) {
+            double t = k / (double) n;
+            // out along a curve (most of it low), up the whole way, the tip curled back in toward the middle
+            double o = Math.pow(t, 0.65) - curl / Math.max(0.3, ol) * t * t * t;
+            px[k] = x + ox * o;
+            py[k] = y + up * t;
+            pz[k] = z + oz * o;
+            double lump = 1.0 + 0.1 * Math.sin(t * 8.0 + seed + age * 0.05);
+            pr[k] = r * Math.pow(1.0 - t, 1.05) * lump + 0.015;
+        }
+        int cut = coat ? (int) Math.round(n * 0.62) : n;
+        MochiArt.tubeBegin();
+        for (int k = 0; k <= cut; k++) {
+            MochiArt.tubePoint(px[k], py[k], pz[k], pr[k] * (coat && k == cut ? 0.9 : 1.0));
+        }
+        MochiArt.tube(sink, 10, MochiArt.MOCHI, 0.0, 0.0);
+        if (coat) {
+            // the tip coated in Haki: a sleeve a little wider than the mochi where it begins, so its edge covers the seam cleanly
+            MochiArt.tubeBegin();
+            for (int k = cut; k <= n; k++) {
+                MochiArt.tubePoint(px[k], py[k], pz[k], pr[k] * (k == cut ? 1.08 : 1.0));
+            }
+            MochiArt.tube(sink, 10, MochiArt.HAKI, 0.0, 0.0);
+        }
+    }
+
+    /** 4.8.2: a round puddle of mochi on the ground at (x, y, z), {@code radius} round, {@code thick} high in its middle (a lens). */
+    static void clawPuddle(FireMesh.Sink sink, double x, double y, double z, double radius, double thick, double age, int seed) {
+        if (radius < 0.05) {
+            return;
+        }
+        int rings = 6;
+        int around = 24;
+        double[] xyz = new double[12];
+        int[] argb = new int[4];
+        for (int i = 0; i < rings; i++) {
+            for (int j = 0; j < around; j++) {
+                for (int c = 0; c < 4; c++) {
+                    int ii = i + (c == 1 || c == 2 ? 1 : 0);
+                    int jj = j + (c >= 2 ? 1 : 0);
+                    double a = 2 * Math.PI * jj / around;
+                    double edge = radius * (1.0 + 0.09 * Math.sin(3 * a + seed) + 0.05 * Math.sin(7 * a + seed * 1.3 + age * 0.03));
+                    double f = ii / (double) rings;
+                    double rr = edge * f;
+                    double h = thick * Math.sqrt(Math.max(0.0, 1.0 - f * f));
+                    xyz[c * 3] = x + Math.cos(a) * rr;
+                    xyz[c * 3 + 1] = y + 0.02 + h;
+                    xyz[c * 3 + 2] = z + Math.sin(a) * rr;
+                    // its slope outward: steeper toward the rim
+                    double slope = f < 0.999 ? thick * f / (edge * Math.sqrt(Math.max(1.0E-4, 1.0 - f * f))) : 2.0;
+                    double nx = Math.cos(a) * slope;
+                    double nz = Math.sin(a) * slope;
+                    double nl = Math.sqrt(nx * nx + 1.0 + nz * nz);
+                    argb[c] = MochiArt.shade(xyz[c * 3], xyz[c * 3 + 1], xyz[c * 3 + 2], nx / nl, 1.0 / nl, nz / nl, MochiArt.MOCHI, 1.0);
+                }
+                sink.quad(xyz, argb);
+            }
+        }
+    }
+
     /**
      * 4.8.2: Mochi Muddle's sheet of dough on the ground at (x, y, z) (the user's feet), flowing out along (wx, wz) (flat, unit),
      * {@code age} ticks from the splash: one smooth surface lying on the ground (thickest down its middle, thinning to nothing at its

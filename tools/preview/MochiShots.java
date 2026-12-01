@@ -116,6 +116,13 @@ public final class MochiShots {
                     new double[7]);
                 com.hexhaki.piece.mochi.LotusArm.draw(sink, -0.36 - ex, 1.37 - ey, -ez, f, age, coat, 5);
             }
+            case "mclaw" -> {
+                // 4.8.2 |mclaw:age[:c]: X's claw bursting up 8 ahead of the user (facing +z), a body standing on its puddle
+                user(sink, "mochi_claw", age, ex, ey, ez);
+                double lift = age > com.hexhaki.piece.mochi.MochiDraw.CLAW_RISE ? Math.min(3.0, (age - com.hexhaki.piece.mochi.MochiDraw.CLAW_RISE) * 0.6) : 0.0;
+                HieShots.body(sink, 1.2 - ex, lift - ey, 8.6 - ez);
+                com.hexhaki.piece.mochi.MochiDraw.claw(sink, -ex, -ey, 8.0 - ez, age, coat, 6);
+            }
             case "mlotus" -> {
                 // 3.6.3 |mlotus:age[:c]: the whole combo as the reference times it (MochiDraw.LOTUS_*): the user at the origin facing +z,
                 // the one hit 7 ahead, thrown up at LOTUS_LAUNCH; 3.6.4: knocked from donut to donut in the air, tumbling as client/mochi/
