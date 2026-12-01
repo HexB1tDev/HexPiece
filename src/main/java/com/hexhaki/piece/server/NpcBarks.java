@@ -152,6 +152,14 @@ public final class NpcBarks {
         if (nearest != null) {
             event(nearest, "allydown", 0.85);
         }
+        // 4.7.8: felled by a player in front of the town: a townsperson or a child watching says so
+        if (event.getSource().m_7639_() instanceof ServerPlayer) {
+            List<LivingEntity> watching = level.m_6443_(LivingEntity.class, fallen.m_20191_().m_82400_(16.0), e -> e.m_6084_()
+                && (e instanceof Civilian civilian && !civilian.running() || e instanceof com.hexhaki.piece.npc.Child child && !child.running()));
+            if (!watching.isEmpty()) {
+                event(watching.get(fallen.m_217043_().m_188503_(watching.size())), "playerwon", 0.7);
+            }
+        }
     }
 
     /** Every {@link #LOOK_EVERY} ticks: the players near the sea's people, reacted to by who they are. */

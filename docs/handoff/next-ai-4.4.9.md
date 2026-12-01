@@ -5,7 +5,7 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.7.7 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 1. Where things stand (4.7.8 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -46,7 +46,8 @@ Every version this session is released and GREEN on GitHub ("Build HexPiece" and
 | 4.7.4 | the owner's item 26 continued: ~170 new lines (the fighters' and townsfolk's shouts tripled, kind/drink/compliment/joke/Sea King), new events: idle chatter, a player fallen (section 7m) | green (Build and Release, 49b23af) |
 | 4.7.5 | item 26 continued: events "bounty" (BountyPosters.publish/post -> NpcBarks.bounty) and "shanks" (idle words of him within 32), fighters' advice/brag/rumours/chat by low band (section 7m) | green (Build and Release, 3f4a63d) |
 | 4.7.6 | item 26 continued: the idle word follows the world: "storm" (m_46470_), "rain" (m_46471_), "night" (day time 13000..23000), SeaLines.idleWord; "haki": a Conqueror's release felt just past its radius (section 7m) | green (Build and Release, a6d6283) |
-| 4.7.7 | item 26 continued: the children speak up (NpcBarks speaker "child": react, idle, rain, storm, night, shanks, haki, bounty, playerfell) (section 7m) | pushed; check the runs |
+| 4.7.7 | item 26 continued: the children speak up (NpcBarks speaker "child": react, idle, rain, storm, night, shanks, haki, bounty, playerfell) (section 7m) | green (Build and Release, 6dfd25b) |
+| 4.7.8 | item 26 continued: "playerwon": a fighter felled by a player watched by a townsperson or a child within 16 (NpcBarks.died, 0.7) (section 7m) | pushed after 4.7.7 went green; check the runs |
 
 Nothing of it was tested in game by anyone but the owner; never claim it was.
 
@@ -936,6 +937,8 @@ minimize lag and possible bugs"). One version a step, each released and green be
   react, idle, bounty, the player-fallen and the Haki selectors take children not running (Child.running()). standing.txt child lines:
   react (* and p2,p3 / p4,p5 / m2,m3 / m4,m5), idle, rain, storm, night, shanks, haki, bounty, playerfell; TalkTests: every child temper
   reacts to every band and says each word two ways or more. Children never gesture (no greet/glance).
+- 4.7.8 BUILT: NpcBarks.died: a SeaFighter killed by a ServerPlayer (DamageSource.m_7639_): a random townsperson or child within 16,
+  not running, says "playerwon" (0.7); TOWN_EVENTS + "playerwon" (every civilian temper two ways; the children's in TalkTests' list).
   CAREFUL: pushing while a run is going cancels the branch's running Build (4.7.1's was): wait for green, then push the next.
 - NEXT (in order): (1) DONE in 4.7.3 (above); left: the walk hand in hand, FEELINGS/BABY/BED. THE ROMANCE TAB from HexGhoul (item 25): the owner's HexGhoul repo is public (git clone
   https://github.com/HexB1tDev/hexghoul; the newest work on branch claude/hexghoul-4-1-48-50-b4uath): village/HumanRomance (flirt by

@@ -2036,3 +2036,15 @@ child haki * shy | I c-can't move... make it stop...
 child bounty * cheerful | They're famous! Famous famous FAMOUS!
 child bounty * shy | That's a scary amount of berries...
 child playerfell * cheerful | Wake up! You can't sleep in the street, silly!
+# ---- 4.7.8: a fighter felled by a player, watched by the town (NpcBarks.died)
+civilian playerwon * * | Did you see that?! What a fight!
+civilian playerwon * * | They beat them! Right there in the street!
+civilian playerwon * kind | Is it over? Is everyone alright?
+civilian playerwon * timid | I-I'm staying far, far away from that one.
+civilian playerwon * gruff | Hmph. Good riddance. Now clean up the mess.
+civilian playerwon * chatty | Oh, the whole town will hear about this by dinner!
+civilian playerwon * shrewd | Strong arm, that one. Worth knowing. Worth hiring.
+child playerwon * * | WHOA! Did you see that?! POW! BAM!
+child playerwon * cheerful | That was AMAZING! Teach me! Teach me!
+child playerwon * shy | *peeks out from behind mama* ...Is it over?
+child playerwon * cheeky | I could've done that. Easy. ...Probably.

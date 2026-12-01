@@ -36,7 +36,8 @@ public final class SeaLines {
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
      * it. 4.7.5: "bounty", a player near it got a new bounty; "shanks", Red-Haired Shanks is about (said instead of an idle word).
      */
-    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks", "rain", "storm", "night", "haki"};
+    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks", "rain", "storm", "night", "haki",
+        "playerwon"};
 
     /**
      * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): Shanks about, half
