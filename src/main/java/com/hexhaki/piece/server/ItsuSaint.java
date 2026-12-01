@@ -488,7 +488,7 @@ public final class ItsuSaint {
             return null; // the sky, or water (or lava) met first
         }
         Vec3 ground = ItoMoves.ground(level, hit.m_82450_(), 0.5, DEATH_FOOT);
-        if (ground == null || !level.m_6425_(net.minecraft.core.BlockPos.m_274446_(ground.m_82520_(0.0, 0.5, 0.0))).m_76178_()) {
+        if (ground == null || !level.m_6425_(net.minecraft.core.BlockPos.m_274561_(ground.f_82479_, ground.f_82480_ + 0.5, ground.f_82481_)).m_76178_()) {
             return null; // a wall high off the ground, or the ground under water
         }
         return ground;
