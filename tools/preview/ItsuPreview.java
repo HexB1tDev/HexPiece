@@ -204,6 +204,11 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
+            case "embers" -> {
+                // Devil Embers (server/ItsuMoves.spray): hovering, the jaws open (as the beam's pour), spitting for t seconds
+                mo.speed = 0.2F;
+                mo.pour = 1.0F;
+            }
             case "journey" -> {
                 // 4.1.9: a whole flight with the game's own easing (client/itsumade/ItsuFx.follow, tick by tick): standing (0-1 s),
                 // the take-off at 1 s, hovering (to 3 s), flying (to 6 s), gliding (to 8 s), braking to land (to 10 s), touchdown at
@@ -497,7 +502,7 @@ public final class ItsuPreview {
                 System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1],
                     o[2], mx, my, mz);
             }
-            if (GIF && mo.pour > 0.0F) {
+            if (GIF && mo.pour > 0.0F && !state.equals("embers")) {
                 // 4.3.4: the beam as the game draws it (client/itsumade/ItsuFx.beamLine: a full charge's width 4, length 100, from the
                 // beak along the look, its front racing out at UoFire.BEAM_SPEED, thin for its first 4 blocks)
                 double age = (state.startsWith("beam") ? t - 4.0F : t) * 20.0;
@@ -514,6 +519,47 @@ public final class ItsuPreview {
                     }
                     ra.blend(q);
                 }, mx - e[0], my - e[1], mz - e[2], d, front, width, 1.0, age, 7, 4.0);
+            }
+            if (GIF && state.equals("embers")) {
+                // Devil Embers as client/itsumade/ItsuFx draws them: two small fireballs a tick out of the beak along the look (spread a
+                // little, ItsuMoves.EMBER_SPREAD), each UoFire.fireball at its place along its way
+                double ticks = t * 20.0;
+                java.util.Random r = new java.util.Random(11);
+                double[] e = ra.eye;
+                for (int born = 0; born <= (int) ticks; born++) {
+                    for (int k = 0; k < 3; k++) {
+                        double sx = (r.nextDouble() - 0.5) * 0.12;
+                        double sy = (r.nextDouble() - 0.5) * 0.12;
+                        double sz = (r.nextDouble() - 0.5) * 0.12;
+                        double[] v = {d[0] + sx, d[1] + sy, d[2] + sz};
+                        double vl = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+                        double sp = com.hexhaki.piece.server.ItsuMoves.EMBER_SPEED;
+                        for (int q = 0; q < 3; q++) {
+                            v[q] = v[q] / vl * sp;
+                        }
+                        double age = ticks - born;
+                        if (age > com.hexhaki.piece.server.ItsuMoves.EMBER_LIFE) {
+                            continue;
+                        }
+                        double px = mx + v[0] * age;
+                        double py = my + v[1] * age;
+                        double pz = mz + v[2] * age;
+                        if (py < 0.0) {
+                            continue;
+                        }
+                        int seed = born * 2 + k;
+                        com.hexhaki.piece.dragon.UoFire.fireball((xyz, argb) -> {
+                            double[] q = new double[16];
+                            for (int c = 0; c < 4; c++) {
+                                q[c * 3] = xyz[c * 3] + e[0];
+                                q[c * 3 + 1] = xyz[c * 3 + 1] + e[1];
+                                q[c * 3 + 2] = xyz[c * 3 + 2] + e[2];
+                                q[12 + c] = argb[c];
+                            }
+                            ra.blend(q);
+                        }, px - e[0], py - e[1], pz - e[2], v[0], v[1], v[2], 0.32, age, Math.min(age * sp, 2.5), false, seed);
+                    }
+                }
             }
             if (BALL && mo.charge > 0.0F || BALL && !GIF) {
                 // 4.1.2: the charge's ball as the game draws it (client/itsumade/ItsuFx: ItsuArt.ball at the beak, s x (0.25 + 0.7 c))

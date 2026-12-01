@@ -136,6 +136,10 @@ public final class ItsuFx {
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
     /** 4.0.2: the Yokai Beam's fireballs burning (x, y, z, radius, the tick it began, its life, its user). */
     static final java.util.List<double[]> FIREBALLS = new java.util.ArrayList<>();
+    /** Devil Embers in flight: x, y, z where it left, its step a tick, when, its life (ticks), its id, its user. */
+    static final java.util.List<double[]> EMBERS = new java.util.ArrayList<>();
+    /** An ember's size (blocks round). */
+    static final double EMBER_SIZE = 0.32;
     static final int FIREBALL_LIFE = 56;
     static final int HIT_LIFE = 22;
 
@@ -173,6 +177,31 @@ public final class ItsuFx {
             // 4.0.2: the Yokai Beam's own fire where it strikes and its big ball of fire at its end (never the dragon's)
             FIREBALLS.add(new double[] {m.x(), m.y(), m.z(), m.size() * (m.kind() == ItsuMoves.FIREBALL ? 1.0 : 0.45), clock,
                 m.kind() == ItsuMoves.FIREBALL ? FIREBALL_LIFE : HIT_LIFE, m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.EMBER) {
+            // Devil Embers: one small fireball out of the jaws, flying on until the first block in its way (or the server stops it)
+            double vx = m.ax();
+            double vy = m.ay();
+            double vz = m.az();
+            double speed = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+            double life = m.ticks();
+            ClientLevel level = Minecraft.m_91087_().f_91073_;
+            if (level != null) {
+                Vec3 from = new Vec3(m.x(), m.y(), m.z());
+                net.minecraft.world.phys.BlockHitResult wall = level.m_45547_(new net.minecraft.world.level.ClipContext(from,
+                    from.m_82520_(vx * life, vy * life, vz * life), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, null));
+                if (wall.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    life = Math.min(life, wall.m_82450_().m_82554_(from) / speed);
+                }
+            }
+            EMBERS.add(new double[] {m.x(), m.y(), m.z(), vx, vy, vz, clock, life, m.id(), m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.EMBER_HIT) {
+            EMBERS.removeIf(e -> (int) e[8] == m.id() && (int) e[9] == m.user());
+            FIREBALLS.add(new double[] {m.x(), m.y(), m.z(), 0.5, clock, HIT_LIFE * 0.6, m.user()});
             return;
         }
         if (m.kind() == ItsuServer.SMOKE) {
@@ -756,7 +785,8 @@ public final class ItsuFx {
         entry.grip += ((entry.gripping ? 1.0F : 0.0F) - entry.grip) * 0.2F;
         mo.grip = entry.grip;
         mo.charge = entry.chargeFrom < 0 ? 0.0F : Math.min(1.0F, (now - entry.chargeFrom) / 80.0F);
-        mo.pour = entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife ? 1.0F : 0.0F;
+        // Devil Embers: the jaws open while they spit, as the beam's pour opens them
+        mo.pour = entry.beamFrom >= 0 && now - entry.beamFrom < entry.beamLife || entry.bowUntil > now ? 1.0F : 0.0F;
         mo.springs = b.springs;
         b.springs.partial = partial; // the tail drawn between the last tick's swing and this one's (ItsuForm.Springs)
         mo.turnRate = b.turnRate;
@@ -1015,7 +1045,7 @@ public final class ItsuFx {
      */
     @SubscribeEvent
     public static void effects(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ENTRIES.isEmpty() && FIREBALLS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ENTRIES.isEmpty() && FIREBALLS.isEmpty() && EMBERS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -1025,6 +1055,7 @@ public final class ItsuFx {
         }
         float partial = event.getPartialTick();
         FIREBALLS.removeIf(f -> clock - (long) f[4] > (long) f[5]);
+        EMBERS.removeIf(f -> clock - (long) f[6] > f[7] + 1.0);
         Vec3 camera = event.getCamera().m_90583_();
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
@@ -1053,6 +1084,15 @@ public final class ItsuFx {
                     any = true;
                     beam(level, entry, camera, mx, my, mz, now - entry.beamFrom, e.getKey());
                 }
+            }
+            for (double[] f : EMBERS) {
+                double age = now - f[6];
+                if (age < 0.0 || age > f[7]) {
+                    continue;
+                }
+                double speed = Math.sqrt(f[3] * f[3] + f[4] * f[4] + f[5] * f[5]);
+                com.hexhaki.piece.dragon.UoFire.fireball(SINK, f[0] + f[3] * age - camera.f_82479_, f[1] + f[4] * age - camera.f_82480_,
+                    f[2] + f[5] * age - camera.f_82481_, f[3], f[4], f[5], EMBER_SIZE, age, Math.min(age * speed, 2.5), false, (int) f[8]);
             }
             for (double[] f : FIREBALLS) {
                 double k = (now - f[4]) / f[5];
@@ -1143,6 +1183,7 @@ public final class ItsuFx {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ENTRIES.clear();
         FIREBALLS.clear();
+        EMBERS.clear();
         fromFirstPerson = false;
     }
 }

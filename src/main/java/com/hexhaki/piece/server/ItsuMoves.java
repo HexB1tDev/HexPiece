@@ -38,6 +38,9 @@ public final class ItsuMoves {
     /** 4.0.2: the Yokai Beam's own fire where it strikes, and its big ball of fire at its end (client/itsumade/ItsuFx). */
     public static final int HIT = 465;
     public static final int FIREBALL = 466;
+    /** Devil Embers (the owner's X, replacing the Bow): one small fireball out of the jaws (id, at, a its step a tick, ticks its life); one stopped (id). */
+    public static final int EMBER = 467;
+    public static final int EMBER_HIT = 468;
 
     /** Wind Gust: the wings' flap lands this many ticks after M1 (its slow wind-up); the cone (degrees either side, blocks). */
     public static final int GUST_AT = 12;
@@ -52,13 +55,23 @@ public final class ItsuMoves {
     static final double BITE_RADIUS = 4.5;
     static final float BITE_DAMAGE = 24.0F;
     static final int BITE_COOL = 100;
-    /** Bow: how long it crackles (ticks), how often it strikes, how far, how long each hit is down. */
-    public static final int BOW_TICKS = 300;
-    static final int BOW_EVERY = 5;
-    static final double BOW_RANGE = 16.0;
-    static final int BOW_STUN = 40;
-    static final float BOW_DAMAGE = 3.0F;
-    static final int BOW_COOL = 600;
+    /**
+     * Devil Embers (the owner, after 4.8.2: "I want the bow move to be turned into Devil Embers ... basically the same as the yokai beam,
+     * but except he's gonna open the mouth and shoot a bunch of like dozens of little fireballs ... they like fire directly from his
+     * mouth. It's just a lot of them. They don't cause any explosion, they just [burn] and damage if they hit anyone"): how long the jaws
+     * spit (ticks), how many a tick, how fast and far each flies, how wide they spread, what one does, the wait after.
+     */
+    public static final int EMBER_TICKS = 50;
+    static final int EMBER_RATE = 3;
+    public static final double EMBER_SPEED = 2.4;
+    public static final int EMBER_LIFE = 28;
+    static final double EMBER_SPREAD = 0.06;
+    static final double EMBER_REACH = 0.6;
+    static final float EMBER_DAMAGE = 3.0F;
+    /** Ticks between two embers' hurts on one body (each one still sets it burning): about 15 a second at most, never the whole stream. */
+    static final int EMBER_HURT_EVERY = 4;
+    static final int EMBER_BURN = 4;
+    static final int EMBER_COOL = 300;
     /** Yokai Beam: the charge (ticks for full, the least), and the beam's reach, width and life by the charge. */
     static final int BEAM_FULL = 80;
     static final int BEAM_LEAST = 8;
@@ -67,9 +80,29 @@ public final class ItsuMoves {
     static final class State {
         long gustAt = -1;
         long biteAt = -1;
-        long bowUntil = -1;
         long chargeFrom = -1;
         Entity carried;
+        /** Devil Embers: the jaws spit until then; the embers in flight. */
+        long emberUntil = -1;
+        final java.util.List<Ember> embers = new java.util.ArrayList<>();
+        int emberSeq;
+        /** Each body's last ember hurt (game time, by entity id). */
+        final Map<Integer, Long> emberHurt = new HashMap<>();
+    }
+
+    /** One of Devil Embers' fireballs: where it is, its step a tick, when it left, its id (the clients' own). */
+    static final class Ember {
+        Vec3 at;
+        final Vec3 v;
+        final long born;
+        final int id;
+
+        Ember(Vec3 at, Vec3 v, long born, int id) {
+            this.at = at;
+            this.v = v;
+            this.born = born;
+            this.id = id;
+        }
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -195,16 +228,74 @@ public final class ItsuMoves {
 
     // ------------------------------------------------------------------------------------------------------ the moves
 
-    /** X: Bow. */
+    /** X: Devil Embers (the Bow's key; the owner: "I don't want that roar anywhere near me again"): the jaws open and spit. */
     static void bow(ServerPlayer player, long now) {
         State s = state(player);
-        if (s.bowUntil > now || !ready(player, ItsuKit.BOW)) {
+        if (s.emberUntil > now || !ready(player, ItsuKit.BOW)) {
             return;
         }
-        cool(player, ItsuKit.BOW, BOW_COOL);
-        s.bowUntil = now + BOW_TICKS;
-        ItoMoves.fx(player, BOW, 1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, BOW_TICKS);
-        ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.dragon.UoSounds.ROAR, 3.0F, 0.55F);
+        cool(player, ItsuKit.BOW, EMBER_COOL);
+        s.emberUntil = now + EMBER_TICKS;
+        ItoMoves.fx(player, BOW, 1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, EMBER_TICKS); // the jaws open (client/itsumade/ItsuFx)
+        ItoMoves.sound(player, mouth(player), com.hexhaki.piece.dragon.UoSounds.FLAME_START, 2.2F, 0.8F);
+    }
+
+    /** Devil Embers spitting: EMBER_RATE small fireballs this tick out of the jaws along the look, a little spread. */
+    static void spray(ServerPlayer player, State s, long now) {
+        Vec3 from = mouth(player);
+        Vec3 look = player.m_20154_();
+        for (int k = 0; k < EMBER_RATE; k++) {
+            Vec3 way = look.m_82520_((player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD,
+                (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD, (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD).m_82541_();
+            Ember e = new Ember(from, way.m_82490_(EMBER_SPEED), now, ++s.emberSeq);
+            s.embers.add(e);
+            ItoMoves.fx(player, EMBER, e.id, from, e.v, 0, 0, 0, EMBER_LIFE);
+        }
+        if (now % 4 == 0) {
+            ItoMoves.sound(player, from, com.hexhaki.piece.dragon.UoSounds.FIREBALL, 1.3F, 1.3F + player.m_217043_().m_188501_() * 0.4F);
+        }
+    }
+
+    /** Each ember on along its way: into the first foe on it (hurt and set burning) or the first block (out), or gone at its life's end. */
+    static void embers(ServerPlayer player, ServerLevel level, State s, long now) {
+        java.util.Iterator<Ember> it = s.embers.iterator();
+        while (it.hasNext()) {
+            Ember e = it.next();
+            Vec3 next = e.at.m_82549_(e.v);
+            net.minecraft.world.phys.BlockHitResult wall = level.m_45547_(new net.minecraft.world.level.ClipContext(e.at, next,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+            boolean walled = wall.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+            Vec3 end = walled ? wall.m_82450_() : next;
+            LivingEntity hit = null;
+            Vec3 hitAt = null;
+            double best = Double.MAX_VALUE;
+            for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(e.at, end).m_82400_(EMBER_REACH + 1.0),
+                b -> b != player && b.m_6084_() && !b.m_5833_() && FruitUtil.foe(player, b))) {
+                java.util.Optional<Vec3> on = body.m_20191_().m_82400_(EMBER_REACH).m_82371_(e.at, end);
+                if (on.isPresent() && on.get().m_82554_(e.at) < best) {
+                    best = on.get().m_82554_(e.at);
+                    hit = body;
+                    hitAt = on.get();
+                }
+            }
+            if (hit != null) {
+                Long last = s.emberHurt.get(hit.m_19879_());
+                if (last == null || now - last >= EMBER_HURT_EVERY) {
+                    s.emberHurt.put(hit.m_19879_(), now);
+                    MaguMoves.hurt(player, hit, EMBER_DAMAGE);
+                }
+                hit.m_20254_(EMBER_BURN);
+                ItoMoves.fx(player, EMBER_HIT, e.id, hitAt, Vec3.f_82478_, 0, 0, 0, 0);
+                it.remove();
+            } else if (walled) {
+                ItoMoves.fx(player, EMBER_HIT, e.id, end, Vec3.f_82478_, 0, 0, 0, 0);
+                it.remove();
+            } else if (now - e.born >= EMBER_LIFE) {
+                it.remove();
+            } else {
+                e.at = next;
+            }
+        }
     }
 
     /** C: Enormous Bite. */
@@ -306,8 +397,13 @@ public final class ItsuMoves {
             s.biteAt = -1;
             shut(player, level);
         }
-        if (s.bowUntil > now && now % BOW_EVERY == 0) {
-            strike(player, level, now);
+        if (s.emberUntil > now) {
+            spray(player, s, now);
+        }
+        if (!s.embers.isEmpty()) {
+            embers(player, level, s, now);
+        } else if (!s.emberHurt.isEmpty() && s.emberUntil < now) {
+            s.emberHurt.clear();
         }
         if (s.carried != null) {
             Entity body = s.carried;
@@ -365,33 +461,6 @@ public final class ItsuMoves {
         ItoMoves.sound(player, jaws, com.hexhaki.piece.dragon.UoSounds.BITE, 2.8F, 0.55F);
     }
 
-    /** Bow: a bolt of the Conqueror's lightning off its body onto what is near (stunned), or into the ground about it. */
-    static void strike(ServerPlayer player, ServerLevel level, long now) {
-        Vec3 centre = player.m_20182_().m_82520_(0.0, 4.0, 0.0);
-        LivingEntity target = null;
-        double best = Double.MAX_VALUE;
-        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(centre, centre).m_82400_(BOW_RANGE),
-            e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
-            double d = body.m_20182_().m_82554_(centre) + player.m_217043_().m_188500_() * 6.0;
-            if (d < best) {
-                best = d;
-                target = body;
-            }
-        }
-        Vec3 to;
-        if (target != null) {
-            to = target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.6, 0.0);
-            target.f_19802_ = 0;
-            target.m_6469_(StyleCombat.of(player), BOW_DAMAGE);
-            HakiFalls.knockDown(level, target, BOW_STUN, false);
-        } else {
-            double a = player.m_217043_().m_188500_() * Math.PI * 2.0;
-            double r = 5.0 + player.m_217043_().m_188500_() * 7.0;
-            to = UoMoves.ground(level, centre.m_82520_(Math.cos(a) * r, 0.0, Math.sin(a) * r));
-        }
-        ItoMoves.fx(player, BOLT, (int) (now & 0x7FFFFFFF), to, Vec3.f_82478_, 0, 0, 0, 0);
-    }
-
     public static void forget(ServerPlayer player) {
         State s = STATES.remove(player.m_20148_());
         if (s != null) {
@@ -399,7 +468,7 @@ public final class ItsuMoves {
             if (s.chargeFrom >= 0) {
                 ItoMoves.fx(player, CHARGE, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
             }
-            if (s.bowUntil > player.m_9236_().m_46467_()) {
+            if (s.emberUntil > player.m_9236_().m_46467_()) {
                 ItoMoves.fx(player, BOW, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
             }
         }

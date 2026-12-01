@@ -42,9 +42,10 @@ public final class ItsuKit extends FruitKit {
     public static final FruitMove TALONS = new FruitMove("Itsumade: Talons", "[RMB]", 0, null,
         "In its form, flying: the talons close on whatever is under you and carry it wherever you fly, for as long as you like; again, and"
             + " they let it go.");
-    public static final FruitMove BOW = new FruitMove("Itsumade: Bow", "[X]", 0, "itsu_bow",
-        "In its form: for 15 seconds the Conqueror's lightning tears off the whole of your huge body, from its skin, striking and stunning"
-            + " whatever is near.");
+    // after 4.8.2 (the owner): "I want the bow move to be turned into Devil Embers"
+    public static final FruitMove BOW = new FruitMove("Itsumade: Devil Embers", "[X]", 0, "itsu_bow",
+        "In its form: the jaws open and spit dozens of small fireballs straight out where you look for two and a half seconds: each one"
+            + " that strikes burns and hurts; none of them explodes.");
     public static final FruitMove BITE = new FruitMove("Itsumade: Enormous Bite", "[C]", 0, "itsu_bite",
         "In its form: the great neck lunges forward and the jaws snap shut where you look: a deep wound that bleeds, and broken bones.");
     public static final FruitMove YOKAI_BEAM = new FruitMove("Itsumade: Yokai Beam", "[V] hold", 0, "itsu_beam",
