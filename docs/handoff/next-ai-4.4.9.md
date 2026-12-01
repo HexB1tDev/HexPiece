@@ -5,7 +5,9 @@ the owner in English. This file is the state and the plan; `docs/handoff/next-ai
 119 are this session's work in detail, 113 the owner's list verbatim). Older handoffs (3.7.6 and before) only when a section points to
 them.
 
-## 1. Where things stand (4.8.2 is the newest: section 7m, THE SOLE MISSION: NPC talk immersion)
+## 0. READ FIRST: the fruit overhaul (section 7n), this session's work (the jar stays 4.8.2: the owner: "Don't bump the version")
+
+## 1. Where things stand (4.8.2 is the newest version; since then only unversioned pushes: section 7n, the fruit overhaul)
 
 Every version this session is released and GREEN on GitHub ("Build HexPiece" and "Release HexPiece"):
 
@@ -1010,6 +1012,51 @@ minimize lag and possible bugs"). One version a step, each released and green be
   STERN~GRUMPY, EASY~CHEERFUL; civilian KIND, TIMID~SHY/NERVOUS, GRUFF~GRUMPY, CHATTY~CHEERFUL, SHREWD~SARCASTIC), port the gestures into
   npc/Gesture + GesturePose, render every one (judge the body). (2) More lines in every talk choice (standing.txt: the owner's "more
   messages and more reactions to literally everything in the tab"). (3) More events.
+
+## 7n. THE FRUIT OVERHAUL (the owner's item 30; replaces the NPC-talk mission until the owner says otherwise)
+
+The owner's rules for it (verbatim): "Forget the handoff ... just forget handoffs for now. We're gonna try to save as much usage as possible";
+"we're gonna start from the beginning, starting with the more common fruits ... Whenever I say a fruit is done, it's locked and no longer to be
+touched"; "Don't bump the version for now ... we're only bumping when once the mod is fully operational" (VERSION stays 4.8.2; every push
+still makes the build-claude/nice-bell-gam7qf pre-release jar; no release notes). At the end: "Enough for today handoff and prompt".
+
+LOCKED (the owner said done; never touch): Noro (after its fix), Horo, Supa, Ito, Pika, Magu, Gura, Hie.
+
+DONE this session (pushed, Build runs green through #429; never tested in game by anyone but the owner):
+- Noro: slows time instead of stunning (server/NoroSlow: a creature lives one tick in NoroSlow.TIME (3) by cancelling LivingTickEvent; a
+  player Slowness 3 and slow falling); the crash punching a slowed body fixed (NoroSlow.blow ran on the client thread in singleplayer: now
+  server only). The owner then locked Noro.
+- Mochi (the owner's long list, verbatim in the conversation; every point done or corrected after their word):
+  M1 slower (14 ticks), 10 blocks, taut heavy arm, first person from the view's corner (MochiDraw.punch own); Z Grilled Mochi's charge only a
+  slightly bigger mochi forearm (MochiDraw.swell, first person MochiFx.ownCorner, the game's hand hidden); X Mochi Muddle's mat one flowing
+  sheet (MochiDraw.muddleSheet); C: THE CLAW replaces Lotus Mochi Combo (the owner: "this is a replacement for the Lotus"; reference image of a
+  grey flame-like spiked claw out of a white splash, and the owner's own drawing: a tall middle tongue, a hooked talon upper left, a tongue on
+  the right, lobes low; MochiDraw.claw/clawShape/CLAW_TONGUES, flat faceted grey blades CLAW_GREY, Haki black points, ~9.6 blocks (12.5 with
+  Haki), where the user looks up to 25 blocks on the ground (never sky or water), the puddle holds them then it throws them up;
+  server MochiMoves.claw, kind CLAW 291; the C key's name kept "Lotus Mochi Combo"); V Chestnut stays where it rose; B Anemone wider (6) and
+  1.5 s before its fists; N Buzz Cut and Scorching: slow drag speeding up and widening (8 and 10 turns over 113 ticks), raised, hung 2 s,
+  slammed into a big dust cloud (MochiDraw.dust; no drawn crater: Craters' blocks torn and grown back), the ball and the bodies on it break
+  the blocks they meet (grown back, the bodies hurt per block), the bodies on the ball's leading face, the body animated (right arm raised
+  and itself mochi: MochiDraw.buzzUpperArm, the left out to the side), the white "branch" tongues at the ball removed; awakened: the left
+  click the game's own (no trident; the panel's LMB slot "Fist"), Grilled Lance's charge half size, 36 blocks, both blasts bigger; Elastic
+  Lasso held (the right arm itself the lasso, whirled over the head, reach 14 growing to 100, whips out on release, no zig-zag); Power Mochi
+  recast cancels it (cooldown); Blazing Storm untouched (the owner: fine).
+  The Lotus combo before the claw (mochi/LotusArm, the user's arm, uppercut, blows, giant fist) is still in the code, unused; the try at the
+  owner's Lotus drawing is parked in docs/handoff/lotus-drawing-wip.patch (rejected; obsolete now that the claw replaced Lotus).
+  Mochi is NOT locked yet: the owner has not said it is done. Open: the claw is thin seen from the side (about 3 blocks deep) and its hook a
+  rounded hump; Buzz Cut's roll still draws torn ground slabs behind the wheel (the owner only banned floor drawings for the slam).
+- Phoenix (the owner, verbatim: "the wings, whenever using an ability that is like outside of transformation, they're appearing as white
+  instead of like the fiery blue. Um, and also they should be bigger. Whenever a player starts like double clicks like space, they should
+  start forming and transforming their arms and legs. I mean, like the feet into the talons, and like fly in a badass way with it. And like
+  make the other abilities like smoother as well, more free. There it feels like you're very restrained when using this fruit ... The
+  explosion of the final move on the transformed and the untransformed version, the explosion is far too small"):
+  DONE: the arms' wings burn blue (PhoenixFx.heatShare 0.28 for them: the overlay heat ran white where they reach far out; UNVERIFIED in game:
+  the preview has no overlay), 1.5 times bigger (WINGS_SCALE 0.27); Bluebird's blast about twice (14 phoenix, 5.5 + 4 size human); jump twice
+  as a human takes wing (client/FruitKeyN sends ability 42 for Fruit.TORI when not flying; server/PhoenixMoves.flight/fly/flightTick: the
+  game's flight, speed 0.11, the WINGS fx resent each second, clip phoenix_glide every 40 ticks; ended by the game's own jump twice or landing).
+  NOT DONE: the feet into talons while flying (needs leg art, as the arms' wings: PhoenixFx.armWings is the model to follow); "smoother, more
+  free" (asked the owner what restrains them: moving or turning during a move, moves blocking each other until they end, or cooldowns; no
+  answer yet).
 
 ## 5. This session's tools and how-tos
 
