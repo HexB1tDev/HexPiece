@@ -515,6 +515,95 @@ public final class ConquerorStorm {
         return out;
     }
 
+    /**
+     * After 4.8.2 (the owner, of the Itsumade eater's Thy Death: "The lightning doesn't look right. It doesn't look very accurate"): a
+     * bolt out of the clouds onto the ground, the release's own tubes drawn as lightning falls. {@link #between} (made for arcs a few
+     * blocks long) stretched over 34 blocks of fall wandered up to 4 blocks off its line, its kinks thrown every way (it hooked and
+     * looped back up like a bent wire) and its last run snapped back onto the target in one straight spike. Here: every run falls (never
+     * a loop), turned 15 to 40 degrees off the straight, its wander held inside a funnel that opens below the clouds and closes onto the
+     * point it strikes (it lands there, no spike), its kinks only sideways; a few thinner branches fork off its upper part, down and out,
+     * dying in the air.
+     */
+    public static List<Bolt> strike(double[] a, double[] b, double size, float delay, long seed) {
+        SplittableRandom random = new SplittableRandom(seed ^ 0x5354_524BL);
+        double[] d = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+        double length = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        List<Bolt> out = new ArrayList<>();
+        if (length < 0.2) {
+            return out;
+        }
+        double[] dir = {d[0] / length, d[1] / length, d[2] / length};
+        double wide = STRIKE_WIDE * Math.min(1.0, length / 20.0);
+        List<Strand> strands = new ArrayList<>();
+        Builder bl = new Builder();
+        double[] at = a.clone();
+        double[] off = {0.0, 0.0, 0.0};
+        bl.add(at, 0.0);
+        double walked = 0.0;
+        List<double[][]> forks = new ArrayList<>();
+        while (walked < length - 1.0E-6) {
+            double step = Math.min(length - walked, STRIKE_STEP * (0.55 + 0.9 * random.nextDouble()));
+            double f = (walked + step) / length;
+            double most = wide * Math.min(1.0, f * 5.0) * Math.pow(Math.max(0.0, 1.0 - f), 0.6);
+            double[] j = across(dir, Sphere.unit(random));
+            double k = step * Math.tan(Math.toRadians(15.0 + 25.0 * random.nextDouble()));
+            double[] o = {off[0] + j[0] * k, off[1] + j[1] * k, off[2] + j[2] * k};
+            double ol = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]);
+            if (ol > most) {
+                // turned back toward the line, inside the funnel
+                double keep = ol > 1.0E-9 ? most / ol : 0.0;
+                o = new double[] {o[0] * keep, o[1] * keep, o[2] * keep};
+            }
+            double[] next = {a[0] + dir[0] * (walked + step) + o[0], a[1] + dir[1] * (walked + step) + o[1], a[2] + dir[2] * (walked + step) + o[2]};
+            if (walked + step >= length - 1.0E-6) {
+                next = b.clone();
+            }
+            // a kink between, sideways only
+            double kinkAt = 0.35 + 0.3 * random.nextDouble();
+            double[] kj = across(dir, Sphere.unit(random));
+            double kink = step * 0.22 * random.nextDouble();
+            bl.add(new double[] {at[0] + (next[0] - at[0]) * kinkAt + kj[0] * kink, at[1] + (next[1] - at[1]) * kinkAt + kj[1] * kink,
+                at[2] + (next[2] - at[2]) * kinkAt + kj[2] * kink}, 0.0);
+            bl.add(next, 0.0);
+            if (forks.size() < 4 && walked > length * 0.12 && walked < length * 0.7 && random.nextDouble() < 0.3) {
+                forks.add(new double[][] {next.clone(), {walked + step}});
+            }
+            walked += step;
+            at = next;
+            off = o;
+        }
+        strands.add(bl.build(delay, 24 + random.nextInt(6), size, 1.0, random.nextLong()));
+        for (double[][] fork : forks) {
+            double w = width(Math.min(1.0, fork[1][0] / length), size) * 0.45;
+            double forkLength = (3.0 + 5.0 * random.nextDouble()) * Math.min(1.0, length / 34.0) + 1.0;
+            double[] out1 = across(dir, Sphere.unit(random));
+            double t = Math.tan(Math.toRadians(25.0 + 25.0 * random.nextDouble()));
+            double[] h = normalise(new double[] {dir[0] + out1[0] * t, dir[1] + out1[1] * t, dir[2] + out1[2] * t});
+            Builder fb = new Builder();
+            double[] p = fork[0];
+            fb.add(p, 0.0);
+            int pieces = 3 + random.nextInt(3);
+            for (int q = 0; q < pieces; q++) {
+                double piece = forkLength / pieces;
+                p = new double[] {p[0] + h[0] * piece, p[1] + h[1] * piece, p[2] + h[2] * piece};
+                fb.add(p, 0.0);
+                double[] w2 = across(dir, Sphere.unit(random));
+                double tw = Math.tan(Math.toRadians(10.0 + 30.0 * random.nextDouble()));
+                // still falling: the fork's heading kept down its bolt's way, turned a little each run
+                h = normalise(new double[] {dir[0] + out1[0] * t + w2[0] * tw, dir[1] + out1[1] * t + w2[1] * tw, dir[2] + out1[2] * t + w2[2] * tw});
+            }
+            strands.add(fb.build(delay + (float) (fork[1][0] / SPEED), 18 + random.nextInt(6), 1.0, w / WIDEST, random.nextLong()));
+        }
+        for (Strand strand : strands) {
+            out.addAll(bolts(strand));
+        }
+        return out;
+    }
+
+    /** A sky strike's runs (blocks, before their spread) and how far it may wander off its line at most (a 20-block fall or more). */
+    static final double STRIKE_STEP = 1.7;
+    static final double STRIKE_WIDE = 1.6;
+
     /** A branch off a bolt at {@code from}: two or three kinked runs peeling away from its heading, thin, never branching again. */
     static void branch(List<Strand> out, SplittableRandom random, double[] from, double[] heading, boolean grounded, double yaw, double length,
                        float delay, double width, Shape shape) {

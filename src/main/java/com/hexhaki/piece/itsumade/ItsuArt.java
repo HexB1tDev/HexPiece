@@ -495,7 +495,9 @@ public final class ItsuArt {
      * release's size, its rim tinted to its owner's Haki when it is let go.
      */
     public static java.util.List<com.hexhaki.piece.haki.Bolt> skyStroke(double dx, double dy, double dz, long seed) {
-        return com.hexhaki.piece.haki.ConquerorStorm.between(new double[] {0, 0, 0}, new double[] {dx, dy, dz}, 1.0, 0.0F, seed);
+        // after 4.8.2 (the owner: "The lightning doesn't look right"): lightning falling from the clouds (ConquerorStorm.strike), not the
+        // release's short arc stretched over the fall
+        return com.hexhaki.piece.haki.ConquerorStorm.strike(new double[] {0, 0, 0}, new double[] {dx, dy, dz}, 1.0, 0.0F, seed);
     }
 
     // ------------------------------------------------------------------------------------------------------ 3.9.9: Hellish Teleport
