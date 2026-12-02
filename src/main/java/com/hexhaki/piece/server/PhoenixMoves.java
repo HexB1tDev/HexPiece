@@ -1281,9 +1281,8 @@ public final class PhoenixMoves {
         if (player.f_19797_ % 20 == 0) {
             fx(player, WINGS, ++seeds, player.m_20182_(), Vec3.f_82478_, 1, WINGS_FLIGHT, 40);
         }
-        if (player.f_19797_ % 40 == 0) {
-            ItoMoves.animate(player, "phoenix_glide"); // the wings spread, beating
-        }
+        // after 4.8.2: how they fly is every client's own pick from their movement (client/phoenix/PhoenixFlightClient: hover, cruise,
+        // sprint, glide), no longer phoenix_glide played again every two seconds
     }
 
     static void forget(ServerPlayer player) {

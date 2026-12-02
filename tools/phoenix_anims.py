@@ -147,8 +147,66 @@ def glide():
     write_parts("phoenix_glide", 40, beats, "Tori Tori, Model: Phoenix: flying as a human: the arms spread as wings, beating slowly.", PARTS)
 
 
+FLY_PARTS = ("body", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg")
+
+
+def wings(roll, pitch, bend):
+    """Both arms as the wings, mirrored: {roll} up from the sides (90 level), {pitch} forward (-) or back (+), the elbows {bend}."""
+    return {"rightArm": arm(pitch, 0, roll, bend), "leftArm": mirror(arm(pitch, 0, roll, bend))}
+
+
+def flight():
+    """After 4.8.2 (the owner: "we need better flying animations for the SEMI-Transformed state"): the human flying on the phoenix's
+    wings (server/PhoenixMoves.fly), four loops the client picks by how they fly (client/phoenix/PhoenixFlightClient), faded between:
+      phoenix_fly_hover   hanging in the air, upright, the legs dangling: the wings beat in big slow strokes, driven down and forward,
+                          recovered up and back, the body lifted a little on each down stroke
+      phoenix_fly_cruise  flying on, the body leant forward into the flight, the legs trailing together: quicker, shallower beats
+      phoenix_fly_fast    sprinting, the body all but flat, the wings swept back like a stooping bird's, a flutter now and then
+      phoenix_fly_glide   coming down without a beat, the wings held level, the body swaying slowly from side to side
+    The head is never keyed (the player's own look)."""
+    up = wings(128, 8, -14)
+    down = wings(64, -24, -2)
+    hang = {"rightLeg": leg(6, 2, 14), "leftLeg": leg(14, -2, 22)}
+    kick = {"rightLeg": leg(0, 2, 10), "leftLeg": leg(8, -2, 16)}
+    still = {"body": {"pitch": -6, "bend": 4, "y": 0.0, "roll": 0, "yaw": 0}}
+    lift = {"body": {"pitch": -8, "bend": 8, "y": 0.06, "roll": 0, "yaw": 0}}
+    a = p(up, hang, still)
+    pika_anims.write_loop("phoenix_fly_hover", 24, [
+        (0, "inoutsine", a),
+        (9, "inoutquad", p(down, kick, lift)),
+        (24, "inoutsine", a),
+    ], "Tori Tori, Model: Phoenix: hovering as a human on the wings: big slow strokes, the legs dangling.", FLY_PARTS)
+    lean = {"body": {"pitch": -58, "bend": 2, "y": 0.0, "roll": 0, "yaw": 0}}
+    lean_lift = {"body": {"pitch": -60, "bend": 4, "y": 0.03, "roll": 0, "yaw": 0}}
+    trail = {"rightLeg": leg(8, 2, 6), "leftLeg": leg(12, -2, 12)}
+    a = p(wings(118, 2, -10), trail, lean)
+    pika_anims.write_loop("phoenix_fly_cruise", 20, [
+        (0, "inoutsine", a),
+        (8, "inoutquad", p(wings(72, -14, -2), trail, lean_lift)),
+        (20, "inoutsine", a),
+    ], "Tori Tori, Model: Phoenix: flying on as a human: leant into the flight, the legs trailing, quick shallow beats.", FLY_PARTS)
+    flat = {"body": {"pitch": -78, "bend": 0, "y": 0.0, "roll": 0, "yaw": 0}}
+    tucked = {"rightLeg": leg(4, 2, 2), "leftLeg": leg(6, -2, 4)}
+    a = p(wings(56, 30, -4), tucked, flat)
+    pika_anims.write_loop("phoenix_fly_fast", 24, [
+        (0, "inoutsine", a),
+        (12, "inoutsine", p(wings(66, 24, -8), tucked, flat)),
+        (24, "inoutsine", a),
+    ], "Tori Tori, Model: Phoenix: sprinting through the air as a human: all but flat, the wings swept back, a flutter.", FLY_PARTS)
+    sway_l = {"body": {"pitch": -48, "bend": 2, "y": 0.0, "roll": -5, "yaw": 0}}
+    sway_r = {"body": {"pitch": -48, "bend": 2, "y": 0.0, "roll": 5, "yaw": 0}}
+    glide_legs = {"rightLeg": leg(6, 2, 8), "leftLeg": leg(10, -2, 12)}
+    a = p({"rightArm": arm(-4, 0, 98, -6), "leftArm": mirror(arm(-4, 0, 90, -6))}, glide_legs, sway_l)
+    pika_anims.write_loop("phoenix_fly_glide", 40, [
+        (0, "inoutsine", a),
+        (20, "inoutsine", p({"rightArm": arm(-4, 0, 90, -6), "leftArm": mirror(arm(-4, 0, 98, -6))}, glide_legs, sway_r)),
+        (40, "inoutsine", a),
+    ], "Tori Tori, Model: Phoenix: gliding down as a human: the wings held level, the body swaying slowly.", FLY_PARTS)
+
+
 def main():
     glide()
+    flight()
     write_parts("phoenix_form", 40, [
         (0, "linear", REST),
         (10, "outsine", LEVEL),
