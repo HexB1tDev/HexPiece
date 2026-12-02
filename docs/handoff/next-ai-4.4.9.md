@@ -1156,6 +1156,20 @@ DONE, the owner's section 11 (the Phoenix's moves: "same idea but better and mor
   wings, no longer arms crossed over the head; the kicks high and middle by turns; Bluebird's hands opening as the sphere grows);
   DragonTests.talonLeg checks the re-timed keys. The panel's texts say all of it (PhoenixKit).
 
+DONE, the owner's section 12 (the phoenix's V and B "lame very lame, in every way"; asked, they chose): the phoenix's V is the Phoenix
+Brand (server/PhoenixMoves.Dive, message DIVE 411): the climb (PhoenixStrike.DIVE_RISE, DIVE_HEIGHT; a roof cuts it short), the flare,
+the lock on where the rider looks (the aimed one, the look's first block, the ground under its end; never up or level: the ground 16
+ahead), the meteor dive (2 a tick growing to 5, ACT_RAM then ACT_REACH talons first), dragging down whoever it meets (DIVE_CATCH), the
+impact's blast (DIVE_HURT 22, radius 7.5, the dragged +8, DIVE_STUN), the quake, the pillar of fire burning those in it (DIVE_BURN_HURT
+every 5 ticks for DIVE_PILLAR) and the climb back out. The phoenix's B is the Phoenix Cannon (Cannon, CannonShot, message CANNON 410): B
+held, the beak open (client/phoenix/PhoenixBreath.CHARGES) round a white-hot orb (PhoenixStrike.charge: 0.2 to full at CANNON_MOST 30);
+let go, fired at the crosshair at CANNON_SPEED 3.2, the recoil (CANNON_RECOIL), piercing everyone near its line once (8 + 6 by the
+charge, CANNON_WIDE) and bursting where it ends (16 + 8, radius 6 + 5). The art: phoenix/PhoenixStrike (diveRise, diveTop, diveMark,
+diveMeteor, diveTrail, diveRings, divePillar; cannonCharge, cannonMuzzle, cannonShot, cannonTrail), drawn by PhoenixMoveFx.dive/cannon
+(Fx.ended: the trails left fading). The old whirlpool (Vortex) and the phoenix's sphere are gone (their art stays for the human's
+Bluebird and the tests). PhoenixPreview m-dive and m-cannon; the in-game combo mark is called the "mark" in the panel's text now (the
+Phoenix Brand is the dive).
+
 OPEN (in order): the owner's word on the new Phoenix moves and model (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now

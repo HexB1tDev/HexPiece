@@ -6,6 +6,7 @@ import com.hexhaki.piece.phoenix.PhoenixBlast;
 import com.hexhaki.piece.phoenix.PhoenixFire;
 import com.hexhaki.piece.phoenix.PhoenixForm;
 import com.hexhaki.piece.phoenix.PhoenixMoveArt;
+import com.hexhaki.piece.phoenix.PhoenixStrike;
 import com.hexhaki.piece.server.PhoenixMoves;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,6 +52,14 @@ final class PhoenixMoveFx {
          * are from then on).
          */
         float moved;
+        /**
+         * After 4.8.2: the age (ticks) at which a dive or a cannon's shot ended (-1: on still), and where (world): its trail is drawn to
+         * there, fading.
+         */
+        float ended = -1.0F;
+        double ex;
+        double ey;
+        double ez;
     }
 
     /** A phoenix's pose for a move (server/PhoenixMoves.ACT_*), since when, for how long. */
@@ -153,6 +162,46 @@ final class PhoenixMoveFx {
                         }
                     }
                 }
+                // after 4.8.2: the Phoenix Brand's impact (or its end) ends its climb, its flare and its dive (the trail left to fade); the
+                // Phoenix Cannon's shot ends its charge (the beak shuts), its blast ends the shot (its beam left to fade)
+                if (m.kind() == PhoenixMoves.DIVE && (phase == PhoenixMoves.DIVE_BOOM || phase == PhoenixMoves.DIVE_OFF)
+                    || m.kind() == PhoenixMoves.CANNON && phase != PhoenixMoves.CANNON_CHARGE) {
+                    for (Fx f : FX) {
+                        if (f.kind != m.kind()) {
+                            continue;
+                        }
+                        float age = now - f.start;
+                        if (f.kind == PhoenixMoves.DIVE && f.user == m.user()) {
+                            if (f.phase == PhoenixMoves.DIVE_STRIKE && f.ended < 0.0F) {
+                                f.ended = age;
+                                boolean boom = phase == PhoenixMoves.DIVE_BOOM;
+                                f.ex = boom ? m.x() : f.x;
+                                f.ey = boom ? m.y() + 1.0 : f.y;
+                                f.ez = boom ? m.z() : f.z;
+                            } else if (f.phase != PhoenixMoves.DIVE_BOOM) {
+                                f.on = false;
+                            }
+                        } else if (f.kind == PhoenixMoves.CANNON) {
+                            if (f.phase == PhoenixMoves.CANNON_CHARGE && f.user == m.user() && phase != PhoenixMoves.CANNON_BOOM) {
+                                f.on = false;
+                            } else if (f.phase == PhoenixMoves.CANNON_FIRE && phase == PhoenixMoves.CANNON_BOOM && f.id == m.id() && f.ended < 0.0F) {
+                                f.ended = age;
+                                f.ex = m.x();
+                                f.ey = m.y();
+                                f.ez = m.z();
+                            }
+                        }
+                    }
+                    if (m.kind() == PhoenixMoves.CANNON && phase != PhoenixMoves.CANNON_BOOM) {
+                        PhoenixBreath.charge(m.user(), false);
+                    }
+                    if (phase == PhoenixMoves.DIVE_OFF && m.kind() == PhoenixMoves.DIVE || phase == PhoenixMoves.CANNON_OFF && m.kind() == PhoenixMoves.CANNON) {
+                        return;
+                    }
+                }
+                if (m.kind() == PhoenixMoves.CANNON && phase == PhoenixMoves.CANNON_CHARGE) {
+                    PhoenixBreath.charge(m.user(), true);
+                }
                 // after 4.8.2: a brand told again (more keys on it, or burst): the one drawn on that foe replaced
                 if (m.kind() == PhoenixMoves.BRAND) {
                     FX.removeIf(f -> f.kind == PhoenixMoves.BRAND && f.id == m.id() && f.phase == 0);
@@ -195,6 +244,17 @@ final class PhoenixMoveFx {
             case PhoenixMoves.BLUE -> f.phase == PhoenixMoves.BLUE_BOOM ? (int) PhoenixBlast.BURST_LIFE : f.phase == PhoenixMoves.BLUE_CHARGE
                 ? PhoenixMoveArt.BLUE_MOST + 30 : f.ticks + 2;
             case PhoenixMoves.BRAND -> f.phase == 0 ? f.ticks : (int) PhoenixBlast.BURST_LIFE;
+            case PhoenixMoves.DIVE -> switch (f.phase) {
+                case PhoenixMoves.DIVE_UP -> PhoenixStrike.DIVE_RISE + 10;
+                case PhoenixMoves.DIVE_TOP -> 12;
+                case PhoenixMoves.DIVE_STRIKE -> f.ended >= 0.0F ? (int) f.ended + PhoenixStrike.DIVE_TRAIL : f.ticks + PhoenixStrike.DIVE_TRAIL;
+                default -> Math.max(PhoenixStrike.DIVE_PILLAR, (int) PhoenixBlast.BURST_LIFE);
+            };
+            case PhoenixMoves.CANNON -> switch (f.phase) {
+                case PhoenixMoves.CANNON_CHARGE -> f.ticks + 4;
+                case PhoenixMoves.CANNON_FIRE -> f.ended >= 0.0F ? (int) f.ended + PhoenixStrike.CANNON_TRAIL : f.ticks + PhoenixStrike.CANNON_TRAIL;
+                default -> (int) PhoenixBlast.BURST_LIFE;
+            };
             default -> 0;
         };
     }
@@ -214,7 +274,9 @@ final class PhoenixMoveFx {
 
     /** Whether an effect follows its user (it ends when the next phase comes). */
     static boolean follows(Fx f) {
-        return f.kind == PhoenixMoves.TALON && f.phase == PhoenixMoves.TALON_TOP || f.kind == PhoenixMoves.HAWK && f.phase == PhoenixMoves.HAWK_RUSH
+        return f.kind == PhoenixMoves.DIVE && (f.phase == PhoenixMoves.DIVE_UP || f.phase == PhoenixMoves.DIVE_TOP)
+            || f.kind == PhoenixMoves.CANNON && f.phase == PhoenixMoves.CANNON_CHARGE
+            || f.kind == PhoenixMoves.TALON && f.phase == PhoenixMoves.TALON_TOP || f.kind == PhoenixMoves.HAWK && f.phase == PhoenixMoves.HAWK_RUSH
             || f.kind == PhoenixMoves.BLUE && f.phase != PhoenixMoves.BLUE_BOOM || f.kind == PhoenixMoves.INFERNO && f.phase == PhoenixMoves.VORTEX_DIVE;
     }
 
@@ -283,6 +345,8 @@ final class PhoenixMoveFx {
                 case PhoenixMoves.INFERNO -> inferno(sink, f, age, x, y, z, at);
                 case PhoenixMoves.BLUE -> blue(sink, f, age, x, y, z, user, partial, cam);
                 case PhoenixMoves.BRAND -> brand(sink, f, age, x, y, z, level, partial, cam);
+                case PhoenixMoves.DIVE -> dive(sink, f, age, x, y, z, at, cam);
+                case PhoenixMoves.CANNON -> cannon(sink, f, age, x, y, z, user, partial, cam);
                 default -> {
                 }
             }
@@ -443,6 +507,99 @@ final class PhoenixMoveFx {
             }
             // 3.7.6: the sphere's blast, a great explosion (the bird of fire gone: "a sphere not a bird")
             default -> PhoenixMoveArt.blueBoom(sink, x, y, z, age, f.size, f.id);
+        }
+    }
+
+    /**
+     * After 4.8.2: the Phoenix Brand (the phoenix's V): the updraft of its climb and its sheath going up, the flare at the top, the dive
+     * (the meteor round it, its trail from where it began, the mark where it will strike) and its trail left fading, the impact (its
+     * rings, its blast and its pillar of fire). {@code at} the user's feet (eye-relative), or null.
+     */
+    static void dive(FireMesh.Sink sink, Fx f, float age, double x, double y, double z, Vec3 at, Vec3 cam) {
+        switch (f.phase) {
+            case PhoenixMoves.DIVE_UP -> {
+                PhoenixStrike.diveRise(sink, x, y, z, age, f.id);
+                if (f.on && at != null && age < PhoenixStrike.DIVE_RISE) {
+                    PhoenixMoveArt.fujiSheath(sink, at.f_82479_, at.f_82480_ + 1.6, at.f_82481_, 0.0, 1.0, 0.0, age, 1.8, f.id);
+                }
+            }
+            case PhoenixMoves.DIVE_TOP -> {
+                if (at != null && f.on) {
+                    PhoenixStrike.diveTop(sink, at.f_82479_, at.f_82480_ + 1.6, at.f_82481_, age, f.id);
+                }
+            }
+            case PhoenixMoves.DIVE_STRIKE -> {
+                double tx = x + f.ax;
+                double ty = y + f.ay;
+                double tz = z + f.az;
+                if (f.ended < 0.0F) {
+                    PhoenixStrike.diveMark(sink, tx, ty, tz, age, Math.max(6.0, f.ticks * 0.6), f.id);
+                    if (at != null) {
+                        double hx = at.f_82479_;
+                        double hy = at.f_82480_ + 1.6;
+                        double hz = at.f_82481_;
+                        double wx = tx - hx;
+                        double wy = ty - hy;
+                        double wz = tz - hz;
+                        double l = Math.sqrt(wx * wx + wy * wy + wz * wz);
+                        if (l > 1.0E-3) {
+                            PhoenixStrike.diveMeteor(sink, hx, hy, hz, wx / l, wy / l, wz / l, age, f.id);
+                        }
+                        PhoenixStrike.diveTrail(sink, x, y + 1.6, z, hx, hy, hz, 1.0, age, f.id);
+                    }
+                } else {
+                    double fade = Math.max(0.0, 1.0 - (age - f.ended) / PhoenixStrike.DIVE_TRAIL);
+                    PhoenixStrike.diveTrail(sink, x, y + 1.6, z, f.ex - cam.f_82479_, f.ey - cam.f_82480_, f.ez - cam.f_82481_, fade, age, f.id);
+                }
+            }
+            default -> {
+                PhoenixStrike.diveRings(sink, x, y, z, age, f.size);
+                PhoenixMoveArt.blueBoom(sink, x, y + 1.0, z, age, f.size, f.id);
+                PhoenixStrike.divePillar(sink, x, y, z, age, f.id);
+            }
+        }
+    }
+
+    /**
+     * After 4.8.2: the Phoenix Cannon (the phoenix's B): the orb charging in its open beak (where the beak was drawn: PhoenixBreath.beak),
+     * the shot (its muzzle flash, the orb in flight, its beam of fire behind, left fading once it burst), its blast.
+     */
+    static void cannon(FireMesh.Sink sink, Fx f, float age, double x, double y, double z, Entity user, float partial, Vec3 cam) {
+        switch (f.phase) {
+            case PhoenixMoves.CANNON_CHARGE -> {
+                if (!f.on || !(user instanceof net.minecraft.world.entity.player.Player player)) {
+                    return;
+                }
+                double[] b = PhoenixBreath.beak(player, partial);
+                PhoenixStrike.cannonCharge(sink, b[0] + b[3] * 0.5 - cam.f_82479_, b[1] + b[4] * 0.5 - cam.f_82480_, b[2] + b[5] * 0.5 - cam.f_82481_,
+                    b[3], b[4], b[5], age, PhoenixStrike.charge(age), f.id);
+            }
+            case PhoenixMoves.CANNON_FIRE -> {
+                double l = Math.sqrt(f.ax * f.ax + f.ay * f.ay + f.az * f.az);
+                if (l < 1.0E-6) {
+                    return;
+                }
+                double wx = f.ax / l;
+                double wy = f.ay / l;
+                double wz = f.az / l;
+                PhoenixStrike.cannonMuzzle(sink, x, y, z, wx, wy, wz, age, f.id);
+                double charge = f.size;
+                if (f.ended < 0.0F) {
+                    double run = Math.min(age, f.ticks);
+                    double hx = x + f.ax * run;
+                    double hy = y + f.ay * run;
+                    double hz = z + f.az * run;
+                    PhoenixStrike.cannonShot(sink, hx, hy, hz, wx, wy, wz, age, charge, f.id);
+                    PhoenixStrike.cannonTrail(sink, x, y, z, hx, hy, hz, 1.0, charge, age, f.id);
+                } else {
+                    double fade = Math.max(0.0, 1.0 - (age - f.ended) / PhoenixStrike.CANNON_TRAIL);
+                    PhoenixStrike.cannonTrail(sink, x, y, z, f.ex - cam.f_82479_, f.ey - cam.f_82480_, f.ez - cam.f_82481_, fade, charge, age, f.id);
+                }
+            }
+            default -> {
+                PhoenixMoveArt.blueBoom(sink, x, y, z, age, f.size, f.id);
+                PhoenixStrike.diveRings(sink, x, y - 0.6, z, age, f.size * 0.7);
+            }
         }
     }
 

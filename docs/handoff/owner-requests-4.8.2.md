@@ -169,3 +169,11 @@ are not the same".
 
 "did you update the phoenix kit?" Then: "time to get to the new moves then, give every move some love, same idea but better and more
 graceful, better to use and better for combo potential / burst damage."
+
+## 12. The phoenix's V and B (verbatim)
+
+"I dont like full transformed V and B, they're lame very lame, in every way." Asked which new moves (options offered), they chose:
+the V "Phoenix Brand dive" (Marco's dive kick: the phoenix soars high, locks onto where you look, dives as a blazing blue-gold meteor
+talons first with a huge trail; impact: shockwave rings, a towering pillar of blue fire, a crater, the Conqueror's lightning; foes in the
+dive path dragged down with it) and the B "Phoenix Cannon" (a compact white-hot orb charged at the beak, fired very fast with recoil;
+it pierces through every foe in a line, then detonates at the end in a huge blast).

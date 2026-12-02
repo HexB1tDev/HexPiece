@@ -1522,6 +1522,36 @@ public final class DragonTests {
             com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, 0, 0, 12, t, 5.7, 5);
             check(count[0], finite[0], "the human's Phoenix Inferno and Bluebird", t);
         }
+        // after 4.8.2 (the owner, of the phoenix's V and B: "lame very lame, in every way"): the Phoenix Brand's climb, flare, mark, meteor
+        // and trail, its impact and pillar, with the phoenix's own model; the Phoenix Cannon's charge, flash, shot and beam
+        for (int t = 0; t <= com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_PILLAR; t++) {
+            count[0] = 0;
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveRise(sink, 0, -2, 6, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveTop(sink, 0, 8, 6, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveMark(sink, 0, -2, 20, t, 12, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveMeteor(sink, 0, 6, 14, 0, -0.6, 0.8, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveTrail(sink, 0, 10, 6, 0, 2, 18, Math.max(0.0, 1.0 - t / 20.0), t, 5);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's Phoenix Brand diving", t);
+            count[0] = 0;
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveRings(sink, 0, -2, 20, t, com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RADIUS);
+            com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, 0, -1, 20, t, com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RADIUS, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.divePillar(sink, 0, -2, 20, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.diveTrail(sink, 0, 10, 6, 0, -1, 20, Math.max(0.0, 1.0 - t / 16.0), t, 5);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's Phoenix Brand's impact and pillar", t);
+            count[0] = 0;
+            double charge = com.hexhaki.piece.phoenix.PhoenixStrike.charge(t);
+            com.hexhaki.piece.phoenix.PhoenixStrike.cannonCharge(sink, 0, 1, 4, 0, 0, 1, t, charge, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.cannonMuzzle(sink, 0, 1, 4, 0, 0, 1, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.cannonShot(sink, 0, 1, 4 + 3.2 * t, 0, 0, 1, t, 1.0, 5);
+            com.hexhaki.piece.phoenix.PhoenixStrike.cannonTrail(sink, 0, 1, 4, 0, 1, 4 + Math.min(64.0, 3.2 * t), 1.0, 1.0, t, 5);
+            com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, 0, 1, 40, t, com.hexhaki.piece.phoenix.PhoenixStrike.cannonRadius(1.0), 5);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's Phoenix Cannon", t);
+        }
+        Check.that(com.hexhaki.piece.phoenix.PhoenixStrike.charge(com.hexhaki.piece.phoenix.PhoenixStrike.CANNON_MOST) > 0.99
+            && com.hexhaki.piece.phoenix.PhoenixStrike.charge(com.hexhaki.piece.phoenix.PhoenixStrike.CANNON_LEAST) < 0.25
+            && com.hexhaki.piece.server.PhoenixMoves.CANNON != com.hexhaki.piece.server.PhoenixMoves.DIVE
+            && com.hexhaki.piece.server.PhoenixMoves.DIVE < 420 && com.hexhaki.piece.server.PhoenixMoves.CANNON >= 400,
+            "the Phoenix Cannon charges from a fifth to full; its and the Phoenix Brand's messages are the Phoenix's own");
         Check.that(com.hexhaki.piece.server.PhoenixKit.HUMAN.size() == 5 && com.hexhaki.piece.server.PhoenixKit.PHOENIX.size() == 6
             && com.hexhaki.piece.server.PhoenixKit.HUMAN.get(3).key().equals("[V]") && com.hexhaki.piece.server.PhoenixKit.HUMAN.get(4).key().equals("[B] hold")
             && com.hexhaki.piece.server.PhoenixKit.PHOENIX.get(3).key().equals("[V]") && com.hexhaki.piece.server.PhoenixKit.PHOENIX.get(4).key().equals("[B] hold")
@@ -1545,9 +1575,10 @@ public final class DragonTests {
         Check.that(com.hexhaki.piece.server.PhoenixKit.PHOENIX.get(1).name().contains("Tornado")
             && com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_TALL > com.hexhaki.piece.dragon.UoFire.TORNADO_TALL
             && com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_HIGH > com.hexhaki.piece.dragon.UoFire.TORNADO_HIGH
-            && com.hexhaki.piece.server.PhoenixMoves.TORNADO_HURT > 0.0F && com.hexhaki.piece.server.PhoenixMoves.BLUE_BIRD_HURT
-            > com.hexhaki.piece.server.PhoenixMoves.BLUE_HURT, "3.7.5: the phoenix's X a fire tornado bigger than the dragon's; its Bluebird one"
-                + " harder ball");
+            && com.hexhaki.piece.server.PhoenixMoves.TORNADO_HURT > 0.0F && com.hexhaki.piece.server.PhoenixMoves.CANNON_HURT
+            > com.hexhaki.piece.server.PhoenixMoves.BLUE_HURT && com.hexhaki.piece.server.PhoenixMoves.DIVE_HURT
+            > com.hexhaki.piece.server.PhoenixMoves.INFERNO_LAST_HURT, "3.7.5: the phoenix's X a fire tornado bigger than the dragon's; after"
+                + " 4.8.2 its V the Phoenix Brand and its B the Phoenix Cannon, harder than the human's");
         Check.that(com.hexhaki.piece.server.PhoenixMoves.FUJI_HURT > 0.0F && com.hexhaki.piece.server.PhoenixMoves.FUJI_RAM_HURT
             > com.hexhaki.piece.server.PhoenixMoves.FUJI_HURT && com.hexhaki.piece.server.PhoenixMoves.TALON_SLAM_HURT
             > com.hexhaki.piece.server.PhoenixMoves.TALON_LEAP_HURT, "the phoenix's moves harder than the human's");

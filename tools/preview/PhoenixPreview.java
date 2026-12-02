@@ -138,6 +138,8 @@ public final class PhoenixPreview {
 
     /** 3.7.7: the gape's point and the beak's way in the world (PhoenixForm.gape), [6] 1 when found this frame. */
     static final double[] BEAK = new double[7];
+    /** After 4.8.2: where the Phoenix Cannon's shot left the beak (the last gape seen while it charged: m-cannon). */
+    static final double[] CANNON_FROM = {0.0, 4.4, -2.6};
 
     static double smooth(double t) {
         t = Math.max(0.0, Math.min(1.0, t));
@@ -400,6 +402,143 @@ public final class PhoenixPreview {
                 };
             }
             case "m-boom" -> sc.fire = (sink, e) -> com.hexhaki.piece.phoenix.PhoenixBlast.explosion(sink, -e[0], 1.0 - e[1], -e[2], 4.0, t, 3);
+            case "m-dive" -> {
+                // after 4.8.2: the phoenix's V, the Phoenix Brand (server/PhoenixMoves.Dive): the climb, the flare at the top, the dive on
+                // a foe 24 blocks ahead on the ground (dragged down if met), the impact and its pillar, the climb back out
+                int rise = com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RISE;
+                int top = rise + com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_HANG;
+                double height = com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_HEIGHT;
+                double tz = -24.0;
+                double ay = 2.0 + height;
+                double len = Math.sqrt(tz * tz + (ay - 0.5) * (ay - 0.5));
+                // the dive's ticks: 2 a tick growing by 0.45 to 5 (as the server's)
+                double run = 0.0;
+                int diveTicks = 0;
+                while (run < len) {
+                    run += Math.min(5.0, 2.0 + 0.45 * diveTicks);
+                    diveTicks++;
+                }
+                double hit = top + diveTicks;
+                int markLife = Math.max(6, diveTicks);
+                sc.bird = true;
+                sc.dummy = true;
+                sc.dz = tz + 2.0;
+                if (t < rise) {
+                    double u = t / rise;
+                    sc.by = 2.0 + height * (1.0 - (1.0 - u) * (1.0 - u));
+                } else if (t < top) {
+                    sc.by = ay;
+                    sc.mo.spread = (float) Math.min(1.0, (t - rise) / 2.0);
+                } else if (t < hit) {
+                    double d = t - top;
+                    double got = 0.0;
+                    for (int k = 0; k < (int) d; k++) {
+                        got += Math.min(5.0, 2.0 + 0.45 * k);
+                    }
+                    got += (d - Math.floor(d)) * Math.min(5.0, 2.0 + 0.45 * Math.floor(d));
+                    double f = Math.min(1.0, got / len);
+                    sc.by = ay + (0.5 - ay) * f;
+                    sc.bz = tz * f;
+                    sc.mo.dive = 1.0F;
+                    sc.mo.reach = (float) Math.max(0.0, Math.min(1.0, (f - 0.6) / 0.25));
+                    if (Math.abs(sc.bz - sc.dz) < 2.8 || sc.bz < sc.dz) {
+                        sc.dz = sc.bz - 1.6; // dragged down under its talons
+                        sc.dy = Math.max(0.0, sc.by - 1.6);
+                    }
+                } else {
+                    double a = t - hit;
+                    sc.bz = tz;
+                    sc.by = 0.5 + 0.32 * Math.min(a, com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RECOVER);
+                    sc.mo.spread = (float) Math.max(0.0, Math.min(1.0, (com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RECOVER + 4 - a) / 4.0));
+                    sc.dz = tz - 1.6;
+                    sc.dy = Math.max(0.0, 1.8 * Math.sin(Math.min(Math.PI, a * 0.25)));
+                }
+                double by = sc.by;
+                double bz = sc.bz;
+                sc.fire = (sink, e) -> {
+                    com.hexhaki.piece.phoenix.PhoenixStrike.diveRise(sink, -e[0], -e[1], -e[2], t, 8);
+                    if (t < rise) {
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.fujiSheath(sink, -e[0], by + 1.6 - e[1], -e[2], 0, 1, 0, t, 1.8, 8);
+                    }
+                    if (t >= rise && t < rise + 12) {
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveTop(sink, -e[0], ay + 1.6 - e[1], -e[2], t - rise, 8);
+                    }
+                    if (t >= top && t < hit) {
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveMark(sink, -e[0], -e[1], tz - e[2], t - top, markLife, 8);
+                        double wy = 0.5 - ay;
+                        double wl = Math.sqrt(wy * wy + tz * tz);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveMeteor(sink, -e[0], by + 1.6 - e[1], bz - e[2], 0, wy / wl, tz / wl, t - top, 8);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveTrail(sink, -e[0], ay + 1.6 - e[1], -e[2], -e[0], by + 1.6 - e[1], bz - e[2], 1.0, t, 8);
+                    }
+                    if (t >= hit) {
+                        double a = t - hit;
+                        double fade = Math.max(0.0, 1.0 - a / com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_TRAIL);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveTrail(sink, -e[0], ay + 1.6 - e[1], -e[2], -e[0], 1.5 - e[1], tz - e[2], fade, t, 8);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveRings(sink, -e[0], -e[1], tz - e[2], a, com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RADIUS);
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, -e[0], 1.0 - e[1], tz - e[2], a, com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_RADIUS, 8);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.divePillar(sink, -e[0], -e[1], tz - e[2], a, 8);
+                    }
+                };
+            }
+            case "m-cannon" -> {
+                // after 4.8.2: the phoenix's B, the Phoenix Cannon (server/PhoenixMoves.Cannon): charged full in the open beak, fired a little
+                // down the look, the recoil throwing it back, the shot piercing a foe 14 blocks on and bursting on a wall 40 on
+                int held = com.hexhaki.piece.phoenix.PhoenixStrike.CANNON_MOST;
+                double speed = com.hexhaki.piece.phoenix.PhoenixStrike.CANNON_SPEED;
+                double pitch = Math.toRadians(4.0);
+                double wy = -Math.sin(pitch);
+                double wz = -Math.cos(pitch);
+                sc.bird = true;
+                sc.by = 2.0;
+                sc.mo.aim = 4.0F;
+                double after = t - held;
+                double recoil = after <= 0.0 ? 0.0 : Math.min(after, 3.0) * 0.65;
+                sc.bz = recoil;
+                sc.mo.beak = (float) (after < 0.0 ? Math.min(1.0, t / 3.0) : Math.max(0.0, 1.0 - after / 5.0));
+                sc.mo.breath = sc.mo.beak;
+                sc.mo.sweep = (float) (after < 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, (10.0 - after) / 3.0)) * Math.min(1.0, after / 2.0));
+                sc.beak = true;
+                sc.dummy = true;
+                sc.dz = -14.0;
+                double wall = 40.0;
+                double flight = (wall - 2.3) / speed;
+                double charge = com.hexhaki.piece.phoenix.PhoenixStrike.charge(Math.min(t, held));
+                if (after > 0.0 && after * speed > 14.0 - 2.3) {
+                    sc.dz = -14.0 - Math.min(4.0, (after - (14.0 - 2.3) / speed) * 1.2);
+                    sc.dy = Math.min(0.8, (after - (14.0 - 2.3) / speed) * 0.3);
+                }
+                sc.fire = (sink, e) -> {
+                    if (after < 0.0) {
+                        if (BEAK[6] != 0.0) {
+                            CANNON_FROM[0] = BEAK[0];
+                            CANNON_FROM[1] = BEAK[1];
+                            CANNON_FROM[2] = BEAK[2];
+                            com.hexhaki.piece.phoenix.PhoenixStrike.cannonCharge(sink, BEAK[0] + BEAK[3] * 0.5 - e[0], BEAK[1] + BEAK[4] * 0.5 - e[1],
+                                BEAK[2] + BEAK[5] * 0.5 - e[2], BEAK[3], BEAK[4], BEAK[5], t, charge, 9);
+                        }
+                        return;
+                    }
+                    double fx = CANNON_FROM[0] - e[0];
+                    double fy = CANNON_FROM[1] - e[1];
+                    double fz = CANNON_FROM[2] - e[2];
+                    com.hexhaki.piece.phoenix.PhoenixStrike.cannonMuzzle(sink, fx, fy, fz, 0, wy, wz, after, 9);
+                    double run = Math.min(after, flight) * speed;
+                    double hx = fx;
+                    double hy = fy + wy * run;
+                    double hz = fz + wz * run;
+                    if (after < flight) {
+                        com.hexhaki.piece.phoenix.PhoenixStrike.cannonShot(sink, hx, hy, hz, 0, wy, wz, after, charge, 9);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.cannonTrail(sink, fx, fy, fz, hx, hy, hz, 1.0, charge, after, 9);
+                    } else {
+                        double a = after - flight;
+                        double fade = Math.max(0.0, 1.0 - a / com.hexhaki.piece.phoenix.PhoenixStrike.CANNON_TRAIL);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.cannonTrail(sink, fx, fy, fz, hx, hy, hz, fade, charge, after, 9);
+                        double radius = com.hexhaki.piece.phoenix.PhoenixStrike.cannonRadius(charge);
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, hx, hy, hz, a, radius, 9);
+                        com.hexhaki.piece.phoenix.PhoenixStrike.diveRings(sink, hx, hy - 0.6, hz, a, radius * 0.7);
+                    }
+                };
+            }
             case "m-brand1", "m-brand2", "m-brandboom" -> {
                 // after 4.8.2: the Blue Flame Brand on a foe (one key's move on it, two), and its burst (server/PhoenixMoves.brand)
                 sc.dummy = true;

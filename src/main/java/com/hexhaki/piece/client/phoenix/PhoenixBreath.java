@@ -53,6 +53,19 @@ final class PhoenixBreath {
     static final double FIRST_UNDER = 0.9;
 
     static final Map<Integer, Breath> BREATHS = new HashMap<>();
+    /** After 4.8.2: each phoenix charging the Phoenix Cannon: since when, until when (-1 still): its beak open round the orb. */
+    static final Map<Integer, long[]> CHARGES = new HashMap<>();
+
+    /** After 4.8.2: the Phoenix Cannon's charge begun ({@code on}) or over (fired, dropped) for {@code user}. */
+    static void charge(int user, boolean on) {
+        long now = PhoenixFx.clock;
+        long[] c = CHARGES.get(user);
+        if (on) {
+            CHARGES.put(user, new long[] {now, -1});
+        } else if (c != null && c[1] < 0) {
+            c[1] = now;
+        }
+    }
     /** Where each phoenix's open beak was last drawn (world: x, y, z, its way x, y, z) and when (the clock). */
     static final Map<Integer, double[]> GAPES = new HashMap<>();
 
@@ -70,7 +83,7 @@ final class PhoenixBreath {
 
     /** PhoenixFx.draw: the gape this frame (camera-relative), {@code camera} added back. */
     static void drawn(int id, double[] gape, Vec3 camera) {
-        if (!BREATHS.containsKey(id)) {
+        if (!BREATHS.containsKey(id) && !CHARGES.containsKey(id)) {
             return;
         }
         double[] g = GAPES.computeIfAbsent(id, k -> new double[7]);
@@ -136,7 +149,8 @@ final class PhoenixBreath {
     static void tick(ClientLevel level) {
         long now = PhoenixFx.clock;
         BREATHS.entrySet().removeIf(e -> e.getValue().stop >= 0 && now - e.getValue().stop > PhoenixBlast.BREATH_LIFE + SHUT + 2);
-        GAPES.keySet().removeIf(id -> !BREATHS.containsKey(id));
+        CHARGES.entrySet().removeIf(e -> e.getValue()[1] >= 0 && now - e.getValue()[1] > SHUT + 2);
+        GAPES.keySet().removeIf(id -> !BREATHS.containsKey(id) && !CHARGES.containsKey(id));
         if (level == null) {
             return;
         }
@@ -173,6 +187,14 @@ final class PhoenixBreath {
         mo.beak = 0.0F;
         mo.breath = 0.0F;
         mo.aim = pitch;
+        // after 4.8.2: the Phoenix Cannon's charge opens the beak and aims the head as the flame does
+        long[] c = CHARGES.get(user);
+        if (c != null && t >= c[0]) {
+            float shut = c[1] < 0 ? 1.0F : 1.0F - Math.min(1.0F, Math.max(0.0F, (t - c[1]) / SHUT));
+            float down = c[1] < 0 ? 1.0F : 1.0F - Math.min(1.0F, Math.max(0.0F, (t - c[1]) / AIM_OUT));
+            mo.beak = smooth(Math.min(1.0F, (t - c[0]) / OPEN)) * smooth(shut);
+            mo.breath = smooth(Math.min(1.0F, (t - c[0]) / AIM_IN)) * smooth(down);
+        }
         Breath b = BREATHS.get(user);
         if (b == null) {
             return;
@@ -183,8 +205,8 @@ final class PhoenixBreath {
         }
         float shut = b.stop < 0 ? 1.0F : 1.0F - Math.min(1.0F, Math.max(0.0F, (t - b.stop) / SHUT));
         float down = b.stop < 0 ? 1.0F : 1.0F - Math.min(1.0F, Math.max(0.0F, (t - b.stop) / AIM_OUT));
-        mo.beak = smooth(Math.min(1.0F, on / OPEN)) * smooth(shut);
-        mo.breath = smooth(Math.min(1.0F, on / AIM_IN)) * smooth(down);
+        mo.beak = Math.max(mo.beak, smooth(Math.min(1.0F, on / OPEN)) * smooth(shut));
+        mo.breath = Math.max(mo.breath, smooth(Math.min(1.0F, on / AIM_IN)) * smooth(down));
     }
 
     static float smooth(float t) {
@@ -266,6 +288,7 @@ final class PhoenixBreath {
 
     static void clear() {
         BREATHS.clear();
+        CHARGES.clear();
         GAPES.clear();
     }
 }
