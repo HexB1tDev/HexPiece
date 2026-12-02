@@ -164,3 +164,8 @@ are not the same".
 ## 10. Yellow flames (verbatim)
 
 (With a still of Marco's phoenix, blue fire shot through with gold) "the phoenix should have yellow flames as well."
+
+## 11. The Phoenix's moves (verbatim)
+
+"did you update the phoenix kit?" Then: "time to get to the new moves then, give every move some love, same idea but better and more
+graceful, better to use and better for combo potential / burst damage."

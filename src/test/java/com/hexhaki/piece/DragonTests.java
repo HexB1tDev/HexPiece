@@ -1565,13 +1565,16 @@ public final class DragonTests {
         while (m.find()) {
             int tick = Integer.parseInt(m.group(1));
             float pitch = Float.parseFloat(m.group(2));
-            if (tick == 10 || tick == 22 || tick == 28) {
+            // after 4.8.2: the clip re-timed with the move (tools/phoenix_anims.py talon: the leap's, the raised leg's and the slam's keys)
+            int top = com.hexhaki.piece.phoenix.PhoenixMoveArt.TALON_CROUCH + com.hexhaki.piece.phoenix.PhoenixMoveArt.TALON_RISE;
+            int hang = com.hexhaki.piece.phoenix.PhoenixMoveArt.TALON_HANG;
+            if (tick == top - 4 || tick == top + hang - 1 || tick == top + hang + 4) {
                 found++;
                 Check.that(Math.abs(com.hexhaki.piece.phoenix.PhoenixMoveArt.talonLeg(tick) - pitch) < 1.5F,
                     "Talon Slam's burning leg where the clip's leg is at " + tick + " (" + com.hexhaki.piece.phoenix.PhoenixMoveArt.talonLeg(tick) + " vs " + pitch + ")");
             }
         }
-        Check.that(found == 3, "phoenix_talon keys its right leg at 10, 22 and 28 (" + found + ")");
+        Check.that(found == 3, "phoenix_talon keys its right leg at the leap, the raised leg and the slam (" + found + ")");
     }
 
     /** 3.5.8: Iron Fist's heaviest frames (Galaxy Impact's dome with its quake, rings, dust and rocks; Galaxy Divide; the cannonball). */

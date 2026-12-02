@@ -30,7 +30,7 @@
     "tick": 0,
     "easing": "linear",
     "body": {
-     "bend": 4.0
+     "bend": 1.0
     }
    },
    {
@@ -65,7 +65,7 @@
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "pitch": -72.0
+     "pitch": -70.0
     }
    },
    {
@@ -79,21 +79,21 @@
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "roll": 6.0
+     "roll": 22.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "bend": -30.0
+     "bend": -22.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "pitch": -72.0
+     "pitch": -70.0
     }
    },
    {
@@ -107,14 +107,14 @@
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "roll": -6.0
+     "roll": -22.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "bend": -30.0
+     "bend": -22.0
     }
    },
    {

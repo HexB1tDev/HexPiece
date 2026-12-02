@@ -101,49 +101,112 @@ public final class PhoenixMoves {
     static final double FLAME_CONE = 10.0;
     public static final int FLAME_MAX = 100;
     static final int FLAME_LEAST = 6;
-    static final int FLAME_EVERY = 5;
-    public static final float FLAME_HURT = 3.0F;
+    /** After 4.8.2 (the owner: "better to use and better for combo potential / burst damage"): a burn every 4 ticks of 2.6 (was 5 of 3). */
+    static final int FLAME_EVERY = 4;
+    public static final float FLAME_HURT = 2.6F;
     static final int FLAME_FIRE = 5;
     static final int FLAME_COOL = 80;
     public static final double BEAK_UP = 2.2;
     public static final double BEAK_AHEAD = 2.3;
 
-    /** Damage (the reference's at max level, about a fifth: Fujiazami 60 and 75, Talon Slam 7 then 70, Hawk Rush 95). */
+    /**
+     * Damage (the reference's at max level, about a fifth: Fujiazami 60 and 75, Talon Slam 7 then 70, Hawk Rush 95). After 4.8.2 (the
+     * owner: "give every move some love, same idea but better and more graceful, better to use and better for combo potential / burst
+     * damage"): Fujiazami a burn as it catches ({@link #FUJI_CATCH_HURT}) and more if the dash ends on a wall ({@link #FUJI_WALL_HURT});
+     * the slam 15 (was 14); Hawk Rush's grab 5 (was 4), its throw 14 (was 15) and the crash where the one thrown lands
+     * ({@link #HAWK_CRASH_HURT}).
+     */
     public static final float FUJI_HURT = 12.0F;
+    public static final float FUJI_CATCH_HURT = 3.0F;
+    public static final float FUJI_WALL_HURT = 4.0F;
     public static final float FUJI_RAM_HURT = 15.0F;
     public static final float TALON_LEAP_HURT = 1.5F;
-    public static final float TALON_SLAM_HURT = 14.0F;
-    public static final float HAWK_GRAB_HURT = 4.0F;
-    public static final float HAWK_THROW_HURT = 15.0F;
-    /** Who is caught along the dash (blocks from the one dashing), how far the stagger at the leap reaches. */
-    public static final double FUJI_CATCH = 2.2;
+    public static final float TALON_SLAM_HURT = 15.0F;
+    public static final float HAWK_GRAB_HURT = 5.0F;
+    public static final float HAWK_THROW_HURT = 14.0F;
+    public static final float HAWK_CRASH_HURT = 6.0F;
+    /**
+     * Who is caught along the dash (blocks from the one dashing), how far the stagger at the leap reaches. After 4.8.2: wider catches
+     * (2.6, was 2.2; the leap's 3.5, was 3; Hawk Rush's 3, was 2.6) and a quicker rush (1.75, was 1.5).
+     */
+    public static final double FUJI_CATCH = 2.6;
     public static final double FUJI_RAM_CATCH = 3.0;
-    public static final double TALON_STAGGER = 3.0;
-    public static final double HAWK_CATCH = 2.6;
-    public static final double HAWK_SPEED = 1.5;
-    static final int FUJI_COOL = 160;
+    public static final double TALON_STAGGER = 3.5;
+    public static final double HAWK_CATCH = 3.0;
+    public static final double HAWK_SPEED = 1.75;
+    /**
+     * After 4.8.2, the combo windows: how long each finisher holds whoever it struck (ticks, the slowness the sword's stun is: long enough
+     * for the next move to land, not to lock): the dash's throw (more against a wall), the leap's stagger, the slam, the last kick, the
+     * vortex's launch and blast, Hawk Rush's grab and throw and crash, a sphere's blast.
+     */
+    public static final int FUJI_STUN = 14;
+    public static final int FUJI_WALL_STUN = 22;
+    public static final int TALON_LEAP_STUN = 18;
+    public static final int TALON_STUN = 16;
+    public static final int INFERNO_STUN = 20;
+    public static final int VORTEX_STUN = 18;
+    public static final int HAWK_STUN = 20;
+    public static final int BLUE_STUN = 12;
+    /** After 4.8.2, the cooldowns a little shorter (were 160, 260, 200, 220, 300, 240). */
+    static final int FUJI_COOL = 140;
     /** 3.7.5: the fire tornado (the owner: "X transformed becomes a massive tornado like the dragon fruit but bigger and made of beautiful
      * flames (blue and yellow), causes burn and damage + carry stun"): its pace, how far it runs, its burn every 10 ticks, how long a
-     * body caught burns (seconds), its cooldown. */
-    static final double TORNADO_SPEED = 0.5;
+     * body caught burns (seconds), its cooldown. After 4.8.2: quicker (0.55, was 0.5), steered after the look (at most
+     * {@link #TORNADO_TURN} degrees a tick, while its phoenix is within {@link #TORNADO_LEASH}), a burn every {@link #TORNADO_EVERY} ticks
+     * of 1.8 (was 10 of 2.5), and at its end it bursts ({@link #TORNADO_END_HURT}, {@link #TORNADO_END_RADIUS}). */
+    static final double TORNADO_SPEED = 0.55;
     static final double TORNADO_RANGE = 35.0;
-    public static final float TORNADO_HURT = 2.5F;
+    public static final float TORNADO_HURT = 1.8F;
+    static final int TORNADO_EVERY = 6;
+    static final double TORNADO_TURN = 5.0;
+    static final double TORNADO_LEASH = 48.0;
+    public static final float TORNADO_END_HURT = 8.0F;
+    static final double TORNADO_END_RADIUS = 4.5;
     static final int TORNADO_FIRE = 4;
-    static final int TORNADO_COOL = 260;
-    static final int TALON_COOL = 200;
-    static final int HAWK_COOL = 220;
+    static final int TORNADO_COOL = 240;
+    static final int TALON_COOL = 180;
+    static final int HAWK_COOL = 200;
     /** 3.7.3 (the reference's: Phoenix Inferno 12 ticks of 2.5 then 75, transformed 42 ticks of 0.9, 75 the leap, 75 the slam; Bluebird
      * 45, transformed 4 of 45). */
+    /**
+     * After 4.8.2: the kicks growing harder (0.5 to 1.1, were 0.5 each), the last 16 (was 15); the vortex's burn 0.8 every 4 ticks (was
+     * 0.4 every 3, its whirl half as long), its blast 18 (was 15).
+     */
     public static final float INFERNO_KICK_HURT = 0.5F;
-    public static final float INFERNO_LAST_HURT = 15.0F;
-    public static final float VORTEX_HURT = 0.4F;
+    public static final float INFERNO_KICK_MOST = 1.1F;
+    public static final float INFERNO_LAST_HURT = 16.0F;
+    public static final float VORTEX_HURT = 0.8F;
+    static final int VORTEX_EVERY = 4;
     public static final float VORTEX_LEAP_HURT = 15.0F;
-    public static final float VORTEX_BLAST_HURT = 15.0F;
+    public static final float VORTEX_BLAST_HURT = 18.0F;
     public static final float BLUE_HURT = 9.0F;
     /** 3.7.5: the phoenix's one Bluebird (was four of 9). */
     public static final float BLUE_BIRD_HURT = 22.0F;
-    static final int INFERNO_COOL = 300;
-    static final int BLUE_COOL = 240;
+    static final int INFERNO_COOL = 260;
+    static final int BLUE_COOL = 220;
+    /** After 4.8.2: Bluebird's sphere turns toward the one aimed at when it flew (degrees a tick), seen again every few ticks. */
+    static final double BLUE_HOME = 3.5;
+    static final int BLUE_TELL = 3;
+
+    /**
+     * After 4.8.2 (the owner: "better for combo potential / burst damage"): the Blue Flame Brand. Every Phoenix blow that lands brands its
+     * foe with blue flame for {@link #BRAND_TICKS} (seen: {@link #BRAND}); each other key's move already on the brand makes the blow
+     * {@link #BRAND_STEP} harder (X, C, V, B, M1: three different, +40%); the third different key's move to land on it bursts the brand
+     * (BRAND_BURST, the phoenix's BRAND_BURST_BIRD: the Conqueror's lightning out of the burst) and it is gone. A combo of three moves is
+     * the burst.
+     */
+    public static final int BRAND = 409;
+    public static final int BRAND_TICKS = 80;
+    public static final float BRAND_STEP = 0.2F;
+    public static final int BRAND_MOVES = 3;
+    public static final float BRAND_BURST = 8.0F;
+    public static final float BRAND_BURST_BIRD = 10.0F;
+    /** The brand's keys (one bit each). */
+    public static final int KEY_X = 0;
+    public static final int KEY_C = 1;
+    public static final int KEY_V = 2;
+    public static final int KEY_B = 3;
+    public static final int KEY_M1 = 4;
 
     static final class State {
         long busyUntil;
@@ -193,12 +256,109 @@ public final class PhoenixMoves {
         return phase == PhoenixForm.FORMING || phase == PhoenixForm.UNFORMING;
     }
 
-    /** A blow of fire on {@code body}: damage, a push, the Conqueror's lightning at it. */
-    static void hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push) {
-        if (MaguMoves.hurt(player, body, ItoMoves.coated(player) ? damage * 1.25F : damage)) {
+    /**
+     * A blow of fire on {@code body} by the move on key {@code key} (KEY_*): damage (its brand's bonus on it), a push, held {@code stun}
+     * ticks (0: not), the Conqueror's lightning at it; then branded (and the brand burst, the third key). Whether it landed.
+     */
+    static boolean hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push, int key, int stun) {
+        float bonus = brandBonus(player, body, key);
+        boolean landed = MaguMoves.hurt(player, body, (ItoMoves.coated(player) ? damage * 1.25F : damage) * bonus);
+        if (landed) {
             StyleCombat.push(body, push);
+            stun(body, stun);
         }
         ItoMoves.lightning(player, StyleCombat.middle(body));
+        if (landed) {
+            brand(player, body, key);
+        }
+        return landed;
+    }
+
+    /** After 4.8.2: {@code body} held {@code ticks} (the sword's stun: slowness IV), the combo's window. */
+    static void stun(LivingEntity body, int ticks) {
+        if (ticks > 0) {
+            body.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_, ticks, 3, false, false,
+                false));
+        }
+    }
+
+    /**
+     * After 4.8.2: a blast of the Phoenix's at {@code at} (as UoMoves.explode: everyone within {@code radius}, the nearer the harder, set
+     * alight {@code fire} seconds, thrown by {@code knock}, the Conqueror's lightning out of it), each blow through {@link #hit} (the brand,
+     * the stun). The bodies it struck.
+     */
+    static List<LivingEntity> blast(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 dir, double radius, float damage, int fire, double knock,
+                                    int key, int stun) {
+        ConquerorAura.exploded(user, level, at, radius);
+        List<LivingEntity> struck = new ArrayList<>();
+        for (LivingEntity body : ItoMoves.foes(user, at, radius + 1.0)) {
+            Vec3 middle = StyleCombat.middle(body);
+            double d = middle.m_82554_(at);
+            if (d > radius + body.m_20205_() * 0.5) {
+                continue;
+            }
+            float share = (float) Math.max(0.35, 1.0 - d / (radius + 0.5));
+            Vec3 away = middle.m_82546_(at);
+            away = away.m_82556_() < 1.0E-6 ? dir : away.m_82541_();
+            Vec3 launch = away.m_82490_(knock * share).m_82549_(dir.m_82490_(0.3 * knock)).m_82520_(0.0, 0.35 * knock * share, 0.0);
+            if (hit(user, body, damage * share, Vec3.f_82478_, key, stun)) {
+                if (fire > 0) {
+                    body.m_20254_(fire);
+                }
+                Impact.hit(user, body, StyleCombat.spec(knock > 1.5 ? com.hexhaki.piece.style.Hit.Weight.HEAVY
+                    : com.hexhaki.piece.style.Hit.Weight.MEDIUM, launch));
+                struck.add(body);
+            }
+        }
+        return struck;
+    }
+
+    /** A brand on a foe: whose, until when, its keys (a bit each). */
+    static final class Brand {
+        UUID owner;
+        long until;
+        int keys;
+    }
+
+    static final Map<Integer, Brand> BRANDS = new HashMap<>();
+
+    /** How much harder a blow of {@code key} is on {@code body}'s brand (1 + BRAND_STEP for each other key on it). */
+    static float brandBonus(ServerPlayer user, LivingEntity body, int key) {
+        Brand b = BRANDS.get(body.m_19879_());
+        if (b == null || !b.owner.equals(user.m_20148_()) || now(user) > b.until) {
+            return 1.0F;
+        }
+        return 1.0F + BRAND_STEP * Integer.bitCount(b.keys & ~(1 << key));
+    }
+
+    /** {@code body} branded by {@code key} (shown when it is new or its keys change); the third different key bursts it. */
+    static void brand(ServerPlayer user, LivingEntity body, int key) {
+        long now = now(user);
+        Brand b = BRANDS.get(body.m_19879_());
+        if (b == null || !b.owner.equals(user.m_20148_()) || now > b.until) {
+            b = new Brand();
+            b.owner = user.m_20148_();
+            BRANDS.put(body.m_19879_(), b);
+        }
+        int had = b.keys;
+        b.keys |= 1 << key;
+        boolean told = had != b.keys || b.until - now < BRAND_TICKS / 2;
+        b.until = now + BRAND_TICKS;
+        if (Integer.bitCount(b.keys) >= BRAND_MOVES) {
+            BRANDS.remove(body.m_19879_());
+            Vec3 at = StyleCombat.middle(body);
+            fx(user, BRAND, body.m_19879_(), at, Vec3.f_82478_, 1, 0, 1.0, (int) PhoenixBlastTicks.BURST);
+            if (MaguMoves.hurt(user, body, phoenix(user) ? BRAND_BURST_BIRD : BRAND_BURST)) {
+                Impact.hit(user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, new Vec3(0.0, 0.45, 0.0)));
+            }
+            ConquerorAura.exploded(user, (ServerLevel) user.m_9236_(), at, 2.5); // POINT ONE: the burst throws the lightning out of it
+            sound(user, at, UoSounds.BLAST, 1.5F, 1.35F);
+            return;
+        }
+        if (told) {
+            // its keys' count in the size (the clients show more flames for more)
+            fx(user, BRAND, body.m_19879_(), StyleCombat.middle(body), Vec3.f_82478_, 0, 0, Integer.bitCount(b.keys), BRAND_TICKS);
+        }
     }
 
     static void press(ServerPlayer player, int slot) {
@@ -395,6 +555,9 @@ public final class PhoenixMoves {
                 for (LivingEntity body : ItoMoves.foes(this.user, middle, catchR)) {
                     if (!this.caught.contains(body)) {
                         this.caught.add(body);
+                        // after 4.8.2: a burn as it is caught up (the brand on it from the first touch)
+                        hit(this.user, body, FUJI_CATCH_HURT, Vec3.f_82478_, KEY_X, 0);
+                        Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.LIGHT, Vec3.f_82478_));
                     }
                 }
                 Vec3 front = at.m_82549_(this.way.m_82490_(this.bird ? 2.4 : 1.4));
@@ -403,8 +566,9 @@ public final class PhoenixMoves {
                         pin(body, front.m_82549_(this.way.m_82490_(step)));
                     }
                 }
-                // a wall: it stops short (the dash's own end comes now)
+                // a wall: it stops short (the dash's own end comes now), whoever it carries crushed against it
                 if (t > this.wind + 1 && this.last != null && before.m_82554_(this.last) < step * 0.25) {
+                    this.wall = true;
                     end(at);
                     return true;
                 }
@@ -416,6 +580,7 @@ public final class PhoenixMoves {
         }
 
         Vec3 last;
+        boolean wall;
 
         void end(Vec3 at) {
             this.over = true;
@@ -427,9 +592,14 @@ public final class PhoenixMoves {
             drive(this.user, this.way.m_82490_(0.2));
             Vec3 flat = new Vec3(this.way.f_82479_, 0.0, this.way.f_82481_);
             flat = flat.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : flat.m_82541_();
+            // after 4.8.2 (the owner: "better for combo potential"): thrown up in front, not far off (was 1.8 on, 0.55 up), held a moment
+            // for the next move; crushed on a wall, harder and held longer
             for (LivingEntity body : this.caught) {
                 if (body.m_6084_()) {
-                    hit(this.user, body, this.bird ? FUJI_RAM_HURT : FUJI_HURT, flat.m_82490_(this.bird ? 2.2 : 1.8).m_82520_(0.0, 0.55, 0.0));
+                    Vec3 push = this.wall ? flat.m_82490_(-0.3).m_82520_(0.0, 0.35, 0.0) : flat.m_82490_(this.bird ? 1.4 : 0.9).m_82520_(0.0, 0.75, 0.0);
+                    float hurt = (this.bird ? FUJI_RAM_HURT : FUJI_HURT) + (this.wall ? FUJI_WALL_HURT : 0.0F);
+                    hit(this.user, body, hurt, push, KEY_X, this.wall ? FUJI_WALL_STUN : FUJI_STUN);
+                    Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, push));
                 }
             }
             ConquerorAura.exploded(this.user, this.level, heart, this.bird ? 4.0 : 3.0);
@@ -461,6 +631,8 @@ public final class PhoenixMoves {
         Vec3 base;
         Vec3 step;
         int life;
+        boolean turned;
+        double toldY;
         boolean over;
 
         FireTornado(ServerPlayer user, long now) {
@@ -501,13 +673,39 @@ public final class PhoenixMoves {
                 this.base = g != null ? g : ahead;
                 this.step = flat.m_82490_(TORNADO_SPEED);
                 this.life = (int) Math.round(TORNADO_RANGE / TORNADO_SPEED);
+                this.toldY = this.base.f_82480_;
                 fx(this.user, FUJI, this.seed, this.base, this.step, FUJI_TORNADO, 0, this.big, this.life);
                 sound(this.user, this.base, UoSounds.TORNADO, 2.0F, 0.9F);
                 sound(this.user, this.base, UoSounds.FLAME_START, 1.6F, 0.8F);
                 done(this.user);
             }
             int age = (int) (t - PhoenixMoveArt.FUJI_WIND);
-            this.base = this.base.m_82549_(this.step);
+            // after 4.8.2 (the owner: "better to use"): steered after its phoenix's look while it is near, a few degrees a tick; the
+            // clients told of its new way every few ticks it turns
+            if (this.user.m_6084_() && this.user.m_20182_().m_82554_(this.base) < TORNADO_LEASH && phoenix(this.user)) {
+                Vec3 want = ItoMoves.flat(this.user);
+                double have = Math.atan2(this.step.f_82481_, this.step.f_82479_);
+                double aim = Math.atan2(want.f_82481_, want.f_82479_);
+                double turn = Math.atan2(Math.sin(aim - have), Math.cos(aim - have));
+                double most = Math.toRadians(TORNADO_TURN);
+                if (Math.abs(turn) > 1.0E-3) {
+                    double a = have + Math.max(-most, Math.min(most, turn));
+                    this.step = new Vec3(Math.cos(a) * TORNADO_SPEED, 0.0, Math.sin(a) * TORNADO_SPEED);
+                    this.turned = true;
+                }
+            }
+            if (this.turned && age % 4 == 0 && age + 4 < this.life) {
+                this.turned = false;
+                fx(this.user, FUJI, this.seed, this.base, this.step, FUJI_TORNADO, 0, this.big, this.life - age);
+            }
+            Vec3 next = this.base.m_82549_(this.step);
+            Vec3 g = ItoMoves.ground(this.level, next, 2.0, 6.0);
+            this.base = g != null && Math.abs(g.f_82480_ - next.f_82480_) < 1.6 ? g : next;
+            // up or down a slope: the clients told where its foot is now (they run it on flat)
+            if (Math.abs(this.base.f_82480_ - this.toldY) > 0.6) {
+                this.turned = true;
+                this.toldY = this.base.f_82480_;
+            }
             if (age % 80 == 0 && age > 0 && age + 20 < this.life) {
                 sound(this.user, this.base.m_82520_(0.0, 2.0, 0.0), UoSounds.TORNADO, 2.0F, 0.9F);
             }
@@ -537,8 +735,8 @@ public final class PhoenixMoves {
                 body.m_20334_(vx, vy, vz);
                 body.f_19864_ = true;
                 body.f_19789_ = 0.0F;
-                if (age % 10 == 0) {
-                    hit(this.user, body, TORNADO_HURT, Vec3.f_82478_);
+                if (age % TORNADO_EVERY == 0) {
+                    hit(this.user, body, TORNADO_HURT, Vec3.f_82478_, KEY_X, 0);
                     body.m_20254_(TORNADO_FIRE);
                 }
             }
@@ -551,10 +749,17 @@ public final class PhoenixMoves {
             }
             if (age >= this.life) {
                 this.over = true;
+                // after 4.8.2 (the owner: "burst damage"): it bursts where it ends, flinging up whoever it carried (held a moment, for the
+                // next move)
+                Vec3 heart = this.base.m_82520_(0.0, tall * 0.35, 0.0);
+                double radius = TORNADO_END_RADIUS * this.big;
+                blast(this.user, this.level, heart, new Vec3(0.0, 1.0, 0.0), radius, TORNADO_END_HURT, TORNADO_FIRE, 1.2, KEY_X, FUJI_STUN);
+                fx(this.user, BLUE, ++seeds, heart, this.step, BLUE_BOOM, 0, radius, (int) PhoenixBlastTicks.BURST);
+                sound(this.user, heart, UoSounds.EXPLODE, 1.6F, 1.05F);
                 Vec3 forward = this.step.m_82541_();
                 for (LivingEntity body : this.caught) {
                     if (body.m_6084_()) {
-                        body.m_20334_(forward.f_82479_ * 1.4, 0.8, forward.f_82481_ * 1.4);
+                        body.m_20334_(forward.f_82479_ * 0.8, 0.9, forward.f_82481_ * 0.8);
                         body.f_19864_ = true;
                     }
                 }
@@ -579,6 +784,7 @@ public final class PhoenixMoves {
         final int seed = ++seeds;
         Vec3 feet;
         Vec3 target;
+        final List<LivingEntity> lifted = new ArrayList<>();
         boolean over;
 
         Slam(ServerPlayer user, long now) {
@@ -619,9 +825,13 @@ public final class PhoenixMoves {
                 this.feet = this.user.m_20182_();
                 fx(this.user, TALON, this.seed, this.feet, Vec3.f_82478_, TALON_LEAP, 0, 10);
                 sound(this.user, this.feet, IronSounds.DASH, 1.2F, 0.7F);
+                // after 4.8.2 (the owner: "better for combo potential"): those near lifted with the leap and held (was a small hop), the
+                // slam's marks
                 for (LivingEntity body : ItoMoves.foes(this.user, this.feet.m_82520_(0.0, 1.0, 0.0), TALON_STAGGER)) {
-                    hit(this.user, body, TALON_LEAP_HURT, new Vec3(0.0, 0.25, 0.0));
-                    Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.MEDIUM, new Vec3(0.0, 0.25, 0.0)));
+                    Vec3 lift = new Vec3(0.0, 0.55, 0.0);
+                    hit(this.user, body, TALON_LEAP_HURT, lift, KEY_C, TALON_LEAP_STUN);
+                    Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.MEDIUM, lift));
+                    this.lifted.add(body);
                 }
             }
             if (t < top) {
@@ -640,7 +850,18 @@ public final class PhoenixMoves {
                 return false;
             }
             if (t == hang) {
+                // after 4.8.2: the slam goes for the one aimed at, else the nearest it lifted (it is under it), else ahead
                 LivingEntity aimed = PikaMoves.aimed(this.user, PhoenixMoveArt.TALON_REACH + 2.0, 0.8);
+                if (aimed == null) {
+                    double best = Double.MAX_VALUE;
+                    for (LivingEntity body : this.lifted) {
+                        double d = body.m_20280_(this.user);
+                        if (body.m_6084_() && d < best) {
+                            best = d;
+                            aimed = body;
+                        }
+                    }
+                }
                 Vec3 at = this.user.m_20182_();
                 Vec3 ahead = aimed != null ? aimed.m_20182_() : this.feet.m_82549_(ItoMoves.flat(this.user).m_82490_(PhoenixMoveArt.TALON_REACH * 0.6));
                 Vec3 flatTo = new Vec3(ahead.f_82479_ - at.f_82479_, 0.0, ahead.f_82481_ - at.f_82481_);
@@ -662,8 +883,9 @@ public final class PhoenixMoves {
             this.over = true;
             Vec3 ground = this.user.m_20096_() ? this.user.m_20182_() : this.target;
             drive(this.user, Vec3.f_82478_);
-            UoMoves.explode(this.user, this.level, ground.m_82520_(0.0, 0.5, 0.0), new Vec3(0.0, 1.0, 0.0), PhoenixMoveArt.TALON_RADIUS,
-                ItoMoves.coated(this.user) ? TALON_SLAM_HURT * 1.25F : TALON_SLAM_HURT, 0, 1.3);
+            // after 4.8.2: set alight and popped up, held a moment for the next move (was thrown off, free)
+            blast(this.user, this.level, ground.m_82520_(0.0, 0.5, 0.0), new Vec3(0.0, 1.0, 0.0), PhoenixMoveArt.TALON_RADIUS, TALON_SLAM_HURT, 3,
+                1.1, KEY_C, TALON_STUN);
             Impact.quake(this.level, ground, 16.0, 0.55F, 10);
             fx(this.user, TALON, this.seed, ground, Vec3.f_82478_, TALON_BLAST, 0, PhoenixMoveArt.TALON_CRATER);
             sound(this.user, ground, IronSounds.SLAM, 1.6F, 0.9F);
@@ -742,7 +964,7 @@ public final class PhoenixMoves {
                 for (LivingEntity body : ItoMoves.foes(this.user, claws, HAWK_CATCH)) {
                     this.seized = body;
                     this.grabbed = now;
-                    hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_);
+                    hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_, KEY_C, 0);
                     fx(this.user, HAWK, body.m_19879_(), StyleCombat.middle(body), look, HAWK_GRAB, 0, PhoenixMoveArt.HAWK_WHIRL);
                     fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_REACH, 0, PhoenixMoveArt.HAWK_WHIRL);
                     sound(this.user, claws, IronSounds.SLAM, 1.2F, 1.3F);
@@ -759,14 +981,16 @@ public final class PhoenixMoves {
                 return false;
             }
             if (this.seized.m_6084_()) {
-                Vec3 flat = ItoMoves.flat(this.user);
+                // after 4.8.2 (the owner: "better to use"): thrown the way it looks, up, on or down into the ground (was always flat), and
+                // where they come down they crash in a burst of its fire (Crash)
                 Vec3 at = StyleCombat.middle(this.seized);
-                hit(this.user, this.seized, HAWK_THROW_HURT, flat.m_82490_(2.4).m_82520_(0.0, 0.6, 0.0));
-                Impact.hit(this.user, this.seized, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY,
-                    flat.m_82490_(2.4).m_82520_(0.0, 0.6, 0.0)));
-                fx(this.user, HAWK, this.seed, at, flat, HAWK_THROW, 0, (int) PhoenixBlastTicks.BURST);
+                Vec3 throwWay = look.m_82490_(2.6).m_82520_(0.0, look.f_82480_ < -0.3 ? 0.0 : 0.3, 0.0);
+                hit(this.user, this.seized, HAWK_THROW_HURT, throwWay, KEY_C, HAWK_STUN);
+                Impact.hit(this.user, this.seized, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, throwWay));
+                fx(this.user, HAWK, this.seed, at, look, HAWK_THROW, 0, (int) PhoenixBlastTicks.BURST);
                 ConquerorAura.exploded(this.user, this.level, at, 2.5);
                 sound(this.user, at, UoSounds.BLAST, 1.4F, 1.2F);
+                LIVE.add(new Crash(this.user, this.seized, now));
             }
             stop();
             return true;
@@ -780,6 +1004,51 @@ public final class PhoenixMoves {
         }
     }
 
+    /**
+     * After 4.8.2: the one Hawk Rush threw, watched until they come down (on the ground or into a wall, within {@link #CRASH_WATCH}
+     * ticks): there they crash in a burst of blue and gold fire ({@link #HAWK_CRASH_HURT}, those beside them too), held a moment.
+     */
+    static final int CRASH_WATCH = 30;
+    static final double CRASH_RADIUS = 3.5;
+
+    static final class Crash implements UoMoves.Live {
+        final ServerPlayer user;
+        final ServerLevel level;
+        final LivingEntity body;
+        final long born;
+        boolean over;
+
+        Crash(ServerPlayer user, LivingEntity body, long now) {
+            this.user = user;
+            this.level = (ServerLevel) user.m_9236_();
+            this.body = body;
+            this.born = now;
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            if (this.over || !this.user.m_6084_() || !this.body.m_6084_() || this.body.m_9236_() != this.level || now - this.born > CRASH_WATCH) {
+                return true;
+            }
+            long t = now - this.born;
+            if (t < 3 || !this.body.m_20096_() && !this.body.f_19862_) {
+                return false;
+            }
+            this.over = true;
+            Vec3 at = this.body.m_20182_().m_82520_(0.0, 0.6, 0.0);
+            blast(this.user, this.level, at, new Vec3(0.0, 1.0, 0.0), CRASH_RADIUS, HAWK_CRASH_HURT, 2, 0.8, KEY_C, TALON_STUN);
+            fx(this.user, BLUE, ++seeds, at, Vec3.f_82478_, BLUE_BOOM, 0, CRASH_RADIUS, (int) PhoenixBlastTicks.BURST);
+            Impact.quake(this.level, at, 12.0, 0.5F, 8);
+            sound(this.user, at, IronSounds.SLAM, 1.4F, 1.0F);
+            return true;
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ 3.7.3, V: Phoenix Inferno
 
     /**
@@ -787,6 +1056,9 @@ public final class PhoenixMoves {
      * multiple ticks of damage before doing a backflip, ending the move"): the wings and tail form in a burst of fire, twelve kicks at
      * whoever is in front (held where they stand), the last kick up launching them, a backflip, the landing burst scattering the wings.
      */
+    /** After 4.8.2: how far in front the kicked are held through the barrage (blocks). */
+    static final double INFERNO_HOLD = 2.0;
+
     static final class Kicks implements UoMoves.Live {
         final ServerPlayer user;
         final ServerLevel level;
@@ -826,30 +1098,43 @@ public final class PhoenixMoves {
             int form = PhoenixMoveArt.INFERNO_FORM;
             int last = PhoenixMoveArt.INFERNO_LAST;
             if (t >= form && t < last && (t - form) % PhoenixMoveArt.INFERNO_EVERY == 0) {
+                int k = (int) ((t - form) / PhoenixMoveArt.INFERNO_EVERY);
                 fx(this.user, INFERNO, this.seed + (int) t, hip, flat, INFERNO_KICK, 0, 6);
                 ItoMoves.sounds(this.user, hip, com.hexhaki.piece.pika.PikaSounds.KICK_BLAST, 0.7F, 1.2F + 0.05F * (t % 4), 1, 2);
+                // after 4.8.2 (the owner: "burst damage"): each kick harder than the one before (0.5 to 1.1)
+                float hurt = INFERNO_KICK_HURT + (INFERNO_KICK_MOST - INFERNO_KICK_HURT) * k / Math.max(1, PhoenixMoveArt.INFERNO_KICKS - 1);
                 for (LivingEntity body : ItoMoves.ahead(this.user, PhoenixMoveArt.INFERNO_REACH, 60.0)) {
                     if (!this.held.contains(body)) {
                         this.held.add(body);
                     }
-                    hit(this.user, body, INFERNO_KICK_HURT, Vec3.f_82478_);
+                    hit(this.user, body, hurt, Vec3.f_82478_, KEY_V, 0);
                 }
             }
-            // whoever is kicked is held where they stand through the barrage
+            // whoever is kicked is held through the barrage, after 4.8.2 drawn to the kick's reach in front (never kicked out of it);
+            // the user stepping in after one too far
             if (t < last) {
+                Vec3 spot = feet.m_82549_(flat.m_82490_(INFERNO_HOLD));
+                double far = 0.0;
                 for (LivingEntity body : this.held) {
                     if (body.m_6084_()) {
-                        body.m_20256_(Vec3.f_82478_);
+                        Vec3 to = new Vec3(spot.f_82479_ - body.m_20185_(), 0.0, spot.f_82481_ - body.m_20189_());
+                        far = Math.max(far, to.m_82553_());
+                        body.m_20256_(to.m_82490_(0.35).m_82520_(0.0, body.m_20096_() ? 0.0 : -0.02, 0.0));
                         body.f_19864_ = true;
+                        body.f_19789_ = 0.0F;
                     }
+                }
+                if (t >= form && far > 1.2) {
+                    drive(this.user, flat.m_82490_(Math.min(0.25, far * 0.1)));
                 }
             }
             if (t == last) {
                 fx(this.user, INFERNO, this.seed, hip, flat, INFERNO_KICK, 1, 6);
                 sound(this.user, hip, com.hexhaki.piece.pika.PikaSounds.KICK_BLAST, 1.2F, 0.85F);
+                // after 4.8.2: launched high (1.3 up, was 1.2) and held a moment: the window for the sphere or the dash
                 for (LivingEntity body : ItoMoves.ahead(this.user, PhoenixMoveArt.INFERNO_REACH + 0.5, 70.0)) {
-                    Vec3 up = flat.m_82490_(0.6).m_82520_(0.0, 1.2, 0.0);
-                    hit(this.user, body, INFERNO_LAST_HURT, up);
+                    Vec3 up = flat.m_82490_(0.5).m_82520_(0.0, 1.3, 0.0);
+                    hit(this.user, body, INFERNO_LAST_HURT, up, KEY_V, INFERNO_STUN);
                     Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, up));
                 }
                 // the backflip's hop up and back
@@ -920,11 +1205,17 @@ public final class PhoenixMoves {
             Vec3 heart = this.middle.m_82520_(0.0, 1.0, 0.0);
             if (t < spin) {
                 drive(this.user, Vec3.f_82478_);
-                if (t % 3 == 0) {
-                    for (LivingEntity body : ItoMoves.foes(this.user, heart, PhoenixMoveArt.VORTEX_RADIUS)) {
-                        hit(this.user, body, VORTEX_HURT, Vec3.f_82478_);
-                        body.m_20256_(heart.m_82546_(StyleCombat.middle(body)).m_82490_(0.06));
-                        body.f_19864_ = true;
+                // after 4.8.2 (the owner: "better to use"): the whirlpool draws in whoever is in it every tick, round and in to its heart
+                // (was a nudge every 3), and burns them every VORTEX_EVERY
+                for (LivingEntity body : ItoMoves.foes(this.user, heart, PhoenixMoveArt.VORTEX_RADIUS)) {
+                    Vec3 in = heart.m_82546_(StyleCombat.middle(body));
+                    Vec3 flatIn = new Vec3(in.f_82479_, 0.0, in.f_82481_);
+                    Vec3 round = flatIn.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : new Vec3(-flatIn.f_82481_, 0.0, flatIn.f_82479_).m_82541_();
+                    body.m_20256_(flatIn.m_82490_(0.14).m_82549_(round.m_82490_(0.22)).m_82520_(0.0, in.f_82480_ * 0.05, 0.0));
+                    body.f_19864_ = true;
+                    body.f_19789_ = 0.0F;
+                    if (t % VORTEX_EVERY == 0) {
+                        hit(this.user, body, VORTEX_HURT, Vec3.f_82478_, KEY_V, 0);
                     }
                 }
                 return false;
@@ -934,7 +1225,7 @@ public final class PhoenixMoves {
                 sound(this.user, this.user.m_20182_(), UoSounds.WHOOSH, 1.4F, 0.9F);
                 for (LivingEntity body : ItoMoves.foes(this.user, heart, PhoenixMoveArt.VORTEX_RADIUS)) {
                     Vec3 up = new Vec3(0.0, 1.4, 0.0);
-                    hit(this.user, body, VORTEX_LEAP_HURT, up);
+                    hit(this.user, body, VORTEX_LEAP_HURT, up, KEY_V, VORTEX_STUN);
                     Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.HEAVY, up));
                 }
             }
@@ -957,8 +1248,7 @@ public final class PhoenixMoves {
             }
             this.over = true;
             drive(this.user, Vec3.f_82478_);
-            UoMoves.explode(this.user, this.level, heart, new Vec3(0.0, 1.0, 0.0), PhoenixMoveArt.VORTEX_BLAST,
-                ItoMoves.coated(this.user) ? VORTEX_BLAST_HURT * 1.25F : VORTEX_BLAST_HURT, 0, 1.6);
+            blast(this.user, this.level, heart, new Vec3(0.0, 1.0, 0.0), PhoenixMoveArt.VORTEX_BLAST, VORTEX_BLAST_HURT, 3, 1.6, KEY_V, VORTEX_STUN);
             Impact.quake(this.level, this.middle, 24.0, 0.8F, 12);
             fx(this.user, INFERNO, this.seed, this.middle, Vec3.f_82478_, VORTEX_BLAST, 0, PhoenixMoveArt.VORTEX_BLAST_LIFE);
             sound(this.user, this.middle, UoSounds.EXPLODE, 2.0F, 0.8F);
@@ -1046,6 +1336,8 @@ public final class PhoenixMoves {
                 double heart = this.bird ? 2.2 : this.size;
                 Vec3 from = ItoMoves.chest(this.user).m_82549_(look.m_82490_(this.bird ? 3.0 : 1.2)).m_82520_(0.0, this.bird ? 0.8 : 0.0, 0.0);
                 Ball ball = new Ball(this.user, from, look.m_82490_(speed), heart, this.bird, ++seeds);
+                // after 4.8.2 (the owner: "better to use"): it curves toward the one aimed at as it flew (a generous aim)
+                ball.target = PikaMoves.aimed(this.user, PhoenixMoveArt.BLUE_RANGE, 0.12);
                 LIVE.add(ball);
                 fx(this.user, BLUE, ball.id, from, look.m_82490_(speed), BLUE_FIRE, this.bird ? 1 : 0, heart,
                     (int) (PhoenixMoveArt.BLUE_RANGE / speed) + 2);
@@ -1072,7 +1364,11 @@ public final class PhoenixMoves {
         final boolean bird;
         final int id;
         Vec3 at;
+        Vec3 way;
+        LivingEntity target;
         double gone;
+        int age;
+        boolean turned;
         boolean over;
 
         Ball(ServerPlayer user, Vec3 from, Vec3 step, double size, boolean bird, int id) {
@@ -1083,6 +1379,7 @@ public final class PhoenixMoves {
             this.size = size;
             this.bird = bird;
             this.id = id;
+            this.way = step;
         }
 
         @Override
@@ -1099,7 +1396,31 @@ public final class PhoenixMoves {
                 this.over = true;
                 return true;
             }
-            Vec3 next = this.at.m_82549_(this.step);
+            this.age++;
+            // after 4.8.2: turned toward its target a few degrees a tick (its speed kept); the clients told of its new way now and then
+            if (this.target != null && this.target.m_6084_() && this.target.m_9236_() == this.level) {
+                Vec3 want = StyleCombat.middle(this.target).m_82546_(this.at);
+                double speed = this.way.m_82553_();
+                if (want.m_82556_() > 1.0E-4 && speed > 1.0E-6) {
+                    Vec3 have = this.way.m_82490_(1.0 / speed);
+                    Vec3 to = want.m_82541_();
+                    double angle = Math.acos(Math.max(-1.0, Math.min(1.0, have.m_82526_(to))));
+                    double most = Math.toRadians(BLUE_HOME);
+                    if (angle > 1.0E-3) {
+                        double f = Math.min(1.0, most / angle);
+                        Vec3 dir = have.m_82490_(1.0 - f).m_82549_(to.m_82490_(f)).m_82541_();
+                        this.way = dir.m_82490_(speed);
+                        this.turned = true;
+                    }
+                }
+            }
+            if (this.turned && this.age % BLUE_TELL == 0) {
+                this.turned = false;
+                double speed = Math.max(1.0E-3, this.way.m_82553_());
+                fx(this.user, BLUE, this.id, this.at, this.way, BLUE_FIRE, this.bird ? 1 : 0, this.bird ? 2.2 : this.size,
+                    (int) ((PhoenixMoveArt.BLUE_RANGE - this.gone) / speed) + 2);
+            }
+            Vec3 next = this.at.m_82549_(this.way);
             net.minecraft.world.phys.BlockHitResult block = this.level.m_45547_(new net.minecraft.world.level.ClipContext(this.at, next,
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this.user));
             boolean wall = block.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK;
@@ -1108,7 +1429,7 @@ public final class PhoenixMoves {
             }
             boolean met = !ItoMoves.foes(this.user, next, this.size * 0.5 + 0.6).isEmpty();
             this.at = next;
-            this.gone += this.step.m_82553_();
+            this.gone += this.way.m_82553_();
             if (wall || met || this.gone >= PhoenixMoveArt.BLUE_RANGE) {
                 this.over = true;
                 // the massive blast: wide (the phoenix's the widest), harder the bigger the sphere (3.7.6: a great explosion, no bird)
@@ -1117,10 +1438,10 @@ public final class PhoenixMoves {
                 // too small"): about twice (were 7, and 2.5 + 2 the size)
                 double radius = bird ? 14.0 : 5.5 + 4.0 * this.size;
                 float hurt = bird ? BLUE_BIRD_HURT : BLUE_HURT * (float) (0.8 + 0.4 * this.size);
-                UoMoves.explode(this.user, this.level, this.at, this.step.m_82541_(), radius, ItoMoves.coated(this.user) ? hurt * 1.25F : hurt, 0,
-                    1.4);
+                // after 4.8.2: through the brand, set alight, those it struck held a moment
+                blast(this.user, this.level, this.at, this.way.m_82541_(), radius, hurt, 3, 1.4, KEY_B, BLUE_STUN);
                 Impact.quake(this.level, this.at, radius * 3.0, 0.6F, 10);
-                fx(this.user, BLUE, this.id, this.at, this.step, BLUE_BOOM, bird ? 1 : 0, radius, (int) PhoenixBlastTicks.BURST);
+                fx(this.user, BLUE, this.id, this.at, this.way, BLUE_BOOM, bird ? 1 : 0, radius, (int) PhoenixBlastTicks.BURST);
                 sound(this.user, this.at, UoSounds.EXPLODE, 1.4F, 1.15F);
                 return true;
             }
@@ -1211,7 +1532,7 @@ public final class PhoenixMoves {
                 }
                 double off = rel.m_82546_(look.m_82490_(along)).m_82553_();
                 if (off <= along * tan + 0.8 + body.m_20205_() * 0.5) {
-                    hit(this.user, body, FLAME_HURT, look.m_82490_(0.2));
+                    hit(this.user, body, FLAME_HURT, look.m_82490_(0.2), KEY_M1, 0);
                     body.m_20254_(FLAME_FIRE);
                     struck = true;
                 }
@@ -1302,15 +1623,23 @@ public final class PhoenixMoves {
     static void clear() {
         STATES.clear();
         LIVE.clear();
+        BRANDS.clear();
     }
 
     /** The world's tick: every move under way. */
     @SubscribeEvent
     public static void phoenixTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || LIVE.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
             return;
         }
         long now = level.m_46467_();
+        // after 4.8.2: the brands long gone forgotten (a brand is over at its time; this only keeps the map small)
+        if (!BRANDS.isEmpty() && now % 100 == 0) {
+            BRANDS.values().removeIf(b -> now - b.until > 200 || b.until - now > BRAND_TICKS * 4L);
+        }
+        if (LIVE.isEmpty()) {
+            return;
+        }
         List<UoMoves.Live> due = new ArrayList<>();
         for (UoMoves.Live live : LIVE) {
             if (live.level() == level) {

@@ -18,32 +18,41 @@ public final class PhoenixKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Phoenix Form", "[Z]", 0, null,
         "Burst into blue flame and become the phoenix: a great bird of blue and gold fire. Fly as you fly in creative (jump to rise, sneak"
             + " to sink, sprint for speed). Z again and the flames fold back into you. The sea takes it away.");
+    /*
+     * After 4.8.2 (the owner: "give every move some love, same idea but better and more graceful, better to use and better for combo
+     * potential / burst damage"): every move quicker to come out, every finisher holding its foe a moment for the next, and the Blue
+     * Flame Brand (server/PhoenixMoves.brand) on every blow: each other key's move on it hits harder, the third bursts it.
+     */
     public static final FruitMove FUJIAZAMI = new FruitMove("Fujiazami", "[X]", 0, "phoenix_fuji",
-        "Blue fire gathers at your feet and you dash forward in a burst of it; whoever you meet is carried along and thrown on when the"
-            + " dash ends, in a spray of blue and gold flame.");
+        "Blue fire gathers at your feet and you dash forward in a burst of it; whoever you meet is burnt and carried along, then thrown up"
+            + " in front of you and held a moment (dash them into a wall to crush them, harder and longer). Every Phoenix blow brands its foe"
+            + " with blue flame: each other move on the brand hits 20% harder, and the third different move bursts it.");
     public static final FruitMove TALON_SLAM = new FruitMove("Talon Slam", "[C]", 0, "phoenix_talon",
-        "You leap high, staggering whoever is near; at the top your right leg lights with blue fire and you smash down in front of you in"
-            + " an explosion of blue flame that leaves a burning crater.");
+        "You leap high on beating wings, lifting and holding whoever is near; at the top your right leg lights with blue fire and you"
+            + " smash down on the one you aim at (or the one you lifted) in an explosion of blue flame that sets them alight and pops them up.");
     public static final FruitMove FUJIAZAMI_PHOENIX = new FruitMove("Phoenix: Fire Tornado", "[X]", 0, "phoenix_fuji",
-        "As the phoenix: your wings sweep forward and beat, and a huge tornado of blue and gold flame rises in front of you and runs on the"
-            + " way you look: whoever it takes is carried round and up in it, burnt and set alight, then flung out. With the Conqueror's Haki"
-            + " and Ryou on it is bigger still and throws lightning.");
+        "As the phoenix: your wings sweep forward and beat, and a huge tornado of blue and gold flame rises in front of you and runs on,"
+            + " turning after where you look: whoever it takes is carried round and up in it, burnt and set alight, and at its end it bursts"
+            + " and flings them up. With the Conqueror's Haki and Ryou on it is bigger still and throws lightning.");
     public static final FruitMove HAWK_RUSH = new FruitMove("Phoenix: Hawk Rush", "[C] hold", 0, "phoenix_talon",
-        "As the phoenix: wings wrapped forward, you rush ahead low, steering where you look, for as long as you hold (up to five seconds);"
-            + " the first one you meet is seized in your claws, whirled round and thrown.");
+        "As the phoenix: wings wrapped forward, you rush ahead, steering where you look, for as long as you hold (up to five seconds);"
+            + " the first one you meet is seized in your claws and thrown the way you look (down into the ground too), crashing in a burst"
+            + " of fire where they land.");
     /** 3.7.3: V and B. */
     public static final FruitMove INFERNO = new FruitMove("Phoenix Inferno", "[V]", 0, "phoenix_inferno",
-        "Phoenix wings and a tail of fire burst out of your back and you rain a barrage of burning kicks on whoever is in front of you,"
-            + " holding them there; the last kick throws them high, you backflip away and the wings scatter in a burst of flame.");
+        "Phoenix wings and a tail of fire burst out of your back and you rain fourteen burning kicks, each harder than the last, on whoever"
+            + " is in front of you, drawing them in and holding them there; the last kick throws them high and holds them, you backflip away"
+            + " and the wings scatter in a burst of flame.");
     public static final FruitMove BLUEBIRD = new FruitMove("Bluebird", "[B] hold", 0, "phoenix_bluebird",
-        "Hold: phoenix wings spread at your back and a sphere of yellow and blue flames grows in front of you, bigger the longer you hold; let"
-            + " go and it flies, blowing up on whatever it meets in a great explosion.");
+        "Hold: phoenix wings spread at your back and a sphere of yellow and blue flames grows in front of you, bigger the longer you hold"
+            + " (two seconds to full); let go and it flies fast, curving toward the one you aimed at, and blows up in a great explosion that"
+            + " sets them alight and holds them a moment.");
     public static final FruitMove INFERNO_PHOENIX = new FruitMove("Phoenix: Phoenix Inferno", "[V]", 0, "phoenix_inferno",
-        "As the phoenix: you spin inside a whirlpool of blue and white fire that burns and holds whoever is in it, then fly up, throwing"
-            + " them high, and dive back down into the middle of it in a huge blast of blue flame that throws the ground up.");
+        "As the phoenix: a whirlpool of blue and gold fire draws in and burns whoever is near, then you fly up, throwing them high, and dive"
+            + " back down into the middle of it in a huge blast of blue flame that throws the ground up.");
     public static final FruitMove BLUEBIRD_PHOENIX = new FruitMove("Phoenix: Bluebird", "[B] hold", 0, "phoenix_bluebird",
-        "As the phoenix, hold: your wings spread and the fire gathers round you into a sphere of flames at your chest; let go and one great sphere"
-            + " of blue and gold flames flies out and blows up in a massive explosion.");
+        "As the phoenix, hold: your wings spread and the fire gathers round you into a sphere of flames at your chest; let go and one great"
+            + " sphere of blue and gold flames flies out, curving toward the one you aimed at, and blows up in a massive explosion.");
     /** 3.7.7 (the owner: "Transformed M1, shall make the bird open it's beak and act as a flamethrower"): M1 held as the phoenix. */
     public static final FruitMove FLAMETHROWER = new FruitMove("Phoenix: Flamethrower", "[LMB] hold", 0, "phoenix_flame",
         "As the phoenix, hold M1: your beak opens and a stream of blue and gold flame pours out of it at whatever you aim at, burning and"

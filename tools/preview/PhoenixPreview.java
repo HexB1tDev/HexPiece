@@ -377,6 +377,19 @@ public final class PhoenixPreview {
                 };
             }
             case "m-boom" -> sc.fire = (sink, e) -> com.hexhaki.piece.phoenix.PhoenixBlast.explosion(sink, -e[0], 1.0 - e[1], -e[2], 4.0, t, 3);
+            case "m-brand1", "m-brand2", "m-brandboom" -> {
+                // after 4.8.2: the Blue Flame Brand on a foe (one key's move on it, two), and its burst (server/PhoenixMoves.brand)
+                sc.dummy = true;
+                sc.dz = -2.6;
+                int keys = state.equals("m-brand1") ? 1 : 2;
+                sc.fire = (sink, e) -> {
+                    if (state.equals("m-brandboom")) {
+                        com.hexhaki.piece.phoenix.PhoenixBlast.explosion(sink, -e[0], 0.95 - e[1], -2.6 - e[2], 2.0, t, 3);
+                    } else {
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.brand(sink, -e[0], 0.95 - e[1], -2.6 - e[2], 0.6, 1.9, keys, t, 80, 3);
+                    }
+                };
+            }
             case "m-tornado" -> {
                 sc.fire = (sink, e) -> com.hexhaki.piece.phoenix.PhoenixBlast.tornado(sink, -e[0], -e[1], -e[2], t, Math.min(1.0, t / 6.0), 1.0, 3);
             }

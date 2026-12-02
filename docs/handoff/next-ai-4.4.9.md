@@ -1135,7 +1135,28 @@ GOLD_RATE, GOLD_SWELL), its core gold and its cyan edge kept, passing through wh
 cyan and gold was a sage green); on the full phoenix and the human's arm wings; two in five of the tongues gold (PhoenixFire.GOLD_SHARE,
 was 0.28). PhoenixPreview --nogold draws without them. GIF sent.
 
-OPEN (in order): the owner's word on the new Phoenix (and the rest of the kit's grace pass: each move rendered). The owner's word on the
+DONE, the owner's section 11 (the Phoenix's moves: "same idea but better and more graceful, better to use and better for combo potential
+/ burst damage"), server/PhoenixMoves (each old number beside its constant):
+- The Blue Flame Brand (BRAND 409, brand/brandBonus, KEY_X/C/V/B/M1): every Phoenix blow brands its foe 4 seconds; each other key's move
+  on it +20%; the third different key bursts it (BRAND_BURST 8, the phoenix's 10; the Conqueror's lightning out of the burst). Drawn by
+  PhoenixMoveArt.brand (a blue ring, a gold one for the second key, tongues licking; PhoenixPreview m-brand1/m-brand2/m-brandboom).
+- Every finisher holds its foe a moment for the next move (stun(): the sword's slowness; FUJI_STUN 14, FUJI_WALL_STUN 22,
+  TALON_LEAP_STUN 18, TALON_STUN 16, INFERNO_STUN 20, VORTEX_STUN 18, HAWK_STUN 20, BLUE_STUN 12); blasts through blast() (the brand).
+- X: the charge 5 (was 8), a burn on the catch, thrown up in front (no longer far off), a wall crushes (+4, held longer). Phoenix X: the
+  tornado steered after the look (TORNADO_TURN 5 a tick, the clients re-told: PhoenixMoveFx Fx.moved), quicker burns, bursts at its end.
+- C: crouch 3, rise 9, hang 5 (were 4, 12, 8); the leap lifts and holds those near; the slam goes for the aimed or the lifted one, sets
+  alight, pops up (15, radius 4.5). Phoenix C: wrap 3, quicker rush, wider grab, carried 10; thrown the way it looks (down too) and the
+  one thrown crashes where it lands (Crash: 6, radius 3.5).
+- V: form 5, fourteen kicks every 2 (0.5 growing to 1.1), the kicked drawn to the kick's reach in front, the last 16, launched high;
+  the backflip lands as the clip turns (INFERNO_FLIP = last + 10). Phoenix V: the whirlpool 32 ticks (was 60), radius 7, drawing in
+  every tick, 0.8 every 4; blast 18, radius 7.
+- B: full in 40 ticks (was 60), the shortest 4; faster (1.7, the phoenix's 1.4); it curves toward the one aimed at (BLUE_HOME 3.5 a
+  tick, re-told every BLUE_TELL 3); its blast sets alight and holds. M1: 2.6 every 4 (was 3 every 5). Cooldowns a little shorter.
+- The clips re-timed and made more graceful (tools/phoenix_anims.py: the dash coiled and the throw flung up; Talon Slam's leap on beating
+  wings, no longer arms crossed over the head; the kicks high and middle by turns; Bluebird's hands opening as the sphere grows);
+  DragonTests.talonLeg checks the re-timed keys. The panel's texts say all of it (PhoenixKit).
+
+OPEN (in order): the owner's word on the new Phoenix moves and model (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach

@@ -46,6 +46,11 @@ final class PhoenixMoveFx {
         boolean on = true;
         /** 3.7.3: a ball's heart, a blast's radius. */
         double size;
+        /**
+         * After 4.8.2: the age (ticks) at which it was last told where it is (a curving sphere, a steered tornado: x, y, z and the way
+         * are from then on).
+         */
+        float moved;
     }
 
     /** A phoenix's pose for a move (server/PhoenixMoves.ACT_*), since when, for how long. */
@@ -130,6 +135,28 @@ final class PhoenixMoveFx {
                 if (m.kind() == PhoenixMoves.HAWK && phase == PhoenixMoves.HAWK_END || m.kind() == PhoenixMoves.BLUE && phase == PhoenixMoves.BLUE_OFF) {
                     return;
                 }
+                // after 4.8.2: a sphere curving to its target, a tornado steered or on a slope: the one under way told where it is now
+                if (m.kind() == PhoenixMoves.BLUE && phase == PhoenixMoves.BLUE_FIRE || m.kind() == PhoenixMoves.FUJI
+                    && phase == PhoenixMoves.FUJI_TORNADO) {
+                    for (Fx f : FX) {
+                        if (f.kind == m.kind() && f.phase == phase && f.id == m.id() && f.user == m.user() && f.on) {
+                            float age = now - f.start;
+                            f.moved = age;
+                            f.x = m.x();
+                            f.y = m.y();
+                            f.z = m.z();
+                            f.ax = m.ax();
+                            f.ay = m.ay();
+                            f.az = m.az();
+                            f.ticks = (int) age + m.ticks();
+                            return;
+                        }
+                    }
+                }
+                // after 4.8.2: a brand told again (more keys on it, or burst): the one drawn on that foe replaced
+                if (m.kind() == PhoenixMoves.BRAND) {
+                    FX.removeIf(f -> f.kind == PhoenixMoves.BRAND && f.id == m.id() && f.phase == 0);
+                }
                 Fx f = new Fx();
                 f.kind = m.kind();
                 f.phase = phase;
@@ -167,6 +194,7 @@ final class PhoenixMoveFx {
             };
             case PhoenixMoves.BLUE -> f.phase == PhoenixMoves.BLUE_BOOM ? (int) PhoenixBlast.BURST_LIFE : f.phase == PhoenixMoves.BLUE_CHARGE
                 ? PhoenixMoveArt.BLUE_MOST + 30 : f.ticks + 2;
+            case PhoenixMoves.BRAND -> f.phase == 0 ? f.ticks : (int) PhoenixBlast.BURST_LIFE;
             default -> 0;
         };
     }
@@ -254,6 +282,7 @@ final class PhoenixMoveFx {
                 case PhoenixMoves.HAWK -> hawk(sink, f, age, x, y, z, at, level);
                 case PhoenixMoves.INFERNO -> inferno(sink, f, age, x, y, z, at);
                 case PhoenixMoves.BLUE -> blue(sink, f, age, x, y, z, user, partial, cam);
+                case PhoenixMoves.BRAND -> brand(sink, f, age, x, y, z, level, partial, cam);
                 default -> {
                 }
             }
@@ -274,7 +303,7 @@ final class PhoenixMoveFx {
         } else if (f.phase == PhoenixMoves.FUJI_TORNADO) {
             // 3.7.5: the phoenix's fire tornado, its foot running on the way it was sent, rising in and dying out
             double st = Math.min(1.0, age / TORNADO_IN) * Math.max(0.0, Math.min(1.0, (f.ticks + TORNADO_OUT - age) / TORNADO_OUT));
-            double run = Math.min(age, f.ticks);
+            double run = Math.min(age, f.ticks) - f.moved;
             PhoenixBlast.tornado(sink, x + f.ax * run, y + f.ay * run, z + f.az * run, age, st, f.size > 0.5 ? f.size : 1.0, f.id);
         } else if (f.phase == PhoenixMoves.FUJI_DASH) {
             double got = Math.min(1.0, age / Math.max(1, f.ticks));
@@ -404,9 +433,9 @@ final class PhoenixMoveFx {
                 if (!f.on) {
                     return;
                 }
-                double bx = x + f.ax * age;
-                double by = y + f.ay * age;
-                double bz = z + f.az * age;
+                double bx = x + f.ax * (age - f.moved);
+                double by = y + f.ay * (age - f.moved);
+                double bz = z + f.az * (age - f.moved);
                 double l = Math.sqrt(f.ax * f.ax + f.ay * f.ay + f.az * f.az);
                 // 3.7.6: the sphere of flames flying (no tail: "a sphere not a bird")
                 PhoenixMoveArt.blueFlying(sink, bx, by, bz, l > 1.0E-3 ? f.ax / l : 0.0, l > 1.0E-3 ? f.ay / l : 0.0, l > 1.0E-3 ? f.az / l : 0.0,
@@ -415,6 +444,26 @@ final class PhoenixMoveFx {
             // 3.7.6: the sphere's blast, a great explosion (the bird of fire gone: "a sphere not a bird")
             default -> PhoenixMoveArt.blueBoom(sink, x, y, z, age, f.size, f.id);
         }
+    }
+
+    /**
+     * After 4.8.2: the Blue Flame Brand on a foe (server/PhoenixMoves.brand; the message's id the foe's): small tongues of blue and gold
+     * fire licking round its middle, more for each key's move on it (by), fading out at its end; burst (phase 1), a blast of fire there.
+     */
+    static void brand(FireMesh.Sink sink, Fx f, float age, double x, double y, double z, ClientLevel level, float partial, Vec3 cam) {
+        if (f.phase != 0) {
+            PhoenixBlast.explosion(sink, x, y, z, 2.0, age, f.id);
+            return;
+        }
+        Entity body = level.m_6815_(f.id);
+        if (body == null || !body.m_6084_()) {
+            return;
+        }
+        double cx = body.f_19790_ + (body.m_20185_() - body.f_19790_) * partial - cam.f_82479_;
+        double cy = body.f_19791_ + (body.m_20186_() - body.f_19791_) * partial - cam.f_82480_ + body.m_20206_() * 0.5;
+        double cz = body.f_19792_ + (body.m_20189_() - body.f_19792_) * partial - cam.f_82481_;
+        int keys = Math.max(1, Math.round(f.size > 0.0 ? (float) f.size : 1.0F));
+        PhoenixMoveArt.brand(sink, cx, cy, cz, body.m_20205_(), body.m_20206_(), keys, age, f.ticks, f.id);
     }
 
     static void clear() {

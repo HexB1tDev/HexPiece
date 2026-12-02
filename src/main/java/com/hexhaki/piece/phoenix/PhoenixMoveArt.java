@@ -14,9 +14,11 @@ public final class PhoenixMoveArt {
     }
 
     // ------------------------------------------------------------------------------------------------------ the timings (ticks)
+    // after 4.8.2 (the owner: "give every move some love, same idea but better and more graceful, better to use and better for combo
+    // potential / burst damage"): every wind-up quicker, the barrage denser, the whirlpool half as long (the old numbers beside each)
 
     /** Fujiazami, human (the GIF's frames 15 to 57): the fire gathering at the feet, the dash, how far it goes (blocks). */
-    public static final int FUJI_CHARGE = 8;
+    public static final int FUJI_CHARGE = 5; // was 8
     public static final int FUJI_DASH = 6;
     public static final double FUJI_REACH = 12.0;
     /** As the phoenix (Fujiazami2: 32 to 72): the wings swept forward, the ram, how far, the glide round after it. */
@@ -28,47 +30,48 @@ public final class PhoenixMoveArt {
     public static final int FUJI_BURST = 22;
 
     /** Talon Slam (the GIF's 15 to 84): the crouch, the leap up, the hang at the top (the leg lighting), the longest dive. */
-    public static final int TALON_CROUCH = 4;
-    public static final int TALON_RISE = 12;
-    public static final int TALON_HANG = 8;
+    public static final int TALON_CROUCH = 3; // was 4
+    public static final int TALON_RISE = 9; // was 12
+    public static final int TALON_HANG = 5; // was 8
     public static final int TALON_DIVE = 10;
     public static final double TALON_HEIGHT = 7.0;
     /** How far in front it slams down at most (blocks), the blast's radius, how long the crater burns. */
     public static final double TALON_REACH = 6.0;
-    public static final double TALON_RADIUS = 4.0;
+    public static final double TALON_RADIUS = 4.5; // was 4
     public static final int TALON_CRATER = 46;
 
     /** Hawk Rush (the GIF's 15 to 51): the wings wrapped forward, the shortest and longest rush (held), the grab's whirl. */
-    public static final int HAWK_WRAP = 5;
+    public static final int HAWK_WRAP = 3; // was 5
     public static final int HAWK_LEAST = 10;
     public static final int HAWK_MOST = 100;
-    public static final int HAWK_WHIRL = 14;
+    public static final int HAWK_WHIRL = 10; // was 14
 
     /**
      * 3.7.3: Phoenix Inferno, human (the GIF's 12 to 88): the wings and tail forming in a burst of fire, the barrage of kicks (one every
      * {@link #INFERNO_EVERY}), the last kick up, the backflip, the landing burst that scatters the wings and tail.
      */
-    public static final int INFERNO_FORM = 8;
-    public static final int INFERNO_KICKS = 12;
-    public static final int INFERNO_EVERY = 3;
+    public static final int INFERNO_FORM = 5; // was 8
+    public static final int INFERNO_KICKS = 14; // was 12
+    public static final int INFERNO_EVERY = 2; // was 3
     public static final int INFERNO_LAST = INFERNO_FORM + INFERNO_KICKS * INFERNO_EVERY;
-    public static final int INFERNO_FLIP = INFERNO_LAST + 6;
-    public static final int INFERNO_LAND = INFERNO_FLIP + 12;
+    /** After 4.8.2: the backflip lands as the clip's turn ends (was 6 after the last kick, in the air), the move over 8 after (was 12). */
+    public static final int INFERNO_FLIP = INFERNO_LAST + 10;
+    public static final int INFERNO_LAND = INFERNO_FLIP + 8;
     public static final double INFERNO_REACH = 3.5;
     /** As the phoenix (Inferno2: 12 to 168): the whirlpool of fire (its radius), the rise, the dive, the blast (its radius). */
-    public static final int VORTEX = 60;
-    public static final double VORTEX_RADIUS = 6.0;
+    public static final int VORTEX = 32; // was 60
+    public static final double VORTEX_RADIUS = 7.0; // was 6
     public static final int VORTEX_RISE = 8;
     public static final double VORTEX_HEIGHT = 9.0;
     public static final int VORTEX_DIVE = 6;
-    public static final double VORTEX_BLAST = 6.0;
+    public static final double VORTEX_BLAST = 7.0; // was 6
     public static final int VORTEX_BLAST_LIFE = 40;
 
     /** 3.7.3: Bluebird: the longest hold (the ball's growth), how fast it flies, how far, the four balls' gap (the phoenix). */
-    public static final int BLUE_MOST = 60;
-    public static final int BLUE_LEAST = 8;
-    public static final double BLUE_SPEED = 1.2;
-    public static final double BLUE_BIRD_SPEED = 0.9;
+    public static final int BLUE_MOST = 40; // was 60
+    public static final int BLUE_LEAST = 4; // was 8
+    public static final double BLUE_SPEED = 1.7; // was 1.2
+    public static final double BLUE_BIRD_SPEED = 1.4; // was 0.9
     public static final double BLUE_RANGE = 40.0;
     public static final int BLUE_GAP = 4;
     public static final int BLUE_BOOM = 24;
@@ -77,6 +80,40 @@ public final class PhoenixMoveArt {
     public static double blueSize(double held) {
         return 0.6 + 1.0 * Math.min(1.0, Math.max(0.0, held) / BLUE_MOST);
     }
+
+    /**
+     * After 4.8.2: the Blue Flame Brand on a foe whose middle is (x, y, z) (it {@code width} across, {@code height} tall), {@code keys}
+     * of the Phoenix's keys' moves on it (1 or 2), {@code ticks} into its {@code life}: small tongues of blue and gold fire ringing its
+     * middle at three heights, turning slowly round it, more for more keys, coming in and fading out.
+     */
+    public static void brand(FireMesh.Sink sink, double x, double y, double z, double width, double height, int keys, double ticks, double life,
+                             int seed) {
+        int n = BRAND_FLAMES[Math.max(1, Math.min(BRAND_FLAMES.length - 1, keys))];
+        double r = width * 0.5 + 0.25;
+        double fade = Math.max(0.0, Math.min(1.0, (life - ticks) / 12.0)) * Math.min(1.0, ticks / 3.0);
+        if (fade <= 0.0) {
+            return;
+        }
+        double[] points = new double[n * 3];
+        for (int k = 0; k < n; k++) {
+            double a = k * Math.PI * 2.0 / n + ticks * 0.09;
+            double h = (k % 3 - 1) * height * 0.22;
+            points[k * 3] = x + Math.cos(a) * r;
+            points[k * 3 + 1] = y + h;
+            points[k * 3 + 2] = z + Math.sin(a) * r;
+        }
+        PhoenixFire.burn(sink, points, null, n, ticks, 0.0, 0.0, 0.0, BRAND_SIZE * fade, seed);
+        // a ring of blue fire round it for each key's move on the brand, bobbing slowly (the second one gold)
+        for (int k = 0; k < Math.min(2, keys); k++) {
+            double h = (k == 0 ? -0.08 : 0.22) * height + 0.05 * height * Math.sin(ticks * 0.21 + k * 2.1);
+            double pulse = 0.94 + 0.06 * Math.sin(ticks * 0.6 + k);
+            FireMesh.ring(sink, x, y + h, z, 0.0, 1.0, 0.0, (r + 0.08) * pulse, 0.09, 0.15, k == 0 ? 0x46DDF5 : 0xFFD84E, 0.75 * fade);
+        }
+    }
+
+    /** How many tongues the brand shows for 1, 2 keys' moves on it; their size. */
+    static final int[] BRAND_FLAMES = {0, 4, 7};
+    static final double BRAND_SIZE = 0.7;
 
     /** Talon Slam's right leg (degrees of pitch, the clip phoenix_talon's: 0 hanging, -120 raised high in front, 20 driven down past). */
     public static float talonLeg(float ticks) {

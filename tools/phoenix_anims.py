@@ -31,104 +31,145 @@ ALL = ("body", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg")
 
 
 def fuji():
-    """3.7.2: X Fujiazami (phoenix/PhoenixMoveArt.FUJI_*: the charge 8 ticks, the dash 6, the throw at 14): crouched into a lunge, leaning
-    forward, the arms swept back like wings while the fire gathers at the feet; driven forward low, the arms swept further back, the legs
-    trailing; the arms flung forward with the throw; let back up."""
-    charge = p(rightArm=arm(55, 0, 25, -8), leftArm=mirror(arm(55, 0, 25, -8)), rightLeg=leg(-25, 2, 40), leftLeg=leg(20, -2, 25),
-               body={"yaw": 0, "bend": 12, "pitch": -4})
-    dash = p(rightArm=arm(70, 0, 30, -4), leftArm=mirror(arm(70, 0, 30, -4)), rightLeg=leg(12, 0, 30), leftLeg=leg(34, 0, 18),
-             body={"yaw": 0, "bend": 18, "pitch": -12})
-    throw = p(rightArm=arm(-82, 0, 12, -4), leftArm=mirror(arm(-82, 0, 12, -4)), rightLeg=leg(-12, 2, 14), leftLeg=leg(14, -2, 10),
-              body={"yaw": 0, "bend": 6, "pitch": -4})
-    pika_anims.write_parts("phoenix_fuji", 32, [
+    """X Fujiazami (phoenix/PhoenixMoveArt.FUJI_*). After 4.8.2 (the owner: "give every move some love, same idea but better and more
+    graceful"): the charge 5 ticks (was 8), the dash 6, the throw at 11: coiled into a lunge, turned a little, the arms swept back and out
+    like folded wings while the fire gathers; driven forward low, the arms swept further back, the back leg trailing; uncoiled with the
+    throw, the arms flung forward and up after the one thrown (up into the air in front), a follow-through; let back up."""
+    charge = p(rightArm=arm(50, 0, 38, -10), leftArm=mirror(arm(50, 0, 38, -10)), rightLeg=leg(-28, 2, 44), leftLeg=leg(22, -2, 26),
+               body={"yaw": 8, "bend": 14, "pitch": -6})
+    dash = p(rightArm=arm(76, 0, 30, -4), leftArm=mirror(arm(76, 0, 30, -4)), rightLeg=leg(10, 0, 34), leftLeg=leg(38, 0, 16),
+             body={"yaw": 0, "bend": 20, "pitch": -16})
+    throw = p(rightArm=arm(-112, 0, 16, -4), leftArm=mirror(arm(-104, 0, 22, -4)), rightLeg=leg(-16, 2, 16), leftLeg=leg(16, -2, 8),
+              body={"yaw": -6, "bend": 2, "pitch": 4})
+    follow = p(rightArm=arm(-96, 0, 26, -10), leftArm=mirror(arm(-90, 0, 30, -10)), rightLeg=leg(-10, 2, 12), leftLeg=leg(10, -2, 8),
+               body={"yaw": -3, "bend": 4, "pitch": 0})
+    pika_anims.write_parts("phoenix_fuji", 27, [
         (0, "linear", STAND),
-        (6, "outsine", charge),
-        (8, "linear", charge),
-        (10, "outexpo", dash),
-        (14, "linear", dash),
-        (16, "outexpo", throw),
-        (22, "linear", throw),
-        (32, "inoutsine", STAND),
-    ], "Tori Tori, Model: Phoenix: Fujiazami: crouched into a lunge, the arms swept back like wings, the dash, the arms flung out with"
-       " the throw.", ALL)
+        (4, "outsine", charge),
+        (5, "linear", charge),
+        (7, "outexpo", dash),
+        (11, "linear", dash),
+        (13, "outexpo", throw),
+        (17, "outsine", follow),
+        (27, "inoutsine", STAND),
+    ], "Tori Tori, Model: Phoenix: Fujiazami: coiled into a lunge, the arms swept back like wings, the dash, the arms flung up after the"
+       " one thrown.", ALL)
+
+
+TALON_CROUCH, TALON_RISE, TALON_HANG = 3, 9, 5  # phoenix/PhoenixMoveArt's (the leg's keys below are its talonLeg)
+
+
+def talon_leg(t):
+    """phoenix/PhoenixMoveArt.talonLeg: the right leg's pitch at clip tick t (the burning leg is drawn there)."""
+    def smooth(x):
+        x = max(0.0, min(1.0, x))
+        return x * x * (3 - 2 * x)
+    top = TALON_CROUCH + TALON_RISE
+    if t < top - 4:
+        return -20.0 * smooth((t - TALON_CROUCH) / 6.0)
+    if t < top + TALON_HANG:
+        return -20.0 - 100.0 * smooth((t - top + 4) / (TALON_HANG + 2.0))
+    return -120.0 + 140.0 * smooth((t - top - TALON_HANG) / 4.0)
 
 
 def talon():
-    """3.7.2: C Talon Slam (phoenix/PhoenixMoveArt.TALON_*: crouch 4, rise 12, hang 8, the slam about 4 later): the crouch; the leap, the
-    arms thrown up; at the top the right leg raised high in front (PhoenixMoveArt.talonLeg: -20 by tick 10, -120 by 22, +20 by 28),
-    the arms out for balance; the leg driven down with the slam; the landing crouch; up."""
-    crouch = p(rightArm=arm(30, 0, 15, -20), leftArm=mirror(arm(30, 0, 15, -20)), rightLeg=leg(-30, 3, 60), leftLeg=leg(-30, -3, 60),
-               body={"yaw": 0, "bend": 14, "pitch": -6})
-    leap = p(rightArm=arm(-135, 0, 42, -6), leftArm=mirror(arm(-135, 0, 42, -6)), rightLeg=leg(-20, 2, 20), leftLeg=leg(10, -2, 30),
-             body={"yaw": 0, "bend": -4, "pitch": 0})
-    raised = p(rightArm=arm(-20, 0, 80, -6), leftArm=mirror(arm(-20, 0, 80, -6)), rightLeg=leg(-120, 4, 0), leftLeg=leg(12, -2, 40),
-               body={"yaw": 0, "bend": -6, "pitch": 4})
-    slam = p(rightArm=arm(40, 0, 30, -10), leftArm=mirror(arm(40, 0, 30, -10)), rightLeg=leg(20, 2, 6), leftLeg=leg(-10, -2, 50),
-             body={"yaw": 0, "bend": 16, "pitch": -8})
-    land = p(rightArm=arm(35, 0, 20, -24), leftArm=mirror(arm(35, 0, 20, -24)), rightLeg=leg(-28, 3, 66), leftLeg=leg(-28, -3, 66),
+    """C Talon Slam (phoenix/PhoenixMoveArt.TALON_*). After 4.8.2: crouch 3, rise 9, hang 5 (were 4, 12, 8), the slam about 4 after: the
+    crouch, the arms gathered low and back; the leap, the arms beating down and out like wings (no longer crossed over the head); at the
+    top spread level, leaning back, the right leg raised high in front (talon_leg: its keys at 8, 16 and 21 are PhoenixMoveArt.talonLeg's);
+    the leg driven down with the slam, the arms swept down and back; the landing crouch; up."""
+    top = TALON_CROUCH + TALON_RISE
+    crouch = p(rightArm=arm(38, 0, 24, -18), leftArm=mirror(arm(38, 0, 24, -18)), rightLeg=leg(-32, 3, 62), leftLeg=leg(-32, -3, 62),
+               body={"yaw": 0, "bend": 16, "pitch": -6})
+    leap = p(rightArm=arm(-10, 0, 128, -10), leftArm=mirror(arm(-10, 0, 128, -10)), rightLeg=leg(-12, 2, 24), leftLeg=leg(14, -2, 34),
+             body={"yaw": 0, "bend": -6, "pitch": 2})
+    spread = p(rightArm=arm(-8, 0, 98, -6), leftArm=mirror(arm(-8, 0, 98, -6)), rightLeg=leg(-60, 4, 10), leftLeg=leg(14, -2, 44),
+               body={"yaw": 0, "bend": -6, "pitch": 6})
+    raised = p(rightArm=arm(-14, 0, 104, -6), leftArm=mirror(arm(-14, 0, 104, -6)), rightLeg=leg(-120, 4, 0), leftLeg=leg(16, -2, 46),
+               body={"yaw": 0, "bend": -8, "pitch": 8})
+    slam = p(rightArm=arm(48, 0, 42, -10), leftArm=mirror(arm(48, 0, 42, -10)), rightLeg=leg(20, 2, 6), leftLeg=leg(-12, -2, 54),
+             body={"yaw": 0, "bend": 18, "pitch": -10})
+    land = p(rightArm=arm(30, 0, 56, -20), leftArm=mirror(arm(30, 0, 56, -20)), rightLeg=leg(-30, 3, 68), leftLeg=leg(-30, -3, 68),
              body={"yaw": 0, "bend": 18, "pitch": -8})
-    pika_anims.write_parts("phoenix_talon", 44, [
+    k1, k2, k3 = top - 4, top + TALON_HANG - 1, top + TALON_HANG + 4
+    pika_anims.write_parts("phoenix_talon", 36, [
         (0, "linear", STAND),
-        (4, "outsine", crouch),
-        (8, "outexpo", leap),
-        (10, "linear", p(leap, rightLeg={"pitch": -20})),
-        (22, "inoutsine", raised),
-        (24, "linear", raised),
-        (28, "inexpo", slam),
-        (31, "outsine", land),
-        (34, "linear", land),
-        (44, "inoutsine", STAND),
-    ], "Tori Tori, Model: Phoenix: Talon Slam: the crouch, the leap, the right leg raised high and lit, driven down in the slam, the"
-       " landing.", ALL)
+        (TALON_CROUCH, "outsine", crouch),
+        (6, "outexpo", leap),
+        (k1, "linear", p(leap, rightLeg={"pitch": round(talon_leg(k1), 2)})),
+        (top, "outsine", p(spread, rightLeg={"pitch": round(talon_leg(top), 2)})),
+        (k2, "inoutsine", p(raised, rightLeg={"pitch": round(talon_leg(k2), 2)})),
+        (k3, "inexpo", p(slam, rightLeg={"pitch": round(talon_leg(k3), 2)})),
+        (k3 + 3, "outsine", land),
+        (k3 + 6, "linear", land),
+        (36, "inoutsine", STAND),
+    ], "Tori Tori, Model: Phoenix: Talon Slam: the crouch, the leap on beating wings, the right leg raised high and lit, driven down in"
+       " the slam, the landing.", ALL)
+
+
+INFERNO_FORM, INFERNO_KICKS, INFERNO_EVERY = 5, 14, 2  # phoenix/PhoenixMoveArt's
+INFERNO_LAST = INFERNO_FORM + INFERNO_KICKS * INFERNO_EVERY
+INFERNO_FLIP = INFERNO_LAST + 10
+INFERNO_LAND = INFERNO_FLIP + 8
 
 
 def inferno():
-    """3.7.3: V Phoenix Inferno (phoenix/PhoenixMoveArt.INFERNO_*: the wings form by 8; twelve kicks every 3 ticks from 8, the right leg
-    out at each, chambered between; the last kick up at 44; the backflip 45 to 54 (the body's pitch round a whole turn, legs tucked);
-    the landing at 56; up by 66)."""
-    stance = p(rightArm=arm(-20, 0, 60, -20), leftArm=mirror(arm(-30, 0, 50, -30)), rightLeg=leg(-40, 4, 70), leftLeg=leg(6, -4, 22),
+    """V Phoenix Inferno (phoenix/PhoenixMoveArt.INFERNO_*). After 4.8.2: the wings form by 5 (was 8); fourteen kicks every 2 ticks
+    (were twelve every 3), the right leg out at each, high and middle by turns, the body turning into them, chambered between; the last
+    kick up at 33; the backflip to 43 (the body's pitch round a whole turn, legs tucked: it lands as it ends, PhoenixMoveArt.INFERNO_FLIP);
+    the landing; up by 51."""
+    stance = p(rightArm=arm(-20, 0, 64, -20), leftArm=mirror(arm(-30, 0, 54, -30)), rightLeg=leg(-40, 4, 70), leftLeg=leg(6, -4, 22),
                body={"yaw": 24, "bend": -4, "pitch": 4})
-    out = p(stance, rightLeg=leg(-92, 4, 2), body={"yaw": 30, "bend": -6, "pitch": 6})
-    chamber = p(stance, rightLeg=leg(-55, 4, 80))
-    beats = [(0, "linear", STAND), (6, "outsine", stance)]
-    for k in range(12):
-        t = 8 + 3 * k
-        beats.append((t, "outexpo", p(out, rightLeg={"pitch": -92 + (6 if k % 2 else 0)})))
-        beats.append((t + 2, "insine", chamber))
-    up = p(stance, rightLeg=leg(-150, 4, 0), leftLeg=leg(4, -4, 10), rightArm=arm(10, 0, 70, -10), leftArm=mirror(arm(10, 0, 70, -10)),
+    chamber = p(stance, rightLeg=leg(-58, 4, 84))
+    beats = [(0, "linear", STAND), (INFERNO_FORM - 1, "outsine", stance)]
+    for k in range(INFERNO_KICKS):
+        t = INFERNO_FORM + INFERNO_EVERY * k
+        high = k % 2 == 0
+        out = p(stance, rightLeg=leg(-100 if high else -80, 4, 2), body={"yaw": 32 if high else 26, "bend": -6, "pitch": 7 if high else 4},
+                rightArm=arm(-24, 0, 70 if high else 60, -20))
+        beats.append((t, "outexpo", out))
+        beats.append((t + 1, "insine", chamber))
+    up = p(stance, rightLeg=leg(-150, 4, 0), leftLeg=leg(4, -4, 10), rightArm=arm(10, 0, 74, -10), leftArm=mirror(arm(10, 0, 74, -10)),
            body={"yaw": 10, "bend": -10, "pitch": 14})
-    tuck = p(rightArm=arm(-40, 0, 30, -60), leftArm=mirror(arm(-40, 0, 30, -60)), rightLeg=leg(-70, 4, 100), leftLeg=leg(-70, -4, 100),
+    tuck = p(rightArm=arm(-40, 0, 40, -60), leftArm=mirror(arm(-40, 0, 40, -60)), rightLeg=leg(-70, 4, 100), leftLeg=leg(-70, -4, 100),
              body={"yaw": 0, "bend": 10})
-    land = p(rightArm=arm(30, 0, 40, -20), leftArm=mirror(arm(30, 0, 40, -20)), rightLeg=leg(-30, 3, 64), leftLeg=leg(-30, -3, 64),
+    land = p(rightArm=arm(30, 0, 52, -20), leftArm=mirror(arm(30, 0, 52, -20)), rightLeg=leg(-30, 3, 64), leftLeg=leg(-30, -3, 64),
              body={"yaw": 0, "bend": 16, "pitch": -6})
+    last = INFERNO_LAST
     beats += [
-        (44, "outexpo", up),
-        (45, "linear", p(up, body={"pitch": 20})),
-        (48, "linear", p(tuck, body={"pitch": 140})),
-        (51, "linear", p(tuck, body={"pitch": 270})),
-        (54, "outsine", p(tuck, body={"pitch": 360})),
-        (56, "outsine", p(land, body={"pitch": 360})),
-        (66, "inoutsine", p(STAND, body={"pitch": 360})),
+        (last, "outexpo", up),
+        (last + 1, "linear", p(up, body={"pitch": 20})),
+        (last + 4, "linear", p(tuck, body={"pitch": 150})),
+        (last + 7, "linear", p(tuck, body={"pitch": 280})),
+        (INFERNO_FLIP, "outsine", p(tuck, body={"pitch": 360})),
+        (INFERNO_FLIP + 2, "outsine", p(land, body={"pitch": 360})),
+        (INFERNO_LAND, "inoutsine", p(STAND, body={"pitch": 360})),
     ]
-    pika_anims.write_parts("phoenix_inferno", 66, beats,
-                           "Tori Tori, Model: Phoenix: Phoenix Inferno: twelve burning kicks of the right leg, the last one up, a backflip,"
-                           " the landing.", ALL)
+    pika_anims.write_parts("phoenix_inferno", INFERNO_LAND, beats,
+                           "Tori Tori, Model: Phoenix: Phoenix Inferno: fourteen burning kicks of the right leg, high and middle, the last"
+                           " one up, a backflip, the landing.", ALL)
 
 
 def bluebird():
-    """3.7.3: B Bluebird (held: PhoenixMoveArt.BLUE_MOST 60): the hands cupped in front of the chest round the growing ball, held,
-    trembling with its weight; let go (phoenix_bluebird_throw): both arms thrust out after it, then let down."""
+    """B Bluebird (held: PhoenixMoveArt.BLUE_MOST 40, was 60): the hands cupped in front of the chest round the growing ball, opening
+    wider as it grows, the body leaning back a little under it, trembling with its weight; let go (phoenix_bluebird_throw): both arms
+    thrust out after it, then let down."""
     cup = p(rightArm=arm(-72, 18, 6, -30), leftArm=mirror(arm(-72, 18, 6, -30)), body={"yaw": 0, "bend": 4})
-    beats = [(0, "linear", REST), (6, "outsine", cup)]
-    for k in range(9):
-        t = 10 + 6 * k
-        beats.append((t, "inoutsine", p(cup, rightArm={"pitch": -72 + (2 if k % 2 else -2)}, leftArm={"pitch": -72 - (2 if k % 2 else -2)})))
-    beats.append((64, "linear", cup))
-    write_parts("phoenix_bluebird", 64, beats, "Tori Tori, Model: Phoenix: Bluebird: the hands cupped round the ball of fire, held.",
-                PARTS)
+    full = p(rightArm=arm(-70, 18, 22, -22), leftArm=mirror(arm(-70, 18, 22, -22)), body={"yaw": 0, "bend": 1})
+    beats = [(0, "linear", REST), (5, "outsine", cup)]
+    for k in range(7):
+        t = 10 + 5 * k
+        f = min(1.0, t / 40.0)
+        roll = 6 + 16 * f
+        bend = 4 - 3 * f
+        wob = 2 if k % 2 else -2
+        beats.append((t, "inoutsine", p(cup, rightArm={"pitch": -72 + wob, "roll": roll}, leftArm={"pitch": -72 - wob, "roll": -roll},
+                                        body={"bend": bend})))
+    beats.append((44, "linear", full))
+    write_parts("phoenix_bluebird", 44, beats, "Tori Tori, Model: Phoenix: Bluebird: the hands cupped round the ball of fire, opening as"
+                " it grows, held.", PARTS)
     thrust = p(rightArm=arm(-92, 4, 6, -2), leftArm=mirror(arm(-92, 4, 6, -2)), body={"yaw": 0, "bend": 8})
     write_parts("phoenix_bluebird_throw", 16, [
-        (0, "linear", cup),
+        (0, "linear", full),
         (2, "outexpo", thrust),
         (7, "linear", thrust),
         (16, "inoutsine", REST),
