@@ -100,6 +100,11 @@ public final class SwordServer {
         boolean drawCharge;
         long idleSince;
         SwordMove move;
+        /**
+         * After 4.8.2 (the owner: "With Haki: M1, way faster M1s but no stun only massive knockbacks"): whether this string's blows are
+         * a mace's with Armament Haki (read when the blow begins): at a blade's pace, no cock-back, no stun, thrown far.
+         */
+        boolean hakiMace;
         long moveStart;
         SwordMove last;
         long lastEnd = -100000;
@@ -413,11 +418,21 @@ public final class SwordServer {
      * than a blade's to follow the one before, and {@link #MACE_REST} after a string ends: the weight cocked back each time (its swing
      * itself as fast as a blade's).
      */
-    static final int MACE_CHAIN = 5;
-    static final int MACE_REST = 8;
+    static final int MACE_CHAIN = 9;
+    static final int MACE_REST = 16;
     /** 3.8.7 (the owner's Mace: "hits ragdoll"): how long one struck by a mace lies thrown (ticks), and how much harder it is thrown. */
     static final int MACE_DOWN = 30;
     static final double MACE_THROW = 1.8;
+    /**
+     * After 4.8.2 (the owner, of the mace without Haki: "Slower M1s (grace period after stun, means no stunning directly after the enemy
+     * recovers to avoid infinite stuns)"): the blows cocked back longer (MACE_CHAIN 5 to 9, MACE_REST 8 to 16), and after one struck
+     * has lain its MACE_DOWN, MACE_GRACE ticks more in which a mace's blow neither knocks it down nor slows it ({@link #GRACE}: when
+     * each one's grace ends, the server's clock).
+     */
+    static final int MACE_GRACE = 40;
+    static final Map<java.util.UUID, Long> GRACE = new java.util.HashMap<>();
+    /** After 4.8.2: with Armament Haki a mace's blow throws this many times as far as a blade's, flat along the swing, no stun. */
+    static final double MACE_HAKI_THROW = 4.0;
 
     static boolean mace(State state) {
         return state != null && state.katana != null && state.katana.category() == Katana.Category.MACE;
@@ -430,7 +445,8 @@ public final class SwordServer {
      * (a cut the mace plays as the katanas do keeps their pace: its clip is theirs).
      */
     static int slow(State state) {
-        return mace(state) && state.move != null && SwordAnims.slowed(SwordAnims.name(SwordAnims.of(state.move), state.katana))
+        // after 4.8.2: with Armament Haki the mace's cuts keep a blade's pace (its clips played as fast: the client's "_mace_haki")
+        return mace(state) && !state.hakiMace && state.move != null && SwordAnims.slowed(SwordAnims.name(SwordAnims.of(state.move), state.katana))
             ? SwordRules.MACE_SLOW : 1;
     }
 
@@ -443,8 +459,8 @@ public final class SwordServer {
         if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0) {
             return;
         }
-        if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST) {
-            return; // 3.8.7: the mace cocked back again first
+        if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST && !HakiData.flag(player, "armamentOn")) {
+            return; // 3.8.7: the mace cocked back again first (not with Armament Haki: after 4.8.2, way faster)
         }
         if (state.move == null && drawFirst(state, now)) {
             if (now - state.drawStart > 0) {
@@ -455,8 +471,8 @@ public final class SwordServer {
         if (state.move != null) {
             if (state.bufferedAt < 0) {
                 long at = SwordCombo.buffered(state.move, state.moveStart, now, slow(state));
-                if (mace(state) && at >= now) {
-                    at += MACE_CHAIN; // 3.8.7: the next blow of a mace cocked slowly
+                if (mace(state) && at >= now && !state.hakiMace) {
+                    at += MACE_CHAIN; // 3.8.7: the next blow of a mace cocked slowly (not with Armament Haki)
                 }
                 if (at > now) {
                     state.bufferedAt = at; // one kept, thrown at the cancel tick
@@ -480,6 +496,7 @@ public final class SwordServer {
         SwordMove move = SwordCombo.next(branch, sheathed, state.last, state.lastEnd, now);
         state.move = move;
         state.moveStart = now;
+        state.hakiMace = mace(state) && HakiData.flag(player, "armamentOn");
         state.bufferedAt = -1;
         state.sheathingUntil = -1;
         state.drawn = true;
@@ -1086,7 +1103,8 @@ public final class SwordServer {
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
         Vec3 ahead = player.m_20182_().m_82549_(flat.m_82490_(2.3)).m_82520_(0.0, 0.6, 0.0);
         Vec3 ground = IronFist.ground(level, ahead, 1.5, 4.0);
-        double radius = (1.7 + 1.9 * charge) * (haki ? 1.5 : 1.0);
+        // after 4.8.2 (the owner: "M2 smaller crater"): without Haki a smaller one (was 1.7 + 1.9 x charge)
+        double radius = haki ? (1.7 + 1.9 * charge) * 1.5 : 1.15 + 1.25 * charge;
         float damage = (float) (SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MIN),
             PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
             * PieceRules.masteryDamage(mastery(player)) * (haki ? 1.35 : 1.0));
@@ -1125,11 +1143,32 @@ public final class SwordServer {
         if (!target.m_6469_(source, damage)) {
             return false;
         }
-        if (user instanceof ServerPlayer player && mace(STATES.get(player.m_20148_())) && target.m_9236_() instanceof ServerLevel level) {
-            // 3.8.7 (the owner's Mace: "hits ragdoll"): thrown harder and down, ragdolled (HakiFalls), as a blunt blow should
+        State maceState = user instanceof ServerPlayer p0 ? STATES.get(p0.m_20148_()) : null;
+        if (user instanceof ServerPlayer player && mace(maceState) && maceState.hakiMace && target.m_9236_() instanceof ServerLevel) {
+            // after 4.8.2 (the owner: "With Haki: M1, way faster M1s but no stun only massive knockbacks"): thrown far and flat along
+            // the swing, never knocked down nor slowed
+            Vec3 flat = new Vec3(launch.f_82479_, 0.0, launch.f_82481_);
+            double fl = flat.m_82553_();
+            Vec3 way = fl < 1.0E-4 ? new Vec3(dir.f_82479_, 0.0, dir.f_82481_) : flat.m_82490_(1.0 / fl);
+            double push = Math.max(0.6, fl) * MACE_HAKI_THROW;
+            Impact.hit(user, target, StyleCombat.spec(Hit.Weight.HEAVY, new Vec3(way.f_82479_ * push, 0.32, way.f_82481_ * push)));
+            stun = 0;
+        } else if (user instanceof ServerPlayer player && mace(maceState) && target.m_9236_() instanceof ServerLevel level) {
+            // 3.8.7 (the owner's Mace: "hits ragdoll"): thrown harder and down, ragdolled (HakiFalls), as a blunt blow should; after
+            // 4.8.2 not again until MACE_GRACE after it got up (no stun locks)
             Vec3 thrown = new Vec3(launch.f_82479_ * MACE_THROW, Math.max(0.35, launch.f_82480_ * MACE_THROW), launch.f_82481_ * MACE_THROW);
             Impact.hit(user, target, StyleCombat.spec(Hit.Weight.HEAVY, thrown));
-            HakiFalls.knockDown(level, target, MACE_DOWN, false);
+            long now = level.m_46467_();
+            Long grace = GRACE.get(target.m_20148_());
+            if (grace == null || now >= grace) {
+                HakiFalls.knockDown(level, target, MACE_DOWN, false);
+                GRACE.put(target.m_20148_(), now + MACE_DOWN + MACE_GRACE);
+            } else {
+                stun = 0; // down still, or just up: hurt and thrown, never held
+            }
+            if (GRACE.size() > 512) {
+                GRACE.values().removeIf(t -> t < now);
+            }
         } else {
             Impact.hit(user, target, StyleCombat.spec(weight, launch));
         }
