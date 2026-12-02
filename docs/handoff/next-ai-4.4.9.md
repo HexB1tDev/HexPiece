@@ -1099,13 +1099,12 @@ comes back as soon as its band is back (MochiFx.lassoArm). Itsumade:
   --oldfire draws them to compare). Renders sent: the mane's and the flames' review sheets. docs/handoff/itsumade-hair-*.patch are
   obsolete.
 
-OPEN (in order): the owner's word on the remade mane and flames. Better transformation sounds (CC0): the dragon's roar
-(UoSounds.ROAR) still plays at the change's scream (server/ItsuServer SCREAM) and the Yokai Beam's release (server/ItsuMoves): the owner
-of the Bow's: "I don't want that roar anywhere near me again": replace it everywhere in the Itsumade, and the bone cracks
-(piece.itsu.crack is Minecraft's bone block break). CC0 candidates found (tools/web_sounds.fetch checks the licence; choose by
-spectrogram): screams slugzilla 111244 "phoenixscreech1", Khrinx 565024, NaturesTemper 518297, szegvari 546508, Voices_Of_Marz 433735;
-bones Firestorm002 215140, Sheyvan 523250, ericnorcross81 574752, morgothFLOW 124971, BrassKnucklesFilms 192146; fire magnuswaker 592572,
-Za-Games 539972, scarbelly25 33943, ReadeOnly 186932, NearTheAtmoshphere 683179, kyles 637533. Thy Death's lightning ("doesn't look
+DONE too: the change heard anew (tools/itsumade_sounds.py, sounds/piece/itsu, CC0, chosen by spectrogram): real bone cracks
+(piece.itsu.crack), a demon's shriek at the scream (piece.itsu.scream, ItsuServer SCREAM), a whoosh as its fire catches (piece.itsu.ignite,
+IGNITE_AT 41), a burst going back (piece.itsu.douse), the Yokai Beam's screech (piece.itsu.screech, ItsuMoves): no dragon roar left in
+the Itsumade.
+
+OPEN (in order): the owner's word on the remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right"): its bolts ARE the release's (ItsuArt.skyStroke = ConquerorStorm.between): ask the owner what is off. Ask the owner to attach
 the target frame (owner-requests section 5) as a file.
 
