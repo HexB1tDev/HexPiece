@@ -320,7 +320,8 @@ public final class ItsuMoves {
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
         ItoMoves.fx(player, BEAM, 0, mouth(player), player.m_20154_(), width, length, charge, life);
-        ItoMoves.sound(player, mouth(player), com.hexhaki.piece.dragon.UoSounds.ROAR, 3.0F, 0.6F);
+        // after 4.8.2 (the owner, of the dragon's roar: "I don't want that roar anywhere near me again"): its own screech
+        ItoMoves.sound(player, mouth(player), ItsuServer.SCREECH, 3.0F, 0.8F);
         ItoMoves.sound(player, mouth(player), com.hexhaki.piece.dragon.UoSounds.BEAM, 3.0F + charge, 0.7F);
     }
 

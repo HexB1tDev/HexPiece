@@ -2048,18 +2048,72 @@
     "subtitle": "subtitles.hexhaki.piece.itsu.crack",
     "sounds": [
       {
-        "name": "minecraft:block.bone_block.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/itsu/crack_1",
         "attenuation_distance": 48
       },
       {
-        "name": "minecraft:block.bone_block.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
+        "name": "hexhaki:piece/itsu/crack_2",
         "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_5",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_6",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_7",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/itsu/crack_8",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.itsu.scream": {
+    "subtitle": "subtitles.hexhaki.piece.itsu.scream",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/itsu/scream",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "piece.itsu.ignite": {
+    "subtitle": "subtitles.hexhaki.piece.itsu.ignite",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/itsu/ignite",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.itsu.douse": {
+    "subtitle": "subtitles.hexhaki.piece.itsu.douse",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/itsu/douse",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.itsu.screech": {
+    "subtitle": "subtitles.hexhaki.piece.itsu.screech",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/itsu/screech",
+        "attenuation_distance": 96
       }
     ]
   },

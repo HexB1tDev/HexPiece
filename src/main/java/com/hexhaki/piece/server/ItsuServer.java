@@ -49,6 +49,17 @@ public final class ItsuServer {
     static final long SCREAM = 49;
     /** 3.9.6: its bones cracking (Minecraft's bone block breaking, pitched down: tools/vanilla_sounds.py ITSU). */
     public static final String CRACK = "piece.itsu.crack";
+    /**
+     * After 4.8.2 (the owner: "the sounds are a little shitty"; of the dragon's roar: "I don't want that roar anywhere near me again"):
+     * the change's scream, its fire catching, its fire bursting off it going back, the Yokai Beam's screech (tools/itsumade_sounds.py:
+     * CC0 recordings; the cracks real bones breaking too).
+     */
+    public static final String SCREAM_SOUND = "piece.itsu.scream";
+    public static final String IGNITE = "piece.itsu.ignite";
+    public static final String DOUSE = "piece.itsu.douse";
+    public static final String SCREECH = "piece.itsu.screech";
+    /** The tick of the change its fire catches (ItsuForm.change lights it from 42). */
+    static final long IGNITE_AT = 41;
     /** 3.9.7: the passive's vanishing (server/ItsuPassive). */
     public static final String VANISH = "piece.itsu.vanish";
     /** 3.9.8: Gorosei Stare's glare and its throw (server/ItsuSaint). */
@@ -62,7 +73,7 @@ public final class ItsuServer {
     public static final String GATE_HUM = "piece.itsu.gate_hum";
     public static final String GATE_GO = "piece.itsu.gate_go";
     public static final String GATE_LAND = "piece.itsu.gate_land";
-    public static final String[] SOUNDS = {CRACK, VANISH, STARE, THROWN, GATE_MENU, GATE_BIND, GATE_CLEAR, GATE_FORM, GATE_HUM, GATE_GO,
+    public static final String[] SOUNDS = {CRACK, SCREAM_SOUND, IGNITE, DOUSE, SCREECH, VANISH, STARE, THROWN, GATE_MENU, GATE_BIND, GATE_CLEAR, GATE_FORM, GATE_HUM, GATE_GO,
         GATE_LAND};
     /** 3.9.7: S2CUoFx kinds: black smoke the height bx of a body at the point (the passive's vanishing and its standing again). */
     public static final int SMOKE = 441;
@@ -118,6 +129,7 @@ public final class ItsuServer {
         } else if (phase == ItsuForm.ITSU) {
             enter(player, state, ItsuForm.UNFORMING, now);
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.2F, 0.8F);
+            ItoMoves.sound(player, player.m_20182_(), DOUSE, 1.8F, 0.75F);
         }
     }
 
@@ -215,7 +227,9 @@ public final class ItsuServer {
         if (state.phase == ItsuForm.FORMING && contains(CRACKS, ticks)) {
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.3F, 0.55F + 0.04F * (ticks % 7));
         } else if (state.phase == ItsuForm.FORMING && ticks == SCREAM) {
-            ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.dragon.UoSounds.ROAR, 3.0F, 0.62F);
+            ItoMoves.sound(player, player.m_20182_(), SCREAM_SOUND, 3.0F, 0.85F);
+        } else if (state.phase == ItsuForm.FORMING && ticks == IGNITE_AT) {
+            ItoMoves.sound(player, player.m_20182_(), IGNITE, 2.2F, 0.8F);
         } else if (state.phase == ItsuForm.UNFORMING && contains(CRACKS_BACK, ticks)) {
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.2F, 0.65F + 0.05F * (ticks % 5));
         }
