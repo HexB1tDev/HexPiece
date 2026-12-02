@@ -31,10 +31,14 @@ public final class ItsuFlames {
     /** The fire's hottest tongues (its tip's heart): whiter. */
     public static final int[] HOT_TUBE = {0xFFFFF4, 0xFFF0A8, 0xFFC94A, 0xFF8A1E, 0xD24A10};
 
-    /** The arch's band: its radius (blocks a block of the creature's scale), and its tongues: how many, how long. */
-    public static final double BAND = 0.4;
-    public static final int ARCH_TONGUES = 44;
-    public static final double ARCH_TONGUE = 1.3;
+    /**
+     * The arch's band: its radius (blocks a block of the creature's scale), and its tongues: how many, how long. 4.8.4 (the owner: "a
+     * nice ring ... it's too fucking big"): a slimmer band (was 0.4) and shorter tongues (was 1.3), the ring now close round the head
+     * (ItsuForm.ring).
+     */
+    public static final double BAND = 0.26;
+    public static final int ARCH_TONGUES = 40;
+    public static final double ARCH_TONGUE = 0.7;
     /** How much longer and fatter the orange tongues are than the owner's flame pieces they stand for; a second tongue at each. */
     public static final double FIRE_SCALE = 1.35;
     /** A tongue's life (ticks) and how much of it varies. */

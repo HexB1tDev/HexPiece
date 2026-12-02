@@ -1019,6 +1019,33 @@ public final class DragonTests {
 
     static void itsumade(com.hexhaki.piece.dragon.DragonModel m) {
         com.hexhaki.piece.itsumade.ItsuForm.Shape sh = new com.hexhaki.piece.itsumade.ItsuForm.Shape(m);
+        // 4.8.4 (the owner: "a nice ring ... it's misplaced and it's too fucking big", a drawing of it close round the head): standing and
+        // hovering, the ring's points all within reach of the head (none past the wings' roots as the owner's aura bones were), over its
+        // crown at the top, as far out to one side as to the other
+        for (boolean perch : new boolean[] {true, false}) {
+            com.hexhaki.piece.dragon.DragonPose rp = new com.hexhaki.piece.dragon.DragonPose(m);
+            com.hexhaki.piece.itsumade.ItsuForm.Motion rmo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
+            rmo.perch = perch ? 1.0F : 0.0F;
+            com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, rp, rmo, 1.0F);
+            float[] ring = new float[sh.archBones.length * 3];
+            float[] rr = new float[sh.fireBone.length * 3];
+            com.hexhaki.piece.itsumade.ItsuForm.flames(sh, rp, ring, rr, new float[sh.fireBone.length * 3], new float[sh.fireBone.length]);
+            float hx = rp.global[sh.head * 12 + 3];
+            float hy = rp.global[sh.head * 12 + 7];
+            float hz = rp.global[sh.head * 12 + 11];
+            double far = 0.0;
+            double top = -1.0E9;
+            int n = ring.length / 3;
+            for (int i = 0; i < n; i++) {
+                far = Math.max(far, Math.sqrt(Math.pow(ring[i * 3] - hx, 2) + Math.pow(ring[i * 3 + 1] - hy, 2) + Math.pow(ring[i * 3 + 2] - hz, 2)));
+                top = Math.max(top, ring[i * 3 + 1]);
+            }
+            double left = Math.hypot(ring[0] - hx, ring[2] - hz);
+            double right = Math.hypot(ring[(n - 1) * 3] - hx, ring[(n - 1) * 3 + 2] - hz);
+            Check.that(n >= 5 && far < 3.0 && top > hy + 1.0 && Math.abs(left - right) < 0.05,
+                "the Itsumade's ring close round its head (" + (perch ? "standing" : "hovering") + ": " + far + " out at most, its top "
+                + (top - hy) + " over the head, its ends " + left + " and " + right + " out)");
+        }
         Check.that(sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.halo >= 0 && sh.tail.length == 15 && sh.neck.length == 11
             && sh.wing[0][7] >= 0 && sh.wing[1][7] >= 0 && sh.camber[0][7] >= 0 && sh.camber[1][7] >= 0 && sh.leg[0][2] >= 0
             && sh.leg[1][2] >= 0 && sh.toes[0][3][3] >= 0 && sh.toes[1][3][3] >= 0 && sh.mane.length == 6

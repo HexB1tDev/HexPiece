@@ -3109,12 +3109,7 @@ public final class ItsuForm {
      */
     public static void flames(Shape sh, DragonPose pose, float[] arch, float[] roots, float[] ways, float[] sizes) {
         float[] g = pose.global;
-        for (int i = 0; i < sh.archBones.length; i++) {
-            int b = sh.archBones[i];
-            arch[i * 3] = g[b * 12 + 3];
-            arch[i * 3 + 1] = g[b * 12 + 7];
-            arch[i * 3 + 2] = g[b * 12 + 11];
-        }
+        ring(sh, pose, arch, sh.archBones.length);
         float[] r = new float[3];
         float[] tip = new float[3];
         for (int i = 0; i < sh.fireBone.length; i++) {
@@ -3133,6 +3128,56 @@ public final class ItsuForm {
             sizes[i] = l;
         }
     }
+
+    /**
+     * 4.8.4 (the owner: "the fucking ribbon is still misshapen. Do you not understand the concept of a nice ring? ... it's misplaced and
+     * it's too fucking big", with a drawing: a ring close round the head and its mane, down to its sides): the arch's {@code count}
+     * points (model space, one end over the top to the other) on a ring round the head, in the plane square to the beak's way (its up
+     * the world's, so it never rolls with the head): its middle {@link #RING_BACK} behind the head's pivot and {@link #RING_DOWN} under
+     * it, {@link #RING_WIDE} out to each side and {@link #RING_HIGH} over the crown, from {@link #RING_SPAN} degrees round one side over
+     * the top to as far round the other. It goes where the head goes. Was the owner's aura bones (wider than the wings' roots, a third
+     * of its height over the head, off to its right).
+     */
+    static void ring(Shape sh, DragonPose pose, float[] arch, int count) {
+        float[] g = pose.global;
+        int h = sh.head;
+        float[] eye = new float[3];
+        carried(sh, pose, h, EYE, eye);
+        float hx = g[h * 12 + 3];
+        float hy = g[h * 12 + 7];
+        float hz = g[h * 12 + 11];
+        float fx = eye[0] - hx;
+        float fz = eye[2] - hz;
+        float fl = (float) Math.sqrt(fx * fx + fz * fz);
+        if (fl < 1.0E-5F) {
+            fx = 0.0F;
+            fz = -1.0F;
+        } else {
+            fx /= fl;
+            fz /= fl;
+        }
+        // across: square to the (level) beak's way; up: the world's
+        float ax = -fz;
+        float az = fx;
+        float cx = hx - fx * RING_BACK;
+        float cy = hy - RING_DOWN;
+        float cz = hz - fz * RING_BACK;
+        for (int i = 0; i < count; i++) {
+            double a = Math.toRadians(-RING_SPAN + 2.0 * RING_SPAN * i / Math.max(1, count - 1));
+            float across = (float) Math.sin(a) * RING_WIDE;
+            float up = (float) Math.cos(a) * RING_HIGH;
+            arch[i * 3] = cx + ax * across;
+            arch[i * 3 + 1] = cy + up;
+            arch[i * 3 + 2] = cz + az * across;
+        }
+    }
+
+    /** The ring round the head (model units): behind the head's pivot, under it, out to each side, over it, and how far round it goes. */
+    static final float RING_BACK = 0.9F;
+    static final float RING_DOWN = 0.5F;
+    static final float RING_WIDE = 1.9F;
+    static final float RING_HIGH = 2.1F;
+    static final float RING_SPAN = 142.0F;
 
     /** Its brow between the eyes as {@code pose} carries it now (model space). */
     public static float[] eyeNow(Shape sh, DragonPose pose) {

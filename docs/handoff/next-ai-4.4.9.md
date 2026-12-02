@@ -1234,8 +1234,13 @@ DONE, 4.8.4 (owner sections 18 and 19, the Phoenix's human flight and its tails)
 - Previews: tools/phoenix_flight_frames.py poses the figure by a clip (sword_rig's chain) for PhoenixPreview's m-fhover/m-ffly/m-ffast
   (--frames=, the figure's boxes and the arm and body frames as the game's). GIFs sent.
 
-OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the
-Itsumade's ring small and close round the head (20), the mace's M2 (20: two hands at the handle's base charging, the legs free, the
+DONE, 4.8.5 (owner section 20, the Itsumade's ring: "a nice ring ... it's misplaced and it's too fucking big", their drawing close round
+the head): ItsuForm.flames lays the arch's points on ItsuForm.ring (no longer the owner's aura bones' places): round the head in the
+plane square to the beak's level way, up the world's (it never rolls), its middle RING_BACK 0.9 behind the head's pivot and RING_DOWN
+0.5 under it, RING_WIDE 1.9 to each side, RING_HIGH 2.1 over, RING_SPAN 142 degrees round each side from the top. ItsuFlames: BAND
+0.26 (was 0.4), ARCH_TONGUE 0.7 (was 1.3), 40 tongues. DragonTests checks it close round the head standing and hovering. Render sent.
+
+OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the mace's M2 (20: two hands at the handle's base charging, the legs free, the
 Conqueror's sounds, a tap throwing less far, a great dust cloud and lightning up into the sky at the crash), the katanas' right click
 (17: the held quick draw; the big cut only Yoru's), Buzz Cut Mochi (22: the one struck in front of the ball, hurt by the blocks it
 is smashed through, the awakened one's Conqueror's lightning, a far bigger explosion, a boom and a great shake where it lands, a leaner
