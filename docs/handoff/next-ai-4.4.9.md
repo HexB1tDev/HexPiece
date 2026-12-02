@@ -1105,7 +1105,8 @@ IGNITE_AT 41), a burst going back (piece.itsu.douse), the Yokai Beam's screech (
 the Itsumade.
 
 OPEN (in order): the owner's word on the remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
-right"): its bolts ARE the release's (ItsuArt.skyStroke = ConquerorStorm.between): ask the owner what is off. Ask the owner to attach
+right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
+ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach
 the target frame (owner-requests section 5) as a file.
 
 ## 5. This session's tools and how-tos
