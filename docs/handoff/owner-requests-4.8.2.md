@@ -234,3 +234,18 @@ Like, the wings aren't even beating, bro. And the character is looking down at t
 "The complaint, the tails on the phoenix when it's starting to fly, they're freaking out, like, they're jittering nonstop. Also, they
 should glow more and be, like, better circles, they look like shit." (Read with section 18's screenshot: the human's tail streamers
 hanging under the flying player as chains of gold rings.)
+
+## 20. The eating sound, the Itsumade's ring, the Thunder Bagua (verbatim)
+
+"I don't know what the fuck these sounds you added to eat some other fruit are. I don't know what the fuck you did, but dude, it has
+some disturbing sounds like someone without any air in their lungs would have. Like, I don't know where the fuck you got this, but you
+gotta remove this shit ASAP. Not only that, but like, dude, the fucking ribbon is still misshapen. Do you not understand the concept of
+a nice ring? Like, like a nice ribbon. This is not. It's not about the color or or the density. Just it's misplaced and it's too
+fucking big. Do you not? Is that too hard to fucking understand?"
+(With a screenshot of the Itsumade from the front at night: its black flame arch drawn huge behind it, crossed out in green, and a
+green arc drawn close round its head and shoulders, down to its sides: the ring wanted, hugging the creature.)
+
+"Okay, so more stuff. The fucking Bagua, the Thunder Bagua, it's good, but the animation is poor in terms of like when it's charging,
+and the sound should be using lightning sounds from Conquer that we already got in the game. You're grabbing sounds like from nowhere
+that I don't like. During the charge up, the user should use both hands to grip the mace instead of just one hand just jittering in
+front of the player for some reason. Both hands should be gripping the base of the handle of the mace, basically."
