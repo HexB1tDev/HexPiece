@@ -663,11 +663,15 @@ public final class PhoenixFx {
         mo.walk = 0.0F;
         mo.flare = 0.0F;
         mo.land = 0.0F;
-        mo.form = 0.0F;
         mo.sweep = 0.0F;
         mo.reach = 0.0F;
         mo.ram = 0.0F;
         mo.spread = 0.0F;
+        // 4.8.4 (the owner: "the wings feel like they're upside down ... they feel like sheets of paper"): the wings in the phoenix's own
+        // soaring spread (its "soar" take: long and straight out, the feathers fanned behind), never its human-shaped pose (form 0: the
+        // wing let down level with its hand and primaries hanging, an arch over the arm like an umbrella)
+        mo.form = 1.0F;
+        mo.glide = 1.0F;
         float seconds = (clock + partial) / 20.0F + (id % 13) * 0.27F;
         PhoenixForm.pose(m, shape, entry.pose, mo, seconds * PhoenixForm.beatRate(mo), seconds);
         VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(TEXTURE));
@@ -699,7 +703,9 @@ public final class PhoenixFx {
             Vector3f ay = arm.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
             Vector3f az = arm.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
             float[] v = {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
-            PhoenixForm.armWing(entry.pose, shape, side, WINGS_SCALE, local.x, local.z, ARM);
+            // 4.8.4: flying, the feathers trail behind the arm (a little down), never hang under it like a sheet
+            float droop = w.pose == com.hexhaki.piece.server.PhoenixMoves.WINGS_FLIGHT ? PhoenixForm.FLIGHT_DROOP : PhoenixForm.DROOP;
+            PhoenixForm.armWing(entry.pose, shape, side, WINGS_SCALE, local.x, local.z, droop, ARM);
             float[] mat = mul(v, ARM);
             // the wing taken shape so far, from the shoulder (its root) out along its span; its burning edge where it ends
             int root = shape.wing[side][0];
@@ -713,8 +719,8 @@ public final class PhoenixFx {
                 // after 4.8.2: the wing from the blue atlas (fetched here: the arm's fire took the shared buffer just above)
                 VertexConsumer arms = buffers.m_6299_(RenderType.m_110458_(ARM_TEXTURE));
                 for (int i = 0; i < m.parts.length; i++) {
-                    if (shape.wingSide[i] != side) {
-                        continue;
+                    if (shape.wingSide[i] != side || shape.wristCurl[i]) {
+                        continue; // 4.8.4: the wrist's curl stands up off a human's arm like a horn
                     }
                     DragonModel.Part part = m.parts[i];
                     PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
@@ -763,7 +769,10 @@ public final class PhoenixFx {
         double dx = player.m_20185_() - player.f_19854_;
         double dy = player.m_20186_() - player.f_19855_;
         double dz = player.m_20189_() - player.f_19856_;
-        float speed = (float) Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / TAIL_FAST);
+        // 4.8.4 (the owner: "the tails ... when it's starting to fly, they're freaking out, like, they're jittering nonstop"): the swing
+        // followed each tick's own step, which jumps tick to tick as the flight starts (the take-off's bounce, the server's corrections);
+        // now it eases toward it (TAIL_EASE a second), so the streamers sweep back and hang down smoothly
+        float speed = tailSpeed(player.m_19879_(), (float) Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / TAIL_FAST), clock + partial);
         pose.m_85836_();
         body.f_102810_.m_104299_(pose);
         Matrix4f frame = pose.m_85850_().m_252922_();
@@ -794,10 +803,41 @@ public final class PhoenixFx {
             if (!PhoenixForm.tailPart(shape, i)) {
                 continue;
             }
-            heatShare = 0.28F;
+            // 4.8.4 (the owner: "they should glow more"): the links burn hotter (was 0.28)
+            heatShare = shape.link[i] ? TAIL_LINK_HEAT : 0.28F;
             emit(out, shape, i, m.parts[i], entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 1, rootY, -1.0F, length, shown);
             heatShare = 1.0F;
         }
+        // 4.8.4: and a soft gold glow round every other link, as far as the tail has taken shape
+        ARM_SINK.matrix = frame;
+        ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
+        int glows = 0;
+        for (int i = 0; i < m.parts.length && glows < LINK_GLOWS.length / 3; i++) {
+            if (!shape.link[i] || shape.linkIndex[i] % 2 != 0) {
+                continue;
+            }
+            float[] p = entry.pos[i];
+            int n = m.parts[i].vertices();
+            float cx = 0.0F;
+            float cy = 0.0F;
+            float cz = 0.0F;
+            for (int k = 0; k < n; k++) {
+                cx += p[k * 3];
+                cy += p[k * 3 + 1];
+                cz += p[k * 3 + 2];
+            }
+            cx /= n;
+            cy /= n;
+            cz /= n;
+            if ((rootY - cy) / length > shown) {
+                continue;
+            }
+            LINK_GLOWS[glows * 3] = ARM[0] * cx + ARM[1] * cy + ARM[2] * cz + ARM[3];
+            LINK_GLOWS[glows * 3 + 1] = ARM[4] * cx + ARM[5] * cy + ARM[6] * cz + ARM[7];
+            LINK_GLOWS[glows * 3 + 2] = ARM[8] * cx + ARM[9] * cy + ARM[10] * cz + ARM[11];
+            glows++;
+        }
+        PhoenixFire.links(ARM_SINK, LINK_GLOWS, glows, LINK_GLOW * WINGS_SCALE, clock + partial);
         if (shown < 0.99F) {
             // the burning edge where it has taken shape so far
             float my = rootY - shown * length;
@@ -809,6 +849,32 @@ public final class PhoenixFx {
             PhoenixFire.front(ARM_SINK, lx, ly, lz, 0.2, clock + partial, player.m_19879_() * 4 + 3);
         }
         pose.m_85849_();
+    }
+
+    /** 4.8.4: how hot the tail's links burn (the heat's share: the wings' 0.12, the rest of the tail 0.28). */
+    static final float TAIL_LINK_HEAT = 0.75F;
+    /** 4.8.4: each link's glow (model units: a halo a little wider than the link). */
+    static final float LINK_GLOW = 0.5F;
+    static final double[] LINK_GLOWS = new double[96 * 3];
+    /** 4.8.4: how fast the tail's swing follows the flier's speed (of the way a second). */
+    static final float TAIL_EASE = 3.0F;
+    /** Each flier's eased speed for its tail and the clock it was last eased at (ticks). */
+    static final Map<Integer, float[]> TAIL_SPEED = new HashMap<>();
+
+    /** {@code id}'s tail speed eased toward {@code want} (0 to 1) by the time since the last frame. */
+    static float tailSpeed(int id, float want, float now) {
+        float[] s = TAIL_SPEED.get(id);
+        if (s == null) {
+            if (TAIL_SPEED.size() > 64) {
+                TAIL_SPEED.clear();
+            }
+            TAIL_SPEED.put(id, new float[] {want, now});
+            return want;
+        }
+        float dt = Math.max(0.0F, Math.min(10.0F, now - s[1])) / 20.0F;
+        s[1] = now;
+        s[0] += (want - s[0]) * (1.0F - (float) Math.exp(-TAIL_EASE * dt));
+        return s[0];
     }
 
     /** The tail swung back from hanging (degrees about its root) to streaming straight out behind, and the speed it streams at (blocks a tick). */

@@ -37,7 +37,7 @@
     "tick": 0,
     "easing": "inoutsine",
     "body": {
-     "pitch": -48.0
+     "pitch": -36.0
     }
    },
    {
@@ -93,7 +93,7 @@
     "tick": 0,
     "easing": "inoutsine",
     "rightArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -121,7 +121,7 @@
     "tick": 0,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -149,7 +149,7 @@
     "tick": 0,
     "easing": "inoutsine",
     "rightLeg": {
-     "pitch": 6.0
+     "pitch": 10.0
     }
    },
    {
@@ -177,7 +177,7 @@
     "tick": 0,
     "easing": "inoutsine",
     "leftLeg": {
-     "pitch": 10.0
+     "pitch": 14.0
     }
    },
    {
@@ -226,7 +226,7 @@
     "tick": 20,
     "easing": "inoutsine",
     "body": {
-     "pitch": -48.0
+     "pitch": -36.0
     }
    },
    {
@@ -282,7 +282,7 @@
     "tick": 20,
     "easing": "inoutsine",
     "rightArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -310,7 +310,7 @@
     "tick": 20,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -338,7 +338,7 @@
     "tick": 20,
     "easing": "inoutsine",
     "rightLeg": {
-     "pitch": 6.0
+     "pitch": 10.0
     }
    },
    {
@@ -366,7 +366,7 @@
     "tick": 20,
     "easing": "inoutsine",
     "leftLeg": {
-     "pitch": 10.0
+     "pitch": 14.0
     }
    },
    {
@@ -415,7 +415,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "body": {
-     "pitch": -48.0
+     "pitch": -36.0
     }
    },
    {
@@ -471,7 +471,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "rightArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -499,7 +499,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -4.0
+     "pitch": 4.0
     }
    },
    {
@@ -527,7 +527,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "rightLeg": {
-     "pitch": 6.0
+     "pitch": 10.0
     }
    },
    {
@@ -555,7 +555,7 @@
     "tick": 40,
     "easing": "inoutsine",
     "leftLeg": {
-     "pitch": 10.0
+     "pitch": 14.0
     }
    },
    {

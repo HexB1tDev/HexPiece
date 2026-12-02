@@ -207,6 +207,11 @@ public final class PhoenixForm {
          * laid along (0 its left wing, the model's -X; 1 its right; -1 not a wing).
          */
         public final int[] wingSide;
+        /** 4.8.4: the wings' wrist curls (the arms' wings leave them out: on a human's arm each stood up like a horn). */
+        public final boolean[] wristCurl;
+        /** 4.8.4: the tails' links (each tail a chain of them) and each one's place down its chain (0 at the root). */
+        public final boolean[] link;
+        public final int[] linkIndex;
         /**
          * After 4.8.2: whether a part is painted by its own vertices' colours (DragonModel.Part.col, the owner's new file: the flight
          * feathers' blue fire from the cyan edge to the molten core), multiplied into the part's colour (PhoenixFx.emit; on the arms'
@@ -256,6 +261,9 @@ public final class PhoenixForm {
             int np = m.parts.length;
             this.fire = new boolean[np];
             this.wings = new boolean[np];
+            this.wristCurl = new boolean[np];
+            this.link = new boolean[np];
+            this.linkIndex = new int[np];
             this.wingSide = new int[np];
             this.painted = new boolean[np];
             this.reach = new float[np][];
@@ -271,6 +279,17 @@ public final class PhoenixForm {
                 DragonModel.Part part = m.parts[i];
                 String name = part.name;
                 this.wings[i] = name.startsWith("Wing") || name.startsWith("Tail") || name.startsWith("Blue tail fan") || feather(name);
+                this.wristCurl[i] = name.startsWith("Wing") && name.endsWith("wrist curl");
+                int oval = name.indexOf("closed flame oval ");
+                if (name.startsWith("Tail") && oval >= 0) {
+                    this.link[i] = true;
+                    try {
+                        this.linkIndex[i] = Integer.parseInt(name.substring(oval + 18).trim()) - 1;
+                    } catch (NumberFormatException failure) {
+                        this.linkIndex[i] = 0;
+                    }
+                    round(m.parts[i]);
+                }
                 float meanX = 0.0F;
                 for (int v = 0; v < part.vertices(); v++) {
                     meanX += part.pos[v * 3];
@@ -1475,6 +1494,12 @@ public final class PhoenixForm {
      */
     public static void armWing(com.hexhaki.piece.dragon.DragonPose pose, Shape sh, int side, float scale, float downX, float downZ,
                                float[] out) {
+        armWing(pose, sh, side, scale, downX, downZ, DROOP, out);
+    }
+
+    /** As above, the feathers drooping by {@code droop} ({@link #DROOP} standing, {@link #FLIGHT_DROOP} flying). */
+    public static void armWing(com.hexhaki.piece.dragon.DragonPose pose, Shape sh, int side, float scale, float downX, float downZ,
+                               float droop, float[] out) {
         int root = sh.wing[side][0];
         float rx = root < 0 ? 0.0F : pose.global[root * 12 + 3];
         float ry = root < 0 ? sh.shoulder : pose.global[root * 12 + 7];
@@ -1495,8 +1520,8 @@ public final class PhoenixForm {
         out[10] = scale;
         out[11] = -scale * rz;
         // the twist about the arm (its y): behind (+z) turned toward the trailing way
-        float tx = DROOP * downX;
-        float tz = 1.0F + DROOP * downZ;
+        float tx = droop * downX;
+        float tz = 1.0F + droop * downZ;
         float tl = (float) Math.sqrt(tx * tx + tz * tz);
         if (tl > 1.0E-4F) {
             float s = tx / tl;
@@ -1510,8 +1535,147 @@ public final class PhoenixForm {
         }
     }
 
+    /**
+     * 4.8.4 (the owner, of the tails: "be, like, better circles, they look like shit"): a tail's link (the owner's "closed flame oval")
+     * made round in its own plane: its centre line (the middle of the ring's tube at each way round, from its rest points) carried to a
+     * circle as wide as the oval is long ({@link #LINK_ROUND} of its long half-axis), the tube's own thickness kept. Done to the rest
+     * points once (a link already round stays as it is).
+     */
+    static void round(com.hexhaki.piece.dragon.DragonModel.Part part) {
+        float[] p = part.pos;
+        synchronized (ROUNDED) {
+            if (!ROUNDED.add(p)) {
+                return; // a second Shape of the same model: already round
+            }
+        }
+        int n = part.vertices();
+        if (n < 8) {
+            return;
+        }
+        double cx = 0;
+        double cy = 0;
+        double cz = 0;
+        for (int v = 0; v < n; v++) {
+            cx += p[v * 3];
+            cy += p[v * 3 + 1];
+            cz += p[v * 3 + 2];
+        }
+        cx /= n;
+        cy /= n;
+        cz /= n;
+        double[] cov = new double[9];
+        for (int v = 0; v < n; v++) {
+            double[] d = {p[v * 3] - cx, p[v * 3 + 1] - cy, p[v * 3 + 2] - cz};
+            for (int r = 0; r < 3; r++) {
+                for (int c = 0; c < 3; c++) {
+                    cov[r * 3 + c] += d[r] * d[c];
+                }
+            }
+        }
+        double[] e1 = principal(cov, null);
+        double[] e2 = principal(cov, e1);
+        double[] e3 = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
+        int bins = 24;
+        double[] lo = new double[bins];
+        double[] hi = new double[bins];
+        java.util.Arrays.fill(lo, Double.MAX_VALUE);
+        java.util.Arrays.fill(hi, -Double.MAX_VALUE);
+        double[] us = new double[n];
+        double[] ws = new double[n];
+        double[] rs = new double[n];
+        double[] as = new double[n];
+        for (int v = 0; v < n; v++) {
+            double dx = p[v * 3] - cx;
+            double dy = p[v * 3 + 1] - cy;
+            double dz = p[v * 3 + 2] - cz;
+            double u = dx * e1[0] + dy * e1[1] + dz * e1[2];
+            double w = dx * e2[0] + dy * e2[1] + dz * e2[2];
+            us[v] = u;
+            ws[v] = w;
+            rs[v] = Math.sqrt(u * u + w * w);
+            as[v] = Math.atan2(w, u);
+            int b = bin(as[v], bins);
+            lo[b] = Math.min(lo[b], rs[v]);
+            hi[b] = Math.max(hi[b], rs[v]);
+        }
+        double[] mid = new double[bins];
+        double longest = 0.0;
+        for (int b = 0; b < bins; b++) {
+            mid[b] = hi[b] >= lo[b] ? (lo[b] + hi[b]) / 2.0 : -1.0;
+            longest = Math.max(longest, mid[b]);
+        }
+        for (int b = 0; b < bins; b++) {
+            // a way round with no point of its own: its neighbours'
+            for (int k = 1; mid[b] < 0.0 && k < bins; k++) {
+                double a = mid[(b + k) % bins];
+                double c = mid[(b - k + bins) % bins];
+                mid[b] = a >= 0.0 && c >= 0.0 ? (a + c) / 2.0 : a >= 0.0 ? a : c;
+            }
+        }
+        double target = longest * LINK_ROUND;
+        for (int v = 0; v < n; v++) {
+            if (rs[v] < 1.0E-6) {
+                continue;
+            }
+            double k = Math.max(0.0, rs[v] - mid[bin(as[v], bins)] + target) / rs[v];
+            double u = us[v] * k;
+            double w = ws[v] * k;
+            double h = (p[v * 3] - cx) * e3[0] + (p[v * 3 + 1] - cy) * e3[1] + (p[v * 3 + 2] - cz) * e3[2];
+            p[v * 3] = (float) (cx + u * e1[0] + w * e2[0] + h * e3[0]);
+            p[v * 3 + 1] = (float) (cy + u * e1[1] + w * e2[1] + h * e3[1]);
+            p[v * 3 + 2] = (float) (cz + u * e1[2] + w * e2[2] + h * e3[2]);
+        }
+    }
+
+    /** The links already made round (their rest points), so another Shape of the same model leaves them. */
+    static final java.util.Set<float[]> ROUNDED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /** How wide a round link is: this share of its oval's long half-axis (its length down the chain kept, nearly). */
+    static final double LINK_ROUND = 0.9;
+
+    static int bin(double angle, int bins) {
+        int b = (int) Math.floor((angle + Math.PI) / (2.0 * Math.PI) * bins);
+        return Math.max(0, Math.min(bins - 1, b));
+    }
+
+    /** The unit axis along which a 3 x 3 spread {@code cov} is largest (square to {@code not}, if given): by power iteration. */
+    static double[] principal(double[] cov, double[] not) {
+        double[] v = not == null ? new double[] {1.0, 0.7, 0.3} : new double[] {-not[1], not[0] + 0.3, 0.5};
+        for (int it = 0; it < 60; it++) {
+            if (not != null) {
+                double d = v[0] * not[0] + v[1] * not[1] + v[2] * not[2];
+                v[0] -= d * not[0];
+                v[1] -= d * not[1];
+                v[2] -= d * not[2];
+            }
+            double[] w = {cov[0] * v[0] + cov[1] * v[1] + cov[2] * v[2], cov[3] * v[0] + cov[4] * v[1] + cov[5] * v[2],
+                cov[6] * v[0] + cov[7] * v[1] + cov[8] * v[2]};
+            double l = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+            if (l < 1.0E-12) {
+                break;
+            }
+            v = new double[] {w[0] / l, w[1] / l, w[2] / l};
+        }
+        if (not != null) {
+            double d = v[0] * not[0] + v[1] * not[1] + v[2] * not[2];
+            v[0] -= d * not[0];
+            v[1] -= d * not[1];
+            v[2] -= d * not[2];
+            double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            v[0] /= l;
+            v[1] /= l;
+            v[2] /= l;
+        }
+        return v;
+    }
+
     /** How far the arms' wings' feathers droop from behind toward the ground (1: halfway, at the arm held out level). */
-    static final float DROOP = 1.5F;
+    public static final float DROOP = 1.5F;
+    /**
+     * 4.8.4 (the owner: "they feel like sheets of paper"): flying, the feathers trail behind the arm, a little down (about 14 degrees with
+     * the arm held out level), as a bird's wing is held in flight; standing, they hang ({@link #DROOP}).
+     */
+    public static final float FLIGHT_DROOP = 0.25F;
 
     /**
      * The owner ("Do the wings and the tail of the phoenix. That's enough."): a human flying on the phoenix's wings (server/PhoenixMoves.fly)

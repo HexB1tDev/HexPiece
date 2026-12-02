@@ -1263,6 +1263,59 @@ public final class DragonTests {
         com.hexhaki.piece.dragon.DragonModel.Part bill = shape.bill < 0 ? null : m.parts[shape.bill];
         int billVertices = bill == null ? 0 : bill.vertices();
         com.hexhaki.piece.phoenix.PhoenixForm.Shape again = new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m);
+        // 4.8.4 (the owner, of the tails: "be, like, better circles"): every tail link round in its own plane (a second Shape leaves it
+        // as it is), and the wrist curls known (the arms' wings leave them out)
+        int links = 0;
+        int curls = 0;
+        double worst = 1.0;
+        double mean = 0.0;
+        for (int i = 0; i < m.parts.length; i++) {
+            curls += shape.wristCurl[i] ? 1 : 0;
+            if (!shape.link[i]) {
+                continue;
+            }
+            links++;
+            float[] lp = m.parts[i].pos;
+            int nv = m.parts[i].vertices();
+            double gx = 0;
+            double gy = 0;
+            double gz = 0;
+            for (int v = 0; v < nv; v++) {
+                gx += lp[v * 3];
+                gy += lp[v * 3 + 1];
+                gz += lp[v * 3 + 2];
+            }
+            gx /= nv;
+            gy /= nv;
+            gz /= nv;
+            double far = 0;
+            double[] at = null;
+            for (int v = 0; v < nv; v++) {
+                double d = Math.hypot(Math.hypot(lp[v * 3] - gx, lp[v * 3 + 1] - gy), lp[v * 3 + 2] - gz);
+                if (d > far) {
+                    far = d;
+                    at = new double[] {lp[v * 3] - gx, lp[v * 3 + 1] - gy, lp[v * 3 + 2] - gz};
+                }
+            }
+            // the outer edge as far out every way round: the farthest point a quarter turn round (in the ring's plane) as far as the farthest
+            double across = 0;
+            for (int v = 0; v < nv; v++) {
+                double dx = lp[v * 3] - gx;
+                double dy = lp[v * 3 + 1] - gy;
+                double dz = lp[v * 3 + 2] - gz;
+                double d = Math.hypot(Math.hypot(dx, dy), dz);
+                double cos = (dx * at[0] + dy * at[1] + dz * at[2]) / Math.max(1.0E-9, d * far);
+                if (Math.abs(cos) < 0.2) {
+                    across = Math.max(across, d);
+                }
+            }
+            worst = Math.min(worst, across / far);
+            mean += across / far;
+        }
+        mean /= Math.max(1, links);
+        Check.that(links >= 60 && worst > 0.75 && mean > 0.88, "the tails' links round (" + links + " links: on average " + mean
+            + " as wide as long, the narrowest " + worst + ")");
+        Check.that(curls == 2, "the two wrist curls known (" + curls + ")");
         Check.that(bill != null && faces2 == faces && lower >= 20 && lower < billVertices / 2 && shape.jaw.length == billVertices
             && again.bill == shape.bill && m.parts[shape.bill].vertices() == billVertices && shape.billTip >= 0 && shape.jawTip >= 0
             && shape.hingeZ > bill.pos[shape.jawTip * 3 + 2] + 0.5F, "the phoenix's bill split into two jaws (" + lower + " of "

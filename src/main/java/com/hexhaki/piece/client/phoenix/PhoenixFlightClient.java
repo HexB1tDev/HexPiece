@@ -127,8 +127,9 @@ public final class PhoenixFlightClient {
         if (data == null) {
             return;
         }
+        // 4.8.4: the head tipped back up by the clip's lean (client/phoenix/HeadAhead): it looks ahead, not at the floor
         layer(player).replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(FADE, Ease.INOUTQUAD),
-            new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE));
+            new HeadAhead(new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE)));
     }
 
     /** The player's flight layer, made once per player. */

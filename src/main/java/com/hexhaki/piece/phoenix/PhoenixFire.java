@@ -298,6 +298,17 @@ public final class PhoenixFire {
      * 3.7.0 (the owner: "it should also glow"): the phoenix's glow, soft cyan light round its body and along its wings ({@code points}:
      * eye-relative, {@code count} of them, each {@code size} across), clear at its edge: it never hides the body, only haloes it.
      */
+    /** 4.8.4 (the owner, of the tails: "they should glow more"): a soft gold glow round each of the tail's links, breathing. */
+    public static void links(FireMesh.Sink sink, double[] points, int count, double size, double ticks) {
+        for (int k = 0; k < count; k++) {
+            double pulse = 1.0 + 0.15 * Math.sin(ticks * 0.3 + k * 1.3);
+            FireMesh.shell(sink, points[k * 3], points[k * 3 + 1], points[k * 3 + 2], size * pulse, LINK_GLOW, 0.3, 0.05);
+        }
+    }
+
+    /** The tail links' glow (a warm gold). */
+    static final int LINK_GLOW = 0xFFC84A;
+
     public static void glow(FireMesh.Sink sink, double[] points, int count, double size, double ticks) {
         for (int k = 0; k < count; k++) {
             double pulse = 1.0 + 0.12 * Math.sin(ticks * 0.35 + k * 1.7);

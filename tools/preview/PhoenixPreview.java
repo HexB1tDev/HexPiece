@@ -56,6 +56,24 @@ public final class PhoenixPreview {
                 OLD_ARMS = true;
                 continue;
             }
+            if (args[i].startsWith("--frames=")) {
+                // 4.8.4: the human's flight posed by its own clip (tools/phoenix_flight_frames.py)
+                for (String line : java.nio.file.Files.readAllLines(new File(args[i].substring(9)).toPath())) {
+                    if (!line.isBlank()) {
+                        String[] tok = line.trim().split("\\s+");
+                        double[] f = new double[tok.length];
+                        for (int k = 0; k < tok.length; k++) {
+                            f[k] = Double.parseDouble(tok[k]);
+                        }
+                        FRAMES.add(f);
+                    }
+                }
+                continue;
+            }
+            if (args[i].startsWith("--droop=")) {
+                DROOP_SCALE = Float.parseFloat(args[i].substring(8));
+                continue;
+            }
             if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
@@ -94,6 +112,22 @@ public final class PhoenixPreview {
     }
 
     /** 3.7.2: where the human stand-in stands (a move scene moves it). */
+    /** 4.8.4: frames from tools/phoenix_flight_frames.py (--frames=): each the tick, the arms' and body's frames, the droops, the boxes. */
+    static final List<double[]> FRAMES = new ArrayList<>();
+    /** 4.8.4: --droop= scales the droop the frames give (to compare). */
+    static float DROOP_SCALE = 1.0F;
+
+    /** The frame nearest {@code ticks} (null: none loaded). */
+    static double[] frame(float ticks) {
+        double[] best = null;
+        for (double[] f : FRAMES) {
+            if (best == null || Math.abs(f[0] - ticks) < Math.abs(best[0] - ticks)) {
+                best = f;
+            }
+        }
+        return best;
+    }
+
     static double OX;
     static double OY;
     static double OZ;
@@ -568,6 +602,15 @@ public final class PhoenixPreview {
                 sc.tail = true;
                 sc.tailBack = state.equals("m-flightfast") ? 50.0F : 12.0F;
             }
+            case "m-fhover", "m-ffly", "m-ffast" -> {
+                // 4.8.4: the human's flight well under way (the wings and tail whole), posed by the clip (--frames=)
+                sc.human = true;
+                sc.wings = 1;
+                sc.held = 100000.0F;
+                sc.raise = 95.0;
+                sc.tail = true;
+                sc.tailBack = state.equals("m-ffast") ? 50.0F : state.equals("m-ffly") ? 30.0F : 12.0F;
+            }
             case "m-armwings" -> {
                 // 3.7.6: the arms become the wings (held 24 ticks, the arms out level), burning in and burning away
                 sc.human = true;
@@ -695,7 +738,7 @@ public final class PhoenixPreview {
             double lx = m[1] * my + m[2] * 0.6 + m[3];
             double ly = m[5] * my + m[6] * 0.6 + m[7];
             double lz = m[9] * my + m[10] * 0.6 + m[11];
-            double[] at = {OX - lx, OY + 1.5 - ly, OZ + lz};
+            double[] at = place(ticks, lx, ly, lz);
             sc.more.add((sink, e) -> com.hexhaki.piece.phoenix.PhoenixFire.front(sink, at[0] - e[0], at[1] - e[1], at[2] - e[2], 0.2, ticks, 41));
         }
         for (int i = 0; i < model.parts.length; i++) {
@@ -715,12 +758,35 @@ public final class PhoenixPreview {
                 double lx = m[0] * x + m[1] * y + m[2] * z + m[3];
                 double ly = m[4] * x + m[5] * y + m[6] * z + m[7];
                 double lz = m[8] * x + m[9] * y + m[10] * z + m[11];
-                pos[v * 3] = (float) (OX - lx);
-                pos[v * 3 + 1] = (float) (OY + 1.5 - ly);
-                pos[v * 3 + 2] = (float) (OZ + lz);
+                double[] at = place(ticks, lx, ly, lz);
+                pos[v * 3] = (float) at[0];
+                pos[v * 3 + 1] = (float) at[1];
+                pos[v * 3 + 2] = (float) at[2];
                 col[v * 4] = tint[0];
                 col[v * 4 + 1] = tint[1];
                 col[v * 4 + 2] = tint[2];
+            }
+            if (shape.link[i]) {
+                // 4.8.4, as the game: the links hot (toward white-gold) and a gold glow round every other one
+                for (int v = 0; v < part.vertices(); v++) {
+                    col[v * 4] = Math.min(1.0F, col[v * 4] * 0.35F + 0.75F);
+                    col[v * 4 + 1] = Math.min(1.0F, col[v * 4 + 1] * 0.35F + 0.62F);
+                    col[v * 4 + 2] = Math.min(1.0F, col[v * 4 + 2] * 0.35F + 0.3F);
+                }
+                if (shape.linkIndex[i] % 2 == 0) {
+                    double gx = 0;
+                    double gy = 0;
+                    double gz = 0;
+                    for (int v = 0; v < part.vertices(); v++) {
+                        gx += pos[v * 3];
+                        gy += pos[v * 3 + 1];
+                        gz += pos[v * 3 + 2];
+                    }
+                    int nv = part.vertices();
+                    double[] at = {gx / nv, gy / nv, gz / nv};
+                    sc.more.add((sink, e) -> com.hexhaki.piece.phoenix.PhoenixFire.links(sink, new double[] {at[0] - e[0], at[1] - e[1], at[2] - e[2]}, 1,
+                        0.5 * 0.27, ticks));
+                }
             }
             if (shown < 1.0F) {
                 ra.meshShown(part, pos, col, down, -rootY, 1.0F, length, shown);
@@ -728,6 +794,17 @@ public final class PhoenixPreview {
                 ra.mesh(part, pos, col);
             }
         }
+    }
+
+    /** A point of the body's frame (blocks: x the player's left, y down, z behind) in the world: the clip's frame, else the stand-in's. */
+    static double[] place(float ticks, double lx, double ly, double lz) {
+        double[] fr = frame(ticks);
+        if (fr == null) {
+            return new double[] {OX - lx, OY + 1.5 - ly, OZ + lz};
+        }
+        int b = 25;
+        return new double[] {OX + fr[b] * lx + fr[b + 1] * ly + fr[b + 2] * lz + fr[b + 3], OY + fr[b + 4] * lx + fr[b + 5] * ly + fr[b + 6] * lz + fr[b + 7],
+            OZ + fr[b + 8] * lx + fr[b + 9] * ly + fr[b + 10] * lz + fr[b + 11]};
     }
 
     static BufferedImage render(String shot) {
@@ -855,7 +932,12 @@ public final class PhoenixPreview {
         if (sc != null) {
             if (sc.human) {
                 boolean gone = sc.wings >= 0 && (sc.held > 0.0F ? PhoenixForm.armHidden(ticks, sc.held) : sc.wingsSize > 0.35F);
-                ra.human(sc.raise, gone, false, false, false);
+                double[] fr = frame(ticks);
+                if (fr != null) {
+                    ra.boxes(fr, gone);
+                } else {
+                    ra.human(sc.raise, gone, false, false, false);
+                }
             }
             if (sc.dummy) {
                 ra.figure(sc.dx, sc.dy, sc.dz);
@@ -912,6 +994,11 @@ public final class PhoenixPreview {
             DragonPose wp = new DragonPose(model);
             PhoenixForm.Motion wm = new PhoenixForm.Motion();
             wm.form = 0.0F;
+            // 4.8.4: -Dwm.spread= / -Dwm.glide= (to compare the wings' own pose on the arms)
+            wm.spread = Float.parseFloat(System.getProperty("wm.spread", "0"));
+            // 4.8.4, as the game: the wings in the phoenix's soaring spread
+            wm.form = Float.parseFloat(System.getProperty("wm.form", "1"));
+            wm.glide = Float.parseFloat(System.getProperty("wm.glide", "1"));
             PhoenixForm.pose(model, shape, wp, wm, ticks / 20.0F * PhoenixForm.beatRate(wm), ticks / 20.0F);
             float[] arm = new float[12];
             double r = Math.toRadians(sc.raise);
@@ -922,8 +1009,22 @@ public final class PhoenixPreview {
                 double[] q = {sgn * Math.cos(r), Math.sin(r), 0};
                 double[] xa = side == 0 ? q : new double[] {-q[0], -q[1], -q[2]};
                 double[] o = {OX + sgn * 0.375, OY + 1.375, OZ};
+                double[] zz = {0, 0, 1};
+                float downX = (float) -xa[1];
+                float downZ = 0.0F;
+                double[] fr = frame(ticks);
+                if (fr != null) {
+                    // 4.8.4: the arm's own frame as the clip poses it (side 0 the left arm, as PhoenixFx: f_102812_)
+                    int b = 1 + side * 12;
+                    o = new double[] {OX + fr[b + 3], OY + fr[b + 7], OZ + fr[b + 11]};
+                    xa = new double[] {fr[b], fr[b + 4], fr[b + 8]};
+                    d = new double[] {fr[b + 1], fr[b + 5], fr[b + 9]};
+                    zz = new double[] {fr[b + 2], fr[b + 6], fr[b + 10]};
+                    downX = (float) fr[37 + side * 2] * DROOP_SCALE;
+                    downZ = (float) fr[38 + side * 2] * DROOP_SCALE;
+                }
                 // the world's down in the arm's frame (x across, z behind)
-                PhoenixForm.armWing(wp, shape, side, 0.27F, (float) -xa[1], 0.0F, arm);
+                PhoenixForm.armWing(wp, shape, side, 0.27F, downX, downZ, fr != null ? PhoenixForm.FLIGHT_DROOP : PhoenixForm.DROOP, arm);
                 int root = shape.wing[side][0];
                 int tipBone = shape.wing[side][4];
                 float rootX = wp.global[root * 12 + 3];
@@ -932,8 +1033,8 @@ public final class PhoenixPreview {
                 float span = side == 0 ? -1.0F : 1.0F;
                 float length = Math.max(1.0F, Math.abs(wp.global[tipBone * 12 + 3] - rootX) * 1.25F);
                 // the arm burning (as the whole change's), the burning edge of the wing taking shape
-                double[] hand = {o[0] + xa[0] * 0.0625 * (side == 0 ? 1 : -1) + d[0] * 0.625, o[1] + xa[1] * 0.0625 * (side == 0 ? 1 : -1) + d[1] * 0.625,
-                    o[2] + d[2] * 0.625};
+                double ac = 0.0625 * (side == 0 ? 1 : -1);
+                double[] hand = {o[0] + xa[0] * ac + d[0] * 0.625, o[1] + xa[1] * ac + d[1] * 0.625, o[2] + xa[2] * ac + d[2] * 0.625};
                 double[] top = {o[0] - d[0] * 0.125, o[1] - d[1] * 0.125, o[2] - d[2] * 0.125};
                 int sd = side;
                 float tk = ticks;
@@ -948,7 +1049,8 @@ public final class PhoenixPreview {
                         double lx = arm[0] * mx + arm[1] * rootY + arm[2] * mz + arm[3];
                         double ly = arm[4] * mx + arm[5] * rootY + arm[6] * mz + arm[7];
                         double lz = arm[8] * mx + arm[9] * rootY + arm[10] * mz + arm[11];
-                        double[] at = {o[0] + xa[0] * lx + d[0] * ly, o[1] + xa[1] * lx + d[1] * ly, o[2] + xa[2] * lx + d[2] * ly + lz};
+                        double[] at = {o[0] + xa[0] * lx + d[0] * ly + zz[0] * lz, o[1] + xa[1] * lx + d[1] * ly + zz[1] * lz,
+                            o[2] + xa[2] * lx + d[2] * ly + zz[2] * lz};
                         double size = 0.2 - 0.05 * k;
                         int kk = k;
                         sc.more.add((sink, e) -> com.hexhaki.piece.phoenix.PhoenixFire.front(sink, at[0] - e[0], at[1] - e[1], at[2] - e[2], size, tk,
@@ -959,7 +1061,7 @@ public final class PhoenixPreview {
                     continue;
                 }
                 for (int i = 0; i < model.parts.length; i++) {
-                    if (shape.wingSide[i] != side) {
+                    if (shape.wingSide[i] != side || shape.wristCurl[i]) {
                         continue;
                     }
                     DragonModel.Part part = model.parts[i];
@@ -995,9 +1097,9 @@ public final class PhoenixPreview {
                         double lx = arm[0] * mx + arm[1] * my + arm[2] * mz + arm[3];
                         double ly = arm[4] * mx + arm[5] * my + arm[6] * mz + arm[7];
                         double lz = arm[8] * mx + arm[9] * my + arm[10] * mz + arm[11];
-                        pos[v * 3] = (float) (o[0] + xa[0] * lx + d[0] * ly);
-                        pos[v * 3 + 1] = (float) (o[1] + xa[1] * lx + d[1] * ly);
-                        pos[v * 3 + 2] = (float) (o[2] + xa[2] * lx + d[2] * ly + lz);
+                        pos[v * 3] = (float) (o[0] + xa[0] * lx + d[0] * ly + zz[0] * lz);
+                        pos[v * 3 + 1] = (float) (o[1] + xa[1] * lx + d[1] * ly + zz[1] * lz);
+                        pos[v * 3 + 2] = (float) (o[2] + xa[2] * lx + d[2] * ly + zz[2] * lz);
                         col[v * 4] = tint[0] * (paint == null ? 1.0F : paint[v * 3]);
                         col[v * 4 + 1] = tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
                         col[v * 4 + 2] = tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
@@ -1192,6 +1294,30 @@ public final class PhoenixPreview {
                 for (int[] face : f) {
                     tri(c[face[0]], c[face[1]], c[face[2]], null, null, 0xD9A77E);
                     tri(c[face[0]], c[face[2]], c[face[3]], null, null, 0xD9A77E);
+                }
+            }
+        }
+
+        /** 4.8.4: the figure's boxes as the clip poses it (tools/phoenix_flight_frames.py), the arms left out when they are the wings. */
+        void boxes(double[] fr, boolean noArms) {
+            int[] colours = {0xD9A77E, 0x3D8BC4, 0xD9A77E, 0xD9A77E, 0x3A4A7A, 0x3A4A7A};
+            int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+            float[] shade = {0.8F, 0.8F, 0.6F, 0.6F, 1.0F, 0.5F};
+            int n = (int) fr[41];
+            for (int k = 0; k < n; k++) {
+                int b = 42 + k * 25;
+                int part = (int) fr[b];
+                if (noArms && (part == 2 || part == 3)) {
+                    continue;
+                }
+                double[][] c = new double[8][];
+                for (int j = 0; j < 8; j++) {
+                    c[j] = new double[] {OX + fr[b + 1 + j * 3], OY + fr[b + 2 + j * 3], OZ + fr[b + 3 + j * 3]};
+                }
+                for (int f = 0; f < 6; f++) {
+                    int col = scale(colours[part], shade[f]);
+                    tri(c[faces[f][0]], c[faces[f][1]], c[faces[f][2]], null, null, col);
+                    tri(c[faces[f][0]], c[faces[f][2]], c[faces[f][3]], null, null, col);
                 }
             }
         }

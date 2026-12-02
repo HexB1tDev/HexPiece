@@ -1218,10 +1218,28 @@ DONE, 4.8.3 (the owner, section 15: "from now on, you can start posting updates"
 - Section 21, Armament Haki with a weapon: HakiServerController.toggleArmament's animate("armament_activate") goes through
   server/HakiCoat.clip (PiecePatch.armamentClip): nothing played with a katana, mace, gun, sword or axe in the main hand.
 
-OPEN (in order): sections 17 to 20 of owner-requests-4.8.2.md: the Phoenix's hover and flight redone and its tails (18, 19), the
+DONE, 4.8.4 (owner sections 18 and 19, the Phoenix's human flight and its tails):
+- The arm wings (PhoenixFx.armWings, every human move) posed in the phoenix's soaring spread (mo.form 1, mo.glide 1: its "soar" take),
+  never its human-shaped pose (form 0: the hand and primaries hanging, an arch over the arm); flying, FLIGHT_DROOP 0.25 (the feathers
+  trailing behind, a little down), standing DROOP 1.5 as before (PhoenixForm.armWing's droop argument); the wrist curls (Shape.wristCurl)
+  left out of the arm wings (a horn on a human's arm).
+- tools/phoenix_anims.py flight: every loop a bird's beat (the downstroke quick, "inquad", down and forward with the wings straight; the
+  recovery slower, swept back and folded): hover 20 ticks, cruise 16 (leant 40), fast 14 (leant 66), glide 40 (leant 36).
+- client/phoenix/HeadAhead wraps each flight clip (PhoenixFlightClient.play): the head's pitch plus the clip's body pitch at that moment
+  (the look kept, a level look looks ahead). Five playerAnimator members allowlisted [lib] from its source (IAnimation, Vec3f).
+- The tail: its swing eased (PhoenixFx.tailSpeed, TAIL_EASE 3 a second: it followed each tick's step, which jumps at take-off: the
+  jitter); the links (Shape.link: "Tail N · closed flame oval NN") made round in their own plane at Shape creation (PhoenixForm.round:
+  the ring's centre line carried to a circle, the tube kept; once per model), burning hotter (TAIL_LINK_HEAT 0.75) with a gold glow
+  round every other one (PhoenixFire.links). DragonTests checks them round.
+- Previews: tools/phoenix_flight_frames.py poses the figure by a clip (sword_rig's chain) for PhoenixPreview's m-fhover/m-ffly/m-ffast
+  (--frames=, the figure's boxes and the arm and body frames as the game's). GIFs sent.
+
+OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the
 Itsumade's ring small and close round the head (20), the mace's M2 (20: two hands at the handle's base charging, the legs free, the
 Conqueror's sounds, a tap throwing less far, a great dust cloud and lightning up into the sky at the crash), the katanas' right click
-(17: the held quick draw; the big cut only Yoru's). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+(17: the held quick draw; the big cut only Yoru's), Buzz Cut Mochi (22: the one struck in front of the ball, hurt by the blocks it
+is smashed through, the awakened one's Conqueror's lightning, a far bigger explosion, a boom and a great shake where it lands, a leaner
+conical mace). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
