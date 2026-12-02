@@ -160,6 +160,33 @@ public final class PhoenixStrike {
     }
 
     /**
+     * The dive seen from its own eye at (x, y, z) diving (wx, wy, wz) (unit), {@code ticks} into it (first person: no sheath round the
+     * eye): streaks of cyan and gold fire racing back past the edges of the view, white crescents bursting ahead, a bow shock far enough
+     * ahead to be seen through.
+     */
+    public static void diveRush(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double ticks, int seed) {
+        FireMesh.basis(wx, wy, wz, B);
+        for (int k = 0; k < 12; k++) {
+            double life = 3.0;
+            double t = ((ticks + k * 0.25) % life) / life;
+            double a = FireMesh.rand(seed + (int) ((ticks + k * 0.25) / life) * 13, k) * Math.PI * 2.0;
+            double out = 1.8 + 1.6 * FireMesh.rand(seed, k + 30);
+            double ahead = 7.0 - 10.0 * t;
+            FireMesh.streak(sink, x + wx * ahead + (B[0] * Math.cos(a) + B[3] * Math.sin(a)) * out,
+                y + wy * ahead + (B[1] * Math.cos(a) + B[4] * Math.sin(a)) * out, z + wz * ahead + (B[2] * Math.cos(a) + B[5] * Math.sin(a)) * out,
+                -wx, -wy, -wz, 3.0, 0.08, k % 3 == 0 ? GOLD : k % 3 == 1 ? WHITE : CYAN, 0.9 * Math.min(1.0, (1.0 - t) * 3.0));
+        }
+        for (int k = 0; k < 2; k++) {
+            double life = 5.0;
+            double t = ((ticks + k * 2.5) % life) / life;
+            double ahead = 6.0 - 4.0 * t;
+            FireMesh.arc(sink, x + wx * ahead, y + wy * ahead, z + wz * ahead, wx, wy, wz, 2.2 + 1.8 * t, 0.35, ticks * 0.6 + k * 2.1, 3.6, -0.8 * t,
+                k == 0 ? WHITE : GOLD, 0.7 * (1.0 - t));
+        }
+        FireMesh.shell(sink, x + wx * 7.0, y + wy * 7.0, z + wz * 7.0, 1.6, CYAN, 0.0, 0.35);
+    }
+
+    /**
      * The trail of the dive from where it began (ax, ay, az) to its head (bx, by, bz), {@code fade} of it still burning, {@code ticks} its
      * clock: a tube of fire thin at the top and thick at the head (white at its heart, cyan, a gold skin), wobbling, flame puffs along it
      * burning down from the head.

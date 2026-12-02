@@ -1172,7 +1172,15 @@ Phoenix Brand is the dive).
 
 The owner, of the GIFs of the Phoenix Brand and the Phoenix Cannon: "Looks good to me".
 
-OPEN (in order): the owner's word on the rest of the reworked Phoenix kit and on the new model in game (none of it seen in game). The owner's word on the
+DONE, the owner's section 13, first person (the Phoenix): nothing closes round one's own eye any more (PhoenixMoveFx.selfFirst): no sheath
+round the one dashing (Fujiazami, Hawk Rush), no flare round the chest, the dive seen as its rush past the view (PhoenixStrike.diveRush,
+its trail ending behind the eye), no blast or pillar round the eye at its impact (its flash and rings only); Bluebird's ball held under the
+middle of the view (it hid the crosshair), the Phoenix Cannon's shot leaving from where its orb was (under the view, PhoenixMoveFx.
+FIRST_FROM). The human's first-person hand moves re-timed to the faster clips (style/HandMoves PHOENIX_FUJI, PHOENIX_TALON,
+PHOENIX_INFERNO; HandPreview).
+
+OPEN (in order): the Itsumade's new form moves (owner-requests section 13: Ill Omen Swarm, Death's Plunge, Calamity Sweep, Ill Omen
+Rebirth). The owner's word on the rest of the reworked Phoenix kit and on the new model in game (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach

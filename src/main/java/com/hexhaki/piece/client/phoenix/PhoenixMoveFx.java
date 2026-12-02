@@ -79,6 +79,8 @@ final class PhoenixMoveFx {
     }
 
     static final List<Fx> FX = new ArrayList<>();
+    /** After 4.8.2: where one's own cannon's shot leaves in first person (x, y, z; [3] 1 when set for the message being taken). */
+    static final double[] FIRST_FROM = new double[4];
     static final Map<Integer, Act> ACTS = new HashMap<>();
     static final Map<Integer, Wings> WINGS = new HashMap<>();
 
@@ -202,6 +204,18 @@ final class PhoenixMoveFx {
                 if (m.kind() == PhoenixMoves.CANNON && phase == PhoenixMoves.CANNON_CHARGE) {
                     PhoenixBreath.charge(m.user(), true);
                 }
+                // after 4.8.2, one's own Phoenix Cannon in first person: its shot drawn from under the middle of the view (where its orb was),
+                // not from the beak above the eye
+                if (m.kind() == PhoenixMoves.CANNON && phase == PhoenixMoves.CANNON_FIRE) {
+                    net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.m_91087_();
+                    if (mc.f_91073_ != null && mc.f_91073_.m_6815_(m.user()) instanceof net.minecraft.world.entity.player.Player p && selfFirst(p)) {
+                        double[] b = PhoenixBreath.beak(p, 1.0F);
+                        FIRST_FROM[0] = b[0] + b[3] * 0.5;
+                        FIRST_FROM[1] = b[1] + b[4] * 0.5;
+                        FIRST_FROM[2] = b[2] + b[5] * 0.5;
+                        FIRST_FROM[3] = 1.0;
+                    }
+                }
                 // after 4.8.2: a brand told again (more keys on it, or burst): the one drawn on that foe replaced
                 if (m.kind() == PhoenixMoves.BRAND) {
                     FX.removeIf(f -> f.kind == PhoenixMoves.BRAND && f.id == m.id() && f.phase == 0);
@@ -221,6 +235,12 @@ final class PhoenixMoveFx {
                 f.bird = m.by() > 0.5F;
                 f.ticks = m.ticks();
                 f.size = m.size();
+                if (FIRST_FROM[3] > 0.0) {
+                    f.x = FIRST_FROM[0];
+                    f.y = FIRST_FROM[1];
+                    f.z = FIRST_FROM[2];
+                    FIRST_FROM[3] = 0.0;
+                }
                 FX.add(f);
             }
         }
@@ -322,6 +342,16 @@ final class PhoenixMoveFx {
         return 0.0F;
     }
 
+    /**
+     * After 4.8.2 (the owner: "double check first person, make sure everything is in order"): whether {@code user} is this client's own
+     * player seen in first person: what would close round the eye (a sheath of fire round the one moving, a flash round its chest, its
+     * own pillar of fire) is left out for it, and what leaves from its beak or hands leaves from under the middle of the view.
+     */
+    static boolean selfFirst(Entity user) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.m_91087_();
+        return user != null && user == mc.f_91074_ && mc.f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON;
+    }
+
     /** Every effect under way, eye-relative ({@code cam} the camera), {@code partial} into the tick. */
     static void draw(FireMesh.Sink sink, ClientLevel level, Vec3 cam, float partial) {
         float now = PhoenixFx.clock + partial;
@@ -339,13 +369,13 @@ final class PhoenixMoveFx {
                 user.f_19792_ + (user.m_20189_() - user.f_19792_) * partial - cam.f_82481_);
             double big = f.bird ? 2.0 : 1.0;
             switch (f.kind) {
-                case PhoenixMoves.FUJI -> fuji(sink, f, age, x, y, z, at, big);
+                case PhoenixMoves.FUJI -> fuji(sink, f, age, x, y, z, selfFirst(user) ? null : at, big);
                 case PhoenixMoves.TALON -> talon(sink, f, age, x, y, z, at, user, partial);
-                case PhoenixMoves.HAWK -> hawk(sink, f, age, x, y, z, at, level);
+                case PhoenixMoves.HAWK -> hawk(sink, f, age, x, y, z, selfFirst(user) ? null : at, level);
                 case PhoenixMoves.INFERNO -> inferno(sink, f, age, x, y, z, at);
                 case PhoenixMoves.BLUE -> blue(sink, f, age, x, y, z, user, partial, cam);
                 case PhoenixMoves.BRAND -> brand(sink, f, age, x, y, z, level, partial, cam);
-                case PhoenixMoves.DIVE -> dive(sink, f, age, x, y, z, at, cam);
+                case PhoenixMoves.DIVE -> dive(sink, f, age, x, y, z, at, cam, selfFirst(user));
                 case PhoenixMoves.CANNON -> cannon(sink, f, age, x, y, z, user, partial, cam);
                 default -> {
                 }
@@ -488,6 +518,10 @@ final class PhoenixMoveFx {
                     PhoenixMoveArt.fujiCharge(sink, cx, cy - 0.4, cz, age, 2.4, f.id);
                     double orb = Math.min(1.0, age / 24.0);
                     PhoenixMoveArt.blueBall(sink, cx + look.f_82479_ * 2.6, cy + 0.8, cz + look.f_82481_ * 2.6, 0.6 + 1.6 * orb, age, f.id);
+                } else if (selfFirst(user)) {
+                    // after 4.8.2, in first person: held out under the middle of the view (it hid the crosshair 1.2 ahead of the eye)
+                    PhoenixMoveArt.blueBall(sink, cx + look.f_82479_ * 2.4, cy + look.f_82480_ * 2.4 - 0.35, cz + look.f_82481_ * 2.4,
+                        PhoenixMoveArt.blueSize(age) * 0.8, age, f.id);
                 } else {
                     PhoenixMoveArt.blueBall(sink, cx + look.f_82479_ * 1.2, cy + look.f_82480_ * 1.2, cz + look.f_82481_ * 1.2,
                         PhoenixMoveArt.blueSize(age), age, f.id);
@@ -515,16 +549,16 @@ final class PhoenixMoveFx {
      * (the meteor round it, its trail from where it began, the mark where it will strike) and its trail left fading, the impact (its
      * rings, its blast and its pillar of fire). {@code at} the user's feet (eye-relative), or null.
      */
-    static void dive(FireMesh.Sink sink, Fx f, float age, double x, double y, double z, Vec3 at, Vec3 cam) {
+    static void dive(FireMesh.Sink sink, Fx f, float age, double x, double y, double z, Vec3 at, Vec3 cam, boolean first) {
         switch (f.phase) {
             case PhoenixMoves.DIVE_UP -> {
                 PhoenixStrike.diveRise(sink, x, y, z, age, f.id);
-                if (f.on && at != null && age < PhoenixStrike.DIVE_RISE) {
+                if (f.on && at != null && age < PhoenixStrike.DIVE_RISE && !first) {
                     PhoenixMoveArt.fujiSheath(sink, at.f_82479_, at.f_82480_ + 1.6, at.f_82481_, 0.0, 1.0, 0.0, age, 1.8, f.id);
                 }
             }
             case PhoenixMoves.DIVE_TOP -> {
-                if (at != null && f.on) {
+                if (at != null && f.on && !first) {
                     PhoenixStrike.diveTop(sink, at.f_82479_, at.f_82480_ + 1.6, at.f_82481_, age, f.id);
                 }
             }
@@ -542,10 +576,14 @@ final class PhoenixMoveFx {
                         double wy = ty - hy;
                         double wz = tz - hz;
                         double l = Math.sqrt(wx * wx + wy * wy + wz * wz);
-                        if (l > 1.0E-3) {
+                        if (l > 1.0E-3 && first) {
+                            // in first person: the rush of the dive round the view (no sheath round the eye), the trail ending behind it
+                            PhoenixStrike.diveRush(sink, hx, hy, hz, wx / l, wy / l, wz / l, age, f.id);
+                            PhoenixStrike.diveTrail(sink, x, y + 1.6, z, hx - wx / l * 3.0, hy - wy / l * 3.0, hz - wz / l * 3.0, 1.0, age, f.id);
+                        } else if (l > 1.0E-3) {
                             PhoenixStrike.diveMeteor(sink, hx, hy, hz, wx / l, wy / l, wz / l, age, f.id);
+                            PhoenixStrike.diveTrail(sink, x, y + 1.6, z, hx, hy, hz, 1.0, age, f.id);
                         }
-                        PhoenixStrike.diveTrail(sink, x, y + 1.6, z, hx, hy, hz, 1.0, age, f.id);
                     }
                 } else {
                     double fade = Math.max(0.0, 1.0 - (age - f.ended) / PhoenixStrike.DIVE_TRAIL);
@@ -554,8 +592,11 @@ final class PhoenixMoveFx {
             }
             default -> {
                 PhoenixStrike.diveRings(sink, x, y, z, age, f.size);
-                PhoenixMoveArt.blueBoom(sink, x, y + 1.0, z, age, f.size, f.id);
-                PhoenixStrike.divePillar(sink, x, y, z, age, f.id);
+                if (!first) {
+                    // (in first person the eye is in the heart of it: its flash and its rings only, no fire round the eye)
+                    PhoenixMoveArt.blueBoom(sink, x, y + 1.0, z, age, f.size, f.id);
+                    PhoenixStrike.divePillar(sink, x, y, z, age, f.id);
+                }
             }
         }
     }

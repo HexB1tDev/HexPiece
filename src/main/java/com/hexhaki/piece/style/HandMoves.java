@@ -106,6 +106,18 @@ public final class HandMoves {
     static final double[][] PALM_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.06, -0.12, -0.2, -30, 6, 0}, {40, -0.05, -0.13, -0.2, -32, 4, 0},
         {52, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH = {{0, 0, 0, 0, 0, 0, 0}, {6, -0.1, -0.04, -0.28, -22, 8, 0}};
+    /**
+     * After 4.8.2 (the owner: "double check first person"), the Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn
+     * back with the arms as it coils (4) and through the dash, flung forward and up after the one thrown (13), let down; Talon Slam's
+     * dipped with the crouch (3), up with the leap (6) held through the raised leg, slammed down with it (21), let down; Phoenix Inferno's
+     * braced out to the side through the kicks (4 to 33), up with the backflip, down as it lands (45).
+     */
+    static final double[][] PHOENIX_FUJI = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {11, 0.11, 0.02, 0.09, -7, -13, -11},
+        {13, -0.18, 0.14, -0.4, 18, 12, 0}, {17, -0.16, 0.12, -0.36, 15, 10, 0}, {27, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PHOENIX_TALON = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.06, 0.06, -10, 0, 0}, {6, 0.04, 0.3, -0.02, 45, 0, 0},
+        {16, 0.04, 0.32, -0.02, 48, 0, 0}, {21, -0.04, -0.22, -0.26, -34, 0, 0}, {27, -0.04, -0.2, -0.24, -30, 0, 0}, {36, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PHOENIX_INFERNO = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.18, 0.02, -0.06, 0, -24, -16}, {33, 0.19, 0.03, -0.06, 0, -26, -17},
+        {35, 0.04, 0.3, -0.02, 45, 0, 0}, {43, 0.04, 0.3, -0.02, 45, 0, 0}, {45, -0.04, -0.2, -0.24, -30, 0, 0}, {51, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH_END = {{0, -0.1, -0.04, -0.28, -22, 8, 0}, {3, 0.2, 0.16, -0.1, 20, -20, -20}, {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] THRUST = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.05, -0.04, 0.06, 0, 0, 0}, {5, -0.15, 0.05, -0.4, 8, 10, 0}};
     static final double[][] GATHER_LEG = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.1, 0.01, 0.04, -7, 0, 0}};
@@ -212,11 +224,11 @@ public final class HandMoves {
             case "mochi_power_1", "mochi_power_2" -> new Move(POINT, 0);
             // 3.7.2: the Phoenix's: Fujiazami's dash (the hand swept back with the arms, flung out with the throw), Talon Slam's leap
             // and its slam down (tools/phoenix_anims.py)
-            case "phoenix_fuji" -> new Move(PUSH, 0.8);
-            case "phoenix_talon" -> new Move(UP_DOWN, 0);
+            case "phoenix_fuji" -> new Move(PHOENIX_FUJI, 0.5);
+            case "phoenix_talon" -> new Move(PHOENIX_TALON, 0);
             case "phoenix_glide" -> new Move(RAISED, 0); // 4.8.2: flying as a human, the arms spread as wings
             // 3.7.3: Phoenix Inferno (the hands braced out for the kicks), Bluebird (the hands cupped round the ball, then thrust out)
-            case "phoenix_inferno" -> new Move(DOWN, 0);
+            case "phoenix_inferno" -> new Move(PHOENIX_INFERNO, 0);
             case "phoenix_bluebird" -> new Move(DEEP, 1.2);
             case "phoenix_bluebird_throw" -> new Move(PUSH, 0.4);
             // 3.9.8: the Itsumade's moves as a human (tools/itsu_anims.py): the glare (the fist clenched and drawn in, trembling, then

@@ -179,3 +179,15 @@ dive path dragged down with it) and the B "Phoenix Cannon" (a compact white-hot 
 it pierces through every foe in a line, then detonates at the end in a huge blast).
 
 Then, of the GIFs of the Phoenix Brand and the Phoenix Cannon: "Looks good to me".
+
+## 13. First person, and the Itsumade's transformed moves (verbatim)
+
+"double check first person, make sure everything is in order, do the same for the transformed state of Itsumaki, create ability
+replacements like you did to Phoenix."
+Asked which replacements (options offered), they chose for the Itsumade's form: X "Ill Omen Swarm" (Devil Embers made better: ember
+wisps that curve and home in on foes in a swarm, each bursting in black flame, the bursts chaining between foes close together), C
+"Death's Plunge" (it swoops on the one looked at like a bird of prey, seizes them in its jaws, carries them high into the sky and hurls
+them down into the ground in an eruption of black fire: bleeding, broken bones), V "Calamity Sweep" (Yokai Beam made better: once it
+fires it can be steered slowly across the ground, carving a line of eruptions and black fire, ending in the great explosion), and a new
+B "Ill Omen Rebirth" (it sheds its burning skin in a nova of black fire that throws everyone back, and regenerates its wounds: the
+Gorosei's regeneration).
