@@ -860,7 +860,8 @@ def write(move):
         move.beats = [aggress(beat, move.name) for beat in move.beats]
         move.description = "(Saber: more aggressive) " + move.description
     move.profile = PROFILE
-    move.name = move.name + PROFILE.suffix
+    if not getattr(move, "keep_name", False):
+        move.name = move.name + PROFILE.suffix
     move.noto = sorted((beat.tick, beat.noto) for beat in move.beats if getattr(beat, "noto", None) is not None)
     move.design_ticks = sorted(beat.tick for beat in move.beats)
     MOVES[move.name] = move
@@ -2498,6 +2499,65 @@ def java_npc_poses():
         handle.write("\n".join(out) + "\n")
 
 
+def _edge(blade, edge):
+    """The edge made square to the blade (what of it lies along the blade taken away)."""
+    bv = np.array(blade, float)
+    bv = bv / np.linalg.norm(bv)
+    ev = np.array(edge, float)
+    ev = ev - bv * float(ev @ bv)
+    return tuple(ev / np.linalg.norm(ev))
+
+
+def thunder_bagua():
+    """After 4.8.2 (the owner, of the mace with Armament Haki: "M2, becomes THUNDER BAGUA (search for gifs from kaido, of that
+    move), massive damage the more you hold it, causes the entity to be projected horizontally"): Kaido's Raimei Hakke, his club
+    in both hands. The client plays these for the mace's charge and release with Armament on (client/sword/SwordClient: the name
+    "_haki"); server/SwordServer.thunderBagua does the dash, the blow and the throw.
+      sword_charge_mace_haki   held: the club cocked low behind the right hip in both hands, the hips wound far round to the
+                               right, crouched wide, the left foot forward, the weight trembling as it gathers (a loop)
+      sword_release_mace_haki  the dash (the body thrown forward, the club still back), the club whipped round from behind through
+                               the front at the chest in one huge horizontal swing and on round up over the left shoulder, held
+                               there a moment, then home
+    """
+    cocked = held(H(7.4, 8.4, -2.2), D(0.5, -0.3, -0.81), D(*_edge((0.5, -0.3, -0.81), (0.8, 0.0, 0.55))))
+    shake = held(H(7.5, 8.8, -2.5), D(0.52, -0.33, -0.79), D(*_edge((0.52, -0.33, -0.79), (0.8, 0.0, 0.55))))
+    wound = {"yaw": -38, "bend": 12, "y": -0.14}
+    stance_legs = {"rightLeg": leg(16, 6, 30), "leftLeg": leg(-30, -6, 44)}
+    # the free hand thrust out at what it will strike (the club is in the right: Kaido swings it one-handed as often as not)
+    aim = {"pitch": -78.0, "yaw": 14.0, "roll": -6.0, "bend": -8.0}
+    m = Move("sword_charge_mace_haki", 24, [
+        stance_beat(0, "linear"),
+        b(4, "outsine", cocked, aim, wound, stance_legs, {}),
+        b(14, "inoutsine", shake, aim, dict(wound, bend=15, y=-0.17), stance_legs, {}),
+        b(24, "inoutsine", cocked, aim, wound, stance_legs, {}),
+    ], "Mace with Armament Haki: Thunder Bagua held: the club cocked low behind the right hip, the free hand thrust out at the foe, "
+       "the hips wound round to the right, crouched wide, gathering (held until release).", loop=4)
+    m.keep_name = True
+    write(m)
+    dash_body = {"yaw": -34, "bend": 26, "y": -0.16, "z": -0.35}
+    run_legs = {"rightLeg": leg(-40, 4, 50), "leftLeg": leg(36, -4, 20)}
+    round_blade = (0.85, 0.05, -0.5)
+    hit_blade = (-0.35, 0.05, 0.94)
+    over_blade = (-0.92, 0.12, -0.25)
+    m = Move("sword_release_mace_haki", 18, [
+        b(0, "linear", cocked, aim, wound, stance_legs, {}),
+        b(2, "insine", held(H(7.2, 8.2, -1.8), D(0.5, -0.3, -0.81), D(*_edge((0.5, -0.3, -0.81), (0.8, 0.0, 0.55)))), aim,
+          dash_body, run_legs, {}),
+        b(5, "insine", held(H(7.6, 6.2, 3.4), D(*round_blade), D(*_edge(round_blade, (0.5, 0.0, 0.85)))), L_OUT,
+          {"yaw": -16, "bend": 20, "y": -0.16, "z": -0.42}, LEGS_LUNGE, {}),
+        b(6, "outexpo", held(H(3.0, 5.4, 8.0), D(*hit_blade), D(*_edge(hit_blade, (-0.94, 0.0, -0.35)))), L_OUT,
+          {"yaw": 22, "bend": 16, "y": -0.18, "z": -0.5}, LEGS_LUNGE_WIDE, {}),
+        direct(b(9, "outsine", held(H(0.2, 5.0, 6.2), D(*over_blade), D(*_edge(over_blade, (-0.5, -0.1, 0.85)))), L_LUNGE,
+          {"yaw": 48, "bend": 10, "y": -0.16, "z": -0.46}, LEGS_LUNGE_WIDE, {})),
+        b(11, "linear", held(H(0.0, 4.8, 6.0), D(*over_blade), D(*_edge(over_blade, (-0.5, -0.1, 0.85)))), L_LUNGE,
+          {"yaw": 50, "bend": 10, "y": -0.16, "z": -0.46}, LEGS_LUNGE_WIDE, {}),
+        stance_beat(18, body={"yaw": -6, "bend": 2, "z": -0.3}),
+    ], "Mace with Armament Haki: Thunder Bagua released: a dash, the club whipped round from behind in one huge horizontal swing "
+       "through the front and on round to the left, the free arm flung out against it.", cuts=((5, 8),))
+    m.keep_name = True
+    write(m)
+
+
 def build():
     """The moves: the katanas' one set, which every blade plays (2.3.2, the owner: "Just apply the same fix to every single one.
     Just copy. They're all the same."), and Yoru's own draw, sheathing and draw into the charge (off its back and onto it: a draw
@@ -2523,6 +2583,7 @@ def build():
     MACING = True
     moves(False)
     MACING = False
+    thunder_bagua()
     carry()
     PROFILE = KATANA
 

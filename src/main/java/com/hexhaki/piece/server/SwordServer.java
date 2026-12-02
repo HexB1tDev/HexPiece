@@ -521,6 +521,12 @@ public final class SwordServer {
         boolean haki = HakiData.flag(player, "armamentOn");
         // 2.5.4: the Haki slash cools for 30 seconds; meanwhile the charge is a steel cut (on its own cooldown), the slash's wait shown
         boolean op = OpMode.on(player); // 3.6.2: no cooldowns in op mode
+        if (haki && mace(state) && now < state.slashReady && !op) {
+            // after 4.8.2: with Armament Haki the mace's M2 IS Thunder Bagua (never a plain slam meanwhile: the client plays its clips)
+            player.m_5661_(Component.m_237113_("Thunder Bagua: " + String.format(java.util.Locale.ROOT, "%.1f", (state.slashReady - now) / 20.0)
+                + "s"), true);
+            return;
+        }
         boolean cooling = haki && now < state.slashReady && !op;
         long ready = haki && !cooling ? state.slashReady : state.cutReady;
         if (now < ready && !op) {
@@ -727,6 +733,20 @@ public final class SwordServer {
         if (state.releaseStart >= 0) {
             tickRelease(player, state, now);
         }
+        if (state.chargeStart >= 0 && mace(state) && HakiData.flag(player, "armamentOn") && (now - state.chargeStart) % BAGUA_CRACKLE == 0) {
+            // after 4.8.2: Thunder Bagua held: lightning crackling off the club cocked behind (more as the hold gathers)
+            double held = Math.min(1.0, (now - state.chargeStart) / (double) PieceConfig.chargeMax());
+            Vec3 look = StyleCombat.facing(player);
+            Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+            flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
+            Vec3 right = new Vec3(-flat.f_82481_, 0.0, flat.f_82479_);
+            Vec3 club = player.m_20182_().m_82549_(flat.m_82490_(-0.9)).m_82549_(right.m_82490_(0.5)).m_82520_(0.0, 0.8, 0.0);
+            ConquerorAura.bolts(player, club, 1.0 + 1.2 * held, 1 + (int) (3 * held), -0.8, 0.7 + 0.6 * held);
+            if ((now - state.chargeStart) % (BAGUA_CRACKLE * 4) == 0) {
+                com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.clash_crackle",
+                    0.6F + 0.6F * (float) held, 1.1F);
+            }
+        }
         if (state.quickStart >= 0) {
             tickQuick(player, state, now);
         }
@@ -790,9 +810,14 @@ public final class SwordServer {
 
     static void tickRelease(ServerPlayer player, State state, long now) {
         int tick = (int) (now - state.releaseStart);
-        if (tick >= 15) {
+        boolean bagua = mace(state) && state.releaseHaki;
+        if (tick >= (bagua ? BAGUA_TICKS : 15)) {
             state.releaseStart = -1;
             state.idleSince = now;
+            return;
+        }
+        if (bagua) {
+            thunderBagua(player, state, tick);
             return;
         }
         StyleCombat.carry(player, Motion.lunge(1, 0.45), tick);
@@ -1080,6 +1105,113 @@ public final class SwordServer {
         }
         return landed;
     }
+
+    /**
+     * After 4.8.2 (the owner: "With Haki ... M2, becomes THUNDER BAGUA (search for gifs from kaido, of that move), massive damage the
+     * more you hold it, causes the entity to be projected horizontally (like conquerors haki clash but at least 2 times more and
+     * explodes into conqueror's lightning at the end)"; "the longer the holding M2, the more blocks the entity goes through and
+     * further, but remember HORIZONTALLY"): Kaido's Raimei Hakke, his blindingly fast charge and one blow. Held (the client's
+     * sword_charge_mace_haki: the club cocked low behind, lightning crackling on it), let go (sword_release_mace_haki): a straight
+     * dash along the look ({@link #BAGUA_DASH} ticks, faster the longer it was held), the club whipped round through what is before
+     * it; each one struck once, hurt {@link #BAGUA_MIN} to {@link #BAGUA_MAX} with the hold, and hurled flat along the swing as the
+     * Conqueror's clash hurls its loser (ConquerorClash.hurl: level, smashing through what it can break) at {@link #BAGUA_THROW_LEAST}
+     * to {@link #BAGUA_THROW_MOST} times the clash's speed with the hold (the speed it smashes blocks with and how far it goes); where
+     * it comes down it bursts into the Conqueror's lightning ({@link #baguaBlast}). Its cooldown the Haki slash's.
+     */
+    static void thunderBagua(ServerPlayer player, State state, int tick) {
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        double charge = state.releaseCharge;
+        Vec3 look = StyleCombat.facing(player);
+        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+        flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
+        Vec3 feet = player.m_20182_();
+        if (tick == 0) {
+            Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
+            ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
+            com.hexhaki.piece.PieceSounds.playAt(player, feet.f_82479_, feet.f_82480_ + 1.0, feet.f_82481_, "piece.conqueror.clash_wind", 1.4F, 0.8F);
+            com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.clash_crackle", 1.6F,
+                0.9F);
+        }
+        boolean struck = !state.releaseStruck.isEmpty();
+        if (tick < BAGUA_DASH && !struck) {
+            // the charge: straight along the look, faster the longer it was held (stopped by the blow landing)
+            double speed = BAGUA_DASH_SPEED + BAGUA_DASH_MORE * charge;
+            player.m_20256_(new Vec3(flat.f_82479_ * speed, Math.min(0.0, player.m_20184_().f_82480_), flat.f_82481_ * speed));
+            player.f_19864_ = true;
+        } else if (tick == BAGUA_DASH || struck && tick < BAGUA_DASH) {
+            player.m_20256_(new Vec3(flat.f_82479_ * 0.15, player.m_20184_().f_82480_, flat.f_82481_ * 0.15));
+            player.f_19864_ = true;
+        }
+        if (tick < BAGUA_HIT_FROM || tick > BAGUA_HIT_TO) {
+            return;
+        }
+        Vec3 ahead = feet.m_82549_(flat.m_82490_(1.8)).m_82520_(0.0, 1.0, 0.0);
+        float damage = (float) ((BAGUA_MIN + (BAGUA_MAX - BAGUA_MIN) * Math.pow(charge, 1.3)) * edge(state)
+            * PieceRules.masteryDamage(mastery(player)));
+        double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * charge);
+        DamageSource source = StyleCombat.of(player);
+        int landed = 0;
+        for (LivingEntity body : ItoMoves.foes(player, ahead, BAGUA_REACH)) {
+            if (!FruitUtil.foe(player, body) || state.releaseStruck.contains(body.m_19879_())) {
+                continue;
+            }
+            Vec3 to = StyleCombat.middle(body).m_82546_(feet);
+            if (to.f_82479_ * flat.f_82479_ + to.f_82481_ * flat.f_82481_ < -0.5) {
+                continue; // behind: the club goes round in front
+            }
+            state.releaseStruck.add(body.m_19879_());
+            body.f_19802_ = 0;
+            if (!body.m_6469_(source, damage)) {
+                continue;
+            }
+            landed++;
+            Vec3 at = StyleCombat.middle(body);
+            final double hold = charge;
+            ConquerorClash.hurl(level, body, player, flat.f_82479_ * throwSpeed, flat.f_82481_ * throwSpeed, BAGUA_DOWN,
+                where -> baguaBlast(player, level, where, hold));
+            ConquerorAura.bolts(player, at, 2.5 + 2.0 * charge, 6 + (int) (6 * charge), -1.0, 1.3);
+            PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
+                Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
+            com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, "piece.conqueror.clash_impact", 1.8F, 0.85F);
+            IronFist.sound(player, at, com.hexhaki.piece.ironfist.IronSounds.BOOM, 1.3F + 0.5F * (float) charge, 0.9F);
+            Impact.quake(level, at, 10.0 + 8.0 * charge, 0.45F + 0.3F * (float) charge, 6);
+        }
+        if (landed > 0) {
+            gain(player, Hit.Weight.FINISHER, landed);
+        }
+    }
+
+    /** After 4.8.2: Thunder Bagua's end: where the one hurled comes down it bursts into the Conqueror's lightning (its release's own bolts). */
+    static void baguaBlast(ServerPlayer player, ServerLevel level, Vec3 at, double charge) {
+        if (player == null || player.m_213877_()) {
+            return;
+        }
+        Vec3 mid = at.m_82520_(0.0, 0.8, 0.0);
+        ConquerorAura.bolts(player, mid, 5.0 + 3.0 * charge, 10 + (int) (6 * charge), -0.8, 1.5);
+        Impact.quake(level, mid, 10.0 + 8.0 * charge, 0.4F + 0.3F * (float) charge, 8);
+        com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.explosion", 2.0F, 0.9F);
+        com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.clash_crackle", 1.6F, 1.1F);
+    }
+
+    /** Thunder Bagua's length (its clip's), its dash's length (ticks) and speed (blocks a tick, more with the hold), its blow's window. */
+    static final int BAGUA_TICKS = 18;
+    /** Thunder Bagua held: the club crackles every this many ticks. */
+    static final int BAGUA_CRACKLE = 4;
+    static final int BAGUA_DASH = 5;
+    static final double BAGUA_DASH_SPEED = 1.2;
+    static final double BAGUA_DASH_MORE = 1.2;
+    static final int BAGUA_HIT_FROM = 2;
+    static final int BAGUA_HIT_TO = 8;
+    /** How far round the club's head the blow reaches (blocks), the hurt from the shortest hold to the longest, the ragdoll's ticks. */
+    static final double BAGUA_REACH = 3.4;
+    static final float BAGUA_MIN = 14.0F;
+    static final float BAGUA_MAX = 52.0F;
+    static final int BAGUA_DOWN = 50;
+    /** The throw: this many times the Conqueror's clash's (ConquerorClashRules.THROW_SPEED), from the shortest hold to the longest. */
+    static final double BAGUA_THROW_LEAST = 2.0;
+    static final double BAGUA_THROW_MOST = 3.0;
 
     /** 3.9.3: the release's tick the mace's head meets the ground (its clip's downward blow). */
     static final int MACE_SLAM_TICK = 2;

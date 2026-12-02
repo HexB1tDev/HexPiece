@@ -145,10 +145,12 @@ public final class SwordClient {
         boolean stance = anim == SwordAnims.GUARD;
         ModifierLayer<IAnimation> layer = layer(player, stance);
         String name = SwordAnims.name(anim, katana(id));
-        if (name != null && SwordAnims.slowed(name) && HakiDraw.haki(player) > 0
+        if (name != null && (SwordAnims.slowed(name) || name.equals("sword_charge_mace") || name.equals("sword_release_mace"))
+            && HakiDraw.haki(player) > 0
             && PlayerAnimationRegistry.getAnimation(HexHaki.id(name + "_haki")) != null) {
             // after 4.8.2 (the owner: "With Haki: M1, way faster M1s"): the mace's cut at a blade's pace (tools/mace_haki_clips.py), as
-            // the server reads it with Armament on (server/SwordServer hakiMace)
+            // the server reads it with Armament on (server/SwordServer hakiMace); its charge and release Thunder Bagua's
+            // (tools/sword_anims.py thunder_bagua; server/SwordServer.thunderBagua)
             name = name + "_haki";
         }
         if (anim == SwordAnims.GUARD && still(level, player)) {

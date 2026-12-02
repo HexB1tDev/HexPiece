@@ -134,6 +134,8 @@ public final class ConquerorClash {
         /** 4.8.1: who threw it (null: it flies through everything, as before), and its speed now (blocks a tick) as it ploughs. */
         LivingEntity owner;
         double speed;
+        /** After 4.8.2: told where it came down (Thunder Bagua's blast: server/SwordServer.thunderBagua), or null. */
+        java.util.function.Consumer<Vec3> landed;
 
         Blast(Entity body, ServerLevel level, double dx, double dz, int ticks) {
             this.body = body;
@@ -529,6 +531,18 @@ public final class ConquerorClash {
      * 4.8.1 (the owner, item 28): {@code body} thrown by {@code owner} level at ({@code dx}, {@code dz}) a tick, ploughing through the blocks
      * in its way until its momentum is spent ({@link #plough}), felled for {@code down}.
      */
+    /**
+     * After 4.8.2: Thunder Bagua's throw (server/SwordServer.thunderBagua): {@code body} hurled level through what it can break, as the
+     * clash's loser is, {@code landed} told where it comes down (or where it died on the way).
+     */
+    static void hurl(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down, java.util.function.Consumer<Vec3> landed) {
+        throwThrough(level, body, owner, dx, dz, down);
+        Blast blast = BLASTS.get(body.m_19879_());
+        if (blast != null) {
+            blast.landed = landed;
+        }
+    }
+
     static void throwThrough(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down) {
         launch(level, body, dx, dz, ConquerorClashRules.PLOUGH_MOST, down);
         Blast blast = BLASTS.get(body.m_19879_());
@@ -552,6 +566,9 @@ public final class ConquerorClash {
     static boolean fly(Blast blast) {
         Entity body = blast.body;
         if (body.m_213877_() || !body.m_6084_() || body.m_9236_() != blast.level) {
+            if (blast.landed != null && body.m_9236_() == blast.level) {
+                blast.landed.accept(body.m_20182_()); // after 4.8.2: Thunder Bagua's blast where it died
+            }
             return true;
         }
         if (blast.owner != null) {
@@ -633,6 +650,9 @@ public final class ConquerorClash {
             com.hexhaki.piece.PieceSounds.playAt(blast.owner, at.f_82479_, at.f_82480_, at.f_82481_, "piece.gura.boom", 0.7F, 1.35F);
         }
         DUSTS.add(new Dust(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_46467_() + DUST_TICKS));
+        if (blast.landed != null) {
+            blast.landed.accept(at); // after 4.8.2: Thunder Bagua's blast where it came down
+        }
         return true;
     }
 
