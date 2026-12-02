@@ -1179,8 +1179,23 @@ middle of the view (it hid the crosshair), the Phoenix Cannon's shot leaving fro
 FIRST_FROM). The human's first-person hand moves re-timed to the faster clips (style/HandMoves PHOENIX_FUJI, PHOENIX_TALON,
 PHOENIX_INFERNO; HandPreview).
 
-OPEN (in order): the Itsumade's new form moves (owner-requests section 13: Ill Omen Swarm, Death's Plunge, Calamity Sweep, Ill Omen
-Rebirth). The owner's word on the rest of the reworked Phoenix kit and on the new model in game (none of it seen in game). The owner's word on the
+DONE, the owner's section 13, the Itsumade's form (server/ItsuMoves; their fire itsumade/ItsuOmen; drawn by client/itsumade/ItsuFx.OMENS
+and omen(); ItsuPreview states swarm, sweep, rebirth, erupt):
+- X Ill Omen Swarm (was Devil Embers): a wisp a tick for 2 s thrown out wide, each sent after a foe in front (swarmTargets: 40 blocks,
+  40 degrees, shared out), turning on it SWARM_TURN 9 a tick (the clients told every 3 ticks, an EMBER message again: continued from where
+  drawn), its burst leaping to up to SWARM_CHAINS 2 others within 5 (EMBER_CHAIN 469); the Conqueror's lightning out of every third burst.
+- C Death's Plunge (was Enormous Bite; its snap kept for when no one is aimed at): the swoop on the aimed one (PLUNGE_SPEED 2.4, at most
+  22 ticks), the seizing in the jaws (10, bleeding), carried up PLUNGE_CARRY 20 ticks, hurled down ahead, the eruption where they land
+  (UoMoves.explode 18 in 5, bleeding, broken bones, the quake; PLUNGE 472).
+- V Calamity Sweep (the Yokai Beam, steered): UoMoves.Beam.sweep (SWEEP_TURN 1.6 a tick after the look; BEAM_AIM 470 to the clients),
+  client/dragon/AimLock.sweep (the view follows the mouse as slowly, the body held), black fire left where it strikes every 3 ticks
+  (ItsuMoves.groundFire/fires: 70 ticks, 1.5 every 10 within 2.2; GROUND_FIRE 471) between its explosions.
+- B Ill Omen Rebirth (new, ItsuKit.REBIRTH in FORM_MOVES): Wind Gust's wings raised while the skin gathers (REBIRTH_GATHER 12), the nova
+  (UoMoves.explode 12 in 14, thrown 3), a third of its health back, regeneration II for 6 s, its slowness taken off (REBIRTH 473).
+- First person: the wisps leave from under the view and go on from where they are drawn; the beam from under the view; the nova's heart
+  (its flash and fireball) left out round one's own eye. DragonTests.itsuOmens: the budget and the keys.
+
+OPEN (in order): the owner's word on the Itsumade's new form moves and on the reworked Phoenix kit (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach

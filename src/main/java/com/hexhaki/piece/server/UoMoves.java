@@ -685,11 +685,12 @@ public final class UoMoves {
      * 3.9.7: a beam of fire on the server only (its look the caller's to send): from {@code origin}, while {@code keep} holds; {@code big}
      * the dragon's sizes of explosion and its bomb at the end.
      */
-    static void beamFrom(ServerPlayer player, boolean big, double width, double length, int life, float damage, double knock, float charge,
+    static Beam beamFrom(ServerPlayer player, boolean big, double width, double length, int life, float damage, double knock, float charge,
                          java.util.function.Function<ServerPlayer, Vec3> origin, java.util.function.Predicate<ServerPlayer> keep) {
         Beam beam = new Beam(player, (ServerLevel) player.m_9236_(), big, width, length, life, damage, knock, charge, origin, keep);
         beam.itsu = true; // 4.0.2: its own fire (ItsuMoves.HIT, ItsuMoves.FIREBALL), never the dragon's burst, bomb and aftershocks
         LIVE.add(beam);
+        return beam;
     }
 
     /** A beam of fire out of the mouth ({@code dragon}'s or the human's): sent to every client, burning on the server ({@link Beam}). */
@@ -727,8 +728,10 @@ public final class UoMoves {
         int age;
         boolean struck;
         Vec3 last;
-        /** The way it burns, fixed when it was let go. */
-        final Vec3 aim;
+        /** The way it burns, fixed when it was let go (after 4.8.2, Calamity Sweep's: turned after the look, {@link #sweep} a tick). */
+        Vec3 aim;
+        /** After 4.8.2: the Itsumade's Calamity Sweep: how far it may turn after the look each tick (degrees; 0: held, as every other). */
+        float sweep;
         /** 3.9.7: where it starts (the Itsumade's mouth, its hand) and while it may burn, when another's than the dragon's or the human's. */
         java.util.function.Function<ServerPlayer, Vec3> origin;
         java.util.function.Predicate<ServerPlayer> keep;
@@ -819,6 +822,19 @@ public final class UoMoves {
             // the front races out (UoFire.BEAM_SPEED blocks a tick): nothing past it is reached yet
             double front = this.age * UoFire.BEAM_SPEED + 2.0;
             Vec3 from = this.from(this.user, this.dragon);
+            if (this.sweep > 0.0F) {
+                // after 4.8.2, Calamity Sweep: turned after the look (the client lets the view follow the mouse as slowly: AimLock.sweep)
+                Vec3 want = toward(this.user, from, this.length);
+                double angle = Math.acos(Math.max(-1.0, Math.min(1.0, this.aim.m_82526_(want))));
+                if (angle > 1.0E-3) {
+                    double f = Math.min(1.0, Math.toRadians(this.sweep) / angle);
+                    this.aim = this.aim.m_82490_(1.0 - f).m_82549_(want.m_82490_(f)).m_82541_();
+                    if (this.age % 2 == 0) {
+                        PieceNetwork.around(this.user, new S2CUoFx(ItsuMoves.BEAM_AIM, 0, this.user.m_19879_(), from.f_82479_, from.f_82480_,
+                            from.f_82481_, (float) this.aim.f_82479_, (float) this.aim.f_82480_, (float) this.aim.f_82481_, 0, 0, 0, 0, 0));
+                    }
+                }
+            }
             Vec3 way = this.aim;
             double out = Math.min(this.length, front);
             Vec3 end = from.m_82549_(way.m_82490_(out));
@@ -840,6 +856,9 @@ public final class UoMoves {
                 Impact.quake(this.level, to, radius * 4.0 + 10.0, (float) Math.min(1.0, 0.3 + this.width / 10.0), 12);
                 com.hexhaki.piece.PieceSounds.playAt(this.user, to.f_82479_, to.f_82480_, to.f_82481_, UoSounds.EXPLODE, 2.5F + this.charge,
                     0.85F);
+            }
+            if (this.sweep > 0.0F && hit && this.age % ItsuMoves.SWEEP_FIRE_EVERY == 0) {
+                ItsuMoves.groundFire(this.user, to); // after 4.8.2: Calamity Sweep's black fire left where it strikes
             }
             if (this.age % 4 != 0 && this.age % 6 != 0) {
                 return false;

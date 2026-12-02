@@ -969,6 +969,54 @@ public final class DragonTests {
      * keeps its exact shape in every pose (the owner: "The Ribbon should have ALWAYS A PERFECT SHAPE"); nothing but its toes goes under
      * the ground it stands on; its mouth is at its beak and the beak looks ahead.
      */
+    /**
+     * After 4.8.2 (the owner, of the Itsumade's form: "create ability replacements like you did to Phoenix"): its new moves' fire
+     * (itsumade/ItsuOmen) finite and within a phone's budget beside its own model (ITSU_FACES), every tick of each: the swarm's wisps
+     * (forty at once) and their bursts and leaps, the swept beam's black fire on the ground (twenty patches), the eruption, the gathering
+     * and the nova; and the moves on their keys in its form (B the rebirth, new).
+     */
+    static void itsuOmens() {
+        int[] count = {0};
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (double v : xyz) {
+                finite[0] &= Double.isFinite(v);
+            }
+        };
+        for (int t = 0; t <= 70; t++) {
+            count[0] = 0;
+            for (int w = 0; w < 40; w++) {
+                com.hexhaki.piece.itsumade.ItsuOmen.wisp(sink, w * 0.5, 3, 10 + w, 0, 0, 1.7, t, w);
+            }
+            for (int b = 0; b < 6; b++) {
+                double k = Math.min(1.0, t / com.hexhaki.piece.itsumade.ItsuOmen.BURST_LIFE);
+                com.hexhaki.piece.itsumade.ItsuOmen.burst(sink, b * 2, 1, 30, 1.0, k, t, b);
+                com.hexhaki.piece.itsumade.ItsuOmen.chain(sink, b * 2, 1, 30, b * 2 + 3, 1, 31, Math.min(1.0, t / 8.0), t, b);
+            }
+            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Ill Omen Swarm", t);
+            count[0] = 0;
+            for (int g = 0; g < 20; g++) {
+                com.hexhaki.piece.itsumade.ItsuOmen.groundFire(sink, g * 1.5, -2, 20, 1.4, Math.min(0.99, (t + g * 3) / 70.0), t, g);
+            }
+            com.hexhaki.piece.itsumade.ItsuOmen.eruption(sink, 0, -2, 30, 5.0, Math.min(0.99, t / 40.0), t, 5);
+            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Calamity Sweep and Death's Plunge", t);
+            count[0] = 0;
+            // (the gathering and the nova one after the other, never together)
+            com.hexhaki.piece.itsumade.ItsuOmen.gather(sink, 0, 4, 8, 5.0, Math.min(0.99, t / 12.0), t, 5);
+            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Ill Omen Rebirth gathering", t);
+            count[0] = 0;
+            com.hexhaki.piece.itsumade.ItsuOmen.nova(sink, 0, 4, 8, 14.0, Math.min(0.99, t / 18.0), t, 5);
+            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Ill Omen Rebirth nova", t);
+        }
+        Check.that(com.hexhaki.piece.server.ItsuKit.FORM_MOVES.contains(com.hexhaki.piece.server.ItsuKit.REBIRTH)
+            && com.hexhaki.piece.server.ItsuKit.REBIRTH.key().equals("[B]") && !com.hexhaki.piece.server.ItsuKit.HUMAN_MOVES.contains(
+            com.hexhaki.piece.server.ItsuKit.REBIRTH) && com.hexhaki.piece.server.ItsuKit.BOW.name().contains("Swarm")
+            && com.hexhaki.piece.server.ItsuKit.BITE.name().contains("Plunge") && com.hexhaki.piece.server.ItsuKit.YOKAI_BEAM.name().contains("Sweep")
+            && com.hexhaki.piece.server.ItsuMoves.REBIRTH < 480 && com.hexhaki.piece.server.ItsuMoves.EMBER_CHAIN > com.hexhaki.piece.server.ItsuMoves.EMBER_HIT,
+            "the Itsumade's form: X Ill Omen Swarm, C Death's Plunge, V Calamity Sweep, B Ill Omen Rebirth (its messages the Itsumade's own)");
+    }
+
     static void itsumade(com.hexhaki.piece.dragon.DragonModel m) {
         com.hexhaki.piece.itsumade.ItsuForm.Shape sh = new com.hexhaki.piece.itsumade.ItsuForm.Shape(m);
         Check.that(sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.halo >= 0 && sh.tail.length == 15 && sh.neck.length == 11
@@ -1744,6 +1792,7 @@ public final class DragonTests {
                 && zip.getEntry("assets/hexhaki/player_animation/itsu_unform.json") != null, "the Itsumade's icon, model, atlas and clips");
             try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/itsumade/itsumade.sry"))) {
                 itsumade(com.hexhaki.piece.dragon.DragonModel.read(in));
+                itsuOmens();
             }
             {
                 talonLeg(zip);

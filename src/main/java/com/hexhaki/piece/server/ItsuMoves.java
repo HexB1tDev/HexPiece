@@ -41,6 +41,17 @@ public final class ItsuMoves {
     /** Devil Embers (the owner's X, replacing the Bow): one small fireball out of the jaws (id, at, a its step a tick, ticks its life); one stopped (id). */
     public static final int EMBER = 467;
     public static final int EMBER_HIT = 468;
+    /**
+     * After 4.8.2 (the owner, of its form: "create ability replacements like you did to Phoenix"; asked, they chose): Ill Omen Swarm's
+     * burst leaping to the next foe (x, y, z from, a to it); Calamity Sweep's beam turned (a its way now) and the black fire it leaves on
+     * the ground (x, y, z; ticks); Death's Plunge's eruption where the one it hurled comes down (size its radius); Ill Omen Rebirth (bx 0
+     * the skin gathering, ticks; 1 the nova, size its radius). Their fire: itsumade/ItsuOmen.
+     */
+    public static final int EMBER_CHAIN = 469;
+    public static final int BEAM_AIM = 470;
+    public static final int GROUND_FIRE = 471;
+    public static final int PLUNGE = 472;
+    public static final int REBIRTH = 473;
 
     /** Wind Gust: the wings' flap lands this many ticks after M1 (its slow wind-up); the cone (degrees either side, blocks). */
     public static final int GUST_AT = 12;
@@ -61,17 +72,71 @@ public final class ItsuMoves {
      * mouth. It's just a lot of them. They don't cause any explosion, they just [burn] and damage if they hit anyone"): how long the jaws
      * spit (ticks), how many a tick, how fast and far each flies, how wide they spread, what one does, the wait after.
      */
-    public static final int EMBER_TICKS = 50;
-    static final int EMBER_RATE = 3;
-    public static final double EMBER_SPEED = 2.4;
-    public static final int EMBER_LIFE = 28;
-    static final double EMBER_SPREAD = 0.06;
-    static final double EMBER_REACH = 0.6;
-    static final float EMBER_DAMAGE = 3.0F;
+    public static final int EMBER_TICKS = 40;
+    static final int EMBER_RATE = 1;
+    public static final double EMBER_SPEED = 1.7;
+    public static final int EMBER_LIFE = 50;
+    static final double EMBER_SPREAD = 0.3;
+    static final double EMBER_REACH = 0.7;
+    static final float EMBER_DAMAGE = 3.5F;
     /** Ticks between two embers' hurts on one body (each one still sets it burning): about 15 a second at most, never the whole stream. */
-    static final int EMBER_HURT_EVERY = 4;
+    static final int EMBER_HURT_EVERY = 3;
     static final int EMBER_BURN = 4;
     static final int EMBER_COOL = 300;
+    /**
+     * After 4.8.2, Ill Omen Swarm (the owner chose it for X: "Devil Embers made better: the jaws spit black-and-orange ember wisps that
+     * curve and home in on foes in a swarm, each bursting in black flame, the bursts chaining between foes close together"): a wisp a
+     * tick for two seconds, thrown out wide and a little up, each one sent after a foe in front (within {@link #SWARM_RANGE} and
+     * {@link #SWARM_CONE} degrees of the look; the nearest the look first, shared out among them), turning on it {@link #SWARM_TURN}
+     * degrees a tick; each burst leaps on to up to {@link #SWARM_CHAINS} other foes within {@link #SWARM_CHAIN} ({@link #SWARM_CHAIN_HURT}).
+     */
+    static final double SWARM_RANGE = 40.0;
+    static final double SWARM_CONE = 40.0;
+    static final double SWARM_TURN = 9.0;
+    static final double SWARM_CHAIN = 5.0;
+    static final int SWARM_CHAINS = 2;
+    static final float SWARM_CHAIN_HURT = 2.0F;
+    /**
+     * After 4.8.2, Death's Plunge (the owner chose it for C: "The Itsumade swoops on the one you look at like a bird of prey, seizes them
+     * in its jaws, carries them high into the sky and hurls them down into the ground in an eruption of black fire (bleeding, broken
+     * bones)"): the swoop (its speed, its longest), the seizing blow, the climb with them, the hurl and the eruption where they land.
+     */
+    static final double PLUNGE_RANGE = 40.0;
+    static final double PLUNGE_SPEED = 2.4;
+    static final int PLUNGE_MOST = 22;
+    static final double PLUNGE_SEIZE = 4.0;
+    static final float PLUNGE_SEIZE_HURT = 10.0F;
+    public static final int PLUNGE_CARRY = 20;
+    static final double PLUNGE_CLIMB = 0.9;
+    static final double PLUNGE_HURL = 2.8;
+    static final float PLUNGE_HURT = 18.0F;
+    public static final double PLUNGE_RADIUS = 5.0;
+    static final int PLUNGE_WATCH = 40;
+    static final int PLUNGE_COOL = 220;
+    /**
+     * After 4.8.2, Calamity Sweep (the owner chose it for V: "Yokai Beam made better: once it fires you can steer it (slowly) across the
+     * ground, carving a line of eruptions and black fire wherever it passes, ending in the great explosion"): how fast it may be turned
+     * (degrees a tick), the black fire it leaves (every {@link #SWEEP_FIRE_EVERY} ticks where it strikes: burning {@link #GROUND_LIFE}
+     * ticks, {@link #GROUND_HURT} every {@link #GROUND_EVERY} to whoever stands within {@link #GROUND_RADIUS}).
+     */
+    public static final float SWEEP_TURN = 1.6F;
+    static final int SWEEP_FIRE_EVERY = 3;
+    static final int GROUND_LIFE = 70;
+    static final int GROUND_EVERY = 10;
+    static final double GROUND_RADIUS = 2.2;
+    static final float GROUND_HURT = 1.5F;
+    /**
+     * After 4.8.2, Ill Omen Rebirth (the owner chose it for B: "It sheds its burning skin in a nova of black fire that throws everyone
+     * back, and regenerates its wounds (the Gorosei's regeneration)"): the skin gathering (ticks: the wings raised, as Wind Gust's),
+     * the nova (its reach, its blow, its throw), the share of its health it gets back at once and the regeneration after.
+     */
+    public static final int REBIRTH_GATHER = 12;
+    static final double REBIRTH_RADIUS = 14.0;
+    static final float REBIRTH_HURT = 12.0F;
+    static final double REBIRTH_KNOCK = 3.0;
+    static final float REBIRTH_HEAL = 0.35F;
+    static final int REBIRTH_REGEN = 120;
+    static final int REBIRTH_COOL = 900;
     /** Yokai Beam: the charge (ticks for full, the least), and the beam's reach, width and life by the charge. */
     static final int BEAM_FULL = 80;
     static final int BEAM_LEAST = 8;
@@ -88,14 +153,31 @@ public final class ItsuMoves {
         int emberSeq;
         /** Each body's last ember hurt (game time, by entity id). */
         final Map<Integer, Long> emberHurt = new HashMap<>();
+        /** After 4.8.2: Death's Plunge under way (null: none); the black fire Calamity Sweep left burning; Ill Omen Rebirth's nova due. */
+        Plunge plunge;
+        final java.util.List<double[]> fires = new java.util.ArrayList<>();
+        long rebirthAt = -1;
+    }
+
+    /** After 4.8.2: Death's Plunge: its target, its phase's start, the one seized, the one thrown (watched until it lands). */
+    static final class Plunge {
+        LivingEntity target;
+        long from;
+        int phase;
+        LivingEntity seized;
+        LivingEntity thrown;
+        long thrownAt;
     }
 
     /** One of Devil Embers' fireballs: where it is, its step a tick, when it left, its id (the clients' own). */
     static final class Ember {
         Vec3 at;
-        final Vec3 v;
+        Vec3 v;
         final long born;
         final int id;
+        /** After 4.8.2: the foe it was sent after (null: straight on); whether it turned since the clients were last told. */
+        LivingEntity target;
+        boolean turned;
 
         Ember(Vec3 at, Vec3 v, long born, int id) {
             this.at = at;
@@ -136,7 +218,9 @@ public final class ItsuMoves {
         if (slot == ItsuKit.BOW.slot()) {
             bow(player, now);
         } else if (slot == ItsuKit.BITE.slot()) {
-            bite(player, now);
+            plunge(player, now);
+        } else if (slot == ItsuKit.REBIRTH.slot()) {
+            rebirth(player, now);
         } else if (slot == ItsuKit.YOKAI_BEAM.slot()) {
             State s = state(player);
             if (s.chargeFrom < 0 && ready(player, ItsuKit.YOKAI_BEAM)) {
@@ -244,10 +328,13 @@ public final class ItsuMoves {
     static void spray(ServerPlayer player, State s, long now) {
         Vec3 from = mouth(player);
         Vec3 look = player.m_20154_();
+        java.util.List<LivingEntity> foes = swarmTargets(player, from, look);
         for (int k = 0; k < EMBER_RATE; k++) {
+            // after 4.8.2: thrown out wide and a little up (the swarm), each sent after a foe in front, shared out among them
             Vec3 way = look.m_82520_((player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD,
-                (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD, (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD).m_82541_();
+                (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD + 0.12, (player.m_217043_().m_188500_() - 0.5) * 2.0 * EMBER_SPREAD).m_82541_();
             Ember e = new Ember(from, way.m_82490_(EMBER_SPEED), now, ++s.emberSeq);
+            e.target = foes.isEmpty() ? null : foes.get(e.id % foes.size());
             s.embers.add(e);
             ItoMoves.fx(player, EMBER, e.id, from, e.v, 0, 0, 0, EMBER_LIFE);
         }
@@ -256,11 +343,47 @@ public final class ItsuMoves {
         }
     }
 
+    /** After 4.8.2: the foes in front the swarm goes after (within its range and cone, in clear sight), the nearest the look first. */
+    static java.util.List<LivingEntity> swarmTargets(ServerPlayer player, Vec3 from, Vec3 look) {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
+        double cos = Math.cos(Math.toRadians(SWARM_CONE));
+        for (LivingEntity body : player.m_9236_().m_6443_(LivingEntity.class, UoMoves.box(from, from).m_82400_(SWARM_RANGE),
+            b -> b != player && b.m_6084_() && !b.m_5833_() && FruitUtil.foe(player, b))) {
+            Vec3 rel = StyleCombat.middle(body).m_82546_(from);
+            double d = rel.m_82553_();
+            if (d < 1.0E-3 || d > SWARM_RANGE || rel.m_82490_(1.0 / d).m_82526_(look) < cos) {
+                continue;
+            }
+            out.add(body);
+        }
+        out.sort(java.util.Comparator.comparingDouble(b -> -StyleCombat.middle(b).m_82546_(from).m_82541_().m_82526_(look)));
+        return out;
+    }
+
     /** Each ember on along its way: into the first foe on it (hurt and set burning) or the first block (out), or gone at its life's end. */
     static void embers(ServerPlayer player, ServerLevel level, State s, long now) {
         java.util.Iterator<Ember> it = s.embers.iterator();
         while (it.hasNext()) {
             Ember e = it.next();
+            // after 4.8.2: turned on its foe, a few degrees a tick (its speed kept); the clients told of its new way every 3 ticks
+            if (e.target != null && e.target.m_6084_() && e.target.m_9236_() == level) {
+                Vec3 want = StyleCombat.middle(e.target).m_82546_(e.at);
+                double speed = e.v.m_82553_();
+                if (want.m_82556_() > 1.0E-4 && speed > 1.0E-6) {
+                    Vec3 have = e.v.m_82490_(1.0 / speed);
+                    Vec3 to = want.m_82541_();
+                    double angle = Math.acos(Math.max(-1.0, Math.min(1.0, have.m_82526_(to))));
+                    if (angle > 1.0E-3) {
+                        double f = Math.min(1.0, Math.toRadians(SWARM_TURN) / angle);
+                        e.v = have.m_82490_(1.0 - f).m_82549_(to.m_82490_(f)).m_82541_().m_82490_(speed);
+                        e.turned = true;
+                    }
+                }
+            }
+            if (e.turned && (now - e.born) % 3 == 0) {
+                e.turned = false;
+                ItoMoves.fx(player, EMBER, e.id, e.at, e.v, 0, 0, 0, (int) Math.max(1, EMBER_LIFE - (now - e.born)));
+            }
             Vec3 next = e.at.m_82549_(e.v);
             net.minecraft.world.phys.BlockHitResult wall = level.m_45547_(new net.minecraft.world.level.ClipContext(e.at, next,
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
@@ -286,6 +409,10 @@ public final class ItsuMoves {
                 }
                 hit.m_20254_(EMBER_BURN);
                 ItoMoves.fx(player, EMBER_HIT, e.id, hitAt, Vec3.f_82478_, 0, 0, 0, 0);
+                chain(player, level, s, hit, now);
+                if (e.id % 3 == 0) {
+                    ConquerorAura.mixed(player, hitAt, 1.6, 2, -1.0); // POINT ONE: out of the burst
+                }
                 it.remove();
             } else if (walled) {
                 ItoMoves.fx(player, EMBER_HIT, e.id, end, Vec3.f_82478_, 0, 0, 0, 0);
@@ -298,7 +425,194 @@ public final class ItsuMoves {
         }
     }
 
-    /** C: Enormous Bite. */
+    /** After 4.8.2: a wisp's burst leaping on to up to SWARM_CHAINS other foes near the one it struck. */
+    static void chain(ServerPlayer player, ServerLevel level, State s, LivingEntity struck, long now) {
+        Vec3 from = StyleCombat.middle(struck);
+        int n = 0;
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(from, from).m_82400_(SWARM_CHAIN),
+            b -> b != player && b != struck && b.m_6084_() && !b.m_5833_() && FruitUtil.foe(player, b))) {
+            if (n >= SWARM_CHAINS) {
+                break;
+            }
+            Vec3 to = StyleCombat.middle(body);
+            if (to.m_82554_(from) > SWARM_CHAIN) {
+                continue;
+            }
+            n++;
+            Long last = s.emberHurt.get(body.m_19879_());
+            if (last == null || now - last >= EMBER_HURT_EVERY) {
+                s.emberHurt.put(body.m_19879_(), now);
+                MaguMoves.hurt(player, body, SWARM_CHAIN_HURT);
+            }
+            body.m_20254_(EMBER_BURN);
+            ItoMoves.fx(player, EMBER_CHAIN, body.m_19879_(), from, to.m_82546_(from), 0, 0, 0, (int) com.hexhaki.piece.itsumade.ItsuOmen.CHAIN_LIFE);
+        }
+    }
+
+    /**
+     * After 4.8.2, C: Death's Plunge. On the one aimed at (within PLUNGE_RANGE): the swoop; with no one aimed at, the old snap of the jaws
+     * where it looks (Enormous Bite), so the key is never dead.
+     */
+    static void plunge(ServerPlayer player, long now) {
+        State s = state(player);
+        if (s.plunge != null || s.biteAt >= 0 || !ready(player, ItsuKit.BITE)) {
+            return;
+        }
+        LivingEntity aimed = PikaMoves.aimed(player, PLUNGE_RANGE, 0.15);
+        if (aimed == null) {
+            bite(player, now);
+            return;
+        }
+        cool(player, ItsuKit.BITE, PLUNGE_COOL);
+        Plunge p = new Plunge();
+        p.target = aimed;
+        p.from = now;
+        s.plunge = p;
+        ItoMoves.sound(player, mouth(player), ItsuServer.SCREECH, 2.4F, 1.1F);
+        ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.dragon.UoSounds.WHOOSH, 2.6F, 0.6F);
+    }
+
+    /** Death's Plunge each tick: the swoop, the seizing, the climb, the hurl, and the one hurled watched until it lands. */
+    static void plungeTick(ServerPlayer player, ServerLevel level, State s, long now) {
+        Plunge p = s.plunge;
+        long t = now - p.from;
+        if (p.phase == 0) {
+            if (!p.target.m_6084_() || p.target.m_9236_() != level || t > PLUNGE_MOST) {
+                s.plunge = null; // it got away: the swoop ends
+                return;
+            }
+            Vec3 mouth = mouth(player);
+            Vec3 to = StyleCombat.middle(p.target).m_82546_(mouth);
+            if (to.m_82553_() <= PLUNGE_SEIZE) {
+                // seized in the jaws
+                p.phase = 1;
+                p.from = now;
+                p.seized = p.target;
+                p.seized.f_19802_ = 0;
+                if (p.seized.m_6469_(StyleCombat.of(player), PLUNGE_SEIZE_HURT)) {
+                    com.hexhaki.gore.Gore.bleed(player, p.seized, 4, 120);
+                }
+                ItoMoves.fx(player, BITE, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, BITE_TICKS);
+                ItoMoves.sound(player, mouth, com.hexhaki.piece.dragon.UoSounds.BITE, 2.8F, 0.6F);
+                ConquerorAura.mixed(player, mouth, 3.0, 6, -1.0); // POINT ONE
+                return;
+            }
+            Vec3 v = to.m_82541_().m_82490_(Math.min(PLUNGE_SPEED, to.m_82553_()));
+            player.m_20256_(v);
+            player.f_19864_ = true;
+            player.f_19789_ = 0.0F;
+            return;
+        }
+        if (p.phase == 1) {
+            if (p.seized == null || !p.seized.m_6084_() || p.seized.m_9236_() != level) {
+                s.plunge = null;
+                return;
+            }
+            // carried high, held in the jaws
+            Vec3 flat = ItoMoves.flat(player);
+            player.m_20256_(flat.m_82490_(0.25).m_82520_(0.0, PLUNGE_CLIMB, 0.0));
+            player.f_19864_ = true;
+            player.f_19789_ = 0.0F;
+            Vec3 jaws = mouth(player);
+            p.seized.m_6021_(jaws.f_82479_, jaws.f_82480_ - p.seized.m_20206_() * 0.5, jaws.f_82481_);
+            p.seized.m_20334_(0.0, 0.0, 0.0);
+            p.seized.f_19789_ = 0.0F;
+            p.seized.f_19864_ = true;
+            if (t >= PLUNGE_CARRY) {
+                // hurled down into the ground ahead
+                p.phase = 2;
+                p.from = now;
+                p.thrown = p.seized;
+                p.thrownAt = now;
+                Vec3 down = flat.m_82490_(0.7).m_82520_(0.0, -1.0, 0.0).m_82541_().m_82490_(PLUNGE_HURL);
+                p.thrown.m_20256_(down);
+                p.thrown.f_19864_ = true;
+                ItoMoves.fx(player, BITE, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, BITE_TICKS);
+                ItoMoves.sound(player, jaws, ItsuServer.SCREECH, 2.6F, 0.9F);
+                ItoMoves.sound(player, jaws, com.hexhaki.piece.dragon.UoSounds.WHOOSH, 2.6F, 0.7F);
+                player.m_20256_(Vec3.f_82478_);
+            }
+            return;
+        }
+        LivingEntity thrown = p.thrown;
+        if (thrown == null || !thrown.m_6084_() || thrown.m_9236_() != level) {
+            s.plunge = null;
+            return;
+        }
+        thrown.f_19789_ = 0.0F;
+        boolean down = t > 1 && (thrown.m_20096_() || thrown.f_19862_);
+        if (!down && t < PLUNGE_WATCH) {
+            return;
+        }
+        // the eruption of black fire where it lands
+        s.plunge = null;
+        Vec3 at = thrown.m_20182_();
+        UoMoves.explode(player, level, at.m_82520_(0.0, 0.5, 0.0), new Vec3(0.0, 1.0, 0.0), PLUNGE_RADIUS, PLUNGE_HURT, 6, 1.6);
+        com.hexhaki.gore.Gore.bleed(player, thrown, 4, 160);
+        BrokenBones.struck(level, thrown, 60);
+        Impact.quake(level, at, 24.0, 0.9F, 14);
+        ItoMoves.fx(player, PLUNGE, thrown.m_19879_(), at, Vec3.f_82478_, 0, 0, PLUNGE_RADIUS, (int) com.hexhaki.piece.itsumade.ItsuOmen.ERUPT_LIFE);
+        ItoMoves.sound(player, at, com.hexhaki.piece.dragon.UoSounds.EXPLODE, 3.0F, 0.7F);
+        ItoMoves.sound(player, at, com.hexhaki.piece.dragon.UoSounds.BLAST, 2.6F, 0.8F);
+    }
+
+    /**
+     * After 4.8.2, B: Ill Omen Rebirth: the wings raised as for Wind Gust while the burning skin gathers, then at their beat it is shed in
+     * the nova (ItsuMoves.tick: nova).
+     */
+    static void rebirth(ServerPlayer player, long now) {
+        State s = state(player);
+        if (s.rebirthAt >= 0 || !ready(player, ItsuKit.REBIRTH)) {
+            return;
+        }
+        cool(player, ItsuKit.REBIRTH, REBIRTH_COOL);
+        s.rebirthAt = now + REBIRTH_GATHER;
+        ItoMoves.fx(player, GUST, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, 0);
+        ItoMoves.fx(player, REBIRTH, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, REBIRTH_GATHER);
+        ItoMoves.sound(player, player.m_20182_(), ItsuServer.SCREAM_SOUND, 3.0F, 0.8F);
+    }
+
+    /** The nova: everyone within REBIRTH_RADIUS blown back burning, its health given back, its regeneration. */
+    static void nova(ServerPlayer player, ServerLevel level) {
+        Vec3 heart = player.m_20182_().m_82520_(0.0, 4.5, 0.0);
+        UoMoves.explode(player, level, heart, new Vec3(0.0, 1.0, 0.0), REBIRTH_RADIUS, REBIRTH_HURT, 5, REBIRTH_KNOCK);
+        player.m_5634_(player.m_21233_() * REBIRTH_HEAL);
+        player.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19605_, REBIRTH_REGEN, 1, false,
+            false, true));
+        player.m_21195_(net.minecraft.world.effect.MobEffects.f_19597_);
+        Impact.quake(level, heart, 32.0, 0.8F, 14);
+        ItoMoves.fx(player, REBIRTH, 1, heart, Vec3.f_82478_, 0, 0, REBIRTH_RADIUS, (int) com.hexhaki.piece.itsumade.ItsuOmen.NOVA_LIFE);
+        ItoMoves.sound(player, heart, ItsuServer.IGNITE, 3.0F, 0.75F);
+        ItoMoves.sound(player, heart, com.hexhaki.piece.dragon.UoSounds.BLAST, 3.0F, 0.6F);
+    }
+
+    /** After 4.8.2: Calamity Sweep's black fire left on the ground at {@code at} (burning GROUND_LIFE ticks). */
+    static void groundFire(ServerPlayer player, Vec3 at) {
+        State s = state(player);
+        long now = player.m_9236_().m_46467_();
+        s.fires.add(new double[] {at.f_82479_, at.f_82480_, at.f_82481_, now + GROUND_LIFE});
+        ItoMoves.fx(player, GROUND_FIRE, s.fires.size(), at, Vec3.f_82478_, 0, 0, 1.4, GROUND_LIFE);
+    }
+
+    /** The black fire left burning: whoever stands in it burnt every GROUND_EVERY ticks; burnt out ones forgotten. */
+    static void fires(ServerPlayer player, ServerLevel level, State s, long now) {
+        s.fires.removeIf(f -> now >= f[3]);
+        if (now % GROUND_EVERY != 0) {
+            return;
+        }
+        for (double[] f : s.fires) {
+            Vec3 at = new Vec3(f[0], f[1], f[2]);
+            for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(at, at).m_82400_(GROUND_RADIUS + 1.0),
+                b -> b != player && b.m_6084_() && !b.m_5833_() && FruitUtil.foe(player, b))) {
+                if (body.m_20182_().m_82554_(at) <= GROUND_RADIUS + body.m_20205_() * 0.5) {
+                    MaguMoves.hurt(player, body, GROUND_HURT);
+                    body.m_20254_(3);
+                }
+            }
+        }
+    }
+
+    /** C: Enormous Bite (after 4.8.2: Death's Plunge's snap when no one is aimed at). */
     static void bite(ServerPlayer player, long now) {
         State s = state(player);
         if (s.biteAt >= 0 || !ready(player, ItsuKit.BITE)) {
@@ -315,8 +629,10 @@ public final class ItsuMoves {
         double width = 1.6 + 2.4 * charge;
         double length = 40.0 + 60.0 * charge;
         int life = 30 + (int) (70 * charge);
-        UoMoves.beamFrom(player, true, width, length, life, 6.0F + 8.0F * charge, 1.4 + 2.0 * charge, charge, ItsuMoves::mouth,
+        UoMoves.Beam beam = UoMoves.beamFrom(player, true, width, length, life, 6.0F + 8.0F * charge, 1.4 + 2.0 * charge, charge, ItsuMoves::mouth,
             ItsuMoves::form);
+        // after 4.8.2: Calamity Sweep: turned after the look (slowly), black fire left where it strikes
+        beam.sweep = SWEEP_TURN;
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
         ItoMoves.fx(player, BEAM, 0, mouth(player), player.m_20154_(), width, length, charge, life);
@@ -397,6 +713,16 @@ public final class ItsuMoves {
         if (s.biteAt >= 0 && now >= s.biteAt) {
             s.biteAt = -1;
             shut(player, level);
+        }
+        if (s.plunge != null) {
+            plungeTick(player, level, s, now);
+        }
+        if (!s.fires.isEmpty()) {
+            fires(player, level, s, now);
+        }
+        if (s.rebirthAt >= 0 && now >= s.rebirthAt) {
+            s.rebirthAt = -1;
+            nova(player, level);
         }
         if (s.emberUntil > now) {
             spray(player, s, now);

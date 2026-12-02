@@ -26,6 +26,13 @@ public final class AimLock {
     private static float yaw;
     private static float pitch;
     private static int left;
+    /**
+     * After 4.8.2 (the Itsumade's Calamity Sweep: "once it fires you can steer it (slowly)"): how far the held view may follow the mouse
+     * each tick (degrees; 0: held fast, every other beam), and where the mouse would have it.
+     */
+    private static float rate;
+    private static float wantYaw;
+    private static float wantPitch;
 
     private AimLock() {
     }
@@ -40,7 +47,22 @@ public final class AimLock {
         yaw = aimYaw;
         pitch = aimPitch;
         left = ticks + 1;
+        rate = 0.0F;
+        wantYaw = aimYaw;
+        wantPitch = aimPitch;
         hold(self);
+    }
+
+    /**
+     * After 4.8.2: as {@link #beam}, but the view follows the mouse at most {@code degreesPerTick} (the body still held): the server's beam
+     * turns after the look as slowly (server/UoMoves.Beam.sweep).
+     */
+    public static void sweep(int user, float aimYaw, float aimPitch, int ticks, float degreesPerTick) {
+        beam(user, aimYaw, aimPitch, ticks);
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (self != null && self.m_19879_() == user) {
+            rate = degreesPerTick;
+        }
     }
 
     /** {@code user}'s beam ended early (the server's FIRE_BEAM_OFF). */
@@ -76,6 +98,10 @@ public final class AimLock {
             locked = false;
             return;
         }
+        if (rate > 0.0F && event.phase == TickEvent.Phase.END) {
+            yaw += Math.max(-rate, Math.min(rate, wrap(wantYaw - yaw)));
+            pitch += Math.max(-rate, Math.min(rate, wantPitch - pitch));
+        }
         hold(player);
         if (event.phase == TickEvent.Phase.END && --left <= 0) {
             locked = false;
@@ -90,8 +116,24 @@ public final class AimLock {
         }
         LocalPlayer player = Minecraft.m_91087_().f_91074_;
         if (player != null) {
+            if (rate > 0.0F) {
+                // the mouse's turn this frame kept as where it would have the view (the view itself follows slowly, each tick)
+                wantYaw += wrap(player.m_146908_() - yaw);
+                wantPitch = Math.max(-90.0F, Math.min(90.0F, wantPitch + (player.m_146909_() - pitch)));
+            }
             hold(player);
         }
+    }
+
+    static float wrap(float degrees) {
+        float d = degrees % 360.0F;
+        if (d >= 180.0F) {
+            d -= 360.0F;
+        }
+        if (d < -180.0F) {
+            d += 360.0F;
+        }
+        return d;
     }
 
     /** 2.8.7: no movement key moves the body while the beam burns (walking, strafing, flying up or down). */

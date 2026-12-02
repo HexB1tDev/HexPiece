@@ -42,23 +42,33 @@ public final class ItsuKit extends FruitKit {
     public static final FruitMove TALONS = new FruitMove("Itsumade: Talons", "[RMB]", 0, null,
         "In its form, flying: the talons close on whatever is under you and carry it wherever you fly, for as long as you like; again, and"
             + " they let it go.");
-    // after 4.8.2 (the owner): "I want the bow move to be turned into Devil Embers"
-    public static final FruitMove BOW = new FruitMove("Itsumade: Devil Embers", "[X]", 0, "itsu_bow",
-        "In its form: the jaws open and spit dozens of small fireballs straight out where you look for two and a half seconds: each one"
-            + " that strikes burns and hurts; none of them explodes.");
-    public static final FruitMove BITE = new FruitMove("Itsumade: Enormous Bite", "[C]", 0, "itsu_bite",
-        "In its form: the great neck lunges forward and the jaws snap shut where you look: a deep wound that bleeds, and broken bones.");
-    public static final FruitMove YOKAI_BEAM = new FruitMove("Itsumade: Yokai Beam", "[V] hold", 0, "itsu_beam",
+    /*
+     * After 4.8.2 (the owner, of its form: "create ability replacements like you did to Phoenix"; asked, they chose these): X Ill Omen
+     * Swarm (was Devil Embers), C Death's Plunge (was Enormous Bite: its snap is left for when no one is aimed at), V Calamity Sweep (the
+     * Yokai Beam, steered), B Ill Omen Rebirth (new: the form had no B). server/ItsuMoves.
+     */
+    public static final FruitMove BOW = new FruitMove("Itsumade: Ill Omen Swarm", "[X]", 0, "itsu_bow",
+        "In its form: the jaws open and spit a swarm of ember wisps for two seconds, thrown out wide; each one curves after a foe in front"
+            + " of you and bursts on it in black flame, and every burst leaps on to the foes beside it.");
+    public static final FruitMove BITE = new FruitMove("Itsumade: Death's Plunge", "[C]", 0, "itsu_bite",
+        "In its form: swoop on the one you look at like a bird of prey and seize them in your jaws, carry them high into the sky and hurl"
+            + " them down into the ground, where they land in an eruption of black fire: bleeding, broken bones. With no one in your sight,"
+            + " the jaws snap shut where you look.");
+    public static final FruitMove YOKAI_BEAM = new FruitMove("Itsumade: Calamity Sweep", "[V] hold", 0, "itsu_beam",
         "In its form: hold to gather a ball of white-hot fire in the open jaws, let go and it pours out as a beam of orange fire wrapped in"
-            + " black flames, hotter and longer the longer you held, burning through what it meets and exploding at its end in a great ball"
-            + " of fire.");
-    public static final List<FruitMove> MOVES = List.of(FORM, STARE, PRESENCE, BLAST, DEATH, TELEPORT, WIND_GUST, TALONS, BOW, BITE, YOKAI_BEAM);
+            + " black flames, hotter and longer the longer you held; turn your view and it sweeps slowly after it, carving a line of"
+            + " explosions and black fire over the ground, and it ends in a great ball of fire.");
+    public static final FruitMove REBIRTH = new FruitMove("Itsumade: Ill Omen Rebirth", "[B]", 0, "itsu_gust",
+        "In its form: the great wings rise as its burning skin gathers, then it sheds it in a nova of black fire that throws everyone near"
+            + " far back and burns them, and its wounds close: a third of its health back at once and regeneration after.");
+    public static final List<FruitMove> MOVES = List.of(FORM, STARE, PRESENCE, BLAST, DEATH, TELEPORT, WIND_GUST, TALONS, BOW, BITE, YOKAI_BEAM,
+        REBIRTH);
     /**
      * 4.0.2 (the owner: "you can see your abilities from Itsumade in the normal form in the HUD ... something that never happens in this
      * mod"): the moves the panel shows as a human, and in its form (client/itsumade/ItsuClient picks by the form the player is in).
      */
     public static final List<FruitMove> HUMAN_MOVES = List.of(FORM, STARE, PRESENCE, BLAST, DEATH, TELEPORT);
-    public static final List<FruitMove> FORM_MOVES = List.of(FORM, WIND_GUST, TALONS, BOW, BITE, YOKAI_BEAM);
+    public static final List<FruitMove> FORM_MOVES = List.of(FORM, WIND_GUST, TALONS, BOW, BITE, YOKAI_BEAM, REBIRTH);
 
     @Override
     public Fruit fruit() {

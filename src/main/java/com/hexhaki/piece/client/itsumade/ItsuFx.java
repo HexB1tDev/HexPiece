@@ -154,6 +154,11 @@ public final class ItsuFx {
     static final java.util.List<double[]> FIREBALLS = new java.util.ArrayList<>();
     /** Devil Embers in flight: x, y, z where it left, its step a tick, when, its life (ticks), its id, its user. */
     static final java.util.List<double[]> EMBERS = new java.util.ArrayList<>();
+    /**
+     * After 4.8.2: the new moves' fire under way (itsumade/ItsuOmen): {kind (1 a burst leaping on, 2 black fire on the ground, 3 the
+     * eruption, 4 the skin gathering, 5 the nova, 6 a wisp's burst), x, y, z, ax, ay, az, start, life, seed, size, user}.
+     */
+    static final java.util.List<double[]> OMENS = new java.util.ArrayList<>();
     /** An ember's size (blocks round). */
     static final double EMBER_SIZE = 0.32;
     static final int FIREBALL_LIFE = 56;
@@ -197,7 +202,51 @@ public final class ItsuFx {
                 m.kind() == ItsuMoves.FIREBALL ? FIREBALL_LIFE : HIT_LIFE, m.user()});
             return;
         }
+        // after 4.8.2: the new moves' fire (itsumade/ItsuOmen): a burst leaping on, the black fire left on the ground, the eruption, the
+        // skin gathering (following its Itsumade) and the nova; the swept beam's new way
+        if (m.kind() == ItsuMoves.EMBER_CHAIN) {
+            OMENS.add(new double[] {1, m.x(), m.y(), m.z(), m.ax(), m.ay(), m.az(), clock, m.ticks(), m.id(), 0, m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.GROUND_FIRE) {
+            OMENS.add(new double[] {2, m.x(), m.y(), m.z(), 0, 0, 0, clock, m.ticks(), m.id() * 7 + m.user(), m.size(), m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.PLUNGE) {
+            OMENS.add(new double[] {3, m.x(), m.y(), m.z(), 0, 0, 0, clock, m.ticks(), m.id(), m.size(), m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.REBIRTH) {
+            boolean nova = m.bx() > 0.5F;
+            OMENS.add(new double[] {nova ? 5 : 4, m.x(), m.y(), m.z(), 0, 0, 0, clock, m.ticks(), m.user(), m.size(), m.user()});
+            return;
+        }
+        if (m.kind() == ItsuMoves.BEAM_AIM) {
+            Entry e = ENTRIES.get(m.user());
+            double l = Math.sqrt(m.ax() * m.ax() + m.ay() * m.ay() + m.az() * m.az());
+            if (e != null && l > 1.0E-6) {
+                e.beamWay[0] = m.ax() / l;
+                e.beamWay[1] = m.ay() / l;
+                e.beamWay[2] = m.az() / l;
+            }
+            return;
+        }
         if (m.kind() == ItsuMoves.EMBER) {
+            // after 4.8.2, Ill Omen Swarm: a wisp told again as it turns on its foe: on from where it is drawn now, its new way
+            for (double[] e : EMBERS) {
+                if ((int) e[8] == m.id() && (int) e[9] == m.user()) {
+                    double age = clock - e[6];
+                    e[0] += e[3] * age;
+                    e[1] += e[4] * age;
+                    e[2] += e[5] * age;
+                    e[3] = m.ax();
+                    e[4] = m.ay();
+                    e[5] = m.az();
+                    e[6] = clock;
+                    e[7] = m.ticks();
+                    return;
+                }
+            }
             // Devil Embers: one small fireball out of the jaws, flying on until the first block in its way (or the server stops it)
             double vx = m.ax();
             double vy = m.ay();
@@ -232,7 +281,8 @@ public final class ItsuFx {
         }
         if (m.kind() == ItsuMoves.EMBER_HIT) {
             EMBERS.removeIf(e -> (int) e[8] == m.id() && (int) e[9] == m.user());
-            FIREBALLS.add(new double[] {m.x(), m.y(), m.z(), 0.5, clock, HIT_LIFE * 0.6, m.user()});
+            // after 4.8.2: a burst of black flame (ItsuOmen.burst)
+            OMENS.add(new double[] {6, m.x(), m.y(), m.z(), 0, 0, 0, clock, com.hexhaki.piece.itsumade.ItsuOmen.BURST_LIFE, m.id(), 1.0, m.user()});
             return;
         }
         if (m.kind() == ItsuServer.SMOKE) {
@@ -310,8 +360,9 @@ public final class ItsuFx {
             case ItsuMoves.BEAM -> {
                 // 4.0.2 (the owner: "I asked not to be able to move or look around while firing it after releasing the beam")
                 double hl = Math.sqrt(m.ax() * m.ax() + m.az() * m.az());
-                com.hexhaki.piece.client.dragon.AimLock.beam(m.user(), (float) Math.toDegrees(Math.atan2(-m.ax(), m.az())),
-                    (float) -Math.toDegrees(Math.atan2(m.ay(), hl)), m.ticks());
+                // after 4.8.2, Calamity Sweep: the view follows the mouse, slowly (the beam turns after it as slowly on the server)
+                com.hexhaki.piece.client.dragon.AimLock.sweep(m.user(), (float) Math.toDegrees(Math.atan2(-m.ax(), m.az())),
+                    (float) -Math.toDegrees(Math.atan2(m.ay(), hl)), m.ticks(), ItsuMoves.SWEEP_TURN);
                 entry.chargeFrom = -1;
                 entry.beamFrom = clock;
                 entry.beamLife = m.ticks();
@@ -1182,7 +1233,8 @@ public final class ItsuFx {
      */
     @SubscribeEvent
     public static void effects(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ENTRIES.isEmpty() && FIREBALLS.isEmpty() && EMBERS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ENTRIES.isEmpty() && FIREBALLS.isEmpty() && EMBERS.isEmpty()
+            && OMENS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -1193,6 +1245,7 @@ public final class ItsuFx {
         float partial = event.getPartialTick();
         FIREBALLS.removeIf(f -> clock - (long) f[4] > (long) f[5]);
         EMBERS.removeIf(f -> clock - (long) f[6] > f[7] + 1.0);
+        OMENS.removeIf(f -> clock - (long) f[7] > f[8] + 1.0);
         Vec3 camera = event.getCamera().m_90583_();
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
@@ -1231,9 +1284,12 @@ public final class ItsuFx {
                 if (age < 0.0 || age > f[7]) {
                     continue;
                 }
-                double speed = Math.sqrt(f[3] * f[3] + f[4] * f[4] + f[5] * f[5]);
-                com.hexhaki.piece.dragon.UoFire.fireball(SINK, f[0] + f[3] * age - camera.f_82479_, f[1] + f[4] * age - camera.f_82480_,
-                    f[2] + f[5] * age - camera.f_82481_, f[3], f[4], f[5], EMBER_SIZE, age, Math.min(age * speed, 2.5), false, (int) f[8]);
+                // after 4.8.2, Ill Omen Swarm: a wisp of orange fire trailing black flame (ItsuOmen.wisp)
+                com.hexhaki.piece.itsumade.ItsuOmen.wisp(SINK, f[0] + f[3] * age - camera.f_82479_, f[1] + f[4] * age - camera.f_82480_,
+                    f[2] + f[5] * age - camera.f_82481_, f[3], f[4], f[5], age, (int) f[8]);
+            }
+            for (double[] f : OMENS) {
+                omen(level, f, now, partial, camera);
             }
             for (double[] f : FIREBALLS) {
                 double k = (now - f[4]) / f[5];
@@ -1249,6 +1305,39 @@ public final class ItsuFx {
             buffers.m_109912_(type);
         }
         SINK.buffer = null;
+    }
+
+    /** After 4.8.2: one of the new moves' fires (OMENS), {@code now} the clock with the partial. */
+    static void omen(ClientLevel level, double[] f, float now, float partial, Vec3 camera) {
+        double age = now - f[7];
+        if (age < 0.0 || age > f[8]) {
+            return;
+        }
+        double k = age / Math.max(1.0, f[8]);
+        int seed = (int) f[9];
+        double x = f[1] - camera.f_82479_;
+        double y = f[2] - camera.f_82480_;
+        double z = f[3] - camera.f_82481_;
+        switch ((int) f[0]) {
+            case 1 -> com.hexhaki.piece.itsumade.ItsuOmen.chain(SINK, x, y, z, x + f[4], y + f[5], z + f[6], k, now, seed);
+            case 2 -> com.hexhaki.piece.itsumade.ItsuOmen.groundFire(SINK, x, y, z, f[10], k, now, seed);
+            case 3 -> com.hexhaki.piece.itsumade.ItsuOmen.eruption(SINK, x, y, z, f[10], k, now, seed);
+            case 4 -> {
+                // the skin gathering round its Itsumade's body (followed as it moves)
+                Entry entry = ENTRIES.get((int) f[11]);
+                net.minecraft.world.entity.Entity user = level.m_6815_((int) f[11]);
+                if (user == null || entry == null) {
+                    return;
+                }
+                double s = Math.max(0.3, entry.drawnScale / ItsuForm.SCALE);
+                double ux = user.f_19790_ + (user.m_20185_() - user.f_19790_) * partial - camera.f_82479_;
+                double uy = user.f_19791_ + (user.m_20186_() - user.f_19791_) * partial - camera.f_82480_ + 4.5 * s;
+                double uz = user.f_19792_ + (user.m_20189_() - user.f_19792_) * partial - camera.f_82481_;
+                com.hexhaki.piece.itsumade.ItsuOmen.gather(SINK, ux, uy, uz, 5.0 * s, k, now, seed);
+            }
+            case 5 -> com.hexhaki.piece.itsumade.ItsuOmen.nova(SINK, x, y, z, f[10], k, now, seed, !fromEye((int) f[11]));
+            default -> com.hexhaki.piece.itsumade.ItsuOmen.burst(SINK, x, y, z, f[10], k, now, seed);
+        }
     }
 
     /** The ball of fire gathering in the jaws: a white-hot heart, an orange skin, black flames licking out round it (itsumade/ItsuArt). */
@@ -1387,6 +1476,7 @@ public final class ItsuFx {
         ENTRIES.clear();
         FIREBALLS.clear();
         EMBERS.clear();
+        OMENS.clear();
         fromFirstPerson = false;
     }
 }

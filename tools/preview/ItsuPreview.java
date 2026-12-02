@@ -228,11 +228,25 @@ public final class ItsuPreview {
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
             }
-            case "embers" -> {
-                // Devil Embers (server/ItsuMoves.spray): hovering, the jaws open (as the beam's pour), spitting for t seconds
+            case "embers", "swarm" -> {
+                // Devil Embers (server/ItsuMoves.spray): hovering, the jaws open (as the beam's pour), spitting for t seconds; after 4.8.2
+                // swarm: Ill Omen Swarm's wisps homing on three foes ahead
                 mo.speed = 0.2F;
                 mo.pour = 1.0F;
+                mo.look = 12.0F;
             }
+            case "sweep" -> {
+                // after 4.8.2: Calamity Sweep: hovering, pouring down at the ground ahead, swept round to the right
+                mo.speed = 0.0F;
+                mo.pour = 1.0F;
+                mo.look = 24.0F;
+            }
+            case "rebirth" -> {
+                // after 4.8.2: Ill Omen Rebirth: the wings raised as for Wind Gust while the skin gathers, the nova at their beat
+                mo.speed = 0.0F;
+                mo.gust = Math.min(1.0F, t / (34.0F / 20.0F));
+            }
+            case "erupt" -> mo.speed = 0.0F;
             case "journey" -> {
                 // 4.1.9: a whole flight with the game's own easing (client/itsumade/ItsuFx.follow, tick by tick): standing (0-1 s),
                 // the take-off at 1 s, hovering (to 3 s), flying (to 6 s), gliding (to 8 s), braking to land (to 10 s), touchdown at
@@ -620,7 +634,7 @@ public final class ItsuPreview {
                 System.err.printf("%s look %.0f: server mouth (%.2f %.2f %.2f), drawn beak (%.2f %.2f %.2f)%n", state, mo.look, o[0], o[1],
                     o[2], mx, my, mz);
             }
-            if (GIF && mo.pour > 0.0F && !state.equals("embers")) {
+            if (GIF && mo.pour > 0.0F && !state.equals("embers") && !state.equals("swarm") && !state.equals("sweep")) {
                 // 4.3.4: the beam as the game draws it (client/itsumade/ItsuFx.beamLine: a full charge's width 4, length 100, from the
                 // beak along the look, its front racing out at UoFire.BEAM_SPEED, thin for its first 4 blocks)
                 double age = (state.startsWith("beam") ? t - 4.0F : t) * 20.0;
@@ -637,6 +651,9 @@ public final class ItsuPreview {
                     }
                     ra.blend(q);
                 }, mx - e[0], my - e[1], mz - e[2], d, front, width, 1.0, age, 7, 4.0, FP);
+            }
+            if (GIF && (state.equals("swarm") || state.equals("sweep"))) {
+                omens(ra, state, t, mx, my, mz, d);
             }
             if (GIF && state.equals("embers")) {
                 // Devil Embers as client/itsumade/ItsuFx draws them: two small fireballs a tick out of the beak along the look (spread a
@@ -696,7 +713,123 @@ public final class ItsuPreview {
                     t * 20.0, 7, m[3], m[4], m[5], FP);
             }
         }
+        if (GIF && (state.equals("rebirth") || state.equals("erupt"))) {
+            float[] g = pose.global;
+            double cx = g[shape.chest * 12 + 3] * s;
+            double cy = g[shape.chest * 12 + 7] * s + lift;
+            double cz = g[shape.chest * 12 + 11] * s;
+            omens(ra, state, t, cx, cy, cz, null);
+        }
         return ra.image(W, H);
+    }
+
+    /**
+     * After 4.8.2: the Itsumade's new moves' fire as client/itsumade/ItsuFx draws it (itsumade/ItsuOmen), from (x, y, z) (the beak, or the
+     * chest for the rebirth) along {@code d}: swarm (wisps thrown out wide, turned on three foes ahead as the server turns them, their
+     * bursts and the bursts' leaps), sweep (the beam swept round to the right as the server turns it, the black fire it leaves on the
+     * ground and its explosions), rebirth (the skin gathering, then the nova), erupt (Death's Plunge's eruption 10 blocks ahead).
+     */
+    static void omens(Raster ra, String state, float t, double x, double y, double z, double[] d) {
+        double[] e = ra.eye;
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            double[] q = new double[16];
+            for (int k = 0; k < 4; k++) {
+                q[k * 3] = xyz[k * 3] + e[0];
+                q[k * 3 + 1] = xyz[k * 3 + 1] + e[1];
+                q[k * 3 + 2] = xyz[k * 3 + 2] + e[2];
+                q[12 + k] = argb[k];
+            }
+            ra.blend(q);
+        };
+        double ticks = t * 20.0;
+        switch (state) {
+            case "swarm" -> {
+                double fx = d[0];
+                double fz = d[2];
+                double fl = Math.sqrt(fx * fx + fz * fz);
+                fx /= fl;
+                fz /= fl;
+                double[][] foes = {{x + fx * 24 - fz * 4, 1.0, z + fz * 24 + fx * 4}, {x + fx * 26 + fz * 0.5, 1.0, z + fz * 26 - fx * 0.5},
+                    {x + fx * 23 + fz * 5, 1.0, z + fz * 23 - fx * 5}};
+                for (double[] f : foes) {
+                    ra.box(f[0] - 0.3, 0.0, f[2] - 0.3, f[0] + 0.3, 1.8, f[2] + 0.3, 0x3D8BC4);
+                }
+                java.util.Random r = new java.util.Random(5);
+                int spit = com.hexhaki.piece.server.ItsuMoves.EMBER_TICKS;
+                for (int born = 0; born <= Math.min(spit, (int) ticks); born++) {
+                    double[] v = {d[0] + (r.nextDouble() - 0.5) * 0.6, d[1] + (r.nextDouble() - 0.5) * 0.6 + 0.12, d[2] + (r.nextDouble() - 0.5) * 0.6};
+                    double vl = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+                    double sp = com.hexhaki.piece.server.ItsuMoves.EMBER_SPEED;
+                    for (int q = 0; q < 3; q++) {
+                        v[q] = v[q] / vl * sp;
+                    }
+                    double[] at = {x, y, z};
+                    double[] foe = foes[born % 3];
+                    double hit = -1;
+                    for (int k = born; k < ticks; k++) {
+                        double[] want = {foe[0] - at[0], foe[1] - at[1], foe[2] - at[2]};
+                        double wl = Math.sqrt(want[0] * want[0] + want[1] * want[1] + want[2] * want[2]);
+                        if (wl < 1.0) {
+                            hit = k;
+                            break;
+                        }
+                        double[] have = {v[0] / sp, v[1] / sp, v[2] / sp};
+                        double dot = Math.max(-1.0, Math.min(1.0, (have[0] * want[0] + have[1] * want[1] + have[2] * want[2]) / wl));
+                        double angle = Math.acos(dot);
+                        double f = angle < 1.0E-3 ? 0.0 : Math.min(1.0, Math.toRadians(9.0) / angle);
+                        double[] nv = new double[3];
+                        double nl = 0;
+                        for (int q = 0; q < 3; q++) {
+                            nv[q] = have[q] * (1.0 - f) + want[q] / wl * f;
+                            nl += nv[q] * nv[q];
+                        }
+                        nl = Math.sqrt(nl);
+                        for (int q = 0; q < 3; q++) {
+                            v[q] = nv[q] / nl * sp;
+                            at[q] += v[q];
+                        }
+                    }
+                    if (hit < 0) {
+                        com.hexhaki.piece.itsumade.ItsuOmen.wisp(sink, at[0] - e[0], at[1] - e[1], at[2] - e[2], v[0], v[1], v[2], ticks, born);
+                    } else {
+                        double k = (ticks - hit) / com.hexhaki.piece.itsumade.ItsuOmen.BURST_LIFE;
+                        com.hexhaki.piece.itsumade.ItsuOmen.burst(sink, foe[0] - e[0], foe[1] - e[1], foe[2] - e[2], 1.0, k, ticks, born);
+                        double[] next = foes[(born + 1) % 3];
+                        double kc = (ticks - hit) / com.hexhaki.piece.itsumade.ItsuOmen.CHAIN_LIFE;
+                        com.hexhaki.piece.itsumade.ItsuOmen.chain(sink, foe[0] - e[0], foe[1] - e[1], foe[2] - e[2], next[0] - e[0], next[1] - e[1],
+                            next[2] - e[2], kc, ticks, born);
+                    }
+                }
+            }
+            case "sweep" -> {
+                // the beam's way now: swept round (to the right) at the server's rate from its start
+                double turn = Math.toRadians(Math.min(70.0, ticks * com.hexhaki.piece.server.ItsuMoves.SWEEP_TURN));
+                double[] w = {d[0] * Math.cos(turn) - d[2] * Math.sin(turn), d[1], d[0] * Math.sin(turn) + d[2] * Math.cos(turn)};
+                double reach = d[1] < -0.05 ? (y - 0.0) / -d[1] : 60.0;
+                com.hexhaki.piece.itsumade.ItsuArt.beam(sink, x - e[0], y - e[1], z - e[2], w, Math.min(60.0, reach), 4.0, 1.0, ticks, 7, 4.0, false);
+                for (int k = 3; k <= ticks; k += 3) {
+                    double a = Math.toRadians(Math.min(70.0, k * com.hexhaki.piece.server.ItsuMoves.SWEEP_TURN));
+                    double gx = x + (d[0] * Math.cos(a) - d[2] * Math.sin(a)) * reach;
+                    double gz = z + (d[0] * Math.sin(a) + d[2] * Math.cos(a)) * reach;
+                    double age = ticks - k;
+                    com.hexhaki.piece.itsumade.ItsuOmen.groundFire(sink, gx - e[0], -e[1], gz - e[2], 1.4, age / 70.0, ticks, k);
+                    if (k % 6 == 0 && age < 14) {
+                        com.hexhaki.piece.itsumade.ItsuArt.fireball(sink, gx - e[0], 0.5 - e[1], gz - e[2], 3.0, age / 14.0, ticks, k);
+                    }
+                }
+            }
+            case "rebirth" -> {
+                double gather = com.hexhaki.piece.server.ItsuMoves.REBIRTH_GATHER;
+                if (ticks < gather) {
+                    com.hexhaki.piece.itsumade.ItsuOmen.gather(sink, x - e[0], y - e[1], z - e[2], 5.0, ticks / gather, ticks, 3);
+                } else {
+                    com.hexhaki.piece.itsumade.ItsuOmen.nova(sink, x - e[0], y - e[1], z - e[2], 14.0, (ticks - gather) / com.hexhaki.piece.itsumade.ItsuOmen.NOVA_LIFE,
+                        ticks, 3);
+                }
+            }
+            default -> com.hexhaki.piece.itsumade.ItsuOmen.eruption(sink, x - e[0], -e[1], z - 10.0 - e[2], 5.0,
+                ticks / com.hexhaki.piece.itsumade.ItsuOmen.ERUPT_LIFE, ticks, 3);
+        }
     }
 
     /** Where the game anchors it (the player's feet) in this frame: on the ground under its toes, in the air chestHeight under its chest. */
