@@ -1104,6 +1104,15 @@ DONE too: the change heard anew (tools/itsumade_sounds.py, sounds/piece/itsu, CC
 IGNITE_AT 41), a burst going back (piece.itsu.douse), the Yokai Beam's screech (piece.itsu.screech, ItsuMoves): no dragon roar left in
 the Itsumade.
 
+DONE, the owner's section 8 (the mace, the Phoenix): the mace without Haki slower (MACE_CHAIN 9, MACE_REST 16), a knockdown grace
+(MACE_GRACE 40 ticks after it gets up: no stun locks; SwordServer.GRACE), its slam's crater smaller; with Armament: blows at a blade's pace
+(hakiMace; the client's *_mace_haki clips, tools/mace_haki_clips.py), no stun, thrown far and flat (MACE_HAKI_THROW 4); its M2 Thunder
+Bagua (SwordServer.thunderBagua: held, the club cocked behind crackling with the Conqueror's lightning; a dash and a huge horizontal swing,
+tools/sword_anims.py thunder_bagua, sword_charge_mace_haki / sword_release_mace_haki; 14 to 52 hurt with the hold; hurled flat through what
+it can break as the clash's loser (ConquerorClash.hurl) at 2 to 3 times the clash's speed with the hold; a Conqueror's lightning blast where
+it lands: baguaBlast). The Phoenix's arm wings blue (PhoenixLook.ARM_BLUE, their heat whitening 0.12); the semi-transformed flight's four
+loops picked by movement (client/phoenix/PhoenixFlightClient, phoenix_fly_hover/cruise/fast/glide). NOT seen in game: the owner tests.
+
 OPEN (in order): the owner's word on the remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach
