@@ -154,14 +154,14 @@ public final class PhoenixMoves {
      * body caught burns (seconds), its cooldown. After 4.8.2: quicker (0.55, was 0.5), steered after the look (at most
      * {@link #TORNADO_TURN} degrees a tick, while its phoenix is within {@link #TORNADO_LEASH}), a burn every {@link #TORNADO_EVERY} ticks
      * of 1.8 (was 10 of 2.5), and at its end it bursts ({@link #TORNADO_END_HURT}, {@link #TORNADO_END_RADIUS}). */
-    static final double TORNADO_SPEED = 0.55;
-    static final double TORNADO_RANGE = 35.0;
+    public static final double TORNADO_SPEED = 0.55;
+    public static final double TORNADO_RANGE = 35.0;
     public static final float TORNADO_HURT = 1.8F;
     static final int TORNADO_EVERY = 6;
     static final double TORNADO_TURN = 5.0;
     static final double TORNADO_LEASH = 48.0;
     public static final float TORNADO_END_HURT = 8.0F;
-    static final double TORNADO_END_RADIUS = 4.5;
+    public static final double TORNADO_END_RADIUS = 4.5;
     static final int TORNADO_FIRE = 4;
     static final int TORNADO_COOL = 240;
     static final int TALON_COOL = 180;
@@ -1009,7 +1009,7 @@ public final class PhoenixMoves {
      * ticks): there they crash in a burst of blue and gold fire ({@link #HAWK_CRASH_HURT}, those beside them too), held a moment.
      */
     static final int CRASH_WATCH = 30;
-    static final double CRASH_RADIUS = 3.5;
+    public static final double CRASH_RADIUS = 3.5;
 
     static final class Crash implements UoMoves.Live {
         final ServerPlayer user;

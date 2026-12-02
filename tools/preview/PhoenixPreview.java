@@ -181,12 +181,22 @@ public final class PhoenixPreview {
                 sc.by = 2.0;
                 sc.mo.sweep = (float) Math.min(1.0, Math.min(t / 3.0, Math.max(0.0, (w + 1 - t) / 2.0)));
                 double age = t - w;
-                double tz = -4.0 - 0.5 * Math.max(0.0, age);
+                // after 4.8.2, as the game: its pace, and at its end (its range run) it bursts (server/PhoenixMoves.FireTornado)
+                double speed = com.hexhaki.piece.server.PhoenixMoves.TORNADO_SPEED;
+                double life = Math.round(com.hexhaki.piece.server.PhoenixMoves.TORNADO_RANGE / speed);
+                double tz = -4.0 - speed * Math.max(0.0, Math.min(age, life));
+                double fade = Math.max(0.0, Math.min(1.0, (life + 12 - age) / 12.0));
                 sc.fire = (sink, e) -> {
                     if (t < w) {
                         com.hexhaki.piece.phoenix.PhoenixMoveArt.fujiCharge(sink, -e[0], 2.6 - e[1], -e[2], t, 2.2, 5);
                     }
-                    com.hexhaki.piece.phoenix.PhoenixBlast.tornado(sink, -e[0], -e[1], tz - e[2], age, Math.min(1.0, age / 8.0), 1.0, 5);
+                    if (fade > 0.0) {
+                        com.hexhaki.piece.phoenix.PhoenixBlast.tornado(sink, -e[0], -e[1], tz - e[2], age, Math.min(1.0, age / 8.0) * fade, 1.0, 5);
+                    }
+                    if (age >= life) {
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, -e[0], com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_TALL * 0.35 - e[1],
+                            tz - e[2], age - life, com.hexhaki.piece.server.PhoenixMoves.TORNADO_END_RADIUS, 5);
+                    }
                 };
             }
             case "m-talon" -> {
@@ -262,7 +272,20 @@ public final class PhoenixPreview {
                 }
                 double bz = sc.bz;
                 double by = sc.by;
+                // after 4.8.2: where the one thrown comes down it crashes in a burst of fire (server/PhoenixMoves.Crash)
+                double thrownBy = 1.6 + 1.5;
+                double thrownBz = -1.5 * rush - 0.35 * whirl;
+                double land = 0.0;
+                while (land < 40.0 && Math.max(0.0, thrownBy - 2.0 + 0.6 * land - 0.08 * land * land) > 0.0 || land < 1.0) {
+                    land += 0.1;
+                }
+                double crashAt = w + rush + whirl + land / 1.2;
+                double crashZ = thrownBz - 1.6 - land;
                 sc.fire = (sink, e) -> {
+                    if (t >= crashAt) {
+                        com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, -e[0], 0.6 - e[1], crashZ - e[2], t - crashAt,
+                            com.hexhaki.piece.server.PhoenixMoves.CRASH_RADIUS, 7);
+                    }
                     com.hexhaki.piece.phoenix.PhoenixMoveArt.hawkFlash(sink, -e[0], by + 1.4 - e[1], -e[2], t);
                     if (t >= w && t < w + rush) {
                         com.hexhaki.piece.phoenix.PhoenixMoveArt.hawkStreaks(sink, -e[0], by + 1.2 - e[1], bz - e[2], 0, 0, -1, t - w, 6);
