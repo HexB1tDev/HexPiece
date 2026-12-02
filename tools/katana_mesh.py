@@ -444,10 +444,13 @@ def pack_guns():
     return out
 
 
-# 3.8.9: the owner's clothes (Clothes_Replacements.blend), baked by tools/clothes_bake.py into art/clothes/: one mesh an armor piece, its
+# 3.8.9: the owner's clothes (4.8.3: the wardrobe, baked by tools/wardrobe_bake.py) in art/clothes/: one mesh an armor piece a fit, its
 # faces grouped by the body part that carries them (each in that part's frame), all on one atlas
 CLOTHES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "clothes")
-CLOTHES = ("marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "straw_hat", "blackbeard_coat")
+# 4.8.3: the owner's wardrobe (tools/wardrobe_bake.py): each piece's Steve fit and its Alex fit (_slim)
+WARDROBE = ("marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat", "doflamingo_coat",
+            "mihawk_coat", "straw_hat")
+CLOTHES = tuple(name + fit for name in WARDROBE for fit in ("", "_slim"))
 
 
 def clothes_meshes():

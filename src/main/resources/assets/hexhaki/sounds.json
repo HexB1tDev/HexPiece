@@ -2081,15 +2081,6 @@
       }
     ]
   },
-  "piece.itsu.scream": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.scream",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/itsu/scream",
-        "attenuation_distance": 96
-      }
-    ]
-  },
   "piece.itsu.ignite": {
     "subtitle": "subtitles.hexhaki.piece.itsu.ignite",
     "sounds": [
@@ -2105,15 +2096,6 @@
       {
         "name": "hexhaki:piece/itsu/douse",
         "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.screech": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.screech",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/itsu/screech",
-        "attenuation_distance": 96
       }
     ]
   },

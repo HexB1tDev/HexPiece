@@ -468,7 +468,6 @@ public final class ItsuMoves {
         p.target = aimed;
         p.from = now;
         s.plunge = p;
-        ItoMoves.sound(player, mouth(player), ItsuServer.SCREECH, 2.4F, 1.1F);
         ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.dragon.UoSounds.WHOOSH, 2.6F, 0.6F);
     }
 
@@ -528,7 +527,6 @@ public final class ItsuMoves {
                 p.thrown.m_20256_(down);
                 p.thrown.f_19864_ = true;
                 ItoMoves.fx(player, BITE, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, BITE_TICKS);
-                ItoMoves.sound(player, jaws, ItsuServer.SCREECH, 2.6F, 0.9F);
                 ItoMoves.sound(player, jaws, com.hexhaki.piece.dragon.UoSounds.WHOOSH, 2.6F, 0.7F);
                 player.m_20256_(Vec3.f_82478_);
             }
@@ -569,7 +567,9 @@ public final class ItsuMoves {
         s.rebirthAt = now + REBIRTH_GATHER;
         ItoMoves.fx(player, GUST, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, 0);
         ItoMoves.fx(player, REBIRTH, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, REBIRTH_GATHER);
-        ItoMoves.sound(player, player.m_20182_(), ItsuServer.SCREAM_SOUND, 3.0F, 0.8F);
+        // 4.8.3 (the owner: "disturbing sounds like someone without any air in their lungs ... remove this shit ASAP"): its fire
+        // gathering, no voice
+        ItoMoves.sound(player, player.m_20182_(), ItsuServer.IGNITE, 2.6F, 0.7F);
     }
 
     /** The nova: everyone within REBIRTH_RADIUS blown back burning, its health given back, its regeneration. */
@@ -636,8 +636,8 @@ public final class ItsuMoves {
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
         ItoMoves.fx(player, BEAM, 0, mouth(player), player.m_20154_(), width, length, charge, life);
-        // after 4.8.2 (the owner, of the dragon's roar: "I don't want that roar anywhere near me again"): its own screech
-        ItoMoves.sound(player, mouth(player), ItsuServer.SCREECH, 3.0F, 0.8F);
+        // after 4.8.2 (the owner, of the dragon's roar: "I don't want that roar anywhere near me again"); 4.8.3: its screech gone too
+        // (the owner: "disturbing sounds like someone without any air in their lungs"): the beam alone
         ItoMoves.sound(player, mouth(player), com.hexhaki.piece.dragon.UoSounds.BEAM, 3.0F + charge, 0.7F);
     }
 

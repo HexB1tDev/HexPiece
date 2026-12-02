@@ -249,3 +249,21 @@ green arc drawn close round its head and shoulders, down to its sides: the ring 
 and the sound should be using lightning sounds from Conquer that we already got in the game. You're grabbing sounds like from nowhere
 that I don't like. During the charge up, the user should use both hands to grip the mace instead of just one hand just jittering in
 front of the player for some reason. Both hands should be gripping the base of the handle of the mace, basically."
+
+"Also, why are the player's fucking legs being locked while charging the M2 of the mace? I don't understand. Like the legs should not
+be animated. Like it's just the top half of the body, bro."
+(Read "these sounds you added to eat some other fruit" as the Itsumade fruit's, as "to eat Sumade fruit" in section 1: the voice-like
+recordings 856344a added, the scream and the screech.)
+
+"Also, yeah, we do need to tweak a little bit the mace right click with hotkey. Like the longer, like the current, like the just
+tapping right click should not send the entity as far as it does. And when the entity lands, like when he like does the final crash,
+there should be a big cloud dust, like a really big cloud of dust, just like the buzz cut mochi gets, pretty much. And like more
+lightning, like up, like going up into the sky, like it should be a big thing if the Conqueror is available, obviously."
+
+## 21. Armament Haki with a weapon (verbatim)
+
+"Another thing, whenever hotkey coding is activated and you're holding a weapon, no animation should be played. The hotkey animation
+should not like coding. Just the movement, by the way, shouldn't play. Just you're gonna be able to see the weapon turning into hotkey
+and all, but you know."
+(Read "hotkey" as "Haki", as in section 20's "the mace right click with hotkey" (the Thunder Bagua, the mace's M2 with Haki): with a
+weapon in hand, turning Armament Haki (coating) on plays no body animation; only the weapon seen turning black.)

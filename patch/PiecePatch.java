@@ -573,7 +573,10 @@ public final class PiecePatch implements Opcodes {
             firstPersonArms(node);
             toonClips(node);
         }));
-        entries.put(CONTROLLER + ".class", transform(entries.get(CONTROLLER + ".class"), PiecePatch::conquerorHaki));
+        entries.put(CONTROLLER + ".class", transform(entries.get(CONTROLLER + ".class"), node -> {
+            conquerorHaki(node);
+            armamentClip(node); // 4.8.3: no Armament clip with a weapon in hand
+        }));
         entries.put(GEAR_KEYS + ".class", transform(entries.get(GEAR_KEYS + ".class"), PiecePatch::nikaKeys));
         entries.put(REMOTE_GEAR + ".class", transform(entries.get(REMOTE_GEAR + ".class"), PiecePatch::gearFastClient));
         entries.put(BAJRANG_LAYER + ".class", transform(entries.get(BAJRANG_LAYER + ".class"), PiecePatch::nikaFist));
@@ -1211,6 +1214,28 @@ public final class PiecePatch implements Opcodes {
         moved.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/NikaJump", "played",
             "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;)V", false));
         animate.instructions.insert(moved);
+    }
+
+    /**
+     * 4.8.3 (the owner: "whenever [Haki] coating is activated and you're holding a weapon, no animation should be played"): {@code
+     * HakiServerController.toggleArmament}'s {@code animate(player, "armament_activate", 4)} becomes {@code HakiCoat.clip} (the same
+     * arguments: no clip with a weapon in hand). Exactly one such call, or the build fails.
+     */
+    static void armamentClip(ClassNode node) {
+        MethodNode toggle = method(node, "toggleArmament", "(Lnet/minecraft/server/level/ServerPlayer;)V");
+        int calls = 0;
+        for (AbstractInsnNode insn = toggle.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn instanceof MethodInsnNode call && call.owner.equals(CONTROLLER) && call.name.equals("animate")
+                && call.getPrevious() != null && call.getPrevious().getPrevious() instanceof LdcInsnNode ldc && "armament_activate".equals(ldc.cst)) {
+                MethodInsnNode ours = new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/HakiCoat", "clip", call.desc, false);
+                toggle.instructions.set(call, ours);
+                insn = ours;
+                calls++;
+            }
+        }
+        if (calls != 1) {
+            throw new AssertionError("HakiServerController.toggleArmament's clip is not as inspected: " + calls);
+        }
     }
 
     static final String GEAR_SERVER = "com/hexhaki/devilfruit/gameplay/GearServerController";

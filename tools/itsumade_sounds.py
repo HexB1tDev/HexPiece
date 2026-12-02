@@ -8,14 +8,12 @@ with SOURCES.txt. Chosen by spectrogram (the cuts at each recording's own onsets
 - crack_1 .. crack_8 (piece.itsu.crack, one at random each time): bones breaking and setting as the body lurches into the creature and
   back (server/ItsuServer CRACKS, CRACKS_BACK; played deep, 0.55 to 0.8): single cracks out of "Bones Cracking" (Firestorm002: eight
   sharp separate cracks) and "Bone Breaks (celery snaps)" (ericnorcross81), each from its onset; was Minecraft's bone block breaking.
-- scream (piece.itsu.scream): the scream as its jaw is thrown open (ItsuServer SCREAM; was the dragon's roar): a demon's shriek rising
-  to its peak ("Shrieker_Screeching_Screaming_Nazgul_Demon_Voice", Voices_Of_Marz: the Itsumade is a bird-demon of ill omen).
 - ignite (piece.itsu.ignite): its fire catching all over it (ItsuServer IGNITE, as ItsuForm's change lights the fire): a great whoosh
   of flame ("fire_explosion", ReadeOnly).
 - douse (piece.itsu.douse): its fire bursting off it as it goes back (ItsuServer, the change back's start): a short burst of flame
   dying away ("Flame Burst", magnuswaker).
-- screech (piece.itsu.screech): the Yokai Beam let loose (server/ItsuMoves; was the dragon's roar): a monster's screech
-  ("Monster screech", Khrinx).
+4.8.3 (the owner: "disturbing sounds like someone without any air in their lungs ... remove this shit ASAP"): the scream (a "Nazgul
+demon voice") and the Yokai Beam's screech (a "Monster screech") are gone; never cut a voice for the Itsumade again.
 
 Usage: python3 tools/itsumade_sounds.py   (needs ffmpeg and access to freesound.org and cdn.freesound.org; $SOUND_CACHE keeps the
 downloads)
@@ -30,8 +28,6 @@ OUT = os.path.join(ROOT, "src/main/resources/assets/hexhaki/sounds/piece/itsu")
 SOUNDS = {
     "bones": ("Firestorm002", 215140),        # "Bones Cracking"
     "snaps": ("ericnorcross81", 574752),      # "Bone Breaks (celery snaps)"
-    "shriek": ("Voices_Of_Marz", 433735),     # "Shrieker_Screeching_Screaming_Nazgul_Demon_Voice_byTiffanyMarz.wav"
-    "screech": ("Khrinx", 565024),            # "Monster screech"
     "whoosh": ("ReadeOnly", 186932),          # "fire_explosion.wav"
     "burst": ("magnuswaker", 592572),         # "Flame Burst"
 }
@@ -46,15 +42,13 @@ CLIPS = {
     "crack_6": ("bones", 2.98, 0.34, 0.004, 0.12, web_sounds.BASS),
     "crack_7": ("snaps", 0.33, 0.24, 0.004, 0.1, web_sounds.BASS),
     "crack_8": ("snaps", 3.76, 0.3, 0.004, 0.1, web_sounds.BASS),
-    "scream": ("shriek", 5.42, 2.56, 0.05, 0.16),
     "ignite": ("whoosh", 0.95, 3.1, 0.15, 0.5, web_sounds.BASS),
     "douse": ("burst", 0.0, 1.9, 0.01, 0.6),
-    "screech": ("screech", 2.42, 2.4, 0.03, 0.4),
 }
 
 
 def level(name):
-    """Each file's level against the loudest (dB, made louder): the cracks a little under the scream and the fire."""
+    """Each file's level against the loudest (dB, made louder): the cracks a little under the fire."""
     if name.startswith("crack"):
         return -2.0, True
     if name == "douse":

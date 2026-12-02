@@ -51,13 +51,12 @@ public final class ItsuServer {
     public static final String CRACK = "piece.itsu.crack";
     /**
      * After 4.8.2 (the owner: "the sounds are a little shitty"; of the dragon's roar: "I don't want that roar anywhere near me again"):
-     * the change's scream, its fire catching, its fire bursting off it going back, the Yokai Beam's screech (tools/itsumade_sounds.py:
-     * CC0 recordings; the cracks real bones breaking too).
+     * its fire catching, its fire bursting off it going back (tools/itsumade_sounds.py: CC0 recordings; the cracks real bones breaking
+     * too). 4.8.3 (the owner: "disturbing sounds like someone without any air in their lungs ... remove this shit ASAP"): the scream
+     * and the Yokai Beam's screech, both voices, gone; nothing of the Itsumade's sounds is a voice.
      */
-    public static final String SCREAM_SOUND = "piece.itsu.scream";
     public static final String IGNITE = "piece.itsu.ignite";
     public static final String DOUSE = "piece.itsu.douse";
-    public static final String SCREECH = "piece.itsu.screech";
     /** The tick of the change its fire catches (ItsuForm.change lights it from 42). */
     static final long IGNITE_AT = 41;
     /** 3.9.7: the passive's vanishing (server/ItsuPassive). */
@@ -73,7 +72,7 @@ public final class ItsuServer {
     public static final String GATE_HUM = "piece.itsu.gate_hum";
     public static final String GATE_GO = "piece.itsu.gate_go";
     public static final String GATE_LAND = "piece.itsu.gate_land";
-    public static final String[] SOUNDS = {CRACK, SCREAM_SOUND, IGNITE, DOUSE, SCREECH, VANISH, STARE, THROWN, GATE_MENU, GATE_BIND, GATE_CLEAR, GATE_FORM, GATE_HUM, GATE_GO,
+    public static final String[] SOUNDS = {CRACK, IGNITE, DOUSE, VANISH, STARE, THROWN, GATE_MENU, GATE_BIND, GATE_CLEAR, GATE_FORM, GATE_HUM, GATE_GO,
         GATE_LAND};
     /** 3.9.7: S2CUoFx kinds: black smoke the height bx of a body at the point (the passive's vanishing and its standing again). */
     public static final int SMOKE = 441;
@@ -223,11 +222,9 @@ public final class ItsuServer {
             abilities.m_35943_(FLY_SPEED);
             player.m_6885_();
         }
-        // the change heard: bones cracking with each lurch, the scream as its jaw is thrown open, the bones again going back
+        // the change heard: bones cracking with each lurch, its fire catching, the bones again going back (4.8.3: no scream)
         if (state.phase == ItsuForm.FORMING && contains(CRACKS, ticks)) {
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.3F, 0.55F + 0.04F * (ticks % 7));
-        } else if (state.phase == ItsuForm.FORMING && ticks == SCREAM) {
-            ItoMoves.sound(player, player.m_20182_(), SCREAM_SOUND, 3.0F, 0.85F);
         } else if (state.phase == ItsuForm.FORMING && ticks == IGNITE_AT) {
             ItoMoves.sound(player, player.m_20182_(), IGNITE, 2.2F, 0.8F);
         } else if (state.phase == ItsuForm.UNFORMING && contains(CRACKS_BACK, ticks)) {

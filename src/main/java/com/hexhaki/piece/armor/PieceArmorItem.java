@@ -4,7 +4,6 @@ import java.util.function.Consumer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -12,14 +11,15 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 2.3.1: one piece of the owner's One Piece armor, worn in its slot. Iron's protection (as HexGhoul gives the owner's outfits); drawn by
- * the pack's own model through Forge's armor-model hook ({@code client/armor/ArmorClient}) with the pack's texture.
+ * 2.3.1: one piece of the owner's One Piece armor, worn in its slot. 4.8.3: the owner's wardrobe, each piece its own protection
+ * (PieceMaterial, as PieceArmor gives it); drawn as its own mesh through Forge's armor-model hook ({@code client/armor/ArmorClient}) on
+ * the wardrobe's one atlas.
  */
 public final class PieceArmorItem extends ArmorItem {
     private final PieceArmor piece;
 
     public PieceArmorItem(PieceArmor piece) {
-        super(ArmorMaterials.IRON, type(piece.slot()), new Item.Properties());
+        super(new PieceMaterial(piece), type(piece.slot()), new Item.Properties());
         this.piece = piece;
     }
 
@@ -47,7 +47,7 @@ public final class PieceArmorItem extends ArmorItem {
 
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        // 3.8.9: the owner's clothes replacements: one atlas for every piece (tools/clothes_bake.py)
+        // 4.8.3: the owner's wardrobe: one atlas for every piece (tools/wardrobe_bake.py)
         return PieceArmor.CLOTHES_TEXTURE;
     }
 }

@@ -10,7 +10,5 @@ crack_5.ogg: "Bones Cracking" by Firestorm002, https://freesound.org/people/Fire
 crack_6.ogg: "Bones Cracking" by Firestorm002, https://freesound.org/people/Firestorm002/sounds/215140/ (CC0 1.0), from 3.0 s, 0.33 s long, its low end lifted (bass +7 dB at 120 Hz, nothing under 45 Hz), 2.0 dB quieter, compressed to sound louder
 crack_7.ogg: "Bone Breaks (celery snaps)" by ericnorcross81, https://freesound.org/people/ericnorcross81/sounds/574752/ (CC0 1.0), from 0.3 s, 0.23 s long, its low end lifted (bass +7 dB at 120 Hz, nothing under 45 Hz), 2.0 dB quieter, compressed to sound louder
 crack_8.ogg: "Bone Breaks (celery snaps)" by ericnorcross81, https://freesound.org/people/ericnorcross81/sounds/574752/ (CC0 1.0), from 3.8 s, 0.30 s long, its low end lifted (bass +7 dB at 120 Hz, nothing under 45 Hz), 2.0 dB quieter, compressed to sound louder
-scream.ogg: "Shrieker_Screeching_Screaming_Nazgul_Demon_Voice_byTiffanyMarz.wav" by Voices_Of_Marz, https://freesound.org/people/Voices_Of_Marz/sounds/433735/ (CC0 1.0), from 5.4 s, 2.56 s long
 ignite.ogg: "fire_explosion.wav" by ReadeOnly, https://freesound.org/people/ReadeOnly/sounds/186932/ (CC0 1.0), from 0.9 s, 3.10 s long, its low end lifted (bass +7 dB at 120 Hz, nothing under 45 Hz)
 douse.ogg: "Flame Burst" by magnuswaker, https://freesound.org/people/magnuswaker/sounds/592572/ (CC0 1.0), from 0.0 s, 1.90 s long, 3.0 dB quieter
-screech.ogg: "Monster screech" by Khrinx, https://freesound.org/people/Khrinx/sounds/565024/ (CC0 1.0), from 2.4 s, 2.40 s long

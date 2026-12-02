@@ -1202,7 +1202,27 @@ position and colour were short of its uv, overlay, light and normal. ARM_SINK.bu
 every draw: MultiBufferSource.BufferSource shares one builder among non-fixed types; any m_6299_ of another RenderType ends the last and
 hands the same builder to the new one, so a Writer or VertexConsumer kept from before must be fetched again before it is written.
 
-OPEN (in order): the owner's word on the Itsumade's new form moves and on the reworked Phoenix kit (none of it seen in game). The owner's word on the
+DONE, 4.8.3 (the owner, section 15: "from now on, you can start posting updates"; releases again, one version per push to test):
+- Section 16, the wardrobe: input/wardrobe/OnePiece_Fitted_Wardrobe.zip (six Blockbench mesh models, Steve and Alex) baked by
+  tools/wardrobe_bake.py (pure Python, numpy and Pillow) into art/clothes/<piece>.obj and <piece>_slim.obj (faces by body part, each in
+  its part's frame; Blockbench (x, y, z) -> model (-x, 24 - y, z); the Alex arms' pivot 2.5), one atlas (every texture's used islands
+  packed, 1024 x 1120) and the 32 px icons rendered from the meshes. Nine pieces (armor/PieceArmor): marine_cap/shirt/trousers/boots,
+  admiral_coat, blackbeard_coat, doflamingo_coat (new), mihawk_coat (new), straw_hat; each its own armour (armor/PieceMaterial
+  implements ArmorMaterial: m_266425_ durability, m_7366_ defense, leather's sound and mending; values in PieceArmor's doc). Marines
+  wear the Marine outfit (SeaFighter, unchanged); the rest only in the tab. client/armor/ClothesModel draws them rigid (the owner:
+  "They're static"; armor/CoatCloth, tools/coat_cloth.py, tools/clothes_bake.py, the old pack's translated model and textures,
+  ArmorPreview: all gone). tools/clothes_view.py renders them (--slim). Known: at a run's full stride the back foot shows through the
+  long coats' back hem (they never move).
+- Section 20, the Itsumade's voices: the scream (a "Nazgul demon voice") and the Yokai Beam's screech removed everywhere (files,
+  sounds.json, subtitles, ItsuServer, ItsuMoves, tools/itsumade_sounds.py); the rebirth's gathering plays its fire (IGNITE).
+- Section 21, Armament Haki with a weapon: HakiServerController.toggleArmament's animate("armament_activate") goes through
+  server/HakiCoat.clip (PiecePatch.armamentClip): nothing played with a katana, mace, gun, sword or axe in the main hand.
+
+OPEN (in order): sections 17 to 20 of owner-requests-4.8.2.md: the Phoenix's hover and flight redone and its tails (18, 19), the
+Itsumade's ring small and close round the head (20), the mace's M2 (20: two hands at the handle's base charging, the legs free, the
+Conqueror's sounds, a tap throwing less far, a great dust cloud and lightning up into the sky at the crash), the katanas' right click
+(17: the held quick draw; the big cut only Yoru's). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+(none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach
