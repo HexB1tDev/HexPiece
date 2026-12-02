@@ -196,3 +196,35 @@ Gorosei's regeneration).
 
 The owner sent a crash report and nothing else: "Rendering entity in world", java.lang.IllegalStateException: Not filled all elements
 of the vertex, at client/phoenix/PhoenixFx$Writer.quad from PhoenixFire.front from PhoenixFx.armWings (the human's arm wings forming).
+
+## 15. Releases again (verbatim)
+
+"From now on, you can start posting updates, like, from now on. Like, we haven't been posting releases or updating the version, but
+from now on, you can." (The VERSION hold at 4.8.2 is over: one version per push the owner should test, release notes with it.)
+
+## 16. The wardrobe (verbatim)
+
+(With input/wardrobe/OnePiece_Fitted_Wardrobe.zip: six pieces, each a Steve and an Alex Blockbench mesh: the Marine outfit, the
+Admiral coat, the Blackbeard coat, Doflamingo's feather coat, Mihawk's brocade coat, the Straw hat.) "I want you to replace every
+clothing piece in the mod with these. They're static, there's no animations, I don't want any animations in them. I just want them to
+look good, that's it. I'm good with that. Separate, like, custom armor, like, you decide how much armor they get, put it on the NPCs
+that they should be on, like the marine outfits and all. And for the others, don't put them on anyone just yet, just add them to the
+creative tab."
+
+## 17. The katanas' right click (verbatim)
+
+"Also, from now on, the right click of every katana in the game is gonna be like a bigger and longer quick draw, basically. Like
+you're gonna put your hand on the sword and you're gonna like assume a protective stance, like ready to strike. And when you let go,
+like the longer you held it, the further away you're gonna get. And when you sheathe the katana again, it's when the entity takes the
+damage. So like takes a little bit for the like don't let the character move until the katana is sheathed, just for the epic effect
+type of thing. From now on, the only katana, the only blade that can do the swipe, the big swipe that cuts people in half, you know,
+is strictly Yoru. It's the only katana that can do that. All the others, all the sabers, all of them, like they just do the quick
+draw."
+
+## 18. The Phoenix's hover and flight (verbatim)
+
+(With a screenshot from below: the human hovering on the arm wings, the wings spread flat and thin like streaked sheets, the legs
+hanging, the head tipped down.) "Another criticism that I gotta add, the Phoenix crew, the hovering animations are atrocious. Like the
+wings feel like they're upside down, bro. Like, and they feel like sheets of paper. I don't know what the fuck you did here, but yeah,
+this is a no, bro. You gotta redo this. It looks like shit. Also, the flying animation, like, bro, this is not a flying animation.
+Like, the wings aren't even beating, bro. And the character is looking down at the floor. What is this?"
