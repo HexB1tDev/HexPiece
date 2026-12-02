@@ -71,6 +71,13 @@ public final class PhoenixLook {
         }
     }
 
+    /**
+     * After 4.8.2 (the owner: "The Phoenix wings are still white instead of blue"): the wings the human's arms become (client/phoenix/
+     * PhoenixFx.armWings: the flight's and every move's) multiplied by this: their pale mint texture (about 106, 225, 213), drawn full
+     * bright, read as white; taken to the fire's blue (about 48, 176, 213).
+     */
+    public static final float[] ARM_BLUE = {0.45F, 0.78F, 1.0F};
+
     /** How far toward white the game's overlay can take a vertex (OverlayTexture: its white rows at u 15). */
     public static final float WHITEST = 0.75F;
     /** How far toward white the fire's heat (PhoenixForm.heat) takes the skin at its hottest. */

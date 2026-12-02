@@ -24,6 +24,8 @@ import javax.imageio.ImageIO;
  * fly, glide, dive, human, form, unform): see {@link PhoenixForm#pose}.
  */
 public final class PhoenixPreview {
+    /** After 4.8.2: --oldarms: the arms' wings without PhoenixLook.ARM_BLUE (as they were: to compare). */
+    static boolean OLD_ARMS;
     static int W = 480;
     static int H = 360;
     static final int SS = 2;
@@ -40,6 +42,10 @@ public final class PhoenixPreview {
         texture = ImageIO.read(new File(args[1]));
         List<String> shots = new ArrayList<>();
         for (int i = 3; i < args.length; i++) {
+            if (args[i].equals("--oldarms")) {
+                OLD_ARMS = true;
+                continue;
+            }
             if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
@@ -764,6 +770,11 @@ public final class PhoenixPreview {
                     PhoenixForm.flame(shape, i, part, pos, nrm, ticks / 20.0F);
                     float[] col = new float[part.vertices() * 4];
                     PhoenixLook.glowing(part.kind, tint);
+                    if (!OLD_ARMS) {
+                        for (int c = 0; c < 3; c++) {
+                            tint[c] *= PhoenixLook.ARM_BLUE[c]; // after 4.8.2, as the game: the arms' wings the fire's blue
+                        }
+                    }
                     float[] modelX = new float[part.vertices()];
                     for (int v = 0; v < part.vertices(); v++) {
                         modelX[v] = pos[v * 3];

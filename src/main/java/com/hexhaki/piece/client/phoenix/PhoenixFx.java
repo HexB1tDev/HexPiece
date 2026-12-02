@@ -715,8 +715,10 @@ public final class PhoenixFx {
                     DragonModel.Part part = m.parts[i];
                     PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
                     PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
-                    heatShare = 0.28F;
+                    heatShare = 0.12F;
+                    blueArms = true;
                     emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
+                    blueArms = false;
                     heatShare = 1.0F;
                 }
             }
@@ -813,6 +815,8 @@ public final class PhoenixFx {
      * drawn at this share, so they burn blue with only streaks of white (the whole phoenix's at 1).
      */
     static float heatShare = 1.0F;
+    /** After 4.8.2: the arms' wings being drawn (their tint taken to the fire's blue: PhoenixLook.ARM_BLUE). */
+    static boolean blueArms;
 
     private static final float[] ARM = new float[12];
     /** The arms' fire, in an arm's own frame (armWings). */
@@ -900,6 +904,11 @@ public final class PhoenixFx {
         float[] reach = sh.reach[index];
         if (fire) {
             PhoenixLook.glowing(part.kind, TINT);
+            if (blueArms) {
+                for (int c = 0; c < 3; c++) {
+                    TINT[c] *= PhoenixLook.ARM_BLUE[c]; // after 4.8.2: the arms' wings the fire's blue, not white
+                }
+            }
         }
         for (int i = 0; i < q.length; i++) {
             int k = q[i];
