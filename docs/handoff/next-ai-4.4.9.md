@@ -1129,6 +1129,12 @@ point); the blue tail fan breathes open and shut (PhoenixForm.fan, FAN_BREATHE, 
 and are drawn from a blue copy of the atlas (textures/piece/phoenix/marco_arms.png, tools/phoenix_arms_texture.py, PhoenixLook.armBlue:
 the gold streaks white-hot, no longer olive green under ARM_BLUE, which is gone). Renders sent: their file against the game.
 
+DONE, the owner's section 10 ("the phoenix should have yellow flames as well", with a still of Marco's blue-and-gold fire): gold flames
+rise through the painted feathers from root to tip, each feather on its own beat and gold for a while then blue again (PhoenixForm.gold:
+GOLD_RATE, GOLD_SWELL), its core gold and its cyan edge kept, passing through white-hot between (PhoenixLook.goldFlame: a straight mix of
+cyan and gold was a sage green); on the full phoenix and the human's arm wings; two in five of the tongues gold (PhoenixFire.GOLD_SHARE,
+was 0.28). PhoenixPreview --nogold draws without them. GIF sent.
+
 OPEN (in order): the owner's word on the new Phoenix (and the rest of the kit's grace pass: each move rendered). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now

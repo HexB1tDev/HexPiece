@@ -87,6 +87,9 @@ public final class PhoenixFire {
      * The tongues streaming off the whole body: the skinned fire points {@code points} (x, y, z eye-relative, one per anchor), the clock
      * {@code ticks}, the wind (the body's own motion reversed, blocks a tick), the phoenix's scale (its tongues grow with it as it forms).
      */
+    /** After 4.8.2: the share of the phoenix's tongues of fire that burn gold. */
+    public static final double GOLD_SHARE = 0.4;
+
     public static void burn(FireMesh.Sink sink, double[] points, int count, double ticks, double wx, double wy, double wz, double scale, int seed) {
         burn(sink, points, null, count, ticks, wx, wy, wz, scale, seed);
     }
@@ -97,7 +100,8 @@ public final class PhoenixFire {
         for (int k = 0; k < count; k++) {
             double life = PhoenixForm.TONGUE_LIFE + 5.0 * FireMesh.rand(seed, k);
             double age = (ticks + life * FireMesh.rand(seed, k + 100)) % life;
-            boolean gold = FireMesh.rand(seed, k + 200) < 0.28;
+            // after 4.8.2 (the owner: "the phoenix should have yellow flames as well"): two in five gold, was 0.28
+            boolean gold = FireMesh.rand(seed, k + 200) < GOLD_SHARE;
             double size = (0.45 + 0.45 * FireMesh.rand(seed, k + 300)) * scale * (sizes != null ? sizes[k] : 1.0);
             // each life its own puff (a new seed when it is born again)
             int born = (int) Math.floor((ticks + life * FireMesh.rand(seed, k + 100)) / life);

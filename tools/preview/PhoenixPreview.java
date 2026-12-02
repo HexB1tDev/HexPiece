@@ -31,6 +31,8 @@ public final class PhoenixPreview {
     static final int SS = 2;
     static BufferedImage texture;
     static BufferedImage armTexture;
+    /** After 4.8.2: --nogold: the feathers without their gold flames (to compare). */
+    static boolean NO_GOLD;
     static DragonModel model;
     static PhoenixForm.Shape shape;
     static int tongueQuads;
@@ -46,6 +48,10 @@ public final class PhoenixPreview {
         armTexture = arms.exists() ? ImageIO.read(arms) : texture;
         List<String> shots = new ArrayList<>();
         for (int i = 3; i < args.length; i++) {
+            if (args[i].equals("--nogold")) {
+                NO_GOLD = true;
+                continue;
+            }
             if (args[i].equals("--oldarms")) {
                 OLD_ARMS = true;
                 continue;
@@ -703,9 +709,21 @@ public final class PhoenixPreview {
                     PhoenixLook.tint(part.kind, wn[v * 3], wn[v * 3 + 1], wn[v * 3 + 2], light, tint);
                 }
                 float[] paint = shape.painted[i] ? part.col : null; // after 4.8.2, as the game: a part's own vertex colours
-                col[v * 4] = tint[0] * (paint == null ? 1.0F : paint[v * 3]);
-                col[v * 4 + 1] = tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
-                col[v * 4 + 2] = tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
+                float[] pc = {1.0F, 1.0F, 1.0F};
+                if (paint != null) {
+                    pc[0] = paint[v * 3];
+                    pc[1] = paint[v * 3 + 1];
+                    pc[2] = paint[v * 3 + 2];
+                    // as the game: the gold flames rising through the feathers
+                    float gold = state.equals("rest") || state.startsWith("t") || NO_GOLD ? 0.0F
+                        : PhoenixForm.gold(shape, i, shape.reach[i][v], (float) t);
+                    if (gold > 0.0F) {
+                        PhoenixLook.goldFlame(pc[0], pc[1], pc[2], PhoenixLook.lum(pc[0], pc[1], pc[2]), gold, pc);
+                    }
+                }
+                col[v * 4] = tint[0] * pc[0];
+                col[v * 4 + 1] = tint[1] * pc[1];
+                col[v * 4 + 2] = tint[2] * pc[2];
                 col[v * 4 + 3] = heat[v];
             }
             ra.mesh(part, wp, col);
@@ -778,11 +796,17 @@ public final class PhoenixPreview {
                     PhoenixLook.glowing(part.kind, tint);
                     float[] paint = shape.painted[i] ? part.col : null;
                     if (paint != null && !OLD_ARMS) {
-                        // after 4.8.2, as the game: the feathers' paint taken to the arms' blue (PhoenixLook.armBlue)
+                        // after 4.8.2, as the game: the feathers' paint taken to the arms' blue (PhoenixLook.armBlue), the gold flames
+                        // rising through them
                         float[] blue = new float[paint.length];
                         float[] one = new float[3];
                         for (int v = 0; v < part.vertices(); v++) {
+                            float lum = PhoenixLook.lum(paint[v * 3], paint[v * 3 + 1], paint[v * 3 + 2]);
                             PhoenixLook.armBlue(paint[v * 3], paint[v * 3 + 1], paint[v * 3 + 2], one);
+                            float gold = NO_GOLD ? 0.0F : PhoenixForm.gold(shape, i, shape.reach[i][v], ticks / 20.0F);
+                            if (gold > 0.0F) {
+                                PhoenixLook.goldFlame(one[0], one[1], one[2], lum, gold, one);
+                            }
                             System.arraycopy(one, 0, blue, v * 3, 3);
                         }
                         paint = blue;

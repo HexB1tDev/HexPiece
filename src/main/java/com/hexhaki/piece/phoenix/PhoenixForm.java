@@ -1369,6 +1369,31 @@ public final class PhoenixForm {
         return sh.calm[index] ? CALM_HEAT : sh.streamer[index] >= 0 ? 0.7F : 1.0F;
     }
 
+    /**
+     * After 4.8.2 (the owner, with a still of Marco's phoenix: "the phoenix should have yellow flames as well"): how much gold flame a
+     * point of a painted feather has now (0 to 1; PhoenixLook.goldFlame colours it): a flame rising through the feather from its root to
+     * its tip, again and again, each feather on its own beat and glowing gold for a while then blue again ({@link #GOLD_RATE}, its
+     * strength's slow swell), so the wings are always part gold, never all.
+     */
+    public static float gold(Shape sh, int index, float r, float seconds) {
+        if (!sh.painted[index] || !sh.fire[index]) {
+            return 0.0F;
+        }
+        float ph = index * 2.399F;
+        float swell = 0.5F + 0.5F * (float) Math.sin(seconds * GOLD_SWELL + ph * 1.7F);
+        swell = Math.max(0.0F, Math.min(1.0F, (swell - 0.3F) / 0.5F));
+        if (swell <= 0.0F) {
+            return 0.0F;
+        }
+        float rise = 0.5F + 0.5F * (float) Math.sin(r * 3.6F - seconds * GOLD_RATE + ph);
+        float lick = rise * rise * (3.0F - 2.0F * rise);
+        return swell * swell * (3.0F - 2.0F * swell) * (0.35F + 0.65F * lick);
+    }
+
+    /** The gold flames' rise up a feather (radians a second) and the slow swell of each feather's gold (radians a second). */
+    static final float GOLD_RATE = 3.4F;
+    static final float GOLD_SWELL = 0.75F;
+
     public static float heat(int index, float r, float x, float z, float seconds) {
         float phase = index * 1.618F;
         float band = (float) Math.sin(r * 8.5F - seconds * 7.5F + phase + 0.9F * Math.sin(x * 0.8F + z * 0.6F + seconds * 1.3F));

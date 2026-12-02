@@ -938,17 +938,28 @@ public final class PhoenixFx {
             float g = TINT[1];
             float b = TINT[2];
             if (col != null) {
+                float pr = col[k * 3];
+                float pg = col[k * 3 + 1];
+                float pb = col[k * 3 + 2];
+                float lum = PhoenixLook.lum(pr, pg, pb);
                 if (blueArms) {
                     // after 4.8.2: on the arms' wings (the blue atlas) the feathers' paint taken to the same blue
-                    PhoenixLook.armBlue(col[k * 3], col[k * 3 + 1], col[k * 3 + 2], PAINT);
-                    r *= PAINT[0];
-                    g *= PAINT[1];
-                    b *= PAINT[2];
-                } else {
-                    r *= col[k * 3];
-                    g *= col[k * 3 + 1];
-                    b *= col[k * 3 + 2];
+                    PhoenixLook.armBlue(pr, pg, pb, PAINT);
+                    pr = PAINT[0];
+                    pg = PAINT[1];
+                    pb = PAINT[2];
                 }
+                // after 4.8.2 (the owner: "the phoenix should have yellow flames as well"): gold flames rising through the feathers
+                float gold = PhoenixForm.gold(sh, index, reach[k], seconds);
+                if (gold > 0.0F) {
+                    PhoenixLook.goldFlame(pr, pg, pb, lum, gold, PAINT);
+                    pr = PAINT[0];
+                    pg = PAINT[1];
+                    pb = PAINT[2];
+                }
+                r *= pr;
+                g *= pg;
+                b *= pb;
             }
             out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
                 r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);

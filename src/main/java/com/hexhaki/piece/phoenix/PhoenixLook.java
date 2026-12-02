@@ -87,6 +87,43 @@ public final class PhoenixLook {
     static final float ARM_WARM = 2.5F;
     static final float ARM_HEAT = 0.85F;
 
+    /**
+     * After 4.8.2 (the owner, with a still of Marco's phoenix: "the phoenix should have yellow flames as well"): the gold of the flames
+     * rising through the painted feathers (PhoenixForm.gold): from amber where the feather's paint is dim to a pale yellow where it is
+     * brightest; how much of it a point takes grows with its paint's brightness (the core gold, the cyan edge kept), up to
+     * {@link #GOLD_MOST}.
+     */
+    static final float[] GOLD_DEEP = {0.98F, 0.6F, 0.1F};
+    static final float[] GOLD_LIGHT = {1.0F, 0.94F, 0.52F};
+    public static final float GOLD_MOST = 0.95F;
+
+    /** Paint (r, g, b) at brightness {@code lum} (of the feather's own paint) with {@code amount} (0 to 1) of the gold flame: into out. */
+    public static void goldFlame(float r, float g, float b, float lum, float amount, float[] out) {
+        float t = Math.max(0.0F, Math.min(1.0F, (lum - 0.4F) / 0.5F));
+        t = t * t * (3.0F - 2.0F * t);
+        float core = Math.max(0.0F, Math.min(1.0F, (lum - 0.42F) / 0.3F));
+        float a = amount * GOLD_MOST * core * core * (3.0F - 2.0F * core);
+        // sharpened, and through white-hot between: a straight mix of the cyan and the gold is a sage green (judged in the renders)
+        float s = Math.max(0.0F, Math.min(1.0F, (a - 0.3F) / 0.4F));
+        s = s * s * (3.0F - 2.0F * s);
+        float w = 4.0F * s * (1.0F - s) * GOLD_WHITE;
+        float[] c = {r, g, b};
+        for (int k = 0; k < 3; k++) {
+            float gold = GOLD_DEEP[k] + (GOLD_LIGHT[k] - GOLD_DEEP[k]) * t;
+            float mix = c[k] + (gold - c[k]) * s;
+            out[k] = mix + (GOLD_HOT[k] - mix) * w;
+        }
+    }
+
+    /** The white-hot the blue passes through on its way to the gold (and back), and how much of it at the halfway. */
+    static final float[] GOLD_HOT = {1.0F, 0.97F, 0.86F};
+    static final float GOLD_WHITE = 0.75F;
+
+    /** A colour's brightness (sRGB, 0 to 1), as {@link #armBlue} and {@link #goldFlame} weigh it. */
+    public static float lum(float r, float g, float b) {
+        return 0.3F * r + 0.59F * g + 0.11F * b;
+    }
+
     /** A colour (sRGB, 0 to 1) taken to the arms' wings' blue (as tools/phoenix_arms_texture.py takes the atlas): into out. */
     public static void armBlue(float r, float g, float b, float[] out) {
         float lum = 0.3F * r + 0.59F * g + 0.11F * b;

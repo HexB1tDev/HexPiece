@@ -160,3 +160,7 @@ well, use these wings for the untransformed states, make the entire kit graceful
 Then (with a file: Marco_Phoenix_1.blend, now input/marco_phoenix_v2/Marco_Phoenix.blend) "Sorry I updated the model again I didnt like
 the body". Then, of the renders: "those are not the wings of the latest file"; and with a screenshot of their file's render: "wthose wings
 are not the same".
+
+## 10. Yellow flames (verbatim)
+
+(With a still of Marco's phoenix, blue fire shot through with gold) "the phoenix should have yellow flames as well."
