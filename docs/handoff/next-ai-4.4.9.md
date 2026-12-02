@@ -1170,7 +1170,9 @@ diveMeteor, diveTrail, diveRings, divePillar; cannonCharge, cannonMuzzle, cannon
 Bluebird and the tests). PhoenixPreview m-dive and m-cannon; the in-game combo mark is called the "mark" in the panel's text now (the
 Phoenix Brand is the dive).
 
-OPEN (in order): the owner's word on the new Phoenix moves and model (none of it seen in game). The owner's word on the
+The owner, of the GIFs of the Phoenix Brand and the Phoenix Cannon: "Looks good to me".
+
+OPEN (in order): the owner's word on the rest of the reworked Phoenix kit and on the new model in game (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach

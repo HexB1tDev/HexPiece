@@ -177,3 +177,5 @@ the V "Phoenix Brand dive" (Marco's dive kick: the phoenix soars high, locks ont
 talons first with a huge trail; impact: shockwave rings, a towering pillar of blue fire, a crater, the Conqueror's lightning; foes in the
 dive path dragged down with it) and the B "Phoenix Cannon" (a compact white-hot orb charged at the beak, fired very fast with recoil;
 it pierces through every foe in a line, then detonates at the end in a huge blast).
+
+Then, of the GIFs of the Phoenix Brand and the Phoenix Cannon: "Looks good to me".
