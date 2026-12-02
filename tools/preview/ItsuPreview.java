@@ -48,6 +48,12 @@ public final class ItsuPreview {
     static boolean EYE_MARK;
     /** After 4.8.2: --oldfire: the file's own fire and arch pieces drawn as before (to compare with the remade ones). */
     static boolean OLD_FIRE;
+    /**
+     * After 4.8.2: --scroll=N: the ground's grid slid back under it at N blocks a second (a flight's speed seen in a GIF; the creature
+     * stays at the middle), the scale figure left out; GROUND_SHIFT how far it has slid for the shot being drawn.
+     */
+    static double SCROLL;
+    static double GROUND_SHIFT;
     static float STAND = Float.NaN;
 
     public static void main(String[] args) throws Exception {
@@ -85,6 +91,8 @@ public final class ItsuPreview {
             } else if (args[i].equals("--fp")) {
                 FP = true;
                 GIF = true;
+            } else if (args[i].startsWith("--scroll=")) {
+                SCROLL = Double.parseDouble(args[i].substring(9));
             } else if (args[i].equals("--oldfire")) {
                 OLD_FIRE = true;
             } else if (args[i].equals("--eye")) {
@@ -447,6 +455,7 @@ public final class ItsuPreview {
             target = new double[] {fpEye[0] + fpLook[0], fpEye[1] + fpLook[1], fpEye[2] + fpLook[2]};
         }
         Raster ra = new Raster(W * SS, H * SS, eye, target);
+        GROUND_SHIFT = SCROLL * t;
         ra.ground(0.0);
         if (EYE_MARK) {
             System.err.printf("%s: the first-person eye at (%.2f %.2f %.2f)%n", state, fpEye[0], fpEye[1], fpEye[2]);
@@ -466,9 +475,9 @@ public final class ItsuPreview {
                 double raise = phase == ItsuForm.FORMING ? (t * 20.0F >= 16.0F ? 85.0 : 20.0) : 15.0;
                 ra.humanK(k, raise);
             }
-        } else if (!FP) {
+        } else if (!FP && SCROLL == 0.0) {
             ra.figure(lo[0] - 1.5, 0.0, 0.0);
-        } else {
+        } else if (FP) {
             // first person: a player 10 blocks ahead of the eye, a little to the left, for the scale
             ra.figure(fpEye[0] - 2.0, 0.0, fpEye[2] - 10.0);
         }
@@ -754,7 +763,7 @@ public final class ItsuPreview {
                     }
                     double k = (y - this.eye[1]) / dir[1];
                     double gx = this.eye[0] + dir[0] * k;
-                    double gz = this.eye[2] + dir[2] * k;
+                    double gz = this.eye[2] + dir[2] * k + GROUND_SHIFT;
                     double fx = gx - Math.floor(gx);
                     double fz = gz - Math.floor(gz);
                     boolean line = fx < 0.04 || fz < 0.04;
