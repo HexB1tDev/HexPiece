@@ -191,3 +191,8 @@ them down into the ground in an eruption of black fire: bleeding, broken bones),
 fires it can be steered slowly across the ground, carving a line of eruptions and black fire, ending in the great explosion), and a new
 B "Ill Omen Rebirth" (it sheds its burning skin in a nova of black fire that throws everyone back, and regenerates its wounds: the
 Gorosei's regeneration).
+
+## 14. The crash (verbatim)
+
+The owner sent a crash report and nothing else: "Rendering entity in world", java.lang.IllegalStateException: Not filled all elements
+of the vertex, at client/phoenix/PhoenixFx$Writer.quad from PhoenixFire.front from PhoenixFx.armWings (the human's arm wings forming).

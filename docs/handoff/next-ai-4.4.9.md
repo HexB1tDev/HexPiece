@@ -1195,6 +1195,13 @@ and omen(); ItsuPreview states swarm, sweep, rebirth, erupt):
 - First person: the wisps leave from under the view and go on from where they are drawn; the beam from under the view; the nova's heart
   (its flash and fireball) left out round one's own eye. DragonTests.itsuOmens: the budget and the keys.
 
+DONE, the owner's section 14, the crash ("Not filled all elements of the vertex", the human's arm wings forming): PhoenixFx.armWings
+fetched the wing's atlas (ARM_TEXTURE, the entity format) after ARM_SINK's debugQuads buffer and then wrote the forming edge's fire
+(PhoenixFire.front) through ARM_SINK still holding the old consumer: the shared BufferBuilder had become the wing's, so the fire's
+position and colour were short of its uv, overlay, light and normal. ARM_SINK.buffer is fetched again before that fire. THE LESSON for
+every draw: MultiBufferSource.BufferSource shares one builder among non-fixed types; any m_6299_ of another RenderType ends the last and
+hands the same builder to the new one, so a Writer or VertexConsumer kept from before must be fetched again before it is written.
+
 OPEN (in order): the owner's word on the Itsumade's new form moves and on the reworked Phoenix kit (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now

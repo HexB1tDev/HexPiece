@@ -727,6 +727,9 @@ public final class PhoenixFx {
                 }
             }
             if (wingAt > 0.01F && wingAt < 0.99F) {
+                // after 4.8.2 (the owner's crash, "Not filled all elements of the vertex"): fetched again, the wing's atlas took the
+                // shared buffer just above; the fire's position and colour went into the wing's buffer, short of its uv, light and normal
+                ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
                 for (int k = 0; k < 2; k++) {
                     float mx = rootX + span * wingAt * length * 0.85F;
                     float mz = rootZ + 0.6F + 1.6F * k;
