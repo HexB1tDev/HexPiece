@@ -151,3 +151,12 @@ projected horizontally (like conquerors haki clash but at least 2 times more and
 
 PS:
 The Phoenix wings are still white instead of blue, and we need better flying animations for the SEMI-Transformed state."
+
+## 9. A new Phoenix model (verbatim)
+
+(With a file: Marco_Phoenix.blend) "got a new phoenix model give it the same fiery skin we got rn, give it some love with the tails as
+well, use these wings for the untransformed states, make the entire kit graceful and beautiful"
+
+Then (with a file: Marco_Phoenix_1.blend, now input/marco_phoenix_v2/Marco_Phoenix.blend) "Sorry I updated the model again I didnt like
+the body". Then, of the renders: "those are not the wings of the latest file"; and with a screenshot of their file's render: "wthose wings
+are not the same".

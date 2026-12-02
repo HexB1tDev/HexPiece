@@ -1174,13 +1174,27 @@ public final class DragonTests {
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    static final int PHOENIX_FACES = 26000;
+    /**
+     * After 4.8.2: the phone's budget with the phoenix's moves drawn (was 16000 with the old model's 11,551 faces): the new model's
+     * faces over the old's added.
+     */
+    static final int PHOENIX_BUDGET = 16000 + PHOENIX_FACES - 11551;
+
     static void phoenix(com.hexhaki.piece.dragon.DragonModel m) {
-        Check.that(m.parts.length == 213 && m.bones() == 21 && m.clips.containsKey("soar"), "the phoenix: every part, its rig and its take");
+        // after 4.8.2: the owner's new file (Marco_Phoenix.blend: its flight feathers, articulated raptor's feet and new body; 311 parts,
+        // 53 bones); was 213 parts on 21 bones
+        Check.that(m.parts.length == 311 && m.bones() == 53 && m.clips.containsKey("soar"), "the phoenix: every part, its rig and its take ("
+            + m.parts.length + " parts, " + m.bones() + " bones)");
         int faces = 0;
+        boolean painted = false;
         for (com.hexhaki.piece.dragon.DragonModel.Part part : m.parts) {
             faces += part.quads.length / 4;
+            painted |= part.col != null && part.name.contains("swept primary");
         }
-        Check.that(faces < 13000, "the phoenix is light enough for the phone (" + faces + " faces)");
+        // after 4.8.2: about 25k (the feathers and the tails' chain links kept as true quads, tools/phoenix_bake.py); was 11.5k. The
+        // Itsumade, drawn the same way, is 84k (DragonTests.ITSU_FACES)
+        Check.that(faces < PHOENIX_FACES && painted, "the phoenix is light enough for the phone (" + faces + " faces), its feathers painted");
         com.hexhaki.piece.phoenix.PhoenixForm.Shape shape = new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m);
         // 3.7.0 (the owner: "less particles, more skin moving itself like it's made of fire"): 24 fire points, was 64
         Check.that(shape.anchors.length / 2 >= 20 && shape.anchors.length / 2 <= com.hexhaki.piece.phoenix.PhoenixForm.TONGUES
@@ -1249,15 +1263,16 @@ public final class DragonTests {
                 feet++;
                 shanks += shape.shank[i] ? 1 : 0;
                 String name = m.parts[i].name;
-                if (name.contains("forward toe")) {
+                // after 4.8.2: the new file's toes ("L · foretoe 2", "L · opposing hallux"), each with its scutes and talon riding on it
+                if (name.matches("[LR] · foretoe \\d")) {
                     toes &= shape.toeFlat[i] > 20.0F && shape.toeFlat[i] < 70.0F;
-                } else if (name.contains("rear toe")) {
+                } else if (name.matches("[LR] · opposing hallux")) {
                     toes &= shape.toeFlat[i] < -20.0F;
                 }
             }
         }
-        Check.that(feet == 2 * 19 && shanks == 2 && toes && shape.feetStand > shape.feet && shape.legLength > 0.6F
-            && com.hexhaki.piece.phoenix.PhoenixForm.stride(shape) > 0.8F && com.hexhaki.piece.phoenix.PhoenixForm.stride(shape) < 3.0F,
+        Check.that(feet == 2 * 42 && shanks == 2 && toes && shape.feetStand > shape.feet && shape.legLength > 0.6F
+            && com.hexhaki.piece.phoenix.PhoenixForm.stride(shape) > 0.8F && com.hexhaki.piece.phoenix.PhoenixForm.stride(shape) < 3.5F, // after 4.8.2: the new file's longer legs, was 3
             "the phoenix's feet laid flat to stand on, its legs and stride (" + feet + " parts, stand " + shape.feetStand + ", leg "
                 + shape.legLength + ", stride " + com.hexhaki.piece.phoenix.PhoenixForm.stride(shape) + ")");
         Check.that(com.hexhaki.piece.phoenix.PhoenixForm.landing(-1.0F) == 0.0F && com.hexhaki.piece.phoenix.PhoenixForm.landing(3.0F) > 0.99F
@@ -1312,7 +1327,8 @@ public final class DragonTests {
                 com.hexhaki.piece.phoenix.PhoenixFire.glow(sink, glow, 9, 3.2 * com.hexhaki.piece.phoenix.PhoenixLook.SCALE, t);
                 com.hexhaki.piece.phoenix.PhoenixFire.change(sink, 0.0, -1.2, 4.0, 180.0F, phase, t, 5);
                 com.hexhaki.piece.phoenix.PhoenixFire.touchdown(sink, 0.0, -1.2, 4.0, t * 0.5, 5);
-                check(count[0] + faces, finite[0], "the phoenix with its fire (phase " + phase + ")", t);
+                // after 4.8.2: the new model's own faces over the old budget (its 13k) given to it
+                check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix with its fire (phase " + phase + ")", t);
             }
         }
         // 3.7.0 (the owner: "the players body slowly becomes the phoenix, arms become the wings"): nothing of it until the human is fire,
@@ -1427,7 +1443,7 @@ public final class DragonTests {
             }
             double age = t - wind;
             com.hexhaki.piece.phoenix.PhoenixBlast.tornado(sink, 0, -2, 8 + 0.5 * Math.max(0.0, age), age, Math.min(1.0, age / 8.0), 1.4, 5);
-            check(count[0] + faces, finite[0], "the phoenix's fire tornado", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's fire tornado", t);
         }
         for (int t = 0; t <= 60; t++) {
             // 3.7.7: the flamethrower (M1 held 40 ticks, then let go), out of the beak 6 blocks ahead of the eye, beside the phoenix
@@ -1437,7 +1453,7 @@ public final class DragonTests {
             double[] beak = {0.3, 1.2, 6.0, 0.0, -0.1, 0.995, 0.0, -0.25, 0.97};
             com.hexhaki.piece.phoenix.PhoenixBlast.breath(sink, (ago, out) -> System.arraycopy(beak, 0, out, 0, 9), t, t > 40 ? t - 40 : -1.0,
                 24.0, 5);
-            check(count[0] + faces, finite[0], "the phoenix's flamethrower", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's flamethrower", t);
         }
         for (int t = 0; t <= 40; t++) {
             // Hawk Rush: the flash, then the streaks and comet round the rushing phoenix
@@ -1447,7 +1463,7 @@ public final class DragonTests {
             com.hexhaki.piece.phoenix.PhoenixMoveArt.hawkFlash(sink, 0, 1, 6, t);
             com.hexhaki.piece.phoenix.PhoenixMoveArt.hawkStreaks(sink, 0, 1, 6, 0, 0, 1, t, 5);
             com.hexhaki.piece.phoenix.PhoenixMoveArt.fujiSheath(sink, 0, 1, 6, 0, 0, 1, t, 1.3, 5);
-            check(count[0] + faces, finite[0], "Hawk Rush", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "Hawk Rush", t);
             // 3.7.5: the seize (its flash and ring), the carry, the throw's blast at the one thrown
             count[0] = 0;
             com.hexhaki.piece.phoenix.PhoenixFire.burn(sink, points, sizes, n, t, 0.0, 0.0, 0.3, 1.0, 5);
@@ -1455,7 +1471,7 @@ public final class DragonTests {
             com.hexhaki.piece.phoenix.PhoenixMoveArt.hawkWhirl(sink, 0, 1, 6, t);
             com.hexhaki.piece.phoenix.PhoenixFire.touchdown(sink, 0, -1, 6, t * 0.7, 5);
             com.hexhaki.piece.phoenix.PhoenixBlast.explosion(sink, 0, 0, 8, 2.6, t - com.hexhaki.piece.phoenix.PhoenixMoveArt.HAWK_WHIRL, 5);
-            check(count[0] + faces, finite[0], "Hawk Rush's throw", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "Hawk Rush's throw", t);
         }
         for (int t = 0; t <= com.hexhaki.piece.phoenix.PhoenixMoveArt.TALON_CRATER; t++) {
             // the human's: Fujiazami (the charge, trail, comet, spray at once) and Talon Slam (the leap, wind, leg, blast at once)
@@ -1478,13 +1494,13 @@ public final class DragonTests {
             com.hexhaki.piece.phoenix.PhoenixFire.burn(sink, points, sizes, n, t, 0.0, 0.0, 0.3, 1.0, 5);
             com.hexhaki.piece.phoenix.PhoenixFire.glow(sink, glow, 9, 1.8, t);
             com.hexhaki.piece.phoenix.PhoenixMoveArt.vortex(sink, 0, -2, 8, t, com.hexhaki.piece.phoenix.PhoenixMoveArt.VORTEX_RADIUS, 5);
-            check(count[0] + faces, finite[0], "the phoenix's whirlpool", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's whirlpool", t);
             // (the blast comes after the rise and the dive: the whirlpool is gone by then)
             count[0] = 0;
             com.hexhaki.piece.phoenix.PhoenixFire.burn(sink, points, sizes, n, t, 0.0, 0.0, 0.3, 1.0, 5);
             com.hexhaki.piece.phoenix.PhoenixFire.glow(sink, glow, 9, 1.8, t);
             com.hexhaki.piece.phoenix.PhoenixMoveArt.vortexBlast(sink, 0, -2, 8, t, com.hexhaki.piece.phoenix.PhoenixMoveArt.VORTEX_BLAST, 5);
-            check(count[0] + faces, finite[0], "the phoenix's Phoenix Inferno blast", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's Phoenix Inferno blast", t);
             count[0] = 0;
             com.hexhaki.piece.phoenix.PhoenixFire.burn(sink, points, sizes, n, t, 0.0, 0.0, 0.3, 1.0, 5);
             com.hexhaki.piece.phoenix.PhoenixFire.glow(sink, glow, 9, 1.8, t);
@@ -1496,7 +1512,7 @@ public final class DragonTests {
                 com.hexhaki.piece.phoenix.PhoenixMoveArt.blueFlying(sink, 0, 2, 4 + (t - 30), 0, 0, 1, t, 2.2, 5);
             }
             com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, 0, 2, 12, t - 38, 7.0, 5);
-            check(count[0] + faces, finite[0], "the phoenix's Bluebird", t);
+            check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix's Bluebird", t);
             // the human's: the kicks and the bursts, the ball and its blast (no model beside them)
             count[0] = 0;
             com.hexhaki.piece.phoenix.PhoenixMoveArt.burst(sink, 0, 0, 6, t, 1.0, 5);
@@ -1602,8 +1618,12 @@ public final class DragonTests {
     }
 
     static void check(int quads, boolean finite, String what, int age) {
+        check(quads, 16000, finite, what, age);
+    }
+
+    static void check(int quads, int budget, boolean finite, String what, int age) {
         Check.that(finite, what + " is finite at " + age);
-        Check.that(quads < 16000, what + " fits a phone's budget at " + age + " (" + quads + " quads)");
+        Check.that(quads < budget, what + " fits a phone's budget at " + age + " (" + quads + " quads)");
     }
 
     /**

@@ -34,6 +34,9 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parent.parent
 ZIP = ROOT / "input" / "marco_phoenix.zip"
+# after 4.8.2 (the owner: "got a new phoenix model give it the same fiery skin we got rn"): their new file (the same bird, its wings
+# grown swept primaries and coverts of blue fire with flame cinders, its feet articulated raptor's talons: 305 parts, 53 bones)
+BLEND = ROOT / "input" / "marco_phoenix_v2" / "Marco_Phoenix.blend"
 OUT_MODEL = ROOT / "src/main/resources/assets/hexhaki/phoenix/marco.sry"
 OUT_TEXTURE = ROOT / "src/main/resources/assets/hexhaki/textures/piece/phoenix/marco.png"
 EXTENT = 128.0
@@ -57,6 +60,9 @@ def args():
 
 
 def open_blend():
+    if BLEND.exists():
+        bpy.ops.wm.open_mainfile(filepath=str(BLEND))
+        return
     work = Path("/tmp/phoenix_bake")
     work.mkdir(exist_ok=True)
     with zipfile.ZipFile(ZIP) as z:
@@ -67,11 +73,20 @@ def open_blend():
 
 
 def material_look(mat):
-    """(base rgb (linear) or None if textured, the texture's name or None, the ramp's stops [(pos, rgb)])."""
+    """(base rgb (linear) or None if textured, the texture's name or None, the ramp's stops [(pos, rgb)]); after 4.8.2 a plain
+    material's own base colour (the new file's feet, talons and cinders), and VERTEX (base) for one painted by its mesh's colours (the
+    new feathers' "Fire pigment")."""
     nodes = mat.node_tree.nodes
     image = None
     base = None
     ramp = None
+    for n in nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            bc = n.inputs["Base Color"]
+            if bc.is_linked and bc.links[0].from_node.type == "VERTEX_COLOR":
+                base = VERTEX
+            elif not bc.is_linked and base is None:
+                base = tuple(bc.default_value[:3])
     for n in nodes:
         if n.type == "TEX_IMAGE" and n.image:
             image = n.image.name
@@ -82,6 +97,37 @@ def material_look(mat):
         if n.type == "VALTORGB":
             ramp = [(e.position, tuple(e.color[:3])) for e in n.color_ramp.elements]
     return base, image, ramp
+
+
+VERTEX = (1.0, 1.0, 1.0, "vertex")
+
+
+def material_pigment(mat):
+    """After 4.8.2: the colour attribute a material paints with (multiplied into its colour), or None: the new feathers' "Fire pigment"
+    (their whole colour), the new breast's "Sternal relief" (over its texture)."""
+    for n in mat.node_tree.nodes:
+        if n.type == "VERTEX_COLOR" and n.layer_name:
+            return n.layer_name
+    return None
+
+
+# after 4.8.2: the new file's articulated feet: lighter (small, many parts), and each part on its leg's bone (the game lays the toes and
+# curls them itself, PhoenixForm.foot, as it did the old feet)
+FEET = "09 · Articulated raptor feet"
+FEET_RATIO = 0.04
+# the new flight feathers kept finer (their swept flame outlines are the wings' look: ragged at the body's ratio), the flat insignia
+# coarser (a flat sign: its outline holds with few faces)
+FEATHERS = "08 · Flight feathers and trailing fire"
+FEATHER_RATIO = 0.1
+FLAT_RATIO = 0.03
+# the three tails' links (the owner: "give it some love with the tails as well"): each a ring (a torus of 360 quads), collapsed it became
+# a solid blob; un-subdivided instead (its every other loop dissolved, twice: 90 quads) it stays an open link, written as true quads
+TAIL_UNSUB = 2
+# the flight feathers likewise (each a flattened tube, 16 round by 44 along): collapsed, the paint lost its gradient from the teal edge to
+# the cyan core (the interior points gone); un-subdivided three times (108 faces) the rows across it stay, and so does the gradient
+FEATHER_UNSUB = 3
+# after 4.8.2: the new file's cinders (their own materials, by name) are the warm kind; its feathers keep the cool (painted by their vertices)
+FIRE_NAMES = ("Fire ·",)
 
 
 def srgb(c):
@@ -122,6 +168,18 @@ def build_atlas(colours):
     return out.getvalue(), cells
 
 
+def quantise(ws):
+    """Weights (bone, weight) as bytes summing to 255, the heaviest first; a merged bone's weights added."""
+    merged = {}
+    for b, wt in ws:
+        merged[b] = merged.get(b, 0.0) + wt
+    ws = sorted(merged.items(), key=lambda kv: -kv[1])
+    total = sum(wt for _, wt in ws)
+    out = [[b, int(round(255 * wt / total))] for b, wt in ws]
+    out[0][1] += 255 - sum(q for _, q in out)
+    return tuple((b, q) for b, q in out if q > 0)
+
+
 def decompose(m):
     t, q, s = m.decompose()
     return t, q, s
@@ -149,18 +207,33 @@ def main():
         for s in o.material_slots:
             if s.material and s.material.name not in looks:
                 looks[s.material.name] = material_look(s.material)
+    pigments = {}
+    for o in meshes:
+        for s in o.material_slots:
+            if s.material and s.material.name not in pigments:
+                pigments[s.material.name] = material_pigment(s.material)
     for name, (_, _, ramp) in looks.items():
         if ramp and ramp not in ramps:
             ramps.append(ramp)
-    flats = {name: look[0] for name, look in looks.items() if look[1] is None and look[0] is not None}
+    flats = {name: (look[0] if look[0] is not VERTEX else (1.0, 1.0, 1.0)) for name, look in looks.items()
+             if look[1] is None and look[0] is not None}
     atlas_png, cells = build_atlas(flats)
     depsgraph = bpy.context.evaluated_depsgraph_get()
     parts = []
     total = 0
     for o in meshes:
         tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        keep = min(1.0, max(ratio, FLOOR / max(1, tris)))
-        if keep < 1.0:
+        feet = any(c.name == FEET for c in o.users_collection)
+        feathers = any(c.name == FEATHERS for c in o.users_collection)
+        part_ratio = FEET_RATIO if feet else FEATHER_RATIO if feathers else FLAT_RATIO if o.name.startswith("Insignia") else ratio
+        keep = min(1.0, max(part_ratio, FLOOR / max(1, tris)))
+        unsub = TAIL_UNSUB if o.name.startswith("Tail ") else FEATHER_UNSUB if feathers and "cinders" not in o.name else 0
+        link = unsub > 0
+        if link:
+            dec = o.modifiers.new("bake_decimate", "DECIMATE")
+            dec.decimate_type = "UNSUBDIV"
+            dec.iterations = unsub
+        elif keep < 1.0:
             dec = o.modifiers.new("bake_decimate", "DECIMATE")
             dec.decimate_type = "COLLAPSE"
             dec.ratio = keep
@@ -170,7 +243,7 @@ def main():
         mesh = ev.to_mesh()
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if not (link and len(f.verts) == 4)])
         uv_layer = bm.loops.layers.uv.active
         # the bone of each vertex group (the file's parts are each weighted to one bone)
         group_bone = {}
@@ -178,6 +251,11 @@ def main():
             if g.name in index:
                 group_bone[g.index] = index[g.name]
         deform = bm.verts.layers.deform.active
+        colour_layers = {}
+        for mn in set(pigments.get(s.material.name) for s in o.material_slots if s.material):
+            if mn and bm.verts.layers.float_color.get(mn) is not None:
+                colour_layers[mn] = bm.verts.layers.float_color.get(mn)
+        leg_bone = index.get("leg.L" if o.name.startswith("L ") else "leg.R") if feet else None
         to_world = o.matrix_world
         normal_world = to_world.to_3x3().inverted().transposed()
         mat_names = [s.material.name if s.material else None for s in o.material_slots]
@@ -187,6 +265,8 @@ def main():
             if mn and looks[mn][2] and ramps.index(looks[mn][2]) == 1:
                 warm += 1
         kind = 2 if warm * 2 >= len([m for m in mat_names if m]) and warm > 0 else 0
+        if any(mn and mn.startswith(FIRE_NAMES) for mn in mat_names):
+            kind = 2  # after 4.8.2: the new feathers and cinders are fire
         verts = []
         vmap = {}
         quads = []
@@ -207,16 +287,27 @@ def main():
                 n = (C.to_3x3() @ (normal_world @ (v.normal if not f.smooth else v.normal))).normalized()
                 if not f.smooth:
                     n = (C.to_3x3() @ (normal_world @ f.normal)).normalized()
-                bone = 0
-                if deform is not None and v[deform]:
-                    best = max(v[deform].items(), key=lambda kv: kv[1])
-                    bone = group_bone.get(best[0], 0)
-                key = (round(p.x, 4), round(p.y, 4), round(p.z, 4), round(uu, 5), round(vt, 5), round(n.x, 2), round(n.y, 2), round(n.z, 2), bone)
+                col = (255, 255, 255)
+                layer = colour_layers.get(pigments.get(mn)) if mn else None
+                if layer is not None:
+                    pc = v[layer]
+                    col = tuple(int(round(255 * srgb(pc[c]))) for c in range(3))
+                # after 4.8.2: up to four bones a vertex, by its own weights (the new body bends at the neck, the new feathers along the
+                # wing): was its heaviest bone alone
+                skin = ((0, 255),)
+                if leg_bone is not None:
+                    skin = ((leg_bone, 255),)
+                elif deform is not None and v[deform]:
+                    ws = sorted(((group_bone[g], wt) for g, wt in v[deform].items() if g in group_bone and wt > 0.0), key=lambda kv: -kv[1])[:4]
+                    if ws:
+                        skin = quantise(ws)
+                key = (round(p.x, 4), round(p.y, 4), round(p.z, 4), round(uu, 5), round(vt, 5), round(n.x, 2), round(n.y, 2), round(n.z, 2), skin,
+                       col)
                 if key not in vmap:
                     vmap[key] = len(verts)
-                    verts.append((p, (uu, vt), n, bone))
+                    verts.append((p, (uu, vt), n, skin, col))
                 corner.append(vmap[key])
-            quads.append((corner[0], corner[1], corner[2], corner[2]))
+            quads.append((corner[0], corner[1], corner[2], corner[3] if len(corner) == 4 else corner[2]))
         bm.free()
         ev.to_mesh_clear()
         if o.modifiers.get("bake_decimate"):
@@ -246,7 +337,7 @@ def main():
     out = io.BytesIO()
     w = out.write
     w(b"SRY1")
-    w(struct.pack(">i", 1))
+    w(struct.pack(">i", 2))  # after 4.8.2: each vertex its own colour (the new feathers' fire pigment; white elsewhere)
     w(struct.pack(">i", len(bones)))
     for i, b in enumerate(bones):
         pi = index[b.parent.name] if b.parent else -1
@@ -267,13 +358,16 @@ def main():
         w(struct.pack(">H", len(nb)) + nb)
         w(struct.pack(">b", kind))
         w(struct.pack(">ii", len(verts), len(quads)))
-        for p, (u, v), n, bone in verts:
+        for p, (u, v), n, skin, col in verts:
             for c in (p.x, p.y, p.z):
                 w(struct.pack(">h", int(round(max(-1.0, min(1.0, c / EXTENT)) * 32767))))
             w(struct.pack(">HH", int(round(min(max(u, 0.0), 1.0) * 65535)), int(round(min(max(v, 0.0), 1.0) * 65535))))
             w(struct.pack(">bbb", *(int(round(max(-1.0, min(1.0, c)) * 127)) for c in (n.x, n.y, n.z))))
-            w(struct.pack(">BBBB", bone, 0, 0, 0))
-            w(struct.pack(">BBBB", 255, 0, 0, 0))
+            bones4 = [b for b, _ in skin] + [0] * (4 - len(skin))
+            weights4 = [wt for _, wt in skin] + [0] * (4 - len(skin))
+            w(struct.pack(">BBBB", *bones4))
+            w(struct.pack(">BBBB", *weights4))
+            w(struct.pack(">BBB", *col))
         for q in quads:
             w(struct.pack(">4H", *q))
     w(struct.pack(">i", 1))
@@ -296,6 +390,9 @@ def main():
     OUT_MODEL.write_bytes(gzip.compress(out.getvalue(), 9, mtime=0))
     OUT_TEXTURE.parent.mkdir(parents=True, exist_ok=True)
     OUT_TEXTURE.write_bytes(atlas_png)
+    # after 4.8.2: the arms' wings' blue copy of it (tools/phoenix_arms_texture.py)
+    import subprocess
+    subprocess.run(["python3", str(ROOT / "tools" / "phoenix_arms_texture.py")], check=True)
     print(f"phoenix: {len(parts)} parts, {total} faces, {len(bones)} bones, take {len(frames)} frames; ramps {len(ramps)}")
     for k, ramp in enumerate(ramps):
         print("  ramp", k, [(round(p, 3), tuple(round(c, 3) for c in rgb)) for p, rgb in ramp])

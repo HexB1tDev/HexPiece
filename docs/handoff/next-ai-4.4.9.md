@@ -1113,7 +1113,24 @@ it can break as the clash's loser (ConquerorClash.hurl) at 2 to 3 times the clas
 it lands: baguaBlast). The Phoenix's arm wings blue (PhoenixLook.ARM_BLUE, their heat whitening 0.12); the semi-transformed flight's four
 loops picked by movement (client/phoenix/PhoenixFlightClient, phoenix_fly_hover/cruise/fast/glide). NOT seen in game: the owner tests.
 
-OPEN (in order): the owner's word on the remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
+DONE, the owner's section 9 (a new Phoenix model; then "I updated the model again I didnt like the body"; then, of the game's wings
+beside their file's: "those wings are not the same"): tools/phoenix_bake.py reads input/marco_phoenix_v2/Marco_Phoenix.blend (their
+second upload; 311 parts, 53 bones, the same take): up to four bones a vertex by its own weights (was its heaviest bone), the colour
+attributes its materials paint with written as format v2 colours ("Fire pigment" the feathers' whole colour, "Sternal relief" over the
+breast's texture; PhoenixForm.Shape.painted, PhoenixFx.emit multiplies them in), the flat Principled colours, the articulated feet on
+their legs' bones (the old foot machinery lays and curls them: PhoenixForm.toe, feet), the feathers (PhoenixForm.feather: each wing's,
+wingSide) and the tails' chain links reduced by un-subdividing (FEATHER_UNSUB 3, TAIL_UNSUB 2: true quads; collapsed, the links were
+blobs and the feathers lost their teal-to-cyan gradient), about 24.6k faces (DragonTests PHOENIX_FACES, PHOENIX_BUDGET). Judged in
+Blender itself (Cycles, the same camera: scratchpad scripts blend_rest.py, blend_pose.py): the rest pose and the take's frame 37 match.
+The fire ripple shook every point on its own and crumpled the feathers: the wings now ripple smoothly, each part bent whole (Shape.calm,
+RIPPLE 0.16; their heat's bands fainter, CALM_HEAT); the chains move as chains (Shape.streamer: a wave rolling down each, side to side and
+up and down, a tip flutter, each link turned with the curve: TAIL_SWAY, TAIL_HEAVE, TAIL_WAVES, TAIL_FLUTTER; never rippled point by
+point); the blue tail fan breathes open and shut (PhoenixForm.fan, FAN_BREATHE, FAN_FLUTTER). The human's arm wings carry the new feathers
+and are drawn from a blue copy of the atlas (textures/piece/phoenix/marco_arms.png, tools/phoenix_arms_texture.py, PhoenixLook.armBlue:
+the gold streaks white-hot, no longer olive green under ARM_BLUE, which is gone). Renders sent: their file against the game.
+
+OPEN (in order): the owner's word on the new Phoenix (and the rest of the kit's grace pass: each move rendered). The owner's word on the
+remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
 ConquerorStorm.strike (falls every run, a funnel onto its point, branches down); render sent: ask the owner if that was it. Ask the owner to attach
 the target frame (owner-requests section 5) as a file.

@@ -72,11 +72,35 @@ public final class PhoenixLook {
     }
 
     /**
-     * After 4.8.2 (the owner: "The Phoenix wings are still white instead of blue"): the wings the human's arms become (client/phoenix/
-     * PhoenixFx.armWings: the flight's and every move's) multiplied by this: their pale mint texture (about 106, 225, 213), drawn full
-     * bright, read as white; taken to the fire's blue (about 48, 176, 213).
+     * After 4.8.2 (the owner: "use these wings for the untransformed states, make the entire kit graceful and beautiful"): the arms'
+     * wings drawn from a blue copy of the atlas (textures/piece/phoenix/marco_arms.png, tools/phoenix_arms_texture.py: the same numbers),
+     * no longer the atlas times a blue (0.45, 0.78, 1: the owner, "The Phoenix wings are still white instead of blue"; its gold streaks
+     * came out olive green): each colour by its brightness along a ramp from deep blue through the fire's blue to a pale blue (the knee
+     * where the pale begins), its warmth (red over blue) toward a white-hot blue, the streaks the hottest of the wing. The painted
+     * feathers' own colours are taken the same way here.
      */
-    public static final float[] ARM_BLUE = {0.45F, 0.78F, 1.0F};
+    static final float[] ARM_DEEP = {0.03F, 0.25F, 0.55F};
+    static final float[] ARM_MID = {0.19F, 0.69F, 0.84F};
+    static final float[] ARM_PALE = {0.62F, 0.9F, 1.0F};
+    static final float[] ARM_HOT = {0.8F, 0.95F, 1.0F};
+    static final float ARM_KNEE = 0.85F;
+    static final float ARM_WARM = 2.5F;
+    static final float ARM_HEAT = 0.85F;
+
+    /** A colour (sRGB, 0 to 1) taken to the arms' wings' blue (as tools/phoenix_arms_texture.py takes the atlas): into out. */
+    public static void armBlue(float r, float g, float b, float[] out) {
+        float lum = 0.3F * r + 0.59F * g + 0.11F * b;
+        float[] a = lum < ARM_KNEE ? ARM_DEEP : ARM_MID;
+        float[] c = lum < ARM_KNEE ? ARM_MID : ARM_PALE;
+        float t = lum < ARM_KNEE ? lum / ARM_KNEE : (lum - ARM_KNEE) / (1.0F - ARM_KNEE);
+        t = Math.max(0.0F, Math.min(1.0F, t));
+        t = t * t * (3.0F - 2.0F * t);
+        float warm = Math.max(0.0F, Math.min(1.0F, (r - b) * ARM_WARM)) * ARM_HEAT;
+        for (int k = 0; k < 3; k++) {
+            float base = a[k] + (c[k] - a[k]) * t;
+            out[k] = base + (ARM_HOT[k] - base) * warm;
+        }
+    }
 
     /** How far toward white the game's overlay can take a vertex (OverlayTexture: its white rows at u 15). */
     public static final float WHITEST = 0.75F;

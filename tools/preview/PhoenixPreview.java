@@ -24,12 +24,13 @@ import javax.imageio.ImageIO;
  * fly, glide, dive, human, form, unform): see {@link PhoenixForm#pose}.
  */
 public final class PhoenixPreview {
-    /** After 4.8.2: --oldarms: the arms' wings without PhoenixLook.ARM_BLUE (as they were: to compare). */
+    /** After 4.8.2: --oldarms: the arms' wings from the atlas itself, untinted (as they were before 4.8.2: to compare). */
     static boolean OLD_ARMS;
     static int W = 480;
     static int H = 360;
     static final int SS = 2;
     static BufferedImage texture;
+    static BufferedImage armTexture;
     static DragonModel model;
     static PhoenixForm.Shape shape;
     static int tongueQuads;
@@ -40,6 +41,9 @@ public final class PhoenixPreview {
         }
         shape = new PhoenixForm.Shape(model);
         texture = ImageIO.read(new File(args[1]));
+        // after 4.8.2, as the game: the arms' wings from the blue atlas (tools/phoenix_arms_texture.py) beside the atlas, if there
+        File arms = new File(args[1].replace(".png", "_arms.png"));
+        armTexture = arms.exists() ? ImageIO.read(arms) : texture;
         List<String> shots = new ArrayList<>();
         for (int i = 3; i < args.length; i++) {
             if (args[i].equals("--oldarms")) {
@@ -632,7 +636,8 @@ public final class PhoenixPreview {
             float[] heat = new float[part.vertices()];
             if (shape.fire[index] && !state.equals("rest") && !state.startsWith("t")) {
                 for (int v = 0; v < part.vertices(); v++) {
-                    heat[v] = Math.min(PhoenixLook.WHITEST, PhoenixLook.HEAT * PhoenixForm.heat(index, shape.reach[index][v], pos[v * 3], pos[v * 3 + 2], (float) t));
+                    heat[v] = Math.min(PhoenixLook.WHITEST, PhoenixLook.HEAT * PhoenixForm.heat(index, shape.reach[index][v], pos[v * 3], pos[v * 3 + 2], (float) t)
+                        * PhoenixForm.heatShare(shape, index));
                 }
             }
             float[] wp = new float[pos.length];
@@ -697,9 +702,10 @@ public final class PhoenixPreview {
                 } else {
                     PhoenixLook.tint(part.kind, wn[v * 3], wn[v * 3 + 1], wn[v * 3 + 2], light, tint);
                 }
-                col[v * 4] = tint[0];
-                col[v * 4 + 1] = tint[1];
-                col[v * 4 + 2] = tint[2];
+                float[] paint = shape.painted[i] ? part.col : null; // after 4.8.2, as the game: a part's own vertex colours
+                col[v * 4] = tint[0] * (paint == null ? 1.0F : paint[v * 3]);
+                col[v * 4 + 1] = tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
+                col[v * 4 + 2] = tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
                 col[v * 4 + 3] = heat[v];
             }
             ra.mesh(part, wp, col);
@@ -770,10 +776,16 @@ public final class PhoenixPreview {
                     PhoenixForm.flame(shape, i, part, pos, nrm, ticks / 20.0F);
                     float[] col = new float[part.vertices() * 4];
                     PhoenixLook.glowing(part.kind, tint);
-                    if (!OLD_ARMS) {
-                        for (int c = 0; c < 3; c++) {
-                            tint[c] *= PhoenixLook.ARM_BLUE[c]; // after 4.8.2, as the game: the arms' wings the fire's blue
+                    float[] paint = shape.painted[i] ? part.col : null;
+                    if (paint != null && !OLD_ARMS) {
+                        // after 4.8.2, as the game: the feathers' paint taken to the arms' blue (PhoenixLook.armBlue)
+                        float[] blue = new float[paint.length];
+                        float[] one = new float[3];
+                        for (int v = 0; v < part.vertices(); v++) {
+                            PhoenixLook.armBlue(paint[v * 3], paint[v * 3 + 1], paint[v * 3 + 2], one);
+                            System.arraycopy(one, 0, blue, v * 3, 3);
                         }
+                        paint = blue;
                     }
                     float[] modelX = new float[part.vertices()];
                     for (int v = 0; v < part.vertices(); v++) {
@@ -787,16 +799,19 @@ public final class PhoenixPreview {
                         pos[v * 3] = (float) (o[0] + xa[0] * lx + d[0] * ly);
                         pos[v * 3 + 1] = (float) (o[1] + xa[1] * lx + d[1] * ly);
                         pos[v * 3 + 2] = (float) (o[2] + xa[2] * lx + d[2] * ly + lz);
-                        col[v * 4] = tint[0];
-                        col[v * 4 + 1] = tint[1];
-                        col[v * 4 + 2] = tint[2];
+                        col[v * 4] = tint[0] * (paint == null ? 1.0F : paint[v * 3]);
+                        col[v * 4 + 1] = tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
+                        col[v * 4 + 2] = tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
                     }
+                    BufferedImage atlas = texture;
+                    texture = OLD_ARMS ? atlas : armTexture;
                     if (shown < 1.0F) {
                         // the wing taken shape so far, from the root out: the rest of it not there yet (or burnt away)
                         ra.meshShown(part, pos, col, modelX, rootX, span, length, shown);
                     } else {
                         ra.mesh(part, pos, col);
                     }
+                    texture = atlas;
                 }
             }
         }

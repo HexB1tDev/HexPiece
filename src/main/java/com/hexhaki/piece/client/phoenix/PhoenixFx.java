@@ -58,6 +58,8 @@ import org.joml.Vector3f;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PhoenixFx {
     static final ResourceLocation TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco.png");
+    /** After 4.8.2: the atlas taken to the fire's blue for the arms' wings (PhoenixLook.armBlue, tools/phoenix_arms_texture.py). */
+    static final ResourceLocation ARM_TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco_arms.png");
     static long clock;
     private static boolean kitAdded;
     private static boolean fromFirstPerson;
@@ -708,6 +710,8 @@ public final class PhoenixFx {
             float span = side == 0 ? -1.0F : 1.0F;
             float length = Math.max(1.0F, Math.abs((tip < 0 ? rootX + span * 8.0F : entry.pose.global[tip * 12 + 3]) - rootX) * 1.25F);
             if (wingAt > 0.01F) {
+                // after 4.8.2: the wing from the blue atlas (fetched here: the arm's fire took the shared buffer just above)
+                VertexConsumer arms = buffers.m_6299_(RenderType.m_110458_(ARM_TEXTURE));
                 for (int i = 0; i < m.parts.length; i++) {
                     if (shape.wingSide[i] != side) {
                         continue;
@@ -717,7 +721,7 @@ public final class PhoenixFx {
                     PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
                     heatShare = 0.12F;
                     blueArms = true;
-                    emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
+                    emit(arms, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
                     blueArms = false;
                     heatShare = 1.0F;
                 }
@@ -815,8 +819,9 @@ public final class PhoenixFx {
      * drawn at this share, so they burn blue with only streaks of white (the whole phoenix's at 1).
      */
     static float heatShare = 1.0F;
-    /** After 4.8.2: the arms' wings being drawn (their tint taken to the fire's blue: PhoenixLook.ARM_BLUE). */
+    /** After 4.8.2: the arms' wings being drawn (from the blue atlas, ARM_TEXTURE; painted feathers by PhoenixLook.armBlue). */
     static boolean blueArms;
+    static final float[] PAINT = new float[3];
 
     private static final float[] ARM = new float[12];
     /** The arms' fire, in an arm's own frame (armWings). */
@@ -902,13 +907,10 @@ public final class PhoenixFx {
         float[] light = PhoenixLook.LIGHT;
         boolean fire = sh.fire[index];
         float[] reach = sh.reach[index];
+        // after 4.8.2: a part painted by its own vertices (the owner's new feathers) takes their colours (multiplied in)
+        float[] col = sh.painted[index] ? part.col : null;
         if (fire) {
             PhoenixLook.glowing(part.kind, TINT);
-            if (blueArms) {
-                for (int c = 0; c < 3; c++) {
-                    TINT[c] *= PhoenixLook.ARM_BLUE[c]; // after 4.8.2: the arms' wings the fire's blue, not white
-                }
-            }
         }
         for (int i = 0; i < q.length; i++) {
             int k = q[i];
@@ -927,13 +929,29 @@ public final class PhoenixFx {
             float z = pos[k * 3 + 2];
             int overlay = com.hexhaki.piece.client.FormHurt.overlay(); // 4.6.3: red when hurt
             if (fire) {
-                float heat = PhoenixForm.heat(index, reach[k], x, z, seconds);
+                float heat = PhoenixForm.heat(index, reach[k], x, z, seconds) * PhoenixForm.heatShare(sh, index);
                 overlay = Math.round(15.0F * Math.min(1.0F, heat * heatShare * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | com.hexhaki.piece.client.FormHurt.v << 16;
             } else {
                 PhoenixLook.tint(part.kind, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], light, TINT);
             }
+            float r = TINT[0];
+            float g = TINT[1];
+            float b = TINT[2];
+            if (col != null) {
+                if (blueArms) {
+                    // after 4.8.2: on the arms' wings (the blue atlas) the feathers' paint taken to the same blue
+                    PhoenixLook.armBlue(col[k * 3], col[k * 3 + 1], col[k * 3 + 2], PAINT);
+                    r *= PAINT[0];
+                    g *= PAINT[1];
+                    b *= PAINT[2];
+                } else {
+                    r *= col[k * 3];
+                    g *= col[k * 3 + 1];
+                    b *= col[k * 3 + 2];
+                }
+            }
             out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
-                TINT[0], TINT[1], TINT[2], 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);
+                r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);
         }
     }
 

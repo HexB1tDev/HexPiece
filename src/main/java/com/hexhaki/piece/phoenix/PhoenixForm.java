@@ -169,6 +169,28 @@ public final class PhoenixForm {
         /** The same, the line lying back along the ground behind it as it stands (its tip on the ground). */
         public final float[][] lying;
         public final float[] along;
+        /**
+         * After 4.8.2 (the owner's new file, "give it some love with the tails as well"): which of the three streamers (0 to 2) a part
+         * is a link of, or -1; each streamer's pivot (its bone's, rest) and its chain's length along its line (model units). The links
+         * move whole ({@link #skin}: the chain's waves) and are never rippled one point at a time ({@link #flame}: that made each ring
+         * a blob of fire).
+         */
+        public final int[] streamer;
+        public final float[][] tailPivot = new float[3][3];
+        public final float[] tailLength = new float[3];
+        /** After 4.8.2: which plume of the blue tail fan a part is (0 to 8, its shaft too), or -1: the fan breathes open and shut. */
+        public final int[] fan;
+        public int fans;
+        /** The fan's pivot (the tail's root, rest) and the axis its plumes open about (square to the fan). */
+        public final float[] fanPivot = new float[3];
+        public final float[] fanAxis = {0.0F, 0.0F, 1.0F};
+        /**
+         * After 4.8.2 (the owner, of the game's wings beside their file's: "those wings are not the same"): the wings' parts (their
+         * sculpted fire, its wakes and curls, the new flight feathers and coverts) rippled smoothly, each bent whole by a wave running
+         * out to its tip ({@link #flame}; their file's own "Ripple" shape keys), not shaken point by point; their heat's white bands
+         * fainter ({@link #CALM_HEAT}).
+         */
+        public final boolean[] calm;
         /** Every bone's parent, and its rest rotation in the model's space (3 x 3 row-major): bends are given in the model's axes. */
         final int[] parent;
         final float[] restRot;
@@ -185,6 +207,12 @@ public final class PhoenixForm {
          * laid along (0 its left wing, the model's -X; 1 its right; -1 not a wing).
          */
         public final int[] wingSide;
+        /**
+         * After 4.8.2: whether a part is painted by its own vertices' colours (DragonModel.Part.col, the owner's new file: the flight
+         * feathers' blue fire from the cyan edge to the molten core), multiplied into the part's colour (PhoenixFx.emit; on the arms'
+         * wings with the rest of the wing, taken to the fire's blue).
+         */
+        public final boolean[] painted;
         public final float[][] reach;
         public final int[] anchors;
         /** Each fire point's tongues' size (1 the wings' and the mantle's). */
@@ -229,6 +257,7 @@ public final class PhoenixForm {
             this.fire = new boolean[np];
             this.wings = new boolean[np];
             this.wingSide = new int[np];
+            this.painted = new boolean[np];
             this.reach = new float[np][];
             // the fire points by body part (the reference: the flames stream off the wings' edges most, then the mantle, the crest
             // and the tail): each group's candidates, then each group's share of the tongues spread evenly over them
@@ -241,14 +270,19 @@ public final class PhoenixForm {
             for (int i = 0; i < np; i++) {
                 DragonModel.Part part = m.parts[i];
                 String name = part.name;
-                this.wings[i] = name.startsWith("Wing") || name.startsWith("Tail") || name.startsWith("Blue tail fan");
+                this.wings[i] = name.startsWith("Wing") || name.startsWith("Tail") || name.startsWith("Blue tail fan") || feather(name);
                 float meanX = 0.0F;
                 for (int v = 0; v < part.vertices(); v++) {
                     meanX += part.pos[v * 3];
                 }
-                this.wingSide[i] = !name.startsWith("Wing") ? -1 : meanX < 0.0F ? 0 : 1;
+                this.wingSide[i] = !name.startsWith("Wing") && !feather(name) ? -1 : meanX < 0.0F ? 0 : 1;
                 this.fire[i] = !(name.startsWith("Bill") || name.startsWith("Eye") || name.startsWith("Foot") || name.startsWith("Leg")
-                    || name.startsWith("Insignia") || name.startsWith("Marco"));
+                    || name.startsWith("Insignia") || name.startsWith("Marco") || toe(name) >= 0);
+                boolean painted = false;
+                for (int k = 0; part.col != null && k < part.col.length && !painted; k++) {
+                    painted = part.col[k] < 0.98F;
+                }
+                this.painted[i] = painted;
                 int nv = part.vertices();
                 this.reach[i] = new float[nv];
                 if (nv == 0) {
@@ -335,7 +369,7 @@ public final class PhoenixForm {
             this.top = hi;
             float feetLo = Float.MAX_VALUE;
             for (DragonModel.Part part : m.parts) {
-                if (part.name.startsWith("Foot")) {
+                if (part.name.startsWith("Foot") || toe(part.name) >= 0) {
                     for (int v = 0; v < part.vertices(); v++) {
                         feetLo = Math.min(feetLo, part.pos[v * 3 + 1]);
                     }
@@ -363,9 +397,84 @@ public final class PhoenixForm {
             this.straight = new float[np][];
             this.lying = new float[np][];
             this.along = new float[np];
+            this.streamer = new int[np];
+            java.util.Arrays.fill(this.streamer, -1);
             for (int k = 0; k < 3; k++) {
                 straighten(m, at, k, TAIL_WAY[k], this.straight, this.along);
                 straighten(m, at, k, TAIL_GROUND[k], this.lying, this.along);
+                int bone = m.bone("tail." + (k + 1));
+                if (bone < 0) {
+                    continue;
+                }
+                this.tailPivot[k][0] = at.global[bone * 12 + 3];
+                this.tailPivot[k][1] = at.global[bone * 12 + 7];
+                this.tailPivot[k][2] = at.global[bone * 12 + 11];
+                float run = 0.0F;
+                for (int i = 0; i < np; i++) {
+                    if (this.straight[i] != null && m.parts[i].name.startsWith("Tail " + (k + 1))) {
+                        this.streamer[i] = k;
+                        // the line's length: the farthest link's place on it from the pivot
+                        float[] mv = this.straight[i];
+                        float[] c = centre(m.parts[i]);
+                        float gx = mv[0] * c[0] + mv[1] * c[1] + mv[2] * c[2] + mv[3] - this.tailPivot[k][0];
+                        float gy = mv[4] * c[0] + mv[5] * c[1] + mv[6] * c[2] + mv[7] - this.tailPivot[k][1];
+                        float gz = mv[8] * c[0] + mv[9] * c[1] + mv[10] * c[2] + mv[11] - this.tailPivot[k][2];
+                        run = Math.max(run, (float) Math.sqrt(gx * gx + gy * gy + gz * gz));
+                    }
+                }
+                this.tailLength[k] = Math.max(1.0E-3F, run);
+            }
+            this.fan = new int[np];
+            this.calm = new boolean[np];
+            for (int i = 0; i < np; i++) {
+                String name = m.parts[i].name;
+                this.fan[i] = -1;
+                if (name.startsWith("Blue tail fan ")) {
+                    int at2 = "Blue tail fan ".length();
+                    int end = at2;
+                    while (end < name.length() && Character.isDigit(name.charAt(end))) {
+                        end++;
+                    }
+                    this.fan[i] = end > at2 ? Integer.parseInt(name.substring(at2, end)) : -1;
+                }
+                this.calm[i] = this.wingSide[i] >= 0 && !name.contains("cinders") && !name.contains("shed wisp");
+            }
+            int fans = 0;
+            for (int f : this.fan) {
+                fans = Math.max(fans, f + 1);
+            }
+            this.fans = fans;
+            int root = m.bone("tail_root");
+            if (root >= 0 && fans > 1) {
+                this.fanPivot[0] = at.global[root * 12 + 3];
+                this.fanPivot[1] = at.global[root * 12 + 7];
+                this.fanPivot[2] = at.global[root * 12 + 11];
+                float[] first = null;
+                float[] last = null;
+                for (int i = 0; i < np; i++) {
+                    if (this.fan[i] == 0 && !m.parts[i].name.contains("shaft")) {
+                        first = centre(m.parts[i]);
+                    } else if (this.fan[i] == fans - 1 && !m.parts[i].name.contains("shaft")) {
+                        last = centre(m.parts[i]);
+                    }
+                }
+                if (first != null && last != null) {
+                    float ax = first[0] - this.fanPivot[0];
+                    float ay = first[1] - this.fanPivot[1];
+                    float az = first[2] - this.fanPivot[2];
+                    float bx = last[0] - this.fanPivot[0];
+                    float by = last[1] - this.fanPivot[1];
+                    float bz = last[2] - this.fanPivot[2];
+                    float nx = ay * bz - az * by;
+                    float ny = az * bx - ax * bz;
+                    float nz = ax * by - ay * bx;
+                    float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (nl > 1.0E-5F) {
+                        this.fanAxis[0] = nx / nl;
+                        this.fanAxis[1] = ny / nl;
+                        this.fanAxis[2] = nz / nl;
+                    }
+                }
             }
         }
     }
@@ -558,6 +667,10 @@ public final class PhoenixForm {
         for (int side = 0; side < 2; side++) {
             String foot = side == 0 ? "Foot L" : "Foot R";
             String legName = side == 0 ? "Leg L" : "Leg R";
+            // after 4.8.2, the owner's new file's articulated toes: "L · foretoe 1" to 3 the forward toes, "L · opposing hallux" the rear
+            // one, each with its dorsal scutes and hooked talon ("L · foretoe 1 · hooked talon")
+            String mark = side == 0 ? "L · " : "R · ";
+            String[] newToes = {mark + "foretoe 1", mark + "foretoe 2", mark + "foretoe 3", mark + "opposing hallux"};
             // the toes first (each one's root and the turn laying it flat), then the parts that ride on them
             float palmX = 0.0F;
             float palmY = 0.0F;
@@ -578,7 +691,7 @@ public final class PhoenixForm {
             for (int k = 0; k < toes.length; k++) {
                 int toe = -1;
                 for (int i = 0; i < np; i++) {
-                    if (m.parts[i].name.startsWith(foot) && m.parts[i].name.contains(toes[k])) {
+                    if (m.parts[i].name.startsWith(foot) && m.parts[i].name.contains(toes[k]) || m.parts[i].name.equals(newToes[k])) {
                         toe = i;
                     }
                 }
@@ -618,6 +731,7 @@ public final class PhoenixForm {
                     for (String r : riders[k]) {
                         mine |= name.startsWith(foot) && name.contains(r);
                     }
+                    mine |= name.startsWith(newToes[k] + " · ");
                     if (mine) {
                         FOOT_X[i] = rx;
                         FOOT_Y[i] = ry;
@@ -629,7 +743,7 @@ public final class PhoenixForm {
             }
             for (int i = 0; i < np; i++) {
                 String name = m.parts[i].name;
-                if (name.startsWith(foot) || name.startsWith(legName)) {
+                if (name.startsWith(foot) || name.startsWith(legName) || toe(name) == side) {
                     FOOT_SIDE[i] = side;
                     FOOT_SHANK[i] = name.startsWith(legName);
                     if (FOOT_SHANK[i]) {
@@ -677,6 +791,23 @@ public final class PhoenixForm {
         out[5] = lowest == Float.MAX_VALUE ? 0.0F : lowest;
         out[6] = hipY - out[5];
         return out;
+    }
+
+    /**
+     * After 4.8.2, the owner's new file: whether a part is one of a wing's flight feathers or its cinders ("L · swept primary 07",
+     * "R · lesser covert 03", "L · scattered flame cinders"): the wing's (Shape.wings, wingSide), alive as fire.
+     */
+    static boolean feather(String name) {
+        return (name.startsWith("L · ") || name.startsWith("R · "))
+            && (name.contains("swept primary") || name.contains("lesser covert") || name.contains("flame cinders"));
+    }
+
+    /** After 4.8.2, the new file's articulated toes and what rides on them (scutes, talons): their foot's side (0 left, 1 right), or -1. */
+    static int toe(String name) {
+        if (!name.contains("foretoe") && !name.contains("hallux")) {
+            return -1;
+        }
+        return name.startsWith("L · ") ? 0 : name.startsWith("R · ") ? 1 : -1;
     }
 
     static float[] centre(DragonModel.Part part) {
@@ -837,6 +968,25 @@ public final class PhoenixForm {
      * outer two a little out to each side).
      */
     static final float[][] TAIL_WAY = {{0.2F, -1.0F, 0.22F}, {0.0F, -1.0F, 0.25F}, {-0.2F, -1.0F, 0.22F}};
+    /**
+     * After 4.8.2, the chains' waves ({@link #skin}): side to side and up and down at the tip (model units), less of each at full
+     * speed; waves along a chain (radians over its length); their rate (radians a second), more at speed; the tip's flutter.
+     */
+    static final float TAIL_SWAY = 0.55F;
+    static final float TAIL_SWAY_FAST = 0.25F;
+    static final float TAIL_HEAVE = 0.4F;
+    static final float TAIL_HEAVE_FAST = 0.2F;
+    static final float TAIL_WAVES = 5.2F;
+    static final float TAIL_WAVE_RATE = 3.6F;
+    static final float TAIL_WAVE_FAST = 2.8F;
+    static final float TAIL_FLUTTER = 0.12F;
+    static final float TAIL_FLUTTER_RATE = 9.0F;
+
+    static float smooth(float a, float b, float x) {
+        float t = clamp((x - a) / (b - a));
+        return t * t * (3.0F - 2.0F * t);
+    }
+
     /** Standing: back and down from the root to the ground behind it, fanned wider. */
     static final float[][] TAIL_GROUND = {{0.32F, -0.5F, 1.0F}, {0.0F, -0.5F, 1.0F}, {-0.32F, -0.5F, 1.0F}};
 
@@ -862,6 +1012,10 @@ public final class PhoenixForm {
         float ground = mo.perch;
         float[] air = sh.straight[index];
         float[] lie = sh.lying[index];
+        if (sh.fan[index] >= 0 && sh.fans > 1) {
+            fan(sh, pose, index, part, pos, nrm, seconds);
+            return;
+        }
         if (air == null || lie == null) {
             pose.skin(part, pos, nrm);
             return;
@@ -873,8 +1027,52 @@ public final class PhoenixForm {
         }
         float g = clamp(ground);
         float u = sh.along[index];
-        // the wave: side to side, growing toward the tip (slower lying on the ground)
-        float wave = (0.35F - 0.2F * g) * u * (float) Math.sin(u * 5.0F - seconds * (4.2F - 2.0F * g) + index * 0.05F);
+        int k = sh.streamer[index];
+        // after 4.8.2 (the owner: "give it some love with the tails as well"): each chain a long wave rolling down it, side to side and
+        // up and down out of step, growing to its tip, the tip fluttering; quicker and flatter at speed, slower and lower lying on the
+        // ground; each link turned with the chain's curve where it is (its slope), so the chain bends as a chain
+        float sp = clamp(mo.speed);
+        float ph = (k < 0 ? index * 0.05F : k * 2.1F);
+        float len = k < 0 ? 1.0F : sh.tailLength[k];
+        float uLat = (float) Math.pow(u, 1.3);
+        float uUp = (float) Math.pow(u, 1.5);
+        float fLat = TAIL_WAVE_RATE + TAIL_WAVE_FAST * sp - 1.6F * g;
+        float fUp = fLat * 1.27F;
+        float aLat = (TAIL_SWAY - TAIL_SWAY_FAST * sp) * (1.0F - 0.55F * g);
+        float aUp = (TAIL_HEAVE - TAIL_HEAVE_FAST * sp) * (1.0F - g);
+        float argLat = u * TAIL_WAVES - seconds * fLat + ph;
+        float argUp = u * TAIL_WAVES * 1.3F - seconds * fUp + ph + 1.7F;
+        float tip = smooth(0.6F, 1.0F, u) * (1.0F - g);
+        float argTip = seconds * (TAIL_FLUTTER_RATE + 5.0F * sp) + u * 11.0F + ph;
+        float lat = aLat * uLat * (float) Math.sin(argLat) + TAIL_FLUTTER * tip * (float) Math.sin(argTip);
+        float up = aUp * uUp * (float) Math.sin(argUp);
+        // the slopes (per model unit along the line)
+        float dLat = aLat * (1.3F * (float) Math.pow(Math.max(u, 1.0E-3F), 0.3) * (float) Math.sin(argLat) + uLat * TAIL_WAVES * (float) Math.cos(argLat)) / len;
+        float dUp = aUp * (1.5F * (float) Math.sqrt(u) * (float) Math.sin(argUp) + uUp * TAIL_WAVES * 1.3F * (float) Math.cos(argUp)) / len;
+        // the line's way (in the air or lying), across it (the model's x made square to it) and over it
+        float[] wa = TAIL_WAY[Math.max(0, k)];
+        float[] wg = TAIL_GROUND[Math.max(0, k)];
+        float dx = wa[0] + (wg[0] - wa[0]) * g;
+        float dy = wa[1] + (wg[1] - wa[1]) * g;
+        float dz = wa[2] + (wg[2] - wa[2]) * g;
+        float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        dx /= dl;
+        dy /= dl;
+        dz /= dl;
+        float ex = 1.0F - dx * dx;
+        float ey = -dx * dy;
+        float ez = -dx * dz;
+        float el = (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
+        ex /= el;
+        ey /= el;
+        ez /= el;
+        float ox = dy * ez - dz * ey;
+        float oy = dz * ex - dx * ez;
+        float oz = dx * ey - dy * ex;
+        float px = k < 0 ? 0.0F : sh.tailPivot[k][0];
+        float py = k < 0 ? 0.0F : sh.tailPivot[k][1];
+        float pz = k < 0 ? 0.0F : sh.tailPivot[k][2];
+        float at = u * len;
         for (int v = 0; v < nv; v++) {
             float x = part.pos[v * 3];
             float y = part.pos[v * 3 + 1];
@@ -885,9 +1083,16 @@ public final class PhoenixForm {
             float lx = lie[0] * x + lie[1] * y + lie[2] * z + lie[3];
             float ly = lie[4] * x + lie[5] * y + lie[6] * z + lie[7];
             float lz = lie[8] * x + lie[9] * y + lie[10] * z + lie[11];
-            restPos[v * 3] = ax + (lx - ax) * g + wave;
-            restPos[v * 3 + 1] = ay + (ly - ay) * g;
-            restPos[v * 3 + 2] = az + (lz - az) * g;
+            float qx = ax + (lx - ax) * g;
+            float qy = ay + (ly - ay) * g;
+            float qz = az + (lz - az) * g;
+            // how far along the line from the link's middle: the link turned with the chain's slope there
+            float off = (qx - px) * dx + (qy - py) * dy + (qz - pz) * dz - at;
+            float side = lat + dLat * off;
+            float over = up + dUp * off;
+            restPos[v * 3] = qx + ex * side + ox * over;
+            restPos[v * 3 + 1] = qy + ey * side + oy * over;
+            restPos[v * 3 + 2] = qz + ez * side + oz * over;
             float nx = part.nrm[v * 3];
             float ny = part.nrm[v * 3 + 1];
             float nz = part.nrm[v * 3 + 2];
@@ -897,6 +1102,51 @@ public final class PhoenixForm {
             restNrm[v * 3] = anx + (lie[0] * nx + lie[1] * ny + lie[2] * nz - anx) * g;
             restNrm[v * 3 + 1] = any + (lie[4] * nx + lie[5] * ny + lie[6] * nz - any) * g;
             restNrm[v * 3 + 2] = anz + (lie[8] * nx + lie[9] * ny + lie[10] * nz - anz) * g;
+        }
+        pose.skin(part, restPos, restNrm, pos, nrm);
+    }
+
+    /** After 4.8.2: how far the fan's outer plumes open and shut as it breathes (degrees), and each plume's own flutter. */
+    static final float FAN_BREATHE = 7.0F;
+    static final float FAN_FLUTTER = 2.2F;
+
+    /**
+     * After 4.8.2 (the owner: "give it some love with the tails as well"): a plume of the blue tail fan turned about the tail's root,
+     * square to the fan: the fan slowly opening and closing (the outer plumes most, the middle one still), each plume fluttering a
+     * little on its own.
+     */
+    static void fan(Shape sh, DragonPose pose, int index, DragonModel.Part part, float[] pos, float[] nrm, float seconds) {
+        int nv = part.vertices();
+        if (restPos.length < nv * 3) {
+            restPos = new float[nv * 3];
+            restNrm = new float[nv * 3];
+        }
+        int i = sh.fan[index];
+        float mid = (sh.fans - 1) * 0.5F;
+        float deg = (i - mid) / mid * FAN_BREATHE * (0.5F + 0.5F * (float) Math.sin(seconds * 1.6F))
+            + FAN_FLUTTER * (float) Math.sin(seconds * 5.3F + i * 0.9F);
+        double a = Math.toRadians(deg);
+        float c = (float) Math.cos(a);
+        float s = (float) Math.sin(a);
+        float kx = sh.fanAxis[0];
+        float ky = sh.fanAxis[1];
+        float kz = sh.fanAxis[2];
+        for (int v = 0; v < nv; v++) {
+            for (int w = 0; w < 2; w++) {
+                float[] src = w == 0 ? part.pos : part.nrm;
+                float[] dst = w == 0 ? restPos : restNrm;
+                float x = src[v * 3] - (w == 0 ? sh.fanPivot[0] : 0.0F);
+                float y = src[v * 3 + 1] - (w == 0 ? sh.fanPivot[1] : 0.0F);
+                float z = src[v * 3 + 2] - (w == 0 ? sh.fanPivot[2] : 0.0F);
+                // Rodrigues: v c + (k x v) s + k (k . v)(1 - c)
+                float d = kx * x + ky * y + kz * z;
+                float rx = x * c + (ky * z - kz * y) * s + kx * d * (1.0F - c);
+                float ry = y * c + (kz * x - kx * z) * s + ky * d * (1.0F - c);
+                float rz = z * c + (kx * y - ky * x) * s + kz * d * (1.0F - c);
+                dst[v * 3] = rx + (w == 0 ? sh.fanPivot[0] : 0.0F);
+                dst[v * 3 + 1] = ry + (w == 0 ? sh.fanPivot[1] : 0.0F);
+                dst[v * 3 + 2] = rz + (w == 0 ? sh.fanPivot[2] : 0.0F);
+            }
         }
         pose.skin(part, restPos, restNrm, pos, nrm);
     }
@@ -1060,10 +1310,23 @@ public final class PhoenixForm {
      * {@code part} is model part {@code index}; pos and nrm its skinned vertices (model units), changed in place.
      */
     public static void flame(Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float seconds) {
-        if (!sh.fire[index]) {
+        if (!sh.fire[index] || sh.streamer[index] >= 0) {
             return;
         }
         float[] reach = sh.reach[index];
+        if (sh.calm[index]) {
+            // after 4.8.2: the wings rippled as the owner's file ripples them: each part bent whole, up and down, by a wave running out
+            // to its tip and a second, quicker and smaller, across it (no point shaken on its own)
+            float ph = index * 0.37F;
+            int n = part.vertices();
+            for (int v = 0; v < n; v++) {
+                float r = reach[v];
+                float amp = RIPPLE * r * (float) Math.sqrt(r);
+                float bend = (float) Math.sin(r * 3.2F - seconds * 4.6F + ph) + 0.35F * (float) Math.sin(r * 6.3F - seconds * 7.9F + ph * 1.7F);
+                pos[v * 3 + 1] += amp * bend;
+            }
+            return;
+        }
         float amp0 = part.kind == PhoenixLook.WARM ? FLAME : FLAME * 0.6F;
         float t = seconds;
         float phase = index * 1.618F;
@@ -1097,6 +1360,15 @@ public final class PhoenixForm {
      * skin at a vertex (0 to 1: how far toward white it burns): bright bands flowing out along it from its root to its tips, broken up
      * across it, flaring at the tips. {@code r} its reach (Shape.reach), (x, z) its place (model units).
      */
+    /** After 4.8.2: the wings' smooth ripple at a part's tip (model units, {@link #flame}); their heat's share ({@link Shape#calm}). */
+    static final float RIPPLE = 0.16F;
+    public static final float CALM_HEAT = 0.3F;
+
+    /** After 4.8.2: a part's share of its heat (PhoenixFx.emit, the previews): the calm wings' fainter, the chains' a little less. */
+    public static float heatShare(Shape sh, int index) {
+        return sh.calm[index] ? CALM_HEAT : sh.streamer[index] >= 0 ? 0.7F : 1.0F;
+    }
+
     public static float heat(int index, float r, float x, float z, float seconds) {
         float phase = index * 1.618F;
         float band = (float) Math.sin(r * 8.5F - seconds * 7.5F + phase + 0.9F * Math.sin(x * 0.8F + z * 0.6F + seconds * 1.3F));
