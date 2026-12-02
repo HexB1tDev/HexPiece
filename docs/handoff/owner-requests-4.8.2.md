@@ -267,3 +267,15 @@ should not like coding. Just the movement, by the way, shouldn't play. Just you'
 and all, but you know."
 (Read "hotkey" as "Haki", as in section 20's "the mace right click with hotkey" (the Thunder Bagua, the mace's M2 with Haki): with a
 weapon in hand, turning Armament Haki (coating) on plays no body animation; only the weapon seen turning black.)
+
+## 22. Buzz Cut Mochi (verbatim)
+
+(With a screenshot: the awakened Buzz Cut's ball, a huge spiked dark-red sphere on the white mochi arm, the struck mob standing beside
+it, behind the mace.) "Another bug during every buzzcut mochi, literally every single one of them, the entity is not being stuck in
+front of the mace. It's being stuck behind it. It's meant to be in front, not behind it. Also, whenever it's crashing into blocks, like
+it's breaking blocks while it's spinning, the entity is not taking damage. Like I said, there's no conquerors hiding like lightning in
+the awakening state. Just overall, like, lackluster. Like, the awakening state should make a pretty substantial fucking explosion
+compared to the normal one. And it should be a big, like, another, like, explosion sound when it lands. And the ground should also
+shake a lot, and I mean a lot. The mace should be leaner and less bulky in the awakening state. Should be like more, you know, just
+less spherical, more canonical, sort of."
+(Read "conquerors hiding like lightning" as the Conqueror's Haki lightning (POINT ONE); "canonical" as conical.)
