@@ -228,3 +228,9 @@ hanging, the head tipped down.) "Another criticism that I gotta add, the Phoenix
 wings feel like they're upside down, bro. Like, and they feel like sheets of paper. I don't know what the fuck you did here, but yeah,
 this is a no, bro. You gotta redo this. It looks like shit. Also, the flying animation, like, bro, this is not a flying animation.
 Like, the wings aren't even beating, bro. And the character is looking down at the floor. What is this?"
+
+## 19. The Phoenix's tails (verbatim)
+
+"The complaint, the tails on the phoenix when it's starting to fly, they're freaking out, like, they're jittering nonstop. Also, they
+should glow more and be, like, better circles, they look like shit." (Read with section 18's screenshot: the human's tail streamers
+hanging under the flying player as chains of gold rings.)
