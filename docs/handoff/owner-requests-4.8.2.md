@@ -132,3 +132,22 @@ player moves around and the body moves. It's strange." ("hockey" is the speech-t
 acceptable". Asked whether to show their Blockbench model exactly, or keep their model and remake the mane and the flames, they chose
 "Remake mane and flames". With a file (Itsumade_Head_Mane_NeckRoot_Rework.bbmodel: the neck's last pieces widened into the head):
 input/itsumade_v4. Then: "the neck is not even attached to the head" (their crop: the head in flight, the neck's end under it).
+
+## 8. The mace, and the Phoenix (verbatim)
+
+"I wanna make a change to the Mace type moves:
+
+Changes:
+Without Haki:
+Slower M1s (grace period after stun, means no stunning directly after the enemy recovers to avoid infinite stuns)
+M2 smaller crater.
+
+With Haki:
+
+M1, way faster M1s but no stun only massive knockbacks.
+
+M2, becomes THUNDER BAGUA (search for gifs from kaido, of that move), massive damage the more you hold it, causes the entity to be
+projected horizontally (like conquerors haki clash but at least 2 times more and explodes into conqueror's lightning at the end).
+
+PS:
+The Phoenix wings are still white instead of blue, and we need better flying animations for the SEMI-Transformed state."
