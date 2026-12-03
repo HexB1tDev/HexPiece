@@ -1351,7 +1351,9 @@ gun/RifleAimView (both hands, the rifle resting on the left fist, the reload re-
 tools/aim_preview.py --gun longarm), GunHand cancels the off hand while a long gun is aimed. Observation: ObservationServer.dodgesBall
 (every gun's ball: rolled once, a dodged ball flies on past; the LivingAttackEvent roll is skipped for it). GunTests.rifle.
 
-OPEN (in order): section 28 (bigger villages, civilians never in uniform, every sound
+OPEN (in order): THE FLEET FIRST (owner section 30, "final work" of the day that ended 4.9.4): the owner's GeckoLib ships replace the
+old ships entirely, "no traces"; read docs/handoff/fleet-plan.md and the brief in input/fleet/HexPiece_Modular_Fleet.zip; nothing of it is
+built yet. Then section 28 (bigger villages, civilians never in uniform, every sound
 copyright-free, lag and the 40 MB jar, shaders, multiplayer); then the owner's word on sections 17 to 27 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look

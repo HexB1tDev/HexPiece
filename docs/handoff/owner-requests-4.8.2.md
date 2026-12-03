@@ -343,3 +343,14 @@ pistol with haki on) right click also goes to first person like the pistol."
 
 Status: DONE in 4.9.4 (Gun.LONGARM; tools/blend_read.py + tools/rifle_bake.py, tools/rifle_anims.py, gun/RifleAimView; render
 docs/images/marine-longarm-4.9.4.png). Not seen in game yet.
+
+## 30. The HexPiece fleet (verbatim; the brief that followed is the pack's HexPiece_Implementation_Prompt.md, word for word)
+
+(With input/fleet/HexPiece_Modular_Fleet.zip.) "Okay, this is going to be the final work for today. If the monthly usage reaches 99%, you
+stop at that very second and put a handoff instantly. That's the first thing you do if and when it touches 99%. Like of weekly usage,
+that's what I mean. So it's like in 4% of weekly usage, you produce a handoff and call it a day. This is going to replace the ships we got
+in the game entirely. I mean, all of it. No traces are to be left of the current ones. I don't want any bugging. I don't want any NPCs
+bugging or players bugging on top of the ship. I want this to be perfect. You know what I mean? Perfect. You don't have to create any
+copies of blocks this time. I made sure to create a fucking ship for everything. So follow the prompt and good luck."
+
+Status: NOT STARTED beyond the pack copied in and the plan (docs/handoff/fleet-plan.md), at the end of 4.9.4 (the owner's usage budget).

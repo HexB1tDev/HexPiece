@@ -51,6 +51,12 @@ lambda, or a client event subscriber is not registered for `Dist.CLIENT`.
 RULE: never alter the owner's files (the input jar, their textures and sounds) in place: changes go through the patch or the expansion.
 Original animations may be replaced by reworked ones under `src/main/resources/assets/hexhaki/player_animation/`.
 
-RULE: no usage rule (the owner, after 4.8.2: "Remove the usage rule"): never stop because of the 5-hour or weekly usage; keep working
-until the owner says to stop. When they do: the handoff (`docs/handoff/next-ai-*.md`) and the next prompt (`docs/handoff/next-prompt.md`)
-first, unfinished work parked as a patch in docs/handoff/, commit, push.
+RULE: usage (the owner, 4.9.4: "If the [weekly] usage reaches 99%, you stop at that very second and put a handoff instantly. That's the
+first thing you do if and when it touches 99%"): never stop for the 5-hour usage; at 99% of the WEEKLY usage stop at once and write the
+handoff (`docs/handoff/next-ai-*.md`) and the next prompt (`docs/handoff/next-prompt.md`), unfinished work parked as a patch in
+docs/handoff/, commit, push. The same when the owner says to stop.
+
+RULE: the ships (the owner, 4.9.4): the old block-built ships (`piece/ship`, `client/ship`, their items, blocks, commands, NPC ships) are
+to be replaced ENTIRELY by the owner's GeckoLib fleet (input/fleet/HexPiece_Modular_Fleet.zip, its brief inside): "No traces are to be
+left of the current ones ... I don't want any NPCs bugging or players bugging on top of the ship. I want this to be perfect." Plan:
+docs/handoff/fleet-plan.md.
