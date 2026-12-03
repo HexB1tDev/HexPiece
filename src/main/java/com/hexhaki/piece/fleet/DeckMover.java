@@ -1,0 +1,111 @@
+package com.hexhaki.piece.fleet;
+
+/**
+ * 4.9.5: an entity's own move against every ship near it, in the world (pure: fleet/Decks hands it what the game's Entity.collide is
+ * given, the tests what their simulated bodies do). Each ship near the box clips the move in her own frame (fleet/DeckSolver), one
+ * after another in a fixed order (by her id), so two ships side by side both hold it. What comes out goes on to Minecraft's own
+ * collision with the world's blocks.
+ */
+public final class DeckMover {
+    /** A ship as a mover meets her: her type, where she is now, and a stable id (her entity id) for the order. */
+    public record Hull(ShipType type, Frame frame, int id) {
+    }
+
+    private final DeckSolver solver = new DeckSolver();
+    private final DeckSolver.Result result = new DeckSolver.Result();
+    private final double[] a = new double[3];
+    private final double[] b = new double[3];
+    /** The move after her solids (world blocks a tick). */
+    public double mx;
+    public double my;
+    public double mz;
+    /** It came down on one of her floors. */
+    public boolean landed;
+    /** Its head met one of her solids. */
+    public boolean ceiling;
+    /** It stepped up something of hers. */
+    public boolean stepped;
+    /** The id of the ship it landed on, or -1. */
+    public int landedOn;
+    /** The walls of hers that held it across: world normals (horizontal, unit). */
+    public int hits;
+    public final double[] hx = new double[16];
+    public final double[] hz = new double[16];
+
+    /**
+     * The move (mx, my, mz) of a box (feet's middle x, y, z; half width w; height h) against the ships in {@code hulls} (sorted by id),
+     * {@code count} of them.
+     */
+    public void collide(Hull[] hulls, int count, double x, double y, double z, double w, double h, double mx, double my, double mz,
+                        boolean onGround, double step) {
+        this.mx = mx;
+        this.my = my;
+        this.mz = mz;
+        this.landed = false;
+        this.ceiling = false;
+        this.stepped = false;
+        this.landedOn = -1;
+        this.hits = 0;
+        for (int i = 0; i < count; i++) {
+            Hull hull = hulls[i];
+            ShipType t = hull.type();
+            Frame f = hull.frame();
+            f.toLocal(x, y, z, this.a);
+            double lx = this.a[0];
+            double ly = this.a[1];
+            double lz = this.a[2];
+            double reach = w + Math.abs(this.mx) + Math.abs(this.mz) + step + 1.5;
+            if (lx < t.minX - reach || lx > t.maxX + reach || lz < t.minZ - reach || lz > t.maxZ + reach
+                || ly > t.maxY + reach || ly + h < t.minY - reach) {
+                continue;
+            }
+            f.vecToLocal(this.mx, this.my, this.mz, this.b);
+            this.solver.move(t, lx, ly, lz, w, h, this.b[0], this.b[1], this.b[2], onGround || this.landed, step, this.result);
+            if (!this.result.changed) {
+                continue; // untouched by her: the move as given, to the last bit
+            }
+            f.vecToWorld(this.result.dx, this.result.dy, this.result.dz, this.a);
+            if (this.result.hits > 0 || this.result.stepped) {
+                this.mx = this.a[0];
+                this.mz = this.a[2];
+            }
+            if (this.result.dy != this.b[1]) {
+                this.my = this.a[1];
+            }
+            if (this.result.landed) {
+                this.landed = true;
+                this.landedOn = hull.id();
+            }
+            this.ceiling |= this.result.ceiling;
+            this.stepped |= this.result.stepped;
+            for (int k = 0; k < this.result.hits && this.hits < this.hx.length; k++) {
+                f.vecToWorld(this.result.nx[k], 0.0, this.result.nz[k], this.a);
+                this.hx[this.hits] = this.a[0];
+                this.hz[this.hits] = this.a[2];
+                this.hits++;
+            }
+        }
+    }
+
+    /**
+     * A velocity after a move held by her walls: its part into each wall taken out (Minecraft zeroes a whole axis when a block holds it;
+     * a slanted wall would zero both and stop it dead, so here only the part into the wall goes, as along a straight wall of blocks).
+     * Into out[0], out[1] (x, z).
+     */
+    public void slideVelocity(double vx, double vz, double[] out) {
+        for (int k = 0; k < this.hits; k++) {
+            double into = vx * this.hx[k] + vz * this.hz[k];
+            if (into < 0.0) {
+                vx -= into * this.hx[k];
+                vz -= into * this.hz[k];
+            }
+        }
+        out[0] = vx;
+        out[1] = vz;
+    }
+
+    /** The solver (for checks in the tests and the hook's recovery). */
+    public DeckSolver solver() {
+        return this.solver;
+    }
+}

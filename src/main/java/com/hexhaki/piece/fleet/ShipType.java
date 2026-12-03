@@ -1,0 +1,260 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 4.9.5: one ship type of the owner's fleet as the game plays it (pure, immutable once built): its solids as the deck solver's prisms,
+ * bucketed in its frame for quick lookup, the hull's outline (who is aboard, whose hold is dry), its points (seats, stations, the helm,
+ * muzzles) and its guns, read from the pack's definitions (data/hexpiece/ships/&lt;id&gt;.json, schema 1; docs/Coordinates.md: +X
+ * starboard, +Y up, -Z bow, blocks, from the origin amidships at the waterline).
+ */
+public final class ShipType {
+    /** A marked point of the rest pose (blocks). */
+    public record Point(String name, String kind, String parent, double x, double y, double z) {
+    }
+
+    /** A gun mount as the definitions give it (Coordinates.md "Gun pose and projectile sockets"). */
+    public record Gun(String id, String yawBone, String pitchBone, String recoilBone, double restYaw, double[] forward, double[] lateral,
+                      List<String> muzzles, String operator, double yawMin, double yawMax, double pitchMin, double pitchMax) {
+    }
+
+    /** Bucket size of the solids' grid (blocks). */
+    static final double CELL = 2.0;
+    /** The outline's steps along the length and the height (blocks). */
+    static final double OUTLINE_STEP = 0.5;
+    /** Her bulwarks' band about the weather deck (blocks below and above it): over it, her width is the band's widest. */
+    static final double BAND_BELOW = 0.5;
+    static final double BAND_ABOVE = 2.0;
+
+    public final String id;
+    public final Prism[] solids;
+    public final Map<String, Point> points;
+    public final List<Gun> guns;
+    /** Every solid's extent (local blocks). */
+    public final double minX;
+    public final double maxX;
+    public final double minY;
+    public final double maxY;
+    public final double minZ;
+    public final double maxZ;
+    /** The weather deck's top (the highest floor that spans most of the ship): where people walk at sea. */
+    public final double deckY;
+    final int gridX;
+    final int gridZ;
+    final int[][] grid;
+    /** The hull's half width by length and height ({@link #halfWidth}), -1 where there is none. */
+    final double[][] outline;
+    final int outlineZ;
+    final int outlineY;
+    /** The widest of her bulwarks' band at each station along her length. */
+    final double[] band;
+
+    ShipType(String id, List<Prism> solids, Map<String, Point> points, List<Gun> guns) {
+        this.id = id;
+        this.solids = solids.toArray(new Prism[0]);
+        this.points = Collections.unmodifiableMap(new LinkedHashMap<>(points));
+        this.guns = Collections.unmodifiableList(new ArrayList<>(guns));
+        double x0 = Double.MAX_VALUE;
+        double x1 = -Double.MAX_VALUE;
+        double y0 = Double.MAX_VALUE;
+        double y1 = -Double.MAX_VALUE;
+        double z0 = Double.MAX_VALUE;
+        double z1 = -Double.MAX_VALUE;
+        for (Prism p : this.solids) {
+            x0 = Math.min(x0, p.minX);
+            x1 = Math.max(x1, p.maxX);
+            y0 = Math.min(y0, p.minY);
+            y1 = Math.max(y1, p.maxY);
+            z0 = Math.min(z0, p.minZ);
+            z1 = Math.max(z1, p.maxZ);
+        }
+        this.minX = x0;
+        this.maxX = x1;
+        this.minY = y0;
+        this.maxY = y1;
+        this.minZ = z0;
+        this.maxZ = z1;
+        this.gridX = (int) Math.ceil((x1 - x0) / CELL) + 1;
+        this.gridZ = (int) Math.ceil((z1 - z0) / CELL) + 1;
+        List<List<Integer>> cells = new ArrayList<>();
+        for (int i = 0; i < this.gridX * this.gridZ; i++) {
+            cells.add(new ArrayList<>());
+        }
+        for (int i = 0; i < this.solids.length; i++) {
+            Prism p = this.solids[i];
+            for (int gx = this.cellX(p.minX); gx <= this.cellX(p.maxX); gx++) {
+                for (int gz = this.cellZ(p.minZ); gz <= this.cellZ(p.maxZ); gz++) {
+                    cells.get(gx * this.gridZ + gz).add(i);
+                }
+            }
+        }
+        this.grid = new int[cells.size()][];
+        for (int i = 0; i < cells.size(); i++) {
+            this.grid[i] = cells.get(i).stream().mapToInt(Integer::intValue).toArray();
+        }
+        this.deckY = weatherDeck(this.solids);
+        this.outlineZ = (int) Math.ceil((z1 - z0) / OUTLINE_STEP) + 1;
+        this.outlineY = (int) Math.ceil((y1 - y0) / OUTLINE_STEP) + 1;
+        this.outline = new double[this.outlineZ][this.outlineY];
+        for (double[] row : this.outline) {
+            java.util.Arrays.fill(row, -1.0);
+        }
+        for (Prism p : this.solids) {
+            if (p.id.startsWith("mast_")) {
+                continue; // the masts stand on the centre line: no part of the hull's width
+            }
+            double[] c = p.corners();
+            // the rectangle's outline walked finely: each point widens the outline where it lies, at every height the solid covers
+            for (int e = 0; e < 4; e++) {
+                double ax = c[2 * e];
+                double az = c[2 * e + 1];
+                double bx = c[(2 * e + 2) % 8];
+                double bz = c[(2 * e + 3) % 8];
+                int steps = (int) Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1) + 1;
+                for (int s = 0; s <= steps; s++) {
+                    double t = (double) s / steps;
+                    double px = ax + (bx - ax) * t;
+                    double pz = az + (bz - az) * t;
+                    int iz = (int) Math.round((pz - z0) / OUTLINE_STEP);
+                    if (iz < 0 || iz >= this.outlineZ) {
+                        continue;
+                    }
+                    for (int iy = this.rowY(p.minY); iy <= this.rowY(p.maxY); iy++) {
+                        this.outline[iz][iy] = Math.max(this.outline[iz][iy], Math.abs(px));
+                    }
+                }
+            }
+        }
+        // holes (a station or a height between two solids' samples) filled from both neighbours, along the length, then up and down
+        for (int iy = 0; iy < this.outlineY; iy++) {
+            for (int iz = 1; iz + 1 < this.outlineZ; iz++) {
+                if (this.outline[iz][iy] < 0 && this.outline[iz - 1][iy] >= 0 && this.outline[iz + 1][iy] >= 0) {
+                    this.outline[iz][iy] = Math.min(this.outline[iz - 1][iy], this.outline[iz + 1][iy]);
+                }
+            }
+        }
+        for (int iz = 0; iz < this.outlineZ; iz++) {
+            double[] col = this.outline[iz];
+            for (int iy = 1; iy + 1 < this.outlineY; iy++) {
+                if (col[iy] >= 0) {
+                    continue;
+                }
+                int up = iy + 1;
+                while (up < this.outlineY && col[up] < 0) {
+                    up++;
+                }
+                if (up < this.outlineY && col[iy - 1] >= 0) {
+                    double fill = Math.min(col[iy - 1], col[up]);
+                    for (int k = iy; k < up; k++) {
+                        col[k] = fill;
+                    }
+                }
+            }
+        }
+        // over her weather deck (from her bulwarks' foot up): the widest of her bulwarks' band at each station, so the air over her
+        // decks, her rails' gaps and the tops of her rails are hers alike
+        this.band = new double[this.outlineZ];
+        for (int iz = 0; iz < this.outlineZ; iz++) {
+            double widest = -1.0;
+            for (int iy = this.rowY(this.deckY - BAND_BELOW); iy <= this.rowY(this.deckY + BAND_ABOVE); iy++) {
+                widest = Math.max(widest, this.outline[iz][iy]);
+            }
+            this.band[iz] = widest;
+        }
+    }
+
+    int cellX(double x) {
+        return Math.max(0, Math.min(this.gridX - 1, (int) Math.floor((x - this.minX) / CELL)));
+    }
+
+    int cellZ(double z) {
+        return Math.max(0, Math.min(this.gridZ - 1, (int) Math.floor((z - this.minZ) / CELL)));
+    }
+
+    int rowY(double y) {
+        return Math.max(0, Math.min(this.outlineY - 1, (int) Math.round((y - this.minY) / OUTLINE_STEP)));
+    }
+
+    /** The weather deck: the top shared by the most floor area among the solids named as decks. */
+    static double weatherDeck(Prism[] solids) {
+        Map<Long, Double> area = new LinkedHashMap<>();
+        for (Prism p : solids) {
+            if (p.id.startsWith("main_deck/")) {
+                area.merge(Math.round(p.maxY * 1000.0), 4.0 * p.a * p.b, Double::sum);
+            }
+        }
+        long best = 0;
+        double most = -1.0;
+        for (Map.Entry<Long, Double> e : area.entrySet()) {
+            if (e.getValue() > most) {
+                most = e.getValue();
+                best = e.getKey();
+            }
+        }
+        return most < 0 ? 0.0 : best / 1000.0;
+    }
+
+    /**
+     * Every solid whose rectangle's box meets [x0, x1] x [z0, z1] (local blocks), each once, into {@code out} (indices into
+     * {@link #solids}); returns how many. {@code seen} is scratch the size of {@link #solids}, reset here.
+     */
+    public int near(double x0, double z0, double x1, double z1, int[] out, boolean[] seen) {
+        int n = 0;
+        if (x1 < this.minX || x0 > this.maxX || z1 < this.minZ || z0 > this.maxZ) {
+            return 0;
+        }
+        int gx0 = this.cellX(x0);
+        int gx1 = this.cellX(x1);
+        int gz0 = this.cellZ(z0);
+        int gz1 = this.cellZ(z1);
+        for (int gx = gx0; gx <= gx1; gx++) {
+            for (int gz = gz0; gz <= gz1; gz++) {
+                for (int i : this.grid[gx * this.gridZ + gz]) {
+                    if (seen[i]) {
+                        continue;
+                    }
+                    Prism p = this.solids[i];
+                    if (p.maxX < x0 || p.minX > x1 || p.maxZ < z0 || p.minZ > z1) {
+                        continue;
+                    }
+                    seen[i] = true;
+                    if (n < out.length) {
+                        out[n++] = i;
+                    }
+                }
+            }
+        }
+        for (int k = 0; k < n; k++) {
+            seen[out[k]] = false;
+        }
+        return n;
+    }
+
+    /** The hull's half width at a length z and height y (local blocks), -1 if it has none there. */
+    public double halfWidth(double z, double y) {
+        int iz = (int) Math.round((z - this.minZ) / OUTLINE_STEP);
+        if (iz < 0 || iz >= this.outlineZ || y < this.minY - OUTLINE_STEP) {
+            return -1.0;
+        }
+        if (y >= this.deckY - BAND_BELOW) {
+            return this.band[iz];
+        }
+        return this.outline[iz][this.rowY(y)];
+    }
+
+    /**
+     * Whether a local point is hers: inside the hull's outline at that height, or in the air over her decks up to her mast tops (and a
+     * little over). Who is aboard is carried with her and has a dry hold (fleet/Decks).
+     */
+    public boolean inside(double x, double y, double z, double margin) {
+        if (y < this.minY - margin || y > this.maxY + 3.0 || z < this.minZ - margin || z > this.maxZ + margin) {
+            return false;
+        }
+        double w = this.halfWidth(z, y);
+        return w >= 0.0 && Math.abs(x) <= w + margin;
+    }
+}
