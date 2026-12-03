@@ -58,5 +58,7 @@ docs/handoff/, commit, push. The same when the owner says to stop.
 
 RULE: the ships (the owner, 4.9.4): the old block-built ships (`piece/ship`, `client/ship`, their items, blocks, commands, NPC ships) are
 to be replaced ENTIRELY by the owner's GeckoLib fleet (input/fleet/HexPiece_Modular_Fleet.zip, its brief inside): "No traces are to be
-left of the current ones ... I don't want any NPCs bugging or players bugging on top of the ship. I want this to be perfect." Plan:
-docs/handoff/fleet-plan.md.
+left of the current ones ... I don't want any NPCs bugging or players bugging on top of the ship. I want this to be perfect." Then: "this
+is like one of the main points of the entire mod. So this AI cannot rest until it's perfectly playable and good to use. No glitches, no mobs
+flying on top of the ship. No, normal walking on top of the ship at all times." The brief in the zip is not the spec ("the only thing I
+... use that shit for is for models"): follow the models' contract and the owner's bar. Plan, read first: docs/handoff/fleet-plan.md.

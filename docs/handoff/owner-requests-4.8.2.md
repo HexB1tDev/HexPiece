@@ -353,4 +353,11 @@ in the game entirely. I mean, all of it. No traces are to be left of the current
 bugging or players bugging on top of the ship. I want this to be perfect. You know what I mean? Perfect. You don't have to create any
 copies of blocks this time. I made sure to create a fucking ship for everything. So follow the prompt and good luck."
 
+Then, on the handoff: "Okay, fine. Since we're only dedicating it to the weekly usage, okay, for the next AI, please specify the next AI
+that this has to be really, really careful. Like, please explain in detail that it does not have to listen to the entire prompt since
+it's pretty much just OpenAI garbage. Um, the only thing I fucking use that shit for is for models. Um, just specify that this is like one
+of the main points of the entire mod. So this AI cannot rest until it's perfectly playable and good to use. No glitches, no mobs flying on
+top of the ship. No, normal walking on top of the ship at all times. It doesn't matter, like since there's no blocks to be placed, there
+shouldn't be any issue, right?"
+
 Status: NOT STARTED beyond the pack copied in and the plan (docs/handoff/fleet-plan.md), at the end of 4.9.4 (the owner's usage budget).

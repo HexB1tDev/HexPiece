@@ -1,9 +1,64 @@
 # The HexPiece fleet: plan for the next sessions (written at the end of 4.9.4)
 
 The owner's request: docs/handoff/owner-requests-4.8.2.md section 30. Their pack: input/fleet/HexPiece_Modular_Fleet.zip (49 files,
-3.6 MB). Its HexPiece_Implementation_Prompt.md is the coding brief the owner pasted, word for word: it is the spec. Read it whole,
-then the pack's README.md, docs/Coordinates.md and customization/README.md. NOTHING of the fleet is implemented yet: 4.9.4 ended with the
+3.6 MB). Its HexPiece_Implementation_Prompt.md is the brief the owner pasted, word for word. It is NOT the spec (the owner, below):
+read it for its ideas, then follow the models' contract (the pack's README.md, docs/Coordinates.md, customization/README.md) and the
+owner's bar. NOTHING of the fleet is implemented yet: 4.9.4 ended with the
 pack copied in and this plan.
+
+## READ THIS FIRST: what matters, in the owner's words (said at the handoff)
+
+> "please specify the next AI that this has to be really, really careful ... it does not have to listen to the entire prompt since it's
+> pretty much just OpenAI garbage. Um, the only thing I fucking use that shit for is for models. Um, just specify that this is like one
+> of the main points of the entire mod. So this AI cannot rest until it's perfectly playable and good to use. No glitches, no mobs flying
+> on top of the ship. No, normal walking on top of the ship at all times."
+
+What that means for you:
+
+1. **The fleet is one of the main points of the whole mod.** Be really, really careful. Don't rush it and don't call it done early. You
+   cannot rest until the ships are perfectly playable and good to use.
+2. **The brief is not your spec.** The owner uses that kind of text "for models". Keep what the models need:
+   - the frame and scale contract (docs/Coordinates.md);
+   - the definitions: decks, seats, helm and gun stations, sockets, solids;
+   - the muzzle chain;
+   - the clips.
+
+   Treat the brief's long lists as a menu of ideas, not orders: role matrices, salvage ledgers, emblem caches, latency budgets,
+   48-point delivery gates and so on. Build only what makes the ships play well, and keep it as simple as it can be while staying
+   correct. When the brief and the owner differ, the owner wins.
+3. **The bar is three things, all of them always:**
+   - **No glitches.** Nobody jitters, rubber-bands, slides off, falls through a deck, gets stuck in a wall or is flung.
+   - **No mobs flying on top of the ship.** Mobs and NPCs on deck stand on it, walk on it, are carried with it and collide with its
+     walls, the same as players.
+   - **Normal walking on top of the ship at all times.** Moving, turning, at anchor, in a turn while climbing the stairs: walking on
+     the deck feels exactly like walking on the ground.
+4. **"No blocks to be placed, so no issue, right?"** Not quite, and this is the trap.
+   - No block copies does remove the old problems: no voxel hull to build, no blocks to break or keep in sync.
+   - But Minecraft can only stand an entity on blocks, or on an entity's single axis-aligned box. A ship that is one entity model,
+     sailing and turning, has decks, stairs, walls and hatches that Minecraft cannot see at all. Every person and mob on board would
+     fall through it, or would stand on one big invisible box around the whole ship. That big box is exactly the "mobs flying on top
+     of the ship" the owner hates.
+   - So the walking on decks must be written by hand: the ship's own shapes (the definitions' solids) given to Minecraft's collision
+     step, and everyone on deck carried by the ship's movement and turning every tick, on the server and the client alike.
+   - Done right, it feels like ground. Done halfway, it is every glitch the owner listed. This is the main work. Do it first, test it
+     hardest, and render and simulate it off-game until it holds in every case below.
+
+### The deck tests that must pass before anything else
+
+Write these as pure tests: a simulated player box and a mob box against a ship that moves and turns. Each one must hold:
+
+- standing still on a ship sailing straight, turning at full rate, and at anchor;
+- walking and sprinting in every direction on each deck while the ship turns;
+- climbing and descending the central stairs mid-turn;
+- passing the hatch and the cabin door;
+- jumping on deck, landing back on it, and landing on it from the shore or from another ship;
+- walking off the edge into the water;
+- two ships side by side;
+- logging out on board and in again;
+- a mob standing, walking and being pushed on deck.
+
+None may jitter, sink into the deck, be flung, end up inside a wall, or end up standing on air above the hull. Show the owner renders
+or traces of these before you push.
 
 ## What the owner wants, in their words
 
@@ -116,9 +171,14 @@ The NPC ships (sections 24 and 27: crews manning cannons, boats ashore, explosio
    - The three separate barrels of a triple turret, the clearance trace, and a swept projectile entity.
    - C2S GunAim and Fire with action ids; the captain's broadside. This completes the first playable milestone: push it and ask the
      owner to try it with two players.
-6. Then, in the brief's order: roles and cargo (ShipAccess, ShipCargo, ShipMenu); repairs (the Shipwright's Repair Hammer);
-   progression; customization (ShipCustomizationScreen with the options catalogs); damage, flooding, sinking and salvage;
-   performance.
+6. Then only what makes the ships good to use, simplest first, asking the owner where the brief overreaches:
+   - damage and sinking (the old ships' explosions and sinking were liked);
+   - cargo;
+   - repairs;
+   - the customization options the pack ships with;
+   - performance.
+
+   Progression and the brief's bureaucracy come only if the owner wants them.
 
 ## Standing rules that still apply
 
