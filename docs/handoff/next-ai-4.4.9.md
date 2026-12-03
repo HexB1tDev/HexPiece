@@ -1316,8 +1316,19 @@ flag); Plan carries length and deck; Npc.plan and Npc.size (every former ShipPla
 (it took only a cell within 1 of her middle). Rendered: ShipPlanShots out.png sizes (docs/images/ship-sizes-4.9.1.png, JUDGED: the
 flagship low and flat like a barge, raised to deck 12 with hull gun ports; the pirate trim pink, now mangrove). ShipTests.sizes.
 
-OPEN (in order): section 25 (the Phoenix's untransformed wings: "still feel like paper sheets with horrible animation the flapping is
-attrocious"); the sea beasts (the owner, during 4.9.0: "the sea beasts hitbox have to be the size of the entire body, also they are not
+DONE, 4.9.2 (owner section 25, the Phoenix's wings on the human's arms): the paper look was PhoenixLook.glowing (one flat tint on every
+feather): now PhoenixLook.armShade (ARM_LIGHT fixed to the body, the face toward the eye, ARM_GLOW kept) in PhoenixFx.emit (blueArms,
+the normal and the eye in the view; ARM_LIGHT_VIEW from the body's pose) and in PhoenixPreview (--flat shows the old). The beat:
+PhoenixForm.level lays the phoenix's own wing (its soaring dihedral, PhoenixForm.rise, ~40 degrees) LEVEL 0.85 onto the arm's line;
+tools/phoenix_anims.py flight's strokes calmer (hover top 124 / bottom 60 / recover 94 back 36; cruise and fast likewise);
+PhoenixForm.fold (Rodrigues about the wrist at FOLD_WRIST 0.42 of the span, FOLD_MOST 1.05 rad) by PhoenixForm.foldFor(the arm's rise,
+degrees a tick, eased in PhoenixFx.Entry; FOLD_SPEED 7), toward the body's tail: PhoenixForm.tail(lean) (the world's back and FOLD_DOWN
+of its down, in the body's frame by its lean: PhoenixFlightClient.lean per clip; the preview reads the lean off the torso's frame), carried
+into the wing's frame by the wing matrix's transpose (it folded to the arm's own back first: rings over the back when leaning). Rendered
+hover/cruise/fast from behind and the side (docs/images/phoenix-arm-wings-4.9.2.png; before: phoenix-arm-wings-before-4.9.2.png),
+GIF sent. DragonTests.armWings. --nofold in PhoenixPreview shows the old beat.
+
+OPEN (in order): the sea beasts (the owner, during 4.9.0: "the sea beasts hitbox have to be the size of the entire body, also they are not
 flashing red when hit, which keeps the player guessing"); section 28 (bigger villages, civilians never in uniform, every sound
 copyright-free, lag and the 40 MB jar, shaders, multiplayer); then the owner's word on sections 17 to 27 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the

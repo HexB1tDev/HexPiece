@@ -47,6 +47,32 @@ public final class PhoenixLook {
         }
     }
 
+    /**
+     * 4.9.2 (the owner: "Tori Tori No mi's wings in untransformed state still feel like paper sheets"): the arms' wings shaded as a solid
+     * thing, no longer all one glow: lit by {@link #ARM_LIGHT} (fixed to the body: above, a little before and to one side), each
+     * feather's face toward the eye taken ({@code n} flipped when its back is what is seen, so an underside seen from below is dark),
+     * {@link #ARM_GLOW} of the fire's own glow kept everywhere (it is still blue fire). {@code n} the normal and {@code v} the way to
+     * the eye, unit, in the light's frame. Returns the colour's multiplier.
+     */
+    public static final float ARM_GLOW = 0.42F;
+    /** The body's light for the arms' wings, in the body's frame with y up and its front at -z (unit). */
+    public static final float[] ARM_LIGHT = unit(0.25F, 0.85F, -0.45F);
+
+    public static float armShade(float nx, float ny, float nz, float vx, float vy, float vz, float[] light) {
+        if (nx * vx + ny * vy + nz * vz < 0.0F) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+        }
+        float d = Math.max(0.0F, nx * light[0] + ny * light[1] + nz * light[2]);
+        return ARM_GLOW + (1.0F - ARM_GLOW) * (0.34F + 0.66F * d);
+    }
+
+    static float[] unit(float x, float y, float z) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return new float[] {x / l, y / l, z / l};
+    }
+
     /** Linear to sRGB (a multiplier on an sRGB texture is applied to its linear light, near enough for a tint). */
     static float srgb(float c) {
         c = Math.max(0.0F, c);

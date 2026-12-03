@@ -105,6 +105,24 @@ public final class PhoenixFlightClient {
     }
 
     /** How {@code player} flies now, by its last tick's movement and whether it sprints. */
+    /**
+     * 4.9.2: how far over (degrees, forward) the body leans in the flight clip {@code id} plays now (tools/phoenix_anims.py flight: hover
+     * 4, cruise 40, fast 66, glide 36; 0 none): the arms' wings fold toward its tail by it (client/phoenix/PhoenixFx.armWings).
+     */
+    public static float lean(int id) {
+        String name = PLAYING.get(id);
+        if (name == null) {
+            return 0.0F;
+        }
+        return switch (name) {
+            case "phoenix_fly_hover" -> 4.0F;
+            case "phoenix_fly_cruise" -> 40.0F;
+            case "phoenix_fly_fast" -> 66.0F;
+            case "phoenix_fly_glide" -> 36.0F;
+            default -> 0.0F;
+        };
+    }
+
     static String choose(AbstractClientPlayer player) {
         double dx = player.m_20185_() - player.f_19790_;
         double dy = player.m_20186_() - player.f_19791_;

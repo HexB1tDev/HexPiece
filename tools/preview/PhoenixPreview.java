@@ -33,6 +33,9 @@ public final class PhoenixPreview {
     static BufferedImage armTexture;
     /** After 4.8.2: --nogold: the feathers without their gold flames (to compare). */
     static boolean NO_GOLD;
+    /** 4.9.2: --flat: the arms' wings in their one glow, unshaded; --nofold: never folded (as before 4.9.2, to compare). */
+    static boolean FLAT_WINGS;
+    static boolean NO_FOLD;
     static DragonModel model;
     static PhoenixForm.Shape shape;
     static int tongueQuads;
@@ -50,6 +53,14 @@ public final class PhoenixPreview {
         for (int i = 3; i < args.length; i++) {
             if (args[i].equals("--nogold")) {
                 NO_GOLD = true;
+                continue;
+            }
+            if (args[i].equals("--flat")) {
+                FLAT_WINGS = true;
+                continue;
+            }
+            if (args[i].equals("--nofold")) {
+                NO_FOLD = true;
                 continue;
             }
             if (args[i].equals("--oldarms")) {
@@ -1023,6 +1034,17 @@ public final class PhoenixPreview {
                     downX = (float) fr[37 + side * 2] * DROOP_SCALE;
                     downZ = (float) fr[38 + side * 2] * DROOP_SCALE;
                 }
+                // 4.9.2, as the game (client/phoenix/PhoenixFx.armWings): how fast the arm rises (its elevation two ticks back), the
+                // wing folded by it on the upstroke
+                float folded = 0.0F;
+                double[] was = fr != null ? frame(ticks - 2.0F) : null;
+                if (fr != null && was != null && was != fr && !NO_FOLD) {
+                    int b = 1 + side * 12;
+                    double eNow = -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, -d[1] / Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])))));
+                    double[] dw = {was[b + 1], was[b + 5], was[b + 9]};
+                    double eWas = -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, -dw[1] / Math.sqrt(dw[0] * dw[0] + dw[1] * dw[1] + dw[2] * dw[2])))));
+                    folded = PhoenixForm.foldFor((float) ((eNow - eWas) / 2.0));
+                }
                 // the world's down in the arm's frame (x across, z behind)
                 PhoenixForm.armWing(wp, shape, side, 0.27F, downX, downZ, fr != null ? PhoenixForm.FLIGHT_DROOP : PhoenixForm.DROOP, arm);
                 int root = shape.wing[side][0];
@@ -1069,6 +1091,28 @@ public final class PhoenixPreview {
                     float[] nrm = new float[part.vertices() * 3];
                     PhoenixForm.skin(shape, wp, i, part, pos, nrm, wm, ticks / 20.0F);
                     PhoenixForm.flame(shape, i, part, pos, nrm, ticks / 20.0F);
+                    if (!NO_FOLD) {
+                        PhoenixForm.level(pos, nrm, part.vertices(), rootX, rootY, span,
+                            PhoenixForm.rise(rootX, rootY, wp.global[tipBone * 12 + 3], wp.global[tipBone * 12 + 7]));
+                    }
+                    // as the game: folded toward the body's tail (down the torso, a little of its back), in the wing's own frame
+                    float ty = 0.0F;
+                    float tz = 1.0F;
+                    if (fr != null) {
+                        // the body's lean: how far its down (toward its feet) is off the world's down (as the clip's own lean, which
+                        // client/phoenix/PhoenixFlightClient.lean gives the game)
+                        double bd = Math.sqrt(fr[26] * fr[26] + fr[30] * fr[30] + fr[34] * fr[34]);
+                        float lean = (float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, -fr[30] / bd))));
+                        float[] by = PhoenixForm.tail(lean);
+                        double[] tail = {fr[25 + 1] * by[0] + fr[25 + 2] * by[1], fr[25 + 5] * by[0] + fr[25 + 6] * by[1],
+                            fr[25 + 9] * by[0] + fr[25 + 10] * by[1]};
+                        // the wing's model frame to the world: [xa d zz] * arm (3 x 3); turned back by its transpose
+                        double[] local = {xa[0] * tail[0] + xa[1] * tail[1] + xa[2] * tail[2], d[0] * tail[0] + d[1] * tail[1] + d[2] * tail[2],
+                            zz[0] * tail[0] + zz[1] * tail[1] + zz[2] * tail[2]};
+                        ty = (float) (arm[1] * local[0] + arm[5] * local[1] + arm[9] * local[2]);
+                        tz = (float) (arm[2] * local[0] + arm[6] * local[1] + arm[10] * local[2]);
+                    }
+                    PhoenixForm.fold(pos, nrm, part.vertices(), rootX, rootY, rootZ, span, length, folded, ty, tz);
                     float[] col = new float[part.vertices() * 4];
                     PhoenixLook.glowing(part.kind, tint);
                     float[] paint = shape.painted[i] ? part.col : null;
@@ -1100,9 +1144,31 @@ public final class PhoenixPreview {
                         pos[v * 3] = (float) (o[0] + xa[0] * lx + d[0] * ly + zz[0] * lz);
                         pos[v * 3 + 1] = (float) (o[1] + xa[1] * lx + d[1] * ly + zz[1] * lz);
                         pos[v * 3 + 2] = (float) (o[2] + xa[2] * lx + d[2] * ly + zz[2] * lz);
-                        col[v * 4] = tint[0] * (paint == null ? 1.0F : paint[v * 3]);
-                        col[v * 4 + 1] = tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
-                        col[v * 4 + 2] = tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
+                        // 4.9.2, as the game: shaded as a solid wing (PhoenixLook.armShade), the body's light, the face toward the eye
+                        float shade = 1.0F;
+                        if (!FLAT_WINGS) {
+                            double nx0 = nrm[v * 3];
+                            double ny0 = nrm[v * 3 + 1];
+                            double nz0 = nrm[v * 3 + 2];
+                            double ax = arm[0] * nx0 + arm[1] * ny0 + arm[2] * nz0;
+                            double ay = arm[4] * nx0 + arm[5] * ny0 + arm[6] * nz0;
+                            double az = arm[8] * nx0 + arm[9] * ny0 + arm[10] * nz0;
+                            double wx = xa[0] * ax + d[0] * ay + zz[0] * az;
+                            double wy = xa[1] * ax + d[1] * ay + zz[1] * az;
+                            double wz = xa[2] * ax + d[2] * ay + zz[2] * az;
+                            double nl = Math.sqrt(wx * wx + wy * wy + wz * wz);
+                            double ex = eye[0] - pos[v * 3];
+                            double ey = eye[1] - pos[v * 3 + 1];
+                            double ez = eye[2] - pos[v * 3 + 2];
+                            double el = Math.sqrt(ex * ex + ey * ey + ez * ez);
+                            if (nl > 1e-9 && el > 1e-9) {
+                                shade = PhoenixLook.armShade((float) (wx / nl), (float) (wy / nl), (float) (wz / nl), (float) (ex / el), (float) (ey / el),
+                                    (float) (ez / el), PhoenixLook.ARM_LIGHT);
+                            }
+                        }
+                        col[v * 4] = shade * tint[0] * (paint == null ? 1.0F : paint[v * 3]);
+                        col[v * 4 + 1] = shade * tint[1] * (paint == null ? 1.0F : paint[v * 3 + 1]);
+                        col[v * 4 + 2] = shade * tint[2] * (paint == null ? 1.0F : paint[v * 3 + 2]);
                     }
                     BufferedImage atlas = texture;
                     texture = OLD_ARMS ? atlas : armTexture;

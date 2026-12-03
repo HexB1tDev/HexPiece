@@ -69,6 +69,11 @@ public final class PhoenixFx {
 
     /** One player's phoenix on this client. */
     static final class Entry {
+        /** 4.9.2: each arm's elevation last frame (degrees), how fast it rises (degrees a tick, eased), when; its wing's fold now. */
+        final float[] lastE = new float[2];
+        final float[] rise = new float[2];
+        final float[] folded = new float[2];
+        float lastAt = Float.NaN;
         int phase;
         long start;
         final PhoenixForm.Motion motion = new PhoenixForm.Motion();
@@ -680,10 +685,41 @@ public final class PhoenixFx {
         // the world's down (the model frame's +y) in the view, to droop the feathers by
         Vector3f down = pose.m_85850_().m_252922_().transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
         boolean hidden = PhoenixForm.armHidden(t, w.ticks);
+        // 4.9.2: the body's light for the wings (the model frame: y down, the front at -z), into the view
+        Vector3f lightView = pose.m_85850_().m_252943_().transform(new Vector3f(PhoenixLook.ARM_LIGHT[0], -PhoenixLook.ARM_LIGHT[1],
+            PhoenixLook.ARM_LIGHT[2]));
+        float lvl = (float) Math.sqrt(lightView.x * lightView.x + lightView.y * lightView.y + lightView.z * lightView.z);
+        ARM_LIGHT_VIEW[0] = lvl > 1.0E-6F ? lightView.x / lvl : 0.0F;
+        ARM_LIGHT_VIEW[1] = lvl > 1.0E-6F ? lightView.y / lvl : 1.0F;
+        ARM_LIGHT_VIEW[2] = lvl > 1.0E-6F ? lightView.z / lvl : 0.0F;
+        // 4.9.2: the body's tail in the view (down it, toward its feet, and a little of its back): where the folding wing goes
+        Vector3f backView = pose.m_85850_().m_252922_().transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
+        float[] tailBy = PhoenixForm.tail(PhoenixFlightClient.lean(id));
+        float tailX = down.x * tailBy[0] + backView.x * tailBy[1];
+        float tailY = down.y * tailBy[0] + backView.y * tailBy[1];
+        float tailZ = down.z * tailBy[0] + backView.z * tailBy[1];
+        float nowAt = clock + partial;
+        float dt = Float.isNaN(entry.lastAt) ? 0.0F : nowAt - entry.lastAt;
         for (int side = 0; side < 2; side++) {
             pose.m_85836_();
             (side == 0 ? body.f_102812_ : body.f_102811_).m_104299_(pose);
             Matrix4f arm = pose.m_85850_().m_252922_();
+            // 4.9.2: how fast the arm rises (its way out against the body's down): the wing folds on the upstroke, opens on the down
+            Vector3f along = arm.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
+            float al = (float) Math.sqrt(along.x * along.x + along.y * along.y + along.z * along.z);
+            float dl = (float) Math.sqrt(down.x * down.x + down.y * down.y + down.z * down.z);
+            float elevation = al < 1.0E-6F || dl < 1.0E-6F ? 0.0F
+                : (float) -Math.toDegrees(Math.asin(Math.max(-1.0F, Math.min(1.0F, (along.x * down.x + along.y * down.y + along.z * down.z) / (al * dl)))));
+            if (dt > 0.01F && dt < 5.0F) {
+                float rate = (elevation - entry.lastE[side]) / dt;
+                float ease = Math.min(1.0F, dt * 0.6F);
+                entry.rise[side] += (rate - entry.rise[side]) * ease;
+                entry.folded[side] += (PhoenixForm.foldFor(entry.rise[side]) - entry.folded[side]) * Math.min(1.0F, dt * 0.5F);
+            } else if (dt >= 5.0F || Float.isNaN(entry.lastAt)) {
+                entry.rise[side] = 0.0F;
+                entry.folded[side] = 0.0F;
+            }
+            entry.lastE[side] = elevation;
             Vector3f local = new Matrix4f(arm).invert().transformDirection(new Vector3f(down.x, down.y, down.z));
             float ll = (float) Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
             if (ll > 1.0E-6F) {
@@ -715,6 +751,7 @@ public final class PhoenixFx {
             float rootZ = root < 0 ? 0.0F : entry.pose.global[root * 12 + 11];
             float span = side == 0 ? -1.0F : 1.0F;
             float length = Math.max(1.0F, Math.abs((tip < 0 ? rootX + span * 8.0F : entry.pose.global[tip * 12 + 3]) - rootX) * 1.25F);
+            float rise = tip < 0 ? 0.0F : PhoenixForm.rise(rootX, rootY, entry.pose.global[tip * 12 + 3], entry.pose.global[tip * 12 + 7]);
             if (wingAt > 0.01F) {
                 // after 4.8.2: the wing from the blue atlas (fetched here: the arm's fire took the shared buffer just above)
                 VertexConsumer arms = buffers.m_6299_(RenderType.m_110458_(ARM_TEXTURE));
@@ -725,6 +762,11 @@ public final class PhoenixFx {
                     DragonModel.Part part = m.parts[i];
                     PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
                     PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
+                    PhoenixForm.level(entry.pos[i], entry.nrm[i], part.vertices(), rootX, rootY, span, rise);
+                    // the tail's way in the wing's own frame (the wing's matrix turned back: its transpose, its scale aside)
+                    float ty = mat[1] * tailX + mat[5] * tailY + mat[9] * tailZ;
+                    float tz = mat[2] * tailX + mat[6] * tailY + mat[10] * tailZ;
+                    PhoenixForm.fold(entry.pos[i], entry.nrm[i], part.vertices(), rootX, rootY, rootZ, span, length, entry.folded[side], ty, tz);
                     heatShare = 0.12F;
                     blueArms = true;
                     emit(arms, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
@@ -747,6 +789,7 @@ public final class PhoenixFx {
             }
             pose.m_85849_();
         }
+        entry.lastAt = nowAt;
         if (w.tail >= 0) {
             tail(pose, buffers, player, body, partial, w, m, entry, mo, seconds, out, ny);
         }
@@ -891,6 +934,8 @@ public final class PhoenixFx {
     /** After 4.8.2: the arms' wings being drawn (from the blue atlas, ARM_TEXTURE; painted feathers by PhoenixLook.armBlue). */
     static boolean blueArms;
     static final float[] PAINT = new float[3];
+    /** 4.9.2: the arms' wings' light in the view's frame (PhoenixLook.ARM_LIGHT carried by the body's pose), set before they are drawn. */
+    static final float[] ARM_LIGHT_VIEW = new float[3];
 
     private static final float[] ARM = new float[12];
     /** The arms' fire, in an arm's own frame (armWings). */
@@ -1030,8 +1075,24 @@ public final class PhoenixFx {
                 g *= pg;
                 b *= pb;
             }
-            out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
-                r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);
+            float vx = m[0] * x + m[1] * y + m[2] * z + m[3];
+            float vy = m[4] * x + m[5] * y + m[6] * z + m[7];
+            float vz = m[8] * x + m[9] * y + m[10] * z + m[11];
+            if (blueArms) {
+                // 4.9.2: shaded as a solid wing (its face toward the eye lit by the body's light), no longer one flat glow
+                float nx = m[0] * nrm[k * 3] + m[1] * nrm[k * 3 + 1] + m[2] * nrm[k * 3 + 2];
+                float ny = m[4] * nrm[k * 3] + m[5] * nrm[k * 3 + 1] + m[6] * nrm[k * 3 + 2];
+                float nz = m[8] * nrm[k * 3] + m[9] * nrm[k * 3 + 1] + m[10] * nrm[k * 3 + 2];
+                float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                float el = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
+                if (nl > 1.0E-6F && el > 1.0E-6F) {
+                    float shade = PhoenixLook.armShade(nx / nl, ny / nl, nz / nl, -vx / el, -vy / el, -vz / el, ARM_LIGHT_VIEW);
+                    r *= shade;
+                    g *= shade;
+                    b *= shade;
+                }
+            }
+            out.m_5954_(vx, vy, vz, r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);
         }
     }
 

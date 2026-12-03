@@ -1536,6 +1536,123 @@ public final class PhoenixForm {
     }
 
     /**
+     * 4.9.2 (the owner: "Tori Tori No mi's wings in untransformed state still feel like paper sheets with horrible animation the flapping
+     * is attrocious"): the arms' wings fold as a bird's do. On the upstroke the outer wing, past its wrist ({@link #FOLD_WRIST} of the
+     * span), swings back toward the tail (up to {@link #FOLD_MOST} radians, the farther out the more); on the downstroke it opens out
+     * straight again. {@code fold} (0 spread, 1 folded) comes from how fast the arm is rising ({@link #foldFor}).
+     * In the wing's model frame: x along the span ({@code span} the way out), z behind.
+     */
+    public static final float FOLD_WRIST = 0.42F;
+    public static final float FOLD_MOST = 1.05F;
+    /** The arm's rise (degrees a tick) at which the wing is folded all the way. */
+    public static final float FOLD_SPEED = 7.0F;
+
+    /** How far folded the arm's wing is while the arm rises {@code rise} degrees a tick (falling or still: spread). */
+    public static float foldFor(float rise) {
+        float u = Math.max(0.0F, Math.min(1.0F, rise / FOLD_SPEED));
+        return u * u * (3.0F - 2.0F * u);
+    }
+
+    /**
+     * 4.9.2: the phoenix's own wing rises from its shoulder in a V (its soaring dihedral); laid on a human's arm that rise came on top of
+     * the arm's (the stroke's top went past upright, the wings all but meeting over the head; its bottom barely under level). The arm's
+     * wing is brought down onto the arm's line by {@link #LEVEL} of that rise (about its root, in the span's upright plane), so the
+     * stroke the arm makes is the wing's.
+     */
+    public static final float LEVEL = 0.85F;
+
+    /** The rise of the wing from its root to {@code tip} (radians, up +): the model's -y is up. */
+    public static float rise(float rootX, float rootY, float tipX, float tipY) {
+        return (float) Math.atan2(rootY - tipY, Math.abs(tipX - rootX));
+    }
+
+    /** The arm's wing's points and normals brought down by {@code rise} x LEVEL about its root (x along its span, -y up). */
+    public static void level(float[] pos, float[] nrm, int verts, float rootX, float rootY, float span, float rise) {
+        float a = rise * LEVEL;
+        if (Math.abs(a) < 1.0E-4F) {
+            return;
+        }
+        float c = (float) Math.cos(a);
+        float sn = (float) Math.sin(a);
+        for (int v = 0; v < verts; v++) {
+            float u = (pos[v * 3] - rootX) * span;
+            float h = rootY - pos[v * 3 + 1];
+            pos[v * 3] = rootX + span * (u * c + h * sn);
+            pos[v * 3 + 1] = rootY - (-u * sn + h * c);
+            float nu = nrm[v * 3] * span;
+            float nh = -nrm[v * 3 + 1];
+            nrm[v * 3] = span * (nu * c + nh * sn);
+            nrm[v * 3 + 1] = -(-nu * sn + nh * c);
+        }
+    }
+
+    /** The arm's wing's points and normals ({@code verts} of them) folded by {@code fold} about its wrist, back (its +z). */
+    public static void fold(float[] pos, float[] nrm, int verts, float rootX, float rootZ, float span, float length, float fold) {
+        fold(pos, nrm, verts, rootX, 0.0F, rootZ, span, length, fold, 0.0F, 1.0F);
+    }
+
+    /**
+     * As above, folded toward ({@code ty}, {@code tz}) in the wing's frame (square to its span): toward the body's tail, as the caller
+     * finds it (FOLD_TAIL: down the body, toward its feet, and FOLD_BACK of its back): leaning into the flight the tips fold back along
+     * the body, never up over its back (they curled into rings there when they folded to the arm's own back).
+     */
+    public static final float FOLD_TAIL = 1.0F;
+    public static final float FOLD_BACK = 0.35F;
+    /** Of the world's down, how much more the fold takes than the world's back (the tips fall a little as they sweep back). */
+    public static final float FOLD_DOWN = 0.4F;
+
+    /**
+     * The way the folding wing goes in the body's own frame, as (share of its down, toward its feet; share of its back), the body leaning
+     * {@code lean} degrees forward: the world's back and a little of its down (FOLD_DOWN), whatever the lean (upright, back and a
+     * little down; lying into the flight, down the body toward its feet).
+     */
+    public static float[] tail(float lean) {
+        double t = Math.toRadians(lean);
+        return new float[] {(float) (Math.sin(t) + FOLD_DOWN * Math.cos(t)), (float) (Math.cos(t) - FOLD_DOWN * Math.sin(t))};
+    }
+
+    public static void fold(float[] pos, float[] nrm, int verts, float rootX, float rootY, float rootZ, float span, float length, float fold,
+                            float ty, float tz) {
+        float tl = (float) Math.sqrt(ty * ty + tz * tz);
+        if (fold <= 1.0E-3F || tl < 1.0E-5F) {
+            return;
+        }
+        ty /= tl;
+        tz /= tl;
+        // the turn's axis: the span's way (span, 0, 0) crossed with (0, ty, tz): (0, -span tz, span ty)
+        float ky = -span * tz;
+        float kz = span * ty;
+        float wrist = rootX + span * FOLD_WRIST * length;
+        for (int v = 0; v < verts; v++) {
+            float out = (pos[v * 3] - rootX) * span / length;
+            if (out <= FOLD_WRIST) {
+                continue;
+            }
+            float past = Math.min(1.0F, (out - FOLD_WRIST) / 0.3F);
+            float a = fold * FOLD_MOST * past * past * (3.0F - 2.0F * past);
+            float c = (float) Math.cos(a);
+            float sn = (float) Math.sin(a);
+            turn(pos, v, wrist, rootY, rootZ, ky, kz, c, sn);
+            turn(nrm, v, 0.0F, 0.0F, 0.0F, ky, kz, c, sn);
+        }
+    }
+
+    /** Rodrigues: point {@code v} of {@code p} turned about the axis (0, ky, kz) (unit) through (ox, oy, oz) by (cos, sin). */
+    static void turn(float[] p, int v, float ox, float oy, float oz, float ky, float kz, float c, float sn) {
+        float x = p[v * 3] - ox;
+        float y = p[v * 3 + 1] - oy;
+        float z = p[v * 3 + 2] - oz;
+        // k x v with k = (0, ky, kz): (ky z - kz y, kz x, -ky x)
+        float cx = ky * z - kz * y;
+        float cy = kz * x;
+        float cz = -ky * x;
+        float dot = ky * y + kz * z;
+        p[v * 3] = ox + x * c + cx * sn;
+        p[v * 3 + 1] = oy + y * c + cy * sn + ky * dot * (1.0F - c);
+        p[v * 3 + 2] = oz + z * c + cz * sn + kz * dot * (1.0F - c);
+    }
+
+    /**
      * 4.8.4 (the owner, of the tails: "be, like, better circles, they look like shit"): a tail's link (the owner's "closed flame oval")
      * made round in its own plane: its centre line (the middle of the ring's tube at each way round, from its rest points) carried to a
      * circle as wide as the oval is long ({@link #LINK_ROUND} of its long half-axis), the tube's own thickness kept. Done to the rest

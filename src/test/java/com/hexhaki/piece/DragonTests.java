@@ -1823,8 +1823,54 @@ public final class DragonTests {
         }
     }
 
+    /**
+     * 4.9.2 (the owner: "Tori Tori No mi's wings in untransformed state still feel like paper sheets with horrible animation the flapping
+     * is attrocious"): the arms' wings fold on the upstroke only, the outer wing past the wrist turned toward the body's tail (the root
+     * untouched); laid onto the arm's line (its own rise all but taken out); folding back and a little down upright, down the body leaning
+     * into the flight; shaded as a solid thing (the lit face brighter, the face turned away darker, never under the glow kept).
+     */
+    static void armWings() {
+        Check.that(com.hexhaki.piece.phoenix.PhoenixForm.foldFor(0.0F) == 0.0F && com.hexhaki.piece.phoenix.PhoenixForm.foldFor(-9.0F) == 0.0F
+            && com.hexhaki.piece.phoenix.PhoenixForm.foldFor(com.hexhaki.piece.phoenix.PhoenixForm.FOLD_SPEED) == 1.0F,
+            "the wing folds only on the upstroke, all the way when the arm rises fast");
+        // a wing along +x from the root (0, 0, 0), 10 long: a point by the root and the tip
+        float[] pos = {1.0F, 0.0F, 0.0F, 10.0F, 0.0F, 0.0F};
+        float[] nrm = {0.0F, -1.0F, 0.0F, 0.0F, -1.0F, 0.0F};
+        com.hexhaki.piece.phoenix.PhoenixForm.fold(pos, nrm, 2, 0.0F, 0.0F, 0.0F, 1.0F, 10.0F, 1.0F, 0.0F, 1.0F);
+        Check.that(pos[0] == 1.0F && pos[2] == 0.0F, "by the root the wing is never folded");
+        Check.that(pos[5] > 3.0F && pos[3] < 10.0F && Math.abs(pos[4]) < 1.0E-4F, "the tip folded back toward the tail (" + pos[3] + ", " + pos[5] + ")");
+        Check.that(Math.abs(nrm[4] + 1.0F) < 1.0E-4F, "its face turned with it (about the axis square to the fold)");
+        // the right side (span -1) folds the same way
+        float[] right = {-10.0F, 0.0F, 0.0F};
+        com.hexhaki.piece.phoenix.PhoenixForm.fold(right, new float[] {0.0F, -1.0F, 0.0F}, 1, 0.0F, 0.0F, 0.0F, -1.0F, 10.0F, 1.0F, 0.0F, 1.0F);
+        Check.that(right[2] > 3.0F && right[0] > -10.0F, "the other wing folds back as well (" + right[0] + ", " + right[2] + ")");
+        // laid on the arm: a wing rising 40 degrees keeps under a sixth of it
+        double r = Math.toRadians(40.0);
+        float[] tip = {(float) (10.0 * Math.cos(r)), (float) (-10.0 * Math.sin(r)), 0.0F};
+        float rise = com.hexhaki.piece.phoenix.PhoenixForm.rise(0.0F, 0.0F, tip[0], tip[1]);
+        Check.near(rise, r, 1.0E-4, "the wing's own rise read off its tip");
+        com.hexhaki.piece.phoenix.PhoenixForm.level(tip, new float[] {0.0F, -1.0F, 0.0F}, 1, 0.0F, 0.0F, 1.0F, rise);
+        float left = com.hexhaki.piece.phoenix.PhoenixForm.rise(0.0F, 0.0F, tip[0], tip[1]);
+        Check.near(left, r * (1.0 - com.hexhaki.piece.phoenix.PhoenixForm.LEVEL), 1.0E-3, "laid onto the arm: its own rise all but gone");
+        Check.near(Math.hypot(tip[0], tip[1]), 10.0, 1.0E-3, "the wing as long as it was");
+        // where the fold goes: upright, back more than down; lying into the flight, down the body more than its back
+        float[] upright = com.hexhaki.piece.phoenix.PhoenixForm.tail(4.0F);
+        float[] flat = com.hexhaki.piece.phoenix.PhoenixForm.tail(66.0F);
+        Check.that(upright[1] > upright[0] && upright[0] > 0.0F, "hovering upright the wings fold back and a little down");
+        Check.that(flat[0] > 1.0F && Math.abs(flat[1]) < 0.1F, "lying into the flight they fold down the body (never up over its back)");
+        // shaded: the lit face brighter than the face turned from the light; a face seen from behind taken as its other side
+        float[] l = com.hexhaki.piece.phoenix.PhoenixLook.ARM_LIGHT;
+        float lit = com.hexhaki.piece.phoenix.PhoenixLook.armShade(l[0], l[1], l[2], l[0], l[1], l[2], l);
+        float dark = com.hexhaki.piece.phoenix.PhoenixLook.armShade(-l[0], -l[1], -l[2], -l[0], -l[1], -l[2], l);
+        float flipped = com.hexhaki.piece.phoenix.PhoenixLook.armShade(l[0], l[1], l[2], -l[0], -l[1], -l[2], l);
+        Check.that(lit > 0.95F && dark < lit - 0.3F && dark >= com.hexhaki.piece.phoenix.PhoenixLook.ARM_GLOW, "lit bright, the far side darker, "
+            + "never under its glow (" + lit + ", " + dark + ")");
+        Check.that(Math.abs(flipped - dark) < 1.0E-5F, "a wing seen from its other side shows that side's shade (an underside from below: dark)");
+    }
+
     public static void main(String[] args) throws Exception {
         formPain();
+        armWings();
         Path jar;
         try (var files = Files.list(Path.of("build"))) {
             // 4.3.4: the jar just built (the newest: older versions may still lie in build/)

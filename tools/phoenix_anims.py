@@ -209,10 +209,13 @@ def flight():
       phoenix_fly_glide   coming down without a beat, the wings held level, the body swaying slowly from side to side
     The head is never keyed: client/phoenix/PhoenixFlightClient tips it up by the body's lean, so the player's own look stays theirs and
     a level look looks ahead (the clips lean the whole body over: the head went with it, down at the floor)."""
-    # hover: 20 ticks, the downstroke 0 -> 7 (quick), the recovery 7 -> 20 (folded at 14)
-    top = wings(142, 14, -16)
-    bottom = wings(54, -30, -2)
-    recover = wings(98, 30, -34)
+    # hover: 20 ticks, the downstroke 0 -> 7 (quick), the recovery 7 -> 20 (folded at 14). 4.9.2 (the owner: "the flapping is
+    # attrocious"): a stroke a bird makes, not a clap: the top 34 degrees over level (the wing's own rise over the arm took the old 52
+    # up past upright, the wings all but meeting over the head), the bottom 30 under; on the way up the wing folds back at its wrist
+    # (PhoenixForm.fold, as fast as the arm rises)
+    top = wings(124, 10, -14)
+    bottom = wings(60, -26, -2)
+    recover = wings(94, 36, -38)
     hang = {"rightLeg": leg(4, 2, 14), "leftLeg": leg(12, -2, 20)}
     kick = {"rightLeg": leg(-6, 2, 8), "leftLeg": leg(2, -2, 12)}
     drift = {"rightLeg": leg(8, 2, 18), "leftLeg": leg(16, -2, 24)}
@@ -233,22 +236,22 @@ def flight():
     lean_rec = {"body": {"pitch": -38, "bend": 0, "y": 0.03, "roll": 0, "yaw": 0}}
     trail = {"rightLeg": leg(14, 2, 8), "leftLeg": leg(20, -2, 14)}
     trail_kick = {"rightLeg": leg(8, 2, 4), "leftLeg": leg(14, -2, 10)}
-    a = p(wings(136, 18, -16), trail, lean)
+    a = p(wings(120, 18, -14), trail, lean)
     pika_anims.write_loop("phoenix_fly_cruise", 16, [
         (0, "inoutsine", a),
-        (6, "inquad", p(wings(58, -24, -2), trail_kick, lean_lift)),
-        (11, "outsine", p(wings(100, 34, -32), trail, lean_rec)),
+        (6, "inquad", p(wings(62, -22, -2), trail_kick, lean_lift)),
+        (11, "outsine", p(wings(96, 38, -36), trail, lean_rec)),
         (16, "inoutsine", a),
     ], "Tori Tori, Model: Phoenix: flying on as a human: leant into the flight, strong strokes, the legs trailing.", FLY_PARTS)
     # fast: 14 ticks, all but flat, the stroke swept well back
     flat = {"body": {"pitch": -66, "bend": 0, "y": 0.0, "roll": 0, "yaw": 0}}
     flat_lift = {"body": {"pitch": -68, "bend": 4, "y": 0.05, "roll": 0, "yaw": 0}}
     streaming = {"rightLeg": leg(6, 2, 2), "leftLeg": leg(10, -2, 6)}
-    a = p(wings(126, 34, -14), streaming, flat)
+    a = p(wings(116, 30, -12), streaming, flat)
     pika_anims.write_loop("phoenix_fly_fast", 14, [
         (0, "inoutsine", a),
-        (5, "inquad", p(wings(64, -4, -2), streaming, flat_lift)),
-        (9, "outsine", p(wings(96, 44, -30), streaming, flat)),
+        (5, "inquad", p(wings(66, -4, -2), streaming, flat_lift)),
+        (9, "outsine", p(wings(94, 46, -34), streaming, flat)),
         (14, "inoutsine", a),
     ], "Tori Tori, Model: Phoenix: sprinting through the air as a human: all but flat, quick powerful strokes swept back.", FLY_PARTS)
     sway_l = {"body": {"pitch": -36, "bend": 2, "y": 0.0, "roll": -5, "yaw": 0}}
