@@ -15,6 +15,8 @@ public record S2CSwordFx(int kind, double x, double y, double z, double dx, doub
     public static final int HIT = 0;
     public static final int RELEASE = 1;
     public static final int QUICK = 2;
+    /** 4.8.6: a great cloud of dust at (x, y, z) (Thunder Bagua's crash: the Buzz Cut's own, MochiDraw.dust). */
+    public static final int DUST = 3;
 
     public static void encode(S2CSwordFx message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.kind);

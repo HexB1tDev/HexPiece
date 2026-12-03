@@ -13,6 +13,10 @@ import net.minecraft.world.phys.Vec3;
  * {@link ConquerorAura#SPARKS}; client/dragon/UoFx hands them here): arcs off the body as they move, a burst off a blade as it is drawn.
  */
 public final class ConquerorSparksClient {
+    /** 4.8.6: how high the bolts shot into the sky reach (blocks) and how far out they lean at most. */
+    static final double SKY_HIGH = 42.0;
+    static final double SKY_LEAN = 9.0;
+
     private ConquerorSparksClient() {
     }
 
@@ -77,6 +81,20 @@ public final class ConquerorSparksClient {
                     double size = m.ax() >= 2.0F ? 1.35 : m.bz() > 0.0F ? 0.65 : 1.0;
                     HakiBolts.sparks(level, user, x, y, z, com.hexhaki.piece.haki.ConquerorStorm.blast(m.size(), Math.max(2, Math.min(14, m.id())),
                         m.bx(), m.ticks(), size), 0.0, 0.0F);
+                }
+                case ConquerorAura.SKY -> {
+                    // 4.8.6: Thunder Bagua's crash: the release's bolts shot up from the point into the sky, leaning out a little each
+                    java.util.Random r = new java.util.Random(m.ticks());
+                    int n = Math.max(1, Math.min(10, m.id()));
+                    java.util.List<com.hexhaki.piece.haki.Bolt> bolts = new java.util.ArrayList<>();
+                    for (int k = 0; k < n; k++) {
+                        double a = r.nextDouble() * 2.0 * Math.PI;
+                        double out = 2.0 + r.nextDouble() * SKY_LEAN;
+                        double up = SKY_HIGH * (0.7 + 0.3 * r.nextDouble());
+                        bolts.addAll(com.hexhaki.piece.haki.ConquerorStorm.strike(new double[3],
+                            new double[] {Math.cos(a) * out, up, Math.sin(a) * out}, Math.max(0.5, m.size()), k * 0.6F, r.nextLong()));
+                    }
+                    HakiBolts.sparks(level, user, m.x(), m.y(), m.z(), bolts, 0.0, 0.0F);
                 }
                 case ConquerorAura.STARE -> {
                     // 4.2.3: the Conqueror's stare (G tapped): the release's very bolt from the releaser's eyes (a) to where it lands

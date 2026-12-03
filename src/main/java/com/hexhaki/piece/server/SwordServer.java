@@ -742,9 +742,12 @@ public final class SwordServer {
             Vec3 right = new Vec3(-flat.f_82481_, 0.0, flat.f_82479_);
             Vec3 club = player.m_20182_().m_82549_(flat.m_82490_(-0.9)).m_82549_(right.m_82490_(0.5)).m_82520_(0.0, 0.8, 0.0);
             ConquerorAura.bolts(player, club, 1.0 + 1.2 * held, 1 + (int) (3 * held), -0.8, 0.7 + 0.6 * held);
-            if ((now - state.chargeStart) % (BAGUA_CRACKLE * 4) == 0) {
-                com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.clash_crackle",
-                    0.6F + 0.6F * (float) held, 1.1F);
+            // 4.8.6 (the owner: "the sound should be using lightning sounds from Conquer that we already got in the game. You're
+            // grabbing sounds like from nowhere"): the Conqueror's own charge as the hold begins, its lightning's crack as it gathers
+            if (now == state.chargeStart) {
+                com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.charge", 0.9F, 1.1F);
+            } else if ((now - state.chargeStart) % (BAGUA_CRACKLE * 4) == 0) {
+                ItsuSaint.play(player, club, com.hexhaki.registry.ModSounds.CONQUEROR_SUPREME_SNAP.get(), 0.5F + 0.6F * (float) held, 1.2F);
             }
         }
         if (state.quickStart >= 0) {
@@ -1130,9 +1133,8 @@ public final class SwordServer {
         if (tick == 0) {
             Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
             ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
-            com.hexhaki.piece.PieceSounds.playAt(player, feet.f_82479_, feet.f_82480_ + 1.0, feet.f_82481_, "piece.conqueror.clash_wind", 1.4F, 0.8F);
-            com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.clash_crackle", 1.6F,
-                0.9F);
+            // 4.8.6: let go, the Conqueror's lightning striking (its release's own strike)
+            ItsuSaint.play(player, club, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 1.4F + 0.6F * (float) charge, 1.1F);
         }
         boolean struck = !state.releaseStruck.isEmpty();
         if (tick < BAGUA_DASH && !struck) {
@@ -1150,7 +1152,8 @@ public final class SwordServer {
         Vec3 ahead = feet.m_82549_(flat.m_82490_(1.8)).m_82520_(0.0, 1.0, 0.0);
         float damage = (float) ((BAGUA_MIN + (BAGUA_MAX - BAGUA_MIN) * Math.pow(charge, 1.3)) * edge(state)
             * PieceRules.masteryDamage(mastery(player)));
-        double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * charge);
+        double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED
+            * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * Math.pow(charge, BAGUA_THROW_CURVE));
         DamageSource source = StyleCombat.of(player);
         int landed = 0;
         for (LivingEntity body : ItoMoves.foes(player, ahead, BAGUA_REACH)) {
@@ -1174,8 +1177,10 @@ public final class SwordServer {
             ConquerorAura.bolts(player, at, 2.5 + 2.0 * charge, 6 + (int) (6 * charge), -1.0, 1.3);
             PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
                 Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
-            com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, "piece.conqueror.clash_impact", 1.8F, 0.85F);
-            IronFist.sound(player, at, com.hexhaki.piece.ironfist.IronSounds.BOOM, 1.3F + 0.5F * (float) charge, 0.9F);
+            // 4.8.6: the Conqueror's lightning striking and its explosion (no borrowed boom)
+            ItsuSaint.play(player, at, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 2.0F + 0.6F * (float) charge, 0.9F);
+            com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, "piece.conqueror.explosion", 1.4F + 0.6F * (float) charge,
+                1.0F);
             Impact.quake(level, at, 10.0 + 8.0 * charge, 0.45F + 0.3F * (float) charge, 6);
         }
         if (landed > 0) {
@@ -1191,8 +1196,17 @@ public final class SwordServer {
         Vec3 mid = at.m_82520_(0.0, 0.8, 0.0);
         ConquerorAura.bolts(player, mid, 5.0 + 3.0 * charge, 10 + (int) (6 * charge), -0.8, 1.5);
         Impact.quake(level, mid, 10.0 + 8.0 * charge, 0.4F + 0.3F * (float) charge, 8);
-        com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.explosion", 2.0F, 0.9F);
-        com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.clash_crackle", 1.6F, 1.1F);
+        // 4.8.6 (the owner: "when the entity lands ... there should be a big cloud dust, like a really big cloud of dust, just like the
+        // buzz cut mochi gets ... And like more lightning, like up, like going up into the sky, like it should be a big thing if the
+        // Conqueror is available"): the Buzz Cut slam's great cloud of dust; with the Conqueror's Haki awakened, bolts shot up into the
+        // sky out of it (more with the hold); the Conqueror's explosion, its lightning striking and its rumble
+        PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.DUST, at.f_82479_, at.f_82480_, at.f_82481_, 0.0, 0.0, 0.0, 0));
+        if (ConquerorAura.conqueror(player)) {
+            ConquerorAura.sky(player, at, BAGUA_SKY + (int) Math.round(BAGUA_SKY_MORE * charge), 1.2 + 0.4 * charge);
+            ItsuSaint.play(player, mid, com.hexhaki.registry.ModSounds.CONQUEROR_SUPREME_RUMBLE.get(), 2.5F, 0.9F);
+        }
+        com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.explosion", 2.4F, 0.9F);
+        ItsuSaint.play(player, mid, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 2.4F, 0.8F);
     }
 
     /** Thunder Bagua's length (its clip's), its dash's length (ticks) and speed (blocks a tick, more with the hold), its blow's window. */
@@ -1209,9 +1223,17 @@ public final class SwordServer {
     static final float BAGUA_MIN = 14.0F;
     static final float BAGUA_MAX = 52.0F;
     static final int BAGUA_DOWN = 50;
-    /** The throw: this many times the Conqueror's clash's (ConquerorClashRules.THROW_SPEED), from the shortest hold to the longest. */
-    static final double BAGUA_THROW_LEAST = 2.0;
+    /**
+     * The throw: this many times the Conqueror's clash's (ConquerorClashRules.THROW_SPEED), from the shortest hold to the longest. 4.8.6
+     * (the owner: "just tapping right click should not send the entity as far as it does"): a tap throws a third as far as before (was
+     * 2), the longest hold as far as ever, the throw growing with the hold faster near its end ({@link #BAGUA_THROW_CURVE}).
+     */
+    static final double BAGUA_THROW_LEAST = 0.6;
     static final double BAGUA_THROW_MOST = 3.0;
+    static final double BAGUA_THROW_CURVE = 1.4;
+    /** 4.8.6: with the Conqueror's Haki, the bolts shot up into the sky where the one thrown comes down: so many, more with the hold. */
+    static final int BAGUA_SKY = 3;
+    static final int BAGUA_SKY_MORE = 4;
 
     /** 3.9.3: the release's tick the mace's head meets the ground (its clip's downward blow). */
     static final int MACE_SLAM_TICK = 2;

@@ -180,6 +180,10 @@ public final class MochiFx {
     record Stuck(Vec3 at, double height, long born, int ticks) {
     }
 
+    /** 4.8.6: a great cloud of dust on its own (Thunder Bagua's crash, client/sword/SwordFx): the Buzz Cut slam's (MochiDraw.dust). */
+    record Dust(Vec3 at, long born, int seed) {
+    }
+
     /** 3.6.3: the reference's moves. */
     record Muddle(Vec3 at, Vec3 way, double length, long born, int ticks, int seed) {
     }
@@ -285,6 +289,12 @@ public final class MochiFx {
     static final Map<Integer, Fist> FISTS = new HashMap<>();
     static final Map<Integer, Buzz> WHEELS = new HashMap<>();
     private static final List<BuzzMark> MARKS = new ArrayList<>();
+    private static final List<Dust> DUSTS = new ArrayList<>();
+
+    /** 4.8.6: a great cloud of dust at {@code at} (the ground), as the Buzz Cut slam throws up. */
+    public static void dust(Vec3 at) {
+        add(DUSTS, new Dust(at, clock, (int) (at.f_82479_ * 31.0 + at.f_82481_ * 17.0) ^ (int) clock));
+    }
     static final Map<Integer, Stuck> STUCKS = new HashMap<>();
     private static final List<Muddle> MUDDLES = new ArrayList<>();
     private static final List<Lotus> LOTUSES = new ArrayList<>();
@@ -939,6 +949,7 @@ public final class MochiFx {
         FISTS.values().removeIf(f -> clock - f.born > f.flight + 1);
         WHEELS.entrySet().removeIf(e -> buzzDone(e.getValue()) || level.m_6815_(e.getKey()) == null);
         MARKS.removeIf(k -> clock - k.born > (k.ground ? MochiDraw.BUZZ_CRATER_LIFE : 12.0) + 1);
+        DUSTS.removeIf(d -> clock - d.born > MochiDraw.BUZZ_CRATER_LIFE + 1);
         buzzTick(level);
         STUCKS.values().removeIf(s -> clock - s.born > s.ticks + 1);
         MUDDLES.removeIf(u -> clock - u.born > MochiDraw.MUDDLE_LIE + 1);
@@ -978,7 +989,7 @@ public final class MochiFx {
         return PUNCHES.isEmpty() && SPLATS.isEmpty() && BOOMS.isEmpty() && SWELLS.isEmpty() && FISTS.isEmpty() && WHEELS.isEmpty()
             && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && CLAWS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
             && GROUNDS.isEmpty() && CHESTNUTS.isEmpty()
-            && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && carry == null && BURSTS.isEmpty()
+            && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && DUSTS.isEmpty() && carry == null && BURSTS.isEmpty()
             && SWINGS.isEmpty() && STRUCK.isEmpty() && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
             && LANCE_HITS.isEmpty() && LASSOS.isEmpty() && PINK_BURSTS.isEmpty() && OBLIVIONS.isEmpty() && STORMS.isEmpty() && MOGURA.isEmpty();
     }
@@ -1571,6 +1582,11 @@ public final class MochiFx {
                             Math.atan2(arm[5], arm[3]), arm[6], a, t, b.seed + 9);
                     }
                 }
+            }
+        }
+        for (Dust d : DUSTS) {
+            if (!far(d.at, cam)) {
+                MochiDraw.dust(SINK, d.at.f_82479_ - cx, d.at.f_82480_ - cy, d.at.f_82481_ - cz, now - d.born, d.seed);
             }
         }
         for (BuzzMark k : MARKS) {

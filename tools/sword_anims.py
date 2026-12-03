@@ -2520,30 +2520,35 @@ def thunder_bagua():
                                there a moment, then home
     """
     cocked = held(H(7.4, 8.4, -2.2), D(0.5, -0.3, -0.81), D(*_edge((0.5, -0.3, -0.81), (0.8, 0.0, 0.55))))
-    shake = held(H(7.5, 8.8, -2.5), D(0.52, -0.33, -0.79), D(*_edge((0.52, -0.33, -0.79), (0.8, 0.0, 0.55))))
-    wound = {"yaw": -38, "bend": 12, "y": -0.14}
-    stance_legs = {"rightLeg": leg(16, 6, 30), "leftLeg": leg(-30, -6, 44)}
-    # the free hand thrust out at what it will strike (the club is in the right: Kaido swings it one-handed as often as not)
-    aim = {"pitch": -78.0, "yaw": 14.0, "roll": -6.0, "bend": -8.0}
-    m = Move("sword_charge_mace_haki", 24, [
-        stance_beat(0, "linear"),
-        b(4, "outsine", cocked, aim, wound, stance_legs, {}),
-        b(14, "inoutsine", shake, aim, dict(wound, bend=15, y=-0.17), stance_legs, {}),
-        b(24, "inoutsine", cocked, aim, wound, stance_legs, {}),
-    ], "Mace with Armament Haki: Thunder Bagua held: the club cocked low behind the right hip, the free hand thrust out at the foe, "
-       "the hips wound round to the right, crouched wide, gathering (held until release).", loop=4)
+    # 4.8.6 (the owner: "During the charge up, the user should use both hands to grip the mace instead of just one hand just jittering
+    # in front of the player ... Both hands should be gripping the base of the handle"; "why are the player's legs being locked while
+    # charging ... it's just the top half of the body"): both fists on the handle's base (the left under the right), no tremble (a slow
+    # gathering: the club drawn a little further back and up as the power builds, then settled), the legs never keyed (the player walks
+    # and stands as they will) and the body never lowered (with the legs free it would sink into the ground)
+    # the grip in front of the right hip (the left arm reaching across in front of the body, never through it), the club low and back
+    two_cocked = held(H(2.0, 9.0, 4.0), D(0.6, -0.3, -0.74), D(*_edge((0.6, -0.3, -0.74), (0.8, 0.0, 0.55))))
+    wound = {"yaw": -34, "bend": 12}
+    m = Move("sword_charge_mace_haki", 32, [
+        b(0, "linear", two_cocked, "two", wound),
+        b(16, "inoutsine", two_cocked, "two", dict(wound, yaw=-38, bend=15)),
+        b(32, "inoutsine", two_cocked, "two", wound),
+    ], "Mace with Armament Haki: Thunder Bagua held: the club cocked low behind the right hip in both hands (both fists on the handle's "
+       "base), the body wound round to the right, the power gathering slowly (held until release; the legs the player's own).", loop=0,
+        free_legs=True)
     m.keep_name = True
     write(m)
+    aim = {"pitch": -78.0, "yaw": 14.0, "roll": -6.0, "bend": -8.0}
     dash_body = {"yaw": -34, "bend": 26, "y": -0.16, "z": -0.35}
     run_legs = {"rightLeg": leg(-40, 4, 50), "leftLeg": leg(36, -4, 20)}
     round_blade = (0.85, 0.05, -0.5)
     hit_blade = (-0.35, 0.05, 0.94)
     over_blade = (-0.92, 0.12, -0.25)
     m = Move("sword_release_mace_haki", 18, [
-        b(0, "linear", cocked, aim, wound, stance_legs, {}),
-        b(2, "insine", held(H(7.2, 8.2, -1.8), D(0.5, -0.3, -0.81), D(*_edge((0.5, -0.3, -0.81), (0.8, 0.0, 0.55)))), aim,
+        b(0, "linear", two_cocked, "two", wound, LEGS_EASY, {}),
+        # both hands on through the dash; the left lets go as the club whips round
+        b(2, "insine", held(H(2.2, 8.8, 3.8), D(0.6, -0.3, -0.74), D(*_edge((0.6, -0.3, -0.74), (0.8, 0.0, 0.55)))), "two",
           dash_body, run_legs, {}),
-        b(5, "insine", held(H(7.6, 6.2, 3.4), D(*round_blade), D(*_edge(round_blade, (0.5, 0.0, 0.85)))), L_OUT,
+        b(5, "insine", held(H(7.6, 6.2, 3.4), D(*round_blade), D(*_edge(round_blade, (0.5, 0.0, 0.85)))), aim,
           {"yaw": -16, "bend": 20, "y": -0.16, "z": -0.42}, LEGS_LUNGE, {}),
         b(6, "outexpo", held(H(3.0, 5.4, 8.0), D(*hit_blade), D(*_edge(hit_blade, (-0.94, 0.0, -0.35)))), L_OUT,
           {"yaw": 22, "bend": 16, "y": -0.18, "z": -0.5}, LEGS_LUNGE_WIDE, {}),

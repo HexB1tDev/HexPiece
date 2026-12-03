@@ -24,6 +24,10 @@ public final class SparkPreview {
             itsu(new File(args[0]));
             return;
         }
+        if (args.length > 1 && args[1].equals("bagua")) {
+            bagua(new File(args[0]));
+            return;
+        }
         if (args.length > 1 && args[1].equals("stare")) {
             stare(new File(args[0]));
             return;
@@ -198,6 +202,51 @@ public final class SparkPreview {
                     cw - 2, ch - 2, null);
                 g.setColor(Color.BLACK);
                 g.drawString(String.format("t%.1f", ages[c] * (r == 0 ? 2 : 1)), c * cw + 6, r * (ch + 16) + 30);
+            }
+        }
+        eyeAt = null;
+        ImageIO.write(sheet, "png", out);
+    }
+
+    /**
+     * 4.8.6: Thunder Bagua's crash (server/SwordServer.baguaBlast) with the Conqueror's Haki: the release's bolts shot up from where the
+     * one thrown came down into the sky (ConquerorAura.sky; as client/haki/ConquerorSparksClient builds them: 7, the longest hold), with
+     * the burst of the release's bolts round it (ConquerorAura.bolts: radius 8, 16 arcs); from far off and from near.
+     */
+    static void bagua(File out) throws Exception {
+        int red = com.hexhaki.piece.haki.HakiColour.CONQUEROR;
+        List<Bolt> bolts = new ArrayList<>();
+        java.util.Random r = new java.util.Random(12345L);
+        int n = 7;
+        for (int k = 0; k < n; k++) {
+            double a = r.nextDouble() * 2.0 * Math.PI;
+            double far = 2.0 + r.nextDouble() * 9.0;
+            double up = 42.0 * (0.7 + 0.3 * r.nextDouble());
+            for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.strike(new double[3], new double[] {Math.cos(a) * far, up, Math.sin(a) * far}, 1.6,
+                k * 0.6F, r.nextLong())) {
+                bolts.add(moved(b, new double[3], red));
+            }
+        }
+        for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.blast(8.0, 16, -0.8, 79L, 1.5)) {
+            bolts.add(moved(b, new double[] {0.0, 0.8, 0.0}, red));
+        }
+        double[] ages = {1, 2.5, 4, 7, 10, 14};
+        int cw = 300;
+        int ch = 300;
+        BufferedImage sheet = new BufferedImage(cw * ages.length + 4, (ch + 16) * 2 + 4, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        g.setColor(new Color(0x202020));
+        g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+        DragonPreview.texture = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        for (int row = 0; row < 2; row++) {
+            eyeAt = row == 0 ? new double[] {18, 8, -34} : new double[] {6.0, 3.0, -12.0};
+            targetAt = row == 0 ? new double[] {0, 16, 0} : new double[] {0, 6, 0};
+            g.setColor(Color.WHITE);
+            g.drawString(row == 0 ? "Thunder Bagua's crash: into the sky" : "near", 4, row * (ch + 16) + 13);
+            for (int c = 0; c < ages.length; c++) {
+                g.drawImage(render(bolts, ages[c], cw * 2, ch * 2), c * cw + 2, row * (ch + 16) + 16, cw - 2, ch - 2, null);
+                g.setColor(Color.BLACK);
+                g.drawString(String.format("t%.1f", ages[c]), c * cw + 6, row * (ch + 16) + 30);
             }
         }
         eyeAt = null;

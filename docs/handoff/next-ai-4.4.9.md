@@ -1240,8 +1240,18 @@ plane square to the beak's level way, up the world's (it never rolls), its middl
 0.5 under it, RING_WIDE 1.9 to each side, RING_HIGH 2.1 over, RING_SPAN 142 degrees round each side from the top. ItsuFlames: BAND
 0.26 (was 0.4), ARCH_TONGUE 0.7 (was 1.3), 40 tongues. DragonTests checks it close round the head standing and hovering. Render sent.
 
-OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the mace's M2 (20: two hands at the handle's base charging, the legs free, the
-Conqueror's sounds, a tap throwing less far, a great dust cloud and lightning up into the sky at the crash), the katanas' right click
+DONE, 4.8.6 (owner section 20, Thunder Bagua): tools/sword_anims.py thunder_bagua: the held clip both fists on the handle's base in
+front of the right hip (left "two"; H(2.0, 9.0, 4.0), the club along D(0.6, -0.3, -0.74): searched for the left arm clear of the
+body), still (no tremble: the same grip, the body gathering), free_legs (no leg keyed), the body never lowered (its y 0); the release
+both hands through the dash, the left let go forward (aim) as the club whips round; both clean (0 problems). SwordServer: only the
+Conqueror's sounds (piece.conqueror.charge as the hold begins, ModSounds.CONQUEROR_SUPREME_SNAP as it gathers, CONQUEROR_RELEASE let go
+and on each hit with piece.conqueror.explosion; the blast: explosion, CONQUEROR_RELEASE and, with the Conqueror's Haki,
+CONQUEROR_SUPREME_RUMBLE); the throw BAGUA_THROW_LEAST 0.6 (was 2) to 3.0 by the hold to the power 1.4; the crash: S2CSwordFx.DUST (the
+Buzz Cut slam's cloud, MochiDraw.dust, drawn by client/mochi/MochiFx.dust) and, with the Conqueror's Haki, ConquerorAura.sky (kind 86:
+3 to 7 of the release's bolts shot up 42 blocks into the sky, client/haki/ConquerorSparksClient). SwordTests.bagua checks the clip
+and the sounds; SparkPreview bagua renders the sky bolts.
+
+OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the katanas' right click
 (17: the held quick draw; the big cut only Yoru's), Buzz Cut Mochi (22: the one struck in front of the ball, hurt by the blocks it
 is smashed through, the awakened one's Conqueror's lightning, a far bigger explosion, a boom and a great shake where it lands, a leaner
 conical mace). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit

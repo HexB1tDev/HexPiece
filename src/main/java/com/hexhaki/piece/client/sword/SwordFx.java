@@ -65,6 +65,7 @@ public final class SwordFx {
             case S2CSwordFx.HIT -> hit(at, dir, (int) message.dy(), message.color());
             case S2CSwordFx.RELEASE -> release(at, dir, message.dy());
             case S2CSwordFx.QUICK -> quick(at, dir);
+            case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
             default -> {
             }
         }

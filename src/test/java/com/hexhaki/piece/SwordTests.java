@@ -39,7 +39,34 @@ public final class SwordTests {
         holster();
         drawView();
         wifi();
+        bagua();
         Check.done("SwordTests");
+    }
+
+    /**
+     * 4.8.6 (the owner, of Thunder Bagua's charge: "both hands should be gripping the base of the handle"; "why are the player's legs
+     * being locked while charging ... it's just the top half of the body"; "the sound should be using lightning sounds from Conquer"):
+     * the held clip keys no leg, no head and never lowers the body (with the legs free it would sink); the release and the blast play
+     * only the Conqueror's sounds; a tap throws far less than the longest hold.
+     */
+    static void bagua() throws Exception {
+        String clip = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/sword_charge_mace_haki.json"));
+        Check.that(!clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\"") && !clip.contains("\"head\""),
+            "Thunder Bagua's charge keys neither leg nor the head");
+        java.util.regex.Matcher lowered = java.util.regex.Pattern.compile("\"body\": \\{\\s*\"y\": (-?[0-9.]+)").matcher(clip);
+        int ys = 0;
+        while (lowered.find()) {
+            ys++;
+            Check.that(Math.abs(Double.parseDouble(lowered.group(1))) < 1.0E-6, "Thunder Bagua's charge never lowers the body (" + lowered.group(1) + ")");
+        }
+        Check.that(ys > 0, "Thunder Bagua's charge holds the body at its height");
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
+        int from = server.indexOf("static void thunderBagua(");
+        int to = server.indexOf("/** Thunder Bagua's length");
+        String bagua = server.substring(from, to);
+        Check.that(!bagua.contains("IronSounds") && !bagua.contains("clash_wind") && !bagua.contains("clash_impact") && bagua.contains("CONQUEROR_RELEASE"),
+            "Thunder Bagua plays the Conqueror's lightning, nothing borrowed");
+        Check.that(bagua.contains("S2CSwordFx.DUST") && bagua.contains("ConquerorAura.sky("), "Thunder Bagua's crash: the dust and the bolts into the sky");
     }
 
     /**

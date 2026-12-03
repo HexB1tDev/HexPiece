@@ -48,6 +48,12 @@ public final class ConquerorAura {
      * lands (x, y, z); size how thick (the release's 1); id and ticks its seed.
      */
     public static final int STARE = 85;
+    /**
+     * 4.8.6 (the owner, of Thunder Bagua's crash: "more lightning, like up, like going up into the sky, like it should be a big thing if
+     * the Conqueror is available"): the release's own bolts shot from a point (x, y, z) up into the sky; size how thick, id how many,
+     * ticks their seed (client/haki/ConquerorSparksClient).
+     */
+    public static final int SKY = 86;
     /** At most one burst a player this often (ticks), and the share of moves that spark. */
     static final int GAP = 8;
     static final double MOVE_CHANCE = 0.6;
@@ -219,6 +225,17 @@ public final class ConquerorAura {
             int seed = (int) (player.m_217043_().m_188500_() * Integer.MAX_VALUE);
             PieceNetwork.around(player, new S2CUoFx(MIXED, count, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) thick, 0, 0,
                 (float) floor, 0, 0.0F, (float) radius, seed));
+        } catch (RuntimeException failure) {
+            // lightning never stops a move
+        }
+    }
+
+    /** 4.8.6: {@code count} of the Conqueror's bolts shot up into the sky from {@code at} ({@link #SKY}), {@code thick} as thick. */
+    public static void sky(ServerPlayer player, Vec3 at, int count, double thick) {
+        try {
+            int seed = (int) (player.m_217043_().m_188500_() * Integer.MAX_VALUE);
+            PieceNetwork.around(player, new S2CUoFx(SKY, count, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 0.0F, 0.0F, 0.0F,
+                0.0F, 0.0F, (float) thick, seed));
         } catch (RuntimeException failure) {
             // lightning never stops a move
         }
