@@ -84,8 +84,8 @@ public final class PieceCommands {
             .then(Commands.m_82127_("shanks").executes(PieceCommands::shanks))
             // 4.5.7: a side's ship at sea near the player, crewed, to test the ships at once
             .then(Commands.m_82127_("ship")
-                .then(Commands.m_82127_("pirate").executes(context -> ship(context, Faction.PIRATE)))
-                .then(Commands.m_82127_("marine").executes(context -> ship(context, Faction.MARINE)))
+                .then(shipOf("pirate", Faction.PIRATE))
+                .then(shipOf("marine", Faction.MARINE))
                 // 4.6.1: the nearest side's ship to anchor (her blocks the world's) or under sail, now
                 .then(Commands.m_82127_("anchor").executes(context -> shipOrder(context, true)))
                 .then(Commands.m_82127_("sail").executes(context -> shipOrder(context, false))))
@@ -142,16 +142,32 @@ public final class PieceCommands {
         return 1;
     }
 
+    /** 4.9.1: {@code /hexpiece ship pirate|marine [sloop|brig|frigate|flagship]} (a brig when no size is named). */
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> shipOf(String name, Faction side) {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> node = Commands.m_82127_(name)
+            .executes(context -> ship(context, side, com.hexhaki.piece.ship.ShipPlans.Size.BRIG));
+        for (com.hexhaki.piece.ship.ShipPlans.Size size : com.hexhaki.piece.ship.ShipPlans.Size.values()) {
+            node.then(Commands.m_82127_(size.name().toLowerCase(java.util.Locale.ROOT)).executes(context -> ship(context, side, size)));
+        }
+        return node;
+    }
+
     /** 4.5.7: {@code /hexpiece ship pirate|marine}: a side's ship on the deep sea near the player (ship/NpcShips.spawnNear). */
-    static int ship(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {
+    static int ship(CommandContext<CommandSourceStack> context, Faction side, com.hexhaki.piece.ship.ShipPlans.Size size)
+        throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
-        if (!com.hexhaki.piece.ship.NpcShips.spawnNear(player, side)) {
+        if (!com.hexhaki.piece.ship.NpcShips.spawnNear(player, side, size)) {
             player.m_5661_(Component.m_237113_("No deep open sea within " + (int) com.hexhaki.piece.ship.NpcShips.TEST_FAR
                 + " blocks of you (in the Overworld): go further out to sea."), false);
             return 0;
         }
-        player.m_5661_(Component.m_237113_(side == Faction.PIRATE ? "A pirate brig at sea near you." : "A Marine frigate at sea near you."),
-            false);
+        String what = switch (size) {
+            case SLOOP -> "sloop";
+            case BRIG -> "brig";
+            case FRIGATE -> "frigate";
+            case FLAGSHIP -> side == Faction.PIRATE ? "flagship, a great galleon" : "flagship, a great battleship";
+        };
+        player.m_5661_(Component.m_237113_((side == Faction.PIRATE ? "A pirate " : "A Marine ") + what + " at sea near you."), false);
         return 1;
     }
 

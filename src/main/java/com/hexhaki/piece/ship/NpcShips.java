@@ -86,6 +86,9 @@ public final class NpcShips {
          * (she is laid as the world's blocks where she spawns and never sails).
          */
         ShipAssembly.Docked dock;
+        /** 4.9.1: her plan (her size: ShipPlans.Size) and her size. */
+        ShipPlans.Plan plan = ShipPlans.pirate();
+        ShipPlans.Size size = ShipPlans.Size.BRIG;
         /** 4.9.0: when a fruit that wrecks everything (the dragon's, the Itsumade's, the Gura fruit's) last struck her. */
         long ruinedAt = -100000L;
         /** 4.9.0: she is done for: what was left of her going down as pieces (ShipWreck), or blown apart; her crew ashore kept. */
@@ -311,7 +314,8 @@ public final class NpcShips {
         if (n.ship != null) {
             return e.m_20202_() == n.ship;
         }
-        return e.m_20182_().m_82557_(n.at()) < (ShipPlans.GRID / 2.0 + 2.0) * (ShipPlans.GRID / 2.0 + 2.0);
+        double r = n.plan.sx() / 2.0 + 2.0;
+        return e.m_20182_().m_82557_(n.at()) < r * r;
     }
 
     /**
@@ -694,10 +698,10 @@ public final class NpcShips {
         for (Npc n : new ArrayList<>(SHIPS)) {
             net.minecraft.world.phys.Vec3 centre = n.at();
             double d = centre.m_82554_(from);
-            if (n.sinking >= 0 || d > radius + ShipPlans.LENGTH * 0.5) {
+            if (n.sinking >= 0 || d > radius + n.plan.length() * 0.5) {
                 continue;
             }
-            double toward = Math.min(d, ShipPlans.BEAM * 0.5);
+            double toward = Math.min(d, n.plan.sz() * 0.5);
             net.minecraft.world.phys.Vec3 at = d < 1.0E-3 ? centre : centre.m_82549_(from.m_82546_(centre).m_82490_(toward / d));
             struck(level, at, (float) (Cannonball.POWER * (1.0 + Math.max(0.0F, Math.min(1.0F, power)))), player, true);
         }
@@ -724,7 +728,7 @@ public final class NpcShips {
             if (n.ship != null && (n.ship.m_213877_() || n.ship.grid == null) || n.sinking >= 0 || n.wrecked) {
                 continue;
             }
-            double reach = power + Math.max(ShipPlans.LENGTH, ShipPlans.BEAM) * 0.6;
+            double reach = power + Math.max(n.plan.length(), n.plan.sz()) * 0.6;
             if (n.at().m_82557_(at) > reach * reach) {
                 continue;
             }
@@ -1180,7 +1184,9 @@ public final class NpcShips {
         double away = LEAST + (MOST_AWAY - LEAST) * level.m_213780_().m_188500_();
         double x = who.m_20185_() + Math.cos(angle) * away;
         double z = who.m_20189_() + Math.sin(angle) * away;
-        if (!open(level, x, z)) {
+        Faction side = level.m_213780_().m_188499_() ? Faction.PIRATE : Faction.MARINE;
+        ShipPlans.Size size = pick(level.m_213780_().m_188500_(), flagshipAtSea(side));
+        if (!open(level, x, z, size)) {
             return;
         }
         for (ShipEntity other : level.m_45976_(ShipEntity.class, new AABB(x - APART, level.m_141937_(), z - APART, x + APART, level.m_151558_(),
@@ -1196,20 +1202,36 @@ public final class NpcShips {
                 return; // 4.9.0: the sides' ships are the world's blocks now, no longer found as ships
             }
         }
-        spawn(level, level.m_213780_().m_188499_() ? Faction.PIRATE : Faction.MARINE, x, z, now, -1);
+        spawn(level, side, x, z, now, -1, size);
     }
 
     /** Deep open sea under and round (x, z): water at the sea's level and {@link #DEEP} under it, air over it, the chunks loaded. */
     static boolean open(ServerLevel level, double x, double z) {
+        return open(level, x, z, ShipPlans.Size.BRIG);
+    }
+
+    /** 4.9.1: how far round her middle the sea must be open for a ship of {@code size} (any way she lies), and how deep. */
+    public static int reach(ShipPlans.Size size) {
+        return switch (size) {
+            case SLOOP -> 14;
+            case BRIG -> 18;
+            case FRIGATE -> 24;
+            case FLAGSHIP -> 56;
+        };
+    }
+
+    static boolean open(ServerLevel level, double x, double z, ShipPlans.Size size) {
         int sea = level.m_5736_();
-        for (int dx = -16; dx <= 16; dx += 8) {
-            for (int dz = -8; dz <= 8; dz += 8) {
+        int r = reach(size);
+        int depth = size == ShipPlans.Size.FLAGSHIP ? DEEP + 4 : DEEP;
+        for (int dx = -r; dx <= r; dx += 8) {
+            for (int dz = -r; dz <= r; dz += 8) {
                 BlockPos top = BlockPos.m_274561_(x + dx, sea - 1, z + dz);
                 if (!level.m_46805_(top)) {
                     return false;
                 }
                 BlockState surface = level.m_8055_(top);
-                BlockState deep = level.m_8055_(BlockPos.m_274561_(x + dx, sea - 1 - DEEP, z + dz));
+                BlockState deep = level.m_8055_(BlockPos.m_274561_(x + dx, sea - 1 - depth, z + dz));
                 BlockState over = level.m_8055_(BlockPos.m_274561_(x + dx, sea + 1, z + dz));
                 if (surface.m_60819_().m_76178_() || deep.m_60819_().m_76178_() || !over.m_60795_()) {
                     return false;
@@ -1229,6 +1251,11 @@ public final class NpcShips {
     public static final double TEST_FAR = 72.0;
 
     public static boolean spawnNear(net.minecraft.server.level.ServerPlayer player, Faction side) {
+        return spawnNear(player, side, ShipPlans.Size.BRIG);
+    }
+
+    /** 4.9.1: as above, a ship of {@code size} ({@code /hexpiece ship pirate flagship}): far enough off that she clears the player. */
+    public static boolean spawnNear(net.minecraft.server.level.ServerPlayer player, Faction side, ShipPlans.Size size) {
         if (!(player.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
             return false;
         }
@@ -1236,18 +1263,19 @@ public final class NpcShips {
         // Minecraft's yaw: 0 looks toward +Z, 90 toward -X
         double lx = -Math.sin(look);
         double lz = Math.cos(look);
-        for (double away = TEST_NEAR; away <= TEST_FAR; away += 12.0) {
+        double least = Math.max(TEST_NEAR, reach(size) + 12.0);
+        for (double away = least; away <= least + TEST_FAR - TEST_NEAR; away += 12.0) {
             for (double turn : new double[] {0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, Math.PI}) {
                 double dx = lx * Math.cos(turn) - lz * Math.sin(turn);
                 double dz = lx * Math.sin(turn) + lz * Math.cos(turn);
                 double x = player.m_20185_() + dx * away;
                 double z = player.m_20189_() + dz * away;
-                if (!open(level, x, z)) {
+                if (!open(level, x, z, size)) {
                     continue;
                 }
                 // broadside to the player (4.9.0: her cannons, out over her sides, bear on them): her length (her grid's x: along the
                 // world's x for an even quarter, z for an odd one) across the way to her
-                return spawn(level, side, x, z, level.m_46467_(), broadside(dx, dz)) != null;
+                return spawn(level, side, x, z, level.m_46467_(), broadside(dx, dz), size) != null;
             }
         }
         return false;
@@ -1264,8 +1292,8 @@ public final class NpcShips {
      * floats, then docked there without ever being in the world: ShipAssembly.dockAt), her bow along {@code quarter} quarters (-1: at
      * random), her crew standing on her deck. Null if there is no room for her there.
      */
-    static Npc spawn(ServerLevel level, Faction side, double x, double z, long now, int quarter) {
-        ShipPlans.Plan plan = side == Faction.PIRATE ? ShipPlans.pirate() : ShipPlans.marine();
+    static Npc spawn(ServerLevel level, Faction side, double x, double z, long now, int quarter, ShipPlans.Size size) {
+        ShipPlans.Plan plan = ShipPlans.of(side == Faction.PIRATE, size);
         BlockState[] states = new BlockState[plan.palette().length];
         states[0] = Blocks.f_50016_.m_49966_();
         for (int i = 1; i < states.length; i++) {
@@ -1298,6 +1326,8 @@ public final class NpcShips {
             return null;
         }
         Npc npc = new Npc(null, side, now);
+        npc.plan = plan;
+        npc.size = size;
         npc.hull = plan.blocks();
         npc.level = level;
         npc.dock = docked;
@@ -1308,13 +1338,48 @@ public final class NpcShips {
                 npc.guns.add(p);
             }
         }
-        double[] mid = docked.world(ShipPlans.LENGTH / 2.0, ShipPlans.DECK + 1, plan.sz() / 2.0);
+        double[] mid = docked.world(plan.length() / 2.0, plan.deck() + 1, plan.sz() / 2.0);
         npc.mx = mid[0];
         npc.my = mid[1];
         npc.mz = mid[2];
         SHIPS.add(npc);
         crew(level, npc, plan);
         return npc;
+    }
+
+    /** 4.9.1: how many of her side's fighters crew a ship of {@code size} (least, most). */
+    public static int[] crewCount(ShipPlans.Size size) {
+        return switch (size) {
+            case SLOOP -> new int[] {2, 4};
+            case BRIG -> new int[] {2, 8};
+            case FRIGATE -> new int[] {5, 10};
+            case FLAGSHIP -> new int[] {12, 20};
+        };
+    }
+
+    /**
+     * 4.9.1: the size of a new ship of {@code side} (a roll 0..1): sloops, brigs and frigates (SLOOP_ODDS, BRIG_ODDS, the rest), now and
+     * then (FLAGSHIP_ODDS) her side's flagship, never while one of hers is at sea already.
+     */
+    static final double FLAGSHIP_ODDS = 0.1;
+    static final double SLOOP_ODDS = 0.3;
+    static final double BRIG_ODDS = 0.35;
+
+    public static ShipPlans.Size pick(double roll, boolean flagshipAtSea) {
+        if (roll < FLAGSHIP_ODDS) {
+            return flagshipAtSea ? ShipPlans.Size.FRIGATE : ShipPlans.Size.FLAGSHIP;
+        }
+        roll = (roll - FLAGSHIP_ODDS) / (1.0 - FLAGSHIP_ODDS);
+        return roll < SLOOP_ODDS ? ShipPlans.Size.SLOOP : roll < SLOOP_ODDS + BRIG_ODDS ? ShipPlans.Size.BRIG : ShipPlans.Size.FRIGATE;
+    }
+
+    static boolean flagshipAtSea(Faction side) {
+        for (Npc n : SHIPS) {
+            if (n.side == side && n.size == ShipPlans.Size.FLAGSHIP && !n.wrecked) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 4.9.0: the box her blocks fill (her crew's wandering kept within it). */
@@ -1341,7 +1406,8 @@ public final class NpcShips {
      * her blocks (no longer riding her), their wandering kept on her.
      */
     static void crew(ServerLevel level, Npc npc, ShipPlans.Plan plan) {
-        int count = 2 + level.m_213780_().m_188503_(7);
+        int[] span = crewCount(npc.size);
+        int count = span[0] + level.m_213780_().m_188503_(span[1] - span[0] + 1);
         FightingStyle[] styles = SeaRules.styles(npc.side);
         // 4.5.7: each on a free place of her deck (4.5.4 put two of eight inside her aft mast)
         double[][] spots = ShipPlans.crewSpots(plan, count);
@@ -1352,7 +1418,7 @@ public final class NpcShips {
             if (fighter == null) {
                 continue;
             }
-            double[] w = npc.dock.world(spots[i][0], ShipPlans.DECK + 1, spots[i][1]);
+            double[] w = npc.dock.world(spots[i][0], plan.deck() + 1, spots[i][1]);
             fighter.m_7678_(w[0], w[1], w[2], (float) (level.m_213780_().m_188500_() * 360.0), 0.0F);
             fighter.setup(SeaRules.look(tier, level.m_213780_().m_188503_(16)), styles[level.m_213780_().m_188503_(styles.length)]);
             if (i == 0) {

@@ -39,14 +39,33 @@ import net.minecraftforge.registries.ForgeRegistries;
 final class ShipWreck {
     /** A ruinous fruit's blast this recent (ticks) when she is done for: she blows apart. */
     static final long RUIN_WINDOW = 100L;
-    static final int BURSTS = 5;
-    static final int BURST_GAP = 5;
-    static final float BURST_POWER = 4.0F;
-    static final double BURST_REACH = 6.5;
+    /**
+     * 4.9.1 (the owner: "the ships should blow up in different spots, and the final one should be massive in the middle (takes about 10
+     * seconds for the ship to fully explode to give time to leave. Obviously the explosion should deal damage"): her bursts at spots
+     * all over her (WreckRules.burstTicks: quicker and quicker, a chain going off), then after a breath the great one in her middle at
+     * {@link #FINAL_TICK}, the rest of her blown away with it. Every one the game's explosion (its blow hurts whoever is near).
+     */
+    static final int FINAL_TICK = 200;
+    /** The small bursts go off within this many ticks (the pause after them is the breath before the great one). */
+    static final int BURSTS_SPAN = 172;
+    static final int BURSTS_LEAST = 10;
+    static final int BURSTS_MOST = 24;
+    /** One more burst for every this many of her blocks (a bigger ship goes up in more places). */
+    static final int BLOCKS_A_BURST = 120;
+    static final float BURST_POWER = 3.5F;
+    static final float BURST_POWER_MORE = 1.5F;
+    /** Bursts are this far apart at least (blocks), where she has the room. */
+    static final double BURST_APART = 4.0;
+    static final double BURST_REACH = 4.5;
+    /** The great one: its power (the game's TNT is 4), more for a longer ship, at most FINAL_MOST; four lesser ones round it. */
+    static final float FINAL_POWER = 10.0F;
+    static final float FINAL_MORE = 0.1F;
+    static final float FINAL_MOST = 16.0F;
+    static final float FINAL_RING = 5.0F;
     /** How many of a burst's torn blocks fly off as falling blocks (the rest are gone in its fire). */
-    static final int THROWN = 9;
-    /** At the last burst, how many of what is left drops to the sea floor as debris (the rest burned away). */
-    static final int DROPPED = 24;
+    static final int THROWN = 5;
+    /** At the great one, how many of what is left is flung off as debris (the rest burned away). */
+    static final int DROPPED = 36;
     /**
      * A sinking piece's fall (blocks a tick: least, gathering, most), its list to a side (ShipPhysics' pitch: about her length) and
      * its trim down by the head (ShipPhysics' roll, negative: her bow, +x, down), radians a tick and at most.
@@ -101,6 +120,10 @@ final class ShipWreck {
         final NpcShips.Npc n;
         final Set<BlockPos> left;
         final List<double[]> points = new ArrayList<>();
+        final List<Float> powers = new ArrayList<>();
+        int[] ticks;
+        double[] middle;
+        float great;
         final long start;
         int done;
 
@@ -113,23 +136,38 @@ final class ShipWreck {
 
     static final List<Blast> BLASTS = new ArrayList<>();
 
-    /** She blows apart: her bursts along her length, from the end nearer whoever struck her (else her stern) to the other. */
+    /** She blows apart: her bursts at spots all over her (chosen among her blocks, spread apart), then the great one in her middle. */
     static void explode(ServerLevel level, NpcShips.Npc n, List<BlockPos> left, long now) {
         Blast b = new Blast(n, new HashSet<>(left), now);
-        for (int k = 0; k < BURSTS; k++) {
-            double lx = 3.0 + (ShipPlans.LENGTH - 6.0) * k / (BURSTS - 1.0);
-            b.points.add(n.dock.world(lx, ShipPlans.DECK, ShipPlans.BEAM / 2.0 + 0.5));
-        }
-        net.minecraft.server.level.ServerPlayer striker = striker(level, n);
-        if (striker != null) {
-            double first = b.points.get(0)[0] - striker.m_20185_();
-            double firstZ = b.points.get(0)[2] - striker.m_20189_();
-            double last = b.points.get(BURSTS - 1)[0] - striker.m_20185_();
-            double lastZ = b.points.get(BURSTS - 1)[2] - striker.m_20189_();
-            if (last * last + lastZ * lastZ < first * first + firstZ * firstZ) {
-                java.util.Collections.reverse(b.points);
+        Random rnd = new Random(now * 31L + left.size());
+        int count = Math.max(BURSTS_LEAST, Math.min(BURSTS_MOST, BURSTS_LEAST + left.size() / BLOCKS_A_BURST));
+        List<BlockPos> pool = new ArrayList<>(left);
+        java.util.Collections.shuffle(pool, rnd);
+        // her deck and over it first (where a burst is seen), then anywhere; spread apart where she has the room
+        int deck = n.dock.by() + n.plan.deck();
+        pool.sort((a, c) -> Boolean.compare(a.m_123342_() < deck - 1, c.m_123342_() < deck - 1));
+        for (double apart = BURST_APART; b.points.size() < count && apart >= 0.0; apart -= 1.5) {
+            for (BlockPos p : pool) {
+                if (b.points.size() >= count) {
+                    break;
+                }
+                double[] at = {p.m_123341_() + 0.5, p.m_123342_() + 1.0, p.m_123343_() + 0.5};
+                boolean far = true;
+                for (double[] q : b.points) {
+                    double dx = q[0] - at[0];
+                    double dy = q[1] - at[1];
+                    double dz = q[2] - at[2];
+                    far &= dx * dx + dy * dy + dz * dz >= apart * apart;
+                }
+                if (far) {
+                    b.points.add(at);
+                    b.powers.add(BURST_POWER + rnd.nextFloat() * BURST_POWER_MORE);
+                }
             }
         }
+        b.ticks = WreckRules.burstTicks(b.points.size(), BURSTS_SPAN);
+        b.middle = n.dock.world(n.plan.length() / 2.0, n.plan.deck() + 1.0, n.plan.sz() / 2.0);
+        b.great = Math.min(FINAL_MOST, FINAL_POWER + FINAL_MORE * n.plan.length());
         done(n);
         BLASTS.add(b);
     }
@@ -163,7 +201,7 @@ final class ShipWreck {
         return null;
     }
 
-    /** Each tick: the bursts due. */
+    /** Each tick: the bursts due, then the great one. */
     static void tick(ServerLevel level, long now) {
         if (!GOING.isEmpty() && now % 100 == 0) {
             GOING.keySet().removeIf(ship -> ship.m_213877_()); // a piece gone some other way (unloaded, removed with her)
@@ -173,34 +211,71 @@ final class ShipWreck {
         }
         for (Iterator<Blast> it = BLASTS.iterator(); it.hasNext(); ) {
             Blast b = it.next();
-            while (b.done < BURSTS && now >= b.start + (long) b.done * BURST_GAP) {
-                burst(level, b, b.done, b.done == BURSTS - 1);
+            long t = now - b.start;
+            while (b.done < b.points.size() && t >= b.ticks[b.done]) {
+                burst(level, b, b.done);
                 b.done++;
             }
-            if (b.done >= BURSTS) {
+            if (t >= FINAL_TICK) {
+                great(level, b);
                 it.remove();
             }
         }
     }
 
-    static void burst(ServerLevel level, Blast b, int k, boolean last) {
+    /** One of her bursts: the game's explosion there, her blocks round it torn out, a few of them flung off. */
+    static void burst(ServerLevel level, Blast b, int k) {
         double[] at = b.points.get(k);
-        Random rnd = new Random(level.m_46467_() * 31L + k);
-        // the game's own explosion: its fire, smoke and sound, and its blow to whoever stands near (her blocks are torn out below: an
-        // explosion's own would tear the sea floor and the shore as well)
-        level.m_254849_(null, at[0], at[1] + 1.0, at[2], BURST_POWER, Level.ExplosionInteraction.NONE);
+        float power = b.powers.get(k);
+        level.m_254849_(null, at[0], at[1], at[2], power, Level.ExplosionInteraction.NONE);
+        tear(level, b, at, BURST_REACH + power * 0.3, THROWN, false, new Random(level.m_46467_() * 31L + k));
+        net.minecraft.world.entity.LivingEntity near = nearest(level, at);
+        if (near != null && k % 3 == 0) {
+            com.hexhaki.piece.PieceSounds.playAt(near, at[0], at[1], at[2], "piece.uo.explode", 2.5F, 0.85F + 0.05F * (k % 4));
+        }
+    }
+
+    /**
+     * The great one in her middle: the game's explosion at its full power (its blow hurts and throws everyone near it, the farther the
+     * less), four lesser ones round it, everything left of her blown away (some of it flung far off as debris), the sea shaking.
+     */
+    static void great(ServerLevel level, Blast b) {
+        double[] at = b.middle;
+        Random rnd = new Random(level.m_46467_() * 7L + 3L);
+        level.m_254849_(null, at[0], at[1], at[2], b.great, Level.ExplosionInteraction.NONE);
+        double ring = b.n.plan.length() * 0.3;
+        for (int k = 0; k < 4; k++) {
+            double a = k * Math.PI / 2.0 + rnd.nextDouble() * 0.6;
+            level.m_254849_(null, at[0] + Math.cos(a) * ring, at[1], at[2] + Math.sin(a) * ring * 0.5, FINAL_RING,
+                Level.ExplosionInteraction.NONE);
+        }
+        tear(level, b, at, Double.MAX_VALUE, DROPPED, true, rnd);
+        com.hexhaki.fx.Impact.quake(level, new Vec3(at[0], at[1], at[2]), 40.0 + b.n.plan.length() * 0.5, 2.0F, 30);
+        net.minecraft.world.entity.LivingEntity near = nearest(level, at);
+        if (near != null) {
+            com.hexhaki.piece.PieceSounds.playAt(near, at[0], at[1], at[2], "piece.uo.explode", 8.0F, 0.6F);
+            com.hexhaki.piece.PieceSounds.playAt(near, at[0], at[1], at[2], "piece.mochi.boom", 8.0F, 0.7F);
+        }
+        // POINT ONE: the Conqueror's lightning out of the great one (its striker's, with their Ryou and the Conqueror's Haki)
+        net.minecraft.server.level.ServerPlayer striker = striker(level, b.n);
+        if (striker != null) {
+            com.hexhaki.piece.server.ConquerorAura.exploded(striker, level, new Vec3(at[0], at[1], at[2]), Math.min(9.0, b.great * 0.7));
+        }
+    }
+
+    /** Her blocks within {@code reach} of {@code at} torn out: {@code fly} of them flung off as falling blocks, the rest gone. */
+    static void tear(ServerLevel level, Blast b, double[] at, double reach, int fly, boolean far, Random rnd) {
         List<BlockPos> torn = new ArrayList<>();
         for (BlockPos p : b.left) {
             double dx = p.m_123341_() + 0.5 - at[0];
             double dy = p.m_123342_() + 0.5 - at[1];
             double dz = p.m_123343_() + 0.5 - at[2];
-            if (last || dx * dx + dy * dy + dz * dz < BURST_REACH * BURST_REACH) {
+            if (dx * dx + dy * dy + dz * dz < reach * reach) {
                 torn.add(p);
             }
         }
         b.left.removeAll(torn);
         java.util.Collections.shuffle(torn, rnd);
-        int fly = last ? DROPPED : THROWN;
         List<BlockPos> gone = new ArrayList<>();
         int thrown = 0;
         for (BlockPos p : torn) {
@@ -215,8 +290,8 @@ final class ShipWreck {
                 double ox = p.m_123341_() + 0.5 - at[0];
                 double oz = p.m_123343_() + 0.5 - at[2];
                 double ol = Math.max(0.5, Math.hypot(ox, oz));
-                double out = last ? 0.08 + rnd.nextDouble() * 0.12 : 0.35 + rnd.nextDouble() * 0.55;
-                double up = last ? 0.0 : 0.45 + rnd.nextDouble() * 0.6;
+                double out = far ? 0.6 + rnd.nextDouble() * 0.9 : 0.35 + rnd.nextDouble() * 0.55;
+                double up = far ? 0.7 + rnd.nextDouble() * 0.8 : 0.45 + rnd.nextDouble() * 0.6;
                 piece.m_20256_(new Vec3(ox / ol * out, up, oz / ol * out));
                 piece.f_19864_ = true;
                 continue;
@@ -224,21 +299,12 @@ final class ShipWreck {
             gone.add(p);
         }
         ShipAssembly.clear(level, gone);
-        net.minecraft.world.entity.LivingEntity near = nearest(level, at);
-        if (near != null) {
-            com.hexhaki.piece.PieceSounds.playAt(near, at[0], at[1], at[2], "piece.uo.explode", 4.0F, 0.75F + 0.1F * k);
-        }
-        if (last) {
-            // POINT ONE: the Conqueror's lightning out of the last blast (its striker's, with their Ryou and the Conqueror's Haki)
-            net.minecraft.server.level.ServerPlayer striker = striker(level, b.n);
-            if (striker != null) {
-                double[] mid = b.n.dock.world(ShipPlans.LENGTH / 2.0, ShipPlans.DECK, ShipPlans.BEAM / 2.0 + 0.5);
-                com.hexhaki.piece.server.ConquerorAura.exploded(striker, level, new Vec3(mid[0], mid[1], mid[2]), 9.0);
-            }
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------ B: sink
+
+    /** 4.9.1: a piece of her this big (blocks) still goes down whole (a flagship's half is far past a player's ship's MOST). */
+    static final int PIECE_MOST = 40000;
 
     /** Where a sinking piece began and the sea floor under it (its top's height). */
     record Going(long start, int floor, double listWay) {
@@ -269,7 +335,7 @@ final class ShipWreck {
                     }
                 }
             }
-            ShipEntity ship = ShipAssembly.launched(level, from, null, 1.0F, 0.0F);
+            ShipEntity ship = ShipAssembly.launched(level, from, null, 1.0F, 0.0F, PIECE_MOST);
             if (ship == null) {
                 for (int i : piece) {
                     splinters.add(left.get(i));
@@ -388,7 +454,7 @@ final class ShipWreck {
         double cz = ship.m_20189_();
         for (BlockState state : strew) {
             double a = rnd.nextDouble() * Math.PI * 2.0;
-            double r = 2.0 + rnd.nextDouble() * STREW_REACH + ShipPlans.BEAM * 0.5;
+            double r = 2.0 + rnd.nextDouble() * STREW_REACH + n.plan.sz() * 0.5;
             int x = (int) Math.floor(cx + Math.cos(a) * r);
             int z = (int) Math.floor(cz + Math.sin(a) * r);
             BlockPos p = new BlockPos(x, floor(level, x + 0.5, z + 0.5), z);

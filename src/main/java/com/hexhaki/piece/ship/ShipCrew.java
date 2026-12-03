@@ -192,9 +192,10 @@ final class ShipCrew {
     static BlockPos bestGun(ServerLevel level, NpcShips.Npc n, Vec3 aim, double vx, double vz) {
         BlockPos best = null;
         double bestDot = Math.cos(CannonAim.TURN);
+        int deck = n.dock == null ? Integer.MIN_VALUE : n.dock.by() + n.plan.deck() + 1;
         for (BlockPos p : n.guns) {
-            if (!level.m_46805_(p)) {
-                continue;
+            if (!level.m_46805_(p) || p.m_123342_() < deck) {
+                continue; // 4.9.1: a gun port in her hull under her deck (the flagship's) is out of her crew's reach
             }
             BlockState state = level.m_8055_(p);
             if (!(state.m_60734_() instanceof ShipCannonBlock)) {
@@ -350,8 +351,8 @@ final class ShipCrew {
                 // over her side toward them, out into the sea past her hull
                 double[] at = this.n.dock.local(f.m_20185_(), f.m_20186_(), f.m_20189_());
                 double[] them = this.n.dock.local(this.goal.f_82479_, this.goal.f_82480_, this.goal.f_82481_);
-                double lx = Math.max(4.0, Math.min(ShipPlans.LENGTH - 5.0, at[0]));
-                double lz = them[2] > ShipPlans.BEAM / 2.0 ? ShipPlans.BEAM + OUTBOARD : -OUTBOARD;
+                double lx = Math.max(4.0, Math.min(this.n.plan.length() - 5.0, at[0]));
+                double lz = them[2] > this.n.plan.sz() / 2.0 ? this.n.plan.sz() + OUTBOARD : -OUTBOARD;
                 double[] w = this.n.dock.world(lx, 0.0, lz);
                 this.from = new double[] {f.m_20185_(), f.m_20186_(), f.m_20189_()};
                 this.to = new double[] {w[0], level.m_5736_() - 0.1, w[2]};

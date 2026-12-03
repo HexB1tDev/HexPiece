@@ -1303,9 +1303,23 @@ record keeps her crew ashore until no one is near. struck() on a laid ship tears
 tools/preview/WreckShots (docs/images/ship-wrecks-4.9.0.png, JUDGED: loose sail squares floated, now only tatters by the masts).
 ShipTests.structures. NOT seen in game: the gunner's walk, the boats' rowing and landing, the explosions and sinking.
 
+DONE, 4.9.1 (owner section 27): the explosion: ShipWreck.explode picks 10..24 burst points among her blocks (deck first, BURST_APART
+apart), WreckRules.burstTicks (quicker and quicker within BURSTS_SPAN 172), each the game's explosion (NONE: hurts, throws) tearing her
+blocks within BURST_REACH (THROWN flung), then great() at FINAL_TICK 200 in her middle (FINAL_POWER 10 + 0.1 x her length, at most 16,
+four FINAL_RING round it, everything left torn, DROPPED flung far, Impact.quake, the striker's ConquerorAura.exploded). Sizes: ShipPlans.Size
+(SLOOP, BRIG = pirate()/marine() unchanged, FRIGATE, FLAGSHIP), ShipPlans.of(pirate, size) -> build(Spec, Look) (a general hull: rounded
+shell, orlop for deep hulls, ballast, rail, quarterdeck with castle storeys and windows, forecastle, bowsprit, figurehead, deck guns, the
+flagship's hull gun ports at deck - 3 (unmanned: ShipCrew.bestGun skips guns under her deck), masts with courses and crow's nests, a
+flag); Plan carries length and deck; Npc.plan and Npc.size (every former ShipPlans.LENGTH/BEAM/DECK use reads her plan); NpcShips.pick
+(FLAGSHIP_ODDS 0.1, never with one of her side at sea), crewCount, reach and open(level, x, z, size); ShipAssembly.launched(..., most)
+(ShipWreck.PIECE_MOST 40000 for wreck pieces); /hexpiece ship pirate|marine [sloop|brig|frigate|flagship]. crewSpots' first pick fixed
+(it took only a cell within 1 of her middle). Rendered: ShipPlanShots out.png sizes (docs/images/ship-sizes-4.9.1.png, JUDGED: the
+flagship low and flat like a barge, raised to deck 12 with hull gun ports; the pirate trim pink, now mangrove). ShipTests.sizes.
+
 OPEN (in order): section 25 (the Phoenix's untransformed wings: "still feel like paper sheets with horrible animation the flapping is
 attrocious"); the sea beasts (the owner, during 4.9.0: "the sea beasts hitbox have to be the size of the entire body, also they are not
-flashing red when hit, which keeps the player guessing"); then the owner's word on sections 17 to 24 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+flashing red when hit, which keeps the player guessing"); section 28 (bigger villages, civilians never in uniform, every sound
+copyright-free, lag and the 40 MB jar, shaders, multiplayer); then the owner's word on sections 17 to 27 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now

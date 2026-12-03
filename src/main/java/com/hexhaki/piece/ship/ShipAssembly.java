@@ -74,6 +74,11 @@ public final class ShipAssembly {
      * side's ship weighing anchor) nothing is said.
      */
     public static ShipEntity launched(ServerLevel level, BlockPos helm, Player player, float defaultBowX, float defaultBowZ) {
+        return launched(level, helm, player, defaultBowX, defaultBowZ, ShipBlocks.MOST);
+    }
+
+    /** 4.9.1: as above, up to {@code most} blocks (a side's wreck going down: her flagship's pieces are far past a player's ship's). */
+    public static ShipEntity launched(ServerLevel level, BlockPos helm, Player player, float defaultBowX, float defaultBowZ, int most) {
         Set<BlockPos> found = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         found.add(helm.m_7949_());
@@ -90,8 +95,8 @@ public final class ShipAssembly {
                     continue;
                 }
                 found.add(q);
-                if (found.size() > ShipBlocks.MOST) {
-                    tell(player, "This ship is too big, or it is joined to the land (at most " + ShipBlocks.MOST + " blocks).");
+                if (found.size() > most) {
+                    tell(player, "This ship is too big, or it is joined to the land (at most " + most + " blocks).");
                     return null;
                 }
                 queue.add(q);

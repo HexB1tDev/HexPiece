@@ -71,6 +71,23 @@ public final class WreckRules {
         return left < INTEGRITY * hull || cut(hull, second);
     }
 
+    /**
+     * 4.9.1 (the owner: "the ships should blow up in different spots ... takes about 10 seconds for the ship to fully explode"): when
+     * each of {@code count} bursts goes off within {@code span} ticks: the first at once, then quicker and quicker (a chain going off:
+     * each gap shorter than the one before), never two on one tick.
+     */
+    public static int[] burstTicks(int count, int span) {
+        int[] out = new int[Math.max(0, count)];
+        for (int k = 0; k < out.length; k++) {
+            double u = out.length <= 1 ? 0.0 : k / (out.length - 1.0);
+            out[k] = (int) Math.round(span * (1.0 - (1.0 - u) * (1.0 - u)));
+            if (k > 0 && out[k] <= out[k - 1]) {
+                out[k] = out[k - 1] + 1;
+            }
+        }
+        return out;
+    }
+
     /** Whether a second piece of {@code second} blocks is her cut in two (of her plan's {@code hull}). */
     public static boolean cut(int hull, int second) {
         return second >= CUT * hull;

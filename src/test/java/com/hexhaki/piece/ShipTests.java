@@ -92,7 +92,63 @@ public final class ShipTests {
         ramming();
         faces();
         structures();
+        sizes();
         Check.done("ShipTests");
+    }
+
+    /**
+     * 4.9.1 (the owner: "I want ships to vary in size, 1 of them in specific should be massive 1 for pirates and 1 for Marines, both of
+     * these special ships have to be really really really big"; "the ships should blow up in different spots, and the final one should
+     * be massive in the middle (takes about 10 seconds"): four sizes each side, every one a whole ship (one helm aft, guns out over her
+     * sides, a keel and a deck all along her, room on her deck for her crew); the flagships far the biggest and one a side at a time;
+     * the bursts quicker and quicker within the ten seconds.
+     */
+    static void sizes() {
+        int brig = com.hexhaki.piece.ship.ShipPlans.pirate().blocks();
+        for (com.hexhaki.piece.ship.ShipPlans.Size size : com.hexhaki.piece.ship.ShipPlans.Size.values()) {
+            for (boolean pirate : new boolean[] {true, false}) {
+                com.hexhaki.piece.ship.ShipPlans.Plan p = com.hexhaki.piece.ship.ShipPlans.of(pirate, size);
+                String what = (pirate ? "pirate " : "marine ") + size;
+                int helm = 0;
+                int guns = 0;
+                for (int i = 0; i < p.cells().length; i++) {
+                    String id = p.cells()[i] == 0 ? "" : p.palette()[p.cells()[i]];
+                    helm += id.startsWith("hexhaki:ship_helm") ? 1 : 0;
+                    if (id.startsWith("hexhaki:ship_cannon")) {
+                        guns++;
+                        int z = (i / p.sx()) % p.sz();
+                        Check.that(id.endsWith("[facing=south]") == z > p.sz() / 2, what + ": a gun at z " + z + " points out over her side");
+                    }
+                }
+                Check.that(helm == 1 && p.palette()[p.cells()[p.helm()]].endsWith("[facing=west]"), what + ": one helm, its wheel aft");
+                Check.that(guns >= 2, what + ": guns (" + guns + ")");
+                int mid = p.sz() / 2;
+                for (int x = 1; x < p.length() - 1; x++) {
+                    Check.that(p.at(x, 0, mid) != 0 && p.at(x, p.deck(), mid) != 0, what + ": a keel and a deck all along her (x " + x + ")");
+                }
+                int[] crew = com.hexhaki.piece.ship.NpcShips.crewCount(size);
+                Check.that(com.hexhaki.piece.ship.ShipPlans.crewSpots(p, crew[1]).length == crew[1], what + ": room on her deck for all her crew");
+                Check.that(p.sx() * p.sy() * p.sz() <= com.hexhaki.piece.ship.ShipBlocks.MOST_CELLS, what + ": her box within a ship's");
+                if (size == com.hexhaki.piece.ship.ShipPlans.Size.FLAGSHIP) {
+                    Check.that(p.length() >= 80 && p.blocks() >= 10 * brig, what + ": really big (" + p.length() + " long, " + p.blocks() + " blocks)");
+                    Check.that(guns >= 40, what + ": a battery of guns (" + guns + ")");
+                }
+            }
+        }
+        // the sizes by the odds; a flagship only while her side has none at sea
+        int[] seen = new int[4];
+        for (int i = 0; i < 1000; i++) {
+            seen[com.hexhaki.piece.ship.NpcShips.pick(i / 1000.0, false).ordinal()]++;
+            Check.that(com.hexhaki.piece.ship.NpcShips.pick(i / 1000.0, true) != com.hexhaki.piece.ship.ShipPlans.Size.FLAGSHIP,
+                "never a second flagship of a side at sea");
+        }
+        Check.that(seen[3] > 50 && seen[3] < 150 && seen[0] > 200 && seen[1] > 250 && seen[2] > 150, "every size comes, the flagship rarely");
+        // the bursts: at once, then quicker and quicker, all within the span (the great one at ten seconds)
+        int[] t = com.hexhaki.piece.ship.WreckRules.burstTicks(14, 172);
+        Check.that(t[0] == 0 && t[t.length - 1] <= 172 && t[t.length - 1] < 200, "the bursts within the ten seconds, before the great one");
+        for (int k = 2; k < t.length; k++) {
+            Check.that(t[k] > t[k - 1] && t[k] - t[k - 1] <= t[k - 1] - t[k - 2], "each burst sooner after the last than the one before");
+        }
     }
 
     /**

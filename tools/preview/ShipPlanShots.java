@@ -15,7 +15,10 @@ public final class ShipPlanShots {
         0x42301C), Map.entry("minecraft:oak_planks", 0xB08A55), Map.entry("minecraft:spruce_fence", 0x5E4428), Map.entry("minecraft:spruce_log",
         0x4A3420), Map.entry("minecraft:black_wool", 0x1C1C20), Map.entry("minecraft:white_wool", 0xEDEDED), Map.entry("minecraft:blue_wool",
         0x35399D), Map.entry("hexhaki:ship_helm", 0xC09050), Map.entry("hexhaki:ship_cannon", 0x2E2E33), Map.entry("minecraft:cobblestone", 0x7A7A7A),
-        Map.entry("hexhaki:ship_cannon[facing=south]", 0x2E2E33), Map.entry("hexhaki:ship_helm[facing=west]", 0xC09050));
+        Map.entry("hexhaki:ship_cannon[facing=south]", 0x2E2E33), Map.entry("hexhaki:ship_helm[facing=west]", 0xC09050),
+        Map.entry("minecraft:dark_oak_fence", 0x3A2A18), Map.entry("minecraft:dark_oak_log", 0x3C2C1A), Map.entry("minecraft:birch_fence",
+        0xD8CB9A), Map.entry("minecraft:birch_planks", 0xD4C58F), Map.entry("minecraft:mangrove_planks", 0x773A2F),
+        Map.entry("minecraft:glass_pane", 0xA8D4E0));
     static final int[][] FACE = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     static BufferedImage shot(ShipPlans.Plan p, double[] eye, double[] target, int w, int h) {
@@ -75,6 +78,10 @@ public final class ShipPlanShots {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 1 && args[1].equals("sizes")) {
+            sizes(args[0]);
+            return;
+        }
         ShipPlans.Plan[] plans = {ShipPlans.pirate(), ShipPlans.marine()};
         String[] names = {"pirate brig", "marine frigate"};
         double[][][] cams = {{{-14, 14, -26}, {13, 7, 4.5}}, {{40, 10, -22}, {13, 7, 4.5}}, {{13, 9, -34}, {13, 7, 4.5}}};
@@ -91,5 +98,32 @@ public final class ShipPlanShots {
             }
         }
         ImageIO.write(sheet, "png", new File(args[0]));
+    }
+
+    /** 4.9.1: every size of both sides' ships, each from two sides (the camera as far off as she is big). */
+    static void sizes(String out) throws Exception {
+        int w = 520;
+        int h = 340;
+        ShipPlans.Size[] sizes = ShipPlans.Size.values();
+        BufferedImage sheet = new BufferedImage(w * 4, (h + 14) * sizes.length, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        DragonPreview.texture = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        for (int r = 0; r < sizes.length; r++) {
+            for (int side = 0; side < 2; side++) {
+                ShipPlans.Plan p = ShipPlans.of(side == 0, sizes[r]);
+                double big = Math.max(p.sx(), p.sy() * 1.3);
+                double[] target = {p.sx() / 2.0, p.sy() * 0.38, p.sz() / 2.0};
+                double[][] eyes = {{target[0] - big * 0.55, target[1] + big * 0.32, target[2] - big * 1.05},
+                    {target[0] + big * 0.9, target[1] + big * 0.18, target[2] - big * 0.6}};
+                for (int c = 0; c < 2; c++) {
+                    int col = side * 2 + c;
+                    g.drawImage(shot(p, eyes[c], target, w, h), col * w, r * (h + 14) + 14, null);
+                    g.setColor(Color.WHITE);
+                    g.drawString((side == 0 ? "pirate " : "marine ") + sizes[r].name().toLowerCase() + " (" + p.length() + " long, "
+                        + p.sz() + " wide, " + p.blocks() + " blocks)", col * w + 4, r * (h + 14) + 11);
+                }
+            }
+        }
+        ImageIO.write(sheet, "png", new File(out));
     }
 }

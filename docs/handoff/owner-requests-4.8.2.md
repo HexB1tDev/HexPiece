@@ -312,3 +312,23 @@ suited to quests, since a ship doesn't stay where it was."
 
 "the sea beasts hitbox have to be the size of the entire body, also they are not flashing red when hit, which keeps the player
 guessing..."
+
+## 27. Ship explosions and sizes (verbatim)
+
+"the ships should blow up in different spots, and the final one should be massive in the middle (takes about 10 seconds for the ship
+to fully explode to give time to leave.
+Obviously the explosion should deal damage.
+
+I want ships to vary in size, 1 of them in specific should be massive 1 for pirates and 1 for Marines, both of these special ships
+have to be really really really big, feel free to grab a schematic off the web and change it to our colors etc."
+
+## 28. After the ships (verbatim)
+
+"After all this is done:
+
+Increase village sizes (ours).
+Civillians should never dress as marines or pirates.
+Double check, make sure all sounds in the game are OURS as in copy right free change pitches if you have to.
+Smooth out the mod to avoid as much lag as possible, release some size of the mod (IF POSSIBLE, its currently already at 40 mbs...).
+Assure full Shaders compatibility,
+Assure multiplayer smooth gameplay."
