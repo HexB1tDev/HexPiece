@@ -38,8 +38,25 @@ public final class GunSight {
     static void draw(GuiGraphics graphics, int width, int height, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
-        if (player == null || GunClient.gun(player.m_19879_()) == null
-            || minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && !GunAim.aiming()) {
+        if (player == null) {
+            return;
+        }
+        if (GunClient.gun(player.m_19879_()) == null) {
+            // 4.8.9: an M2 aimed with a sword or a mace (client/sword/SwordCamera: behind and over the head) gets the same sight in
+            // the middle of the view (the game draws no crosshair in third person): the move's line runs straight to it
+            if (minecraft.f_91066_.m_92176_() != CameraType.FIRST_PERSON && com.hexhaki.piece.client.sword.SwordCamera.sight(partial) > 0.5F) {
+                int cx = middle(width);
+                int cy = middle(height);
+                for (int[] r : sight(cx, cy, GAP, LENGTH, 1)) {
+                    graphics.m_280509_(r[0], r[1], r[2], r[3], 0xC0101014);
+                }
+                for (int[] r : sight(cx, cy, GAP, LENGTH, 0)) {
+                    graphics.m_280509_(r[0], r[1], r[2], r[3], 0xF0F4E8D0);
+                }
+            }
+            return;
+        }
+        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && !GunAim.aiming()) {
             return;
         }
         int anim = GunClient.anim(player.m_19879_());

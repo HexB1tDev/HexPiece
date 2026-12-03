@@ -41,7 +41,28 @@ public final class SwordTests {
         wifi();
         bagua();
         iai();
+        aim();
         Check.done("SwordTests");
+    }
+
+    /**
+     * 4.8.9 (the owner: "its kinda hard to aim with swords and maces, can we adapt the camera to the M2 moves?"): every M2 held or
+     * under way (the iai's stance and dash, a charge, the release) puts one's camera behind and over the head, the move's line up the
+     * middle of the view; the cuts, the guard and the sheathing leave it over the shoulder.
+     */
+    static void aim() throws Exception {
+        for (int anim : new int[] {SwordAnims.IAI, SwordAnims.IAI_DRAWN, SwordAnims.CHARGE, SwordAnims.CHARGE_DRAW, SwordAnims.RELEASE,
+            SwordAnims.QUICK_DRAW, SwordAnims.QUICK_CUT}) {
+            Check.that(SwordAnims.aims(anim), SwordAnims.name(anim) + ": aimed from behind and over the head");
+        }
+        for (int anim : new int[] {SwordAnims.NONE, SwordAnims.GUARD, SwordAnims.SHEATHE, SwordAnims.DRAW, SwordAnims.CLASH,
+            SwordAnims.of(SwordMove.KESA)}) {
+            Check.that(!SwordAnims.aims(anim), anim + ": the camera stays over the shoulder");
+        }
+        String camera = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/sword/SwordCamera.java"));
+        Check.that(camera.contains("double side = SHOULDER * e * (1.0 - f);") && camera.contains("AIM_UP = 1.4") && camera.contains("AIM_BACK = 3.8"),
+            "aimed, the camera is in the middle (no shoulder), over the head and behind");
+        Check.that(camera.contains("drawn = drawn(player) || aiming;"), "aimed with the blade still in its saya (the iai's stance) it is third person too");
     }
 
     /**

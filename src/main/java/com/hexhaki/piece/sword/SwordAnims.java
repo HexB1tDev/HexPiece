@@ -194,6 +194,16 @@ public final class SwordAnims {
         return from + (ticks - from) % (end - from);
     }
 
+    /**
+     * 4.8.9 (the owner: "its kinda hard to aim with swords and maces, can we adapt the camera to the M2 moves?"): whether {@code anim}
+     * is one's M2 held or under way, aimed along the look (the iai's stance, a charge, the release, the quick draw's dash): one's own
+     * camera goes behind and over the head for it (client/sword/SwordCamera), the move's line straight up the middle to the crosshair.
+     */
+    public static boolean aims(int anim) {
+        return anim == IAI || anim == IAI_DRAWN || anim == CHARGE || anim == CHARGE_DRAW || anim == RELEASE || anim == QUICK_DRAW
+            || anim == QUICK_CUT;
+    }
+
     /** Loops (held until the server says otherwise): the guard, the charges and the iai (4.8.8). */
     public static boolean loops(int anim) {
         return anim == GUARD || anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN;

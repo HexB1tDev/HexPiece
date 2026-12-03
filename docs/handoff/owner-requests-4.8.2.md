@@ -279,3 +279,8 @@ compared to the normal one. And it should be a big, like, another, like, explosi
 shake a lot, and I mean a lot. The mace should be leaner and less bulky in the awakening state. Should be like more, you know, just
 less spherical, more canonical, sort of."
 (Read "conquerors hiding like lightning" as the Conqueror's Haki lightning (POINT ONE); "canonical" as conical.)
+
+## 23. Aiming the M2 moves (verbatim)
+
+"its kinda hard to aim with swords and maces, can we adapt the camera to the M2 moves?"
+(Done in 4.8.9: client/sword/SwordCamera's M2 aim, behind and over the head, and the sight in the middle.)

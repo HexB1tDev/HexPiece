@@ -21,7 +21,12 @@ import net.minecraftforge.fml.common.Mod;
  * blade's arc and what the crosshair is on both in view, never the back of the head over the target. Its place goes through the
  * original's camera hook (client/dragon/DragonCamera.position), stopped short of any block. 3.8.8: a gun in the hand too (the owner's
  * category Gun: aimed from over the shoulder, the crosshair where the ball goes: client/gun/GunInput). 4.2.1: but while a gun is
- * aimed (right click held: client/gun/GunAim) the view is first person.
+ * aimed (right click held: client/gun/GunAim) the view is first person. 4.8.9 (the owner: "its kinda hard to aim with swords and
+ * maces, can we adapt the camera to the M2 moves?"): over the shoulder the crosshair sits a block to the right of the line an M2 runs
+ * along (straight ahead of the body), so while one's M2 is held or under way ({@link SwordAnims#aims}: the iai, a charge, the release,
+ * the dash) the camera glides to the middle, {@link #AIM_UP} over the eye and {@link #AIM_BACK} behind: the move's line runs straight
+ * up the middle of the view to the crosshair, what it will reach seen over the head; it glides back to the shoulder after. Third
+ * person for it even with the blade still in its saya (the iai's stance), back to first person after if that is where it was.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordCamera {
@@ -30,9 +35,15 @@ public final class SwordCamera {
     static final double BACK = 3.1;
     /** How fast the camera glides to the shoulder and back (of the way a tick). */
     static final float GLIDE = 0.2F;
+    /** 4.8.9: the M2's aim: in the middle, this far over the eye and this far behind (blocks). */
+    static final double AIM_UP = 1.4;
+    static final double AIM_BACK = 3.8;
+    static final float AIM_GLIDE = 0.25F;
     static boolean fromFirstPerson;
     static float out;
     static float lastOut;
+    static float aimed;
+    static float lastAimed;
 
     private SwordCamera() {
     }
@@ -47,6 +58,17 @@ public final class SwordCamera {
         return katana != null && SwordAnims.drawn(SwordClient.anim(id), SwordClient.ticks(player, 0.0F), katana);
     }
 
+    /** 4.8.9: how far into the M2's aim the camera is ({@code partial} into the tick): 0 at the shoulder, 1 behind and over the head. */
+    public static float sight(float partial) {
+        return lastAimed + (aimed - lastAimed) * partial;
+    }
+
+    /** 4.8.9: is one's own M2 held or under way with a sword or a mace now ({@link SwordAnims#aims})? */
+    static boolean aiming(LocalPlayer player) {
+        int id = player.m_19879_();
+        return SwordClient.katana(id) != null && SwordAnims.aims(SwordClient.anim(id));
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -55,15 +77,20 @@ public final class SwordCamera {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         lastOut = out;
+        lastAimed = aimed;
         if (player == null) {
             out = 0.0F;
+            aimed = 0.0F;
             fromFirstPerson = false;
             return;
         }
         boolean drawn;
+        boolean aiming;
         try {
-            drawn = drawn(player);
+            aiming = aiming(player);
+            drawn = drawn(player) || aiming;
         } catch (RuntimeException failure) {
+            aiming = false;
             drawn = false;
         }
         // 4.2.1: right click held with a gun: the aim's first person (client/gun/GunAim), until the gun is down again
@@ -85,6 +112,7 @@ public final class SwordCamera {
             fromFirstPerson = false;
         }
         out = drawn ? Math.min(1.0F, out + GLIDE) : Math.max(0.0F, out - GLIDE);
+        aimed = aiming ? Math.min(1.0F, aimed + AIM_GLIDE) : Math.max(0.0F, aimed - AIM_GLIDE);
     }
 
     /** The camera's place for {@code entity} (one's own player, third person from behind, the blade out), or null: the game's own. */
@@ -94,17 +122,23 @@ public final class SwordCamera {
             return null;
         }
         float o = lastOut + (out - lastOut) * partial;
-        if (o <= 0.0F) {
+        float a = lastAimed + (aimed - lastAimed) * partial;
+        if (o <= 0.0F && a <= 0.0F) {
             return null;
         }
         double e = o * o * (3.0 - 2.0 * o);
+        double f = a * a * (3.0 - 2.0 * a);
         Vec3 eye = entity.m_20299_(partial);
         Vec3 look = entity.m_20252_(partial);
         double rl = Math.hypot(look.f_82479_, look.f_82481_);
         Vec3 right = rl < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(-look.f_82481_ / rl, 0.0, look.f_82479_ / rl);
+        // 4.8.9: the M2's aim (f) takes the shoulder's place: to the middle, higher, further back
+        double side = SHOULDER * e * (1.0 - f);
+        double up = UP * e + (AIM_UP - UP * e) * f;
         Vec3 shoulder = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye,
-            eye.m_82549_(right.m_82490_(SHOULDER * e)).m_82520_(0.0, UP * e, 0.0));
+            eye.m_82549_(right.m_82490_(side)).m_82520_(0.0, up, 0.0));
         double back = 4.0 + (BACK - 4.0) * e;
+        back += (AIM_BACK - back) * f;
         return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, shoulder, shoulder.m_82546_(look.m_82490_(back)));
     }
 }

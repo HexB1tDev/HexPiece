@@ -1273,8 +1273,15 @@ keys) and no speed on the ground, never a slowness (it narrows the view). Cooldo
 Haki slash, the mace its slam and Thunder Bagua; NPC captains (SeaFighter.slashes) fling the slash only off Yoru. First person
 (HolsterHand): the draw's frames to its thumb push; the panel, logbook, creation screen and style text say "Iai". SwordTests.iai.
 
-OPEN (in order): sections 18 to 22 of owner-requests-4.8.2.md are done (4.8.3 to 4.8.7) and 17 (4.8.8): the owner's word on all of
-them (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+DONE, 4.8.9 (owner section 23, "hard to aim with swords and maces ... adapt the camera to the M2 moves"): over the shoulder the
+crosshair sat a block right of the line an M2 runs (straight ahead of the body). SwordAnims.aims (IAI, IAI_DRAWN, CHARGE, CHARGE_DRAW,
+RELEASE, QUICK_DRAW, QUICK_CUT): client/sword/SwordCamera glides (AIM_GLIDE 0.25 a tick) to the middle, AIM_UP 1.4 over the eye and
+AIM_BACK 3.8 behind, the move's line straight up the middle of the view to its centre, what it reaches seen over the head; third
+person for it even from the saya; back to the shoulder after. client/gun/GunSight draws the gun's sight in the middle while it is
+aimed (the game draws no crosshair in third person). Rendered (shoulder against aim, the iai and the mace's slam held). SwordTests.aim.
+
+OPEN (in order): sections 18 to 22 of owner-requests-4.8.2.md are done (4.8.3 to 4.8.7), 17 (4.8.8) and 23 (4.8.9): the owner's word
+on all of them (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
