@@ -1328,8 +1328,16 @@ into the wing's frame by the wing matrix's transpose (it folded to the arm's own
 hover/cruise/fast from behind and the side (docs/images/phoenix-arm-wings-4.9.2.png; before: phoenix-arm-wings-before-4.9.2.png),
 GIF sent. DragonTests.armWings. --nofold in PhoenixPreview shows the old beat.
 
-OPEN (in order): the sea beasts (the owner, during 4.9.0: "the sea beasts hitbox have to be the size of the entire body, also they are not
-flashing red when hit, which keeps the player guessing"); section 28 (bigger villages, civilians never in uniform, every sound
+DONE, 4.9.3 (owner section 26, the sea beasts = the Lord of the Coast): its box was round its head only (63..90 blocks of body trailing).
+Now Forge multipart: npc/LordPart extends net.minecraftforge.entity.PartEntity (pickable, its hurt passed to the Lord, sized by
+EntityDimensions.scalable; proven from Forge's 1.20.1 source and joined.tsrg); LordOfTheCoast makes PARTS 16 in its constructor (ids
+after its own; setId renumbers them on the client), isMultipartEntity/getParts, and each tick (both sides) placeParts() lays them along
+its own LordTrail (back(u): the way its head swam, LordRules.LENGTH x size long, THICK 1.4 x size thick thinning to TAIL_THIN 0.45).
+Forge's Level.getEntities and the attack packet find parts, so melee, arrows and aimed things hit the body; area moves that ask for
+LivingEntity still find only the head. The red flash: client/npc/LordRenderer draws with FormHurt.of(lord)'s overlay (it drew
+OverlayTexture.NO_OVERLAY). LordTests.partsAlong.
+
+OPEN (in order): the Marine Longarm rifle (section 29: input/rifle/Marine_Longarm.blend); section 28 (bigger villages, civilians never in uniform, every sound
 copyright-free, lag and the 40 MB jar, shaders, multiplayer); then the owner's word on sections 17 to 27 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look

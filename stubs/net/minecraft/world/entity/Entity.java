@@ -29,6 +29,10 @@ public abstract class Entity {
     /** zo */ public double f_19792_;
     /** getUUID */ public java.util.UUID m_20148_() { throw new UnsupportedOperationException(); }
     /** refreshDimensions */ public void m_6210_() { throw new UnsupportedOperationException(); }
+    /** setId (4.9.2) */ public void m_20234_(int id) { throw new UnsupportedOperationException(); }
+    /** isPickable (4.9.2) */ public boolean m_6087_() { throw new UnsupportedOperationException(); }
+    /** is(entity) (4.9.2) */ public boolean m_7306_(Entity other) { throw new UnsupportedOperationException(); }
+    /** getDimensions(pose) (4.9.2) */ public EntityDimensions m_6972_(Pose pose) { throw new UnsupportedOperationException(); }
     /** getId */ public int m_19879_() { throw new UnsupportedOperationException(); }
     /** level */ public net.minecraft.world.level.Level m_9236_() { throw new UnsupportedOperationException(); }
     /** position */ public net.minecraft.world.phys.Vec3 m_20182_() { throw new UnsupportedOperationException(); }

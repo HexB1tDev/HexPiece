@@ -304,6 +304,7 @@ m_20197_ ()Ljava/util/List;
 m_20202_ ()Lbfj;
 m_20205_ ()F
 m_20206_ ()F
+m_20234_ (I)V
 m_20242_ (Z)V
 m_20252_ (F)Leei;
 m_20254_ (I)V
@@ -316,6 +317,7 @@ m_20318_ (F)Leei;
 m_20334_ (DDD)V
 m_203543_ ()Ljava/util/Optional;
 m_20372_ (Lbfj;DDD)V
+m_20395_ (FF)Lbfk;
 m_204029_ (Lanl;)Z
 m_204166_ (Lgu;)Lhe;
 m_205070_ (Lanl;)Z
@@ -739,6 +741,7 @@ m_8024_ ()V
 m_8055_ (Lgu;)Ldcb;
 m_8061_ (Lbfo;Lcfz;)V
 m_8097_ ()V
+m_8119_ ()V
 m_8125_ ()Lha;
 m_8127_ ()V
 m_81375_ ()Laig;

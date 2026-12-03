@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -86,6 +85,7 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
     }
 
     void draw(LordOfTheCoast lord, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
+        com.hexhaki.piece.client.FormHurt.of(lord); // 4.9.2: its hurt flash for its triangles (emit)
         LordModel model = LordModel.get();
         LordAnims anims = LordAnims.get();
         if (model == null || anims == null || lord.m_9236_() == null) {
@@ -177,6 +177,9 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
 
     /** Every triangle as a quad (its last corner twice), each corner its uv, its shade by its turned normal, the world's light. */
     static void emit(LordModel model, float[] pos, float[] nrm, float[] m, VertexConsumer out, int light, boolean inside) {
+        // 4.9.2 (the owner: "they are not flashing red when hit, which keeps the player guessing"): the game's red hurt flash (FormHurt:
+        // set from the Lord being drawn), never the plain no-overlay it always drew
+        int overlay = com.hexhaki.piece.client.FormHurt.overlay();
         // the normal's turn: the matrix's rows normalised (it is a rotation times one scale)
         float sx = (float) Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]);
         float inv = sx < 1.0E-9F ? 1.0F : 1.0F / sx;
@@ -201,7 +204,7 @@ public final class LordRenderer extends EntityRenderer<LordOfTheCoast> {
                 float d = Math.abs(wx * LIGHT[0] + wy * LIGHT[1] + wz * LIGHT[2]);
                 float shade = SHADE + (1.0F - SHADE) * Math.min(1.0F, d);
                 out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
-                    shade, shade, shade, 1.0F, uv[k * 2], uv[k * 2 + 1], OverlayTexture.f_118083_, light, 0.0F, 1.0F, 0.0F);
+                    shade, shade, shade, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, light, 0.0F, 1.0F, 0.0F);
             }
         }
     }

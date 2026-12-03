@@ -42,6 +42,58 @@ public final class LordTrail {
         this.count = 0;
     }
 
+    /**
+     * 4.9.2: the point {@code u} blocks back along the way from its newest (world) into {@code out}; past the way's end straight on from
+     * its last stretch (or, with no way yet, from the newest point along (-fx, -fz): behind the head). False if there is no way at all.
+     */
+    public boolean back(double u, double fx, double fz, double[] out) {
+        if (this.count == 0) {
+            return false;
+        }
+        double left = u;
+        for (int i = 1; i < this.count; i++) {
+            double x0 = this.way[i * 3 - 3];
+            double y0 = this.way[i * 3 - 2];
+            double z0 = this.way[i * 3 - 1];
+            double x1 = this.way[i * 3];
+            double y1 = this.way[i * 3 + 1];
+            double z1 = this.way[i * 3 + 2];
+            double d = dist(x0, y0, z0, x1, y1, z1);
+            if (d >= left && d > 1.0E-9) {
+                double t = left / d;
+                out[0] = x0 + (x1 - x0) * t;
+                out[1] = y0 + (y1 - y0) * t;
+                out[2] = z0 + (z1 - z0) * t;
+                return true;
+            }
+            left -= d;
+        }
+        int last = this.count - 1;
+        double dx;
+        double dy;
+        double dz;
+        if (this.count >= 2) {
+            dx = this.way[last * 3] - this.way[last * 3 - 3];
+            dy = this.way[last * 3 + 1] - this.way[last * 3 - 2];
+            dz = this.way[last * 3 + 2] - this.way[last * 3 - 1];
+        } else {
+            dx = -fx;
+            dy = 0.0;
+            dz = -fz;
+        }
+        double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dl < 1.0E-9) {
+            dx = -fx;
+            dy = 0.0;
+            dz = -fz;
+            dl = Math.max(1.0E-9, Math.sqrt(dx * dx + dz * dz));
+        }
+        out[0] = this.way[last * 3] + dx / dl * left;
+        out[1] = this.way[last * 3 + 1] + dy / dl * left;
+        out[2] = this.way[last * 3 + 2] + dz / dl * left;
+        return true;
+    }
+
     /** The head was at (x, y, z) (world): kept as the newest of the way if it moved STEP from the last; the way is kept {@code keep} long. */
     public void add(double x, double y, double z, double keep) {
         if (this.count > 0) {

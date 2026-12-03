@@ -99,9 +99,77 @@ public class LordOfTheCoast extends PathfinderMob {
     private long lastSwim = -10;
     private boolean turning;
 
+    @SuppressWarnings("this-escape") // 4.9.2: its parts hold their Lord from the start (as the Ender Dragon's): they do nothing with it then
     public LordOfTheCoast(EntityType<? extends LordOfTheCoast> type, Level level) {
         super(type, level);
         this.f_19811_ = true; // drawn whatever its box shows: the body reaches far past it
+        // 4.9.2: its body's boxes, made right after it: the ids after its own (as the Ender Dragon's parts), set again with its own (setId)
+        this.parts = new LordPart[PARTS];
+        for (int i = 0; i < PARTS; i++) {
+            this.parts[i] = new LordPart(this, 4.0F, 4.0F);
+        }
+    }
+
+    /**
+     * 4.9.2 (the owner: "the sea beasts hitbox have to be the size of the entire body, also they are not flashing red when hit, which
+     * keeps the player guessing"): its body as boxes (LordPart, Forge's multipart parts): {@link #PARTS} of them laid along the way its
+     * head swam (lord/LordTrail.back: the same way its body is drawn along), from just behind its head to its tail, each as thick as the
+     * body there ({@link #THICK} of its size, thinning to {@link #TAIL_THIN} of that at the tail). A blow anywhere on it hurts it (and
+     * it flashes red: client/npc/LordRenderer).
+     */
+    static final int PARTS = 16;
+    static final double THICK = 1.4;
+    static final double TAIL_THIN = 0.45;
+    final LordPart[] parts;
+    private final com.hexhaki.piece.lord.LordTrail way = new com.hexhaki.piece.lord.LordTrail();
+    private final double[] at = new double[3];
+
+    @Override
+    public void m_20234_(int id) {
+        super.m_20234_(id);
+        for (int i = 0; i < this.parts.length; i++) {
+            this.parts[i].m_20234_(id + i + 1);
+        }
+    }
+
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    public net.minecraftforge.entity.PartEntity<?>[] getParts() {
+        return this.parts;
+    }
+
+    @Override
+    public void m_8119_() {
+        super.m_8119_();
+        this.placeParts();
+    }
+
+    /** Its parts laid along its body: from its head back along the way it swam, as thick as the body there. */
+    void placeParts() {
+        double size = this.size();
+        double length = LordRules.LENGTH * size;
+        this.way.add(this.m_20185_(), this.m_20186_(), this.m_20189_(), length + 8.0);
+        double yaw = Math.toRadians(this.m_146908_());
+        double fx = -Math.sin(yaw);
+        double fz = Math.cos(yaw);
+        double thick = THICK * size;
+        for (int i = 0; i < this.parts.length; i++) {
+            double u = (i + 0.5) / this.parts.length;
+            float w = (float) (thick * (1.0 - (1.0 - TAIL_THIN) * u));
+            this.parts[i].resize(w, w);
+            if (!this.way.back(length * u + LordRules.ANCHOR * 0.5, fx, fz, this.at)) {
+                this.at[0] = this.m_20185_() - fx * length * u;
+                this.at[1] = this.m_20186_();
+                this.at[2] = this.m_20189_() - fz * length * u;
+            }
+            LordPart part = this.parts[i];
+            part.f_19854_ = part.m_20185_();
+            part.f_19855_ = part.m_20186_();
+            part.f_19856_ = part.m_20189_();
+            part.m_6034_(this.at[0], this.at[1] - w * 0.5, this.at[2]);
+        }
     }
 
     public static AttributeSupplier.Builder attributes() {

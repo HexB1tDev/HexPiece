@@ -20,11 +20,45 @@ public final class LordTests {
     private LordTests() {
     }
 
+    /**
+     * 4.9.2 (the owner: "the sea beasts hitbox have to be the size of the entire body"): its body's boxes are laid along the way its head
+     * swam (LordTrail.back): along a way swum, each the distance back along it; past the way's end, straight on from its last stretch;
+     * with no way yet, straight behind the head; and the Lord is one of Forge's multipart entities passing every blow to itself.
+     */
+    static void partsAlong() throws Exception {
+        com.hexhaki.piece.lord.LordTrail t = new com.hexhaki.piece.lord.LordTrail();
+        double[] at = new double[3];
+        Check.that(!t.back(5.0, 0.0, 1.0, at), "no way swum: no place yet");
+        // swum along +x then turned to +z: newest last added
+        for (int x = 0; x <= 20; x++) {
+            t.add(x, 60.0, 0.0, 200.0);
+        }
+        for (int z = 1; z <= 10; z++) {
+            t.add(20.0, 60.0, z, 200.0);
+        }
+        Check.that(t.back(0.0, 0.0, 1.0, at) && Math.abs(at[0] - 20.0) < 1e-9 && Math.abs(at[2] - 10.0) < 1e-9, "at 0 the head's own place");
+        t.back(4.0, 0.0, 1.0, at);
+        Check.that(Math.abs(at[0] - 20.0) < 1e-6 && Math.abs(at[2] - 6.0) < 1e-6, "4 back along the last stretch (" + at[0] + ", " + at[2] + ")");
+        t.back(15.0, 0.0, 1.0, at);
+        Check.that(Math.abs(at[0] - 15.0) < 1e-6 && Math.abs(at[2]) < 1e-6, "15 back round the turn, on the first stretch (" + at[0] + ", " + at[2] + ")");
+        t.back(40.0, 0.0, 1.0, at);
+        Check.that(Math.abs(at[0] + 10.0) < 1e-6 && Math.abs(at[2]) < 1e-6, "past the way's end straight on from its last stretch");
+        String lord = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/npc/LordOfTheCoast.java"));
+        String part = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/npc/LordPart.java"));
+        Check.that(lord.contains("public boolean isMultipartEntity() {\n        return true;") && lord.contains("public net.minecraftforge.entity.PartEntity<?>[] getParts()")
+            && lord.contains("this.parts[i].m_20234_(id + i + 1);"), "the Lord is a multipart entity, its parts numbered after it");
+        Check.that(part.contains("return this.getParent().m_6469_(source, amount);") && part.contains("public boolean m_6087_() {\n        return true;"),
+            "a blow on any part is a blow on the Lord (and a part can be picked)");
+        String renderer = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/npc/LordRenderer.java"));
+        Check.that(renderer.contains("FormHurt.of(lord)") && !renderer.contains("f_118083_"), "it flashes red when hurt (never the plain overlay)");
+    }
+
     public static void main(String[] args) throws Exception {
         LordModel model = LordModel.read(new FileInputStream("src/main/resources/assets/hexhaki/lord/lord.bin"));
         LordAnims anims = LordAnims.read(new FileInputStream("src/main/resources/assets/hexhaki/lord/lord_anims.bin"));
         model(model);
         anims(model, anims);
+        partsAlong();
         pose(model, anims);
         rules();
         trail();

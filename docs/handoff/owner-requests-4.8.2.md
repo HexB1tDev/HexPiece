@@ -332,3 +332,11 @@ Double check, make sure all sounds in the game are OURS as in copy right free ch
 Smooth out the mod to avoid as much lag as possible, release some size of the mod (IF POSSIBLE, its currently already at 40 mbs...).
 Assure full Shaders compatibility,
 Assure multiplayer smooth gameplay."
+
+## 29. The Marine Longarm rifle (verbatim)
+
+(With a Blender file, input/rifle/Marine_Longarm.blend: the owner's rifle model.) "then I want this rifle added to the game with ambient /
+proper big rifle holding, same as the pistol, this one however takes longer to load but deals more damage by default without haki
+projectiles go through 2 blocks (MAX) and with haki on, the projectile is insanely fast but still all the bullets can be dodged if
+Visual Haki in currently active, i digress, with haki the bullet goes through 20 blocks and deals  more damage as well (more than the
+pistol with haki on) right click also goes to first person like the pistol."

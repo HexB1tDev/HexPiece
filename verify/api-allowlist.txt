@@ -530,3 +530,12 @@ M net/minecraft/world/entity/vehicle/Boat <init> (Lnet/minecraft/world/level/Lev
 C net/minecraft/world/entity/item/FallingBlockEntity                             # [srg] bvg = intermediary class_1540 (yarn FallingBlockEntity); joined.tsrg bvg net/minecraft/src/C_975_
 M net/minecraft/world/entity/item/FallingBlockEntity m_201971_ (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/entity/item/FallingBlockEntity;   # [srg] fall: joined.tsrg bvg "a (Lcmm;Lgu;Ldcb;)Lbvg; m_201971_ 201971"; intermediary bvg a method_40005 (yarn spawnFromBlock)
 F net/minecraft/world/entity/item/FallingBlockEntity f_31943_ Z                  # [srg] dropItem: joined.tsrg bvg "c f_31943_ 31943"; intermediary bvg c field_7193 (yarn dropItem)
+
+# --- 4.9.2: the Lord of the Coast's body as Forge's multipart parts (its hits anywhere on it) ----------------------------------------
+C net/minecraftforge/entity/PartEntity                                           # [forge] net/minecraftforge/entity/PartEntity.java (1.20.1 branch): public abstract class PartEntity<T extends Entity> extends Entity
+M net/minecraftforge/entity/PartEntity <init> (Lnet/minecraft/world/entity/Entity;)V   # [forge] PartEntity.java: public PartEntity(T parent) (T erased to Entity)
+M net/minecraftforge/entity/PartEntity getParent ()Lnet/minecraft/world/entity/Entity;   # [forge] PartEntity.java: public T getParent()
+M net/minecraft/world/entity/EntityDimensions m_20395_ (FF)Lnet/minecraft/world/entity/EntityDimensions;   # [srg] scalable: joined.tsrg bfk "b (FF)Lbfk; m_20395_"; intermediary method_18384 (yarn EntityDimensions.changing(width, height))
+M net/minecraft/world/entity/Entity m_20234_ (I)V                                 # [srg] setId: joined.tsrg bfj "e (I)V m_20234_"; intermediary method_5838 (yarn Entity.setId)
+M net/minecraft/world/entity/Entity m_6210_ ()V                                   # [srg] refreshDimensions: joined.tsrg bfj "d_ ()V m_6210_"; intermediary method_18382 (yarn Entity.calculateDimensions)
+M net/minecraft/world/entity/PathfinderMob m_8119_ ()V                           # [srg] tick: Entity's (joined.tsrg bfj "l ()V m_8119_"), called through PathfinderMob by the Lord of the Coast's super.tick() (LivingEntity and Mob override it)
