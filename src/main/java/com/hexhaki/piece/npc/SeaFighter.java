@@ -56,7 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * the players who sail under the other flag (and whoever strikes it), and fights with the very moves players do: the same strings,
  * signatures and specials, landed through the same combat ({@link StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.piece.ship.Crew {
+public class SeaFighter extends PathfinderMob implements SeaNpc {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> STYLE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The move under way (its ordinal + 1; 0: none) and the game tick it began (mod 2^30), for every client's pose. */
@@ -401,27 +401,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return other instanceof ServerPlayer player && ProfileServer.of(player).faction() == this.faction().enemy();
     }
 
-    /**
-     * 4.6.0 (the owner: "and npcs are tweaking"): aboard a ship, a turn told by the server is taken as it is. Minecraft eases a body to
-     * where the server's turn found it (its place then, over three ticks) while the ship carries it on: each tick it was pulled back
-     * along her way and set on her deck again, and its legs walked that pull (every turn of its head or body, a few ticks of flailing).
-     */
-    @Override
-    public void m_6453_(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        if (this.m_20202_() instanceof com.hexhaki.piece.ship.ShipEntity) {
-            this.m_146922_(yaw);
-            this.m_146926_(pitch % 360.0F);
-            return;
-        }
-        super.m_6453_(x, y, z, yaw, pitch, steps, teleport);
-    }
-
-    /** 4.5.8: its foe, for ship/ShipCrowd (aboard a ship it closes on them across her deck). */
-    @Override
-    public LivingEntity crewFoe() {
-        return this.foe;
-    }
-
     LivingEntity findFoe() {
         LivingEntity hurtBy = this.m_21188_();
         if (hurtBy != null && this.foeOrRevenge(hurtBy) && hurtBy.m_20280_(this) < SeaRules.CHASE * SeaRules.CHASE) {
@@ -456,25 +435,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return !(other instanceof Player player && player.m_7500_());
     }
 
-    /** 4.9.0: what its ship has it do (ship/NpcShips: her cannon, the boats ashore), or null: its own brain. */
-    public CrewOrders orders;
-    /** 4.9.0: aboard a side's ship lying as the world's blocks: its wandering kept within her (null: anywhere). */
-    public AABB keepWithin;
-
-    /** 4.9.0: {@code target} is its foe now (sent ashore against them by its ship). */
-    public void hunt(LivingEntity target) {
-        if (target != null && target.m_6084_()) {
-            this.foe = target;
-        }
-    }
-
-    /** 4.9.0: its own wandering toward (x, y, z), kept within {@link #keepWithin} (a ship's deck) when it has one. */
+    /** 4.9.0: its own wandering toward (x, y, z). */
     void wander(double x, double y, double z) {
-        AABB box = this.keepWithin;
-        if (box != null) {
-            x = Math.max(box.f_82288_ + 1.0, Math.min(box.f_82291_ - 1.0, x));
-            z = Math.max(box.f_82290_ + 1.0, Math.min(box.f_82293_ - 1.0, z));
-        }
         this.m_21573_().m_26519_(x, y, z, 0.8);
     }
 
@@ -522,10 +484,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         }
         if (this.paused(level, now)) {
             return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
-        }
-        CrewOrders told = this.orders;
-        if (told != null && told.drive(this, level, now)) {
-            return; // 4.9.0: its ship has it at her cannon or on its way ashore
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             if (!this.foe.m_6084_() && this.foe.m_20280_(this) < 24.0 * 24.0) {
@@ -740,12 +698,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return this.leaderSeen;
     }
 
-    /** 4.4.4: whom it follows now (ship/Crew). */
-    @Override
-    public net.minecraft.world.entity.Entity crewLeader() {
-        return this.following && this.m_9236_() instanceof ServerLevel level ? this.leaderSeen(level, level.m_46467_()) : null;
-    }
-
     /** Following its leader: walks after them (comes to them when far behind); true if it did (and so does nothing else). */
     boolean followLeader(ServerLevel level, long now) {
         ServerPlayer leader = this.leaderSeen(level, now);
@@ -753,12 +705,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
             return false;
         }
         double distance = Math.sqrt(leader.m_20280_(this));
-        if (this.m_20202_() instanceof com.hexhaki.piece.ship.ShipEntity && this.m_20202_() == leader.m_20202_()) {
-            return true; // aboard with them: she carries it, ShipCrowd walks it after them
-        }
-        if (distance > FOLLOW_CATCH_UP && com.hexhaki.piece.ship.ShipCrowd.boardBeside(leader, this)) {
-            return true; // they are aboard a ship: it comes aboard beside them
-        }
         if (distance > FOLLOW_CATCH_UP) {
             this.m_6021_(leader.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 3.0, leader.m_20186_(),
                 leader.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 3.0);

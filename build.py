@@ -164,16 +164,12 @@ NEW_PREFIXES = (
     "assets/hexhaki/itsumade/",
     # 4.2.4: the owner's Lord of the Coast (tools/lord_bake.py: input/lordofthecoast/Lord_of_the_Coast.bbmodel baked)
     "assets/hexhaki/lord/",
-    # 4.3.8: the ships: the Ship's Helm's block state and models (its loot table and recipe under data/hexhaki/)
-    "assets/hexhaki/blockstates/ship_helm.json",
-    "assets/hexhaki/models/block/ship_helm.json",
-    "assets/hexhaki/models/item/ship_helm.json",
-    # 4.4.3: the Ship's Cannon (tools/ship_cannon_model.py) and the Cannonball (tools/cannonball_icon.py)
-    "assets/hexhaki/blockstates/ship_cannon.json",
-    "assets/hexhaki/models/block/ship_cannon.json",
-    "assets/hexhaki/models/item/ship_cannon.json",
-    "assets/hexhaki/models/item/cannonball.json",
-    "assets/hexhaki/textures/item/cannonball.png",
+    # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
+    # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
+    "assets/hexpiece/",
+    "data/hexpiece/ships/",
+    "assets/hexhaki/models/item/fleet_",
+    "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
     "assets/hexhaki/textures/piece/npc/shanks.png",
     # 4.5.2: the wanted poster (tools/poster_icon.py), brought by a seagull
@@ -621,6 +617,30 @@ def check_leopard():
         raise RuntimeError(f"The Leopard is still in the jar ({len(found)}): {found[:20]}")
 
 
+# 4.9.5 (the owner: "This is going to replace the ships we got in the game entirely. I mean, all of it. No traces are to be left of the
+# current ones"): the old block-built ships (piece/ship, client/ship, their blocks, items, entities, messages, sounds and commands, the
+# sides' NPC ships) may never come back. The fleet (piece/fleet, client/fleet) is the only ship.
+OLD_SHIPS = re.compile(rb"piece[./](client[./])?ship[./]|ship_helm|ship_cannon|hexhaki[.:]cannonball|item/cannonball|"
+                       rb"(?<![A-Za-z])(Ship(Entity|HelmBlock|CannonBlock|Grid|Assembly|Plans|Physics|Rider|Server|Client|Crowd|Crew|Damage"
+                       rb"|Dry|Duel|Edit|Wreck|Blocks|Hold|Mesh|Renderer)|NpcShips|C2SShip|S2CShip|CannonballRenderer|WreckRules"
+                       rb"|CrewOrders|RiderLegs|CannonAim)(?![A-Za-z])|/hexpiece ship")
+
+
+def check_old_ships():
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if OLD_SHIPS.search(name.encode("utf-8")):
+                found.append(f"{name} (its name)")
+            if name.endswith((".png", ".ogg", ".hkm", ".sry")):
+                continue  # binary
+            hit = OLD_SHIPS.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    if found:
+        raise RuntimeError(f"The old ships are still in the jar ({len(found)}): {found[:20]}")
+
+
 def check_imu():
     found = []
     with zipfile.ZipFile(OUTPUT) as jar:
@@ -855,6 +875,7 @@ def main():
     check_impact_fields()
     check_imu()
     check_leopard()
+    check_old_ships()
     check_animations()
     check_sword_poses()
     check_blade_tips()

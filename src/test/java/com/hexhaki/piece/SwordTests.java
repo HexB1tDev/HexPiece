@@ -757,7 +757,6 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.server.ItsuServer.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.lord.LordRules.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.family.KibbleRules.SOUNDS).contains(event.group(1))
-                || java.util.Arrays.asList(com.hexhaki.piece.ship.ShipBlocks.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.haki.ConquerorMix.CLASH).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.FormPain.SOUNDS).contains(event.group(1))
                 || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE),

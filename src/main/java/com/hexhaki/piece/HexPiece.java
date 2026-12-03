@@ -19,7 +19,6 @@ public final class HexPiece {
     public static void init(IEventBus bus) {
         PieceNetwork.init();
         PieceEntities.register(bus);
-        PieceBlocks.register(bus); // 4.3.8: the Ship's Helm
         PieceItems.register(bus);
         PieceSounds.register(bus);
         PieceConfig.register();

@@ -47,15 +47,6 @@ public final class PieceItems {
         }
     }
 
-    /** 4.3.8: the Ship's Helm (ship/ShipHelmBlock) as an item. */
-    public static final RegistryObject<Item> SHIP_HELM = ITEMS.register("ship_helm", () -> new net.minecraft.world.item.BlockItem(
-        PieceBlocks.SHIP_HELM.get(), new Item.Properties()));
-
-    /** 4.4.3: the Ship's Cannon (ship/ShipCannonBlock) as an item, and its shot. */
-    public static final RegistryObject<Item> SHIP_CANNON = ITEMS.register("ship_cannon", () -> new net.minecraft.world.item.BlockItem(
-        PieceBlocks.SHIP_CANNON.get(), new Item.Properties()));
-    public static final RegistryObject<Item> CANNONBALL = ITEMS.register("cannonball", () -> new Item(new Item.Properties()));
-
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("katanas", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Weapons"))
         .m_257737_(() -> stack(Katana.OBSIDIAN_ECLIPSE))
@@ -74,9 +65,6 @@ public final class PieceItems {
             for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
                 output.m_246342_(new ItemStack(GUNS.get(gun).get(), 1)); // 3.8.8
             }
-            output.m_246342_(new ItemStack(SHIP_HELM.get(), 1)); // 4.3.8: the ships
-            output.m_246342_(new ItemStack(SHIP_CANNON.get(), 1)); // 4.4.3: her cannons and their shot
-            output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
         })
         .m_257652_());
 

@@ -202,9 +202,6 @@ public final class ConquerorAura {
 
     /** 3.1.6: as above, its arcs {@code thick} times as thick (0: the usual; the Gura ultimate's "thick lightning"). */
     public static boolean mixed(ServerPlayer player, Vec3 at, double radius, int count, double floor, boolean atFist, double thick) {
-        // 4.9.0 (the owner: "Explode (if shot by like a dragon, itsumade, Gura gura no mi (Really destructive things)"): where the
-        // dragon's, the Itsumade's and the Gura fruit's blows land (their lightning's place, Haki or not), a side's ship there is struck
-        com.hexhaki.piece.ship.NpcShips.ruinousBlow(player, at, radius);
         try {
             if (!awakened(player)) {
                 return false;
@@ -265,8 +262,6 @@ public final class ConquerorAura {
      * dragon's) throws the Conqueror's lightning out of it, as wide as the blast, grounded on the ground under it. Visual only.
      */
     public static void exploded(ServerPlayer player, net.minecraft.server.level.ServerLevel level, Vec3 at, double radius) {
-        // 4.5.5: a fruit's blast strikes the sides' ships there (the owner: "devil fruit powers")
-        com.hexhaki.piece.ship.NpcShips.struck(level, at, (float) Math.max(2.0, Math.min(8.0, radius)), player, true, true);
         try {
             if (player == null || !awakened(player)) {
                 return;

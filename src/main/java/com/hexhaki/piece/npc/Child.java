@@ -31,7 +31,7 @@ import net.minecraft.world.level.Level;
  * with what it learned: whoever strikes them or it, a blow as hard as its fighting and its Haki ({@link ChildRules#damage}). Younger,
  * it runs from a blow. It never goes away when no one is near.
  */
-public class Child extends PathfinderMob implements com.hexhaki.piece.ship.Crew {
+public class Child extends PathfinderMob {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
     /** How old it is, in hundredths of a day (its size on every client). */
     static final EntityDataAccessor<Integer> GROWTH = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
@@ -242,12 +242,6 @@ public class Child extends PathfinderMob implements com.hexhaki.piece.ship.Crew 
     }
 
     /** Its parent who plays, if it can see them (in this world). */
-    /** 4.4.4: whom it follows now (ship/Crew). */
-    @Override
-    public net.minecraft.world.entity.Entity crewLeader() {
-        return this.following() && this.m_9236_() instanceof ServerLevel level ? this.parentSeen(level, level.m_46467_()) : null;
-    }
-
     public ServerPlayer parentSeen(ServerLevel level, long now) {
         String parent = this.parent();
         if (parent.isEmpty()) {
@@ -312,12 +306,6 @@ public class Child extends PathfinderMob implements com.hexhaki.piece.ship.Crew 
         this.talkWith = null;
         if (parent != null && this.following()) {
             double distance = Math.sqrt(parent.m_20280_(this));
-            if (this.m_20202_() instanceof com.hexhaki.piece.ship.ShipEntity && this.m_20202_() == parent.m_20202_()) {
-                return; // aboard with them: she carries it, ShipCrowd walks it after them
-            }
-            if (distance > ChildRules.CATCH_UP && com.hexhaki.piece.ship.ShipCrowd.boardBeside(parent, this)) {
-                return; // they are aboard a ship: it comes aboard beside them
-            }
             if (distance > ChildRules.CATCH_UP) {
                 this.m_6021_(parent.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 2.0, parent.m_20186_(),
                     parent.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 2.0);

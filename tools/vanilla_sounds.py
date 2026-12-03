@@ -178,23 +178,6 @@ KIBBLE = {
     "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("entity.villager.celebrate", 1.0, 1.0)],
 }
 
-# 4.4.0: a ship's blocks used at sea (ship/ShipEdit): the game's own sounds for its chests, barrels, doors, gates and levers
-SHIP = {
-    "piece.ship.chest": [("block.chest.open", 1.0, 1.0)],
-    "piece.ship.barrel": [("block.barrel.open", 1.0, 1.0)],
-    "piece.ship.ender": [("block.ender_chest.open", 1.0, 1.0)],
-    "piece.ship.door_open": [("block.wooden_door.open", 1.0, 1.0)],
-    "piece.ship.door_close": [("block.wooden_door.close", 1.0, 1.0)],
-    "piece.ship.trapdoor_open": [("block.wooden_trapdoor.open", 1.0, 1.0)],
-    "piece.ship.trapdoor_close": [("block.wooden_trapdoor.close", 1.0, 1.0)],
-    "piece.ship.gate_open": [("block.fence_gate.open", 1.0, 1.0)],
-    "piece.ship.gate_close": [("block.fence_gate.close", 1.0, 1.0)],
-    "piece.ship.lever": [("block.lever.click", 1.0, 1.0)],
-    # 4.4.3: a cannon's boom (the game's explosion, low and long), a shot into the sea
-    "piece.ship.cannon": [("entity.generic.explode", 1.0, 0.55), ("entity.firework_rocket.large_blast_far", 1.0, 0.5)],
-    "piece.ship.splash": [("entity.generic.splash", 1.0, 0.8), ("entity.player.splash.high_speed", 1.0, 0.7)],
-}
-
 ITSU = {
     "piece.itsu.crack": [("block.bone_block.break", 1.0, 0.6), ("block.bone_block.break", 1.0, 0.5)],
     # 3.9.7: the passive: it vanishes in black smoke and stands again ten blocks away
@@ -237,9 +220,9 @@ def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(SHIP.items()) + list(FORMS.items())):
+                         + list(FORMS.items())):
         old = data.get(name)
-        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE and name not in SHIP \
+        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE \
                 and name not in FORMS:
             raise SystemExit("not an event of ours: " + name)
         distance = None
@@ -249,7 +232,7 @@ def main():
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
                            distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 16 if name in SHIP else 32 if name in FORMS else None))
+                                       else 32 if name in FORMS else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

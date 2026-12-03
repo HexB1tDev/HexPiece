@@ -26,15 +26,15 @@ public final class PieceNetwork {
      * or on. 20 (3.6.0): C2SCreate carries the Haki colour, S2COpenCreation the colour page alone. 21 (3.8.2): the Conqueror's
      * clash, S2CConquerorClash (24), C2SConquerorTap (25). 22 (3.8.8): the guns, S2CGun (26), S2CGunShot (27), C2SGun (28).
      * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
-     * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 (4.3.8): the ships,
-     * S2CShipGrid (36), S2CShipState (37), C2SShip (38). 27 (4.3.9): S2CShipEvent (39), a ship docking. 28 (4.4.0): building at sea: C2SShipUse (40),
-     * S2CShipGrid carries how far her old cells moved. 29 (4.4.2): S2CShipState carries the wind and her sail. 30 (4.4.4): S2CShipGrid carries her grid's
-     * version, C2SShip GET_OFF. 31 (4.4.6): S2CConquerorClash the alignments. 32 (4.4.8): no Ryou colour on the start menu. 33 (4.4.9):
+     * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 to 30 (4.3.8 to 4.4.4): the old block-built ships' messages
+     * (36 to 40; gone in 4.9.5). 31 (4.4.6): S2CConquerorClash the alignments. 32 (4.4.8): no Ryou colour on the start menu. 33 (4.4.9):
      * the Conqueror's will: S2COpenWill (41), C2SWill (42), S2CConquerorClash carries the two wills. 34 (4.5.0): S2CHold (43), the
      * releaser held still; the release's storm drawn in waves (both sides draw it from its seed). 35 (4.5.2): S2CGull (44), the wanted
      * poster seagull; S2CProfile's renown seen by everyone (4.5.1). 36 (4.6.9): S2CLock (45), a knocked-down player locked. 37 (4.7.2): S2CBubble (46), an NPC's
-     * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. */
-    private static final String PROTOCOL = "38";
+     * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. 39 (4.9.5):
+     * the old block-built ships gone (36 to 40 never used again); the owner's fleet: S2CFleet (49), the ships' frames and who stands on
+     * them where; C2SFleetMove (50), a player's move on a ship in her frame; C2SFleet (51), boarding, the helm and the guns. */
+    private static final String PROTOCOL = "39";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -94,12 +94,6 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(34, S2CScene.class, S2CScene::encode, S2CScene::decode, S2CScene::handle);
         // 4.2.9: the wanted stars (server/WantedServer, client/WantedHud)
         CHANNEL.registerMessage(35, S2CWanted.class, S2CWanted::encode, S2CWanted::decode, S2CWanted::handle);
-        // 4.3.8: the ships (ship/ShipServer, client/ship/ShipClient)
-        CHANNEL.registerMessage(36, S2CShipGrid.class, S2CShipGrid::encode, S2CShipGrid::decode, S2CShipGrid::handle);
-        CHANNEL.registerMessage(37, S2CShipState.class, S2CShipState::encode, S2CShipState::decode, S2CShipState::handle);
-        CHANNEL.registerMessage(38, C2SShip.class, C2SShip::encode, C2SShip::decode, C2SShip::handle);
-        CHANNEL.registerMessage(39, S2CShipEvent.class, S2CShipEvent::encode, S2CShipEvent::decode, S2CShipEvent::handle);
-        CHANNEL.registerMessage(40, C2SShipUse.class, C2SShipUse::encode, C2SShipUse::decode, C2SShipUse::handle);
         // 4.4.9: the Conqueror's will's questions (server/WillServer, client/WillScreen)
         CHANNEL.registerMessage(41, S2COpenWill.class, S2COpenWill::encode, S2COpenWill::decode, S2COpenWill::handle);
         CHANNEL.registerMessage(42, C2SWill.class, C2SWill::encode, C2SWill::decode, C2SWill::handle);

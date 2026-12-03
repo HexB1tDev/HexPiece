@@ -302,9 +302,6 @@ public final class ConquerorRelease {
      * it hit (the original stunned them 1.5 seconds) for {@link ConquerorStun#TAP}.
      */
     public static void apply(ServerPlayer player, double radius, float power, ConquerorMode mode, boolean joy, boolean maxHold, boolean tapped) {
-        if (!tapped) {
-            com.hexhaki.piece.ship.NpcShips.released(player, radius, power); // 4.5.5: the sides' ships in it struck
-        }
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }

@@ -49,10 +49,6 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 4.4.0: a ship's blocks used at sea (Minecraft's sounds, tools/vanilla_sounds.py SHIP)
-        for (String name : com.hexhaki.piece.ship.ShipBlocks.SOUNDS) {
-            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
-        }
         // 4.2.4: the Lord of the Coast's (Minecraft's sounds, tools/vanilla_sounds.py LORD)
         for (String name : com.hexhaki.piece.lord.LordRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
