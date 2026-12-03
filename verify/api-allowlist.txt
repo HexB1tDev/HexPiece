@@ -523,3 +523,10 @@ M dev/kosmx/playerAnim/api/layered/IAnimation isActive ()Z   # [lib] same file, 
 M dev/kosmx/playerAnim/api/layered/IAnimation get3DTransform (Ljava/lang/String;Ldev/kosmx/playerAnim/api/TransformType;FLdev/kosmx/playerAnim/core/util/Vec3f;)Ldev/kosmx/playerAnim/core/util/Vec3f;   # [lib] same file, line 36: @NotNull Vec3f get3DTransform(String modelName, TransformType type, float tickDelta, Vec3f value0);
 M dev/kosmx/playerAnim/api/layered/IAnimation setupAnim (F)V   # [lib] same file, line 42: void setupAnim(float tickDelta); (getFirstPersonMode and getFirstPersonConfiguration are defaults, lines 50 and 59)
 M dev/kosmx/playerAnim/core/util/Vec3f <init> (FFF)V   # [lib] playerAnimator 1.20 coreLib core/util/Vec3f.java, line 10: public Vec3f(float x, float y, float z) (its own ZERO is new Vec3f(0f, 0f, 0f))
+
+# --- 4.9.0: the sides' ships as the world's blocks (their crews row ashore; a ship blown apart throws her blocks) -------------------
+C net/minecraft/world/entity/vehicle/Boat                                        # [srg] cah = intermediary class_1690 (yarn BoatEntity); joined.tsrg cah net/minecraft/src/C_1205_
+M net/minecraft/world/entity/vehicle/Boat <init> (Lnet/minecraft/world/level/Level;DDD)V   # [srg] joined.tsrg cah "<init> (Lcmm;DDD)V 38292" (cmm = Level); yarn BoatEntity(World world, double x, double y, double z)
+C net/minecraft/world/entity/item/FallingBlockEntity                             # [srg] bvg = intermediary class_1540 (yarn FallingBlockEntity); joined.tsrg bvg net/minecraft/src/C_975_
+M net/minecraft/world/entity/item/FallingBlockEntity m_201971_ (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/entity/item/FallingBlockEntity;   # [srg] fall: joined.tsrg bvg "a (Lcmm;Lgu;Ldcb;)Lbvg; m_201971_ 201971"; intermediary bvg a method_40005 (yarn spawnFromBlock)
+F net/minecraft/world/entity/item/FallingBlockEntity f_31943_ Z                  # [srg] dropItem: joined.tsrg bvg "c f_31943_ 31943"; intermediary bvg c field_7193 (yarn dropItem)

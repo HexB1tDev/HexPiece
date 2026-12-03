@@ -456,6 +456,28 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         return !(other instanceof Player player && player.m_7500_());
     }
 
+    /** 4.9.0: what its ship has it do (ship/NpcShips: her cannon, the boats ashore), or null: its own brain. */
+    public CrewOrders orders;
+    /** 4.9.0: aboard a side's ship lying as the world's blocks: its wandering kept within her (null: anywhere). */
+    public AABB keepWithin;
+
+    /** 4.9.0: {@code target} is its foe now (sent ashore against them by its ship). */
+    public void hunt(LivingEntity target) {
+        if (target != null && target.m_6084_()) {
+            this.foe = target;
+        }
+    }
+
+    /** 4.9.0: its own wandering toward (x, y, z), kept within {@link #keepWithin} (a ship's deck) when it has one. */
+    void wander(double x, double y, double z) {
+        AABB box = this.keepWithin;
+        if (box != null) {
+            x = Math.max(box.f_82288_ + 1.0, Math.min(box.f_82291_ - 1.0, x));
+            z = Math.max(box.f_82290_ + 1.0, Math.min(box.f_82293_ - 1.0, z));
+        }
+        this.m_21573_().m_26519_(x, y, z, 0.8);
+    }
+
     /** 4.6.5: true while something else drives this fighter this tick (its brain then rests): Shanks's Conqueror's Haki. */
     boolean paused(ServerLevel level, long now) {
         return false;
@@ -500,6 +522,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         }
         if (this.paused(level, now)) {
             return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
+        }
+        CrewOrders told = this.orders;
+        if (told != null && told.drive(this, level, now)) {
+            return; // 4.9.0: its ship has it at her cannon or on its way ashore
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             if (!this.foe.m_6084_() && this.foe.m_20280_(this) < 24.0 * 24.0) {
@@ -554,8 +580,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
                 this.nextWander = now + 80 + this.m_217043_().m_188503_(120);
                 double angle = this.m_217043_().m_188500_() * Math.PI * 2;
                 double reach = 4 + this.m_217043_().m_188500_() * 7;
-                this.m_21573_().m_26519_(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach,
-                    0.8);
+                this.wander(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach);
             }
             return;
         }
@@ -994,8 +1019,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
                 this.nextWander = now + 80 + this.m_217043_().m_188503_(120);
                 double angle = this.m_217043_().m_188500_() * Math.PI * 2;
                 double reach = 4 + this.m_217043_().m_188500_() * 7;
-                this.m_21573_().m_26519_(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach,
-                    0.8);
+                this.wander(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach);
             }
             return;
         }

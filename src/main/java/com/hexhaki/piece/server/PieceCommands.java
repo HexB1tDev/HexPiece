@@ -145,7 +145,7 @@ public final class PieceCommands {
     /** 4.5.7: {@code /hexpiece ship pirate|marine}: a side's ship on the deep sea near the player (ship/NpcShips.spawnNear). */
     static int ship(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
-        if (com.hexhaki.piece.ship.NpcShips.spawnNear(player, side) == null) {
+        if (!com.hexhaki.piece.ship.NpcShips.spawnNear(player, side)) {
             player.m_5661_(Component.m_237113_("No deep open sea within " + (int) com.hexhaki.piece.ship.NpcShips.TEST_FAR
                 + " blocks of you (in the Overworld): go further out to sea."), false);
             return 0;

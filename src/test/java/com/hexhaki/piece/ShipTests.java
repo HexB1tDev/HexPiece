@@ -91,7 +91,64 @@ public final class ShipTests {
         cannons();
         ramming();
         faces();
+        structures();
         Check.done("ShipTests");
+    }
+
+    /**
+     * 4.9.0 (the owner: "Ships will no longer spawn as entities, they will spawn as a structures ... If the ship structure is cut in half,
+     * takes major structural damage or whatever, the ship will either A) Explode ... B) Sink"): her grid laid in the world turned by
+     * quarters and found again; laid broadside to whoever is that way; done for under 60% of her blocks or cut in two; she never sails.
+     */
+    static void structures() {
+        for (int q = 0; q < 4; q++) {
+            com.hexhaki.piece.ship.ShipAssembly.Docked d = new com.hexhaki.piece.ship.ShipAssembly.Docked(java.util.List.of(), null, 100, 60, -40, q);
+            for (double[] p : new double[][] {{0.5, 5.0, 0.5}, {13.5, 5.0, 4.5}, {26.0, 1.0, 8.0}}) {
+                double[] w = d.world(p[0], p[1], p[2]);
+                double[] back = d.local(w[0], w[1], w[2]);
+                Check.near(back[0], p[0], 1.0E-9, "quarter " + q + ": her grid's x found again");
+                Check.near(back[1], p[1], 1.0E-9, "quarter " + q + ": her grid's y found again");
+                Check.near(back[2], p[2], 1.0E-9, "quarter " + q + ": her grid's z found again");
+            }
+            // her length (her grid's x) along the world's x for an even quarter, z for an odd one
+            double[] a = d.world(0.0, 0.0, 0.0);
+            double[] b = d.world(10.0, 0.0, 0.0);
+            Check.that((q % 2 == 0) == (Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2])), "quarter " + q + ": her length lies as it should");
+        }
+        // laid broadside: whoever is off along the world's x has her length across them (along z), and the other way round
+        Check.that(com.hexhaki.piece.ship.NpcShips.broadside(30.0, 4.0) % 2 == 1 && com.hexhaki.piece.ship.NpcShips.broadside(-3.0, 40.0) % 2 == 0,
+            "laid broadside to the one she is laid near (her cannons, over her sides, bear on them)");
+        // cut in two: a hull 30 long, 3 wide, 3 high, its middle slice gone: two pieces
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (int x = 0; x < 30; x++) {
+            for (int y = 0; y < 3; y++) {
+                for (int z = 0; z < 3; z++) {
+                    if (x != 15) {
+                        cells.add(new int[] {x, y, z});
+                    }
+                }
+            }
+        }
+        java.util.List<int[]> pieces = com.hexhaki.piece.ship.WreckRules.pieces(cells.toArray(new int[0][]));
+        Check.that(pieces.size() == 2 && pieces.get(0).length == 135 && pieces.get(1).length == 126, "a hull cut through its middle: two pieces");
+        int hull = 270;
+        Check.that(com.hexhaki.piece.ship.WreckRules.done(cells.size(), hull, pieces.get(1).length), "cut in two: she is done for");
+        Check.that(!com.hexhaki.piece.ship.WreckRules.done(hull - 20, hull, 4), "a few blocks shot off: she floats on");
+        Check.that(com.hexhaki.piece.ship.WreckRules.done((int) (hull * 0.55), hull, 0), "under 60% of her blocks: she is done for");
+        Check.that(!com.hexhaki.piece.ship.WreckRules.done((int) (hull * 0.7), hull, (int) (hull * 0.1)), "a mast shot away (a tenth of her): she floats on");
+        java.util.List<int[]> whole = com.hexhaki.piece.ship.WreckRules.pieces(new int[][] {{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {5, 5, 5}});
+        Check.that(whole.size() == 2 && whole.get(0).length == 3, "blocks joined face to face are one piece; one apart is another");
+        // she never sails: her helm turns nothing, and she never weighs anchor
+        try {
+            String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/ship/NpcShips.java"));
+            int helm = src.indexOf("public static boolean helmUsed(");
+            Check.that(helm > 0 && !src.substring(helm, src.indexOf("\n    }\n", helm)).contains("weigh("), "her helm weighs no anchor");
+            Check.that(src.contains("if (n.sinking >= 0 || n.ship == null) {\n            return; // 4.9.0"), "laid as the world's blocks she never weighs anchor");
+            Check.that(src.contains("ShipAssembly.Docked docked = ShipAssembly.dockAt(ship, null); // never added to the world: only laid"),
+                "she spawns laid as the world's blocks, never as a ship sailing");
+        } catch (java.io.IOException e) {
+            Check.that(false, "NpcShips.java read");
+        }
     }
 
     /** The frame: to the world and back is the same point, for any turn. */

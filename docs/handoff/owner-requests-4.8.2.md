@@ -284,3 +284,31 @@ less spherical, more canonical, sort of."
 
 "its kinda hard to aim with swords and maces, can we adapt the camera to the M2 moves?"
 (Done in 4.8.9: client/sword/SwordCamera's M2 aim, behind and over the head, and the sight in the middle.)
+
+## 24. Ships as structures (verbatim)
+
+"now:
+Ships will no longer spawn as entities, they will spawn as a structures, but theres a catch, it will spawn with the same NPCS but when
+Npcs spot enemies on the coast (If the cannons are lined up they'll go up to it and fire).
+
+if the cannons cannot hit, they'll each jump in the water, and instantly spawn a small minecraft boat and head to shore.
+
+If the ship structure is cut in half, takes major structural damage or whatever, the ship will either A) Explode (if shot by like a
+dragon, itsumade, Gura gura no mi (Really destructive things).
+
+B) Sink  to the bottom of the sea floor (turns into debris at the bottom of the sea) if cut or has substancial damage.
+
+point is, this all will serve for quests."
+Asked where they come from, the owner chose (the question's option, verbatim): "Near players, removed when far": "As ships work now:
+they appear around players and are removed when nobody has been near for a while (nothing piles up), only now as real blocks. Less
+suited to quests, since a ship doesn't stay where it was."
+
+## 25. The Phoenix's wings untransformed, again (verbatim)
+
+"Tori Tori No mi's wings in untransformed state still feel like paper sheets with horrible animation the flapping is attrocious."
+(Sent during the ship structures (section 24); then "Tente novamente" ("try again") after the session restarted.)
+
+## 26. The sea beasts (verbatim)
+
+"the sea beasts hitbox have to be the size of the entire body, also they are not flashing red when hit, which keeps the player
+guessing..."

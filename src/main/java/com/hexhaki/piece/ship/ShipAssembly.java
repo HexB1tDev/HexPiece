@@ -302,8 +302,34 @@ public final class ShipAssembly {
         return dockAt(ship, player) != null;
     }
 
-    /** 4.6.1: where a docked ship's blocks went (each a world place) and her helm's place (null if she had none). */
-    public record Docked(List<BlockPos> places, BlockPos helm) {
+    /**
+     * 4.6.1: where a docked ship's blocks went (each a world place) and her helm's place (null if she had none). 4.9.0: and how her grid
+     * lies in the world (its corner (bx, by, bz), turned {@code quarter} quarters), to find a place of hers ({@link #world}, {@link #local}).
+     */
+    public record Docked(List<BlockPos> places, BlockPos helm, int bx, int by, int bz, int quarter) {
+        double cos() {
+            return Math.round(Math.cos(this.quarter * Math.PI / 2.0));
+        }
+
+        double sin() {
+            return Math.round(Math.sin(this.quarter * Math.PI / 2.0));
+        }
+
+        /** The world's point at her grid's (lx, ly, lz) (cells' units, from her grid's corner), as dockAt laid her. */
+        public double[] world(double lx, double ly, double lz) {
+            double c = cos();
+            double s = sin();
+            return new double[] {this.bx + lx * c + lz * s, this.by + ly, this.bz - lx * s + lz * c};
+        }
+
+        /** Her grid's (lx, ly, lz) at the world's point (wx, wy, wz): {@link #world}'s inverse. */
+        public double[] local(double wx, double wy, double wz) {
+            double c = cos();
+            double s = sin();
+            double dx = wx - this.bx;
+            double dz = wz - this.bz;
+            return new double[] {dx * c - dz * s, wy - this.by, dx * s + dz * c};
+        }
     }
 
     /** As dock(), returning where her blocks went (null: no room, and nothing changed); {@code player} may be null (told nothing). */
@@ -393,7 +419,7 @@ public final class ShipAssembly {
         }
         ship.m_146870_();
         tell(player, "The ship is docked: her blocks are back in the world.");
-        return new Docked(places, helmAt);
+        return new Docked(places, helmAt, bx, by, bz, quarter);
     }
 
     /**

@@ -1280,8 +1280,32 @@ AIM_BACK 3.8 behind, the move's line straight up the middle of the view to its c
 person for it even from the saya; back to the shoulder after. client/gun/GunSight draws the gun's sight in the middle while it is
 aimed (the game draws no crosshair in third person). Rendered (shoulder against aim, the iai and the mace's slam held). SwordTests.aim.
 
-OPEN (in order): sections 18 to 22 of owner-requests-4.8.2.md are done (4.8.3 to 4.8.7), 17 (4.8.8) and 23 (4.8.9): the owner's word
-on all of them (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+DONE, 4.9.0 (owner section 24, ships as structures; the owner chose "Near players, removed when far"): NpcShips.spawn builds the plan as a
+ShipEntity never added to the world, settles it, squares it to a quarter and ShipAssembly.dockAt lays it as the world's blocks (Docked now
+carries bx/by/bz/quarter: world() and local()); the crew stand on her deck (not riders; SeaFighter.keepWithin keeps their wandering on her;
+SeaFighter.orders, npc/CrewOrders, lets the ship drive one: its brain rests while drive() returns true). She never sails: phases() returns,
+helmUsed() swallows, /hexpiece ship anchor|sail says so; /hexpiece ship pirate|marine lays her broadside (NpcShips.broadside). ship/ShipCrew
+(every 20 ticks, a player near): target() (SPOT 80: enemy players, her striker, enemy SeaFighters; an enemy ship within FIRE_RANGE);
+bestGun() (barrel's swing, NpcShips.lay reaches, a ClipContext line from the muzzle clear of land) -> a Gunner (nearest free crew)
+walks behind its breech (stand()), lays it AIM 15 ticks, fires NpcShips.fireGun (Cannons.fromWorld, shooter him) every SHOT_LEAST..MOST;
+none can hit and the target stands on land -> every free crew member Ashore: staggered LEAP_GAP, a ShipDuel.leap over her side OUTBOARD
+3.5 into the sea, a vanilla Boat (new Boat(level, x, y, z), proven) under them, rowed at BOAT_SPEED 0.3 (velocity and yaw set each tick)
+until aground (horizontalCollision, no sea ahead, LAND_NEAR, ROW_MOST), then out with a hop and hunt(target); beached boats gone after
+BOAT_KEPT. ship/WreckRules (pure): pieces() (face-joined), done() (< INTEGRITY 0.6 of her plan, or a second piece >= CUT 0.15).
+NpcShips.mooredIntegrity -> ShipWreck: ruinedAt within RUIN_WINDOW 100 (struck(..., fruit) from ConquerorAura.exploded, and
+NpcShips.ruinousBlow from ConquerorAura.mixed: the Uo, Itsu and Gura fruits' blows) -> explode(): BURSTS 5 along her length BURST_GAP
+apart (level explosion NONE for fire, sound and blows; her blocks within BURST_REACH torn, THROWN as FallingBlockEntity.fall debris,
+proven), the last one all of her (DROPPED fall) and the striker's ConquerorAura.exploded; else sink(): each piece >= SPLINTER (at most
+3) ShipAssembly.launched and sunk (sinkTick: down, pitch = list to a side LIST_MOST 0.5, roll = bow down TRIM_MOST 0.15), on the floor
+(floor(), lowest()) settle(): her grid voxelised as she lies onto the floor (TORN_SAILS / BROKEN lost, sails kept only by a mast,
+STREW about her, laid only into water, air or sea plants, waterlogged where it can be), her drowned crew gone. Wrecks stay; a wrecked
+record keeps her crew ashore until no one is near. struck() on a laid ship tears her blocks (ShipWreck.breakAt). Rendered:
+tools/preview/WreckShots (docs/images/ship-wrecks-4.9.0.png, JUDGED: loose sail squares floated, now only tatters by the masts).
+ShipTests.structures. NOT seen in game: the gunner's walk, the boats' rowing and landing, the explosions and sinking.
+
+OPEN (in order): section 25 (the Phoenix's untransformed wings: "still feel like paper sheets with horrible animation the flapping is
+attrocious"); the sea beasts (the owner, during 4.9.0: "the sea beasts hitbox have to be the size of the entire body, also they are not
+flashing red when hit, which keeps the player guessing"); then the owner's word on sections 17 to 24 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
