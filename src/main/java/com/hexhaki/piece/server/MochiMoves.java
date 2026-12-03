@@ -1726,6 +1726,7 @@ public final class MochiMoves {
             double gz = a1[2] + a1[5] * a1[6] - (a0[2] + a0[5] * a0[6]);
             int n = Math.max(1, Math.min(10, (int) Math.ceil(Math.sqrt(gx * gx + gy * gy + gz * gz) / Math.max(0.5, radius))));
             double[] a = new double[8];
+            int ballTorn = 0;
             for (int i = 1; i <= n; i++) {
                 double ti = t - 1.0 + i / (double) n;
                 if (ti < MochiDraw.BUZZ_HIT) {
@@ -1733,7 +1734,15 @@ public final class MochiMoves {
                 }
                 MochiDraw.buzzArm(ti, this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_, this.yaw0, a, turns);
                 Vec3 c = new Vec3(a[0] + a[3] * a[6], a[1] + a[4] * a[6], a[2] + a[5] * a[6]);
-                smashBall(this.level, this.owner, this.feet, c, MochiDraw.buzzBall(ti) * 0.95, shown);
+                ballTorn += smashBall(this.level, this.owner, this.feet, c, MochiDraw.buzzBall(ti) * 0.95, shown);
+            }
+            // 4.8.7 (the owner: "whenever it's crashing into blocks, like it's breaking blocks while it's spinning, the entity is not taking
+            // damage"): the ones stuck on the ball's leading face are driven through every block it smashes (the ball tore out the
+            // blocks before their own boxes reached them, so those alone hardly ever counted): each block it smashes hurts them all
+            if (ballTorn > 0) {
+                for (LivingEntity body : this.caught) {
+                    this.owed.merge(body.m_19879_(), ballTorn * BUZZ_BALL_BLOCK_HURT, Float::sum);
+                }
             }
             // the bodies stuck on it: the blocks in their way burst, each one hurting them
             Scars scars = Scars.of(this.level);
@@ -1753,7 +1762,7 @@ public final class MochiMoves {
                     this.owed.merge(body.m_19879_(), torn * BUZZ_BLOCK_HURT, Float::sum);
                 }
             }
-            if (((long) t) % 4 == 0 && !this.owed.isEmpty()) {
+            if (((long) t) % BUZZ_BLOCK_EVERY == 0 && !this.owed.isEmpty()) {
                 for (LivingEntity body : this.caught) {
                     Float due = this.owed.remove(body.m_19879_());
                     if (due != null && body.m_6084_()) {
@@ -1800,11 +1809,17 @@ public final class MochiMoves {
                     }
                 }
             }
+            if (this.scorch && t >= MochiDraw.BUZZ_HIT && !this.slammed && ((long) t) % SCORCH_CRACKLE == 0 && ConquerorAura.conqueror(this.owner)) {
+                // 4.8.7 (the owner: "there's no conquerors [Haki] lightning in the awakening state"): the Conqueror's lightning crackling
+                // off the burning ball as it whirls (with the Conqueror's Haki)
+                ConquerorAura.bolts(this.owner, ball, MochiDraw.buzzBall(t) + 1.5, 3, -1.0, 1.0);
+            }
             if (t >= MochiDraw.BUZZ_HIT && !this.slammed) {
                 double[] at = new double[3];
                 for (int k = 0; k < this.caught.size(); k++) {
                     LivingEntity body = this.caught.get(k);
-                    MochiDraw.buzzStuck(t, k, this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_, this.yaw0, at, turns);
+                    MochiDraw.buzzStuck(t, k, this.feet.f_82479_, this.feet.f_82480_, this.feet.f_82481_, this.yaw0, at, turns,
+                        this.scorch ? MochiDraw.LEAN_GIRTH : 1.0);
                     body.m_20256_(Vec3.f_82478_);
                     body.f_19864_ = true;
                     body.f_19789_ = 0.0F;
@@ -1819,20 +1834,34 @@ public final class MochiMoves {
                 double[] at = new double[3];
                 for (int k = 0; k < this.caught.size(); k++) {
                     LivingEntity body = this.caught.get(k);
-                    MochiDraw.buzzStuck(t, k, this.feet.f_82479_, ground.f_82480_, this.feet.f_82481_, this.yaw0, at, turns);
+                    MochiDraw.buzzStuck(t, k, this.feet.f_82479_, ground.f_82480_, this.feet.f_82481_, this.yaw0, at, turns,
+                        this.scorch ? MochiDraw.LEAN_GIRTH : 1.0);
                     body.m_6021_(at[0], ground.f_82480_, at[2]);
                     hit(this.owner, body, this.scorch ? SCORCH_SLAM_HURT : BUZZ_SLAM_HURT, new Vec3(0, -0.6, 0));
                     HakiFalls.knockDown(this.level, body, 60, false);
                 }
                 Craters.open(this.level, this.owner, ground.m_82520_(0, -0.8, 0), this.scorch ? SCORCH_CRATER : 4.0);
                 if (this.scorch) {
-                    // the reference's "larger AOE than its predecessor": a burning blast round the slam (its own lightning: UoMoves.explode)
-                    UoMoves.explode(this.owner, this.level, ground.m_82520_(0, 0.6, 0), new Vec3(0, 1, 0), SCORCH_CRATER + 1.0, 8.0F, 5, 1.2);
+                    // the reference's "larger AOE than its predecessor": a burning blast round the slam (its own lightning: UoMoves.explode).
+                    // 4.8.7 (the owner: "the awakening state should make a pretty substantial fucking explosion compared to the normal
+                    // one. And it should be a big, like, another, like, explosion sound when it lands. And the ground should also shake a
+                    // lot, and I mean a lot"): a great blast (SCORCH_BLAST blocks round, drawn by the client as Grilled Mochi's explosion
+                    // at its size), the Conqueror's lightning out of it and up into the sky (with the Conqueror's Haki), two booms, the
+                    // ground shaking hard far round
+                    UoMoves.explode(this.owner, this.level, ground.m_82520_(0, 0.6, 0), new Vec3(0, 1, 0), SCORCH_BLAST, SCORCH_BLAST_HURT, 6, 2.0);
+                    if (ConquerorAura.conqueror(this.owner)) {
+                        ConquerorAura.bolts(this.owner, ground.m_82520_(0, 1.0, 0), SCORCH_BLAST * 0.8, 14, -0.8, 1.5);
+                        ConquerorAura.sky(this.owner, ground, 6, 1.6);
+                    }
+                    com.hexhaki.piece.PieceSounds.playAt(this.owner, ground.f_82479_, ground.f_82480_ + 1.0, ground.f_82481_, "piece.uo.explode", 4.0F, 0.7F);
+                    sound(this.owner, ground, MochiSounds.BOOM, 3.0F, 0.6F);
+                    Impact.quake(this.level, ground, SCORCH_QUAKE_FAR, SCORCH_QUAKE, SCORCH_QUAKE_TICKS);
                 } else {
                     // POINT ONE: the slam's explosion throws the Conqueror's lightning out of it
                     ConquerorAura.exploded(this.owner, this.level, ground.m_82520_(0, 0.6, 0), 4.5);
+                    sound(this.owner, ground, MochiSounds.BOOM, 1.8F, 0.8F);
+                    Impact.quake(this.level, ground, 28.0, 1.0F, 16);
                 }
-                Impact.quake(this.level, ground, 24.0, 0.8F, 14);
                 sound(this.owner, ground, MochiSounds.SLAM, 2.0F, 0.7F);
             }
             return false;
@@ -1849,6 +1878,19 @@ public final class MochiMoves {
      */
     static final float BUZZ_BLOCK_HURT = 1.0F;
     static final float BUZZ_BLOCK_HURT_MOST = 5.0F;
+    /** 4.8.7: what each block the ball smashes does to every one stuck on it, and how often it is paid (ticks). */
+    static final float BUZZ_BALL_BLOCK_HURT = 0.5F;
+    static final int BUZZ_BLOCK_EVERY = 3;
+    /**
+     * 4.8.7: Scorching Buzz Cut's slam: its blast's reach (blocks: was the crater's 8.5) and hurt at its heart (was 8), its quake (how far,
+     * how hard: the hardest in the mod, every other at most 1.4; how long), the lightning off the ball as it whirls every this many ticks.
+     */
+    static final double SCORCH_BLAST = 13.0;
+    static final float SCORCH_BLAST_HURT = 16.0F;
+    static final double SCORCH_QUAKE_FAR = 48.0;
+    static final float SCORCH_QUAKE = 2.6F;
+    static final int SCORCH_QUAKE_TICKS = 40;
+    static final int SCORCH_CRACKLE = 5;
 
     // (Whirl's own; here so the whirl's class keeps to its beats)
     static int smashBall(ServerLevel level, ServerPlayer owner, Vec3 feet, Vec3 c, double radius, int[] shown) {

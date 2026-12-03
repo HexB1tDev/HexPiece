@@ -1243,6 +1243,25 @@ public final class HudTests {
             double[] at = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(t, 0, 0, 0, 0, 0.0, new double[3]);
             Check.that(at[1] > 0.5, "Buzz Cut: the one caught is carried off the ground on the ball as it whirls, at " + t);
         }
+        // 4.8.7 (the owner: "the entity is not being stuck in front of the mace. It's being stuck behind it"): round the whole whirl the
+        // one caught is on the ball's leading face (the way the ball goes), never its trailing one
+        double[] next = new double[8];
+        for (double t = com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT + 1; t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL - 1; t += 1.0) {
+            com.hexhaki.piece.mochi.MochiDraw.buzzArm(t, 0, 0, 0, 0.0, arm);
+            com.hexhaki.piece.mochi.MochiDraw.buzzArm(t + 0.3, 0, 0, 0, 0.0, next);
+            double cx = arm[0] + arm[3] * arm[6];
+            double cy = arm[1] + arm[4] * arm[6];
+            double cz = arm[2] + arm[5] * arm[6];
+            double vx = next[0] + next[3] * next[6] - cx;
+            double vy = next[1] + next[4] * next[6] - cy;
+            double vz = next[2] + next[5] * next[6] - cz;
+            double[] at = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(t, 0, 0, 0, 0, 0.0, new double[3]);
+            double dx = at[0] - cx;
+            double dy = at[1] + 0.9 - cy;
+            double dz = at[2] - cz;
+            double lead = (dx * vx + dy * vy + dz * vz) / Math.max(1.0E-9, Math.sqrt(dx * dx + dy * dy + dz * dz) * Math.sqrt(vx * vx + vy * vy + vz * vz));
+            Check.that(lead > 0.9, "Buzz Cut: the one caught leads the ball round the whirl (in front, not behind), at " + t + " (" + lead + ")");
+        }
         Check.that(Math.abs(com.hexhaki.piece.mochi.MochiDraw.buzzTurn(com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL)
             - 2 * Math.PI * com.hexhaki.piece.mochi.MochiDraw.BUZZ_TURNS) < 1.0E-9 && com.hexhaki.piece.mochi.MochiDraw.BUZZ_TURNS >= 3.0,
             "Buzz Cut: whirled round whole turns, ending facing the way it began");

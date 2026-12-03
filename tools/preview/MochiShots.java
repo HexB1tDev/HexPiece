@@ -417,10 +417,10 @@ public final class MochiShots {
                     com.hexhaki.piece.mochi.MochiDraw.buzzBodyYaw(t, 0.0F, turns), 0.0, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3], arm[4], arm[5],
                     com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), t, turns);
                 if (armOut) com.hexhaki.piece.mochi.MochiDraw.buzzMace(sink, arm[0] - ex, arm[1] - ey, arm[2] - ez, arm[3], arm[4], arm[5], arm[6],
-                    com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), bend[0], bend[1], bend[2], bend[3], t, 7);
+                    com.hexhaki.piece.mochi.MochiDraw.buzzSwell(t), bend[0], bend[1], bend[2], bend[3], t, 7, scorch);
                 if (scorch && armOut) {
                     com.hexhaki.piece.mochi.MochiV2.scorchBall(sink, arm[0] + arm[3] * arm[6] - ex, arm[1] + arm[4] * arm[6] - ey, arm[2] + arm[5] * arm[6] - ez,
-                        com.hexhaki.piece.mochi.MochiDraw.buzzBall(t), t, 7);
+                        com.hexhaki.piece.mochi.MochiDraw.buzzBall(t) * com.hexhaki.piece.mochi.MochiDraw.LEAN_GIRTH, t, 7);
                 }
                 if (scorch) {
                     double col = com.hexhaki.piece.mochi.MochiV2.scorchColumnAlpha(t);
@@ -431,7 +431,8 @@ public final class MochiShots {
                 double by = 0;
                 double bz = 10.5;
                 if (t >= com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT) {
-                    double[] st = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(t, 0, 0, 0, rolled, 0.0, new double[3], turns);
+                    double[] st = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(t, 0, 0, 0, rolled, 0.0, new double[3], turns,
+                        scorch ? com.hexhaki.piece.mochi.MochiDraw.LEAN_GIRTH : 1.0);
                     bx = st[0];
                     by = st[1];
                     bz = st[2];

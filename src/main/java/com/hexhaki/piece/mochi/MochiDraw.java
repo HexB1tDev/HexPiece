@@ -2129,6 +2129,8 @@ public final class MochiDraw {
     static final double WHIRL_POWER = 2.4;
     /** How much bigger Scorching Buzz Cut's crater is than Buzz Cut's (every piece of it scaled about its middle). */
     public static final double SCORCH_CRATER_SCALE = 1.9;
+    /** 4.8.7: Scorching Buzz Cut's slam's explosion (Grilled Mochi's, {@link #boom}) this big: about its blast's 13 blocks round. */
+    public static final double SCORCH_BOOM_SIZE = 11.0;
     public static final double BUZZ_REACH = 3.4;
     /** 3.6.8 (the owner: "with the more it spins the wider it should get ... I just want the thing to be wider"): 6.5 before. */
     public static final double BUZZ_REACH_MOST = 14.0;
@@ -2237,6 +2239,14 @@ public final class MochiDraw {
 
     /** As {@link #buzzStuck(double, int, double, double, double, double, double[])}, whirled round {@code turns} times. */
     public static double[] buzzStuck(double t, int k, double fx, double fy, double fz, double yaw0, double[] out, double turns) {
+        return buzzStuck(t, k, fx, fy, fz, yaw0, out, turns, 1.0);
+    }
+
+    /**
+     * As above, the head {@code girth} as thick as the round ball across (4.8.7: Scorching's lean head, {@link #LEAN_GIRTH}): the one
+     * caught pressed on its side as close as on the ball's.
+     */
+    public static double[] buzzStuck(double t, int k, double fx, double fy, double fz, double yaw0, double[] out, double turns, double girth) {
         // 4.8.2 (the owner: "They're being dragged on top of the massive mace instead of being like along with it ... They should be in
         // front of the hammer at all times, like as if they're stuck to it ... in the face they got caught on"): pressed onto the ball's
         // leading face, the side it is driven toward: round the whirl the way it turns, over the raise and the slam the way it comes
@@ -2247,10 +2257,12 @@ public final class MochiDraw {
         double cx = arm[0] + arm[3] * arm[6];
         double cy = arm[1] + arm[4] * arm[6];
         double cz = arm[2] + arm[5] * arm[6];
-        // round the whirl: level, square to the arm, the way the turn drives it (counter-clockwise seen from above)
+        // round the whirl: level, square to the arm, the way the turn drives it. 4.8.7 (the owner: "the entity is not being stuck in
+        // front of the mace. It's being stuck behind it"): this had the sign the wrong way round (the whirl turns the yaw down, so the
+        // ball goes the way (arm z, -arm x)): the body sat on the trailing face the whole whirl
         double hl = Math.max(1.0E-6, Math.hypot(arm[3], arm[5]));
-        double wx = -arm[5] / hl;
-        double wz = arm[3] / hl;
+        double wx = arm[5] / hl;
+        double wz = -arm[3] / hl;
         double wy = 0.0;
         // over the raise and the slam: square to the arm, down the way the arm swings down
         double lift = buzzLift(tt);
@@ -2271,7 +2283,7 @@ public final class MochiDraw {
         double ay = arm[4];
         double az = arm[5];
         // the body's middle just off the face (half a body's width), its feet a body's half height under that
-        double off = ball + 0.35;
+        double off = ball * girth + 0.35;
         double mx = cx + lx * off + ax * along;
         double my = cy + ly * off + ay * along;
         double mz = cz + lz * off + az * along;
@@ -2696,6 +2708,16 @@ public final class MochiDraw {
      */
     public static void buzzMace(FireMesh.Sink sink, double sx, double sy, double sz, double dx, double dy, double dz, double reach, double swell,
                                 double bx, double by, double bz, double bow, double age, int seed) {
+        buzzMace(sink, sx, sy, sz, dx, dy, dz, reach, swell, bx, by, bz, bow, age, seed, false);
+    }
+
+    /**
+     * As above; {@code lean}: 4.8.7 (the owner, of the awakened Buzz Cut: "The mace should be leaner and less bulky in the awakening
+     * state. Should be like more, you know, just less spherical, more [conical]"): its head a long spiked cone along the arm (narrow where
+     * the band meets it, widest a third of the way, tapering to a point: {@link #leanHead}) in place of the great round ball.
+     */
+    public static void buzzMace(FireMesh.Sink sink, double sx, double sy, double sz, double dx, double dy, double dz, double reach, double swell,
+                                double bx, double by, double bz, double bow, double age, int seed, boolean lean) {
         if (reach < 0.1) {
             return;
         }
@@ -2730,6 +2752,10 @@ public final class MochiDraw {
             return;
         }
         ball *= smooth((swell - 0.1) / 0.4);
+        if (lean) {
+            leanHead(sink, cx, cy, cz, dx, dy, dz, ball, swell, age, seed);
+            return;
+        }
         MochiArt.ball(sink, cx, cy, cz, ball, dx, dy, dz, 1.0, 0.04, age, seed, MochiArt.HAKI_CRIMSON);
         for (int k = 0; k < SPIKES.length / 3; k++) {
             double ox = SPIKES[k * 3];
@@ -2747,6 +2773,70 @@ public final class MochiDraw {
             double oy = up / ul;
             double oz = Math.sin(a) / ul;
             FireMesh.streak(sink, cx + ox * ball * 1.02, cy + oy * ball * 1.02, cz + oz * ball * 1.02, -oz, 0, ox, 0.5 * ball, 0.04, 0xFF1E2E, 0.85 * swell);
+        }
+    }
+
+    /** 4.8.7: the lean head's girth (of the round ball's radius), how far it starts behind the ball's middle and reaches past it. */
+    public static final double LEAN_GIRTH = 0.62;
+    static final double LEAN_BACK = 0.7;
+    static final double LEAN_TIP = 2.1;
+
+    /**
+     * 4.8.7: Scorching Buzz Cut's head: a long cone of glossy Haki black lit crimson along the arm (d) round the ball's middle (cx, cy,
+     * cz), {@code ball} the round ball's radius: narrow where the band runs in, swelling to {@link #LEAN_GIRTH} a third of the way along,
+     * then tapering straight to a point {@link #LEAN_TIP} balls past the middle; three rings of spikes jutting out square to it, a spike
+     * on its point; crimson Haki flickering over it.
+     */
+    static void leanHead(FireMesh.Sink sink, double cx, double cy, double cz, double dx, double dy, double dz, double ball, double swell, double age,
+                         int seed) {
+        double from = -LEAN_BACK * ball;
+        double to = LEAN_TIP * ball;
+        MochiArt.tubeBegin();
+        int n = 10;
+        for (int k = 0; k <= n; k++) {
+            double t = k / (double) n;
+            double along = from + (to - from) * t;
+            double shape = t < 0.32 ? 0.38 + 0.62 * smooth(t / 0.32) : 1.0 - (t - 0.32) / 0.68;
+            double r = ball * LEAN_GIRTH * Math.max(0.0, shape) * (k == n ? 0.0 : 1.0);
+            MochiArt.tubePoint(cx + dx * along, cy + dy * along, cz + dz * along, r);
+        }
+        MochiArt.tube(sink, 12, MochiArt.HAKI_CRIMSON, 0.0, 0.0);
+        double[] wb = new double[6];
+        FireMesh.basis(dx, dy, dz, wb);
+        double[] rings = {0.22, 0.42, 0.62};
+        for (int ring = 0; ring < rings.length; ring++) {
+            double t = rings[ring];
+            double along = from + (to - from) * t;
+            double shape = t < 0.32 ? 0.38 + 0.62 * smooth(t / 0.32) : 1.0 - (t - 0.32) / 0.68;
+            double r = ball * LEAN_GIRTH * shape;
+            int spikes = 6;
+            for (int k = 0; k < spikes; k++) {
+                double a = 2 * Math.PI * (k + 0.5 * ring) / spikes;
+                double ox = Math.cos(a) * wb[0] + Math.sin(a) * wb[3];
+                double oy = Math.cos(a) * wb[1] + Math.sin(a) * wb[4];
+                double oz = Math.cos(a) * wb[2] + Math.sin(a) * wb[5];
+                double bx = cx + dx * along + ox * r * 0.85;
+                double by = cy + dy * along + oy * r * 0.85;
+                double bz = cz + dz * along + oz * r * 0.85;
+                double len = ball * (0.55 - 0.1 * ring);
+                // each spike swept a little back along the head (toward the band), as a mace's are
+                MochiArt.cone(sink, bx, by, bz, bx + (ox - dx * 0.25) * len, by + (oy - dy * 0.25) * len, bz + (oz - dz * 0.25) * len, ball * 0.13,
+                    MochiArt.HAKI_CRIMSON);
+            }
+        }
+        MochiArt.cone(sink, cx + dx * (to - 0.3 * ball), cy + dy * (to - 0.3 * ball), cz + dz * (to - 0.3 * ball), cx + dx * (to + 0.5 * ball),
+            cy + dy * (to + 0.5 * ball), cz + dz * (to + 0.5 * ball), ball * 0.12, MochiArt.HAKI_CRIMSON);
+        for (int k = 0; k < 5; k++) {
+            double t = FireMesh.rand(seed + (int) age, k + 20);
+            double along = from + (to - from) * t;
+            double shape = t < 0.32 ? 0.38 + 0.62 * smooth(t / 0.32) : 1.0 - (t - 0.32) / 0.68;
+            double a = 2 * Math.PI * FireMesh.rand(seed + (int) age, k + 30);
+            double ox = Math.cos(a) * wb[0] + Math.sin(a) * wb[3];
+            double oy = Math.cos(a) * wb[1] + Math.sin(a) * wb[4];
+            double oz = Math.cos(a) * wb[2] + Math.sin(a) * wb[5];
+            double r = ball * LEAN_GIRTH * shape * 1.04;
+            FireMesh.streak(sink, cx + dx * along + ox * r, cy + dy * along + oy * r, cz + dz * along + oz * r, dx, dy, dz, 0.6 * ball, 0.04, 0xFF1E2E,
+                0.85 * swell);
         }
     }
 

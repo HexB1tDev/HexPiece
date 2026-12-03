@@ -1564,11 +1564,12 @@ public final class MochiFx {
                 double[] bend = MochiDraw.buzzBend(t, b.yaw0, BUZZ_BEND, b.turns());
                 MochiDraw.buzzUpperArm(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, MochiDraw.buzzBodyYaw(t, b.yaw0, b.turns()), b.yaw0,
                     arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], MochiDraw.buzzSwell(t), t, b.turns());
+                // 4.8.7: Scorching's head a lean spiked cone (MochiDraw.leanHead)
                 MochiDraw.buzzMace(SINK, arm[0] - cx, arm[1] - cy, arm[2] - cz, arm[3], arm[4], arm[5], arm[6], MochiDraw.buzzSwell(t), bend[0],
-                    bend[1], bend[2], bend[3], t, b.seed);
+                    bend[1], bend[2], bend[3], t, b.seed, b.scorch);
                 if (b.scorch) {
                     com.hexhaki.piece.mochi.MochiV2.scorchBall(SINK, arm[0] + arm[3] * arm[6] - cx, arm[1] + arm[4] * arm[6] - cy,
-                        arm[2] + arm[5] * arm[6] - cz, MochiDraw.buzzBall(t), t, b.seed);
+                        arm[2] + arm[5] * arm[6] - cz, MochiDraw.buzzBall(t) * MochiDraw.LEAN_GIRTH, t, b.seed);
                     com.hexhaki.piece.mochi.MochiV2.scorchColumn(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, 6.5,
                         com.hexhaki.piece.mochi.MochiV2.scorchColumnAlpha(t), t, b.seed + 13);
                 }
@@ -1597,6 +1598,11 @@ public final class MochiFx {
             if (k.ground) {
                 MochiDraw.buzzCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed,
                     k.scorch ? MochiDraw.SCORCH_CRATER_SCALE : 1.0);
+                if (k.scorch) {
+                    // 4.8.7 (the owner: "the awakening state should make a pretty substantial fucking explosion compared to the normal
+                    // one"): Grilled Mochi's explosion, as big as Scorching Buzz Cut's blast (server/MochiMoves.SCORCH_BLAST)
+                    MochiDraw.boom(SINK, k.at.f_82479_ - cx, k.at.f_82480_ + 0.5 - cy, k.at.f_82481_ - cz, MochiDraw.SCORCH_BOOM_SIZE, age, k.seed + 31);
+                }
                 if (k.scorch) {
                     com.hexhaki.piece.mochi.MochiV2.scorchCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed + 15);
                 }

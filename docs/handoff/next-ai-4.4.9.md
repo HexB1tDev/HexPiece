@@ -1251,10 +1251,17 @@ Buzz Cut slam's cloud, MochiDraw.dust, drawn by client/mochi/MochiFx.dust) and, 
 3 to 7 of the release's bolts shot up 42 blocks into the sky, client/haki/ConquerorSparksClient). SwordTests.bagua checks the clip
 and the sounds; SparkPreview bagua renders the sky bolts.
 
+DONE, 4.8.7 (owner section 22, Buzz Cut Mochi): MochiDraw.buzzStuck's leading face had the wrong sign (the whirl turns the yaw down:
+the ball goes (arm z, -arm x)): the one caught now leads the ball round the whole whirl (HudTests checks it); its girth argument
+(LEAN_GIRTH for Scorching) keeps them on the lean head. MochiMoves.Whirl.smash: every block the ball tears hurts all stuck on it
+(BUZZ_BALL_BLOCK_HURT 0.5, paid every BUZZ_BLOCK_EVERY 3 ticks, at most 5). Scorching: MochiDraw.leanHead (a spiked cone along the arm,
+buzzMace's lean flag); the Conqueror's lightning (ConquerorAura.conqueror: the Conqueror's Haki, as Thunder Bagua asks) off the whirling
+head every SCORCH_CRACKLE 5 ticks, out of the slam and up into the sky (ConquerorAura.sky); the slam UoMoves.explode SCORCH_BLAST 13 /
+16 hurt / burning 6 / knock 2, drawn by MochiFx as MochiDraw.boom at SCORCH_BOOM_SIZE 11; booms piece.uo.explode and piece.mochi.boom;
+Impact.quake 48 blocks at 2.6 for 40 ticks (every other at most 1.4). The normal slam: piece.mochi.boom, quake 28 at 1.0.
+
 OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the katanas' right click
-(17: the held quick draw; the big cut only Yoru's), Buzz Cut Mochi (22: the one struck in front of the ball, hurt by the blocks it
-is smashed through, the awakened one's Conqueror's lightning, a far bigger explosion, a boom and a great shake where it lands, a leaner
-conical mace). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+(17: the held quick draw; the big cut only Yoru's). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now
