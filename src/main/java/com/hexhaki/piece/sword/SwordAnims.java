@@ -19,11 +19,19 @@ public final class SwordAnims {
     public static final int DRAW = 8;
     /** 2.3.6: the blade knocked back in a clash, and the guard found again ({@code server/Clashes}). */
     public static final int CLASH = 9;
-    public static final int MOVES = 10;
+    /**
+     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... you're gonna
+     * put your hand on the sword and you're gonna like assume a protective stance, like ready to strike"): the iai held, from the saya
+     * (the hand on the hilt, the guard pushed out, crouched) or with the blade already out (coiled low); let go, the quick draw's dash
+     * ({@link #QUICK_DRAW}, {@link #QUICK_CUT}), then the sheathing, whose click is the cut ({@code server/SwordServer}).
+     */
+    public static final int IAI = 10;
+    public static final int IAI_DRAWN = 11;
+    public static final int MOVES = 12;
     /** 2.3.6: how long the clash's recoil lasts (ticks): the stagger. */
     public static final int CLASH_TICKS = 12;
     private static final String[] NAMES = {null, "sword_guard", "sword_sheathe", "sword_charge", "sword_charge_draw", "sword_release",
-        "sword_quick_draw", "sword_quick_cut", "sword_draw", "sword_clash"};
+        "sword_quick_draw", "sword_quick_cut", "sword_draw", "sword_clash", "sword_iai", "sword_iai_drawn"};
 
     private SwordAnims() {
     }
@@ -56,6 +64,8 @@ public final class SwordAnims {
         int own = anim;
         if (anim == QUICK_DRAW) {
             own = QUICK_CUT;
+        } else if (anim == IAI) {
+            own = IAI_DRAWN; // 4.8.8: Gryphon is never sheathed in a fight: its iai is held with the blade out
         } else if (anim == CHARGE_DRAW && katana.carry() != Katana.Carry.BACK) {
             own = CHARGE;
         } else if (anim >= MOVES) {
@@ -158,7 +168,7 @@ public final class SwordAnims {
             case GUARD -> 40;
             case SHEATHE -> SwordRules.SHEATHE_TICKS;
             case DRAW -> SwordRules.DRAW_TICKS;
-            case CHARGE, CHARGE_DRAW -> 26;
+            case CHARGE, CHARGE_DRAW, IAI, IAI_DRAWN -> 26;
             case RELEASE -> 15;
             case QUICK_DRAW, QUICK_CUT -> 16;
             case CLASH -> CLASH_TICKS;
@@ -168,7 +178,7 @@ public final class SwordAnims {
 
     /** Where a loop starts again (the guard from its start, the charges from their held pose). */
     public static int loopFrom(int anim) {
-        return anim == CHARGE || anim == CHARGE_DRAW ? 6 : 0;
+        return anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN ? 6 : 0;
     }
 
     /** The animation's own tick for a moment {@code ticks} after it began (loops wrapped). */
@@ -184,9 +194,9 @@ public final class SwordAnims {
         return from + (ticks - from) % (end - from);
     }
 
-    /** Loops (held until the server says otherwise): the guard and the charges. */
+    /** Loops (held until the server says otherwise): the guard, the charges and the iai (4.8.8). */
     public static boolean loops(int anim) {
-        return anim == GUARD || anim == CHARGE || anim == CHARGE_DRAW;
+        return anim == GUARD || anim == CHARGE || anim == CHARGE_DRAW || anim == IAI || anim == IAI_DRAWN;
     }
 
     /** Is the blade in the hand {@code ticks} into {@code anim} (else in its saya)? */

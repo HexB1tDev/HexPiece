@@ -85,6 +85,10 @@ public final class SwordSounds {
             // the quick draw: out of the saya and straight down the line, the dash rushing the air (3-6)
             case "sword_quick_draw" -> new Beat[] {new Beat(0, DRAW, 0.7F, 1.35F), new Beat(2, SHING, 1.0F, 1.05F),
                 new Beat(3, SWING_HEAVY, 0.9F, 1.1F)};
+            // 4.8.8: the iai held: the thumb pushing the guard out of the saya (5), the blade still home; with the blade out, its edge
+            // turned as it settles low (3, 5)
+            case "sword_iai" -> new Beat[] {new Beat(5, GUARD_CLICK, 0.75F, 1.15F)};
+            case "sword_iai_drawn", "sword_iai_drawn_saber" -> new Beat[] {new Beat(3, SWING, 0.45F, 0.8F), new Beat(5, SHING, 0.4F, 1.25F)};
             case "sword_quick_cut" -> new Beat[] {new Beat(2, SWING, 0.9F, 1.0F),
                 new Beat(3, SWING_HEAVY, 0.9F, 1.1F)};
             // the charged cut let go (1-3): the deep swish and the steel ringing through it (a Haki slash adds its rush as it flies)

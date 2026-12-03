@@ -51,9 +51,16 @@ public final class AbilityPanel {
      * ({@code sword}: null without one, else "sheathed", "drawing" or "drawn"); the fruit (null none; its colour; whether its own mode is
      * on, its moves); Haki (unlocked, Armament, Observation and Ryou on), the Haki quick slots; the energy (and its most).
      */
+    /** {@code iai}: 4.8.8, the active blade's right click is the iai (a katana's or a saber's), not the charged cut (Yoru's, the mace's). */
     public record Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                         String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
-                        boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy) {
+                        boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai) {
+        public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
+                     String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
+                     boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy) {
+            this(keys, style, styleColour, combat, styleMoves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki, armament, observation,
+                ryou, hakiSlots, energy, maxEnergy, false);
+        }
     }
 
     private AbilityPanel() {
@@ -110,13 +117,17 @@ public final class AbilityPanel {
         return new Panel(in.style().toUpperCase(java.util.Locale.ROOT), subtitle, in.styleColour(), in.haki() ? energy : -1.0, rows);
     }
 
-    /** The Swordsman's lines: the draw (slow) while sheathed, the string once drawn, the charge, the quick draw. */
+    /** The Swordsman's lines: the draw (slow) while sheathed, the string once drawn, the iai (or Yoru's charge), the quick draw. */
     static void sword(Input in, List<Row> rows) {
         boolean out = in.sword().equals("drawn");
         int colour = in.styleColour();
         String attack = key(in, "attack");
         rows.add(Row.of(attack, out ? "Cut string" : "Draw (slow)", out ? colour : TEXT));
-        rows.add(Row.of(key(in, "use") + " hold", in.armament() ? "Haki slash" : "Charged cut", in.armament() ? HAKI : colour));
+        if (in.iai()) {
+            rows.add(Row.of(key(in, "use") + " hold", "Iai", in.armament() ? HAKI : colour)); // 4.8.8: the katanas' and sabers' right click
+        } else {
+            rows.add(Row.of(key(in, "use") + " hold", in.armament() ? "Haki slash" : "Charged cut", in.armament() ? HAKI : colour));
+        }
         rows.add(Row.of("Ctrl+" + attack, "Quick draw", colour));
     }
 

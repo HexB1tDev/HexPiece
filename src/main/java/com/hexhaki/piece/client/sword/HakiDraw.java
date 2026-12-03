@@ -105,7 +105,8 @@ public final class HakiDraw {
         } else if (name != null && BladePaths.drawTick(name) >= 0 && ticks >= BladePaths.drawTick(name) && ticks < BladePaths.drawTick(name) + 5) {
             strength = 1.2;
         }
-        if (anim == SwordAnims.CHARGE || anim == SwordAnims.CHARGE_DRAW) {
+        if (anim == SwordAnims.CHARGE || anim == SwordAnims.CHARGE_DRAW || anim == SwordAnims.IAI_DRAWN) {
+            // (4.8.8: the iai held with the blade out gathers as the charge does; from the saya, its mouth crackles: sliding)
             strength = Math.max(strength, 0.25 + 1.25 * Math.min(1.0, ticks / SwordRules.CHARGE_MAX));
         }
         if (anim == SwordAnims.RELEASE && ticks < 5) {

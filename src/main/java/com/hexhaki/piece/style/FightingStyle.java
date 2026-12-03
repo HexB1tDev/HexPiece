@@ -24,7 +24,8 @@ public enum FightingStyle {
     /** 2.1.4: the sword, one-handed (the owner: "the entire moveset is now right handed only"); its moves are {@code sword/SwordMove}. */
     SWORDSMAN(5, "swordsman", "Swordsman", Faction.UNSET, 0xFF6F8BAE,
         "One katana, the right hand: a draw that cuts before the eye sees it, a string of heavy cuts on the ground, on the run and in "
-            + "the air, and a charged slash that, with Haki, flies and splits the ground.");
+            + "the air, and the iai: a stance held, a flash down the line, and the cut as the blade clicks home (Yoru's: a slash "
+            + "that, with Haki, flies and splits the ground).");
 
     private final int code;
     private final String id;

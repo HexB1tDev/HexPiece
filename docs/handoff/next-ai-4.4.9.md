@@ -1260,8 +1260,21 @@ head every SCORCH_CRACKLE 5 ticks, out of the slam and up into the sky (Conquero
 16 hurt / burning 6 / knock 2, drawn by MochiFx as MochiDraw.boom at SCORCH_BOOM_SIZE 11; booms piece.uo.explode and piece.mochi.boom;
 Impact.quake 48 blocks at 2.6 for 40 ticks (every other at most 1.4). The normal slam: piece.mochi.boom, quake 28 at 1.0.
 
-OPEN (in order): sections 17 to 22 of owner-requests-4.8.2.md: the katanas' right click
-(17: the held quick draw; the big cut only Yoru's). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
+DONE, 4.8.8 (owner section 17, the katanas' right click): the iai. server/SwordServer: every KATANA and SABER category blade (iai(State);
+Gryphon too) holds right click in a stance (iaiHold: SwordAnims.IAI = sword_iai from the saya, the hand on the hilt and the guard pushed
+out 1.2 px; IAI_DRAWN = sword_iai_drawn(_saber) with the blade out, the quick cut's coil; both loops from 6, tools/sword_anims.py);
+let go (iaiGo), the quick draw's clip and dash (QUICK_DRAW / QUICK_CUT), IAI_NEAR 5 to IAI_FAR 15 blocks with the hold, along the look
+as let go; tickIai marks (crossed(), the line from where it began, never strikes) and holds the marked (S2CHold for a player, a hidden
+slowness for the rest) until the click; at IAI_QUICK_END 13 the sheathing begins and at its click (sheathed()) iaiCut strikes every
+marked one (IAI_MIN 10 to IAI_MAX 26 x edge x mastery, x1.25 with Armament; FINISHER, stun 24), the line flashes again (S2CSwordFx.QUICK
+colour 1: SwordFx.quick's cut flash) and, POINT ONE, ConquerorAura.mixed bursts at the dash and out of every body cut. The swordsman is
+rooted while holding and from the dash's end to the click by root(): S2CHold each tick (client/haki/ReleaseHold takes the movement
+keys) and no speed on the ground, never a slowness (it narrows the view). Cooldown IAI_COOLDOWN 50. Yoru keeps the charged cut and the
+Haki slash, the mace its slam and Thunder Bagua; NPC captains (SeaFighter.slashes) fling the slash only off Yoru. First person
+(HolsterHand): the draw's frames to its thumb push; the panel, logbook, creation screen and style text say "Iai". SwordTests.iai.
+
+OPEN (in order): sections 18 to 22 of owner-requests-4.8.2.md are done (4.8.3 to 4.8.7) and 17 (4.8.8): the owner's word on all of
+them (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look
 right ... not very accurate"): DONE as best read: the release's short arc stretched over the fall looped and spiked; now

@@ -40,7 +40,63 @@ public final class SwordTests {
         drawView();
         wifi();
         bagua();
+        iai();
         Check.done("SwordTests");
+    }
+
+    /**
+     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... assume a
+     * protective stance, like ready to strike. And when you let go, like the longer you held it, the further away you're gonna get. And
+     * when you sheathe the katana again, it's when the entity takes the damage ... don't let the character move until the katana is
+     * sheathed ... the only blade that can do the swipe ... is strictly Yoru"): the stance is held until let go (from the saya the blade
+     * stays home, with it out it stays out; Gryphon holds it out, as a saber); every katana and saber does it, Yoru and the mace do not;
+     * the dash only marks and the cut lands at the sheathing's click; the swordsman is held still with their keys, not slowness; an NPC
+     * captain flings the Haki slash only off Yoru.
+     */
+    static void iai() throws Exception {
+        Check.that(SwordAnims.loops(SwordAnims.IAI) && SwordAnims.loops(SwordAnims.IAI_DRAWN), "the iai's stance is held until let go");
+        Katana katana = null;
+        for (Katana k : Katana.values()) {
+            if (k.category() == Katana.Category.KATANA && !k.legend()) {
+                katana = k;
+                break;
+            }
+        }
+        Check.that(katana != null, "a katana to hold it with");
+        for (float t = 0.0F; t < 90.0F; t += 0.5F) {
+            Check.that(!SwordAnims.drawn(SwordAnims.IAI, SwordAnims.frame(SwordAnims.IAI, t), katana),
+                "from the saya the blade stays home while the stance is held (" + t + ")");
+            Check.that(SwordAnims.drawn(SwordAnims.IAI_DRAWN, SwordAnims.frame(SwordAnims.IAI_DRAWN, t), katana),
+                "with the blade out it stays out (" + t + ")");
+        }
+        Check.that("sword_iai".equals(SwordAnims.name(SwordAnims.IAI, katana)) && BladePaths.notoOut("sword_iai") != null,
+            "a katana's stance from the saya, the guard pushed out along its line");
+        Check.that("sword_iai_drawn_saber".equals(SwordAnims.name(SwordAnims.IAI, Katana.GRYPHON)),
+            "Gryphon (never sheathed in a fight) holds it with the blade out, as a saber");
+        for (String name : new String[] {"sword_iai", "sword_iai_drawn", "sword_iai_drawn_saber"}) {
+            String clip = Files.readString(ANIMATIONS.resolve(name + ".json"));
+            Check.that(!clip.contains("\"head\""), name + ": the head is free (it looks where the player looks)");
+        }
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
+        String which = server.substring(server.indexOf("static boolean iai(State state)"), server.indexOf("static double iaiDistance("));
+        Check.that(which.contains("Katana.Category.KATANA") && which.contains("Katana.Category.SABER") && !which.contains("YORU")
+            && !which.contains("MACE"), "every katana and saber does the iai; Yoru keeps its slash, the mace its slam");
+        String charge = server.substring(server.indexOf("static void charge(ServerPlayer"), server.indexOf("static void release(ServerPlayer"));
+        Check.that(charge.indexOf("iaiHold(") >= 0 && charge.indexOf("iaiHold(") < charge.indexOf("drawFirst("),
+            "the right click of a katana or saber is the iai, never drawn into the charged cut first");
+        String dash = server.substring(server.indexOf("static void tickIai("), server.indexOf("/** The guard's click"));
+        Check.that(!dash.contains("strike(") && !dash.contains("along(") && dash.contains("iaiMarked.add("),
+            "the dash only marks: nobody is cut until the sheathing's click");
+        int pending = server.indexOf("if (state.iaiPending) {");
+        Check.that(pending > 0 && server.substring(pending, pending + 400).contains("sheathed(state, now)")
+            && server.substring(pending, pending + 400).contains("iaiCut("), "the cut lands as the blade goes home in its saya");
+        String root = server.substring(server.indexOf("static void root(ServerPlayer"), server.indexOf("/** Every sword action dropped at once"));
+        Check.that(root.contains("S2CHold") && !root.contains("f_19597_"), "held still with the movement keys taken, never a slowness (it narrows the view)");
+        Check.that(server.contains("IAI_FAR = 15.0") && server.contains("IAI_NEAR = 5.0"),
+            "a tap runs as far as the quick draw (5 blocks), held full three times as far");
+        String npc = Files.readString(Path.of("src/main/java/com/hexhaki/piece/npc/SeaFighter.java"));
+        Check.that(npc.contains("return this.rank() >= 2 && katana == Katana.YORU;") && !npc.contains("this.rank() >= 2 && tick == 2"),
+            "an NPC captain's Haki slash flies only off Yoru");
     }
 
     /**

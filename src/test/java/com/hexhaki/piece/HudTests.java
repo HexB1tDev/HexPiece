@@ -44,7 +44,13 @@ public final class HudTests {
         Check.that(sheathed.title().equals("SWORDSMAN") && sheathed.subtitle().equals("katana sheathed"), "the Swordsman's panel says the katana is in its saya");
         Check.that(has(sheathed, "LMB", "Draw (slow)"), "sheathed: the attack key draws, slowly");
         Check.that(has(sheathed, "Ctrl+LMB", "Quick draw"), "the quick draw on Ctrl and the attack key");
-        Check.that(has(sheathed, "RMB hold", "Charged cut"), "held right click: the charged cut");
+        Check.that(has(sheathed, "RMB hold", "Charged cut"), "held right click: the charged cut (Yoru's)");
+        AbilityPanel.Input k = input("Swordsman", true, "sheathed", null, false, false);
+        AbilityPanel.Panel katana = AbilityPanel.of(new AbilityPanel.Input(k.keys(), k.style(), k.styleColour(), k.combat(), k.styleMoves(),
+            k.sword(), k.fruit(), k.fruitColour(), k.fruitMode(), k.fruitMoves(), k.haki(), k.armament(), k.observation(), k.ryou(),
+            k.hakiSlots(), k.energy(), k.maxEnergy(), true));
+        Check.that(has(katana, "RMB hold", "Iai") && !has(katana, "RMB hold", "Charged cut"),
+            "4.8.8: a katana's or a saber's held right click is the iai");
         AbilityPanel.Panel drawn = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
         Check.that(has(drawn, "Ctrl+R", "Armament: on"), "Armament on Ctrl + R, lit");

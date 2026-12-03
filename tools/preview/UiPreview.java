@@ -640,6 +640,9 @@ public class UiPreview {
                 java.util.List.of("Combo", "", "", ""), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
             {"Swordsman, drawn, Armament + Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
                 java.util.List.of("Combo", "", "", ""), "drawn", "Pika Pika", 0xFFFFE070, false, java.util.List.of(), true, true, true, true, haki, 41, 100)},
+            // 4.8.8: a katana's or a saber's right click is the iai (Yoru's the charged cut, above)
+            {"Swordsman, katana, the iai", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
+                java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, true, false, false, haki, 82, 100, true)},
             {"Black Leg", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
                 java.util.List.of("Combo", "Collier Shoot", "Diable Jambe", "Sky Walk"), null, null, 0, false, java.util.List.of(), true, false, true, false,
                 java.util.List.of(), 100, 100)},

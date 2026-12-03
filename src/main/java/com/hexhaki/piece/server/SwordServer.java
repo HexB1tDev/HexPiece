@@ -86,6 +86,30 @@ public final class SwordServer {
     static final int QUICK_COOLDOWN = 60;
     static final double QUICK_DISTANCE = 5.0;
     static final float QUICK_DAMAGE = 9.0F;
+    /**
+     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... the longer you
+     * held it, the further away you're gonna get. And when you sheathe the katana again, it's when the entity takes the damage ... don't
+     * let the character move until the katana is sheathed ... the only blade that can do the swipe, the big swipe that cuts people in
+     * half ... is strictly Yoru ... All the others, all the sabers, all of them, like they just do the quick draw"): the iai. Held, a
+     * stance on the spot (sword_iai: the hand on the hilt, the guard pushed out of the saya; sword_iai_drawn with the blade out);
+     * let go, the quick draw's dash, {@link #IAI_NEAR} blocks for a tap to {@link #IAI_FAR} held full, everything it passes through
+     * marked and held where it stands; rooted, the blade flicked clean and slid home, and at the guard's click every one marked takes
+     * the cut ({@link #IAI_MIN} to {@link #IAI_MAX} with the hold, more with Armament Haki). Yoru keeps its charged slash, the mace its
+     * slam and Thunder Bagua.
+     */
+    static final double IAI_NEAR = 5.0;
+    static final double IAI_FAR = 15.0;
+    static final float IAI_MIN = 10.0F;
+    static final float IAI_MAX = 26.0F;
+    static final float IAI_HAKI = 1.25F;
+    static final int IAI_COOLDOWN = 50;
+    /** The quick draw's clip is cut short here (its held finish) and the sheathing begins. */
+    static final int IAI_QUICK_END = 13;
+    /** How long the marked are held where they stand, at most (the sheathing's click comes before). */
+    static final int IAI_HOLD = 44;
+    static final int IAI_STUN = 24;
+    /** Beyond this many blocks from the swordsman at the click, one marked is spared. */
+    static final double IAI_LEASH = 48.0;
 
     static final class State {
         /** 2.9.1: whose (for the Conqueror's lightning off the blade as it is drawn). */
@@ -123,6 +147,18 @@ public final class SwordServer {
         boolean quickDrew;
         Vec3 quickLast;
         final Set<Integer> quickStruck = new HashSet<>();
+        /** 4.8.8: the charge held is an iai (a katana's or a saber's: {@link #iai(State)}). */
+        boolean iai;
+        /** 4.8.8: the quick draw running is an iai's dash; its cut waiting for the sheathing's click. */
+        boolean quickIai;
+        boolean iaiPending;
+        double iaiCharge;
+        double iaiDistance;
+        boolean iaiHaki;
+        Vec3 iaiFrom = Vec3.f_82478_;
+        Vec3 iaiWay = new Vec3(0.0, 0.0, 1.0);
+        final Set<Integer> iaiMarked = new HashSet<>();
+        long iaiReady;
         long cutReady;
         long slashReady;
         long quickReady;
@@ -283,6 +319,9 @@ public final class SwordServer {
         if (state.releaseStart >= 0) {
             return SwordAnims.RELEASE;
         }
+        if (state.chargeStart >= 0 && state.iai) {
+            return state.chargeDrew ? SwordAnims.IAI : SwordAnims.IAI_DRAWN; // 4.8.8: from the saya, or with the blade out
+        }
         if (state.chargeStart >= 0) {
             return state.chargeDrew ? SwordAnims.CHARGE_DRAW : SwordAnims.CHARGE;
         }
@@ -352,6 +391,7 @@ public final class SwordServer {
             state.drawCharge = false;
             if (state.chargeStart >= 0) {
                 state.chargeStart = -1;
+                state.iai = false;
                 state.idleSince = now;
                 sync(player, state);
             }
@@ -456,7 +496,7 @@ public final class SwordServer {
     }
 
     static void press(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.iaiPending) {
             return;
         }
         if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST && !HakiData.flag(player, "armamentOn")) {
@@ -510,7 +550,11 @@ public final class SwordServer {
     }
 
     static void charge(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending) {
+            return;
+        }
+        if (iai(state)) {
+            iaiHold(player, state, now);
             return;
         }
         if (drawFirst(state, now)) {
@@ -551,6 +595,10 @@ public final class SwordServer {
         if (state.chargeStart < 0) {
             return;
         }
+        if (state.iai) {
+            iaiGo(player, state, now);
+            return;
+        }
         long held = now - state.chargeStart;
         state.chargeStart = -1;
         double charge = SwordRules.charge(held, PieceConfig.chargeMax());
@@ -585,7 +633,7 @@ public final class SwordServer {
     }
 
     static void quick(ServerPlayer player, State state, long now) {
-        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null) {
+        if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.move != null || state.iaiPending) {
             return;
         }
         if (state.katana != null && state.katana.legend() && (sheathed(state, now) || state.drawStart >= 0)) {
@@ -605,11 +653,187 @@ public final class SwordServer {
         state.drawCut = false;
         state.drawCharge = false;
         state.quickStart = now;
+        state.quickIai = false;
         state.quickReady = OpMode.on(player) ? now : now + QUICK_COOLDOWN; // 3.6.2: no cooldown in op mode
         state.quickLast = player.m_20182_();
         state.quickStruck.clear();
         state.drawn = true;
         state.sheathingUntil = -1;
+    }
+
+    // --- 4.8.8: the iai (the right click of every katana and saber) ---------------------------------------------------------------
+
+    /** Whether the right click of {@code state}'s blade is the iai: every katana and saber (Yoru keeps its slash, the mace its slam). */
+    static boolean iai(State state) {
+        if (state == null || state.katana == null) {
+            return false;
+        }
+        Katana.Category category = state.katana.category();
+        return category == Katana.Category.KATANA || category == Katana.Category.SABER;
+    }
+
+    /** How far the iai's dash runs, {@code charge} (0 a tap, 1 held full) into the hold. */
+    static double iaiDistance(double charge) {
+        return IAI_NEAR + (IAI_FAR - IAI_NEAR) * Math.max(0.0, Math.min(1.0, charge));
+    }
+
+    /** What the iai's cut does to each one marked, {@code charge} into the hold (before the blade's edge, mastery and Haki). */
+    static float iaiDamage(double charge) {
+        return (float) (IAI_MIN + (IAI_MAX - IAI_MIN) * Math.max(0.0, Math.min(1.0, charge)));
+    }
+
+    /** The right button held: the iai's stance, on the spot (from the saya, or with the blade out). */
+    static void iaiHold(ServerPlayer player, State state, long now) {
+        if (state.drawStart >= 0) {
+            state.drawCharge = true; // a blade being drawn (Gryphon's own draw, an M1's): the stance the moment it is out
+            state.drawCut = false;
+            return;
+        }
+        if (now < state.iaiReady && !OpMode.on(player)) {
+            player.m_5661_(Component.m_237113_("Iai: " + String.format(java.util.Locale.ROOT, "%.1f", (state.iaiReady - now) / 20.0) + "s"),
+                true);
+            return;
+        }
+        boolean fromSaya = sheathed(state, now);
+        if (fromSaya) {
+            state.drawn = false; // home in the saya (a sheathing that had reached its click): it stays there until the dash
+        }
+        state.sheathingUntil = -1;
+        state.chargeDrew = fromSaya;
+        state.chargeStart = now;
+        state.iai = true;
+    }
+
+    /** Let go: the quick draw's dash, as long as the stance was held, along the look as it was let go. */
+    static void iaiGo(ServerPlayer player, State state, long now) {
+        long held = now - state.chargeStart;
+        state.chargeStart = -1;
+        state.iai = false;
+        double charge = SwordRules.charge(held, PieceConfig.chargeMax());
+        state.iaiCharge = charge;
+        state.iaiDistance = iaiDistance(charge);
+        state.iaiHaki = HakiData.flag(player, "armamentOn");
+        state.iaiMarked.clear();
+        state.iaiPending = false;
+        Vec3 look = StyleCombat.facing(player);
+        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+        state.iaiWay = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
+        state.iaiFrom = player.m_20182_();
+        state.quickDrew = state.chargeDrew;
+        if (state.quickDrew) {
+            ConquerorAura.drew(player); // 2.9.1
+        }
+        state.drawStart = -1;
+        state.drawCut = false;
+        state.drawCharge = false;
+        state.quickStart = now;
+        state.quickIai = true;
+        state.quickLast = player.m_20182_();
+        state.quickStruck.clear();
+        state.drawn = true;
+        state.sheathingUntil = -1;
+        state.iaiReady = OpMode.on(player) ? now : now + IAI_COOLDOWN; // 3.6.2: no cooldown in op mode
+    }
+
+    /** Ticks from {@code tick} of the iai's dash to the sheathing's click (when the cut lands). */
+    static int iaiClickIn(State state, int tick) {
+        int click = BladePaths.sheathTick(SwordAnims.name(SwordAnims.SHEATHE, state.katana));
+        return Math.max(0, IAI_QUICK_END - tick) + (click < 0 ? SwordRules.sheatheTicks(state.katana) : click) + 1;
+    }
+
+    /** The iai's dash: the quick draw's clip, the run as long as it was held; everything passed through marked and held still. */
+    static void tickIai(ServerPlayer player, State state, long now) {
+        int tick = (int) (now - state.quickStart);
+        if (tick >= IAI_QUICK_END) {
+            // the finish held a moment, then the blade flicked clean and slid home: the cut waits for the guard's click (tick)
+            state.quickStart = -1;
+            state.quickIai = false;
+            state.iaiPending = true;
+            state.sheathingUntil = now + SwordRules.sheatheTicks(state.katana);
+            state.idleSince = now;
+            root(player);
+            return;
+        }
+        Vec3 way = state.iaiWay;
+        if (tick >= 3 && tick <= 6) {
+            double step = state.iaiDistance / 4.0;
+            StyleCombat.push(player, new Vec3(way.f_82479_ * step, Math.min(player.m_20184_().f_82480_, 0.0), way.f_82481_ * step));
+            player.f_19789_ = 0.0F;
+            if (tick == 3) {
+                PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.QUICK, player.m_20185_(), player.m_20186_(), player.m_20189_(),
+                    way.f_82479_, state.iaiDistance, way.f_82481_, 0));
+                // POINT ONE: with the Conqueror's Haki and Ryou on, its lightning off the body as it goes (visual only)
+                ConquerorAura.mixed(player, player.m_20182_().m_82520_(0.0, 1.0, 0.0), 2.2, 4, -1.0);
+            }
+        } else if (tick == 7) {
+            StyleCombat.push(player, new Vec3(way.f_82479_ * 0.1, player.m_20184_().f_82480_, way.f_82481_ * 0.1));
+        } else {
+            root(player);
+        }
+        if (tick >= 3 && tick <= 8 && Clashes.landing(player, now, other -> FruitUtil.foe(player, other))) {
+            return; // 2.3.6: the dash met a blow coming back at it
+        }
+        if (tick >= 3) {
+            // the whole line run so far (a late movement packet never lets one slip by), within the flung blade's reach of it
+            for (LivingEntity other : crossed(player, state.iaiFrom, player.m_20182_(), 1.7 + reach(state), state.iaiMarked,
+                o -> FruitUtil.foe(player, o))) {
+                state.iaiMarked.add(other.m_19879_());
+                int hold = iaiClickIn(state, tick) + 2;
+                if (other instanceof ServerPlayer held) {
+                    PieceNetwork.sendTo(held, new com.hexhaki.piece.network.S2CHold(hold));
+                } else {
+                    other.m_7292_(new MobEffectInstance(MobEffects.f_19597_, hold, 9, false, false, false));
+                }
+            }
+        }
+        state.quickLast = player.m_20182_();
+    }
+
+    /** The guard's click: everyone the dash passed through takes the cut at once. */
+    static void iaiCut(ServerPlayer player, State state, long now) {
+        state.iaiPending = false;
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            state.iaiMarked.clear();
+            return;
+        }
+        float damage = iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)) * (state.iaiHaki ? IAI_HAKI : 1.0F);
+        DamageSource source = StyleCombat.of(player);
+        Vec3 way = state.iaiWay;
+        int landed = 0;
+        for (int id : state.iaiMarked) {
+            if (!(level.m_6815_(id) instanceof LivingEntity other) || !other.m_6084_() || other.m_20280_(player) > IAI_LEASH * IAI_LEASH) {
+                continue;
+            }
+            if (!(other instanceof ServerPlayer)) {
+                other.m_21195_(MobEffects.f_19597_); // let go of where it was held: the cut's own stun follows
+            }
+            Vec3 c = StyleCombat.middle(other);
+            if (strike(player, other, damage, Hit.Weight.FINISHER, way.m_82490_(0.25).m_82520_(0.0, 0.12, 0.0), IAI_STUN, source, c, way)) {
+                landed++;
+                // POINT ONE: the Conqueror's lightning out of every body cut (with Ryou on; visual only)
+                ConquerorAura.mixed(player, c, 1.8, 3, -1.0);
+            }
+        }
+        state.iaiMarked.clear();
+        // the line that was run flashes again as it cuts
+        PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.QUICK, state.iaiFrom.f_82479_, state.iaiFrom.f_82480_, state.iaiFrom.f_82481_,
+            way.f_82479_, state.iaiDistance, way.f_82481_, 1));
+        if (landed > 0) {
+            PieceSounds.play(player, SwordSounds.of(SwordSounds.SHING, state.katana), 1.0F, SwordSounds.pitch(state.katana) * 0.9F);
+            gain(player, Hit.Weight.FINISHER, landed);
+        }
+    }
+
+    /**
+     * 4.8.8: {@code player} held on the spot this tick (the iai's stance, and from its dash's end to the sheathing's click): their
+     * movement keys taken (network/S2CHold, client/haki/ReleaseHold, as the Conqueror's release does: no slowness, whose speed would
+     * narrow the view), and on the ground what speed they had stopped.
+     */
+    static void root(ServerPlayer player) {
+        PieceNetwork.sendTo(player, new com.hexhaki.piece.network.S2CHold(3));
+        if (player.m_20096_()) {
+            StyleCombat.push(player, new Vec3(0.0, Math.min(0.0, player.m_20184_().f_82480_), 0.0));
+        }
     }
 
     /** Every sword action dropped at once, the katana back in its saya (combat mode off, the style changed, death...). */
@@ -653,6 +877,7 @@ public final class SwordServer {
             state.chargeStart = -1;
             state.releaseStart = -1;
             state.quickStart = -1;
+            dropIai(state);
             state.stowing = true;
             state.sheathingUntil = now + SwordRules.sheatheTicks(state.katana);
         }
@@ -669,8 +894,17 @@ public final class SwordServer {
         state.chargeStart = -1;
         state.releaseStart = -1;
         state.quickStart = -1;
+        dropIai(state);
         state.sheathingUntil = -1;
         state.drawn = false;
+    }
+
+    /** 4.8.8: the iai given up (held, running or waiting for its click): nobody marked is cut. */
+    static void dropIai(State state) {
+        state.iai = false;
+        state.quickIai = false;
+        state.iaiPending = false;
+        state.iaiMarked.clear();
     }
 
     // --- the tick ---------------------------------------------------------------------------------------------------------------
@@ -752,6 +986,16 @@ public final class SwordServer {
         }
         if (state.quickStart >= 0) {
             tickQuick(player, state, now);
+        }
+        if (state.chargeStart >= 0 && state.iai) {
+            root(player); // 4.8.8: the stance is held on the spot
+        }
+        if (state.iaiPending) {
+            // 4.8.8: rooted while the blade is flicked clean and slid home; at the guard's click, the cut
+            root(player);
+            if (state.sheathingUntil < 0 || sheathed(state, now)) {
+                iaiCut(player, state, now);
+            }
         }
         if (state.drawStart >= 0 && now - state.drawStart >= SwordRules.drawTicks(state.katana)) {
             // fully drawn: now (and only now) the blade can be used
@@ -874,6 +1118,10 @@ public final class SwordServer {
     }
 
     static void tickQuick(ServerPlayer player, State state, long now) {
+        if (state.quickIai) {
+            tickIai(player, state, now);
+            return;
+        }
         int tick = (int) (now - state.quickStart);
         if (tick >= 16) {
             state.quickStart = -1;
@@ -971,6 +1219,7 @@ public final class SwordServer {
         state.bufferedAt = -1;
         state.releaseStart = -1;
         state.quickStart = -1;
+        dropIai(state);
         state.idleSince = now;
         state.clashStart = recoil ? now : -1;
         sync(player, state);
@@ -1083,13 +1332,29 @@ public final class SwordServer {
     /** Everything within {@code radius} of the segment from..to (the quick draw's line), not struck yet, is hit. */
     static int along(LivingEntity user, Vec3 from, Vec3 to, double radius, Set<Integer> struck, float damage, Predicate<LivingEntity> foe,
                      DamageSource source) {
+        Vec3 run = to.m_82546_(from);
+        double length = run.m_82553_();
+        Vec3 look = length < 1.0E-6 ? StyleCombat.facing(user) : run.m_82490_(1.0 / length);
+        int landed = 0;
+        for (LivingEntity other : crossed(user, from, to, radius, struck, foe)) {
+            struck.add(other.m_19879_());
+            Vec3 c = StyleCombat.middle(other);
+            if (strike(user, other, damage, Hit.Weight.HEAVY, look.m_82490_(0.6).m_82520_(0.0, 0.2, 0.0), 14, source, c, look)) {
+                landed++;
+            }
+        }
+        return landed;
+    }
+
+    /** What the line run from {@code from} to {@code to} passed through (within {@code radius} of it), not in {@code struck}. */
+    static List<LivingEntity> crossed(LivingEntity user, Vec3 from, Vec3 to, double radius, Set<Integer> struck, Predicate<LivingEntity> foe) {
         AABB around = new AABB(Math.min(from.f_82479_, to.f_82479_), Math.min(from.f_82480_, to.f_82480_), Math.min(from.f_82481_, to.f_82481_),
             Math.max(from.f_82479_, to.f_82479_), Math.max(from.f_82480_, to.f_82480_) + 2.0, Math.max(from.f_82481_, to.f_82481_))
             .m_82400_(radius + 0.5);
         Vec3 run = to.m_82546_(from);
         double length = run.m_82553_();
         Vec3 look = length < 1.0E-6 ? StyleCombat.facing(user) : run.m_82490_(1.0 / length);
-        int landed = 0;
+        List<LivingEntity> found = new ArrayList<>();
         for (LivingEntity other : user.m_9236_().m_6443_(LivingEntity.class, around,
             e -> e != user && e.m_6084_() && !e.m_5833_() && !struck.contains(e.m_19879_()) && foe.test(e))) {
             Vec3 c = StyleCombat.middle(other);
@@ -1101,12 +1366,9 @@ public final class SwordServer {
             if (Math.sqrt(dx * dx + dz * dz) > radius + other.m_20205_() * 0.5 || Math.abs(c.f_82480_ - closest.f_82480_) > 2.0) {
                 continue;
             }
-            struck.add(other.m_19879_());
-            if (strike(user, other, damage, Hit.Weight.HEAVY, look.m_82490_(0.6).m_82520_(0.0, 0.2, 0.0), 14, source, c, look)) {
-                landed++;
-            }
+            found.add(other);
         }
-        return landed;
+        return found;
     }
 
     /**

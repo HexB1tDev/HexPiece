@@ -126,6 +126,11 @@ public final class HolsterHand {
             } else if (anim == SwordAnims.SHEATHE) {
                 pose = back ? DrawView.backSheathe(katana, slim, ticks, Math.max(0, BladePaths.sheathTick(name)), equip, age)
                     : DrawView.sheathe(katana, slim, ticks, SwordAnims.duration(anim, katana), BladePaths.sheathTick(name), equip, age);
+            } else if (anim == SwordAnims.IAI && !back) {
+                // 4.8.8: the iai held from the saya: the right hand closes on the hilt and the thumb pushes the guard out, the draw's
+                // own frames (its grip, then its push), held there until it is let go
+                pose = DrawView.draw(katana, slim, iaiFrame(ticks), SwordAnims.duration(SwordAnims.DRAW, katana),
+                    BladePaths.drawTick(SwordAnims.name(SwordAnims.DRAW, katana)), equip, age);
             } else if (SwordAnims.drawn(anim, ticks, katana)) {
                 pose = DrawView.held(katana, slim, equip, age);
             } else if (back) {
@@ -243,5 +248,19 @@ public final class HolsterHand {
                 }
             }
         }
+    }
+
+    /**
+     * 4.8.8: the sword draw's tick (tools/sword_anims.py: the hand on the hilt at 5, the thumb's push at 9, held to 11) shown {@code ticks}
+     * into the iai's stance from the saya (its clip: the hand on the hilt at 3, the guard pushed out at 6).
+     */
+    static float iaiFrame(float ticks) {
+        if (ticks < 3.0F) {
+            return 5.0F * Math.max(0.0F, ticks) / 3.0F;
+        }
+        if (ticks < 6.0F) {
+            return 5.0F + 4.5F * (ticks - 3.0F) / 3.0F;
+        }
+        return 9.5F;
     }
 }

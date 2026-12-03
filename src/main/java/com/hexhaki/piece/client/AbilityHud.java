@@ -125,6 +125,9 @@ public final class AbilityHud {
             }
         }
         String sword = null;
+        com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
+        boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA
+            || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
         if (style.sword() && SwordClient.katana(player.m_19879_()) != null) {
             int anim = SwordClient.anim(player.m_19879_());
             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
@@ -171,7 +174,7 @@ public final class AbilityHud {
         }
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
             HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
-            HakiClientState.maxEnergy);
+            HakiClientState.maxEnergy, iai);
     }
 
     /** The Conqueror's quick-slot powers, as the Ability Book names them. */

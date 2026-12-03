@@ -895,6 +895,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
         }
     }
 
+    /** 4.8.8: whether its charged cut flies as the Haki slash: a captain's, off Yoru (the only blade that does it). */
+    boolean slashes(Katana katana) {
+        return this.rank() >= 2 && katana == Katana.YORU;
+    }
+
     void swordStep(ServerLevel level, long now) {
         Katana katana = this.katana();
         float edge = katana == null ? 1.0F : katana.edge();
@@ -939,7 +944,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
                 this.idleSince = now;
             } else {
                 StyleCombat.carry(this, com.hexhaki.piece.style.Motion.lunge(1, 0.45), tick);
-                if (this.rank() >= 2 && tick == 2) {
+                // 4.8.8 (the owner: "the only blade that can do the swipe, the big swipe that cuts people in half ... is strictly
+                // Yoru"): a captain's charged cut flies as a Haki slash only off Yoru; with any other blade it is the steel cut
+                if (this.slashes(katana) && tick == 2) {
                     Vec3 aim = this.foe == null ? StyleCombat.facing(this) : this.foe.m_146892_().m_82546_(this.m_146892_()).m_82541_();
                     double c = this.releaseCharge;
                     HakiSlashes.launch(this, this.m_146892_().m_82549_(aim.m_82490_(0.6)), aim,
@@ -948,7 +955,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
                         (float) (SwordRules.lerp(SwordRules.SLASH_DAMAGE_MIN, SwordRules.SLASH_DAMAGE_MAX, c) * edge * 0.75), 0, false,
                         PieceConfig.get(PieceConfig.TERRAIN, true), source, this::foe);
                     PieceSounds.play(this, SwordSounds.SLASH, (float) (0.8 + 0.5 * c), SwordSounds.pitch(katana));
-                } else if (this.rank() < 2 && tick >= 1 && tick <= 3) {
+                } else if (!this.slashes(katana) && tick >= 1 && tick <= 3) {
                     if (com.hexhaki.piece.server.Clashes.landing(this, now, this::foe)) {
                         return; // 2.3.6: the charged cut met a blow coming back at it
                     }
@@ -1052,7 +1059,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, com.hexhaki.pie
                 (int) (now - this.swordStart), reach);
             return window == null ? null : window.at(this.swordStart, window.hit() * edge * PieceRules.masteryDamage(mastery), false, 0);
         }
-        if (this.releaseStart >= 0 && this.rank() < 2) {
+        if (this.releaseStart >= 0 && !this.slashes(katana)) {
             double cut = SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX, this.releaseCharge);
             double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach("sword_release", 0, com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS,
                 cut, 2.6) + SwordRules.RADIUS + 0.3;

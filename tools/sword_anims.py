@@ -784,7 +784,7 @@ MACE_COIL_CROUCH = 1.35
 MACE_THROUGH = 1.18
 # the cut the Mace plays as the katanas do (no "_mace" of its own): the plunge's arm flips between two ticks even with the katanas' body
 # (3.9.0: the gyaku yoko is the mace's own now, from its own coil, MACE_COIL)
-MACE_SKIP = {"sword_plunge"}
+MACE_SKIP = {"sword_plunge", "sword_iai_drawn"}
 # 3.9.0: the plunge still the katanas' for the mace: between its downward drive's two beats the arm flips (117 degrees between ticks 6
 # and 7) with the mace's grip, even as heavy as the katanas'; to write it, give the mace's plunge a beat between them
 MACE_EXCEPT = {
@@ -1782,6 +1782,33 @@ def moves(with_draws=True):
           {"pitch": -14}),
     ] + [Beat(x.tick, x.easing, blade=x.blade, left=x.left, body=x.body, legs=x.legs, head=x.head) for x in tail],
         "Swordsman: the quick draw with the blade already out: down the line in a blink, flung across behind.", cuts=((3, 6),)))
+
+    # 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... you're gonna
+    # put your hand on the sword and you're gonna like assume a protective stance, like ready to strike"): the iai held. From the
+    # saya: the hand closes on the hilt, the body sinks low over bent knees and the thumb pushes the guard out (koiguchi wo kiru), the
+    # blade still home; held, a slow breath. Let go, the quick draw's dash (sword_quick_draw) runs from this very crouch.
+    iai_body = {"bend": 16, "yaw": 12, "y": -0.11}
+    iai_breath = {"bend": 18, "yaw": 12, "y": -0.13}
+    write_draw(Move("sword_iai", 26, [
+        reach_beat(0, "linear", (3.0, 8.4, 4.4), body={"bend": 4, "yaw": 4}, head={"pitch": -4}),
+        noto(3, "outsine", 0.0, body={"bend": 14, "yaw": 10, "y": -0.05}, legs=DRAW_LEGS, head={"pitch": -12}),
+        noto(6, "inoutsine", 1.2, body=iai_body, legs=LEGS_DEEP, head={"pitch": -14}),
+        noto(16, "inoutsine", 1.2, body=iai_breath, legs=LEGS_DEEP, head={"pitch": -16}),
+        noto(26, "inoutsine", 1.2, body=iai_body, legs=LEGS_DEEP, head={"pitch": -14}),
+    ], "Swordsman: the iai held (the right click): low over bent knees, the hand on the hilt, the guard pushed out of the saya, "
+       "ready to strike.", sheath=0, loop=6))
+    # with the blade already out (Gryphon is never sheathed in a fight; a katana drawn mid-fight): the quick cut's own coil, held low
+    # with the edge turned out and the free hand tucked in, breathing
+    iai_coil = held(H(1.6, 7.4, 5.4), D(-0.85, -0.35, 0.4), D(0.4, 0, 0.9))
+    iai_coil_in = held(H(1.7, 7.7, 5.2), D(-0.86, -0.36, 0.37), D(0.4, 0, 0.9))
+    coil_body = {"bend": 20, "yaw": 24, "y": -0.17}
+    write(Move("sword_iai_drawn", 26, [
+        stance_beat(0, "linear"),
+        b(4, "inoutsine", iai_coil, L_TUCK, dict(coil_body, bend=14), DRAW_LEGS, {"pitch": -10}),
+        b(6, "outsine", iai_coil, L_TUCK, coil_body, LEGS_DEEP, {"pitch": -14}),
+        b(16, "inoutsine", iai_coil_in, L_TUCK, dict(coil_body, bend=22, y=-0.2), LEGS_DEEP, {"pitch": -16}),
+        b(26, "inoutsine", iai_coil, L_TUCK, coil_body, LEGS_DEEP, {"pitch": -14}),
+    ], "Swordsman: the iai held with the blade already out: coiled low, the edge turned out, ready to strike.", loop=6))
 
     # ------------------------------------------------------------------------------------------------ the ground string
     # 2.4.5: every cut of the strings ends in the owner's lunge (see LUNGE_REACH): end_blade / end_edge in the world (right, up, forward),

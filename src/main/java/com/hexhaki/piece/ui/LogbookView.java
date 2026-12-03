@@ -667,7 +667,10 @@ public final class LogbookView {
                 {"M1", "Ground string", "Draw Cut, Kesa, Reverse Kesa, Horizontal, Return, Thrust, Rising, Heaven Splitter: one press, one cut."},
                 {"M1", "Moving string", "Dashing Draw, Advancing Cut, Pivot Cut: a cut thrown on the run."},
                 {"M1", "Aerial string", "Falling Draw, Aerial Cross, Wheel, Plunge: in the air."},
-                {"RMB", "Charged Slash", "Hold to charge, let go: a heavy cut. With Armament Haki a slash that flies and splits the ground."},
+                {"RMB", "Iai", "Hold: a low stance, the hand on the hilt. Let go: a flash down the line (5 to 15 blocks, the longer held the "
+                    + "farther); everything passed through is cut as the blade clicks home. Recharges in 2.5s."},
+                {"RMB", "Yoru: Charged Slash", "Yoru alone: hold to charge, let go: a heavy cut. With Armament Haki a slash that flies and "
+                    + "splits the ground."},
                 {"Ctrl+M1", "Quick Draw", "Five blocks down the line in a blink, everything on it cut. Recharges in 3s."}};
             for (String[] row : rows) {
                 entries.add(Entry.of(row[1], row[0], "", row[2], true, ""));

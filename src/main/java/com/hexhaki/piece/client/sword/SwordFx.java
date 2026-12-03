@@ -64,7 +64,7 @@ public final class SwordFx {
         switch (message.kind()) {
             case S2CSwordFx.HIT -> hit(at, dir, (int) message.dy(), message.color());
             case S2CSwordFx.RELEASE -> release(at, dir, message.dy());
-            case S2CSwordFx.QUICK -> quick(at, dir);
+            case S2CSwordFx.QUICK -> quick(at, dir, message.dy() > 0.0 ? message.dy() : 5.0, message.color() == 1);
             case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
             default -> {
             }
@@ -103,11 +103,23 @@ public final class SwordFx {
     }
 
     /** The quick draw: a line of cut air down the dash. */
-    static void quick(Vec3 feet, Vec3 dir) {
-        for (int i = 0; i < PieceFx.count(14); i++) {
-            double along = RANDOM.nextDouble() * 5.0;
-            PieceFx.at(PieceFx.STREAK, false, 5 + RANDOM.nextInt(4), feet.m_82549_(dir.m_82490_(along)).m_82520_(r(0.3), 0.9 + r(0.5), r(0.3)))
-                .velocity(dir.m_82490_(0.6)).colors(0xD0FFFFFF, 0x00FFFFFF).size(0.5, 0.06).drag(0.8).bloom(0).spawn();
+    /**
+     * The quick draw's dash: white streaks rushing down the {@code length} blocks run (4.8.8: the iai's, as long as it was held).
+     * {@code cut}: 4.8.8, the iai's cut at the sheathing's click: the line that was run flashes again, thin and bright, the air itself
+     * cut along it.
+     */
+    static void quick(Vec3 feet, Vec3 dir, double length, boolean cut) {
+        int count = PieceFx.count((int) Math.round(14 * Math.max(1.0, length / 5.0) * (cut ? 1.4 : 1.0)));
+        for (int i = 0; i < count; i++) {
+            double along = RANDOM.nextDouble() * length;
+            Vec3 at = feet.m_82549_(dir.m_82490_(along)).m_82520_(r(cut ? 0.12 : 0.3), (cut ? 1.1 : 0.9) + r(cut ? 0.25 : 0.5), r(cut ? 0.12 : 0.3));
+            if (cut) {
+                PieceFx.at(PieceFx.STREAK, false, 6 + RANDOM.nextInt(5), at).velocity(dir.m_82490_(0.15)).colors(0xF0FFFFFF, 0x00E8F4FF)
+                    .size(0.9, 0.04).drag(0.6).bloom(1).spawn();
+            } else {
+                PieceFx.at(PieceFx.STREAK, false, 5 + RANDOM.nextInt(4), at).velocity(dir.m_82490_(0.6)).colors(0xD0FFFFFF, 0x00FFFFFF)
+                    .size(0.5, 0.06).drag(0.8).bloom(0).spawn();
+            }
         }
     }
 
