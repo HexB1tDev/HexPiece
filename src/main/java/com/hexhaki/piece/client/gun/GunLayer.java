@@ -32,15 +32,13 @@ import org.joml.Matrix4f;
 /**
  * 3.8.8: the gun in a player's right hand, as the animations move it (the gun item itself draws nothing in a hand). The chain is the
  * game's own and tools/gun_anims.py's: the right arm part, bent with the forearm as a held item is, the fist's centre, then the finger
- * on the trigger ({@link #FINGER}, moved by the clip's right-item move), turned there by the clip's right-item turn (so a spin is a spin
+ * on the trigger (Gun.finger(), moved by the clip's right-item move), turned there by the clip's right-item turn (so a spin is a spin
  * round the finger), then the grip (the barrel along the fist, its top to the back of the hand), the trigger on the finger. In the
  * reload the lead ball is drawn in the left hand's fingertips and then going into the muzzle; on the shot a muzzle flash, and a puff of
  * smoke from the muzzle.
  */
 public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     static final float PX = 1.0F / 16.0F;
-    /** The finger on the trigger (fist px): tools/gun_anims.py FINGER (where the grip puts the trigger with the gun's pivot at the fist). */
-    static final float[] FINGER = {0.0F, 1.96F, 0.21F};
     /** The left hand's fingertips (fist px), where it holds the ball (gun_anims.py FINGERTIP); the ball's size there (BALL_SCALE). */
     static final float[] FINGERTIP = {0.0F, 2.2F, -0.6F};
     static final float BALL_IN_HAND = 0.7F * PX;
@@ -74,23 +72,25 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
         float ticks = GunClient.ticks(player, partial);
         ModifierLayer<IAnimation> layer = GunClient.existing(player);
         pose.m_85836_();
-        hand(pose, player, model, layer, partial);
+        hand(pose, player, model, layer, partial, gun);
         GunRenderer.draw(pose, buffers, gun, light);
-        float into = GunAnims.ballInMuzzle(anim, ticks);
+        float into = GunAnims.ballInMuzzle(gun, anim, ticks);
+        float[] muzzle = gun.muzzle();
         if (into >= 0.0F) {
             // the ball pressed into the muzzle: at its mouth, sinking in
             pose.m_85836_();
             pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
-            pose.m_252880_(GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2] + 1.3F * into);
+            pose.m_252880_(muzzle[0], muzzle[1], muzzle[2] + 1.3F * into);
             GunRenderer.ball(pose, buffers, light, 1.0F, false);
             pose.m_85849_();
         }
-        if (GunAnims.firing(anim) && ticks >= GunRules.AIM && ticks < GunRules.AIM + 2.0F) {
-            flash(pose, buffers, (ticks - GunRules.AIM) / 2.0F);
-            smoke(pose, player, anim);
+        int aim = gun.spec().aim();
+        if (GunAnims.firing(anim) && ticks >= aim && ticks < aim + 2.0F) {
+            flash(pose, buffers, (ticks - aim) / 2.0F, muzzle, gun.twoHanded() ? 1.4F : 1.0F);
+            smoke(pose, player, anim, gun);
         }
         pose.m_85849_();
-        if (GunAnims.ballInHand(anim, ticks)) {
+        if (GunAnims.ballInHand(gun, anim, ticks)) {
             pose.m_85836_();
             leftFist(pose, player, model, partial);
             pose.m_252880_(FINGERTIP[0] * PX, FINGERTIP[1] * PX, FINGERTIP[2] * PX);
@@ -101,22 +101,24 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
 
     /** The gun's frame (model px are scaled by GunRenderer) in the right hand: tools/gun_anims.py gun_matrix. */
     static void hand(PoseStack pose, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model, ModifierLayer<IAnimation> layer,
-                     float partial) {
+                     float partial, Gun gun) {
+        float[] finger = gun.finger();
+        float[] trigger = gun.trigger();
         model.f_102811_.m_104299_(pose);
         float[] forearm = SwordLayer.bend(player, "rightArm");
         SwordLayer.bendAbout(pose, 0.25F, forearm[0], forearm[1]);
         pose.m_252880_(("slim".equals(player.m_108564_()) ? -0.5F : -1.0F) * PX, 8.5F * PX, 0.0F);
         Vec3f move = SwordLayer.channel(layer, "rightItem", TransformType.POSITION, partial);
         Vec3f turn = SwordLayer.channel(layer, "rightItem", TransformType.ROTATION, partial);
-        pose.m_252880_((FINGER[0] + move.getX().floatValue()) * PX, (FINGER[1] + move.getY().floatValue()) * PX,
-            (FINGER[2] + move.getZ().floatValue()) * PX);
+        pose.m_252880_((finger[0] + move.getX().floatValue()) * PX, (finger[1] + move.getY().floatValue()) * PX,
+            (finger[2] + move.getZ().floatValue()) * PX);
         pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.toDegrees(turn.getZ().floatValue())));
         pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(turn.getY().floatValue())));
         pose.m_252781_(Axis.f_252529_.m_252977_((float) Math.toDegrees(turn.getX().floatValue())));
         // the grip: the barrel (model -z) along the fist (+y), the gun's top (+y) to the back of the hand (-z): Ry(180) Rx(90)
         pose.m_252781_(Axis.f_252436_.m_252977_(180.0F));
         pose.m_252781_(Axis.f_252529_.m_252977_(90.0F));
-        pose.m_252880_(-GunRenderer.TRIGGER[0] * Gun.SCALE, -GunRenderer.TRIGGER[1] * Gun.SCALE, -GunRenderer.TRIGGER[2] * Gun.SCALE);
+        pose.m_252880_(-trigger[0] * Gun.SCALE, -trigger[1] * Gun.SCALE, -trigger[2] * Gun.SCALE);
     }
 
     /** The left fist's centre frame (px scaled to blocks): the left arm part, its forearm bend, the fist. */
@@ -127,11 +129,15 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
         pose.m_252880_(("slim".equals(player.m_108564_()) ? 0.5F : 1.0F) * PX, 8.5F * PX, 0.0F);
     }
 
-    /** The muzzle flash ({@code age} 0 to 1 over its two ticks): a star of flame out of the muzzle, a white core, fading. */
-    static void flash(PoseStack pose, MultiBufferSource buffers, float age) {
+    /**
+     * The muzzle flash ({@code age} 0 to 1 over its two ticks): a star of flame out of the muzzle, a white core, fading; {@code size}
+     * times the pistol's (4.9.4: the Longarm's bigger).
+     */
+    static void flash(PoseStack pose, MultiBufferSource buffers, float age, float[] muzzle, float size) {
         pose.m_85836_();
         pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
-        pose.m_252880_(GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2]);
+        pose.m_252880_(muzzle[0], muzzle[1], muzzle[2]);
+        pose.m_85841_(size, size, size);
         Matrix4f m = pose.m_85850_().m_252922_();
         VertexConsumer out = buffers.m_6299_(RenderType.m_269166_());
         float fade = 1.0F - age;
@@ -164,22 +170,23 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
     }
 
     /** Once a shot: a puff of the game's own cloud out of the muzzle, where this frame draws it. */
-    static void smoke(PoseStack pose, AbstractClientPlayer player, int anim) {
-        if (!firstSmoke(player)) {
+    static void smoke(PoseStack pose, AbstractClientPlayer player, int anim, Gun gun) {
+        if (!firstSmoke(player, gun)) {
             return;
         }
+        float[] muzzle = gun.muzzle();
         pose.m_85836_();
         pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
         Matrix4f m = pose.m_85850_().m_252922_();
-        double[] at = SwordFx.world(m, GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2]);
-        double[] ahead = SwordFx.world(m, GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2] - 8.0F);
+        double[] at = SwordFx.world(m, muzzle[0], muzzle[1], muzzle[2]);
+        double[] ahead = SwordFx.world(m, muzzle[0], muzzle[1], muzzle[2] - 8.0F);
         pose.m_85849_();
         GunBullets.muzzleSmoke(at, new double[] {ahead[0] - at[0], ahead[1] - at[1], ahead[2] - at[2]});
     }
 
     /** Is this the first frame of {@code player}'s shot under way to let its smoke out (once a shot; 4.2.1: GunHand's too)? */
-    static boolean firstSmoke(AbstractClientPlayer player) {
-        int start = (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF) - GunRules.AIM;
+    static boolean firstSmoke(AbstractClientPlayer player, Gun gun) {
+        int start = (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF) - gun.spec().aim();
         Integer was = SMOKED.get(player.m_19879_());
         if (was != null && Math.abs(was - start) < 4) {
             return false;

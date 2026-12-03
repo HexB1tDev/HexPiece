@@ -46,6 +46,8 @@ public final class GunBullets {
         double vy;
         double vz;
         boolean haki;
+        /** 4.9.4: the gun that fired it (its ball's fall, its streak). */
+        Gun gun = Gun.FLINTLOCK;
         /** The game tick it left the muzzle (the client's), and where and when (ticks of flight) it stops, once the server says. */
         long born;
         Vec3 stop;
@@ -74,6 +76,8 @@ public final class GunBullets {
             f.vy = message.vy();
             f.vz = message.vz();
             f.haki = message.haki();
+            Gun gun = Gun.byOrdinal(message.gun());
+            f.gun = gun == null ? Gun.FLINTLOCK : gun;
             f.born = level.m_46467_();
             Minecraft minecraft = Minecraft.m_91087_();
             double[] muzzle = minecraft.f_91074_ != null && message.shooter() == minecraft.f_91074_.m_19879_() && GunAim.aiming()
@@ -104,8 +108,8 @@ public final class GunBullets {
     static Vec3 at(Flight f, double ticks) {
         double fade = Math.max(0.0, 1.0 - ticks / FROM_MUZZLE);
         fade = fade * fade * (3.0 - 2.0 * fade);
-        return new Vec3(GunRules.at(f.x, f.vx, ticks, f.haki, false) + f.ox * fade, GunRules.at(f.y, f.vy, ticks, f.haki, true) + f.oy * fade,
-            GunRules.at(f.z, f.vz, ticks, f.haki, false) + f.oz * fade);
+        return new Vec3(GunRules.at(f.gun, f.x, f.vx, ticks, f.haki, false) + f.ox * fade,
+            GunRules.at(f.gun, f.y, f.vy, ticks, f.haki, true) + f.oy * fade, GunRules.at(f.gun, f.z, f.vz, ticks, f.haki, false) + f.oz * fade);
     }
 
     /** Smoke out of a muzzle at {@code at}, the barrel's way {@code way} (GunLayer, once a shot). */
@@ -170,7 +174,7 @@ public final class GunBullets {
                 Flight f = it.next().getValue();
                 double t = now - f.born + partial;
                 boolean done = !Double.isNaN(f.stopTicks) && t >= f.stopTicks;
-                if (done || t > GunRules.life(f.haki) + 4) {
+                if (done || t > GunRules.life(f.gun, f.haki) + 4) {
                     if (done) {
                         impact(level, f.stop, f.struck, f.haki, f);
                     }
@@ -193,7 +197,8 @@ public final class GunBullets {
 
     /** The streak behind a ball: a ribbon turned to the eye, from the ball back along its way, fading. */
     static void streak(VertexConsumer out, Matrix4f view, Vec3 cam, Flight f, double t) {
-        double length = f.haki ? HAKI_STREAK : STREAK;
+        // 4.9.4: the Longarm's balls fly faster: their streaks as long for the eye as the pistol's are for its slower ones
+        double length = (f.haki ? HAKI_STREAK : STREAK) * (f.gun.twoHanded() ? (f.haki ? 2.2 : 1.5) : 1.0);
         Vec3 head = at(f, t);
         double back = Math.min(t * Math.sqrt(f.vx * f.vx + f.vy * f.vy + f.vz * f.vz), length);
         if (back < 0.05) {

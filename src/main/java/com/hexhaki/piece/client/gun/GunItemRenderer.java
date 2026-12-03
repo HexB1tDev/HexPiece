@@ -64,7 +64,13 @@ public final class GunItemRenderer extends BlockEntityWithoutLevelRenderer {
                 float fill = context == ItemDisplayContext.GROUND ? 0.8F : 1.1F;
                 pose.m_85841_(fill, fill, fill);
                 pose.m_252781_(Axis.f_252436_.m_252977_(90.0F));
-                pose.m_252880_(0.0F, -0.8F * Gun.SCALE, 6.7F * Gun.SCALE);
+                if (gun.twoHanded()) {
+                    // 4.9.4: the Longarm, twice the pistol's length, at half its size (still longer than the cube is wide)
+                    pose.m_85841_(0.62F, 0.62F, 0.62F);
+                    pose.m_252880_(0.0F, 0.6F * Gun.SCALE, 13.0F * Gun.SCALE);
+                } else {
+                    pose.m_252880_(0.0F, -0.8F * Gun.SCALE, 6.7F * Gun.SCALE);
+                }
                 GunRenderer.draw(pose, buffers, gun, light);
                 pose.m_85849_();
             } else if (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
@@ -73,7 +79,7 @@ public final class GunItemRenderer extends BlockEntityWithoutLevelRenderer {
                 pose.m_252880_(0.5F, 0.55F, 0.5F);
                 pose.m_252781_(Axis.f_252436_.m_252977_(context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -6.0F : 6.0F));
                 pose.m_85841_(1.15F, 1.15F, 1.15F);
-                pose.m_252880_(0.0F, 0.0F, 2.0F * Gun.SCALE);
+                pose.m_252880_(0.0F, 0.0F, (gun.twoHanded() ? 8.0F : 2.0F) * Gun.SCALE);
                 GunRenderer.draw(pose, buffers, gun, light);
                 pose.m_85849_();
             }

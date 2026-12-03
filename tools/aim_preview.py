@@ -4,7 +4,9 @@
 flintlock mesh (tools/sword_view.py), the arms as renderRightHand / renderLeftHand draw them (tools/draw_preview.py), the lead ball, the
 muzzle's flash on the shot, the gun's sight in the middle. Frames: the rise, the shot and its kick, the reload.
 
-Usage: python3 tools/aim_preview.py OUT_DIR [--slim]      (run python3 build.py first)
+4.9.4: --gun longarm renders the owner's Marine Longarm (gun/RifleAimView: shouldered, both hands; its reload stood on its butt).
+
+Usage: python3 tools/aim_preview.py OUT_DIR [--slim] [--gun KEY]      (run python3 build.py first)
 """
 import json
 import os
@@ -20,15 +22,18 @@ import sword_view as sv  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCALE = 0.7 / 16.0
+# the gun drawn, and its muzzle's centre (model px: gun/Gun.muzzle)
+GUN = "flintlock"
+MUZZLES = {"flintlock": (0.0, 2.2, -15.1), "longarm": (0.0, 1.38, -30.72)}
 
 
-def dump(slim):
+def dump(slim, gun="flintlock"):
     classes = os.path.join(ROOT, "build", "classes")
     preview = os.path.join(ROOT, "build", "preview")
     os.makedirs(preview, exist_ok=True)
     subprocess.run(["javac", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "AimDump.java")], check=True,
                    stderr=subprocess.DEVNULL)
-    args = ["java", "-cp", preview + os.pathsep + classes, "AimDump"] + (["slim"] if slim else [])
+    args = ["java", "-cp", preview + os.pathsep + classes, "AimDump", "slim" if slim else "wide", gun]
     return json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)
 
 
@@ -179,10 +184,11 @@ def frame(view, w, h, slim, crosshair=True, cam=None):
     cam = cam or sv.EyeCamera(w, h, pitch=0.0, fov=70.0, eye=0.0)
     px = np.diag([SCALE, SCALE, SCALE, 1.0])
     gun = dp.matrix(view["gun"]) @ px
-    sv.draw_katana(canvas, cam, "flintlock", gun)
+    sv.draw_katana(canvas, cam, GUN, gun)
     if view["ballIn"] >= 0:
         t = np.eye(4)
-        t[:3, 3] = (0.0, 2.2, -15.1 + 1.3 * view["ballIn"])
+        mx, my, mz = MUZZLES[GUN]
+        t[:3, 3] = (mx, my, mz + 1.3 * view["ballIn"])
         sv.draw_katana(canvas, cam, "lead_ball", gun @ t)
     if view["ball"] is not None:
         b = dp.matrix(view["ball"]) @ np.diag([0.7 / 16, 0.7 / 16, 0.7 / 16, 1.0])
@@ -230,10 +236,13 @@ def sides(view, slim, w=480, h=360):
 
 
 def main():
+    global GUN
     out = sys.argv[1]
     slim = "--slim" in sys.argv
+    if "--gun" in sys.argv:
+        GUN = sys.argv[sys.argv.index("--gun") + 1]
     os.makedirs(out, exist_ok=True)
-    data = dump(slim)
+    data = dump(slim, GUN)
     for kind in ("all",):
         for v in data[kind]:
             for w, h in ((960, 540), (960, 432)):
@@ -244,7 +253,7 @@ def main():
     frame(data["rise"][-1], 960, 540, slim).save(os.path.join(out, "aimed.png"))
     frame(data["rise"][-1], 960, 432, slim).save(os.path.join(out, "aimed-phone.png"))
     sides(data["rise"][-1], slim).save(os.path.join(out, "aimed-sides.png"))
-    sides(data["reload"][6], slim).save(os.path.join(out, "reload-sides.png"))
+    sides(data["reload"][len(data["reload"]) // 2 - 1 if GUN != "flintlock" else 6], slim).save(os.path.join(out, "reload-sides.png"))
     sheet(data["rise"], slim, 4).save(os.path.join(out, "rise.png"))
     sheet(data["fire"], slim, 5).save(os.path.join(out, "fire.png"))
     sheet(data["reload"], slim, 5).save(os.path.join(out, "reload.png"))

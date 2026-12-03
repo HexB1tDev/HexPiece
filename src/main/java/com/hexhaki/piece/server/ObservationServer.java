@@ -74,6 +74,9 @@ public final class ObservationServer {
 
     static final Set<UUID> HELD = new HashSet<>();
     static final Map<UUID, Long> DODGED = new HashMap<>();
+    /** 4.9.4: a gun's ball whose dodge was rolled and missed this tick (its blow is not rolled again when it lands): who, and when. */
+    private static UUID rolled;
+    private static long rolledAt = Long.MIN_VALUE;
 
     private ObservationServer() {
     }
@@ -200,6 +203,10 @@ public final class ObservationServer {
             return;
         }
         long now = player.m_9236_().m_46467_();
+        if (rolledAt == now && player.m_20148_().equals(rolled)) {
+            rolled = null; // a gun's ball: its dodge was rolled as it reached them (dodgesBall), and missed
+            return;
+        }
         Long last = DODGED.get(player.m_20148_());
         if (last != null && now - last >= 0 && now - last <= SAME_BLOW) {
             event.setCanceled(true);
@@ -213,6 +220,29 @@ public final class ObservationServer {
         Entity from = direct != null ? direct : by;
         dodge(player, from.m_20182_(), direct instanceof Projectile);
         HakiProgression.award(player, HakiType.OBSERVATION, 2, "successful_dodge", 18);
+    }
+
+    /**
+     * 4.9.4 (the owner: "all the bullets can be dodged if Visual Haki in currently active"): a gun's ball (server/GunShots: no entity)
+     * reaching a holder from {@code from}: dodged at their chance, as a shot is (swayed or leaned out of its line); true if it was, and
+     * the ball flies on past. Missed, its blow is not rolled again when it lands.
+     */
+    public static boolean dodgesBall(ServerPlayer player, Vec3 from) {
+        if (HELD.isEmpty() || !held(player) || ConquerorClash.busy(player)) {
+            return false;
+        }
+        long now = player.m_9236_().m_46467_();
+        Long last = DODGED.get(player.m_20148_());
+        boolean dodged = last != null && now - last >= 0 && now - last <= SAME_BLOW || player.m_217043_().m_188501_() < chance(player);
+        if (!dodged) {
+            rolled = player.m_20148_();
+            rolledAt = now;
+            return false;
+        }
+        DODGED.put(player.m_20148_(), now);
+        dodge(player, from, true);
+        HakiProgression.award(player, HakiType.OBSERVATION, 2, "successful_dodge", 18);
+        return true;
     }
 
     /**

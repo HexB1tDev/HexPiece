@@ -2,6 +2,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.gun.GunSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -40,6 +41,11 @@ import net.minecraftforge.fml.common.Mod;
  *       them at most (each block once, however many ticks it spends in it), tearing each out of its way ({@link #punch}); the next one
  *       stops it, as does a block nothing breaks. It still stops in the first body.</li>
  *   <li>A ball never leaves loaded chunks, and every one is gone when the server stops.</li>
+ *   <li>4.9.4: each gun's own ball (GunRules.Spec): the Marine Longarm's flies faster and flatter and goes through two blocks even
+ *       without Haki (torn as a Haki ball tears them), twenty with it, "insanely fast".</li>
+ *   <li>4.9.4 (the owner: "all the bullets can be dodged if Visual Haki in currently active"): a ball reaching a player who holds
+ *       Observation is dodged at their chance (server/ObservationServer.dodgesBall: the sway or the lean out of its line); a dodged
+ *       ball flies on past them, as if they were never there.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -53,36 +59,40 @@ public final class GunShots {
         int id;
         ServerLevel level;
         ServerPlayer owner;
+        Gun gun;
         Vec3 start;
         Vec3 velocity;
         boolean haki;
         int age;
         int pierced;
         final Set<Long> through = new HashSet<>();
+        /** The bodies that dodged it (Observation): it flies on past them. */
+        final Set<Integer> missed = new HashSet<>();
     }
 
     private GunShots() {
     }
 
-    static void fire(ServerPlayer owner, Vec3 from, Vec3 dir, boolean haki) {
+    static void fire(ServerPlayer owner, Gun gun, Vec3 from, Vec3 dir, boolean haki) {
         Ball ball = new Ball();
         ball.id = nextId++;
         ball.level = (ServerLevel) owner.m_9236_();
         ball.owner = owner;
+        ball.gun = gun;
         ball.start = from;
-        ball.velocity = dir.m_82490_(GunRules.speed(haki));
+        ball.velocity = dir.m_82490_(GunRules.speed(gun, haki));
         ball.haki = haki;
         ACTIVE.add(ball);
         PieceNetwork.around(owner, new S2CGunShot(S2CGunShot.FLY, ball.id, owner.m_19879_(), from.f_82479_, from.f_82480_, from.f_82481_,
-            ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, haki));
+            ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, haki, gun.ordinal()));
         // POINT ONE: with Ryou and the Conqueror's Haki, the shot throws the Conqueror's lightning out of the muzzle (visual only)
         ConquerorAura.mixed(owner, from, 1.1, 4, 1.0);
     }
 
     static Vec3 at(Ball ball, double ticks) {
-        return new Vec3(GunRules.at(ball.start.f_82479_, ball.velocity.f_82479_, ticks, ball.haki, false),
-            GunRules.at(ball.start.f_82480_, ball.velocity.f_82480_, ticks, ball.haki, true),
-            GunRules.at(ball.start.f_82481_, ball.velocity.f_82481_, ticks, ball.haki, false));
+        return new Vec3(GunRules.at(ball.gun, ball.start.f_82479_, ball.velocity.f_82479_, ticks, ball.haki, false),
+            GunRules.at(ball.gun, ball.start.f_82480_, ball.velocity.f_82480_, ticks, ball.haki, true),
+            GunRules.at(ball.gun, ball.start.f_82481_, ball.velocity.f_82481_, ticks, ball.haki, false));
     }
 
     @SubscribeEvent
@@ -105,17 +115,17 @@ public final class GunShots {
 
     /** One tick of a ball's flight; true when it is done. */
     static boolean step(Ball ball) {
-        if (ball.owner.m_213877_() || ball.age > GunRules.life(ball.haki)) {
+        if (ball.owner.m_213877_() || ball.age > GunRules.life(ball.gun, ball.haki)) {
             stop(ball, at(ball, ball.age), S2CGunShot.AIR);
             return true;
         }
         Vec3 a = at(ball, ball.age);
         Vec3 b = at(ball, ball.age + 1);
         ball.age++;
-        // the blocks: a plain ball stops at the first in its way, a Haki ball after PIERCE of them
+        // the blocks: a plain pistol ball stops at the first in its way, a Haki ball (and the Longarm's) after its gun's count of them
         Vec3 end = b;
         int struck = S2CGunShot.AIR;
-        if (!ball.haki) {
+        if (!GunRules.pierces(ball.gun, ball.haki)) {
             BlockHitResult block = ball.level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ball.owner));
             if (block.m_6662_() != HitResult.Type.MISS) {
                 end = block.m_82450_();
@@ -141,34 +151,45 @@ public final class GunShots {
                     continue;
                 }
                 ball.through.add(key);
-                if (!GunRules.through(true, ball.pierced) || state.m_60800_(ball.level, pos) < 0.0F) {
+                if (!GunRules.through(ball.gun, ball.haki, ball.pierced) || state.m_60800_(ball.level, pos) < 0.0F) {
                     end = p;
-                    struck = S2CGunShot.BLOCK; // the eleventh block, or one nothing breaks (bedrock)
+                    struck = S2CGunShot.BLOCK; // the block past its count (the pistol's eleventh), or one nothing breaks (bedrock)
                     break;
                 }
                 ball.pierced++;
                 punch(ball, pos, state);
             }
         }
-        // the first body on the line it flew (up to where the blocks stopped it)
-        LivingEntity hit = null;
-        Vec3 hitAt = null;
-        double best = Double.MAX_VALUE;
+        // the first body on the line it flew (up to where the blocks stopped it); one that dodges it (Observation) lets it by
         AABB area = new AABB(Math.min(a.f_82479_, end.f_82479_), Math.min(a.f_82480_, end.f_82480_), Math.min(a.f_82481_, end.f_82481_),
             Math.max(a.f_82479_, end.f_82479_), Math.max(a.f_82480_, end.f_82480_), Math.max(a.f_82481_, end.f_82481_)).m_82400_(1.0);
-        for (LivingEntity other : ball.level.m_6443_(LivingEntity.class, area,
-            e -> e != ball.owner && e.m_6084_() && !e.m_5833_())) {
-            Optional<Vec3> on = other.m_20191_().m_82400_(GunRules.BALL).m_82371_(a, end);
-            if (on.isPresent()) {
-                double d = on.get().m_82554_(a);
-                if (d < best) {
-                    best = d;
-                    hit = other;
-                    hitAt = on.get();
+        List<LivingEntity> bodies = ball.level.m_6443_(LivingEntity.class, area,
+            e -> e != ball.owner && e.m_6084_() && !e.m_5833_() && !ball.missed.contains(e.m_19879_()));
+        while (true) {
+            LivingEntity hit = null;
+            Vec3 hitAt = null;
+            double best = Double.MAX_VALUE;
+            for (LivingEntity other : bodies) {
+                if (ball.missed.contains(other.m_19879_())) {
+                    continue;
+                }
+                Optional<Vec3> on = other.m_20191_().m_82400_(GunRules.BALL).m_82371_(a, end);
+                if (on.isPresent()) {
+                    double d = on.get().m_82554_(a);
+                    if (d < best) {
+                        best = d;
+                        hit = other;
+                        hitAt = on.get();
+                    }
                 }
             }
-        }
-        if (hit != null) {
+            if (hit == null) {
+                break;
+            }
+            if (hit instanceof ServerPlayer target && ObservationServer.dodgesBall(target, a)) {
+                ball.missed.add(hit.m_19879_());
+                continue;
+            }
             strike(ball, hit, hitAt);
             stop(ball, hitAt, S2CGunShot.BODY);
             return true;
@@ -199,15 +220,16 @@ public final class GunShots {
     static void strike(Ball ball, LivingEntity other, Vec3 at) {
         other.f_19802_ = 0;
         Vec3 dir = ball.velocity.m_82541_();
-        if (other.m_6469_(StyleCombat.of(ball.owner), GunRules.damage(ball.haki))) {
-            Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,
-                dir.m_82490_(ball.haki ? 0.5 : 0.25).m_82520_(0.0, 0.1, 0.0)));
+        boolean heavy = ball.gun.twoHanded();
+        if (other.m_6469_(StyleCombat.of(ball.owner), GunRules.damage(ball.gun, ball.haki))) {
+            Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,
+                dir.m_82490_((ball.haki ? 0.5 : 0.25) * (heavy ? 1.5 : 1.0)).m_82520_(0.0, 0.1, 0.0)));
         }
     }
 
     static void stop(Ball ball, Vec3 at, int struck) {
         PieceNetwork.around(ball.owner, new S2CGunShot(S2CGunShot.STOP, ball.id, ball.owner.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
-            struck, 0.0, 0.0, ball.haki));
+            struck, 0.0, 0.0, ball.haki, ball.gun.ordinal()));
         if (struck != S2CGunShot.AIR) {
             PieceSounds.playAt(ball.owner, at.f_82479_, at.f_82480_, at.f_82481_, GunSounds.HIT, ball.haki ? 1.1F : 0.8F, ball.haki ? 0.8F : 1.2F);
             if (ball.haki) {

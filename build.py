@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "4.9.3"
+VERSION = "4.9.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -56,7 +56,7 @@ GUN_MESHES = "assets/hexhaki/gun/"
 GUN_TEXTURES = "assets/hexhaki/textures/gun/"
 GUN_MODELS = "assets/hexhaki/models/item/gun_"
 GUN_ICONS = "assets/hexhaki/textures/item/gun/"
-GUN_KEYS = ["flintlock"]
+GUN_KEYS = ["flintlock", "longarm"]
 # 3.8.9: the owner's clothes (art/clothes; 4.8.3: the wardrobe, baked by tools/wardrobe_bake.py): every armor piece's meshes and their atlas
 CLOTHES_MESHES = "assets/hexhaki/clothes/"
 CLOTHES_TEXTURE = "assets/hexhaki/textures/clothes/clothes.png"

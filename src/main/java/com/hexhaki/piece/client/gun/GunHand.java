@@ -44,11 +44,19 @@ public final class GunHand {
 
     @SubscribeEvent
     public static void gunHand(RenderHandEvent event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        LocalPlayer player = minecraft.f_91074_;
+        if (event.getHand() == InteractionHand.OFF_HAND) {
+            // 4.9.4: a long gun aimed takes both hands: the off hand's item is not drawn over its left hand
+            Gun held = player == null ? null : GunItem.of(player.m_21205_());
+            if (held != null && held.twoHanded() && GunAim.aiming() && GunAim.amount(event.getPartialTick()) > 0.0F) {
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (event.getHand() != InteractionHand.MAIN_HAND || failures >= 3 && System.nanoTime() < restUntil) {
             return;
         }
-        Minecraft minecraft = Minecraft.m_91087_();
-        LocalPlayer player = minecraft.f_91074_;
         Gun gun = GunItem.of(event.getItemStack());
         float partial = event.getPartialTick();
         float aim = GunAim.amount(partial);
@@ -61,7 +69,8 @@ public final class GunHand {
             int anim = GunClient.anim(id);
             float ticks = GunClient.ticks(player, partial);
             boolean slim = "slim".equals(player.m_108564_());
-            GunAimView.View view = GunAimView.view(aim, anim, ticks, slim, event.getEquipProgress(), player.f_19797_ + partial);
+            GunAimView.View view = GunAimView.view(gun, aim, anim, ticks, slim, event.getEquipProgress(), player.f_19797_ + partial);
+            float[] muzzle3 = gun.muzzle();
             PoseStack pose = event.getPoseStack();
             MultiBufferSource buffers = event.getMultiBufferSource();
             int light = event.getPackedLight();
@@ -72,19 +81,19 @@ public final class GunHand {
             if (view.ballIn() >= 0.0F) {
                 pose.m_85836_();
                 pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
-                pose.m_252880_(GunRenderer.MUZZLE[0], GunRenderer.MUZZLE[1], GunRenderer.MUZZLE[2] + 1.3F * view.ballIn());
+                pose.m_252880_(muzzle3[0], muzzle3[1], muzzle3[2] + 1.3F * view.ballIn());
                 GunRenderer.ball(pose, buffers, light, 1.0F, false);
                 pose.m_85849_();
             }
             Matrix4f frame = pose.m_85850_().m_252922_();
-            double[] at = world(frame, GunRenderer.MUZZLE[0] * Gun.SCALE, GunRenderer.MUZZLE[1] * Gun.SCALE, GunRenderer.MUZZLE[2] * Gun.SCALE);
+            double[] at = world(frame, muzzle3[0] * Gun.SCALE, muzzle3[1] * Gun.SCALE, muzzle3[2] * Gun.SCALE);
             muzzle = at;
             muzzleAt = player.m_9236_().m_46467_();
-            if (GunAnims.firing(anim) && ticks >= GunRules.AIM && ticks < GunRules.AIM + 2.0F) {
-                GunLayer.flash(pose, buffers, (ticks - GunRules.AIM) / 2.0F);
-                if (GunLayer.firstSmoke(player)) {
-                    double[] ahead = world(frame, GunRenderer.MUZZLE[0] * Gun.SCALE, GunRenderer.MUZZLE[1] * Gun.SCALE,
-                        (GunRenderer.MUZZLE[2] - 8.0F) * Gun.SCALE);
+            int shot = gun.spec().aim();
+            if (GunAnims.firing(anim) && ticks >= shot && ticks < shot + 2.0F) {
+                GunLayer.flash(pose, buffers, (ticks - shot) / 2.0F, muzzle3, gun.twoHanded() ? 1.4F : 1.0F);
+                if (GunLayer.firstSmoke(player, gun)) {
+                    double[] ahead = world(frame, muzzle3[0] * Gun.SCALE, muzzle3[1] * Gun.SCALE, (muzzle3[2] - 8.0F) * Gun.SCALE);
                     GunBullets.muzzleSmoke(at, new double[] {ahead[0] - at[0], ahead[1] - at[1], ahead[2] - at[2]});
                 }
             }
@@ -96,7 +105,7 @@ public final class GunHand {
                 HolsterHand.apply(pose, view.right());
                 HolsterHand.arm(playerRenderer, pose, buffers, light, player, true);
                 pose.m_85849_();
-                if (view.left() != null && player.m_21206_().m_41619_()) {
+                if (view.left() != null && (gun.twoHanded() || player.m_21206_().m_41619_())) {
                     pose.m_85836_();
                     HolsterHand.apply(pose, view.left());
                     HolsterHand.arm(playerRenderer, pose, buffers, light, player, false);

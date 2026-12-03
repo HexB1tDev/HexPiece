@@ -23,6 +23,7 @@ public final class GunTests {
         clips();
         aim();
         sight();
+        rifle();
         Check.done("GunTests");
     }
 
@@ -250,6 +251,114 @@ public final class GunTests {
     static double[] point(double[][] m, double x, double y, double z) {
         return new double[] {m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3], m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3],
             m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3]};
+    }
+
+    /**
+     * 4.9.4: the owner's Marine Longarm ("takes longer to load but deals more damage by default without haki projectiles go through 2
+     * blocks (MAX) and with haki on, the projectile is insanely fast ... with haki the bullet goes through 20 blocks and deals more damage
+     * as well (more than the pistol with haki on) right click also goes to first person like the pistol"): its numbers against the
+     * pistol's, its clips (named, in the jar, as long as the server waits), its first-person aim (on the crosshair's line, both hands,
+     * no arm's cut end on the screen in any frame of the rise, the shot or the reload).
+     */
+    static void rifle() {
+        Gun rifle = Gun.LONGARM;
+        Gun pistol = Gun.FLINTLOCK;
+        GunRules.Spec r = rifle.spec();
+        GunRules.Spec p = pistol.spec();
+        Check.that(rifle.twoHanded() && !pistol.twoHanded(), "the rifle in both hands, the pistol in one");
+        Check.that(r.reload() > p.reload() && GunRules.loadedAt(rifle, 0) > GunRules.loadedAt(pistol, 0), "the rifle takes longer to load");
+        Check.that(r.damage() > p.damage(), "more damage than the pistol without Haki");
+        Check.that(r.hakiDamage() > p.hakiDamage() && r.hakiDamage() > r.damage(), "and more than the pistol's with Haki");
+        int plain = 0;
+        while (GunRules.through(rifle, false, plain)) {
+            plain++;
+        }
+        int haki = 0;
+        while (GunRules.through(rifle, true, haki)) {
+            haki++;
+        }
+        Check.that(plain == 2 && haki == 20, "through 2 blocks at most without Haki, 20 with it (" + plain + ", " + haki + ")");
+        Check.that(GunRules.pierces(rifle, false) && !GunRules.pierces(pistol, false) && GunRules.pierces(pistol, true),
+            "the pistol's plain ball stops at the first block, as before");
+        Check.that(GunRules.speed(rifle, true) >= 2.0 * GunRules.speed(pistol, true), "the rifle's Haki ball insanely fast");
+        Check.that(GunRules.speed(rifle, false) > GunRules.speed(pistol, false), "its plain ball faster than the pistol's");
+        Check.that(GunRules.life(rifle, true) * r.hakiSpeed() >= r.range() && GunRules.life(rifle, false) * r.speed() >= r.range(),
+            "both of its balls reach its range");
+        Check.that(GunRules.drop(rifle, true, 10) == 0.0 && GunRules.drop(rifle, false, 10) < GunRules.drop(pistol, false, 10),
+            "flatter than the pistol's");
+        Check.that(GunRules.of(null) == p && GunRules.of(pistol) == p && GunRules.FLINTLOCK.reload() == GunRules.RELOAD
+            && GunRules.FLINTLOCK.aim() == GunRules.AIM && GunRules.FLINTLOCK.hakiPierce() == GunRules.PIERCE, "the pistol's numbers unchanged");
+        Check.that(r.ballFrom() < r.ballAt() && r.ballAt() < r.ballHome() && r.ballHome() < r.thumpAt() && r.thumpAt() < r.cockAt()
+            && r.cockAt() < r.reload(), "the reload's moments in order");
+        Check.that(r.zoom() > p.zoom() && r.zoom() < 0.5, "the rifle's aim zooms closer");
+        // the clips: its own set, the pistol's untouched
+        Check.that(GunAnims.name(rifle, GunAnims.HOLD, false, false, false).equals("rifle_idle")
+            && GunAnims.name(rifle, GunAnims.HOLD, false, false, true).equals("rifle_spin")
+            && GunAnims.name(rifle, GunAnims.FIRE + 2, false, false, false).equals("rifle_fire_2")
+            && GunAnims.name(rifle, GunAnims.RELOAD, false, false, false).equals("rifle_reload")
+            && GunAnims.name(rifle, GunAnims.DRAW, false, false, false).equals("rifle_draw")
+            && GunAnims.name(rifle, GunAnims.NONE, false, false, false) == null, "the rifle's clips");
+        Check.that(GunAnims.name(pistol, GunAnims.HOLD, true, true, false).equals(GunAnims.RUN), "the pistol's own");
+        Check.that(GunAnims.ballInHand(rifle, GunAnims.RELOAD, r.ballFrom()) && !GunAnims.ballInHand(rifle, GunAnims.RELOAD, r.ballAt())
+            && GunAnims.ballInMuzzle(rifle, GunAnims.RELOAD, r.ballAt()) == 0.0F
+            && GunAnims.ballInMuzzle(rifle, GunAnims.RELOAD, r.ballHome()) < 0.0F, "the rifle's ball: in the hand, then the muzzle");
+        File folder = new File("src/main/resources/assets/hexhaki/player_animation");
+        if (folder.isDirectory()) {
+            for (String name : new String[] {"rifle_idle", "rifle_walk", "rifle_run", "rifle_spin", "rifle_draw", "rifle_reload"}) {
+                Check.that(new File(folder, name + ".json").isFile(), "the clip " + name);
+            }
+            for (int b = 0; b < GunAnims.BUCKETS; b++) {
+                Check.that(length(new File(folder, "rifle_fire_" + b + ".json")) == r.fireTicks(), "the rifle's fire clip " + b);
+            }
+            Check.that(length(new File(folder, "rifle_reload.json")) == r.reload(), "the rifle's reload clip is its reload's length");
+            Check.that(length(new File(folder, "rifle_draw.json")) == r.drawTicks(), "its draw");
+            Check.that(length(new File(folder, "rifle_spin.json")) == r.fidgetTicks(), "its flourish");
+        }
+        // the model's places: the trigger behind the fore-end, the fore-end behind the muzzle, the butt behind the trigger
+        Check.that(rifle.butt()[2] > rifle.trigger()[2] && rifle.trigger()[2] > rifle.fore()[2] && rifle.fore()[2] > rifle.muzzle()[2]
+            && rifle.hammer() != null && pistol.fore() == null && pistol.hammer() == null, "the rifle's places in order");
+        float[] f = pistol.finger();
+        Check.that(Math.abs(f[0]) < 1e-6 && Math.abs(f[1] - 1.96F) < 1e-4 && Math.abs(f[2] - 0.21F) < 1e-4, "the pistol's finger as it was");
+        // first person: aimed on the crosshair's line, the muzzle just under it, the left hand always there
+        for (boolean slim : new boolean[] {false, true}) {
+            for (float age = 0; age < 200; age += 9.1F) {
+                GunAimView.View v = GunAimView.view(rifle, 1.0F, GunAnims.HOLD, 0.0F, slim, 0.0F, age);
+                double[] m = v.muzzle();
+                double[] w = v.way();
+                double t = (GunAimView.CONVERGE + m[2]) / -w[2];
+                double off = Math.hypot(m[0] + w[0] * t, m[1] + w[1] * t);
+                Check.that(Math.toDegrees(Math.atan2(off, GunAimView.CONVERGE)) < 0.6, "the rifle's barrel on the crosshair's line");
+                double below = Math.toDegrees(Math.atan2(-m[1], -m[2]));
+                double aside = Math.toDegrees(Math.atan2(Math.abs(m[0]), -m[2]));
+                Check.that(below > 0.5 && below < 9.0 && aside < 7.0, "the rifle's muzzle just under the crosshair (" + below + ", " + aside + ")");
+                Check.that(v.left() != null, "both hands on it");
+                finite(v, "the rifle aimed");
+            }
+            int fire = GunAnims.FIRE + GunAnims.bucket(0.0F);
+            for (float a = 0; a <= 1.0001F; a += 0.05F) {
+                screen(GunAimView.view(rifle, a, GunAnims.HOLD, 0.0F, slim, 0.0F, 0.0F), slim, "the rifle rising " + a);
+            }
+            for (float t = 0; t <= r.fireTicks(); t += 0.5F) {
+                GunAimView.View v = GunAimView.view(rifle, 1.0F, fire, t, slim, 0.0F, 0.0F);
+                finite(v, "the rifle's shot");
+                screen(v, slim, "the rifle's shot at " + t);
+            }
+            for (float t = 0; t <= r.reload(); t += 0.5F) {
+                GunAimView.View v = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, t, slim, 0.0F, 0.0F);
+                finite(v, "the rifle's reload");
+                screen(v, slim, "the rifle's reload at " + t);
+            }
+        }
+        GunAimView.View in = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, r.ballAt() - 0.001F, false, 0.0F, 0.0F);
+        Check.that(in.ball() != null, "the rifle's ball in the fingertips until it goes in");
+        double[] tip = {in.ball()[0][1], in.ball()[0][2], in.ball()[0][3]};
+        double[] mouth = {in.muzzle()[0] + in.way()[0] * 0.045, in.muzzle()[1] + in.way()[1] * 0.045, in.muzzle()[2] + in.way()[2] * 0.045};
+        Check.that(Math.hypot(Math.hypot(tip[0] - mouth[0], tip[1] - mouth[1]), tip[2] - mouth[2]) < 0.005, "at the rifle's mouth");
+        GunAimView.View end = GunAimView.view(rifle, 1.0F, GunAnims.RELOAD, r.reload(), false, 0.0F, 0.0F);
+        GunAimView.View aimed = GunAimView.view(rifle, 1.0F, GunAnims.HOLD, 0.0F, false, 0.0F, 0.0F);
+        Check.that(Math.abs(end.muzzle()[1] - aimed.muzzle()[1]) < 1e-6 && Math.abs(end.muzzle()[2] - aimed.muzzle()[2]) < 1e-6,
+            "the rifle's reload ends back in the aim");
+        Check.that(GunAimView.view(pistol, 1.0F, GunAnims.HOLD, 0.0F, false, 0.0F, 0.0F).left() == null, "the pistol's aim one-handed");
     }
 
     /** 4.2.1 (the owner: "the crosshair needs to be fixed its a little broken"): the gun's sight symmetric about the middle pixel. */

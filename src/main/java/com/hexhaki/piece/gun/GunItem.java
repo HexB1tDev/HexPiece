@@ -44,10 +44,17 @@ public final class GunItem extends Item {
         for (String line : KatanaItem.wrap(this.gun.description(), 38)) {
             lines.add(Component.m_237113_(line).m_130944_(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         }
-        lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT, "Damage %.1f  ·  Reload %.1f s", GunRules.DAMAGE,
-            GunRules.RELOAD / 20.0F)).m_130940_(ChatFormatting.GRAY));
-        lines.add(Component.m_237113_("M1: raise it and fire one ball; it reloads by itself").m_130938_(style -> style.m_178520_(0x8FB3D9)));
-        lines.add(Component.m_237113_("Armament Haki: the ball flies pure black, far faster, through up to " + GunRules.PIERCE + " blocks")
+        GunRules.Spec spec = this.gun.spec();
+        lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT, "Damage %.1f  ·  Reload %.1f s", spec.damage(),
+            spec.reload() / 20.0F)).m_130940_(ChatFormatting.GRAY));
+        lines.add(Component.m_237113_(this.gun.twoHanded() ? "M1: shoulder it and fire one ball; it reloads by itself"
+            : "M1: raise it and fire one ball; it reloads by itself").m_130938_(style -> style.m_178520_(0x8FB3D9)));
+        if (spec.pierce() > 0) {
+            lines.add(Component.m_237113_("Its ball goes through up to " + spec.pierce() + " blocks").m_130938_(style -> style.m_178520_(0x8FB3D9)));
+        }
+        lines.add(Component.m_237113_("Right click held: aim down the barrel").m_130938_(style -> style.m_178520_(0x8FB3D9)));
+        lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT,
+            "Armament Haki: the ball flies pure black, far faster, through up to %d blocks (damage %.1f)", spec.hakiPierce(), spec.hakiDamage()))
             .m_130938_(style -> style.m_178520_(0xB38FD9)));
     }
 

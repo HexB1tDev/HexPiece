@@ -340,3 +340,6 @@ proper big rifle holding, same as the pistol, this one however takes longer to l
 projectiles go through 2 blocks (MAX) and with haki on, the projectile is insanely fast but still all the bullets can be dodged if
 Visual Haki in currently active, i digress, with haki the bullet goes through 20 blocks and deals  more damage as well (more than the
 pistol with haki on) right click also goes to first person like the pistol."
+
+Status: DONE in 4.9.4 (Gun.LONGARM; tools/blend_read.py + tools/rifle_bake.py, tools/rifle_anims.py, gun/RifleAimView; render
+docs/images/marine-longarm-4.9.4.png). Not seen in game yet.

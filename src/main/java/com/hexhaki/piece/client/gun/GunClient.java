@@ -125,23 +125,26 @@ public final class GunClient {
         boolean moving = moving(level, player);
         boolean sprinting = moving && player.m_20142_();
         boolean spinning = false;
+        Gun gun = gun(id);
+        GunRules.Spec spec = GunRules.of(gun);
         if (anim == GunAnims.HOLD && !moving) {
             Long moved = MOVED.get(id);
             long still = moved == null ? now : now - moved;
             Long spun = SPUN.get(id);
-            if (spun != null && now - spun < GunAnims.SPIN_TICKS) {
+            if (spun != null && now - spun < spec.fidgetTicks()) {
                 spinning = true;
-            } else if (GunRules.spins(still)) {
+            } else if (GunRules.spins(gun, still)) {
                 SPUN.put(id, now);
                 spinning = true;
                 net.minecraft.sounds.SoundEvent whoosh = com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.gun.GunSounds.SPIN);
                 if (whoosh != null) {
+                    // 4.9.4: the Longarm's flourish is a swing down off the shoulder, a slower, lower whoosh
                     level.m_7785_(player.m_20185_(), player.m_20186_() + 0.9, player.m_20189_(), whoosh,
-                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 1.5F, false);
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, gun != null && gun.twoHanded() ? 0.8F : 1.5F, false);
                 }
             }
         }
-        String name = GunAnims.name(anim, moving, sprinting, spinning);
+        String name = gun == null ? GunAnims.name(anim, moving, sprinting, spinning) : GunAnims.name(gun, anim, moving, sprinting, spinning);
         if (playing != null && playing.anim() == anim && (anim == GunAnims.NONE || playing.start() == start)
             && java.util.Objects.equals(playing.name(), name)) {
             return;

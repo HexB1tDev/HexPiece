@@ -414,7 +414,7 @@ def pack_maces():
 # 3.8.8: the owner's gun (First_gun.blend), baked by tools/gun_bake.py into art/gun/ in the guns' own frame (model px, the grip's pivot
 # at 0, the barrel forward -z, up +y): the flintlock with its levels of detail and the lead ball (every gun's bullet), on one atlas
 GUN_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "gun")
-GUNS = ("flintlock",)
+GUNS = ("flintlock", "longarm")
 BULLET = "lead_ball"
 
 

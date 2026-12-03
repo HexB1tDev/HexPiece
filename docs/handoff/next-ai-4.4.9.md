@@ -1337,7 +1337,21 @@ Forge's Level.getEntities and the attack packet find parts, so melee, arrows and
 LivingEntity still find only the head. The red flash: client/npc/LordRenderer draws with FormHurt.of(lord)'s overlay (it drew
 OverlayTexture.NO_OVERLAY). LordTests.partsAlong.
 
-OPEN (in order): the Marine Longarm rifle (section 29: input/rifle/Marine_Longarm.blend); section 28 (bigger villages, civilians never in uniform, every sound
+DONE, 4.9.4 (owner section 29, the Marine Longarm): the bpy install was refused in the session, so tools/blend_read.py reads .blend files
+(uncompressed, any version: blocks and the file's own SDNA, fields by name) and tools/rifle_bake.py does Blender's steps itself (the
+stock's Catmull-Clark x2, the curves' round bevels as capped tubes, quadric-collapse decimation, smoothing to 42 degrees) into
+art/gun/longarm.obj (3452 triangles, 35 px = 1.55 blocks at Gun.SCALE); the guns' atlas grew to 13 rows (the flintlock's and the ball's
+vts moved onto the same rows: their colours unchanged, the flintlock icon byte-identical). Gun.LONGARM: twoHanded, its model places
+(trigger, muzzle, fore-end underside, butt, hammer), finger(); GunRules.Spec per gun (of(gun): LONGARM aim 5, reload 56, plain 5.2 b/t
+through 2 blocks, Haki 22 b/t through 20, damage 12 / 17.5, zoom 0.34, muzzle 1.42 / 0.17 / 0.10, reload moments ball 9/22/26, thump 33,
+cock 46); every GunRules/GunAnims use in the server and client is per gun now (S2CGunShot carries the gun). Plain rifle balls are walked
+block by block as Haki balls are (GunRules.pierces). tools/rifle_anims.py writes the rifle_* clips (on the shoulder; the flourish across
+the chest; shouldered fire buckets with the left hand solved under the fore-end; the reload stood up, ball, knock, cock). First person:
+gun/RifleAimView (both hands, the rifle resting on the left fist, the reload re-posed so every arm's cut end stays off screen;
+tools/aim_preview.py --gun longarm), GunHand cancels the off hand while a long gun is aimed. Observation: ObservationServer.dodgesBall
+(every gun's ball: rolled once, a dodged ball flies on past; the LivingAttackEvent roll is skipped for it). GunTests.rifle.
+
+OPEN (in order): section 28 (bigger villages, civilians never in uniform, every sound
 copyright-free, lag and the 40 MB jar, shaders, multiplayer); then the owner's word on sections 17 to 27 (nothing seen in game). The owner's word on the Itsumade's new form moves and on the reworked Phoenix kit
 (none of it seen in game). The owner's word on the
 remade mane and flames (renders sent) and on the new sounds. Thy Death's lightning ("doesn't look

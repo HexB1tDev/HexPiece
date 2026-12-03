@@ -1,0 +1,19 @@
+{
+ "version": 3,
+ "name": "rifle_run",
+ "author": "HexPiece 3.9.3",
+ "description": "Rifle: sprinting, the rifle hugged in on the shoulder, the left arm swinging as the game swings it.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 20,
+  "stopTick": 20,
+  "isLoop": true,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {"tick":0,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":-2.0,"roll":0.5},"rightArm":{"pitch":-20.06,"yaw":-35.97,"roll":15.09,"bend":-126.78},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-69.91,"yaw":11.19,"roll":-57.34}},
+   {"tick":20,"easing":"linear","body":{"bend":1.0},"torso":{"pitch":0.0,"yaw":-2.0,"roll":0.5},"rightArm":{"pitch":-20.06,"yaw":-35.97,"roll":15.09,"bend":-126.78},"rightItem":{"x":0.0,"y":0.0,"z":0.0,"pitch":-69.91,"yaw":11.19,"roll":-57.34}}
+  ]
+ }
+}

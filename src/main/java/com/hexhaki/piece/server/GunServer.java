@@ -72,24 +72,36 @@ public final class GunServer {
             return;
         }
         int t = (now - hold.start) & 0x3FFFFFFF;
-        if (hold.anim == GunAnims.DRAW && t >= GunAnims.DRAW_TICKS) {
+        GunRules.Spec spec = gun.spec();
+        if (hold.anim == GunAnims.DRAW && t >= spec.drawTicks()) {
             set(player, hold, hold.empty ? GunAnims.RELOAD : GunAnims.HOLD, now);
         } else if (GunAnims.firing(hold.anim)) {
-            if (!hold.fired && t >= GunRules.AIM) {
+            if (!hold.fired && t >= spec.aim()) {
                 hold.fired = true;
                 hold.empty = true;
-                shoot(player, hold.aim);
+                shoot(player, gun, hold.aim);
             }
-            if (t >= GunAnims.FIRE_TICKS) {
+            if (t >= spec.fireTicks()) {
                 set(player, hold, GunAnims.RELOAD, now);
             }
         } else if (hold.anim == GunAnims.RELOAD) {
-            if (t == GunAnims.BALL_AT) {
-                PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.2, player.m_20189_(), GunSounds.LOAD, 0.7F, 1.15F);
+            double x = player.m_20185_();
+            double z = player.m_20189_();
+            if (t == spec.ballAt()) {
+                PieceSounds.playAt(player, x, player.m_20186_() + 1.2, z, GunSounds.LOAD, 0.7F, gun.twoHanded() ? 0.95F : 1.15F);
             }
-            if (t >= GunRules.RELOAD) {
+            if (t == spec.thumpAt()) {
+                // 4.9.4: the Longarm's butt knocked down to seat the ball (a deep thud of the same load sound)
+                PieceSounds.playAt(player, x, player.m_20186_() + 0.6, z, GunSounds.LOAD, 0.9F, 0.55F);
+            }
+            if (t == spec.cockAt()) {
+                PieceSounds.playAt(player, x, player.m_20186_() + 1.2, z, GunSounds.COCK, 0.9F, 0.85F);
+            }
+            if (t >= spec.reload()) {
                 hold.empty = false;
-                PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.0, player.m_20189_(), GunSounds.COCK, 0.8F, 1.0F);
+                if (spec.cockAt() < 0) {
+                    PieceSounds.playAt(player, x, player.m_20186_() + 1.0, z, GunSounds.COCK, 0.8F, 1.0F);
+                }
                 set(player, hold, GunAnims.HOLD, now);
             }
         }
@@ -108,24 +120,28 @@ public final class GunServer {
     }
 
     /** The ball leaves the muzzle for the aim (the look itself if the aim sent is past the range or off the look). */
-    static void shoot(ServerPlayer player, Vec3 aim) {
+    static void shoot(ServerPlayer player, Gun gun, Vec3 aim) {
+        GunRules.Spec spec = gun.spec();
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 flat = new Vec3(-look.f_82481_, 0.0, look.f_82479_);
         Vec3 right = flat.m_82553_() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : flat.m_82541_();
         Vec3 up = right.m_82537_(look).m_82541_();
-        Vec3 from = eye.m_82549_(look.m_82490_(GunRules.MUZZLE_AHEAD)).m_82549_(right.m_82490_(GunRules.MUZZLE_RIGHT))
-            .m_82546_(up.m_82490_(GunRules.MUZZLE_DOWN));
+        Vec3 from = eye.m_82549_(look.m_82490_(spec.muzzleAhead())).m_82549_(right.m_82490_(spec.muzzleRight()))
+            .m_82546_(up.m_82490_(spec.muzzleDown()));
         Vec3 dir = aim == null ? null : aim.m_82546_(from);
-        if (dir == null || dir.m_82553_() < 0.5 || aim.m_82554_(eye) > GunRules.RANGE + 8.0
+        if (dir == null || dir.m_82553_() < 0.5 || aim.m_82554_(eye) > spec.range() + 8.0
             || Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dir.m_82541_().m_82526_(look))))) > GunRules.AIM_SLACK) {
-            dir = eye.m_82549_(look.m_82490_(GunRules.RANGE)).m_82546_(from);
+            dir = eye.m_82549_(look.m_82490_(spec.range())).m_82546_(from);
         }
         boolean haki = com.hexhaki.data.HakiData.flag(player, "armamentOn");
-        GunShots.fire(player, from, dir.m_82541_(), haki);
-        PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GunSounds.SHOT, 2.2F, haki ? 0.85F : 1.0F);
+        GunShots.fire(player, gun, from, dir.m_82541_(), haki);
+        // 4.9.4: the Longarm's report louder and deeper than the pistol's crack
+        float volume = gun.twoHanded() ? 3.0F : 2.2F;
+        float pitch = gun.twoHanded() ? 0.72F : 1.0F;
+        PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GunSounds.SHOT, volume, haki ? pitch * 0.85F : pitch);
         if (haki) {
-            PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GunSounds.HAKI_SHOT, 1.2F, 1.5F);
+            PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, GunSounds.HAKI_SHOT, 1.2F, gun.twoHanded() ? 1.2F : 1.5F);
         }
     }
 

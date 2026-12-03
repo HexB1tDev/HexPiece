@@ -11,9 +11,10 @@ import net.minecraftforge.network.NetworkEvent;
  * 3.8.8: a gun's ball, flown on the server ({@code server/GunShots}, no entity) and drawn by every client near it
  * ({@code client/gun/GunBullets}). {@link #FLY}: it left the muzzle at (x, y, z) at (vx, vy, vz) blocks a tick (falling as
  * {@code gun/GunRules} says, a Haki ball straight), fired by {@code shooter}; {@link #STOP}: it stopped at (x, y, z), {@code vx} what
- * it struck ({@link #AIR}, {@link #BLOCK}, {@link #BODY}).
+ * it struck ({@link #AIR}, {@link #BLOCK}, {@link #BODY}). 4.9.4: {@code gun} the gun's ordinal (its ball's fall and look).
  */
-public record S2CGunShot(int kind, int id, int shooter, double x, double y, double z, double vx, double vy, double vz, boolean haki) {
+public record S2CGunShot(int kind, int id, int shooter, double x, double y, double z, double vx, double vy, double vz, boolean haki,
+                         int gun) {
     public static final int FLY = 0;
     public static final int STOP = 1;
     public static final int AIR = 0;
@@ -31,11 +32,12 @@ public record S2CGunShot(int kind, int id, int shooter, double x, double y, doub
         buffer.writeFloat((float) message.vy);
         buffer.writeFloat((float) message.vz);
         buffer.writeBoolean(message.haki);
+        buffer.writeByte(message.gun);
     }
 
     public static S2CGunShot decode(FriendlyByteBuf buffer) {
         return new S2CGunShot(buffer.readByte(), buffer.readInt(), buffer.readInt(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-            buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readBoolean());
+            buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(), buffer.readByte());
     }
 
     public static void handle(S2CGunShot message, Supplier<NetworkEvent.Context> supplier) {

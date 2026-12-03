@@ -13,6 +13,12 @@ package com.hexhaki.piece.gun;
  * ball flies {@link #SPEED} blocks a tick (falling {@link #GRAVITY} a tick each tick) up to {@link #RANGE} blocks, stopped by the first
  * block it meets; with Armament Haki on it flies pure black {@link #HAKI_SPEED} blocks a tick, straight, through up to {@link #PIERCE}
  * blocks.
+ *
+ * <p>4.9.4: each gun's own numbers ({@link Spec}, {@link #of}): the flintlock's are the constants below; the owner's Marine Longarm
+ * (the owner: "this one however takes longer to load but deals more damage by default without haki projectiles go through 2 blocks
+ * (MAX) and with haki on, the projectile is insanely fast ... with haki the bullet goes through 20 blocks and deals more damage as well
+ * (more than the pistol with haki on)") is {@link #LONGARM}: shouldered in {@code aim} ticks, a long muzzle-loader's reload, a faster and
+ * flatter ball that goes through {@link Spec#pierce} blocks even without Haki, a Haki ball {@link #LONGARM_HAKI_SPEED} blocks a tick.
  */
 public final class GunRules {
     public static final int AIM = 3;
@@ -41,7 +47,91 @@ public final class GunRules {
     public static final int SPIN_AFTER = 120;
     public static final int SPIN_EVERY = 260;
 
+    /** The Longarm's: its shot heavier and further, its Haki ball "insanely fast" (a range of {@link #LONGARM_RANGE} in 8 ticks). */
+    public static final double LONGARM_SPEED = 5.2;
+    public static final double LONGARM_HAKI_SPEED = 22.0;
+    public static final double LONGARM_RANGE = 170.0;
+
+    /**
+     * A gun's numbers: its aim (ticks from M1 to the shot), when the reload begins after the shot and how long it is, the ball's speed
+     * plain and with Haki (blocks a tick), its fall a tick, its range, the blocks it goes through plain and with Haki, its damage plain
+     * and with Haki, how long it is spun or swung into the hand, how long its idle flourish lasts and how often it plays, and the
+     * reload's moments (the ball in the left hand from {@code ballFrom}, at the muzzle at {@code ballAt}, pressed home by
+     * {@code ballHome}; the rifle's butt knocked to seat it at {@code thumpAt}, its hammer cocked at {@code cockAt}; -1 none), the clips'
+     * prefix (tools/gun_anims.py), how much of the view the first-person aim takes away, where the ball leaves the muzzle from the eye
+     * along the look (blocks ahead, right, down: where its fire clips put the muzzle).
+     */
+    public record Spec(int aim, int reloadFrom, int reload, double speed, double hakiSpeed, double gravity, double range, int pierce,
+                       int hakiPierce, float damage, float hakiDamage, int drawTicks, int fidgetTicks, int fidgetAfter, int fidgetEvery,
+                       int ballFrom, int ballAt, int ballHome, int thumpAt, int cockAt, String clips, double zoom, double muzzleAhead,
+                       double muzzleRight, double muzzleDown) {
+        /** The fire clip's length: the aim, the shot, the recoil settling until the reload begins. */
+        public int fireTicks() {
+            return this.aim + this.reloadFrom;
+        }
+    }
+
+    public static final Spec FLINTLOCK = new Spec(AIM, RELOAD_FROM, RELOAD, SPEED, HAKI_SPEED, GRAVITY, RANGE, 0, PIERCE, DAMAGE,
+        HAKI_DAMAGE, 16, 30, SPIN_AFTER, SPIN_EVERY, 4, 12, 15, -1, -1, "gun", 0.22, MUZZLE_AHEAD, MUZZLE_RIGHT, MUZZLE_DOWN);
+    public static final Spec LONGARM = new Spec(5, 8, 56, LONGARM_SPEED, LONGARM_HAKI_SPEED, 0.007, LONGARM_RANGE, 2, 20, 12.0F, 17.5F,
+        20, 60, 160, 300, 9, 22, 26, 33, 46, "rifle", 0.34, 1.42, 0.17, 0.10);
+
     private GunRules() {
+    }
+
+    /** A gun's numbers (the flintlock's for none). */
+    public static Spec of(Gun gun) {
+        return gun == Gun.LONGARM ? LONGARM : FLINTLOCK;
+    }
+
+    /** A ball's speed (blocks a tick) from {@code gun}: a Haki ball much faster. */
+    public static double speed(Gun gun, boolean haki) {
+        Spec spec = of(gun);
+        return haki ? spec.hakiSpeed() : spec.speed();
+    }
+
+    /** How far down a ball of {@code gun} has fallen after {@code ticks} (none for a Haki ball, which flies straight). */
+    public static double drop(Gun gun, boolean haki, double ticks) {
+        return haki ? 0.0 : 0.5 * of(gun).gravity() * ticks * ticks;
+    }
+
+    /** One coordinate of a ball of {@code gun} {@code ticks} into its flight ({@code down}: its height). */
+    public static double at(Gun gun, double start, double velocity, double ticks, boolean haki, boolean down) {
+        return start + velocity * ticks - (down ? drop(gun, haki, ticks) : 0.0);
+    }
+
+    /** The ticks a ball of {@code gun} flies before it is gone (out of range). */
+    public static int life(Gun gun, boolean haki) {
+        return (int) Math.ceil(of(gun).range() / speed(gun, haki));
+    }
+
+    /** Whether a ball of {@code gun} that has gone through {@code blocks} solid blocks goes on through another. */
+    public static boolean through(Gun gun, boolean haki, int blocks) {
+        Spec spec = of(gun);
+        return blocks < (haki ? spec.hakiPierce() : spec.pierce());
+    }
+
+    /** Whether a ball of {@code gun} goes through any block at all (walked block by block, not stopped at the first). */
+    public static boolean pierces(Gun gun, boolean haki) {
+        return through(gun, haki, 0);
+    }
+
+    /** The ball's damage from {@code gun}. */
+    public static float damage(Gun gun, boolean haki) {
+        Spec spec = of(gun);
+        return haki ? spec.hakiDamage() : spec.damage();
+    }
+
+    /** When {@code gun} fired at {@code firedAt} is loaded again. */
+    public static long loadedAt(Gun gun, long firedAt) {
+        Spec spec = of(gun);
+        return firedAt + spec.aim() + spec.reloadFrom() + spec.reload();
+    }
+
+    /** Whether the relaxed {@code gun} plays its flourish now (standing still {@code still} ticks): the pistol's spin, the rifle's. */
+    public static boolean spins(Gun gun, long still) {
+        Spec spec = of(gun);
+        return still >= spec.fidgetAfter() && (still - spec.fidgetAfter()) % spec.fidgetEvery() == 0;
     }
 
     /** A ball's speed (blocks a tick): a Haki ball much faster. */

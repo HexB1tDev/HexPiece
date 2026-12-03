@@ -15,6 +15,9 @@ package com.hexhaki.piece.gun;
  *       the left hand takes a ball from the belt ({@link #BALL_FROM}), presses it into the muzzle ({@link #BALL_AT} to
  *       {@link #BALL_HOME}), the gun back down into the hold.</li>
  * </ul>
+ * 4.9.4: each gun plays its own set ({@link GunRules.Spec#clips}: the flintlock's "gun_" clips, the Longarm's "rifle_": the rifle on
+ * the shoulder, swung down into both hands for its flourish, shouldered to fire, stood muzzle up to be loaded), at its own lengths; the
+ * methods taking a {@link Gun} are those.
  */
 public final class GunAnims {
     public static final int NONE = 0;
@@ -82,6 +85,38 @@ public final class GunAnims {
             case HOLD -> sprinting ? RUN : moving ? WALK : spinning ? SPIN : IDLE;
             default -> null;
         };
+    }
+
+    /** The clip {@code gun}'s {@code anim} plays (as {@link #name(int, boolean, boolean, boolean)}, its own set). */
+    public static String name(Gun gun, int anim, boolean moving, boolean sprinting, boolean spinning) {
+        String name = name(anim, moving, sprinting, spinning);
+        String prefix = GunRules.of(gun).clips();
+        return name == null || "gun".equals(prefix) ? name : prefix + name.substring(3);
+    }
+
+    /** {@code gun}'s fire clip length. */
+    public static int fireTicks(Gun gun) {
+        return GunRules.of(gun).fireTicks();
+    }
+
+    /** {@code gun}'s draw length (spun or swung into the hand). */
+    public static int drawTicks(Gun gun) {
+        return GunRules.of(gun).drawTicks();
+    }
+
+    /** Whether the ball is in the left hand {@code ticks} into {@code gun}'s reload. */
+    public static boolean ballInHand(Gun gun, int anim, float ticks) {
+        GunRules.Spec spec = GunRules.of(gun);
+        return anim == RELOAD && ticks >= spec.ballFrom() && ticks < spec.ballAt();
+    }
+
+    /** How far the ball has gone into {@code gun}'s muzzle (0 at its mouth, 1 home); -1 when it is not there. */
+    public static float ballInMuzzle(Gun gun, int anim, float ticks) {
+        GunRules.Spec spec = GunRules.of(gun);
+        if (anim != RELOAD || ticks < spec.ballAt() || ticks >= spec.ballHome()) {
+            return -1.0F;
+        }
+        return (ticks - spec.ballAt()) / (float) (spec.ballHome() - spec.ballAt());
     }
 
     /** Whether the lead ball is in the left hand {@code ticks} into the reload (its way from the belt to the muzzle). */

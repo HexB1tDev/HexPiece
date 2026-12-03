@@ -61,12 +61,13 @@ public final class GunSight {
         }
         int anim = GunClient.anim(player.m_19879_());
         float ticks = GunClient.ticks(player, partial);
-        boolean empty = anim == GunAnims.RELOAD || GunAnims.firing(anim) && ticks >= GunRules.AIM;
+        GunRules.Spec spec = GunRules.of(GunClient.gun(player.m_19879_()));
+        boolean empty = anim == GunAnims.RELOAD || GunAnims.firing(anim) && ticks >= spec.aim();
         int cx = middle(width);
         int cy = middle(height);
         int ink = empty ? 0x70F4E8D0 : 0xF0F4E8D0;
         int edge = empty ? 0x50101014 : 0xC0101014;
-        int gap = GunAnims.firing(anim) && ticks >= GunRules.AIM && ticks < GunRules.AIM + 3 ? GAP_SHOT : GAP;
+        int gap = GunAnims.firing(anim) && ticks >= spec.aim() && ticks < spec.aim() + 3 ? GAP_SHOT : GAP;
         // every outline first, then the ink over them
         for (int[] r : sight(cx, cy, gap, LENGTH, 1)) {
             graphics.m_280509_(r[0], r[1], r[2], r[3], edge);
@@ -76,7 +77,7 @@ public final class GunSight {
         }
         if (anim == GunAnims.RELOAD) {
             // the reload's bar under it, as wide either side of the middle pixel
-            float fill = Math.max(0.0F, Math.min(1.0F, ticks / GunRules.RELOAD));
+            float fill = Math.max(0.0F, Math.min(1.0F, ticks / spec.reload()));
             graphics.m_280509_(cx - 9, cy + 9, cx + 10, cy + 11, 0x90101014);
             graphics.m_280509_(cx - 9, cy + 9, cx - 9 + Math.round(19 * fill), cy + 11, 0xE0E0B860);
         }

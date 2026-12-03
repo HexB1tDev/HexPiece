@@ -124,7 +124,10 @@ public final class GunAim {
         }
         float a = amount((float) event.getPartialTick());
         if (a > 0.0F && aiming()) {
-            fov *= 1.0 - ZOOM * a;
+            // 4.9.4: each gun's own zoom (the Longarm's closer: a rifle's aim down the barrel)
+            LocalPlayer player = Minecraft.m_91087_().f_91074_;
+            double zoom = player == null ? ZOOM : com.hexhaki.piece.gun.GunRules.of(GunItem.of(player.m_21205_())).zoom();
+            fov *= 1.0 - zoom * a;
             event.setFOV(fov);
         }
         if (fov > 1.0 && fov < 179.0) {

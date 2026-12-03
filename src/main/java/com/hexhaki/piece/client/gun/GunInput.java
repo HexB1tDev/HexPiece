@@ -66,7 +66,8 @@ public final class GunInput {
     static Vec3 aim(Minecraft minecraft, LocalPlayer player) {
         Vec3 from = minecraft.f_91063_.m_109153_().m_90583_();
         Vec3 look = player.m_20252_(1.0F);
-        Vec3 to = from.m_82549_(look.m_82490_(GunRules.RANGE));
+        double range = GunRules.of(GunItem.of(player.m_21205_())).range();
+        Vec3 to = from.m_82549_(look.m_82490_(range));
         BlockHitResult block = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 end = block.m_6662_() == HitResult.Type.MISS ? to : block.m_82450_();
         double best = end.m_82554_(from);
@@ -82,7 +83,7 @@ public final class GunInput {
         }
         // the camera is behind the player: a point between the camera and the player is no aim (aim past it, along the line)
         if (hit.m_82554_(player.m_146892_()) < 1.5) {
-            hit = player.m_146892_().m_82549_(look.m_82490_(GunRules.RANGE));
+            hit = player.m_146892_().m_82549_(look.m_82490_(range));
         }
         return hit;
     }

@@ -135,10 +135,13 @@ def icon(mesh, texture, size=32, widen=1.7, length=28.0, middle=7.1, ink=(24, 20
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
 
 
-def gun_icon(mesh, texture, size=32, tilt=0.42, turn=0.6, nod=0.12, fill=0.94, ink=(34, 22, 16, 255)):
+def gun_icon(mesh, texture, size=32, tilt=0.42, turn=0.6, nod=0.12, fill=0.94, ink=(34, 22, 16, 255), widen=1.0):
     """3.8.8: a gun side on (its lock side), turned turn radians so its muzzle's mouth shows and nod radians down, the muzzle up to the
     right by tilt radians, the grip down to the left, filling the slot across: item art as the swords' icons are (rendered big, shrunk,
-    a dark outline round it)."""
+    a dark outline round it). 4.9.4: widen thickens a long gun across its length (the rifle, a hair's breadth across the slot else)."""
+    if widen != 1.0:
+        vertices = [(v[0] * widen, v[1] * widen) + tuple(v[2:]) for v in mesh[0]]
+        mesh = (vertices,) + tuple(mesh[1:])
     rot = rotation(0.0, 0.0, tilt) @ rotation(nod, -math.pi / 2 - turn, 0.0)
     pos = np.array([v[:3] for v in mesh[0]], float) @ rot.T
     lo, hi = pos.min(axis=0), pos.max(axis=0)
@@ -190,7 +193,9 @@ def main():
         texture = Image.open(io.BytesIO(km.gun_texture()))
         os.makedirs(out, exist_ok=True)
         for name in km.GUNS:
-            gun_icon(meshes[name], texture).save(os.path.join(out, name + "_icon.png"))
+            # 4.9.4: the rifle corner to corner, thickened (35 px long, 4 across: a line on the slot else)
+            looks = {"longarm": dict(tilt=0.56, turn=0.3, nod=0.1, fill=1.0, widen=2.0)}
+            gun_icon(meshes[name], texture, **looks.get(name, {})).save(os.path.join(out, name + "_icon.png"))
         return
     meshes, textures = load()
     if mode == "icons":

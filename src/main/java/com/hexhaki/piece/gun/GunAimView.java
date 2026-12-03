@@ -111,6 +111,12 @@ public final class GunAimView {
         return Math.min(smooth(ticks / RELOAD_IN), smooth((GunRules.RELOAD - ticks) / RELOAD_OUT));
     }
 
+    /** 4.9.4: {@code gun}'s view: a long gun's its own ({@link RifleAimView}: shouldered, both hands), a pistol's as below. */
+    public static View view(Gun gun, float aim, int anim, float ticks, boolean slim, float equip, float age) {
+        return gun != null && gun.twoHanded() ? RifleAimView.view(aim, anim, ticks, slim, equip, age)
+            : view(aim, anim, ticks, slim, equip, age);
+    }
+
     public static View view(float aim, int anim, float ticks, boolean slim, float equip, float age) {
         double a = Math.max(0.0, Math.min(1.0, aim));
         double r = reload(anim, ticks);
