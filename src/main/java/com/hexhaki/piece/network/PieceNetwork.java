@@ -33,7 +33,8 @@ public final class PieceNetwork {
      * poster seagull; S2CProfile's renown seen by everyone (4.5.1). 36 (4.6.9): S2CLock (45), a knocked-down player locked. 37 (4.7.2): S2CBubble (46), an NPC's
      * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. 39 (4.9.5):
      * the old block-built ships gone (36 to 40 never used again); the owner's fleet: S2CFleet (49), the ships' frames and who stands on
-     * them where; C2SFleetMove (50), a player's move on a ship in her frame; C2SFleet (51), boarding, the helm and the guns. */
+     * them where; C2SFleetMove (50), a player's move on a ship in her frame; C2SFleet (51), the stations, the guns and the anchor; S2CFleetPlace
+     * (52), a player put on a deck in her frame. */
     private static final String PROTOCOL = "39";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
@@ -108,6 +109,11 @@ public final class PieceNetwork {
         // the owner's Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
         CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, C2SObservation::handle);
         CHANNEL.registerMessage(48, S2CPerceive.class, S2CPerceive::encode, S2CPerceive::decode, S2CPerceive::handle);
+        // 4.9.5: the owner's fleet (fleet/FleetShip, fleet/FleetServer, client/fleet/FleetClient)
+        CHANNEL.registerMessage(49, S2CFleet.class, S2CFleet::encode, S2CFleet::decode, S2CFleet::handle);
+        CHANNEL.registerMessage(50, C2SFleetMove.class, C2SFleetMove::encode, C2SFleetMove::decode, C2SFleetMove::handle);
+        CHANNEL.registerMessage(51, C2SFleet.class, C2SFleet::encode, C2SFleet::decode, C2SFleet::handle);
+        CHANNEL.registerMessage(52, S2CFleetPlace.class, S2CFleetPlace::encode, S2CFleetPlace::decode, S2CFleetPlace::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {
@@ -117,6 +123,11 @@ public final class PieceNetwork {
     /** To every client tracking {@code subject}, and {@code subject} itself if it is a player. */
     public static void around(Entity subject, Object message) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> subject), message);
+    }
+
+    /** 4.9.5: to every client tracking {@code subject} (not itself). */
+    public static void tracking(Entity subject, Object message) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> subject), message);
     }
 
     public static void toServer(Object message) {

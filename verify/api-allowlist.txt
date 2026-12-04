@@ -539,3 +539,64 @@ M net/minecraft/world/entity/EntityDimensions m_20395_ (FF)Lnet/minecraft/world/
 M net/minecraft/world/entity/Entity m_20234_ (I)V                                 # [srg] setId: joined.tsrg bfj "e (I)V m_20234_"; intermediary method_5838 (yarn Entity.setId)
 M net/minecraft/world/entity/Entity m_6210_ ()V                                   # [srg] refreshDimensions: joined.tsrg bfj "d_ ()V m_6210_"; intermediary method_18382 (yarn Entity.calculateDimensions)
 M net/minecraft/world/entity/PathfinderMob m_8119_ ()V                           # [srg] tick: Entity's (joined.tsrg bfj "l ()V m_8119_"), called through PathfinderMob by the Lord of the Coast's super.tick() (LivingEntity and Mob override it)
+
+# --- 4.9.5: the owner's fleet (fleet/FleetShip, FleetShot, Decks, FleetServer, network, client/fleet, the mixins) ---------------------------
+M net/minecraft/world/entity/EntityType$Builder m_20719_ ()Lnet/minecraft/world/entity/EntityType$Builder;   # [srg] fireImmune: joined.tsrg bfn$a "c ()Lbfn$a; m_20719_"; intermediary METHOD bfn$a ()Lbfn$a; method_19947 (yarn makeFireImmune); bfn$a = EntityType.Builder (m_20704_ of, m_20712_ build, above)
+M net/minecraft/world/entity/Entity m_6453_ (DDDFFIZ)V   # [srg] lerpTo: joined.tsrg bfj "a (DDDFFIZ)V m_6453_"; intermediary METHOD bfj (DDDFFIZ)V method_5759 (yarn updateTrackedPositionAndAngles)
+M net/minecraft/world/entity/LivingEntity m_6541_ (FI)V   # [srg] lerpHeadTo: joined.tsrg bfj "a (FI)V m_6541_"; intermediary METHOD bfj (FI)V method_5683 (yarn updateTrackedHeadRotation): Entity's, LivingEntity overrides it (called through LivingEntity)
+M net/minecraft/world/entity/Entity m_20067_ ()Z   # [srg] isSilent: joined.tsrg bfj "aQ ()Z m_20067_"; intermediary METHOD bfj ()Z method_5701 (yarn isSilent)
+M net/minecraft/world/entity/Entity m_20188_ ()D   # [srg] getEyeY: joined.tsrg bfj "dr ()D m_20188_"; intermediary METHOD bfj ()D method_23320 (yarn getEyeY)
+M net/minecraft/world/entity/Entity m_274421_ ()F   # [srg] maxUpStep: joined.tsrg bfj "dC ()F m_274421_"; intermediary METHOD bfj ()F method_49476 (yarn getStepHeight)
+M net/minecraft/world/entity/player/Player m_274421_ ()F   # [srg] the same (Entity's maxUpStep) called through Player
+M net/minecraft/world/phys/AABB m_82386_ (DDD)Lnet/minecraft/world/phys/AABB;   # [srg] move(dx, dy, dz): joined.tsrg eed "d (DDD)Leed; m_82386_"; intermediary METHOD eed (DDD)Leed; method_989 (yarn Box.offset)
+M net/minecraft/nbt/CompoundTag m_128342_ (Ljava/lang/String;)Ljava/util/UUID;   # [srg] getUUID: joined.tsrg qr "a (Ljava/lang/String;)Ljava/util/UUID; m_128342_"; intermediary METHOD qr (Ljava/lang/String;)Ljava/util/UUID; method_25926 (yarn NbtCompound.getUuid)
+F net/minecraft/server/level/ServerPlayer f_20900_ F   # [srg] xxa: joined.tsrg bfz "bl f_20900_"; intermediary FIELD bfz F bl field_6212 (yarn LivingEntity.sidewaysSpeed): LivingEntity's, read through ServerPlayer (a helmsman's side keys, ServerPlayer.setPlayerInput sets it while riding)
+F net/minecraft/server/level/ServerPlayer f_20902_ F   # [srg] zza: joined.tsrg bfz "bn f_20902_"; intermediary FIELD bfz F bn field_6250 (yarn LivingEntity.forwardSpeed), the same way
+M net/minecraft/core/BlockPos$MutableBlockPos m_122169_ (DDD)Lnet/minecraft/core/BlockPos$MutableBlockPos;   # [srg] set(x, y, z) of doubles: joined.tsrg gu$a "b (DDD)Lgu$a; m_122169_"; intermediary METHOD gu$a (DDD)Lgu$a; method_10102 (yarn BlockPos.Mutable.set); beside m_122178_ set(III) above
+M net/minecraft/world/entity/Entity m_20351_ (Lnet/minecraft/world/entity/Entity;)V   # [srg] removePassenger: joined.tsrg bfj "n (Lbfj;)V m_20351_"; intermediary METHOD bfj (Lbfj;)V method_5793 (yarn removePassenger)
+M net/minecraft/world/entity/Entity onAddedToWorld ()V   # [forge] 1.20.1 patches/minecraft/net/minecraft/world/entity/Entity.java.patch: "public void onAddedToWorld() { this.isAddedToWorld = true; }" (Forge's own name, not obfuscated)
+M net/minecraft/world/entity/Entity onRemovedFromWorld ()V   # [forge] the same patch: "public void onRemovedFromWorld() { this.isAddedToWorld = false; }"
+M net/minecraft/world/level/Level m_46749_ (Lnet/minecraft/core/BlockPos;)Z   # [srg] isLoaded(pos): joined.tsrg cmm "o (Lgu;)Z m_46749_"; intermediary METHOD cmm (Lgu;)Z method_8477 (yarn World.canSetBlock: in the build height and its chunk loaded)
+M net/minecraft/server/level/ServerLevel m_46003_ (Ljava/util/UUID;)Lnet/minecraft/world/entity/player/Player;   # [srg] getPlayerByUUID: joined.tsrg cmd "b (Ljava/util/UUID;)Lbyo; m_46003_"; intermediary METHOD cmd (Ljava/util/UUID;)Lbyo; method_18470 (yarn EntityView.getPlayerByUuid; cmd = EntityGetter as m_45976_ above): its default method called through ServerLevel
+F net/minecraft/sounds/SoundSource NEUTRAL Lnet/minecraft/sounds/SoundSource;   # [srg] ami.g NEUTRAL: joined.tsrg ami "g NEUTRAL" (enum constants keep their names; PLAYERS and BLOCKS proven so above)
+C it/unimi/dsi/fastutil/objects/Object2DoubleMap   # [lib] fastutil 8.5 (Minecraft 1.20.1 ships it.unimi.dsi:fastutil); Entity.fluidHeight is one (joined.tsrg bfj f_19799_; the Forge patch: "protected Object2DoubleMap<TagKey<Fluid>> f_19799_"); only java.util.Map's clear() is called on it
+C net/minecraftforge/fluids/FluidType   # [forge] 1.20.1 src/main/java/net/minecraftforge/fluids/FluidType.java:60 "public class FluidType" (Entity.forgeFluidTypeOnEyes's type)
+F net/minecraftforge/common/ForgeMod EMPTY_TYPE Lnet/minecraftforge/registries/RegistryObject;   # [forge] 1.20.1 common/ForgeMod.java:259 "public static final RegistryObject<FluidType> EMPTY_TYPE" (Entity.updateFluidOnEyes sets forgeFluidTypeOnEyes to it first)
+F net/minecraft/world/entity/MoverType PLAYER Lnet/minecraft/world/entity/MoverType;   # [srg] joined.tsrg bgf (C_531_ MoverType) "b PLAYER" (enum constants keep their names: a SELF, b PLAYER, ...)
+F net/minecraft/world/entity/MoverType SELF Lnet/minecraft/world/entity/MoverType;   # [srg] joined.tsrg bgf "a SELF"
+C net/minecraft/network/protocol/game/ServerboundMovePlayerPacket   # [srg] joined.tsrg zx (yarn PlayerMoveC2SPacket, intermediary class_2828): a player's move to the server
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134129_ (D)D   # [srg] getX(fallback): joined.tsrg zx "a (D)D m_134129_"; intermediary METHOD zx (D)D method_12269 (yarn getX)
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134140_ (D)D   # [srg] getY(fallback): joined.tsrg zx "b (D)D m_134140_"; intermediary method_12268 (yarn getY)
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134146_ (D)D   # [srg] getZ(fallback): joined.tsrg zx "c (D)D m_134146_"; intermediary method_12274 (yarn getZ)
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134131_ (F)F   # [srg] getYRot(fallback): joined.tsrg zx "a (F)F m_134131_"; intermediary method_12271 (yarn getYaw)
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_179683_ ()Z   # [srg] hasPosition: joined.tsrg zx "c ()Z m_179683_"; intermediary method_36171 (yarn changesPosition)
+M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_179684_ ()Z   # [srg] hasRotation: joined.tsrg zx "d ()Z m_179684_"; intermediary method_36172 (yarn changesLook)
+M net/minecraft/network/FriendlyByteBuf m_130077_ (Ljava/util/UUID;)Lnet/minecraft/network/FriendlyByteBuf;   # [srg] writeUUID: joined.tsrg sf "a (Ljava/util/UUID;)Lsf; m_130077_"; intermediary METHOD sf (Ljava/util/UUID;)Lsf; method_10797 (yarn PacketByteBuf.writeUuid)
+M net/minecraft/network/FriendlyByteBuf m_130259_ ()Ljava/util/UUID;   # [srg] readUUID: joined.tsrg sf "o ()Ljava/util/UUID; m_130259_"; intermediary METHOD sf ()Ljava/util/UUID; method_10790 (yarn PacketByteBuf.readUuid)
+M net/minecraft/world/level/Level m_7106_ (Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V   # [srg] addParticle: joined.tsrg cmm (Level) "a (Lit;DDDDDD)V m_7106_"; intermediary METHOD cmm (Lit;DDDDDD)V b method_8494 (yarn World.addParticle); the original calls it on ClientLevel (few), which overrides it: the shot's smoke trail, client side only
+M software/bernie/geckolib/cache/object/GeoBone setRotY (F)V   # [geckolib] Forge/.../cache/object/GeoBone.java:141 public void setRotY(float value)
+M software/bernie/geckolib/cache/object/GeoBone setRotZ (F)V   # [geckolib] GeoBone.java:148 public void setRotZ(float value)
+M software/bernie/geckolib/cache/object/GeoBone setPosX (F)V   # [geckolib] GeoBone.java:155 public void setPosX(float value)
+M software/bernie/geckolib/cache/object/GeoBone setPosY (F)V   # [geckolib] GeoBone.java:162 public void setPosY(float value)
+M software/bernie/geckolib/cache/object/GeoBone setPosZ (F)V   # [geckolib] GeoBone.java:169 public void setPosZ(float value)
+M software/bernie/geckolib/cache/object/GeoBone setScaleY (F)V   # [geckolib] GeoBone.java:183 public void setScaleY(float value), beside setScaleX/Z (HexGhoul's list)
+M software/bernie/geckolib/model/GeoModel <init> ()V   # [geckolib] Forge/.../model/GeoModel.java:39 public abstract class GeoModel<T extends GeoAnimatable> declares no constructor: the default public one
+M net/minecraft/client/renderer/RenderType m_110478_ ()Lnet/minecraft/client/renderer/RenderType;   # [srg] waterMask: joined.tsrg fkf "j ()Lfkf; m_110478_"; intermediary METHOD fkf ()Lfkf; method_23589 (yarn RenderLayer.getWaterMask; fkf = RenderType as m_110458_ entityCutoutNoCull above)
+C net/minecraft/world/InteractionResultHolder   # [srg] joined.tsrg bdy (yarn TypedActionResult, intermediary class_1271): Item.use's result (cfu "a (Lcmm;Lbyo;Lbdw;)Lbdy; m_7203_")
+M net/minecraft/world/InteractionResultHolder m_19090_ (Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;   # [srg] success(value): joined.tsrg bdy "a (Ljava/lang/Object;)Lbdy; m_19090_"; intermediary method_22427 (yarn success)
+M net/minecraft/world/InteractionResultHolder m_19100_ (Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;   # [srg] fail(value): joined.tsrg bdy "d (Ljava/lang/Object;)Lbdy; m_19100_"; intermediary method_22431 (yarn fail)
+F net/minecraft/world/entity/player/Abilities f_35937_ Z   # [srg] instabuild: joined.tsrg byl "d f_35937_"; intermediary FIELD byl Z d field_7477 (yarn PlayerAbilities.creativeMode); byl = Abilities as f_35935_ flying above
+M net/minecraft/world/entity/player/Player m_21120_ (Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;   # [srg] getItemInHand: joined.tsrg bfz "b (Lbdw;)Lcfz; m_21120_"; intermediary METHOD bfz (Lbdw;)Lcfz; method_5998 (yarn LivingEntity.getStackInHand), called through Player
+C net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn   # [forge] 1.20.1 event/entity/living/MobSpawnEvent.java:272 "@Cancelable public static class FinalizeSpawn extends MobSpawnEvent" (fired before Mob.finalizeSpawn, the server only)
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn getSpawnType ()Lnet/minecraft/world/entity/MobSpawnType;   # [forge] MobSpawnEvent.java:322 public MobSpawnType getSpawnType()
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn setSpawnCancelled (Z)V   # [forge] MobSpawnEvent.java:387 public void setSpawnCancelled(boolean cancel) (Forge then blocks the spawn: ForgeInternalHandler.builtinMobSpawnBlocker)
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn getEntity ()Lnet/minecraft/world/entity/Mob;   # [forge] MobSpawnEvent.java:62 public Mob getEntity(), inherited by FinalizeSpawn
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn getX ()D   # [forge] MobSpawnEvent.java:78 public double getX(), inherited
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn getY ()D   # [forge] MobSpawnEvent.java:86 public double getY(), inherited
+M net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn getZ ()D   # [forge] MobSpawnEvent.java:94 public double getZ(), inherited
+C net/minecraft/world/entity/MobSpawnType   # [srg] joined.tsrg bgd net/minecraft/src/C_529_ (intermediary class_3730, yarn SpawnReason): why a mob is spawned
+F net/minecraft/world/entity/MobSpawnType NATURAL Lnet/minecraft/world/entity/MobSpawnType;   # [srg] joined.tsrg bgd "a NATURAL" (enum constants keep their names)
+F net/minecraft/world/entity/MobSpawnType CHUNK_GENERATION Lnet/minecraft/world/entity/MobSpawnType;   # [srg] joined.tsrg bgd "b CHUNK_GENERATION"
+F net/minecraft/world/entity/MobSpawnType EVENT Lnet/minecraft/world/entity/MobSpawnType;   # [srg] joined.tsrg bgd "h EVENT"
+F net/minecraft/world/entity/MobSpawnType REINFORCEMENT Lnet/minecraft/world/entity/MobSpawnType;   # [srg] joined.tsrg bgd "j REINFORCEMENT"
+F net/minecraft/world/entity/MobSpawnType PATROL Lnet/minecraft/world/entity/MobSpawnType;   # [srg] joined.tsrg bgd "p PATROL"

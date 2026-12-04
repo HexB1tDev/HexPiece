@@ -3,4 +3,5 @@ package net.minecraft.server.network;
 
 public class ServerGamePacketListenerImpl {
     /** send */ public void m_9829_(net.minecraft.network.protocol.Packet<?> packet) { throw new UnsupportedOperationException(); }
+    /** player (4.9.5) */ public net.minecraft.server.level.ServerPlayer f_9743_;
 }

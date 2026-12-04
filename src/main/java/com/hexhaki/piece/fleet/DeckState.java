@@ -1,0 +1,60 @@
+package com.hexhaki.piece.fleet;
+
+/**
+ * 4.9.5: one entity's dealings with the ships, kept on the entity itself (fleet/DeckBody): which ship it stands on and is aboard, what
+ * her solids did to its last move, and (the client) whether a ship places it, or (the server) where a player says she stands on hers.
+ */
+public final class DeckState {
+    /** The ship (entity id) whose floor its last move came down on, while on the ground; -1 none. */
+    public int standingOn = -1;
+    /** The ship (entity id) it is aboard and carried by; -1 none. */
+    public int aboard = -1;
+    /** Its last move met a ship (set in Entity.collide, read once the move is done). */
+    public boolean touched;
+    /** The walls of hers that held its last move across (world normals) and its velocity across before that move. */
+    public int hits;
+    public final double[] hx = new double[16];
+    public final double[] hz = new double[16];
+    public double preVx;
+    public double preVz;
+    /** What her solids made of the move (Minecraft's blocks come after): the world's blocks held the x or z part if theirs differs. */
+    public double deckMx;
+    public double deckMz;
+    /** Walked on her decks since its last step's sound (Minecraft's own measure: 0.6 a block). */
+    public double stepDist;
+
+    // ---------------------------------------------------------------------------------------------------------- the client
+
+    /** A ship (entity id) places this entity from what the server says of her people (not Minecraft's own position updates); -1 none. */
+    public int placedBy = -1;
+    /** Client ticks it has gone unmentioned by the ship placing it (it falls back to Minecraft's own updates after a few). */
+    public int placedAge;
+    /** Minecraft's own lerp is let through once (the ship places it by one). */
+    public boolean letLerp;
+    /** The client's player: where she was before her ship carried her this tick (her last tick's drawing starts there). */
+    public double carriedFromX;
+    public double carriedFromY;
+    public double carriedFromZ;
+    public float carriedFromYaw;
+    public float carriedFromBody;
+    public float carriedFromHead;
+    public boolean carried;
+
+    // ---------------------------------------------------------------------------------------------------------- the server
+
+    /** A player's word (network/C2SFleetMove): the ship (entity id) she stands on, -1 none, and where in her frame. */
+    public int saidShip = -1;
+    public double saidX;
+    public double saidY;
+    public double saidZ;
+    public float saidYaw;
+    public float saidPitch;
+    /** Her word was not yet used for a move of hers (each move packet takes the word sent just before it). */
+    public boolean saidFresh;
+    /** The move packet her word was used for, and the world pose it gave (both of its reads give the same). */
+    public Object usedFor;
+    public double usedX;
+    public double usedY;
+    public double usedZ;
+    public float usedYaw;
+}

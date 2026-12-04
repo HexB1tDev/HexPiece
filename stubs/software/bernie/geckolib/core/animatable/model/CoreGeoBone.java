@@ -12,6 +12,11 @@ public interface CoreGeoBone {
     float getScaleZ();
 
     void setRotX(float value);
+    void setRotY(float value);
+    void setRotZ(float value);
+    void setPosX(float value);
+    void setPosY(float value);
+    void setPosZ(float value);
 
     void setScaleX(float value);
 

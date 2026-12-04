@@ -1,0 +1,342 @@
+package com.hexhaki.piece.fleet;
+
+import com.hexhaki.piece.network.C2SFleet;
+import com.hexhaki.piece.network.C2SFleetMove;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CFleet;
+import com.hexhaki.piece.network.S2CFleetPlace;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.9.5: the fleet's server. Every tick each ship's state goes to everyone who sees her (network/S2CFleet), with everyone aboard in
+ * her own frame. A player aboard is where her own client says she stands on the ship (network/C2SFleetMove, in the ship's frame):
+ * Minecraft's own move of hers is read in the server's frame of that ship (mixin/ServerPacketMixin), so both sides see her on the same
+ * plank, however far the ship has sailed between. Stations, the guns and the anchor are a player's words (network/C2SFleet); leaving
+ * a station puts her on the deck where it was (network/S2CFleetPlace); logging out aboard keeps her place on the ship, not in the sea.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class FleetServer {
+    /** A player's place aboard kept over a logout (her persistent data). */
+    static final String SAVED = "hexpiece_fleet";
+    /** How far from the station a player may take it (blocks, her feet to its point: she may click the gun from beyond it). */
+    static final double STATION_REACH = 6.0;
+    /** How far from where the server has her a player may say she came aboard (blocks). */
+    static final double BOARD_REACH = 6.0;
+
+    private FleetServer() {
+    }
+
+    // ---------------------------------------------------------------------------------------------------- a player's word
+
+    /** Where a player says she stands on a ship (her frame), or that she is off every ship. */
+    public static void said(ServerPlayer p, C2SFleetMove m) {
+        DeckState st = Decks.state(p);
+        if (m.ship() < 0 || p.m_20159_() || !p.m_6084_() || p.m_5833_()) {
+            st.saidShip = -1;
+            return;
+        }
+        FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
+        if (ship == null || !ship.ready() || !Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())
+            || !Float.isFinite(m.yaw()) || !Float.isFinite(m.pitch())) {
+            st.saidShip = -1;
+            return;
+        }
+        ShipType t = ship.type;
+        if (m.x() < t.minX - 3.0 || m.x() > t.maxX + 3.0 || m.z() < t.minZ - 3.0 || m.z() > t.maxZ + 3.0 || m.y() < t.minY - 3.0
+            || m.y() > t.maxY + 8.0) {
+            st.saidShip = -1;
+            return;
+        }
+        if (st.saidShip != m.ship()) {
+            // coming aboard: she must be about where the server has her
+            double[] w = new double[3];
+            ship.frame.toWorld(m.x(), m.y(), m.z(), w);
+            double dx = w[0] - p.m_20185_();
+            double dy = w[1] - p.m_20186_();
+            double dz = w[2] - p.m_20189_();
+            if (dx * dx + dy * dy + dz * dz > BOARD_REACH * BOARD_REACH) {
+                st.saidShip = -1;
+                return;
+            }
+        }
+        st.saidShip = m.ship();
+        st.saidX = m.x();
+        st.saidY = m.y();
+        st.saidZ = m.z();
+        st.saidYaw = m.yaw();
+        st.saidPitch = m.pitch();
+        st.saidFresh = true;
+    }
+
+    /**
+     * Minecraft's move packet of a player aboard (mixin/ServerPacketMixin): her word in the server's frame of her ship, the same for every
+     * read of that packet; null when she is not aboard by her word (the packet is read as it is).
+     */
+    public static DeckState word(ServerPlayer p, Object packet) {
+        DeckState st = Decks.state(p);
+        if (st.saidShip < 0 || p.m_20159_()) {
+            return null;
+        }
+        if (st.usedFor == packet) {
+            return st;
+        }
+        FleetShip ship = Decks.ship(p.m_9236_(), st.saidShip);
+        if (ship == null || !ship.ready()) {
+            st.saidShip = -1;
+            return null;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(st.saidX, st.saidY, st.saidZ, w);
+        st.usedFor = packet;
+        st.usedX = w[0];
+        st.usedY = w[1];
+        st.usedZ = w[2];
+        st.usedYaw = st.saidYaw + ship.yawDegrees();
+        st.saidFresh = false;
+        return st;
+    }
+
+    /**
+     * The server teleports a player (ServerGamePacketListenerImpl.teleport, mixin/ServerPacketMixin): a teleport off her ship (a command,
+     * a portal) ends her word for it; one onto the place her word gives (leaving a station) keeps it.
+     */
+    public static void teleported(ServerPlayer p, double x, double y, double z, float yaw) {
+        DeckState st = Decks.state(p);
+        if (st.saidShip < 0) {
+            return;
+        }
+        FleetShip ship = Decks.ship(p.m_9236_(), st.saidShip);
+        if (ship == null || !ship.ready()) {
+            st.saidShip = -1;
+            return;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(st.saidX, st.saidY, st.saidZ, w);
+        double dx = w[0] - x;
+        double dy = w[1] - y;
+        double dz = w[2] - z;
+        if (dx * dx + dy * dy + dz * dz > 1.5 * 1.5) {
+            st.saidShip = -1;
+            return;
+        }
+        // put back on her deck by the server (left a station, a move refused): her client puts her there on its own view of the ship
+        double[] l = new double[3];
+        ship.frame.toLocal(x, y, z, l);
+        st.saidX = l[0];
+        st.saidY = l[1];
+        st.saidZ = l[2];
+        st.saidYaw = yaw - ship.yawDegrees();
+        st.usedFor = null;
+        PieceNetwork.sendTo(p, new S2CFleetPlace(ship.m_20148_(), l[0], l[1], l[2], st.saidYaw));
+    }
+
+    // ---------------------------------------------------------------------------------------------------- stations, guns
+
+    /** A player's word to a ship: take a station, fire her gun, let go or weigh the anchor. */
+    public static void act(ServerPlayer p, C2SFleet m) {
+        if (!p.m_6084_() || p.m_5833_()) {
+            return;
+        }
+        if (m.action() == C2SFleet.STATION) {
+            FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
+            if (ship == null || !ship.ready() || p.m_20159_() || m.index() < 0 || m.index() >= ship.stations()) {
+                return;
+            }
+            ShipType.Point point = ship.stationPoint(m.index());
+            if (point == null) {
+                return;
+            }
+            double[] w = new double[3];
+            ship.frame.toWorld(point.x(), point.y(), point.z(), w);
+            double dx = w[0] - p.m_20185_();
+            double dy = w[1] - p.m_20186_();
+            double dz = w[2] - p.m_20189_();
+            if (dx * dx + dy * dy + dz * dz > STATION_REACH * STATION_REACH) {
+                return;
+            }
+            if (ship.takeStation(p, m.index())) {
+                if (m.index() == 0) {
+                    p.m_5661_(ship.status(), true);
+                }
+            }
+            return;
+        }
+        if (!(p.m_20202_() instanceof FleetShip ship)) {
+            return;
+        }
+        int station = ship.stationOf(p);
+        if (m.action() == C2SFleet.FIRE && station >= 1) {
+            ship.fire(p, station - 1);
+        } else if (m.action() == C2SFleet.ANCHOR && station == 0) {
+            ship.toggleAnchor();
+            p.m_5661_(ship.status(), true);
+        }
+    }
+
+    /**
+     * A player let go of a station (FleetShip.removePassenger, the server): she stands on the deck at its point, facing as she was; her
+     * client is told where in the ship's frame, so it puts her there on its own view of the ship.
+     */
+    static void leftStation(FleetShip ship, ServerPlayer p, int station) {
+        if (ship.m_213877_() || !p.m_6084_() || p.m_213877_()) {
+            return;
+        }
+        ShipType.Point point = ship.stationPoint(station);
+        if (point == null) {
+            return;
+        }
+        DeckState st = Decks.state(p);
+        st.saidShip = ship.m_19879_();
+        st.saidX = point.x();
+        st.saidY = point.y() + 0.01;
+        st.saidZ = point.z();
+        st.saidYaw = p.m_146908_() - ship.yawDegrees();
+        st.saidPitch = p.m_146909_();
+        st.usedFor = null;
+        // Minecraft's dismount then teleports her there (ServerPlayer.dismountTo): teleported() tells her client where on the ship
+    }
+
+    // ------------------------------------------------------------------------------------------------------- every tick
+
+    /** Each ship's state to everyone who sees her, once her tick is done. */
+    @SubscribeEvent
+    public static void fleetTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
+            return;
+        }
+        List<FleetShip> ships = Decks.ships(level);
+        if (ships.isEmpty()) {
+            return;
+        }
+        long now = level.m_46467_();
+        for (FleetShip ship : new ArrayList<>(ships)) {
+            if (!ship.ready() || ship.m_213877_()) {
+                continue;
+            }
+            PieceNetwork.tracking(ship, new S2CFleet(ship.m_19879_(), state(ship, now)));
+            ship.shots.clear();
+        }
+    }
+
+    /** A ship's state now (her frame, helm, guns, who fired, and everyone aboard in her frame). */
+    static FleetPlayback.State state(FleetShip ship, long tick) {
+        int[] stations = ship.stationRider.clone();
+        float[] gunYaw = ship.gunYaw.clone();
+        float[] gunPitch = ship.gunPitch.clone();
+        int[] shots = new int[ship.shots.size()];
+        for (int i = 0; i < shots.length; i++) {
+            shots[i] = ship.shots.get(i);
+        }
+        float yaw = ship.yawDegrees();
+        List<FleetPlayback.Rider> riders = new ArrayList<>();
+        double[] l = new double[3];
+        for (Entity e : ship.aboard) {
+            if (e.m_213877_() || e.m_20159_()) {
+                continue;
+            }
+            float head = e.m_6080_();
+            float body = e instanceof LivingEntity living ? living.f_20883_ : e.m_146908_();
+            if (e instanceof ServerPlayer p) {
+                DeckState st = Decks.state(p);
+                if (st.saidShip != ship.m_19879_()) {
+                    continue;
+                }
+                riders.add(new FleetPlayback.Rider(p.m_19879_(), (float) st.saidX, (float) st.saidY, (float) st.saidZ, st.saidYaw,
+                    head - yaw, body - yaw, p.m_146909_()));
+                continue;
+            }
+            ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            riders.add(new FleetPlayback.Rider(e.m_19879_(), (float) l[0], (float) l[1], (float) l[2], e.m_146908_() - yaw, head - yaw,
+                body - yaw, e.m_146909_()));
+        }
+        return new FleetPlayback.State(tick, ship.frame.x, ship.frame.y, ship.frame.z, ship.frame.yaw, (float) ship.motion.speed,
+            (float) ship.motion.yawRate, (byte) ship.motion.sails, ship.motion.anchored, (float) ship.motion.rudder, stations, gunYaw,
+            gunPitch, shots, riders.toArray(new FleetPlayback.Rider[0]));
+    }
+
+    // ------------------------------------------------------------------------------------------------- logging in and out
+
+    /** Logging out aboard: off her station first (the ship stays in the world), her place on the ship kept for her return. */
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) {
+            return;
+        }
+        if (p.m_20202_() instanceof FleetShip) {
+            p.m_8127_();
+        }
+        CompoundTag data = p.getPersistentData();
+        DeckState st = Decks.state(p);
+        FleetShip ship = st.saidShip < 0 ? null : Decks.ship(p.m_9236_(), st.saidShip);
+        if (ship == null) {
+            data.m_128473_(SAVED);
+            return;
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.m_128362_("ship", ship.m_20148_());
+        tag.m_128347_("x", st.saidX);
+        tag.m_128347_("y", st.saidY);
+        tag.m_128347_("z", st.saidZ);
+        tag.m_128350_("yaw", st.saidYaw);
+        data.m_128365_(SAVED, tag);
+    }
+
+    /** Back aboard: her client puts her on her ship's deck once it has the ship (holding her still till then). */
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) {
+            return;
+        }
+        CompoundTag data = p.getPersistentData();
+        if (!data.m_128441_(SAVED)) {
+            return;
+        }
+        CompoundTag tag = data.m_128469_(SAVED);
+        data.m_128473_(SAVED);
+        if (!tag.m_128441_("ship")) {
+            return;
+        }
+        PieceNetwork.sendTo(p, new S2CFleetPlace(tag.m_128342_("ship"), tag.m_128459_("x"), tag.m_128459_("y"), tag.m_128459_("z"),
+            tag.m_128457_("yaw")));
+    }
+
+    /**
+     * Nothing of the world's own spawns inside a ship's hull (the sea's blocks are there, under her deck and in her hold: no fish, squid
+     * or drowned in her dry hold); a spawn egg, a command or a spawner still may.
+     */
+    @SubscribeEvent
+    public static void spawning(MobSpawnEvent.FinalizeSpawn event) {
+        MobSpawnType why = event.getSpawnType();
+        if (why != MobSpawnType.NATURAL && why != MobSpawnType.CHUNK_GENERATION && why != MobSpawnType.PATROL
+            && why != MobSpawnType.REINFORCEMENT && why != MobSpawnType.EVENT) {
+            return;
+        }
+        Entity mob = event.getEntity();
+        if (mob != null && Decks.inHull(mob.m_9236_(), event.getX(), event.getY() + 0.1, event.getZ())) {
+            event.setSpawnCancelled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        Decks.state(event.getEntity()).saidShip = -1;
+        event.getEntity().getPersistentData().m_128473_(SAVED);
+    }
+
+    @SubscribeEvent
+    public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Decks.state(event.getEntity()).saidShip = -1;
+    }
+}

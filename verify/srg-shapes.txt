@@ -28,10 +28,7 @@ f_108566_
 f_108567_
 f_108572_
 f_108573_
-f_108618_
 f_118083_
-f_119229_
-f_121853_
 f_123744_
 f_123750_
 f_123755_
@@ -40,6 +37,7 @@ f_123762_
 f_123769_
 f_123796_
 f_123797_
+f_123804_
 f_12490_
 f_13131_
 f_135028_
@@ -63,6 +61,10 @@ f_19790_
 f_19791_
 f_19792_
 f_19797_
+f_19798_
+f_19799_
+f_19800_
+f_19801_
 f_19802_
 f_19812_
 f_19854_
@@ -77,6 +79,8 @@ f_20883_
 f_20884_
 f_20885_
 f_20886_
+f_20900_
+f_20902_
 f_20916_
 f_20919_
 f_216232_
@@ -92,22 +96,18 @@ f_252403_
 f_252436_
 f_252529_
 f_256746_
-f_256747_
-f_267362_
 f_268419_
 f_268576_
 f_268671_
 f_268738_
 f_268745_
 f_279569_
-f_31943_
 f_35935_
 f_35936_
+f_35937_
 f_36813_
 f_36814_
 f_36815_
-f_39287_
-f_39692_
 f_41583_
 f_46132_
 f_46428_
@@ -117,13 +117,6 @@ f_50016_
 f_50354_
 f_50449_
 f_50568_
-f_51479_
-f_54117_
-f_56736_
-f_61362_
-f_61401_
-f_61446_
-f_61448_
 f_82288_
 f_82289_
 f_82290_
@@ -145,7 +138,6 @@ f_91063_
 f_91065_
 f_91066_
 f_91069_
-f_91072_
 f_91073_
 f_91074_
 f_91077_
@@ -154,15 +146,16 @@ f_92089_
 f_92091_
 f_92095_
 f_92096_
+f_9743_
 m_104299_ (Leij;)V
 m_104315_ (Lfee;)V
 m_104805_ (F)F
-m_105223_ (Lbyo;Lbfj;)V
 m_107264_ (DDD)V
 m_107276_ ()Z
 m_107344_ (Lfhm;)V
 m_108560_ ()Lacq;
 m_108564_ ()Ljava/lang/String;
+m_108829_ (Lcfz;Lcfw;Leij;Lfjx;II)V
 m_109153_ ()Lemz;
 m_109541_ (Lclp;Lgu;)I
 m_109911_ ()V
@@ -171,13 +164,11 @@ m_110104_ ()Lfjx$a;
 m_110458_ (Lacq;)Lfkf;
 m_110470_ (Lacq;)Lfkf;
 m_110473_ (Lacq;)Lfkf;
+m_110478_ ()Lfkf;
 m_110485_ (Lacq;)Lfkf;
 m_110488_ (Lacq;)Lfkf;
 m_110497_ (Lacq;)Lfkf;
-m_110910_ (Ldcb;)Lfwr;
 m_110912_ (Ldcb;Leij;Lfjx;II)V
-m_110918_ (Ldcb;Lgu;Lclp;Leij;Lein;)V
-m_111304_ ()Z
 m_114382_ (Lbfj;)Lfox;
 m_115326_ (Lftg;)Z
 m_117770_ (Leij;Lfjx;ILfiv;)V
@@ -190,47 +181,42 @@ m_118506_ (Lacq;)Lfug;
 m_118513_ (Lacq;)V
 m_120367_ (Lfxy;)V
 m_121878_ ()J
-m_121882_ (III)J
 m_122022_ (J)Lgu;
-m_122178_ (III)Lgu$a;
-m_122188_ (J)Lgu$a;
-m_122376_ (I)Lha;
-m_122424_ ()Lha;
-m_122429_ ()I
-m_122430_ ()I
-m_122431_ ()I
-m_122780_ (ILjava/lang/Object;)Lhn;
+m_122169_ (DDD)Lgu$a;
 m_123341_ ()I
 m_123342_ ()I
 m_123343_ ()I
+m_128342_ (Ljava/lang/String;)Ljava/util/UUID;
 m_128347_ (Ljava/lang/String;D)V
 m_128350_ (Ljava/lang/String;F)V
 m_128356_ (Ljava/lang/String;J)V
 m_128359_ (Ljava/lang/String;Ljava/lang/String;)V
+m_128362_ (Ljava/lang/String;Ljava/util/UUID;)V
 m_128365_ (Ljava/lang/String;Lrk;)Lrk;
 m_128379_ (Ljava/lang/String;Z)V
-m_128385_ (Ljava/lang/String;[I)V
 m_128405_ (Ljava/lang/String;I)V
-m_128437_ (Ljava/lang/String;I)Lqx;
 m_128441_ (Ljava/lang/String;)Z
 m_128451_ (Ljava/lang/String;)I
 m_128454_ (Ljava/lang/String;)J
 m_128457_ (Ljava/lang/String;)F
 m_128459_ (Ljava/lang/String;)D
 m_128461_ (Ljava/lang/String;)Ljava/lang/String;
-m_128465_ (Ljava/lang/String;)[I
 m_128469_ (Ljava/lang/String;)Lqr;
 m_128471_ (Ljava/lang/String;)Z
 m_128473_ (Ljava/lang/String;)V
-m_128728_ (I)Lqr;
-m_129202_ (Ldcb;)Lqr;
+m_130077_ (Ljava/util/UUID;)Lsf;
 m_130103_ (J)Lsf;
 m_130130_ (I)Lsf;
 m_130242_ ()I
 m_130258_ ()J
+m_130259_ ()Ljava/util/UUID;
 m_130938_ (Ljava/util/function/UnaryOperator;)Ltj;
 m_130940_ (Ln;)Ltj;
 m_130944_ ([Ln;)Ltj;
+m_134129_ (D)D
+m_134131_ (F)F
+m_134140_ (D)D
+m_134146_ (D)D
 m_135353_ (Ljava/lang/Class;Labz;)Laby;
 m_135370_ (Laby;)Ljava/lang/Object;
 m_135372_ (Laby;Ljava/lang/Object;)V
@@ -240,9 +226,9 @@ m_135815_ ()Ljava/lang/String;
 m_135827_ ()Ljava/lang/String;
 m_138320_ ()Lan;
 m_141937_ ()I
-m_142466_ (Lqr;)V
 m_146870_ ()V
 m_146892_ ()Leei;
+m_146898_ ()Z
 m_146908_ ()F
 m_146909_ ()F
 m_146922_ (F)V
@@ -250,9 +236,9 @@ m_146926_ (F)V
 m_150109_ ()Lbyn;
 m_150110_ ()Lbyl;
 m_151558_ ()I
-m_155241_ (Lgu;Ldcb;Lqr;)Lczn;
 m_155947_ ()Z
 m_166779_ (Leio$b;Leio;)V
+m_167685_ ()Ldxg;
 m_167973_ ()Lfea;
 m_167982_ ()Lflt;
 m_171423_ (FFFFFF)Lfeg;
@@ -263,26 +249,27 @@ m_171576_ ()Lfen;
 m_171599_ (Ljava/lang/String;Lfej;Lfeg;)Lfen;
 m_174023_ (Lfec;)Lfee;
 m_178520_ (I)Lts;
-m_187480_ ()Lqr;
+m_179683_ ()Z
+m_179684_ ()Z
 m_188499_ ()Z
 m_188500_ ()D
 m_188501_ ()F
 m_188503_ (I)I
 m_188505_ ()J
-m_188584_ (J)V
-m_18908_ (Ljava/lang/Object;)V
-m_18973_ (Lqr;Lhn;)Lqr;
-m_18980_ (Lqr;Lhn;)V
-m_19078_ (Z)Lbdx;
-m_19164_ (Lbds;)V
+m_19090_ (Ljava/lang/Object;)Lbdy;
+m_19100_ (Ljava/lang/Object;)Lbdy;
 m_19385_ ()Ljava/lang/String;
 m_19749_ ()Lbfj;
 m_19749_ ()Lbfz;
 m_19749_ ()Lbgb;
 m_19879_ ()I
+m_19956_ (Lbfj;Lbfj$a;)V
 m_19983_ (Lcfz;)Lbvh;
+m_20067_ ()Z
+m_20068_ ()Z
 m_20069_ ()Z
 m_20072_ ()Z
+m_20073_ ()Z
 m_20089_ ()Lbgl;
 m_20095_ ()V
 m_20096_ ()Z
@@ -291,16 +278,14 @@ m_20145_ ()Z
 m_20148_ ()Ljava/util/UUID;
 m_20154_ ()Leei;
 m_20159_ ()Z
-m_20160_ ()Z
 m_20182_ ()Leei;
 m_20184_ ()Leei;
 m_20185_ ()D
 m_20186_ ()D
+m_20188_ ()D
 m_20189_ ()D
 m_20191_ ()Leed;
 m_20192_ ()F
-m_201971_ (Lcmm;Lgu;Ldcb;)Lbvg;
-m_20197_ ()Ljava/util/List;
 m_20202_ ()Lbfj;
 m_20205_ ()F
 m_20206_ ()F
@@ -309,16 +294,17 @@ m_20242_ (Z)V
 m_20252_ (F)Leei;
 m_20254_ (I)V
 m_20256_ (Leei;)V
+m_20272_ (Leei;)Leei;
 m_20280_ (Lbfj;)D
 m_20299_ (F)Leei;
-m_20301_ (I)V
 m_20310_ (I)Z
 m_20318_ (F)Leei;
+m_20323_ ()V
 m_20334_ (DDD)V
+m_20351_ (Lbfj;)V
 m_203543_ ()Ljava/util/Optional;
 m_20372_ (Lbfj;DDD)V
 m_20395_ (FF)Lbfk;
-m_204029_ (Lanl;)Z
 m_204166_ (Lgu;)Lhe;
 m_205070_ (Lanl;)Z
 m_20615_ (Lcmm;)Lbfj;
@@ -330,7 +316,12 @@ m_207113_ ()I
 m_207115_ ()I
 m_20712_ (Ljava/lang/String;)Lbfn;
 m_20717_ (I)Lbfn$a;
+m_20719_ ()Lbfn$a;
+m_207386_ (Ldhd$b;)D
+m_207401_ ()D
+m_207402_ ()D
 m_21023_ (Lbey;)Z
+m_21120_ (Lbdw;)Lcfz;
 m_21153_ (F)V
 m_21188_ ()Lbfz;
 m_21195_ (Lbey;)Z
@@ -339,10 +330,10 @@ m_21206_ ()Lcfz;
 m_21223_ ()F
 m_21233_ ()F
 m_21254_ ()Z
-m_21255_ ()Z
 m_21324_ (F)F
 m_213780_ ()Lapf;
 m_213877_ ()Z
+m_214023_ ()Laou;
 m_214293_ (Ljava/lang/String;Ljava/lang/String;)Lacq;
 m_21525_ ()Z
 m_21552_ ()Lbhf$a;
@@ -350,7 +341,6 @@ m_21557_ (Z)V
 m_21563_ ()Lblx;
 m_21573_ ()Lbpj;
 m_216238_ (Lcom/mojang/serialization/MapCodec;)Laou;
-m_216335_ (J)Lapf;
 m_217043_ ()Lapf;
 m_22100_ (D)V
 m_22265_ ()Lbhf;
@@ -361,10 +351,7 @@ m_231551_ ()Ljava/lang/Object;
 m_231929_ ()Lenq;
 m_235150_ ()Lapf;
 m_237113_ (Ljava/lang/String;)Ltj;
-m_237115_ (Ljava/lang/String;)Ltj;
 m_246342_ (Lcfz;)V
-m_246945_ (Lacp;)Lhg;
-m_247651_ (Lhf;Lqr;)Ldcb;
 m_24960_ (Lbfj;FF)V
 m_252775_ ()Lorg/joml/Vector3f;
 m_252781_ (Lorg/joml/Quaternionf;)V
@@ -372,7 +359,6 @@ m_252880_ (FFF)V
 m_252922_ ()Lorg/joml/Matrix4f;
 m_252939_ (Lorg/joml/Matrix3f;FFF)Lein;
 m_252943_ ()Lorg/joml/Matrix3f;
-m_252961_ (F)Lorg/joml/Quaternionf;
 m_252977_ (F)Lorg/joml/Quaternionf;
 m_252986_ (Lorg/joml/Matrix4f;FFF)Lein;
 m_253028_ ()Lorg/joml/Vector3f;
@@ -389,9 +375,7 @@ m_26519_ (DDDD)Z
 m_26571_ ()Z
 m_26573_ ()V
 m_266367_ ()Lfwx;
-m_267566_ (FF)V
-m_267731_ ()F
-m_267771_ (F)V
+m_266425_ (Lcdj$a;)I
 m_269058_ ()Lfkf;
 m_269075_ (Lbyo;)Lben;
 m_269166_ ()Lfkf;
@@ -400,6 +384,8 @@ m_269333_ (Lbfz;)Lben;
 m_269425_ ()Lben;
 m_269533_ (Lanl;)Z
 m_271703_ (Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lfjx;Leov$a;II)I
+m_274421_ ()F
+m_274446_ (Lho;)Lgu;
 m_274545_ (Leox;IIIFFLbfz;)V
 m_274561_ (DDD)Lgu;
 m_276093_ (Lacp;)Z
@@ -410,18 +396,13 @@ m_280411_ (Lacq;IIIIFFIIII)V
 m_280509_ (IIIII)V
 m_280588_ (IIII)V
 m_280618_ ()V
-m_284310_ ()Ldca$d;
 m_284548_ ()Laif;
 m_286007_ (Ljava/lang/Runnable;)V
 m_35942_ ()F
 m_35943_ (F)V
 m_36054_ (Lcfz;)Z
 m_36316_ ()Lcom/mojang/authlib/GameProfile;
-m_36327_ ()Lcco;
 m_36384_ (Z)V
-m_39237_ (ILbyn;Lbdq;)Lcbm;
-m_39246_ (ILbyn;Lbdq;)Lcbm;
-m_40614_ ()Lcpn;
 m_41487_ (I)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;
 m_41619_ ()Z
@@ -433,7 +414,7 @@ m_45547_ (Lclv;)Leee;
 m_45756_ (Lbfj;Leed;)Z
 m_45786_ (Lbfj;)Z
 m_45933_ (Lbfj;Leed;)Ljava/util/List;
-m_45976_ (Ljava/lang/Class;Leed;)Ljava/util/List;
+m_46003_ (Ljava/util/UUID;)Lbyo;
 m_46207_ (Lcmi$e;)Z
 m_46467_ ()J
 m_46468_ ()J
@@ -441,15 +422,11 @@ m_46469_ ()Lcmi;
 m_46470_ ()Z
 m_46471_ ()Z
 m_46472_ ()Lacp;
+m_46749_ (Lgu;)Z
 m_46796_ (ILgu;I)V
 m_46805_ (Lgu;)Z
-m_49796_ (DDDDDD)Lefb;
-m_49803_ (I)Ldcb;
-m_49840_ (Lcmm;Lgu;Lcfz;)V
-m_49874_ (Ldcb;Laif;Lgu;Lczn;Lbfj;Lcfz;)Ljava/util/List;
 m_49956_ (Ldcb;)I
 m_49966_ ()Ldcb;
-m_51584_ (Ldcb;)Lha;
 m_5448_ ()Lbfz;
 m_5478_ (Lbfi;)Lacq;
 m_5478_ (Lbfj;)Lacq;
@@ -545,49 +522,34 @@ m_5478_ (Lbzt;)Lacq;
 m_5478_ (Lcaf;)Lacq;
 m_5478_ (Lcah;)Lacq;
 m_5478_ (Lfiv;)Lacq;
-m_5573_ (Lcih;)Ldcb;
+m_5616_ (F)V
 m_5624_ (Lbfj;D)Z
 m_5634_ (F)V
+m_5654_ ()Luo;
 m_5661_ (Lsw;Z)V
-m_56773_ ()F
-m_56774_ ()F
-m_56777_ ()Lamg;
-m_5736_ ()I
 m_5737_ ()Lbft;
 m_5752_ ()V
+m_5763_ (Leei;Lbgf;)Leei;
+m_5829_ ()Z
 m_5833_ ()Z
-m_5893_ (Lbea;)Ljava/util/OptionalInt;
 m_5954_ (FFFFFFFFFIIFFF)V
 m_6021_ (DDD)V
 m_6034_ (DDD)V
 m_6047_ ()Z
+m_6050_ (DDD)Z
 m_6060_ ()Z
-m_60625_ (Lbyo;Lcls;Lgu;)F
-m_6062_ ()I
 m_6069_ ()Z
-m_60717_ (Lcvz;)Ldcb;
-m_60728_ (Lha;Ldcb;Lcmn;Lgu;Lgu;)Ldcb;
 m_60734_ ()Lcpn;
 m_60795_ ()Z
-m_60799_ ()Lcvs;
 m_60800_ (Lcls;Lgu;)F
-m_60804_ (Lcls;Lgu;)Z
+m_6080_ ()F
 m_60812_ (Lcls;Lgu;)Lefb;
-m_60815_ ()Z
 m_60819_ ()Ldxe;
-m_60827_ ()Lcxa;
-m_60838_ (Lcls;Lgu;)Z
+m_6082_ ()Ljava/lang/String;
 m_6084_ ()Z
-m_60918_ (Lcxa;)Ldca$d;
-m_60955_ ()Ldca$d;
+m_6087_ ()Z
+m_6094_ ()Z
 m_6095_ ()Lbfn;
-m_60978_ (F)Ldca$d;
-m_61090_ ()Ldcd;
-m_6109_ ()Z
-m_61104_ ([Ldde;)Ldcc$a;
-m_61124_ (Ldde;Ljava/lang/Comparable;)Ljava/lang/Object;
-m_61138_ (Ldde;)Z
-m_61143_ (Ldde;)Ljava/lang/Comparable;
 m_6117_ ()Z
 m_6122_ (IIII)Lein;
 m_6144_ ()Z
@@ -598,36 +560,56 @@ m_6263_ (Lbyo;DDDLamg;Lami;FF)V
 m_6299_ (Lfkf;)Lein;
 m_6325_ (II)Lddx;
 m_6325_ (II)Ldei;
+m_6375_ (DDI)Z
 m_6425_ (Lgu;)Ldxe;
-m_6426_ ()Lqp;
-m_6426_ ()Lqr;
-m_6426_ ()Lqs;
-m_6426_ ()Lqt;
-m_6426_ ()Lqu;
-m_6426_ ()Lqv;
-m_6426_ ()Lqw;
-m_6426_ ()Lqx;
-m_6426_ ()Lqy;
-m_6426_ ()Lqz;
-m_6426_ ()Lrf;
-m_6426_ ()Lri;
-m_6426_ ()Lrk;
 m_6443_ (Ljava/lang/Class;Leed;Ljava/util/function/Predicate;)Ljava/util/List;
 m_6453_ (DDDFFIZ)V
 m_6469_ (Lben;F)Z
-m_6596_ ()V
+m_6478_ (Lbgf;Leei;)V
+m_6494_ (Leij;Lfjx;ILbfj;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbfz;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbgb;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbro;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbrt;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbrv;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbrx;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbry;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbsa;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbsh;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbsj;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbsl;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbso;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbtm;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbtn;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbvq;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbvs;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbwa;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbwi;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbwm;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbwr;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbxs;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILbyo;FFFFFF)V
+m_6494_ (Leij;Lfjx;ILfiv;FFFFFF)V
+m_6541_ (FI)V
+m_6584_ (II)Z
 m_6643_ ()I
+m_6646_ ()I
+m_6649_ ()F
+m_6651_ ()F
 m_6662_ ()Leeg$a;
-m_6674_ (Lbdw;)V
+m_6704_ (Lakx;)V
 m_6710_ (Lbfz;)V
+m_6742_ (Lbfz;I)V
 m_6761_ (I)Z
+m_6783_ (D)Z
+m_6785_ (D)Z
 m_6815_ (I)Lbfj;
-m_6836_ (ILcfz;)V
 m_6844_ (Lbfo;)Lcfz;
-m_6853_ (Z)V
 m_6885_ ()V
 m_6907_ ()Ljava/util/List;
+m_6921_ ()Leed;
 m_6924_ (Ldhk$a;II)I
+m_6972_ (Lbgl;)Lbfk;
 m_6973_ (Lbfj;FFFFF)V
 m_6973_ (Lbfz;FFFFF)V
 m_6973_ (Lbgb;FFFFF)V
@@ -667,16 +649,24 @@ m_6973_ (Lbwq;FFFFF)V
 m_6973_ (Lbwv;FFFFF)V
 m_6973_ (Lbxs;FFFFF)V
 m_6973_ (Lcah;FFFFF)V
+m_7043_ ()Z
 m_7106_ (Lit;DDDDDD)V
+m_7185_ (Lzx;)V
 m_7200_ ()Lfbf;
+m_7203_ (Lcmm;Lbyo;Lbdw;)Lbdy;
 m_7220_ (Lsw;)Ltj;
 m_7249_ (Z)V
 m_7270_ ()Leei;
 m_7292_ (Lbfa;)Z
-m_7325_ ()F
+m_7306_ (Lbfj;)Z
+m_7310_ (Lbfj;)Z
 m_7328_ ()J
 m_7344_ ()Lamg;
+m_7366_ (Lcdj$a;)I
+m_7373_ (Lcfz;Lcmm;Ljava/util/List;Lchq;)V
+m_7378_ (Lqr;)V
 m_7379_ ()V
+m_7380_ (Lqr;)V
 m_7392_ (Lbfi;FFLeij;Lfjx;I)V
 m_7392_ (Lbfj;FFLeij;Lfjx;I)V
 m_7392_ (Lbfp;FFLeij;Lfjx;I)V
@@ -723,16 +713,14 @@ m_76182_ ()F
 m_7639_ ()Lbfj;
 m_7640_ ()Lbfj;
 m_7678_ (DDDFF)V
+m_7688_ (Lbfz;)Leei;
 m_7695_ (Leij;Lein;IIFFFF)V
 m_7702_ (Lgu;)Lczn;
 m_7731_ (Lgu;Ldcb;I)Z
 m_7785_ (DDDLamg;Lami;FFZ)V
+m_7788_ ()V
 m_7904_ ()Lacq;
-m_7918_ (III)Lgu;
-m_7918_ (III)Lhx;
-m_7918_ (III)Lhz;
 m_7933_ (III)Z
-m_7949_ ()Lgu;
 m_7966_ (Lbyo;Lgu;)Z
 m_7967_ (Lbfj;)Z
 m_7998_ (Lbfj;Z)Z
@@ -741,8 +729,8 @@ m_8024_ ()V
 m_8055_ (Lgu;)Ldcb;
 m_8061_ (Lbfo;Lcfz;)V
 m_8097_ ()V
+m_8099_ ()V
 m_8119_ ()V
-m_8125_ ()Lha;
 m_8127_ ()V
 m_81375_ ()Laig;
 m_82127_ (Ljava/lang/String;)Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;
@@ -750,6 +738,7 @@ m_82129_ (Ljava/lang/String;Lcom/mojang/brigadier/arguments/ArgumentType;)Lcom/m
 m_82369_ (Leei;)Leed;
 m_82371_ (Leei;Leei;)Ljava/util/Optional;
 m_82383_ (Leei;)Leed;
+m_82386_ (DDD)Leed;
 m_82390_ (Leei;)Z
 m_82399_ ()Leei;
 m_82400_ (D)Leed;
@@ -768,7 +757,6 @@ m_82554_ (Leei;)D
 m_82556_ ()D
 m_82557_ (Leei;)D
 m_83281_ ()Z
-m_83299_ ()Ljava/util/List;
 m_83941_ (IIZ)V
 m_83947_ (Z)V
 m_83975_ ()I
@@ -789,9 +777,9 @@ m_85913_ ()Leil;
 m_85915_ ()Leie;
 m_85950_ (FFFF)Lein;
 m_85969_ (I)Lein;
-m_85987_ (Leij$a;Lfkr;FFFII)V
 m_86008_ (I)Lein;
 m_8767_ (Lit;DDDIDDDD)I
+m_88315_ (Leox;IIF)V
 m_8999_ (Laif;DDDFF)V
 m_90583_ ()Leei;
 m_90612_ ()Z
@@ -810,16 +798,16 @@ m_91269_ ()Lfkd;
 m_91289_ ()Lfko;
 m_91290_ ()Lfow;
 m_91296_ ()F
-m_91298_ ()Leoo;
 m_91385_ ()Legv;
 m_92157_ (Lena;)V
 m_92169_ ()V
 m_92176_ ()Lena;
 m_9236_ ()Lcmd;
 m_9236_ ()Lcmm;
-m_92577_ (Ldcb;Lclp;Lgu;I)I
 m_92895_ (Ljava/lang/String;)I
 m_93076_ ()Lepj;
 m_93814_ ()I
 m_93815_ ()D
 m_96637_ ()Z
+m_9780_ (DDDFFLjava/util/Set;)V
+m_9793_ (Lbfj;)Z

@@ -2036,7 +2036,10 @@ public final class PiecePatch implements Opcodes {
 
     static byte[] manifest(byte[] bytes, String version) {
         String text = new String(bytes, StandardCharsets.UTF_8);
-        return replaceOnce(text, "Implementation-Version: 2.1.0", "Implementation-Version: " + version).getBytes(StandardCharsets.UTF_8);
+        text = replaceOnce(text, "Implementation-Version: 2.1.0", "Implementation-Version: " + version);
+        // 4.9.5: HexPiece's own Mixin config (hexpiece.mixins.json: com.hexhaki.piece.mixin, the fleet's decks) beside the original's
+        text = replaceOnce(text, "MixinConfigs: hexhaki.mixins.json", "MixinConfigs: hexhaki.mixins.json,hexpiece.mixins.json");
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     static String replaceOnce(String text, String from, String to) {

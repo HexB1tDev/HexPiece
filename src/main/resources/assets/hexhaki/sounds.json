@@ -2497,5 +2497,73 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.fleet.cannon": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.cannon",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fleet/cannon_1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "hexhaki:piece/fleet/cannon_2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "piece.fleet.step": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.splash": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.fleet.sails": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.sails",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.fleet.anchor": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.anchor",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

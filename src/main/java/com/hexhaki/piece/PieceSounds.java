@@ -61,6 +61,10 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.server.ItsuServer.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 4.9.5: the fleet's (fleet/FleetSounds: the cannon a CC0 recording, tools/fleet_sounds.py; the rest Minecraft's own)
+        for (String name : com.hexhaki.piece.fleet.FleetSounds.ALL) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 2.8.6: the Uo Uo no Mi's sounds (CC0 recordings from Freesound.org, dragon/UoSounds)
         for (String[] event : com.hexhaki.piece.dragon.UoSounds.EVENTS) {
             String name = event[0];

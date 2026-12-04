@@ -1,0 +1,115 @@
+package com.hexhaki.piece.mixin;
+
+import com.hexhaki.piece.fleet.DeckBody;
+import com.hexhaki.piece.fleet.DeckState;
+import com.hexhaki.piece.fleet.Decks;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import java.util.Set;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * 4.9.5: every entity's dealings with the fleet's ships (fleet/Decks), both sides: its own move meets the ships' solids before
+ * Minecraft's blocks (Entity.collide), a wall of hers slides it and her planks are heard (after Entity.move); her hold is dry though the
+ * sea's blocks are there (no water about the body, none over the eyes); a ship places someone aboard by her own word, not Minecraft's
+ * position updates (Entity.lerpTo, lerpHeadTo, on the client). Its state for the ships lives here (fleet/DeckBody). Names are SRG
+ * (no refmap): Entity.collide m_20272_, move m_6478_, updateInWaterStateAndDoFluidPushing m_20073_, updateFluidOnEyes m_20323_, lerpTo
+ * m_6453_, lerpHeadTo m_6541_; fluidHeight f_19799_, wasTouchingWater f_19798_, wasEyeInWater f_19800_, fluidOnEyes f_19801_, and Forge's
+ * own forgeFluidTypeHeight and forgeFluidTypeOnEyes (proved in verify/srg-shapes.txt and verify/api-allowlist.txt).
+ */
+@Mixin(value = Entity.class, remap = false)
+public abstract class EntityMixin implements DeckBody {
+    @Shadow(remap = false)
+    protected Object2DoubleMap<?> f_19799_;
+    @Shadow(remap = false)
+    protected boolean f_19798_;
+    @Shadow(remap = false)
+    protected boolean f_19800_;
+    @Shadow(remap = false)
+    @Final
+    private Set<?> f_19801_;
+    @Shadow(remap = false)
+    protected Object2DoubleMap<?> forgeFluidTypeHeight;
+    @Shadow(remap = false)
+    private net.minecraftforge.fluids.FluidType forgeFluidTypeOnEyes;
+
+    @Unique
+    private DeckState hexpiece$state;
+    /** What Entity.collide made of the move now under way (ships and blocks), for after the move. */
+    @Unique
+    private Vec3 hexpiece$done;
+
+    @Override
+    public DeckState hexpiece$deck() {
+        DeckState st = this.hexpiece$state;
+        if (st == null) {
+            st = new DeckState();
+            this.hexpiece$state = st;
+        }
+        return st;
+    }
+
+    @ModifyVariable(method = "m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", at = @At("HEAD"), argsOnly = true,
+        remap = false)
+    private Vec3 hexpiece$collide(Vec3 move) {
+        this.hexpiece$done = null;
+        return Decks.collide((Entity) (Object) this, move);
+    }
+
+    @Inject(method = "m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), remap = false)
+    private void hexpiece$collided(Vec3 move, CallbackInfoReturnable<Vec3> cir) {
+        this.hexpiece$done = cir.getReturnValue();
+    }
+
+    @Inject(method = "m_6478_(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V", at = @At("RETURN"), remap = false)
+    private void hexpiece$moved(net.minecraft.world.entity.MoverType type, Vec3 move, CallbackInfo ci) {
+        Vec3 done = this.hexpiece$done;
+        if (done != null) {
+            this.hexpiece$done = null;
+            Decks.afterMove((Entity) (Object) this, done);
+        }
+    }
+
+    @Inject(method = "m_20073_()Z", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$dryBody(CallbackInfoReturnable<Boolean> cir) {
+        if (Decks.dry((Entity) (Object) this)) {
+            ((java.util.Map<?, ?>) this.f_19799_).clear();
+            ((java.util.Map<?, ?>) this.forgeFluidTypeHeight).clear();
+            this.f_19798_ = false;
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "m_20323_()V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$dryEyes(CallbackInfo ci) {
+        if (Decks.dryEyes((Entity) (Object) this)) {
+            this.f_19800_ = false;
+            this.f_19801_.clear();
+            this.forgeFluidTypeOnEyes = net.minecraftforge.common.ForgeMod.EMPTY_TYPE.get();
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "m_6453_(DDDFFIZ)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport, CallbackInfo ci) {
+        if (Decks.placed((Entity) (Object) this)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "m_6541_(FI)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$lerpHeadTo(float yaw, int steps, CallbackInfo ci) {
+        if (Decks.placed((Entity) (Object) this)) {
+            ci.cancel();
+        }
+    }
+}

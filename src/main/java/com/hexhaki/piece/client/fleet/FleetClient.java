@@ -1,0 +1,473 @@
+package com.hexhaki.piece.client.fleet;
+
+import com.hexhaki.piece.fleet.DeckState;
+import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.FleetPlayback;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.Frame;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.network.C2SFleet;
+import com.hexhaki.piece.network.C2SFleetMove;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CFleet;
+import com.hexhaki.piece.network.S2CFleetPlace;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 4.9.5: the fleet on the client. Each ship is played from what the server said of her (network/S2CFleet, fleet/FleetPlayback) at the
+ * tick's start, and everyone aboard goes with her: this client's player carried by her (her place on the deck kept), the others put
+ * where the server says they stand in her frame, so no one slides on her planks however she moves. Her player's own place on the ship
+ * goes to the server every tick in her frame (network/C2SFleetMove). Right-click at a station takes it, attack at a gun fires it,
+ * jump at the helm lets go or weighs the anchor (network/C2SFleet); nothing reaches the world through her hull.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class FleetClient {
+    /** How far a station may be taken from (blocks, the eyes to its middle) and how big it is to the eye. */
+    static final double STATION_REACH = 4.0;
+    static final double STATION_RADIUS = 0.8;
+    /** How long a place waits for its ship (ticks), the player held still meanwhile. */
+    static final int PLACE_WAIT = 200;
+    /** Ticks someone placed by a ship stays hers after she last named them. */
+    static final int PLACED_KEEP = 4;
+
+    /** Who the ships placed (other players, creatures aboard), with where they were a tick ago. */
+    private static final List<Entity> PLACED = new ArrayList<>();
+    private static S2CFleetPlace pending;
+    private static int pendingAge;
+    private static double heldX;
+    private static double heldY;
+    private static double heldZ;
+    private static boolean heldGravity;
+    /** The ship this client's player last told the server she stands on (-1 none). */
+    private static int told = -1;
+    /** The turn (degrees) this client's player was carried by this tick. */
+    private static float carriedTurn;
+    private static boolean wasJumping;
+    private static int hintAge;
+
+    private FleetClient() {
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- messages
+
+    public static void state(S2CFleet message) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (mc.f_91073_ == null) {
+            return;
+        }
+        FleetShip ship = Decks.ship(mc.f_91073_, message.ship());
+        if (ship != null) {
+            ship.playback.add(message.state());
+        }
+    }
+
+    public static void place(S2CFleetPlace message) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer p = mc.f_91074_;
+        if (p == null) {
+            return;
+        }
+        if (pending == null) {
+            heldX = p.m_20185_();
+            heldY = p.m_20186_();
+            heldZ = p.m_20189_();
+            heldGravity = p.m_20068_();
+        }
+        pending = message;
+        pendingAge = 0;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- ticking
+
+    @SubscribeEvent
+    public static void clientTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.m_91087_();
+        ClientLevel level = mc.f_91073_;
+        if (level == null) {
+            PLACED.clear();
+            pending = null;
+            told = -1;
+            return;
+        }
+        if (event.phase == TickEvent.Phase.START) {
+            start(mc, level);
+        } else {
+            end(mc, level);
+        }
+    }
+
+    /** The tick's start: the ships sail on, and everyone aboard with them. */
+    static void start(Minecraft mc, ClientLevel level) {
+        List<FleetShip> ships = Decks.ships(level);
+        for (FleetShip ship : ships) {
+            ship.clientTick();
+        }
+        LocalPlayer p = mc.f_91074_;
+        carriedTurn = 0.0F;
+        if (p != null) {
+            DeckState st = Decks.state(p);
+            st.carried = false;
+            if (pending != null) {
+                placePending(p, level);
+            } else if (p.m_20202_() instanceof FleetShip ship) {
+                carryTurn(p, ship);
+            } else if (st.aboard >= 0) {
+                FleetShip ship = Decks.ship(level, st.aboard);
+                if (ship != null && ship.ready()) {
+                    carryLocal(p, st, ship);
+                }
+            }
+        }
+        // the others aboard: where their ships say they are
+        for (Entity e : PLACED) {
+            Decks.state(e).placedAge++;
+        }
+        float[] now = new float[7];
+        float[] was = new float[7];
+        double[] a = new double[3];
+        double[] b = new double[3];
+        for (FleetShip ship : ships) {
+            if (!ship.ready() || !ship.playback.known() || Double.isNaN(ship.playback.clock)) {
+                continue;
+            }
+            double t = ship.playback.clock;
+            for (FleetPlayback.Rider r : ship.playback.riders(t)) {
+                if (p != null && r.id() == p.m_19879_()) {
+                    continue;
+                }
+                Entity e = level.m_6815_(r.id());
+                if (e == null || e.m_20159_() || e instanceof FleetShip || !ship.playback.rider(r.id(), t, now)) {
+                    continue;
+                }
+                if (!ship.playback.rider(r.id(), t - 1.0, was)) {
+                    System.arraycopy(now, 0, was, 0, 7);
+                }
+                placeOther(e, ship, now, was, a, b);
+            }
+        }
+        PLACED.removeIf(e -> {
+            DeckState st = Decks.state(e);
+            if (e.m_213877_() || st.placedAge > PLACED_KEEP) {
+                st.placedBy = -1;
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Someone else aboard put on her deck: carried from a tick ago, eased to now within this tick (their drawing starts a tick ago). */
+    static void placeOther(Entity e, FleetShip ship, float[] now, float[] was, double[] a, double[] b) {
+        DeckState st = Decks.state(e);
+        float shipYaw = ship.yawDegrees();
+        float shipYawBefore = (float) Math.toDegrees(ship.before.yaw);
+        ship.before.toWorld(was[0], was[1], was[2], a);
+        st.carriedFromX = a[0];
+        st.carriedFromY = a[1];
+        st.carriedFromZ = a[2];
+        st.carriedFromYaw = was[3] + shipYawBefore;
+        st.carriedFromHead = was[4] + shipYawBefore;
+        st.carriedFromBody = was[5] + shipYawBefore;
+        st.carried = true;
+        ship.frame.toWorld(was[0], was[1], was[2], b);
+        e.m_6034_(b[0], b[1], b[2]);
+        ship.frame.toWorld(now[0], now[1], now[2], b);
+        if (st.placedBy != ship.m_19879_()) {
+            st.placedBy = ship.m_19879_();
+            PLACED.add(e);
+        }
+        st.placedAge = 0;
+        float turn = shipYaw - shipYawBefore;
+        st.letLerp = true;
+        try {
+            e.m_6453_(b[0], b[1], b[2], now[3] + shipYaw, now[6], 1, false);
+            if (e instanceof LivingEntity living) {
+                living.m_6541_(now[4] + shipYaw, 1);
+                living.f_20883_ += turn;
+            }
+        } finally {
+            st.letLerp = false;
+        }
+    }
+
+    /** This client's player at a station: turned with the ship (her place there is the station's, Minecraft's own riding). */
+    static void carryTurn(LocalPlayer p, FleetShip ship) {
+        float turn = (float) Frame.turnDegrees(ship.before, ship.frame);
+        if (turn == 0.0F) {
+            return;
+        }
+        p.m_146922_(p.m_146908_() + turn);
+        p.m_5616_(p.m_6080_() + turn);
+        p.f_20883_ += turn;
+        carriedTurn = turn;
+    }
+
+    /** This client's player on a ship's deck: carried with her (her place in the ship's frame kept, turned with her). */
+    static void carryLocal(LocalPlayer p, DeckState st, FleetShip ship) {
+        if (ship.before.x == ship.frame.x && ship.before.z == ship.frame.z && ship.before.yaw == ship.frame.yaw
+            && ship.before.y == ship.frame.y) {
+            return;
+        }
+        double[] s = new double[3];
+        double[] w = new double[3];
+        st.carriedFromX = p.m_20185_();
+        st.carriedFromY = p.m_20186_();
+        st.carriedFromZ = p.m_20189_();
+        Frame.carry(ship.before, ship.frame, p.m_20185_(), p.m_20186_(), p.m_20189_(), s, w);
+        p.m_6034_(w[0], w[1], w[2]);
+        float turn = (float) Frame.turnDegrees(ship.before, ship.frame);
+        if (turn != 0.0F) {
+            p.m_146922_(p.m_146908_() + turn);
+            p.m_5616_(p.m_6080_() + turn);
+            p.f_20883_ += turn;
+            Vec3 v = p.m_20184_();
+            ship.before.vecToLocal(v.f_82479_, v.f_82480_, v.f_82481_, s);
+            ship.frame.vecToWorld(s[0], s[1], s[2], w);
+            p.m_20334_(w[0], w[1], w[2]);
+        }
+        carriedTurn = turn;
+        st.carried = true;
+    }
+
+    /** A place the server gave this client's player on a ship: done once the ship is here and played, held still till then. */
+    static void placePending(LocalPlayer p, ClientLevel level) {
+        FleetShip ship = Decks.ship(level, pending.ship());
+        pendingAge++;
+        if (ship != null && ship.ready() && ship.playback.known() && !p.m_20159_()) {
+            double[] w = new double[3];
+            ship.frame.toWorld(pending.x(), pending.y(), pending.z(), w);
+            p.m_6034_(w[0], w[1], w[2]);
+            p.f_19854_ = w[0];
+            p.f_19855_ = w[1];
+            p.f_19856_ = w[2];
+            p.f_19790_ = w[0];
+            p.f_19791_ = w[1];
+            p.f_19792_ = w[2];
+            float yaw = pending.yaw() + ship.yawDegrees();
+            p.m_146922_(yaw);
+            p.f_19859_ = yaw;
+            p.m_5616_(yaw);
+            p.f_20883_ = yaw;
+            p.m_20334_(0.0, 0.0, 0.0);
+            p.f_19789_ = 0.0F;
+            p.m_20242_(heldGravity);
+            Decks.state(p).aboard = ship.m_19879_();
+            pending = null;
+            return;
+        }
+        if (pendingAge > PLACE_WAIT) {
+            p.m_20242_(heldGravity);
+            pending = null;
+            return;
+        }
+        // held where she was till her ship is here
+        p.m_20242_(true);
+        p.m_6034_(heldX, heldY, heldZ);
+        p.m_20334_(0.0, 0.0, 0.0);
+        p.f_19789_ = 0.0F;
+    }
+
+    /** The tick's end: those placed this tick drawn from where they were a tick ago on their ship (not where she left them). */
+    static void end(Minecraft mc, ClientLevel level) {
+        for (Entity e : PLACED) {
+            DeckState st = Decks.state(e);
+            if (!st.carried) {
+                continue;
+            }
+            st.carried = false;
+            uncarry(e, st);
+            e.f_19859_ = st.carriedFromYaw;
+            if (e instanceof LivingEntity living) {
+                living.f_20884_ = st.carriedFromBody;
+                living.f_20886_ = st.carriedFromHead;
+            }
+        }
+        LocalPlayer p = mc.f_91074_;
+        if (p == null) {
+            return;
+        }
+        // the helm's anchor: jump pressed
+        boolean jumping = mc.f_91066_.f_92089_.m_90857_();
+        if (jumping && !wasJumping && p.m_20202_() instanceof FleetShip ship && ship.stationOf(p) == 0) {
+            PieceNetwork.toServer(new C2SFleet(C2SFleet.ANCHOR, ship.m_19879_(), 0));
+        }
+        wasJumping = jumping;
+        hint(mc, p, level);
+    }
+
+    /** Where an entity is drawn from this tick: where it was before its ship carried it. */
+    static void uncarry(Entity e, DeckState st) {
+        e.f_19854_ = st.carriedFromX;
+        e.f_19855_ = st.carriedFromY;
+        e.f_19856_ = st.carriedFromZ;
+        e.f_19790_ = st.carriedFromX;
+        e.f_19791_ = st.carriedFromY;
+        e.f_19792_ = st.carriedFromZ;
+    }
+
+    /** This client's player, her tick done (before Minecraft sends her move): drawn from before her carry; her place told. */
+    @SubscribeEvent
+    public static void playerTick(TickEvent.PlayerTickEvent event) {
+        Minecraft mc = Minecraft.m_91087_();
+        if (event.phase != TickEvent.Phase.END || event.player != mc.f_91074_ || mc.f_91073_ == null) {
+            return;
+        }
+        LocalPlayer p = mc.f_91074_;
+        DeckState st = Decks.state(p);
+        if (st.carried) {
+            st.carried = false;
+            uncarry(p, st);
+            p.f_19859_ -= carriedTurn;
+            p.f_20884_ -= carriedTurn;
+            p.f_20886_ -= carriedTurn;
+        } else if (carriedTurn != 0.0F && p.m_20159_()) {
+            p.f_19859_ -= carriedTurn;
+            p.f_20884_ -= carriedTurn;
+            p.f_20886_ -= carriedTurn;
+        }
+        carriedTurn = 0.0F;
+        if (pending != null) {
+            return;
+        }
+        FleetShip ship = p.m_20159_() || p.m_5833_() ? null : Decks.aboard(p);
+        st.aboard = ship == null ? -1 : ship.m_19879_();
+        if (ship == null) {
+            if (told >= 0) {
+                PieceNetwork.toServer(new C2SFleetMove(-1, 0.0, 0.0, 0.0, 0.0F, 0.0F));
+                told = -1;
+            }
+            return;
+        }
+        double[] l = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
+        PieceNetwork.toServer(new C2SFleetMove(ship.m_19879_(), l[0], l[1], l[2], p.m_146908_() - ship.yawDegrees(), p.m_146909_()));
+        told = ship.m_19879_();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- stations
+
+    /**
+     * The station this client's player looks at, within reach: its helm wheel or gun (their bones' pivots), or the spot where its
+     * hand stands, each a ball to the eye: {ship id, station}, or null.
+     */
+    static int[] lookedStation(LocalPlayer p, ClientLevel level) {
+        Vec3 eye = p.m_146892_();
+        Vec3 look = p.m_20154_();
+        double[] best = {STATION_REACH};
+        int[] found = null;
+        double[] w = new double[3];
+        for (FleetShip ship : Decks.ships(level)) {
+            if (!ship.ready() || !ship.near(p.m_20191_(), STATION_REACH)) {
+                continue;
+            }
+            for (int i = 0; i < ship.stations(); i++) {
+                if (ship.stationRider[i] >= 0) {
+                    continue;
+                }
+                ShipType.Point point = ship.stationPoint(i);
+                double[] bone = ship.type.pivots.get(i == 0 ? "helm" : ship.type.guns.get(i - 1).pitchBone());
+                boolean hit = false;
+                if (bone != null) {
+                    ship.frame.toWorld(bone[0], bone[1], bone[2], w);
+                    hit = ball(eye, look, w, STATION_RADIUS, best);
+                }
+                if (point != null) {
+                    ship.frame.toWorld(point.x(), point.y() + 1.0, point.z(), w);
+                    hit |= ball(eye, look, w, STATION_RADIUS, best);
+                }
+                if (hit) {
+                    found = new int[] {ship.m_19879_(), i};
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Whether the look meets a ball nearer than the nearest yet (best[0], then set to it). */
+    static boolean ball(Vec3 eye, Vec3 look, double[] c, double radius, double[] best) {
+        double ox = c[0] - eye.f_82479_;
+        double oy = c[1] - eye.f_82480_;
+        double oz = c[2] - eye.f_82481_;
+        double along = ox * look.f_82479_ + oy * look.f_82480_ + oz * look.f_82481_;
+        if (along <= 0.0 || along > best[0]) {
+            return false;
+        }
+        double cx = ox - look.f_82479_ * along;
+        double cy = oy - look.f_82480_ * along;
+        double cz = oz - look.f_82481_ * along;
+        if (cx * cx + cy * cy + cz * cz > radius * radius) {
+            return false;
+        }
+        best[0] = along;
+        return true;
+    }
+
+    /** Looking at a free station: what it is and how to take it, over the hotbar. */
+    static void hint(Minecraft mc, LocalPlayer p, ClientLevel level) {
+        if (++hintAge < 5) {
+            return;
+        }
+        hintAge = 0;
+        if (p.m_20159_() || Decks.ships(level).isEmpty()) {
+            return;
+        }
+        int[] looked = lookedStation(p, level);
+        if (looked != null) {
+            p.m_5661_(Component.m_237113_(looked[1] == 0 ? "[Right-click] Take the helm" : "[Right-click] Man the gun"), true);
+        }
+    }
+
+    /** Right-click at a station takes it; attack at a gun fires it; nothing reaches the world through a ship's hull. */
+    @SubscribeEvent
+    public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer p = mc.f_91074_;
+        ClientLevel level = mc.f_91073_;
+        if (p == null || level == null || Decks.ships(level).isEmpty()) {
+            return;
+        }
+        if (p.m_20202_() instanceof FleetShip ship) {
+            int station = ship.stationOf(p);
+            if (event.isAttack()) {
+                if (station >= 1) {
+                    PieceNetwork.toServer(new C2SFleet(C2SFleet.FIRE, ship.m_19879_(), station));
+                }
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+            if (event.isUseItem() && station >= 0) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+        }
+        if (event.isUseItem()) {
+            int[] looked = lookedStation(p, level);
+            if (looked != null) {
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.STATION, looked[0], looked[1]));
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                return;
+            }
+        }
+        HitResult hit = mc.f_91077_;
+        if (hit != null && hit.m_6662_() != HitResult.Type.MISS && com.hexhaki.piece.fleet.HullRay.blocks(level, p.m_146892_(), hit.m_82450_())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+}

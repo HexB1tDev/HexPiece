@@ -255,5 +255,15 @@
   "subtitles.hexhaki.piece.conqueror.clash_crackle": "Haki lightning crackles",
   "subtitles.hexhaki.piece.form.pain_dragon": "Dragon cries out",
   "subtitles.hexhaki.piece.form.pain_phoenix": "Phoenix cries out",
-  "subtitles.hexhaki.piece.form.pain_itsumade": "Itsumade cries out"
+  "subtitles.hexhaki.piece.form.pain_itsumade": "Itsumade cries out",
+  "subtitles.hexhaki.piece.fleet.cannon": "Ship's gun fires",
+  "subtitles.hexhaki.piece.fleet.step": "Footsteps on deck",
+  "subtitles.hexhaki.piece.fleet.splash": "Shot splashes",
+  "subtitles.hexhaki.piece.fleet.sails": "Sails set",
+  "subtitles.hexhaki.piece.fleet.anchor": "Anchor chain",
+  "entity.hexhaki.vermilion_wyrm": "Vermilion Wyrm",
+  "entity.hexhaki.g8_breakwater": "G-8 Breakwater",
+  "entity.hexhaki.fleet_shot": "Ship's Shot",
+  "item.hexhaki.fleet_vermilion_wyrm": "Vermilion Wyrm",
+  "item.hexhaki.fleet_g8_breakwater": "G-8 Breakwater"
 }

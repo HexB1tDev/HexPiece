@@ -1,0 +1,78 @@
+package com.hexhaki.piece.fleet;
+
+/**
+ * 4.9.5: how a ship of the fleet sails (pure, the server steps it every tick; the tests too). Her sails are set in steps (-1 backed,
+ * 0 furled, 1 to 3 more sail), each with a speed she gathers slowly and loses a little faster; her rudder follows the helm and turns her
+ * the more the faster she goes (a little at rest, none at anchor). She lies on the sea's surface: no heave, no pitch, no roll in the
+ * frame people walk in (her rocking is drawn only, on her {@code visual} bone, docs/Coordinates.md).
+ */
+public final class ShipMotion {
+    /** Her speed with each sail setting, -1 to 3 (blocks a tick; positive ahead). */
+    public static final double[] SAIL_SPEED = {-0.06, 0.0, 0.12, 0.24, 0.36};
+    public static final int SAILS_MIN = -1;
+    public static final int SAILS_MAX = 3;
+    /** Speed gathered and lost a tick (blocks a tick a tick); at anchor she is brought up hard. */
+    public static final double ACCEL = 0.0025;
+    public static final double DECEL = 0.004;
+    public static final double ANCHOR_DECEL = 0.02;
+    /** Her fastest turn (radians a tick, at full speed or more) and the share of it she has at rest. */
+    public static final double MAX_TURN = Math.toRadians(1.2);
+    public static final double REST_TURN = 0.25;
+    /** The speed her full turn needs (blocks a tick). */
+    public static final double TURN_SPEED = 0.24;
+    /** The rudder's travel a tick (of its full -1..1) and how fast her turn follows it. */
+    public static final double RUDDER_RATE = 0.1;
+    public static final double TURN_EASE = 0.15;
+    /** At anchor her turn is stopped as hard as her way. */
+    public static final double ANCHOR_EASE = 0.5;
+
+    public int sails;
+    public boolean anchored = true;
+    /** Ahead (blocks a tick, negative astern). */
+    public double speed;
+    /** -1 hard to port, +1 hard to starboard. */
+    public double rudder;
+    /** Her turn (radians a tick; positive to starboard, Minecraft's yRot growing). */
+    public double yawRate;
+
+    /** Sails a step up (more sail) or down; false if already at the end. */
+    public boolean setSails(int step) {
+        int next = Math.max(SAILS_MIN, Math.min(SAILS_MAX, this.sails + step));
+        boolean changed = next != this.sails;
+        this.sails = next;
+        return changed;
+    }
+
+    /** One tick of the helm ({@code steer}: -1 port, +1 starboard, 0 the rudder let go back amidships) and of her way. */
+    public void step(int steer) {
+        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN];
+        boolean slowing = Math.abs(target) < Math.abs(this.speed) || (this.speed != 0.0 && Math.signum(target) != Math.signum(this.speed));
+        double rate = this.anchored ? ANCHOR_DECEL : slowing ? DECEL : ACCEL;
+        this.speed += Math.max(-rate, Math.min(rate, target - this.speed));
+        double want = Math.max(-1, Math.min(1, steer));
+        this.rudder += Math.max(-RUDDER_RATE, Math.min(RUDDER_RATE, want - this.rudder));
+        double turn = 0.0;
+        if (!this.anchored) {
+            double share = REST_TURN + (1.0 - REST_TURN) * Math.min(1.0, Math.abs(this.speed) / TURN_SPEED);
+            turn = this.rudder * MAX_TURN * share * (this.speed < -1e-4 ? -1.0 : 1.0);
+        }
+        this.yawRate += (turn - this.yawRate) * (this.anchored ? ANCHOR_EASE : TURN_EASE);
+        if (Math.abs(this.yawRate) < 1e-7 && turn == 0.0) {
+            this.yawRate = 0.0;
+        }
+        if (Math.abs(this.speed) < 1e-6 && target == 0.0) {
+            this.speed = 0.0;
+        }
+    }
+
+    /** Where her way takes her from {@code from} in one tick, into {@code to} (along her heading halfway through her turn). */
+    public void advance(Frame from, Frame to) {
+        double mid = from.yaw + this.yawRate * 0.5;
+        to.set(from.x - Math.sin(mid) * this.speed, from.y, from.z + Math.cos(mid) * this.speed, from.yaw + this.yawRate);
+    }
+
+    /** She is still: no way on and no turn. */
+    public boolean still() {
+        return this.speed == 0.0 && this.yawRate == 0.0;
+    }
+}

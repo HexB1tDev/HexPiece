@@ -29,4 +29,7 @@ public abstract class Level implements LevelAccessor {
     /** getEntitiesOfClass */ public <T extends net.minecraft.world.entity.Entity> java.util.List<T> m_6443_(Class<T> type, net.minecraft.world.phys.AABB box, java.util.function.Predicate<? super T> filter) { throw new UnsupportedOperationException(); }
     /** blockEvent(pos, block, type, data) (1.3.29: a chest's lid up while it is tidied) */ public void m_7696_(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block block, int type, int data) { throw new UnsupportedOperationException(); }
     /** getEntitiesOfClass(type, box) (4.3.8; EntityGetter's default method) */ public <T extends net.minecraft.world.entity.Entity> java.util.List<T> m_45976_(Class<T> type, net.minecraft.world.phys.AABB box) { throw new UnsupportedOperationException(); }
+    /** isLoaded(pos) (4.9.5) */ public boolean m_46749_(net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
+    /** getPlayerByUUID (EntityGetter's, 4.9.5) */ public net.minecraft.world.entity.player.Player m_46003_(java.util.UUID id) { throw new UnsupportedOperationException(); }
+    /** addParticle (4.9.5: Level's; ClientLevel overrides it, the server's does nothing) */ public void m_7106_(net.minecraft.core.particles.ParticleOptions particle, double x, double y, double z, double vx, double vy, double vz) { throw new UnsupportedOperationException(); }
 }

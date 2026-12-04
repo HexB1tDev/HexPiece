@@ -1,0 +1,169 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 4.9.5: a ship's bones from her state (client/fleet/FleetModel lays them on the owner's GeckoLib model each frame; tools/fleet_view.py
+ * draws the same): her own clips (fleet/ShipClips) sampled by hand, no GeckoLib controller. Her hull's sway blended by her way
+ * (idle_float, slow_sailing, full_sailing); her sails drawn out as they are set (deploy_sails) and filled by the wind (wind); her
+ * ensigns (ensigns); her anchor let go or home (lower_anchor); her helm and rudder put over (turn_port, turn_starboard); each gun trained
+ * about her up by its yaw bone, laid about its own lateral axis by its pitch bone (the definitions' chain, fleet/GunAim), and run back
+ * by its shot (the gun's _fire, then its _reload).
+ *
+ * Her sway is the owner's clips' unless it would move a walker's deck more than a pixel off her frame ({@link #swayScale}).
+ *
+ * Each bone: rotation x, y, z (radians, as GeckoLib's GeoBone.setRot takes them: a clip's (x, y, z) degrees are (-x, -y, z), GeckoLib's
+ * own keyframe baking), position x, y, z and scale x, y, z (as the clips give them). Every bone any of this touches is in the map, from
+ * rest, every time (a type's bones are shared by all her sisters).
+ */
+public final class ShipPose {
+    private final ShipType type;
+    private final Map<String, ShipClips.Clip> clips;
+    private final Map<String, double[]> pose = new LinkedHashMap<>();
+    private final double[] v = new double[3];
+    /**
+     * Her sway's share drawn: the owner's clips as they are, unless their widest roll would lift or drop her rail more than a pixel off
+     * the frame people walk in (the Breakwater's full sail by a tenth of a pixel more): then just less, so a walker's feet are on her
+     * drawn planks within a pixel everywhere on her deck, at all times.
+     */
+    final double swayScale;
+    static final double SWAY_LIMIT = 1.0 / 16.0 - 1e-4;
+
+    public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
+        this.type = type;
+        this.clips = clips;
+        Set<String> bones = new LinkedHashSet<>();
+        for (ShipClips.Clip clip : clips.values()) {
+            for (ShipClips.Track track : clip.tracks()) {
+                bones.add(track.bone());
+            }
+        }
+        for (ShipType.Gun g : type.guns) {
+            bones.add(g.yawBone());
+            bones.add(g.pitchBone());
+            bones.add(g.recoilBone());
+        }
+        for (String bone : bones) {
+            this.pose.put(bone, new double[9]);
+        }
+        // her deck's rise or fall: a roll (about her length) times her half width, a pitch (about her beam) times her half length
+        double width = Math.max(Math.abs(type.minX), Math.abs(type.maxX));
+        double length = Math.max(Math.abs(type.minZ), Math.abs(type.maxZ));
+        double lift = 0.0;
+        for (String name : new String[] {"idle_float", "slow_sailing", "full_sailing"}) {
+            ShipClips.Clip clip = clips.get(name);
+            if (clip == null) {
+                continue;
+            }
+            for (ShipClips.Track track : clip.tracks()) {
+                if (track.rotation() == null) {
+                    continue;
+                }
+                for (double[] key : track.rotation().values()) {
+                    lift = Math.max(lift, Math.toRadians(Math.abs(key[0])) * length + Math.toRadians(Math.abs(key[2])) * width);
+                }
+            }
+        }
+        this.swayScale = lift <= SWAY_LIMIT ? 1.0 : SWAY_LIMIT / lift;
+    }
+
+    /**
+     * Her bones at a moment: {@code seconds} of her life, her way (blocks a tick, signed), her sails shown (0 furled, 1 set), her anchor
+     * shown (0 home, 1 let go), her rudder (-1 hard to port, 1 hard to starboard), each gun's traverse and elevation (degrees) and the
+     * seconds since it fired (negative or huge: not lately). The map is this pose's own, refilled each call.
+     */
+    public Map<String, double[]> compute(double seconds, double way, double sail, double anchor, double rudder, float[] gunYaw,
+                                         float[] gunPitch, double[] sinceFired) {
+        for (double[] p : this.pose.values()) {
+            java.util.Arrays.fill(p, 0.0);
+            p[6] = 1.0;
+            p[7] = 1.0;
+            p[8] = 1.0;
+        }
+        // her hull's sway, by her way: idle, under way, full sail
+        double w = Math.abs(way) / ShipMotion.SAIL_SPEED[2];
+        double idle = Math.max(0.0, 1.0 - w);
+        double full = Math.max(0.0, Math.min(1.0, w - 1.0));
+        double slow = 1.0 - idle - full;
+        loop("idle_float", seconds, idle * this.swayScale);
+        loop("slow_sailing", seconds, slow * this.swayScale);
+        loop("full_sailing", seconds, full * this.swayScale);
+        // her sails drawn out as they are set, and filled by the wind; her ensigns
+        ShipClips.Clip deploy = this.clips.get("deploy_sails");
+        if (deploy != null) {
+            add(deploy, sail * deploy.length(), 1.0);
+        }
+        loop("wind", seconds, sail);
+        loop("ensigns", seconds, 1.0);
+        // her anchor: let go (lower_anchor's end) or home (its start)
+        ShipClips.Clip lower = this.clips.get("lower_anchor");
+        if (lower != null) {
+            add(lower, anchor * lower.length(), 1.0);
+        }
+        // her helm and rudder put over: the turn clips' way along
+        ShipClips.Clip turn = this.clips.get(rudder < 0.0 ? "turn_port" : "turn_starboard");
+        if (turn != null && rudder != 0.0) {
+            add(turn, Math.min(1.0, Math.abs(rudder)) * turn.length(), 1.0);
+        }
+        // her guns: trained, laid, and run back by their shots
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            ShipType.Gun gun = this.type.guns.get(g);
+            this.pose.get(gun.yawBone())[1] += Math.toRadians(gunYaw[g]);
+            double[] pitch = this.pose.get(gun.pitchBone());
+            double b = Math.toRadians(gunPitch[g]);
+            pitch[0] += b * gun.lateral()[0];
+            pitch[1] += b * gun.lateral()[1];
+            pitch[2] += b * gun.lateral()[2];
+            double since = sinceFired[g];
+            ShipClips.Clip fire = this.clips.get(gun.id() + "_fire");
+            ShipClips.Clip reload = this.clips.get(gun.id() + "_reload");
+            if (fire != null && since >= 0.0 && since < fire.length()) {
+                add(fire, since, 1.0);
+            } else if (fire != null && reload != null && since >= fire.length() && since < fire.length() + reload.length()) {
+                add(reload, since - fire.length(), 1.0);
+            }
+        }
+        return this.pose;
+    }
+
+    private void loop(String name, double seconds, double weight) {
+        ShipClips.Clip clip = this.clips.get(name);
+        if (clip != null) {
+            add(clip, clip.time(seconds), weight);
+        }
+    }
+
+    /** A clip at its own time {@code t}, weighted: rotations and positions added, scales set where it has them. */
+    private void add(ShipClips.Clip clip, double t, double weight) {
+        if (weight <= 0.0) {
+            return;
+        }
+        for (ShipClips.Track track : clip.tracks()) {
+            double[] p = this.pose.get(track.bone());
+            if (p == null) {
+                continue;
+            }
+            if (track.rotation() != null) {
+                track.rotation().sample(t, this.v);
+                p[0] += Math.toRadians(-this.v[0]) * weight;
+                p[1] += Math.toRadians(-this.v[1]) * weight;
+                p[2] += Math.toRadians(this.v[2]) * weight;
+            }
+            if (track.position() != null) {
+                track.position().sample(t, this.v);
+                p[3] += this.v[0] * weight;
+                p[4] += this.v[1] * weight;
+                p[5] += this.v[2] * weight;
+            }
+            if (track.scale() != null) {
+                track.scale().sample(t, this.v);
+                p[6] = this.v[0];
+                p[7] = this.v[1];
+                p[8] = this.v[2];
+            }
+        }
+    }
+}

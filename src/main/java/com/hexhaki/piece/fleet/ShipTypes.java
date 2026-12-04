@@ -42,6 +42,14 @@ public final class ShipTypes {
         } catch (IOException failure) {
             throw new IllegalStateException("cannot read ship " + id, failure);
         }
+        try (InputStream in = ShipTypes.class.getResourceAsStream("/assets/hexpiece/geo/" + id + ".geo.json")) {
+            if (in == null) {
+                throw new IllegalStateException("the jar has no assets/hexpiece/geo/" + id + ".geo.json");
+            }
+            bones(t, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException failure) {
+            throw new IllegalStateException("cannot read ship model " + id, failure);
+        }
         LOADED.put(id, t);
         return t;
     }
@@ -94,6 +102,29 @@ public final class ShipTypes {
 
     /** One definition (schema 1) read and checked: points, guns (their muzzles and operators among the points, angle limits in order,
      * forward and lateral unit and square), solids (finite, positive). */
+    /**
+     * Her model's bones from the pack's geo (Bedrock geometry, 16 units a block, x mirrored): each bone's pivot in her frame and its
+     * parent, into {@code t}. Every gun's yaw and pitch bone must be there.
+     */
+    public static void bones(ShipType t, String geoJson) {
+        Map<String, Object> root = obj(MiniJson.parse(geoJson), t.id + " geo");
+        Map<String, Object> geometry = obj(list(root.get("minecraft:geometry"), t.id + " geometry").get(0), t.id + " geometry");
+        for (Object b : list(geometry.get("bones"), t.id + " bones")) {
+            Map<String, Object> bone = obj(b, t.id + " bone");
+            String name = str(bone.get("name"), t.id + " bone name");
+            double[] pivot = bone.containsKey("pivot") ? vec(bone.get("pivot"), name) : new double[3];
+            t.pivots.put(name, new double[] {-pivot[0] / 16.0, pivot[1] / 16.0, pivot[2] / 16.0});
+            if (bone.get("parent") instanceof String parent) {
+                t.parents.put(name, parent);
+            }
+        }
+        for (ShipType.Gun g : t.guns) {
+            if (!t.pivots.containsKey(g.yawBone()) || !t.pivots.containsKey(g.pitchBone()) || !t.pivots.containsKey(g.recoilBone())) {
+                throw new IllegalArgumentException(t.id + ": gun " + g.id() + " has a bone the model lacks");
+            }
+        }
+    }
+
     public static ShipType parse(String id, String json) {
         Map<String, Object> root = obj(MiniJson.parse(json), id);
         if (!Double.valueOf(1.0).equals(root.get("schema"))) {

@@ -119,4 +119,17 @@ public abstract class Entity {
     public interface MoveFunction {
         void m_20372_(Entity entity, double x, double y, double z);
     }
+    // 4.9.5: the fleet (fleet/FleetShip, fleet/Decks, the mixins)
+    /** isSilent */ public boolean m_20067_() { throw new UnsupportedOperationException(); }
+    /** getEyeY */ public final double m_20188_() { throw new UnsupportedOperationException(); }
+    /** maxUpStep */ public float m_274421_() { throw new UnsupportedOperationException(); }
+    /** getYHeadRot */ public float m_6080_() { throw new UnsupportedOperationException(); }
+    /** isNoGravity */ public boolean m_20068_() { throw new UnsupportedOperationException(); }
+    /** removePassenger */ protected void m_20351_(Entity passenger) { throw new UnsupportedOperationException(); }
+    /** hasExactlyOnePlayerPassenger */ public boolean m_146898_() { throw new UnsupportedOperationException(); }
+    /** canBeCollidedWith */ public boolean m_5829_() { throw new UnsupportedOperationException(); }
+    /** getBoundingBoxForCulling */ public net.minecraft.world.phys.AABB m_6921_() { throw new UnsupportedOperationException(); }
+    /** lerpHeadTo */ public void m_6541_(float yaw, int steps) { throw new UnsupportedOperationException(); }
+    /** Forge's IForgeEntity: added to its level */ public void onAddedToWorld() { throw new UnsupportedOperationException(); }
+    /** Forge's IForgeEntity: removed from its level */ public void onRemovedFromWorld() { throw new UnsupportedOperationException(); }
 }

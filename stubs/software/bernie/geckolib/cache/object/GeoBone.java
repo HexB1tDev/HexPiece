@@ -10,6 +10,11 @@ public class GeoBone implements software.bernie.geckolib.core.animatable.model.C
     @Override public float getScaleY() { throw new UnsupportedOperationException(); }
     @Override public float getScaleZ() { throw new UnsupportedOperationException(); }
     @Override public void setRotX(float value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ @Override public void setRotY(float value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ @Override public void setRotZ(float value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ @Override public void setPosX(float value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ @Override public void setPosY(float value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ @Override public void setPosZ(float value) { throw new UnsupportedOperationException(); }
     @Override public void setScaleX(float value) { throw new UnsupportedOperationException(); }
     @Override public void setScaleY(float value) { throw new UnsupportedOperationException(); }
     @Override public void setScaleZ(float value) { throw new UnsupportedOperationException(); }

@@ -52,6 +52,12 @@ public final class ShipType {
     final int outlineY;
     /** The widest of her bulwarks' band at each station along her length. */
     final double[] band;
+    /**
+     * Her model's bones (the pack's geo, ShipTypes.bones): each one's pivot in her frame (blocks; the geo's (-16x, 16y, 16z)) and its
+     * parent. The guns turn about their yaw and pitch bones' pivots (docs/Coordinates.md "Gun pose").
+     */
+    public final Map<String, double[]> pivots = new LinkedHashMap<>();
+    public final Map<String, String> parents = new LinkedHashMap<>();
 
     ShipType(String id, List<Prism> solids, Map<String, Point> points, List<Gun> guns) {
         this.id = id;
@@ -244,6 +250,40 @@ public final class ShipType {
             return this.band[iz];
         }
         return this.outline[iz][this.rowY(y)];
+    }
+
+    private double[] probes;
+
+    /**
+     * Points on her hull's skin (her frame, x y z in turn) that must stay out of the world's solid blocks as she sails: along her length
+     * each half block, her sides from the keel to over her bulwarks' foot, and her keel's line. She never runs into the shore, a dock or
+     * the sea bed (FleetShip.blocked).
+     */
+    public synchronized double[] probes() {
+        if (this.probes == null) {
+            java.util.List<Double> out = new ArrayList<>();
+            double[] heights = {this.minY + 0.25, this.minY * 0.5, -0.5, 0.5, 1.5, this.deckY * 0.5, this.deckY - 0.75};
+            for (double z = this.minZ + 0.25; z <= this.maxZ - 0.25 + 1e-9; z += 0.5) {
+                for (double y : heights) {
+                    double w = this.halfWidth(z, y);
+                    if (w < 0) {
+                        continue;
+                    }
+                    for (double x : new double[] {-w + 0.1, w - 0.1}) {
+                        out.add(x);
+                        out.add(y);
+                        out.add(z);
+                    }
+                }
+                if (this.halfWidth(z, this.minY + 0.25) >= 0) {
+                    out.add(0.0);
+                    out.add(this.minY + 0.25);
+                    out.add(z);
+                }
+            }
+            this.probes = out.stream().mapToDouble(Double::doubleValue).toArray();
+        }
+        return this.probes;
     }
 
     /**

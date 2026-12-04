@@ -1,0 +1,115 @@
+# HexPiece: handoff after 4.9.5 (the newest; read it whole, then CLAUDE.md's rules again)
+
+The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
+the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
+docs/handoff/next-ai-4.4.9.md section 5 (building and proving names). Older handoffs only when a section points to them.
+
+## 0. THE MISSION: THE FLEET (the owner's section 30, docs/handoff/owner-requests-4.8.2.md)
+
+The owner's two GeckoLib ships (Vermilion Wyrm, pirate; G-8 Breakwater, Marine; input/fleet/HexPiece_Modular_Fleet.zip) replace the old
+block-built ships ENTIRELY. The owner: "this is like one of the main points of the entire mod. So this AI cannot rest until it's
+perfectly playable and good to use. No glitches, no mobs flying on top of the ship. No, normal walking on top of the ship at all
+times." The brief inside the zip is NOT the spec ("the only thing I ... use that shit for is for models"): the models' contract
+(Coordinates.md, the definitions) and the owner's bar are.
+
+**4.9.5 is the first playable milestone, NOT TESTED IN GAME** (Minecraft can't run in these sessions; say so). The owner's first test:
+two players board one moving ship; one steers at the helm; the other walks down the hatch, comes back and fires a gun. Wait for their
+report and fix what they find FIRST, before anything new.
+
+## 1. Where things stand
+
+| version | what | runs |
+|---|---|---|
+| 4.9.4 | the Marine Longarm rifle | green |
+| (unversioned) | the old ships removed entirely (b1c27e6, build.py check_old_ships); the deck solver and DeckTests (e497de8) | pushed with 4.9.5 |
+| 4.9.5 | the fleet's first playable milestone (section 2) | see the push's runs ("Build HexPiece", "Release HexPiece") |
+
+## 2. The fleet as built (4.9.5)
+
+### Files (all new unless said)
+
+| Where | What |
+|---|---|
+| fleet/ShipType, ShipTypes, Prism, MiniJson | the definitions (data/hexpiece/ships/<id>.json in the jar) parsed: solids (prisms), points, guns, the hull outline (`inside`, `halfWidth`), probes of her skin; ShipTypes.bones reads the geo's bone pivots (gameplay frame: (-px/16, py/16, pz/16)) |
+| fleet/Frame | her frame: x, y, z (waterline amidships), yaw (Minecraft's, radians); toWorld/toLocal; carry(from, to) |
+| fleet/DeckSolver, DeckMover, Aboard | THE WALKING (e497de8): an entity box moved against her solids in her frame (sweep, slide, step-up, snap-down), who is aboard, her deck's velocity at a point. DeckTests: 65,907 checks, both ships sailing and turning |
+| fleet/Decks | the game side of the walking, both sides: per-level registries of ships; `collide` (Entity.collide's movement through her solids first, then Minecraft's blocks), `afterMove` (slide along her walls; her plank steps heard), `inHold`/`dry`/`dryEyes` (her hold dry), `inHull`, `backOff` (sneaking keeps to her edges), `aboard`, `onShip`, `placed` |
+| fleet/DeckBody, DeckState | each entity's own state for the ships (on the entity through mixin/EntityMixin) |
+| mixin/ (HexPiece's own Mixin config, src/main/resources/hexpiece.mixins.json, added to the manifest's MixinConfigs by PiecePatch.manifest; no refmap: SRG names, remap = false) | EntityMixin (collide m_20272_ HEAD arg + RETURN; move m_6478_ RETURN; updateInWaterStateAndDoFluidPushing m_20073_ and updateFluidOnEyes m_20323_ cancelled in her hold; lerpTo m_6453_, lerpHeadTo m_6541_ cancelled for entities a ship places on the client); LivingEntityMixin (LivingEntity's own lerpTo/lerpHeadTo); PlayerMixin (maybeBackOffFromEdge m_5763_); ServerPacketMixin (handleMovePlayer m_7185_: getX/getY/getZ/getYRot redirected to the player's word in the server's frame of her ship; noBlocksAround m_9793_ false aboard; teleport m_9780_ HEAD); mixin/client/CameraDryMixin (getFluidInCamera m_167685_ NONE in her hold) |
+| fleet/FleetShip | the ship entity (one per vessel, GeoAnimatable). Server: helm (W/S sail steps, A/D rudder from the helmsman's xxa/zza), ShipMotion, aground/ship-collision stop (`blocked`: her skin's probes in solid blocks or unloaded chunks, other hulls), carrying everyone aboard (non-players by her frame, players by their word: `putSaid`), guns slewing to their gunners' look, `fire`. Client: played from FleetPlayback (`clientTick`), her entity drawn between `before` and `frame`. Stations: 0 the helm, 1.. her guns (riders: Minecraft's riding, positionRider at the station point, dismount there). Never "one player's vehicle" (m_146898_ false: a lone helmsman logging out would take her with him) |
+| fleet/ShipMotion | her way: sail steps (-1..3), accel/decel, the anchor brings her up hard (way and turn), rudder and turn by speed. FleetTests |
+| fleet/GunAim | the definitions' gun chain (Coordinates.md): muzzle and bore for a traverse/elevation; aim from a direction; recoil. FleetTests: Coordinates.md's worked example and every gun of both ships |
+| fleet/ShipClips, ShipPose | the pack's clips sampled by hand (no GeckoLib controllers): hull sway by her way, sails deploy/wind, ensigns, anchor, helm/rudder (turn clips), guns trained/laid/run back (fire then reload clips). Her sway is capped so no deck rises or falls more than a pixel off the walking frame (the Breakwater's full sail drawn about 11% smaller; release notes say so) |
+| fleet/FleetPlayback | the client's clock: 2 ticks behind the newest state, leaning to it, snapping after 20, coasting 4; her frame and her riders interpolated |
+| fleet/FleetServer | the players' word (C2SFleetMove: her place and look in the ship's frame), `word` (the packet redirect), `teleported` (a teleport off her ends the word; one onto her sends S2CFleetPlace), stations/fire/anchor (C2SFleet), every tick each ship's state to her trackers (S2CFleet), logout/login aboard (persistent data `hexpiece_fleet`: ship UUID + local pose), natural spawns cancelled inside hulls (MobSpawnEvent.FinalizeSpawn) |
+| fleet/FleetShot, FleetSounds, FleetItem, HullRay | the shot (gravity, drag, bursts on blocks/creatures/hulls with Level.explode NONE, splash in water, Conqueror lightning via ConquerorAura.exploded; smoke trail); sounds (cannon: CC0 qubodup 187767, tools/fleet_sounds.py; step/splash/sails/anchor: Minecraft's own); the deed items (launch on open water, refused where blocked); HullRay (no block reached through her planks) |
+| client/fleet/FleetClient | at the client tick's START every ship plays on and everyone aboard goes with her: this client's player carried (place in her frame kept, turned with her; drawn from before the carry: xo/xOld/yRotO un-carried at PlayerTickEvent END), others placed from the server's riders (lerp of 1 tick from where they stood a tick ago on her); her player's word sent each tick (C2SFleetMove before Minecraft's own move packet); S2CFleetPlace held still until her ship is there; right-click a free station (its wheel/gun or the spot), attack at a gun fires, jump at the helm toggles the anchor; a hint over the hotbar when looking at a station; interactions through her hull cancelled (HullRay) |
+| client/fleet/FleetModel, FleetRenderer, ShotRenderer | GeckoLib GeoModel driven by ShipPose every frame (getTick includes the partial tick so GeckoLib re-lays the bones each frame); GeoObjectRenderer wrapped in an EntityRenderer: Axis.YP 180 - heading, GeckoLib's (0.5, 0.51, 0.5) undone; Minecraft's waterMask planes at the waterline +-0.03 inside her outline (both faces); the shot an iron ball |
+| network/S2CFleet (49), C2SFleetMove (50), C2SFleet (51), S2CFleetPlace (52) | PROTOCOL "39" |
+| PieceItems FLEET_* and the HexPiece Fleet tab; PieceEntities VERMILION_WYRM, G8_BREAKWATER, FLEET_SHOT; PieceSounds | registries |
+| build.py fleet_assets() | the pack's geo, clips, atlases (assets/hexpiece/...) and definitions (data/hexpiece/ships/) into the jar (zip SHA-256 pinned) |
+| tools/fleet_view.py + tools/preview/FleetDump.java | THE SHIP PREVIEW: the owner's geo drawn with GeckoLib's exact bake/bone math, bones from the game's own ShipPose, the game's muzzles (red) and stations (cyan). `python3 tools/fleet_view.py OUT.png vermilion_wyrm [seconds way sail anchor rudder gunYaw gunPitch sinceFired] --views=port,three,bow,top --zoom=port_2` |
+| tools/fleet_icon.py | the deeds' 32x32 icons rendered from the models |
+| tools/srg_shapes.py | now also proves mixin target strings, @Shadow members and every SRG-named override HexPiece declares |
+
+### The sync (why nobody slides on her decks)
+
+- A player aboard is CLIENT-AUTHORITATIVE IN HER FRAME: each tick her client sends where she stands in the ship's frame
+  (C2SFleetMove), and the server reads Minecraft's own move packet as that place in the SERVER's frame of the ship (the redirect), so
+  Minecraft's movement checks pass while the client plays the ship 2 ticks behind. The ship's tick then puts her there again (putSaid).
+- Mobs and items aboard are server-carried (FleetShip.carry) and placed on the clients from the riders in S2CFleet (local poses),
+  never from Minecraft's own position updates (cancelled while a ship places them).
+- Everything on the client is drawn from where it was a tick ago on the ship, so the ship and her people interpolate together.
+
+### Verified off-game this session (renders in the scratchpad; regenerate with tools/fleet_view.py)
+
+- Both ships drawn from the jar's data with the game's pose code: hull, sails set and furled (furled = deploy_sails' start), anchor let
+  go hanging at the keel, every gun's muzzle (the game's GunAim) in its rendered bore mouth at rest and at 20 degrees trained / 30 laid,
+  the Breakwater's triple turrets included.
+- FleetTests (26,943 checks), DeckTests, the whole build (every reference proven, every mixin target and shadow declared where named).
+
+## 3. OPEN (in order)
+
+1. **The owner's test of 4.9.5.** Fix what they report first.
+2. **Mobs walking on her decks** (they stand, are carried and collide; they don't path on her: GroundPathNavigation sees the sea).
+3. **Damage and sinking** (the old ships' explosions and sinking were liked): her hull hit by shots, the `damage` and `sink` clips.
+4. **Weather through her decks** (rain/snow are drawn by the world's heightmap): hide it under her deck on the client.
+5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)
+6. Then only what makes the ships good to use (cargo, repairs, the pack's customization options), asking the owner where the brief
+   overreaches. Section 28 (villages, civilians, sounds, lag and jar size, shaders, multiplayer) waits after the fleet.
+
+Known limits to keep in mind: a ship's light is the light at her origin (her hold is as lit as her deck); a ship that sails into
+unloaded chunks stops at their edge (her probes count unloaded ground as blocked); `/kill` is the only way to remove a ship.
+
+## 4. THE STANDING RULE (copy into every handoff)
+
+The owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff": every weapon comes
+with a category, made with its category's animations: Katana (as the katanas are now), Saber (more aggressive than the katanas; idle
+and draw as they are: Gryphon), Mace (right-handed, rests on the back like Yoru, slow draw, idle on the right shoulder, reach, ragdolling
+hits, slow to cock, fast swing), Yoru (Yoru alone, the strongest blade ever), Gun (one-handed, badass pose, one bullet a shot, reload
+one bullet into the barrel, the owner's bullet model, Haki on: pure black faster bullets through up to 10 blocks, relaxed lowered poses,
+spun on the hand, a running animation; 4.9.4: a long gun, the Marine Longarm, is held in both hands with its own clips,
+gun/GunRules.Spec per gun).
+
+## 5. POINT ONE (never drop it, pass it on)
+
+Every fruit in the style of the Light, Gura and Magma fruits (3D meshes, clips without the head or unused limbs, a first-person hand
+move per move); with the Conqueror's Haki and Ryou on every move of every fruit throws the Conqueror's lightning, out of its end
+explosion when it has one; ONE Haki lightning in the game, the Conqueror's release's (3D tubes with needle tips): a bolt between two
+points is ConquerorStorm.between. Never add another lightning look. Fruit sounds are Minecraft's own (tools/vanilla_sounds.py), except
+explosions and Haki (CC0 from the web). The Conqueror's Haki colour is the player's WILL's (CLAUDE.md). The fleet keeps it: a gun fired
+with Haki and Ryou throws the lightning at the muzzle (ConquerorAura.mixed) and out of the shot's burst (ConquerorAura.exploded).
+
+## 6. The rules that matter most
+
+- Answer in English; do exactly what the owner asks, nothing unasked. Never claim in-game testing.
+- Render and judge every animation, effect, model and menu yourself (tools/fleet_view.py for the ships) and NAME EVERY DEFECT before
+  calling it done. Never key the head or legs in a clip.
+- One version per push the owner should test (versions roll at 9: tools/next_version.py), with .github/release-notes-<version>.md. A
+  push is done only when GitHub's "Build HexPiece" (and "Release HexPiece" when release notes change) runs are green.
+- THE USAGE RULE (CLAUDE.md): never stop for the 5-hour usage; at 99% of the WEEKLY usage stop at once: this handoff and
+  docs/handoff/next-prompt.md first, unfinished work parked as a patch in docs/handoff/, commit, push. The same when the owner says stop.
+- The Leopard and the Imu fruit are gone for good (build.py checks). The clothes stay parked (docs/handoff/clothes-wip-3.9.7.patch).
+- Building and proving names: next-ai-4.4.9.md section 5. New in 4.9.5: Mixin targets are SRG strings (remap = false); after adding
+  one, run `python3 tools/srg_shapes.py <joined.tsrg>` (it now reads the mixins' targets and shadows and every SRG-named override) and
+  check the target method is DECLARED in the target class in joined.tsrg (an inject into an inherited method fails the game's start).

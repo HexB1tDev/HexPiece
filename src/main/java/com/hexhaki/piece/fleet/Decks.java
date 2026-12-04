@@ -1,0 +1,346 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 4.9.5: the ships' decks in the game, for every entity on both sides (the mixins in com.hexhaki.piece.mixin call in here; nothing here
+ * names a client class). Each entity's own move meets the ships' solids first (fleet/DeckMover, in each ship's frame), then Minecraft's
+ * blocks; a wall of hers that holds the move lets it slide along (Minecraft would stop a slanted wall dead); her hold is dry (no water
+ * in it, none over the eyes, though the sea's blocks are there); a sneaking player keeps to her edges; a player standing on her is not
+ * "flying". Who is aboard her is found here too (fleet/Aboard), and carried by her (FleetShip on the server, client/fleet/FleetClient).
+ */
+public final class Decks {
+    /** Each side's ships by level (each side's levels are only ever touched by that side's thread). */
+    private static final Map<Level, List<FleetShip>> SERVER = new IdentityHashMap<>();
+    private static final Map<Level, List<FleetShip>> CLIENT = new IdentityHashMap<>();
+    /** Each side's scratch (the move hook runs on both sides' threads at once in single player). */
+    private static final Side SERVER_SIDE = new Side();
+    private static final Side CLIENT_SIDE = new Side();
+    /** How far past her own bounds an entity is still looked at (blocks). */
+    static final double REACH = 4.0;
+    /** A step's sound each this far walked on her decks (Minecraft's own measure, 0.6 a block walked). */
+    static final double STEP = 1.0;
+
+    static final class Side {
+        final DeckMover mover = new DeckMover();
+        DeckMover.Hull[] hulls = new DeckMover.Hull[8];
+        final double[] a = new double[3];
+        final double[] b = new double[3];
+        final DeckSolver solver = new DeckSolver();
+    }
+
+    private Decks() {
+    }
+
+    // --------------------------------------------------------------------------------------------------------------- the ships
+
+    static Map<Level, List<FleetShip>> registry(Level level) {
+        return level.f_46443_ ? CLIENT : SERVER;
+    }
+
+    static Side side(Level level) {
+        return level.f_46443_ ? CLIENT_SIDE : SERVER_SIDE;
+    }
+
+    /** A ship came into her level (both sides; FleetShip.onAddedToWorld). */
+    public static void add(FleetShip ship) {
+        List<FleetShip> list = registry(ship.m_9236_()).computeIfAbsent(ship.m_9236_(), k -> new ArrayList<>());
+        if (!list.contains(ship)) {
+            list.add(ship);
+            list.sort((x, y) -> Integer.compare(x.m_19879_(), y.m_19879_()));
+        }
+    }
+
+    /** A ship left her level. */
+    public static void remove(FleetShip ship) {
+        Map<Level, List<FleetShip>> map = registry(ship.m_9236_());
+        List<FleetShip> list = map.get(ship.m_9236_());
+        if (list != null) {
+            list.remove(ship);
+            if (list.isEmpty()) {
+                map.remove(ship.m_9236_());
+            }
+        }
+    }
+
+    /** The ships in a level, by entity id (never null; do not change it). */
+    public static List<FleetShip> ships(Level level) {
+        List<FleetShip> list = registry(level).get(level);
+        return list == null ? List.of() : list;
+    }
+
+    /** A ship of this level by entity id, or null. */
+    public static FleetShip ship(Level level, int id) {
+        for (FleetShip s : ships(level)) {
+            if (s.m_19879_() == id) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** A ship of this level by UUID, or null. */
+    public static FleetShip ship(Level level, java.util.UUID id) {
+        for (FleetShip s : ships(level)) {
+            if (s.m_20148_().equals(id)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The entity's own state for the ships. */
+    public static DeckState state(Entity e) {
+        return ((DeckBody) e).hexpiece$deck();
+    }
+
+    /**
+     * The ships near a box (her bounds widened by {@code reach}) as hulls at their frames now, into the side's scratch; how many.
+     */
+    static int gather(Side side, List<FleetShip> ships, AABB box, double reach) {
+        int n = 0;
+        for (FleetShip s : ships) {
+            if (!s.ready() || !s.near(box, reach)) {
+                continue;
+            }
+            if (n == side.hulls.length) {
+                side.hulls = java.util.Arrays.copyOf(side.hulls, n * 2);
+            }
+            side.hulls[n++] = s.hull();
+        }
+        return n;
+    }
+
+    /** Whether an entity takes part (ships, the fleet's shot and anyone riding are left to themselves). */
+    static boolean skip(Entity e) {
+        return e instanceof FleetShip || e.m_20159_();
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------- moving
+
+    /**
+     * Entity.collide's movement (mixin/EntityMixin, before Minecraft's blocks): the move after the ships' solids. The entity's state
+     * keeps what they did for {@link #afterMove}.
+     */
+    public static Vec3 collide(Entity e, Vec3 move) {
+        Level level = e.m_9236_();
+        List<FleetShip> ships = ships(level);
+        if (ships.isEmpty() || skip(e)) {
+            return move;
+        }
+        Side side = side(level);
+        AABB box = e.m_20191_();
+        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_));
+        if (n == 0) {
+            return move;
+        }
+        DeckState st = state(e);
+        double w = (box.f_82291_ - box.f_82288_) * 0.5;
+        double h = box.f_82292_ - box.f_82289_;
+        double x = (box.f_82288_ + box.f_82291_) * 0.5;
+        double z = (box.f_82290_ + box.f_82293_) * 0.5;
+        DeckMover m = side.mover;
+        m.collide(side.hulls, n, x, box.f_82289_, z, w, h, move.f_82479_, move.f_82480_, move.f_82481_, e.m_20096_(), e.m_274421_());
+        Vec3 v = e.m_20184_();
+        st.touched = true;
+        st.hits = m.hits;
+        System.arraycopy(m.hx, 0, st.hx, 0, m.hits);
+        System.arraycopy(m.hz, 0, st.hz, 0, m.hits);
+        st.preVx = v.f_82479_;
+        st.preVz = v.f_82481_;
+        st.deckMx = m.mx;
+        st.deckMz = m.mz;
+        st.standingOn = m.landed ? m.landedOn : -1;
+        if (m.mx == move.f_82479_ && m.my == move.f_82480_ && m.mz == move.f_82481_) {
+            return move;
+        }
+        return new Vec3(m.mx, m.my, m.mz);
+    }
+
+    /**
+     * After Entity.move (mixin/EntityMixin): a wall of hers that held the move takes only the part of the velocity into it (the world's
+     * blocks, if they held it too, still stop their axis), and a walker on her decks is heard (her planks: Minecraft's wood step, which
+     * the sea under her would not give).
+     */
+    public static void afterMove(Entity e, Vec3 done) {
+        DeckState st = state(e);
+        if (!st.touched) {
+            return;
+        }
+        st.touched = false;
+        if (st.hits > 0) {
+            Side side = side(e.m_9236_());
+            side.mover.hits = st.hits;
+            System.arraycopy(st.hx, 0, side.mover.hx, 0, st.hits);
+            System.arraycopy(st.hz, 0, side.mover.hz, 0, st.hits);
+            side.mover.slideVelocity(st.preVx, st.preVz, side.a);
+            Vec3 v = e.m_20184_();
+            double vx = Math.abs(done.f_82479_ - st.deckMx) > 1e-7 ? 0.0 : side.a[0];
+            double vz = Math.abs(done.f_82481_ - st.deckMz) > 1e-7 ? 0.0 : side.a[1];
+            e.m_20334_(vx, v.f_82480_, vz);
+        }
+        if (st.standingOn >= 0 && e.m_20096_() && !e.m_20067_() && e instanceof net.minecraft.world.entity.LivingEntity) {
+            st.stepDist += Math.sqrt(done.f_82479_ * done.f_82479_ + done.f_82481_ * done.f_82481_) * 0.6;
+            if (st.stepDist > STEP) {
+                st.stepDist = 0.0;
+                FleetSounds.step(e);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- her hold
+
+    /** Whether a point (world) is in one of the ships' hulls below her bulwarks' foot: dry, though the sea's blocks are there. */
+    public static boolean inHold(Level level, double x, double y, double z) {
+        List<FleetShip> ships = ships(level);
+        if (ships.isEmpty()) {
+            return false;
+        }
+        double[] a = side(level).b;
+        for (FleetShip s : ships) {
+            if (!s.ready()) {
+                continue;
+            }
+            s.frame.toLocal(x, y, z, a);
+            ShipType t = s.type;
+            if (a[1] < t.deckY - ShipType.BAND_BELOW && t.inside(a[0], a[1], a[2], 0.0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a point (world) is in one of the ships' hulls, her hold or the space over her deck up to her bulwarks' top. */
+    public static boolean inHull(Level level, double x, double y, double z) {
+        List<FleetShip> ships = ships(level);
+        if (ships.isEmpty()) {
+            return false;
+        }
+        double[] a = side(level).b;
+        for (FleetShip s : ships) {
+            if (!s.ready()) {
+                continue;
+            }
+            s.frame.toLocal(x, y, z, a);
+            ShipType t = s.type;
+            if (a[1] <= t.deckY + ShipType.BAND_ABOVE && t.inside(a[0], a[1], a[2], 0.0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether an entity's body (its feet's middle, a little up) is in a ship's dry hold. */
+    public static boolean dry(Entity e) {
+        if (e instanceof FleetShip) {
+            return false;
+        }
+        AABB box = e.m_20191_();
+        return inHold(e.m_9236_(), (box.f_82288_ + box.f_82291_) * 0.5, box.f_82289_ + 0.1, (box.f_82290_ + box.f_82293_) * 0.5);
+    }
+
+    /** Whether an entity's eyes are in a ship's dry hold. */
+    public static boolean dryEyes(Entity e) {
+        if (e instanceof FleetShip) {
+            return false;
+        }
+        return inHold(e.m_9236_(), e.m_20185_(), e.m_20188_() - 0.11111111, e.m_20189_());
+    }
+
+    // ----------------------------------------------------------------------------------------------------------- sneaking
+
+    /**
+     * Player.maybeBackOffFromEdge for a sneaking player standing on a ship (mixin/PlayerMixin): Minecraft's own back-off (0.05 steps,
+     * x, then z, then both), with "something under the feet" her floors as well as the world's blocks. Null when she is not on a ship
+     * (Minecraft's own then).
+     */
+    public static Vec3 backOff(Player p, Vec3 move) {
+        DeckState st = state(p);
+        if (st.standingOn < 0 || !p.m_20096_() || move.f_82480_ > 0.0 || p.m_150110_().f_35935_ || !p.m_6144_()) {
+            return null;
+        }
+        double dx = move.f_82479_;
+        double dz = move.f_82481_;
+        double step = p.m_274421_();
+        double unit = 0.05;
+        while (dx != 0.0 && !supported(p, dx, 0.0, step)) {
+            dx = dx < unit && dx >= -unit ? 0.0 : dx > 0.0 ? dx - unit : dx + unit;
+        }
+        while (dz != 0.0 && !supported(p, 0.0, dz, step)) {
+            dz = dz < unit && dz >= -unit ? 0.0 : dz > 0.0 ? dz - unit : dz + unit;
+        }
+        while (dx != 0.0 && dz != 0.0 && !supported(p, dx, dz, step)) {
+            dx = dx < unit && dx >= -unit ? 0.0 : dx > 0.0 ? dx - unit : dx + unit;
+            dz = dz < unit && dz >= -unit ? 0.0 : dz > 0.0 ? dz - unit : dz + unit;
+        }
+        return dx == move.f_82479_ && dz == move.f_82481_ ? move : new Vec3(dx, move.f_82480_, dz);
+    }
+
+    /** Something under the box moved by (dx, dz) within a step down: one of her floors, or the world's blocks. */
+    static boolean supported(Player p, double dx, double dz, double step) {
+        AABB box = p.m_20191_();
+        double w = (box.f_82291_ - box.f_82288_) * 0.5;
+        double x = (box.f_82288_ + box.f_82291_) * 0.5 + dx;
+        double z = (box.f_82290_ + box.f_82293_) * 0.5 + dz;
+        Side side = side(p.m_9236_());
+        for (FleetShip s : ships(p.m_9236_())) {
+            if (!s.ready()) {
+                continue;
+            }
+            s.frame.toLocal(x, box.f_82289_, z, side.a);
+            if (!Double.isNaN(side.solver.floorUnder(s.type, side.a[0], side.a[1], side.a[2], w, step))) {
+                return true;
+            }
+        }
+        return !p.m_9236_().m_45756_(p, box.m_82386_(dx, -step, dz));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- aboard
+
+    /**
+     * The ship (of this level, by her frame now) an entity is aboard, or null: fleet/Aboard's rule (the one it stands on, else the one
+     * whose space it is in).
+     */
+    public static FleetShip aboard(Entity e) {
+        Level level = e.m_9236_();
+        List<FleetShip> ships = ships(level);
+        if (ships.isEmpty() || skip(e)) {
+            return null;
+        }
+        Side side = side(level);
+        AABB box = e.m_20191_();
+        int n = gather(side, ships, box, 1.0);
+        if (n == 0) {
+            return null;
+        }
+        int i = Aboard.find(side.hulls, n, (box.f_82288_ + box.f_82291_) * 0.5, box.f_82289_, (box.f_82290_ + box.f_82293_) * 0.5,
+            (box.f_82291_ - box.f_82288_) * 0.5, state(e).standingOn, side.a);
+        return i < 0 ? null : ship(level, side.hulls[i].id());
+    }
+
+    /**
+     * Whether a ship places this entity on the client (client/fleet/FleetClient) and Minecraft's own position update of it is to be
+     * left (mixin/EntityMixin, LivingEntityMixin: lerpTo, lerpHeadTo); the ship's own placing gets through once.
+     */
+    public static boolean placed(Entity e) {
+        DeckState st = state(e);
+        return st.placedBy >= 0 && !st.letLerp && e.m_9236_().f_46443_;
+    }
+
+    /** Whether a player stands on or is aboard a ship (the server's "floating" check leaves her be). */
+    public static boolean onShip(Entity e) {
+        if (ships(e.m_9236_()).isEmpty()) {
+            return false;
+        }
+        DeckState st = state(e);
+        return st.standingOn >= 0 || st.saidShip >= 0 || aboard(e) != null;
+    }
+}

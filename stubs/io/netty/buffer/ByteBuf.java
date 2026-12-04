@@ -14,4 +14,6 @@ public abstract class ByteBuf {
     public ByteBuf writeShort(int value) { throw new UnsupportedOperationException(); }
     public double readDouble() { throw new UnsupportedOperationException(); }
     public short readShort() { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ public ByteBuf writeLong(long value) { throw new UnsupportedOperationException(); }
+    /** 4.9.5 */ public long readLong() { throw new UnsupportedOperationException(); }
 }

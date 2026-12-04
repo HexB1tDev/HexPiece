@@ -52,6 +52,23 @@ public final class PieceEntities {
         EntityType.Builder.<com.hexhaki.piece.horo.AstralBody>m_20704_(com.hexhaki.piece.horo.AstralBody::new, MobCategory.CREATURE)
             .m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("astral_body").toString()));
 
+    /**
+     * 4.9.5 (the owner's fleet, section 30): the pirates' Vermilion Wyrm and the Marines' G-8 Breakwater (fleet/FleetShip, the pack's
+     * GeckoLib models): a small box at her origin (her solids are her type's, fleet/Decks), seen from far, never summoned by the world.
+     */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.FleetShip>> VERMILION_WYRM = ENTITIES.register("vermilion_wyrm",
+        () -> EntityType.Builder.<com.hexhaki.piece.fleet.FleetShip>m_20704_((type, level) -> new com.hexhaki.piece.fleet.FleetShip(type, level,
+            "vermilion_wyrm"), MobCategory.MISC).m_20699_(1.0F, 1.0F).m_20702_(20).m_20717_(20).m_20719_()
+            .m_20712_(HexHaki.id("vermilion_wyrm").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.FleetShip>> G8_BREAKWATER = ENTITIES.register("g8_breakwater",
+        () -> EntityType.Builder.<com.hexhaki.piece.fleet.FleetShip>m_20704_((type, level) -> new com.hexhaki.piece.fleet.FleetShip(type, level,
+            "g8_breakwater"), MobCategory.MISC).m_20699_(1.0F, 1.0F).m_20702_(20).m_20717_(20).m_20719_()
+            .m_20712_(HexHaki.id("g8_breakwater").toString()));
+    /** 4.9.5: a ship gun's shot (fleet/FleetShot). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.FleetShot>> FLEET_SHOT = ENTITIES.register("fleet_shot",
+        () -> EntityType.Builder.<com.hexhaki.piece.fleet.FleetShot>m_20704_(com.hexhaki.piece.fleet.FleetShot::new, MobCategory.MISC)
+            .m_20699_(0.4F, 0.4F).m_20702_(10).m_20717_(2).m_20719_().m_20712_(HexHaki.id("fleet_shot").toString()));
+
     private PieceEntities() {
     }
 

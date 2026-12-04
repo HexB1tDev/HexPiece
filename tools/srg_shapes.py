@@ -32,7 +32,27 @@ def references(classes):
         out = subprocess.run(["javap", "-c", "-p"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
         for _, name, desc in REF.findall(out):
             found.add((name, desc))
+        # 4.9.5: and every SRG-named method HexPiece's classes declare (an override of Minecraft's: a wrong id would override nothing)
+        out = subprocess.run(["javap", "-p", "-s"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
+        for name, desc in MEMBER.findall(out):
+            found.add((name, desc))
+    # 4.9.5: the mixins (com/hexhaki/piece/mixin, no refmap): their targets are SRG names in annotation strings, and their @Shadow
+    # members are SRG-named fields and methods of their own; each must exist in 1.20.1 as written
+    mixins = [f for f in files if os.sep + "mixin" + os.sep in f]
+    for f in mixins:
+        out = subprocess.run(["javap", "-v", "-p", f], capture_output=True, text=True, check=True).stdout
+        for name, desc in MIXIN_TARGET.findall(out):
+            found.add((name, desc))
+        for name, desc in MEMBER.findall(out):
+            found.add((name, desc))
     return found
+
+
+# a mixin's target in its annotations: "m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;" or an INVOKE target
+# "Lnet/minecraft/...;m_134129_(D)D"
+MIXIN_TARGET = re.compile(r"= Utf8\s+(?:L[\w/$]+;)?(m_\d+_)(\([^)\s]*\)\S+)")
+# an SRG-named member a class declares (an override, a mixin's @Shadow; not a lambda named after one): its declaration, its descriptor
+MEMBER = re.compile(r"\n  [^\n(]* (m_\d+_|f_\d+_)[(;][^\n]*\n    descriptor: (\S+)")
 
 
 def shape(desc):

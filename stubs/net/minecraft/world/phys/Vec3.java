@@ -1,7 +1,7 @@
 // Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
 package net.minecraft.world.phys;
 
-public class Vec3 {
+public class Vec3 implements net.minecraft.core.Position {
     /** ZERO */ public static final Vec3 f_82478_ = null;
     /** x */ public double f_82479_;
     /** y */ public double f_82480_;

@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""4.9.5: a ship of the fleet drawn as the game draws her: the owner's GeckoLib geo (input/fleet/HexPiece_Modular_Fleet.zip) with
+GeckoLib's own bake and bone math (BakedModelFactory: x mirrored, pivots (-x, y, z), rotations (-x, -y, z); RenderUtils.prepMatrixForBone:
+translate (-pos.x, pos.y, pos.z)/16, pivot, Rz Ry Rx, scale, back), her bones laid by the game's own fleet/ShipPose and her muzzles
+where the game fires from (fleet/GunAim), both run by tools/preview/FleetDump.java. Her frame: origin amidships at the waterline, +X
+starboard, +Y up, -Z bow (blocks). Faces are drawn in their texture's mean colour, lit by a fixed sun; red dots are the game's muzzles,
+red lines their bores; cyan dots the stations and the helm; the blue plane is the waterline.
+
+Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired] [--views a,b,..] [--zoom GUN]
+Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
+quarter, low). Run python3 build.py first (it compiles build/classes).
+"""
+import io
+import json
+import os
+import subprocess
+import sys
+import zipfile
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ZIP = os.path.join(ROOT, "input", "fleet", "HexPiece_Modular_Fleet.zip")
+VIEWS = {
+    "port": (-90, 0), "starboard": (90, 0), "bow": (180, 0), "stern": (0, 0), "top": (0, 89.9),
+    "three": (-135, 25), "deck": (0, 35), "low": (-60, 8),
+}
+
+
+def pack(ship):
+    with zipfile.ZipFile(ZIP) as z:
+        geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))
+        tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
+    return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
+
+
+def resources():
+    """The pack's files where the game's classes find them (/assets/hexpiece, /data/hexpiece/ships) for the dump."""
+    out = os.path.join(ROOT, "build", "preview", "fleet-res")
+    with zipfile.ZipFile(ZIP) as z:
+        for ship in ("vermilion_wyrm", "g8_breakwater"):
+            for inner, entry in ((f"assets/hexpiece/geo/{ship}.geo.json", f"assets/hexpiece/geo/{ship}.geo.json"),
+                                 (f"assets/hexpiece/animations/{ship}.animation.json", f"assets/hexpiece/animations/{ship}.animation.json"),
+                                 (f"definitions/{ship}.json", f"data/hexpiece/ships/{ship}.json")):
+                path = os.path.join(out, entry)
+                if not os.path.exists(path):
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "wb") as h:
+                        h.write(z.read("HexPiece_Fleet/" + inner))
+    return out
+
+
+def dump(ship, state):
+    classes = os.path.join(ROOT, "build", "classes")
+    preview = os.path.join(ROOT, "build", "preview")
+    os.makedirs(preview, exist_ok=True)
+    subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "FleetDump.java")], check=True,
+                   stderr=subprocess.DEVNULL)
+    out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
+                         check=True, capture_output=True, text=True, cwd=ROOT).stdout
+    bones, muzzles, points = {}, [], {}
+    for line in out.splitlines():
+        p = line.split()
+        if p[0] == "B":
+            bones[p[1]] = [float(x) for x in p[2:]]
+        elif p[0] == "M":
+            muzzles.append((p[1], p[2], np.array([float(x) for x in p[3:6]]), np.array([float(x) for x in p[6:9]])))
+        elif p[0] == "P":
+            points[p[1]] = np.array([float(x) for x in p[2:5]])
+    return bones, muzzles, points
+
+
+def rx(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]])
+
+
+def ry(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, 0], [0, 0, 0, 1]])
+
+
+def rz(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0, 0], [s, c, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+
+
+def tr(x, y, z):
+    m = np.eye(4)
+    m[:3, 3] = (x, y, z)
+    return m
+
+
+def sc(x, y, z):
+    return np.diag([x, y, z, 1.0])
+
+
+FACES = {  # GeckoLib's VertexSet corners (0..7) for each face, and the face's normal before rotation
+    "west": ((0, 2, 3, 1), (-1, 0, 0)), "east": ((6, 7, 5, 4), (1, 0, 0)), "north": ((0, 6, 4, 2), (0, 0, -1)),
+    "south": ((1, 3, 5, 7), (0, 0, 1)), "up": ((2, 4, 5, 3), (0, 1, 0)), "down": ((0, 1, 7, 6), (0, -1, 0)),
+}
+
+
+def mean_colour(tex, uv, size):
+    h, w = tex.shape[:2]
+    u0, v0 = uv
+    u1, v1 = u0 + size[0], v0 + size[1]
+    u0, u1 = sorted((int(np.floor(u0)), int(np.ceil(u1))))
+    v0, v1 = sorted((int(np.floor(v0)), int(np.ceil(v1))))
+    u0, v0 = max(0, min(w - 1, u0)), max(0, min(h - 1, v0))
+    u1, v1 = max(u0 + 1, min(w, u1)), max(v0 + 1, min(h, v1))
+    return tex[v0:v1, u0:u1].reshape(-1, 3).mean(axis=0)
+
+
+def triangles(geo, tex, pose):
+    """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]."""
+    bones = {b["name"]: b for b in geo["bones"]}
+    mats = {}
+
+    def matrix(name):
+        if name in mats:
+            return mats[name]
+        b = bones[name]
+        parent = matrix(b["parent"]) if b.get("parent") else np.eye(4)
+        px, py, pz = b.get("pivot", [0, 0, 0])
+        pv = np.array([-px, py, pz]) / 16.0
+        rest = b.get("rotation", [0, 0, 0])
+        p = pose.get(name, [0, 0, 0, 0, 0, 0, 1, 1, 1])
+        rot = (np.radians(-rest[0]) + p[0], np.radians(-rest[1]) + p[1], np.radians(rest[2]) + p[2])
+        m = parent @ tr(-p[3] / 16.0, p[4] / 16.0, p[5] / 16.0) @ tr(*pv) @ rz(rot[2]) @ ry(rot[1]) @ rx(rot[0]) @ sc(p[6], p[7], p[8]) @ tr(*-pv)
+        mats[name] = m
+        return m
+
+    out = []
+    for name, b in bones.items():
+        m = matrix(name)
+        for c in b.get("cubes", []):
+            o, s = np.array(c["origin"], float), np.array(c["size"], float)
+            origin = np.array([-(o[0] + s[0]), o[1], o[2]]) / 16.0
+            size = s / 16.0
+            corners = np.array([
+                origin, origin + [0, 0, size[2]], origin + [0, size[1], 0], origin + [0, size[1], size[2]],
+                origin + [size[0], size[1], 0], origin + size, origin + [size[0], 0, 0], origin + [size[0], 0, size[2]]])
+            cm = np.eye(4)
+            if "rotation" in c:
+                cp = np.array(c.get("pivot", [0, 0, 0]), float)
+                cp = np.array([-cp[0], cp[1], cp[2]]) / 16.0
+                r = c["rotation"]
+                cm = tr(*cp) @ rz(np.radians(r[2])) @ ry(np.radians(-r[1])) @ rx(np.radians(-r[0])) @ tr(*-cp)
+            full = m @ cm
+            pts = (full @ np.c_[corners, np.ones(8)].T).T[:, :3]
+            for face, (idx, n) in FACES.items():
+                uv = c["uv"].get(face) if isinstance(c["uv"], dict) else None
+                if uv is None:
+                    continue
+                normal = full[:3, :3] @ np.array(n, float)
+                ln = np.linalg.norm(normal)
+                if ln < 1e-9:
+                    continue
+                out.append((pts[list(idx)], mean_colour(tex, uv["uv"], uv["uv_size"]), normal / ln))
+    return out
+
+
+def project(points, view):
+    yaw, pitch = VIEWS[view]
+    a, b = np.radians(yaw), np.radians(pitch)
+    # camera looks along -Z of its own frame; turn the world by -yaw about up, then tilt by pitch
+    r = rx(b)[:3, :3] @ ry(-a)[:3, :3]
+    return points @ r.T
+
+
+def render(faces, marks, view, size=(900, 520), span=None, centre=None, transparent=False):
+    sun = np.array([0.4, 0.8, 0.45])
+    sun /= np.linalg.norm(sun)
+    w, h = size
+    allp = np.concatenate([f[0] for f in faces])
+    pr = project(allp, view)
+    lo, hi = pr.min(axis=0), pr.max(axis=0)
+    if centre is not None:
+        c = project(np.array([centre]), view)[0]
+        lo, hi = c - span / 2, c + span / 2
+    scale = min((w - 20) / max(1e-6, hi[0] - lo[0]), (h - 20) / max(1e-6, hi[1] - lo[1]))
+    ox = w / 2 - (lo[0] + hi[0]) / 2 * scale
+    oy = h / 2 + (lo[1] + hi[1]) / 2 * scale
+    img = np.full((h, w, 3), (0.62, 0.74, 0.86), np.float32)
+    zbuf = np.full((h, w), -np.inf, np.float32)
+
+    def to_screen(p):
+        return np.c_[ox + p[:, 0] * scale, oy - p[:, 1] * scale, p[:, 2]]
+
+    def fill(tri, colour):
+        xs, ys = tri[:, 0], tri[:, 1]
+        x0, x1 = int(max(0, np.floor(xs.min()))), int(min(w - 1, np.ceil(xs.max())))
+        y0, y1 = int(max(0, np.floor(ys.min()))), int(min(h - 1, np.ceil(ys.max())))
+        if x1 < x0 or y1 < y0:
+            return
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = tri
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-9:
+            return
+        l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / den
+        l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / den
+        l3 = 1 - l1 - l2
+        inside = (l1 >= -1e-4) & (l2 >= -1e-4) & (l3 >= -1e-4)
+        z = l1 * az + l2 * bz + l3 * cz
+        sub = zbuf[y0:y1 + 1, x0:x1 + 1]
+        hit = inside & (z > sub)
+        sub[hit] = z[hit]
+        img[y0:y1 + 1, x0:x1 + 1][hit] = colour
+
+    for quad, colour, normal in faces:
+        s = to_screen(project(quad, view))
+        shade = 0.55 + 0.45 * abs(float(normal @ sun))
+        col = np.clip(colour * shade, 0, 1)
+        fill(s[[0, 1, 2]], col)
+        fill(s[[0, 2, 3]], col)
+    if transparent:
+        rgba = np.dstack([img, np.isfinite(zbuf).astype(np.float32)])
+        return Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
+    pil = Image.fromarray((img * 255).astype(np.uint8))
+    draw = ImageDraw.Draw(pil)
+    for kind, a, b in marks:
+        sa = to_screen(project(np.array([a]), view))[0]
+        visible = sa[2] >= zbuf[int(min(h - 1, max(0, sa[1]))), int(min(w - 1, max(0, sa[0])))] - 0.3
+        colour = (220, 30, 30) if kind == "muzzle" else (20, 220, 230)
+        if b is not None:
+            sb = to_screen(project(np.array([b]), view))[0]
+            draw.line([(sa[0], sa[1]), (sb[0], sb[1])], fill=colour, width=2)
+        r = 4 if visible else 2
+        draw.ellipse([sa[0] - r, sa[1] - r, sa[0] + r, sa[1] + r], fill=colour if visible else None, outline=colour)
+    return pil
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    out, ship = args[0], args[1]
+    state = args[2:] or ["0", "0", "1", "0", "0", "0", "0", "99"]
+    views = opts.get("views", "port,three,bow,top").split(",")
+    geo, tex = pack(ship)
+    bones, muzzles, points = dump(ship, state)
+    faces = triangles(geo, tex, bones)
+    marks = []
+    for gun, name, pos, d in muzzles:
+        marks.append(("muzzle", pos, pos + d * 1.5))
+    for name, p in points.items():
+        if name == "helm_control" or name.endswith("_station"):
+            marks.append(("point", p, None))
+    zoom = opts.get("zoom")
+    centre, span = None, None
+    if zoom:
+        sel = [m for m in muzzles if m[0] == zoom]
+        centre = sel[0][2]
+        span = float(opts.get("span", "6"))
+    tiles = [render(faces, marks, v, centre=centre, span=span) for v in views]
+    cols = 2 if len(tiles) > 1 else 1
+    rows = (len(tiles) + cols - 1) // cols
+    tw, th = tiles[0].size
+    sheet = Image.new("RGB", (tw * cols, th * rows), (255, 255, 255))
+    for i, t in enumerate(tiles):
+        ImageDraw.Draw(t).text((8, 6), f"{ship} {views[i]}  state {' '.join(state)}", fill=(0, 0, 0))
+        sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
+    sheet.save(out)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

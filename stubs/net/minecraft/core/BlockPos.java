@@ -12,12 +12,14 @@ public class BlockPos extends Vec3i {
     /** immutable (4.3.8) */ public BlockPos m_7949_() { throw new UnsupportedOperationException(); }
     /** ZERO (4.3.8) */ public static final BlockPos f_121853_ = null;
 
+    /** containing(position): the block a point is in (4.9.5) */ public static BlockPos m_274446_(net.minecraft.core.Position pos) { throw new UnsupportedOperationException(); }
     /** 4.3.8: BlockPos.MutableBlockPos */
     public static class MutableBlockPos extends BlockPos {
         public MutableBlockPos() {
             super(0, 0, 0);
         }
         /** set(x, y, z) */ public MutableBlockPos m_122178_(int x, int y, int z) { throw new UnsupportedOperationException(); }
+        /** set(x, y, z) of doubles, floored (4.9.5) */ public MutableBlockPos m_122169_(double x, double y, double z) { throw new UnsupportedOperationException(); }
         /** set(packed) (4.3.9) */ public MutableBlockPos m_122188_(long packed) { throw new UnsupportedOperationException(); }
     }
 }

@@ -1,0 +1,126 @@
+package com.hexhaki.piece.client.fleet;
+
+import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.ShipType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import software.bernie.geckolib.renderer.GeoObjectRenderer;
+
+/**
+ * 4.9.5: a ship of the fleet drawn: the owner's GeckoLib model (client/fleet/FleetModel) in her frame between her last two ticks (her
+ * render space is her gameplay frame: origin amidships at the waterline, +X starboard, -Z bow; turned to her heading by 180 - yaw about
+ * up, GeckoLib's own block-centring undone), and the sea kept out of her hull: a depth-only plane at the waterline over the inside of
+ * her hull's outline, just above and just below the water's surface (Minecraft's own water mask, as a boat's), so neither the deck's
+ * hatches nor her hold show the sea's surface inside her.
+ */
+public class FleetRenderer extends EntityRenderer<FleetShip> {
+    /** The mask's planes above and below the water's surface (blocks), its inset from her hull's skin, its steps along her length. */
+    static final float MASK_GAP = 0.03F;
+    static final double MASK_INSET = 0.06;
+    static final double MASK_STEP = 0.25;
+
+    private final GeoObjectRenderer<FleetShip> geo;
+    private final ResourceLocation texture;
+    /** Her waterline's inside, a quad strip along her length: z, half width (once, from her type). */
+    private double[] mask;
+
+    public FleetRenderer(EntityRendererProvider.Context context, String id) {
+        super(context);
+        this.geo = new GeoObjectRenderer<>(new FleetModel(id));
+        this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + id + ".png");
+    }
+
+    @Override
+    public void m_7392_(FleetShip ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (!ship.ready()) {
+            return;
+        }
+        ship.renderPartial = partial;
+        double turn = ship.frame.yaw - ship.before.yaw;
+        float heading = (float) Math.toDegrees(ship.before.yaw + turn * partial);
+        pose.m_85836_();
+        pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - heading));
+        this.mask(ship.type, pose, buffers);
+        pose.m_85837_(-0.5, -0.51, -0.5);
+        this.geo.render(pose, ship, buffers, null, null, light);
+        pose.m_85849_();
+    }
+
+    /** The water mask: her waterline's inside, both faces, just above and just below the surface. */
+    void mask(ShipType type, PoseStack pose, MultiBufferSource buffers) {
+        if (this.mask == null) {
+            this.mask = strip(type);
+        }
+        double[] m = this.mask;
+        if (m.length < 4) {
+            return;
+        }
+        VertexConsumer vc = buffers.m_6299_(RenderType.m_110478_());
+        Matrix4f mat = pose.m_85850_().m_252922_();
+        for (float y : new float[] {MASK_GAP, -MASK_GAP}) {
+            for (int i = 0; i + 3 < m.length; i += 2) {
+                float z0 = (float) m[i];
+                float w0 = (float) m[i + 1];
+                float z1 = (float) m[i + 2];
+                float w1 = (float) m[i + 3];
+                // seen from above
+                vc.m_252986_(mat, -w0, y, z0).m_5752_();
+                vc.m_252986_(mat, -w1, y, z1).m_5752_();
+                vc.m_252986_(mat, w1, y, z1).m_5752_();
+                vc.m_252986_(mat, w0, y, z0).m_5752_();
+                // seen from below
+                vc.m_252986_(mat, w0, y, z0).m_5752_();
+                vc.m_252986_(mat, w1, y, z1).m_5752_();
+                vc.m_252986_(mat, -w1, y, z1).m_5752_();
+                vc.m_252986_(mat, -w0, y, z0).m_5752_();
+            }
+        }
+    }
+
+    /** Her hull's half width at the waterline along her length, inset: z0, w0, z1, w1, ... where she has a hull there. */
+    static double[] strip(ShipType type) {
+        java.util.List<Double> out = new java.util.ArrayList<>();
+        for (double z = type.minZ; z <= type.maxZ + 1e-9; z += MASK_STEP) {
+            double w = type.halfWidth(z, 0.0) - MASK_INSET;
+            if (w > 0.0) {
+                out.add(z);
+                out.add(w);
+            }
+        }
+        double[] a = new double[out.size()];
+        for (int i = 0; i < a.length; i++) {
+            a[i] = out.get(i);
+        }
+        return a;
+    }
+
+    @Override
+    public ResourceLocation m_5478_(FleetShip ship) {
+        return this.texture;
+    }
+
+    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Registration {
+        private Registration() {
+        }
+
+        @SubscribeEvent
+        public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(PieceEntities.VERMILION_WYRM.get(), c -> new FleetRenderer(c, "vermilion_wyrm"));
+            event.registerEntityRenderer(PieceEntities.G8_BREAKWATER.get(), c -> new FleetRenderer(c, "g8_breakwater"));
+            event.registerEntityRenderer(PieceEntities.FLEET_SHOT.get(), ShotRenderer::new);
+        }
+    }
+}

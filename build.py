@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "4.9.4"
+VERSION = "4.9.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -451,6 +451,32 @@ def dragon_assets():
     return {DRAGON_MODEL: (cache / "seiryu.sry").read_bytes(), DRAGON_TEXTURE: (cache / "seiryu.png").read_bytes()}
 
 
+FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
+EXPECTED_FLEET_SHA256 = "d97c9121eb4a62a4422be2c6e7b8fe459ecd4b225c6cc731281843bcd5b8f358"
+FLEET_SHIPS = ("vermilion_wyrm", "g8_breakwater")
+
+
+def fleet_assets():
+    """4.9.5: {jar entry: bytes} for the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, the owner's models as they are): each
+    ship's GeckoLib model, clips and atlas under assets/hexpiece/ (GeckoLib's own paths), and its definition (the models' contract:
+    solids, decks, points, guns) as data/hexpiece/ships/<id>.json (fleet/ShipTypes)."""
+    actual = hashlib.sha256(FLEET_ZIP.read_bytes()).hexdigest()
+    if actual != EXPECTED_FLEET_SHA256:
+        raise RuntimeError(f"The fleet zip differs from the one inspected: {actual}")
+    out = {}
+    with zipfile.ZipFile(FLEET_ZIP) as pack:
+        for ship in FLEET_SHIPS:
+            for inner, entry in ((f"assets/hexpiece/geo/{ship}.geo.json", f"assets/hexpiece/geo/{ship}.geo.json"),
+                                 (f"assets/hexpiece/animations/{ship}.animation.json", f"assets/hexpiece/animations/{ship}.animation.json"),
+                                 (f"assets/hexpiece/textures/entity/ship/{ship}.png", f"assets/hexpiece/textures/entity/ship/{ship}.png"),
+                                 (f"definitions/{ship}.json", f"data/hexpiece/ships/{ship}.json")):
+                data = pack.read("HexPiece_Fleet/" + inner)
+                if entry.endswith(".json"):
+                    json.loads(data)  # every one must parse
+                out[entry] = data
+    return out
+
+
 def lean_png(data):
     """2.7.4 (the owner: "reduce size"): a PNG with an alpha channel that is opaque everywhere saved without it (the game draws it the
     same: every pixel identical), if that is smaller; otherwise as it was."""
@@ -563,6 +589,10 @@ def assemble():
     for name, data in dragon_assets().items():
         if name in entries:
             raise RuntimeError(f"A dragon asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in fleet_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A fleet asset would overwrite an entry: {name}")
         entries[name] = data
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as out:

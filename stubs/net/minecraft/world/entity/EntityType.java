@@ -18,6 +18,7 @@ public class EntityType<T extends Entity> {
         /** sized(width, height) */ public Builder<T> m_20699_(float width, float height) { throw new UnsupportedOperationException(); }
         /** clientTrackingRange */ public Builder<T> m_20702_(int range) { throw new UnsupportedOperationException(); }
         /** updateInterval */ public Builder<T> m_20717_(int interval) { throw new UnsupportedOperationException(); }
+        /** fireImmune (4.9.5) */ public Builder<T> m_20719_() { throw new UnsupportedOperationException(); }
         /** build(id) */ public EntityType<T> m_20712_(String id) { throw new UnsupportedOperationException(); }
     }
 }

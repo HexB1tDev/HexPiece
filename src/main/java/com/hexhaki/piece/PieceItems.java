@@ -32,6 +32,11 @@ public final class PieceItems {
     /** 4.5.2: a pirate's wanted poster, brought by a seagull (server/BountyPosters): in no creative tab. */
     public static final RegistryObject<Item> WANTED_POSTER = ITEMS.register(com.hexhaki.piece.wanted.WantedPosterItem.ITEM,
         com.hexhaki.piece.wanted.WantedPosterItem::new);
+    /** 4.9.5: the owner's fleet: each ship's deed ({@code hexhaki:fleet_<ship>}, fleet/FleetItem), launched on open water. */
+    public static final RegistryObject<Item> FLEET_VERMILION_WYRM = ITEMS.register("fleet_vermilion_wyrm",
+        () -> new com.hexhaki.piece.fleet.FleetItem("vermilion_wyrm", PieceEntities.VERMILION_WYRM::get));
+    public static final RegistryObject<Item> FLEET_G8_BREAKWATER = ITEMS.register("fleet_g8_breakwater",
+        () -> new com.hexhaki.piece.fleet.FleetItem("g8_breakwater", PieceEntities.G8_BREAKWATER::get));
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 
@@ -96,6 +101,16 @@ public final class PieceItems {
                 }
             }
             output.m_246342_(new ItemStack(com.hexhaki.registry.ModItems.NIKA_FRUIT.get(), 1));
+        })
+        .m_257652_());
+
+    /** 4.9.5: the owner's fleet, the pirates' ship first. */
+    public static final RegistryObject<CreativeModeTab> FLEET_TAB = TABS.register("fleet", () -> CreativeModeTab.builder()
+        .m_257941_(Component.m_237113_("HexPiece Fleet"))
+        .m_257737_(() -> new ItemStack(FLEET_VERMILION_WYRM.get(), 1))
+        .m_257501_((parameters, output) -> {
+            output.m_246342_(new ItemStack(FLEET_VERMILION_WYRM.get(), 1));
+            output.m_246342_(new ItemStack(FLEET_G8_BREAKWATER.get(), 1));
         })
         .m_257652_());
 

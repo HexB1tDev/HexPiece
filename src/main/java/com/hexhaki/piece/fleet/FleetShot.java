@@ -1,0 +1,171 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 4.9.5: a ship gun's shot (FleetShip.fire): an iron ball flying out of the muzzle, falling as it goes, that bursts where it meets the
+ * world, a creature or a ship (not her own until it is clear of her). Its burst hurts and throws whoever is near (no blocks broken),
+ * and, fired by someone with Ryou and the Conqueror's Haki, throws the Conqueror's lightning out of the blast (POINT ONE). Drawn by
+ * client/fleet/ShotRenderer.
+ */
+public class FleetShot extends Entity {
+    /** Its fall a tick (blocks a tick a tick) and the air's drag. */
+    static final double GRAVITY = 0.035;
+    static final double DRAG = 0.995;
+    /** How long it flies before it is gone (ticks). */
+    static final int LIFE = 200;
+    /** Its blast's power (Minecraft's: TNT is 4). */
+    static final float BLAST = 2.6F;
+
+    private UUID owner;
+    private int fromShip = -1;
+    public int age;
+
+    public FleetShot(EntityType<? extends FleetShot> type, Level level) {
+        super(type, level);
+    }
+
+    /** Sent from a muzzle (world) with a velocity (blocks a tick) by a gunner of a ship. */
+    public void launch(ServerPlayer gunner, FleetShip ship, double x, double y, double z, double vx, double vy, double vz) {
+        this.owner = gunner == null ? null : gunner.m_20148_();
+        this.fromShip = ship == null ? -1 : ship.m_19879_();
+        this.m_6034_(x, y, z);
+        this.f_19854_ = x;
+        this.f_19855_ = y;
+        this.f_19856_ = z;
+        this.m_20334_(vx, vy, vz);
+    }
+
+    @Override
+    public void m_8119_() {
+        this.age++;
+        Vec3 v = this.m_20184_();
+        Vec3 from = this.m_20182_();
+        Vec3 to = from.m_82520_(v.f_82479_, v.f_82480_, v.f_82481_);
+        Level level = this.m_9236_();
+        if (!level.f_46443_) {
+            if (this.age > LIFE) {
+                this.m_146870_();
+                return;
+            }
+            HitResult block = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            Vec3 end = block.m_6662_() == HitResult.Type.MISS ? to : block.m_82450_();
+            Vec3 hit = this.hitShipOrBody((ServerLevel) level, from, end);
+            if (hit != null) {
+                this.burst((ServerLevel) level, hit);
+                return;
+            }
+            if (block.m_6662_() != HitResult.Type.MISS) {
+                this.burst((ServerLevel) level, ((BlockHitResult) block).m_82450_());
+                return;
+            }
+            if (level.m_6425_(net.minecraft.core.BlockPos.m_274446_(to)).m_205070_(net.minecraft.tags.FluidTags.f_13131_)) {
+                FleetSounds.splash((ServerLevel) level, to.f_82479_, to.f_82480_, to.f_82481_);
+                this.m_146870_();
+                return;
+            }
+        }
+        if (level.f_46443_ && this.age > 1) {
+            // a thin trail of powder smoke behind it
+            for (int i = 0; i < 3; i++) {
+                double u = i / 3.0;
+                level.m_7106_(net.minecraft.core.particles.ParticleTypes.f_123762_, from.f_82479_ + v.f_82479_ * u,
+                    from.f_82480_ + v.f_82480_ * u, from.f_82481_ + v.f_82481_ * u, 0.0, 0.01, 0.0);
+            }
+        }
+        this.m_6034_(to.f_82479_, to.f_82480_, to.f_82481_);
+        this.m_20334_(v.f_82479_ * DRAG, v.f_82480_ * DRAG - GRAVITY, v.f_82481_ * DRAG);
+    }
+
+    /**
+     * The first ship hull (her outline, not her own in its first ticks) or creature the flight from {@code from} to {@code to} meets, or
+     * null.
+     */
+    private Vec3 hitShipOrBody(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 d = to.m_82546_(from);
+        double length = d.m_82553_();
+        int steps = Math.max(1, (int) Math.ceil(length / 0.25));
+        double[] l = new double[3];
+        for (int i = 1; i <= steps; i++) {
+            double u = (double) i / steps;
+            double x = from.f_82479_ + d.f_82479_ * u;
+            double y = from.f_82480_ + d.f_82480_ * u;
+            double z = from.f_82481_ + d.f_82481_ * u;
+            for (FleetShip s : Decks.ships(level)) {
+                if (!s.ready() || (s.m_19879_() == this.fromShip && this.age < 12)) {
+                    continue;
+                }
+                s.frame.toLocal(x, y, z, l);
+                if (s.type.inside(l[0], l[1], l[2], 0.0) && l[1] <= s.type.deckY + 1.5) {
+                    return new Vec3(x, y, z);
+                }
+            }
+        }
+        AABB sweep = new AABB(Math.min(from.f_82479_, to.f_82479_), Math.min(from.f_82480_, to.f_82480_), Math.min(from.f_82481_, to.f_82481_),
+            Math.max(from.f_82479_, to.f_82479_), Math.max(from.f_82480_, to.f_82480_), Math.max(from.f_82481_, to.f_82481_)).m_82400_(0.6);
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Entity e : level.m_45933_(this, sweep)) {
+            if (e instanceof FleetShip || e instanceof FleetShot || !e.m_6084_() || e.m_5833_()
+                || (this.age < 6 && this.owner != null && this.owner.equals(e.m_20148_()))) {
+                continue;
+            }
+            java.util.Optional<Vec3> at = e.m_20191_().m_82400_(0.3).m_82371_(from, to);
+            if (at.isPresent()) {
+                double dd = at.get().m_82557_(from);
+                if (dd < bestD) {
+                    bestD = dd;
+                    best = e;
+                }
+            }
+        }
+        return best == null ? null : from.m_82549_(d.m_82490_(Math.sqrt(bestD) / Math.max(1e-6, length)));
+    }
+
+    /** The shot bursts at a point: Minecraft's explosion (no blocks broken), and the Conqueror's lightning out of it (POINT ONE). */
+    private void burst(ServerLevel level, Vec3 at) {
+        ServerPlayer gunner = this.owner == null ? null : (ServerPlayer) level.m_46003_(this.owner);
+        level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
+        if (gunner != null) {
+            com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);
+        }
+        this.m_146870_();
+    }
+
+    @Override
+    protected void m_8097_() {
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> m_5654_() {
+        return new ClientboundAddEntityPacket(this);
+    }
+
+    @Override
+    public boolean m_6783_(double distanceSq) {
+        return distanceSq < 256.0 * 256.0;
+    }
+
+    @Override
+    protected void m_7380_(CompoundTag tag) {
+    }
+
+    @Override
+    protected void m_7378_(CompoundTag tag) {
+        this.m_146870_(); // a shot is never saved for later
+    }
+}

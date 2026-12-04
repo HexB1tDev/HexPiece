@@ -1,0 +1,352 @@
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.fleet.FleetPlayback;
+import com.hexhaki.piece.fleet.Frame;
+import com.hexhaki.piece.fleet.GunAim;
+import com.hexhaki.piece.fleet.ShipClips;
+import com.hexhaki.piece.fleet.ShipMotion;
+import com.hexhaki.piece.fleet.ShipPose;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.fleet.ShipTypes;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.zip.ZipFile;
+
+/**
+ * 4.9.5: the fleet beyond its decks (DeckTests): the guns' chain (Coordinates.md's worked example; every gun of both ships laid where it
+ * is aimed, its muzzle and bore as fleet/GunAim gives them, the same chain tools/fleet_view.py draws on the owner's model), how a ship
+ * sails and turns (fleet/ShipMotion), her clips sampled as GeckoLib would play them (fleet/ShipClips, ShipPose: every bone they and the
+ * guns move is one of her model's), and how a client plays her from the server's states (fleet/FleetPlayback: a steady clock two ticks
+ * behind, smooth through late and bunched states, snapped after a long gap, coasting a little past the last).
+ */
+public final class FleetTests {
+    static final String ZIP = "input/fleet/HexPiece_Modular_Fleet.zip";
+
+    private FleetTests() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            Map<String, ShipClips.Clip> clips = clips(id);
+            guns(t);
+            pose(t, clips);
+            clipsSampled(clips);
+        }
+        workedExample();
+        motion();
+        playback();
+        Check.done("FleetTests");
+    }
+
+    static String read(ZipFile zip, String entry) throws Exception {
+        return new String(zip.getInputStream(zip.getEntry("HexPiece_Fleet/" + entry)).readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    static ShipType load(String id) throws Exception {
+        try (ZipFile zip = new ZipFile(ZIP)) {
+            ShipType t = ShipTypes.parse(id, read(zip, "definitions/" + id + ".json"));
+            ShipTypes.bones(t, read(zip, "assets/hexpiece/geo/" + id + ".geo.json"));
+            return t;
+        }
+    }
+
+    static Map<String, ShipClips.Clip> clips(String id) throws Exception {
+        try (ZipFile zip = new ZipFile(ZIP)) {
+            return ShipClips.parse(read(zip, "assets/hexpiece/animations/" + id + ".animation.json"));
+        }
+    }
+
+    /** Coordinates.md: the Breakwater's fore turret, its middle muzzle (0, 6.58, -18.28) about the pitch pivot (0, 6.58, -16), +30 degrees. */
+    static void workedExample() throws Exception {
+        ShipType t = load("g8_breakwater");
+        ShipType.Gun fore = null;
+        for (ShipType.Gun g : t.guns) {
+            if (g.id().equals("fore_turret")) {
+                fore = g;
+            }
+        }
+        Check.that(fore != null, "the Breakwater has her fore turret");
+        String middle = null;
+        for (String m : fore.muzzles()) {
+            if (Math.abs(t.points.get(m).x()) < 1e-6) {
+                middle = m;
+            }
+        }
+        Check.that(middle != null, "the fore turret has a middle muzzle");
+        double[] p = t.pivots.get(fore.pitchBone());
+        Check.near(p[1], 6.58, 0.01, "the fore turret's pitch pivot height");
+        Check.near(p[2], -16.0, 0.01, "the fore turret's pitch pivot along her");
+        double[] pos = new double[3];
+        double[] dir = new double[3];
+        GunAim.muzzle(t, fore, middle, 0.0, Math.toRadians(30.0), 0.0, pos, dir);
+        Check.near(pos[0], 0.0, 0.01, "worked example x");
+        Check.near(pos[1], 7.72, 0.01, "worked example y (Coordinates.md: 7.72)");
+        Check.near(pos[2], -17.975, 0.01, "worked example z (Coordinates.md: -17.975)");
+        Check.near(dir[1], 0.5, 1e-6, "laid 30 degrees: the bore rises at sin 30");
+        Check.that(dir[2] < 0.0, "the fore turret fires ahead");
+    }
+
+    /** Every gun: aimed anywhere in its arc, laid exactly there; its bore and its muzzles' offsets turn together; recoil runs back. */
+    static void guns(ShipType t) {
+        Check.that(!t.guns.isEmpty(), t.id + " has guns");
+        double[] pos = new double[3];
+        double[] dir = new double[3];
+        double[] rest = new double[3];
+        double[] restDir = new double[3];
+        double[] aim = new double[2];
+        for (ShipType.Gun g : t.guns) {
+            Check.that(t.pivots.containsKey(g.yawBone()) && t.pivots.containsKey(g.pitchBone()) && t.pivots.containsKey(g.recoilBone()),
+                g.id() + ": its bones are her model's");
+            Check.that(t.points.containsKey(g.operator()), g.id() + ": its gunner's station");
+            for (String m : g.muzzles()) {
+                Check.that(t.points.containsKey(m), g.id() + ": muzzle " + m);
+                GunAim.muzzle(t, g, m, 0.0, 0.0, 0.0, rest, restDir);
+                Check.near(rest[0], t.points.get(m).x(), 1e-9, g.id() + ": at rest the muzzle is the definitions' point (x)");
+                Check.near(rest[1], t.points.get(m).y(), 1e-9, g.id() + ": at rest (y)");
+                Check.near(rest[2], t.points.get(m).z(), 1e-9, g.id() + ": at rest (z)");
+                for (int k = 0; k < 3; k++) {
+                    Check.near(restDir[k], g.forward()[k], 1e-9, g.id() + ": at rest the bore is the gun's forward");
+                }
+            }
+            for (double a = g.yawMin(); a <= g.yawMax() + 1e-9; a += (g.yawMax() - g.yawMin()) / 8.0) {
+                for (double b = g.pitchMin(); b <= g.pitchMax() + 1e-9; b += (g.pitchMax() - g.pitchMin()) / 8.0) {
+                    String m = g.muzzles().get(0);
+                    GunAim.muzzle(t, g, m, Math.toRadians(a), Math.toRadians(b), 0.0, pos, dir);
+                    Check.near(Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]), 1.0, 1e-9, g.id() + ": a unit bore");
+                    Check.near(dir[1], Math.sin(Math.toRadians(b)), 1e-9, g.id() + ": laid " + b + " degrees, the bore rises so much");
+                    GunAim.aim(g, dir[0], dir[1], dir[2], aim);
+                    Check.near(aim[0], a, 1e-6, g.id() + ": aimed along its bore, trained the same (" + a + ")");
+                    Check.near(aim[1], b, 1e-6, g.id() + ": aimed along its bore, laid the same (" + b + ")");
+                    // the muzzle keeps its distance from the trunnions (the pitch pivot turned with the yaw bone about her up)
+                    double[] p = t.pivots.get(g.pitchBone());
+                    double[] q = t.pivots.get(g.yawBone());
+                    GunAim.muzzle(t, g, m, 0.0, 0.0, 0.0, rest, restDir);
+                    double ca = Math.cos(Math.toRadians(a));
+                    double sa = Math.sin(Math.toRadians(a));
+                    double px = q[0] + (p[0] - q[0]) * ca + (p[2] - q[2]) * sa;
+                    double pz = q[2] - (p[0] - q[0]) * sa + (p[2] - q[2]) * ca;
+                    double now = Math.sqrt((pos[0] - px) * (pos[0] - px) + (pos[1] - p[1]) * (pos[1] - p[1]) + (pos[2] - pz) * (pos[2] - pz));
+                    double then = Math.sqrt((rest[0] - p[0]) * (rest[0] - p[0]) + (rest[1] - p[1]) * (rest[1] - p[1])
+                        + (rest[2] - p[2]) * (rest[2] - p[2]));
+                    Check.near(now, then, 1e-9, g.id() + ": the muzzle keeps its distance from the trunnions");
+                    // recoil: the muzzle back along the bore by the slide's run
+                    double[] back = new double[3];
+                    double[] backDir = new double[3];
+                    GunAim.muzzle(t, g, m, Math.toRadians(a), Math.toRadians(b), GunAim.RECOIL, back, backDir);
+                    for (int k = 0; k < 3; k++) {
+                        Check.near(back[k], pos[k] - dir[k] * GunAim.RECOIL, 1e-9, g.id() + ": recoil runs straight back along the bore");
+                    }
+                }
+            }
+            // a look outside the arc: held at its limits
+            GunAim.aim(g, -g.forward()[0], 0.0, -g.forward()[2], aim);
+            Check.that(aim[0] >= g.yawMin() - 1e-9 && aim[0] <= g.yawMax() + 1e-9, g.id() + ": never trained past its arc");
+            GunAim.aim(g, g.forward()[0], 10.0, g.forward()[2], aim);
+            Check.near(aim[1], g.pitchMax(), 1e-9, g.id() + ": never laid past its highest");
+            GunAim.aim(g, g.forward()[0], -10.0, g.forward()[2], aim);
+            Check.near(aim[1], g.pitchMin(), 1e-9, g.id() + ": never laid past its lowest");
+        }
+        Check.near(GunAim.recoil(0.1125), GunAim.RECOIL, 1e-9, "the slide fully back a ninth of a second after the shot");
+        Check.near(GunAim.recoil(0.45), 0.0, 1e-9, "home by 0.45 seconds");
+    }
+
+    /** Her pose: every bone the clips and the guns move is her model's; at rest nothing moves but what the clips keep moving. */
+    static void pose(ShipType t, Map<String, ShipClips.Clip> clips) {
+        for (String need : new String[] {"idle_float", "slow_sailing", "full_sailing", "wind", "ensigns", "deploy_sails", "lower_anchor",
+            "turn_port", "turn_starboard"}) {
+            Check.that(clips.containsKey(need), t.id + ": her clip " + need);
+        }
+        for (ShipType.Gun g : t.guns) {
+            Check.that(clips.containsKey(g.id() + "_fire") && clips.containsKey(g.id() + "_reload"), t.id + ": " + g.id() + " fire and reload");
+        }
+        ShipPose pose = new ShipPose(t, clips);
+        int n = t.guns.size();
+        float[] yaw = new float[n];
+        float[] pitch = new float[n];
+        double[] since = new double[n];
+        java.util.Arrays.fill(since, 99.0);
+        Map<String, double[]> bones = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since);
+        for (String bone : bones.keySet()) {
+            Check.that(t.pivots.containsKey(bone), t.id + ": " + bone + " is a bone of her model");
+        }
+        for (ShipType.Gun g : t.guns) {
+            double[] y = bones.get(g.yawBone());
+            double[] p = bones.get(g.pitchBone());
+            double[] s = bones.get(g.recoilBone());
+            Check.that(y[0] == 0.0 && y[1] == 0.0 && y[2] == 0.0 && p[0] == 0.0 && p[1] == 0.0 && p[2] == 0.0, g.id() + ": at rest, unturned");
+            Check.that(s[3] == 0.0 && s[4] == 0.0 && s[5] == 0.0, g.id() + ": at rest, run out");
+        }
+        // sails: furled is the deploy clip's start, set its end (full size)
+        Map<String, double[]> furled = pose.compute(0.0, 0.0, 0.0, 0.0, 0.0, yaw, pitch, since);
+        Check.near(furled.get("sail_1_1")[7], 0.075, 1e-9, t.id + ": furled, the sail rolled up");
+        Map<String, double[]> set = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since);
+        Check.near(set.get("sail_1_1")[7], 1.0, 1e-9, t.id + ": set, the sail full");
+        // the anchor: home at 0, down at 1
+        Check.near(pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since).get("anchor")[4], 0.0, 1e-9, t.id + ": anchor home");
+        Check.that(pose.compute(0.0, 0.0, 1.0, 1.0, 0.0, yaw, pitch, since).get("anchor")[4] < -50.0, t.id + ": anchor let go, down");
+        // the helm: hard to port as the pack's turn_port ends, hard to starboard as turn_starboard ends, the two opposite
+        double port = pose.compute(0.0, 0.0, 1.0, 0.0, -1.0, yaw, pitch, since).get("helm")[2];
+        double starboard = pose.compute(0.0, 0.0, 1.0, 0.0, 1.0, yaw, pitch, since).get("helm")[2];
+        Check.near(port, Math.toRadians(75.0), 1e-6, t.id + ": helm hard to port as the pack has it");
+        Check.near(starboard, -port, 1e-6, t.id + ": helm hard to starboard the other way");
+        // a gun trained and laid: its bones carry exactly that; fired, its slide runs back as its clip has it
+        java.util.Arrays.fill(yaw, 12.0F);
+        java.util.Arrays.fill(pitch, 20.0F);
+        java.util.Arrays.fill(since, 0.1125);
+        Map<String, double[]> laid = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since);
+        for (ShipType.Gun g : t.guns) {
+            Check.near(laid.get(g.yawBone())[1], Math.toRadians(12.0), 1e-9, g.id() + ": trained");
+            double[] p = laid.get(g.pitchBone());
+            for (int k = 0; k < 3; k++) {
+                Check.near(p[k], Math.toRadians(20.0) * g.lateral()[k], 1e-9, g.id() + ": laid about its own lateral axis");
+            }
+            double[] s = laid.get(g.recoilBone());
+            Check.near(Math.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]), 5.0, 1e-6, g.id() + ": run back five pixels at the shot's peak");
+        }
+        // her sway stays small (a walker's feet are where her frame says: the hull's roll at her widest stays under a pixel)
+        double width = Math.max(Math.abs(t.minX), Math.abs(t.maxX));
+        double length = Math.max(Math.abs(t.minZ), Math.abs(t.maxZ));
+        double lift = 0.0;
+        double roll = 0.0;
+        for (double s = 0.0; s < 6.0; s += 0.05) {
+            for (double way : new double[] {0.0, 0.12, 0.24, 0.36}) {
+                double[] v = pose.compute(s, way, 1.0, 0.0, 0.0, yaw, pitch, since).get("visual");
+                lift = Math.max(lift, Math.abs(v[0]) * length + Math.abs(v[2]) * width);
+                roll = Math.max(roll, Math.abs(v[2]));
+            }
+        }
+        Check.that(lift < 1.0 / 16.0, t.id + ": her sway lifts or drops no deck of hers by a pixel (" + lift + ")");
+        Check.that(roll > Math.toRadians(0.4), t.id + ": and she still sways as the owner's clips have her (" + Math.toDegrees(roll) + ")");
+    }
+
+    static void clipsSampled(Map<String, ShipClips.Clip> clips) {
+        ShipClips.Clip idle = clips.get("idle_float");
+        Check.that(idle.loop(), "idle_float loops");
+        Check.near(idle.time(idle.length() + 0.5), 0.5, 1e-9, "a loop wraps");
+        ShipClips.Clip deploy = clips.get("deploy_sails");
+        Check.that(!deploy.loop(), "deploy_sails holds its last frame");
+        Check.near(deploy.time(99.0), deploy.length(), 1e-9, "a held clip stays at its end");
+        double[] v = new double[3];
+        for (ShipClips.Track track : deploy.tracks()) {
+            track.scale().sample(-1.0, v);
+            Check.near(v[1], 0.075, 1e-9, "before its first key, its first key");
+            track.scale().sample(0.45, v);
+            Check.near(v[1], (0.075 + 0.36) / 2.0, 1e-9, "between keys, straight between them");
+        }
+    }
+
+    /** ShipMotion: still at anchor, her way gathered and lost, her turn the helm's way, her advance along her heading. */
+    static void motion() {
+        ShipMotion m = new ShipMotion();
+        for (int i = 0; i < 200; i++) {
+            m.step(1);
+        }
+        Check.that(m.speed == 0.0 && m.yawRate == 0.0, "at anchor with sails furled she lies still, the helm over or not");
+        m.setSails(3);
+        Check.that(!m.setSails(1), "no more sail than she has");
+        m.anchored = false;
+        int ticks = 0;
+        while (m.speed < ShipMotion.SAIL_SPEED[4] - 1e-9 && ticks < 1000) {
+            m.step(0);
+            ticks++;
+        }
+        Check.that(ticks > 60 && ticks < 300, "full sail gathered slowly (" + ticks + " ticks)");
+        for (int i = 0; i < 100; i++) {
+            m.step(0);
+        }
+        Check.near(m.speed, ShipMotion.SAIL_SPEED[4], 1e-9, "and held");
+        Frame a = new Frame(0, 62, 0, Math.toRadians(30));
+        Frame b = new Frame();
+        m.advance(a, b);
+        Check.near(b.x, -Math.sin(a.yaw) * m.speed, 1e-9, "ahead is Minecraft's look (x)");
+        Check.near(b.z, Math.cos(a.yaw) * m.speed, 1e-9, "ahead is Minecraft's look (z)");
+        Check.near(b.y, a.y, 0.0, "she never heaves");
+        for (int i = 0; i < 60; i++) {
+            m.step(1);
+        }
+        Check.that(m.yawRate > 0.0 && m.yawRate <= ShipMotion.MAX_TURN + 1e-12, "helm to starboard: her yaw grows (Minecraft's right turn)");
+        for (int i = 0; i < 80; i++) {
+            m.step(-1);
+        }
+        Check.that(m.yawRate < 0.0, "helm to port: her yaw shrinks");
+        double fast = Math.abs(m.yawRate);
+        m.sails = 0;
+        for (int i = 0; i < 400; i++) {
+            m.step(-1);
+        }
+        Check.that(m.speed == 0.0 && Math.abs(m.yawRate) < fast, "furled, she loses her way and turns less");
+        m.anchored = true;
+        m.sails = 2;
+        for (int i = 0; i < 50; i++) {
+            m.step(-1);
+        }
+        Check.that(m.speed == 0.0 && Math.abs(m.yawRate) < 1e-6, "at anchor she neither sails nor turns");
+        m.anchored = false;
+        m.sails = -1;
+        for (int i = 0; i < 300; i++) {
+            m.step(1);
+        }
+        Check.that(m.speed < 0.0 && m.yawRate < 0.0, "backed sails: astern, and the helm turns her the other way");
+    }
+
+    /** A state of a ship sailing ahead (+z, heading 0) at 0.3 a tick; someone aboard whose place along her marks the same. */
+    static FleetPlayback.State state(long tick, double z) {
+        return new FleetPlayback.State(tick, 0.0, 62.0, z, 0.0, 0.3F, 0.0F, (byte) 3, false, 0.0F, new int[] {-1}, new float[0], new float[0],
+            new int[0], new FleetPlayback.Rider[] {new FleetPlayback.Rider(7, 1.0F, 2.0F, (float) (z % 1000.0), 0.0F, 0.0F, 0.0F, 0.0F)});
+    }
+
+    /** FleetPlayback: two ticks behind, a steady clock through late and bunched states, a snap after a long gap, a little coasting. */
+    static void playback() {
+        FleetPlayback p = new FleetPlayback();
+        Check.that(!p.advance(), "nothing known: no clock");
+        long tick = 1000;
+        p.add(state(tick, tick * 0.3));
+        Check.that(p.advance(), "a state known: the clock runs");
+        Check.near(p.clock, tick - FleetPlayback.DELAY, 1e-9, "two ticks behind the newest");
+        java.util.Random random = new java.util.Random(495);
+        double last = p.clock;
+        Frame f = new Frame();
+        double lastZ = Double.NaN;
+        for (int i = 0; i < 2000; i++) {
+            // the network: states one a tick, now and then two at once after a late one, never older than the clock
+            int arrive = random.nextInt(10) == 0 ? 0 : random.nextInt(10) == 0 ? 2 : 1;
+            for (int k = 0; k < arrive; k++) {
+                tick++;
+                p.add(state(tick, tick * 0.3));
+            }
+            if (arrive == 0) {
+                tick++;
+            }
+            p.advance();
+            double step = p.clock - last;
+            Check.that(step >= 0.0 && step <= 2.0, "the clock never runs back nor leaps (" + step + ")");
+            Check.that(p.clock <= p.newest().tick() + 4.0, "never far past what is known");
+            last = p.clock;
+            p.frame(p.clock, f);
+            if (!Double.isNaN(lastZ)) {
+                Check.that(f.z - lastZ >= -1e-9 && f.z - lastZ <= 0.3 * 2.0 + 1e-9, "her place moves on steadily (" + (f.z - lastZ) + ")");
+            }
+            lastZ = f.z;
+            float[] r = new float[7];
+            if (p.rider(7, p.clock, r) && f.z % 1000.0 > 1.0 && f.z % 1000.0 < 999.0) {
+                Check.near(r[2], f.z % 1000.0, 0.3 * 4.0 + 1e-3, "who is aboard is played on the same clock as she is");
+            }
+        }
+        Check.near(p.clock, tick - FleetPlayback.DELAY, 1.5, "after it all, still about two ticks behind");
+        // a long gap: snapped to the news
+        tick += 200;
+        p.add(state(tick, tick * 0.3));
+        p.advance();
+        Check.near(p.clock, tick - FleetPlayback.DELAY, 1e-9, "after a long silence, snapped to the news");
+        // coasting past the newest by her way, at most a few ticks
+        Frame a = new Frame();
+        Frame b = new Frame();
+        p.frame(tick, a);
+        p.frame(tick + 2, b);
+        Check.near(b.z - a.z, 0.3 * 2.0, 1e-6, "past the newest she coasts on by her way");
+        Frame c = new Frame();
+        p.frame(tick + 50, c);
+        Check.that(c.z - a.z <= 0.3 * 4.0 + 1e-6, "but only a few ticks");
+    }
+}
