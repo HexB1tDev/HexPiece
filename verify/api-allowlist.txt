@@ -29,6 +29,7 @@ C net/minecraft/network/syncher/EntityDataSerializer                            
 C net/minecraft/network/syncher/EntityDataSerializers                               # [hexkagune]
 C net/minecraft/network/syncher/SynchedEntityData                                   # [hexkagune]
 F net/minecraft/network/syncher/EntityDataSerializers f_135028_ Lnet/minecraft/network/syncher/EntityDataSerializer;   # [hexkagune] INT
+F net/minecraft/network/syncher/EntityDataSerializers f_135042_ Lnet/minecraft/network/syncher/EntityDataSerializer;   # [srg] NBT_COMPOUND: joined.tsrg aca "s  f_135042_"; intermediary FIELD aca Labz; field_13318 (yarn TrackedDataHandlerRegistry.NBT_COMPOUND) (5.0.4: a fleet ship's outfit)
 M net/minecraft/network/syncher/SynchedEntityData m_135353_ (Ljava/lang/Class;Lnet/minecraft/network/syncher/EntityDataSerializer;)Lnet/minecraft/network/syncher/EntityDataAccessor;   # [hexkagune] defineId
 M net/minecraft/network/syncher/SynchedEntityData m_135370_ (Lnet/minecraft/network/syncher/EntityDataAccessor;)Ljava/lang/Object;   # [hexkagune] get
 M net/minecraft/network/syncher/SynchedEntityData m_135372_ (Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V   # [hexkagune] define
@@ -574,6 +575,7 @@ M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_179684_ ()Z 
 M net/minecraft/network/FriendlyByteBuf m_130077_ (Ljava/util/UUID;)Lnet/minecraft/network/FriendlyByteBuf;   # [srg] writeUUID: joined.tsrg sf "a (Ljava/util/UUID;)Lsf; m_130077_"; intermediary METHOD sf (Ljava/util/UUID;)Lsf; method_10797 (yarn PacketByteBuf.writeUuid)
 M net/minecraft/network/FriendlyByteBuf m_130259_ ()Ljava/util/UUID;   # [srg] readUUID: joined.tsrg sf "o ()Ljava/util/UUID; m_130259_"; intermediary METHOD sf ()Ljava/util/UUID; method_10790 (yarn PacketByteBuf.readUuid)
 M net/minecraft/world/level/Level m_7106_ (Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V   # [srg] addParticle: joined.tsrg cmm (Level) "a (Lit;DDDDDD)V m_7106_"; intermediary METHOD cmm (Lit;DDDDDD)V b method_8494 (yarn World.addParticle); the original calls it on ClientLevel (few), which overrides it: the shot's smoke trail, client side only
+M software/bernie/geckolib/cache/object/GeoBone setHidden (Z)V   # [geckolib] GeoBone.java:202 public void setHidden(boolean hidden) (5.0.4: a ship's fittings shown when installed)
 M software/bernie/geckolib/cache/object/GeoBone setRotY (F)V   # [geckolib] Forge/.../cache/object/GeoBone.java:141 public void setRotY(float value)
 M software/bernie/geckolib/cache/object/GeoBone setRotZ (F)V   # [geckolib] GeoBone.java:148 public void setRotZ(float value)
 M software/bernie/geckolib/cache/object/GeoBone setPosX (F)V   # [geckolib] GeoBone.java:155 public void setPosX(float value)

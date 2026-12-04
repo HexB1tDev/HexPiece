@@ -68,7 +68,20 @@ public class FleetShip extends Entity implements GeoAnimatable {
     static final float BURST_POWER = 2.2F;
 
     public final String typeId;
-    public final ShipType type;
+    /** Her type fitted with what is installed (ShipTypes.fitted; 5.0.4): her collision, beds and guns are what she carries. */
+    public ShipType type;
+    /**
+     * 5.0.4 (the owner's pack: ships start bare; the shipwright's hammer fits them, client/fleet/ShipyardScreen): her rig (the catalog's),
+     * the outfit slots installed, her fitting choices (slot to choice: the figurehead, ...), her owner (who launched her; null: anyone),
+     * synced to every client as one tag (OUTFIT), saved with her.
+     */
+    public String rig = "working";
+    public final java.util.Set<String> installed = new java.util.TreeSet<>();
+    public final java.util.Map<String, String> options = new java.util.TreeMap<>();
+    public java.util.UUID owner;
+    static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
+    private CompoundTag outfitShown;
     /** Where she is now (server: after this tick's way; client: as played) and a tick ago. */
     public final Frame frame = new Frame();
     public final Frame before = new Frame();
@@ -76,11 +89,11 @@ public class FleetShip extends Entity implements GeoAnimatable {
     private DeckMover.Hull hull;
     private AnimatableInstanceCache cache;
     /** Her stations: 0 the helm, then each gun in her type's order; who stands at each (entity id), -1 none. */
-    public final int[] stationRider;
+    public int[] stationRider;
     /** Each gun's traverse and elevation (degrees) and ticks until it may fire again. */
-    public final float[] gunYaw;
-    public final float[] gunPitch;
-    public final int[] gunReload;
+    public float[] gunYaw;
+    public float[] gunPitch;
+    public int[] gunReload;
     /** The server: guns fired this tick (told with her state). */
     public final List<Integer> shots = new ArrayList<>();
     /** The server: everyone she carries (not players: they say so themselves), kept from her tick for her state. */
@@ -116,9 +129,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
     public float anchorShownO = 1.0F;
     public float rudderShown;
     public float rudderShownO;
-    public final double[] gunFiredAt;
-    public final float[] gunYawO;
-    public final float[] gunPitchO;
+    public double[] gunFiredAt;
+    public float[] gunYawO;
+    public float[] gunPitchO;
     /** The renderer's partial tick for this frame (client/fleet/FleetRenderer sets it before drawing). */
     public float renderPartial;
     /** Her speed as last told (blocks a tick), for her rocking. */
@@ -128,19 +141,169 @@ public class FleetShip extends Entity implements GeoAnimatable {
         super(entityType, level);
         this.typeId = typeId;
         this.type = ShipTypes.get(typeId);
-        int guns = this.type.guns.size();
-        this.stationRider = new int[1 + guns];
-        java.util.Arrays.fill(this.stationRider, -1);
-        this.gunYaw = new float[guns];
-        this.gunPitch = new float[guns];
-        this.gunReload = new int[guns];
-        this.gunFiredAt = new double[guns];
-        java.util.Arrays.fill(this.gunFiredAt, -1000.0);
-        this.gunYawO = new float[guns];
-        this.gunPitchO = new float[guns];
+        this.gunArrays(null);
         this.f_19811_ = true; // noCulling: she is far bigger than her box
         this.maxHealth = this.type.hullStrength;
         this.health = this.maxHealth;
+    }
+
+    /** Her gun arrays for her type's guns, each gun's own kept from {@code was} (the type she had) where it is still hers. */
+    private void gunArrays(ShipType was) {
+        int guns = this.type.guns.size();
+        int[] rider = new int[1 + guns];
+        float[] yaw = new float[guns];
+        float[] pitch = new float[guns];
+        int[] reload = new int[guns];
+        double[] fired = new double[guns];
+        float[] yawO = new float[guns];
+        float[] pitchO = new float[guns];
+        java.util.Arrays.fill(rider, -1);
+        java.util.Arrays.fill(fired, -1000.0);
+        if (was != null) {
+            rider[0] = this.stationRider[0];
+            for (int g = 0; g < guns; g++) {
+                int o = was.guns.indexOf(this.type.guns.get(g));
+                if (o >= 0) {
+                    rider[1 + g] = this.stationRider[1 + o];
+                    yaw[g] = this.gunYaw[o];
+                    pitch[g] = this.gunPitch[o];
+                    reload[g] = this.gunReload[o];
+                    fired[g] = this.gunFiredAt[o];
+                    yawO[g] = this.gunYawO[o];
+                    pitchO[g] = this.gunPitchO[o];
+                }
+            }
+        }
+        this.stationRider = rider;
+        this.gunYaw = yaw;
+        this.gunPitch = pitch;
+        this.gunReload = reload;
+        this.gunFiredAt = fired;
+        this.gunYawO = yawO;
+        this.gunPitchO = pitchO;
+    }
+
+    /** 5.0.4: her installed cargo chests' contents, by socket (Shipwright.CHEST_SLOTS each, a Minecraft chest's), saved with her. */
+    public final java.util.Map<String, net.minecraft.world.SimpleContainer> chests = new java.util.TreeMap<>();
+
+    /** An installed cargo chest's contents (made empty the first time), or null if that chest is not hers. */
+    public net.minecraft.world.SimpleContainer chest(String socket) {
+        ShipType.Slot slot = this.type.bare.slot(socket);
+        if (slot == null || !slot.kind().startsWith("cargo") || !this.installed.contains(socket)) {
+            return null;
+        }
+        return this.chests.computeIfAbsent(socket, s -> new net.minecraft.world.SimpleContainer(Shipwright.CHEST_SLOTS));
+    }
+
+    /** A chest taken off: its contents into {@code to}'s inventory, what does not fit dropped at their feet. */
+    public void dropChest(String socket, net.minecraft.world.entity.player.Player to) {
+        net.minecraft.world.SimpleContainer box = this.chests.remove(socket);
+        if (box == null) {
+            return;
+        }
+        for (int i = 0; i < box.m_6643_(); i++) {
+            net.minecraft.world.item.ItemStack stack = box.m_8020_(i);
+            if (!stack.m_41619_() && !to.m_150109_().m_36054_(stack)) {
+                to.m_36176_(stack, false);
+            }
+        }
+    }
+
+    /** A chest kept through a trade up: its contents taken from {@code from}'s. */
+    public void takeChest(String socket, FleetShip from) {
+        net.minecraft.world.SimpleContainer box = from.chests.remove(socket);
+        if (box != null) {
+            this.chests.put(socket, box);
+        }
+    }
+
+    /** Whether anyone is asleep aboard her (her berths are numbered as fitted: none are fitted or taken off meanwhile). */
+    public boolean sleeping(String socket) {
+        for (Entity e : this.aboard) {
+            if (e instanceof net.minecraft.world.entity.player.Player p && p.m_5803_() && Decks.state(p).bedShip == this.m_19879_()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 5.0.4: her outfit as one tag (OUTFIT, saved with her): her rig, installed slots, fitting choices and owner. */
+    public CompoundTag outfitTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.m_128359_("rig", this.rig);
+        tag.m_128359_("installed", String.join(",", this.installed));
+        StringBuilder chosen = new StringBuilder();
+        for (java.util.Map.Entry<String, String> e : this.options.entrySet()) {
+            chosen.append(chosen.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
+        }
+        tag.m_128359_("options", chosen.toString());
+        tag.m_128359_("owner", this.owner == null ? "" : this.owner.toString());
+        return tag;
+    }
+
+    /** 5.0.4: her outfit from {@link #outfitTag} (unknown slots, rigs and choices left out): her type fitted to it. */
+    public void outfit(CompoundTag tag) {
+        String rigId = tag.m_128461_("rig");
+        this.rig = this.type.bare.rig(rigId) != null ? rigId : "working";
+        this.installed.clear();
+        for (String socket : tag.m_128461_("installed").split(",")) {
+            if (!socket.isEmpty() && this.type.bare.slot(socket) != null) {
+                this.installed.add(socket);
+            }
+        }
+        this.options.clear();
+        for (String pair : tag.m_128461_("options").split(";")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) {
+                String slot = pair.substring(0, eq);
+                String choice = pair.substring(eq + 1);
+                java.util.Map<String, java.util.List<String>> choices = this.type.bare.optionBones.get(slot);
+                if (choices != null && choices.containsKey(choice)) {
+                    this.options.put(slot, choice);
+                }
+            }
+        }
+        String who = tag.m_128461_("owner");
+        try {
+            this.owner = who.isEmpty() ? null : java.util.UUID.fromString(who);
+        } catch (IllegalArgumentException bad) {
+            this.owner = null;
+        }
+        this.refit();
+    }
+
+    /**
+     * 5.0.4: her type fitted to what she has installed now (ShipTypes.fitted): her collision and walking paths, her beds and her guns
+     * (a gun's aim, reload and gunner kept where it is still hers; a gunner at a gun taken off goes back to her deck). On the server her
+     * outfit is sent to every client (OUTFIT).
+     */
+    public void refit() {
+        ShipType was = this.type;
+        ShipType now = ShipTypes.fitted(this.type.bare, this.installed);
+        if (now != was) {
+            if (!this.m_9236_().f_46443_) {
+                for (int i = 1; i < this.stationRider.length; i++) {
+                    if (this.stationRider[i] >= 0 && (i - 1 >= was.guns.size() || !now.guns.contains(was.guns.get(i - 1)))) {
+                        Entity rider = this.m_9236_().m_6815_(this.stationRider[i]);
+                        if (rider != null) {
+                            rider.m_8127_();
+                        }
+                        this.stationRider[i] = -1;
+                    }
+                }
+            }
+            this.type = now;
+            this.gunArrays(was);
+            if (this.hull != null) {
+                this.hull = new DeckMover.Hull(this.type, this.frame, this.m_19879_());
+            }
+        }
+        // 5.0.4: her rig's handling (the topsail: more sail, a heavier mast, a little slower to turn)
+        ShipType.Rig rig = this.type.rig(this.rig);
+        this.motion.rig(rig == null ? null : rig.factors());
+        if (!this.m_9236_().f_46443_) {
+            this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------ her frame
@@ -551,7 +714,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** How many of her hull's probes are in the world's solid blocks (or unloaded ground) at a frame. */
-    int blocked(Level level, Frame f) {
+    public int blocked(Level level, Frame f) {
         double[] probes = this.type.probes();
         double[] w = new double[3];
         int hits = 0;
@@ -861,6 +1024,14 @@ public class FleetShip extends Entity implements GeoAnimatable {
      * and sails eased toward what was told.
      */
     public void clientTick() {
+        // 5.0.4: her outfit as the server last sent it (OUTFIT): her type refitted when it changes
+        CompoundTag shown = this.f_19804_.m_135370_(OUTFIT);
+        if (shown != this.outfitShown) {
+            this.outfitShown = shown;
+            if (shown.m_128441_("rig")) {
+                this.outfit(shown);
+            }
+        }
         if (!this.ready() || !this.playback.advance()) {
             return;
         }
@@ -909,6 +1080,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
 
     @Override
     protected void m_8097_() {
+        this.f_19804_.m_135372_(OUTFIT, new CompoundTag()); // 5.0.4: her outfit (outfitTag), set on the server
     }
 
     @Override
@@ -961,6 +1133,18 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128405_("fleet_sinking", this.sinkTicks);
         tag.m_128347_("fleet_sink_from", this.sinkFromY);
         tag.m_128379_("fleet_wreck", this.wreck);
+        tag.m_128365_("fleet_outfit", this.outfitTag());
+        CompoundTag boxes = new CompoundTag();
+        for (java.util.Map.Entry<String, net.minecraft.world.SimpleContainer> e : this.chests.entrySet()) {
+            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
+                net.minecraft.core.NonNullList.m_122780_(e.getValue().m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
+            java.util.List<net.minecraft.world.item.ItemStack> list = items;
+            for (int i = 0; i < list.size(); i++) {
+                list.set(i, e.getValue().m_8020_(i));
+            }
+            boxes.m_128365_(e.getKey(), net.minecraft.world.ContainerHelper.m_18973_(new CompoundTag(), items));
+        }
+        tag.m_128365_("fleet_chests", boxes);
     }
 
     @Override
@@ -972,6 +1156,23 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
         this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();
         this.wreck = tag.m_128471_("fleet_wreck");
+        if (tag.m_128441_("fleet_outfit")) {
+            this.outfit(tag.m_128469_("fleet_outfit"));
+        }
+        this.chests.clear();
+        CompoundTag boxes = tag.m_128469_("fleet_chests");
+        for (String socket : this.installed) {
+            net.minecraft.world.SimpleContainer box = this.chest(socket);
+            if (box != null && boxes.m_128441_(socket)) {
+                net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
+                    net.minecraft.core.NonNullList.m_122780_(box.m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
+                net.minecraft.world.ContainerHelper.m_18980_(boxes.m_128469_(socket), items);
+                java.util.List<net.minecraft.world.item.ItemStack> list = items;
+                for (int i = 0; i < list.size(); i++) {
+                    box.m_6836_(i, list.get(i));
+                }
+            }
+        }
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);
     }

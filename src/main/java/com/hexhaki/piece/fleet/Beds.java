@@ -18,6 +18,40 @@ public final class Beds {
     private Beds() {
     }
 
+    /** The tallest a berth's shape may be (blocks) and still be what one lies on (a headboard is taller). */
+    static final double FLAT = 0.5;
+
+    /**
+     * 5.0.4: the bed of an installed berth (the owner's pack marks berths as outfit slots, its shapes and an anchor): the mattress is
+     * its highest flat shape (the frame's if none is flat), the bed point that shape's top in its middle; its head toward the anchor's
+     * end along its long side (the pack sets the anchor at the head). Named as the slot. Null if the berth has no shapes.
+     */
+    public static ShipType.Point ofSlot(ShipType.Slot slot) {
+        Prism best = null;
+        Prism highest = null;
+        for (Prism p : slot.solids()) {
+            if (highest == null || p.maxY > highest.maxY) {
+                highest = p;
+            }
+            if (p.maxY - p.minY <= FLAT && (best == null || p.maxY > best.maxY)) {
+                best = p;
+            }
+        }
+        Prism m = best != null ? best : highest;
+        if (m == null) {
+            return null;
+        }
+        double alongX = m.maxX - m.minX;
+        double alongZ = m.maxZ - m.minZ;
+        double facing;
+        if (alongZ >= alongX) {
+            facing = slot.anchor()[2] > m.cz + 0.05 ? 180.0 : 0.0;
+        } else {
+            facing = slot.anchor()[0] > m.cx + 0.05 ? 90.0 : 270.0;
+        }
+        return new ShipType.Point(slot.socket(), "bed", "root", m.cx, m.maxY, m.cz, facing);
+    }
+
     /** A bed's facing (degrees), 0 (her bow) where none is given. */
     public static double facing(ShipType.Point bed) {
         return Double.isNaN(bed.facing()) ? 0.0 : bed.facing();

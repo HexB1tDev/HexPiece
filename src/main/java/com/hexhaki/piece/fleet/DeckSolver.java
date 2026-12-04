@@ -23,6 +23,12 @@ public final class DeckSolver {
      * tolerance, Mth.equal's: her carry's roundings are a billion times smaller; anything deeper is put back by {@link #recover}).
      */
     public static final double FLOOR_EPS = 1e-5;
+    /**
+     * 5.0.4: a rail holds whoever walks into it with their feet under its top and as much again as this (blocks): from a seat or a keg
+     * beside her low rail (the starters' is under half a block high) one cannot walk on over it into the sea; a jump from her deck (a
+     * block and a quarter) still clears it, and standing on her rail is as before.
+     */
+    public static final double RAIL_HEAD = 0.5;
     /** An overlap shallower than this is touching, not inside (blocks). */
     public static final double TOUCH = 1e-4;
     /** Feet sunk into a floor by at most this (blocks) are put back on it ({@link #recover}). */
@@ -107,7 +113,8 @@ public final class DeckSolver {
                 Result across = this.scratch;
                 across.clear();
                 // 5.0.1: a rail is never stepped up onto (Prism.rail): in the step it holds as a wall, unless it is a rail it stands on
-                this.railAbove = this.onRail(x, z, y0) ? Double.MAX_VALUE : y0 + FLOOR_EPS;
+                // (5.0.4: and a rail under the feet by less than RAIL_HEAD: a step from a seat beside her low rail goes nowhere over it)
+                this.railAbove = this.onRail(x, z, y0) ? Double.MAX_VALUE : y0 + FLOOR_EPS - RAIL_HEAD;
                 this.slide(x, y0 + up, z, dx, dz, across);
                 this.railAbove = Double.MAX_VALUE;
                 double x3 = x + across.dx;
@@ -218,7 +225,8 @@ public final class DeckSolver {
             double bz = 0.0;
             for (int k = 0; k < this.count; k++) {
                 Prism p = this.type.solids[this.cand[k]];
-                if ((p.maxY <= lo && !(p.rail && p.maxY > this.railAbove)) || p.minY >= hi) {
+                double top = p.rail ? p.maxY + RAIL_HEAD : p.maxY;
+                if ((top <= lo && !(p.rail && p.maxY > this.railAbove)) || p.minY >= hi) {
                     continue;
                 }
                 double t = this.timeOfImpact(p, px, pz, rx, rz);

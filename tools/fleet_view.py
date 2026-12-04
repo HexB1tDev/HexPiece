@@ -8,6 +8,7 @@ red lines their bores; cyan dots the stations and the helm; the blue plane is th
 
 Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
+       [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -29,7 +30,21 @@ VIEWS = {
 }
 
 
-def pack(ship):
+def jar():
+    """5.0.4: the built jar (its merged geos hold every fitting as a bone: tools/fleet_merge.py), the newest; None before a build."""
+    build = os.path.join(ROOT, "build")
+    jars = [os.path.join(build, n) for n in os.listdir(build) if n.startswith("hexpiece-") and n.endswith(".jar")] if os.path.isdir(build) else []
+    return max(jars, key=os.path.getmtime) if jars else None
+
+
+def pack(ship, rig="working"):
+    built = jar()
+    if built:
+        with zipfile.ZipFile(built) as z:
+            geo = f"assets/hexpiece/geo/{ship}.geo.json" if rig == "working" else f"assets/hexpiece/geo/rigs/{ship}_{rig}.geo.json"
+            geo = json.loads(z.read(geo))
+            tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
+        return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
     with zipfile.ZipFile(ZIP) as z:
         geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))
         tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
@@ -37,7 +52,9 @@ def pack(ship):
 
 
 def resources():
-    """The pack's files where the game's classes find them (/assets/hexpiece, /data/hexpiece/ships) for the dump."""
+    """The pack's files where the game's classes find them (/assets/hexpiece, /data/hexpiece/ships) for the dump: the built jar's."""
+    if jar():
+        return jar()
     out = os.path.join(ROOT, "build", "preview", "fleet-res")
     with zipfile.ZipFile(ZIP) as z:
         for ship in ("vermilion_wyrm", "g8_breakwater"):
@@ -54,24 +71,28 @@ def resources():
     return out
 
 
-def dump(ship, state):
+def dump(ship, state, fit="", rig="working", options=""):
     classes = os.path.join(ROOT, "build", "classes")
     preview = os.path.join(ROOT, "build", "preview")
     os.makedirs(preview, exist_ok=True)
     subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "FleetDump.java")], check=True,
                    stderr=subprocess.DEVNULL)
-    out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
+    props = [f"-Dfit={fit}", f"-Doptions={options}"] + ([f"-Dclips=rigs/{ship}_{rig}"] if rig != "working" else [])
+    out = subprocess.run(["java"] + props + ["-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
                          check=True, capture_output=True, text=True, cwd=ROOT).stdout
     bones, muzzles, points = {}, [], {}
+    hidden = set()
     for line in out.splitlines():
         p = line.split()
-        if p[0] == "B":
+        if p[0] == "H":
+            hidden.add(p[1])
+        elif p[0] == "B":
             bones[p[1]] = [float(x) for x in p[2:]]
         elif p[0] == "M":
             muzzles.append((p[1], p[2], np.array([float(x) for x in p[3:6]]), np.array([float(x) for x in p[6:9]])))
         elif p[0] == "P":
             points[p[1]] = np.array([float(x) for x in p[2:5]])
-    return bones, muzzles, points
+    return bones, muzzles, points, hidden
 
 
 def rx(a):
@@ -116,7 +137,7 @@ def mean_colour(tex, uv, size):
     return tex[v0:v1, u0:u1].reshape(-1, 3).mean(axis=0)
 
 
-def triangles(geo, tex, pose):
+def triangles(geo, tex, pose, hidden=()):
     """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]."""
     bones = {b["name"]: b for b in geo["bones"]}
     mats = {}
@@ -135,8 +156,18 @@ def triangles(geo, tex, pose):
         mats[name] = m
         return m
 
+    def shown(name):
+        # a hidden bone hides all under it (GeckoLib skips a hidden bone's children)
+        while name:
+            if name in hidden:
+                return False
+            name = bones[name].get("parent")
+        return True
+
     out = []
     for name, b in bones.items():
+        if not shown(name):
+            continue
         m = matrix(name)
         for c in b.get("cubes", []):
             o, s = np.array(c["origin"], float), np.array(c["size"], float)
@@ -252,9 +283,10 @@ def main():
     out, ship = args[0], args[1]
     state = args[2:] or ["0", "0", "1", "0", "0", "0", "0", "99"]
     views = opts.get("views", "port,three,bow,top").split(",")
-    geo, tex = pack(ship)
-    bones, muzzles, points = dump(ship, state)
-    faces = triangles(geo, tex, bones)
+    rig = opts.get("rig", "working")
+    geo, tex = pack(ship, rig)
+    bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""))
+    faces = triangles(geo, tex, bones, hidden)
     marks = []
     for gun, name, pos, d in muzzles:
         marks.append(("muzzle", pos, pos + d * 1.5))
@@ -274,7 +306,7 @@ def main():
     tw, th = tiles[0].size
     sheet = Image.new("RGB", (tw * cols, th * rows), (255, 255, 255))
     for i, t in enumerate(tiles):
-        ImageDraw.Draw(t).text((8, 6), f"{ship} {views[i]}  state {' '.join(state)}", fill=(0, 0, 0))
+        ImageDraw.Draw(t).text((8, 6), f"{ship} {views[i]}  state {' '.join(state)}  fit {opts.get('fit', 'none')} rig {rig}", fill=(0, 0, 0))
         sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
     sheet.save(out)
     print(out)

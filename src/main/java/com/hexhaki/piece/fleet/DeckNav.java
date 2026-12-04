@@ -75,20 +75,22 @@ public final class DeckNav {
 
     /** Her type's graph, or null while it is being built (it is built once, apart from the game's ticks, on first need). */
     public static DeckNav of(ShipType type) {
+        // 5.0.4: a fitted ship's paths are her own (her installed berths, chests and guns stand on her decks)
+        String key = type.id + "|" + String.join(",", type.installed);
         synchronized (BUILT) {
-            DeckNav nav = BUILT.get(type.id);
-            if (nav != null || BUILDING.contains(type.id)) {
+            DeckNav nav = BUILT.get(key);
+            if (nav != null || BUILDING.contains(key)) {
                 return nav;
             }
-            BUILDING.add(type.id);
+            BUILDING.add(key);
         }
         Thread worker = new Thread(() -> {
             DeckNav built = build(type);
             synchronized (BUILT) {
-                BUILT.put(type.id, built);
-                BUILDING.remove(type.id);
+                BUILT.put(key, built);
+                BUILDING.remove(key);
             }
-        }, "HexPiece deck paths " + type.id);
+        }, "HexPiece deck paths " + key);
         worker.setDaemon(true);
         worker.start();
         return null;

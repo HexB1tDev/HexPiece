@@ -26,7 +26,20 @@ public final class ShipType {
 
     /** A gun mount as the definitions give it (Coordinates.md "Gun pose and projectile sockets"). */
     public record Gun(String id, String yawBone, String pitchBone, String recoilBone, double restYaw, double[] forward, double[] lateral,
-                      List<String> muzzles, String operator, double yawMin, double yawMax, double pitchMin, double pitchMax) {
+                      List<String> muzzles, String operator, double yawMin, double yawMax, double pitchMin, double pitchMax, String socket) {
+    }
+
+    /**
+     * 5.0.4 (the owner's fleet pack: "All ships start with zero guns, zero installed berths and zero shared cargo slots"): an outfit slot,
+     * where a module may be installed: its socket (stable id), its kind (deck_cannon_kit, triple_turret_kit, berth_kit, cargo_chest_kit),
+     * its anchor (her frame), the items it takes, its own collision (solid only when installed) and its bones in her model
+     * (tools/fleet_merge.py: shown only when installed).
+     */
+    public record Slot(String socket, String kind, double[] anchor, List<String> items, List<Prism> solids, List<String> bones) {
+    }
+
+    /** 5.0.4: a rig she may carry (the shipyard catalog's: the working rig and, for the starters, the topsail): its model and clips. */
+    public record Rig(String id, String geo, String animation, int price, double[] factors) {
     }
 
     /** Bucket size of the solids' grid (blocks). */
@@ -49,9 +62,23 @@ public final class ShipType {
     public String line;
     public int tier = 1;
     public String upgradeTo;
+    /** 5.0.4: her shipyard price (the catalog's), her base storage slots, her outfit slots, rigs and fitting choices (slot to choice to bones). */
+    public int price;
+    public int baseStorage;
+    public final List<Slot> slots = new java.util.ArrayList<>();
+    public final List<Rig> rigs = new java.util.ArrayList<>();
+    public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
+    /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
+    public java.util.Set<String> installed = java.util.Set.of();
+    public ShipType bare = this;
     public final Prism[] solids;
     public final Map<String, Point> points;
     public final List<Gun> guns;
+    /**
+     * 5.0.4: every gun her definition names, fitted or not (her {@code guns} are the ones she has now: on a bare hull only those that
+     * need no outfit slot, as the pack says: "All ships start with zero guns"; a fitted type adds each installed slot's own).
+     */
+    public List<Gun> allGuns;
     /** Every solid's extent (local blocks). */
     public final double minX;
     public final double maxX;
@@ -92,11 +119,32 @@ public final class ShipType {
     }
     public final Map<String, String> parents = new LinkedHashMap<>();
 
+    /** 5.0.4: an outfit slot by its socket, or null. */
+    public Slot slot(String socket) {
+        for (Slot slot : this.slots) {
+            if (slot.socket().equals(socket)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    /** 5.0.4: a rig by id, or null. */
+    public Rig rig(String id) {
+        for (Rig rig : this.rigs) {
+            if (rig.id().equals(id)) {
+                return rig;
+            }
+        }
+        return null;
+    }
+
     ShipType(String id, List<Prism> solids, Map<String, Point> points, List<Gun> guns) {
         this.id = id;
         this.solids = solids.toArray(new Prism[0]);
         this.points = Collections.unmodifiableMap(new LinkedHashMap<>(points));
         this.guns = Collections.unmodifiableList(new ArrayList<>(guns));
+        this.allGuns = this.guns;
         double x0 = Double.MAX_VALUE;
         double x1 = -Double.MAX_VALUE;
         double y0 = Double.MAX_VALUE;

@@ -14,6 +14,36 @@ public final class FleetDump {
     public static void main(String[] a) {
         String id = a[0];
         ShipType t = ShipTypes.get(id);
+        // 5.0.4: fitted (-Dfit=all, or sockets a,b,..; none: bare), her rig's clips (-Dclips=rigs/<id>_topsail) and fitting choices
+        // (-Doptions=slot=choice;..): the bones the game hides printed "H bone"
+        String fit = System.getProperty("fit", "");
+        if (!fit.isEmpty() && !fit.equals("none")) {
+            t = ShipTypes.fitted(t, fit.equals("all") ? t.slots.stream().map(ShipType.Slot::socket).toList() : java.util.Arrays.asList(fit.split(",")));
+        }
+        Map<String, String> options = new java.util.TreeMap<>();
+        for (String o : System.getProperty("options", "").split(";")) {
+            if (o.contains("=")) {
+                options.put(o.substring(0, o.indexOf('=')), o.substring(o.indexOf('=') + 1));
+            }
+        }
+        StringBuilder hidden = new StringBuilder();
+        for (ShipType.Slot slot : t.slots) {
+            if (!t.installed.contains(slot.socket())) {
+                for (String b : slot.bones()) {
+                    hidden.append("H ").append(b).append('\n');
+                }
+            }
+        }
+        for (Map.Entry<String, Map<String, java.util.List<String>>> slot : t.optionBones.entrySet()) {
+            String chosen = options.getOrDefault(slot.getKey(), "default");
+            for (Map.Entry<String, java.util.List<String>> choice : slot.getValue().entrySet()) {
+                if (!choice.getKey().equals(chosen)) {
+                    for (String b : choice.getValue()) {
+                        hidden.append("H ").append(b).append('\n');
+                    }
+                }
+            }
+        }
         int n = t.guns.size();
         float[] yaw = new float[n];
         float[] pitch = new float[n];
@@ -21,11 +51,11 @@ public final class FleetDump {
         java.util.Arrays.fill(yaw, Float.parseFloat(a[6]));
         java.util.Arrays.fill(pitch, Float.parseFloat(a[7]));
         java.util.Arrays.fill(since, Double.parseDouble(a[8]));
-        ShipPose pose = new ShipPose(t, ShipClips.get(id));
+        ShipPose pose = new ShipPose(t, ShipClips.get(System.getProperty("clips", id)));
         Map<String, double[]> bones = pose.compute(Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]),
             Double.parseDouble(a[4]), Double.parseDouble(a[5]), yaw, pitch, since, a.length > 9 ? Double.parseDouble(a[9]) : 99.0,
             a.length > 10 ? Double.parseDouble(a[10]) : -1.0);
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(hidden);
         for (Map.Entry<String, double[]> e : bones.entrySet()) {
             out.append("B ").append(e.getKey());
             for (double v : e.getValue()) {

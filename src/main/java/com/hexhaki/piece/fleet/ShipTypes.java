@@ -39,7 +39,7 @@ public final class ShipTypes {
         } catch (IOException | RuntimeException failure) {
             // the two known ships below
         }
-        return new String[] {"vermilion_wyrm", "g8_breakwater"};
+        return new String[] {"cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater"};
     }
     private static final Map<String, ShipType> LOADED = new LinkedHashMap<>();
 
@@ -172,7 +172,7 @@ public final class ShipTypes {
                 t.parents.put(name, parent);
             }
         }
-        for (ShipType.Gun g : t.guns) {
+        for (ShipType.Gun g : t.allGuns) {
             if (!t.pivots.containsKey(g.yawBone()) || !t.pivots.containsKey(g.pitchBone()) || !t.pivots.containsKey(g.recoilBone())) {
                 throw new IllegalArgumentException(t.id + ": gun " + g.id() + " has a bone the model lacks");
             }
@@ -236,7 +236,8 @@ public final class ShipTypes {
                 throw new IllegalArgumentException(gid + ": angle limits out of order or range");
             }
             guns.add(new ShipType.Gun(gid, str(m.get("yaw_bone"), gid), str(m.get("pitch_bone"), gid), str(m.get("recoil_bone"), gid),
-                num(m.get("rest_yaw_degrees"), gid), f, lat, muzzles, operator, y0, y1, p0, p1));
+                num(m.get("rest_yaw_degrees"), gid), f, lat, muzzles, operator, y0, y1, p0, p1,
+                m.get("equipment_socket") instanceof String socket && !socket.isEmpty() ? socket : null));
         }
         // 5.0.1: the bones her rails are (never stepped onto): "rail_bones", else her railings
         List<String> railBones = new ArrayList<>();
@@ -261,7 +262,15 @@ public final class ShipTypes {
         if (solids.isEmpty()) {
             throw new IllegalArgumentException(id + ": no solids");
         }
-        ShipType t = new ShipType(id, solids, points, guns);
+        // 5.0.4: bare, she has only the guns that need no outfit slot (a gun in a slot comes with its kit: fitted())
+        List<ShipType.Gun> fixed = new ArrayList<>();
+        for (ShipType.Gun g : guns) {
+            if (g.socket() == null) {
+                fixed.add(g);
+            }
+        }
+        ShipType t = new ShipType(id, solids, points, fixed);
+        t.allGuns = List.copyOf(guns);
         String[] d = DEFAULTS.getOrDefault(id, new String[] {title(id), "pirate", "480"});
         t.name = root.get("name") instanceof String s && !s.isEmpty() ? s : d[0];
         t.side = root.get("side") instanceof String s && (s.equals("pirate") || s.equals("marine")) ? s : d[1];
@@ -269,6 +278,131 @@ public final class ShipTypes {
         t.line = root.get("line") instanceof String s && !s.isEmpty() ? s : id;
         t.tier = root.get("tier") instanceof Double tier && tier >= 1 && tier <= 99 ? tier.intValue() : 1;
         t.upgradeTo = root.get("upgrade_to") instanceof String s && !s.isEmpty() ? s : null;
+        t.price = root.get("price") instanceof Double price && price >= 0 ? price.intValue() : 0;
+        t.baseStorage = root.get("base_storage_slots") instanceof Double b && b >= 0 ? b.intValue() : 0;
+        // 5.0.4: her outfit slots (their own solids: solid only when installed), her bones for each (build.py's merge), rigs, fittings
+        Map<String, Object> outfitBones = root.get("outfit_bones") instanceof Map<?, ?> ob ? obj(ob, id + ".outfit_bones") : Map.of();
+        if (root.get("outfit_slots") instanceof List<?> slots) {
+            for (Object o : slots) {
+                Map<String, Object> m = obj(o, id + ".outfit_slot");
+                String socket = str(m.get("socket"), "socket");
+                List<String> items = new ArrayList<>();
+                if (m.get("compatible_items") instanceof List<?> list) {
+                    for (Object item : list) {
+                        items.add(str(item, socket + ".compatible_items"));
+                    }
+                }
+                List<Prism> solidsOf = new ArrayList<>();
+                if (m.get("collision") instanceof List<?> list) {
+                    for (Object c : list) {
+                        Map<String, Object> cm = obj(c, socket + ".collision");
+                        String cid = str(cm.get("id"), "collision id");
+                        double[] half = vec(cm.get("half"), cid);
+                        solidsOf.add(Prism.of(cid, vec(cm.get("center"), cid), half, vec(cm.get("rotation_xyz"), cid)));
+                    }
+                }
+                List<String> bones = new ArrayList<>();
+                if (outfitBones.get(socket) instanceof List<?> list) {
+                    for (Object b : list) {
+                        bones.add(str(b, socket + " bone"));
+                    }
+                }
+                t.slots.add(new ShipType.Slot(socket, str(m.get("kind"), socket + ".kind"), vec(m.get("anchor_blocks"), socket), List.copyOf(items),
+                    List.copyOf(solidsOf), List.copyOf(bones)));
+            }
+        }
+        if (root.get("rigs") instanceof List<?> rigs) {
+            for (Object o : rigs) {
+                Map<String, Object> m = obj(o, id + ".rig");
+                double[] factors = {1, 1, 1, 0};
+                if (m.get("factors") instanceof List<?> fl && fl.size() == 4) {
+                    for (int k = 0; k < 4; k++) {
+                        factors[k] = num(fl.get(k), "rig factor");
+                    }
+                }
+                t.rigs.add(new ShipType.Rig(str(m.get("id"), "rig id"), str(m.get("geo"), "rig geo"), str(m.get("animation"), "rig animation"),
+                    m.get("price") instanceof Double rp ? rp.intValue() : 0, factors));
+            }
+        }
+        if (t.rigs.isEmpty()) {
+            t.rigs.add(new ShipType.Rig("working", "hexpiece:geo/" + id + ".geo.json", "hexpiece:animations/" + id + ".animation.json", 0,
+                new double[] {1, 1, 1, 0}));
+        }
+        if (root.get("option_bones") instanceof Map<?, ?> ob) {
+            for (Map.Entry<String, Object> e : obj(ob, id + ".option_bones").entrySet()) {
+                Map<String, List<String>> choices = new LinkedHashMap<>();
+                for (Map.Entry<String, Object> c : obj(e.getValue(), e.getKey()).entrySet()) {
+                    List<String> bones = new ArrayList<>();
+                    for (Object b : list(c.getValue(), c.getKey())) {
+                        bones.add(str(b, c.getKey() + " bone"));
+                    }
+                    choices.put(c.getKey(), List.copyOf(bones));
+                }
+                t.optionBones.put(e.getKey(), choices);
+            }
+        }
+        return t;
+    }
+
+    private static final Map<String, ShipType> FITTED = new LinkedHashMap<>();
+
+    /**
+     * 5.0.4: her type fitted with {@code installed} (outfit slot sockets; the unknown ones left out): her bare solids and each installed
+     * slot's own, her points and a bed for each installed berth (Beds: where a sleeper lies, from the berth's own shapes), and only the
+     * guns whose slot is installed (a gun with no slot is always hers). Cached by its modules (the same set is the same type).
+     */
+    public static synchronized ShipType fitted(ShipType bare, java.util.Collection<String> installed) {
+        bare = bare.bare;
+        java.util.TreeSet<String> sockets = new java.util.TreeSet<>();
+        for (String socket : installed) {
+            if (bare.slot(socket) != null) {
+                sockets.add(socket);
+            }
+        }
+        if (sockets.isEmpty()) {
+            return bare;
+        }
+        String key = bare.id + "|" + String.join(",", sockets);
+        ShipType t = FITTED.get(key);
+        if (t != null) {
+            return t;
+        }
+        List<Prism> solids = new ArrayList<>(java.util.Arrays.asList(bare.solids));
+        Map<String, ShipType.Point> points = new LinkedHashMap<>(bare.points);
+        for (String socket : sockets) {
+            ShipType.Slot slot = bare.slot(socket);
+            solids.addAll(slot.solids());
+            if (slot.kind().startsWith("berth")) {
+                ShipType.Point bed = Beds.ofSlot(slot);
+                if (bed != null) {
+                    points.put(bed.name(), bed);
+                }
+            }
+        }
+        List<ShipType.Gun> guns = new ArrayList<>();
+        for (ShipType.Gun g : bare.allGuns) {
+            if (g.socket() == null || sockets.contains(g.socket())) {
+                guns.add(g);
+            }
+        }
+        t = new ShipType(bare.id, solids, points, guns);
+        t.allGuns = bare.allGuns;
+        t.name = bare.name;
+        t.side = bare.side;
+        t.hullStrength = bare.hullStrength;
+        t.line = bare.line;
+        t.tier = bare.tier;
+        t.upgradeTo = bare.upgradeTo;
+        t.price = bare.price;
+        t.baseStorage = bare.baseStorage;
+        t.slots.addAll(bare.slots);
+        t.rigs.addAll(bare.rigs);
+        t.optionBones.putAll(bare.optionBones);
+        t.pivots.putAll(bare.pivots);
+        t.parents.putAll(bare.parents);
+        t.installed = java.util.Set.copyOf(sockets);
+        t.bare = bare;
+        FITTED.put(key, t);
         return t;
     }
 

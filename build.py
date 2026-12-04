@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.3"
+VERSION = "5.0.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -169,6 +169,8 @@ NEW_PREFIXES = (
     "assets/hexpiece/",
     "data/hexpiece/ships/",
     "assets/hexhaki/models/item/fleet_",
+    # 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem; its icon is under textures/piece/fleet)
+    "assets/hexhaki/models/item/shipwright_hammer.json",
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
     "assets/hexhaki/textures/piece/npc/shanks.png",
@@ -454,10 +456,13 @@ def dragon_assets():
 
 
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
-EXPECTED_FLEET_SHA256 = "094b44048a9831f0dbc995506dc657ba12d9123261b9a6c85562c88dab4faeee"
+EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
 # the owner's first two ships first (their deeds' order), then any other ship of the pack by id
-FLEET_FIRST = ("vermilion_wyrm", "g8_breakwater")
-FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater"}
+FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater")
+FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater", "cinderfin_sloop": "Cinderfin Sloop",
+               "tern_patrol_cutter": "Tern Patrol Cutter", "pirate_brig": "Emberwake Brig", "marine_patrol_brig": "Galeguard Patrol Brig"}
+# 5.0.4: each hull's strength (her hull points: her size's), by her catalog tier (1 starter, 2 brig, 3 flagship) and side
+FLEET_STRENGTH = {("pirate", 1): 200, ("marine", 1): 240, ("pirate", 2): 340, ("marine", 2): 400, ("pirate", 3): 480, ("marine", 3): 720}
 
 
 def fleet_ships(pack):
@@ -468,6 +473,8 @@ def fleet_ships(pack):
     for name in sorted(names):
         if name.startswith("HexPiece_Fleet/definitions/") and name.endswith(".json"):
             ship = name.rsplit("/", 1)[1][:-5]
+            if "solids" not in json.loads(pack.read(name)):
+                continue  # 5.0.4: not a ship's (the shipyard's catalog)
             need = [f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json", f"HexPiece_Fleet/assets/hexpiece/animations/{ship}.animation.json",
                     f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"]
             missing = [n for n in need if n not in names]
@@ -490,28 +497,127 @@ def fleet_assets():
     actual = hashlib.sha256(FLEET_ZIP.read_bytes()).hexdigest()
     if actual != EXPECTED_FLEET_SHA256:
         raise RuntimeError(f"The fleet zip differs from the one inspected: {actual}")
+    import fleet_merge
     out = {}
     index = []
     with zipfile.ZipFile(FLEET_ZIP) as pack:
         ships = fleet_ships(pack)
         art = fleet_icon.ship_files(pack)
+        names = set(pack.namelist())
+        catalog = json.loads(pack.read("HexPiece_Fleet/definitions/shipyard_catalog.json")) \
+            if "HexPiece_Fleet/definitions/shipyard_catalog.json" in names else {"tiers": {}, "rigs": {}}
+        out["data/hexpiece/ships/catalog.json"] = json.dumps(catalog, indent=2).encode()
+        # 5.0.4: her place in her side's line (the catalog's tiers: starter, brig, flagship) and the next hull up
+        line = {}
+        for side, tiers in catalog.get("tiers", {}).items():
+            ordered = sorted(tiers, key=lambda t: t["tier"])
+            for i, t in enumerate(ordered):
+                line[t["hull"]] = {"side": side, "line": side, "tier": t["tier"], "price": t.get("price", 0),
+                                   "upgrade_to": ordered[i + 1]["hull"] if i + 1 < len(ordered) else None}
+
+        def asset(resource):
+            # "hexpiece:geo/outfits/x/y.geo.json" -> the pack's entry
+            ns, path = resource.split(":", 1)
+            return f"HexPiece_Fleet/assets/{ns}/{path}"
+
         for ship in ships:
-            for inner, entry in ((f"assets/hexpiece/geo/{ship}.geo.json", f"assets/hexpiece/geo/{ship}.geo.json"),
-                                 (f"assets/hexpiece/animations/{ship}.animation.json", f"assets/hexpiece/animations/{ship}.animation.json"),
-                                 (f"assets/hexpiece/textures/entity/ship/{ship}.png", f"assets/hexpiece/textures/entity/ship/{ship}.png"),
-                                 (f"definitions/{ship}.json", f"data/hexpiece/ships/{ship}.json")):
-                data = pack.read("HexPiece_Fleet/" + inner)
-                if entry.endswith(".json"):
-                    json.loads(data)  # every one must parse
-                out[entry] = data
             definition = json.loads(pack.read(f"HexPiece_Fleet/definitions/{ship}.json"))
+            # 5.0.4: every outfit slot's patch and every fitting choice merged in as bones of their own (tools/fleet_merge.py)
+            outfits = [(slot["socket"], pack.read(asset(slot["resource"]))) for slot in definition.get("outfit_slots", [])]
+            options = []
+            opts_name = f"HexPiece_Fleet/customization/{ship}_options.json"
+            if opts_name in names:
+                for o in json.loads(pack.read(opts_name))["options"]:
+                    options.append((o["slot"], o["choice"], o["operation"], pack.read("HexPiece_Fleet/customization/" + o["file"])))
+            rigs = [{"id": "working", "geo": f"hexpiece:geo/{ship}.geo.json", "animation": f"hexpiece:animations/{ship}.animation.json",
+                     "price": 0}]
+            for rig in catalog.get("rigs", {}).get(ship, []):
+                if rig["id"] != "working":
+                    rigs.append(rig)
+            outfit_bones = option_bones = None
+            for rig in rigs:
+                geo_entry = asset(rig["geo"])
+                merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
+                if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
+                    raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
+                outfit_bones, option_bones = ob, pb
+                out[geo_entry[len("HexPiece_Fleet/"):]] = merged
+                anim_entry = asset(rig["animation"])
+                out[anim_entry[len("HexPiece_Fleet/"):]] = pack.read(anim_entry)
+            out[f"assets/hexpiece/textures/entity/ship/{ship}.png"] = pack.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png")
+            # 5.0.4: a hull whose definition gives no collision to her rails (the pack's four new hulls: their solids stop at the deck,
+            # their rails and bulwarks are drawn only) has it from her model's own rail cubes: walking into the rail one sees stops at it
+            # (a rail is never stepped onto: fleet/Prism.rail), never through it into the sea
+            if not any(sd["id"].startswith("railings/") for sd in definition["solids"]):
+                definition["solids"].extend(rail_solids(json.loads(pack.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json")),
+                                                        definition["solids"]))
+            place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
+            definition.update({
+                "name": name, "side": place["side"], "line": place["line"], "tier": place["tier"], "price": place["price"],
+                "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 480),
+                "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
+                          r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
+                "outfit_bones": outfit_bones, "option_bones": option_bones})
+            if place["upgrade_to"]:
+                definition["upgrade_to"] = place["upgrade_to"]
+            out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
             index.append({"id": ship, "name": name})
             out[f"assets/hexhaki/models/item/fleet_{ship}.json"] = json.dumps(
                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:piece/fleet/{ship}_item"}}, indent=2).encode()
             geo, tex = art[ship]
             out[f"assets/hexhaki/textures/piece/fleet/{ship}_item.png"] = fleet_icon.icon_png(geo, tex)
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
+    return out
+
+
+RAIL_BONES = ("railings", "hull_bulwarks")
+
+
+def rail_solids(geo, solids):
+    """5.0.4: collision for a hull's rails from her model: every cube of her rail bones (RAIL_BONES and the bones under them) that
+    reaches above her deck, as a definitions solid "railings/<bone> cube_<n>" (its centre where the cube is drawn, half its size, its
+    rotation as the pack's solids give theirs: (-x, -y, z) of the cube's, the conversion checked against the Vermilion Wyrm's 94 rails,
+    whose definitions carry them: every centre within a ten-thousandth of a block)."""
+    geometry = geo["minecraft:geometry"][0]
+    bones = geometry["bones"]
+    deck = max((sd["center"][1] + sd["half"][1] for sd in solids if sd["id"].startswith("main_deck/")), default=0.0)
+    under = set(RAIL_BONES)
+    changed = True
+    while changed:
+        changed = False
+        for b in bones:
+            if b.get("parent") in under and b["name"] not in under and not b["name"].startswith(("outfit__", "option__")):
+                under.add(b["name"])
+                changed = True
+    out = []
+    for b in bones:
+        if b["name"] not in under:
+            continue
+        for i, c in enumerate(b.get("cubes", [])):
+            size = c["size"]
+            ctr = [c["origin"][k] + size[k] / 2.0 for k in range(3)]
+            rot = c.get("rotation", [0.0, 0.0, 0.0])
+            pivot = c.get("pivot", ctr)
+            if any(abs(v) > 1e-9 for v in rot) and any(abs(pivot[k] - ctr[k]) > 1e-6 for k in range(3)):
+                import math
+                ax, ay, az = (math.radians(v) for v in rot)
+                d = [ctr[k] - pivot[k] for k in range(3)]
+                # Rz Ry Rx about the cube's pivot (Bedrock's order)
+                y1 = d[1] * math.cos(ax) - d[2] * math.sin(ax)
+                z1 = d[1] * math.sin(ax) + d[2] * math.cos(ax)
+                x1 = d[0]
+                x2 = x1 * math.cos(ay) + z1 * math.sin(ay)
+                z2 = -x1 * math.sin(ay) + z1 * math.cos(ay)
+                x3 = x2 * math.cos(az) - y1 * math.sin(az)
+                y3 = x2 * math.sin(az) + y1 * math.cos(az)
+                ctr = [pivot[0] + x3, pivot[1] + y3, pivot[2] + z2]
+            centre = [-ctr[0] / 16.0, ctr[1] / 16.0, ctr[2] / 16.0]
+            half = [size[0] / 32.0, size[1] / 32.0, size[2] / 32.0]
+            if min(half) <= 0.0 or centre[1] + max(half) < deck + 0.05:
+                continue  # below her deck: her hull's own solids hold there
+            out.append({"id": f"railings/{b['name']} cube_{i}", "center": [round(v, 5) for v in centre],
+                        "half": [round(v, 5) for v in half], "rotation_xyz": [-rot[0], -rot[1], rot[2]]})
     return out
 
 
@@ -972,7 +1078,8 @@ def main():
         suites = sorted(p.relative_to(ROOT / "src/test/java").with_suffix("").as_posix().replace("/", ".")
                         for p in (ROOT / "src/test/java").rglob("*Tests.java"))
         for suite in suites:
-            run("java", "-ea", "-cp", os.pathsep.join(map(str, (TEST_CLASSES, CLASSES, BASE, STUBS))), suite)
+            # 5.0.4: the built jar last: its generated data (the fleet's definitions as the game reads them) for the tests
+            run("java", "-ea", "-cp", os.pathsep.join(map(str, (TEST_CLASSES, CLASSES, BASE, STUBS, OUTPUT))), suite)
 
     print(f"Verified {OUTPUT.name}: {added} new entries, {animations} original animations reworked, every external reference proven, "
           f"the Imu fruit gone (assets kept), {len(suites)} test suites pass.")

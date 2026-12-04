@@ -158,6 +158,35 @@ public final class FleetServer {
         PieceNetwork.sendTo(p, new S2CFleetPlace(ship.m_20148_(), l[0], l[1], l[2], st.saidYaw));
     }
 
+    /** How near her chest one must stand to open it (blocks). */
+    static final double CHEST_REACH = 4.5;
+
+    /**
+     * 5.0.4: opening her installed cargo chest at outfit slot {@code index} (a Minecraft chest's three rows, her own, saved with her):
+     * aboard her, near it, she afloat.
+     */
+    static void chest(ServerPlayer p, FleetShip ship, int index) {
+        if (ship == null || !ship.solid() || index < 0 || index >= ship.type.bare.slots.size()) {
+            return;
+        }
+        ShipType.Slot slot = ship.type.bare.slots.get(index);
+        net.minecraft.world.SimpleContainer box = ship.chest(slot.socket());
+        if (box == null) {
+            return;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(slot.anchor()[0], slot.anchor()[1], slot.anchor()[2], w);
+        double dx = p.m_20185_() - w[0];
+        double dy = p.m_20188_() - w[1];
+        double dz = p.m_20189_() - w[2];
+        if (dx * dx + dy * dy + dz * dz > (CHEST_REACH + 1.5) * (CHEST_REACH + 1.5)) {
+            return;
+        }
+        String title = ship.type.name + " - " + Shipwright.slotName(slot.socket()) + " chest";
+        p.m_5893_(new net.minecraft.world.SimpleMenuProvider((id, inventory, who) -> net.minecraft.world.inventory.ChestMenu.m_39237_(id, inventory,
+            box), net.minecraft.network.chat.Component.m_237113_(title)));
+    }
+
     // ---------------------------------------------------------------------------------------------------- stations, guns
 
     /** A player's word to a ship: take a station, fire her gun, let go or weigh the anchor. */
@@ -167,6 +196,10 @@ public final class FleetServer {
         }
         if (m.action() == C2SFleet.SLEEP) {
             sleep(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
+            return;
+        }
+        if (m.action() == C2SFleet.CHEST) {
+            chest(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
             return;
         }
         if (m.action() == C2SFleet.STATION) {

@@ -97,7 +97,7 @@ public final class FleetSounds {
     }
 
     /** She is launched: the sea splashes along her waterline. */
-    static void launch(FleetShip ship) {
+    public static void launch(FleetShip ship) {
         if (!(ship.m_9236_() instanceof ServerLevel level)) {
             return;
         }
@@ -124,7 +124,7 @@ public final class FleetSounds {
     }
 
     /** A plank put into her hull. */
-    static void repair(FleetShip ship, Entity by) {
+    public static void repair(FleetShip ship, Entity by) {
         at(ship.m_9236_(), by.m_20185_(), by.m_20186_(), by.m_20189_(), REPAIR, 1.0F, 0.9F + ship.m_9236_().m_213780_().m_188501_() * 0.2F);
     }
 }

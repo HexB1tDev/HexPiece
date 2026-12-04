@@ -66,6 +66,8 @@ public final class FleetItem extends Item {
             player.m_5661_(Component.m_237113_("Not enough open water for her here."), true);
             return InteractionResultHolder.m_19100_(stack);
         }
+        s.owner = player.m_20148_(); // 5.0.4: hers who launched her (the shipwright's hammer refits her for them)
+        s.refit();
         ((ServerLevel) level).m_7967_(s);
         FleetSounds.launch(s);
         if (!player.m_150110_().f_35937_) {

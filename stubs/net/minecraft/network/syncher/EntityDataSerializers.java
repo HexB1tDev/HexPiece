@@ -3,4 +3,6 @@ package net.minecraft.network.syncher;
 
 public class EntityDataSerializers {
     /** INT */ public static final EntityDataSerializer<Integer> f_135028_ = null;
+    /** 5.0.4: COMPOUND_TAG (a fleet ship's outfit) */
+    /** COMPOUND_TAG */ public static final EntityDataSerializer<net.minecraft.nbt.CompoundTag> f_135042_ = null;
 }

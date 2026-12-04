@@ -278,5 +278,6 @@
   "subtitles.hexhaki.piece.tori.transform": "Phoenix bursts into flame",
   "subtitles.hexhaki.piece.tori.detransform": "Phoenix flames die down",
   "subtitles.hexhaki.piece.haki.armament_on": "Armament Haki coats the body",
-  "subtitles.hexhaki.piece.haki.armament_off": "Armament Haki fades"
+  "subtitles.hexhaki.piece.haki.armament_off": "Armament Haki fades",
+  "item.hexhaki.shipwright_hammer": "Shipwright's Hammer"
 }

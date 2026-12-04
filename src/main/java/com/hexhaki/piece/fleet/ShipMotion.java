@@ -35,6 +35,25 @@ public final class ShipMotion {
     /** Her turn (radians a tick; positive to starboard, Minecraft's yRot growing). */
     public double yawRate;
 
+    /**
+     * 5.0.4: her rig's handling (the shipyard catalog's factors: sail area, mast mass, turn response; the starters' topsail 1.16, 1.09,
+     * 0.96): her way under sail grows as the root of her sail area, she gathers it as her sail area over her mast's mass, and turns by
+     * her turn response. The working rig is 1, 1, 1.
+     */
+    public double speedFactor = 1.0;
+    public double accelFactor = 1.0;
+    public double turnFactor = 1.0;
+
+    /** Her rig's factors ({@code {sail area, mast mass, turn response, extra height}}; null: the working rig's). */
+    public void rig(double[] factors) {
+        double sail = factors == null ? 1.0 : Math.max(0.5, Math.min(2.0, factors[0]));
+        double mass = factors == null ? 1.0 : Math.max(0.5, Math.min(2.0, factors[1]));
+        double turn = factors == null ? 1.0 : Math.max(0.5, Math.min(2.0, factors[2]));
+        this.speedFactor = Math.sqrt(sail);
+        this.accelFactor = sail / mass;
+        this.turnFactor = turn;
+    }
+
     /** Sails a step up (more sail) or down; false if already at the end. */
     public boolean setSails(int step) {
         int next = Math.max(SAILS_MIN, Math.min(SAILS_MAX, this.sails + step));
@@ -45,16 +64,16 @@ public final class ShipMotion {
 
     /** One tick of the helm ({@code steer}: -1 port, +1 starboard, 0 the rudder let go back amidships) and of her way. */
     public void step(int steer) {
-        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN];
+        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN] * this.speedFactor;
         boolean slowing = Math.abs(target) < Math.abs(this.speed) || (this.speed != 0.0 && Math.signum(target) != Math.signum(this.speed));
-        double rate = this.anchored ? ANCHOR_DECEL : slowing ? DECEL : ACCEL;
+        double rate = this.anchored ? ANCHOR_DECEL : slowing ? DECEL : ACCEL * this.accelFactor;
         this.speed += Math.max(-rate, Math.min(rate, target - this.speed));
         double want = Math.max(-1, Math.min(1, steer));
         this.rudder += Math.max(-RUDDER_RATE, Math.min(RUDDER_RATE, want - this.rudder));
         double turn = 0.0;
         if (!this.anchored) {
             double share = REST_TURN + (1.0 - REST_TURN) * Math.min(1.0, Math.abs(this.speed) / TURN_SPEED);
-            turn = this.rudder * MAX_TURN * share * (this.speed < -1e-4 ? -1.0 : 1.0);
+            turn = this.rudder * MAX_TURN * this.turnFactor * share * (this.speed < -1e-4 ? -1.0 : 1.0);
         }
         this.yawRate += (turn - this.yawRate) * (this.anchored ? ANCHOR_EASE : TURN_EASE);
         if (Math.abs(this.yawRate) < 1e-7 && turn == 0.0) {

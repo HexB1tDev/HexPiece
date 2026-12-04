@@ -509,6 +509,44 @@ public final class FleetClient {
         return found;
     }
 
+    /** 5.0.4: how near a chest's middle the look must pass (blocks). */
+    static final double CHEST_RADIUS = 0.7;
+
+    /** 5.0.4: the installed cargo chest of a ship this client's player looks at, within reach: {ship id, slot index}, or null. */
+    static int[] lookedChest(LocalPlayer p, ClientLevel level) {
+        Vec3 eye = p.m_146892_();
+        Vec3 look = p.m_20154_();
+        double[] best = {STATION_REACH};
+        int[] found = null;
+        double[] w = new double[3];
+        for (FleetShip ship : Decks.ships(level)) {
+            if (!ship.solid() || !ship.near(p.m_20191_(), STATION_REACH)) {
+                continue;
+            }
+            java.util.List<ShipType.Slot> slots = ship.type.bare.slots;
+            for (int i = 0; i < slots.size(); i++) {
+                ShipType.Slot slot = slots.get(i);
+                if (!slot.kind().startsWith("cargo") || !ship.type.installed.contains(slot.socket())) {
+                    continue;
+                }
+                double x = slot.anchor()[0];
+                double y = slot.anchor()[1];
+                double z = slot.anchor()[2];
+                if (!slot.solids().isEmpty()) {
+                    com.hexhaki.piece.fleet.Prism c = slot.solids().get(0);
+                    x = c.cx;
+                    y = (c.minY + c.maxY) * 0.5;
+                    z = c.cz;
+                }
+                ship.frame.toWorld(x, y, z, w);
+                if (ball(eye, look, w, CHEST_RADIUS, best)) {
+                    found = new int[] {ship.m_19879_(), i};
+                }
+            }
+        }
+        return found;
+    }
+
     /** Looking at a free station: what it is and how to take it, over the hotbar. */
     static void hint(Minecraft mc, LocalPlayer p, ClientLevel level) {
         if (++hintAge < 5) {
@@ -521,6 +559,8 @@ public final class FleetClient {
         int[] looked = lookedStation(p, level);
         if (looked != null) {
             p.m_5661_(Component.m_237113_(looked[1] == 0 ? "[Right-click] Take the helm" : "[Right-click] Man the gun"), true);
+        } else if (lookedChest(p, level) != null) {
+            p.m_5661_(Component.m_237113_("[Right-click] Open the chest"), true);
         } else if (lookedBed(p, level) != null && !p.m_5803_()) {
             p.m_5661_(Component.m_237113_("[Right-click] Sleep"), true);
         }
@@ -556,6 +596,18 @@ public final class FleetClient {
             FleetShip ship = Decks.aboard(p);
             if (ship != null) {
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.REPAIR, ship.m_19879_(), 0));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
+        if (event.isUseItem() && p.m_21205_().m_41720_() instanceof com.hexhaki.piece.fleet.ShipwrightHammerItem) {
+            return; // 5.0.4: the shipwright's hammer opens her menu (its own use), whatever it points at
+        }
+        if (event.isUseItem() && !p.m_20159_()) {
+            int[] chest = lookedChest(p, level);
+            if (chest != null) {
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.CHEST, chest[0], chest[1]));
                 event.setCanceled(true);
                 event.setSwingHand(true);
                 return;

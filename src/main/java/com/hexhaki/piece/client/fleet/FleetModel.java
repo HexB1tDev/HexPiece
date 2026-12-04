@@ -3,6 +3,8 @@ package com.hexhaki.piece.client.fleet;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.fleet.ShipPose;
+import com.hexhaki.piece.fleet.ShipType;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -18,10 +20,12 @@ public class FleetModel extends GeoModel<FleetShip> {
     private final ResourceLocation model;
     private final ResourceLocation texture;
     private final ResourceLocation animations;
-    private ShipPose pose;
-    private float[] gunYaw;
-    private float[] gunPitch;
-    private double[] since;
+    /** 5.0.4: her pose by her fitted type and rig (her guns and her rig's clips), her rigs' models and clips. */
+    private final Map<String, ShipPose> poses = new java.util.HashMap<>();
+    private final Map<String, ResourceLocation> resources = new java.util.HashMap<>();
+    private float[] gunYaw = new float[0];
+    private float[] gunPitch = new float[0];
+    private double[] since = new double[0];
 
     public FleetModel(String id) {
         this.id = id;
@@ -30,9 +34,18 @@ public class FleetModel extends GeoModel<FleetShip> {
         this.animations = new ResourceLocation("hexpiece", "animations/" + id + ".animation.json");
     }
 
+    /** A resource named as the catalog names it ("hexpiece:geo/rigs/x.geo.json"), made once. */
+    private ResourceLocation resource(String name) {
+        return this.resources.computeIfAbsent(name, n -> {
+            int colon = n.indexOf(':');
+            return new ResourceLocation(n.substring(0, colon), n.substring(colon + 1));
+        });
+    }
+
     @Override
     public ResourceLocation getModelResource(FleetShip ship) {
-        return this.model;
+        ShipType.Rig rig = ship.type.rig(ship.rig);
+        return rig == null || "working".equals(rig.id()) ? this.model : this.resource(rig.geo());
     }
 
     @Override
@@ -42,17 +55,51 @@ public class FleetModel extends GeoModel<FleetShip> {
 
     @Override
     public ResourceLocation getAnimationResource(FleetShip ship) {
-        return this.animations;
+        ShipType.Rig rig = ship.type.rig(ship.rig);
+        return rig == null || "working".equals(rig.id()) ? this.animations : this.resource(rig.animation());
+    }
+
+    /** Her clips' name (ShipClips: under assets/hexpiece/animations/) for her rig. */
+    private String clips(FleetShip ship) {
+        ShipType.Rig rig = ship.type.rig(ship.rig);
+        if (rig == null || "working".equals(rig.id())) {
+            return this.id;
+        }
+        String a = rig.animation().substring(rig.animation().indexOf(':') + 1);
+        return a.substring("animations/".length(), a.length() - ".animation.json".length());
     }
 
     @Override
     public void setCustomAnimations(FleetShip ship, long instanceId, AnimationState<FleetShip> state) {
-        if (this.pose == null) {
-            this.pose = new ShipPose(ship.type, ShipClips.get(this.id));
-            int guns = ship.type.guns.size();
+        String key = ship.type.installed + "|" + ship.rig;
+        ShipPose pose = this.poses.computeIfAbsent(key, k -> new ShipPose(ship.type, ShipClips.get(this.clips(ship))));
+        int guns = ship.gunYaw.length;
+        if (this.gunYaw.length != guns) {
             this.gunYaw = new float[guns];
             this.gunPitch = new float[guns];
             this.since = new double[guns];
+        }
+        // 5.0.4: what she carries shown, what she does not hidden (the model holds every fitting: tools/fleet_merge.py)
+        for (ShipType.Slot slot : ship.type.slots) {
+            boolean on = ship.type.installed.contains(slot.socket());
+            for (String name : slot.bones()) {
+                GeoBone bone = this.getBone(name).orElse(null);
+                if (bone != null) {
+                    bone.setHidden(!on);
+                }
+            }
+        }
+        for (Map.Entry<String, Map<String, List<String>>> slot : ship.type.optionBones.entrySet()) {
+            String chosen = ship.options.getOrDefault(slot.getKey(), "default");
+            for (Map.Entry<String, List<String>> choice : slot.getValue().entrySet()) {
+                boolean on = choice.getKey().equals(chosen);
+                for (String name : choice.getValue()) {
+                    GeoBone bone = this.getBone(name).orElse(null);
+                    if (bone != null) {
+                        bone.setHidden(!on);
+                    }
+                }
+            }
         }
         float t = ship.renderPartial;
         double now = ship.age + t;
@@ -61,7 +108,7 @@ public class FleetModel extends GeoModel<FleetShip> {
             this.gunPitch[g] = ship.gunPitchO[g] + (ship.gunPitch[g] - ship.gunPitchO[g]) * t;
             this.since[g] = (now - ship.gunFiredAt[g]) / 20.0;
         }
-        Map<String, double[]> bones = this.pose.compute(now / 20.0, ship.speedShown, ship.sailShownO + (ship.sailShown - ship.sailShownO) * t,
+        Map<String, double[]> bones = pose.compute(now / 20.0, ship.speedShown, ship.sailShownO + (ship.sailShown - ship.sailShownO) * t,
             ship.anchorShownO + (ship.anchorShown - ship.anchorShownO) * t, ship.rudderShownO + (ship.rudderShown - ship.rudderShownO) * t,
             this.gunYaw, this.gunPitch, this.since, (now - ship.hurtAt) / 20.0, ship.sinkTicks > 0 ? (ship.sinkTicks - 1 + t) / 20.0 : -1.0);
         for (Map.Entry<String, double[]> e : bones.entrySet()) {

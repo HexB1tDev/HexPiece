@@ -1,0 +1,328 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.FleetSounds;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.fleet.Shipwright;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 5.0.4 (the owner: a hammer "to change the upgrades like with a custom menu"): the shipwright's hammer's actions on the server
+ * (network/C2SShipyard; the menu is client/fleet/ShipyardScreen): fitting a slot (a deck cannon, a triple turret, a berth, a cargo
+ * chest), taking it off, setting her rig, choosing a fitting (her figurehead, ...) and trading her up to her line's next hull. Every one
+ * checked here, whatever the menu showed: her owner (or anyone, for a ship with none; an operator always), within {@link Shipwright#REACH}
+ * of her, she afloat and whole enough, the materials in one's inventory (a creative player pays nothing). One answer each, over the
+ * hotbar.
+ */
+public final class ShipyardServer {
+    private static final net.minecraft.tags.TagKey<Item> WOOL =
+        net.minecraft.tags.ItemTags.create(new ResourceLocation("minecraft", "wool"));
+
+    private ShipyardServer() {
+    }
+
+    /**
+     * {@code player} asks for {@code action} on ship {@code shipId}: {@code a} a slot's, a rig's or a fitting slot's index in her own
+     * lists, {@code b} a fitting choice's index (-1 its standard). Unknown indices are ignored.
+     */
+    public static void act(ServerPlayer player, int shipId, int action, int a, int b) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
+            return;
+        }
+        ShipType bare = ship.type.bare;
+        String arg = "";
+        if (action == Shipwright.INSTALL || action == Shipwright.REMOVE) {
+            if (a < 0 || a >= bare.slots.size()) {
+                return;
+            }
+            arg = bare.slots.get(a).socket();
+        } else if (action == Shipwright.RIG) {
+            if (a < 0 || a >= bare.rigs.size()) {
+                return;
+            }
+            arg = bare.rigs.get(a).id();
+        } else if (action == Shipwright.OPTION) {
+            List<String> slots = new ArrayList<>(bare.optionBones.keySet());
+            if (a < 0 || a >= slots.size()) {
+                return;
+            }
+            List<String> choices = new ArrayList<>(bare.optionBones.get(slots.get(a)).keySet());
+            choices.remove("default");
+            if (b >= choices.size()) {
+                return;
+            }
+            arg = slots.get(a) + "=" + (b < 0 ? "default" : choices.get(b));
+        }
+        String why = refused(player, ship);
+        if (why != null) {
+            tell(player, why);
+            return;
+        }
+        switch (action) {
+            case Shipwright.INSTALL -> install(player, ship, arg);
+            case Shipwright.REMOVE -> remove(player, ship, arg);
+            case Shipwright.RIG -> rig(player, ship, arg);
+            case Shipwright.OPTION -> option(player, ship, arg);
+            case Shipwright.UPGRADE -> upgrade(player, level, ship);
+            default -> {
+            }
+        }
+    }
+
+    /** Why {@code player} may not work on {@code ship} now (null: they may). */
+    static String refused(ServerPlayer player, FleetShip ship) {
+        if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2)) {
+            return "She is not your ship";
+        }
+        if (ship.sinkTicks > 0 || ship.wreck) {
+            return "She is past mending";
+        }
+        if (Decks.aboard(player) != ship && distance(player, ship) > Shipwright.REACH) {
+            return "Get closer to her";
+        }
+        return null;
+    }
+
+    /** How far {@code player} is from her nearest side (blocks, her frame: across her outline). */
+    public static double distance(Entity player, FleetShip ship) {
+        double[] l = new double[3];
+        ship.frame.toLocal(player.m_20185_(), player.m_20186_(), player.m_20189_(), l);
+        ShipType t = ship.type;
+        double dx = Math.max(0.0, Math.max(t.minX - l[0], l[0] - t.maxX));
+        double dz = Math.max(0.0, Math.max(t.minZ - l[2], l[2] - t.maxZ));
+        double dy = Math.max(0.0, Math.max(t.minY - l[1], l[1] - t.maxY));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    static void install(ServerPlayer player, FleetShip ship, String socket) {
+        ShipType.Slot slot = ship.type.bare.slot(socket);
+        if (slot == null || ship.installed.contains(socket)) {
+            return;
+        }
+        if (slot.kind().startsWith("berth") && ship.sleeping(socket)) {
+            tell(player, "Someone is asleep aboard her");
+            return;
+        }
+        if (!pay(player, Shipwright.kit(slot.kind()))) {
+            return;
+        }
+        ship.installed.add(socket);
+        ship.refit();
+        FleetSounds.repair(ship, player);
+        tell(player, Shipwright.kindName(slot.kind()) + " fitted (" + Shipwright.slotName(socket) + ")");
+    }
+
+    static void remove(ServerPlayer player, FleetShip ship, String socket) {
+        ShipType.Slot slot = ship.type.bare.slot(socket);
+        if (slot == null || !ship.installed.contains(socket)) {
+            return;
+        }
+        if (slot.kind().startsWith("berth") && ship.sleeping(socket)) {
+            tell(player, "Someone is asleep in that berth");
+            return;
+        }
+        ship.dropChest(socket, player);
+        ship.installed.remove(socket);
+        ship.refit();
+        give(player, Shipwright.refund(Shipwright.kit(slot.kind())));
+        FleetSounds.repair(ship, player);
+        tell(player, Shipwright.kindName(slot.kind()) + " taken off (" + Shipwright.slotName(socket) + ")");
+    }
+
+    static void rig(ServerPlayer player, FleetShip ship, String id) {
+        ShipType.Rig rig = ship.type.bare.rig(id);
+        if (rig == null || rig.id().equals(ship.rig)) {
+            return;
+        }
+        if (!pay(player, Shipwright.rig(rig))) {
+            return;
+        }
+        ship.rig = rig.id();
+        ship.refit();
+        FleetSounds.repair(ship, player);
+        tell(player, "Rig set: " + Shipwright.choiceName(rig.id()));
+    }
+
+    static void option(ServerPlayer player, FleetShip ship, String pair) {
+        int eq = pair.indexOf('=');
+        if (eq <= 0) {
+            return;
+        }
+        String slot = pair.substring(0, eq);
+        String choice = pair.substring(eq + 1);
+        java.util.Map<String, java.util.List<String>> choices = ship.type.bare.optionBones.get(slot);
+        if (choices == null || (!choices.containsKey(choice) && !"default".equals(choice))) {
+            return;
+        }
+        if ("default".equals(choice)) {
+            ship.options.remove(slot);
+        } else {
+            ship.options.put(slot, choice);
+        }
+        ship.refit();
+        FleetSounds.repair(ship, player);
+    }
+
+    /**
+     * Her trade up to her line's next hull, where she lies: the new hull takes her owner, her fittings where it has the same slots (the
+     * rest given back as their refund, their chests emptied at one's feet), her fitting choices it has, a whole hull; everyone aboard is
+     * set on her new deck at her helm; the old hull is gone. Refused without room for the bigger hull there (paid nothing).
+     */
+    static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
+        boolean manned = false;
+        for (int r : ship.stationRider) {
+            manned |= r >= 0;
+        }
+        String why = Shipwright.upgradeBlocked(ship.type, ship.sinkTicks > 0, manned);
+        if (why != null) {
+            tell(player, why);
+            return;
+        }
+        ShipType next = ShipTypes.get(ship.type.bare.upgradeTo);
+        net.minecraftforge.registries.RegistryObject<net.minecraft.world.entity.EntityType<FleetShip>> kind =
+            com.hexhaki.piece.PieceEntities.FLEET.get(next.id);
+        FleetShip grown = kind == null ? null : kind.get().m_20615_(level);
+        if (grown == null) {
+            return;
+        }
+        grown.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
+        if (grown.blocked(level, grown.frame) > 0) {
+            tell(player, "Not enough open water here for the " + next.name);
+            return;
+        }
+        if (!pay(player, Shipwright.upgrade(next))) {
+            return;
+        }
+        grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
+        List<Shipwright.Part> back = new ArrayList<>();
+        for (String socket : ship.installed) {
+            if (next.slot(socket) != null && next.slot(socket).kind().equals(ship.type.bare.slot(socket).kind())) {
+                grown.installed.add(socket);
+                grown.takeChest(socket, ship);
+            } else {
+                ship.dropChest(socket, player);
+                back.addAll(Shipwright.refund(Shipwright.kit(ship.type.bare.slot(socket).kind())));
+            }
+        }
+        for (java.util.Map.Entry<String, String> e : ship.options.entrySet()) {
+            if (next.optionBones.containsKey(e.getKey()) && next.optionBones.get(e.getKey()).containsKey(e.getValue())) {
+                grown.options.put(e.getKey(), e.getValue());
+            }
+        }
+        grown.motion.anchored = ship.motion.anchored;
+        grown.refit();
+        List<Entity> aboard = new ArrayList<>(ship.aboard);
+        level.m_7967_(grown);
+        ship.m_146870_();
+        ShipType.Point helm = grown.type.points.get("helm_control");
+        double[] w = new double[3];
+        for (Entity e : aboard) {
+            if (helm != null) {
+                grown.frame.toWorld(helm.x(), helm.y() + 0.05, helm.z() + 1.0, w);
+            } else {
+                grown.frame.toWorld(0.0, grown.type.deckY + 0.05, 0.0, w);
+            }
+            e.m_6021_(w[0], w[1], w[2]);
+        }
+        give(player, back);
+        FleetSounds.launch(grown);
+        tell(player, "She is the " + next.name + " now");
+    }
+
+    // ------------------------------------------------------------------------------------------------------ paying
+
+    /** Takes {@code cost} from {@code player}'s inventory if it is all there (true), else says what is missing (false). Creative: free. */
+    static boolean pay(ServerPlayer player, List<Shipwright.Part> cost) {
+        if (player.m_150110_().f_35937_) {
+            return true;
+        }
+        Inventory inv = player.m_150109_();
+        for (Shipwright.Part part : cost) {
+            int have = count(inv, part.material());
+            if (have < part.count()) {
+                tell(player, "Missing " + Shipwright.materialName(part.material(), part.count() - have));
+                return false;
+            }
+        }
+        for (Shipwright.Part part : cost) {
+            int left = part.count();
+            for (int i = 0; i < inv.m_6643_() && left > 0; i++) {
+                ItemStack stack = inv.m_8020_(i);
+                if (matches(stack, part.material())) {
+                    int take = Math.min(left, stack.m_41613_());
+                    stack.m_41774_(take);
+                    left -= take;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** How much of {@code material} is in {@code inv}. */
+    public static int count(Inventory inv, String material) {
+        int n = 0;
+        for (int i = 0; i < inv.m_6643_(); i++) {
+            ItemStack stack = inv.m_8020_(i);
+            if (matches(stack, material)) {
+                n += stack.m_41613_();
+            }
+        }
+        return n;
+    }
+
+    public static boolean matches(ItemStack stack, String material) {
+        if (stack.m_41619_()) {
+            return false;
+        }
+        if (Shipwright.PLANKS.equals(material)) {
+            return stack.m_204117_(com.hexhaki.piece.fleet.FleetServer.PLANKS);
+        }
+        if (Shipwright.WOOL.equals(material)) {
+            return stack.m_204117_(WOOL);
+        }
+        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id(material));
+        return item != null && stack.m_41720_() == item;
+    }
+
+    /** Gives {@code parts} back (a tag's material as oak planks or white wool), what does not fit dropped at one's feet. */
+    static void give(ServerPlayer player, List<Shipwright.Part> parts) {
+        for (Shipwright.Part part : parts) {
+            String id = Shipwright.PLANKS.equals(part.material()) ? "minecraft:oak_planks"
+                : Shipwright.WOOL.equals(part.material()) ? "minecraft:white_wool" : part.material();
+            Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id(id));
+            if (item == null) {
+                continue;
+            }
+            int left = part.count();
+            while (left > 0) {
+                int n = Math.min(left, 64);
+                ItemStack stack = new ItemStack(item, n);
+                if (!player.m_150109_().m_36054_(stack)) {
+                    player.m_36176_(stack, false);
+                }
+                left -= n;
+            }
+        }
+    }
+
+    /** "minecraft:iron_ingot" as a ResourceLocation. */
+    static ResourceLocation id(String name) {
+        int colon = name.indexOf(':');
+        return new ResourceLocation(name.substring(0, colon), name.substring(colon + 1));
+    }
+
+    static void tell(ServerPlayer player, String text) {
+        player.m_5661_(Component.m_237113_(text), true);
+    }
+}

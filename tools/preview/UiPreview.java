@@ -521,9 +521,58 @@ public class UiPreview {
         save(dir, "will-small-intro", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, intro, null, 4.0));
     }
 
+    /**
+     * 5.0.4: the shipwright's menu (ui/ShipyardView, filled as client/fleet/ShipyardScreen fills it): a bare starter's fittings, a
+     * fitted brig's long list scrolled, the Hull tab (trading up, the rigs; the biggest hull), the Look tab, creative, a small screen.
+     */
+    static void shipyard(String dir) throws Exception {
+        java.util.Map<String, Integer> bag = java.util.Map.of(com.hexhaki.piece.fleet.Shipwright.PLANKS, 40, com.hexhaki.piece.fleet.Shipwright.IRON, 8,
+            com.hexhaki.piece.fleet.Shipwright.GUNPOWDER, 3, com.hexhaki.piece.fleet.Shipwright.WOOL, 2, com.hexhaki.piece.fleet.Shipwright.CHEST, 1);
+        java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
+        Object[][] shots = {
+            // name, hull, installed, rig, tab, scroll, creative, hover, width, height
+            {"shipyard-sloop-fittings", "cinderfin_sloop", java.util.Set.of("gun__port_gun"), "working", 0, 0, false, "fit:1", 640, 360},
+            {"shipyard-brig-fittings", "pirate_brig", java.util.Set.of("gun__port_1", "gun__starboard_1", "bed__captain", "chest__hold_1"), "working", 0, 3, false, "remove:0", 640, 360},
+            {"shipyard-sloop-hull", "cinderfin_sloop", java.util.Set.of(), "working", 1, 0, false, "rig:1", 640, 360},
+            {"shipyard-wyrm-hull", "vermilion_wyrm", java.util.Set.of(), "working", 1, 0, false, null, 640, 360},
+            {"shipyard-breakwater-look", "g8_breakwater", java.util.Set.of(), "working", 2, 0, true, "option:0:1", 640, 360},
+            {"shipyard-cutter-creative", "tern_patrol_cutter", java.util.Set.of(), "working", 0, 0, true, "fit:0", 640, 360},
+            {"shipyard-small", "marine_patrol_brig", java.util.Set.of("gun__port_1"), "working", 0, 0, false, "fit:1", 427, 240},
+            {"shipyard-small-hull", "marine_patrol_brig", java.util.Set.of(), "working", 1, 0, false, "upgrade", 427, 240},
+        };
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
+            com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
+            @SuppressWarnings("unchecked")
+            java.util.Set<String> installed = (java.util.Set<String>) shot[2];
+            java.util.Map<String, String> options = new java.util.TreeMap<>();
+            if (!bare.optionBones.isEmpty()) {
+                String slot = bare.optionBones.keySet().iterator().next();
+                for (String choice : bare.optionBones.get(slot).keySet()) {
+                    if (!choice.equals("default") && options.isEmpty()) {
+                        options.put(slot, choice);
+                    }
+                }
+            }
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, 0.82F, (Boolean) shot[6], false, false, have);
+            state.tab = (Integer) shot[4];
+            state.scroll = (Integer) shot[5];
+            int w = (Integer) shot[8];
+            int h = (Integer) shot[9];
+            CreationView.Layout layout = CreationView.Layout.of(w, h);
+            System.out.println(shot[0] + ": " + bare.name + " slots " + state.slots.size() + " rigs " + state.rigs.size() + " options " + state.options.size()
+                + " next " + state.next + " blocked " + state.nextBlocked);
+            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[7], 3.0));
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("shipyard")) {
+            shipyard(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("talk")) {
             talk(dir);
             return;

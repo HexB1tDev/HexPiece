@@ -42,6 +42,9 @@ public final class PieceItems {
                 () -> new com.hexhaki.piece.fleet.FleetItem(ship, () -> PieceEntities.FLEET.get(ship).get())));
         }
     }
+    /** 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem): her fittings, hull, rig and look, from a menu. */
+    public static final RegistryObject<Item> SHIPWRIGHT_HAMMER = ITEMS.register("shipwright_hammer",
+        com.hexhaki.piece.fleet.ShipwrightHammerItem::new);
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 
@@ -117,6 +120,7 @@ public final class PieceItems {
             for (RegistryObject<Item> deed : FLEET_DEEDS.values()) {
                 output.m_246342_(new ItemStack(deed.get(), 1));
             }
+            output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
         })
         .m_257652_());
 

@@ -117,18 +117,24 @@ are used instead (same names replace mine).
 - **Sway:** the sailing clips can roll and pitch her hull, but the mod caps the visible lift at a pixel so walkers don't float or sink
   into the deck. Bigger sway in the clips just gets scaled down.
 
-## 7. Bigger sizes (upgrades)
+## 7. Sizes, fittings and the Shipwright's Hammer (5.0.4)
 
-You said the ships should start small and be upgraded to bigger ones. This is how it's set up so far:
+Built from your HexPiece_Modular_Fleet2 pack:
 
-- Each size is its own ship in the pack, with its own four files: say `vermilion_wyrm_t1`, `vermilion_wyrm_t2`, `vermilion_wyrm_t3`.
-  Each has its own model, collision, guns and beds, so each can be as different as you like.
-- In each size's definition: `"line": "vermilion_wyrm"` (which ship it's a size of), `"tier": 1` (2, 3...) and
-  `"upgrade_to": "vermilion_wyrm_t2"` (the next size; the last has none).
-- The game already reads these fields. **The upgrade itself isn't built yet.** Send me your list of sizes, and tell me how upgrading
-  should work: what it costs (materials, money, a quest?), where it happens (at a shipwright, from the helm, with an item?), and
-  whether her damage, cargo and crew carry over. Then I'll build it.
-- Until then, every ship in the pack gets its own deed, so you can try each size as you make it.
+- **Three sizes a side.** Pirates: Cinderfin Sloop (small) > Emberwake Brig (medium) > Vermilion Wyrm (flagship). Marines: Tern
+  Patrol Cutter > Galeguard Patrol Brig > G-8 Breakwater. The order comes from the pack's `shipyard_catalog.json` (its `tiers`), and
+  each size is its own ship with its own four files, as before.
+- **Every ship starts bare.** Her guns, berths and chests are her definition's `outfit_slots` (each with its `socket`, `kind`, collision
+  and its model patch in `resource`); a gun with an `equipment_socket` works only once that slot is fitted. The build merges every slot's model
+  into her geo as hidden bones, and the game shows the ones fitted.
+- **The Shipwright's Hammer** (Fleet tab): right-click on or near your ship. Tabs: **Fittings** (fit or remove each slot),
+  **Hull** (trade up to the next size; the small ships' topsail rig), **Look** (the pack's `customization/<ship>_options.json`: the
+  flagships' figurehead, stern, lamp and the rest). Costs are in Minecraft materials (the costs table is in .github/release-notes-5.0.4.md);
+  creative is free. Only her owner or an operator can use it on her.
+- **A new rig** is a `rigs` entry in the catalog (its own geo and animation; `sail_area_factor`, `mast_mass_factor`,
+  `turn_response_factor` change how she sails). **A new look option** is an entry in `customization/<ship>_options.json` (its `slot`,
+  `choice`, `operation` and patch `file`): the menu lists it by itself.
+- Coming (5.0.5): paint any colour, your own flag drawn pixel by pixel, her name.
 
 ## 8. What happens automatically for a new ship
 

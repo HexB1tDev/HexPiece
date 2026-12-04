@@ -18,6 +18,8 @@ public record C2SFleet(int action, int ship, int index) {
     public static final int REPAIR = 3;
     /** 5.0.1: lie down in bed {@code index} of hers (at night, as on land). */
     public static final int SLEEP = 4;
+    /** 5.0.4: open her installed cargo chest at outfit slot {@code index}. */
+    public static final int CHEST = 5;
 
     public static void encode(C2SFleet m, FriendlyByteBuf b) {
         b.writeByte(m.action);

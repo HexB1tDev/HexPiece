@@ -23,4 +23,5 @@ public interface CoreGeoBone {
     void setScaleY(float value);
 
     void setScaleZ(float value);
+    /** 5.0.4 */ void setHidden(boolean hidden);
 }

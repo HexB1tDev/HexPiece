@@ -7,7 +7,10 @@ import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.MiniJson;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.fleet.Prism;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipFile;
@@ -29,6 +32,11 @@ public final class DeckTests {
     static final String ZIP = "input/fleet/HexPiece_Modular_Fleet.zip";
 
     static ShipType load(String id) throws Exception {
+        // 5.0.4: as the game loads her (the built jar's data/hexpiece/ships: the pack's definition with what the build adds, her rails'
+        // collision for the hulls whose definitions lack it); the pack's own file only where no built jar is at hand
+        if (ShipTypes.class.getResource("/data/hexpiece/ships/" + id + ".json") != null) {
+            return ShipTypes.get(id);
+        }
         try (ZipFile zip = new ZipFile(ZIP)) {
             String json = new String(zip.getInputStream(zip.getEntry("HexPiece_Fleet/definitions/" + id + ".json")).readAllBytes(),
                 StandardCharsets.UTF_8);
@@ -137,6 +145,15 @@ public final class DeckTests {
             }
         }
         throw new AssertionError("FAILED: no free spot of " + t.id + "'s floor near (" + x + ", " + y + ", " + z + ")");
+    }
+
+    /** 5.0.4: a free spot of the floor next under height {@code y} near (x, z): a deck under her weather deck, or her hold. */
+    static double[] below(ShipType t, double x, double y, double z, double w, double h) {
+        double floor = SOLVER.floorUnder(t, x, y, z, w, 20.0);
+        if (Double.isNaN(floor)) {
+            throw new AssertionError("FAILED: no floor of " + t.id + " under (" + x + ", " + y + ", " + z + ")");
+        }
+        return free(t, x, floor, z, w, h);
     }
 
     static double[] local(Body b, Ship s) {
@@ -342,7 +359,11 @@ public final class DeckTests {
                 s.speed = m[0];
                 s.turn = m[1];
                 s.heave = m[2];
-                double[][] spots = {{0, type.deckY, -12}, {3.5, type.deckY, 5}, {-4, 2.28, -9}, {2, -0.95, 12}};
+                // 5.0.4: on every hull: the flagships' four (weather deck fore and aft, berth deck, hold), on the others two spots of her
+                // deck and two below it
+                double[][] spots = type.deckY > 5.0 ? new double[][] {{0, type.deckY, -12}, {3.5, type.deckY, 5}, {-4, 2.28, -9}, {2, -0.95, 12}}
+                    : new double[][] {free(type, 0.0, type.deckY, type.minZ * 0.5, 0.3, 1.8), free(type, type.maxX * 0.5, type.deckY, type.maxZ * 0.3, 0.3, 1.8),
+                        below(type, -type.maxX * 0.4, type.deckY - 0.3, type.minZ * 0.3, 0.3, 1.8), below(type, -1.0, type.deckY - 0.3, type.maxZ * 0.35, 0.3, 1.8)};
                 for (double[] spot : spots) {
                     Body b = player();
                     place(b, s, spot[0], spot[1], spot[2], 20.0);
@@ -447,22 +468,141 @@ public final class DeckTests {
         }
     }
 
-    /** Through the cabin's doorway (2.1 wide, 2.72 high) and the bulkheads' doors; a jamb holds anyone off the door's line. */
-    static void doors(ShipType type) {
+    /**
+     * 5.0.4: up and down every stair flight she has (found from her treads: each a step above the one before and next to it along her
+     * length), while she sails and turns either way, in both tick orders: from its foot to the floor at its head, and back down.
+     */
+    static void flights(ShipType type) {
+        List<Prism> treads = new ArrayList<>();
+        for (Prism p : type.solids) {
+            if (p.id.contains("tread")) {
+                treads.add(p);
+            }
+        }
+        treads.sort(Comparator.comparingDouble(p -> p.maxY));
+        List<List<Prism>> flights = new ArrayList<>();
+        for (Prism p : treads) {
+            List<Prism> into = null;
+            for (List<Prism> f : flights) {
+                Prism last = f.get(f.size() - 1);
+                double rise = p.maxY - last.maxY;
+                if (rise > 0.2 && rise < 0.6 && Math.abs(p.cx - last.cx) < 0.1
+                    && (Math.abs(p.minZ - last.maxZ) < 0.1 || Math.abs(p.maxZ - last.minZ) < 0.1)) {
+                    into = f;
+                    break;
+                }
+            }
+            if (into == null) {
+                into = new ArrayList<>();
+                flights.add(into);
+            }
+            into.add(p);
+        }
+        flights.removeIf(f -> f.size() < 3);
+        Check.that(!flights.isEmpty(), type.id + ": has a stair");
+        for (List<Prism> f : flights) {
+            Prism lo = f.get(0);
+            Prism hi = f.get(f.size() - 1);
+            double dir = Math.signum(hi.cz - lo.cz); // +1: it climbs aft (+Z)
+            double x = lo.cx;
+            double foot = dir > 0 ? lo.minZ : lo.maxZ;
+            double head = dir > 0 ? hi.maxZ : hi.minZ;
+            double top = hi.maxY; // (the floor at its head, once found)
+            // its foot and head: a body's room off its first and last tread (a fitted chest may stand close before it: the room
+            // between them is enough)
+            double footZ = Double.NaN;
+            double bottom = Double.NaN;
+            double headZ = Double.NaN;
+            for (double d : new double[] {0.9, 0.7, 0.5, 0.4, 0.35}) {
+                double fz = foot - dir * d;
+                double fy = SOLVER.floorUnder(type, x, lo.minY, fz, 0.3, 4.0);
+                if (Double.isNaN(footZ) && !Double.isNaN(fy) && SOLVER.penetration(type, x, fy, fz, 0.3, 1.8) <= 1e-9) {
+                    footZ = fz;
+                    bottom = fy;
+                }
+                double hz = head + dir * d;
+                double hy = SOLVER.floorUnder(type, x, top + 0.05, hz, 0.3, 0.1);
+                if (Double.isNaN(headZ) && !Double.isNaN(hy) && Math.abs(hy - top) < 0.02 && SOLVER.penetration(type, x, hy, hz, 0.3, 1.8) <= 1e-9) {
+                    headZ = hz;
+                    top = hy;
+                }
+            }
+            String flight = type.id + " stair " + lo.id + ".." + hi.id;
+            Check.that(!Double.isNaN(footZ), flight + ": its foot is clear");
+            Check.that(!Double.isNaN(headZ), flight + ": its head is clear");
+            for (boolean shipFirst : new boolean[] {true, false}) {
+                for (double turn : new double[] {0.0, 2.5, -2.5}) {
+                    Ship s = new Ship(type, 1, 0.0, 62.9, 0.0, 10.0);
+                    s.speed = 0.3;
+                    s.turn = turn;
+                    s.heave = 0.04;
+                    String what = flight + " turn " + turn + (shipFirst ? " ship first" : " body first");
+                    Input ahead = (t, body) -> new double[] {1, 0, 0, 0};
+                    Body b = player();
+                    place(b, s, x, bottom, footZ, dir > 0 ? 180.0 : 0.0); // local yaw 180 faces +Z (her forward is -Z)
+                    boolean reached = false;
+                    for (int t = 0; t < 90 && !reached; t++) {
+                        run(new Ship[] {s}, new Body[] {b}, new Input[] {ahead}, 1, shipFirst, what + " up");
+                        double[] l = local(b, s);
+                        // off its head onto her floor there (or on up a stair that goes on from it: the brigs' quarterdeck stair
+                        // starts at the companionway's head)
+                        reached = l[1] > top - 1e-3 && b.onGround && dir * (l[2] - head) > 0.0;
+                    }
+                    Check.that(reached, what + ": did not climb to its head (at " + fmt(local(b, s)) + ")");
+                    place(b, s, x, top, headZ, dir > 0 ? 0.0 : 180.0);
+                    reached = false;
+                    for (int t = 0; t < 90 && !reached; t++) {
+                        run(new Ship[] {s}, new Body[] {b}, new Input[] {ahead}, 1, shipFirst, what + " down");
+                        double[] l = local(b, s);
+                        reached = Math.abs(l[1] - bottom) < 1e-3 && dir * (l[2] - foot) < 0.0;
+                    }
+                    Check.that(reached, what + ": did not come down to its foot (at " + fmt(local(b, s)) + ")");
+                }
+            }
+        }
+    }
+
+    /**
+     * Through her cabin's doorway (the flagships' 2.1 wide under a lintel, the brigs' between two jambs) while she sails and turns; a
+     * jamb (or the wall beside the door) holds anyone off the door's line. 5.0.4: false if she has no cabin door (the starters).
+     */
+    static boolean doors(ShipType type) {
+        double doorZ = Double.NaN;
+        double doorX = 0.0;
+        double wallX = 0.0;
+        List<Prism> jambs = new ArrayList<>();
+        for (Prism p : type.solids) {
+            if (p.id.startsWith("captain_quarters/door lintel")) { // (the flagships' cabin door, not their bulkheads')
+                doorZ = p.cz;
+                doorX = p.cx;
+                wallX = p.maxX + 0.95;
+            } else if (p.id.contains("door jamb")) {
+                jambs.add(p);
+            }
+        }
+        if (Double.isNaN(doorZ) && jambs.size() == 2) {
+            jambs.sort(Comparator.comparingDouble(p -> p.cx));
+            doorZ = (jambs.get(0).cz + jambs.get(1).cz) / 2;
+            doorX = (jambs.get(0).maxX + jambs.get(1).minX) / 2;
+            wallX = jambs.get(0).cx;
+        }
+        if (Double.isNaN(doorZ)) {
+            return false;
+        }
         Ship s = new Ship(type, 1, 50.0, 62.9, 50.0, 123.0);
         s.speed = 0.35;
         s.turn = 1.5;
         Input aft = (t, body) -> new double[] {1, 0, 0, 0};
         Body b = player();
-        double doorZ = 0;
-        for (var p : type.solids) {
-            if (p.id.startsWith("captain_quarters/door lintel")) {
-                doorZ = p.cz;
+        // in on the door's line (beside the flagships' binnacle on her centre line before it)
+        double startX = Double.NaN;
+        for (double o : new double[] {0.0, 0.65, -0.65, 0.4, -0.4}) {
+            if (Double.isNaN(startX) && SOLVER.penetration(type, doorX + o, type.deckY, doorZ - 1.0, 0.3, 1.8) <= 0.0) {
+                startX = doorX + o;
             }
         }
-        Check.that(doorZ > 0, type.id + ": has a cabin door lintel");
-        // in beside her helm's binnacle (on her centre line before the door): the doorway is 2.1 wide
-        place(b, s, 0.65, type.deckY, doorZ - 1.0, 180.0);
+        Check.that(!Double.isNaN(startX), type.id + ": the way to her cabin's door is clear");
+        place(b, s, startX, type.deckY, doorZ - 1.0, 180.0);
         boolean in = false;
         for (int t = 0; t < 60 && !in; t++) {
             run(new Ship[] {s}, new Body[] {b}, new Input[] {aft}, 1, true, type.id + " into the cabin");
@@ -470,11 +610,12 @@ public final class DeckTests {
         }
         Check.that(in, type.id + ": did not walk through the cabin's doorway (at " + fmt(local(b, s)) + ")");
         // off the door's line, the jamb holds
-        place(b, s, 2.0, type.deckY, doorZ - 1.0, 180.0);
+        place(b, s, wallX, type.deckY, doorZ - 1.0, 180.0);
         for (int t = 0; t < 60; t++) {
             run(new Ship[] {s}, new Body[] {b}, new Input[] {aft}, 1, true, type.id + " into the jamb");
         }
         Check.that(local(b, s)[2] < doorZ, type.id + ": walked through the cabin's wall");
+        return true;
     }
 
     /** Jumping on her deck: straight up lands where it rose (in her frame) while she sails and turns; a sprint jump lands ahead. */
@@ -598,7 +739,8 @@ public final class DeckTests {
         s.speed = 0.4;
         s.turn = 1.0;
         Body b = player();
-        double[] spot = free(type, 3.0, 2.28, 10.0, b.w, b.h);
+        // 5.0.4: below her weather deck (the flagships' berth deck, the others' hold)
+        double[] spot = type.deckY > 5.0 ? free(type, 3.0, 2.28, 10.0, b.w, b.h) : below(type, 1.0, type.deckY - 0.3, type.maxZ * 0.4, b.w, b.h);
         place(b, s, spot[0], spot[1], spot[2], 0.0);
         run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 5, true, "before logout");
         double[] saved = local(b, s);
@@ -613,7 +755,7 @@ public final class DeckTests {
         b.vy = 0;
         b.vz = 0;
         run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 3, true, "after login");
-        Check.that(b.onGround && Math.abs(local(b, s)[1] - 2.28) < 1e-6, type.id + ": logged in standing where it left, on her berth deck");
+        Check.that(b.onGround && Math.abs(local(b, s)[1] - spot[1]) < 1e-6, type.id + ": logged in standing where it left, below her deck");
     }
 
     /** Mobs of every size standing, walking and pushed about on her deck: carried, never in a wall, never flying over her. */
@@ -671,23 +813,37 @@ public final class DeckTests {
         Check.that(type.inside(0, -0.5, 0, 0) && !type.inside(type.halfWidth(0, 0) + 0.5, 0, 0, 0), type.id + ": her hold is hers, the sea beside not");
     }
 
+    /** Her fully fitted (every outfit slot installed: their guns, berths and chests stand on her deck). */
+    static ShipType fitted(ShipType bare) {
+        return ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList());
+    }
+
     public static void main(String[] args) throws Exception {
         ShipType wyrm = load("vermilion_wyrm");
         ShipType breakwater = load("g8_breakwater");
-        definitions(wyrm, 12, 12);
-        definitions(breakwater, 16, 20);
-        for (ShipType t : new ShipType[] {wyrm, breakwater}) {
-            standing(t);
-            walking(t);
-            stairs(t);
-            doors(t);
-            jumping(t);
-            landing(t);
-            overboard(t);
-            relog(t);
-            mobs(t);
+        definitions(fitted(wyrm), 12, 12);
+        definitions(fitted(breakwater), 16, 20);
+        // 5.0.4: every hull of the fleet, bare as bought and fully fitted
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            for (ShipType t : new ShipType[] {bare, fitted(bare)}) {
+                standing(t);
+                walking(t);
+                if (t.deckY > 5.0) {
+                    stairs(t);
+                }
+                flights(t);
+                Check.that(doors(t) || t.bare.tier == 1, t.id + " (tier " + t.bare.tier + ") has a cabin door");
+                jumping(t);
+                landing(t);
+                overboard(t);
+                relog(t);
+                mobs(t);
+            }
         }
         twoShips(wyrm, breakwater);
+        twoShips(fitted(load("pirate_brig")), fitted(load("marine_patrol_brig")));
+        twoShips(load("cinderfin_sloop"), fitted(load("tern_patrol_cutter")));
         Check.done("DeckTests");
     }
 }
