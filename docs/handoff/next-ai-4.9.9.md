@@ -12,7 +12,8 @@ perfectly playable and good to use. No glitches, no mobs flying on top of the sh
 times." The brief inside the zip is NOT the spec ("the only thing I ... use that shit for is for models"): the models' contract
 (Coordinates.md, the definitions) and the owner's bar are.
 
-**4.9.5 is the first playable milestone, NOT TESTED IN GAME** (Minecraft can't run in these sessions; say so). The owner's first test:
+**4.9.5 to 4.9.9 (all green) are the fleet so far, NOT TESTED IN GAME; the next version number is 5.0.0 (after x.9.9).**
+**4.9.5 is the first playable milestone** (Minecraft can't run in these sessions; say so). The owner's first test:
 two players board one moving ship; one steers at the helm; the other walks down the hatch, comes back and fires a gun. Wait for their
 report and fix what they find FIRST, before anything new.
 
@@ -26,7 +27,7 @@ report and fix what they find FIRST, before anything new.
 | 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | Build #47324754456, Release #47324754437: GREEN |
 | 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | Build #47325705972, Release #47325705955: GREEN |
 | 4.9.8 | explosions damage ships (FleetServer.exploded on Forge's ExplosionEvent.Detonate: 10 a block of the explosion's radius at her hull, less with distance up to its radius; her own guns' FleetShot not counted twice); the radius read through mixin/ExplosionAccessor (@Accessor f_46017_; tools/srg_shapes.py now proves accessor field targets too) | Build #47326332582, Release #47326332462: GREEN |
-| 4.9.9 | repairs: sneaking aboard with wooden planks (#minecraft:planks via Forge's ItemTags.create), C2SFleet REPAIR (FleetServer.repair: 10 hull a plank, a plank every 5 ticks, spent unless creative; not while sinking); PROTOCOL "40" (4.9.7 changed S2CFleet without a new number) | see the push's runs |
+| 4.9.9 | repairs: sneaking aboard with wooden planks (#minecraft:planks via Forge's ItemTags.create), C2SFleet REPAIR (FleetServer.repair: 10 hull a plank, a plank every 5 ticks, spent unless creative; not while sinking); PROTOCOL "40" (4.9.7 changed S2CFleet without a new number) | Build #47326982220, Release #47326982244: GREEN |
 
 ## 2. The fleet as built (4.9.5)
 
