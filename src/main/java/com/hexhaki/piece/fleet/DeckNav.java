@@ -1,0 +1,382 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
+/**
+ * 4.10.0: how a mob finds its way about a ship's decks (Minecraft's own pathfinder sees only the sea under her). Her walking graph, built
+ * once a type from her own solids (pure, the tests build it too): a node on every floor top a mob stands on and fits over (a 0.25 block
+ * grid, its feet's middle there, half width {@link #W}, height {@link #H}), a link to each neighbour only where her deck solver itself
+ * walks a mob from the one to the other (fleet/DeckSolver, Minecraft's steps of {@link #STEP}, drops of at most {@link #DROP}; no corner
+ * cut across a diagonal), so a path over it is one the game's own collision walks. Paths are A* over it, in her frame.
+ */
+public final class DeckNav {
+    /** The grid (blocks), the mob's box (half width, height), its step up and the drop it takes down (blocks). */
+    public static final double CELL = 0.25;
+    public static final double W = 0.3;
+    /** The width her graph keeps clear (half, blocks): a mob's and a margin, so a path never runs touching a wall (a hair of drift would catch it). */
+    public static final double CLEAR = W + 0.02;
+    public static final double H = 1.8;
+    public static final double STEP = 0.6;
+    public static final double DROP = 1.5;
+    /** How many nodes a search may open (a path is given up beyond it). */
+    static final int SEARCH = 40000;
+
+    final ShipType type;
+    /** The nodes: feet's middle, her frame. */
+    public final float[] nx;
+    public final float[] ny;
+    public final float[] nz;
+    /** Each node's links (node ids). */
+    final int[][] links;
+    /** Nodes by column (ix, iz). */
+    private final Map<Long, int[]> columns;
+    private final double x0;
+    private final double z0;
+
+    private DeckNav(ShipType type, float[] nx, float[] ny, float[] nz, int[][] links, Map<Long, int[]> columns, double x0, double z0) {
+        this.type = type;
+        this.nx = nx;
+        this.ny = ny;
+        this.nz = nz;
+        this.links = links;
+        this.columns = columns;
+        this.x0 = x0;
+        this.z0 = z0;
+    }
+
+    public int size() {
+        return this.nx.length;
+    }
+
+    public int[] links(int node) {
+        return this.links[node];
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- the graph
+
+    private static final Map<String, DeckNav> BUILT = new HashMap<>();
+    private static final java.util.Set<String> BUILDING = new java.util.HashSet<>();
+
+    /** Her type's graph, or null while it is being built (it is built once, apart from the game's ticks, on first need). */
+    public static DeckNav of(ShipType type) {
+        synchronized (BUILT) {
+            DeckNav nav = BUILT.get(type.id);
+            if (nav != null || BUILDING.contains(type.id)) {
+                return nav;
+            }
+            BUILDING.add(type.id);
+        }
+        Thread worker = new Thread(() -> {
+            DeckNav built = build(type);
+            synchronized (BUILT) {
+                BUILT.put(type.id, built);
+                BUILDING.remove(type.id);
+            }
+        }, "HexPiece deck paths " + type.id);
+        worker.setDaemon(true);
+        worker.start();
+        return null;
+    }
+
+    static long key(int ix, int iz) {
+        return ((long) ix << 32) ^ (iz & 0xffffffffL);
+    }
+
+    /** Builds a type's graph (a second or so; pure). */
+    public static DeckNav build(ShipType t) {
+        DeckSolver solver = new DeckSolver();
+        int[] cand = new int[1024];
+        boolean[] seen = new boolean[Math.max(4096, t.solids.length)];
+        double x0 = Math.floor(t.minX / CELL) * CELL;
+        double z0 = Math.floor(t.minZ / CELL) * CELL;
+        int sx = (int) Math.ceil((t.maxX - x0) / CELL) + 1;
+        int sz = (int) Math.ceil((t.maxZ - z0) / CELL) + 1;
+        List<float[]> nodes = new ArrayList<>();
+        Map<Long, List<Integer>> byColumn = new HashMap<>();
+        for (int ix = 0; ix < sx; ix++) {
+            for (int iz = 0; iz < sz; iz++) {
+                double x = x0 + ix * CELL;
+                double z = z0 + iz * CELL;
+                // what holds the mob's whole footprint there, as the game's collision does (an open stair's gap is straddled)
+                int n = t.near(x - CLEAR, z - CLEAR, x + CLEAR, z + CLEAR, cand, seen);
+                List<Double> tops = new ArrayList<>();
+                for (int k = 0; k < n; k++) {
+                    Prism p = t.solids[cand[k]];
+                    seen[cand[k]] = false;
+                    if (p.overlap(x, z, W) > 1e-7) {
+                        tops.add(p.maxY);
+                    }
+                    // (held by what is under the mob's own footprint; kept clear by the wider one)
+                }
+                tops.sort(null);
+                double last = Double.NEGATIVE_INFINITY;
+                for (double top : tops) {
+                    if (top - last < 0.05) {
+                        continue;
+                    }
+                    last = top;
+                    if (solver.penetration(t, x, top + 0.001, z, CLEAR, H) > DeckSolver.TOUCH) {
+                        continue; // no room to stand
+                    }
+                    if (Math.abs(solver.floorUnder(t, x, top + 0.001, z, W, 0.01) - top) > 1e-6) {
+                        continue; // something higher holds it here: that top is its floor
+                    }
+                    byColumn.computeIfAbsent(key(ix, iz), k -> new ArrayList<>()).add(nodes.size());
+                    nodes.add(new float[] {(float) x, (float) top, (float) z});
+                }
+            }
+        }
+        int count = nodes.size();
+        float[] nx = new float[count];
+        float[] ny = new float[count];
+        float[] nz = new float[count];
+        for (int i = 0; i < count; i++) {
+            nx[i] = nodes.get(i)[0];
+            ny[i] = nodes.get(i)[1];
+            nz[i] = nodes.get(i)[2];
+        }
+        Map<Long, int[]> columns = new HashMap<>();
+        for (Map.Entry<Long, List<Integer>> e : byColumn.entrySet()) {
+            columns.put(e.getKey(), e.getValue().stream().mapToInt(Integer::intValue).toArray());
+        }
+        // links: the orthogonal ones walked first, then the diagonals whose two sides are both walked (no corner cut)
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+        List<List<Integer>> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            out.add(new ArrayList<>());
+        }
+        DeckSolver.Result r = new DeckSolver.Result();
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < count; i++) {
+                int ix = (int) Math.round((nx[i] - x0) / CELL);
+                int iz = (int) Math.round((nz[i] - z0) / CELL);
+                for (int d = pass == 0 ? 0 : 4; d < (pass == 0 ? 4 : 8); d++) {
+                    int[] there = columns.get(key(ix + dirs[d][0], iz + dirs[d][1]));
+                    if (there == null) {
+                        continue;
+                    }
+                    for (int j : there) {
+                        double rise = ny[j] - ny[i];
+                        if (rise > STEP + 1e-6 || rise < -DROP - 1e-6) {
+                            continue;
+                        }
+                        if (d >= 4 && !(sideLinked(out, columns, i, ix + dirs[d][0], iz, ny) && sideLinked(out, columns, i, ix, iz + dirs[d][1], ny))) {
+                            continue;
+                        }
+                        if (walks(solver, r, t, nx[i], ny[i], nz[i], nx[j], ny[j], nz[j])) {
+                            out.get(i).add(j);
+                        }
+                    }
+                }
+            }
+        }
+        int[][] links = new int[count][];
+        for (int i = 0; i < count; i++) {
+            links[i] = out.get(i).stream().mapToInt(Integer::intValue).toArray();
+        }
+        return new DeckNav(t, nx, ny, nz, links, columns, x0, z0);
+    }
+
+    /** Whether node i links to a node in column (cx, cz) within a step of its height (a diagonal's side). */
+    private static boolean sideLinked(List<List<Integer>> out, Map<Long, int[]> columns, int i, int cx, int cz, float[] ny) {
+        int[] there = columns.get(key(cx, cz));
+        if (there == null) {
+            return false;
+        }
+        for (int j : there) {
+            if (out.get(i).contains(j)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether her solver walks a mob from (ax, ay, az) to (bx, by, bz): across in small steps (stepping up as Minecraft does), then down. */
+    static boolean walks(DeckSolver solver, DeckSolver.Result r, ShipType t, double ax, double ay, double az, double bx, double by,
+                         double bz) {
+        double x = ax;
+        double y = ay + 0.001;
+        double z = az;
+        int steps = 6;
+        double dx = (bx - ax) / steps;
+        double dz = (bz - az) / steps;
+        for (int s = 0; s < steps; s++) {
+            solver.move(t, x, y, z, CLEAR, H, dx, -0.08, dz, true, STEP, r);
+            x += r.dx;
+            y += r.dy;
+            z += r.dz;
+        }
+        for (int s = 0; s < 8; s++) {
+            solver.move(t, x, y, z, CLEAR, H, 0.0, -0.4, 0.0, false, 0.0, r);
+            y += r.dy;
+            if (r.landed) {
+                break;
+            }
+        }
+        return Math.abs(x - bx) < 0.02 && Math.abs(z - bz) < 0.02 && Math.abs(y - by) < 0.02;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- finding
+
+    /** The node nearest a point (her frame, feet) within {@code reach} across and a step and a half up or down, -1 none. */
+    public int nearest(double x, double y, double z, double reach) {
+        int r = (int) Math.ceil(reach / CELL);
+        int cx = (int) Math.round((x - this.x0) / CELL);
+        int cz = (int) Math.round((z - this.z0) / CELL);
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int ix = cx - r; ix <= cx + r; ix++) {
+            for (int iz = cz - r; iz <= cz + r; iz++) {
+                int[] there = this.columns.get(key(ix, iz));
+                if (there == null) {
+                    continue;
+                }
+                for (int j : there) {
+                    double dy = this.ny[j] - y;
+                    if (dy > 1.0 || dy < -1.6) {
+                        continue;
+                    }
+                    double d = (this.nx[j] - x) * (this.nx[j] - x) + (this.nz[j] - z) * (this.nz[j] - z) + dy * dy * 4.0;
+                    if (d < bestD && (this.nx[j] - x) * (this.nx[j] - x) + (this.nz[j] - z) * (this.nz[j] - z) <= reach * reach) {
+                        bestD = d;
+                        best = j;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The nodes of the shortest walk from one node to another (both included), or null if there is none. */
+    public int[] path(int from, int to) {
+        if (from < 0 || to < 0) {
+            return null;
+        }
+        if (from == to) {
+            return new int[] {from};
+        }
+        int n = this.nx.length;
+        double[] g = new double[n];
+        int[] came = new int[n];
+        Arrays.fill(g, Double.MAX_VALUE);
+        Arrays.fill(came, -1);
+        boolean[] closed = new boolean[n];
+        PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+        g[from] = 0.0;
+        open.add(new double[] {h(from, to), from});
+        int opened = 0;
+        while (!open.isEmpty() && opened < SEARCH) {
+            int i = (int) open.poll()[1];
+            if (closed[i]) {
+                continue;
+            }
+            if (i == to) {
+                List<Integer> back = new ArrayList<>();
+                for (int k = to; k >= 0; k = came[k]) {
+                    back.add(k);
+                    if (k == from) {
+                        break;
+                    }
+                }
+                int[] path = new int[back.size()];
+                for (int k = 0; k < path.length; k++) {
+                    path[k] = back.get(back.size() - 1 - k);
+                }
+                return path;
+            }
+            closed[i] = true;
+            opened++;
+            for (int j : this.links[i]) {
+                if (closed[j]) {
+                    continue;
+                }
+                double step = Math.sqrt(sq(this.nx[j] - this.nx[i]) + sq(this.ny[j] - this.ny[i]) + sq(this.nz[j] - this.nz[i]));
+                if (g[i] + step < g[j]) {
+                    g[j] = g[i] + step;
+                    came[j] = i;
+                    open.add(new double[] {g[j] + h(j, to), j});
+                }
+            }
+        }
+        return null;
+    }
+
+    private double h(int a, int b) {
+        return Math.sqrt(sq(this.nx[a] - this.nx[b]) + sq(this.ny[a] - this.ny[b]) + sq(this.nz[a] - this.nz[b]));
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    /** How close (blocks across) a mob comes to a path node before it heads for the next, and how far ahead it aims. */
+    public static final double REACHED = 0.35;
+    /** A node is reached standing at its height (blocks, up or down): not walking past below a stair's tread. */
+    public static final double LEVEL = 0.2;
+    public static final int AHEAD = 2;
+
+    /**
+     * Following a path: the index of the node the mob (feet at x, y, z, her frame) is to come to next (from {@code index} on: a node within
+     * {@link #REACHED} across and at its height ({@link #LEVEL}) is passed, and every one before it).
+     */
+    public int follow(int[] path, int index, double x, double y, double z) {
+        int last = path.length - 1;
+        boolean moved = true;
+        while (moved && index < last) {
+            moved = false;
+            // the furthest of the next few it stands at (aiming ahead, it may pass by one without coming close to it)
+            for (int k = Math.min(last - 1, index + AHEAD + 2); k >= index; k--) {
+                int node = path[k];
+                double dx = this.nx[node] - x;
+                double dz = this.nz[node] - z;
+                if (dx * dx + dz * dz <= REACHED * REACHED && Math.abs(this.ny[node] - y) <= LEVEL) {
+                    index = k + 1;
+                    moved = true;
+                    break;
+                }
+            }
+        }
+        return index;
+    }
+
+    /**
+     * The node a mob following a path heads for from {@code index} (its feet at height y): a little ahead along it ({@link #AHEAD} nodes)
+     * on the level, the very next where the path steps up or down (one tread at a time), its end at most.
+     */
+    public int aim(int[] path, int index, double y) {
+        if (Math.abs(this.ny[path[index]] - y) > LEVEL) {
+            return path[index]; // the tread (or the floor below) it is to come to next, first
+        }
+        int last = path.length - 1;
+        int next = Math.min(last, index + 1);
+        int ahead = Math.min(last, index + AHEAD);
+        for (int k = index; k < ahead; k++) {
+            if (Math.abs(this.ny[path[k + 1]] - this.ny[path[k]]) > LEVEL) {
+                return path[next];
+            }
+        }
+        return path[ahead];
+    }
+
+    /** A node a short walk from {@code from} (at most {@code most} links, at random), for an idle mob's stroll; -1 if none. */
+    public int stroll(int from, int most, java.util.Random random) {
+        if (from < 0 || this.links[from].length == 0) {
+            return -1;
+        }
+        int at = from;
+        int length = 3 + random.nextInt(Math.max(1, most - 2));
+        for (int s = 0; s < length; s++) {
+            int[] l = this.links[at];
+            if (l.length == 0) {
+                break;
+            }
+            at = l[random.nextInt(l.length)];
+        }
+        return at == from ? -1 : at;
+    }
+}

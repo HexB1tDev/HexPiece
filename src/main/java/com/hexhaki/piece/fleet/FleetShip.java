@@ -14,6 +14,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,18 +45,30 @@ public class FleetShip extends Entity implements GeoAnimatable {
     static final float SLEW = 6.0F;
     /** The shot's speed out of the muzzle (blocks a tick). */
     public static final double SHOT_SPEED = 2.6;
-    /** A mob chasing someone across her decks, at its own walking speed. */
+    /** A mob chasing someone across her decks, at its own walking speed; strolling about them, slower, now and then. */
     static final double CHASE_SPEED = 1.0;
+    static final double STROLL_SPEED = 0.6;
+    static final int STROLL_LEAST = 80;
+    static final int STROLL_MORE = 240;
+    static final float STROLL_CHANCE = 0.6F;
+    static final int STROLL_LINKS = 28;
     /** Her hull's strength (a shot's burst on her takes FleetShot.HULL_DAMAGE): the Wyrm 12 shots, the Breakwater 18. */
     static final float WYRM_HULL = 480.0F;
     static final float BREAKWATER_HULL = 720.0F;
     /**
      * Her sinking: the pack's sink clip (12 seconds: her drawing heels and goes 165 pixels down), then she keeps going down (blocks a
-     * tick) until her mast tops are under, and is gone.
+     * tick) until her keel is on the sea floor, and lies there, a wreck (the owner, of the old ships: "Sink to the bottom of the sea
+     * floor (turns into debris at the bottom of the sea)").
      */
     public static final int SINK_TICKS = 240;
     static final double SINK_DIVE = 0.2;
-    static final double SINK_CLIP_DROP = 165.0 / 16.0;
+    /** Below this (world y) there is no floor for her: she is gone. */
+    static final double WORLD_FLOOR = -60.0;
+    /** A blow this hard sinking her blows her up (an explosion of radius 5 or more at her hull); her bursts' span, gap and power. */
+    static final float BLOWN_UP = 50.0F;
+    static final int BURST_SPAN = 200;
+    static final int BURST_GAP = 24;
+    static final float BURST_POWER = 2.2F;
 
     public final String typeId;
     public final ShipType type;
@@ -85,6 +100,10 @@ public class FleetShip extends Entity implements GeoAnimatable {
     public int sinkTicks;
     /** Where her waterline was when she began to go down (her dive's start). */
     public double sinkFromY;
+    /** She lies on the sea floor, a wreck (no one stands on her or is hit by her: the sea's). */
+    public boolean wreck;
+    /** Her last blow was a really destructive one: she blows up as she goes. */
+    public boolean blownUp;
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
     /** The client: her age when her hull was last hit (the damage clip's start). */
@@ -150,8 +169,11 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.health = Math.max(0.0F, this.health - amount);
         this.hits++;
         FleetSounds.hit(this);
+        com.hexhaki.piece.server.WillDeeds.shipBroken(by, 2); // the Itsumade's "destroying ships"
         if (this.health <= 0.0F) {
             this.sinkTicks = 1;
+            // a really destructive blow (a dragon's, the Itsumade's, the Gura fruit's): she blows up as she goes
+            this.blownUp = amount >= BLOWN_UP;
             this.sinkFromY = this.frame.y;
             this.m_20153_();
             this.motion.sails = 0;
@@ -359,10 +381,12 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.frame.set(next);
         this.m_6034_(next.x, next.y, next.z);
         this.m_146922_(this.yawDegrees());
-        // the players aboard by their word, at her new place
+        // the players aboard by their word, at her new place; the mobs aboard find their way about her decks
         for (Entity e : this.aboard) {
             if (e instanceof ServerPlayer p) {
                 this.putSaid(p);
+            } else if (e instanceof Mob mob) {
+                this.steer(mob, level);
             }
         }
         this.guns(level);
@@ -370,8 +394,14 @@ public class FleetShip extends Entity implements GeoAnimatable {
 
     /** Sinking (the server): her way lost, her frame where she went down (the clip sinks her drawing), gone after it. */
     private void sink(ServerLevel level) {
-        this.sinkTicks++;
+        this.sinkTicks = Math.min(this.sinkTicks + 1, Short.MAX_VALUE);
         this.aboard.clear();
+        if (this.blownUp) {
+            this.chain(level);
+        }
+        if (this.wreck) {
+            return; // she lies on the sea floor
+        }
         this.motion.speed *= 0.85;
         this.motion.yawRate *= 0.85;
         if (Math.abs(this.motion.speed) < 1e-3) {
@@ -381,7 +411,13 @@ public class FleetShip extends Entity implements GeoAnimatable {
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
         if (this.sinkTicks > SINK_TICKS) {
-            next.y -= SINK_DIVE; // the clip is done: down she goes, masts and all
+            // the clip is done: down she goes till her keel is on the sea floor, and there she lies, a wreck
+            next.y -= SINK_DIVE;
+            if (this.blocked(level, next) > 0) {
+                next.y += SINK_DIVE;
+                this.wreck = true;
+                this.salvage(level);
+            }
         }
         this.before.set(this.frame);
         this.frame.set(next);
@@ -390,8 +426,81 @@ public class FleetShip extends Entity implements GeoAnimatable {
         if (this.sinkTicks % 20 == 0 && this.sinkTicks < SINK_TICKS) {
             FleetSounds.sinking(this);
         }
-        if (this.frame.y < this.sinkFromY - (this.type.maxY + 4.0 - SINK_CLIP_DROP)) {
-            this.m_146870_(); // her mast tops under
+        if (this.frame.y < WORLD_FLOOR) {
+            this.m_146870_(); // no floor under her: gone
+        }
+    }
+
+    /**
+     * Blown up (the owner, of the old ships: "the ships should blow up in different spots ... takes about 10 seconds for the ship to
+     * fully explode"): bursts along her hull as she goes, quicker and quicker, over her first {@link #BURST_SPAN} ticks of sinking.
+     */
+    private void chain(ServerLevel level) {
+        if (this.sinkTicks > BURST_SPAN || this.wreck) {
+            return;
+        }
+        double u = this.sinkTicks / (double) BURST_SPAN;
+        int gap = (int) Math.max(3, Math.round(BURST_GAP * (1.0 - u)));
+        if (this.sinkTicks % gap != 0) {
+            return;
+        }
+        double[] probes = this.type.probes();
+        int k = level.m_213780_().m_188503_(probes.length / 3) * 3;
+        double[] w = new double[3];
+        this.frame.toWorld(probes[k], Math.max(probes[k + 1], 0.0) + 1.0, probes[k + 2], w);
+        level.m_254849_(this, w[0], w[1], w[2], BURST_POWER, Level.ExplosionInteraction.NONE);
+    }
+
+    /**
+     * She has come to rest on the sea floor: what is left of her stores in a chest beside her keel (planks, iron, powder, rope, gold), for
+     * whoever dives for it.
+     */
+    private void salvage(ServerLevel level) {
+        double[] w = new double[3];
+        this.frame.toWorld(this.type.maxX + 1.5, this.type.minY, 0.0, w);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        pos.m_122169_(w[0], w[1], w[2]);
+        for (int i = 0; i < 48 && level.m_46749_(pos); i++) {
+            BlockState below = level.m_8055_(pos);
+            if (!below.m_60795_() && !below.m_60812_(level, pos).m_83281_()) {
+                break;
+            }
+            pos.m_122178_(pos.m_123341_(), pos.m_123342_() - 1, pos.m_123343_());
+        }
+        BlockPos at = new BlockPos(pos.m_123341_(), pos.m_123342_() + 1, pos.m_123343_());
+        BlockState there = level.m_8055_(at);
+        boolean wet = level.m_6425_(at).m_205070_(net.minecraft.tags.FluidTags.f_13131_);
+        if (!there.m_60795_() && !wet) {
+            return; // something stands there: no chest
+        }
+        net.minecraft.world.level.block.Block chest = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(
+            new net.minecraft.resources.ResourceLocation("minecraft", "chest"));
+        if (chest == null) {
+            return;
+        }
+        BlockState state = chest.m_49966_();
+        if (state.m_61138_(net.minecraft.world.level.block.state.properties.BlockStateProperties.f_61362_)) {
+            state = state.m_61124_(net.minecraft.world.level.block.state.properties.BlockStateProperties.f_61362_, wet);
+        }
+        level.m_7731_(at, state, 3);
+        if (!(level.m_7702_(at) instanceof net.minecraft.world.Container box)) {
+            return;
+        }
+        net.minecraft.util.RandomSource r = level.m_213780_();
+        boolean marine = this.typeId.equals("g8_breakwater");
+        String[][] stores = {{"oak_planks", "12", "28"}, {"iron_ingot", marine ? "6" : "3", marine ? "14" : "9"}, {"gunpowder", "4", "12"},
+            {"string", "3", "9"}, {"gold_nugget", marine ? "2" : "6", marine ? "8" : "18"}};
+        int slot = 0;
+        for (String[] store : stores) {
+            net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.resources.ResourceLocation("minecraft", store[0]));
+            if (item == null) {
+                continue;
+            }
+            int least = Integer.parseInt(store[1]);
+            int count = least + r.m_188503_(Integer.parseInt(store[2]) - least + 1);
+            box.m_6836_(slot, new net.minecraft.world.item.ItemStack(item, count));
+            slot += 1 + r.m_188503_(3);
         }
     }
 
@@ -524,9 +633,6 @@ public class FleetShip extends Entity implements GeoAnimatable {
                 if (moving) {
                     this.carryOne(e, next, turn, s, w);
                 }
-                if (e instanceof Mob mob) {
-                    this.chase(mob);
-                }
             } else {
                 if (st.aboard == this.m_19879_()) {
                     this.deckWay(e, next, s, w);
@@ -542,27 +648,98 @@ public class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * A mob aboard after someone aboard her too: Minecraft's pathfinder sees only the sea under her decks and finds no way, so while it
-     * has none the mob walks straight at its target over her decks (her solids hold it, her stairs step it up); within reach its own
-     * attack goal strikes as on land.
+     * A mob aboard her (the server, after her move): Minecraft's own pathfinder sees only the sea under her decks and is kept off it
+     * (mixin/PathNavigationMixin), so she walks it herself over her own walking graph (fleet/DeckNav): after its target when that is
+     * aboard her too (within reach its own attack goal strikes), else now and then a short stroll about her decks (not a pet told to
+     * sit). While her graph is still being built, straight at its target.
      */
-    private void chase(Mob mob) {
+    private void steer(Mob mob, ServerLevel level) {
+        if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation) || mob.m_20159_()) {
+            return;
+        }
+        DeckState st = Decks.state(mob);
+        long now = level.m_46467_();
         LivingEntity target = mob.m_5448_();
-        if (target == null || !target.m_6084_() || !mob.m_21573_().m_26571_()) {
-            return;
-        }
-        boolean aboardToo = target instanceof Player
+        boolean chasing = target != null && target.m_6084_() && (target instanceof Player
             ? Decks.state(target).saidShip == this.m_19879_() || Decks.aboard(target) == this
-            : Decks.aboard(target) == this;
-        if (!aboardToo) {
+            : Decks.aboard(target) == this);
+        DeckNav nav = DeckNav.of(this.type);
+        double[] l = new double[3];
+        this.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
+        if (chasing) {
+            double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
+            mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
+            if (mob.m_20280_(target) <= reach * reach) {
+                st.navPath = null;
+                return; // its own attack goal strikes
+            }
+            if (nav == null) {
+                mob.m_21566_().m_6849_(target.m_20185_(), target.m_20186_(), target.m_20189_(), CHASE_SPEED);
+                return;
+            }
+            double[] g = new double[3];
+            this.frame.toLocal(target.m_20185_(), target.m_20186_(), target.m_20189_(), g);
+            int goal = nav.nearest(g[0], g[1], g[2], 1.5);
+            if (st.navPath == null || !st.navChasing || (goal != st.navGoal && now - st.navPlanned >= 10) || now - st.navPlanned >= 60) {
+                this.plan(nav, st, mob, l, goal, true, now);
+            }
+            st.navSpeed = CHASE_SPEED;
+        } else {
+            if (st.navChasing) {
+                st.navPath = null;
+                st.navChasing = false;
+            }
+            boolean sitting = mob instanceof TamableAnimal pet && pet.m_21827_();
+            if (nav != null && st.navPath == null && !sitting && now >= st.strollAt) {
+                st.strollAt = now + STROLL_LEAST + level.m_213780_().m_188503_(STROLL_MORE);
+                if (level.m_213780_().m_188501_() < STROLL_CHANCE) {
+                    int from = nav.nearest(l[0], l[1], l[2], 1.0);
+                    int to = nav.stroll(from, STROLL_LINKS, new java.util.Random(level.m_213780_().m_188505_()));
+                    this.plan(nav, st, mob, l, to, false, now);
+                    st.navSpeed = STROLL_SPEED;
+                }
+            }
+        }
+        if (nav == null || st.navPath == null) {
             return;
         }
-        double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
-        if (mob.m_20280_(target) <= reach * reach) {
+        int[] path = st.navPath;
+        st.navIndex = nav.follow(path, st.navIndex, l[0], l[1], l[2]);
+        int end = path[path.length - 1];
+        double ex = nav.nx[end] - l[0];
+        double ez = nav.nz[end] - l[2];
+        if (st.navIndex >= path.length - 1 && ex * ex + ez * ez <= DeckNav.REACHED * DeckNav.REACHED) {
+            st.navPath = null; // there
             return;
         }
-        mob.m_21566_().m_6849_(target.m_20185_(), target.m_20186_(), target.m_20189_(), CHASE_SPEED);
-        mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
+        // stuck (pushed, held by something new): plan again from where it stands
+        double moved = (l[0] - st.navLastX) * (l[0] - st.navLastX) + (l[2] - st.navLastZ) * (l[2] - st.navLastZ);
+        if (now - st.navMovedAt >= 20) {
+            if (moved < 0.05 * 0.05) {
+                st.navPath = null;
+                return;
+            }
+            st.navMovedAt = now;
+            st.navLastX = l[0];
+            st.navLastZ = l[2];
+        }
+        int aim = nav.aim(path, st.navIndex, l[1]);
+        double[] w = new double[3];
+        this.frame.toWorld(nav.nx[aim], nav.ny[aim], nav.nz[aim], w);
+        mob.m_21566_().m_6849_(w[0], w[1], w[2], st.navSpeed);
+    }
+
+    /** A path over her graph for a mob from where it stands (her frame) to a node, or none. */
+    private void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, boolean chasing, long now) {
+        int from = nav.nearest(l[0], l[1], l[2], 1.0);
+        st.navPath = from < 0 || goal < 0 ? null : nav.path(from, goal);
+        st.navIndex = 0;
+        st.navGoal = goal;
+        st.navPlanned = now;
+        st.navChasing = chasing;
+        st.navMovedAt = now;
+        st.navLastX = l[0];
+        st.navLastZ = l[2];
     }
 
     /** Her deck's way at an entity over this tick (into w). */
@@ -778,6 +955,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128350_("fleet_health", this.health);
         tag.m_128405_("fleet_sinking", this.sinkTicks);
         tag.m_128347_("fleet_sink_from", this.sinkFromY);
+        tag.m_128379_("fleet_wreck", this.wreck);
     }
 
     @Override
@@ -788,6 +966,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.health = tag.m_128441_("fleet_health") ? Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health"))) : this.maxHealth;
         this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
         this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();
+        this.wreck = tag.m_128471_("fleet_wreck");
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);
     }

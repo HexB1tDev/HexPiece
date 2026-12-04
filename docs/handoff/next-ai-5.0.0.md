@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.9.9 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 5.0.0 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
@@ -12,7 +12,7 @@ perfectly playable and good to use. No glitches, no mobs flying on top of the sh
 times." The brief inside the zip is NOT the spec ("the only thing I ... use that shit for is for models"): the models' contract
 (Coordinates.md, the definitions) and the owner's bar are.
 
-**4.9.5 to 4.9.9 (all green) are the fleet so far, NOT TESTED IN GAME; the next version number is 5.0.0 (after x.9.9).**
+**4.9.5 to 5.0.0 are the fleet so far, NOT TESTED IN GAME.** The owner (after 4.9.9): do everything not done, then make sure the old ships never spawn (done: see section 3).
 **4.9.5 is the first playable milestone** (Minecraft can't run in these sessions; say so). The owner's first test:
 two players board one moving ship; one steers at the helm; the other walks down the hatch, comes back and fires a gun. Wait for their
 report and fix what they find FIRST, before anything new.
@@ -28,6 +28,7 @@ report and fix what they find FIRST, before anything new.
 | 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | Build #47325705972, Release #47325705955: GREEN |
 | 4.9.8 | explosions damage ships (FleetServer.exploded on Forge's ExplosionEvent.Detonate: 10 a block of the explosion's radius at her hull, less with distance up to its radius; her own guns' FleetShot not counted twice); the radius read through mixin/ExplosionAccessor (@Accessor f_46017_; tools/srg_shapes.py now proves accessor field targets too) | Build #47326332582, Release #47326332462: GREEN |
 | 4.9.9 | repairs: sneaking aboard with wooden planks (#minecraft:planks via Forge's ItemTags.create), C2SFleet REPAIR (FleetServer.repair: 10 hull a plank, a plank every 5 ticks, spent unless creative; not while sinking); PROTOCOL "40" (4.9.7 changed S2CFleet without a new number) | Build #47326982220, Release #47326982244: GREEN |
+| 5.0.0 | mobs find their way on her decks: fleet/DeckNav (her walking graph from her solids: 0.25 grid, nodes where a mob's footprint is held and a body 0.02 wider fits, links only where DeckSolver walks it, steps 0.6, drops 1.5, no corner cut; A*; follow/aim rules), FleetShip.steer (chase a target aboard, strolls, sitting pets stay), mixin/PathNavigationMixin (createPath m_148222_ gives no path to a ground walker aboard); rain/snow stop at the highest of her solids per column (Decks.deckTop); wrecks (she settles on the sea floor, `wreck`, a salvage chest; blown up by a blow of 50+: bursts along her hull for 10 s); WillDeeds.shipBroken on hits; FleetTests: 100 simulated walks a ship | see the push's runs |
 
 ## 2. The fleet as built (4.9.5)
 
@@ -75,19 +76,15 @@ report and fix what they find FIRST, before anything new.
 
 ## 3. OPEN (in order)
 
-1. **The owner's test of 4.9.5.** Fix what they report first.
-2. **Mobs finding their way on her decks**: 4.9.6 makes them walk straight at a target aboard; around walls and between decks they
-   still don't (a deck-graph path from the definitions' decks and stairs would do it). Idle mobs aboard stand.
-3. **What a wreck leaves** (the old ships' wrecks were liked). Shots (4.9.7) and explosions (4.9.8) damage her, planks mend her
-   (4.9.9); swords and arrows don't touch her. Rule for the network: every change of a message's layout bumps PieceNetwork.PROTOCOL.
-4. **Weather**: 4.9.6 stops rain and snow at her weather deck; it still falls through her cabin roofs to deck level, and rain's
-   splashes and sounds still use the world's blocks.
-5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)
-6. Then only what makes the ships good to use (cargo, repairs, the pack's customization options), asking the owner where the brief
-   overreaches. Section 28 (villages, civilians, sounds, lag and jar size, shaders, multiplayer) waits after the fleet.
-
-Known limits to keep in mind: a ship's light is the light at her origin (her hold is as lit as her deck); a ship that sails into
-unloaded chunks stops at their edge (her probes count unloaded ground as blocked); `/kill` is the only way to remove a ship.
+1. **The owner's test of the fleet.** Fix what they report first.
+2. **The old ships:** cannot spawn (their code and spawning gone since 4.9.5, build.py check_old_ships). Old NPC ships laid into a world
+   before 4.9.5 are plain blocks now and are left (they cannot be told from builds); said in 5.0.0's notes.
+3. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (4.9.5's notes asked.)
+4. Known limits: mobs can't climb ladders (the Breakwater's bridge is not in her walking graph); a wreck in shallow water lies with her
+   drawing (the sink clip's 10 blocks down) partly in the sea floor; rain's splashes and sounds still use the world's blocks; a ship's
+   light is the light at her origin; a ship stops at unloaded chunks; `/kill` removes a ship or a wreck.
+5. Then only what makes the ships good to use (cargo, the pack's customization options), asking the owner where the brief overreaches.
+   Section 28 (villages, civilians, sounds, lag and jar size, shaders, multiplayer) waits after the fleet.
 
 ## 4. THE STANDING RULE (copy into every handoff)
 

@@ -268,8 +268,8 @@ public final class FleetServer {
         }
         long now = level.m_46467_();
         for (FleetShip ship : new ArrayList<>(ships)) {
-            if (!ship.ready() || ship.m_213877_()) {
-                continue;
+            if (!ship.ready() || ship.m_213877_() || (ship.wreck && now % 20 != 0)) {
+                continue; // a wreck lies still: told now and then
             }
             PieceNetwork.tracking(ship, new S2CFleet(ship.m_19879_(), state(ship, now)));
             ship.shots.clear();

@@ -35,6 +35,9 @@ public final class Decks {
         final double[] a = new double[3];
         final double[] b = new double[3];
         final DeckSolver solver = new DeckSolver();
+        /** Her solids near a point (deckTop's query). */
+        final int[] cand = new int[1024];
+        boolean[] seen = new boolean[4096];
     }
 
     private Decks() {
@@ -239,8 +242,8 @@ public final class Decks {
     }
 
     /**
-     * The top of the highest ship's weather deck over a column (world, rounded up to a block), Integer.MIN_VALUE where no hull covers
-     * it: rain and snow stop there (mixin/client/WeatherDeckMixin).
+     * The top of the highest of the ships' solids over a column (world, rounded up to a block: her deck, a cabin's roof, a gun), or
+     * Integer.MIN_VALUE where none covers it: rain and snow stop there (mixin/client/WeatherDeckMixin).
      */
     public static int deckTop(Level level, double x, double z) {
         List<FleetShip> ships = ships(level);
@@ -248,15 +251,31 @@ public final class Decks {
         if (ships.isEmpty()) {
             return top;
         }
-        double[] a = side(level).b;
+        Side side = side(level);
+        double[] a = side.b;
         for (FleetShip s : ships) {
             if (!s.solid()) {
                 continue;
             }
             ShipType t = s.type;
-            s.frame.toLocal(x, s.frame.y + t.deckY, z, a);
-            if (t.inside(a[0], t.deckY, a[2], 0.0)) {
-                top = Math.max(top, (int) Math.ceil(s.frame.y + t.deckY));
+            s.frame.toLocal(x, s.frame.y, z, a);
+            if (a[0] < t.minX - 1.0 || a[0] > t.maxX + 1.0 || a[2] < t.minZ - 1.0 || a[2] > t.maxZ + 1.0) {
+                continue;
+            }
+            if (side.seen.length < t.solids.length) {
+                side.seen = new boolean[t.solids.length];
+            }
+            int n = t.near(a[0] - 0.5, a[2] - 0.5, a[0] + 0.5, a[2] + 0.5, side.cand, side.seen);
+            double high = Double.NEGATIVE_INFINITY;
+            for (int k = 0; k < n; k++) {
+                side.seen[side.cand[k]] = false;
+                Prism p = t.solids[side.cand[k]];
+                if (p.maxY > high && p.overlap(a[0], a[2], 0.45) > 1e-7) {
+                    high = p.maxY;
+                }
+            }
+            if (high > Double.NEGATIVE_INFINITY) {
+                top = Math.max(top, (int) Math.ceil(s.frame.y + high));
             }
         }
         return top;
@@ -357,6 +376,11 @@ public final class Decks {
     public static boolean placed(Entity e) {
         DeckState st = state(e);
         return st.placedBy >= 0 && !st.letLerp && e.m_9236_().f_46443_;
+    }
+
+    /** Whether a mob walks a ship's decks by her own graph (the server, aboard her): Minecraft's pathfinder is kept off it. */
+    public static boolean walksDeck(Entity mob) {
+        return mob != null && !mob.m_9236_().f_46443_ && !ships(mob.m_9236_()).isEmpty() && aboard(mob) != null;
     }
 
     /** Whether a player stands on or is aboard a ship (the server's "floating" check leaves her be). */

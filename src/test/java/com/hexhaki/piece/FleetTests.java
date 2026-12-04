@@ -1,5 +1,6 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.fleet.DeckSolver;
 import com.hexhaki.piece.fleet.FleetPlayback;
 import com.hexhaki.piece.fleet.Frame;
 import com.hexhaki.piece.fleet.GunAim;
@@ -36,6 +37,9 @@ public final class FleetTests {
         workedExample();
         motion();
         playback();
+        for (String id : ShipTypes.IDS) {
+            decks(load(id));
+        }
         Check.done("FleetTests");
     }
 
@@ -363,5 +367,119 @@ public final class FleetTests {
         Frame c = new Frame();
         p.frame(tick + 50, c);
         Check.that(c.z - a.z <= 0.3 * 4.0 + 1e-6, "but only a few ticks");
+    }
+
+    /**
+     * 4.10.0: mobs finding their way about her decks (fleet/DeckNav): her walking graph joins her hold, her decks (and the Breakwater's
+     * bridge) by her stairs; and a mob following its paths (the game's own rule, DeckNav.follow and aim) under her own collision
+     * (fleet/DeckSolver, a zombie's box, its walking pace, gravity, Minecraft's step) gets there every time, never inside a wall.
+     */
+    static void decks(ShipType t) {
+        com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(t);
+        int n = nav.size();
+        int[] comp = new int[n];
+        java.util.Arrays.fill(comp, -1);
+        int biggest = -1;
+        int biggestSize = 0;
+        for (int i = 0, c = 0; i < n; i++, c++) {
+            if (comp[i] >= 0) {
+                continue;
+            }
+            int size = 0;
+            java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
+            q.add(i);
+            comp[i] = c;
+            while (!q.isEmpty()) {
+                int k = q.poll();
+                size++;
+                for (int j : nav.links(k)) {
+                    if (comp[j] < 0) {
+                        comp[j] = c;
+                        q.add(j);
+                    }
+                }
+            }
+            if (size > biggestSize) {
+                biggestSize = size;
+                biggest = c;
+            }
+        }
+        // her levels all in one: the hold, the lower deck, the weather deck
+        boolean hold = false;
+        boolean lower = false;
+        boolean weather = false;
+        java.util.List<Integer> main = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (comp[i] != biggest) {
+                continue;
+            }
+            main.add(i);
+            hold |= nav.ny[i] < 0.0;
+            lower |= nav.ny[i] > 1.5 && nav.ny[i] < 3.0;
+            weather |= Math.abs(nav.ny[i] - t.deckY) < 0.05;
+        }
+        Check.that(hold && lower && weather, t.id + ": her hold, lower deck and weather deck are one walk (" + biggestSize + " of " + n + ")");
+        Check.that(biggestSize > n / 2, t.id + ": most of her floor is one walk");
+        // walked by a mob under her collision, both ways, between far points and between her levels
+        java.util.Random random = new java.util.Random(4100);
+        DeckSolver solver = new DeckSolver();
+        DeckSolver.Result r = new DeckSolver.Result();
+        int walks = 0;
+        int lowest = main.get(0);
+        int highest = main.get(0);
+        for (int i : main) {
+            lowest = nav.ny[i] < nav.ny[lowest] ? i : lowest;
+            highest = Math.abs(nav.ny[i] - t.deckY) < 0.05 && nav.nz[i] < nav.nz[highest] ? i : highest;
+        }
+        int[][] pairs = new int[100][];
+        pairs[0] = new int[] {lowest, highest};
+        pairs[1] = new int[] {highest, lowest};
+        for (int k = 2; k < pairs.length; k++) {
+            pairs[k] = new int[] {main.get(random.nextInt(main.size())), main.get(random.nextInt(main.size()))};
+        }
+        for (int[] pair : pairs) {
+            int[] path = nav.path(pair[0], pair[1]);
+            Check.that(path != null, t.id + ": a path between two points of one walk");
+            double x = nav.nx[pair[0]];
+            double y = nav.ny[pair[0]] + 0.001;
+            double z = nav.nz[pair[0]];
+            double vy = 0.0;
+            boolean ground = true;
+            int index = 0;
+            double length = 0.0;
+            for (int k = 1; k < path.length; k++) {
+                length += Math.hypot(nav.nx[path[k]] - nav.nx[path[k - 1]], nav.nz[path[k]] - nav.nz[path[k - 1]]);
+            }
+            int most = (int) (length / 0.12 * 3.0) + 60;
+            int end = path[path.length - 1];
+            boolean there = false;
+            for (int tick = 0; tick < most && !there; tick++) {
+                index = nav.follow(path, index, x, y, z);
+                int aim = nav.aim(path, index, y);
+                double dx = nav.nx[aim] - x;
+                double dz = nav.nz[aim] - z;
+                double d = Math.hypot(dx, dz);
+                double speed = Math.min(0.12, d);
+                double vx = d < 1e-6 ? 0.0 : dx / d * speed;
+                double vz = d < 1e-6 ? 0.0 : dz / d * speed;
+                vy = (vy - 0.08) * 0.98;
+                solver.move(t, x, y, z, com.hexhaki.piece.fleet.DeckNav.W, com.hexhaki.piece.fleet.DeckNav.H, vx, vy, vz, ground,
+                    com.hexhaki.piece.fleet.DeckNav.STEP, r);
+                x += r.dx;
+                y += r.dy;
+                z += r.dz;
+                ground = r.landed;
+                if (r.landed || r.ceiling) {
+                    vy = 0.0;
+                }
+                Check.that(solver.penetration(t, x, y, z, com.hexhaki.piece.fleet.DeckNav.W, com.hexhaki.piece.fleet.DeckNav.H) < 0.02,
+                    t.id + ": a walking mob is never inside her walls");
+                there = Math.hypot(nav.nx[end] - x, nav.nz[end] - z) < 0.4 && Math.abs(nav.ny[end] - y) < 0.3;
+            }
+            Check.that(there, t.id + String.format(java.util.Locale.ROOT, ": a mob walks her path from (%.2f %.2f %.2f) to (%.2f %.2f %.2f)",
+                nav.nx[pair[0]], nav.ny[pair[0]], nav.nz[pair[0]], nav.nx[end], nav.ny[end], nav.nz[end]));
+            walks++;
+        }
+        Check.that(walks == pairs.length, t.id + ": every walk made");
     }
 }

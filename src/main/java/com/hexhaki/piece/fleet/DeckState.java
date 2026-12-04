@@ -53,6 +53,18 @@ public final class DeckState {
     public float saidPitch;
     /** Her word was not yet used for a move of hers (each move packet takes the word sent just before it). */
     public boolean saidFresh;
+    /** A mob aboard: its path over her graph (fleet/DeckNav node ids), the node it is to come to next, where it is headed, when planned. */
+    public int[] navPath;
+    public int navIndex;
+    public int navGoal = -1;
+    public long navPlanned;
+    public boolean navChasing;
+    public double navSpeed = 1.0;
+    /** When its next stroll may be, and when and where it last made way (a stuck one plans again). */
+    public long strollAt;
+    public long navMovedAt;
+    public double navLastX;
+    public double navLastZ;
     /** When she last mended a ship's hull (server game time; one plank a few ticks). */
     public long repairAt;
     /** The move packet her word was used for, and the world pose it gave (both of its reads give the same). */
