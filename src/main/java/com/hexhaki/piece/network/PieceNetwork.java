@@ -34,8 +34,9 @@ public final class PieceNetwork {
      * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. 39 (4.9.5):
      * the old block-built ships gone (36 to 40 never used again); the owner's fleet: S2CFleet (49), the ships' frames and who stands on
      * them where; C2SFleetMove (50), a player's move on a ship in her frame; C2SFleet (51), the stations, the guns and the anchor; S2CFleetPlace
-     * (52), a player put on a deck in her frame. */
-    private static final String PROTOCOL = "39";
+     * (52), a player put on a deck in her frame. 40 (4.9.9): S2CFleet carries her hull (4.9.7 changed it without a new number: a
+     * 4.9.5 or 4.9.6 side and a later one are now refused at login, not left misreading it); C2SFleet's REPAIR. */
+    private static final String PROTOCOL = "40";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

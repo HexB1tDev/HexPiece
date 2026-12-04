@@ -21,8 +21,9 @@ public final class FleetSounds {
     public static final String ANCHOR = "piece.fleet.anchor";
     public static final String HIT = "piece.fleet.hit";
     public static final String SINK = "piece.fleet.sink";
+    public static final String REPAIR = "piece.fleet.repair";
     /** Every one of them (PieceSounds registers them). */
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK};
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR};
 
     private FleetSounds() {
     }
@@ -118,5 +119,10 @@ public final class FleetSounds {
         at(ship.m_9236_(), ship.m_20185_(), ship.m_20186_() + 1.0, ship.m_20189_(), SINK, 4.0F,
             0.8F + ship.m_9236_().m_213780_().m_188501_() * 0.2F);
         launch(ship);
+    }
+
+    /** A plank put into her hull. */
+    static void repair(FleetShip ship, Entity by) {
+        at(ship.m_9236_(), by.m_20185_(), by.m_20186_(), by.m_20189_(), REPAIR, 1.0F, 0.9F + ship.m_9236_().m_213780_().m_188501_() * 0.2F);
     }
 }

@@ -457,6 +457,16 @@ public final class FleetClient {
                 return;
             }
         }
+        if (event.isUseItem() && p.m_6144_() && !p.m_20159_() && p.m_21205_().m_204117_(com.hexhaki.piece.fleet.FleetServer.PLANKS)) {
+            // sneaking with planks aboard: mend her hull
+            FleetShip ship = Decks.aboard(p);
+            if (ship != null) {
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.REPAIR, ship.m_19879_(), 0));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
         if (event.isUseItem()) {
             int[] looked = lookedStation(p, level);
             if (looked != null) {

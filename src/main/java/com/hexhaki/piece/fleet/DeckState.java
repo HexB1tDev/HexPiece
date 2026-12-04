@@ -53,6 +53,8 @@ public final class DeckState {
     public float saidPitch;
     /** Her word was not yet used for a move of hers (each move packet takes the word sent just before it). */
     public boolean saidFresh;
+    /** When she last mended a ship's hull (server game time; one plank a few ticks). */
+    public long repairAt;
     /** The move packet her word was used for, and the world pose it gave (both of its reads give the same). */
     public Object usedFor;
     public double usedX;

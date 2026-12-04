@@ -2610,5 +2610,24 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "piece.fleet.repair": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.repair",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

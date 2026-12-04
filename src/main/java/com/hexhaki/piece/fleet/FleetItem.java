@@ -100,5 +100,6 @@ public final class FleetItem extends Item {
         lines.add(Component.m_237113_("Use looking at open water to launch her."));
         lines.add(Component.m_237113_("At her helm: W/S sails, A/D steer, Space anchor."));
         lines.add(Component.m_237113_("At a gun: look to aim, attack to fire."));
+        lines.add(Component.m_237113_("Aboard, sneak and use wooden planks to mend her hull."));
     }
 }

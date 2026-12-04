@@ -12,14 +12,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -36,6 +37,11 @@ public final class FleetServer {
     static final String SAVED = "hexpiece_fleet";
     /** How far from the station a player may take it (blocks, her feet to its point: she may click the gun from beyond it). */
     static final double STATION_REACH = 6.0;
+    /** What one wooden plank mends (a quarter of a shot's damage) and how often a plank can be put in (ticks). */
+    static final float REPAIR_PER_PLANK = 10.0F;
+    static final int REPAIR_TICKS = 5;
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> PLANKS =
+        net.minecraft.tags.ItemTags.create(new net.minecraft.resources.ResourceLocation("minecraft", "planks"));
     /** An explosion's hit on a hull, a block of its radius (TNT, radius 4, hits as a gun's shot). */
     static final double EXPLOSION_DAMAGE = 10.0;
     /** How far from where the server has her a player may say she came aboard (blocks). */
@@ -179,6 +185,10 @@ public final class FleetServer {
             }
             return;
         }
+        if (m.action() == C2SFleet.REPAIR) {
+            repair(p, Decks.ship(p.m_9236_(), m.ship()));
+            return;
+        }
         if (!(p.m_20202_() instanceof FleetShip ship)) {
             return;
         }
@@ -189,6 +199,36 @@ public final class FleetServer {
             ship.toggleAnchor();
             p.m_5661_(ship.status(), true);
         }
+    }
+
+    /**
+     * A plank in hand mends her hull ({@link #REPAIR_PER_PLANK}), aboard her and afloat, a plank every {@link #REPAIR_TICKS} ticks; spent
+     * unless in creative.
+     */
+    static void repair(ServerPlayer p, FleetShip ship) {
+        if (ship == null || !ship.solid() || p.m_20159_() || ship.health >= ship.maxHealth) {
+            return;
+        }
+        DeckState st = Decks.state(p);
+        if (st.saidShip != ship.m_19879_() && Decks.aboard(p) != ship) {
+            return;
+        }
+        long now = p.m_9236_().m_46467_();
+        if (now - st.repairAt < REPAIR_TICKS) {
+            return;
+        }
+        ItemStack held = p.m_21205_();
+        if (held.m_41619_() || !held.m_204117_(PLANKS)) {
+            return;
+        }
+        st.repairAt = now;
+        ship.health = Math.min(ship.maxHealth, ship.health + REPAIR_PER_PLANK);
+        if (!p.m_150110_().f_35937_) {
+            held.m_41774_(1);
+        }
+        FleetSounds.repair(ship, p);
+        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(String.format(java.util.Locale.ROOT, "Hull %d%%",
+            Math.round(100.0F * ship.health / ship.maxHealth))), true);
     }
 
     /**

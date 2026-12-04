@@ -267,5 +267,6 @@
   "item.hexhaki.fleet_vermilion_wyrm": "Vermilion Wyrm",
   "item.hexhaki.fleet_g8_breakwater": "G-8 Breakwater",
   "subtitles.hexhaki.piece.fleet.hit": "Ship's hull splinters",
-  "subtitles.hexhaki.piece.fleet.sink": "Ship goes down"
+  "subtitles.hexhaki.piece.fleet.sink": "Ship goes down",
+  "subtitles.hexhaki.piece.fleet.repair": "Ship's hull mended"
 }

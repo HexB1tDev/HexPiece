@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.9.8 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 4.9.9 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
@@ -25,7 +25,8 @@ report and fix what they find FIRST, before anything new.
 | 4.9.5 | the fleet's first playable milestone (section 2) | Build #47323371962, Release #47323371925: GREEN |
 | 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | Build #47324754456, Release #47324754437: GREEN |
 | 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | Build #47325705972, Release #47325705955: GREEN |
-| 4.9.8 | explosions damage ships (FleetServer.exploded on Forge's ExplosionEvent.Detonate: 10 a block of the explosion's radius at her hull, less with distance up to its radius; her own guns' FleetShot not counted twice); the radius read through mixin/ExplosionAccessor (@Accessor f_46017_; tools/srg_shapes.py now proves accessor field targets too) | see the push's runs |
+| 4.9.8 | explosions damage ships (FleetServer.exploded on Forge's ExplosionEvent.Detonate: 10 a block of the explosion's radius at her hull, less with distance up to its radius; her own guns' FleetShot not counted twice); the radius read through mixin/ExplosionAccessor (@Accessor f_46017_; tools/srg_shapes.py now proves accessor field targets too) | Build #47326332582, Release #47326332462: GREEN |
+| 4.9.9 | repairs: sneaking aboard with wooden planks (#minecraft:planks via Forge's ItemTags.create), C2SFleet REPAIR (FleetServer.repair: 10 hull a plank, a plank every 5 ticks, spent unless creative; not while sinking); PROTOCOL "40" (4.9.7 changed S2CFleet without a new number) | see the push's runs |
 
 ## 2. The fleet as built (4.9.5)
 
@@ -48,7 +49,7 @@ report and fix what they find FIRST, before anything new.
 | fleet/FleetShot, FleetSounds, FleetItem, HullRay | the shot (gravity, drag, bursts on blocks/creatures/hulls with Level.explode NONE, splash in water, Conqueror lightning via ConquerorAura.exploded; smoke trail); sounds (cannon: CC0 qubodup 187767, tools/fleet_sounds.py; step/splash/sails/anchor: Minecraft's own); the deed items (launch on open water, refused where blocked); HullRay (no block reached through her planks) |
 | client/fleet/FleetClient | at the client tick's START every ship plays on and everyone aboard goes with her: this client's player carried (place in her frame kept, turned with her; drawn from before the carry: xo/xOld/yRotO un-carried at PlayerTickEvent END), others placed from the server's riders (lerp of 1 tick from where they stood a tick ago on her); her player's word sent each tick (C2SFleetMove before Minecraft's own move packet); S2CFleetPlace held still until her ship is there; right-click a free station (its wheel/gun or the spot), attack at a gun fires, jump at the helm toggles the anchor; a hint over the hotbar when looking at a station; interactions through her hull cancelled (HullRay) |
 | client/fleet/FleetModel, FleetRenderer, ShotRenderer | GeckoLib GeoModel driven by ShipPose every frame (getTick includes the partial tick so GeckoLib re-lays the bones each frame); GeoObjectRenderer wrapped in an EntityRenderer: Axis.YP 180 - heading, GeckoLib's (0.5, 0.51, 0.5) undone; Minecraft's waterMask planes at the waterline +-0.03 inside her outline (both faces); the shot an iron ball |
-| network/S2CFleet (49), C2SFleetMove (50), C2SFleet (51), S2CFleetPlace (52) | PROTOCOL "39" |
+| network/S2CFleet (49), C2SFleetMove (50), C2SFleet (51), S2CFleetPlace (52) | PROTOCOL "40" (4.9.9) |
 | PieceItems FLEET_* and the HexPiece Fleet tab; PieceEntities VERMILION_WYRM, G8_BREAKWATER, FLEET_SHOT; PieceSounds | registries |
 | build.py fleet_assets() | the pack's geo, clips, atlases (assets/hexpiece/...) and definitions (data/hexpiece/ships/) into the jar (zip SHA-256 pinned) |
 | tools/fleet_view.py + tools/preview/FleetDump.java | THE SHIP PREVIEW: the owner's geo drawn with GeckoLib's exact bake/bone math, bones from the game's own ShipPose, the game's muzzles (red) and stations (cyan). `python3 tools/fleet_view.py OUT.png vermilion_wyrm [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]] --views=port,three,bow,top --zoom=port_2 --sea=1` (the sea a translucent sheet at her waterline) |
@@ -76,8 +77,8 @@ report and fix what they find FIRST, before anything new.
 1. **The owner's test of 4.9.5.** Fix what they report first.
 2. **Mobs finding their way on her decks**: 4.9.6 makes them walk straight at a target aboard; around walls and between decks they
    still don't (a deck-graph path from the definitions' decks and stairs would do it). Idle mobs aboard stand.
-3. **Repairs, and what a wreck leaves** (the old ships' wrecks were liked). Shots (4.9.7) and explosions (4.9.8) damage her; swords
-   and arrows don't.
+3. **What a wreck leaves** (the old ships' wrecks were liked). Shots (4.9.7) and explosions (4.9.8) damage her, planks mend her
+   (4.9.9); swords and arrows don't touch her. Rule for the network: every change of a message's layout bumps PieceNetwork.PROTOCOL.
 4. **Weather**: 4.9.6 stops rain and snow at her weather deck; it still falls through her cabin roofs to deck level, and rain's
    splashes and sounds still use the world's blocks.
 5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)
