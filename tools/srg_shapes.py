@@ -43,11 +43,15 @@ def references(classes):
         out = subprocess.run(["javap", "-v", "-p", f], capture_output=True, text=True, check=True).stdout
         for name, desc in MIXIN_TARGET.findall(out):
             found.add((name, desc))
+        for name in FIELD_TARGET.findall(out):
+            found.add((name, ""))
         for name, desc in MEMBER.findall(out):
             found.add((name, desc))
     return found
 
 
+# a mixin's field named in its annotations (an @Accessor's target): "f_46017_"
+FIELD_TARGET = re.compile(r"= Utf8\s+(f_\d+_)$", re.M)
 # a mixin's target in its annotations: "m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;" or an INVOKE target
 # "Lnet/minecraft/...;m_134129_(D)D"
 MIXIN_TARGET = re.compile(r"= Utf8\s+(?:L[\w/$]+;)?(m_\d+_)(\([^)\s]*\)\S+)")

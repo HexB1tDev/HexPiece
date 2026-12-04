@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.9.7 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 4.9.8 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
@@ -24,7 +24,8 @@ report and fix what they find FIRST, before anything new.
 | (unversioned) | the old ships removed entirely (b1c27e6, build.py check_old_ships); the deck solver and DeckTests (e497de8) | pushed with 4.9.5 |
 | 4.9.5 | the fleet's first playable milestone (section 2) | Build #47323371962, Release #47323371925: GREEN |
 | 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | Build #47324754456, Release #47324754437: GREEN |
-| 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | see the push's runs |
+| 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | Build #47325705972, Release #47325705955: GREEN |
+| 4.9.8 | explosions damage ships (FleetServer.exploded on Forge's ExplosionEvent.Detonate: 10 a block of the explosion's radius at her hull, less with distance up to its radius; her own guns' FleetShot not counted twice); the radius read through mixin/ExplosionAccessor (@Accessor f_46017_; tools/srg_shapes.py now proves accessor field targets too) | see the push's runs |
 
 ## 2. The fleet as built (4.9.5)
 
@@ -75,8 +76,8 @@ report and fix what they find FIRST, before anything new.
 1. **The owner's test of 4.9.5.** Fix what they report first.
 2. **Mobs finding their way on her decks**: 4.9.6 makes them walk straight at a target aboard; around walls and between decks they
    still don't (a deck-graph path from the definitions' decks and stairs would do it). Idle mobs aboard stand.
-3. **Damage beyond ship's guns** (4.9.7 has shots only): explosions (TNT, fruit moves: Forge's ExplosionEvent.Detonate near her hull),
-   repairs, and what a wreck leaves (the old ships' wrecks were liked).
+3. **Repairs, and what a wreck leaves** (the old ships' wrecks were liked). Shots (4.9.7) and explosions (4.9.8) damage her; swords
+   and arrows don't.
 4. **Weather**: 4.9.6 stops rain and snow at her weather deck; it still falls through her cabin roofs to deck level, and rain's
    splashes and sounds still use the world's blocks.
 5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)

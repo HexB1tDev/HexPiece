@@ -14,6 +14,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -32,6 +36,8 @@ public final class FleetServer {
     static final String SAVED = "hexpiece_fleet";
     /** How far from the station a player may take it (blocks, her feet to its point: she may click the gun from beyond it). */
     static final double STATION_REACH = 6.0;
+    /** An explosion's hit on a hull, a block of its radius (TNT, radius 4, hits as a gun's shot). */
+    static final double EXPLOSION_DAMAGE = 10.0;
     /** How far from where the server has her a player may say she came aboard (blocks). */
     static final double BOARD_REACH = 6.0;
 
@@ -328,6 +334,46 @@ public final class FleetServer {
         Entity mob = event.getEntity();
         if (mob != null && Decks.inHull(mob.m_9236_(), event.getX(), event.getY() + 0.1, event.getZ())) {
             event.setSpawnCancelled(true);
+        }
+    }
+
+    /**
+     * An explosion near a ship's hull (TNT, a creeper, a fruit's move) hits her by its size, the nearer the harder: at her hull, ten a
+     * block of its radius (TNT 40, as a gun's shot). Her own guns' shots are not counted twice (FleetShot hits her itself).
+     */
+    @SubscribeEvent
+    public static void exploded(ExplosionEvent.Detonate event) {
+        Level level = event.getLevel();
+        if (level.f_46443_ || Decks.ships(level).isEmpty()) {
+            return;
+        }
+        Explosion explosion = event.getExplosion();
+        Entity source = explosion.getExploder();
+        if (source instanceof FleetShot) {
+            return;
+        }
+        float radius = ((com.hexhaki.piece.mixin.ExplosionAccessor) (Object) explosion).hexpiece$radius();
+        if (!(radius > 0.0F)) {
+            return;
+        }
+        Vec3 at = explosion.getPosition();
+        double[] l = new double[3];
+        for (FleetShip ship : new ArrayList<>(Decks.ships(level))) {
+            if (!ship.solid()) {
+                continue;
+            }
+            ship.frame.toLocal(at.f_82479_, at.f_82480_, at.f_82481_, l);
+            double near = -1.0;
+            for (int i = 0; i <= 4; i++) {
+                double margin = radius * i / 4.0;
+                if (ship.type.inside(l[0], l[1], l[2], margin) && l[1] <= ship.type.deckY + ShipType.BAND_ABOVE + margin) {
+                    near = margin;
+                    break;
+                }
+            }
+            if (near >= 0.0) {
+                ship.damage((float) (EXPLOSION_DAMAGE * radius * (1.0 - near / (radius + 1.0))), source);
+            }
         }
     }
 

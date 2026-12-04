@@ -4,4 +4,5 @@ package net.minecraft.world.level;
 /** 4.4.3: an explosion (its place, Forge's getPosition): a ship's blocks near it broken (ship/ShipDamage). */
 public class Explosion {
     /** Forge's */ public net.minecraft.world.phys.Vec3 getPosition() { throw new UnsupportedOperationException(); }
+    /** Forge's getExploder (4.9.8): the entity that set it off, or null */ public net.minecraft.world.entity.Entity getExploder() { throw new UnsupportedOperationException(); }
 }
