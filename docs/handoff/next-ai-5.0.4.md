@@ -110,7 +110,15 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
    list_triggers first so there is never a duplicate, then keep working.
 1. **The owner's test of 5.0.4** (the hammer, fitting, trading up, the topsail, the chests, walking on the four new hulls). Fix what
    they report first.
-2. **5.0.5: the rest of the customization in the hammer's menu** (the owner: "painting the ship like different colors, the changing
+2. **5.0.5 IS HALF BUILT, PARKED in docs/handoff/look-wip-5.0.5.patch** (`git apply` it first; it does not compile yet: the view's
+   at()/click()/drag/typed/key and the Paint/Flag drawing are still to write, `pickGroup` is missing). Done in it: fleet/ShipLook (paint
+   groups recoloured by brightness ratio, the 32x16 flag over the ensign with cloth shading, palette, fill/brush/mirror, HSV/hex,
+   validation, name cleaning), ShipType.PaintGroup + build.py paint_groups (from each hull's own swatch use), FleetShip paint/flag/name
+   (saved in her outfit tag, preview fields), C2SShipLook (54, PROTOCOL 43), ShipyardServer.look + carried through a trade-up,
+   client/fleet/ShipTextures (her own DynamicTexture, throttled, released), FleetModel uses it, ShipyardView state/frame (Paint and Flag
+   docked left so her ship shows beside the menu)/five tabs/fill with her look. Then the screen (typing, dragging, Apply/Revert,
+   preview fields set while open), UiPreview renders, tests (ShipLook), notes.
+   **5.0.5: the rest of the customization in the hammer's menu** (the owner: "painting the ship like different colors, the changing
    the flag, like being able to draw the flag yourself, ... the front of the ship, the design ... The entire ship should be entirely
    customizable"; the prompt's "Customization" paragraphs): a paint tab with a full RGB/HSV picker and hex entry for hull, trim,
    sails and flag (a per-ship dynamic texture recoloured through masks built from the atlas regions, so grain and shading survive:

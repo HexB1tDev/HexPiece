@@ -1,0 +1,994 @@
+diff --git a/build.py b/build.py
+index 4915cda..e974b65 100644
+--- a/build.py
++++ b/build.py
+@@ -558,7 +558,8 @@ def fleet_assets():
+                 "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 480),
+                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
+                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
+-                "outfit_bones": outfit_bones, "option_bones": option_bones})
++                "outfit_bones": outfit_bones, "option_bones": option_bones,
++                "paint_groups": paint_groups(json.loads(merged))})
+             if place["upgrade_to"]:
+                 definition["upgrade_to"] = place["upgrade_to"]
+             out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
+@@ -573,6 +574,54 @@ def fleet_assets():
+ 
+ RAIL_BONES = ("railings", "hull_bulwarks")
+ 
++# 5.0.5: the pack's material swatches (its customization README: 64-pixel cells, rows 0-2) and what a captain may paint of them
++PAINT_MATERIALS = (("oak", "dark planking", "ebony", "decking", "gold", "rope", "steel", "iron"),
++                   ("crimson", "cream", "navy", "armor plate", "glass", None, "linen", "bone"),
++                   ("jade", "blue", "charcoal", "parchment", None, "mahogany", "lacquer roof", "ivory"))
++PAINT_WHERE = {"hull_bulwarks": "bulwarks", "main_deck": "deck", "lower_decks": "below decks", "armor_plating": "armour",
++               "hull_livery": "livery", "quarter_awning": "awning", "transom_gallery": "stern", "stern_gallery": "stern",
++               "hardpoint_shoes": "gun mounts", "running_tackle": "rigging", "captain_quarters": "cabin", "command_bridge": "bridge",
++               "foredeck_windlass": "windlass", "signals_and_rescue": "signals", "cockpit_joinery": "cockpit"}
++
++
++def paint_groups(geo):
++    """5.0.5: the parts of a ship one can paint (fleet/ShipLook), from her model: each material swatch her own bones use enough (glass
++    and lights left alone), most used first, at most ten, named by the material and where on her it is mostly; then her sails' tiles
++    (the README: rows 4-7 of the atlas, heraldic and plain canvas), if her sails use them."""
++    uses, where, sails = {}, {}, False
++    for bone in geo["minecraft:geometry"][0]["bones"]:
++        name = bone["name"]
++        if name.startswith(("option__", "outfit__")):
++            continue  # (her fittings use the same swatches: they are painted with her)
++        owner = name
++        if any(k in name for k in ("gun", "barrel", "turret", "carriage", "cannon")) or name.startswith(("port_", "starboard_", "chaser")):
++            owner = "guns"
++        for cube in bone.get("cubes", []):
++            for face in (cube.get("uv") or {}).values() if isinstance(cube.get("uv"), dict) else ():
++                x, y = face["uv"]
++                w, h = face["uv_size"]
++                x0, y0 = min(x, x + w), min(y, y + h)
++                col, row = int(x0 // 64), int(y0 // 64)
++                if y0 >= 256:
++                    sails = True
++                elif row < 3 and col < 8 and PAINT_MATERIALS[row][col]:
++                    key = (col, row)
++                    uses[key] = uses.get(key, 0) + 1
++                    where.setdefault(key, {})
++                    where[key][owner] = where[key].get(owner, 0) + 1
++    groups = []
++    for (col, row), n in sorted(uses.items(), key=lambda e: (-e[1], e[0][1], e[0][0])):
++        if n < 24 or len(groups) >= 10:
++            continue
++        top = max(where[(col, row)].items(), key=lambda e: (e[1], e[0]))[0]
++        top = PAINT_WHERE.get(top, top.replace("_", " ").rstrip("0123456789 "))
++        material = PAINT_MATERIALS[row][col]
++        groups.append({"id": material.replace(" ", "_"), "name": material.capitalize(), "where": top,
++                       "rects": [[col * 64, row * 64, col * 64 + 64, row * 64 + 64]]})
++    if sails:
++        groups.append({"id": "sails", "name": "Sails", "where": "canvas", "rects": [[0, 256, 512, 512]]})
++    return groups
++
+ 
+ def rail_solids(geo, solids):
+     """5.0.4: collision for a hull's rails from her model: every cube of her rail bones (RAIL_BONES and the bones under them) that
+diff --git a/src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java b/src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java
+index a30fb0a..4264e37 100644
+--- a/src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java
++++ b/src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java
+@@ -102,6 +102,7 @@ public final class FleetClient {
+         if (level == null) {
+             PLACED.clear();
+             SailingSound.clear();
++            ShipTextures.sweep(id -> false); // 5.0.5: every painted ship's texture let go
+             pending = null;
+             told = -1;
+             return;
+@@ -122,6 +123,9 @@ public final class FleetClient {
+         if (!mc.m_91104_()) {
+             SailingSound.tick(ships); // 5.0.2: her way through the sea, swelling in as she gathers way
+         }
++        if (level.m_46467_() % 100 == 0) {
++            ShipTextures.sweep(id -> level.m_6815_(id) instanceof FleetShip s && s.m_6084_()); // 5.0.5: a gone ship's paint let go
++        }
+         LocalPlayer p = mc.f_91074_;
+         carriedTurn = 0.0F;
+         if (p != null) {
+diff --git a/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java b/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
+index 89f9fc0..9d0a15e 100644
+--- a/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
++++ b/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
+@@ -50,7 +50,8 @@ public class FleetModel extends GeoModel<FleetShip> {
+ 
+     @Override
+     public ResourceLocation getTextureResource(FleetShip ship) {
+-        return this.texture;
++        // 5.0.5: her own paint and flag (or the menu's trial of them) on her own texture; the pack's atlas while she looks as built
++        return ShipTextures.of(ship, this.texture);
+     }
+ 
+     @Override
+diff --git a/src/main/java/com/hexhaki/piece/client/fleet/ShipTextures.java b/src/main/java/com/hexhaki/piece/client/fleet/ShipTextures.java
+new file mode 100644
+index 0000000..21c70f0
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/fleet/ShipTextures.java
+@@ -0,0 +1,129 @@
++package com.hexhaki.piece.client.fleet;
++
++import com.hexhaki.piece.HexPiece;
++import com.hexhaki.piece.fleet.FleetShip;
++import com.hexhaki.piece.fleet.ShipLook;
++import com.mojang.blaze3d.platform.NativeImage;
++import java.io.InputStream;
++import java.util.HashMap;
++import java.util.Map;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.texture.DynamicTexture;
++import net.minecraft.resources.ResourceLocation;
++
++/**
++ * 5.0.5: each painted ship's own texture (fleet/ShipLook: her atlas with her paint and her flag): made on the render thread when her
++ * look changes (her atlas's few painted swatches and her ensign; a few milliseconds), at most every {@link #EVERY_MS} while the hammer's
++ * menu tries colours on her, registered as a texture of its own and released when replaced or when she is gone. A ship as built draws
++ * the pack's atlas.
++ */
++public final class ShipTextures {
++    /** The quickest a ship's texture is remade while her look keeps changing (a colour being dragged). */
++    static final long EVERY_MS = 60;
++
++    private record Made(ResourceLocation location, String key, long at) {
++    }
++
++    private static final Map<Integer, Made> MADE = new HashMap<>();
++    private static final Map<String, int[]> BASE = new HashMap<>();
++    private static final Map<String, int[]> SIZE = new HashMap<>();
++    private static int serial;
++
++    private ShipTextures() {
++    }
++
++    /** Her texture: her own painted one, or {@code plain} (the pack's atlas) when she looks as built or it cannot be made. */
++    public static ResourceLocation of(FleetShip ship, ResourceLocation plain) {
++        int[] paint = ship.drawnPaint();
++        byte[] flag = ship.drawnFlag();
++        Made made = MADE.get(ship.m_19879_());
++        if (ShipLook.plain(paint, flag)) {
++            if (made != null) {
++                release(ship.m_19879_());
++            }
++            return plain;
++        }
++        String key = ship.type.id + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag);
++        long now = System.currentTimeMillis();
++        if (made != null && (made.key.equals(key) || now - made.at < EVERY_MS)) {
++            return made.location;
++        }
++        int[] base = base(ship.type.id);
++        if (base == null) {
++            return made != null ? made.location : plain;
++        }
++        int[] wh = SIZE.get(ship.type.id);
++        int[] argb = ShipLook.apply(base, wh[0], wh[1], ship.type.bare.paintGroups, paint, flag);
++        NativeImage image = new NativeImage(wh[0], wh[1], false);
++        for (int y = 0; y < wh[1]; y++) {
++            for (int x = 0; x < wh[0]; x++) {
++                image.m_84988_(x, y, swap(argb[y * wh[0] + x]));
++            }
++        }
++        ResourceLocation location = ResourceLocation.m_214293_("hexpiece", "ship_paint/" + ship.m_19879_() + "_" + (serial++));
++        Minecraft.m_91087_().m_91097_().m_118495_(location, new DynamicTexture(image));
++        if (made != null) {
++            Minecraft.m_91087_().m_91097_().m_118513_(made.location);
++        }
++        MADE.put(ship.m_19879_(), new Made(location, key, now));
++        return location;
++    }
++
++    /** Her texture let go (she is gone, or plain again). */
++    public static void release(int shipId) {
++        Made made = MADE.remove(shipId);
++        if (made != null) {
++            Minecraft.m_91087_().m_91097_().m_118513_(made.location);
++        }
++    }
++
++    /** Every ship's painted texture let go whose ship is no longer in the level (called now and then by FleetClient). */
++    public static void sweep(java.util.function.IntPredicate alive) {
++        for (Integer id : new java.util.ArrayList<>(MADE.keySet())) {
++            if (!alive.test(id)) {
++                release(id);
++            }
++        }
++    }
++
++    /** The pack's atlas of {@code type} as ARGB (read once from the jar), or null if it cannot be read. */
++    public static int[] base(String type) {
++        if (BASE.containsKey(type)) {
++            return BASE.get(type);
++        }
++        int[] argb = null;
++        try (InputStream in = ShipTextures.class.getResourceAsStream("/assets/hexpiece/textures/entity/ship/" + type + ".png")) {
++            if (in != null) {
++                NativeImage image = NativeImage.m_85058_(in);
++                try {
++                    int w = image.m_84982_();
++                    int h = image.m_85084_();
++                    argb = new int[w * h];
++                    for (int y = 0; y < h; y++) {
++                        for (int x = 0; x < w; x++) {
++                            argb[y * w + x] = swap(image.m_84985_(x, y));
++                        }
++                    }
++                    SIZE.put(type, new int[] {w, h});
++                } finally {
++                    image.close();
++                }
++            }
++        } catch (Exception | LinkageError e) {
++            HexPiece.LOGGER.error("HexPiece: the ship {}'s atlas could not be read for her paint", type, e);
++            argb = null;
++        }
++        BASE.put(type, argb);
++        return argb;
++    }
++
++    /** Her atlas's width and height (after {@link #base}). */
++    public static int[] size(String type) {
++        return SIZE.get(type);
++    }
++
++    /** NativeImage's ABGR to ARGB and back. */
++    static int swap(int c) {
++        return c & 0xFF00FF00 | c >> 16 & 0xFF | (c & 0xFF) << 16;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+index eab94c8..b403ec2 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+@@ -79,6 +79,16 @@ public class FleetShip extends Entity implements GeoAnimatable {
+     public final java.util.Set<String> installed = new java.util.TreeSet<>();
+     public final java.util.Map<String, String> options = new java.util.TreeMap<>();
+     public java.util.UUID owner;
++    /**
++     * 5.0.5: her look (fleet/ShipLook): her paint (a colour for each paint group of her type, ShipLook.ORIGINAL for her own), her flag
++     * (32 x 16 cells) and her name ("": her hull's). Saved and synced with her outfit.
++     */
++    public int[] paint = new int[0];
++    public byte[] flag = ShipLook.blankFlag();
++    public String name = "";
++    /** On the client: the look the hammer's menu is trying on her while it is open (null: her own). */
++    public int[] previewPaint;
++    public byte[] previewFlag;
+     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
+         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
+     private CompoundTag outfitShown;
+@@ -144,6 +154,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
+         this.gunArrays(null);
+         this.f_19811_ = true; // noCulling: she is far bigger than her box
+         this.maxHealth = this.type.hullStrength;
++        this.paint = ShipLook.originalPaint(this.type);
+         this.health = this.maxHealth;
+     }
+ 
+@@ -238,9 +249,45 @@ public class FleetShip extends Entity implements GeoAnimatable {
+         }
+         tag.m_128359_("options", chosen.toString());
+         tag.m_128359_("owner", this.owner == null ? "" : this.owner.toString());
++        tag.m_128385_("paint", this.paint);
++        tag.m_128385_("flag", packFlag(this.flag));
++        tag.m_128359_("name", this.name);
+         return tag;
+     }
+ 
++    /** Her flag's cells (0..16) four to an int, for her tag. */
++    static int[] packFlag(byte[] flag) {
++        int[] out = new int[(flag.length + 3) / 4];
++        for (int i = 0; i < flag.length; i++) {
++            out[i / 4] |= (flag[i] & 0xFF) << (8 * (i % 4));
++        }
++        return out;
++    }
++
++    static byte[] unpackFlag(int[] packed) {
++        byte[] flag = ShipLook.blankFlag();
++        if (packed.length * 4 >= flag.length) {
++            for (int i = 0; i < flag.length; i++) {
++                flag[i] = (byte) (packed[i / 4] >> (8 * (i % 4)));
++            }
++        }
++        return flag;
++    }
++
++    /** Her name as shown: the one her captain gave her, or her hull's. */
++    public String shownName() {
++        return this.name.isEmpty() ? this.type.bare.name : this.name;
++    }
++
++    /** Her paint and flag as drawn now: the menu's trial on the client while it is open, else her own. */
++    public int[] drawnPaint() {
++        return this.previewPaint != null ? this.previewPaint : this.paint;
++    }
++
++    public byte[] drawnFlag() {
++        return this.previewFlag != null ? this.previewFlag : this.flag;
++    }
++
+     /** 5.0.4: her outfit from {@link #outfitTag} (unknown slots, rigs and choices left out): her type fitted to it. */
+     public void outfit(CompoundTag tag) {
+         String rigId = tag.m_128461_("rig");
+@@ -263,6 +310,13 @@ public class FleetShip extends Entity implements GeoAnimatable {
+                 }
+             }
+         }
++        // 5.0.5: her look, what is not well formed for her type left as built
++        int[] paint = tag.m_128441_("paint") ? tag.m_128465_("paint") : new int[0];
++        byte[] flag = tag.m_128441_("flag") ? unpackFlag(tag.m_128465_("flag")) : ShipLook.blankFlag();
++        ShipType bare = this.type.bare;
++        this.paint = paint.length == bare.paintGroups.size() && ShipLook.valid(bare, paint, ShipLook.blankFlag()) ? paint : ShipLook.originalPaint(bare);
++        this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
++        this.name = ShipLook.cleanName(tag.m_128461_("name"));
+         String who = tag.m_128461_("owner");
+         try {
+             this.owner = who.isEmpty() ? null : java.util.UUID.fromString(who);
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipLook.java b/src/main/java/com/hexhaki/piece/fleet/ShipLook.java
+new file mode 100644
+index 0000000..44052dd
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipLook.java
+@@ -0,0 +1,321 @@
++package com.hexhaki.piece.fleet;
++
++import java.util.List;
++
++/**
++ * 5.0.5 (the owner: "painting the ship like different colors, the changing the flag, like being able to draw the flag yourself ... The
++ * entire ship should be entirely customizable"; the pack's prompt: any 24-bit colour for her parts, a pixel banner drawn from scratch,
++ * the cloth's shading and the wood's grain kept): how a ship looks beyond her model (pure: the game paints her texture with it,
++ * client/fleet/ShipTextures; the hammer's menu edits it, ui/ShipyardView; the server checks it, server/ShipyardServer; FleetTests).
++ *
++ * <p>Her atlas (the pack's README: 512 x 512, its materials in 64-pixel swatches, the sails' two 256 tiles below them, the ensign at
++ * (0,192)-(96,240)) is repainted region by region: each of her {@link ShipType.PaintGroup}s (one material swatch, or her sails' tiles)
++ * takes its new colour times each pixel's brightness over the region's mean, so the grain, seams, folds and shading of the original stay
++ * (and its alpha). Her flag is a 32 x 16 canvas over the ensign (each cell 3 x 3 of its pixels): 0 the cloth as it was, 1..16 one of
++ * the {@link #PALETTE}'s colours, shaded by the cloth under it.
++ */
++public final class ShipLook {
++    /** The flag canvas: 32 x 16 cells over the ensign's 96 x 48 pixels at (0, 192) of her atlas. */
++    public static final int FLAG_W = 32;
++    public static final int FLAG_H = 16;
++    public static final int FLAG_X = 0;
++    public static final int FLAG_Y = 192;
++    public static final int FLAG_CELL = 3;
++    /** A name's most characters. */
++    public static final int NAME_MAX = 24;
++    /** A paint not set: her own colour. */
++    public static final int ORIGINAL = -1;
++
++    /** The flag's colours (Minecraft's sixteen dyes; a cell's value 1..16), 0xRRGGBB. */
++    public static final int[] PALETTE = {
++        0xF9FFFE, 0x9D9D97, 0x474F52, 0x1D1D21, 0x835432, 0xB02E26, 0xF9801D, 0xFED83D,
++        0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA, 0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA,
++    };
++    public static final String[] PALETTE_NAMES = {
++        "White", "Light grey", "Grey", "Black", "Brown", "Red", "Orange", "Yellow",
++        "Lime", "Green", "Cyan", "Light blue", "Blue", "Purple", "Magenta", "Pink",
++    };
++
++    private ShipLook() {
++    }
++
++    /** A fresh flag canvas (all cloth). */
++    public static byte[] blankFlag() {
++        return new byte[FLAG_W * FLAG_H];
++    }
++
++    /** Fresh paint for {@code type}: every group her own colour. */
++    public static int[] originalPaint(ShipType type) {
++        int[] p = new int[type.paintGroups.size()];
++        java.util.Arrays.fill(p, ORIGINAL);
++        return p;
++    }
++
++    /** Whether {@code paint} and {@code flag} are well formed for {@code type} (the server's check of what a client sends). */
++    public static boolean valid(ShipType type, int[] paint, byte[] flag) {
++        if (paint == null || paint.length != type.paintGroups.size() || flag == null || flag.length != FLAG_W * FLAG_H) {
++            return false;
++        }
++        for (int p : paint) {
++            if (p != ORIGINAL && (p < 0 || p > 0xFFFFFF)) {
++                return false;
++            }
++        }
++        for (byte b : flag) {
++            if (b < 0 || b > PALETTE.length) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /** A name as a captain may give it: printable characters only (no formatting codes), trimmed, at most {@link #NAME_MAX}. */
++    public static String cleanName(String name) {
++        if (name == null) {
++            return "";
++        }
++        StringBuilder out = new StringBuilder();
++        for (int i = 0; i < name.length() && out.length() < NAME_MAX; i++) {
++            char c = name.charAt(i);
++            if (c >= ' ' && c != '§' && c != 127 && !Character.isISOControl(c) && !Character.isSurrogate(c)) {
++                out.append(c);
++            }
++        }
++        return out.toString().strip().replaceAll("\\s{2,}", " ");
++    }
++
++    /** Whether she looks as built (no paint, a blank flag). */
++    public static boolean plain(int[] paint, byte[] flag) {
++        if (paint != null) {
++            for (int p : paint) {
++                if (p != ORIGINAL) {
++                    return false;
++                }
++            }
++        }
++        if (flag != null) {
++            for (byte b : flag) {
++                if (b != 0) {
++                    return false;
++                }
++            }
++        }
++        return true;
++    }
++
++    /** A pixel's brightness (0..255), ARGB. */
++    static double luma(int argb) {
++        return 0.299 * (argb >> 16 & 0xFF) + 0.587 * (argb >> 8 & 0xFF) + 0.114 * (argb & 0xFF);
++    }
++
++    /** The mean colour (0xRRGGBB) of the opaque pixels of {@code rects} in {@code base} (w wide): a group's colour as built. */
++    public static int meanColour(int[] base, int w, int h, List<int[]> rects) {
++        long r = 0;
++        long g = 0;
++        long b = 0;
++        long n = 0;
++        for (int[] q : rects) {
++            for (int y = Math.max(0, q[1]); y < Math.min(h, q[3]); y++) {
++                for (int x = Math.max(0, q[0]); x < Math.min(w, q[2]); x++) {
++                    int c = base[y * w + x];
++                    if ((c >>> 24) > 8) {
++                        r += c >> 16 & 0xFF;
++                        g += c >> 8 & 0xFF;
++                        b += c & 0xFF;
++                        n++;
++                    }
++                }
++            }
++        }
++        return n == 0 ? 0x808080 : (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
++    }
++
++    /** {@code rgb} carried by the brightness ratio {@code k} (the original pixel's over its region's mean), alpha {@code a}. */
++    static int shade(int rgb, double k, int a) {
++        int r = (int) Math.round(Math.min(255.0, (rgb >> 16 & 0xFF) * k));
++        int g = (int) Math.round(Math.min(255.0, (rgb >> 8 & 0xFF) * k));
++        int b = (int) Math.round(Math.min(255.0, (rgb & 0xFF) * k));
++        return a << 24 | r << 16 | g << 8 | b;
++    }
++
++    /**
++     * Her atlas painted: {@code base} (ARGB, w x h) with each group of {@code groups} whose {@code paint} is set recoloured, then her
++     * flag's cells drawn over the ensign. A new array; {@code base} is left as it was.
++     */
++    public static int[] apply(int[] base, int w, int h, List<ShipType.PaintGroup> groups, int[] paint, byte[] flag) {
++        int[] out = base.clone();
++        for (int i = 0; i < groups.size() && paint != null && i < paint.length; i++) {
++            if (paint[i] == ORIGINAL) {
++                continue;
++            }
++            List<int[]> rects = groups.get(i).rects();
++            double mean = luma(0xFF000000 | meanColour(base, w, h, rects));
++            if (mean < 1.0) {
++                mean = 1.0;
++            }
++            for (int[] q : rects) {
++                for (int y = Math.max(0, q[1]); y < Math.min(h, q[3]); y++) {
++                    for (int x = Math.max(0, q[0]); x < Math.min(w, q[2]); x++) {
++                        int c = base[y * w + x];
++                        out[y * w + x] = shade(paint[i], luma(c) / mean, c >>> 24);
++                    }
++                }
++            }
++        }
++        if (flag != null && flag.length == FLAG_W * FLAG_H && w >= FLAG_X + FLAG_W * FLAG_CELL && h >= FLAG_Y + FLAG_H * FLAG_CELL) {
++            double mean = luma(0xFF000000 | meanColour(base, w, h, List.of(flagRect())));
++            if (mean < 1.0) {
++                mean = 1.0;
++            }
++            for (int cy = 0; cy < FLAG_H; cy++) {
++                for (int cx = 0; cx < FLAG_W; cx++) {
++                    int v = flag[cy * FLAG_W + cx];
++                    if (v <= 0 || v > PALETTE.length) {
++                        continue;
++                    }
++                    for (int dy = 0; dy < FLAG_CELL; dy++) {
++                        for (int dx = 0; dx < FLAG_CELL; dx++) {
++                            int x = FLAG_X + cx * FLAG_CELL + dx;
++                            int y = FLAG_Y + cy * FLAG_CELL + dy;
++                            int c = base[y * w + x];
++                            // the cloth's folds kept, gently (a flag's colour reads true): halfway between flat and the cloth's shading
++                            double k = 0.5 + 0.5 * luma(c) / mean;
++                            out[y * w + x] = shade(PALETTE[v - 1], k, (c >>> 24) == 0 ? 0 : 255);
++                        }
++                    }
++                }
++            }
++        }
++        return out;
++    }
++
++    /** The ensign's pixels in her atlas: (x0, y0, x1, y1). */
++    public static int[] flagRect() {
++        return new int[] {FLAG_X, FLAG_Y, FLAG_X + FLAG_W * FLAG_CELL, FLAG_Y + FLAG_H * FLAG_CELL};
++    }
++
++    /** Each flag cell's cloth shading (its pixels' brightness over the ensign's mean), for drawing the canvas as the cloth will show it. */
++    public static double[] clothShade(int[] base, int w, int h) {
++        double[] k = new double[FLAG_W * FLAG_H];
++        if (w < FLAG_X + FLAG_W * FLAG_CELL || h < FLAG_Y + FLAG_H * FLAG_CELL) {
++            java.util.Arrays.fill(k, 1.0);
++            return k;
++        }
++        double mean = Math.max(1.0, luma(0xFF000000 | meanColour(base, w, h, List.of(flagRect()))));
++        for (int cy = 0; cy < FLAG_H; cy++) {
++            for (int cx = 0; cx < FLAG_W; cx++) {
++                double sum = 0;
++                for (int dy = 0; dy < FLAG_CELL; dy++) {
++                    for (int dx = 0; dx < FLAG_CELL; dx++) {
++                        sum += luma(base[(FLAG_Y + cy * FLAG_CELL + dy) * w + FLAG_X + cx * FLAG_CELL + dx]);
++                    }
++                }
++                k[cy * FLAG_W + cx] = 0.5 + 0.5 * sum / (FLAG_CELL * FLAG_CELL) / mean;
++            }
++        }
++        return k;
++    }
++
++    /** The flag's colour as the canvas cell's own (0xRRGGBB), or -1 for the cloth. */
++    public static int cellColour(byte v) {
++        return v <= 0 || v > PALETTE.length ? -1 : PALETTE[v - 1];
++    }
++
++    /** A flood fill of the canvas from (x, y) with {@code value} (4-connected, the cells of the starting value). */
++    public static void fill(byte[] flag, int x, int y, byte value) {
++        if (x < 0 || y < 0 || x >= FLAG_W || y >= FLAG_H) {
++            return;
++        }
++        byte from = flag[y * FLAG_W + x];
++        if (from == value) {
++            return;
++        }
++        int[] stack = new int[FLAG_W * FLAG_H];
++        int top = 0;
++        stack[top++] = y * FLAG_W + x;
++        flag[y * FLAG_W + x] = value;
++        while (top > 0) {
++            int at = stack[--top];
++            int ax = at % FLAG_W;
++            int ay = at / FLAG_W;
++            int[][] next = {{ax - 1, ay}, {ax + 1, ay}, {ax, ay - 1}, {ax, ay + 1}};
++            for (int[] n : next) {
++                if (n[0] >= 0 && n[1] >= 0 && n[0] < FLAG_W && n[1] < FLAG_H && flag[n[1] * FLAG_W + n[0]] == from) {
++                    flag[n[1] * FLAG_W + n[0]] = value;
++                    stack[top++] = n[1] * FLAG_W + n[0];
++                }
++            }
++        }
++    }
++
++    /** A brush stroke at (x, y): {@code size} 1 or 2 cells square, mirrored left-right if {@code mirror}. */
++    public static void brush(byte[] flag, int x, int y, int size, boolean mirror, byte value) {
++        for (int dy = 0; dy < size; dy++) {
++            for (int dx = 0; dx < size; dx++) {
++                set(flag, x + dx, y + dy, value);
++                if (mirror) {
++                    set(flag, FLAG_W - 1 - (x + dx), y + dy, value);
++                }
++            }
++        }
++    }
++
++    static void set(byte[] flag, int x, int y, byte value) {
++        if (x >= 0 && y >= 0 && x < FLAG_W && y < FLAG_H) {
++            flag[y * FLAG_W + x] = value;
++        }
++    }
++
++    /** HSV (h 0..360, s and v 0..1) to 0xRRGGBB. */
++    public static int hsv(double h, double s, double v) {
++        h = ((h % 360) + 360) % 360;
++        double c = v * s;
++        double x = c * (1 - Math.abs((h / 60.0) % 2 - 1));
++        double m = v - c;
++        double[] rgb = h < 60 ? new double[] {c, x, 0} : h < 120 ? new double[] {x, c, 0} : h < 180 ? new double[] {0, c, x}
++            : h < 240 ? new double[] {0, x, c} : h < 300 ? new double[] {x, 0, c} : new double[] {c, 0, x};
++        int r = (int) Math.round((rgb[0] + m) * 255);
++        int g = (int) Math.round((rgb[1] + m) * 255);
++        int b = (int) Math.round((rgb[2] + m) * 255);
++        return r << 16 | g << 8 | b;
++    }
++
++    /** 0xRRGGBB to HSV ({h 0..360, s, v}). */
++    public static double[] toHsv(int rgb) {
++        double r = (rgb >> 16 & 0xFF) / 255.0;
++        double g = (rgb >> 8 & 0xFF) / 255.0;
++        double b = (rgb & 0xFF) / 255.0;
++        double max = Math.max(r, Math.max(g, b));
++        double min = Math.min(r, Math.min(g, b));
++        double d = max - min;
++        double h = d == 0 ? 0 : max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
++        return new double[] {(h + 360) % 360, max == 0 ? 0 : d / max, max};
++    }
++
++    /** "#RRGGBB" for 0xRRGGBB. */
++    public static String hex(int rgb) {
++        return String.format(java.util.Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
++    }
++
++    /** 0xRRGGBB from "#RRGGBB" or "RRGGBB" (3-digit "#RGB" too), or -1 if it is not one. */
++    public static int parseHex(String s) {
++        if (s == null) {
++            return -1;
++        }
++        String t = s.strip();
++        if (t.startsWith("#")) {
++            t = t.substring(1);
++        }
++        if (t.length() == 3) {
++            t = "" + t.charAt(0) + t.charAt(0) + t.charAt(1) + t.charAt(1) + t.charAt(2) + t.charAt(2);
++        }
++        if (t.length() != 6) {
++            return -1;
++        }
++        try {
++            return Integer.parseInt(t, 16);
++        } catch (NumberFormatException e) {
++            return -1;
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipType.java b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+index 861a9f7..b941308 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipType.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+@@ -38,6 +38,13 @@ public final class ShipType {
+     public record Slot(String socket, String kind, double[] anchor, List<String> items, List<Prism> solids, List<String> bones) {
+     }
+ 
++    /**
++     * 5.0.5: a part of her one can paint: its id (the pack's material, or "sails"), its words ("Mahogany", where on her it is mostly:
++     * "hull") and its atlas rectangles (x0, y0, x1, y1 pixels).
++     */
++    public record PaintGroup(String id, String name, String where, List<int[]> rects) {
++    }
++
+     /** 5.0.4: a rig she may carry (the shipyard catalog's: the working rig and, for the starters, the topsail): its model and clips. */
+     public record Rig(String id, String geo, String animation, int price, double[] factors) {
+     }
+@@ -68,6 +75,8 @@ public final class ShipType {
+     public final List<Slot> slots = new java.util.ArrayList<>();
+     public final List<Rig> rigs = new java.util.ArrayList<>();
+     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
++    /** 5.0.5: the parts of her atlas a captain can paint (fleet/ShipLook), as the build found them on her model. */
++    public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
+     /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
+     public java.util.Set<String> installed = java.util.Set.of();
+     public ShipType bare = this;
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+index 0fa1d76..272f013 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+@@ -328,6 +328,21 @@ public final class ShipTypes {
+             t.rigs.add(new ShipType.Rig("working", "hexpiece:geo/" + id + ".geo.json", "hexpiece:animations/" + id + ".animation.json", 0,
+                 new double[] {1, 1, 1, 0}));
+         }
++        if (root.get("paint_groups") instanceof List<?> groups) {
++            for (Object o : groups) {
++                Map<String, Object> m = obj(o, id + ".paint_group");
++                List<int[]> rects = new ArrayList<>();
++                for (Object r : list(m.get("rects"), id + " paint rects")) {
++                    List<?> q = list(r, id + " paint rect");
++                    if (q.size() != 4) {
++                        throw new IllegalArgumentException(id + ": a paint rectangle is not four numbers");
++                    }
++                    rects.add(new int[] {(int) num(q.get(0), "x0"), (int) num(q.get(1), "y0"), (int) num(q.get(2), "x1"), (int) num(q.get(3), "y1")});
++                }
++                t.paintGroups.add(new ShipType.PaintGroup(str(m.get("id"), "paint id"), str(m.get("name"), "paint name"),
++                    m.get("where") instanceof String w ? w : "", List.copyOf(rects)));
++            }
++        }
+         if (root.get("option_bones") instanceof Map<?, ?> ob) {
+             for (Map.Entry<String, Object> e : obj(ob, id + ".option_bones").entrySet()) {
+                 Map<String, List<String>> choices = new LinkedHashMap<>();
+@@ -398,6 +413,7 @@ public final class ShipTypes {
+         t.slots.addAll(bare.slots);
+         t.rigs.addAll(bare.rigs);
+         t.optionBones.putAll(bare.optionBones);
++        t.paintGroups.addAll(bare.paintGroups);
+         t.pivots.putAll(bare.pivots);
+         t.parents.putAll(bare.parents);
+         t.installed = java.util.Set.copyOf(sockets);
+diff --git a/src/main/java/com/hexhaki/piece/network/C2SShipLook.java b/src/main/java/com/hexhaki/piece/network/C2SShipLook.java
+new file mode 100644
+index 0000000..f876222
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/C2SShipLook.java
+@@ -0,0 +1,59 @@
++package com.hexhaki.piece.network;
++
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraftforge.network.NetworkEvent;
++
++/**
++ * 5.0.5: the hammer's menu's Apply (client/fleet/ShipyardScreen -> server/ShipyardServer.look): ship {@code ship}'s whole new look (her
++ * paint, one colour or ShipLook.ORIGINAL a paint group of hers; her flag's 32 x 16 cells; her name). Bounded on the wire (at most 32
++ * paints, exactly the flag's cells, a name of at most ShipLook.NAME_MAX characters); the server checks it all again against her type.
++ */
++public record C2SShipLook(int ship, int[] paint, byte[] flag, String name) {
++    public static void encode(C2SShipLook m, FriendlyByteBuf buf) {
++        buf.writeInt(m.ship);
++        int n = Math.min(32, m.paint.length);
++        buf.writeByte(n);
++        for (int i = 0; i < n; i++) {
++            buf.writeInt(m.paint[i]);
++        }
++        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.FLAG_W * com.hexhaki.piece.fleet.ShipLook.FLAG_H; i++) {
++            buf.writeByte(i < m.flag.length ? m.flag[i] : 0);
++        }
++        String name = m.name.length() > com.hexhaki.piece.fleet.ShipLook.NAME_MAX ? m.name.substring(0, com.hexhaki.piece.fleet.ShipLook.NAME_MAX) : m.name;
++        buf.writeByte(name.length());
++        for (int i = 0; i < name.length(); i++) {
++            buf.writeShort(name.charAt(i));
++        }
++    }
++
++    public static C2SShipLook decode(FriendlyByteBuf buf) {
++        int ship = buf.readInt();
++        int n = Math.max(0, Math.min(32, buf.readByte()));
++        int[] paint = new int[n];
++        for (int i = 0; i < n; i++) {
++            paint[i] = buf.readInt();
++        }
++        byte[] flag = new byte[com.hexhaki.piece.fleet.ShipLook.FLAG_W * com.hexhaki.piece.fleet.ShipLook.FLAG_H];
++        for (int i = 0; i < flag.length; i++) {
++            flag[i] = buf.readByte();
++        }
++        int len = Math.max(0, Math.min(com.hexhaki.piece.fleet.ShipLook.NAME_MAX, buf.readByte()));
++        StringBuilder name = new StringBuilder();
++        for (int i = 0; i < len; i++) {
++            name.append((char) buf.readShort());
++        }
++        return new C2SShipLook(ship, paint, flag, name.toString());
++    }
++
++    public static void handle(C2SShipLook message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        ServerPlayer sender = context.getSender();
++        if (sender != null) {
++            context.enqueueWork(() -> com.hexhaki.piece.server.ShipyardServer.look(sender, message.ship(), message.paint(), message.flag(),
++                message.name()));
++        }
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+index 85736d2..415176d 100644
+--- a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
++++ b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+@@ -37,8 +37,9 @@ public final class PieceNetwork {
+      * (52), a player put on a deck in her frame. 40 (4.9.9): S2CFleet carries her hull (4.9.7 changed it without a new number: a
+      * 4.9.5 or 4.9.6 side and a later one are now refused at login, not left misreading it); C2SFleet's REPAIR. 41 (5.0.1): sleeping
+      * in her beds (C2SFleet SLEEP, S2CFleetPlace's bed). 42 (5.0.4): the shipwright's hammer (C2SShipyard, 53), her cargo chests
+-     * (C2SFleet CHEST) and her outfit (synced entity data). */
+-    private static final String PROTOCOL = "42";
++     * (C2SFleet CHEST) and her outfit (synced entity data). 43 (5.0.5): her look (C2SShipLook, 54; her paint, flag and name in her
++     * outfit). */
++    private static final String PROTOCOL = "43";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
+         PROTOCOL::equals);
+     private static boolean initialized;
+@@ -118,6 +119,7 @@ public final class PieceNetwork {
+         CHANNEL.registerMessage(51, C2SFleet.class, C2SFleet::encode, C2SFleet::decode, C2SFleet::handle);
+         CHANNEL.registerMessage(52, S2CFleetPlace.class, S2CFleetPlace::encode, S2CFleetPlace::decode, S2CFleetPlace::handle);
+         CHANNEL.registerMessage(53, C2SShipyard.class, C2SShipyard::encode, C2SShipyard::decode, C2SShipyard::handle);
++        CHANNEL.registerMessage(54, C2SShipLook.class, C2SShipLook::encode, C2SShipLook::decode, C2SShipLook::handle);
+     }
+ 
+     public static void sendTo(ServerPlayer receiver, Object message) {
+diff --git a/src/main/java/com/hexhaki/piece/server/ShipyardServer.java b/src/main/java/com/hexhaki/piece/server/ShipyardServer.java
+index 14c03b2..c4b3e04 100644
+--- a/src/main/java/com/hexhaki/piece/server/ShipyardServer.java
++++ b/src/main/java/com/hexhaki/piece/server/ShipyardServer.java
+@@ -3,6 +3,7 @@ package com.hexhaki.piece.server;
+ import com.hexhaki.piece.fleet.Decks;
+ import com.hexhaki.piece.fleet.FleetShip;
+ import com.hexhaki.piece.fleet.FleetSounds;
++import com.hexhaki.piece.fleet.ShipLook;
+ import com.hexhaki.piece.fleet.ShipType;
+ import com.hexhaki.piece.fleet.ShipTypes;
+ import com.hexhaki.piece.fleet.Shipwright;
+@@ -80,6 +81,29 @@ public final class ShipyardServer {
+         }
+     }
+ 
++    /**
++     * 5.0.5: her new look from the menu's Apply (network/C2SShipLook): her paint, flag and name, checked against her type (malformed:
++     * ignored) and her owner, reach and state as every other change; free (her look changes nothing of how she sails or fights).
++     */
++    public static void look(ServerPlayer player, int shipId, int[] paint, byte[] flag, String name) {
++        if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
++            return;
++        }
++        if (!ShipLook.valid(ship.type.bare, paint, flag)) {
++            return;
++        }
++        String why = refused(player, ship);
++        if (why != null) {
++            tell(player, why);
++            return;
++        }
++        ship.paint = paint.clone();
++        ship.flag = flag.clone();
++        ship.name = ShipLook.cleanName(name);
++        ship.refit();
++        tell(player, "Her new look is set");
++    }
++
+     /** Why {@code player} may not work on {@code ship} now (null: they may). */
+     static String refused(ServerPlayer player, FleetShip ship) {
+         if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2)) {
+@@ -220,6 +244,16 @@ public final class ShipyardServer {
+                 grown.options.put(e.getKey(), e.getValue());
+             }
+         }
++        // 5.0.5: her look goes with her: her name and flag, her paint where the new hull has the same part to paint
++        grown.name = ship.name;
++        grown.flag = ship.flag.clone();
++        for (int i = 0; i < next.paintGroups.size(); i++) {
++            for (int j = 0; j < ship.type.bare.paintGroups.size() && j < ship.paint.length; j++) {
++                if (ship.type.bare.paintGroups.get(j).id().equals(next.paintGroups.get(i).id())) {
++                    grown.paint[i] = ship.paint[j];
++                }
++            }
++        }
+         grown.motion.anchored = ship.motion.anchored;
+         grown.refit();
+         List<Entity> aboard = new ArrayList<>(ship.aboard);
+diff --git a/src/main/java/com/hexhaki/piece/ui/ShipyardView.java b/src/main/java/com/hexhaki/piece/ui/ShipyardView.java
+index 0c3a4ef..a1ba8f1 100644
+--- a/src/main/java/com/hexhaki/piece/ui/ShipyardView.java
++++ b/src/main/java/com/hexhaki/piece/ui/ShipyardView.java
+@@ -36,7 +36,14 @@ public final class ShipyardView {
+     public record Option(String name, List<String> choices, int chosen) {
+     }
+ 
+-    public static final String[] TABS = {"Fittings", "Hull", "Look"};
++    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag"};
++    /** 5.0.5: the tabs drawn docked to the left of the screen, her ship (and her colours tried on her) seen beside them. */
++    public static final int PAINT = 3;
++    public static final int FLAG = 4;
++    /** The flag's tools. */
++    public static final int BRUSH = 0;
++    public static final int BIG = 1;
++    public static final int FILL = 2;
+ 
+     /** What the menu shows: her, her slots, rigs, fittings and upgrade; the tab open and the list's scroll. */
+     public static final class State {
+@@ -54,6 +61,39 @@ public final class ShipyardView {
+         public boolean creative;
+         public int tab;
+         public int scroll;
++        // 5.0.5: her look (fleet/ShipLook) as the menu edits it: the draft tried on her, and her name
++        /** Her own name ("" for none) and her hull's. */
++        public String shipName = "";
++        /** The type the draft was made for (a trade-up starts it again). */
++        public String lookType;
++        public int[] paint = new int[0];
++        public byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
++        /** Whether the draft differs from her look as applied. */
++        public boolean changed;
++        public final List<String> groupNames = new ArrayList<>();
++        /** Each paint group's colour as built (its swatch's mean). */
++        public int[] groupBase = new int[0];
++        public int group;
++        public int groupScroll;
++        /** The colour picker: hue (0..360), saturation and value (0..1). */
++        public double[] hsv = {0, 0, 0};
++        public boolean hexEdit;
++        public String hexText = "";
++        /** The flag: each cell's cloth shading, the brush colour (0 the cloth, 1..16 the palette), the tool, mirroring, undo and redo. */
++        public double[] shade;
++        public byte colour = 6;
++        public int tool = BRUSH;
++        public boolean mirror;
++        public final java.util.ArrayDeque<byte[]> undo = new java.util.ArrayDeque<>();
++        public final java.util.ArrayDeque<byte[]> redo = new java.util.ArrayDeque<>();
++        /** "Clear" asks again until this time (the menu's seconds). */
++        public double clearArmed = -1;
++        /** The name being typed (null: not renaming). */
++        public String nameText;
++        /** What the mouse is dragging: "sv", "hue", "cell" or null. */
++        public String dragging;
++        /** The menu's clock (seconds), as last drawn. */
++        public double time;
+     }
+ 
+     /** A slot kind's place in the Fittings list: guns, then turrets, berths, chests. */
+@@ -76,9 +116,42 @@ public final class ShipyardView {
+     public static List<Integer> fill(State s, com.hexhaki.piece.fleet.ShipType bare, String rig, java.util.Set<String> installed,
+         java.util.Map<String, String> options, float health, boolean creative, boolean sinking, boolean manned,
+         java.util.function.ToIntFunction<String> have) {
++        return fill(s, bare, rig, installed, options, health, creative, sinking, manned, have, null, null, "", null, 0, 0);
++    }
++
++    /**
++     * 5.0.5: the same with her look: her applied paint and flag (null: as built), her name, and her atlas (ARGB, w x h; null if it
++     * cannot be read: the groups' colours then grey) for the groups' colours as built and the flag's cloth. The draft starts from her
++     * look the first time (and again for a new hull); after that it is the menu's until applied or reverted.
++     */
++    public static List<Integer> fill(State s, com.hexhaki.piece.fleet.ShipType bare, String rig, java.util.Set<String> installed,
++        java.util.Map<String, String> options, float health, boolean creative, boolean sinking, boolean manned,
++        java.util.function.ToIntFunction<String> have, int[] paint, byte[] flag, String name, int[] atlas, int atlasW, int atlasH) {
+         bare = bare.bare;
+         com.hexhaki.piece.fleet.ShipType hull = bare;
+-        s.name = bare.name;
++        int[] applied = paint != null && paint.length == bare.paintGroups.size() ? paint : com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
++        byte[] appliedFlag = flag != null ? flag : com.hexhaki.piece.fleet.ShipLook.blankFlag();
++        if (!bare.id.equals(s.lookType)) {
++            s.lookType = bare.id;
++            s.paint = applied.clone();
++            s.flag = appliedFlag.clone();
++            s.groupNames.clear();
++            s.groupBase = new int[bare.paintGroups.size()];
++            for (int i = 0; i < bare.paintGroups.size(); i++) {
++                com.hexhaki.piece.fleet.ShipType.PaintGroup g = bare.paintGroups.get(i);
++                s.groupNames.add(g.where().isEmpty() || g.id().equals("sails") ? g.name() : g.name() + " - " + g.where());
++                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH, g.rects());
++            }
++            s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.clothShade(atlas, atlasW, atlasH);
++            s.group = 0;
++            s.groupScroll = 0;
++            pickGroup(s, 0);
++            s.undo.clear();
++            s.redo.clear();
++        }
++        s.changed = !java.util.Arrays.equals(s.paint, applied) || !java.util.Arrays.equals(s.flag, appliedFlag);
++        s.shipName = name == null ? "" : name;
++        s.name = s.shipName.isEmpty() ? bare.name : s.shipName;
+         s.hull = bare.name;
+         s.side = bare.side;
+         s.tier = bare.tier;
+@@ -134,13 +207,22 @@ public final class ShipyardView {
+     /** The row height of the lists, and the content box. */
+     static final int ROW = 26;
+ 
++    /** The menu's panel: the parchment in the middle, or (Paint and Flag) docked to the left so her ship shows beside it. */
++    public static CreationView.Layout frame(CreationView.Layout l, State s) {
++        if (s.tab < PAINT) {
++            return l;
++        }
++        int w = Math.min(330, Math.max(280, l.width() / 2 - 10));
++        return new CreationView.Layout(l.width(), l.height(), 10, l.y0(), Math.min(l.width() - 10, 10 + w), l.y1());
++    }
++
+     static int[] content(CreationView.Layout l) {
+         return new int[] {l.x0() + 14, l.y0() + 56, l.x1() - 14, l.y1() - 30};
+     }
+ 
+     static int[] tab(CreationView.Layout l, int i) {
+-        int w = 86;
+-        int gap = 8;
++        int gap = 6;
++        int w = Math.min(80, (l.x1() - l.x0() - 24 - gap * (TABS.length - 1)) / TABS.length);
+         int total = TABS.length * w + (TABS.length - 1) * gap;
+         int x = (l.x0() + l.x1()) / 2 - total / 2 + i * (w + gap);
+         return new int[] {x, l.y0() + 32, x + w, l.y0() + 48};
