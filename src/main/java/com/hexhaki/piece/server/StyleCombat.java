@@ -180,8 +180,7 @@ public final class StyleCombat {
             Vec3 ground = user.m_20182_().m_82549_(look.m_82490_(Math.min(2.5, hit.reach() * 0.5)));
             Impact.quake(level, ground, Math.min(9.0, hit.reach() + 2.0), hit.weight() == Hit.Weight.FINISHER ? 1.0F : 0.7F, 10);
         }
-        sound(user, count > 0 ? (hit.weight().ordinal() >= Hit.Weight.HEAVY.ordinal() ? "fx.impact_heavy" : "fx.impact_light")
-            : (hit.weight().ordinal() >= Hit.Weight.HEAVY.ordinal() ? "fx.whoosh_heavy" : "fx.whoosh_light"), count > 0 ? 1.0F : 0.7F);
+        blow(user, count > 0, hit.weight());
         return count;
     }
 
@@ -210,6 +209,19 @@ public final class StyleCombat {
             user.m_9236_().m_6263_(null, user.m_20185_(), user.m_20186_(), user.m_20189_(), event, SoundSource.PLAYERS, volume,
                 0.92F + user.m_217043_().m_188501_() * 0.16F);
         }
+    }
+
+    /**
+     * 5.0.2 (the owner's own recordings, OwnerSounds): a fighting style's blow, as it lands (a punch's or a kick's; with Armament Haki
+     * on, the Haki punch's) or misses; the heavy ones a little deeper.
+     */
+    static void blow(LivingEntity user, boolean landed, Hit.Weight weight) {
+        boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();
+        boolean haki = user instanceof net.minecraft.server.level.ServerPlayer player && com.hexhaki.data.HakiData.flag(player, "armamentOn");
+        String name = !landed ? com.hexhaki.piece.OwnerSounds.FIST_MISS
+            : haki ? com.hexhaki.piece.OwnerSounds.FIST_HAKI_HIT : com.hexhaki.piece.OwnerSounds.FIST_HIT;
+        float pitch = heavy ? 0.9F : 1.0F; // (PieceSounds.play varies it a little)
+        com.hexhaki.piece.PieceSounds.play(user, name, landed ? (heavy ? 1.0F : 0.85F) : 0.7F, pitch);
     }
 
     /** A player's damage source. */

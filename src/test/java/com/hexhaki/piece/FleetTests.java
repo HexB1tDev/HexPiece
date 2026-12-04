@@ -37,10 +37,53 @@ public final class FleetTests {
         workedExample();
         motion();
         playback();
+        sailing(load(ShipTypes.IDS[0]));
         for (String id : ShipTypes.IDS) {
             decks(load(id));
         }
         Check.done("FleetTests");
+    }
+
+    /**
+     * 5.0.2 (the owner: "when it starts to travel, the sound gently appears, not just pops out of nowhere ... It has to be really
+     * smooth"): her sailing sound (fleet/Sailing) silent while she is still or sinking; as she gathers way from a standstill (her own
+     * ShipMotion, full sail set) it swells in, never more than a step a tick, taking seconds to come up; as she stops it dies away the
+     * same; heard from her keel line's nearest point, inside her length.
+     */
+    static void sailing(ShipType t) {
+        Check.near(com.hexhaki.piece.fleet.Sailing.target(0.0, false), 0.0, 1e-12, "still: silent");
+        Check.near(com.hexhaki.piece.fleet.Sailing.target(0.3, true), 0.0, 1e-12, "sinking: silent");
+        Check.near(com.hexhaki.piece.fleet.Sailing.target(com.hexhaki.piece.fleet.Sailing.FULL, false), 1.0, 1e-12, "full sail: all of it");
+        com.hexhaki.piece.fleet.ShipMotion m = new com.hexhaki.piece.fleet.ShipMotion();
+        m.anchored = false;
+        for (int i = 0; i < 4; i++) {
+            m.setSails(1);
+        }
+        double level = 0.0;
+        int heard = -1;
+        int full = -1;
+        for (int tick = 0; tick < 2000; tick++) {
+            m.step(0);
+            double next = com.hexhaki.piece.fleet.Sailing.step(level, com.hexhaki.piece.fleet.Sailing.target(m.speed, false));
+            Check.that(next - level <= com.hexhaki.piece.fleet.Sailing.RISE + 1e-12 && level - next <= com.hexhaki.piece.fleet.Sailing.FALL + 1e-12,
+                "never a jump (tick " + tick + ")");
+            level = next;
+            heard = heard < 0 && level > 0.0 ? tick : heard;
+            full = full < 0 && level > 0.999 ? tick : full;
+        }
+        Check.that(heard >= 0 && heard < 20, "it starts as soon as she moves (" + heard + ")");
+        Check.that(full > 60, "and swells in over seconds, never popping out of nowhere (full after " + full + " ticks)");
+        m.anchored = true;
+        int quiet = -1;
+        for (int tick = 0; tick < 400 && quiet < 0; tick++) {
+            m.step(0);
+            level = com.hexhaki.piece.fleet.Sailing.step(level, com.hexhaki.piece.fleet.Sailing.target(m.speed, false));
+            quiet = level <= 0.0 ? tick : -1;
+        }
+        Check.that(quiet > 30 && quiet < 200, "anchored it dies away over seconds (" + quiet + " ticks)");
+        double[] at = new double[3];
+        com.hexhaki.piece.fleet.Sailing.source(t, 20.0, -500.0, at);
+        Check.that(at[2] >= t.minZ - 1e-9 && at[2] <= t.maxZ + 1e-9 && at[0] == 0.0, "heard from her keel line, inside her length");
     }
 
     static String read(ZipFile zip, String entry) throws Exception {

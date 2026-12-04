@@ -117,6 +117,8 @@ public final class SwordServer {
         long swordId;
         Katana katana;
         boolean drawn;
+        /** 5.0.2: Armament Haki over the drawn blade (its sound once, as it spreads). */
+        boolean coated;
         long sheathingUntil = -1;
         /** 2.2.1: the slow draw from the saya (when it began, -1 none), and what was asked for during it: a cut, the charge held. */
         long drawStart = -1;
@@ -924,6 +926,12 @@ public final class SwordServer {
             scan(player, state);
         }
         long now = now(player);
+        // 5.0.2 (the owner's Sword_Armament_Sound): Armament Haki spreading over a drawn blade, the moment it is on with one out
+        boolean coated = state.katana != null && (state.drawn || state.drawStart >= 0) && HakiData.flag(player, "armamentOn");
+        if (coated && !state.coated) {
+            PieceSounds.play(player, com.hexhaki.piece.OwnerSounds.SWORD_ARMAMENT, 1.0F, SwordSounds.pitch(state.katana));
+        }
+        state.coated = coated;
         try {
             tick(player, state, now);
         } finally {
@@ -1439,10 +1447,11 @@ public final class SwordServer {
             ConquerorAura.bolts(player, at, 2.5 + 2.0 * charge, 6 + (int) (6 * charge), -1.0, 1.3);
             PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
                 Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
-            // 4.8.6: the Conqueror's lightning striking and its explosion (no borrowed boom)
+            // 4.8.6: the Conqueror's lightning striking; 5.0.2: the blow itself the owner's own Thunder Bagua (its sounds.json volume a
+            // quarter, sent up to 4 times as loud: heard as far as the Conqueror's explosion)
             ItsuSaint.play(player, at, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 2.0F + 0.6F * (float) charge, 0.9F);
-            com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, "piece.conqueror.explosion", 1.4F + 0.6F * (float) charge,
-                1.0F);
+            com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.OwnerSounds.THUNDER_BAGUA,
+                3.0F + 1.0F * (float) charge, 1.0F);
             Impact.quake(level, at, 10.0 + 8.0 * charge, 0.45F + 0.3F * (float) charge, 6);
         }
         if (landed > 0) {
@@ -1593,7 +1602,10 @@ public final class SwordServer {
         }
         PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
             dir.f_82481_, 0));
-        StyleCombat.sound(user, weight.ordinal() >= Hit.Weight.HEAVY.ordinal() ? "fx.impact_heavy" : "fx.impact_light", 1.0F);
+        // 5.0.2 (the owner's own recordings, OwnerSounds): a blade's cut landing, or a mace's blow
+        boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();
+        PieceSounds.play(user, mace(maceState) ? com.hexhaki.piece.OwnerSounds.MACE_HIT : com.hexhaki.piece.OwnerSounds.SWORD_HIT,
+            heavy ? 1.0F : 0.85F, heavy ? 0.92F : 1.0F);
         return true;
     }
 

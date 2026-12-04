@@ -659,7 +659,7 @@ public final class ItoMoves {
         s.heatSeed = ++seeds;
         animate(player, "ito_heat_charge");
         fx(player, OVERHEAT, s.heatSeed, chest(player), player.m_20154_(), HEAT_CHARGE, 0, 0, HEAT_MOST);
-        sound(player, chest(player), ItoSounds.BURN, 0.7F, 0.8F);
+        // 5.0.2: its sound the owner's own, played on each client while the knot is held (client/ito/ItoFx: faded out when let go)
     }
 
     /** How full Overheat's charge is after {@code held} ticks (a tap still fires a short one). */
@@ -1021,7 +1021,7 @@ public final class ItoMoves {
         s.cageSince = now(player);
         animate(player, "ito_cage_charge");
         fx(player, CAGE, 0, player.m_20182_(), Vec3.f_82478_, CAGE_CHARGING, 0, 0, CAGE_HOLD_MOST);
-        sound(player, chest(player), ItoSounds.CAGE, 1.2F, 1.2F);
+        // 5.0.2: its sound the owner's own, a loop on each client while the strings pour up (client/ito/ItoFx: faded out when let go)
     }
 
     /** N let go (or held its longest): the strings spread down from the height they reached into the cage, round the user. */

@@ -760,6 +760,7 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.haki.ConquerorMix.CLASH).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.FormPain.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.fleet.FleetSounds.ALL).contains(event.group(1))
+                || java.util.Arrays.asList(com.hexhaki.piece.OwnerSounds.ALL).contains(event.group(1))
                 || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE),
                 event.group(1) + ": registered");
         }
@@ -791,7 +792,9 @@ public final class SwordTests {
                 Check.that(rate == 44100, name + ": 44.1 kHz");
             }
         }
-        Check.that(files == used.size() && files >= 40, "every clip is played (" + files + " clips)");
+        // 5.0.2: the swings the owner's own recording now (owner/blade_swing): the 13 swings and 2 rushes no event plays went
+        Check.that(files == used.size() && files >= 20, "every clip is played (" + files + " clips)");
+        ownerSounds();
         // 2.4.6: the evil Conqueror's sounds (the owner's own clip): defined, subtitled, each a mono 44.1 kHz Ogg Vorbis file, credited
         Path conqueror = Path.of("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
         String credits = Files.readString(conqueror.resolve("SOURCES.txt"));
@@ -805,6 +808,54 @@ public final class SwordTests {
                 file + ".ogg: mono Ogg Vorbis");
             Check.that(credits.contains(file + ".ogg: "), file + ".ogg: credited in SOURCES.txt (the owner's own clip)");
         }
+    }
+
+    /**
+     * 5.0.2 (the owner: "move on to the new sounds that I currently just made"): the owner's own recordings (tools/owner_sounds.py,
+     * sounds/piece/owner): every new event defined with its subtitle; every clip an event names there; every clip there played by an
+     * event, a mono 44.1 kHz Ogg Vorbis file credited as the owner's own; the ship's way and the loops played round without streaming.
+     */
+    static void ownerSounds() throws Exception {
+        Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/owner");
+        String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        for (String name : com.hexhaki.piece.OwnerSounds.ALL) {
+            Check.that(json.contains("\"" + name + "\": {"), name + ": defined in sounds.json");
+            Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
+            Check.that(json.substring(json.indexOf("\"" + name + "\": {")).split("\n  }")[0].contains("hexhaki:piece/owner/"),
+                name + ": plays the owner's own recording");
+        }
+        Check.that(json.substring(json.indexOf("\"" + com.hexhaki.piece.fleet.FleetSounds.SAILING + "\": {")).split("\n  }")[0]
+            .contains("hexhaki:piece/owner/ship_sailing"), "her way through the sea is the owner's sailing");
+        Set<String> used = new HashSet<>();
+        Matcher clip = Pattern.compile("\"hexhaki:piece/owner/([a-z0-9_]+)\"").matcher(json);
+        while (clip.find()) {
+            used.add(clip.group(1));
+            Check.that(Files.exists(dir.resolve(clip.group(1) + ".ogg")), "owner/" + clip.group(1) + ".ogg exists");
+        }
+        int files = 0;
+        try (java.util.stream.Stream<Path> list = Files.list(dir)) {
+            for (Path file : (Iterable<Path>) list::iterator) {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".ogg")) {
+                    continue;
+                }
+                files++;
+                Check.that(used.contains(name.substring(0, name.length() - 4)), "owner/" + name + ": played by some event");
+                Check.that(Pattern.compile("(?m)^" + Pattern.quote(name) + ": the owner's own recording \\(.+\\.mp3.*\\)$").matcher(sources).find(),
+                    "owner/" + name + ": credited as the owner's own");
+                byte[] data = Files.readAllBytes(file);
+                int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+                Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,
+                    "owner/" + name + ": mono Ogg Vorbis");
+                int rate = (data[at + 12] & 0xFF) | (data[at + 13] & 0xFF) << 8 | (data[at + 14] & 0xFF) << 16 | (data[at + 15] & 0xFF) << 24;
+                Check.that(rate == 44100, "owner/" + name + ": 44.1 kHz");
+            }
+        }
+        Check.that(files == used.size() && files >= 30, "every owner clip is played (" + files + " clips)");
+        Check.that(!json.contains("\"stream\": true") || !json.substring(json.indexOf("\"piece.conqueror.clash_wind\": {")).split("\n  }")[0]
+            .contains("stream"), "the clash's bed goes round without a gap (not streamed)");
     }
 
     /**
@@ -902,6 +953,16 @@ public final class SwordTests {
      * whether {@code event}'s sounds.json entry plays Minecraft's own sound events (tools/vanilla_sounds.py): then every sound of it names
      * one ({"name": "minecraft:...", "type": "event"}) and it plays no recording of ours.
      */
+    /** 5.0.2: whether {@code event} plays the owner's own recordings (tools/owner_sounds.py: checked by ownerSounds). */
+    static boolean owned(String json, String event) {
+        int at = json.indexOf("\"" + event + "\": {");
+        if (at < 0) {
+            return false;
+        }
+        int end = json.indexOf("\n  }", at);
+        return json.substring(at, end < 0 ? json.length() : end).contains("\"hexhaki:piece/owner/");
+    }
+
     static boolean vanilla(String json, String event) {
         int at = json.indexOf("\"" + event + "\": {");
         if (at < 0) {
@@ -926,7 +987,7 @@ public final class SwordTests {
         for (String[] event : events) {
             Check.that(json.contains("\"" + event[0] + "\": {"), event[0] + ": defined in sounds.json");
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), event[0] + ": its subtitle");
-            if (vanilla(json, event[0])) {
+            if (vanilla(json, event[0]) || owned(json, event[0])) {
                 continue;
             }
             for (int i = 1; i < event.length; i++) {

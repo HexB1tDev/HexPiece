@@ -101,6 +101,7 @@ public final class FleetClient {
         ClientLevel level = mc.f_91073_;
         if (level == null) {
             PLACED.clear();
+            SailingSound.clear();
             pending = null;
             told = -1;
             return;
@@ -117,6 +118,9 @@ public final class FleetClient {
         List<FleetShip> ships = Decks.ships(level);
         for (FleetShip ship : ships) {
             ship.clientTick();
+        }
+        if (!mc.m_91104_()) {
+            SailingSound.tick(ships); // 5.0.2: her way through the sea, swelling in as she gathers way
         }
         LocalPlayer p = mc.f_91074_;
         carriedTurn = 0.0F;

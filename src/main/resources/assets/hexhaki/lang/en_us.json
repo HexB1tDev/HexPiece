@@ -264,5 +264,17 @@
   "entity.hexhaki.fleet_shot": "Ship's Shot",
   "subtitles.hexhaki.piece.fleet.hit": "Ship's hull splinters",
   "subtitles.hexhaki.piece.fleet.sink": "Ship goes down",
-  "subtitles.hexhaki.piece.fleet.repair": "Ship's hull mended"
+  "subtitles.hexhaki.piece.fleet.repair": "Ship's hull mended",
+  "subtitles.hexhaki.piece.fleet.sailing": "Ship sails along",
+  "subtitles.hexhaki.piece.fist.hit": "Punch lands",
+  "subtitles.hexhaki.piece.fist.haki_hit": "Armament punch lands",
+  "subtitles.hexhaki.piece.fist.miss": "Swing misses",
+  "subtitles.hexhaki.piece.sword.hit": "Blade cuts",
+  "subtitles.hexhaki.piece.sword.armament": "Blade coated with Haki",
+  "subtitles.hexhaki.piece.mace.hit": "Mace crashes",
+  "subtitles.hexhaki.piece.mace.thunder_bagua": "Thunder Bagua strikes",
+  "subtitles.hexhaki.piece.ito.charge": "Strings wind tight",
+  "subtitles.hexhaki.piece.ito.cage_charge": "Strings pour skyward",
+  "subtitles.hexhaki.piece.tori.transform": "Phoenix bursts into flame",
+  "subtitles.hexhaki.piece.tori.detransform": "Phoenix flames die down"
 }

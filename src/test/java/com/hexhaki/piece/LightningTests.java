@@ -766,7 +766,10 @@ public final class LightningTests {
             "the bigger the release, the deeper its explosion");
         String sounds = read("src/main/resources/assets/hexhaki/sounds.json");
         String explosion = entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.EXPLOSION + "\"");
-        Check.that(explosion.contains("\"hexhaki:piece/conqueror/web/boom\""), "the explosion's sound event plays its web recording");
+        // 5.0.2 (the owner's own recordings, tools/owner_sounds.py): the release's four booms, each a little louder than a move
+        for (int i = 1; i <= 4; i++) {
+            Check.that(explosion.contains("\"hexhaki:piece/owner/conqueror_" + i + "\""), "the explosion plays the owner's boom " + i);
+        }
         Check.that(explosion.contains("\"volume\": " + (1.0 / com.hexhaki.piece.haki.ConquerorMix.SCALE)),
             "its sounds.json volume is 1 / SCALE (sent at SCALE x its loudness: reach, never louder)");
         for (String gender : new String[] {"male", "female"}) {
@@ -777,16 +780,22 @@ public final class LightningTests {
                 "the voice line is not lowered (" + gender + ")");
         }
         java.io.File dir = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
-        // 2.9.4: the booms are web recordings now (sounds/piece/conqueror/web), one a path
-        for (String boom : new String[] {"boom", "boom_good", "boom_evil"}) {
-            Check.that(new java.io.File(dir, "web/" + boom + ".ogg").length() > 10_000, "the " + boom + " file is there");
+        // 5.0.2: the booms are the owner's own now (sounds/piece/owner/conqueror_1..4), the good and evil releases' too
+        java.io.File owner = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/owner");
+        for (int i = 1; i <= 4; i++) {
+            Check.that(new java.io.File(owner, "conqueror_" + i + ".ogg").length() > 10_000, "the owner's boom " + i + " is there");
+        }
+        for (String side : new String[] {com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL}) {
+            Check.that(entry(sounds, "\"" + side + "\"").contains("\"hexhaki:piece/owner/conqueror_1\""), side + ": the owner's booms");
         }
         for (String gender : new String[] {"male", "female"}) {
             double seconds = oggSeconds(new java.io.File(dir, "evil_voice_" + gender + ".ogg"));
             Check.that(seconds > 1.1 && seconds < 1.3, "the voice line ends with the voice (" + gender + ": " + seconds + " s)");
         }
-        double boom = oggSeconds(new java.io.File(dir, "web/boom.ogg"));
-        Check.that(boom > 2.5 && boom < 7.0, "the boom rolls away for a few seconds (" + boom + " s)");
+        for (int i = 1; i <= 4; i++) {
+            double boom = oggSeconds(new java.io.File(owner, "conqueror_" + i + ".ogg"));
+            Check.that(boom > 2.5 && boom < 7.0, "the boom rolls away for a few seconds (" + boom + " s)");
+        }
         // 2.9.5 (the owner: "it keeps playing like way long after you let go of the key"): the original's charge sound (played five
         // times a charge, each a second late) is silent; the charge is one held sound of ours, a build-up and then a loop
         Check.that(entry(sounds, "\"conqueror_charge\"").contains("\"sounds\": []"), "the original's charge event plays nothing");

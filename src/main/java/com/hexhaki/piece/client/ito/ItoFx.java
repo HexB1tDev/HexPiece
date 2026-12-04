@@ -230,7 +230,14 @@ public final class ItoFx {
     static void heat(S2CUoFx m, Vec3 at, Vec3 a, boolean coat) {
         int phase = Math.round(m.bx());
         if (phase == ItoMoves.HEAT_CHARGE) {
+            boolean fresh = !KNOTS.containsKey(m.user());
             put(KNOTS, m.user(), new Knot(clock, coat, m.id(), clock + m.ticks() + 2));
+            if (fresh) {
+                // 5.0.2: the owner's own Overheat charge (once, as the rope winds), faded out the moment the knot is let go
+                int user = m.user();
+                com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.OwnerSounds.ITO_CHARGE, user(user), 1.0F, 1.0F, false, false, 1.2,
+                    () -> KNOTS.containsKey(user));
+            }
         } else if (phase == ItoMoves.HEAT_FIRE) {
             KNOTS.remove(m.user());
             double l = a.m_82553_();
@@ -238,6 +245,12 @@ public final class ItoFx {
         } else {
             KNOTS.remove(m.user());
         }
+    }
+
+    /** The body of a user id on this client, or null. */
+    static Entity user(int id) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        return level == null ? null : level.m_6815_(id);
     }
 
     static void cage(S2CUoFx m, Vec3 at, boolean coat) {
@@ -249,7 +262,14 @@ public final class ItoFx {
                 CAGES.put(m.user(), new Cage(c.at, c.radius, c.born, c.life, c.coat, c.closing, clock));
             }
         } else if (phase == ItoMoves.CAGE_CHARGING) {
+            boolean fresh = !STREAMS.containsKey(m.user());
             put(STREAMS, m.user(), new Stream(clock, coat, clock + m.ticks() + 2));
+            if (fresh) {
+                // 5.0.2: the owner's own Birdcage charge, round and round while the strings pour up, faded out when they stop
+                int user = m.user();
+                com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.OwnerSounds.ITO_CAGE_CHARGE, user(user), 1.0F, 1.0F, true, true, 1.6,
+                    () -> STREAMS.containsKey(user));
+            }
         } else if (phase == ItoMoves.CAGE_STANDING) {
             STREAMS.remove(m.user());
             put(CAGES, m.user(), new Cage(at, m.size(), clock, m.ticks(), coat, -1, -1));

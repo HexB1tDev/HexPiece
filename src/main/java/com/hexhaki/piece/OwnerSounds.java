@@ -1,0 +1,34 @@
+package com.hexhaki.piece;
+
+/**
+ * 5.0.2 (the owner: "move on to the new sounds that I currently just made"): the owner's own recordings (input/sounds/NewSounds.zip,
+ * cut, faded and levelled by tools/owner_sounds.py into sounds/piece/owner). Most play on events that were there (the Conqueror's
+ * release, the clash, the swords' and the mace's swings, the Light fruit's explosion, travel and bounce, the String, Magma and Quake
+ * fruits' moves, the original's Armament and Haki punch); these are the new events they needed. Pure: names only (PieceSounds
+ * registers them).
+ */
+public final class OwnerSounds {
+    /** A fighting style's blow landing: bare (a punch or a kick), with Armament Haki; and missing. */
+    public static final String FIST_HIT = "piece.fist.hit";
+    public static final String FIST_HAKI_HIT = "piece.fist.haki_hit";
+    public static final String FIST_MISS = "piece.fist.miss";
+    /** A blade's cut landing (katanas, sabers, Yoru), a mace's blow landing. */
+    public static final String SWORD_HIT = "piece.sword.hit";
+    public static final String MACE_HIT = "piece.mace.hit";
+    /** Armament Haki spreading over a drawn blade (Armament turned on with a blade out, or a blade drawn with it on). */
+    public static final String SWORD_ARMAMENT = "piece.sword.armament";
+    /** Thunder Bagua's blow landing (the mace's M2 with Armament Haki). */
+    public static final String THUNDER_BAGUA = "piece.mace.thunder_bagua";
+    /** Overheat's charge (once, as the rope winds; it fades out when the key is let go) and the Birdcage's (a loop while it pours). */
+    public static final String ITO_CHARGE = "piece.ito.charge";
+    public static final String ITO_CAGE_CHARGE = "piece.ito.cage_charge";
+    /** The phoenix forming and going back. */
+    public static final String TORI_TRANSFORM = "piece.tori.transform";
+    public static final String TORI_DETRANSFORM = "piece.tori.detransform";
+
+    public static final String[] ALL = {FIST_HIT, FIST_HAKI_HIT, FIST_MISS, SWORD_HIT, MACE_HIT, SWORD_ARMAMENT, THUNDER_BAGUA, ITO_CHARGE,
+        ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
+
+    private OwnerSounds() {
+    }
+}

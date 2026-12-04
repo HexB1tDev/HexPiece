@@ -23,7 +23,9 @@ public final class FleetSounds {
     public static final String SINK = "piece.fleet.sink";
     public static final String REPAIR = "piece.fleet.repair";
     /** Every one of them (PieceSounds registers them). */
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR};
+    /** 5.0.2: her way through the sea (the owner's two sailing recordings, one into the other, round: client/fleet/SailingSound). */
+    public static final String SAILING = "piece.fleet.sailing";
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING};
 
     private FleetSounds() {
     }

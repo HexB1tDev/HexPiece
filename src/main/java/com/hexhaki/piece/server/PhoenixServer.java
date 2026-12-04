@@ -81,10 +81,11 @@ public final class PhoenixServer {
             player.getPersistentData().m_128379_(MARK, true);
             enter(player, fresh, PhoenixForm.FORMING, now);
             fly(player);
-            ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.magu.MaguSounds.WHOOSH, 1.6F, 0.8F);
+            // 5.0.2: the owner's own (OwnerSounds): the phoenix bursting into flame, and dying down
+            ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.OwnerSounds.TORI_TRANSFORM, 1.0F, 1.0F);
         } else if (phase == PhoenixForm.PHOENIX) {
             enter(player, state, PhoenixForm.UNFORMING, now);
-            ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.magu.MaguSounds.WHOOSH, 1.2F, 1.1F);
+            ItoMoves.sound(player, player.m_20182_(), com.hexhaki.piece.OwnerSounds.TORI_DETRANSFORM, 1.0F, 1.0F);
         }
     }
 

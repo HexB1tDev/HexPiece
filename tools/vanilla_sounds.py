@@ -216,11 +216,22 @@ def entry(sounds, subtitle, distance):
     return {"subtitle": subtitle, "sounds": out}
 
 
+def owned():
+    """5.0.2: the events the owner's own recordings play (tools/owner_sounds.py): left as they are here."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from owner_sounds import EVENTS
+    return set(EVENTS)
+
+
 def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
+    mine = owned()
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
                          + list(FORMS.items())):
+        if name in mine:
+            continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
         if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE \
                 and name not in FORMS:
@@ -237,7 +248,7 @@ def main():
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)
         if folder in FRUIT_FOLDERS or name.startswith("gear5_"):
-            if name not in VANILLA and name not in KEEP:
+            if name not in VANILLA and name not in KEEP and name not in mine:
                 raise SystemExit("a fruit's event left out: " + name)
     with open(SOUNDS, "w", encoding="utf-8") as h:
         json.dump(data, h, indent=2, ensure_ascii=False)
