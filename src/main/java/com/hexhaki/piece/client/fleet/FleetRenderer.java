@@ -52,7 +52,9 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         float heading = (float) Math.toDegrees(ship.before.yaw + turn * partial);
         pose.m_85836_();
         pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - heading));
-        this.mask(ship.type, pose, buffers);
+        if (ship.sinkTicks == 0) {
+            this.mask(ship.type, pose, buffers); // sinking, the sea comes in
+        }
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, ship, buffers, null, null, light);
         pose.m_85849_();

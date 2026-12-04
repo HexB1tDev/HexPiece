@@ -48,7 +48,7 @@ public final class FleetServer {
             return;
         }
         FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
-        if (ship == null || !ship.ready() || !Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())
+        if (ship == null || !ship.solid() || !Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())
             || !Float.isFinite(m.yaw()) || !Float.isFinite(m.pitch())) {
             st.saidShip = -1;
             return;
@@ -93,7 +93,7 @@ public final class FleetServer {
             return st;
         }
         FleetShip ship = Decks.ship(p.m_9236_(), st.saidShip);
-        if (ship == null || !ship.ready()) {
+        if (ship == null || !ship.solid()) {
             st.saidShip = -1;
             return null;
         }
@@ -151,7 +151,7 @@ public final class FleetServer {
         }
         if (m.action() == C2SFleet.STATION) {
             FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
-            if (ship == null || !ship.ready() || p.m_20159_() || m.index() < 0 || m.index() >= ship.stations()) {
+            if (ship == null || !ship.solid() || p.m_20159_() || m.index() < 0 || m.index() >= ship.stations()) {
                 return;
             }
             ShipType.Point point = ship.stationPoint(m.index());
@@ -190,8 +190,8 @@ public final class FleetServer {
      * client is told where in the ship's frame, so it puts her there on its own view of the ship.
      */
     static void leftStation(FleetShip ship, ServerPlayer p, int station) {
-        if (ship.m_213877_() || !p.m_6084_() || p.m_213877_()) {
-            return;
+        if (ship.m_213877_() || ship.sinkTicks > 0 || !p.m_6084_() || p.m_213877_()) {
+            return; // gone, or sinking: she is no one's to stand on (they go to the sea)
         }
         ShipType.Point point = ship.stationPoint(station);
         if (point == null) {
@@ -227,6 +227,7 @@ public final class FleetServer {
             }
             PieceNetwork.tracking(ship, new S2CFleet(ship.m_19879_(), state(ship, now)));
             ship.shots.clear();
+            ship.hits = 0;
         }
     }
 
@@ -263,7 +264,8 @@ public final class FleetServer {
         }
         return new FleetPlayback.State(tick, ship.frame.x, ship.frame.y, ship.frame.z, ship.frame.yaw, (float) ship.motion.speed,
             (float) ship.motion.yawRate, (byte) ship.motion.sails, ship.motion.anchored, (float) ship.motion.rudder, stations, gunYaw,
-            gunPitch, shots, riders.toArray(new FleetPlayback.Rider[0]));
+            gunPitch, shots, riders.toArray(new FleetPlayback.Rider[0]), ship.health / ship.maxHealth, Math.min(Short.MAX_VALUE, ship.sinkTicks),
+            ship.hits);
     }
 
     // ------------------------------------------------------------------------------------------------- logging in and out

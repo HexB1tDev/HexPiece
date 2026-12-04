@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.9.6 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 4.9.7 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
@@ -23,7 +23,8 @@ report and fix what they find FIRST, before anything new.
 | 4.9.4 | the Marine Longarm rifle | green |
 | (unversioned) | the old ships removed entirely (b1c27e6, build.py check_old_ships); the deck solver and DeckTests (e497de8) | pushed with 4.9.5 |
 | 4.9.5 | the fleet's first playable milestone (section 2) | Build #47323371962, Release #47323371925: GREEN |
-| 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | see the push's runs |
+| 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | Build #47324754456, Release #47324754437: GREEN |
+| 4.9.7 | damage and sinking: FleetShip.health (Wyrm 480, Breakwater 720; a shot's burst on her hull 40, FleetShot.HULL_DAMAGE), hits told in S2CFleet (the damage clip's pulse), at 0 she sinks: stations ejected, `solid()` false (no support, her hold floods, no mask, not hit, not blocking), the sink clip 12 s on her visual bone then her frame dives 0.2 a tick till her mast tops are under, then discarded; hull % on the helm's and the gunners' status lines; sounds Minecraft's own (piece.fleet.hit, piece.fleet.sink) | see the push's runs |
 
 ## 2. The fleet as built (4.9.5)
 
@@ -49,7 +50,7 @@ report and fix what they find FIRST, before anything new.
 | network/S2CFleet (49), C2SFleetMove (50), C2SFleet (51), S2CFleetPlace (52) | PROTOCOL "39" |
 | PieceItems FLEET_* and the HexPiece Fleet tab; PieceEntities VERMILION_WYRM, G8_BREAKWATER, FLEET_SHOT; PieceSounds | registries |
 | build.py fleet_assets() | the pack's geo, clips, atlases (assets/hexpiece/...) and definitions (data/hexpiece/ships/) into the jar (zip SHA-256 pinned) |
-| tools/fleet_view.py + tools/preview/FleetDump.java | THE SHIP PREVIEW: the owner's geo drawn with GeckoLib's exact bake/bone math, bones from the game's own ShipPose, the game's muzzles (red) and stations (cyan). `python3 tools/fleet_view.py OUT.png vermilion_wyrm [seconds way sail anchor rudder gunYaw gunPitch sinceFired] --views=port,three,bow,top --zoom=port_2` |
+| tools/fleet_view.py + tools/preview/FleetDump.java | THE SHIP PREVIEW: the owner's geo drawn with GeckoLib's exact bake/bone math, bones from the game's own ShipPose, the game's muzzles (red) and stations (cyan). `python3 tools/fleet_view.py OUT.png vermilion_wyrm [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]] --views=port,three,bow,top --zoom=port_2 --sea=1` (the sea a translucent sheet at her waterline) |
 | tools/fleet_icon.py | the deeds' 32x32 icons rendered from the models |
 | tools/srg_shapes.py | now also proves mixin target strings, @Shadow members and every SRG-named override HexPiece declares |
 
@@ -74,7 +75,8 @@ report and fix what they find FIRST, before anything new.
 1. **The owner's test of 4.9.5.** Fix what they report first.
 2. **Mobs finding their way on her decks**: 4.9.6 makes them walk straight at a target aboard; around walls and between decks they
    still don't (a deck-graph path from the definitions' decks and stairs would do it). Idle mobs aboard stand.
-3. **Damage and sinking** (the old ships' explosions and sinking were liked): her hull hit by shots, the `damage` and `sink` clips.
+3. **Damage beyond ship's guns** (4.9.7 has shots only): explosions (TNT, fruit moves: Forge's ExplosionEvent.Detonate near her hull),
+   repairs, and what a wreck leaves (the old ships' wrecks were liked).
 4. **Weather**: 4.9.6 stops rain and snow at her weather deck; it still falls through her cabin roofs to deck level, and rain's
    splashes and sounds still use the world's blocks.
 5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)

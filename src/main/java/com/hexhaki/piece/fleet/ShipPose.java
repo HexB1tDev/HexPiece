@@ -77,6 +77,15 @@ public final class ShipPose {
      */
     public Map<String, double[]> compute(double seconds, double way, double sail, double anchor, double rudder, float[] gunYaw,
                                          float[] gunPitch, double[] sinceFired) {
+        return compute(seconds, way, sail, anchor, rudder, gunYaw, gunPitch, sinceFired, 99.0, -1.0);
+    }
+
+    /**
+     * As above, and her hull: {@code sinceHurt} seconds since it was last hit (the damage clip's pulse), {@code sinking} seconds since she
+     * began to go down (the sink clip, holding its last frame; her sway fades out over its first two seconds), negative afloat.
+     */
+    public Map<String, double[]> compute(double seconds, double way, double sail, double anchor, double rudder, float[] gunYaw,
+                                         float[] gunPitch, double[] sinceFired, double sinceHurt, double sinking) {
         for (double[] p : this.pose.values()) {
             java.util.Arrays.fill(p, 0.0);
             p[6] = 1.0;
@@ -88,9 +97,19 @@ public final class ShipPose {
         double idle = Math.max(0.0, 1.0 - w);
         double full = Math.max(0.0, Math.min(1.0, w - 1.0));
         double slow = 1.0 - idle - full;
-        loop("idle_float", seconds, idle * this.swayScale);
-        loop("slow_sailing", seconds, slow * this.swayScale);
-        loop("full_sailing", seconds, full * this.swayScale);
+        double afloat = sinking < 0.0 ? 1.0 : Math.max(0.0, 1.0 - sinking / 2.0);
+        loop("idle_float", seconds, idle * this.swayScale * afloat);
+        loop("slow_sailing", seconds, slow * this.swayScale * afloat);
+        loop("full_sailing", seconds, full * this.swayScale * afloat);
+        // her hull hit: the pack's short damage pulse; sinking: the pack's sink, held at its end
+        ShipClips.Clip damage = this.clips.get("damage");
+        if (damage != null && sinceHurt >= 0.0 && sinceHurt < damage.length()) {
+            add(damage, sinceHurt, 1.0);
+        }
+        ShipClips.Clip sink = this.clips.get("sink");
+        if (sink != null && sinking >= 0.0) {
+            add(sink, sink.time(sinking), 1.0);
+        }
         // her sails drawn out as they are set, and filled by the wind; her ensigns
         ShipClips.Clip deploy = this.clips.get("deploy_sails");
         if (deploy != null) {

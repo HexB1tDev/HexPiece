@@ -63,7 +63,7 @@ public class FleetModel extends GeoModel<FleetShip> {
         }
         Map<String, double[]> bones = this.pose.compute(now / 20.0, ship.speedShown, ship.sailShownO + (ship.sailShown - ship.sailShownO) * t,
             ship.anchorShownO + (ship.anchorShown - ship.anchorShownO) * t, ship.rudderShownO + (ship.rudderShown - ship.rudderShownO) * t,
-            this.gunYaw, this.gunPitch, this.since);
+            this.gunYaw, this.gunPitch, this.since, (now - ship.hurtAt) / 20.0, ship.sinkTicks > 0 ? (ship.sinkTicks - 1 + t) / 20.0 : -1.0);
         for (Map.Entry<String, double[]> e : bones.entrySet()) {
             GeoBone bone = this.getBone(e.getKey()).orElse(null);
             if (bone == null) {

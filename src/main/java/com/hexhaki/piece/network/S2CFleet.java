@@ -39,6 +39,9 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
         for (int g : s.shots()) {
             b.writeByte(g);
         }
+        b.writeFloat(s.hull());
+        b.writeShort(s.sinking());
+        b.writeByte(Math.min(127, s.hits()));
         b.writeShort(s.riders().length);
         for (FleetPlayback.Rider r : s.riders()) {
             b.writeInt(r.id());
@@ -79,13 +82,16 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
         for (int i = 0; i < shots.length; i++) {
             shots[i] = b.readByte();
         }
+        float hull = b.readFloat();
+        int sinking = b.readShort();
+        int hits = b.readByte();
         FleetPlayback.Rider[] riders = new FleetPlayback.Rider[Math.max(0, Math.min(512, b.readShort()))];
         for (int i = 0; i < riders.length; i++) {
             riders[i] = new FleetPlayback.Rider(b.readInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(),
                 b.readFloat(), b.readFloat());
         }
         return new S2CFleet(ship, new FleetPlayback.State(tick, x, y, z, yaw, speed, yawRate, sails, anchored, rudder, stations, gunYaw,
-            gunPitch, shots, riders));
+            gunPitch, shots, riders, hull, sinking, hits));
     }
 
     public static void handle(S2CFleet message, Supplier<NetworkEvent.Context> supplier) {

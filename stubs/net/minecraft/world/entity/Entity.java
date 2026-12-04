@@ -132,4 +132,5 @@ public abstract class Entity {
     /** lerpHeadTo */ public void m_6541_(float yaw, int steps) { throw new UnsupportedOperationException(); }
     /** Forge's IForgeEntity: added to its level */ public void onAddedToWorld() { throw new UnsupportedOperationException(); }
     /** Forge's IForgeEntity: removed from its level */ public void onRemovedFromWorld() { throw new UnsupportedOperationException(); }
+    /** ejectPassengers (4.9.7: a sinking ship lets go of everyone at her stations) */ public void m_20153_() { throw new UnsupportedOperationException(); }
 }

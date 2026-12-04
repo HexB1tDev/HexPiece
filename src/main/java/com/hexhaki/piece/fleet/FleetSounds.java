@@ -19,8 +19,10 @@ public final class FleetSounds {
     public static final String SPLASH = "piece.fleet.splash";
     public static final String SAILS = "piece.fleet.sails";
     public static final String ANCHOR = "piece.fleet.anchor";
+    public static final String HIT = "piece.fleet.hit";
+    public static final String SINK = "piece.fleet.sink";
     /** Every one of them (PieceSounds registers them). */
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR};
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK};
 
     private FleetSounds() {
     }
@@ -103,5 +105,18 @@ public final class FleetSounds {
                 splash(level, w[0], w[1], w[2]);
             }
         }
+    }
+
+    /** Her hull hit: her planks splinter. */
+    static void hit(FleetShip ship) {
+        at(ship.m_9236_(), ship.m_20185_(), ship.m_20186_() + ship.type.deckY * 0.5, ship.m_20189_(), HIT, 3.0F,
+            0.85F + ship.m_9236_().m_213780_().m_188501_() * 0.3F);
+    }
+
+    /** She goes down: her timbers break and the sea rushes in along her waterline. */
+    static void sinking(FleetShip ship) {
+        at(ship.m_9236_(), ship.m_20185_(), ship.m_20186_() + 1.0, ship.m_20189_(), SINK, 4.0F,
+            0.8F + ship.m_9236_().m_213780_().m_188501_() * 0.2F);
+        launch(ship);
     }
 }

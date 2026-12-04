@@ -30,10 +30,14 @@ public class FleetShot extends Entity {
     static final int LIFE = 200;
     /** Its blast's power (Minecraft's: TNT is 4). */
     static final float BLAST = 2.6F;
+    /** What its burst takes off a ship's hull it hits (FleetShip: the Wyrm's 480, the Breakwater's 720). */
+    static final float HULL_DAMAGE = 40.0F;
 
     private UUID owner;
     private int fromShip = -1;
     public int age;
+    /** The ship its flight met this tick, if a hull was what it met. */
+    private FleetShip hitShip;
 
     public FleetShot(EntityType<? extends FleetShot> type, Level level) {
         super(type, level);
@@ -106,11 +110,12 @@ public class FleetShot extends Entity {
             double y = from.f_82480_ + d.f_82480_ * u;
             double z = from.f_82481_ + d.f_82481_ * u;
             for (FleetShip s : Decks.ships(level)) {
-                if (!s.ready() || (s.m_19879_() == this.fromShip && this.age < 12)) {
+                if (!s.solid() || (s.m_19879_() == this.fromShip && this.age < 12)) {
                     continue;
                 }
                 s.frame.toLocal(x, y, z, l);
                 if (s.type.inside(l[0], l[1], l[2], 0.0) && l[1] <= s.type.deckY + 1.5) {
+                    this.hitShip = s;
                     return new Vec3(x, y, z);
                 }
             }
@@ -140,6 +145,9 @@ public class FleetShot extends Entity {
     private void burst(ServerLevel level, Vec3 at) {
         ServerPlayer gunner = this.owner == null ? null : (ServerPlayer) level.m_46003_(this.owner);
         level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
+        if (this.hitShip != null) {
+            this.hitShip.damage(HULL_DAMAGE, gunner);
+        }
         if (gunner != null) {
             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);
         }

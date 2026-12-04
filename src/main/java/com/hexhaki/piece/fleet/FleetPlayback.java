@@ -26,7 +26,8 @@ public final class FleetPlayback {
 
     /** One tick of hers as the server told it. */
     public record State(long tick, double x, double y, double z, double yaw, float speed, float yawRate, byte sails, boolean anchored,
-                        float rudder, int[] stations, float[] gunYaw, float[] gunPitch, int[] shots, Rider[] riders) {
+                        float rudder, int[] stations, float[] gunYaw, float[] gunPitch, int[] shots, Rider[] riders, float hull, int sinking,
+                        int hits) {
     }
 
     private final List<State> states = new ArrayList<>();
@@ -186,6 +187,17 @@ public final class FleetPlayback {
                 for (int g : s.shots()) {
                     out.add(g);
                 }
+            }
+        }
+        return out;
+    }
+
+    /** Hits her hull took in the states after {@code from} up to {@code to}. */
+    public int hits(double from, double to) {
+        int out = 0;
+        for (State s : this.states) {
+            if (s.tick() > from && s.tick() <= to) {
+                out += s.hits();
             }
         }
         return out;

@@ -217,6 +217,20 @@ public final class FleetTests {
             }
         }
         Check.that(lift < 1.0 / 16.0, t.id + ": her sway lifts or drops no deck of hers by a pixel (" + lift + ")");
+        // her hull hit: the pack's damage pulse on her visual bone, gone after it
+        java.util.Arrays.fill(since, 99.0);
+        double[] calm = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, -1.0).get("visual").clone();
+        double[] hit = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 0.1833, -1.0).get("visual");
+        Check.near(hit[2] - calm[2], Math.toRadians(0.45), 1e-4, t.id + ": hit, she shudders as the pack's damage clip has her");
+        double[] after = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 0.6, -1.0).get("visual");
+        Check.near(after[2], calm[2], 1e-9, t.id + ": and settles after it");
+        // sinking: the pack's sink clip on her visual bone, her sway faded out, held at its end
+        double[] down = pose.compute(5.0, 0.36, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 12.0).get("visual");
+        Check.near(down[4], -165.0, 1e-6, t.id + ": sunk 165 pixels down at the clip's end");
+        Check.near(down[0], Math.toRadians(15.0), 1e-6, t.id + ": her bow up 15 degrees (GeckoLib's x)");
+        Check.near(down[2], Math.toRadians(19.0), 1e-6, t.id + ": heeled 19 degrees");
+        double[] held = pose.compute(9.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 30.0).get("visual");
+        Check.near(held[4], -165.0, 1e-6, t.id + ": and held there");
         Check.that(roll > Math.toRadians(0.4), t.id + ": and she still sways as the owner's clips have her (" + Math.toDegrees(roll) + ")");
     }
 
@@ -293,7 +307,8 @@ public final class FleetTests {
     /** A state of a ship sailing ahead (+z, heading 0) at 0.3 a tick; someone aboard whose place along her marks the same. */
     static FleetPlayback.State state(long tick, double z) {
         return new FleetPlayback.State(tick, 0.0, 62.0, z, 0.0, 0.3F, 0.0F, (byte) 3, false, 0.0F, new int[] {-1}, new float[0], new float[0],
-            new int[0], new FleetPlayback.Rider[] {new FleetPlayback.Rider(7, 1.0F, 2.0F, (float) (z % 1000.0), 0.0F, 0.0F, 0.0F, 0.0F)});
+            new int[0], new FleetPlayback.Rider[] {new FleetPlayback.Rider(7, 1.0F, 2.0F, (float) (z % 1000.0), 0.0F, 0.0F, 0.0F, 0.0F)}, 1.0F, 0,
+            0);
     }
 
     /** FleetPlayback: two ticks behind, a steady clock through late and bunched states, a snap after a long gap, a little coasting. */

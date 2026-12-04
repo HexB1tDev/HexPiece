@@ -108,7 +108,7 @@ public final class Decks {
     static int gather(Side side, List<FleetShip> ships, AABB box, double reach) {
         int n = 0;
         for (FleetShip s : ships) {
-            if (!s.ready() || !s.near(box, reach)) {
+            if (!s.solid() || !s.near(box, reach)) {
                 continue;
             }
             if (n == side.hulls.length) {
@@ -206,7 +206,7 @@ public final class Decks {
         }
         double[] a = side(level).b;
         for (FleetShip s : ships) {
-            if (!s.ready()) {
+            if (!s.solid()) {
                 continue;
             }
             s.frame.toLocal(x, y, z, a);
@@ -226,7 +226,7 @@ public final class Decks {
         }
         double[] a = side(level).b;
         for (FleetShip s : ships) {
-            if (!s.ready()) {
+            if (!s.solid()) {
                 continue;
             }
             s.frame.toLocal(x, y, z, a);
@@ -250,7 +250,7 @@ public final class Decks {
         }
         double[] a = side(level).b;
         for (FleetShip s : ships) {
-            if (!s.ready()) {
+            if (!s.solid()) {
                 continue;
             }
             ShipType t = s.type;
@@ -316,7 +316,7 @@ public final class Decks {
         double z = (box.f_82290_ + box.f_82293_) * 0.5 + dz;
         Side side = side(p.m_9236_());
         for (FleetShip s : ships(p.m_9236_())) {
-            if (!s.ready()) {
+            if (!s.solid()) {
                 continue;
             }
             s.frame.toLocal(x, box.f_82289_, z, side.a);

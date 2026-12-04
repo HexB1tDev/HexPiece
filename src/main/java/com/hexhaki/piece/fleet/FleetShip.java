@@ -44,6 +44,16 @@ public class FleetShip extends Entity implements GeoAnimatable {
     public static final double SHOT_SPEED = 2.6;
     /** A mob chasing someone across her decks, at its own walking speed. */
     static final double CHASE_SPEED = 1.0;
+    /** Her hull's strength (a shot's burst on her takes FleetShot.HULL_DAMAGE): the Wyrm 12 shots, the Breakwater 18. */
+    static final float WYRM_HULL = 480.0F;
+    static final float BREAKWATER_HULL = 720.0F;
+    /**
+     * Her sinking: the pack's sink clip (12 seconds: her drawing heels and goes 165 pixels down), then she keeps going down (blocks a
+     * tick) until her mast tops are under, and is gone.
+     */
+    public static final int SINK_TICKS = 240;
+    static final double SINK_DIVE = 0.2;
+    static final double SINK_CLIP_DROP = 165.0 / 16.0;
 
     public final String typeId;
     public final ShipType type;
@@ -68,6 +78,17 @@ public class FleetShip extends Entity implements GeoAnimatable {
     private boolean wasAstern;
     /** Ticks she has been in the world (her rocking's and her flags' clock). */
     public int age;
+    /** Her hull's strength left and its whole. */
+    public float health;
+    public final float maxHealth;
+    /** Ticks she has been sinking (0 afloat). From the first, no one stands on her or is dry in her: she floods. */
+    public int sinkTicks;
+    /** Where her waterline was when she began to go down (her dive's start). */
+    public double sinkFromY;
+    /** The server: hits her hull took this tick (told with her state, her damage pulse). */
+    public int hits;
+    /** The client: her age when her hull was last hit (the damage clip's start). */
+    public double hurtAt = -1000.0;
 
     // the client
     /** Her states as told, played behind (client). */
@@ -102,6 +123,8 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.gunYawO = new float[guns];
         this.gunPitchO = new float[guns];
         this.f_19811_ = true; // noCulling: she is far bigger than her box
+        this.maxHealth = typeId.equals("g8_breakwater") ? BREAKWATER_HULL : WYRM_HULL;
+        this.health = this.maxHealth;
     }
 
     // ------------------------------------------------------------------------------------------------------------ her frame
@@ -109,6 +132,33 @@ public class FleetShip extends Entity implements GeoAnimatable {
     /** In her level with her frame set (her solids count from then on). */
     public boolean ready() {
         return this.hull != null;
+    }
+
+    /** Her solids count (her decks held, her hold dry, her hull hit): afloat; sinking, she hands everyone over to the sea. */
+    public boolean solid() {
+        return this.hull != null && this.sinkTicks == 0;
+    }
+
+    /**
+     * The server: her hull takes a hit ({@code by} the one who fired, for the record): her damage pulse, and at nothing left she begins
+     * to sink (everyone at her stations let go, her way lost, her decks and hold no longer hers to stand on or keep dry).
+     */
+    public void damage(float amount, Entity by) {
+        if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || amount <= 0.0F) {
+            return;
+        }
+        this.health = Math.max(0.0F, this.health - amount);
+        this.hits++;
+        FleetSounds.hit(this);
+        if (this.health <= 0.0F) {
+            this.sinkTicks = 1;
+            this.sinkFromY = this.frame.y;
+            this.m_20153_();
+            this.motion.sails = 0;
+            this.motion.anchored = false;
+            java.util.Arrays.fill(this.stationRider, -1);
+            FleetSounds.sinking(this);
+        }
     }
 
     public DeckMover.Hull hull() {
@@ -196,7 +246,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
 
     /** The server: a player takes a station (she rides her there); false if it is taken or she cannot. */
     public boolean takeStation(ServerPlayer player, int station) {
-        if (station < 0 || station >= this.stationRider.length || this.stationRider[station] >= 0 || player.m_20159_()) {
+        if (station < 0 || station >= this.stationRider.length || this.stationRider[station] >= 0 || player.m_20159_() || this.sinkTicks > 0) {
             return false;
         }
         this.stationRider[station] = player.m_19879_();
@@ -282,6 +332,10 @@ public class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         ServerLevel level = (ServerLevel) this.m_9236_();
+        if (this.sinkTicks > 0) {
+            this.sink(level);
+            return;
+        }
         for (int i = 0; i < this.stationRider.length; i++) {
             Entity rider = this.stationRider[i] < 0 ? null : level.m_6815_(this.stationRider[i]);
             if (rider == null || !rider.m_6084_() || rider.m_20202_() != this) {
@@ -314,6 +368,33 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.guns(level);
     }
 
+    /** Sinking (the server): her way lost, her frame where she went down (the clip sinks her drawing), gone after it. */
+    private void sink(ServerLevel level) {
+        this.sinkTicks++;
+        this.aboard.clear();
+        this.motion.speed *= 0.85;
+        this.motion.yawRate *= 0.85;
+        if (Math.abs(this.motion.speed) < 1e-3) {
+            this.motion.speed = 0.0;
+            this.motion.yawRate = 0.0;
+        }
+        Frame next = new Frame();
+        this.motion.advance(this.frame, next);
+        if (this.sinkTicks > SINK_TICKS) {
+            next.y -= SINK_DIVE; // the clip is done: down she goes, masts and all
+        }
+        this.before.set(this.frame);
+        this.frame.set(next);
+        this.m_6034_(next.x, next.y, next.z);
+        this.m_146922_(this.yawDegrees());
+        if (this.sinkTicks % 20 == 0 && this.sinkTicks < SINK_TICKS) {
+            FleetSounds.sinking(this);
+        }
+        if (this.frame.y < this.sinkFromY - (this.type.maxY + 4.0 - SINK_CLIP_DROP)) {
+            this.m_146870_(); // her mast tops under
+        }
+    }
+
     /** The helm: sails a step a press of ahead or astern (W, S), the anchor is the client's (network/C2SFleet), the rudder below. */
     private void helm(ServerLevel level) {
         Entity e = this.stationRider[0] < 0 ? null : level.m_6815_(this.stationRider[0]);
@@ -341,6 +422,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         double knots = Math.abs(this.motion.speed) * 20.0 * 1.944;
         return Component.m_237113_("Sails " + sail + "   " + (this.motion.anchored ? "Anchored" : "Anchor up") + "   "
             + String.format(java.util.Locale.ROOT, "%.1f knots", knots) + (this.motion.speed < -1e-4 ? " astern" : "")
+            + String.format(java.util.Locale.ROOT, "   Hull %d%%", Math.round(100.0F * this.health / this.maxHealth))
             + "   [W/S sails, A/D steer, Space anchor, Shift leave]");
     }
 
@@ -381,7 +463,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         for (FleetShip other : Decks.ships(level)) {
-            if (other != this && other.ready() && this.overlaps(other, f)) {
+            if (other != this && other.solid() && this.overlaps(other, f)) {
                 hits += 1000;
             }
         }
@@ -541,6 +623,11 @@ public class FleetShip extends Entity implements GeoAnimatable {
             if (e == null) {
                 continue;
             }
+            if (e instanceof ServerPlayer gunner && (this.age % 10 == 0 || this.gunReload[g] == RELOAD - 1 || this.gunReload[g] == 0)) {
+                gunner.m_5661_(Component.m_237113_((this.gunReload[g] > 0 ? "Reloading..." : "Ready to fire")
+                    + String.format(java.util.Locale.ROOT, "   Hull %d%%", Math.round(100.0F * this.health / this.maxHealth))
+                    + "   [look to aim, attack to fire, Shift leave]"), true);
+            }
             Vec3 look = e.m_20154_();
             this.frame.vecToLocal(look.f_82479_, look.f_82480_, look.f_82481_, l);
             GunAim.aim(this.type.guns.get(g), l[0], l[1], l[2], aim);
@@ -624,6 +711,11 @@ public class FleetShip extends Entity implements GeoAnimatable {
                 this.gunPitch[g] = st.gunPitch()[g];
             }
         }
+        this.health = st.hull() * this.maxHealth;
+        this.sinkTicks = st.sinking() > 0 ? st.sinking() + (int) Math.max(0.0, Math.floor(t) - st.tick()) : 0;
+        if (this.playback.hits(t - 1.0, t) > 0) {
+            this.hurtAt = this.age;
+        }
         for (int g : this.playback.shots(t - 1.0, t)) {
             if (g >= 0 && g < this.gunFiredAt.length) {
                 this.gunFiredAt[g] = this.age;
@@ -683,6 +775,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128405_("fleet_sails", this.motion.sails);
         tag.m_128379_("fleet_anchored", this.motion.anchored);
         tag.m_128347_("fleet_speed", this.motion.speed);
+        tag.m_128350_("fleet_health", this.health);
+        tag.m_128405_("fleet_sinking", this.sinkTicks);
+        tag.m_128347_("fleet_sink_from", this.sinkFromY);
     }
 
     @Override
@@ -690,6 +785,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.motion.sails = Math.max(ShipMotion.SAILS_MIN, Math.min(ShipMotion.SAILS_MAX, tag.m_128451_("fleet_sails")));
         this.motion.anchored = !tag.m_128441_("fleet_anchored") || tag.m_128471_("fleet_anchored");
         this.motion.speed = Math.max(-0.4, Math.min(0.4, tag.m_128459_("fleet_speed")));
+        this.health = tag.m_128441_("fleet_health") ? Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health"))) : this.maxHealth;
+        this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
+        this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);
     }

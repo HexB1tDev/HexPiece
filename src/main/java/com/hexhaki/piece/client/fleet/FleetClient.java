@@ -127,7 +127,7 @@ public final class FleetClient {
                 carryTurn(p, ship);
             } else if (st.aboard >= 0) {
                 FleetShip ship = Decks.ship(level, st.aboard);
-                if (ship != null && ship.ready()) {
+                if (ship != null && ship.solid()) {
                     carryLocal(p, st, ship);
                 }
             }
@@ -372,7 +372,7 @@ public final class FleetClient {
         int[] found = null;
         double[] w = new double[3];
         for (FleetShip ship : Decks.ships(level)) {
-            if (!ship.ready() || !ship.near(p.m_20191_(), STATION_REACH)) {
+            if (!ship.solid() || !ship.near(p.m_20191_(), STATION_REACH)) {
                 continue;
             }
             for (int i = 0; i < ship.stations(); i++) {

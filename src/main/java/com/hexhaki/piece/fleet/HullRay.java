@@ -28,7 +28,7 @@ public final class HullRay {
         }
         double[] l = new double[3];
         for (FleetShip ship : ships) {
-            if (!ship.ready()) {
+            if (!ship.solid()) {
                 continue;
             }
             double r = ship.radius() + length + 1.0;

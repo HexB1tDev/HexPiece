@@ -6,7 +6,8 @@ where the game fires from (fleet/GunAim), both run by tools/preview/FleetDump.ja
 starboard, +Y up, -Z bow (blocks). Faces are drawn in their texture's mean colour, lit by a fixed sun; red dots are the game's muzzles,
 red lines their bores; cyan dots the stations and the helm; the blue plane is the waterline.
 
-Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired] [--views a,b,..] [--zoom GUN]
+Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
+       [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -170,7 +171,7 @@ def project(points, view):
     return points @ r.T
 
 
-def render(faces, marks, view, size=(900, 520), span=None, centre=None, transparent=False):
+def render(faces, marks, view, size=(900, 520), span=None, centre=None, transparent=False, sea=False):
     sun = np.array([0.4, 0.8, 0.45])
     sun /= np.linalg.norm(sun)
     w, h = size
@@ -189,7 +190,7 @@ def render(faces, marks, view, size=(900, 520), span=None, centre=None, transpar
     def to_screen(p):
         return np.c_[ox + p[:, 0] * scale, oy - p[:, 1] * scale, p[:, 2]]
 
-    def fill(tri, colour):
+    def fill(tri, colour, blend=None):
         xs, ys = tri[:, 0], tri[:, 1]
         x0, x1 = int(max(0, np.floor(xs.min()))), int(min(w - 1, np.ceil(xs.max())))
         y0, y1 = int(max(0, np.floor(ys.min()))), int(min(h - 1, np.ceil(ys.max())))
@@ -207,6 +208,11 @@ def render(faces, marks, view, size=(900, 520), span=None, centre=None, transpar
         z = l1 * az + l2 * bz + l3 * cz
         sub = zbuf[y0:y1 + 1, x0:x1 + 1]
         hit = inside & (z > sub)
+        if blend is not None:
+            # a translucent sheet over what is behind it (the sea): blended, not written to depth
+            region = img[y0:y1 + 1, x0:x1 + 1]
+            region[hit] = region[hit] * (1.0 - blend) + np.array(colour) * blend
+            return
         sub[hit] = z[hit]
         img[y0:y1 + 1, x0:x1 + 1][hit] = colour
 
@@ -216,6 +222,11 @@ def render(faces, marks, view, size=(900, 520), span=None, centre=None, transpar
         col = np.clip(colour * shade, 0, 1)
         fill(s[[0, 1, 2]], col)
         fill(s[[0, 2, 3]], col)
+    if sea:
+        r = 34.0
+        quad = to_screen(project(np.array([[-r, 0.0, -r], [r, 0.0, -r], [r, 0.0, r], [-r, 0.0, r]]), view))
+        fill(quad[[0, 1, 2]], (0.12, 0.32, 0.52), blend=0.55)
+        fill(quad[[0, 2, 3]], (0.12, 0.32, 0.52), blend=0.55)
     if transparent:
         rgba = np.dstack([img, np.isfinite(zbuf).astype(np.float32)])
         return Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
@@ -254,7 +265,8 @@ def main():
         sel = [m for m in muzzles if m[0] == zoom]
         centre = sel[0][2]
         span = float(opts.get("span", "6"))
-    tiles = [render(faces, marks, v, centre=centre, span=span) for v in views]
+    sea = "sea" in opts
+    tiles = [render(faces, marks, v, centre=centre, span=span, sea=sea) for v in views]
     cols = 2 if len(tiles) > 1 else 1
     rows = (len(tiles) + cols - 1) // cols
     tw, th = tiles[0].size
