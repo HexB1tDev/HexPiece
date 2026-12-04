@@ -1,4 +1,4 @@
-# HexPiece: handoff after 4.9.5 (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 4.9.6 (the newest; read it whole, then CLAUDE.md's rules again)
 
 The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (fetch it first, it is the newest; push there; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
@@ -22,7 +22,8 @@ report and fix what they find FIRST, before anything new.
 |---|---|---|
 | 4.9.4 | the Marine Longarm rifle | green |
 | (unversioned) | the old ships removed entirely (b1c27e6, build.py check_old_ships); the deck solver and DeckTests (e497de8) | pushed with 4.9.5 |
-| 4.9.5 | the fleet's first playable milestone (section 2) | see the push's runs ("Build HexPiece", "Release HexPiece") |
+| 4.9.5 | the fleet's first playable milestone (section 2) | Build #47323371962, Release #47323371925: GREEN |
+| 4.9.6 | mobs aboard chase a target aboard across her decks (FleetShip.chase: MoveControl straight at it while their pathfinder has no way); rain and snow stop on her weather deck (mixin/client/WeatherDeckMixin, require = 0); placed creatures' body yaw un-carried by her turn only | see the push's runs |
 
 ## 2. The fleet as built (4.9.5)
 
@@ -71,9 +72,11 @@ report and fix what they find FIRST, before anything new.
 ## 3. OPEN (in order)
 
 1. **The owner's test of 4.9.5.** Fix what they report first.
-2. **Mobs walking on her decks** (they stand, are carried and collide; they don't path on her: GroundPathNavigation sees the sea).
+2. **Mobs finding their way on her decks**: 4.9.6 makes them walk straight at a target aboard; around walls and between decks they
+   still don't (a deck-graph path from the definitions' decks and stairs would do it). Idle mobs aboard stand.
 3. **Damage and sinking** (the old ships' explosions and sinking were liked): her hull hit by shots, the `damage` and `sink` clips.
-4. **Weather through her decks** (rain/snow are drawn by the world's heightmap): hide it under her deck on the client.
+4. **Weather**: 4.9.6 stops rain and snow at her weather deck; it still falls through her cabin roofs to deck level, and rain's
+   splashes and sounds still use the world's blocks.
 5. Ask the owner: NPC crews on the fleet (Wyrm pirates, Breakwater Marines)? (The release notes ask.)
 6. Then only what makes the ships good to use (cargo, repairs, the pack's customization options), asking the owner where the brief
    overreaches. Section 28 (villages, civilians, sounds, lag and jar size, shaders, multiplayer) waits after the fleet.

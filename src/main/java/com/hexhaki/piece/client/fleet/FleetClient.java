@@ -191,6 +191,7 @@ public final class FleetClient {
         }
         st.placedAge = 0;
         float turn = shipYaw - shipYawBefore;
+        st.carriedTurn = turn;
         st.letLerp = true;
         try {
             e.m_6453_(b[0], b[1], b[2], now[3] + shipYaw, now[6], 1, false);
@@ -291,7 +292,8 @@ public final class FleetClient {
             uncarry(e, st);
             e.f_19859_ = st.carriedFromYaw;
             if (e instanceof LivingEntity living) {
-                living.f_20884_ = st.carriedFromBody;
+                // its body is its own client's (turned with her at the tick's start): drawn from before that turn
+                living.f_20884_ -= st.carriedTurn;
                 living.f_20886_ = st.carriedFromHead;
             }
         }

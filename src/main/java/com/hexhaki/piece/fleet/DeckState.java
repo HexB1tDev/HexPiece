@@ -38,6 +38,8 @@ public final class DeckState {
     public float carriedFromYaw;
     public float carriedFromBody;
     public float carriedFromHead;
+    /** The ship's turn this tick (degrees) it was carried by (its body is drawn from before it). */
+    public float carriedTurn;
     public boolean carried;
 
     // ---------------------------------------------------------------------------------------------------------- the server

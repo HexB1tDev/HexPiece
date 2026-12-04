@@ -238,6 +238,30 @@ public final class Decks {
         return false;
     }
 
+    /**
+     * The top of the highest ship's weather deck over a column (world, rounded up to a block), Integer.MIN_VALUE where no hull covers
+     * it: rain and snow stop there (mixin/client/WeatherDeckMixin).
+     */
+    public static int deckTop(Level level, double x, double z) {
+        List<FleetShip> ships = ships(level);
+        int top = Integer.MIN_VALUE;
+        if (ships.isEmpty()) {
+            return top;
+        }
+        double[] a = side(level).b;
+        for (FleetShip s : ships) {
+            if (!s.ready()) {
+                continue;
+            }
+            ShipType t = s.type;
+            s.frame.toLocal(x, s.frame.y + t.deckY, z, a);
+            if (t.inside(a[0], t.deckY, a[2], 0.0)) {
+                top = Math.max(top, (int) Math.ceil(s.frame.y + t.deckY));
+            }
+        }
+        return top;
+    }
+
     /** Whether an entity's body (its feet's middle, a little up) is in a ship's dry hold. */
     public static boolean dry(Entity e) {
         if (e instanceof FleetShip) {

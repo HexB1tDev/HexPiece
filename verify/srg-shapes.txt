@@ -158,6 +158,7 @@ m_108564_ ()Ljava/lang/String;
 m_108829_ (Lcfz;Lcfw;Leij;Lfjx;II)V
 m_109153_ ()Lemz;
 m_109541_ (Lclp;Lgu;)I
+m_109703_ (Lfjw;FDDD)V
 m_109911_ ()V
 m_109912_ (Lfkf;)V
 m_110104_ ()Lfjx$a;
@@ -339,6 +340,7 @@ m_21525_ ()Z
 m_21552_ ()Lbhf$a;
 m_21557_ (Z)V
 m_21563_ ()Lblx;
+m_21566_ ()Lbly;
 m_21573_ ()Lbpj;
 m_216238_ (Lcom/mojang/serialization/MapCodec;)Laou;
 m_217043_ ()Lapf;
@@ -605,6 +607,7 @@ m_6783_ (D)Z
 m_6785_ (D)Z
 m_6815_ (I)Lbfj;
 m_6844_ (Lbfo;)Lcfz;
+m_6849_ (DDDD)V
 m_6885_ ()V
 m_6907_ ()Ljava/util/List;
 m_6921_ ()Leed;

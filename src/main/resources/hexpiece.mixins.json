@@ -10,7 +10,8 @@
     "ServerPacketMixin"
   ],
   "client": [
-    "client.CameraDryMixin"
+    "client.CameraDryMixin",
+    "client.WeatherDeckMixin"
   ],
   "injectors": {
     "defaultRequire": 1

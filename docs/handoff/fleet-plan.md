@@ -5,7 +5,7 @@ The owner's request: docs/handoff/owner-requests-4.8.2.md section 30. Their pack
 read it for its ideas, then follow the models' contract (the pack's README.md, docs/Coordinates.md, customization/README.md) and the
 owner's bar. STATUS (4.9.5): steps 1, 2, 4 and 5 below are built (the first playable milestone, not tested in game); step 3 is built
 simply (helm, sail steps, rudder, anchor, aground; no buoyancy or wind field: she lies on the sea's surface). The state, the files and
-the OPEN list: docs/handoff/next-ai-4.9.5.md. One deviation from this plan: the walking-on-decks hook is a Mixin (HexPiece's own
+the OPEN list: docs/handoff/next-ai-4.9.6.md. One deviation from this plan: the walking-on-decks hook is a Mixin (HexPiece's own
 config, mixin/), not an ASM patch.
 
 ## READ THIS FIRST: what matters, in the owner's words (said at the handoff)

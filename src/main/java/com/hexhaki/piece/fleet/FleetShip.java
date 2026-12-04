@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,6 +42,8 @@ public class FleetShip extends Entity implements GeoAnimatable {
     static final float SLEW = 6.0F;
     /** The shot's speed out of the muzzle (blocks a tick). */
     public static final double SHOT_SPEED = 2.6;
+    /** A mob chasing someone across her decks, at its own walking speed. */
+    static final double CHASE_SPEED = 1.0;
 
     public final String typeId;
     public final ShipType type;
@@ -439,6 +442,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
                 if (moving) {
                     this.carryOne(e, next, turn, s, w);
                 }
+                if (e instanceof Mob mob) {
+                    this.chase(mob);
+                }
             } else {
                 if (st.aboard == this.m_19879_()) {
                     this.deckWay(e, next, s, w);
@@ -451,6 +457,30 @@ public class FleetShip extends Entity implements GeoAnimatable {
                 }
             }
         }
+    }
+
+    /**
+     * A mob aboard after someone aboard her too: Minecraft's pathfinder sees only the sea under her decks and finds no way, so while it
+     * has none the mob walks straight at its target over her decks (her solids hold it, her stairs step it up); within reach its own
+     * attack goal strikes as on land.
+     */
+    private void chase(Mob mob) {
+        LivingEntity target = mob.m_5448_();
+        if (target == null || !target.m_6084_() || !mob.m_21573_().m_26571_()) {
+            return;
+        }
+        boolean aboardToo = target instanceof Player
+            ? Decks.state(target).saidShip == this.m_19879_() || Decks.aboard(target) == this
+            : Decks.aboard(target) == this;
+        if (!aboardToo) {
+            return;
+        }
+        double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
+        if (mob.m_20280_(target) <= reach * reach) {
+            return;
+        }
+        mob.m_21566_().m_6849_(target.m_20185_(), target.m_20186_(), target.m_20189_(), CHASE_SPEED);
+        mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
     }
 
     /** Her deck's way at an entity over this tick (into w). */

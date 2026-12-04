@@ -10,6 +10,7 @@ public abstract class Mob extends LivingEntity {
     /** registerGoals */ protected void m_8099_() { throw new UnsupportedOperationException(); }
     /** customServerAiStep */ protected void m_8024_() { throw new UnsupportedOperationException(); }
     /** getNavigation */ public net.minecraft.world.entity.ai.navigation.PathNavigation m_21573_() { throw new UnsupportedOperationException(); }
+    /** getMoveControl (4.9.6) */ public net.minecraft.world.entity.ai.control.MoveControl m_21566_() { throw new UnsupportedOperationException(); }
     /** getLookControl */ public net.minecraft.world.entity.ai.control.LookControl m_21563_() { throw new UnsupportedOperationException(); }
     /** getJumpControl */ public net.minecraft.world.entity.ai.control.JumpControl m_21569_() { throw new UnsupportedOperationException(); }
     /** setPersistenceRequired */ public void m_21530_() { throw new UnsupportedOperationException(); }
