@@ -56,7 +56,10 @@ CLIPS = {
     "conqueror_3": dict(src="Conquerors_3.mp3", kind="cut", start=0.05, end=6.8, fin=0.01, fout=2.2, level=BLAST),
     "conqueror_4": dict(src="Conquerors_4.mp3", kind="cut", start=0.0, end=6.8, fin=0.01, fout=2.2, level=BLAST),
     # the wills clashing: a bed going round while they struggle (the owner's two, the steady part of each)
-    "haki_clash": dict(kind="join", parts=[("haki_clash_1.mp3", 1.0, 11.8), ("haki_clash_2.mp3", 7.4, 14.6)], cross=1.5, level=BED),
+    # 5.0.3 (the owner: "put the new ones in, alternating between 1 and 2 ... remove the old ones"): the whole of each (their rise and
+    # their dying tails left out), the one into the other and back, round; the wills' first collision the first one's own rise
+    "haki_clash": dict(kind="join", parts=[("haki_clash_1.mp3", 0.6, 17.5), ("haki_clash_2.mp3", 0.6, 18.0)], cross=2.5, level=BED),
+    "haki_clash_start": dict(src="haki_clash_1.mp3", kind="cut", start=0.2, end=2.8, fin=0.01, fout=1.2, level=MOVE),
     # explosions
     "explosion": dict(src="New_Explosion_1.mp3", kind="cut", start=0.0, end=7.0, fin=0.005, fout=3.0, level=BLAST),
     "thunder_bagua": dict(src="New_Thunder_Bagua_Sound.mp3", kind="cut", start=0.08, end=8.0, fin=0.005, fout=3.0, level=BLAST),
@@ -76,7 +79,17 @@ CLIPS = {
     # the Light fruit ("Glint"): going as light, its bounce off a block
     "glint_flight": dict(src="Glint_Flight.mp3", kind="loop", start=2.2, end=8.4, cross=1.0, level=LOOP),
     "glint_reflect": dict(src="Glint_Reflect_OFF_BLOCKS.mp3", kind="cut", start=0.0, end=0.49, fin=0.003, fout=0.2, level=SMALL),
+    # 5.0.3 (the owner: "Didn't I include, like, light sounds for the charge? ... why does the right-click still have the old one?"):
+    # every Light fruit move on the owner's Glint recordings: the light gathering (Glint_Flight's own swell), the beam let go and a dash
+    # as light (its loudest part), the sword put away (its dying tail), a small burst (Glint_Explosions' crack)
+    "glint_charge": dict(src="Glint_Flight.mp3", kind="cut", start=0.1, end=2.3, fin=0.05, fout=0.3, level=MOVE),
+    "glint_beam": dict(src="Glint_Flight.mp3", kind="cut", start=2.4, end=4.6, fin=0.02, fout=0.9, level=MOVE),
+    "glint_dash": dict(src="Glint_Flight.mp3", kind="cut", start=3.0, end=3.9, fin=0.03, fout=0.45, level=SMALL),
+    "glint_fade": dict(src="Glint_Flight.mp3", kind="cut", start=8.0, end=11.0, fin=0.2, fout=2.0, level=MOVE),
+    "glint_pop": dict(src="Glint_Explosions.mp3", kind="cut", start=0.0, end=1.0, fin=0.003, fout=0.5, level=MOVE),
     # the Ito Ito no Mi
+    "ito_slice": dict(src="Ito_String_Sounds_Abilities.mp3", kind="cut", start=0.1, end=0.75, fin=0.01, fout=0.3, level=SMALL),
+    "ito_cage": dict(src="Ito_BirdCage_Charge.mp3", kind="cut", start=0.0, end=2.2, fin=0.02, fout=1.0, level=MOVE),
     "ito_shot": dict(src="Ito_Right_Clicks.mp3", kind="swells", count=4, level=SMALL),
     "ito_ability": dict(src="Ito_String_Sounds_Abilities.mp3", kind="cut", start=0.0, end=1.6, fin=0.01, fout=0.55, level=MOVE),
     "ito_skywalk": dict(src="Ito_string_skywalk.mp3", kind="cut", start=0.0, end=0.9, fin=0.01, fout=0.35, level=SMALL),
@@ -85,7 +98,12 @@ CLIPS = {
     # the Magu Magu no Mi
     "magma": dict(src="MagmaFruit_Sounds.mp3", kind="cut", start=0.0, end=1.7, fin=0.01, fout=0.55, level=MOVE),
     "magma_flowing": dict(src="MagmaFruit_Sounds_Flowing.mp3", kind="cut", start=0.0, end=2.0, fin=0.01, fout=0.7, level=MOVE),
+    "magma_bubble": dict(src="MagmaFruit_Sounds_Flowing.mp3", kind="loop", start=0.2, end=1.4, cross=0.4, level=LOOP),
+    "magma_burst": dict(src="New_Explosion_1.mp3", kind="cut", start=0.0, end=1.8, fin=0.005, fout=0.9, level=MOVE),
+    "magma_sizzle": dict(src="MagmaFruit_Sounds_Flowing.mp3", kind="cut", start=0.0, end=0.9, fin=0.01, fout=0.4, level=SMALL),
     # the Gura Gura no Mi
+    "quake_crack": dict(src="Quake_Unleash.mp3", kind="cut", start=0.0, end=0.6, fin=0.003, fout=0.3, level=MOVE),
+    "quake_tail": dict(src="Quake_Unleash.mp3", kind="cut", start=1.4, end=3.7, fin=0.1, fout=0.9, level=MOVE),
     "quake_charge": dict(src="Quake_Charging_move.mp3", kind="loop", start=0.0, end=3.0, cross=0.3, level=LOOP),
     # the Tori Tori no Mi, Model: Phoenix
     "tori_transform": dict(src="Tori_Transform.mp3", kind="cut", start=0.0, end=1.9, fin=0.01, fout=0.35, level=MOVE),
@@ -115,11 +133,26 @@ EVENTS = {
     "piece.tori.detransform": ([owner("tori_detransform")], 32, "Phoenix flames die down", False),
     # the owner's recordings on events that were there
     "armament_on": ([owner("armament_on")], 16, None, False),
+    "piece.haki.armament_on": ([owner("armament_on")], 16, "Armament Haki coats the body", False),
+    "piece.haki.armament_off": ([owner("armament_on", 0.7, 0.8)], 16, "Armament Haki fades", False),
     "haki_punch": ([owner("haki_punch")], 24, None, False),
     "piece.conqueror.explosion": ([owner(f"conqueror_{i}", 0.25) for i in range(1, 5)], 64, None, False),
     "piece.conqueror.explosion_good": ([owner(f"conqueror_{i}", 0.25) for i in range(1, 5)], 64, None, False),
     "piece.conqueror.explosion_evil": ([owner(f"conqueror_{i}", 0.25) for i in range(1, 5)], 64, None, False),
     "piece.conqueror.clash_wind": ([owner("haki_clash")], 48, None, True),
+    # 5.0.3 (the owner: "remove the fucking old ones"; of G: "I just want the thunder sounding"): the clash's old layers silent, its
+    # first collision the owner's own; the Conqueror's old charge silent, the original's release strike and full release blast the
+    # owner's Conqueror's (only where something other than G plays them: G's release is server/ConquerorSounds.explode alone), its
+    # rumble and snap silent
+    "piece.conqueror.clash_impact": ([owner("haki_clash_start")], 64, None, False),
+    "piece.conqueror.clash_bang": ([], 48, None, False),
+    "piece.conqueror.clash_crackle": ([], 48, None, False),
+    "piece.conqueror.charge": ([], 32, None, False),
+    "piece.conqueror.charge_hold": ([], 32, None, False),
+    "conqueror_release": ([owner(f"conqueror_{i}", 0.5) for i in range(1, 5)], 64, None, False),
+    "conqueror_supreme_blast": ([owner(f"conqueror_{i}", 0.5) for i in range(1, 5)], 64, None, False),
+    "conqueror_supreme_rumble": ([], 64, None, False),
+    "conqueror_supreme_snap": ([], 64, None, False),
     "piece.sword.swing": ([owner("blade_swing"), owner("blade_swing", 1.0, 1.08), owner("blade_swing", 1.0, 0.94)], 16, None, False),
     "piece.sword.swing_heavy": ([owner("blade_swing", 1.0, 0.85), owner("blade_swing", 1.0, 0.8)], 20, None, False),
     "piece.mace.swing": ([owner("mace_swing"), owner("mace_swing", 1.0, 1.06)], 16, None, False),
@@ -137,10 +170,55 @@ EVENTS = {
     "piece.uo.explode": ([owner("explosion"), owner("explosion", 1.0, 0.9)], 80, None, False),
     "piece.gura.charge": ([owner("quake_charge")], 32, None, True),
     "piece.gura.boom": ([owner("quake_unleash"), owner("quake_unleash", 1.0, 0.92)], 80, None, False),
+    # 5.0.3: every move of the fruits the owner recorded for on their recordings (adapted where no file was labelled for it)
+    "piece.pika.charge": ([owner("glint_charge")], 32, None, False),
+    "piece.pika.charge_hold": ([owner("glint_flight", 1.0, 1.15)], 32, None, True),
+    "piece.pika.laser": ([owner("glint_reflect", 1.0, 0.8), owner("glint_reflect", 1.0, 0.9)], 48, None, False),
+    "piece.pika.beam": ([owner("glint_beam"), owner("glint_beam", 1.0, 1.08)], 64, None, False),
+    "piece.pika.pop": ([owner("glint_pop", 1.0, 1.15), owner("glint_pop", 1.0, 1.3)], 48, None, False),
+    "piece.pika.zap": ([owner("glint_reflect", 1.0, 1.2), owner("glint_reflect", 1.0, 1.35)], 32, None, False),
+    "piece.pika.travel": ([owner("glint_dash")], 48, None, False),
+    "piece.pika.zip": ([owner("glint_dash", 1.0, 1.25)], 32, None, False),
+    "piece.pika.whoosh": ([owner("glint_dash", 1.0, 1.45), owner("glint_dash", 1.0, 1.55)], 24, None, False),
+    "piece.pika.hit": ([owner("punch_hit", 1.0, 1.1), owner("punch_hit", 1.0, 1.2)], 24, None, False),
+    "piece.pika.hit_heavy": ([owner("punch_hit", 1.0, 0.85), owner("glint_pop", 0.8, 1.1)], 32, None, False),
+    "piece.pika.kick_blast": ([owner("glint_explosion", 1.0, 1.1)], 64, None, False),
+    "piece.pika.sword_on": ([owner("glint_charge", 1.0, 1.35)], 24, None, False),
+    "piece.pika.hum": ([owner("glint_flight", 0.6, 1.5)], 16, None, True),
+    "piece.pika.swing": ([owner("blade_swing", 1.0, 1.2), owner("blade_swing", 1.0, 1.3)], 16, None, False),
+    "piece.pika.sword_off": ([owner("glint_fade", 1.0, 1.3)], 24, None, False),
+    "piece.pika.parry": ([owner("blade_hit", 1.0, 1.25)], 24, None, False),
+    "piece.pika.sparkle": ([owner("glint_reflect", 0.5, 1.5), owner("glint_reflect", 0.5, 1.7)], 16, None, False),
+    "piece.ito.swish": ([owner(f"ito_shot_{i}", 1.0, 1.15) for i in range(1, 5)], 16, None, False),
+    "piece.ito.slice": ([owner("ito_slice", 1.0, 1.1), owner("ito_slice", 1.0, 1.2)], 24, None, False),
+    "piece.ito.burn": ([owner("magma", 1.0, 1.25)], 32, None, False),
+    "piece.ito.pull": ([owner("ito_ability", 1.0, 0.75)], 24, None, False),
+    "piece.ito.cage": ([owner("ito_cage", 1.0, 0.9)], 48, None, False),
+    "piece.magu.bubble": ([owner("magma_bubble", 1.0, 0.75)], 24, None, True),
+    "piece.magu.burst": ([owner("magma_burst", 1.0, 1.1), owner("magma_burst", 1.0, 1.0)], 64, None, False),
+    "piece.magu.sizzle": ([owner("magma_sizzle", 1.0, 1.35)], 16, None, False),
+    "piece.gura.crack": ([owner("quake_crack", 1.0, 1.25)], 48, None, False),
+    "piece.gura.rumble": ([owner("quake_charge", 1.0, 0.65)], 48, None, True),
+    "piece.gura.quake": ([owner("quake_unleash", 1.0, 0.85)], 96, None, False),
+    "piece.gura.crumble": ([owner("quake_tail", 1.0, 0.9)], 48, None, False),
+    "piece.gura.wave": ([owner("explosion", 1.0, 0.7)], 64, None, False),
+    "piece.gura.whoosh": ([owner("miss", 1.0, 0.75)], 24, None, False),
+    "piece.gura.hit": ([owner("punch_hit", 1.0, 0.8)], 24, None, False),
+    # every other fruit's explosion on the owner's (the Phoenix's and the dragon's blasts, the ghost's and the mochi's booms)
+    "piece.uo.blast": ([owner("explosion", 1.0, 1.1)], 128, None, False),
+    "piece.uo.form": ([owner("explosion", 1.0, 0.85)], 64, None, False),
+    "piece.horo.boom": ([owner("explosion", 1.0, 1.15)], 64, None, False),
+    "piece.mochi.boom": ([owner("explosion", 1.0, 1.2)], 48, None, False),
+    # the blades' and the mace's own beats on theirs, Armament put away on its
+    "piece.sword.slash": ([owner("blade_swing", 1.0, 0.72), owner("blade_swing", 1.0, 0.66)], 24, None, False),
+    "piece.mace.slam": ([owner("mace_hit", 1.0, 0.85)], 32, None, False),
+    "piece.mace.iron": ([owner("mace_hit", 0.6, 1.2)], 24, None, False),
+    "armament_off": ([owner("armament_on", 0.7, 0.8)], 16, None, False),
 }
 
 # the original's events the owner's recordings replace (build.py RENAMED: their entries may change)
-ORIGINAL = ("armament_on", "haki_punch")
+ORIGINAL = ("armament_on", "haki_punch", "armament_off", "conqueror_release", "conqueror_supreme_blast", "conqueror_supreme_rumble",
+            "conqueror_supreme_snap")
 
 
 def unpack(tmp):

@@ -117,8 +117,9 @@ public final class SwordServer {
         long swordId;
         Katana katana;
         boolean drawn;
-        /** 5.0.2: Armament Haki over the drawn blade (its sound once, as it spreads). */
+        /** 5.0.2: Armament Haki over the drawn blade (its sound once, as it spreads); 5.0.3: Armament Haki on (its sound as it turns). */
         boolean coated;
+        boolean armed;
         long sheathingUntil = -1;
         /** 2.2.1: the slow draw from the saya (when it began, -1 none), and what was asked for during it: a cut, the charge held. */
         long drawStart = -1;
@@ -926,12 +927,22 @@ public final class SwordServer {
             scan(player, state);
         }
         long now = now(player);
-        // 5.0.2 (the owner's Sword_Armament_Sound): Armament Haki spreading over a drawn blade, the moment it is on with one out
-        boolean coated = state.katana != null && (state.drawn || state.drawStart >= 0) && HakiData.flag(player, "armamentOn");
-        if (coated && !state.coated) {
-            PieceSounds.play(player, com.hexhaki.piece.OwnerSounds.SWORD_ARMAMENT, 1.0F, SwordSounds.pitch(state.katana));
+        // 5.0.3 (the owner: the Haki turn-on sound "Most times it doesn't" play): Armament Haki heard the moment it turns on or off,
+        // ours (OwnerSounds), with Ryou on or not; with a blade out, its spreading over the blade instead (5.0.2's Sword_Armament_Sound),
+        // and again when a blade is drawn with it on. One sound a moment: never both.
+        boolean armed = HakiData.flag(player, "armamentOn");
+        boolean blade = state.katana != null && (state.drawn || state.drawStart >= 0);
+        if (armed && (!state.armed || blade && !state.coated)) {
+            if (blade) {
+                PieceSounds.play(player, com.hexhaki.piece.OwnerSounds.SWORD_ARMAMENT, 1.0F, SwordSounds.pitch(state.katana));
+            } else {
+                PieceSounds.play(player, com.hexhaki.piece.OwnerSounds.ARMAMENT_ON, 1.0F, 1.0F);
+            }
+        } else if (!armed && state.armed) {
+            PieceSounds.play(player, com.hexhaki.piece.OwnerSounds.ARMAMENT_OFF, 0.8F, 1.0F);
         }
-        state.coated = coated;
+        state.armed = armed;
+        state.coated = armed && blade;
         try {
             tick(player, state, now);
         } finally {
@@ -984,13 +995,7 @@ public final class SwordServer {
             Vec3 right = new Vec3(-flat.f_82481_, 0.0, flat.f_82479_);
             Vec3 club = player.m_20182_().m_82549_(flat.m_82490_(-0.9)).m_82549_(right.m_82490_(0.5)).m_82520_(0.0, 0.8, 0.0);
             ConquerorAura.bolts(player, club, 1.0 + 1.2 * held, 1 + (int) (3 * held), -0.8, 0.7 + 0.6 * held);
-            // 4.8.6 (the owner: "the sound should be using lightning sounds from Conquer that we already got in the game. You're
-            // grabbing sounds like from nowhere"): the Conqueror's own charge as the hold begins, its lightning's crack as it gathers
-            if (now == state.chargeStart) {
-                com.hexhaki.piece.PieceSounds.playAt(player, club.f_82479_, club.f_82480_, club.f_82481_, "piece.conqueror.charge", 0.9F, 1.1F);
-            } else if ((now - state.chargeStart) % (BAGUA_CRACKLE * 4) == 0) {
-                ItsuSaint.play(player, club, com.hexhaki.registry.ModSounds.CONQUEROR_SUPREME_SNAP.get(), 0.5F + 0.6F * (float) held, 1.2F);
-            }
+            // 5.0.3: no old charge or crackle as it gathers (the owner's Thunder Bagua is heard as the blow lands)
         }
         if (state.quickStart >= 0) {
             tickQuick(player, state, now);
@@ -1403,8 +1408,7 @@ public final class SwordServer {
         if (tick == 0) {
             Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
             ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
-            // 4.8.6: let go, the Conqueror's lightning striking (its release's own strike)
-            ItsuSaint.play(player, club, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 1.4F + 0.6F * (float) charge, 1.1F);
+            // 5.0.3: let go, its lightning silent (the owner's Thunder Bagua is the blow's one sound)
         }
         boolean struck = !state.releaseStruck.isEmpty();
         if (tick < BAGUA_DASH && !struck) {
@@ -1449,7 +1453,6 @@ public final class SwordServer {
                 Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
             // 4.8.6: the Conqueror's lightning striking; 5.0.2: the blow itself the owner's own Thunder Bagua (its sounds.json volume a
             // quarter, sent up to 4 times as loud: heard as far as the Conqueror's explosion)
-            ItsuSaint.play(player, at, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 2.0F + 0.6F * (float) charge, 0.9F);
             com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.OwnerSounds.THUNDER_BAGUA,
                 3.0F + 1.0F * (float) charge, 1.0F);
             Impact.quake(level, at, 10.0 + 8.0 * charge, 0.45F + 0.3F * (float) charge, 6);
@@ -1474,10 +1477,8 @@ public final class SwordServer {
         PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.DUST, at.f_82479_, at.f_82480_, at.f_82481_, 0.0, 0.0, 0.0, 0));
         if (ConquerorAura.conqueror(player)) {
             ConquerorAura.sky(player, at, BAGUA_SKY + (int) Math.round(BAGUA_SKY_MORE * charge), 1.2 + 0.4 * charge);
-            ItsuSaint.play(player, mid, com.hexhaki.registry.ModSounds.CONQUEROR_SUPREME_RUMBLE.get(), 2.5F, 0.9F);
         }
         com.hexhaki.piece.PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.conqueror.explosion", 2.4F, 0.9F);
-        ItsuSaint.play(player, mid, com.hexhaki.registry.ModSounds.CONQUEROR_RELEASE.get(), 2.4F, 0.8F);
     }
 
     /** Thunder Bagua's length (its clip's), its dash's length (ticks) and speed (blocks a tick, more with the hold), its blow's window. */

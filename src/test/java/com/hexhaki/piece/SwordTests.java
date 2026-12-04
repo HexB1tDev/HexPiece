@@ -141,8 +141,11 @@ public final class SwordTests {
         int from = server.indexOf("static void thunderBagua(");
         int to = server.indexOf("/** Thunder Bagua's length");
         String bagua = server.substring(from, to);
-        Check.that(!bagua.contains("IronSounds") && !bagua.contains("clash_wind") && !bagua.contains("clash_impact") && bagua.contains("CONQUEROR_RELEASE"),
-            "Thunder Bagua plays the Conqueror's lightning, nothing borrowed");
+        // 5.0.3 (the owner: one sound a moment, the old ones gone): its blow is the owner's own Thunder Bagua alone, its crash the owner's
+        // Conqueror's (piece.conqueror.explosion), nothing borrowed and no old strike, rumble or crackle under them
+        Check.that(!bagua.contains("IronSounds") && !bagua.contains("clash_wind") && !bagua.contains("clash_impact")
+            && bagua.contains("OwnerSounds.THUNDER_BAGUA") && !bagua.contains("CONQUEROR_RELEASE") && !bagua.contains("CONQUEROR_SUPREME"),
+            "Thunder Bagua plays the owner's own sounds, nothing borrowed, nothing old");
         Check.that(bagua.contains("S2CSwordFx.DUST") && bagua.contains("ConquerorAura.sky("), "Thunder Bagua's crash: the dust and the bolts into the sky");
     }
 
@@ -916,7 +919,7 @@ public final class SwordTests {
         for (String[] event : events) {
             Check.that(json.contains("\"" + event[0] + "\": {"), event[0] + ": defined in sounds.json");
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), event[0] + ": its subtitle");
-            if (vanilla(json, event[0])) {
+            if (vanilla(json, event[0]) || owned(json, event[0])) {
                 continue;
             }
             for (int i = 1; i < event.length; i++) {

@@ -64,7 +64,7 @@ public final class GuraUltimate {
         s.ultSince = now;
         GuraMoves.animate(player, "gura_ult_charge");
         GuraMoves.fx(player, GuraMoves.BUBBLE_ON, BUBBLE);
-        GuraMoves.sound(player, player.m_20182_(), GuraSounds.BOOM, 1.0F, 1.3F);
+        // 5.0.3: no boom as it begins (one sound a moment: the charge's own loop, client/gura/GuraFx)
     }
 
     static void letGo(ServerPlayer player, GuraMoves.State s) {
@@ -100,13 +100,9 @@ public final class GuraUltimate {
         if (held >= 3 && held % 5 == 0) {
             ConquerorAura.mixed(player, GuraMoves.fist(player), 1.4 + 2.6 * g, 3 + (int) (5 * g), -1.6, true, 1.0 + 0.6 * g);
         }
-        if (held == FULL) {
-            // full: the bubble flares (a crack in the air at the fist), and it may be let go
-            Vec3 fist = GuraMoves.fist(player);
-            GuraMoves.fx(player, GuraMoves.CRACK, 0, fist, player.m_20154_(), 0, 0, 0, 0.7, GuraMoves.seed());
-            GuraMoves.sound(player, fist, GuraSounds.CRACK, 1.2F, 0.7F);
-            GuraMoves.sound(player, fist, GuraSounds.BOOM, 1.4F, 0.75F);
-        }
+        // 5.0.3 (the owner: "before the move is fully charged, there's a small crack like that appears in front of the fist for no
+        // reason. It's not meant to if the move is not even charged or released"): no crack in the air at full charge (it flared there
+        // while still held); the air cracks only when the fist is driven out (strike)
     }
 
     static void release(ServerPlayer player, GuraMoves.State s) {
@@ -211,10 +207,7 @@ public final class GuraUltimate {
             GuraMoves.live(new Bend(level, player, base, flat, Math.min(reach, Heave.BEND_MOST), seed));
         }
         Impact.quake(level, base, 70.0 * b, 1.0F, 30);
-        GuraMoves.sound(player, fist, GuraSounds.BOOM, 2.6F, 0.6F);
-        GuraMoves.sound(player, fist, GuraSounds.BOOM, 2.0F, 0.85F);
-        GuraMoves.sound(player, fist, GuraSounds.CRACK, 1.8F, 0.75F);
-        GuraMoves.sound(player, base, GuraSounds.QUAKE, 2.4F, 0.85F);
+        GuraMoves.sound(player, base, GuraSounds.QUAKE, 2.6F, 0.85F); // 5.0.3: one sound (it was two booms, a crack and a quake at once)
     }
 
     /** 3.1.8: how long the bent ground stays before it grows back (ticks; and up to 40 more, so it heals as a ripple). */

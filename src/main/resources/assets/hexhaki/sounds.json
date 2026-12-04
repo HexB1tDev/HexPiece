@@ -100,12 +100,14 @@
     "subtitle": "subtitles.hexhaki.piece.sword.slash",
     "sounds": [
       {
-        "name": "hexhaki:piece/sword/whoosh1",
-        "pitch": 0.62
+        "name": "hexhaki:piece/owner/blade_swing",
+        "pitch": 0.72,
+        "attenuation_distance": 24
       },
       {
-        "name": "hexhaki:piece/sword/whoosh2",
-        "pitch": 0.56
+        "name": "hexhaki:piece/owner/blade_swing",
+        "pitch": 0.66,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -238,7 +240,8 @@
     "subtitle": "subtitles.hexhaki.piece.uo.form",
     "sounds": [
       {
-        "name": "hexhaki:piece/uo/form_boom",
+        "name": "hexhaki:piece/owner/explosion",
+        "pitch": 0.85,
         "attenuation_distance": 64
       }
     ]
@@ -425,7 +428,8 @@
     "subtitle": "subtitles.hexhaki.piece.uo.blast",
     "sounds": [
       {
-        "name": "hexhaki:piece/uo/blast1",
+        "name": "hexhaki:piece/owner/explosion",
+        "pitch": 1.1,
         "attenuation_distance": 128
       }
     ]
@@ -456,10 +460,13 @@
     "subtitle": "subtitles.hexhaki.piece.pika.laser",
     "sounds": [
       {
-        "name": "minecraft:entity.guardian.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "pitch": 0.9,
         "attenuation_distance": 48
       }
     ]
@@ -468,11 +475,8 @@
     "subtitle": "subtitles.hexhaki.piece.pika.charge",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_charge",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -480,11 +484,9 @@
     "subtitle": "subtitles.hexhaki.piece.pika.charge_hold",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.5,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_flight",
+        "pitch": 1.15,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -492,11 +494,13 @@
     "subtitle": "subtitles.hexhaki.piece.pika.beam",
     "sounds": [
       {
-        "name": "minecraft:block.respawn_anchor.charge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 80
+        "name": "hexhaki:piece/owner/glint_beam",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_beam",
+        "pitch": 1.08,
+        "attenuation_distance": 64
       }
     ]
   },
@@ -513,10 +517,13 @@
     "subtitle": "subtitles.hexhaki.piece.pika.pop",
     "sounds": [
       {
-        "name": "minecraft:entity.firework_rocket.blast",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
+        "name": "hexhaki:piece/owner/glint_pop",
+        "pitch": 1.15,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_pop",
+        "pitch": 1.3,
         "attenuation_distance": 48
       }
     ]
@@ -525,11 +532,14 @@
     "subtitle": "subtitles.hexhaki.piece.pika.zap",
     "sounds": [
       {
-        "name": "minecraft:entity.evoker.cast_spell",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.6,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "pitch": 1.2,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "pitch": 1.35,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -537,10 +547,7 @@
     "subtitle": "subtitles.hexhaki.piece.pika.travel",
     "sounds": [
       {
-        "name": "minecraft:entity.enderman.teleport",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.5,
+        "name": "hexhaki:piece/owner/glint_dash",
         "attenuation_distance": 48
       }
     ]
@@ -549,11 +556,9 @@
     "subtitle": "subtitles.hexhaki.piece.pika.zip",
     "sounds": [
       {
-        "name": "minecraft:entity.illusioner.mirror_move",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.5,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_dash",
+        "pitch": 1.25,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -561,11 +566,14 @@
     "subtitle": "subtitles.hexhaki.piece.pika.whoosh",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.6,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_dash",
+        "pitch": 1.45,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_dash",
+        "pitch": 1.55,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -573,11 +581,14 @@
     "subtitle": "subtitles.hexhaki.piece.pika.hit",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.strong",
-        "type": "event",
-        "volume": 1.0,
+        "name": "hexhaki:piece/owner/punch_hit",
+        "pitch": 1.1,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/punch_hit",
         "pitch": 1.2,
-        "attenuation_distance": 48
+        "attenuation_distance": 24
       }
     ]
   },
@@ -585,11 +596,15 @@
     "subtitle": "subtitles.hexhaki.piece.pika.hit_heavy",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.knockback",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/punch_hit",
+        "pitch": 0.85,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_pop",
+        "volume": 0.8,
+        "pitch": 1.1,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -597,7 +612,8 @@
     "subtitle": "subtitles.hexhaki.piece.pika.kick_blast",
     "sounds": [
       {
-        "name": "hexhaki:piece/pika/kick_blast",
+        "name": "hexhaki:piece/owner/glint_explosion",
+        "pitch": 1.1,
         "attenuation_distance": 64
       }
     ]
@@ -606,11 +622,9 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sword_on",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.8,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_charge",
+        "pitch": 1.35,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -618,11 +632,10 @@
     "subtitle": "subtitles.hexhaki.piece.pika.hum",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.8,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_flight",
+        "volume": 0.6,
+        "pitch": 1.5,
+        "attenuation_distance": 16
       }
     ]
   },
@@ -630,11 +643,14 @@
     "subtitle": "subtitles.hexhaki.piece.pika.swing",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/blade_swing",
+        "pitch": 1.2,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/owner/blade_swing",
+        "pitch": 1.3,
+        "attenuation_distance": 16
       }
     ]
   },
@@ -642,11 +658,9 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sword_off",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.8,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_fade",
+        "pitch": 1.3,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -654,11 +668,9 @@
     "subtitle": "subtitles.hexhaki.piece.pika.parry",
     "sounds": [
       {
-        "name": "minecraft:item.shield.block",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/blade_hit",
+        "pitch": 1.25,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -666,11 +678,16 @@
     "subtitle": "subtitles.hexhaki.piece.pika.sparkle",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "volume": 0.5,
+        "pitch": 1.5,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/owner/glint_reflect",
+        "volume": 0.5,
+        "pitch": 1.7,
+        "attenuation_distance": 16
       }
     ]
   },
@@ -680,39 +697,34 @@
   },
   "piece.conqueror.charge": {
     "subtitle": "subtitles.hexhaki.conqueror_charge",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/web/charge",
-        "attenuation_distance": 40
-      }
-    ]
+    "sounds": []
   },
   "piece.conqueror.charge_hold": {
     "subtitle": "subtitles.hexhaki.conqueror_charge",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/web/charge_hold",
-        "attenuation_distance": 40
-      }
-    ]
+    "sounds": []
   },
   "conqueror_release": {
     "subtitle": "subtitles.hexhaki.conqueror_release",
     "sounds": [
       {
-        "name": "hexhaki:piece/lightning/web/strike1",
-        "volume": 0.385,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/lightning/web/strike2",
-        "volume": 0.442,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/lightning/web/strike3",
+        "name": "hexhaki:piece/owner/conqueror_1",
         "volume": 0.5,
-        "attenuation_distance": 48
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_2",
+        "volume": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_3",
+        "volume": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_4",
+        "volume": 0.5,
+        "attenuation_distance": 64
       }
     ]
   },
@@ -720,28 +732,34 @@
     "subtitle": "subtitles.hexhaki.conqueror_supreme_blast",
     "sounds": [
       {
-        "name": "hexhaki:piece/conqueror/web/world",
-        "attenuation_distance": 72
+        "name": "hexhaki:piece/owner/conqueror_1",
+        "volume": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_2",
+        "volume": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_3",
+        "volume": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/owner/conqueror_4",
+        "volume": 0.5,
+        "attenuation_distance": 64
       }
     ]
   },
   "conqueror_supreme_rumble": {
     "subtitle": "subtitles.hexhaki.conqueror_supreme_rumble",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/web/rumble",
-        "attenuation_distance": 72
-      }
-    ]
+    "sounds": []
   },
   "conqueror_supreme_snap": {
     "subtitle": "subtitles.hexhaki.conqueror_supreme_snap",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/web/crack",
-        "attenuation_distance": 56
-      }
-    ]
+    "sounds": []
   },
   "acoc_on": {
     "sounds": []
@@ -790,17 +808,8 @@
     "subtitle": "subtitles.hexhaki.piece.gura.crack",
     "sounds": [
       {
-        "name": "minecraft:block.glass.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.glass.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
+        "name": "hexhaki:piece/owner/quake_crack",
+        "pitch": 1.25,
         "attenuation_distance": 48
       }
     ]
@@ -809,7 +818,8 @@
     "subtitle": "subtitles.hexhaki.piece.gura.rumble",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/rumble",
+        "name": "hexhaki:piece/owner/quake_charge",
+        "pitch": 0.65,
         "attenuation_distance": 48
       }
     ]
@@ -827,7 +837,8 @@
     "subtitle": "subtitles.hexhaki.piece.gura.quake",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/quake1",
+        "name": "hexhaki:piece/owner/quake_unleash",
+        "pitch": 0.85,
         "attenuation_distance": 96
       }
     ]
@@ -836,17 +847,8 @@
     "subtitle": "subtitles.hexhaki.piece.gura.crumble",
     "sounds": [
       {
-        "name": "minecraft:block.deepslate.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.stone.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/owner/quake_tail",
+        "pitch": 0.9,
         "attenuation_distance": 48
       }
     ]
@@ -855,11 +857,9 @@
     "subtitle": "subtitles.hexhaki.piece.gura.wave",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.9,
-        "attenuation_distance": 80
+        "name": "hexhaki:piece/owner/explosion",
+        "pitch": 0.7,
+        "attenuation_distance": 64
       }
     ]
   },
@@ -867,11 +867,9 @@
     "subtitle": "subtitles.hexhaki.piece.gura.whoosh",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/owner/miss",
+        "pitch": 0.75,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -879,11 +877,9 @@
     "subtitle": "subtitles.hexhaki.piece.gura.hit",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.knockback",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
+        "name": "hexhaki:piece/owner/punch_hit",
+        "pitch": 0.8,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -891,11 +887,9 @@
     "subtitle": "subtitles.hexhaki.piece.magu.bubble",
     "sounds": [
       {
-        "name": "minecraft:block.lava.pop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/owner/magma_bubble",
+        "pitch": 0.75,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -912,11 +906,12 @@
     "subtitle": "subtitles.hexhaki.piece.magu.burst",
     "sounds": [
       {
-        "name": "hexhaki:piece/magu/burst1",
+        "name": "hexhaki:piece/owner/magma_burst",
+        "pitch": 1.1,
         "attenuation_distance": 64
       },
       {
-        "name": "hexhaki:piece/magu/burst2",
+        "name": "hexhaki:piece/owner/magma_burst",
         "attenuation_distance": 64
       }
     ]
@@ -934,11 +929,9 @@
     "subtitle": "subtitles.hexhaki.piece.magu.sizzle",
     "sounds": [
       {
-        "name": "minecraft:block.lava.extinguish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/owner/magma_sizzle",
+        "pitch": 1.35,
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1290,7 +1283,8 @@
     "subtitle": "subtitles.hexhaki.piece.horo.boom",
     "sounds": [
       {
-        "name": "hexhaki:piece/horo/boom1",
+        "name": "hexhaki:piece/owner/explosion",
+        "pitch": 1.15,
         "attenuation_distance": 64
       }
     ]
@@ -1323,11 +1317,24 @@
     "subtitle": "subtitles.hexhaki.piece.ito.swish",
     "sounds": [
       {
-        "name": "minecraft:block.tripwire.click_on",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/owner/ito_shot_1",
+        "pitch": 1.15,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/owner/ito_shot_2",
+        "pitch": 1.15,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/owner/ito_shot_3",
+        "pitch": 1.15,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/owner/ito_shot_4",
+        "pitch": 1.15,
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1356,10 +1363,13 @@
     "subtitle": "subtitles.hexhaki.piece.ito.slice",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.5,
+        "name": "hexhaki:piece/owner/ito_slice",
+        "pitch": 1.1,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/ito_slice",
+        "pitch": 1.2,
         "attenuation_distance": 24
       }
     ]
@@ -1368,10 +1378,8 @@
     "subtitle": "subtitles.hexhaki.piece.ito.burn",
     "sounds": [
       {
-        "name": "minecraft:block.fire.extinguish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.2,
+        "name": "hexhaki:piece/owner/magma",
+        "pitch": 1.25,
         "attenuation_distance": 32
       }
     ]
@@ -1380,10 +1388,8 @@
     "subtitle": "subtitles.hexhaki.piece.ito.pull",
     "sounds": [
       {
-        "name": "minecraft:entity.fishing_bobber.retrieve",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.9,
+        "name": "hexhaki:piece/owner/ito_ability",
+        "pitch": 0.75,
         "attenuation_distance": 24
       }
     ]
@@ -1402,11 +1408,9 @@
     "subtitle": "subtitles.hexhaki.piece.ito.cage",
     "sounds": [
       {
-        "name": "minecraft:block.chain.place",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 64
+        "name": "hexhaki:piece/owner/ito_cage",
+        "pitch": 0.9,
+        "attenuation_distance": 48
       }
     ]
   },
@@ -1759,7 +1763,8 @@
     "subtitle": "subtitles.hexhaki.piece.mochi.boom",
     "sounds": [
       {
-        "name": "hexhaki:piece/magu/boom1",
+        "name": "hexhaki:piece/owner/explosion",
+        "pitch": 1.2,
         "attenuation_distance": 48
       }
     ]
@@ -2015,10 +2020,9 @@
     "subtitle": "subtitles.hexhaki.piece.mace.iron",
     "sounds": [
       {
-        "name": "minecraft:entity.iron_golem.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
+        "name": "hexhaki:piece/owner/mace_hit",
+        "volume": 0.6,
+        "pitch": 1.2,
         "attenuation_distance": 24
       }
     ]
@@ -2039,18 +2043,9 @@
     "subtitle": "subtitles.hexhaki.piece.mace.slam",
     "sounds": [
       {
-        "name": "minecraft:entity.iron_golem.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
-        "attenuation_distance": 24
-      },
-      {
-        "name": "minecraft:entity.player.attack.strong",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/owner/mace_hit",
+        "pitch": 0.85,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2416,19 +2411,14 @@
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_impact",
     "sounds": [
       {
-        "name": "hexhaki:piece/conqueror/clash/clash_impact",
-        "attenuation_distance": 96
+        "name": "hexhaki:piece/owner/haki_clash_start",
+        "attenuation_distance": 64
       }
     ]
   },
   "piece.conqueror.clash_bang": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_bang",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/clash/clash_bang",
-        "attenuation_distance": 64
-      }
-    ]
+    "sounds": []
   },
   "piece.conqueror.clash_wind": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_wind",
@@ -2441,12 +2431,7 @@
   },
   "piece.conqueror.clash_crackle": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_crackle",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/clash/clash_crackle",
-        "attenuation_distance": 32
-      }
-    ]
+    "sounds": []
   },
   "piece.form.pain_dragon": {
     "subtitle": "subtitles.hexhaki.piece.form.pain_dragon",
@@ -2783,6 +2768,37 @@
       {
         "name": "hexhaki:piece/owner/haki_punch",
         "attenuation_distance": 24
+      }
+    ]
+  },
+  "armament_off": {
+    "subtitle": "subtitles.hexhaki.armament_off",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/owner/armament_on",
+        "volume": 0.7,
+        "pitch": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.haki.armament_on": {
+    "subtitle": "subtitles.hexhaki.piece.haki.armament_on",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/owner/armament_on",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.haki.armament_off": {
+    "subtitle": "subtitles.hexhaki.piece.haki.armament_off",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/owner/armament_on",
+        "volume": 0.7,
+        "pitch": 0.8,
+        "attenuation_distance": 16
       }
     ]
   }

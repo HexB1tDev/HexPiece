@@ -799,16 +799,16 @@ public final class LightningTests {
         // 2.9.5 (the owner: "it keeps playing like way long after you let go of the key"): the original's charge sound (played five
         // times a charge, each a second late) is silent; the charge is one held sound of ours, a build-up and then a loop
         Check.that(entry(sounds, "\"conqueror_charge\"").contains("\"sounds\": []"), "the original's charge event plays nothing");
-        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("\"hexhaki:piece/conqueror/web/charge\""),
-            "the held charge's build-up is its web recording");
-        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"")
-            .contains("\"hexhaki:piece/conqueror/web/charge_hold\""), "and its hold the loop cut from it");
-        double build = oggSeconds(new java.io.File(dir, "web/charge.ogg"));
-        double hold = oggSeconds(new java.io.File(dir, "web/charge_hold.ogg"));
-        int holdAt = com.hexhaki.piece.client.haki.ConquerorChargeSound.HOLD_AT;
-        Check.that(holdAt / 20.0 < build - 0.4 && holdAt / 20.0 > build - 1.5,
-            "the loop takes over under the build-up's last second (" + holdAt / 20.0 + " s of " + build + " s)");
-        Check.that(hold > 1.5 && hold < 4.0, "the loop is a few seconds round (" + hold + " s)");
+        // 5.0.3 (the owner, of G: "I don't want this fucking sound. I just want the thunder sounding"): the held charge silent too (its
+        // web build-up and loop gone); the release heard as the owner's own Conqueror's recording alone, the original's release strike,
+        // full blast, rumble and snap never replayed for it (server/ConquerorSounds.pos)
+        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("\"sounds\": []"), "the held charge is silent");
+        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"").contains("\"sounds\": []"), "and its hold");
+        Check.that(entry(sounds, "\"conqueror_supreme_rumble\"").contains("\"sounds\": []")
+            && entry(sounds, "\"conqueror_supreme_snap\"").contains("\"sounds\": []"), "the full release's old rumble and snap are silent");
+        Check.that(entry(sounds, "\"conqueror_release\"").contains("\"hexhaki:piece/owner/conqueror_1\"")
+            && entry(sounds, "\"conqueror_supreme_blast\"").contains("\"hexhaki:piece/owner/conqueror_1\""),
+            "the original's strike and blast, wherever else they are played, are the owner's Conqueror's");
         Check.that(com.hexhaki.piece.server.ConquerorAura.CHARGE > com.hexhaki.piece.server.ConquerorAura.BLADE
             && com.hexhaki.piece.server.ConquerorAura.CHARGE_END == com.hexhaki.piece.server.ConquerorAura.CHARGE + 1,
             "the charge's messages are the Conqueror's kinds (S2CUoFx: 80 and on)");
@@ -821,7 +821,6 @@ public final class LightningTests {
     static void lightningSounds() {
         String sounds = read("src/main/resources/assets/hexhaki/sounds.json");
         String[][] events = {
-            {"conqueror_release", "strike1", "strike2", "strike3"},
             {"armament_ambient_zap", "zap1", "zap2", "zap3"},
             {"last_stand_lightning", "thunder"},
         };

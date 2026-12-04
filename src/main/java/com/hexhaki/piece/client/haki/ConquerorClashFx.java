@@ -96,8 +96,7 @@ public final class ConquerorClashFx {
                     ? ClashFinale.swell(minecraft.f_91073_.m_46467_() - held.wonAt) : 0.0;
                 ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.2F, on,
                     swell);
-                ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_CRACKLE, heart.f_82479_, heart.f_82480_, heart.f_82481_, 1.2F, on,
-                    swell);
+                // 5.0.3: the owner's own clash alone (its two recordings, one into the other): no old crackle under it
                 entry.nextBang = now + 12;
             }
         }
@@ -209,17 +208,7 @@ public final class ConquerorClashFx {
                 int cb = e.won == 0 ? m.colorB() & 0xFFFFFF : winnerColor(e);
                 HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 2.0F, ca, cb, m.id() * 131L + now);
             }
-            // 4.4.6: a lightning bang cracking now and then through the struggle, somewhere round the meeting point
-            if (e.endAt < 0 && now >= e.nextBang) {
-                java.util.SplittableRandom random = new java.util.SplittableRandom(m.id() * 7919L + now);
-                e.nextBang = now + (e.won == 0 ? 28 + random.nextInt(40) : 14 + random.nextInt(14));
-                Vec3 meet = meeting(m, e.shownV);
-                double a = random.nextDouble() * Math.PI * 2.0;
-                double r = 2.0 + random.nextDouble() * m.radius() * 0.6;
-                level.m_7785_(meet.f_82479_ + Math.cos(a) * r, meet.f_82480_ + random.nextDouble() * 3.0, meet.f_82481_ + Math.sin(a) * r,
-                    com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG), SoundSource.PLAYERS,
-                    1.6F + random.nextFloat() * 0.8F, 0.85F + random.nextFloat() * 0.3F, false);
-            }
+            // 5.0.3 (the owner: "remove the fucking old ones"): no more lightning bangs through the struggle: the owner's clash alone
             // 4.7.1 (the owner: "When the clash ends, there's multiple explosions happening ... not meant to be there"): no more
             // bursts out of the bubble's skin after its heart's: the centre's explosion and the one on the loser only
         }
@@ -373,12 +362,7 @@ public final class ConquerorClashFx {
             PieceNetwork.toServer(new C2SConquerorTap());
             tappedAt = now;
             tapLight = 1.0;
-            if (minecraft.f_91074_ != null && minecraft.f_91073_ != null) {
-                Vec3 at = minecraft.f_91074_.m_20182_();
-                minecraft.f_91073_.m_7785_(at.f_82479_, at.f_82480_ + 1.0, at.f_82481_,
-                    com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.clash.ClashRules.SOUND), SoundSource.PLAYERS, 0.18F,
-                    1.5F + (float) Math.random() * 0.2F, false);
-            }
+            // 5.0.3: no old click under the owner's clash as one taps
         }
     }
 

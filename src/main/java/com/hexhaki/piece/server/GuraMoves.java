@@ -171,11 +171,31 @@ public final class GuraMoves {
         PieceNetwork.around(player, S2CUoFx.of(kind, id, player.m_19879_()));
     }
 
+    /**
+     * 5.0.3 (the owner: "the Gura Gura no Mi still has like some fucking sounds that it should not be there. Like they're playing at the
+     * same time as like the new ones"): one sound a moment. A sound of a user's is not played again within {@link #SOUND_GAP} ticks of
+     * the same one (a rift's or a cone's crumbling, heard every few ticks, was a pile of the owner's long recordings over each other; the
+     * tsunami's two waves are one sound); every move plays one sound where it struck several at once.
+     */
+    static final int SOUND_GAP = 12;
+    private static final java.util.Map<String, Long> HEARD = new java.util.HashMap<>();
+
     static void sound(ServerPlayer player, Vec3 at, String name, float volume, float pitch) {
         SoundEvent event = com.hexhaki.piece.PieceSounds.event(name);
-        if (event != null) {
-            player.m_9236_().m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, event, SoundSource.PLAYERS, volume, pitch);
+        if (event == null) {
+            return;
         }
+        long now = player.m_9236_().m_46467_();
+        String key = player.m_20148_() + name;
+        Long last = HEARD.get(key);
+        if (last != null && now >= last && now - last < SOUND_GAP) {
+            return;
+        }
+        HEARD.put(key, now);
+        if (HEARD.size() > 1024) {
+            HEARD.values().removeIf(t -> now - t > SOUND_GAP);
+        }
+        player.m_9236_().m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, event, SoundSource.PLAYERS, volume, pitch);
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
@@ -395,7 +415,6 @@ public final class GuraMoves {
             shock(player, fist, look, TAP_REACH * b, 26.0, 5.0F, 1.6, false, null);
             Impact.quake((ServerLevel) player.m_9236_(), fist, 18.0, 0.35F, 8);
             sound(player, fist, GuraSounds.BOOM, 1.3F, 1.2F);
-            sound(player, fist, GuraSounds.CRACK, 0.9F, 1.1F);
         });
     }
 
@@ -451,11 +470,7 @@ public final class GuraMoves {
                 }
             }
             Impact.quake(level, fist, (30.0 + 20.0 * charge) * b, 0.6F + 0.4F * charge, 14);
-            sound(player, fist, GuraSounds.BOOM, 2.0F, 0.95F - 0.15F * charge);
-            sound(player, fist, GuraSounds.CRACK, 1.4F, 0.9F);
-            if (charge >= 0.6F) {
-                sound(player, fist, GuraSounds.QUAKE, 1.6F, 1.0F);
-            }
+            sound(player, fist, charge >= 0.6F ? GuraSounds.QUAKE : GuraSounds.BOOM, 2.0F, 0.95F - 0.15F * charge);
         });
     }
 
@@ -546,7 +561,6 @@ public final class GuraMoves {
         Impact.quake(level, c, radius * 2.0, 1.0F, 24);
         ConquerorAura.mixed(player, c.m_82520_(0, 0.9, 0), 7.0, 14, -0.9);
         sound(player, c, GuraSounds.QUAKE, 2.2F, 0.9F);
-        sound(player, c, GuraSounds.BOOM, 2.0F, 0.8F);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Kabutowari
@@ -677,8 +691,6 @@ public final class GuraMoves {
         }
         Impact.quake(level, spot, 36.0 * big, 1.0F, 18);
         sound(player, spot, GuraSounds.BOOM, 2.2F, 0.85F);
-        sound(player, spot, GuraSounds.QUAKE, 1.6F, 1.05F);
-        sound(player, spot, GuraSounds.CRUMBLE, 1.2F, 1.0F);
     }
 
     // ------------------------------------------------------------------------------------------------------ C: the tsunami
@@ -727,7 +739,6 @@ public final class GuraMoves {
                 LIVE.add(new Wave(level, player, start, step, flat, side > 0, length, height));
             }
             sound(player, chest, GuraSounds.BOOM, 1.4F, 1.1F);
-            sound(player, chest, GuraSounds.CRACK, 1.0F, 1.0F);
         });
     }
 
@@ -923,7 +934,6 @@ public final class GuraMoves {
                 shock(player, fist, look, reach, 18.0, 7.0F + 8.0F * charge, 2.2 + 2.0 * charge, charge >= 0.5F, null);
                 Impact.quake((ServerLevel) player.m_9236_(), fist, 24.0, 0.6F, 12);
                 sound(player, fist, GuraSounds.BOOM, 1.8F, 0.95F);
-                sound(player, fist, GuraSounds.CRACK, 1.2F, 1.0F);
             });
             return;
         }
@@ -968,13 +978,10 @@ public final class GuraMoves {
         shock(player, struck, way, (10.0 + 8.0 * charge) * b, 16.0, 4.0F + 5.0F * charge, 1.8 + 1.4 * charge, false, skip);
         Impact.quake(level, struck, 26.0 + 16.0 * charge, 0.7F + 0.3F * charge, 14);
         sound(player, struck, GuraSounds.BOOM, 2.0F, 0.9F);
-        sound(player, struck, GuraSounds.HIT, 1.6F, 0.9F);
-        sound(player, struck, GuraSounds.CRACK, 1.2F, 1.0F);
         PikaMoves.Launch launch = new PikaMoves.Launch(level, player, target, way, speed);
         launch.stopped = (owner, at) -> {
             fx(owner, QUAKE, 2, at, way, 0.35, 0, 0, 2.4, ++seeds);
             sound(owner, at, GuraSounds.HIT, 1.4F, 0.75F);
-            sound(owner, at, GuraSounds.CRUMBLE, 1.0F, 1.1F);
         };
         LIVE.add(launch);
     }
@@ -1009,7 +1016,6 @@ public final class GuraMoves {
             Impact.quake(level, start, 30.0, 0.8F, 14);
             ConquerorAura.mixed(player, start.m_82520_(0, 0.3, 0), 3.5, 8, -0.3);
             sound(player, start, GuraSounds.QUAKE, 2.0F, 1.0F);
-            sound(player, start, GuraSounds.CRUMBLE, 1.8F, 0.9F);
             LIVE.add(new Rift(level, player, start, flat, length, b > 1.0));
         });
     }

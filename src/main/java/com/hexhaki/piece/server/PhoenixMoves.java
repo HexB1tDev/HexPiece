@@ -914,7 +914,6 @@ public final class PhoenixMoves {
                 1.1, KEY_C, TALON_STUN);
             Impact.quake(this.level, ground, 16.0, 0.55F, 10);
             fx(this.user, TALON, this.seed, ground, Vec3.f_82478_, TALON_BLAST, 0, PhoenixMoveArt.TALON_CRATER);
-            sound(this.user, ground, IronSounds.SLAM, 1.6F, 0.9F);
             sound(this.user, ground, UoSounds.EXPLODE, 1.6F, 1.1F);
             done(this.user);
             return true;
@@ -1344,8 +1343,6 @@ public final class PhoenixMoves {
             fx(this.user, DIVE, this.seed, this.ground, way, DIVE_BOOM, 0, PhoenixStrike.DIVE_RADIUS, PhoenixStrike.DIVE_PILLAR);
             fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_SPREAD, 0, PhoenixStrike.DIVE_RECOVER);
             sound(this.user, heart, UoSounds.EXPLODE, 2.4F, 0.75F);
-            sound(this.user, heart, IronSounds.SLAM, 2.0F, 0.7F);
-            sound(this.user, heart, UoSounds.BLAST, 1.8F, 0.9F);
         }
 
         /** After the impact: the climb back out, wings spread (then the user is free), and the pillar burning to its end. */
@@ -1627,7 +1624,6 @@ public final class PhoenixMoves {
                 LIVE.add(shot);
                 fx(this.user, CANNON, shot.id, from, step, CANNON_FIRE, 0, charge, (int) (PhoenixStrike.CANNON_RANGE / PhoenixStrike.CANNON_SPEED) + 2);
                 fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_SWEEP, 0, 8);
-                sound(this.user, from, UoSounds.BLAST, 1.6F, 1.5F);
                 sound(this.user, from, UoSounds.FIREBALL, 1.6F, 0.7F);
             }
             long f = now - this.fired;
@@ -1710,7 +1706,6 @@ public final class PhoenixMoves {
                 Impact.quake(this.level, this.at, radius * 3.0, 0.7F, 10);
                 fx(this.user, CANNON, this.id, this.at, dir, CANNON_BOOM, 0, radius, (int) PhoenixBlastTicks.BURST);
                 sound(this.user, this.at, UoSounds.EXPLODE, 2.0F, 0.95F);
-                sound(this.user, this.at, UoSounds.BLAST, 1.6F, 1.1F);
                 return true;
             }
             return false;

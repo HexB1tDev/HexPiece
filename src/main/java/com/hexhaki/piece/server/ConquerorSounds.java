@@ -30,8 +30,14 @@ public final class ConquerorSounds {
 
     /** The original's {@code SoundBalance.pos}, a Conqueror sound 35 % quieter. */
     public static void pos(Level level, Player except, BlockPos at, SoundEvent sound, SoundSource source, float volume, float pitch) {
-        if (sound != null && sound == ModSounds.CONQUEROR_CHARGE.get()) {
-            return; // 2.9.5: the charge is held on each client (ConquerorMix.CHARGE), never replayed from here
+        if (sound != null && (sound == ModSounds.ARMAMENT_ON.get() || sound == ModSounds.ARMAMENT_OFF.get())) {
+            return; // 5.0.3: Armament Haki's on and off are ours, heard the moment it turns (server/SwordServer.playerTick)
+        }
+        if (conqueror(sound)) {
+            // 2.9.5: the charge never replayed from here; 5.0.3 (the owner, of G: "I don't want this fucking sound. I just want the thunder
+            // sounding"): none of the original's Conqueror sounds either (its release strike a second late, its full release's blast,
+            // rumble and snap): the release is heard as the owner's own Conqueror's recording alone, the moment G is let go (explode)
+            return;
         }
         float played = volume;
         try {

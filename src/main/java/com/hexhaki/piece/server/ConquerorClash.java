@@ -289,10 +289,8 @@ public final class ConquerorClash {
         clip(clash.a, "conqueror_clash", 4);
         clip(clash.b, "conqueror_clash", 4);
         Vec3 meet = meeting(clash);
-        level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F, 0.8F);
-        com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, com.hexhaki.piece.clash.ClashRules.SOUND, 3.0F, 0.7F);
-        com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.quake", 2.5F, 0.8F);
-        // 4.4.6 (the owner: "the moment of impact (big anime explosion)"): the wills colliding, a web recording's anime blast
+        // 5.0.3 (the owner: "put the new ones in ... remove the old ones"): the wills colliding heard as the owner's own clash, its
+        // opening (ConquerorMix.CLASH_IMPACT), alone (the old blast, the blades' clash and the quake under it are gone)
         com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, ConquerorMix.CLASH_IMPACT, 6.0F, 1.0F);
         send(clash, S2CConquerorClash.START);
         try {
@@ -411,7 +409,6 @@ public final class ConquerorClash {
                     clip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
                     clip(loser, ClashFinale.LOSE_CLIP, 2);
                     Vec3 meet = meeting(clash);
-                    com.hexhaki.piece.PieceSounds.playAt(winner, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.crack", 2.5F, 0.7F);
                     send(clash, S2CConquerorClash.WON);
                 } else if (age % 2 == 0) {
                     send(clash, S2CConquerorClash.TUG);
@@ -430,21 +427,14 @@ public final class ConquerorClash {
         if (since < ClashFinale.EXPLODE) {
             hold(loser, clash.won > 0 ? clash.atB : clash.atA);
             wind(clash);
-            if (since == ClashFinale.CUT_IN) {
-                Vec3 m = clash.middle;
-                com.hexhaki.piece.PieceSounds.playAt(winner, m.f_82479_, m.f_82480_, m.f_82481_, "piece.gura.rumble", 2.5F, 0.6F);
-            }
+            // 5.0.3: the owner's own clash alone (the Gura fruit's crack and rumble borrowed here are gone)
             return false;
         }
         Vec3 meet = loser.m_20182_().m_82520_(0.0, 1.2, 0.0);
         Vec3 mid = clash.middle;
-        clash.level.m_6263_(null, mid.f_82479_, mid.f_82480_, mid.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 6.0F,
-            0.8F);
-        clash.level.m_6263_(null, meet.f_82479_, meet.f_82480_, meet.f_82481_, ModSounds.CONQUEROR_SUPREME_BLAST.get(), SoundSource.PLAYERS, 4.0F,
-            0.95F);
-        com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, "piece.gura.boom", 4.0F, 0.7F);
-        com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.CLASH_IMPACT, 7.0F, 0.85F);
-        com.hexhaki.piece.PieceSounds.playAt(winner, meet.f_82479_, meet.f_82480_, meet.f_82481_, "piece.gura.boom", 3.0F, 0.85F);
+        // 5.0.3: the bubble bursting heard as one of the owner's own Conqueror's recordings, alone (two old blasts, two quakes and the
+        // impact were five at once); sent at the explosion's SCALE: heard as far, at its own loudness
+        com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.EXPLOSION, ConquerorMix.SCALE, 0.9F);
         try {
             com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 3.0, 1.4F, 36);
         } catch (RuntimeException failure) {
@@ -523,7 +513,6 @@ public final class ConquerorClash {
             }
             launch(clash.level, e, dx / l * ConquerorClashRules.BLAST_SPEED, dz / l * ConquerorClashRules.BLAST_SPEED,
                 ConquerorClashRules.BLAST_TICKS, ConquerorClashRules.BLAST_DOWN);
-            com.hexhaki.piece.PieceSounds.playAt(clash.a, e.m_20185_(), e.m_20186_() + 1.0, e.m_20189_(), "piece.uo.whoosh", 1.2F, 0.8F);
         }
     }
 
@@ -646,9 +635,7 @@ public final class ConquerorClash {
         level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, at.f_82479_, at.f_82480_ + 0.4, at.f_82481_, 40, 1.3, 0.4, 1.3, 0.09);
         level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123759_, at.f_82479_, at.f_82480_ + 0.5, at.f_82481_, 24, 0.9, 0.5, 0.9, 0.06);
         level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123755_, at.f_82479_, at.f_82480_ + 0.3, at.f_82481_, 12, 1.0, 0.3, 1.0, 0.03);
-        if (blast.owner != null) {
-            com.hexhaki.piece.PieceSounds.playAt(blast.owner, at.f_82479_, at.f_82480_, at.f_82481_, "piece.gura.boom", 0.7F, 1.35F);
-        }
+        // 5.0.3: no borrowed quake boom where a hurled body comes down (Thunder Bagua's own blast is heard there: SwordServer.baguaBlast)
         DUSTS.add(new Dust(level, at.f_82479_, at.f_82480_, at.f_82481_, level.m_46467_() + DUST_TICKS));
         if (blast.landed != null) {
             blast.landed.accept(at); // after 4.8.2: Thunder Bagua's blast where it came down

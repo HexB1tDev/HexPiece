@@ -643,7 +643,6 @@ public final class ItoMoves {
             }
         }
         sound(player, middle, ItoSounds.SLICE, 1.6F, 0.75F);
-        sound(player, start.m_82549_(way.m_82490_(3.0)), ItoSounds.SWISH, 1.2F, 0.6F);
         ConquerorAura.exploded(player, level, middle.m_82520_(0, 0.5, 0), 4.0);
         Impact.quake(level, middle, 20.0, 0.35F, 6);
     }
@@ -709,7 +708,6 @@ public final class ItoMoves {
             UoMoves.explode(player, level, at, look, radius, (float) (8.0 + 10.0 * c), (int) (3 + 4 * c), 1.0 + 0.8 * c);
             fx(player, SCATTER, seed, at, look, SCATTER_HEAT, 0, radius * 1.6, 0);
             sound(player, at, ItoSounds.BURN, 2.0F, 0.7F);
-            sound(player, at, ItoSounds.SLICE, 1.4F, 0.6F);
             Impact.quake(level, at, 18.0 + 10.0 * c, 0.3F + 0.2F * (float) c, 8);
         });
     }
@@ -994,7 +992,6 @@ public final class ItoMoves {
             }
             ConquerorAura.exploded(owner, level, at, KNIGHT_BURST);
             sound(owner, at, ItoSounds.SLICE, 1.5F, 0.85F);
-            sound(owner, at, ItoSounds.PULL, 1.2F, 0.6F);
             State s = STATES.get(owner.m_20148_());
             if (s != null && s.knight == knight) {
                 s.knight = null;

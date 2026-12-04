@@ -379,7 +379,6 @@ public final class MaguMoves {
                         }
                         Impact.quake(level, this.at, 24.0 + 24.0 * charge, 0.5F + 0.5F * charge, 14);
                         sound(player, this.at, MaguSounds.BOOM, 2.2F, 0.95F - 0.2F * charge);
-                        sound(player, this.at, MaguSounds.SIZZLE, 1.2F, 0.8F);
                     } else {
                         if (first != null) {
                             burn(player, first, 6.0F, look.m_82490_(0.7).m_82520_(0, 0.3, 0), false, 5);
@@ -451,7 +450,6 @@ public final class MaguMoves {
                 }
                 Impact.quake(level, struck, 24.0, 0.7F, 12);
                 sound(player, struck, MaguSounds.BURST, 1.6F, 0.85F);
-                sound(player, struck, MaguSounds.SIZZLE, 1.3F, 1.0F);
             } else {
                 Vec3 ahead = fist(player).m_82549_(aim.m_82490_(0.8));
                 fx(player, PIERCE, ++seeds, ahead, aim, 0, 0, 0, 0.7, 0);
@@ -647,7 +645,6 @@ public final class MaguMoves {
             fx(player, ERUPT, ++seeds, centre, Vec3.f_82478_, 0, 0, 0, ERUPT_RADIUS, ERUPT_LIFE);
             Impact.quake(level, centre, 30.0, 0.7F, 14);
             sound(player, centre, MaguSounds.BOOM, 1.6F, 1.15F);
-            sound(player, centre, MaguSounds.ROAR, 1.8F, 0.8F);
             LIVE.add(new UoMoves.Live() {
                 int age;
 
@@ -712,7 +709,6 @@ public final class MaguMoves {
         int seed = ++seeds;
         fx(player, FLOW, seed, to, from, 0, 0, 0, 0, ticks);
         animate(player, "magu_melt");
-        sound(player, from, MaguSounds.SIZZLE, 1.4F, 0.8F);
         sound(player, from, MaguSounds.WHOOSH, 1.0F, 0.7F);
         Set<Integer> burned = new HashSet<>();
         LIVE.add(new UoMoves.Live() {

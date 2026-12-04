@@ -17,6 +17,13 @@ public final class OwnerSounds {
     public static final String MACE_HIT = "piece.mace.hit";
     /** Armament Haki spreading over a drawn blade (Armament turned on with a blade out, or a blade drawn with it on). */
     public static final String SWORD_ARMAMENT = "piece.sword.armament";
+    /**
+     * 5.0.3 (the owner: "sometimes the [Haki] turn on sound is also not showing whenever you turn it on ... for the arms ... Most times it
+     * doesn't"): Armament Haki turned on and off, played by us the moment it changes (server/SwordServer.playerTick). The original played
+     * its own a second late and never with Ryou on (and Ryou's own sound is silenced, the owner's wish): mostly nothing was heard.
+     */
+    public static final String ARMAMENT_ON = "piece.haki.armament_on";
+    public static final String ARMAMENT_OFF = "piece.haki.armament_off";
     /** Thunder Bagua's blow landing (the mace's M2 with Armament Haki). */
     public static final String THUNDER_BAGUA = "piece.mace.thunder_bagua";
     /** Overheat's charge (once, as the rope winds; it fades out when the key is let go) and the Birdcage's (a loop while it pours). */
@@ -26,8 +33,8 @@ public final class OwnerSounds {
     public static final String TORI_TRANSFORM = "piece.tori.transform";
     public static final String TORI_DETRANSFORM = "piece.tori.detransform";
 
-    public static final String[] ALL = {FIST_HIT, FIST_HAKI_HIT, FIST_MISS, SWORD_HIT, MACE_HIT, SWORD_ARMAMENT, THUNDER_BAGUA, ITO_CHARGE,
-        ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
+    public static final String[] ALL = {FIST_HIT, FIST_HAKI_HIT, FIST_MISS, SWORD_HIT, MACE_HIT, SWORD_ARMAMENT, ARMAMENT_ON, ARMAMENT_OFF,
+        THUNDER_BAGUA, ITO_CHARGE, ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
 
     private OwnerSounds() {
     }

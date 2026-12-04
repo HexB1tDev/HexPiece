@@ -742,7 +742,6 @@ public final class PikaMoves {
         fx(player, KICK, 0, struck, flat, 0, 0, 0, 3, 8);
         Impact.quake(level, struck, 28.0, 0.9F, 14);
         sound(player, struck, PikaSounds.KICK_BLAST, 1.8F, 0.9F);
-        sound(player, struck, PikaSounds.HIT_HEAVY, 1.6F, 0.85F);
     }
 
     /**
@@ -954,7 +953,6 @@ public final class PikaMoves {
             s.lungeLast = centre(player);
             s.lungeHit.clear();
             sound(player, player.m_20182_(), PikaSounds.ZIP, 1.0F, 0.85F);
-            sound(player, player.m_20182_(), PikaSounds.SWING, 1.0F, 0.8F);
         });
         later(player, LUNGE_DRAW + ticks, () -> {
             // arrived: the wide level cut, and the wave of light it throws
@@ -1118,7 +1116,6 @@ public final class PikaMoves {
         fx(player, KICK, 0, struck, flat, 0, 0, 0, 3, 8);
         Impact.quake(level, struck, 24.0 + 16.0 * charge, 0.7F + 0.3F * charge, 14);
         sound(player, struck, PikaSounds.KICK_BLAST, 1.8F, 0.9F);
-        sound(player, struck, PikaSounds.HIT_HEAVY, 1.6F, 0.85F);
         LIVE.add(new Launch(level, player, target, flat, speed));
     }
 
