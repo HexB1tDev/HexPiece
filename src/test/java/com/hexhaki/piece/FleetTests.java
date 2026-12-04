@@ -206,7 +206,8 @@ public final class FleetTests {
                 Check.near(p[k], Math.toRadians(20.0) * g.lateral()[k], 1e-9, g.id() + ": laid about its own lateral axis");
             }
             double[] s = laid.get(g.recoilBone());
-            Check.near(Math.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]), 5.0, 1e-6, g.id() + ": run back five pixels at the shot's peak");
+            // five pixels as her clip has it (5.0.1's chasers, turned 12 degrees out, are written to four places: 4.9998)
+            Check.near(Math.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]), 5.0, 1e-3, g.id() + ": run back five pixels at the shot's peak");
         }
         // her sway stays small (a walker's feet are where her frame says: the hull's roll at her widest stays under a pixel)
         double width = Math.max(Math.abs(t.minX), Math.abs(t.maxX));
@@ -374,35 +375,52 @@ public final class FleetTests {
      * bridge) by her stairs; and a mob following its paths (the game's own rule, DeckNav.follow and aim) under her own collision
      * (fleet/DeckSolver, a zombie's box, its walking pace, gravity, Minecraft's step) gets there every time, never inside a wall.
      */
+    /** The nodes reachable from {@code from} by her links (or, {@code reverse}, those from which it is reached). */
+    static boolean[] reach(com.hexhaki.piece.fleet.DeckNav nav, int from, boolean reverse) {
+        int n = nav.size();
+        java.util.List<java.util.List<Integer>> into = new java.util.ArrayList<>();
+        if (reverse) {
+            for (int i = 0; i < n; i++) {
+                into.add(new java.util.ArrayList<>());
+            }
+            for (int i = 0; i < n; i++) {
+                for (int j : nav.links(i)) {
+                    into.get(j).add(i);
+                }
+            }
+        }
+        boolean[] seen = new boolean[n];
+        java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
+        q.add(from);
+        seen[from] = true;
+        while (!q.isEmpty()) {
+            int k = q.poll();
+            Iterable<Integer> next = reverse ? into.get(k) : java.util.Arrays.stream(nav.links(k)).boxed().toList();
+            for (int j : next) {
+                if (!seen[j]) {
+                    seen[j] = true;
+                    q.add(j);
+                }
+            }
+        }
+        return seen;
+    }
+
     static void decks(ShipType t) {
         com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(t);
         int n = nav.size();
+        // her one walk: what a mob on her weather deck amidships can walk to and back from (5.0.1: links one way only, a drop off a gun's
+        // carriage onto her deck, made the old grouping by links alone take in places one can leave but never reach)
+        int seed = nav.nearest(0.0, t.deckY, 0.0, 2.0);
+        Check.that(seed >= 0, t.id + ": a node amidships on her weather deck");
+        boolean[] to = reach(nav, seed, false);
+        boolean[] back = reach(nav, seed, true);
         int[] comp = new int[n];
-        java.util.Arrays.fill(comp, -1);
-        int biggest = -1;
+        int biggest = 0;
         int biggestSize = 0;
-        for (int i = 0, c = 0; i < n; i++, c++) {
-            if (comp[i] >= 0) {
-                continue;
-            }
-            int size = 0;
-            java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
-            q.add(i);
-            comp[i] = c;
-            while (!q.isEmpty()) {
-                int k = q.poll();
-                size++;
-                for (int j : nav.links(k)) {
-                    if (comp[j] < 0) {
-                        comp[j] = c;
-                        q.add(j);
-                    }
-                }
-            }
-            if (size > biggestSize) {
-                biggestSize = size;
-                biggest = c;
-            }
+        for (int i = 0; i < n; i++) {
+            comp[i] = to[i] && back[i] ? 0 : -1;
+            biggestSize += comp[i] == 0 ? 1 : 0;
         }
         // her levels all in one: the hold, the lower deck, the weather deck
         boolean hold = false;
@@ -437,6 +455,22 @@ public final class FleetTests {
         for (int k = 2; k < pairs.length; k++) {
             pairs[k] = new int[] {main.get(random.nextInt(main.size())), main.get(random.nextInt(main.size()))};
         }
+        // 5.0.1: the Breakwater's bridge (9.06, up her open starboard stair) is in her one walk: from her hold to it and back
+        int top = -1;
+        int bridgeNodes = 0;
+        for (int i = 0; i < n; i++) {
+            if (Math.abs(nav.ny[i] - 9.06) < 0.05) {
+                bridgeNodes++;
+                top = comp[i] == biggest && (top < 0 || nav.nz[i] > nav.nz[top]) ? i : top;
+            }
+        }
+        // (the Wyrm's 9.06 is her captain's cabin's roof, with no way up: only a ship with a command bridge is held to it)
+        boolean hasBridge = java.util.Arrays.stream(t.solids).anyMatch(p -> p.bone().equals("command_bridge"));
+        if (hasBridge && bridgeNodes > 0) {
+            Check.that(top >= 0, t.id + ": her bridge is in her one walk (" + bridgeNodes + " nodes up there)");
+            pairs[2] = new int[] {lowest, top};
+            pairs[3] = new int[] {top, lowest};
+        }
         for (int[] pair : pairs) {
             int[] path = nav.path(pair[0], pair[1]);
             Check.that(path != null, t.id + ": a path between two points of one walk");
@@ -455,7 +489,7 @@ public final class FleetTests {
             boolean there = false;
             for (int tick = 0; tick < most && !there; tick++) {
                 index = nav.follow(path, index, x, y, z);
-                int aim = nav.aim(path, index, y);
+                int aim = nav.aim(path, index, x, y, z);
                 double dx = nav.nx[aim] - x;
                 double dz = nav.nz[aim] - z;
                 double d = Math.hypot(dx, dz);

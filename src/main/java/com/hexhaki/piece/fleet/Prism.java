@@ -25,9 +25,20 @@ public final class Prism {
     public final double maxX;
     public final double minZ;
     public final double maxZ;
+    /**
+     * 5.0.1: a rail (the definition's {@code rail_bones}, her {@code railings} unless it names others): never stepped up onto (DeckSolver).
+     * Walking into her rail stops at it, as at a wall; a jump still gets onto it or over her side. The owner's 5.0.1 models' rail caps
+     * are half a block over her deck, under a step: walking into one went over her side.
+     */
+    public final boolean rail;
 
     Prism(String id, double minY, double maxY, double cx, double cz, double ux, double uz, double a, double b) {
+        this(id, minY, maxY, cx, cz, ux, uz, a, b, false);
+    }
+
+    private Prism(String id, double minY, double maxY, double cx, double cz, double ux, double uz, double a, double b, boolean rail) {
         this.id = id;
+        this.rail = rail;
         this.minY = minY;
         this.maxY = maxY;
         double len = Math.sqrt(ux * ux + uz * uz);
@@ -57,6 +68,17 @@ public final class Prism {
         this.maxX = cx + ex;
         this.minZ = cz - ez;
         this.maxZ = cz + ez;
+    }
+
+    /** This solid as a rail (see {@link #rail}). */
+    public Prism asRail() {
+        return new Prism(this.id, this.minY, this.maxY, this.cx, this.cz, this.ux, this.uz, this.a, this.b, true);
+    }
+
+    /** The bone a solid's id names: "railings/continuous cap_454" is railings'. */
+    public String bone() {
+        int slash = this.id.indexOf('/');
+        return slash < 0 ? this.id : this.id.substring(0, slash);
     }
 
     /** An upright box (the ship's axes). */

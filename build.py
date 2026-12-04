@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.0"
+VERSION = "5.0.1"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -452,20 +452,48 @@ def dragon_assets():
 
 
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
-EXPECTED_FLEET_SHA256 = "d97c9121eb4a62a4422be2c6e7b8fe459ecd4b225c6cc731281843bcd5b8f358"
-FLEET_SHIPS = ("vermilion_wyrm", "g8_breakwater")
+EXPECTED_FLEET_SHA256 = "094b44048a9831f0dbc995506dc657ba12d9123261b9a6c85562c88dab4faeee"
+# the owner's first two ships first (their deeds' order), then any other ship of the pack by id
+FLEET_FIRST = ("vermilion_wyrm", "g8_breakwater")
+FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater"}
+
+
+def fleet_ships(pack):
+    """5.0.1: every ship the pack holds: a definitions/<id>.json with its geo, clips and atlas beside it (a new ship, or a new size of
+    one, is in the game with her files alone)."""
+    names = set(pack.namelist())
+    found = []
+    for name in sorted(names):
+        if name.startswith("HexPiece_Fleet/definitions/") and name.endswith(".json"):
+            ship = name.rsplit("/", 1)[1][:-5]
+            need = [f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json", f"HexPiece_Fleet/assets/hexpiece/animations/{ship}.animation.json",
+                    f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"]
+            missing = [n for n in need if n not in names]
+            if missing:
+                raise RuntimeError(f"Fleet ship {ship}: the pack lacks {missing}")
+            if not re.fullmatch(r"[a-z0-9_]+", ship):
+                raise RuntimeError(f"Fleet ship id {ship!r}: only a-z, 0-9 and _ (it names her entity and her deed)")
+            found.append(ship)
+    return sorted(found, key=lambda s: (FLEET_FIRST.index(s) if s in FLEET_FIRST else len(FLEET_FIRST), s))
 
 
 def fleet_assets():
     """4.9.5: {jar entry: bytes} for the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, the owner's models as they are): each
     ship's GeckoLib model, clips and atlas under assets/hexpiece/ (GeckoLib's own paths), and its definition (the models' contract:
-    solids, decks, points, guns) as data/hexpiece/ships/<id>.json (fleet/ShipTypes)."""
+    solids, decks, points, guns) as data/hexpiece/ships/<id>.json (fleet/ShipTypes). 5.0.1: every ship the pack holds, and for each her
+    deed's model and simple icon (tools/fleet_icon.py: her own colours), and the fleet's index (data/hexpiece/ships/index.json: her id
+    and name, what fleet/ShipTypes.IDS registers). Her names: fleet_names()."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import fleet_icon
     actual = hashlib.sha256(FLEET_ZIP.read_bytes()).hexdigest()
     if actual != EXPECTED_FLEET_SHA256:
         raise RuntimeError(f"The fleet zip differs from the one inspected: {actual}")
     out = {}
+    index = []
     with zipfile.ZipFile(FLEET_ZIP) as pack:
-        for ship in FLEET_SHIPS:
+        ships = fleet_ships(pack)
+        art = fleet_icon.ship_files(pack)
+        for ship in ships:
             for inner, entry in ((f"assets/hexpiece/geo/{ship}.geo.json", f"assets/hexpiece/geo/{ship}.geo.json"),
                                  (f"assets/hexpiece/animations/{ship}.animation.json", f"assets/hexpiece/animations/{ship}.animation.json"),
                                  (f"assets/hexpiece/textures/entity/ship/{ship}.png", f"assets/hexpiece/textures/entity/ship/{ship}.png"),
@@ -474,7 +502,25 @@ def fleet_assets():
                 if entry.endswith(".json"):
                     json.loads(data)  # every one must parse
                 out[entry] = data
+            definition = json.loads(pack.read(f"HexPiece_Fleet/definitions/{ship}.json"))
+            name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
+            index.append({"id": ship, "name": name})
+            out[f"assets/hexhaki/models/item/fleet_{ship}.json"] = json.dumps(
+                {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:piece/fleet/{ship}_item"}}, indent=2).encode()
+            geo, tex = art[ship]
+            out[f"assets/hexhaki/textures/piece/fleet/{ship}_item.png"] = fleet_icon.icon_png(geo, tex)
+    out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
     return out
+
+
+def fleet_names(assets):
+    """Her deed's and her entity's names for the language file, from the fleet's index."""
+    index = json.loads(assets["data/hexpiece/ships/index.json"])
+    names = {}
+    for ship in index["ships"]:
+        names[f"item.hexhaki.fleet_{ship['id']}"] = ship["name"]
+        names[f"entity.hexhaki.{ship['id']}"] = ship["name"]
+    return names
 
 
 def lean_png(data):
@@ -590,10 +636,17 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A dragon asset would overwrite an entry: {name}")
         entries[name] = data
-    for name, data in fleet_assets().items():
+    fleet = fleet_assets()
+    for name, data in fleet.items():
         if name in entries:
             raise RuntimeError(f"A fleet asset would overwrite an entry: {name}")
         entries[name] = data
+    lang = json.loads(entries[LANG].decode("utf-8"))
+    for key, value in fleet_names(fleet).items():
+        if key in lang:
+            raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
+        lang[key] = value
+    entries[LANG] = json.dumps(lang, indent=2, ensure_ascii=False).encode("utf-8")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as out:
         for name, data in entries.items():

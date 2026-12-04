@@ -1,0 +1,149 @@
+# The fleet: how it works and how to change it
+
+This explains the ship system as of 5.0.1: how to play it, what the game reads from your model pack, how to send me a new ship or a
+bigger version of one, and what happens automatically.
+
+## 1. Playing the ships
+
+| What | How |
+|---|---|
+| Get a ship | Each ship has a deed in the creative tab **HexPiece Fleet** ("Vermilion Wyrm", "G-8 Breakwater"). Look at open water and use the deed to launch her. If there isn't room she's refused. |
+| Steer | Use the ship's wheel to take the helm. **W/S** set and take in sail (backed, furled, then 3 steps of sail), **A/D** turn the rudder, **Space** drops or raises the anchor. She speeds up and slows down gradually and turns faster the faster she goes. At anchor she stops hard. |
+| Fire | Use a gun to man it. Look to aim (within each gun's own limits), attack to fire. Shots fall with gravity and burst on blocks, creatures and other ships. |
+| Walk | Walk anywhere on and in her while she sails and turns: decks, stairs, cabins, the hold (it stays dry). Her rail stops you; jump to get over it. |
+| Sleep | Use a bed (the captain's berth or one of 8 crew bunks), like a normal bed: at night or in a thunderstorm, no monsters near. It doesn't set your spawn. |
+| Repair | Aboard, sneak and use wooden planks: 10 hull per plank. |
+| Damage | Shots and explosions damage her (hull: Wyrm 480, Breakwater 720). At 0 she sinks, settles on the sea floor as a wreck and leaves a chest of salvage. A huge blow (radius 5+ explosion) blows her up as she goes down. |
+| Remove | `/kill` removes a ship or a wreck. (There's no way yet to put a ship back into its deed. Tell me if you want one.) |
+
+Mobs on board find their way around her decks and stairs, chase you across them, and stroll about when idle. Monsters never spawn
+inside her hull.
+
+## 2. What's in your pack and what the game reads
+
+Your zip is `input/fleet/HexPiece_Modular_Fleet.zip`. For each ship (say its id is `vermilion_wyrm`) the game reads four files:
+
+| File in the zip | What the game does with it |
+|---|---|
+| `HexPiece_Fleet/assets/hexpiece/geo/vermilion_wyrm.geo.json` | The model, drawn by GeckoLib. |
+| `HexPiece_Fleet/assets/hexpiece/animations/vermilion_wyrm.animation.json` | The clips (section 3). |
+| `HexPiece_Fleet/assets/hexpiece/textures/entity/ship/vermilion_wyrm.png` | The texture. Transparent pixels (window panes) are cut out. |
+| `HexPiece_Fleet/definitions/vermilion_wyrm.json` | Gameplay: the collision solids, the guns, the stations and other points. |
+
+**A ship is any id that has all four files.** The id must be lowercase letters, digits and underscores. Everything else in the zip
+(docs, CSVs, the brief, customization notes) is ignored by the game.
+
+When you send me a new zip, I put it in place and update the build's pin of it (the build refuses an unknown zip, so nothing changes by
+accident). You don't need to touch the code.
+
+## 3. Names the game uses
+
+Keep these names the same in a new or changed model. Anything else in the model is yours to change freely.
+
+**Clips** (in the animation file, `animation.<id>.<name>`):
+
+| Clip | When it plays |
+|---|---|
+| `idle_float`, `slow_sailing`, `full_sailing` | Her gentle sway, blended by her speed. Kept small so walkers' feet stay on the deck (under a pixel of lift). |
+| `deploy_sails` | Sails set (its start is furled, its end fully set). |
+| `wind`, ensign clips | The sails and flags in the wind, always. |
+| `lower_anchor` | Anchor let go (its end is the anchor fully down). Raising plays it backwards. |
+| `turn_port`, `turn_starboard` | The wheel and rudder, held as far as the helm is turned. |
+| `<gun id>_fire`, `<gun id>_reload` | A gun firing (the slide runs back) and reloading. |
+| `damage` | A short shake when she's hit. |
+| `sink` | Her going down (held at its end). |
+
+**Bones:** each gun's yaw, pitch and recoil (slide) bones are named in its record in the definitions (`yaw_bone`, `pitch_bone`,
+`recoil_bone`), and its muzzles are points under its barrel. The game turns those bones itself to aim; they must be at zero rotation
+at rest (the barrel's rest direction is built into its cubes, as your Coordinates.md says).
+
+**Points** (in the definitions' `points`, positions in blocks in her frame):
+
+| Point | Used for |
+|---|---|
+| `helm_control` | Where the helmsman stands. |
+| each gun's `operator` | Where its gunner stands. |
+| each gun's `muzzles` | Where its shots leave from. |
+| `anchor_winch` | Where the anchor's sound comes from. |
+| any point with `"kind": "bed"` | A bed you can sleep in (section 5). |
+
+## 4. The definitions (gameplay data)
+
+Your definitions have `schema`, `axis`, `points`, `guns` and `solids`. The game reads all of them, plus these **optional** fields
+you can add at the top level of a ship's definition:
+
+| Field | Meaning | If missing |
+|---|---|---|
+| `name` | The ship's name in game | "Vermilion Wyrm", "G-8 Breakwater", or the id in words ("my_ship" becomes "My Ship") |
+| `side` | `"pirate"` or `"marine"` (which salvage her wreck leaves) | pirate |
+| `hull_strength` | Hull points | 480 (the Breakwater 720) |
+| `rail_bones` | Bones whose solids are rails: never stepped onto, only jumped onto (section 6) | `["railings"]` |
+| `line`, `tier`, `upgrade_to` | Sizes of one ship (section 7) | her own id, tier 1, none |
+
+**Collision (`solids`)** is what you walk on and bump into, not the drawn model. Every deck, stair tread, wall, rail and fitting you
+want solid needs a solid. The mod works out from them where her weather deck is, where mobs can walk, where rain stops, and her hull's
+outline (who counts as aboard).
+
+**Guns:** `forward` and `lateral` are the barrel's rest direction and its elevation axis. They're made exactly unit length on loading,
+so 4 decimal places are fine. `yaw_limit` and `pitch_limit` are how far it trains and elevates.
+
+## 5. Beds
+
+A bed is a point with `"kind": "bed"`:
+
+```json
+"bed_crew_1": {"kind": "bed", "parent": "crew_quarters", "rest_blocks": [-3.295, 2.71, 10.10], "facing_degrees": 0}
+```
+
+- `rest_blocks`: the middle of the mattress, at the mattress's top surface (blocks, her frame, like your other points).
+- `facing_degrees`: which way the sleeper's head points: 0 toward the bow, 90 toward starboard, 180 toward the stern, 270 toward port.
+
+Your pack doesn't have bed points yet, so the mod adds them for both ships (the captain's berth on your new `captain_berth` and 8 crew
+bunks), in its own file (`src/main/resources/data/hexpiece/ships/extra/<id>.json`). If you add bed points to your definitions, yours
+are used instead (same names replace mine).
+
+## 6. Things to keep in mind when modelling
+
+- **Rails:** Minecraft lets anyone step up 0.6 of a block without jumping. Your new rail cap is about half a block above the deck, so
+  the mod makes every solid of the `railings` bone a "rail" that can't be stepped onto, only jumped onto. If a new ship's rail is in
+  another bone, name it in `rail_bones`.
+- **Anything less than 0.6 above a floor can be walked up onto without jumping** (stair treads, low crates; her gun carriages are
+  higher, so they can't). That's normal Minecraft, and it's how her stairs work.
+- **Hatches and stairwells:** mobs path around them with a margin. Leave at least one block of deck beside an opening if you want mobs
+  to walk past it.
+- **Her ladders and the rope ladders up her masts are drawn only:** nobody can climb them yet (they aren't Minecraft ladders). The
+  Breakwater's bridge is reached by its outside stair (players and mobs).
+- **Barrels at zero at rest:** as Coordinates.md says, the gun bones carry no rotation at rest.
+- **Sway:** the sailing clips can roll and pitch her hull, but the mod caps the visible lift at a pixel so walkers don't float or sink
+  into the deck. Bigger sway in the clips just gets scaled down.
+
+## 7. Bigger sizes (upgrades)
+
+You said the ships should start small and be upgraded to bigger ones. This is how it's set up so far:
+
+- Each size is its own ship in the pack, with its own four files: say `vermilion_wyrm_t1`, `vermilion_wyrm_t2`, `vermilion_wyrm_t3`.
+  Each has its own model, collision, guns and beds, so each can be as different as you like.
+- In each size's definition: `"line": "vermilion_wyrm"` (which ship it's a size of), `"tier": 1` (2, 3...) and
+  `"upgrade_to": "vermilion_wyrm_t2"` (the next size; the last has none).
+- The game already reads these fields. **The upgrade itself isn't built yet.** Send me your list of sizes, and tell me how upgrading
+  should work: what it costs (materials, money, a quest?), where it happens (at a shipwright, from the helm, with an item?), and
+  whether her damage, cargo and crew carry over. Then I'll build it.
+- Until then, every ship in the pack gets its own deed, so you can try each size as you make it.
+
+## 8. What happens automatically for a new ship
+
+From the four files alone, without code changes:
+- her entity, her deed item and its place in the HexPiece Fleet tab;
+- her icon: a simple pixel-art sailing ship coloured from her own hull, rails, sails, masts and flags;
+- her name (or `name`);
+- walking on her: collision from her solids, her deck, her hull outline, her dry hold, rain stopping under her;
+- mobs' walking paths over her decks and stairs;
+- her guns, stations, helm, sway, sails, anchor, damage, sinking and wreck.
+
+What needs me: a new kind of station or interaction, a clip with a new name, a different sound, and the upgrade system.
+
+## 9. Sending me a new model
+
+Zip it with the same layout (`HexPiece_Fleet/...`) and send it. Tell me which ships changed and anything new you want them to do. I
+check the files, run the walking tests on her collision (players sailing and turning, mobs on 100 random walks), draw her with the
+game's own pose code to check her guns, stations and beds, and tell you anything that doesn't fit (like the rail height in 5.0.1).

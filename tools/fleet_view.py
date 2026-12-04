@@ -45,10 +45,12 @@ def resources():
                                  (f"assets/hexpiece/animations/{ship}.animation.json", f"assets/hexpiece/animations/{ship}.animation.json"),
                                  (f"definitions/{ship}.json", f"data/hexpiece/ships/{ship}.json")):
                 path = os.path.join(out, entry)
-                if not os.path.exists(path):
+                data = z.read("HexPiece_Fleet/" + inner)
+                # 5.0.1: refreshed whenever the pack's file differs (a kept copy of the old pack drew her new model with her old guns)
+                if not os.path.exists(path) or open(path, "rb").read() != data:
                     os.makedirs(os.path.dirname(path), exist_ok=True)
                     with open(path, "wb") as h:
-                        h.write(z.read("HexPiece_Fleet/" + inner))
+                        h.write(data)
     return out
 
 

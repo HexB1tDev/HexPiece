@@ -39,6 +39,8 @@ public final class FleetClient {
     /** How far a station may be taken from (blocks, the eyes to its middle) and how big it is to the eye. */
     static final double STATION_REACH = 4.0;
     static final double STATION_RADIUS = 0.8;
+    /** A bed's size to the eye (blocks about its middle). */
+    static final double BED_RADIUS = 0.75;
     /** How long a place waits for its ship (ticks), the player held still meanwhile. */
     static final int PLACE_WAIT = 200;
     /** Ticks someone placed by a ship stays hers after she last named them. */
@@ -123,6 +125,8 @@ public final class FleetClient {
             st.carried = false;
             if (pending != null) {
                 placePending(p, level);
+            } else if (st.bedShip >= 0 && p.m_5803_()) {
+                inBed(p, st, level);
             } else if (p.m_20202_() instanceof FleetShip ship) {
                 carryTurn(p, ship);
             } else if (st.aboard >= 0) {
@@ -192,16 +196,61 @@ public final class FleetClient {
         st.placedAge = 0;
         float turn = shipYaw - shipYawBefore;
         st.carriedTurn = turn;
+        float yaw = now[3] + shipYaw;
+        float head = now[4] + shipYaw;
+        int bed = e instanceof LivingEntity sleeper && sleeper.m_5803_()
+            ? com.hexhaki.piece.fleet.Beds.nearest(ship.type, now[0], now[1], now[2], 0.6) : -1;
+        if (bed >= 0) {
+            // asleep in one of her beds: lying along it as she turns (fleet/Beds)
+            ShipType.Point point = ship.type.beds().get(bed);
+            yaw = com.hexhaki.piece.fleet.Beds.bodyYaw(shipYaw, point);
+            head = yaw;
+            float lying = com.hexhaki.piece.fleet.Beds.bodyYaw(shipYawBefore, point);
+            st.carriedFromYaw = lying;
+            st.carriedFromHead = lying;
+            st.carriedTurn = lying - yaw + turn;
+        }
         st.letLerp = true;
         try {
-            e.m_6453_(b[0], b[1], b[2], now[3] + shipYaw, now[6], 1, false);
+            e.m_6453_(b[0], b[1], b[2], yaw, now[6], 1, false);
             if (e instanceof LivingEntity living) {
-                living.m_6541_(now[4] + shipYaw, 1);
-                living.f_20883_ += turn;
+                living.m_6541_(head, 1);
+                living.f_20883_ = bed >= 0 ? yaw : living.f_20883_ + turn;
             }
         } finally {
             st.letLerp = false;
         }
+    }
+
+    /**
+     * 5.0.1: this client's player asleep in a ship's bed: kept lying in it as the ship sails and turns (from where she lay a tick ago),
+     * not where Minecraft's own lying down put her (a block's middle: no bed block under her).
+     */
+    static void inBed(LocalPlayer p, DeckState st, ClientLevel level) {
+        FleetShip ship = Decks.ship(level, st.bedShip);
+        if (ship == null || !ship.solid() || st.bedIndex < 0 || st.bedIndex >= ship.type.beds().size()) {
+            return;
+        }
+        ShipType.Point bed = ship.type.beds().get(st.bedIndex);
+        double[] w = new double[3];
+        ship.before.toWorld(st.bedX, st.bedY, st.bedZ, w);
+        p.f_19854_ = w[0];
+        p.f_19855_ = w[1];
+        p.f_19856_ = w[2];
+        p.f_19790_ = w[0];
+        p.f_19791_ = w[1];
+        p.f_19792_ = w[2];
+        ship.frame.toWorld(st.bedX, st.bedY, st.bedZ, w);
+        p.m_6034_(w[0], w[1], w[2]);
+        p.m_20334_(0.0, 0.0, 0.0);
+        float was = com.hexhaki.piece.fleet.Beds.bodyYaw(Math.toDegrees(ship.before.yaw), bed);
+        float yaw = com.hexhaki.piece.fleet.Beds.bodyYaw(ship.yawDegrees(), bed);
+        p.m_146922_(yaw);
+        p.m_5616_(yaw);
+        p.f_20883_ = yaw;
+        p.f_19859_ = was;
+        p.f_20884_ = was;
+        p.f_20886_ = was;
     }
 
     /** This client's player at a station: turned with the ship (her place there is the station's, Minecraft's own riding). */
@@ -265,7 +314,20 @@ public final class FleetClient {
             p.m_20334_(0.0, 0.0, 0.0);
             p.f_19789_ = 0.0F;
             p.m_20242_(heldGravity);
-            Decks.state(p).aboard = ship.m_19879_();
+            DeckState st = Decks.state(p);
+            st.aboard = ship.m_19879_();
+            if (pending.bed()) {
+                st.bedShip = ship.m_19879_();
+                st.bedIndex = com.hexhaki.piece.fleet.Beds.nearest(ship.type, pending.x(), pending.y(), pending.z(), 0.6);
+                st.bedX = pending.x();
+                st.bedY = pending.y();
+                st.bedZ = pending.z();
+                if (st.bedIndex < 0) {
+                    st.bedShip = -1;
+                }
+            } else {
+                st.bedShip = -1;
+            }
             pending = null;
             return;
         }
@@ -344,6 +406,9 @@ public final class FleetClient {
         if (pending != null) {
             return;
         }
+        if (st.bedShip >= 0 && !p.m_5803_()) {
+            st.bedShip = -1; // awake
+        }
         FleetShip ship = p.m_20159_() || p.m_5833_() ? null : Decks.aboard(p);
         st.aboard = ship == null ? -1 : ship.m_19879_();
         if (ship == null) {
@@ -417,6 +482,29 @@ public final class FleetClient {
         return true;
     }
 
+    /** 5.0.1: the bed of a ship this client's player looks at, within reach: {ship id, bed}, or null. */
+    static int[] lookedBed(LocalPlayer p, ClientLevel level) {
+        Vec3 eye = p.m_146892_();
+        Vec3 look = p.m_20154_();
+        double[] best = {STATION_REACH};
+        int[] found = null;
+        double[] w = new double[3];
+        for (FleetShip ship : Decks.ships(level)) {
+            if (!ship.solid() || !ship.near(p.m_20191_(), STATION_REACH)) {
+                continue;
+            }
+            java.util.List<ShipType.Point> beds = ship.type.beds();
+            for (int i = 0; i < beds.size(); i++) {
+                ShipType.Point bed = beds.get(i);
+                ship.frame.toWorld(bed.x(), bed.y(), bed.z(), w);
+                if (ball(eye, look, w, BED_RADIUS, best)) {
+                    found = new int[] {ship.m_19879_(), i};
+                }
+            }
+        }
+        return found;
+    }
+
     /** Looking at a free station: what it is and how to take it, over the hotbar. */
     static void hint(Minecraft mc, LocalPlayer p, ClientLevel level) {
         if (++hintAge < 5) {
@@ -429,6 +517,8 @@ public final class FleetClient {
         int[] looked = lookedStation(p, level);
         if (looked != null) {
             p.m_5661_(Component.m_237113_(looked[1] == 0 ? "[Right-click] Take the helm" : "[Right-click] Man the gun"), true);
+        } else if (lookedBed(p, level) != null && !p.m_5803_()) {
+            p.m_5661_(Component.m_237113_("[Right-click] Sleep"), true);
         }
     }
 
@@ -464,6 +554,15 @@ public final class FleetClient {
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.REPAIR, ship.m_19879_(), 0));
                 event.setCanceled(true);
                 event.setSwingHand(true);
+                return;
+            }
+        }
+        if (event.isUseItem() && !p.m_20159_()) {
+            int[] bed = lookedBed(p, level);
+            if (bed != null) {
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.SLEEP, bed[0], bed[1]));
+                event.setCanceled(true);
+                event.setSwingHand(false);
                 return;
             }
         }

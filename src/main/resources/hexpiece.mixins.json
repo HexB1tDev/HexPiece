@@ -8,11 +8,13 @@
     "ExplosionAccessor",
     "LivingEntityMixin",
     "PathNavigationMixin",
+    "PlayerAccessor",
     "PlayerMixin",
     "ServerPacketMixin"
   ],
   "client": [
     "client.CameraDryMixin",
+    "client.SleepAboardMixin",
     "client.WeatherDeckMixin"
   ],
   "injectors": {

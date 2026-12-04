@@ -68,6 +68,8 @@ public final class DeckSolver {
     private ShipType type;
     private double w;
     private double h;
+    /** In a step: rails above this height hold as walls (Prism.rail); none otherwise. */
+    private double railAbove = Double.MAX_VALUE;
     private final double[] hitN = new double[2];
     private final Result scratch = new Result();
 
@@ -104,7 +106,10 @@ public final class DeckSolver {
             if (up > 1e-7) {
                 Result across = this.scratch;
                 across.clear();
+                // 5.0.1: a rail is never stepped up onto (Prism.rail): in the step it holds as a wall, unless it is a rail it stands on
+                this.railAbove = this.onRail(x, z, y0) ? Double.MAX_VALUE : y0 + FLOOR_EPS;
                 this.slide(x, y0 + up, z, dx, dz, across);
+                this.railAbove = Double.MAX_VALUE;
                 double x3 = x + across.dx;
                 double z3 = z + across.dz;
                 double down = this.clipY(x3, z3, y0 + up, dy - up);
@@ -160,6 +165,17 @@ public final class DeckSolver {
         return best;
     }
 
+    /** Whether the feet at height y stand on a rail's top (walking along her rail, its next length is a step onto it). */
+    boolean onRail(double x, double z, double y) {
+        for (int k = 0; k < this.count; k++) {
+            Prism p = this.type.solids[this.cand[k]];
+            if (p.rail && Math.abs(p.maxY - y) <= FLOOR_EPS && p.overlap(x, z, this.w) > 1e-7) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The up or down part of a move from (x, y, z): Minecraft's own (tops below the feet hold a fall, bottoms above the head a rise). */
     double clipY(double x, double z, double y, double dy) {
         if (dy == 0.0) {
@@ -202,7 +218,7 @@ public final class DeckSolver {
             double bz = 0.0;
             for (int k = 0; k < this.count; k++) {
                 Prism p = this.type.solids[this.cand[k]];
-                if (p.maxY <= lo || p.minY >= hi) {
+                if ((p.maxY <= lo && !(p.rail && p.maxY > this.railAbove)) || p.minY >= hi) {
                     continue;
                 }
                 double t = this.timeOfImpact(p, px, pz, rx, rz);
@@ -330,6 +346,33 @@ public final class DeckSolver {
         double worst = 0.0;
         for (int k = 0; k < this.count; k++) {
             Prism p = t.solids[this.cand[k]];
+            double vy = Math.min(p.maxY - y, y + h - p.minY);
+            if (vy <= 0) {
+                continue;
+            }
+            double across = p.overlap(x, z, w);
+            if (across <= 0) {
+                continue;
+            }
+            worst = Math.max(worst, Math.min(vy, across));
+        }
+        return worst;
+    }
+
+    /**
+     * As {@link #penetration}, counting only what rises above {@code above} or is a rail (5.0.1: her mob paths' room to stand, kept clear
+     * of walls by a margin but not of the next stair tread, which a mob steps onto).
+     */
+    public double penetrationAbove(ShipType t, double x, double y, double z, double w, double h, double above) {
+        this.w = w;
+        this.h = h;
+        this.gather(t, x - w - 1, z - w - 1, x + w + 1, z + w + 1);
+        double worst = 0.0;
+        for (int k = 0; k < this.count; k++) {
+            Prism p = t.solids[this.cand[k]];
+            if (p.maxY <= above && !p.rail) {
+                continue;
+            }
             double vy = Math.min(p.maxY - y, y + h - p.minY);
             if (vy <= 0) {
                 continue;

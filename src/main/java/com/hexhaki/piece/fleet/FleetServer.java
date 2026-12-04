@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -37,6 +38,9 @@ public final class FleetServer {
     static final String SAVED = "hexpiece_fleet";
     /** How far from the station a player may take it (blocks, her feet to its point: she may click the gun from beyond it). */
     static final double STATION_REACH = 6.0;
+    /** How near a bed she must be to lie in it, and how far from it she may wake on her feet (blocks). */
+    static final double SLEEP_REACH = 4.5;
+    static final double WAKE_REACH = 3.0;
     /** What one wooden plank mends (a quarter of a shot's damage) and how often a plank can be put in (ticks). */
     static final float REPAIR_PER_PLANK = 10.0F;
     static final int REPAIR_TICKS = 5;
@@ -161,6 +165,10 @@ public final class FleetServer {
         if (!p.m_6084_() || p.m_5833_()) {
             return;
         }
+        if (m.action() == C2SFleet.SLEEP) {
+            sleep(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
+            return;
+        }
         if (m.action() == C2SFleet.STATION) {
             FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
             if (ship == null || !ship.solid() || p.m_20159_() || m.index() < 0 || m.index() >= ship.stations()) {
@@ -229,6 +237,124 @@ public final class FleetServer {
         FleetSounds.repair(ship, p);
         p.m_5661_(net.minecraft.network.chat.Component.m_237113_(String.format(java.util.Locale.ROOT, "Hull %d%%",
             Math.round(100.0F * ship.health / ship.maxHealth))), true);
+    }
+
+    /**
+     * 5.0.1 (the owner: "the beds are currently not sleepable. Like you should be able to sleep on them"): she lies down in a bed of
+     * hers, as in Minecraft's own (at night or in a thunderstorm, no monster about, the bed not taken), and lies there as the ship sails
+     * and turns; the night passes when everyone sleeps, as anywhere. She wakes beside it (her walking graph's nearest floor).
+     */
+    static void sleep(ServerPlayer p, FleetShip ship, int bed) {
+        if (ship == null || !ship.solid() || p.m_20159_() || p.m_5803_() || bed < 0 || bed >= ship.type.beds().size()) {
+            return;
+        }
+        DeckState st = Decks.state(p);
+        if (st.saidShip != ship.m_19879_() && Decks.aboard(p) != ship) {
+            return;
+        }
+        ShipType.Point point = ship.type.beds().get(bed);
+        double[] lie = new double[3];
+        Beds.lie(point, lie);
+        double[] w = new double[3];
+        ship.frame.toWorld(lie[0], lie[1], lie[2], w);
+        double dx = w[0] - p.m_20185_();
+        double dy = w[1] - p.m_20186_();
+        double dz = w[2] - p.m_20189_();
+        if (dx * dx + dy * dy + dz * dz > SLEEP_REACH * SLEEP_REACH) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) p.m_9236_();
+        if (level.m_46461_() && !level.m_46470_()) {
+            p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.no_sleep"), true);
+            return;
+        }
+        net.minecraft.world.phys.AABB around = new net.minecraft.world.phys.AABB(w[0] - 8.0, w[1] - 5.0, w[2] - 8.0, w[0] + 8.0, w[1] + 5.0,
+            w[2] + 8.0);
+        if (!level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy).isEmpty()) {
+            p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.not_safe"), true);
+            return;
+        }
+        for (ServerPlayer other : level.m_6443_(ServerPlayer.class, around, o -> o != p && o.m_5803_())) {
+            DeckState os = Decks.state(other);
+            if (os.bedShip == ship.m_19879_() && os.bedIndex == bed) {
+                p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.occupied"), true);
+                return;
+            }
+        }
+        st.bedShip = ship.m_19879_();
+        st.bedIndex = bed;
+        st.bedX = lie[0];
+        st.bedY = lie[1];
+        st.bedZ = lie[2];
+        p.m_5802_(net.minecraft.core.BlockPos.m_274446_(new Vec3(w[0], w[1], w[2])));
+        p.m_6034_(w[0], w[1], w[2]);
+        float yaw = Beds.bodyYaw(ship.yawDegrees(), point);
+        p.m_146922_(yaw);
+        p.m_5616_(yaw);
+        p.f_20883_ = yaw;
+        ((com.hexhaki.piece.mixin.PlayerAccessor) (Object) p).hexpiece$setSleepCounter(0);
+        level.m_8878_();
+        st.saidShip = ship.m_19879_();
+        st.saidX = lie[0];
+        st.saidY = lie[1];
+        st.saidZ = lie[2];
+        st.saidYaw = yaw - ship.yawDegrees();
+        st.usedFor = null;
+        PieceNetwork.sendTo(p, new S2CFleetPlace(ship.m_20148_(), lie[0], lie[1], lie[2], st.saidYaw, true));
+    }
+
+    /** Her bed holds her while she is asleep in it on a ship afloat (there is no bed block under her: the ship's bed is hers). */
+    @SubscribeEvent
+    public static void bedHolds(net.minecraftforge.event.entity.player.SleepingLocationCheckEvent event) {
+        if (!(event.getEntity() instanceof Player p)) {
+            return;
+        }
+        DeckState st = Decks.state(p);
+        if (st.bedShip < 0) {
+            return;
+        }
+        FleetShip ship = Decks.ship(p.m_9236_(), st.bedShip);
+        event.setResult(ship != null && ship.solid() ? net.minecraftforge.eventbus.api.Event.Result.ALLOW
+            : net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
+    /** She wakes in a ship's bed: on her feet beside it (her walking graph's nearest floor, else the bed's own top), told to her client. */
+    @SubscribeEvent
+    public static void woke(net.minecraftforge.event.entity.player.PlayerWakeUpEvent event) {
+        Player p = event.getEntity();
+        DeckState st = Decks.state(p);
+        if (st.bedShip < 0) {
+            return;
+        }
+        int at = st.bedShip;
+        st.bedShip = -1;
+        if (p.m_9236_().f_46443_ || !(p instanceof ServerPlayer player)) {
+            return;
+        }
+        FleetShip ship = Decks.ship(p.m_9236_(), at);
+        if (ship == null || !ship.solid() || st.bedIndex >= ship.type.beds().size()) {
+            return;
+        }
+        ShipType.Point bed = ship.type.beds().get(st.bedIndex);
+        double x = bed.x();
+        double y = bed.y();
+        double z = bed.z();
+        DeckNav nav = DeckNav.of(ship.type);
+        int node = nav == null ? -1 : nav.nearest(bed.x(), bed.y() - 1.0, bed.z(), WAKE_REACH);
+        if (node >= 0) {
+            x = nav.nx[node];
+            y = nav.ny[node] + 0.001;
+            z = nav.nz[node];
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(x, y, z, w);
+        player.m_6034_(w[0], w[1], w[2]);
+        st.saidShip = ship.m_19879_();
+        st.saidX = x;
+        st.saidY = y;
+        st.saidZ = z;
+        st.saidYaw = player.m_146908_() - ship.yawDegrees();
+        st.usedFor = null;
     }
 
     /**

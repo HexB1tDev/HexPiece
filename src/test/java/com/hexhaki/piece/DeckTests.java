@@ -394,8 +394,8 @@ public final class DeckTests {
                 }
             }
         }
-        // her bulwarks hold most ways: only where a gun's carriage is a step up onto her rail can one climb over
-        Check.that(overboard[0] < 16, type.id + ": her bulwarks held most walks (" + overboard[0] + " of 32 went over)");
+        // 5.0.1: her rails hold every walk (never stepped onto; the owner's new rails are under a step: they went over 18 of 64 ways)
+        Check.that(overboard[0] == 0, type.id + ": her rails held every walk (" + overboard[0] + " of 32 went over)");
     }
 
     /** Up and down her two central stairs while she turns at full rate: from the hold to the berth deck and on to the weather deck. */
@@ -532,29 +532,38 @@ public final class DeckTests {
 
     /** Walking off her side through a gap in the rail (where her guns stand): it leaves her and falls clear, keeping her way. */
     static void overboard(ShipType type) {
-        int found = 0;
+        // 5.0.1: her rails are never stepped onto (Prism.rail): walking into her side stops at her rail all along her; a jump at it
+        // goes over (leaving her on purpose), keeping her way
+        int spots = 0;
+        int jumped = 0;
         for (double z = type.minZ + 3; z < type.maxZ - 3; z += 0.5) {
-            Ship s = new Ship(type, 1, 0.0, 62.9, 0.0, 0.0);
-            s.speed = 0.3;
-            Body b = player();
-            place(b, s, -2.0, type.deckY, z, 90.0); // local yaw 90: facing her port (-X)
-            if (SOLVER.penetration(type, -2.0, type.deckY, z, b.w, b.h) > 0.0 || Double.isNaN(SOLVER.floorUnder(type, -2.0, type.deckY, z, b.w, 0.01))) {
+            if (SOLVER.penetration(type, -2.0, type.deckY, z, 0.3, 1.8) > 0.0 || Double.isNaN(SOLVER.floorUnder(type, -2.0, type.deckY, z, 0.3, 0.01))) {
                 continue; // not a free spot of her deck
             }
-            Input port = (t, body) -> new double[] {1, 0, 0, 0};
-            boolean out = false;
-            for (int t = 0; t < 80 && !out; t++) {
-                run(new Ship[] {s}, new Body[] {b}, new Input[] {port}, 1, true, type.id + " overboard at z " + z);
-                out = b.aboard < 0;
-            }
-            if (out) {
-                found++;
-                // it keeps going the way her deck was (no dead stop in the air): its speed along her course near hers
-                double along = -Math.sin(s.now.yaw) * b.vx + Math.cos(s.now.yaw) * b.vz;
-                Check.that(along > 0.15, type.id + ": leaving her it kept her way (" + along + ")");
+            spots++;
+            for (boolean jump : new boolean[] {false, true}) {
+                Ship s = new Ship(type, 1, 0.0, 62.9, 0.0, 0.0);
+                s.speed = 0.3;
+                Body b = player();
+                place(b, s, -2.0, type.deckY, z, 90.0); // local yaw 90: facing her port (-X)
+                Input port = (t, body) -> new double[] {1, 0, jump ? 1 : 0, 0};
+                boolean out = false;
+                String what = type.id + (jump ? " jumping" : " walking") + " overboard at z " + z;
+                for (int t = 0; t < 80 && !out; t++) {
+                    run(new Ship[] {s}, new Body[] {b}, new Input[] {port}, 1, true, what);
+                    out = b.aboard < 0;
+                }
+                Check.that(jump || !out, type.id + ": walking into her port side at z " + z + " went over her rail");
+                if (out) {
+                    jumped++;
+                    // it keeps going the way her deck was (no dead stop in the air): its speed along her course near hers
+                    double along = -Math.sin(s.now.yaw) * b.vx + Math.cos(s.now.yaw) * b.vz;
+                    Check.that(along > 0.15, type.id + ": leaving her it kept her way (" + along + ")");
+                }
             }
         }
-        Check.that(found > 0, type.id + ": somewhere along her side one can walk overboard");
+        // her rail is under a jump most of her length (only her cabins' walls and her bow and stern rise higher)
+        Check.that(jumped * 2 > spots, type.id + ": a jump took one over her side at " + jumped + " of " + spots + " spots");
     }
 
     /** Two ships side by side (one turning against the other): standing and walking on one near the other, no one in either's walls. */

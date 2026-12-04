@@ -120,8 +120,11 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(PieceEntities.VERMILION_WYRM.get(), c -> new FleetRenderer(c, "vermilion_wyrm"));
-            event.registerEntityRenderer(PieceEntities.G8_BREAKWATER.get(), c -> new FleetRenderer(c, "g8_breakwater"));
+            for (java.util.Map.Entry<String, net.minecraftforge.registries.RegistryObject<net.minecraft.world.entity.EntityType<FleetShip>>> e
+                : PieceEntities.FLEET.entrySet()) {
+                String ship = e.getKey();
+                event.registerEntityRenderer(e.getValue().get(), c -> new FleetRenderer(c, ship));
+            }
             event.registerEntityRenderer(PieceEntities.FLEET_SHOT.get(), ShotRenderer::new);
         }
     }

@@ -32,4 +32,5 @@ public abstract class Level implements LevelAccessor {
     /** isLoaded(pos) (4.9.5) */ public boolean m_46749_(net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
     /** getPlayerByUUID (EntityGetter's, 4.9.5) */ public net.minecraft.world.entity.player.Player m_46003_(java.util.UUID id) { throw new UnsupportedOperationException(); }
     /** addParticle (4.9.5: Level's; ClientLevel overrides it, the server's does nothing) */ public void m_7106_(net.minecraft.core.particles.ParticleOptions particle, double x, double y, double z, double vx, double vy, double vz) { throw new UnsupportedOperationException(); }
+    /** isDay (5.0.1) */ public boolean m_46461_() { throw new UnsupportedOperationException(); }
 }

@@ -16,6 +16,8 @@ public record C2SFleet(int action, int ship, int index) {
     public static final int ANCHOR = 2;
     /** 4.9.9: mend her hull with the wooden planks in hand (sneaking, aboard). */
     public static final int REPAIR = 3;
+    /** 5.0.1: lie down in bed {@code index} of hers (at night, as on land). */
+    public static final int SLEEP = 4;
 
     public static void encode(C2SFleet m, FriendlyByteBuf b) {
         b.writeByte(m.action);

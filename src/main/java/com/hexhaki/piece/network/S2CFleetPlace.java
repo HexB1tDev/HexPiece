@@ -10,19 +10,25 @@ import net.minecraftforge.network.NetworkEvent;
 /**
  * 4.9.5: the server puts a player on a ship's deck (fleet/FleetServer: back from a station, logged in aboard): where, in the ship's own
  * frame. Her client puts her there on its own view of that ship (once it knows her), holding her still until then, so she never falls
- * through a deck the client has not seen yet nor lands a few blocks off it (the server's frame is ahead of the client's).
+ * through a deck the client has not seen yet nor lands a few blocks off it (the server's frame is ahead of the client's). 5.0.1:
+ * {@code bed}: she lies there asleep (her client keeps her there till she wakes).
  */
-public record S2CFleetPlace(UUID ship, double x, double y, double z, float yaw) {
+public record S2CFleetPlace(UUID ship, double x, double y, double z, float yaw, boolean bed) {
+    public S2CFleetPlace(UUID ship, double x, double y, double z, float yaw) {
+        this(ship, x, y, z, yaw, false);
+    }
+
     public static void encode(S2CFleetPlace m, FriendlyByteBuf b) {
         b.m_130077_(m.ship);
         b.writeDouble(m.x);
         b.writeDouble(m.y);
         b.writeDouble(m.z);
         b.writeFloat(m.yaw);
+        b.writeBoolean(m.bed);
     }
 
     public static S2CFleetPlace decode(FriendlyByteBuf b) {
-        return new S2CFleetPlace(b.m_130259_(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat());
+        return new S2CFleetPlace(b.m_130259_(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean());
     }
 
     public static void handle(S2CFleetPlace message, Supplier<NetworkEvent.Context> supplier) {

@@ -52,9 +52,6 @@ public class FleetShip extends Entity implements GeoAnimatable {
     static final int STROLL_MORE = 240;
     static final float STROLL_CHANCE = 0.6F;
     static final int STROLL_LINKS = 28;
-    /** Her hull's strength (a shot's burst on her takes FleetShot.HULL_DAMAGE): the Wyrm 12 shots, the Breakwater 18. */
-    static final float WYRM_HULL = 480.0F;
-    static final float BREAKWATER_HULL = 720.0F;
     /**
      * Her sinking: the pack's sink clip (12 seconds: her drawing heels and goes 165 pixels down), then she keeps going down (blocks a
      * tick) until her keel is on the sea floor, and lies there, a wreck (the owner, of the old ships: "Sink to the bottom of the sea
@@ -142,7 +139,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.gunYawO = new float[guns];
         this.gunPitchO = new float[guns];
         this.f_19811_ = true; // noCulling: she is far bigger than her box
-        this.maxHealth = typeId.equals("g8_breakwater") ? BREAKWATER_HULL : WYRM_HULL;
+        this.maxHealth = this.type.hullStrength;
         this.health = this.maxHealth;
     }
 
@@ -487,7 +484,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         net.minecraft.util.RandomSource r = level.m_213780_();
-        boolean marine = this.typeId.equals("g8_breakwater");
+        boolean marine = "marine".equals(this.type.side);
         String[][] stores = {{"oak_planks", "12", "28"}, {"iron_ingot", marine ? "6" : "3", marine ? "14" : "9"}, {"gunpowder", "4", "12"},
             {"string", "3", "9"}, {"gold_nugget", marine ? "2" : "6", marine ? "8" : "18"}};
         int slot = 0;
@@ -723,7 +720,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
             st.navLastX = l[0];
             st.navLastZ = l[2];
         }
-        int aim = nav.aim(path, st.navIndex, l[1]);
+        int aim = nav.aim(path, st.navIndex, l[0], l[1], l[2]);
         double[] w = new double[3];
         this.frame.toWorld(nav.nx[aim], nav.ny[aim], nav.nz[aim], w);
         mob.m_21566_().m_6849_(w[0], w[1], w[2], st.navSpeed);
@@ -785,6 +782,14 @@ public class FleetShip extends Entity implements GeoAnimatable {
         double[] w = new double[3];
         this.frame.toWorld(st.saidX, st.saidY, st.saidZ, w);
         p.m_6034_(w[0], w[1], w[2]);
+        if (st.bedShip == this.m_19879_() && p.m_5803_() && st.bedIndex < this.type.beds().size()) {
+            // asleep in her bed: lying along it as she turns (Beds.bodyYaw)
+            float yaw = Beds.bodyYaw(this.yawDegrees(), this.type.beds().get(st.bedIndex));
+            p.m_146922_(yaw);
+            p.m_5616_(yaw);
+            p.f_20883_ = yaw;
+            return;
+        }
         p.m_146922_(st.saidYaw + this.yawDegrees());
     }
 

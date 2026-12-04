@@ -23,6 +23,13 @@ public final class DeckNav {
     public static final double H = 1.8;
     public static final double STEP = 0.6;
     public static final double DROP = 1.5;
+    /**
+     * 5.0.1: a node is firm when her floor is under its middle (within {@link #FIRM} of it): a mob there can drift that far and still
+     * stand. Paths keep to firm nodes where they can: an edge node costs {@link #EDGE_COST} times its length (a path along a hatch's edge,
+     * held by its last five hundredths, walked a mob into her hold); a stair's open treads are edge nodes, and still walked.
+     */
+    public static final double FIRM = 0.1;
+    public static final double EDGE_COST = 6.0;
     /** How many nodes a search may open (a path is given up beyond it). */
     static final int SEARCH = 40000;
 
@@ -33,13 +40,17 @@ public final class DeckNav {
     public final float[] nz;
     /** Each node's links (node ids). */
     final int[][] links;
+    /** Whether each node is firm ({@link #FIRM}). */
+    public final boolean[] firm;
     /** Nodes by column (ix, iz). */
     private final Map<Long, int[]> columns;
     private final double x0;
     private final double z0;
 
-    private DeckNav(ShipType type, float[] nx, float[] ny, float[] nz, int[][] links, Map<Long, int[]> columns, double x0, double z0) {
+    private DeckNav(ShipType type, float[] nx, float[] ny, float[] nz, int[][] links, boolean[] firm, Map<Long, int[]> columns, double x0,
+                    double z0) {
         this.type = type;
+        this.firm = firm;
         this.nx = nx;
         this.ny = ny;
         this.nz = nz;
@@ -105,13 +116,21 @@ public final class DeckNav {
                 // what holds the mob's whole footprint there, as the game's collision does (an open stair's gap is straddled)
                 int n = t.near(x - CLEAR, z - CLEAR, x + CLEAR, z + CLEAR, cand, seen);
                 List<Double> tops = new ArrayList<>();
+                List<Double> railTops = new ArrayList<>();
                 for (int k = 0; k < n; k++) {
                     Prism p = t.solids[cand[k]];
                     seen[cand[k]] = false;
                     if (p.overlap(x, z, W) > 1e-7) {
-                        tops.add(p.maxY);
+                        (p.rail ? railTops : tops).add(p.maxY);
                     }
                     // (held by what is under the mob's own footprint; kept clear by the wider one)
+                }
+                // 5.0.1: her rails are no one's walk (never stepped onto, Prism.rail): no mob strolls along them, nor is led over her
+                // side by them; what stands on a rail's top alone is no node
+                for (double top : railTops) {
+                    if (!tops.contains(top)) {
+                        tops.add(top);
+                    }
                 }
                 tops.sort(null);
                 double last = Double.NEGATIVE_INFINITY;
@@ -120,11 +139,17 @@ public final class DeckNav {
                         continue;
                     }
                     last = top;
-                    if (solver.penetration(t, x, top + 0.001, z, CLEAR, H) > DeckSolver.TOUCH) {
+                    // no room to stand: the mob's own box in something, or the margin's in a wall (5.0.1: not the next tread of an open
+                    // stair, stepped onto; the margin in its riser left the Breakwater's bridge stair without nodes)
+                    if (solver.penetration(t, x, top + 0.001, z, W, H) > DeckSolver.TOUCH
+                        || solver.penetrationAbove(t, x, top + 0.001, z, CLEAR, H, top + STEP) > DeckSolver.TOUCH) {
                         continue; // no room to stand
                     }
                     if (Math.abs(solver.floorUnder(t, x, top + 0.001, z, W, 0.01) - top) > 1e-6) {
                         continue; // something higher holds it here: that top is its floor
+                    }
+                    if (railTops.contains(top) && !heldBy(t, cand, n, x, z, top)) {
+                        continue; // only her rail holds it there
                     }
                     byColumn.computeIfAbsent(key(ix, iz), k -> new ArrayList<>()).add(nodes.size());
                     nodes.add(new float[] {(float) x, (float) top, (float) z});
@@ -179,7 +204,22 @@ public final class DeckNav {
         for (int i = 0; i < count; i++) {
             links[i] = out.get(i).stream().mapToInt(Integer::intValue).toArray();
         }
-        return new DeckNav(t, nx, ny, nz, links, columns, x0, z0);
+        boolean[] firm = new boolean[count];
+        for (int i = 0; i < count; i++) {
+            firm[i] = Math.abs(solver.floorUnder(t, nx[i], ny[i] + 0.001, nz[i], FIRM, 0.01) - ny[i]) < 1e-5;
+        }
+        return new DeckNav(t, nx, ny, nz, links, firm, columns, x0, z0);
+    }
+
+    /** Whether a solid other than a rail, its top at {@code top}, is under a mob's footprint at (x, z). */
+    private static boolean heldBy(ShipType t, int[] cand, int n, double x, double z, double top) {
+        for (int k = 0; k < n; k++) {
+            Prism p = t.solids[cand[k]];
+            if (!p.rail && Math.abs(p.maxY - top) <= 1e-9 && p.overlap(x, z, W) > 1e-7) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether node i links to a node in column (cx, cz) within a step of its height (a diagonal's side). */
@@ -206,13 +246,13 @@ public final class DeckNav {
         double dx = (bx - ax) / steps;
         double dz = (bz - az) / steps;
         for (int s = 0; s < steps; s++) {
-            solver.move(t, x, y, z, CLEAR, H, dx, -0.08, dz, true, STEP, r);
+            solver.move(t, x, y, z, W, H, dx, -0.08, dz, true, STEP, r); // the mob's own box (its nodes keep the margin from walls)
             x += r.dx;
             y += r.dy;
             z += r.dz;
         }
         for (int s = 0; s < 8; s++) {
-            solver.move(t, x, y, z, CLEAR, H, 0.0, -0.4, 0.0, false, 0.0, r);
+            solver.move(t, x, y, z, W, H, 0.0, -0.4, 0.0, false, 0.0, r);
             y += r.dy;
             if (r.landed) {
                 break;
@@ -295,7 +335,8 @@ public final class DeckNav {
                 if (closed[j]) {
                     continue;
                 }
-                double step = Math.sqrt(sq(this.nx[j] - this.nx[i]) + sq(this.ny[j] - this.ny[i]) + sq(this.nz[j] - this.nz[i]));
+                double step = Math.sqrt(sq(this.nx[j] - this.nx[i]) + sq(this.ny[j] - this.ny[i]) + sq(this.nz[j] - this.nz[i]))
+                    * (this.firm[j] ? 1.0 : EDGE_COST);
                 if (g[i] + step < g[j]) {
                     g[j] = g[i] + step;
                     came[j] = i;
@@ -345,10 +386,12 @@ public final class DeckNav {
     }
 
     /**
-     * The node a mob following a path heads for from {@code index} (its feet at height y): a little ahead along it ({@link #AHEAD} nodes)
-     * on the level, the very next where the path steps up or down (one tread at a time), its end at most.
+     * The node a mob following a path heads for from {@code index} (its feet at x, y, z, her frame): a little ahead along it
+     * ({@link #AHEAD} nodes) on the level where the straight way there is floored all along, the very next where the path steps up or
+     * down (one tread at a time) or the way ahead would cut a corner over a hole (5.0.1: a path along a hatch's edge, cut short, walked a
+     * mob off it into her hold), its end at most.
      */
-    public int aim(int[] path, int index, double y) {
+    public int aim(int[] path, int index, double x, double y, double z) {
         if (Math.abs(this.ny[path[index]] - y) > LEVEL) {
             return path[index]; // the tread (or the floor below) it is to come to next, first
         }
@@ -360,7 +403,30 @@ public final class DeckNav {
                 return path[next];
             }
         }
-        return path[ahead];
+        for (int k = ahead; k > next; k--) {
+            if (this.floored(x, z, this.nx[path[k]], this.nz[path[k]], y)) {
+                return path[k];
+            }
+        }
+        return path[next];
+    }
+
+    /** Spacing (blocks) of the samples of a straight way across her floor. */
+    static final double SAMPLE = 0.1;
+
+    private final DeckSolver probe = new DeckSolver();
+
+    /** Whether a mob's footprint is on her floor (within a step of its feet at y) all along the straight way from (ax, az) to (bx, bz). */
+    boolean floored(double ax, double az, double bx, double bz, double y) {
+        double length = Math.hypot(bx - ax, bz - az);
+        int samples = Math.max(1, (int) Math.ceil(length / SAMPLE));
+        for (int s = 1; s <= samples; s++) {
+            double f = (double) s / samples;
+            if (Double.isNaN(this.probe.floorUnder(this.type, ax + (bx - ax) * f, y + LEVEL, az + (bz - az) * f, W, 2.0 * LEVEL))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A node a short walk from {@code from} (at most {@code most} links, at random), for an idle mob's stroll; -1 if none. */

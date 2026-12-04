@@ -378,6 +378,12 @@ public final class Decks {
         return st.placedBy >= 0 && !st.letLerp && e.m_9236_().f_46443_;
     }
 
+    /** Whether a creature sleeps in a ship's bed (aboard her, asleep): drawn lying along it (mixin/client/SleepAboardMixin). */
+    public static boolean sleepsAboard(Entity e) {
+        return e instanceof net.minecraft.world.entity.LivingEntity living && living.m_5803_() && !ships(e.m_9236_()).isEmpty()
+            && aboard(e) != null;
+    }
+
     /** Whether a mob walks a ship's decks by her own graph (the server, aboard her): Minecraft's pathfinder is kept off it. */
     public static boolean walksDeck(Entity mob) {
         return mob != null && !mob.m_9236_().f_46443_ && !ships(mob.m_9236_()).isEmpty() && aboard(mob) != null;

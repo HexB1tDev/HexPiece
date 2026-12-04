@@ -65,6 +65,16 @@ public final class DeckState {
     public long navMovedAt;
     public double navLastX;
     public double navLastZ;
+    /**
+     * 5.0.1: asleep in a ship's bed: the ship (entity id, -1 none), the bed's number, and where she lies (her frame: feet's middle,
+     * heading in her frame); both sides.
+     */
+    public int bedShip = -1;
+    public int bedIndex;
+    public double bedX;
+    public double bedY;
+    public double bedZ;
+    public float bedYaw;
     /** When she last mended a ship's hull (server game time; one plank a few ticks). */
     public long repairAt;
     /** The move packet her word was used for, and the world pose it gave (both of its reads give the same). */

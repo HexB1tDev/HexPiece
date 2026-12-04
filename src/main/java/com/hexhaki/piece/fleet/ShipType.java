@@ -14,7 +14,14 @@ import java.util.Map;
  */
 public final class ShipType {
     /** A marked point of the rest pose (blocks). */
-    public record Point(String name, String kind, String parent, double x, double y, double z) {
+    /**
+     * A point of hers ({@code kind}: steer, gunner, muzzle, anchor, seat, bed, station, ...), her frame; {@code facing}: where it faces,
+     * degrees in her frame (0 her bow, 90 starboard, 180 her stern, 270 port; a bed: toward its head), NaN where none is given.
+     */
+    public record Point(String name, String kind, String parent, double x, double y, double z, double facing) {
+        public Point(String name, String kind, String parent, double x, double y, double z) {
+            this(name, kind, parent, x, y, z, Double.NaN);
+        }
     }
 
     /** A gun mount as the definitions give it (Coordinates.md "Gun pose and projectile sockets"). */
@@ -31,6 +38,17 @@ public final class ShipType {
     static final double BAND_ABOVE = 2.0;
 
     public final String id;
+    /**
+     * 5.0.1: what the definitions may add (each optional, the game's own defaults else): her name (her deed's and her entity's), her
+     * side ("pirate" or "marine": her stores), her hull's strength, and her line, her tier in it and the type she is refitted to
+     * (her sizes: the owner's list will say how she grows).
+     */
+    public String name;
+    public String side = "pirate";
+    public float hullStrength = 480.0F;
+    public String line;
+    public int tier = 1;
+    public String upgradeTo;
     public final Prism[] solids;
     public final Map<String, Point> points;
     public final List<Gun> guns;
@@ -57,6 +75,21 @@ public final class ShipType {
      * parent. The guns turn about their yaw and pitch bones' pivots (docs/Coordinates.md "Gun pose").
      */
     public final Map<String, double[]> pivots = new LinkedHashMap<>();
+    private java.util.List<Point> beds;
+
+    /** 5.0.1: her beds (points of kind "bed"), in her definitions' order (a bed's number is its place here). */
+    public synchronized java.util.List<Point> beds() {
+        if (this.beds == null) {
+            java.util.List<Point> out = new java.util.ArrayList<>();
+            for (Point p : this.points.values()) {
+                if ("bed".equals(p.kind())) {
+                    out.add(p);
+                }
+            }
+            this.beds = out;
+        }
+        return this.beds;
+    }
     public final Map<String, String> parents = new LinkedHashMap<>();
 
     ShipType(String id, List<Prism> solids, Map<String, Point> points, List<Gun> guns) {
