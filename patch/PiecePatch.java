@@ -189,6 +189,16 @@ public final class PiecePatch implements Opcodes {
     static final String[] BOMU = {"bomu", "Bomu Bomu no Mi", "Bomb", "B03028",
         "A Paramecia that makes its eater a Bomb Human: any part of the body explodes at will, the eater untouched by their own blasts."
             + " Mr. 5's fruit."};
+    /** 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (the rework file's), Paramecia all (server/ShariKit, BeriKit, KukuKit). */
+    static final String[] SHARI = {"shari", "Shari Shari no Mi", "Wheel", "8A9AA8",
+        "A Paramecia that turns its eater's limbs into spinning wheels: legs that race along the ground and arms that grind into a foe."
+            + " Sharinguru's fruit."};
+    static final String[] BERI = {"beri", "Beri Beri no Mi", "Berry", "3B5BC4",
+        "A Paramecia that lets its eater's body come apart into spheres like a cluster of berries: blunt blows sink in and do little,"
+            + " and the spheres fly where they are sent. Very Good's fruit."};
+    static final String[] KUKU = {"kuku", "Kuku Kuku no Mi", "Cook", "6FBF4A",
+        "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become bread, and a meal is never far."
+            + " Streusen's fruit."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -971,9 +981,11 @@ public final class PiecePatch implements Opcodes {
         // 3.6.9: the Tori Tori no Mi, Model: Phoenix (ordinal 11); 3.9.4: the Itsumade (ordinal 12, free since the Leopard is gone: a
         // saved Leopard was read by its id, "neko", which no fruit has now)
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
-        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU};
-        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU"};
-        boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false};
+        // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
+        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU};
+        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU", "SHARI",
+            "BERI", "KUKU"};
+        boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

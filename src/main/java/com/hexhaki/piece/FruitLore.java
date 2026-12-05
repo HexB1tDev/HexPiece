@@ -51,6 +51,12 @@ public final class FruitLore {
             "Limbs of coiled metal springs: punches that shoot out, leaps over rooftops and a body fired like a cannonball.")),
         Map.entry("BOMU", new Lore("§c", "Paramecia", "Bomb-Bomb Fruit",
             "Any part of your body explodes at will: blasting punches, thrown bombs, and blasts that never hurt you.")),
+        Map.entry("SHARI", new Lore("§3", "Paramecia", "Wheel-Wheel Fruit",
+            "Limbs that turn into spinning wheels: race along the ground, grind into a foe or roll right over them.")),
+        Map.entry("BERI", new Lore("§9", "Paramecia", "Berry-Berry Fruit",
+            "A body that comes apart into spheres like a cluster of berries: blunt blows sink in, and the spheres fly where you send them.")),
+        Map.entry("KUKU", new Lore("§e", "Paramecia", "Cook-Cook Fruit",
+            "Cook anything into food: blocks and odds and ends become bread, and a hot meal is never far away.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 

@@ -30,6 +30,7 @@ f_108572_
 f_108573_
 f_118083_
 f_123744_
+f_123748_
 f_123750_
 f_123755_
 f_123759_
@@ -422,7 +423,9 @@ m_35943_ (F)V
 m_36054_ (Lcfz;)Z
 m_36176_ (Lcfz;Z)Lbvh;
 m_36316_ ()Lcom/mojang/authlib/GameProfile;
+m_36324_ ()Lcbb;
 m_36384_ (Z)V
+m_38707_ (IF)V
 m_39237_ (ILbyn;Lbdq;)Lcbm;
 m_41487_ (I)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;

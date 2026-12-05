@@ -68,6 +68,16 @@ public final class Lesser {
         Vec3 cannonWay = Vec3.f_82478_;
         // Bomu Bomu
         final List<Bomb> bombs = new ArrayList<>();
+        // Shari Shari
+        long driveUntil = -1;
+        long chargeAt = -1;
+        long chargeUntil = -1;
+        Vec3 chargeWay = Vec3.f_82478_;
+        // Beri Beri
+        long splitUntil = -1;
+        long scatterAt = -1;
+        Vec3 scatterTo;
+        final List<Sphere> spheres = new ArrayList<>();
         /** No fall damage until then (a move's own landing). */
         long safeUntil = -1;
     }
@@ -81,6 +91,19 @@ public final class Lesser {
         Bomb(Vec3 at, Vec3 v) {
             this.at = at;
             this.v = v;
+        }
+    }
+
+    /** A sphere of the body sent out (Beri Beri's Sphere Strike): where it is, its way out, its age, whom it has struck. */
+    static final class Sphere {
+        Vec3 at;
+        final Vec3 way;
+        int age;
+        final Set<Integer> struck = new HashSet<>();
+
+        Sphere(Vec3 at, Vec3 way) {
+            this.at = at;
+            this.way = way;
         }
     }
 
@@ -195,6 +218,8 @@ public final class Lesser {
         SubeKit.tick(player, s, now);
         BaneKit.tick(player, s, now);
         BomuKit.tick(player, s, now);
+        ShariKit.tick(player, s, now);
+        BeriKit.tick(player, s, now);
     }
 
     /** All of a user's moves dropped (fruit lost, logged out, cancelled). */
@@ -222,6 +247,20 @@ public final class Lesser {
             || id.equals("sting") || id.equals("mobProjectile") || id.equals("fallingBlock") || id.equals("anvil"));
     }
 
+    /** Whether the striker's blow is a blade's or a point's (a sword, an axe, a katana, an arrow or a trident): Beri Beri's spheres are cut. */
+    static boolean sharp(DamageSource source) {
+        String id = source.m_19385_();
+        if (id != null && (id.equals("arrow") || id.equals("trident"))) {
+            return true;
+        }
+        if (source.m_7639_() instanceof LivingEntity striker) {
+            net.minecraft.world.item.Item held = striker.m_21205_().m_41720_();
+            return held instanceof net.minecraft.world.item.SwordItem || held instanceof net.minecraft.world.item.AxeItem
+                || held instanceof com.hexhaki.piece.sword.KatanaItem;
+        }
+        return false;
+    }
+
     /** Whether the blow carries Armament Haki (its striker's own: Haki strikes through every smooth or slippery skin). */
     static boolean haki(DamageSource source) {
         Entity striker = source.m_7639_();
@@ -234,6 +273,18 @@ public final class Lesser {
 
     /** What is left of a blow on a lesser fruit's user (1: all of it). Pure: its fruit, the blow, what they have on. */
     public static double kept(Fruit fruit, String id, boolean physical, boolean haki, boolean own, boolean safe, boolean defending) {
+        return kept(fruit, id, physical, haki, own, safe, defending, false, false);
+    }
+
+    /**
+     * As above, with {@code sharp} (the blow a blade's or a point's) and {@code split} (Beri Beri's body separated): Beri Beri's
+     * Spherical Body takes blunt blows' force (Body Separation more), not a blade's, a point's or Haki's.
+     */
+    public static double kept(Fruit fruit, String id, boolean physical, boolean haki, boolean own, boolean safe, boolean defending,
+        boolean sharp, boolean split) {
+        if (fruit == Fruit.BERI && physical && !haki && !sharp) {
+            return split ? BeriKit.SPLIT_KEPT : BeriKit.BLUNT_KEPT;
+        }
         if (id != null && id.equals("fall")) {
             if (safe) {
                 return 0.0;
@@ -257,7 +308,7 @@ public final class Lesser {
             return;
         }
         Fruit fruit = FruitData.fruit(player);
-        if (fruit != Fruit.KIRO && fruit != Fruit.SUBE && fruit != Fruit.BANE && fruit != Fruit.BOMU) {
+        if (fruit != Fruit.KIRO && fruit != Fruit.SUBE && fruit != Fruit.BANE && fruit != Fruit.BOMU && fruit != Fruit.BERI) {
             return;
         }
         DamageSource source = event.getSource();
@@ -266,11 +317,14 @@ public final class Lesser {
         boolean defending = s != null && now < s.defenseUntil;
         boolean physical = physical(source);
         boolean haki = physical && haki(source);
-        double kept = kept(fruit, source.m_19385_(), physical, haki, source.m_7639_() == player, s != null && now < s.safeUntil, defending);
+        double kept = kept(fruit, source.m_19385_(), physical, haki, source.m_7639_() == player, s != null && now < s.safeUntil, defending,
+            physical && sharp(source), s != null && now < s.splitUntil);
         if (kept < 1.0) {
             event.setAmount((float) (event.getAmount() * kept));
             if (fruit == Fruit.SUBE && physical) {
                 SubeKit.glanced(player, defending);
+            } else if (fruit == Fruit.BERI && physical) {
+                BeriKit.bounced(player);
             }
         }
     }

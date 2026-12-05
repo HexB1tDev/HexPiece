@@ -697,9 +697,10 @@ public class UiPreview {
         String[][] fruits = {{"GURA", "gura_gura_no_mi"}, {"PIKA", "pika_pika_no_mi"}, {"MAGU", "magu_magu_no_mi"}, {"HIE", "hie_hie_no_mi"},
             {"UO", "uo_uo_no_mi"}, {"NIKA", "nika_fruit"}, {"TORI", "tori_tori_no_mi"}, {"ITSU", "itsu_itsu_no_mi"}, {"MOCHI", "mochi_mochi_no_mi"},
             {"ITO", "ito_ito_no_mi"}, {"SUPA", "supa_supa_no_mi"}, {"NORO", "noro_noro_no_mi"}, {"HORO", "horo_horo_no_mi"},
-            {"KIRO", "kiro_kiro_no_mi"}, {"SUBE", "sube_sube_no_mi"}, {"BANE", "bane_bane_no_mi"}, {"BOMU", "bomu_bomu_no_mi"}};
+            {"KIRO", "kiro_kiro_no_mi"}, {"SUBE", "sube_sube_no_mi"}, {"BANE", "bane_bane_no_mi"}, {"BOMU", "bomu_bomu_no_mi"},
+            {"SHARI", "shari_shari_no_mi"}, {"BERI", "beri_beri_no_mi"}, {"KUKU", "kuku_kuku_no_mi"}};
         String[] ranks = {"LEGENDARY", "LEGENDARY", "LEGENDARY", "LEGENDARY", "MYTHICAL", "MYTHICAL", "MYTHICAL", "MYTHICAL", "LEGENDARY", "RARE",
-            "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON", "UNCOMMON", "UNCOMMON"};
+            "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON", "UNCOMMON", "UNCOMMON", "COMMON", "COMMON", "COMMON"};
         int w = 300;
         int h = 150;
         for (int f = 0; f < fruits.length; f++) {

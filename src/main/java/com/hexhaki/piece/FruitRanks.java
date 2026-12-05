@@ -70,7 +70,7 @@ public final class FruitRanks {
             return Rank.UNCOMMON; // 3.3.5 (the owner: "Supa Supa No Mi (UnCommon)")
         }
         // 5.0.7 (the owner's rework file: "Distribute them in rarities, none of them reach rare tier. (Uncommon max)")
-        if (fruit == Fruit.KIRO || fruit == Fruit.SUBE) {
+        if (fruit == Fruit.KIRO || fruit == Fruit.SUBE || fruit == Fruit.SHARI || fruit == Fruit.BERI || fruit == Fruit.KUKU) {
             return Rank.COMMON;
         }
         if (fruit == Fruit.BANE || fruit == Fruit.BOMU) {

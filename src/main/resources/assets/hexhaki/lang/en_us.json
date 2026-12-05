@@ -296,5 +296,15 @@
   "item.hexhaki.kiro_kiro_no_mi": "§6§lKiro Kiro §r§7no Mi",
   "item.hexhaki.sube_sube_no_mi": "§d§lSube Sube §r§7no Mi",
   "item.hexhaki.bane_bane_no_mi": "§5§lBane Bane §r§7no Mi",
-  "item.hexhaki.bomu_bomu_no_mi": "§c§lBomu Bomu §r§7no Mi"
+  "item.hexhaki.bomu_bomu_no_mi": "§c§lBomu Bomu §r§7no Mi",
+  "subtitles.hexhaki.piece.shari.wheel": "Wheels spin up",
+  "subtitles.hexhaki.piece.shari.grind": "A wheel grinds",
+  "subtitles.hexhaki.piece.beri.split": "The body comes apart",
+  "subtitles.hexhaki.piece.beri.shoot": "Spheres shot out",
+  "subtitles.hexhaki.piece.beri.hit": "A sphere strikes",
+  "subtitles.hexhaki.piece.kuku.cook": "Food cooked up",
+  "subtitles.hexhaki.piece.kuku.eat": "Eats a quick meal",
+  "item.hexhaki.shari_shari_no_mi": "§3§lShari Shari §r§7no Mi",
+  "item.hexhaki.beri_beri_no_mi": "§9§lBeri Beri §r§7no Mi",
+  "item.hexhaki.kuku_kuku_no_mi": "§e§lKuku Kuku §r§7no Mi"
 }

@@ -848,7 +848,26 @@ public final class HudTests {
             && com.hexhaki.piece.FruitRanks.of(sube) == com.hexhaki.piece.FruitRanks.Rank.COMMON
             && com.hexhaki.piece.FruitRanks.of(bane) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON
             && com.hexhaki.piece.FruitRanks.of(bomu) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON, "lesser: Kiro and Sube Common, Bane and Bomu Uncommon");
+        // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi, Common all
+        for (com.hexhaki.fruit.Fruit f : new com.hexhaki.fruit.Fruit[] {com.hexhaki.fruit.Fruit.SHARI, com.hexhaki.fruit.Fruit.BERI,
+            com.hexhaki.fruit.Fruit.KUKU}) {
+            Check.that(com.hexhaki.piece.FruitRanks.of(f) == com.hexhaki.piece.FruitRanks.Rank.COMMON, "lesser: " + f + " Common");
+        }
+        Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "mob", true, false, false, false, false, false, false),
+            0.75, 1e-9, "Beri: a blunt blow sinks in");
+        Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "player", true, false, false, false, false, false, true),
+            0.4, 1e-9, "Beri: apart, blunt blows do little");
+        Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "player", true, false, false, false, false, true, true),
+            1.0, 1e-9, "Beri: a blade cuts the spheres");
+        Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "player", true, true, false, false, false, false, true),
+            1.0, 1e-9, "Beri: Haki is not fooled");
+        Check.that(com.hexhaki.piece.server.ShariKit.WHEELS >= 480 && com.hexhaki.piece.server.ShariKit.WHEELS < 500
+            && com.hexhaki.piece.server.BeriKit.SPLIT_FX >= 480 && com.hexhaki.piece.server.BeriKit.SPHERES < 500,
+            "lesser: their drawings in the kinds the client hands to LesserFx (480 to 499)");
         String[][] keys = {
+            keys(com.hexhaki.piece.server.ShariKit.MOVES), {"[Z]", "[X]", "[C]"},
+            keys(com.hexhaki.piece.server.BeriKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
+            keys(com.hexhaki.piece.server.KukuKit.MOVES), {"[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.KiroKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.SubeKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.BaneKit.MOVES), {"passive", "[Z]", "[X]", "[C]", "[V]"},

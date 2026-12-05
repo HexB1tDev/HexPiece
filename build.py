@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.7"
+VERSION = "5.0.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -178,6 +178,9 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/bane_bane_no_mi.json", "assets/hexhaki/models/item/bomu_bomu_no_mi.json",
     "assets/hexhaki/textures/item/kiro_kiro_no_mi.png", "assets/hexhaki/textures/item/sube_sube_no_mi.png",
     "assets/hexhaki/textures/item/bane_bane_no_mi.png", "assets/hexhaki/textures/item/bomu_bomu_no_mi.png",
+    "assets/hexhaki/models/item/shari_shari_no_mi.json", "assets/hexhaki/models/item/beri_beri_no_mi.json",
+    "assets/hexhaki/models/item/kuku_kuku_no_mi.json", "assets/hexhaki/textures/item/shari_shari_no_mi.png",
+    "assets/hexhaki/textures/item/beri_beri_no_mi.png", "assets/hexhaki/textures/item/kuku_kuku_no_mi.png",
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
     "assets/hexhaki/textures/piece/npc/shanks.png",
@@ -493,6 +496,9 @@ NEW_LOGOS = {
     "sube_sube_no_mi.png": "assets/hexhaki/textures/item/sube_sube_no_mi.png",
     "bane_bane_no_mi.png": "assets/hexhaki/textures/item/bane_bane_no_mi.png",
     "bomu_bomu_no_mi.png": "assets/hexhaki/textures/item/bomu_bomu_no_mi.png",
+    "shari_shari_no_mi.png": "assets/hexhaki/textures/item/shari_shari_no_mi.png",
+    "beri_beri_no_mi.png": "assets/hexhaki/textures/item/beri_beri_no_mi.png",
+    "kuku_kuku_no_mi.png": "assets/hexhaki/textures/item/kuku_kuku_no_mi.png",
 }
 
 

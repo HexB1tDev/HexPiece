@@ -19,6 +19,13 @@ public final class LesserSounds {
     public static final String BANE_HIT = "piece.bane.hit";
     public static final String BOMU_FUSE = "piece.bomu.fuse";
     public static final String BOMU_THROW = "piece.bomu.throw";
+    public static final String SHARI_WHEEL = "piece.shari.wheel";
+    public static final String SHARI_GRIND = "piece.shari.grind";
+    public static final String BERI_SPLIT = "piece.beri.split";
+    public static final String BERI_SHOOT = "piece.beri.shoot";
+    public static final String BERI_HIT = "piece.beri.hit";
+    public static final String KUKU_COOK = "piece.kuku.cook";
+    public static final String KUKU_EAT = "piece.kuku.eat";
 
     /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
     public static final String[][] EVENTS = {
@@ -35,6 +42,13 @@ public final class LesserSounds {
         {BANE_HIT, "entity.player.attack.strong", "1.0", "0.9", "Spring blow"},
         {BOMU_FUSE, "entity.creeper.primed", "0.8", "1.2", "Fuse hisses"},
         {BOMU_THROW, "entity.snowball.throw", "1.0", "0.7", "Bomb thrown"},
+        {SHARI_WHEEL, "entity.minecart.riding", "0.6", "1.6", "Wheels spin up"},
+        {SHARI_GRIND, "block.grindstone.use", "1.0", "1.2", "A wheel grinds"},
+        {BERI_SPLIT, "entity.slime.squish", "1.0", "1.4", "The body comes apart"},
+        {BERI_SHOOT, "entity.slime.jump_small", "1.0", "1.2", "Spheres shot out"},
+        {BERI_HIT, "entity.slime.attack", "1.0", "1.2", "A sphere strikes"},
+        {KUKU_COOK, "block.smoker.smoke", "1.0", "1.2", "Food cooked up"},
+        {KUKU_EAT, "entity.generic.eat", "1.0", "1.0", "Eats a quick meal"},
     };
 
     private LesserSounds() {

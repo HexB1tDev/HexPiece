@@ -143,6 +143,10 @@ public final class UoFx {
             com.hexhaki.piece.client.phoenix.PhoenixFx.accept(m); // 3.6.9: the Phoenix fruit's (400 to 419)
             return;
         }
+        if (m.kind() >= 480 && m.kind() < 500) {
+            com.hexhaki.piece.client.lesser.LesserFx.accept(m); // 5.0.8: the lesser fruits' (480 to 499)
+            return;
+        }
         if (m.kind() >= 440 && m.kind() < 480) {
             com.hexhaki.piece.client.itsumade.ItsuFx.accept(m); // 3.9.4: the Itsumade's (440 to 479)
             return;
