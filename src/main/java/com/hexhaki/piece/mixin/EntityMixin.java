@@ -81,7 +81,8 @@ public abstract class EntityMixin implements DeckBody {
 
     @Inject(method = "m_20073_()Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void hexpiece$dryBody(CallbackInfoReturnable<Boolean> cir) {
-        if (Decks.dry((Entity) (Object) this)) {
+        // 5.1.8: and anyone standing on a ship's floor (Decks.standing): no swimming on her planks, whatever the sea under her does
+        if (Decks.dry((Entity) (Object) this) || Decks.standing((Entity) (Object) this)) {
             ((java.util.Map<?, ?>) this.f_19799_).clear();
             ((java.util.Map<?, ?>) this.forgeFluidTypeHeight).clear();
             this.f_19798_ = false;
@@ -98,6 +99,35 @@ public abstract class EntityMixin implements DeckBody {
     private void hexpiece$noSplashAboard(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
         if (Decks.state(self).aboard >= 0 || Decks.dry(self)) {
+            ci.cancel();
+        }
+    }
+
+    /**
+     * 5.1.8 (the owner: "it still sounds like water when you're walking, like in the lowest part ... Your feet still are still playing like
+     * a watery sound"): a body walking on a ship's floor makes no step of the world's block under her (the sea under her hold, a beach's
+     * sand, ice: Entity.playStepSound m_7355_ and its second sound m_280568_, both by the world's block), and no swimming sound
+     * (Entity.playSwimSound m_5625_) aboard or in her hold: her planks' own step plays (Decks.afterMove).
+     */
+    @Inject(method = "m_7355_(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("HEAD"),
+        cancellable = true, remap = false)
+    private void hexpiece$noWorldStep(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, CallbackInfo ci) {
+        if (Decks.standing((Entity) (Object) this)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "m_280568_(Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$noWorldStepAfter(net.minecraft.world.level.block.state.BlockState state, CallbackInfo ci) {
+        if (Decks.standing((Entity) (Object) this)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "m_5625_(F)V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$noSwimAboard(float volume, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (Decks.standing(self) || Decks.state(self).aboard >= 0 || Decks.dry(self)) {
             ci.cancel();
         }
     }

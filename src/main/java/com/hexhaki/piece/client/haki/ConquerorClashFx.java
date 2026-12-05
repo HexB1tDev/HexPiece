@@ -92,6 +92,18 @@ public final class ConquerorClashFx {
                 int id = m.id();
                 Vec3 heart = middle(m);
                 java.util.function.BooleanSupplier on = () -> ENTRIES.get(id) == held && held.endAt < 0;
+                if (m.phase() == S2CConquerorClash.START) {
+                    // 5.1.8 (the owner: "The sound is to be played exactly at the same time as the clash between wheels happens ...
+                    // as soon as the fucking thing starts, is to play. And if it goes on for long enough, then the current one that is
+                    // already in place is the one that plays after. If not, then this is the final one"): the owner's clash recording
+                    // the moment the wills collide; once it has finished, if they still clash, the clash's sound as it was (its first
+                    // collision, then the struggle going round); if the clash ends first, it was the only one (haki/LightningGate)
+                    Vec3 meet = meeting(m, 0.0);
+                    ClashStormSound.once(com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN, meet.f_82479_, meet.f_82480_, meet.f_82481_,
+                        com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN_VOLUME);
+                    ClashStormSound.onceWhenFree(com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT, com.hexhaki.piece.haki.LightningGate.CONQUEROR,
+                        meet.f_82479_, meet.f_82480_, meet.f_82481_, com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN_VOLUME, on);
+                }
                 java.util.function.DoubleSupplier swell = () -> held.won != 0 && held.wonAt >= 0 && minecraft.f_91073_ != null
                     ? ClashFinale.swell(minecraft.f_91073_.m_46467_() - held.wonAt) : 0.0;
                 ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.2F, on,

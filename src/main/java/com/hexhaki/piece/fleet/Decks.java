@@ -295,6 +295,22 @@ public final class Decks {
             || inHold(e.m_9236_(), x, e.m_20188_() - 0.11111111, z);
     }
 
+    /**
+     * 5.1.8: whether an entity stands on a ship's floor now (its last move came down on her solids, she afloat): its steps are her planks'
+     * (Decks.afterMove), never the world's block under her, and it is not in the sea.
+     */
+    public static boolean standing(Entity e) {
+        if (e instanceof FleetShip) {
+            return false;
+        }
+        int on = state(e).standingOn;
+        if (on < 0 || !e.m_20096_()) {
+            return false;
+        }
+        FleetShip ship = ship(e.m_9236_(), on);
+        return ship != null && ship.solid();
+    }
+
     /** Whether an entity's eyes are in a ship's dry hold. */
     public static boolean dryEyes(Entity e) {
         if (e instanceof FleetShip) {

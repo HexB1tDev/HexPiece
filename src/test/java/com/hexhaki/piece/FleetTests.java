@@ -32,6 +32,7 @@ public final class FleetTests {
             Map<String, ShipClips.Clip> clips = clips(id);
             ShipType full = outfits(t);
             guns(full);
+            gunnery(full);
             pose(full, clips);
             clipsSampled(clips);
         }
@@ -56,6 +57,7 @@ public final class FleetTests {
         liveries();
         ownerTest514();
         furniture();
+        furnitureMenu();
         Check.done("FleetTests");
     }
 
@@ -178,6 +180,48 @@ public final class FleetTests {
                 }
             }
             Check.that(pieces > 20, id + ": " + pieces + " pieces checked");
+            // 5.1.8 (the owner, of 5.1.7: "Some of the furniture is not attaching correctly to the walls"): a wall's pieces hang on her
+            // wall places only, each with its back against the board behind it, a board set between stanchions (never in the air)
+            java.util.Set<String> hung = new java.util.TreeSet<>();
+            int walls = 0;
+            for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                if (!s.socket().endsWith("_wall")) {
+                    continue;
+                }
+                walls++;
+                hung.addAll(s.compatible());
+                Check.that(s.back() > 0.05 && s.back() < 0.3, id + ": " + s.socket() + " knows its wall behind it: " + s.back());
+                double yaw = Math.toRadians(s.yaw());
+                double bx = Math.sin(yaw);
+                double bz = Math.cos(yaw);
+                double[] board = {s.x() + bx * (s.back() + 0.03), s.y() + 0.5, s.z() + bz * (s.back() + 0.03)};
+                String held = null;
+                for (com.hexhaki.piece.fleet.Prism q : t.solids) {
+                    double dx = board[0] - q.cx;
+                    double dz = board[2] - q.cz;
+                    if (board[1] >= q.minY && board[1] <= q.maxY && Math.abs(dx * q.ux + dz * q.uz) <= q.a && Math.abs(-dx * q.uz + dz * q.ux) <= q.b) {
+                        held = q.id;
+                    }
+                }
+                Check.that(held != null && held.startsWith("picture_rails/"), id + ": " + s.socket() + "'s board stands between its stanchions: " + held);
+                for (String pid : s.compatible()) {
+                    com.hexhaki.piece.fleet.Dockyard.Piece p = com.hexhaki.piece.fleet.Dockyard.piece(pid);
+                    com.hexhaki.piece.fleet.Dockyard.Socket h = com.hexhaki.piece.fleet.Dockyard.hung(s, p);
+                    double backAt = (h.x() - s.x()) * bx + (h.z() - s.z()) * bz + p.bounds()[5];
+                    Check.near(backAt, s.back() - com.hexhaki.piece.fleet.Dockyard.HUNG_GAP, 1e-6, id + ": a " + pid + " at " + s.socket() + " against its wall");
+                    Check.near((h.x() - s.x()) * bz - (h.z() - s.z()) * bx, 0.0, 1e-9, id + ": a " + pid + " moved straight back only");
+                }
+            }
+            Check.that(walls >= 2, id + ": " + walls + " wall places");
+            com.hexhaki.piece.fleet.Dockyard.Socket ring = com.hexhaki.piece.fleet.Dockyard.free(rooms, Map.of(), "life_ring");
+            Check.that(ring != null && ring.socket().endsWith("_wall"), id + ": a life ring finds a wall place: " + (ring == null ? null : ring.socket()));
+            for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                if (!s.socket().endsWith("_wall")) {
+                    for (String pid : s.compatible()) {
+                        Check.that(!hung.contains(pid), id + ": " + pid + " (a wall's) is never set at " + s.socket());
+                    }
+                }
+            }
             // the same hull again: every piece stays where it is
             Map<String, String> preset = rooms.presets().get("furnished_residence");
             Map<String, String> into = new java.util.TreeMap<>();
@@ -242,7 +286,26 @@ public final class FleetTests {
         com.hexhaki.piece.fleet.Dockyard.Rooms brig = com.hexhaki.piece.fleet.Dockyard.rooms("pirate_brig");
         Map<String, String> into = new java.util.TreeMap<>();
         Map<String, String> moved = com.hexhaki.piece.fleet.Dockyard.moved(sloop, preset, brig, into);
-        Check.that(moved.size() == preset.size(), "every piece of the sloop's found a place in the brig: " + moved.size() + " of " + preset.size());
+        // 5.1.8: wall pieces hang only on walls; the sloop has three, the brig two, so one chart comes back to her captain's hands
+        int brigWalls = 0;
+        for (com.hexhaki.piece.fleet.Dockyard.Socket s : brig.sockets()) {
+            if (s.socket().endsWith("_wall")) {
+                brigWalls++;
+                Check.that(into.containsKey(s.socket()), "the brig's " + s.socket() + " is hung with one of the sloop's");
+            }
+        }
+        int sloopWalls = 0;
+        for (String socket : preset.keySet()) {
+            if (socket.endsWith("_wall")) {
+                sloopWalls++;
+            }
+        }
+        for (String socket : preset.keySet()) {
+            Check.that(moved.containsKey(socket) || socket.endsWith("_wall"), "the sloop's " + preset.get(socket) + " found a place in the brig");
+        }
+        Check.that(sloopWalls == 3 && brigWalls == 2, "three walls in the sloop, two in the brig: " + sloopWalls + ", " + brigWalls);
+        Check.that(moved.size() == preset.size() - (sloopWalls - brigWalls),
+            "every piece of the sloop's found a place in the brig but the wall she has no wall for: " + moved.size() + " of " + preset.size());
         for (Map.Entry<String, String> e : moved.entrySet()) {
             Check.that(preset.get(e.getKey()).equals(into.get(e.getValue())), "the " + preset.get(e.getKey()) + " went to " + e.getValue());
         }
@@ -254,7 +317,7 @@ public final class FleetTests {
                 Check.that(brig.socket(e.getKey()).floorY() < 0.0, "her own " + e.getValue() + " on her lowest floor, not at " + e.getKey());
             }
         }
-        Check.that(added <= 2 && into.size() == preset.size() + added, "and nothing else: " + added + " added");
+        Check.that(added <= 2 && into.size() == moved.size() + added, "and nothing else: " + added + " added");
         // as she comes (her bench and stove) into the brig: to the brig's own galley places for them, nothing added
         into = new java.util.TreeMap<>();
         moved = com.hexhaki.piece.fleet.Dockyard.moved(sloop, com.hexhaki.piece.fleet.Dockyard.defaults(sloop), brig, into);
@@ -275,6 +338,99 @@ public final class FleetTests {
             && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("captains_runner")) == null
             && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece(bench)).equals("Use the Joiner's Bench"),
             "a chest opens, a rug does nothing, the bench is used");
+    }
+
+    /**
+     * 5.1.8 (the owner: "there should be like a part of the menu that is it should be a button like craft and auto attach. It's instantly
+     * put where it should go ... I want the menu more interactive"): every piece has its materials; the hammer's Furniture tab, on every
+     * hull at the large and the small screen, offers every kind (the chips, or one line between arrows that wrap), every row it shows has
+     * its "Craft & place" under the mouse, "Place" only for a piece carried, no row past the menu's foot, and the list scrolls to its end.
+     */
+    static void furnitureMenu() throws Exception {
+        java.util.List<String[]> pieces = new java.util.ArrayList<>();
+        for (com.hexhaki.piece.fleet.Dockyard.Piece piece : com.hexhaki.piece.fleet.Dockyard.pieces()) {
+            java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> parts = com.hexhaki.piece.fleet.Dockyard.materials(piece.id());
+            Check.that(!parts.isEmpty(), piece.id() + " has its materials");
+            for (com.hexhaki.piece.fleet.Shipwright.Part part : parts) {
+                Check.that(part.count() > 0 && part.material().matches("#?[a-z0-9_]+:[a-z0-9_/]+"), piece.id() + ": " + part.material() + " x" + part.count());
+            }
+            pieces.add(new String[] {piece.id(), com.hexhaki.piece.fleet.Dockyard.name(piece.id()), piece.category().isEmpty() ? "other" : piece.category()});
+        }
+        Check.that(com.hexhaki.piece.fleet.Shipwright.CRAFT != com.hexhaki.piece.fleet.Shipwright.CARRIED, "made, or one carried");
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+            for (int[] size : new int[][] {{640, 360}, {427, 240}}) {
+                com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CreationView.Layout.of(size[0], size[1]);
+                com.hexhaki.piece.ui.ShipyardView.State st = new com.hexhaki.piece.ui.ShipyardView.State();
+                com.hexhaki.piece.ui.ShipyardView.fill(st, t, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 64);
+                com.hexhaki.piece.ui.ShipyardView.fillFurniture(st, pieces,
+                    p -> com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Dockyard.materials(p), m -> 64),
+                    p -> {
+                        int free = 0;
+                        for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                            free += com.hexhaki.piece.fleet.Dockyard.refused(rooms, java.util.Map.of(), s, p) == null ? 1 : 0;
+                        }
+                        return free;
+                    },
+                    p -> "hold", p -> p.equals("cedar_sea_chest") ? 1 : 0);
+                st.tab = com.hexhaki.piece.ui.ShipyardView.FURNITURE;
+                String where = id + " " + size[0] + "x" + size[1];
+                Check.that(st.kinds.get(0).equals("All") && st.kinds.size() > 5, where + ": every kind, All first: " + st.kinds);
+                java.util.Set<Integer> kindsSeen = new java.util.TreeSet<>();
+                boolean arrows = false;
+                for (int k = 0; k < st.kinds.size(); k++) {
+                    st.kind = k;
+                    st.furnitureScroll = 0;
+                    java.util.Set<String> hits = new java.util.TreeSet<>();
+                    int lowest = 0;
+                    for (int y = 0; y < size[1]; y += 2) {
+                        for (int x = 0; x < size[0]; x += 2) {
+                            String hit = com.hexhaki.piece.ui.ShipyardView.at(l, st, x + 0.5, y + 0.5);
+                            if (hit == null) {
+                                continue;
+                            }
+                            if (hit.startsWith("kind:")) {
+                                if (hit.equals("kind:prev") || hit.equals("kind:next")) {
+                                    arrows = true;
+                                } else {
+                                    kindsSeen.add(Integer.parseInt(hit.substring(5)));
+                                }
+                            }
+                            if (hit.startsWith("craft:") || hit.startsWith("carried:")) {
+                                hits.add(hit);
+                                lowest = Math.max(lowest, y);
+                            }
+                        }
+                    }
+                    java.util.List<Integer> shown = com.hexhaki.piece.ui.ShipyardView.shown(st);
+                    int crafts = (int) hits.stream().filter(h -> h.startsWith("craft:")).count();
+                    int rows = crafts;
+                    Check.that(rows >= Math.min(3, shown.size()) && rows <= shown.size(), where + " " + st.kinds.get(k) + ": " + rows + " rows of " + shown.size());
+                    for (int r = 0; r < rows; r++) {
+                        int i = shown.get(r);
+                        Check.that(hits.contains("craft:" + i), where + ": " + st.furniture.get(i).name() + "'s Craft & place under the mouse");
+                        Check.that(hits.contains("carried:" + i) == (st.furniture.get(i).held() > 0), where + ": Place only for a piece carried");
+                    }
+                    Check.that(lowest < l.y1() - 26, where + ": no row past her foot (" + lowest + " of " + l.y1() + ")");
+                    int max = com.hexhaki.piece.ui.ShipyardView.maxScroll(l, st);
+                    Check.that(max == shown.size() - rows, where + " " + st.kinds.get(k) + ": scrolls to the last piece: " + max + " = " + shown.size() + " - " + rows);
+                    for (int n = 0; n < max + 3; n++) {
+                        com.hexhaki.piece.ui.ShipyardView.wheel(l, st, -1);
+                    }
+                    Check.that(st.furnitureScroll == max, where + ": the wheel takes it to its end");
+                }
+                Check.that(arrows || kindsSeen.size() == st.kinds.size(), where + ": every kind's chip under the mouse, or the arrows: " + kindsSeen);
+                if (arrows) {
+                    st.kind = 0;
+                    com.hexhaki.piece.ui.ShipyardView.click(l, st, "kind:prev", 0, 0);
+                    Check.that(st.kind == st.kinds.size() - 1, where + ": the arrow before All is the last kind");
+                    com.hexhaki.piece.ui.ShipyardView.click(l, st, "kind:next", 0, 0);
+                    Check.that(st.kind == 0, where + ": and after the last, All");
+                }
+                Check.that(size[0] == 640 ? !arrows : arrows, where + ": chips on the large screen, a line with arrows on the small");
+            }
+        }
     }
 
     static double[] unit(double x, double y, double z) {
@@ -716,20 +872,29 @@ public final class FleetTests {
         if (r == null) {
             return;
         }
-        int tw = r[2] - r[0];
-        int th = r[3] - r[1];
-        int wrong = 0;
-        for (int y = r[1]; y < r[3]; y++) {
-            for (int x = r[0]; x < r[2]; x++) {
-                int cell = (y - r[1]) * com.hexhaki.piece.fleet.ShipLook.FLAG_H / th * com.hexhaki.piece.fleet.ShipLook.FLAG_W
-                    + (x - r[0]) * com.hexhaki.piece.fleet.ShipLook.FLAG_W / tw;
-                int colour = mark[cell] > 0 ? com.hexhaki.piece.fleet.ShipLook.PALETTE[mark[cell] - 1] : field;
-                int want = com.hexhaki.piece.fleet.ShipLook.shade(colour, com.hexhaki.piece.fleet.ShipLook.seam(x - r[0], y - r[1], tw, th),
-                    base[y * w + x] >>> 24);
-                wrong += composed[y * w + x] == want ? 0 : 1;
+        // 5.1.8 (the owner: "There's still a few banners that are not like our color ... Like the sales"): the brigs' and the flagships'
+        // other square sails are her flag too; the starters' jib keeps its cloth
+        boolean starter = t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter");
+        Check.that(t.flagTiles.size() == (starter ? 1 : 2) && java.util.Arrays.equals(t.flagTiles.get(0), r),
+            t.id + ": her flag fills " + t.flagTiles.size() + " tiles");
+        Check.that(starter || java.util.Arrays.equals(t.flagTiles.get(1), new int[] {256, 256, 512, 512}),
+            t.id + ": her other square sails' tile (256,256)-(512,512) is her flag too");
+        for (int[] q : t.flagTiles) {
+            int tw = q[2] - q[0];
+            int th = q[3] - q[1];
+            int wrong = 0;
+            for (int y = q[1]; y < q[3]; y++) {
+                for (int x = q[0]; x < q[2]; x++) {
+                    int cell = (y - q[1]) * com.hexhaki.piece.fleet.ShipLook.FLAG_H / th * com.hexhaki.piece.fleet.ShipLook.FLAG_W
+                        + (x - q[0]) * com.hexhaki.piece.fleet.ShipLook.FLAG_W / tw;
+                    int colour = mark[cell] > 0 ? com.hexhaki.piece.fleet.ShipLook.PALETTE[mark[cell] - 1] : field;
+                    int want = com.hexhaki.piece.fleet.ShipLook.shade(colour, com.hexhaki.piece.fleet.ShipLook.seam(x - q[0], y - q[1], tw, th),
+                        base[y * w + x] >>> 24);
+                    wrong += composed[y * w + x] == want ? 0 : 1;
+                }
             }
+            Check.that(wrong == 0, t.id + ": her drawn flag is all of tile " + java.util.Arrays.toString(q) + " (" + wrong + " pixels otherwise)");
         }
-        Check.that(wrong == 0, t.id + ": her drawn flag is all of her banner sails' tile (" + wrong + " pixels otherwise)");
         // her sails painted, no flag drawn: the banner tile as built, her other sails painted
         int[] p = paint.clone();
         p[p.length - 1] = 0x20A040;
@@ -775,7 +940,9 @@ public final class FleetTests {
         int[] dark = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, paint, black, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "");
         int grey = 0;
         int[] er = com.hexhaki.piece.fleet.ShipLook.flagRect();
-        for (int[] q : new int[][] {r, er}) {
+        java.util.List<int[]> blackTiles = new java.util.ArrayList<>(t.flagTiles);
+        blackTiles.add(er);
+        for (int[] q : blackTiles) {
             for (int y = q[1]; y < q[3]; y++) {
                 for (int x = q[0]; x < q[2]; x++) {
                     int c = dark[y * w + x];
@@ -947,6 +1114,70 @@ public final class FleetTests {
     }
 
     /** Every gun: aimed anywhere in its arc, laid exactly there; its bore and its muzzles' offsets turn together; recoil runs back. */
+    /**
+     * 5.1.8 (the owner's list: craftable cannonballs, loaded by right-clicking a gun, a triple taking three): every gun of every fitted hull
+     * holds one ball a barrel (a deck cannon one, a triple turret three); it fires only what is loaded, never more than its barrels, every
+     * barrel in creative with nothing spent; a part-loaded triple's middle barrel fires first and every barrel once; each gun's saved key
+     * is its own; the gunner's line says what is loaded.
+     */
+    static void gunnery(ShipType t) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        double[] pos = new double[3];
+        double[] dir = new double[3];
+        for (ShipType.Gun g : t.guns) {
+            int cap = com.hexhaki.piece.fleet.Gunnery.capacity(g);
+            Check.that(cap == g.muzzles().size(), g.id() + ": holds one ball a barrel (" + cap + ")");
+            String kind = g.socket() == null ? "" : t.bare.slot(g.socket()).kind();
+            if (kind.equals("deck_cannon_kit")) {
+                Check.that(cap == 1, t.id + " " + g.id() + ": a deck cannon takes one ball");
+            } else if (kind.equals("triple_turret_kit")) {
+                Check.that(cap == 3, t.id + " " + g.id() + ": a triple turret takes three balls");
+            }
+            Check.that(keys.add(com.hexhaki.piece.fleet.Gunnery.key(g)), g.id() + ": its own saved key");
+            for (int loaded = 0; loaded <= cap + 2; loaded++) {
+                int fired = com.hexhaki.piece.fleet.Gunnery.firing(loaded, g.muzzles().size(), false);
+                Check.that(fired == Math.min(loaded, cap), g.id() + ": " + loaded + " loaded fires " + fired);
+                Check.that(com.hexhaki.piece.fleet.Gunnery.afterShot(loaded, fired, false) == loaded - fired, g.id() + ": the shot spends them");
+                Check.that(com.hexhaki.piece.fleet.Gunnery.firing(loaded, g.muzzles().size(), true) == cap, g.id() + ": creative fires all");
+                Check.that(com.hexhaki.piece.fleet.Gunnery.afterShot(loaded, cap, true) == loaded, g.id() + ": creative spends none");
+            }
+            double[][] places = new double[g.muzzles().size()][];
+            for (int i = 0; i < places.length; i++) {
+                GunAim.muzzle(t, g, g.muzzles().get(i), Math.toRadians(g.yawMin() * 0.5), Math.toRadians(g.pitchMax() * 0.5), 0.0, pos, dir);
+                places[i] = pos.clone();
+            }
+            int[] order = com.hexhaki.piece.fleet.Gunnery.order(places);
+            Check.that(java.util.Arrays.equals(java.util.Arrays.stream(order).sorted().toArray(), java.util.stream.IntStream.range(0,
+                places.length).toArray()), g.id() + ": every barrel fires once in the order " + java.util.Arrays.toString(order));
+            if (places.length == 3) {
+                double[] c = new double[3];
+                for (double[] m : places) {
+                    for (int k = 0; k < 3; k++) {
+                        c[k] += m[k] / 3.0;
+                    }
+                }
+                double best = Double.MAX_VALUE;
+                int middle = -1;
+                for (int i = 0; i < 3; i++) {
+                    double d = Math.pow(places[i][0] - c[0], 2) + Math.pow(places[i][1] - c[1], 2) + Math.pow(places[i][2] - c[2], 2);
+                    if (d < best) {
+                        best = d;
+                        middle = i;
+                    }
+                }
+                Check.that(order[0] == middle, g.id() + ": one ball in a triple fires its middle barrel (" + g.muzzles().get(middle) + ")");
+            }
+            String empty = com.hexhaki.piece.fleet.Gunnery.status(0, 0, cap, false, 100);
+            Check.that(empty.startsWith("Empty") && empty.contains("Loaded 0/" + cap), g.id() + ": an empty gun says so: " + empty);
+            String ready = com.hexhaki.piece.fleet.Gunnery.status(0, cap, cap, false, 80);
+            Check.that(ready.startsWith("Ready to fire") && ready.contains("Loaded " + cap + "/" + cap) && ready.contains("Hull 80%"),
+                g.id() + ": a loaded gun: " + ready);
+            Check.that(com.hexhaki.piece.fleet.Gunnery.status(10, 1, cap, false, 80).startsWith("Reloading"), g.id() + ": reloading");
+            String free = com.hexhaki.piece.fleet.Gunnery.status(0, 0, cap, true, 80);
+            Check.that(free.startsWith("Ready to fire") && !free.contains("Loaded"), g.id() + ": in creative, ready unloaded: " + free);
+        }
+    }
+
     static void guns(ShipType t) {
         Check.that(!t.guns.isEmpty(), t.id + " has guns");
         double[] pos = new double[3];

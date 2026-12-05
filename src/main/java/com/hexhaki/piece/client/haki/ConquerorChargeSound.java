@@ -21,14 +21,29 @@ import net.minecraftforge.fml.common.Mod;
  * is pressed to the moment it is let go ({@link ConquerorMix#CHARGE}; server/ConquerorAura sends {@link ConquerorAura#CHARGE} and
  * {@link ConquerorAura#CHARGE_END}). The build-up (a web recording's power charge) plays from the press; once it is nearly spent
  * ({@link #HOLD_AT}) a loop of its own crackling tail fades in under it and goes round for as long as G is held; when G is let go both
- * fade out within {@link LoopSound}'s fade (0.4 s), never cut off and never left playing.
+ * fade out within {@link LoopSound}'s fade (0.4 s), never cut off and never left playing. 5.1.8: the owner's own charge recording
+ * (input/sounds/conqueror_charge_owner.mp3), for players and Shanks alike (server/ConquerorAura.npcCharge), only while G is held: a tap
+ * or a release is never the charge (a tap's charge ends the tick it begins, its sound faded at once).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ConquerorChargeSound {
-    /** How loud the charge is held: about the original's own (its ceiling 0.44, 35 % quieter: 0.29). */
-    static final float VOLUME = 0.3F;
-    /** Ticks from the press when the held loop takes over: the build-up's recording runs 9 s, its last 0.6 s fading out. */
-    public static final int HOLD_AT = 160;
+    /**
+     * How loud the charge is held. 5.1.8 (the owner: "this here is the charging conquers hockey new sound while you're holding G. Not
+     * when you release, not when you tap G. No, it's when you hold G ... And this applies for anything that can use hockey, including
+     * NPCs, players"): the owner's own recording, levelled as their moves are (tools/owner_sounds.py), played as it is.
+     */
+    static final float VOLUME = 1.0F;
+    /**
+     * Ticks from the press when the held loop takes over: 5.1.8, the owner's charge runs 12 s, its last 0.8 s fading out; the loop (its
+     * rumble and swell, as loud as in the charge) fades in over LoopSound's 0.4 s from 11.3 s.
+     */
+    public static final int HOLD_AT = 226;
+    /**
+     * 5.1.8 (the owner: "Not when you release, not when you tap G. No, it's when you hold G"): ticks from the press before the charge is
+     * heard: G held past a tap (haki/ConquerorStun.TAP_TICKS, the original's own: up to 10 ticks is a tap, the stare), so a tap is
+     * never heard as the charge.
+     */
+    public static final int BEGIN = com.hexhaki.piece.haki.ConquerorStun.TAP_TICKS + 1;
     /** The longest a charge is held without word that it ended (a message lost): a minute. */
     static final int MOST = 1200;
     /** Over the body's feet (blocks): the chest. */
@@ -36,9 +51,10 @@ public final class ConquerorChargeSound {
     private static final Map<Integer, Charge> CHARGES = new HashMap<>();
     private static long clock;
 
-    /** One charge being held: when it began, and whether its loop has taken over. */
+    /** One charge being held: when it began, whether it is heard yet (G held past a tap) and whether its loop has taken over. */
     static final class Charge {
         final long since;
+        boolean heard;
         boolean held;
 
         Charge(long since) {
@@ -64,9 +80,7 @@ public final class ConquerorChargeSound {
         if (entity == null) {
             return;
         }
-        Charge charge = new Charge(clock);
-        CHARGES.put(id, charge); // a charge still held from before ends here: its sounds fade
-        LoopSound.play(ConquerorMix.CHARGE, entity, VOLUME, 1.0F, false, false, UP, () -> CHARGES.get(id) == charge);
+        CHARGES.put(id, new Charge(clock)); // a charge still held from before ends here: its sounds fade; this one heard past a tap
     }
 
     @SubscribeEvent
@@ -94,7 +108,13 @@ public final class ConquerorChargeSound {
             long age = clock - charge.since;
             if (age > MOST) {
                 it.remove();
-            } else if (!charge.held && age >= HOLD_AT) {
+            } else if (!charge.heard && age >= BEGIN) {
+                charge.heard = true;
+                Entity entity = level.m_6815_(id);
+                if (entity != null) {
+                    LoopSound.play(ConquerorMix.CHARGE, entity, VOLUME, 1.0F, false, false, UP, () -> CHARGES.get(id) == charge);
+                }
+            } else if (charge.heard && !charge.held && age >= BEGIN + HOLD_AT) {
                 charge.held = true;
                 Entity entity = level.m_6815_(id);
                 if (entity != null) {

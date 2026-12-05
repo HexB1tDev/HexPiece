@@ -802,8 +802,11 @@ public final class LightningTests {
         // 5.0.3 (the owner, of G: "I don't want this fucking sound. I just want the thunder sounding"): the held charge silent too (its
         // web build-up and loop gone); the release heard as the owner's own Conqueror's recording alone, the original's release strike,
         // full blast, rumble and snap never replayed for it (server/ConquerorSounds.pos)
-        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("\"sounds\": []"), "the held charge is silent");
-        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"").contains("\"sounds\": []"), "and its hold");
+        // 5.1.8 (the owner: "this here is the charging conquers hockey new sound while you're holding G"): the held charge the owner's
+        // own new recording (its web build-up and loop stay gone; checked with the clash's opening below)
+        Check.that(!entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("piece/conqueror/web")
+            && !entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"").contains("piece/conqueror/web"),
+            "the held charge's old web build-up and loop stay gone");
         Check.that(entry(sounds, "\"conqueror_supreme_rumble\"").contains("\"sounds\": []")
             && entry(sounds, "\"conqueror_supreme_snap\"").contains("\"sounds\": []"), "the full release's old rumble and snap are silent");
         Check.that(entry(sounds, "\"conqueror_release\"").contains("\"hexhaki:piece/owner/conqueror_1\"")
@@ -866,10 +869,33 @@ public final class LightningTests {
             com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, "piece.mace.thunder_bagua"}) {
             Check.that(entry(sounds, "\"" + event + "\"").contains("\"name\""), event + " sounds (so it is gated)");
         }
-        for (String event : new String[] {com.hexhaki.piece.haki.ConquerorMix.CHARGE, com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD,
-            com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG, com.hexhaki.piece.haki.ConquerorMix.CLASH_CRACKLE, "conqueror_supreme_rumble",
-            "conqueror_supreme_snap", "conqueror_charge"}) {
+        for (String event : new String[] {com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG, com.hexhaki.piece.haki.ConquerorMix.CLASH_CRACKLE,
+            "conqueror_supreme_rumble", "conqueror_supreme_snap", "conqueror_charge"}) {
             Check.that(!entry(sounds, "\"" + event + "\"").contains("\"name\""), event + " stays silent");
+        }
+        // 5.1.8 (the owner: "this here is the charging conquers hockey new sound while you're holding G. Not when you release, not when
+        // you tap G"): the charge held is the owner's own recording, its loop after it, heard only past a tap; never gated (a release
+        // boom right after it is never held back by it)
+        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE + "\"").contains("hexhaki:piece/owner/conqueror_charge\"")
+            && entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD + "\"").contains("hexhaki:piece/owner/conqueror_charge_hold\""),
+            "the Conqueror's charge is the owner's recording, its hold its loop");
+        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", com.hexhaki.piece.haki.ConquerorMix.CHARGE) == none
+            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD) == none,
+            "the charge never holds back the release");
+        // 5.1.8 (the owner: "as soon as the fucking thing starts, is to play. And if it goes on for long enough, then the current one that
+        // is already in place is the one that plays after. If not, then this is the final one"): the clash's opening above all; the
+        // first collision, then the struggle, each wait for the one before it; the clash's end plays nothing over the opening
+        int opening = com.hexhaki.piece.haki.LightningGate.OPENING;
+        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN) == opening
+            && opening > conqueror, "the clash's opening is ranked above every Haki sound");
+        Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN + "\"").contains("hexhaki:piece/owner/haki_clash_open\""),
+            "the clash's opening is the owner's recording");
+        Check.that(com.hexhaki.piece.haki.LightningGate.decide(opening, conqueror) == com.hexhaki.piece.haki.LightningGate.Verdict.REPLACE
+            && com.hexhaki.piece.haki.LightningGate.decide(opening, bed) == com.hexhaki.piece.haki.LightningGate.Verdict.REPLACE,
+            "the clash's opening is never held back");
+        for (int r : new int[] {zap, thunder, bed, conqueror}) {
+            Check.that(com.hexhaki.piece.haki.LightningGate.decide(r, opening) == com.hexhaki.piece.haki.LightningGate.Verdict.SKIP,
+                "nothing is laid over the clash's opening (" + r + ")");
         }
         Check.that(com.hexhaki.piece.haki.LightningGate.rank("minecraft", "conqueror_release") == none
             && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.fleet.sailing") == none

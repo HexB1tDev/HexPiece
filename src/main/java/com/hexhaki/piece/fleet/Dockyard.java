@@ -76,9 +76,11 @@ public final class Dockyard {
     /**
      * A place in a ship's rooms: its socket (stable id), its room and floor, where it is and its yaw (degrees), the pieces it takes,
      * its envelope (min x, y, z, max x, y, z, her frame) and the piece it must stand on (tabletop places: its socket and piece), or null.
+     * 5.1.8: {@code back}, a wall place's wall: how far behind its place her model's wall is (blocks; 0 for a place on a floor or a table),
+     * as tools/dockyard_assets.py measures it on her built model ({@link #hung}).
      */
     public record Socket(String socket, String room, double floorY, double x, double y, double z, double yaw, List<String> compatible,
-                         double[] envelope, String onSocket, String onPiece) {
+                         double[] envelope, String onSocket, String onPiece, double back) {
         public boolean takes(String piece) {
             return this.compatible.contains(piece);
         }
@@ -108,6 +110,7 @@ public final class Dockyard {
 
     private static List<Piece> pieces;
     private static Map<String, Piece> byId;
+    private static Map<String, List<Shipwright.Part>> materials = Map.of();
     private static final Map<String, Rooms> ROOMS = new LinkedHashMap<>();
 
     private Dockyard() {
@@ -120,6 +123,7 @@ public final class Dockyard {
         if (pieces == null) {
             String json = resource("/data/hexpiece/dockyard/items.json");
             pieces = json == null ? List.of() : parsePieces(json);
+            materials = json == null ? Map.of() : parseMaterials(json);
             Map<String, Piece> map = new LinkedHashMap<>();
             for (Piece p : pieces) {
                 map.put(p.id(), p);
@@ -179,6 +183,30 @@ public final class Dockyard {
         return Collections.unmodifiableList(out);
     }
 
+    /** 5.1.8: what each piece is made of (its recipe's materials, tools/dockyard_assets.py: "materials"), by piece. */
+    public static Map<String, List<Shipwright.Part>> parseMaterials(String json) {
+        Map<String, List<Shipwright.Part>> out = new LinkedHashMap<>();
+        for (Object o : ShipTypes.list(MiniJson.parse(json), "items")) {
+            Map<String, Object> m = ShipTypes.obj(o, "item");
+            String id = ShipTypes.str(m.get("id"), "item id");
+            List<Shipwright.Part> parts = new ArrayList<>();
+            if (m.get("materials") instanceof List<?> list) {
+                for (Object e : list) {
+                    List<?> pair = ShipTypes.list(e, id + " material");
+                    parts.add(new Shipwright.Part(ShipTypes.str(pair.get(0), id + " material"), (int) ShipTypes.num(pair.get(1), id + " count")));
+                }
+            }
+            out.put(id, List.copyOf(parts));
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** 5.1.8: what a piece is made of (the shipwright's menu makes it from these: its recipe's), empty if unknown. */
+    public static List<Shipwright.Part> materials(String id) {
+        pieces();
+        return materials.getOrDefault(id, List.of());
+    }
+
     public static Rooms parseRooms(String ship, String json) {
         Map<String, Object> root = ShipTypes.obj(MiniJson.parse(json), ship + " rooms");
         List<Socket> sockets = new ArrayList<>();
@@ -205,8 +233,9 @@ public final class Dockyard {
                     onSocket = ShipTypes.str(q.get("socket"), id + " requires socket");
                     onPiece = ShipTypes.str(q.get("item"), id + " requires item");
                 }
+                double back = m.get("wall_back") == null ? 0.0 : Math.max(0.0, ShipTypes.num(m.get("wall_back"), id + ".wall_back"));
                 Socket socket = new Socket(id, name, floor, at[0], at[1], at[2], ShipTypes.num(m.get("yaw_degrees"), id + ".yaw"),
-                    List.copyOf(takes), new double[] {lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]}, onSocket, onPiece);
+                    List.copyOf(takes), new double[] {lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]}, onSocket, onPiece, back);
                 sockets.add(socket);
                 by.put(id, socket);
             }
@@ -456,6 +485,24 @@ public final class Dockyard {
 
     // ------------------------------------------------------------------------------------------------------------ her frame
 
+    /** 5.1.8: how far off its wall a hung piece's back is (blocks): against it, never in it. */
+    public static final double HUNG_GAP = 0.002;
+
+    /**
+     * 5.1.8 (the owner, of 5.1.7: "furniture not attaching to walls"): a wall place ({@link Socket#back}: her wall that far behind it)
+     * as the piece hung on it stands: moved back until the piece's back is against her wall, whatever its depth (the collection's frames,
+     * clock, mirror and life ring are each as deep as they are, their place one for all of them). Any other place as it is.
+     */
+    public static Socket hung(Socket socket, Piece piece) {
+        if (socket == null || piece == null || socket.back() <= 0.0) {
+            return socket;
+        }
+        double push = socket.back() - piece.bounds()[5] - HUNG_GAP;
+        double a = Math.toRadians(socket.yaw());
+        return new Socket(socket.socket(), socket.room(), socket.floorY(), socket.x() + Math.sin(a) * push, socket.y(),
+            socket.z() + Math.cos(a) * push, socket.yaw(), socket.compatible(), socket.envelope(), socket.onSocket(), socket.onPiece(), 0.0);
+    }
+
     /** A point of the piece's own (x, z about its pivot) in her frame at {@code socket}: turned by its yaw, moved to its place. */
     public static void toShip(Socket socket, double mx, double mz, double[] out) {
         double a = Math.toRadians(socket.yaw());
@@ -495,7 +542,8 @@ public final class Dockyard {
     }
 
     /** The whole of a piece at a place (her frame) for the placing ghost: as {@link #solid} but whatever its height and wherever it hangs. */
-    public static Prism ghost(Socket socket, Piece piece) {
+    public static Prism ghost(Socket place, Piece piece) {
+        Socket socket = hung(place, piece);
         double[] b = piece.bounds();
         double[] c = new double[3];
         toShip(socket, (b[0] + b[3]) * 0.5, (b[2] + b[5]) * 0.5, c);
@@ -517,7 +565,8 @@ public final class Dockyard {
     }
 
     /** The middle of a piece at its place (her frame): where its use is aimed and heard from. */
-    public static double[] middle(Socket socket, Piece piece) {
+    public static double[] middle(Socket place, Piece piece) {
+        Socket socket = hung(place, piece);
         double[] b = piece.bounds();
         double[] c = new double[3];
         toShip(socket, (b[0] + b[3]) * 0.5, (b[2] + b[5]) * 0.5, c);
@@ -570,13 +619,13 @@ public final class Dockyard {
         double[] b = piece.bounds();
         double[] lo = {b[0], b[1], b[2]};
         double[] hi = {b[3], Math.max(b[4], b[1] + 0.2), b[5]};
-        return hit(socket, lo, hi, 0.05, eye, look);
+        return hit(hung(socket, piece), lo, hi, 0.05, eye, look);
     }
 
     /** Where the look meets an empty place's envelope (her frame's box: the place with no turn), -1 if it misses. */
     public static double hitPlace(Socket socket, double[] eye, double[] look) {
         double[] env = socket.envelope();
-        Socket upright = new Socket(socket.socket(), socket.room(), socket.floorY(), 0.0, 0.0, 0.0, 0.0, socket.compatible(), env, null, null);
+        Socket upright = new Socket(socket.socket(), socket.room(), socket.floorY(), 0.0, 0.0, 0.0, 0.0, socket.compatible(), env, null, null, 0.0);
         return hit(upright, new double[] {env[0], env[1], env[2]}, new double[] {env[3], Math.max(env[4], env[1] + 0.2), env[5]}, SLACK, eye, look);
     }
 

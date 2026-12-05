@@ -314,7 +314,12 @@ public final class ShipLook {
         int[] banner = banner(bare, sails);
         int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag, banner);
         if (banner != null && drawn(flag)) {
-            bannerSail(out, w, h, banner, flag, field(base, w, h, flagRect()));
+            // 5.1.8 (the owner, testing the Wyrm: "There's still a few banners that are not like our color ... Like the sales"): every
+            // tile her flag fills (ShipType.flagTiles): her banner sails' and, on the brigs and the flagships, her other square sails'
+            int field = field(base, w, h, flagRect());
+            for (int[] tile : bare.flagTiles) {
+                bannerSail(out, w, h, tile, flag, field);
+            }
         }
         if (name != null && !name.isEmpty() && bare.namePlate != null) {
             plate(out, w, h, bare.namePlate, name);

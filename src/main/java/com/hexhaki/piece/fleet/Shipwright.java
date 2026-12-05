@@ -21,6 +21,8 @@ public final class Shipwright {
     /** The materials one pays: by tag ("#minecraft:planks") or item id. */
     public static final String PLANKS = "#minecraft:planks";
     public static final String WOOL = "#minecraft:wool";
+    /** 5.1.8: the cabin collection's mooring bitts and sawhorse take logs. */
+    public static final String LOGS = "#minecraft:logs";
     public static final String IRON = "minecraft:iron_ingot";
     public static final String GOLD = "minecraft:gold_ingot";
     public static final String GUNPOWDER = "minecraft:gunpowder";
@@ -43,6 +45,14 @@ public final class Shipwright {
     public static final int OPTION = 4;
     /** 5.1.3: her livery ({@code a}) and sail cloth ({@code b}) set (free: they change only how she looks). */
     public static final int LIVERY = 6;
+    /**
+     * 5.1.8 (the owner: "there should be like a part of the menu ... a button like craft and auto attach. It's instantly put where it
+     * should go"): the menu's Furniture tab. FURNISH a b: the catalogue's piece {@code a} (fleet/Dockyard.pieces) set in her first free
+     * place that takes it (her lowest rooms first), made from its materials ({@code b} {@link #CRAFT}) or one carried ({@link #CARRIED}).
+     */
+    public static final int FURNISH = 7;
+    public static final int CRAFT = 0;
+    public static final int CARRIED = 1;
 
     private Shipwright() {
     }
@@ -124,6 +134,7 @@ public final class Shipwright {
         String one = switch (material) {
             case PLANKS -> "plank";
             case WOOL -> "wool";
+            case LOGS -> "log";
             case IRON -> "iron ingot";
             case GOLD -> "gold ingot";
             case GUNPOWDER -> "gunpowder";

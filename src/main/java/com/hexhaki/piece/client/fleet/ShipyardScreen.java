@@ -2,6 +2,7 @@ package com.hexhaki.piece.client.fleet;
 
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.Dockyard;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Shipwright;
 import com.hexhaki.piece.fleet.ShipLook;
@@ -94,6 +95,35 @@ public final class ShipyardScreen extends Screen {
             material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
+        // 5.1.8: her furniture (the Furniture tab): what each piece is made of, her free places for it, how many one carries
+        Dockyard.Rooms rooms = ship.rooms();
+        List<String[]> pieces = new ArrayList<>();
+        for (Dockyard.Piece piece : Dockyard.pieces()) {
+            pieces.add(new String[] {piece.id(), Dockyard.name(piece.id()), piece.category().isEmpty() ? "other" : piece.category()});
+        }
+        ShipyardView.fillFurniture(this.state, pieces,
+            id -> ShipyardView.costs(Dockyard.materials(id), material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material)),
+            id -> {
+                int free = 0;
+                for (Dockyard.Socket s : rooms == null ? List.<Dockyard.Socket>of() : rooms.sockets()) {
+                    free += Dockyard.refused(rooms, ship.furniture, s, id) == null ? 1 : 0;
+                }
+                return free;
+            },
+            id -> {
+                Dockyard.Socket at = rooms == null ? null : Dockyard.free(rooms, ship.furniture, id);
+                return at == null ? "" : Shipwright.slotName(at.room()).toLowerCase(java.util.Locale.ROOT);
+            },
+            id -> {
+                net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(id);
+                int n = 0;
+                for (int i = 0; p != null && item != null && i < p.m_150109_().m_6643_(); i++) {
+                    if (p.m_150109_().m_8020_(i).m_41720_() == item) {
+                        n += p.m_150109_().m_8020_(i).m_41613_();
+                    }
+                }
+                return n;
+            });
         // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
         ship.previewPaint = this.state.changed ? this.state.paint : null;
         ship.previewFlag = this.state.changed ? this.state.flag : null;
@@ -128,6 +158,14 @@ public final class ShipyardScreen extends Screen {
             ShipyardView.click(layout, this.state, null, mouseX, mouseY);
             return false;
         }
+        // 5.1.8 (the owner: "I want the menu more interactive"): every press of a button heard
+        if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("carried:") || at.startsWith("fit:")
+            || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
+            || at.startsWith("group:") || at.startsWith("pal:") || at.equals("close") || at.equals("apply") || at.equals("revert")
+            || at.equals("upgrade") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
+            Minecraft.m_91087_().m_91106_().m_120367_(net.minecraft.client.resources.sounds.SimpleSoundInstance.m_263171_(
+                net.minecraft.sounds.SoundEvents.f_12490_, 1.0F));
+        }
         if (ShipyardView.click(layout, this.state, at, mouseX, mouseY)) {
             return true;
         }
@@ -141,6 +179,16 @@ public final class ShipyardScreen extends Screen {
             int row = Integer.parseInt(at.substring(at.indexOf(':') + 1));
             if (row < this.order.size()) {
                 send(ship, at.startsWith("fit:") ? Shipwright.INSTALL : Shipwright.REMOVE, this.order.get(row), 0);
+            }
+        } else if (at.startsWith("craft:") || at.startsWith("carried:")) {
+            // 5.1.8: made (or one carried) and set in her first free place that takes it, at once
+            int i = Integer.parseInt(at.substring(at.indexOf(':') + 1));
+            if (i < this.state.furniture.size()) {
+                int index = Dockyard.pieces().indexOf(Dockyard.piece(this.state.furniture.get(i).id()));
+                if (index >= 0) {
+                    ShipyardView.pressed(this.state, at);
+                    send(ship, Shipwright.FURNISH, index, at.startsWith("craft:") ? Shipwright.CRAFT : Shipwright.CARRIED);
+                }
             }
         } else if (at.startsWith("rig:")) {
             send(ship, Shipwright.RIG, Integer.parseInt(at.substring(4)), 0);

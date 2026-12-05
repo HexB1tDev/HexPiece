@@ -446,6 +446,22 @@ public final class FleetClient {
      * hand stands, each a ball to the eye: {ship id, station}, or null.
      */
     static int[] lookedStation(LocalPlayer p, ClientLevel level) {
+        return lookedStation(p, level, false);
+    }
+
+    /** 5.1.8: the gun (manned or not) of a ship this client's player looks at, within reach: {ship id, station}, or null. */
+    static int[] lookedGun(LocalPlayer p, ClientLevel level) {
+        return lookedStation(p, level, true);
+    }
+
+    /** 5.1.8: whether this client's player holds cannonballs (either hand). */
+    static boolean holdsCannonballs(LocalPlayer p) {
+        net.minecraft.world.item.Item ball = com.hexhaki.piece.PieceItems.CANNONBALL.get();
+        return p.m_21205_().m_41720_() == ball || p.m_21206_().m_41720_() == ball;
+    }
+
+    /** The free station looked at ({@code guns}: any gun, manned or not, and never the helm). */
+    static int[] lookedStation(LocalPlayer p, ClientLevel level, boolean guns) {
         Vec3 eye = p.m_146892_();
         Vec3 look = p.m_20154_();
         double[] best = {STATION_REACH};
@@ -455,8 +471,8 @@ public final class FleetClient {
             if (!ship.solid() || !ship.near(p.m_20191_(), STATION_REACH)) {
                 continue;
             }
-            for (int i = 0; i < ship.stations(); i++) {
-                if (ship.stationRider[i] >= 0) {
+            for (int i = guns ? 1 : 0; i < ship.stations(); i++) {
+                if (!guns && ship.stationRider[i] >= 0) {
                     continue;
                 }
                 ShipType.Point point = ship.stationPoint(i);
@@ -567,6 +583,10 @@ public final class FleetClient {
         if (p.m_20159_() || Decks.ships(level).isEmpty() || FurnitureAim.aiming()) {
             return; // 5.1.6: her furniture tells its own (client/fleet/FurnitureAim)
         }
+        if (holdsCannonballs(p) && lookedGun(p, level) != null) {
+            p.m_5661_(Component.m_237113_("[Right-click] Load a cannonball into the gun"), true); // 5.1.8
+            return;
+        }
         int[] looked = lookedStation(p, level);
         if (looked != null) {
             p.m_5661_(Component.m_237113_(looked[1] == 0 ? "[Right-click] Take the helm" : "[Right-click] Man the gun"), true);
@@ -602,6 +622,13 @@ public final class FleetClient {
                 event.setSwingHand(false);
                 return;
             }
+            if (event.isUseItem() && station >= 1 && holdsCannonballs(p)) {
+                // 5.1.8: her gunner loads her own gun from where she stands at it
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.LOAD, ship.m_19879_(), station));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
             if (event.isUseItem() && station >= 0) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
@@ -613,6 +640,15 @@ public final class FleetClient {
             FleetShip ship = Decks.aboard(p);
             if (ship != null) {
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.REPAIR, ship.m_19879_(), 0));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
+        if (event.isUseItem() && !p.m_20159_() && holdsCannonballs(p)) {
+            int[] gun = lookedGun(p, level); // 5.1.8: a ball into the gun looked at, manned or not
+            if (gun != null) {
+                PieceNetwork.toServer(new C2SFleet(C2SFleet.LOAD, gun[0], gun[1]));
                 event.setCanceled(true);
                 event.setSwingHand(true);
                 return;

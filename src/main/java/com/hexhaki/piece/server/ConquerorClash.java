@@ -289,9 +289,9 @@ public final class ConquerorClash {
         clip(clash.a, "conqueror_clash", 4);
         clip(clash.b, "conqueror_clash", 4);
         Vec3 meet = meeting(clash);
-        // 5.0.3 (the owner: "put the new ones in ... remove the old ones"): the wills colliding heard as the owner's own clash, its
-        // opening (ConquerorMix.CLASH_IMPACT), alone (the old blast, the blades' clash and the quake under it are gone)
-        com.hexhaki.piece.PieceSounds.playAt(clash.a, meet.f_82479_, meet.f_82480_, meet.f_82481_, ConquerorMix.CLASH_IMPACT, 6.0F, 1.0F);
+        // 5.0.3 (the owner: "put the new ones in ... remove the old ones"): the wills colliding heard as the owner's own clash, alone.
+        // 5.1.8: played by each client that sees the clash begin (client/haki/ConquerorClashFx: the owner's new opening, then this
+        // first collision and the struggle if it goes on long enough), not from here
         send(clash, S2CConquerorClash.START);
         try {
             com.hexhaki.fx.Impact.quake(level, meet, clash.radius * 2.5, 1.0F, 30);

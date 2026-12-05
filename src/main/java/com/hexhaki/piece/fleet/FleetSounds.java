@@ -28,7 +28,10 @@ public final class FleetSounds {
     /** 5.1.5: the washstand fills a bottle or a bucket (Minecraft's own fills). */
     public static final String FILL_BOTTLE = "piece.fleet.fill_bottle";
     public static final String FILL_BUCKET = "piece.fleet.fill_bucket";
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET};
+    /** 5.1.8: a cannonball rammed into a gun, and a gun fired with nothing loaded (Minecraft's own). */
+    public static final String LOAD = "piece.fleet.load";
+    public static final String DRY = "piece.fleet.dry";
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY};
 
     private FleetSounds() {
     }

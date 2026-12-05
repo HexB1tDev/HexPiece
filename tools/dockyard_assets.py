@@ -201,8 +201,83 @@ def turned(rooms, solids):
     return fixed
 
 
-def assets(cabin, definitions):
-    """{jar entry: bytes} for the furniture; {lang key: name}; the item ids. {@code definitions}: ship id -> its definition (solids)."""
+def materials(rows, key):
+    """5.1.8: what a piece's recipe takes, as the shipwright's menu pays it (fleet/Shipwright.Part: "#tag" or an item id, and how
+    many), most first: [[material, count], ...]."""
+    counts = {}
+    for row in rows:
+        for ch in row:
+            if ch == " ":
+                continue
+            ing = key[ch]
+            mat = "#" + ing["tag"] if "tag" in ing else ing["item"]
+            counts[mat] = counts.get(mat, 0) + 1
+    return [[m, n] for m, n in sorted(counts.items(), key=lambda e: (-e[1], e[0]))]
+
+
+def wall_pieces(rooms):
+    """The pieces her wall places take (the collection's frames, clock, mirror, life ring and pan rack): hung, never stood on a floor."""
+    out = set()
+    for room in rooms["rooms"]:
+        for slot in room["slots"]:
+            if slot["socket"].endswith("_wall"):
+                out.update(slot["compatible"])
+    return out
+
+
+def hung_only(rooms):
+    """5.1.8 (the owner, of 5.1.7: "furniture not attaching to walls": a life ring stood on a floor): a wall's piece taken out of every
+    place that is not a wall's (the collection lets its small floor places take them too); the places changed."""
+    wall = wall_pieces(rooms)
+    changed = []
+    for room in rooms["rooms"]:
+        for slot in room["slots"]:
+            if slot["socket"].endswith("_wall"):
+                continue
+            keep = [c for c in slot["compatible"] if c not in wall]
+            if len(keep) != len(slot["compatible"]):
+                slot["compatible"] = keep
+                changed.append(slot["socket"])
+            if slot.get("default_item") in wall:
+                slot["default_item"] = None
+    for preset in rooms.get("presets", {}).values():
+        for socket in [k for k, v in preset.items() if v in wall and not k.endswith("_wall")]:
+            del preset[socket]
+    return changed
+
+
+def wall_backs(rooms, geo_bytes):
+    """5.1.8: each wall place's "wall_back": how far behind its place her built model's wall is (blocks; the nearest of nine looks back
+    across its width and height, her shown parts only), so fleet/Dockyard.hung sets each piece's back against it."""
+    import numpy as np
+    import ship_fixes
+    geo = json.loads(geo_bytes)["minecraft:geometry"][0]
+    cubes = [c for c in ship_fixes.cubes_of(geo) if ship_fixes.shown(c.bone) and not c.animated]
+    out = {}
+    for room in rooms["rooms"]:
+        for slot in room["slots"]:
+            if not slot["socket"].endswith("_wall"):
+                continue
+            x, y, z = slot["position_blocks"]
+            a = math.radians(slot["yaw_degrees"])
+            back = np.array([math.sin(a), 0.0, math.cos(a)])
+            side = np.array([math.cos(a), 0.0, -math.sin(a)])
+            near = []
+            for k in (-0.25, 0.0, 0.25):
+                for h in (0.2, 0.5, 0.8):
+                    t, _ = ship_fixes.ray(cubes, np.array([x, y + h, z]) + side * k, back, far=1.0)
+                    near.append(t)
+            d = min(near)
+            if not d < 0.5:
+                raise RuntimeError(f"{rooms.get('hull')}: wall place {slot['socket']} has no wall behind it")
+            slot["wall_back"] = round(float(d), 4)
+            out[slot["socket"]] = slot["wall_back"]
+    return out
+
+
+def assets(cabin, definitions, geos=None):
+    """{jar entry: bytes} for the furniture; {lang key: name}; the item ids. {@code definitions}: ship id -> its definition (solids).
+    {@code geos}: ship id -> her built model (bytes: each wall place's wall measured on it)."""
     out = {}
     lang = {}
     tex_bytes = cabin.read("assets/hexpiece/textures/dockyard.png")
@@ -223,6 +298,7 @@ def assets(cabin, definitions):
         if it["id"] not in RECIPES:
             raise RuntimeError(f"Furniture {it['id']} has no recipe")
         rows, key = RECIPES[it["id"]]
+        it["materials"] = materials(rows, key)
         out[f"data/hexhaki/recipes/furniture/{it['id']}.json"] = json.dumps(
             {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": rows, "key": key,
              "result": {"item": "hexhaki:" + it["id"], "count": 1}}, indent=2).encode()
@@ -238,6 +314,9 @@ def assets(cabin, definitions):
         if entry not in cabin.namelist():
             continue
         rooms = json.loads(cabin.read(entry))
+        hung_only(rooms)
+        if geos and ship in geos:
+            wall_backs(rooms, geos[ship])
         rooms["turned"] = turned(rooms, definition["solids"])
         out[entry] = json.dumps(rooms, indent=1).encode()
     return out, lang, ids

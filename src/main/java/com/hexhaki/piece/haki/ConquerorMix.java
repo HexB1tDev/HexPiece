@@ -38,10 +38,23 @@ public final class ConquerorMix {
     /** 4.4.6: the clash's own (tools/clash_sounds.py, CC0 from the web): the wills' impact (and the bubble's explosion), a lightning bang
      * through the struggle, and the struggle's two loops (the raging wind, the arcs crackling under it). */
     public static final String CLASH_IMPACT = "piece.conqueror.clash_impact";
+    /**
+     * 5.1.8 (the owner: "The sound is to be played exactly at the same time as the clash between wheels happens, aka the clash between
+     * hotkeys. This sound, as soon as the fucking thing starts, is to play. And if it goes on for long enough, then the current one that
+     * is already in place is the one that plays after. If not, then this is the final one"): the owner's clash recording, played by each
+     * client the moment the wills collide (client/haki/ConquerorClashFx), at the meeting point; after it, if the clash goes on,
+     * {@link #CLASH_IMPACT} then {@link #CLASH_WIND} as before (haki/LightningGate.OPENING ranks it above every Haki sound).
+     */
+    public static final String CLASH_OPEN = "piece.conqueror.clash_open";
+    /**
+     * How loud each client plays the opening and the first collision: full (a volume over 1 only carries further: their 64 blocks half
+     * again, 96, as far as the server let the first collision be heard).
+     */
+    public static final float CLASH_OPEN_VOLUME = 1.5F;
     public static final String CLASH_BANG = "piece.conqueror.clash_bang";
     public static final String CLASH_WIND = "piece.conqueror.clash_wind";
     public static final String CLASH_CRACKLE = "piece.conqueror.clash_crackle";
-    public static final String[] CLASH = {CLASH_IMPACT, CLASH_BANG, CLASH_WIND, CLASH_CRACKLE};
+    public static final String[] CLASH = {CLASH_OPEN, CLASH_IMPACT, CLASH_BANG, CLASH_WIND, CLASH_CRACKLE};
 
     /** The boom for an alignment (Alignment's: at or under -25 evil, at or over 25 good). */
     public static String explosion(int alignment) {

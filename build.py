@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.7"
+VERSION = "5.1.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -178,6 +178,9 @@ NEW_PREFIXES = (
     # 5.1.1: the fittings' kits
     "assets/hexhaki/models/item/deck_cannon_kit.json", "assets/hexhaki/models/item/triple_turret_kit.json",
     "assets/hexhaki/models/item/berth_kit.json", "assets/hexhaki/models/item/cargo_chest_kit.json",
+    # 5.1.8: the fleet's cannonball (fleet/CannonballItem, hexhaki:fleet_cannonball: never the old ships' hexhaki:cannonball, OLD_SHIPS;
+    # its icon tools/kit_icons.py, its recipe data/hexhaki/recipes/fleet_cannonball.json)
+    "assets/hexhaki/models/item/fleet_cannonball.json",
     # 5.0.7: the lesser fruits' item models and the owner's logos for them (build.py NEW_LOGOS)
     "assets/hexhaki/models/item/kiro_kiro_no_mi.json", "assets/hexhaki/models/item/sube_sube_no_mi.json",
     "assets/hexhaki/models/item/bane_bane_no_mi.json", "assets/hexhaki/models/item/bomu_bomu_no_mi.json",
@@ -609,7 +612,9 @@ def fleet_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import fleet_icon
     import fleet_merge
+    import ship_fixes
     out = {}
+    geos = {}
     index = []
     pack = open_fleet_pack()
     definitions = {}
@@ -654,6 +659,13 @@ def fleet_assets():
                 merged = sheet_faces(merged)
                 painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
                 merged = banner_rows(merged)
+                # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
+                # (tools/ship_fixes.py; the owner's files as they are)
+                mends, extra = [], []
+                merged = ship_fixes.mended(ship, merged, mends, extra)
+                if rig["id"] == "working":
+                    geos[ship] = merged
+                    mended_solids = extra
                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
                 outfit_bones, option_bones = ob, pb
@@ -677,6 +689,8 @@ def fleet_assets():
             if not any(sd["id"].startswith("railings/") for sd in definition["solids"]):
                 definition["solids"].extend(rail_solids(json.loads(pack.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json")),
                                                         definition["solids"]))
+            # 5.1.8: her mended model's new parts' solids (her picture rails' stanchions: tools/ship_fixes.py)
+            definition["solids"].extend(mended_solids)
             place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
             definition.update({
@@ -700,7 +714,7 @@ def fleet_assets():
             out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
         # 5.1.5: the cabin collection's furniture (tools/dockyard_assets.py)
         import dockyard_assets
-        dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions)
+        dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions, geos)
         for name, data in dock.items():
             if name in out:
                 raise RuntimeError(f"A furniture asset would overwrite a fleet one: {name}")
@@ -719,6 +733,7 @@ def look_tiles(geo):
     tile (0,256)-(256,512) when a sail samples it (the owner's drawn flag goes there in place of the emblem) and her stern's name plate
     (0,240)-(96,256) when a hull bone samples it (the starters' "CINDERFIN", "PATROL 07": her name is written there)."""
     emblem = plate = False
+    plain_users = set()
     for bone in geo["minecraft:geometry"][0]["bones"]:
         for cube in bone.get("cubes", []):
             for face in (cube.get("uv") or {}).values():
@@ -732,9 +747,18 @@ def look_tiles(geo):
                     emblem = True
                 if not bone["name"].startswith(("sail", "flag")) and x0 >= 0 and x1 <= 96 and y0 >= 240 and y1 <= 256 and x1 - x0 >= 48:
                     plate = True
+                if x0 >= 256 and x1 <= 512 and y0 >= 256 and y1 <= 512 and x1 - x0 > 2:
+                    plain_users.add(bone["name"])
     out = {}
     if emblem:
         out["emblem_tile"] = [0, 256, 256, 512]
+        # 5.1.8 (the owner, testing the Wyrm: "There's still a few banners that are not like our color ... Like the sales"): her drawn
+        # flag fills every square sail of hers, the plain cloth's too (the brigs' topsails, the flagships' fore and mizzen sails: each
+        # maps the whole plain tile (256,256)-(512,512)); a jib's triangle keeps its cloth (the starters')
+        tiles = [[0, 256, 256, 512]]
+        if plain_users and all(n.startswith("sail") and "jib" not in n for n in plain_users):
+            tiles.append([256, 256, 512, 512])
+        out["flag_tiles"] = tiles
     if plate:
         out["name_plate"] = [0, 240, 96, 256]
     return out

@@ -29,6 +29,11 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIP = os.path.join(ROOT, "input", "sounds", "NewSounds.zip")
 ZIP_SHA256 = "9ef1f9f86e8b24a4b52b215e5ac061c1610b620f1debebbe8d45611f7b74c182"
+# 5.1.8: the owner's recordings sent on their own (input/sounds, kept verbatim): the clash's new opening and the Conqueror's new charge
+LOOSE = {
+    "clash_start_owner.mp3": "104256a69f29a3ea505cbfa332214f1dd3ea036e3c08932e00c8ea1bfe65c924",
+    "conqueror_charge_owner.mp3": "d28183e6572ee336524c3fff63e1c54d2df50b14779dbc309b4e160320786a4b",
+}
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki")
 SOUNDS = os.path.join(ASSETS, "sounds.json")
 LANG = os.path.join(ASSETS, "lang", "en_us.json")
@@ -64,6 +69,17 @@ CLIPS = {
     # their dying tails left out), the one into the other and back, round; the wills' first collision the first one's own rise
     "haki_clash": dict(kind="join", parts=[("haki_clash_1.mp3", 0.6, 17.5), ("haki_clash_2.mp3", 0.6, 18.0)], cross=2.5, level=BED),
     "haki_clash_start": dict(src="haki_clash_1.mp3", kind="cut", start=0.2, end=2.8, fin=0.01, fout=1.2, level=MOVE),
+    # 5.1.8 (the owner: "The sound is to be played exactly at the same time as the clash between wheels happens ... as soon as the
+    # fucking thing starts, is to play. And if it goes on for long enough, then the current one that is already in place is the one that
+    # plays after"): their clash recording, its whole body (its last great hit at 11.9 s, then let die by 13.4 s; its long quiet tail left
+    # out, so a clash that goes on hears the clash's sound as it was soon after)
+    "haki_clash_open": dict(src="clash_start_owner.mp3", kind="cut", start=0.0, end=13.4, fin=0.005, fout=1.2, level=BLAST),
+    # 5.1.8 (the owner: "this here is the charging conquers hockey new sound while you're holding G ... This is the charging sound. And
+    # this applies for anything that can use hockey, including NPCs, players"): the charge from the press (its surge, its dying rumble
+    # and the swell after it, 12 s), then, held longer, the rumble and the swell going round at the same loudness as in the charge
+    "conqueror_charge": dict(src="conqueror_charge_owner.mp3", kind="cut", start=0.0, end=12.0, fin=0.01, fout=0.8, level=MOVE),
+    "conqueror_charge_hold": dict(src="conqueror_charge_owner.mp3", kind="loop", start=5.0, end=11.6, cross=1.0, level=MOVE,
+                                  gain_of="conqueror_charge"),
     # explosions
     "explosion": dict(src="New_Explosion_1.mp3", kind="cut", start=0.0, end=7.0, fin=0.005, fout=3.0, level=BLAST),
     "thunder_bagua": dict(src="New_Thunder_Bagua_Sound.mp3", kind="cut", start=0.08, end=8.0, fin=0.005, fout=3.0, level=BLAST),
@@ -149,10 +165,13 @@ EVENTS = {
     # owner's Conqueror's (only where something other than G plays them: G's release is server/ConquerorSounds.explode alone), its
     # rumble and snap silent
     "piece.conqueror.clash_impact": ([owner("haki_clash_start")], 64, None, False),
+    # 5.1.8: the clash's opening (client/haki/ConquerorClashFx: the moment the wills collide, the first collision and the struggle after
+    # it if the clash goes on), the Conqueror's charge held (client/haki/ConquerorChargeSound: players and Shanks alike)
+    "piece.conqueror.clash_open": ([owner("haki_clash_open")], 64, "Conqueror's Haki wills collide", False),
     "piece.conqueror.clash_bang": ([], 48, None, False),
     "piece.conqueror.clash_crackle": ([], 48, None, False),
-    "piece.conqueror.charge": ([], 32, None, False),
-    "piece.conqueror.charge_hold": ([], 32, None, False),
+    "piece.conqueror.charge": ([owner("conqueror_charge")], 32, None, False),
+    "piece.conqueror.charge_hold": ([owner("conqueror_charge_hold")], 32, None, True),
     "conqueror_release": ([owner(f"conqueror_{i}", 0.5) for i in range(1, 5)], 64, None, False),
     "conqueror_supreme_blast": ([owner(f"conqueror_{i}", 0.5) for i in range(1, 5)], 64, None, False),
     "conqueror_supreme_rumble": ([], 64, None, False),
@@ -232,6 +251,13 @@ def unpack(tmp):
         raise SystemExit(f"{ZIP} is not the owner's NewSounds.zip this was made for")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         z.extractall(tmp)
+    for name, digest in LOOSE.items():
+        with open(os.path.join(os.path.dirname(ZIP), name), "rb") as h:
+            data = h.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(f"input/sounds/{name} is not the owner's recording this was made for")
+        with open(os.path.join(tmp, name), "wb") as h:
+            h.write(data)
 
 
 def pcm(path, start=0.0, end=None):
@@ -366,6 +392,7 @@ def make(tmp, src_dir, only=None):
             if f.endswith(".ogg"):
                 os.remove(os.path.join(OUT, f))
     report = []
+    gains = {}
     for name, spec in CLIPS.items():
         if only and name not in only:
             continue
@@ -392,7 +419,15 @@ def make(tmp, src_dir, only=None):
         else:
             raise SystemExit(f"{name}: unknown kind {kind}")
         for clip, a in outs.items():
-            a, gain = levelled(a, spec["level"], tmp)
+            if spec.get("gain_of"):
+                # as loud as in the clip it goes on from (its gain, never past the ceiling)
+                if spec["gain_of"] not in gains:
+                    raise SystemExit(f"{clip}: make {spec['gain_of']} with it")
+                gain = gains[spec["gain_of"]]
+                a = limited(a * 10.0 ** (gain / 20.0), spec["level"][1])
+            else:
+                a, gain = levelled(a, spec["level"], tmp)
+            gains[clip] = gain
             ogg(a, os.path.join(OUT, clip + ".ogg"), tmp)
             report.append((clip, len(a) / RATE, gain, loudest(a, tmp), 20.0 * np.log10(np.abs(a).max())))
     return report
@@ -446,8 +481,8 @@ def update(report_sources):
                 os.remove(path)
                 gone.append(clip)
     with open(os.path.join(OUT, "SOURCES.txt"), "w", encoding="utf-8") as h:
-        h.write("The owner's own recordings (input/sounds/NewSounds.zip, made by the owner for HexPiece), cut, faded and levelled by "
-                "tools/owner_sounds.py.\n")
+        h.write("The owner's own recordings (input/sounds/NewSounds.zip and the ones sent on their own in input/sounds, made by the owner "
+                "for HexPiece), cut, faded and levelled by tools/owner_sounds.py.\n")
         for clip, src in sorted(report_sources.items()):
             h.write(f"{clip}.ogg: the owner's own recording ({src})\n")
     return gone

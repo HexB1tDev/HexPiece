@@ -1,0 +1,224 @@
+diff --git a/src/main/java/com/hexhaki/piece/fleet/Seats.java b/src/main/java/com/hexhaki/piece/fleet/Seats.java
+new file mode 100644
+index 0000000..f98fc42
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/fleet/Seats.java
+@@ -0,0 +1,157 @@
++package com.hexhaki.piece.fleet;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 5.1.8 (the owner's list: seats to sit on): where one sits aboard a ship, pure. Her own seats (the pack's seat points, kind "seat": the
++ * starters' thwarts, the brigs' locker seats in the hold, the flagships' sea-chest seats) and the seats of her furniture (the cabin
++ * collection's chairs, stools and benches, behaviour "seat": a bench seats two). A player sits by right-clicking one (a station of hers
++ * after her guns, FleetShip), drawn sitting (FleetShip.shouldRiderSit for that rider alone), facing the way the seat faces (her own seats
++ * face inboard, a piece's its front), free to look about but not behind; Shift stands up on the floor in front of it.
++ *
++ * <p>A seat point's height: her own seats' points stand a little over their seat (the pack's), so a seat's surface is the top of the
++ * solid under its point; a piece's seat is its catalogue's seat height. A seat with a solid where a sitter's body would be (a piece set
++ * over it, a wall) is no seat.
++ */
++public final class Seats {
++    /** How far under a seat's surface the sitter's feet are (Minecraft's sitting pose: the thighs' underside 0.59 over the feet). */
++    public static final double DROP = 0.59;
++    /** How far in front of a seat one stands up (blocks), and how far from there the floor may be looked for. */
++    public static final double STAND_OUT = 0.75;
++    public static final double STAND_REACH = 1.6;
++    /** How far a sitter may look to either side of the seat's facing (degrees), as in a boat. */
++    public static final float LOOK = 105.0F;
++    /** Each sitter's width on a piece (a bench 1.32 wide seats two). */
++    static final double PER_SITTER = 0.6;
++    /** A sitter's body: its half width and how high over the seat it reaches. */
++    static final double BODY_HALF = 0.2;
++    static final double BODY_HIGH = 1.0;
++
++    private Seats() {
++    }
++
++    /**
++     * A seat: its name (her own point's, or its piece's place "#" its number), its piece's place (null for her own), its surface's middle
++     * (her frame) and the way a sitter faces (degrees in her frame: 0 her bow, 90 her starboard).
++     */
++    public record Seat(String name, String socket, double x, double y, double z, double facing) {
++    }
++
++    /** Her seats, in a fixed order (her own as her points list them, then her pieces' as placed): the free ones only. */
++    public static List<Seat> of(ShipType t) {
++        List<Seat> out = new ArrayList<>();
++        for (ShipType.Point p : t.points.values()) {
++            if (!"seat".equals(p.kind())) {
++                continue;
++            }
++            Seat s = p.parent() != null && p.parent().startsWith(FURNITURE) ? new Seat(p.name(), p.parent().substring(FURNITURE.length()),
++                p.x(), p.y(), p.z(), p.facing()) : own(t, p);
++            if (!blocked(t, s)) {
++                out.add(s);
++            }
++        }
++        return out;
++    }
++
++    /** A furniture seat's point's parent: this and its piece's place. */
++    public static final String FURNITURE = "furniture:";
++
++    /** Her own seat at point {@code p}: its surface the top of the solid under it, facing inboard. */
++    static Seat own(ShipType t, ShipType.Point p) {
++        double top = Double.NaN;
++        for (Prism s : t.solids) {
++            if (s.overlap(p.x(), p.z(), 0.01) > 0.0 && s.maxY <= p.y() + 0.05 && s.maxY >= p.y() - 0.35 && !(top >= s.maxY)) {
++                top = s.maxY;
++            }
++        }
++        double facing = Double.isFinite(p.facing()) ? p.facing() : p.x() < -0.3 ? 90.0 : p.x() > 0.3 ? 270.0 : 180.0;
++        return new Seat(p.name(), null, p.x(), Double.isNaN(top) ? p.y() - 0.12 : top, p.z(), facing);
++    }
++
++    /** Whether something solid of hers stands where a sitter's body would be (over the seat, a body's height). */
++    static boolean blocked(ShipType t, Seat s) {
++        for (Prism p : t.solids) {
++            if (p.maxY > s.y() + 0.05 && p.minY < s.y() + BODY_HIGH && p.overlap(s.x(), s.z(), BODY_HALF) > 0.0) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /**
++     * The seats of a piece at {@code socket} (fleet/Dockyard): one a {@link #PER_SITTER} of its width, side by side across its middle, at
++     * its seat height, facing its front (the collection's models face -z: degrees -yaw in her frame); as points of kind "seat".
++     */
++    public static List<ShipType.Point> points(Dockyard.Socket socket, Dockyard.Piece piece) {
++        List<ShipType.Point> out = new ArrayList<>();
++        double[] b = piece.bounds();
++        double width = b[3] - b[0];
++        int n = Math.max(1, (int) Math.floor(width / PER_SITTER + 1e-9));
++        double cz = (b[2] + b[5]) * 0.5;
++        double facing = ((-socket.yaw()) % 360.0 + 360.0) % 360.0;
++        double[] c = new double[3];
++        for (int i = 0; i < n; i++) {
++            double mx = b[0] + width * (i + 0.5) / n;
++            Dockyard.toShip(socket, mx, cz, c);
++            out.add(new ShipType.Point(socket.socket() + "#" + i, "seat", FURNITURE + socket.socket(), c[0], socket.y() + piece.seatY(), c[2],
++                facing));
++        }
++        return out;
++    }
++
++    /** Where a sitter's feet are (her frame): under the seat's middle by {@link #DROP}. */
++    public static void sit(Seat s, double[] out) {
++        out[0] = s.x();
++        out[1] = s.y() - DROP;
++        out[2] = s.z();
++    }
++
++    /** The seat's facing as a direction in her frame (x, z). */
++    public static void ahead(Seat s, double[] out) {
++        double f = Math.toRadians(s.facing());
++        out[0] = Math.sin(f);
++        out[1] = -Math.cos(f);
++    }
++
++    /**
++     * Where one stands up from seat {@code s} (her frame): her walking graph's floor nearest the place in front of it (DeckNav), else on the
++     * seat itself.
++     */
++    public static void stand(ShipType t, Seat s, double[] out) {
++        double[] d = new double[2];
++        ahead(s, d);
++        double fx = s.x() + d[0] * STAND_OUT;
++        double fz = s.z() + d[1] * STAND_OUT;
++        DeckNav nav = DeckNav.of(t);
++        int node = nav == null ? -1 : nav.nearest(fx, s.y() - 0.6, fz, STAND_REACH);
++        if (node >= 0) {
++            out[0] = nav.nx[node];
++            out[1] = nav.ny[node] + 0.001;
++            out[2] = nav.nz[node];
++            return;
++        }
++        out[0] = s.x();
++        out[1] = s.y() + 0.01;
++        out[2] = s.z();
++    }
++
++    /** A look of {@code yaw} kept within {@link #LOOK} degrees of {@code seatYaw} (Minecraft's degrees). */
++    public static float clamp(float yaw, float seatYaw) {
++        float d = wrap(yaw - seatYaw);
++        float c = Math.max(-LOOK, Math.min(LOOK, d));
++        return yaw + (c - d);
++    }
++
++    /** Degrees into [-180, 180). */
++    public static float wrap(float a) {
++        float w = a % 360.0F;
++        if (w >= 180.0F) {
++            w -= 360.0F;
++        }
++        if (w < -180.0F) {
++            w += 360.0F;
++        }
++        return w;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipType.java b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+index 6aa4cb3..410275a 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipType.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+@@ -147,6 +147,15 @@ public final class ShipType {
+      */
+     public final Map<String, double[]> pivots = new LinkedHashMap<>();
+     private java.util.List<Point> beds;
++    private java.util.List<Seats.Seat> seats;
++
++    /** 5.1.8: her seats (fleet/Seats: her own and her furniture's, the free ones), in a fixed order: her stations after her guns. */
++    public synchronized java.util.List<Seats.Seat> seats() {
++        if (this.seats == null) {
++            this.seats = java.util.List.copyOf(Seats.of(this));
++        }
++        return this.seats;
++    }
+ 
+     /** 5.0.1: her beds (points of kind "bed"), in her definitions' order (a bed's number is its place here). */
+     public synchronized java.util.List<Point> beds() {
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+index f2465e2..0eecbb3 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+@@ -500,6 +500,11 @@ public final class ShipTypes {
+                 ShipType.Point bed = Dockyard.bed(socket, piece);
+                 points.put(bed.name(), bed);
+             }
++            if (Dockyard.SEAT.equals(piece.behavior())) {
++                for (ShipType.Point seat : Seats.points(socket, piece)) { // 5.1.8: a chair's, a stool's, a bench's two
++                    points.put(seat.name(), seat);
++                }
++            }
+         }
+         List<ShipType.Gun> guns = new ArrayList<>();
+         for (ShipType.Gun g : bare.allGuns) {
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CFleet.java b/src/main/java/com/hexhaki/piece/network/S2CFleet.java
+index a4355b2..0532eb2 100644
+--- a/src/main/java/com/hexhaki/piece/network/S2CFleet.java
++++ b/src/main/java/com/hexhaki/piece/network/S2CFleet.java
+@@ -26,7 +26,7 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
+         b.writeByte(s.sails());
+         b.writeBoolean(s.anchored());
+         b.writeFloat(s.rudder());
+-        b.writeByte(s.stations().length);
++        b.writeShort(s.stations().length); // 5.1.8: her seats too (a flagship's can pass 64)
+         for (int r : s.stations()) {
+             b.writeInt(r);
+         }
+@@ -67,7 +67,10 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
+         byte sails = b.readByte();
+         boolean anchored = b.readBoolean();
+         float rudder = b.readFloat();
+-        int[] stations = new int[Math.max(0, Math.min(64, b.readByte()))];
++        int[] stations = new int[b.readShort() & 0xFFFF];
++        if (stations.length > 1024) {
++            throw new IllegalArgumentException("A ship's state with " + stations.length + " stations");
++        }
+         for (int i = 0; i < stations.length; i++) {
+             stations[i] = b.readInt();
+         }

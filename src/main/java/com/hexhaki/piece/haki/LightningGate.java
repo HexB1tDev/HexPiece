@@ -11,7 +11,8 @@ package com.hexhaki.piece.haki;
  * says whether it still plays: no lengths kept here). While one plays, every Haki sound of its rank or below is not played at all, never
  * laid over it; a greater one (the owner's Conqueror's over a thunder or a zap) takes its place: the one playing is stopped and the new
  * one plays, so the release's boom is never lost under a crackle and two never sound together. The clash's struggle (its loop) waits
- * for the clash's opening to finish before it starts (client/haki/ClashStormSound).
+ * for the clash's opening to finish before it starts (client/haki/ClashStormSound). 5.1.8: the clash's opening is the owner's own
+ * recording ({@link #OPENING}, above all); its first collision and its struggle wait for it.
  */
 public final class LightningGate {
     public static final int NONE = 0;
@@ -23,6 +24,11 @@ public final class LightningGate {
     public static final int BED = 3;
     /** The owner's Conqueror's (the release, the full release, every path's explosion), the clash's opening, Thunder Bagua. */
     public static final int CONQUEROR = 4;
+    /**
+     * 5.1.8: the clash's opening, the owner's own recording the moment the wills collide: above all (what plays is stopped for it, and
+     * nothing starts until it has finished: if the clash ends first, it is the last sound of it).
+     */
+    public static final int OPENING = 5;
 
     /** What becomes of a Haki sound about to start. */
     public enum Verdict {
@@ -46,6 +52,7 @@ public final class LightningGate {
             case "armament_ambient_zap" -> ZAP;
             case "last_stand_lightning" -> THUNDER;
             case "piece.conqueror.clash_wind" -> BED;
+            case "piece.conqueror.clash_open" -> OPENING;
             case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.explosion", "piece.conqueror.explosion_good",
                  "piece.conqueror.explosion_evil", "piece.conqueror.clash_impact", "piece.mace.thunder_bagua" -> CONQUEROR;
             default -> NONE;

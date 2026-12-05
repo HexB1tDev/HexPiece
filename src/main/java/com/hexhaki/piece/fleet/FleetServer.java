@@ -230,6 +230,10 @@ public final class FleetServer {
             repair(p, Decks.ship(p.m_9236_(), m.ship()));
             return;
         }
+        if (m.action() == C2SFleet.LOAD) {
+            load(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
+            return;
+        }
         if (!(p.m_20202_() instanceof FleetShip ship)) {
             return;
         }
@@ -239,6 +243,82 @@ public final class FleetServer {
         } else if (m.action() == C2SFleet.ANCHOR && station == 0) {
             ship.toggleAnchor();
             p.m_5661_(ship.status(), true);
+        }
+    }
+
+    /**
+     * 5.1.8: a cannonball from {@code p}'s hands (the main hand's first) into her gun at station {@code station}: its gunner at it, or anyone
+     * not at a station within reach of it, she afloat; one ball a click, not past the gun's barrels (fleet/Gunnery), spent unless in
+     * creative.
+     */
+    static void load(ServerPlayer p, FleetShip ship, int station) {
+        if (ship == null || !ship.solid() || station < 1 || station >= ship.stations()) {
+            return;
+        }
+        if (p.m_20202_() == ship ? ship.stationOf(p) != station : p.m_20159_()) {
+            return; // at a station of hers: only its own gun; riding anything else: none
+        }
+        if (p.m_20202_() != ship) {
+            ShipType.Point point = ship.stationPoint(station);
+            if (point == null) {
+                return;
+            }
+            double[] w = new double[3];
+            ship.frame.toWorld(point.x(), point.y(), point.z(), w);
+            double dx = w[0] - p.m_20185_();
+            double dy = w[1] - p.m_20186_();
+            double dz = w[2] - p.m_20189_();
+            if (dx * dx + dy * dy + dz * dz > STATION_REACH * STATION_REACH) {
+                return;
+            }
+        }
+        DeckState st = Decks.state(p);
+        long now = p.m_9236_().m_46467_();
+        if (now - st.loadAt < Gunnery.LOAD_TICKS) {
+            return;
+        }
+        int g = station - 1;
+        int capacity = Gunnery.capacity(ship.type.guns.get(g));
+        ItemStack held = cannonballs(p);
+        if (held == null) {
+            p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.EMPTY_HANDS), true);
+            return;
+        }
+        st.loadAt = now;
+        if (ship.gunLoad[g] >= capacity) {
+            p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.full(capacity)), true);
+            return;
+        }
+        ship.gunLoad[g]++;
+        if (!p.m_150110_().f_35937_) {
+            held.m_41774_(1);
+        }
+        ShipType.Point at = ship.stationPoint(station);
+        double[] w = new double[3];
+        ship.frame.toWorld(at.x(), at.y() + 1.0, at.z(), w);
+        FleetSounds.at(p.m_9236_(), w[0], w[1], w[2], FleetSounds.LOAD, 1.0F, 0.9F + p.m_9236_().m_213780_().m_188501_() * 0.2F);
+        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.loaded(ship.gunLoad[g], capacity)), true);
+    }
+
+    /** 5.1.8: the cannonballs in {@code p}'s hands (the main hand's, else the off hand's), or null. */
+    static ItemStack cannonballs(Player p) {
+        net.minecraft.world.item.Item ball = com.hexhaki.piece.PieceItems.CANNONBALL.get();
+        if (p.m_21205_().m_41720_() == ball) {
+            return p.m_21205_();
+        }
+        return p.m_21206_().m_41720_() == ball ? p.m_21206_() : null;
+    }
+
+    /** 5.1.8: {@code n} cannonballs into {@code p}'s inventory (what does not fit at their feet). */
+    public static void giveCannonballs(Player p, int n) {
+        net.minecraft.world.item.Item ball = com.hexhaki.piece.PieceItems.CANNONBALL.get();
+        while (n > 0) {
+            int k = Math.min(n, 64);
+            ItemStack stack = new ItemStack(ball, k);
+            if (!p.m_150109_().m_36054_(stack)) {
+                p.m_36176_(stack, false);
+            }
+            n -= k;
         }
     }
 

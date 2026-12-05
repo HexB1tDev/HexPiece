@@ -380,6 +380,16 @@ public final class ShipTypes {
         }
         // 5.1.4: her sails' heraldic tile and her stern's name plate (build.py finds them from her model's faces)
         t.emblemTile = rect(root.get("emblem_tile"), id + ".emblem_tile");
+        // 5.1.8: every tile her drawn flag fills (build.py look_tiles), else her heraldic tile alone
+        List<int[]> flagTiles = new ArrayList<>();
+        if (root.get("flag_tiles") instanceof List<?> tiles) {
+            for (Object o : tiles) {
+                flagTiles.add(rect(o, id + ".flag_tiles"));
+            }
+        } else if (t.emblemTile != null) {
+            flagTiles.add(t.emblemTile);
+        }
+        t.flagTiles = List.copyOf(flagTiles);
         t.namePlate = rect(root.get("name_plate"), id + ".name_plate");
         // 5.1.3: her liveries (the first her standard atlas, "alternate" the pack's second one) and her sail cloth tiles
         if (root.get("liveries") instanceof List<?> liveries && !liveries.isEmpty()) {
@@ -526,6 +536,7 @@ public final class ShipTypes {
         t.fittingCubes.putAll(bare.fittingCubes);
         t.sailCloth = bare.sailCloth;
         t.emblemTile = bare.emblemTile;
+        t.flagTiles = bare.flagTiles;
         t.namePlate = bare.namePlate;
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);

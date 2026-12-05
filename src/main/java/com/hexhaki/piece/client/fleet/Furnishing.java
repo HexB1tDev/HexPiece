@@ -63,8 +63,8 @@ final class Furnishing implements GeoAnimatable {
             renderer = new GeoObjectRenderer<>(new Model());
         }
         for (Map.Entry<String, String> e : ship.furniture.entrySet()) {
-            Dockyard.Socket at = rooms.socket(e.getKey());
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
+            Dockyard.Socket at = Dockyard.hung(rooms.socket(e.getKey()), piece); // 5.1.8: a wall's piece against its wall
             if (at == null || piece == null) {
                 continue;
             }

@@ -91,6 +91,12 @@ public final class ShipType {
 
     /** 5.1.4: her sails' heraldic tile (x0, y0, x1, y1 in her atlas: her drawn flag goes there in place of the emblem), or null. */
     public int[] emblemTile;
+    /**
+     * 5.1.8 (the owner: "There's still a few banners that are not like our color ... Like the sales"): the tiles of her atlas her drawn
+     * flag fills (x0, y0, x1, y1 each): her heraldic tile, and her plain cloth's where only square sails sample it (the brigs' topsails,
+     * the flagships' other sails); empty without a heraldic tile.
+     */
+    public java.util.List<int[]> flagTiles = java.util.List.of();
     /** 5.1.4: her stern's name plate in her atlas (x0, y0, x1, y1: her name is written there), or null for none. */
     public int[] namePlate;
 

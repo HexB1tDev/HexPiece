@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """5.1.1: the fittings' kit icons (fleet/FittingKitItem), 16 x 16 pixel art drawn here by hand, one row of pixels a string: a deck cannon
-on its carriage, a triple turret's three barrels on their ring, a berth's rolled blanket and pillow, a cargo crate bound in iron.
+on its carriage, a triple turret's three barrels on their ring, a berth's rolled blanket and pillow, a cargo crate bound in iron; 5.1.8 the
+cannonball (three iron balls stacked).
 Written to src/main/resources/assets/hexhaki/textures/item/fleet/<kind>.png (in the item atlas).
 
 Usage: python3 tools/kit_icons.py [--preview OUT.png]
@@ -95,6 +96,31 @@ ICONS = {
         "................",
     ],
 }
+
+
+# 5.1.8: the cannonball (fleet/CannonballItem): three iron balls stacked, lit from the upper left; the top ball behind the two below
+BALL = [
+    "..kkk..",
+    ".kdmdk.",
+    "kdmwmdk",
+    "kdlmddk",
+    "kddddkk",
+    ".kdkkk.",
+    "..kkk..",
+]
+
+
+def stack(balls):
+    grid = [["."] * 16 for _ in range(16)]
+    for x0, y0 in balls:
+        for y, row in enumerate(BALL):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    grid[y0 + y][x0 + x] = ch
+    return ["".join(r) for r in grid]
+
+
+ICONS["cannonball"] = stack([(4, 3), (1, 8), (8, 8)])
 
 
 def image(rows):

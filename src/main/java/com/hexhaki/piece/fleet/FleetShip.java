@@ -108,6 +108,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public float[] gunYaw;
     public float[] gunPitch;
     public int[] gunReload;
+    /** 5.1.8: the cannonballs loaded in each gun (fleet/Gunnery: one a barrel), saved with her by the gun's socket (the server's). */
+    public int[] gunLoad;
     /** The server: guns fired this tick (told with her state). */
     public final List<Integer> shots = new ArrayList<>();
     /** The server: everyone she carries (not players: they say so themselves), kept from her tick for her state. */
@@ -172,6 +174,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         float[] yaw = new float[guns];
         float[] pitch = new float[guns];
         int[] reload = new int[guns];
+        int[] load = new int[guns];
         double[] fired = new double[guns];
         float[] yawO = new float[guns];
         float[] pitchO = new float[guns];
@@ -186,6 +189,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                     yaw[g] = this.gunYaw[o];
                     pitch[g] = this.gunPitch[o];
                     reload[g] = this.gunReload[o];
+                    load[g] = this.gunLoad[o];
                     fired[g] = this.gunFiredAt[o];
                     yawO[g] = this.gunYawO[o];
                     pitchO[g] = this.gunPitchO[o];
@@ -196,6 +200,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.gunYaw = yaw;
         this.gunPitch = pitch;
         this.gunReload = reload;
+        this.gunLoad = load;
         this.gunFiredAt = fired;
         this.gunYawO = yawO;
         this.gunPitchO = pitchO;
@@ -413,8 +418,35 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                     }
                 }
                 this.recovered.clear();
-                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("Her old berths and chests that found no place in her new rooms are in your hands"), false);
+                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("Her furniture that found no place in her rooms is in your hands"), false);
             }
+        }
+    }
+
+    /**
+     * 5.1.8: each piece of her written furniture that did not keep its place (its place no longer takes it) set in a free place of hers
+     * that does (her lowest rooms first), else kept for her owner ({@link #recovered}): never lost.
+     */
+    void rehome(java.util.Map<String, String> written) {
+        Dockyard.Rooms rooms = this.rooms();
+        boolean moved = false;
+        for (java.util.Map.Entry<String, String> e : written.entrySet()) {
+            if (e.getValue().equals(this.furniture.get(e.getKey())) || Dockyard.piece(e.getValue()) == null) {
+                continue;
+            }
+            Dockyard.Socket at = rooms == null ? null : Dockyard.free(rooms, this.furniture, e.getValue());
+            if (at != null) {
+                this.furniture.put(at.socket(), e.getValue());
+                moved = true;
+                continue;
+            }
+            net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(e.getValue());
+            if (item != null) {
+                this.recovered.add(new net.minecraft.world.item.ItemStack(item, 1));
+            }
+        }
+        if (moved) {
+            this.refit();
         }
     }
 
@@ -799,11 +831,23 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         move.m_20372_(passenger, w[0], w[1], w[2]);
     }
 
+    /**
+     * 5.1.8 (the owner: "whenever you leave a cannon, you're teleported back to the main helm of the ship ... It should put you back just
+     * where you left ... behind the cannon"): the station each rider last let go of. Minecraft takes a rider off (removePassenger, which
+     * frees the station) before it asks where to set them down (LivingEntity.stopRiding, then getDismountLocationForPassenger): asked
+     * then, the rider had no station any more and was set at the helm.
+     */
+    private final java.util.Map<Integer, Integer> leftStations = new java.util.HashMap<>();
+
     @Override
     protected void m_20351_(Entity passenger) {
         super.m_20351_(passenger);
         int station = this.stationOf(passenger);
         if (station >= 0) {
+            if (this.leftStations.size() > 64) {
+                this.leftStations.clear(); // (the client never asks: nothing to keep there)
+            }
+            this.leftStations.put(passenger.m_19879_(), station);
             this.stationRider[station] = -1;
             if (passenger instanceof ServerPlayer p) {
                 FleetServer.leftStation(this, p, station);
@@ -824,6 +868,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     @Override
     public Vec3 m_7688_(LivingEntity passenger) {
         int station = this.stationOf(passenger);
+        if (station < 0) {
+            Integer left = this.leftStations.remove(passenger.m_19879_());
+            station = left != null && left < this.stations() ? left : -1;
+        }
         ShipType.Point p = station >= 0 ? this.stationPoint(station) : this.type.points.get("helm_control");
         double[] w = new double[3];
         this.frame.toWorld(p.x(), p.y() + 0.01, p.z(), w);
@@ -1306,15 +1354,50 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 continue;
             }
             if (e instanceof ServerPlayer gunner && (this.age % 10 == 0 || this.gunReload[g] == RELOAD - 1 || this.gunReload[g] == 0)) {
-                gunner.m_5661_(Component.m_237113_((this.gunReload[g] > 0 ? "Reloading..." : "Ready to fire")
-                    + String.format(java.util.Locale.ROOT, "   Hull %d%%", Math.round(100.0F * this.health / this.maxHealth))
-                    + "   [look to aim, attack to fire, Shift leave]"), true);
+                this.tellGunner(gunner, g);
             }
             Vec3 look = e.m_20154_();
             this.frame.vecToLocal(look.f_82479_, look.f_82480_, look.f_82481_, l);
             GunAim.aim(this.type.guns.get(g), l[0], l[1], l[2], aim);
             this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[0] - this.gunYaw[g]));
             this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, (float) aim[1] - this.gunPitch[g]));
+        }
+    }
+
+    /** 5.1.8: the gunner's line over the hotbar (fleet/Gunnery.status): the gun's state and load, her hull, the keys. */
+    public void tellGunner(ServerPlayer gunner, int g) {
+        gunner.m_5661_(Component.m_237113_(Gunnery.status(this.gunReload[g], this.gunLoad[g], Gunnery.capacity(this.type.guns.get(g)),
+            gunner.m_150110_().f_35937_, Math.round(100.0F * this.health / this.maxHealth))), true);
+    }
+
+    /** 5.1.8: her gun at {@code socket} (its Gunnery.key: an outfit socket), or -1. */
+    public int gunAt(String socket) {
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            if (socket.equals(Gunnery.key(this.type.guns.get(g)))) {
+                return g;
+            }
+        }
+        return -1;
+    }
+
+    /** 5.1.8: the balls loaded in the gun at {@code socket} taken out of it (it comes off her): how many. */
+    public int unload(String socket) {
+        int g = this.gunAt(socket);
+        if (g < 0) {
+            return 0;
+        }
+        int n = this.gunLoad[g];
+        this.gunLoad[g] = 0;
+        return n;
+    }
+
+    /** 5.1.8: her guns loaded as {@code from}'s at the same sockets were (a trade up: her guns go across with what is in them). */
+    public void loadsFrom(FleetShip from) {
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            int o = from.gunAt(Gunnery.key(this.type.guns.get(g)));
+            if (o >= 0) {
+                this.gunLoad[g] = Math.min(Gunnery.capacity(this.type.guns.get(g)), from.gunLoad[o]);
+            }
         }
     }
 
@@ -1329,6 +1412,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         ServerLevel level = (ServerLevel) this.m_9236_();
         ShipType.Gun gun = this.type.guns.get(g);
+        // 5.1.8: only what is loaded fires (fleet/Gunnery), the middle barrel first; in creative every barrel, nothing spent
+        boolean creative = gunner.m_150110_().f_35937_;
+        int firing = Gunnery.firing(this.gunLoad[g], gun.muzzles().size(), creative);
+        if (firing == 0) {
+            ShipType.Point at = this.stationPoint(g + 1);
+            double[] c = new double[3];
+            this.frame.toWorld(at.x(), at.y() + 1.0, at.z(), c);
+            FleetSounds.at(level, c[0], c[1], c[2], FleetSounds.DRY, 1.0F, 1.0F);
+            gunner.m_5661_(Component.m_237113_(Gunnery.NOT_LOADED), true);
+            this.gunReload[g] = Gunnery.LOAD_TICKS * 2; // one click, not a rattle while the attack key is held
+            return;
+        }
         double alpha = Math.toRadians(this.gunYaw[g]);
         double beta = Math.toRadians(this.gunPitch[g]);
         double[] pos = new double[3];
@@ -1338,7 +1433,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] s = new double[3];
         Frame ahead = new Frame();
         this.motion.advance(this.frame, ahead);
-        for (String muzzle : gun.muzzles()) {
+        double[][] places = new double[gun.muzzles().size()][];
+        for (int i = 0; i < places.length; i++) {
+            GunAim.muzzle(this.type, gun, gun.muzzles().get(i), alpha, beta, 0.0, pos, dir);
+            places[i] = pos.clone();
+        }
+        int[] order = Gunnery.order(places);
+        for (int k = 0; k < firing; k++) {
+            String muzzle = gun.muzzles().get(order[k]);
             GunAim.muzzle(this.type, gun, muzzle, alpha, beta, 0.0, pos, dir);
             this.frame.toWorld(pos[0], pos[1], pos[2], w);
             this.frame.vecToWorld(dir[0], dir[1], dir[2], d);
@@ -1351,6 +1453,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             com.hexhaki.piece.server.ConquerorAura.mixed(gunner, new Vec3(w[0], w[1], w[2]), 1.4, 5, -0.5);
         }
         this.gunReload[g] = RELOAD;
+        this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, creative);
         this.shots.add(g);
     }
 
@@ -1533,6 +1636,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             brews.m_128365_(e.getKey(), e.getValue().save());
         }
         tag.m_128365_("fleet_stills", brews);
+        // 5.1.8: what is loaded in her guns, by the gun's socket
+        CompoundTag loads = new CompoundTag();
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            if (this.gunLoad[g] > 0) {
+                loads.m_128405_(Gunnery.key(this.type.guns.get(g)), this.gunLoad[g]);
+            }
+        }
+        tag.m_128365_("fleet_gun_loads", loads);
         if (!this.recovered.isEmpty()) {
             net.minecraft.world.SimpleContainer kept = new net.minecraft.world.SimpleContainer(this.recovered.size());
             for (int i = 0; i < this.recovered.size(); i++) {
@@ -1576,6 +1687,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         CompoundTag outfit = tag.m_128469_("fleet_outfit");
         if (tag.m_128441_("fleet_outfit")) {
             this.outfit(outfit);
+            // 5.1.8: a piece set where its place no longer takes it (a wall's frame, clock or life ring stood on a floor before 5.1.8: the
+            // owner, "furniture not attaching to walls") hung on a free wall place of hers that takes it, else kept for her owner
+            if (outfit.m_128441_("furniture_v")) {
+                this.rehome(furnitureOf(outfit.m_128461_("furniture")));
+            }
         }
         this.chests.clear();
         CompoundTag boxes = tag.m_128469_("fleet_chests");
@@ -1617,6 +1733,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         // 5.1.5: a ship from before the cabin collection: her old berths and cargo chests set in her rooms as beds and sea chests
         if (tag.m_128441_("fleet_outfit") && !outfit.m_128441_("furniture_v")) {
             this.migrate(outfit.m_128461_("installed").split(","), boxes);
+        }
+        CompoundTag loads = tag.m_128469_("fleet_gun_loads");
+        for (int g = 0; g < this.type.guns.size(); g++) {
+            ShipType.Gun gun = this.type.guns.get(g);
+            this.gunLoad[g] = Math.max(0, Math.min(Gunnery.capacity(gun), loads.m_128451_(Gunnery.key(gun))));
         }
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);

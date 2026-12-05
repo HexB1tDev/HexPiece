@@ -434,6 +434,7 @@ m_280168_ ()Leij;
 m_280262_ ()V
 m_280411_ (Lacq;IIIIFFIIII)V
 m_280509_ (IIIII)V
+m_280568_ (Ldcb;)V
 m_280588_ (IIII)V
 m_280618_ ()V
 m_284548_ ()Laif;
@@ -579,6 +580,7 @@ m_5478_ (Lfiv;)Lacq;
 m_5534_ (CI)Z
 m_5616_ (F)V
 m_5624_ (Lbfj;D)Z
+m_5625_ (F)V
 m_5634_ (F)V
 m_5654_ ()Luo;
 m_5661_ (Lsw;Z)V
@@ -733,6 +735,7 @@ m_7306_ (Lbfj;)Z
 m_7310_ (Lbfj;)Z
 m_7328_ ()J
 m_7344_ ()Lamg;
+m_7355_ (Lgu;Ldcb;)V
 m_7366_ (Lcdj$a;)I
 m_7373_ (Lcfz;Lcmm;Ljava/util/List;Lchq;)V
 m_7378_ (Lqr;)V

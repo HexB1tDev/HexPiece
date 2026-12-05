@@ -9,7 +9,8 @@ bigger version of one, and what happens automatically.
 |---|---|
 | Get a ship | Each ship has a deed in the creative tab **HexPiece Fleet** ("Vermilion Wyrm", "G-8 Breakwater"). Look at open water and use the deed to launch her. If there isn't room she's refused. |
 | Steer | Use the ship's wheel to take the helm. **W/S** set and take in sail (backed, furled, then 3 steps of sail), **A/D** turn the rudder, **Space** drops or raises the anchor. She speeds up and slows down gradually and turns faster the faster she goes. At anchor she stops hard. |
-| Fire | Use a gun to man it. Look to aim (within each gun's own limits), attack to fire. Shots fall with gravity and burst on blocks, creatures and other ships. |
+| Fire | Use a gun to man it. Look to aim (within each gun's own limits), attack to fire. Shots fall with gravity and burst on blocks, creatures and other ships. Leaving a gun sets you down behind it. |
+| Load (5.1.8) | Craft **cannonballs** (1 iron ingot + 1 gunpowder = 4) and right-click a gun with them, one ball a click (manned or not): a deck cannon holds 1, a triple turret 3. A gun fires only what's loaded (an empty one clicks); in creative guns fire unloaded. Loaded balls stay in her guns, go across on a trade-up and come back when a gun is taken off. |
 | Walk | Walk anywhere on and in her while she sails and turns: decks, stairs, cabins, the hold (it stays dry). Her rail stops you; jump to get over it. |
 | Sleep | Use a bed (the captain's berth or one of 8 crew bunks), like a normal bed: at night or in a thunderstorm, no monsters near. It doesn't set your spawn. |
 | Repair | Aboard, sneak and use wooden planks: 10 hull per plank. |
@@ -138,6 +139,13 @@ Built from your HexPiece_Modular_Fleet2 pack:
   swatches her model uses: `paint_groups` in her definition; her sails' tiles last) any colour, keeping each pixel's light and dark;
   the Flag tab draws a 32 x 16 flag over the ensign (atlas pixels (0,192)-(96,240)); the Hull tab renames her. All saved per ship.
   A new swatch in your atlas is found by itself if her bones use it on enough faces (24 or more).
+- **Furniture, Craft & place (5.1.8):** the hammer's Furniture tab lists every piece of the cabin collection with what it's made of
+  (its recipe's materials). **Craft & place** makes it from your inventory and sets it at once in her first free place that takes it
+  (nobody standing there; wall pieces only on wall places, flush against the wall); **Place** sets one you carry. The kinds are the
+  collection's categories. A new piece in the collection is listed by itself.
+- **Her model is mended at build time (5.1.8):** tools/ship_fixes.py pulls apart faces that would flicker, seats floating parts, puts
+  floating stair treads on stringers and wall boards on posts, and the build fails if anything is left. A part of your model that
+  floated and holds a fitting option is hidden (tell me where it should stand instead).
 
 ## 8. What happens automatically for a new ship
 

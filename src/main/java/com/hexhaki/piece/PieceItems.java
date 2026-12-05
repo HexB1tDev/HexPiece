@@ -45,6 +45,9 @@ public final class PieceItems {
     /** 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem): her fittings, hull, rig and look, from a menu. */
     public static final RegistryObject<Item> SHIPWRIGHT_HAMMER = ITEMS.register("shipwright_hammer",
         com.hexhaki.piece.fleet.ShipwrightHammerItem::new);
+    /** 5.1.8: a ship's gun's ammunition (fleet/CannonballItem): loaded by right-clicking the gun with it. */
+    public static final RegistryObject<Item> CANNONBALL = ITEMS.register(com.hexhaki.piece.fleet.CannonballItem.ID,
+        com.hexhaki.piece.fleet.CannonballItem::new);
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -143,6 +146,7 @@ public final class PieceItems {
                 output.m_246342_(new ItemStack(deed.get(), 1));
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
+            output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
             for (Map.Entry<String, RegistryObject<Item>> kit : KIT_ITEMS.entrySet()) {
                 if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit.getKey())) {
                     output.m_246342_(new ItemStack(kit.getValue().get(), 1));

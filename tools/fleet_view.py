@@ -33,7 +33,10 @@ VIEWS = {
 
 
 def jar():
-    """5.0.4: the built jar (its merged geos hold every fitting as a bone: tools/fleet_merge.py), the newest; None before a build."""
+    """5.0.4: the built jar (its merged geos hold every fitting as a bone: tools/fleet_merge.py), the newest; None before a build.
+    5.1.8: HEXPIECE_JAR names another (an older build, to set before and after side by side)."""
+    if os.environ.get("HEXPIECE_JAR"):
+        return os.environ["HEXPIECE_JAR"]
     build = os.path.join(ROOT, "build")
     jars = [os.path.join(build, n) for n in os.listdir(build) if n.startswith("hexpiece-") and n.endswith(".jar")] if os.path.isdir(build) else []
     return max(jars, key=os.path.getmtime) if jars else None

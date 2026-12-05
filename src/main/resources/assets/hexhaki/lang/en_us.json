@@ -315,5 +315,9 @@
   "item.hexhaki.berth_kit": "Berth Kit",
   "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit",
   "subtitles.hexhaki.piece.fleet.fill_bottle": "Bottle fills at the washstand",
-  "subtitles.hexhaki.piece.fleet.fill_bucket": "Bucket fills at the washstand"
+  "subtitles.hexhaki.piece.fleet.fill_bucket": "Bucket fills at the washstand",
+  "subtitles.hexhaki.piece.fleet.load": "Cannonball loaded",
+  "subtitles.hexhaki.piece.fleet.dry": "Unloaded gun clicks",
+  "item.hexhaki.fleet_cannonball": "Cannonball",
+  "subtitles.hexhaki.piece.conqueror.clash_open": "Conqueror's Haki wills collide"
 }
