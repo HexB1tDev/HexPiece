@@ -251,6 +251,7 @@ m_150109_ ()Lbyn;
 m_150110_ ()Lbyl;
 m_151558_ ()I
 m_155947_ ()Z
+m_166384_ ()V
 m_166779_ (Leio$b;Leio;)V
 m_167685_ ()Ldxg;
 m_167973_ ()Lfea;
@@ -413,7 +414,9 @@ m_274561_ (DDD)Lgu;
 m_276093_ (Lacp;)Z
 m_280024_ (IIIIII)V
 m_280056_ (Leov;Ljava/lang/String;IIIZ)I
+m_280091_ ()Lfjx$a;
 m_280168_ ()Leij;
+m_280262_ ()V
 m_280411_ (Lacq;IIIIFFIIII)V
 m_280509_ (IIIII)V
 m_280588_ (IIII)V
@@ -816,6 +819,7 @@ m_83941_ (IIZ)V
 m_83947_ (Z)V
 m_83975_ ()I
 m_84895_ (I)Lehe$a;
+m_84931_ ()V
 m_84982_ ()I
 m_84985_ (II)I
 m_84988_ (III)V

@@ -1,0 +1,33 @@
+package com.hexhaki.piece.network;
+
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkEvent;
+
+/**
+ * 5.1.2: the shipwright's counter's word (client/fleet/CounterScreen -> server/ShipwrightServer): {@code action} (fleet/Shipyard: BUY a
+ * starter, the HAMMER, COMMISSION her next hull, REFIT her at the dock; and a refresh, -1) at the counter of shipwright {@code npc};
+ * {@code a} the starter's index in the server's own list (BUY) or the ship's id (COMMISSION, REFIT). Nothing here is trusted: no price,
+ * no place and no owner; the server finds them all again.
+ */
+public record C2SShipwright(int npc, int action, int a) {
+    public static void encode(C2SShipwright m, FriendlyByteBuf buf) {
+        buf.writeInt(m.npc);
+        buf.writeByte(m.action);
+        buf.writeInt(m.a);
+    }
+
+    public static C2SShipwright decode(FriendlyByteBuf buf) {
+        return new C2SShipwright(buf.readInt(), buf.readByte(), buf.readInt());
+    }
+
+    public static void handle(C2SShipwright message, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        ServerPlayer sender = context.getSender();
+        if (sender != null) {
+            context.enqueueWork(() -> com.hexhaki.piece.server.ShipwrightServer.act(sender, message.npc(), message.action(), message.a()));
+        }
+        context.setPacketHandled(true);
+    }
+}

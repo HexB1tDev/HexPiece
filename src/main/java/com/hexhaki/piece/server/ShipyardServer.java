@@ -113,8 +113,8 @@ public final class ShipyardServer {
         if (ship.sinkTicks > 0 || ship.wreck) {
             return "She is past mending";
         }
-        if (Decks.aboard(player) != ship && distance(player, ship) > Shipwright.REACH) {
-            return "Get closer to her";
+        if (Decks.aboard(player) != ship && distance(player, ship) > Shipwright.REACH && !ShipwrightServer.atDock(player, ship)) {
+            return "Get closer to her"; // 5.1.2: or stand by the shipwright of the dock she lies at
         }
         return null;
     }
@@ -254,11 +254,7 @@ public final class ShipyardServer {
      * set on her new deck at her helm; the old hull is gone. Refused without room for the bigger hull there (paid nothing).
      */
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
-        boolean manned = false;
-        for (int r : ship.stationRider) {
-            manned |= r >= 0;
-        }
-        String why = Shipwright.upgradeBlocked(ship.type, ship.sinkTicks > 0, manned);
+        String why = ShipwrightServer.commissionBlocked(player, ship); // 5.1.2: her line, her state, one's standing
         if (why != null) {
             tell(player, why);
             return;
@@ -275,7 +271,7 @@ public final class ShipyardServer {
             tell(player, "Not enough open water here for the " + next.name);
             return;
         }
-        if (!pay(player, Shipwright.upgrade(next))) {
+        if (!pay(player, com.hexhaki.piece.fleet.Shipyard.commission(ship.type.bare, next, ship.health / Math.max(1.0F, ship.maxHealth)))) {
             return;
         }
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();

@@ -61,6 +61,11 @@ public final class ShipyardScreen extends Screen {
         mc.m_91152_(new ShipyardScreen(ship.m_19879_()));
     }
 
+    /** 5.1.2: her menu opened by the shipwright's counter for her at the dock (the server checks the dock again on every action). */
+    public static void open(int shipId) {
+        Minecraft.m_91087_().m_91152_(new ShipyardScreen(shipId));
+    }
+
     private CreationView.Layout layout() {
         return CreationView.Layout.of(this.f_96543_, this.f_96544_);
     }

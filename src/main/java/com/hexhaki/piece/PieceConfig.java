@@ -32,6 +32,12 @@ public final class PieceConfig {
     public static final Supplier<Boolean> TERRAIN;
     /** 2.2.5: the Conqueror's full-power release tears self-repairing fissures in the ground. */
     public static final Supplier<Boolean> FISSURES;
+    /**
+     * 5.1.2: the standing (0 to 5: a pirate's bounty band, a marine's honor band) the shipwright asks before commissioning a second-tier
+     * hull (a brig) and a third-tier one (a flagship); fleet/Shipyard.
+     */
+    public static final Supplier<Double> SHIPYARD_BRIG;
+    public static final Supplier<Double> SHIPYARD_FLAGSHIP;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -71,6 +77,12 @@ public final class PieceConfig {
         FISSURES = b.comment("Whether the Conqueror's full-charge release tears fissures in the ground where its lightning strikes (they"
             + " grow back on their own 15 to 25 seconds later; nothing is dropped, nothing with a block entity is touched).")
             .define("fullChargeFissures", true);
+        b.pop();
+        b.push("shipyard");
+        SHIPYARD_BRIG = b.comment("The standing (0 to 5: 1 is a Dangerous pirate's 20,000,000 bounty or a Lieutenant's honor) a brig asks.")
+            .defineInRange("brigStanding", com.hexhaki.piece.fleet.Shipyard.BRIG_STANDING, 0, 5);
+        SHIPYARD_FLAGSHIP = b.comment("The standing a flagship asks (2 is a Super-Nova's 100,000,000 bounty or a Captain's honor).")
+            .defineInRange("flagshipStanding", com.hexhaki.piece.fleet.Shipyard.FLAGSHIP_STANDING, 0, 5);
         b.pop();
         SPEC = b.build();
     }

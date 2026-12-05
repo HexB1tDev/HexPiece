@@ -171,6 +171,24 @@ public final class ShipTypes {
             if (bone.get("parent") instanceof String parent) {
                 t.parents.put(name, parent);
             }
+            // 5.1.2: her model's own extent (its cubes, her frame, blocks; a fitting's bones left out: they show when fitted)
+            if (!name.startsWith("outfit") && bone.get("cubes") instanceof List<?> cubes) {
+                for (Object c : cubes) {
+                    Map<String, Object> cube = obj(c, name + " cube");
+                    if (cube.get("origin") == null || cube.get("size") == null) {
+                        continue;
+                    }
+                    double[] o = vec(cube.get("origin"), name);
+                    double[] size = vec(cube.get("size"), name);
+                    double[] box = t.modelBox;
+                    box[0] = Math.min(box[0], -(o[0] + size[0]) / 16.0);
+                    box[1] = Math.min(box[1], o[1] / 16.0);
+                    box[2] = Math.min(box[2], o[2] / 16.0);
+                    box[3] = Math.max(box[3], -o[0] / 16.0);
+                    box[4] = Math.max(box[4], (o[1] + size[1]) / 16.0);
+                    box[5] = Math.max(box[5], (o[2] + size[2]) / 16.0);
+                }
+            }
         }
         for (ShipType.Gun g : t.allGuns) {
             if (!t.pivots.containsKey(g.yawBone()) || !t.pivots.containsKey(g.pitchBone()) || !t.pivots.containsKey(g.recoilBone())) {
@@ -280,6 +298,8 @@ public final class ShipTypes {
         t.upgradeTo = root.get("upgrade_to") instanceof String s && !s.isEmpty() ? s : null;
         t.price = root.get("price") instanceof Double price && price >= 0 ? price.intValue() : 0;
         t.baseStorage = root.get("base_storage_slots") instanceof Double b && b >= 0 ? b.intValue() : 0;
+        t.hullLength = root.get("hull_length") instanceof Double l && l > 0 && l < 1000 ? l : 0.0;
+        t.beam = root.get("beam_blocks") instanceof Double b && b > 0 && b < 1000 ? b : 0.0;
         // 5.0.4: her outfit slots (their own solids: solid only when installed), her bones for each (build.py's merge), rigs, fittings
         Map<String, Object> outfitBones = root.get("outfit_bones") instanceof Map<?, ?> ob ? obj(ob, id + ".outfit_bones") : Map.of();
         if (root.get("outfit_slots") instanceof List<?> slots) {
@@ -410,6 +430,9 @@ public final class ShipTypes {
         t.upgradeTo = bare.upgradeTo;
         t.price = bare.price;
         t.baseStorage = bare.baseStorage;
+        t.hullLength = bare.hullLength;
+        t.beam = bare.beam;
+        System.arraycopy(bare.modelBox, 0, t.modelBox, 0, 6);
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);
         t.optionBones.putAll(bare.optionBones);

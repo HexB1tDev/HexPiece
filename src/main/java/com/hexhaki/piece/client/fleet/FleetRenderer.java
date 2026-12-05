@@ -60,6 +60,18 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85849_();
     }
 
+    /**
+     * 5.1.2: her model drawn for a menu (the shipwright's counter's stage, client/fleet/CounterScreen): in her own frame, about her own
+     * origin, as {@code pose} turns and scales her; no water mask (there is no sea in a menu).
+     */
+    public void menu(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
+        ship.renderPartial = 1.0F;
+        pose.m_85836_();
+        pose.m_85837_(-0.5, -0.51, -0.5);
+        this.geo.render(pose, ship, buffers, null, null, light);
+        pose.m_85849_();
+    }
+
     /** The water mask: her waterline's inside, both faces, just above and just below the surface. */
     void mask(ShipType type, PoseStack pose, MultiBufferSource buffers) {
         if (this.mask == null) {

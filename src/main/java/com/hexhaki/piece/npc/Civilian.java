@@ -98,6 +98,11 @@ public class Civilian extends PathfinderMob {
         return this.m_20148_().hashCode();
     }
 
+    /** 5.1.2: its name and trade as its name tag has them ("Tomas the Shipwright"). */
+    public String title() {
+        return SeaNames.given(this.seed(), this.female()) + " the " + this.trade().title;
+    }
+
     public void setup(int look) {
         this.f_19804_.m_135381_(LOOK, Math.floorMod(look, CivilianRules.LOOKS.length));
         this.m_6593_(Component.m_237113_(SeaNames.given(this.seed(), this.female()) + " the " + this.trade().title));

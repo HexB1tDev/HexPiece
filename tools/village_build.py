@@ -22,6 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "main", "resources", "data", "hexhaki", "structures", "village")
 DATA_VERSION = 3465
 KINDS = ["harbour", "fisher", "pirate_cove", "orange_grove", "market"]
+# 5.1.2: the townsperson's look dressed for the shipwright's trade (npc/CivilianRules.LOOKS: {3, 0}; FleetTests checks it is still 6)
+SHIPWRIGHT_LOOK = 6
 
 # ---------------------------------------------------------------------------------------------------------------- NBT (typed values)
 END, BYTE, SHORT, INT, LONG, FLOAT, DOUBLE, BYTE_ARRAY, STRING, LIST, COMPOUND, INT_ARRAY = range(12)
@@ -159,8 +161,8 @@ class Village:
     def clear(self, x0, y0, z0, x1, y1, z1):
         self.fill(x0, y0, z0, x1, y1, z1, "air")
 
-    def person(self, kind, x, y, z):
-        self.people.append((kind, x, y, z))
+    def person(self, kind, x, y, z, look=None):
+        self.people.append((kind, x, y, z, look))
 
     # ------------------------------------------------------------------ pieces
     def path(self, x0, z0, x1, z1, block="dirt_path"):
@@ -325,6 +327,35 @@ class Village:
         self.set(x0 + 1, 2, z0, "melon")
         self.set(x0 + 1, 2, z0 + 2, "pumpkin")
 
+    def yard(self, x0, z0):
+        """5.1.2: a shipwright's yard, 9 x 7 (x, z): a slipway with a hull's skeleton on it (her keel along x, her ribs up from it,
+        her stem and stern posts), timber stacked, a bench and a barrel, a lamp; the shipwright stands at its front (z0), where the
+        village's path runs."""
+        x1 = x0 + 8
+        z1 = z0 + 6
+        mid = z0 + 3
+        self.fill(x0, 0, z0, x1, 0, z1, "spruce_planks")
+        self.fill(x0, 0, mid, x1, 0, mid, "stripped_spruce_log", axis="x")
+        self.clear(x0, 1, z0, x1, 4, z1)
+        # her keel, her stem (the bow) and stern posts
+        self.fill(x0 + 1, 1, mid, x1 - 1, 1, mid, "stripped_oak_log", axis="x")
+        self.fill(x1, 1, mid, x1, 3, mid, "oak_fence", north=False, south=False, east=False, west=False, waterlogged=False)
+        self.fill(x0, 1, mid, x0, 2, mid, "stripped_oak_log", axis="y")
+        # her ribs: up from the keel and out, a frame every other block
+        for x in (x0 + 2, x0 + 4, x0 + 6):
+            for z in (mid - 1, mid + 1):
+                self.set(x, 1, z, "oak_fence", north=False, south=False, east=False, west=False, waterlogged=False)
+            for z in (mid - 2, mid + 2):
+                self.fill(x, 2, z, x, 3, z, "oak_fence", north=False, south=False, east=False, west=False, waterlogged=False)
+        # timber, the bench, a barrel of nails
+        self.fill(x0 + 1, 1, z1, x0 + 3, 1, z1, "oak_planks")
+        self.fill(x0 + 1, 2, z1, x0 + 2, 2, z1, "oak_planks")
+        self.set(x0 + 5, 1, z1, "crafting_table")
+        self.set(x0 + 6, 1, z1, "barrel", facing="up", open=False)
+        self.set(x0 + 7, 1, z1, "spruce_log", axis="x")
+        self.lamp(x1, z0, "spruce")
+        self.person("civilian", x0 + 4, 1, z0, look=SHIPWRIGHT_LOOK)
+
     def well(self, x0, z0):
         self.fill(x0, 0, z0, x0 + 3, 1, z0 + 3, "cobblestone")
         self.fill(x0 + 1, 0, z0 + 1, x0 + 2, 1, z0 + 2, "water", level=0)
@@ -352,8 +383,8 @@ class Village:
 
 # ---------------------------------------------------------------------------------------------------------------- the five villages
 def harbour():
-    v = Village(29, 29, 101)
-    v.path(0, 13, 28, 15)
+    v = Village(38, 29, 101)
+    v.path(0, 13, 37, 15)
     v.path(13, 0, 15, 28)
     v.well(12, 12)
     v.tavern(1, 1, "oak", "spruce", "south", pirates=1)
@@ -364,12 +395,13 @@ def harbour():
     v.lamp(12, 17, "oak")
     v.lamp(17, 11, "oak")
     v.person("civilian", 16, 1, 14)
+    v.yard(29, 16)  # 5.1.2: the shipwright's yard, out along the harbour road
     return v
 
 
 def fisher():
-    v = Village(25, 23, 202)
-    v.path(0, 10, 24, 12, "gravel")
+    v = Village(34, 23, 202)
+    v.path(0, 10, 33, 12, "gravel")
     v.cottage(1, 1, 7, 7, "spruce", "spruce", "south", people=1)
     v.cottage(10, 1, 7, 7, "spruce", "oak", "south", people=1)
     v.tavern(13, 13, "spruce", "dark_oak", "north", pirates=0)
@@ -381,6 +413,7 @@ def fisher():
         v.set(x, 0, 2, "cobblestone")
         v.fill(x, 1, 2, x, 2, 2, "spruce_fence", north=False, south=False, east=False, west=False, waterlogged=False)
     v.set(20, 2, 2, "spruce_trapdoor", facing="north", half="top", open=False, powered=False, waterlogged=False)
+    v.yard(25, 13)  # 5.1.2: the shipwright's yard at the end of the road
     return v
 
 
@@ -456,9 +489,11 @@ def structure(v):
             palette.append(entry)
         blocks.append({"pos": (LIST, (INT, [x, y, z])), "state": (INT, index[key])})
     entities = []
-    for kind, x, y, z in v.people:
-        nbt = {"id": (STRING, "hexhaki:" + kind), "PersistenceRequired": (BYTE, 1),
-               "ForgeData": (COMPOUND, {"HexPieceStays": (BYTE, 1)})}
+    for kind, x, y, z, look in v.people:
+        forge = {"HexPieceStays": (BYTE, 1)}
+        if look is not None:
+            forge["HexPieceCivilian"] = (COMPOUND, {"Look": (INT, look)})  # 5.1.2: npc/Civilian.restore reads its look here
+        nbt = {"id": (STRING, "hexhaki:" + kind), "PersistenceRequired": (BYTE, 1), "ForgeData": (COMPOUND, forge)}
         entities.append({"pos": (LIST, (DOUBLE, [x + 0.5, float(y), z + 0.5])), "blockPos": (LIST, (INT, [x, y, z])),
                          "nbt": (COMPOUND, nbt)})
     return {
@@ -504,7 +539,7 @@ COLOURS = {
     "lantern": (250, 200, 90), "brewing_stand": (110, 100, 90), "cauldron": (60, 60, 64), "melon": (110, 150, 40), "pumpkin": (200, 120, 30),
     "oak_leaves": (60, 120, 40), "honeycomb_block": (230, 140, 30), "black_wool": (25, 25, 30), "white_wool": (235, 235, 235),
     "red_wool": (160, 40, 40), "yellow_wool": (230, 200, 50), "blue_wool": (50, 60, 160), "lime_wool": (110, 190, 40),
-    "orange_wool": (230, 120, 30), "campfire": (220, 110, 30),
+    "orange_wool": (230, 120, 30), "campfire": (220, 110, 30), "stripped_oak_log": (177, 144, 86), "stripped_spruce_log": (115, 89, 52),
 }
 
 
@@ -545,10 +580,10 @@ def render(v, title):
         d.polygon(top, fill=c)
         d.polygon(left, fill=tuple(int(k * 0.75) for k in c))
         d.polygon(right, fill=tuple(int(k * 0.58) for k in c))
-    for kind, x, y, z in v.people:
+    for kind, x, y, z, look in v.people:
         px = ox + (x - z) * s
         py = oy + (x + z) * s // 2 - y * s
-        col = (40, 40, 40) if kind == "pirate" else (40, 80, 220)
+        col = (40, 40, 40) if kind == "pirate" else (200, 120, 30) if look is not None else (40, 80, 220)
         d.rectangle((px - 3, py - 2 * s, px + 3, py + s // 2), fill=col, outline=(255, 255, 255))
     d.text((8, 8), title, fill=(0, 0, 0))
     return img

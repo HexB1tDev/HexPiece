@@ -89,7 +89,9 @@ public final class SeaTalk {
         US_FUTURE("Where do you see us in a year?"),
         US_JEALOUS("Do you ever get jealous?"),
         US_DANGER("What if I were in danger?"),
-        US_SWEET("Tell me something sweet.");
+        US_SWEET("Tell me something sweet."),
+        // 5.1.2 (the pack's prompt: the shipwright as "the survival entry point to sailing"): a shipwright's counter
+        SHIPYARD("Let's talk ships.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -130,7 +132,9 @@ public final class SeaTalk {
         /** 4.3.2: the page of other things to say. */
         SOCIAL,
         /** 4.7.3: the romance page; talking about the two of them; a kiss; a hug (the NPC comes to them: server/RomanceActs). */
-        ROMANCE, ABOUT_US, KISS, HUG
+        ROMANCE, ABOUT_US, KISS, HUG,
+        /** 5.1.2: the shipwright's counter opens (server/ShipwrightServer). */
+        SHIPYARD
     }
 
     /**
@@ -342,6 +346,9 @@ public final class SeaTalk {
             out.add(Choice.LEAVE);
             return out;
         }
+        if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.SHIPWRIGHT) {
+            out.add(Choice.SHIPYARD); // 5.1.2: first: what one comes to a shipwright for
+        }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
         out.add(Choice.NEWS);
@@ -457,6 +464,8 @@ public final class SeaTalk {
             case MORE -> new Reply(pick(SOCIAL_OPENED, c.seed() + c.regard()), 0, Effect.SOCIAL);
             case BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK -> social(c, choice);
             case LEAVE -> new Reply("", 0, Effect.CLOSE);
+            case SHIPYARD -> c.trade() == Trade.SHIPWRIGHT ? new Reply(pick(SHIPYARD_OPENED, c.seed() + c.regard()), 0, Effect.SHIPYARD)
+                : new Reply("I'm no shipwright.", 0, Effect.NONE);
             default -> new Reply("", 0, Effect.CLOSE);
         };
     }
@@ -1011,6 +1020,9 @@ public final class SeaTalk {
         return found.isEmpty() ? null : SeaLines.fill(pick(found.toArray(new String[0]), roll), c.standing(), c.given());
     }
 
+    /** 5.1.2: a shipwright opening the counter. */
+    static final String[] SHIPYARD_OPENED = {"Looking for a ship? Come, let me show you what's in the yard.",
+        "Every captain starts somewhere. Let's find you a hull.", "Wood, iron and a little gold, and the sea is yours. Have a look."};
     /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
     static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",
         "Ha. Alright, what is it?"};

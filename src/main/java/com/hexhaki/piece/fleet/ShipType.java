@@ -72,6 +72,20 @@ public final class ShipType {
     /** 5.0.4: her shipyard price (the catalog's), her base storage slots, her outfit slots, rigs and fitting choices (slot to choice to bones). */
     public int price;
     public int baseStorage;
+    /** 5.1.2: her hull's length and beam as the definitions give them (blocks; 0: none given, her solids' bounds are used). */
+    public double hullLength;
+    public double beam;
+    /**
+     * 5.1.2: her model's own extent (min x, y, z, max x, y, z; her frame, blocks; her mast tops and bowsprit included, which her solids
+     * may not reach: the shipwright's counter frames her by it). Empty (inverted) until her model is read.
+     */
+    public final double[] modelBox = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+
+    /** Her model's extent if read, else her solids': min x, y, z, max x, y, z. */
+    public double[] box() {
+        return this.modelBox[3] >= this.modelBox[0] ? this.modelBox.clone()
+            : new double[] {this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ};
+    }
     public final List<Slot> slots = new java.util.ArrayList<>();
     public final List<Rig> rigs = new java.util.ArrayList<>();
     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();

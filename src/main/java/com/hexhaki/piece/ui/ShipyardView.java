@@ -198,7 +198,8 @@ public final class ShipyardView {
         }
         com.hexhaki.piece.fleet.ShipType next = bare.upgradeTo == null ? null : com.hexhaki.piece.fleet.ShipTypes.get(bare.upgradeTo);
         s.next = next == null ? null : next.name;
-        s.nextCost = next == null ? List.of() : costs(com.hexhaki.piece.fleet.Shipwright.upgrade(next), have);
+        // 5.1.2: less the trade-in allowance of her as she is (fleet/Shipyard.commission)
+        s.nextCost = next == null ? List.of() : costs(com.hexhaki.piece.fleet.Shipyard.commission(bare, next, s.health), have);
         s.nextBlocked = next == null ? null : com.hexhaki.piece.fleet.Shipwright.upgradeBlocked(bare, sinking, manned);
         return order;
     }

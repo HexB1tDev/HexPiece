@@ -16,4 +16,6 @@ public class GuiGraphics {
         int uWidth, int vHeight, int textureWidth, int textureHeight) { throw new UnsupportedOperationException(); }
     /** enableScissor(x0, y0, x1, y1) (4.4.6) */ public void m_280588_(int x0, int y0, int x1, int y1) { throw new UnsupportedOperationException(); }
     /** disableScissor (4.4.6) */ public void m_280618_() { throw new UnsupportedOperationException(); }
+    /** bufferSource (5.1.2) */ public net.minecraft.client.renderer.MultiBufferSource.BufferSource m_280091_() { throw new UnsupportedOperationException(); }
+    /** flush: draws what is batched (5.1.2) */ public void m_280262_() { throw new UnsupportedOperationException(); }
 }

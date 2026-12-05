@@ -50,7 +50,111 @@ public final class FleetTests {
         for (String id : ShipTypes.IDS) {
             decks(load(id));
         }
+        shipyard();
+        counter();
         Check.done("FleetTests");
+    }
+
+    /**
+     * 5.1.2 (the pack's prompt, "Required shipwright NPC and fleet progression"): the starters are the two first hulls, pirates' first;
+     * a starter costs its catalog price in materials; the trade-in allowance is 55 % of the old hull's price, her damage weighing half;
+     * the next hull costs its price less it; the brig and the flagship ask the standings set; her facts are the pack's (the sloop: 18
+     * blocks, 4 seats, 2 mounts, 2 berths, 2 chests, one mast); the berth is looked for nearest first, her bow away from the shipwright;
+     * a shipwright asked about ships opens the counter (and only a shipwright offers it); the villages' shipwright look is the trade's.
+     */
+    static void shipyard() throws Exception {
+        for (String id : ShipTypes.IDS) {
+            load(id);
+        }
+        Check.that(com.hexhaki.piece.fleet.Shipyard.starters().equals(java.util.List.of("cinderfin_sloop", "tern_patrol_cutter")),
+            "the starters: the Cinderfin Sloop, then the Tern Patrol Cutter (" + com.hexhaki.piece.fleet.Shipyard.starters() + ")");
+        ShipType sloop = load("cinderfin_sloop");
+        ShipType brig = load("pirate_brig");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.starterCost(sloop).equals(java.util.List.of(
+            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.PLANKS, 20),
+            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.IRON, 4),
+            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.GOLD, 1))), "a sloop: 20 planks, 4 iron, 1 gold");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.allowance(sloop, 1.0) == 495, "a whole sloop's trade-in: 55 % of 900");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.allowance(sloop, 0.0) == 248, "a wrecked sloop's: half of that");
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> trade = com.hexhaki.piece.fleet.Shipyard.commission(sloop, brig, 1.0);
+        Check.that(trade.get(0).count() == 74 && trade.get(1).count() == 15 && trade.get(2).count() == 5,
+            "the brig for a whole sloop: 3705 in materials (74 planks, 15 iron, 5 gold): " + trade);
+        Check.that(com.hexhaki.piece.fleet.Shipwright.upgrade(brig).get(0).count() > trade.get(0).count(), "the trade-in takes something off");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.standingNeeded(1, 1, 2) == 0 && com.hexhaki.piece.fleet.Shipyard.standingNeeded(2, 1, 2) == 1
+            && com.hexhaki.piece.fleet.Shipyard.standingNeeded(3, 1, 2) == 2, "standings: none, the brig's, the flagship's");
+        String asks = com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 0, 1, 2, false);
+        Check.that("Needs a 20,000,000 bounty or a Lieutenant's honor".equals(asks), "a brig asks a 20,000,000 bounty or a Lieutenant's honor: "
+            + asks);
+        Check.that(com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 1, 1, 2, false) == null
+            && com.hexhaki.piece.fleet.Shipyard.standingBlocked(3, 0, 1, 2, true) == null, "enough standing, or creative: free to commission");
+        com.hexhaki.piece.fleet.Shipyard.Facts f = com.hexhaki.piece.fleet.Shipyard.facts(sloop, "working");
+        Check.that(f.length() == 18 && f.seats() == 4 && f.mounts() == 2 && f.berths() == 2 && f.chests() == 2 && f.side().equals("pirate")
+            && f.tier() == 1, "the sloop's facts: " + f);
+        Check.that(f.sails().equals("Working rig, 1 mast") && f.handling().equals("7.2 blocks/s, turns 24\u00b0/s"), "her sails and handling: " + f);
+        Check.that(com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling().startsWith("7.8"), "the topsail sails faster: "
+            + com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling());
+        Check.that(com.hexhaki.piece.fleet.Shipyard.facts(load("vermilion_wyrm"), "working").sails().endsWith("3 masts"), "the flagship: 3 masts");
+        for (String id : ShipTypes.IDS) {
+            double[] box = load(id).box();
+            ShipType t = load(id);
+            Check.that(box[4] >= t.maxY - 0.01 && box[1] <= t.minY + 0.5 && box[5] - box[2] >= t.maxZ - t.minZ - 0.5,
+                id + ": her model's extent holds her (the counter frames her by it): " + java.util.Arrays.toString(box));
+        }
+        Check.that(sloop.box()[4] > 12.5, "the sloop's mast top is over 12.5 blocks (her solids stop at " + sloop.maxY + ")");
+        java.util.List<int[]> order = com.hexhaki.piece.fleet.Shipyard.berthOrder(10, 2);
+        Check.that(order.get(0)[0] == 0 && order.get(0)[1] == 0, "the berth: nearest first");
+        int last = 0;
+        for (int[] o : order) {
+            int d = o[0] * o[0] + o[1] * o[1];
+            Check.that(d >= last && d <= 100, "the berth's search goes outward, within its range");
+            last = d;
+        }
+        double h = com.hexhaki.piece.fleet.Shipyard.headings(6, 0)[0];
+        Check.near(-Math.sin(h), 1.0, 1e-9, "a berth east of the shipwright: her bow east (x)");
+        Check.near(Math.cos(h), 0.0, 1e-9, "a berth east of the shipwright: her bow east (z)");
+        Check.that(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT) == 6,
+            "the shipwright's look is 6 (tools/village_build.py SHIPWRIGHT_LOOK)");
+        Check.that(com.hexhaki.piece.npc.CivilianRules.trade(6) == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT, "look 6 is a shipwright");
+        for (com.hexhaki.piece.npc.SeaTalk.Trade trade0 : com.hexhaki.piece.npc.SeaTalk.Trade.values()) {
+            com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN,
+                com.hexhaki.piece.npc.SeaTalk.Temper.KIND, 0, false, "Tomas", 7, trade0, com.hexhaki.piece.Faction.PIRATE, 0, false, false, false, false, 0,
+                false, false, false);
+            boolean offered = com.hexhaki.piece.npc.SeaTalk.choices(c).contains(com.hexhaki.piece.npc.SeaTalk.Choice.SHIPYARD);
+            Check.that(offered == (trade0 == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT), trade0 + ": ships talked of only by a shipwright");
+            if (offered) {
+                Check.that(com.hexhaki.piece.npc.SeaTalk.choices(c).get(0) == com.hexhaki.piece.npc.SeaTalk.Choice.SHIPYARD, "and first");
+                Check.that(com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.SHIPYARD).effect()
+                    == com.hexhaki.piece.npc.SeaTalk.Effect.SHIPYARD, "the shipwright's answer opens the counter");
+            }
+        }
+    }
+
+    /**
+     * 5.1.2: the counter as the menu has it (ui/CounterView): a starter one cannot pay for is greyed with "Not enough materials", one
+     * with no berth with the berth's reason; creative pays nothing; with no ship at the dock, refit and commission give the reason; with
+     * the sloop at the dock, the brig is offered, its price less her trade-in, what it asks of one's standing.
+     */
+    static void counter() throws Exception {
+        com.hexhaki.piece.ui.CounterView.State s = new com.hexhaki.piece.ui.CounterView.State();
+        java.util.List<String> starters = com.hexhaki.piece.fleet.Shipyard.starters();
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", starters, java.util.List.of("", "No open water near this yard where she fits"),
+            -1, null, "", 100, "working", "None of your ships lies at this dock", "", 0, 1, 2, false, m -> 0);
+        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "buy") && com.hexhaki.piece.ui.CounterView.why(s, "buy").equals("Not enough materials"),
+            "a starter not paid for: greyed, and why");
+        s.pick = 1;
+        Check.that(com.hexhaki.piece.ui.CounterView.why(s, "buy").startsWith("No open water"), "a starter with no berth: why");
+        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "refit") && com.hexhaki.piece.ui.CounterView.why(s, "commission").startsWith("None of"),
+            "no ship at the dock: refit and commission say so");
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", starters, java.util.List.of("", ""), 42, load("cinderfin_sloop"), "Wren",
+            80, "working", "", "", 0, 1, 2, true, m -> 0);
+        s.pick = 0;
+        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "buy") && com.hexhaki.piece.ui.CounterView.enabled(s, "refit"), "creative: free");
+        Check.that("pirate_brig".equals(s.next) && !s.saved.isEmpty() && s.needs.contains("20,000,000"), "her next hull, her trade-in, what it asks: "
+            + s.next + " " + s.saved + " " + s.needs);
+        s.tab = com.hexhaki.piece.ui.CounterView.COMMISSION;
+        Check.that("pirate_brig".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "the stage shows the brig on the Commission tab");
+        s.tab = com.hexhaki.piece.ui.CounterView.REFIT;
+        Check.that("cinderfin_sloop".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "and her on the Refit tab");
     }
 
     /**

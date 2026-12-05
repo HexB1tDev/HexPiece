@@ -163,6 +163,14 @@ public final class SeaTalkServer {
                 }
             }
         }
+        if (reply.effect() == SeaTalk.Effect.SHIPYARD && npc instanceof Civilian shipwright) {
+            // 5.1.2: the counter opens in place of the talk; its words over the shipwright's head
+            Bubbles.say(npc, reply.line());
+            close(player, npc);
+            shipwright.talking(player, now + 200L);
+            ShipwrightServer.open(player, shipwright);
+            return;
+        }
         switch (reply.effect()) {
             case CLOSE, ANGER, FLEE -> {
                 if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {

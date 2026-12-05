@@ -522,6 +522,49 @@ public class UiPreview {
     }
 
     /**
+     * 5.1.2: the shipwright's counter (ui/CounterView, filled as client/fleet/CounterScreen fills it): the Buy tab (a starter one cannot
+     * pay for; one with no berth), the Refit tab (one's sloop at the dock; no ship), the Commission tab (the brig for the sloop, asking a
+     * standing one lacks; creative), on a big and a small screen. The stage's sketch stands where the game draws the hull; each shot's
+     * stage rectangle is printed (tools/fleet_view.py's render of her is put in it to judge the whole).
+     */
+    static void counter(String dir) throws Exception {
+        java.util.Map<String, Integer> bag = java.util.Map.of(com.hexhaki.piece.fleet.Shipwright.PLANKS, 24, com.hexhaki.piece.fleet.Shipwright.IRON, 3,
+            com.hexhaki.piece.fleet.Shipwright.GOLD, 1);
+        java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
+        java.util.List<String> starters = com.hexhaki.piece.fleet.Shipyard.starters();
+        com.hexhaki.piece.fleet.ShipType sloop = com.hexhaki.piece.fleet.ShipTypes.get("cinderfin_sloop");
+        Object[][] shots = {
+            // name, tab, pick, with ship, creative, berth reason of the cutter, hover, width, height
+            {"counter-buy", 0, 0, false, false, "", "buy", 640, 360},
+            {"counter-buy-cutter", 0, 1, false, false, "No open water near this yard where she fits", "pick:0", 640, 360},
+            {"counter-refit", 1, 0, true, false, "", "refit", 640, 360},
+            {"counter-refit-none", 1, 0, false, false, "", "hammer", 640, 360},
+            {"counter-commission", 2, 0, true, false, "", "commission", 640, 360},
+            {"counter-commission-creative", 2, 0, true, true, "", "commission", 640, 360},
+            {"counter-small-buy", 0, 0, false, false, "", "pick:1", 427, 240},
+            {"counter-small-refit", 1, 0, true, false, "", "refit", 427, 240},
+            {"counter-small-commission", 2, 0, true, false, "", null, 427, 240},
+        };
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.ui.CounterView.State state = new com.hexhaki.piece.ui.CounterView.State();
+            boolean ship = (Boolean) shot[3];
+            boolean creative = (Boolean) shot[4];
+            String commissionWhy = creative ? "" : com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 0, 1, 2, false);
+            com.hexhaki.piece.ui.CounterView.fill(state, "Tomas the Shipwright", starters, java.util.List.of("", (String) shot[5]), ship ? 7 : -1,
+                ship ? sloop : null, ship ? "Black Pearl" : "", 82, "working", ship ? "" : "None of your ships lies at this dock (within 48 blocks)",
+                ship ? commissionWhy : "", 0, 1, 2, creative, have);
+            state.tab = (Integer) shot[1];
+            state.pick = (Integer) shot[2];
+            int w = (Integer) shot[7];
+            int h = (Integer) shot[8];
+            CreationView.Layout layout = com.hexhaki.piece.ui.CounterView.layout(w, h);
+            int[] st = com.hexhaki.piece.ui.CounterView.stage(layout);
+            System.out.println(shot[0] + ": stage " + st[0] + " " + st[1] + " " + st[2] + " " + st[3] + " staged " + com.hexhaki.piece.ui.CounterView.staged(state));
+            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.CounterView.draw(c, layout, state, (String) shot[6], 6.5));
+        }
+    }
+
+    /**
      * 5.0.4: the shipwright's menu (ui/ShipyardView, filled as client/fleet/ShipyardScreen fills it): a bare starter's fittings, a
      * fitted brig's long list scrolled, the Hull tab (trading up, the rigs; the biggest hull), the Look tab, creative, a small screen.
      */
@@ -791,6 +834,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("shipyard")) {
             shipyard(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("counter")) {
+            counter(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("talk")) {

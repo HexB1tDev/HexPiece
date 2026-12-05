@@ -21,6 +21,11 @@ public record Standing(Faction side, long renown) {
     /** A marine's honor (Recruit to Petty Officer, Lieutenant, Captain, Vice Admiral, Admiral, Fleet Admiral). */
     static final long[] MARINE_FROM = {0L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
 
+    /** 5.1.2: the least renown of band {@code level} (the same for a pirate's bounty and a marine's honor). */
+    public static long least(int level) {
+        return PIRATE_FROM[Math.max(0, Math.min(PIRATE_FROM.length - 1, level))];
+    }
+
     /** Its band's index (0 to 5; 0 for a drifter). */
     public int level() {
         long[] from = this.side == Faction.PIRATE ? PIRATE_FROM : this.side == Faction.MARINE ? MARINE_FROM : null;

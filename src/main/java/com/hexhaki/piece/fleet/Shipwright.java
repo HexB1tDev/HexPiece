@@ -69,8 +69,13 @@ public final class Shipwright {
 
     /** Trading up to {@code next} (her next hull): its catalog price in materials. */
     public static List<Part> upgrade(ShipType next) {
+        return priced(next.price);
+    }
+
+    /** 5.1.2: a price of the catalog's in materials (a plank for every 50, an iron ingot for every 250, a gold ingot for every 700). */
+    public static List<Part> priced(int catalogPrice) {
         List<Part> out = new ArrayList<>();
-        int price = Math.max(1000, next.price);
+        int price = Math.max(1000, catalogPrice);
         out.add(new Part(PLANKS, Math.round(price / 50.0F)));
         out.add(new Part(IRON, Math.round(price / 250.0F)));
         out.add(new Part(GOLD, Math.max(1, Math.round(price / 700.0F))));
@@ -127,7 +132,7 @@ public final class Shipwright {
         return "default".equals(choice) ? "Standard" : words(choice);
     }
 
-    static String words(String id) {
+    public static String words(String id) {
         String s = id.replace('_', ' ').trim();
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }

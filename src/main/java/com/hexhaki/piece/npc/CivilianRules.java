@@ -28,6 +28,16 @@ public final class CivilianRules {
         return LOOKS[Math.floorMod(look, LOOKS.length)][1] == 1;
     }
 
+    /** 5.1.2: a look of {@code trade}'s (the first; 0 if none is dressed for it). */
+    public static int lookOf(SeaTalk.Trade trade) {
+        for (int i = 0; i < LOOKS.length; i++) {
+            if (trade(i) == trade) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
     public static SeaTalk.Trade trade(int look) {
         return SeaTalk.Trade.values()[LOOKS[Math.floorMod(look, LOOKS.length)][0]];
     }
