@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""5.1.5 (the owner: "I want a lot of the things in the ships to be usable ... The crafting table ... should also be usable as a
+crafting bench. We also need the item to be like furnaces to be placeable and craftable as well"; their cabin collection,
+input/fleet/addon/HexPiece_Cabin_Collection.zip, with its brief Shipyard_Addon_Prompt.md): the collection's furniture for the jar.
+
+- its models (assets/hexpiece/geo/dockyard, the stoves' lit ones too) and texture (textures/dockyard.png), as they are;
+- its catalogue (data/hexpiece/dockyard/items.json) with what the game reads off each model: a bed's bedding top at its middle
+  ("sleep_y") and a seat's seat height ("seat_y"), its floor-centre pivot kept;
+- each ship's rooms (data/hexpiece/dockyard/rooms/<ship>.json), a socket turned round where its piece would face a wall (the
+  flagships' aft-stores stoves: the collection's models face north, -z, and turn by +yaw, as every other socket shows);
+- an item for each piece (hexhaki:<id>): its name, its model (assets/hexhaki/models/item/<id>.json) and icon drawn from its own
+  model (tools/furniture_icons.py), and a crafting recipe (data/hexhaki/recipes/furniture/<id>.json).
+"""
+import io
+import json
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import furniture_icons  # noqa: E402
+from PIL import Image  # noqa: E402
+
+PLANKS = {"tag": "minecraft:planks"}
+LOGS = {"tag": "minecraft:logs"}
+WOOL = {"tag": "minecraft:wool"}
+
+
+def item(name):
+    return {"item": "minecraft:" + name}
+
+
+# each piece's recipe: its rows and what each letter is (P planks, L logs, W wool; the rest by name), one piece made
+RECIPES = {
+    "captains_single_bed": (["WWW", "PPP", "G G"], {"W": WOOL, "P": PLANKS, "G": item("gold_nugget")}),
+    "gilded_library": (["PGP", "BBB", "PBP"], {"P": PLANKS, "B": item("book"), "G": item("gold_ingot")}),
+    "chartroom_bookcase": (["PPP", "BRB", "PPP"], {"P": PLANKS, "B": item("book"), "R": item("paper")}),
+    "low_oak_bookcase": (["PPP", "BBB"], {"P": PLANKS, "B": item("book")}),
+    "tile_galley_range": ([" C ", "TST", "TTT"], {"C": item("brick"), "T": item("terracotta"), "S": item("smoker")}),
+    "cast_iron_stove": ([" I ", "IFI", "III"], {"I": item("iron_ingot"), "F": item("furnace")}),
+    "brass_foundry": ([" C ", "CBC", "CCC"], {"C": item("copper_ingot"), "B": item("blast_furnace")}),
+    "brick_bread_oven": (["BBB", "BFB", "BBB"], {"B": item("brick"), "F": item("furnace")}),
+    "cedar_sea_chest": (["PIP", "PCP"], {"P": PLANKS, "C": item("chest"), "I": item("iron_nugget")}),
+    "naval_lockbox": (["III", "ICI", "III"], {"I": item("iron_ingot"), "C": item("chest")}),
+    "provision_trunk": (["PSP", "PCP"], {"P": PLANKS, "C": item("chest"), "S": item("string")}),
+    "shipwright_toolbox": (["I I", "PCP"], {"P": PLANKS, "C": item("chest"), "I": item("iron_ingot")}),
+    "mapmakers_desk": (["RRR", "PTP", "P P"], {"R": item("paper"), "P": PLANKS, "T": item("cartography_table")}),
+    "joiners_bench": (["III", "PTP", "P P"], {"I": item("iron_nugget"), "P": PLANKS, "T": item("crafting_table")}),
+    "navigation_table": (["MCM", "PPP", "P P"], {"M": item("paper"), "C": item("compass"), "P": PLANKS}),
+    "writing_desk": (["FKR", "PPP", "P P"], {"F": item("feather"), "K": item("ink_sac"), "R": item("paper"), "P": PLANKS}),
+    "apothecary_table": (["GBG", "PPP", "P P"], {"G": item("glass_bottle"), "B": item("brewing_stand"), "P": PLANKS}),
+    "reading_chair": (["P  ", "PWP", "S S"], {"P": PLANKS, "W": WOOL, "S": item("stick")}),
+    "captains_armchair": (["PG ", "PWP", "S S"], {"P": PLANKS, "W": WOOL, "S": item("stick"), "G": item("gold_nugget")}),
+    "mess_stool": (["PPP", "S S"], {"P": PLANKS, "S": item("stick")}),
+    "galley_bench": (["PPP", "PPP", "S S"], {"P": PLANKS, "S": item("stick")}),
+    "captains_runner": (["WGW", "WWW"], {"W": WOOL, "G": item("gold_nugget")}),
+    "seafoam_rug": (["WCW", "WWW"], {"W": WOOL, "C": item("cyan_dye")}),
+    "round_compass_mat": (["WWW", "WCW", "WWW"], {"W": WOOL, "C": item("compass")}),
+    "oil_lantern": (["I", "L", "K"], {"I": item("iron_nugget"), "L": item("lantern"), "K": item("ink_sac")}),
+    "three_candle_stand": (["CCC", " G "], {"C": item("candle"), "G": item("gold_ingot")}),
+    "storm_lamp": (["G", "L", "I"], {"G": item("glass_pane"), "L": item("lantern"), "I": item("iron_ingot")}),
+    "reading_lamp": (["C", "L", "P"], {"C": item("copper_ingot"), "L": item("lantern"), "P": PLANKS}),
+    "potted_fern": (["F", "P"], {"F": item("fern"), "P": item("flower_pot")}),
+    "galley_herbs": (["S", "P"], {"S": item("wheat_seeds"), "P": item("flower_pot")}),
+    "flower_vase": (["F", "P"], {"F": item("poppy"), "P": item("flower_pot")}),
+    "bonsai_pine": (["S", "P"], {"S": item("spruce_sapling"), "P": item("flower_pot")}),
+    "spyglass_cradle": (["G", "P"], {"G": item("spyglass"), "P": PLANKS}),
+    "sandglass": (["PGP", " S ", "PGP"], {"P": PLANKS, "G": item("glass"), "S": item("sand")}),
+    "bound_journals": (["BBB", " L "], {"B": item("book"), "L": item("leather")}),
+    "ink_and_quill": (["F", "K", "B"], {"F": item("feather"), "K": item("ink_sac"), "B": item("glass_bottle")}),
+    "tea_service": (["BBB", "PPP"], {"B": item("glass_bottle"), "P": item("flower_pot")}),
+    "bread_and_board": (["B", "P"], {"B": item("bread"), "P": PLANKS}),
+    "hanging_pan_rack": (["SSS", "I I"], {"S": item("stick"), "I": item("iron_ingot")}),
+    "spice_drawers": (["PPP", "PCP"], {"P": PLANKS, "C": item("cocoa_beans")}),
+    "washstand": (["P", "C", "P"], {"P": PLANKS, "C": item("cauldron")}),
+    "coat_stand": (["S", "S", "P"], {"S": item("stick"), "P": PLANKS}),
+    "folded_linen": (["WW", "WW"], {"W": item("white_wool")}),
+    "framed_sea_chart": (["M", "F"], {"M": item("map"), "F": item("item_frame")}),
+    "embroidered_crest": (["GWG", "WWW", " S "], {"G": item("gold_nugget"), "W": WOOL, "S": item("stick")}),
+    "ships_clock": (["P", "C", "P"], {"P": PLANKS, "C": item("clock")}),
+    "music_box": (["PGP", "PNP"], {"P": PLANKS, "G": item("gold_ingot"), "N": item("note_block")}),
+    "compass_rose": (["PCP"], {"P": item("paper"), "C": item("compass")}),
+    "sextant": ([" G ", "GIG", " B "], {"G": item("gold_ingot"), "I": item("glass_pane"), "B": item("copper_ingot")}),
+    "mooring_bitts": (["L L", "III"], {"L": LOGS, "I": item("iron_ingot")}),
+    "life_ring": (["RWR", "W W", "RWR"], {"R": item("red_wool"), "W": item("white_wool")}),
+    "flemished_rope": (["SSS", "S S", "SSS"], {"S": item("string")}),
+    "tackle_block": (["S", "P", "I"], {"S": item("string"), "P": PLANKS, "I": item("iron_nugget")}),
+    "log_sawhorse": (["LLL", "S S"], {"L": LOGS, "S": item("stick")}),
+    "iron_anvil": (["A", "P"], {"A": item("anvil"), "P": PLANKS}),
+    "grinding_wheel": (["G", "P"], {"G": item("grindstone"), "P": PLANKS}),
+    "loom": (["L", "P"], {"L": item("loom"), "P": PLANKS}),
+    "chart_tubes": (["RRR", "LLL"], {"R": item("paper"), "L": item("leather")}),
+    "sewing_basket": (["SWS", "PPP"], {"S": item("string"), "W": WOOL, "P": PLANKS}),
+    "framed_mirror": (["G", "F"], {"G": item("glass_pane"), "F": item("item_frame")}),
+    "sea_charts_rack": (["RRR", "PPP"], {"R": item("paper"), "P": PLANKS}),
+    "salon_side_table": (["PPP", " S ", " P "], {"P": PLANKS, "S": item("stick")}),
+}
+
+# names that are not just the id's words
+NAMES = {
+    "captains_single_bed": "Captain's Single Bed", "captains_armchair": "Captain's Armchair", "captains_runner": "Captain's Runner",
+    "joiners_bench": "Joiner's Bench", "mapmakers_desk": "Mapmaker's Desk", "shipwright_toolbox": "Shipwright's Toolbox",
+    "ships_clock": "Ship's Clock", "three_candle_stand": "Three-Candle Stand", "ink_and_quill": "Ink and Quill",
+    "bread_and_board": "Bread and Board", "iron_anvil": "Iron Anvil",
+}
+
+
+def name(item_id):
+    return NAMES.get(item_id) or " ".join(w.capitalize() for w in item_id.split("_"))
+
+
+def cubes(geo):
+    """A model's unrotated cubes as boxes (x0, y0, z0, x1, y1, z1; blocks, GeckoLib's x mirrored), its rotated ones left out."""
+    out = []
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        for c in bone.get("cubes", []):
+            if c.get("rotation"):
+                continue
+            o, s = c["origin"], c["size"]
+            out.append((-(o[0] + s[0]) / 16.0, o[1] / 16.0, o[2] / 16.0, -o[0] / 16.0, (o[1] + s[1]) / 16.0, (o[2] + s[2]) / 16.0))
+    return out
+
+
+def surface(geo, under=None):
+    """The top of what is under a model's middle (its floor-centre pivot's column): the highest cube top over (0, 0) below
+    {@code under} blocks (a bed's bedding below its headboard's height; a seat's seat below its back's)."""
+    top = 0.0
+    for x0, y0, z0, x1, y1, z1 in cubes(geo):
+        if x0 <= 0.0 <= x1 and z0 <= 0.0 <= z1 and (under is None or y1 <= under):
+            top = max(top, y1)
+    return top
+
+
+def blocked(solids, x, y, z):
+    for s in solids:
+        c, h = s["center"], s["half"]
+        ry = (s.get("rotation_xyz") or [0, 0, 0])[1]
+        dx, dz = x - c[0], z - c[2]
+        a = math.radians(ry)
+        lx = dx * math.cos(a) - dz * math.sin(a)
+        lz = dx * math.sin(a) + dz * math.cos(a)
+        if abs(lx) <= h[0] and abs(y - c[1]) <= h[1] and abs(lz) <= h[2]:
+            return True
+    return False
+
+
+def free(solids, x, y, z, dx, dz, start, most=1.6, step=0.04):
+    """How much open floor lies along (dx, dz) from {@code start} blocks off (x, y, z) before her first solid (up to most - start)."""
+    t = start
+    while t < most:
+        if blocked(solids, x + dx * t, y, z + dz * t):
+            return t - start
+        t += step
+    return most - start
+
+
+def facing(slot, solids):
+    """The open floor in front of a place's piece and behind it (blocks): the least over its width and height of the clear run from
+    its envelope's face (its front: the model's -z turned by its yaw)."""
+    (ex0, ey0, ez0), (ex1, ey1, ez1) = slot["envelope"]
+    px, py, pz = slot["position_blocks"]
+    yaw = math.radians(slot["yaw_degrees"])
+    fx, fz = -math.sin(yaw), -math.cos(yaw)
+    cx, cz = (ex0 + ex1) / 2, (ez0 + ez1) / 2
+    along_x = abs(fx) > abs(fz)
+    depth = ((ex1 - ex0) if along_x else (ez1 - ez0)) / 2
+    width = ((ez1 - ez0) if along_x else (ex1 - ex0)) / 2
+    sx, sz = -fz, fx  # across it
+    out = []
+    for sign in (1, -1):
+        least = 99.0
+        for k in (-1, 0, 1):
+            off = k * max(0.0, width - 0.1)
+            for h in (0.3, 0.7, 1.1):
+                y = py + min(h, max(0.1, ey1 - py - 0.05))
+                least = min(least, free(solids, cx + sx * off, y, cz + sz * off, fx * sign, fz * sign, depth + 0.02))
+        out.append(least)
+    return out[0], out[1]
+
+
+def turned(rooms, solids):
+    """A ship's rooms with each floor place whose piece would face a wall close up (its front: a stove's door, a bookcase's shelves, a
+    bed's foot) and has more open floor behind it turned half round, the pieces standing on it turned with it; the turned places' ids.
+    Wall pieces (hung above the floor: their backs are their walls', whatever stands before them, as the cutter's chart beside her
+    companionway), rugs and tabletop places are left as they are (a tabletop place follows its table)."""
+    fixed = []
+    slots = [(room, slot) for room in rooms["rooms"] for slot in room["slots"]]
+    for room, slot in slots:
+        (ex0, ey0, ez0), (ex1, ey1, ez1) = slot["envelope"]
+        if slot.get("requires") or ey1 - ey0 < 0.15 or slot["position_blocks"][1] > room["floor_y"] + 0.25:
+            continue
+        front, back = facing(slot, solids)
+        if front < 0.45 and back >= front + 0.25:
+            slot["yaw_degrees"] = (slot["yaw_degrees"] + 360) % 360 - 180  # turned half round, kept in -180..180
+            fixed.append(slot["socket"])
+    for room, slot in slots:
+        req = slot.get("requires")
+        if req and req.get("socket") in fixed:
+            slot["yaw_degrees"] = (slot["yaw_degrees"] + 360) % 360 - 180
+            fixed.append(slot["socket"])
+    return fixed
+
+
+def assets(cabin, definitions):
+    """{jar entry: bytes} for the furniture; {lang key: name}; the item ids. {@code definitions}: ship id -> its definition (solids)."""
+    out = {}
+    lang = {}
+    tex_bytes = cabin.read("assets/hexpiece/textures/dockyard.png")
+    tex = Image.open(io.BytesIO(tex_bytes))
+    out["assets/hexpiece/textures/dockyard.png"] = tex_bytes
+    for n in cabin.namelist():
+        if n.startswith("assets/hexpiece/geo/dockyard/") and n.endswith(".geo.json"):
+            out[n] = cabin.read(n)
+    items = json.loads(cabin.read("data/hexpiece/dockyard/items.json"))
+    ids = []
+    for it in items:
+        geo = json.loads(out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"])
+        height = it["bounds"][1][1]
+        if it["behavior"] == "bed":
+            it["sleep_y"] = round(surface(geo, under=0.75), 4)
+        if it["behavior"] == "seat":
+            it["seat_y"] = round(surface(geo, under=min(0.7, height)), 4)
+        if it["id"] not in RECIPES:
+            raise RuntimeError(f"Furniture {it['id']} has no recipe")
+        rows, key = RECIPES[it["id"]]
+        out[f"data/hexhaki/recipes/furniture/{it['id']}.json"] = json.dumps(
+            {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": rows, "key": key,
+             "result": {"item": "hexhaki:" + it["id"], "count": 1}}, indent=2).encode()
+        out[f"assets/hexhaki/models/item/{it['id']}.json"] = json.dumps(
+            {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/furniture/{it['id']}"}}, indent=2).encode()
+        out[f"assets/hexhaki/textures/item/furniture/{it['id']}.png"] = furniture_icons.icon_png(
+            out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"], tex)
+        lang["item.hexhaki." + it["id"]] = name(it["id"])
+        ids.append(it["id"])
+    out["data/hexpiece/dockyard/items.json"] = json.dumps(items, indent=1).encode()
+    for ship, definition in definitions.items():
+        entry = f"data/hexpiece/dockyard/rooms/{ship}.json"
+        if entry not in cabin.namelist():
+            continue
+        rooms = json.loads(cabin.read(entry))
+        rooms["turned"] = turned(rooms, definition["solids"])
+        out[entry] = json.dumps(rooms, indent=1).encode()
+    return out, lang, ids

@@ -277,7 +277,7 @@ public final class FleetServer {
      * hers, as in Minecraft's own (at night or in a thunderstorm, no monster about, the bed not taken), and lies there as the ship sails
      * and turns; the night passes when everyone sleeps, as anywhere. She wakes beside it (her walking graph's nearest floor).
      */
-    static void sleep(ServerPlayer p, FleetShip ship, int bed) {
+    public static void sleep(ServerPlayer p, FleetShip ship, int bed) {
         if (ship == null || !ship.solid() || p.m_20159_() || p.m_5803_() || bed < 0 || bed >= ship.type.beds().size()) {
             return;
         }

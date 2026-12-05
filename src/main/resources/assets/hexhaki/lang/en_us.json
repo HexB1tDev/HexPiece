@@ -313,5 +313,7 @@
   "item.hexhaki.deck_cannon_kit": "Deck Cannon Kit",
   "item.hexhaki.triple_turret_kit": "Triple Turret Kit",
   "item.hexhaki.berth_kit": "Berth Kit",
-  "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit"
+  "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit",
+  "subtitles.hexhaki.piece.fleet.fill_bottle": "Bottle fills at the washstand",
+  "subtitles.hexhaki.piece.fleet.fill_bucket": "Bucket fills at the washstand"
 }

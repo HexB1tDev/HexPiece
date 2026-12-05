@@ -1,0 +1,7 @@
+// Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
+package net.minecraft.world.item.crafting;
+
+/** 5.1.6 */
+public interface Recipe<C extends net.minecraft.world.Container> {
+    /** assemble(container, registryAccess) */ net.minecraft.world.item.ItemStack m_5874_(C container, net.minecraft.core.RegistryAccess access);
+}

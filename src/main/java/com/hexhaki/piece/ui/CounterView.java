@@ -442,14 +442,15 @@ public final class CounterView {
             y = row(c, "Hull", f.length() + " \u00d7 " + f.beam() + " blocks", x, y, maxX, PirateUi.INK);
             y = row(c, "Seats", String.valueOf(f.seats()), x, y, maxX, PirateUi.INK);
             y = row(c, "Gun mounts", f.mounts() + ", empty: cannon kits fit them", x, y, maxX, PirateUi.INK);
-            y = row(c, "Fittings", count(f.berths(), "berth") + " and " + count(f.chests(), "chest") + ", empty", x, y, maxX, PirateUi.INK);
+            y = row(c, "Rooms", "places for " + count(f.berths(), "bed") + " and " + count(f.chests(), "chest") + "; a bench and a stove",
+                x, y, maxX, PirateUi.INK);
             y = row(c, "Sails", f.sails(), x, y, maxX, PirateUi.INK);
             return row(c, "Handling", f.handling(), x, y, maxX, PirateUi.INK);
         }
         c.text(c.fit(sideName(f.side()) + " " + ShipyardView.tierName(f.tier()).toLowerCase(java.util.Locale.ROOT) + "  \u00b7  " + f.length()
             + " \u00d7 " + f.beam() + " blocks", w), x, y, PirateUi.INK, false);
         y += LINE;
-        c.text(c.fit(count(f.seats(), "seat") + "  \u00b7  " + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.berths(), "berth")
+        c.text(c.fit(count(f.seats(), "seat") + "  \u00b7  " + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.berths(), "bed")
             + "  \u00b7  " + count(f.chests(), "chest"), w), x, y, PirateUi.INK_SOFT, false);
         y += LINE;
         c.text(c.fit(f.sails(), w), x, y, PirateUi.INK_SOFT, false);
@@ -645,7 +646,7 @@ public final class CounterView {
                 y = row(c, "Trade-in", taken, col[0], y, col[2], GREEN);
             }
             y = row(c, "Asks", asks, col[0], y, col[2], s.needsMet ? PirateUi.INK : PirateUi.RED);
-            row(c, "Keeps", "her name, flag, paint, livery, chests, fittings", col[0], y, col[2], PirateUi.INK);
+            row(c, "Keeps", "her name, flag, paint, livery, furniture, fittings", col[0], y, col[2], PirateUi.INK);
         } else {
             y = price(c, "Price:", s.nextCost, col[0], y + 2, col[2]);
             if (!s.saved.isEmpty() && y + LINE <= bottom + 2) {

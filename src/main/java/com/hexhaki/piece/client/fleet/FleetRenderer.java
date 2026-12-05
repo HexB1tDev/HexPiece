@@ -55,6 +55,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         if (ship.sinkTicks == 0) {
             this.mask(ship.type, pose, buffers); // sinking, the sea comes in
         }
+        Furnishing.draw(ship, pose, buffers, light); // 5.1.6: her furniture, in her frame
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, ship, buffers, null, null, light);
         pose.m_85849_();
@@ -67,6 +68,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     public void menu(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
         ship.renderPartial = 1.0F;
         pose.m_85836_();
+        Furnishing.draw(ship, pose, buffers, light);
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, ship, buffers, null, null, light);
         pose.m_85849_();

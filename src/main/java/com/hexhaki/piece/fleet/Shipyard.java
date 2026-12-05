@@ -133,6 +133,21 @@ public final class Shipyard {
                 chests++;
             }
         }
+        // 5.1.6: her rooms' places for a bed and for a chest (the owner's cabin collection: the corrected hulls have no berth or chest slots)
+        Dockyard.Rooms rooms = Dockyard.rooms(bare.id);
+        if (rooms != null) {
+            for (Dockyard.Socket s : rooms.sockets()) {
+                boolean bed = false;
+                boolean chest = false;
+                for (String id : s.compatible()) {
+                    Dockyard.Piece p = Dockyard.piece(id);
+                    bed |= p != null && Dockyard.BED.equals(p.behavior());
+                    chest |= p != null && p.behavior().endsWith("_storage");
+                }
+                berths += bed ? 1 : 0;
+                chests += chest ? 1 : 0;
+            }
+        }
         int length = (int) Math.round(bare.hullLength > 0 ? bare.hullLength : bare.maxZ - bare.minZ);
         int beam = (int) Math.round(bare.beam > 0 ? bare.beam : bare.maxX - bare.minX);
         ShipType.Rig r = bare.rig(rig);

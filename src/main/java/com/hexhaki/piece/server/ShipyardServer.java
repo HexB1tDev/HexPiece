@@ -298,6 +298,33 @@ public final class ShipyardServer {
                 giveKit(player, ship.type.bare.slot(socket).kind()); // 5.1.1: its kit back, to fit again
             }
         }
+        // 5.1.6: her furniture goes with her, piece by piece, into the new hull's places, with what it holds; what finds no place
+        // comes back to the player with its contents; the new hull's own bench and stove where she brings none
+        grown.furniture.clear();
+        java.util.Map<String, String> into = new java.util.TreeMap<>();
+        java.util.Map<String, String> moves = com.hexhaki.piece.fleet.Dockyard.moved(ship.rooms(), ship.furniture, grown.rooms(), into);
+        grown.furniture.putAll(into);
+        int left = 0;
+        for (java.util.Map.Entry<String, String> e : ship.furniture.entrySet()) {
+            String to = moves.get(e.getKey());
+            if (to != null) {
+                grown.takeFurniture(to, ship, e.getKey());
+                continue;
+            }
+            ship.empty(e.getKey(), player, null);
+            net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(e.getValue());
+            if (item != null) {
+                ItemStack stack = new ItemStack(item, 1);
+                if (!player.m_150109_().m_36054_(stack)) {
+                    player.m_36176_(stack, false);
+                }
+            }
+            left++;
+        }
+        if (left > 0) {
+            player.m_5661_(Component.m_237113_(left + (left == 1 ? " piece" : " pieces") + " of her furniture found no place in the "
+                + next.name + ": in your hands"), false);
+        }
         for (java.util.Map.Entry<String, String> e : ship.options.entrySet()) {
             if (next.optionBones.containsKey(e.getKey()) && next.optionBones.get(e.getKey()).containsKey(e.getValue())) {
                 grown.options.put(e.getKey(), e.getValue());

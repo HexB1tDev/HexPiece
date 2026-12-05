@@ -844,6 +844,19 @@ public final class DeckTests {
         return ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList());
     }
 
+    /**
+     * 5.1.6: her guns fitted and her furniture set: as every ship comes (her bench and stove) or furnished as the cabin collection's
+     * showroom (its furnished_residence preset, her bench and stove where it brings none).
+     */
+    static ShipType furnished(ShipType bare, boolean showroom) {
+        com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(bare.id);
+        java.util.Map<String, String> pieces = new java.util.TreeMap<>();
+        com.hexhaki.piece.fleet.Dockyard.moved(rooms, showroom ? rooms.presets().get("furnished_residence") : java.util.Map.of(), rooms, pieces);
+        ShipType t = ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList(), pieces);
+        Check.that(t.furniture.size() == pieces.size() && pieces.size() >= 2, bare.id + ": furnished with " + pieces.size() + " pieces");
+        return t;
+    }
+
     public static void main(String[] args) throws Exception {
         ShipType wyrm = load("vermilion_wyrm");
         ShipType breakwater = load("g8_breakwater");
@@ -852,7 +865,8 @@ public final class DeckTests {
         // 5.0.4: every hull of the fleet, bare as bought and fully fitted
         for (String id : ShipTypes.IDS) {
             ShipType bare = load(id);
-            for (ShipType t : new ShipType[] {bare, fitted(bare)}) {
+            // 5.1.6: and furnished: as she comes, and as the cabin collection's showroom (every room still reached, every door passed)
+            for (ShipType t : new ShipType[] {bare, fitted(bare), furnished(bare, false), furnished(bare, true)}) {
                 standing(t);
                 walking(t);
                 if (t.deckY > 5.0) {

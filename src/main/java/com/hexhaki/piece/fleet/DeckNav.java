@@ -76,7 +76,12 @@ public final class DeckNav {
     /** Her type's graph, or null while it is being built (it is built once, apart from the game's ticks, on first need). */
     public static DeckNav of(ShipType type) {
         // 5.0.4: a fitted ship's paths are her own (her installed berths, chests and guns stand on her decks)
-        String key = type.id + "|" + String.join(",", type.installed);
+        String key = type.key; // 5.1.5: and her furniture
+        synchronized (BUILT) {
+            if (BUILT.size() > 64 && !BUILT.containsKey(key)) {
+                BUILT.clear(); // (a ship's furniture makes many: the ones in use are built again)
+            }
+        }
         synchronized (BUILT) {
             DeckNav nav = BUILT.get(key);
             if (nav != null || BUILDING.contains(key)) {
@@ -418,18 +423,28 @@ public final class DeckNav {
 
     private final DeckSolver probe = new DeckSolver();
 
-    /** Whether a mob's footprint is on her floor (within a step of its feet at y) all along the straight way from (ax, az) to (bx, bz). */
+    /**
+     * Whether a mob's footprint is on her floor (within a step of its feet at y) all along the straight way from (ax, az) to (bx, bz), and
+     * its body has room there: 5.1.6 (the owner's cabin collection's room partitions: the floor runs on under a wall, so a way floored all
+     * along cut a doorway's corner through its frame and held a mob against it) nothing of hers but a step rises into it on the way.
+     */
     boolean floored(double ax, double az, double bx, double bz, double y) {
         double length = Math.hypot(bx - ax, bz - az);
         int samples = Math.max(1, (int) Math.ceil(length / SAMPLE));
         for (int s = 1; s <= samples; s++) {
             double f = (double) s / samples;
-            if (Double.isNaN(this.probe.floorUnder(this.type, ax + (bx - ax) * f, y + LEVEL, az + (bz - az) * f, W, 2.0 * LEVEL))) {
+            double px = ax + (bx - ax) * f;
+            double pz = az + (bz - az) * f;
+            double floor = this.probe.floorUnder(this.type, px, y + LEVEL, pz, W, 2.0 * LEVEL);
+            if (Double.isNaN(floor) || this.probe.penetrationAbove(this.type, px, floor, pz, W, H, floor + LEVEL) > ROOM) {
                 return false;
             }
         }
         return true;
     }
+
+    /** How far a wall may reach into a mob's footprint on a straight way (blocks): a graze, never a frame it would stop against. */
+    static final double ROOM = 0.005;
 
     /** A node a short walk from {@code from} (at most {@code most} links, at random), for an idle mob's stroll; -1 if none. */
     public int stroll(int from, int most, java.util.Random random) {

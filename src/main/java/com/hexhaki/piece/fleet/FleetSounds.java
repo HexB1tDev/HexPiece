@@ -25,7 +25,10 @@ public final class FleetSounds {
     /** Every one of them (PieceSounds registers them). */
     /** 5.0.2: her way through the sea (the owner's two sailing recordings, one into the other, round: client/fleet/SailingSound). */
     public static final String SAILING = "piece.fleet.sailing";
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING};
+    /** 5.1.5: the washstand fills a bottle or a bucket (Minecraft's own fills). */
+    public static final String FILL_BOTTLE = "piece.fleet.fill_bottle";
+    public static final String FILL_BUCKET = "piece.fleet.fill_bucket";
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET};
 
     private FleetSounds() {
     }
@@ -48,7 +51,7 @@ public final class FleetSounds {
             0.15F, 0.9F + e.m_9236_().m_213780_().m_188501_() * 0.2F);
     }
 
-    static void at(Level level, double x, double y, double z, String name, float volume, float pitch) {
+    public static void at(Level level, double x, double y, double z, String name, float volume, float pitch) {
         SoundEvent sound = PieceSounds.event(name);
         if (sound != null) {
             level.m_6263_(null, x, y, z, sound, SoundSource.NEUTRAL, volume, pitch);

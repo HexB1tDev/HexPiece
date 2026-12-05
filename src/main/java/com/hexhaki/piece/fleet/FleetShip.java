@@ -37,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * and are put there. Her stations (the helm, then her guns) are the only places one rides her: standing at the wheel or a gun.
  * Clients play her from what the server tells every tick (network/S2CFleet, fleet/FleetPlayback).
  */
-public class FleetShip extends Entity implements GeoAnimatable {
+public final class FleetShip extends Entity implements GeoAnimatable {
     /** How far her people are told and drawn (blocks). */
     static final double SEEN = 320.0;
     /** A gun's reload after a shot (ticks: its fire clip and its reload clip, 0.45 + 1.8 seconds). */
@@ -160,6 +160,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.maxHealth = this.type.hullStrength;
         this.paint = ShipLook.originalPaint(this.type);
         this.health = this.maxHealth;
+        // 5.1.5: every ship comes with a joiner's bench and a cast iron stove in her lowest room (a saved one: as she was saved)
+        this.furniture.putAll(Dockyard.defaults(Dockyard.rooms(this.type.bare.id)));
+        this.refit();
     }
 
     /** Her gun arrays for her type's guns, each gun's own kept from {@code was} (the type she had) where it is still hers. */
@@ -198,8 +201,23 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.gunPitchO = pitchO;
     }
 
-    /** 5.0.4: her installed cargo chests' contents, by socket (Shipwright.CHEST_SLOTS each, a Minecraft chest's), saved with her. */
-    public final java.util.Map<String, net.minecraft.world.SimpleContainer> chests = new java.util.TreeMap<>();
+    /**
+     * 5.0.4: her installed cargo chests' contents, by socket (Shipwright.CHEST_SLOTS each, a Minecraft chest's), saved with her; 5.1.5:
+     * her furniture's (chests, lockers, trunks, toolboxes, bookshelves: fleet/Dockyard.Piece.rows), by its place.
+     */
+    public final java.util.Map<String, Locker> chests = new java.util.TreeMap<>();
+    /** 5.1.5: her furniture (place to piece, fleet/Dockyard) and her stoves alight, saved and synced with her outfit. */
+    public final java.util.Map<String, String> furniture = new java.util.TreeMap<>();
+    public final java.util.Set<String> lit = new java.util.TreeSet<>();
+    /** 5.1.5: her stoves' and brewing tables' work (the server), by place, saved with her. */
+    public final java.util.Map<String, Stove> stoves = new java.util.TreeMap<>();
+    public final java.util.Map<String, Still> stills = new java.util.TreeMap<>();
+    /**
+     * 5.1.5: what her refit to the owner's cabin collection could not set in her rooms (her old berths and cargo chests, their
+     * contents), given once to her owner as soon as they are aboard her (saved with her until then).
+     */
+    public final java.util.List<net.minecraft.world.item.ItemStack> recovered = new ArrayList<>();
+    private final java.util.Random furnitureRandom = new java.util.Random();
 
     /** An installed cargo chest's contents (made empty the first time), or null if that chest is not hers. */
     public net.minecraft.world.SimpleContainer chest(String socket) {
@@ -207,29 +225,143 @@ public class FleetShip extends Entity implements GeoAnimatable {
         if (slot == null || !slot.kind().startsWith("cargo") || !this.installed.contains(socket)) {
             return null;
         }
-        return this.chests.computeIfAbsent(socket, s -> new net.minecraft.world.SimpleContainer(Shipwright.CHEST_SLOTS));
+        return this.chests.computeIfAbsent(socket, s -> new Locker(Shipwright.CHEST_SLOTS));
     }
 
-    /** A chest taken off: its contents into {@code to}'s inventory, what does not fit dropped at their feet. */
-    public void dropChest(String socket, net.minecraft.world.entity.player.Player to) {
-        net.minecraft.world.SimpleContainer box = this.chests.remove(socket);
-        if (box == null) {
-            return;
+    /** 5.1.5: her rooms (fleet/Dockyard), or null. */
+    public Dockyard.Rooms rooms() {
+        return Dockyard.rooms(this.type.bare.id);
+    }
+
+    /** 5.1.5: the slots of her piece at {@code socket} if it holds things (made empty the first time), else null. */
+    public Locker locker(String socket) {
+        Dockyard.Piece p = Dockyard.piece(this.furniture.get(socket));
+        if (p == null || p.rows() == 0) {
+            return null;
         }
-        for (int i = 0; i < box.m_6643_(); i++) {
-            net.minecraft.world.item.ItemStack stack = box.m_8020_(i);
-            if (!stack.m_41619_() && !to.m_150109_().m_36054_(stack)) {
-                to.m_36176_(stack, false);
+        Locker box = this.chests.get(socket);
+        if (box == null || box.m_6643_() != p.rows() * 9) {
+            Locker made = new Locker(p.rows() * 9);
+            if (box != null) {
+                for (int i = 0; i < Math.min(box.m_6643_(), made.m_6643_()); i++) {
+                    made.m_6836_(i, box.m_8020_(i));
+                }
+            }
+            box = made;
+            this.chests.put(socket, box);
+        }
+        return box;
+    }
+
+    /** 5.1.5: her stove at {@code socket} (its fire out the first time), or null if no stove stands there. */
+    public Stove stove(String socket) {
+        Dockyard.Piece p = Dockyard.piece(this.furniture.get(socket));
+        if (p == null || !p.stove()) {
+            return null;
+        }
+        Stove st = this.stoves.get(socket);
+        if (st == null || !st.behavior.equals(p.behavior())) {
+            st = new Stove(p.behavior());
+            this.stoves.put(socket, st);
+        }
+        return st;
+    }
+
+    /** 5.1.5: her brewing table at {@code socket}, or null. */
+    public Still still(String socket) {
+        Dockyard.Piece p = Dockyard.piece(this.furniture.get(socket));
+        if (p == null || !Dockyard.BREWING.equals(p.behavior())) {
+            return null;
+        }
+        return this.stills.computeIfAbsent(socket, k -> new Still());
+    }
+
+    /**
+     * 5.1.5: what her piece at {@code socket} holds taken out of her (its slots, a stove's or a brewing table's), its menus closed: into
+     * {@code to}'s inventory (null: kept in {@code into}), what does not fit dropped at their feet.
+     */
+    public void empty(String socket, net.minecraft.world.entity.player.Player to, java.util.List<net.minecraft.world.item.ItemStack> into) {
+        java.util.List<net.minecraft.world.SimpleContainer> boxes = new ArrayList<>();
+        Locker box = this.chests.remove(socket);
+        if (box != null) {
+            boxes.add(box);
+        }
+        Stove st = this.stoves.remove(socket);
+        if (st != null) {
+            boxes.add(st.items);
+        }
+        Still still = this.stills.remove(socket);
+        if (still != null) {
+            boxes.add(still.items);
+        }
+        this.lit.remove(socket);
+        for (net.minecraft.world.SimpleContainer b : boxes) {
+            if (b instanceof Locker l) {
+                l.near = null; // a menu on it closes
+            }
+            for (int i = 0; i < b.m_6643_(); i++) {
+                net.minecraft.world.item.ItemStack stack = b.m_8020_(i);
+                if (stack.m_41619_()) {
+                    continue;
+                }
+                b.m_6836_(i, net.minecraft.world.item.ItemStack.f_41583_);
+                if (to == null) {
+                    into.add(stack);
+                } else if (!to.m_150109_().m_36054_(stack)) {
+                    to.m_36176_(stack, false);
+                }
             }
         }
     }
 
+    /** A chest taken off: its contents into {@code to}'s inventory, what does not fit dropped at their feet. */
+    public void dropChest(String socket, net.minecraft.world.entity.player.Player to) {
+        this.empty(socket, to, null);
+    }
+
     /** A chest kept through a trade up: its contents taken from {@code from}'s. */
     public void takeChest(String socket, FleetShip from) {
-        net.minecraft.world.SimpleContainer box = from.chests.remove(socket);
+        Locker box = from.chests.remove(socket);
         if (box != null) {
             this.chests.put(socket, box);
         }
+    }
+
+    /** 5.1.6: a piece moved through a trade up: what it holds (its slots, a stove's fire and work, a brew) taken from {@code from}'s. */
+    public void takeFurniture(String socket, FleetShip from, String was) {
+        Locker box = from.chests.remove(was);
+        if (box != null) {
+            box.near = null; // a menu on it closes
+            this.chests.put(socket, box);
+        }
+        Stove st = from.stoves.remove(was);
+        if (st != null) {
+            st.items.near = null;
+            this.stoves.put(socket, st);
+            if (st.lit()) {
+                this.lit.add(socket);
+            }
+        }
+        Still still = from.stills.remove(was);
+        if (still != null) {
+            still.items.near = null;
+            this.stills.put(socket, still);
+        }
+        from.lit.remove(was);
+    }
+
+    /** 5.1.5: whether anyone sleeps in her bed at {@code socket}. */
+    public boolean sleepingIn(String socket) {
+        java.util.List<ShipType.Point> beds = this.type.beds();
+        for (Entity e : this.aboard) {
+            if (e instanceof net.minecraft.world.entity.player.Player p && p.m_5803_()) {
+                DeckState st = Decks.state(p);
+                if (st.bedShip == this.m_19879_() && st.bedIndex >= 0 && st.bedIndex < beds.size() && beds.get(st.bedIndex).name().equals(socket)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Whether anyone is asleep aboard her (her berths are numbered as fitted: none are fitted or taken off meanwhile). */
@@ -240,6 +372,111 @@ public class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         return false;
+    }
+
+    /**
+     * 5.1.5: her furniture's work this tick (the server): each stove's fire and cooking (the experience of what is taken from it given
+     * out beside it; her look told when one is lit or goes out), each brewing table's brew, and what her refit could not place given
+     * to her owner once they are aboard her.
+     */
+    void furnitureTick(ServerLevel level) {
+        boolean changed = false;
+        for (java.util.Map.Entry<String, String> e : this.furniture.entrySet()) {
+            String socket = e.getKey();
+            Stove st = this.stove(socket);
+            if (st != null) {
+                st.tick(level);
+                changed |= st.lit() ? this.lit.add(socket) : this.lit.remove(socket);
+                int xp = st.taken(this.furnitureRandom);
+                if (xp > 0) {
+                    double[] w = this.pieceWorld(socket);
+                    if (w != null) {
+                        net.minecraft.world.entity.ExperienceOrb.m_147082_(level, new Vec3(w[0], w[1] + 0.5, w[2]), xp);
+                    }
+                }
+                continue;
+            }
+            Still still = this.still(socket);
+            if (still != null) {
+                still.tick();
+            }
+        }
+        if (changed) {
+            this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        }
+        if (!this.recovered.isEmpty() && this.owner != null && this.age % 20 == 0) {
+            net.minecraft.world.entity.player.Player p = level.m_46003_(this.owner);
+            if (p != null && Decks.aboard(p) == this) {
+                for (net.minecraft.world.item.ItemStack stack : this.recovered) {
+                    if (!p.m_150109_().m_36054_(stack)) {
+                        p.m_36176_(stack, false);
+                    }
+                }
+                this.recovered.clear();
+                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("Her old berths and chests that found no place in her new rooms are in your hands"), false);
+            }
+        }
+    }
+
+    /** 5.1.5: her piece at {@code socket}'s middle in the world now, or null if none stands there. */
+    public double[] pieceWorld(String socket) {
+        Dockyard.Rooms rooms = this.rooms();
+        Dockyard.Piece p = Dockyard.piece(this.furniture.get(socket));
+        Dockyard.Socket s = rooms == null ? null : rooms.socket(socket);
+        if (p == null || s == null) {
+            return null;
+        }
+        double[] m = Dockyard.middle(s, p);
+        double[] w = new double[3];
+        this.frame.toWorld(m[0], m[1], m[2], w);
+        return w;
+    }
+
+    /**
+     * 5.1.5 (the collection's brief: "Convert legacy bunks and storage modules to compatible empty floor sockets ... If the nearest suitable
+     * socket is occupied or missing, return the module and its contents once"): her berths and cargo chests from before her rooms (the
+     * pack's bed__ and chest__ slots, gone from the corrected hulls) set as beds and sea chests (their things in them) in her free places,
+     * her lowest rooms first; what finds no place kept for her owner ({@link #recovered}). Once: her outfit is written with her furniture.
+     */
+    void migrate(String[] installed, CompoundTag boxes) {
+        Dockyard.Rooms rooms = this.rooms();
+        for (String socket : installed) {
+            if (socket.isEmpty() || this.type.bare.slot(socket) != null) {
+                continue;
+            }
+            String piece = socket.startsWith("bed") ? "captains_single_bed" : socket.startsWith("chest") ? "cedar_sea_chest" : null;
+            if (piece == null) {
+                continue;
+            }
+            net.minecraft.world.SimpleContainer old = null;
+            if (boxes.m_128441_(socket)) {
+                old = new net.minecraft.world.SimpleContainer(Shipwright.CHEST_SLOTS);
+                loadBox(boxes.m_128469_(socket), old);
+            }
+            Dockyard.Socket at = rooms == null ? null : Dockyard.free(rooms, this.furniture, piece);
+            if (at != null) {
+                this.furniture.put(at.socket(), piece);
+                Locker box = this.locker(at.socket());
+                if (old != null && box != null) {
+                    for (int i = 0; i < Math.min(old.m_6643_(), box.m_6643_()); i++) {
+                        box.m_6836_(i, old.m_8020_(i));
+                    }
+                }
+                continue;
+            }
+            net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(piece);
+            if (item != null) {
+                this.recovered.add(new net.minecraft.world.item.ItemStack(item, 1));
+            }
+            if (old != null) {
+                for (int i = 0; i < old.m_6643_(); i++) {
+                    if (!old.m_8020_(i).m_41619_()) {
+                        this.recovered.add(old.m_8020_(i));
+                    }
+                }
+            }
+        }
+        this.refit();
     }
 
     /** 5.0.4: her outfit as one tag (OUTFIT, saved with her): her rig, installed slots, fitting choices and owner. */
@@ -258,7 +495,30 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128359_("name", this.name);
         tag.m_128405_("livery", this.livery);
         tag.m_128405_("sails", this.sails);
+        // 5.1.5: her furniture and her stoves alight
+        StringBuilder placed = new StringBuilder();
+        for (java.util.Map.Entry<String, String> e : this.furniture.entrySet()) {
+            placed.append(placed.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
+        }
+        tag.m_128359_("furniture", placed.toString());
+        tag.m_128405_("furniture_v", FURNITURE_VERSION);
+        tag.m_128359_("lit", String.join(",", this.lit));
         return tag;
+    }
+
+    /** 5.1.5: her outfit's furniture as written (1: the owner's cabin collection). An outfit with none is from before it. */
+    static final int FURNITURE_VERSION = 1;
+
+    /** Her furniture as her outfit writes it ("socket=piece;..."). */
+    static java.util.Map<String, String> furnitureOf(String written) {
+        java.util.Map<String, String> out = new java.util.TreeMap<>();
+        for (String pair : written.split(";")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) {
+                out.put(pair.substring(0, eq), pair.substring(eq + 1));
+            }
+        }
+        return out;
     }
 
     /** Her flag's cells (0..16) four to an int, for her tag. */
@@ -334,6 +594,17 @@ public class FleetShip extends Entity implements GeoAnimatable {
         } catch (IllegalArgumentException bad) {
             this.owner = null;
         }
+        // 5.1.5: her furniture where it may stand (an outfit from before it keeps what she was made with: her bench and stove)
+        if (tag.m_128441_("furniture_v")) {
+            this.furniture.clear();
+            this.furniture.putAll(Dockyard.valid(this.rooms(), furnitureOf(tag.m_128461_("furniture"))));
+        }
+        this.lit.clear();
+        for (String socket : tag.m_128461_("lit").split(",")) {
+            if (this.furniture.containsKey(socket)) {
+                this.lit.add(socket);
+            }
+        }
         this.refit();
     }
 
@@ -344,7 +615,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
      */
     public void refit() {
         ShipType was = this.type;
-        ShipType now = ShipTypes.fitted(this.type.bare, this.installed);
+        ShipType now = ShipTypes.fitted(this.type.bare, this.installed, this.furniture);
         if (now != was) {
             if (!this.m_9236_().f_46443_) {
                 for (int i = 1; i < this.stationRider.length; i++) {
@@ -590,6 +861,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         this.helm(level);
+        this.furnitureTick(level); // 5.1.5: her stoves and brewing tables at work, what is kept for her owner given to them
         this.motion.step(this.steer(level));
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
@@ -1246,16 +1518,50 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128379_("fleet_wreck", this.wreck);
         tag.m_128365_("fleet_outfit", this.outfitTag());
         CompoundTag boxes = new CompoundTag();
-        for (java.util.Map.Entry<String, net.minecraft.world.SimpleContainer> e : this.chests.entrySet()) {
-            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
-                net.minecraft.core.NonNullList.m_122780_(e.getValue().m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
-            java.util.List<net.minecraft.world.item.ItemStack> list = items;
-            for (int i = 0; i < list.size(); i++) {
-                list.set(i, e.getValue().m_8020_(i));
-            }
-            boxes.m_128365_(e.getKey(), net.minecraft.world.ContainerHelper.m_18973_(new CompoundTag(), items));
+        for (java.util.Map.Entry<String, Locker> e : this.chests.entrySet()) {
+            boxes.m_128365_(e.getKey(), saveBox(e.getValue()));
         }
         tag.m_128365_("fleet_chests", boxes);
+        // 5.1.5: her stoves and brewing tables, and what is kept for her owner
+        CompoundTag fires = new CompoundTag();
+        for (java.util.Map.Entry<String, Stove> e : this.stoves.entrySet()) {
+            fires.m_128365_(e.getKey(), e.getValue().save());
+        }
+        tag.m_128365_("fleet_stoves", fires);
+        CompoundTag brews = new CompoundTag();
+        for (java.util.Map.Entry<String, Still> e : this.stills.entrySet()) {
+            brews.m_128365_(e.getKey(), e.getValue().save());
+        }
+        tag.m_128365_("fleet_stills", brews);
+        if (!this.recovered.isEmpty()) {
+            net.minecraft.world.SimpleContainer kept = new net.minecraft.world.SimpleContainer(this.recovered.size());
+            for (int i = 0; i < this.recovered.size(); i++) {
+                kept.m_6836_(i, this.recovered.get(i));
+            }
+            tag.m_128365_("fleet_recovered", saveBox(kept));
+            tag.m_128405_("fleet_recovered_n", this.recovered.size());
+        }
+    }
+
+    /** 5.1.5: a container's things as a tag (Minecraft's own form: ContainerHelper), and back. */
+    static CompoundTag saveBox(net.minecraft.world.SimpleContainer box) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
+            net.minecraft.core.NonNullList.m_122780_(box.m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
+        java.util.List<net.minecraft.world.item.ItemStack> list = items;
+        for (int i = 0; i < list.size(); i++) {
+            list.set(i, box.m_8020_(i));
+        }
+        return net.minecraft.world.ContainerHelper.m_18973_(new CompoundTag(), items);
+    }
+
+    static void loadBox(CompoundTag tag, net.minecraft.world.SimpleContainer box) {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
+            net.minecraft.core.NonNullList.m_122780_(box.m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
+        net.minecraft.world.ContainerHelper.m_18980_(tag, items);
+        java.util.List<net.minecraft.world.item.ItemStack> list = items;
+        for (int i = 0; i < list.size(); i++) {
+            box.m_6836_(i, list.get(i));
+        }
     }
 
     @Override
@@ -1267,22 +1573,50 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
         this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();
         this.wreck = tag.m_128471_("fleet_wreck");
+        CompoundTag outfit = tag.m_128469_("fleet_outfit");
         if (tag.m_128441_("fleet_outfit")) {
-            this.outfit(tag.m_128469_("fleet_outfit"));
+            this.outfit(outfit);
         }
         this.chests.clear();
         CompoundTag boxes = tag.m_128469_("fleet_chests");
         for (String socket : this.installed) {
             net.minecraft.world.SimpleContainer box = this.chest(socket);
             if (box != null && boxes.m_128441_(socket)) {
-                net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items =
-                    net.minecraft.core.NonNullList.m_122780_(box.m_6643_(), net.minecraft.world.item.ItemStack.f_41583_);
-                net.minecraft.world.ContainerHelper.m_18980_(boxes.m_128469_(socket), items);
-                java.util.List<net.minecraft.world.item.ItemStack> list = items;
-                for (int i = 0; i < list.size(); i++) {
-                    box.m_6836_(i, list.get(i));
+                loadBox(boxes.m_128469_(socket), box);
+            }
+        }
+        // 5.1.5: her furniture's things, her stoves' fires and brews, what is kept for her owner
+        for (String socket : this.furniture.keySet()) {
+            Locker box = this.locker(socket);
+            if (box != null && boxes.m_128441_(socket)) {
+                loadBox(boxes.m_128469_(socket), box);
+            }
+            Stove st = this.stove(socket);
+            if (st != null && tag.m_128469_("fleet_stoves").m_128441_(socket)) {
+                st.load(tag.m_128469_("fleet_stoves").m_128469_(socket));
+                if (st.lit()) {
+                    this.lit.add(socket);
                 }
             }
+            Still still = this.still(socket);
+            if (still != null && tag.m_128469_("fleet_stills").m_128441_(socket)) {
+                still.load(tag.m_128469_("fleet_stills").m_128469_(socket));
+            }
+        }
+        this.recovered.clear();
+        int kept = Math.max(0, Math.min(4096, tag.m_128451_("fleet_recovered_n")));
+        if (kept > 0) {
+            net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(kept);
+            loadBox(tag.m_128469_("fleet_recovered"), box);
+            for (int i = 0; i < kept; i++) {
+                if (!box.m_8020_(i).m_41619_()) {
+                    this.recovered.add(box.m_8020_(i));
+                }
+            }
+        }
+        // 5.1.5: a ship from before the cabin collection: her old berths and cargo chests set in her rooms as beds and sea chests
+        if (tag.m_128441_("fleet_outfit") && !outfit.m_128441_("furniture_v")) {
+            this.migrate(outfit.m_128461_("installed").split(","), boxes);
         }
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);

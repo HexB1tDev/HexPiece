@@ -6,4 +6,5 @@ public interface Container extends Clearable {
     /** getItem(slot) (1.3.29) */ net.minecraft.world.item.ItemStack m_8020_(int slot);
     /** setItem(slot, stack) (1.3.29) */ void m_6836_(int slot, net.minecraft.world.item.ItemStack stack);
     /** setChanged (1.3.29) */ void m_6596_();
+    /** stillValid(player) (5.1.6) */ default boolean m_6542_(net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }
 }

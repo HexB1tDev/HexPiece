@@ -10,6 +10,7 @@ Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder 
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it)
+       [--furniture=defaults|furnished_residence|all] (5.1.6: her furniture at its places) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -72,20 +73,23 @@ def resources():
     return out
 
 
-def dump(ship, state, fit="", rig="working", options=""):
+def dump(ship, state, fit="", rig="working", options="", furniture=""):
     classes = os.path.join(ROOT, "build", "classes")
     preview = os.path.join(ROOT, "build", "preview")
     os.makedirs(preview, exist_ok=True)
     subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "FleetDump.java")], check=True,
                    stderr=subprocess.DEVNULL)
-    props = [f"-Dfit={fit}", f"-Doptions={options}"] + ([f"-Dclips=rigs/{ship}_{rig}"] if rig != "working" else [])
+    props = [f"-Dfit={fit}", f"-Doptions={options}", f"-Dfurniture={furniture}"] + ([f"-Dclips=rigs/{ship}_{rig}"] if rig != "working" else [])
     out = subprocess.run(["java"] + props + ["-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
                          check=True, capture_output=True, text=True, cwd=ROOT).stdout
     bones, muzzles, points = {}, [], {}
     hidden = set()
+    pieces = []
     for line in out.splitlines():
         p = line.split()
-        if p[0] == "H":
+        if p[0] == "F":  # 5.1.6: socket piece geo x y z yaw
+            pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7])))
+        elif p[0] == "H":
             hidden.add(p[1])
         elif p[0] == "B":
             bones[p[1]] = [float(x) for x in p[2:]]
@@ -93,7 +97,23 @@ def dump(ship, state, fit="", rig="working", options=""):
             muzzles.append((p[1], p[2], np.array([float(x) for x in p[3:6]]), np.array([float(x) for x in p[6:9]])))
         elif p[0] == "P":
             points[p[1]] = np.array([float(x) for x in p[2:5]])
+    dump.pieces = pieces
     return bones, muzzles, points, hidden
+
+
+def furniture_faces(pieces):
+    """5.1.6: her furniture's faces in her frame: each piece's own geo and the collection's texture, at its place turned by its yaw
+    (client/fleet/Furnishing: translate(place) * rotateY(yaw) * the model)."""
+    out = []
+    with zipfile.ZipFile(jar()) as z:
+        tex = np.asarray(Image.open(io.BytesIO(z.read("assets/hexpiece/textures/dockyard.png"))).convert("RGB")).astype(np.float32) / 255.0
+        for socket, piece, geo, pos, yaw in pieces:
+            g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
+            m = tr(*pos) @ ry(np.radians(yaw))
+            for quad, colour, normal in triangles(g, tex, {}):
+                q = (m @ np.c_[quad, np.ones(len(quad))].T).T[:, :3]
+                out.append((q, colour, m[:3, :3] @ normal))
+    return out
 
 
 def rx(a):
@@ -288,8 +308,18 @@ def main():
     geo, tex = pack(ship, rig)
     if "atlas" in opts:  # 5.0.5: a painted atlas (UiPreview "shipyard" writes them) in place of the pack's
         tex = np.asarray(Image.open(opts["atlas"]).convert("RGB")).astype(np.float32) / 255.0
-    bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""))
+    bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""), opts.get("furniture", ""))
     faces = triangles(geo, tex, bones, hidden)
+    # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
+    if "cuty" in opts:
+        faces = [f for f in faces if f[0][:, 1].min() < float(opts["cuty"])]
+    if "cutx" in opts:
+        faces = [f for f in faces if f[0][:, 0].max() > float(opts["cutx"])]
+    if "cutsx" in opts:  # her faces wholly to starboard of it (her starboard side cut away, seen from starboard)
+        faces = [f for f in faces if f[0][:, 0].min() < float(opts["cutsx"])]
+    if "cutz" in opts:  # her faces wholly astern of it (her stern cut away, seen from astern)
+        faces = [f for f in faces if f[0][:, 2].min() < float(opts["cutz"])]
+    faces += furniture_faces(dump.pieces)
     marks = []
     for gun, name, pos, d in muzzles:
         marks.append(("muzzle", pos, pos + d * 1.5))
@@ -302,6 +332,9 @@ def main():
         sel = [m for m in muzzles if m[0] == zoom]
         centre = sel[0][2]
         span = float(opts.get("span", "6"))
+    if "centre" in opts:  # 5.1.6: a close look about a point of her frame (x,y,z), --span blocks across
+        centre = np.array([float(v) for v in opts["centre"].split(",")])
+        span = float(opts.get("span", "8"))
     sea = "sea" in opts
     tiles = [render(faces, marks, v, centre=centre, span=span, sea=sea) for v in views]
     cols = 2 if len(tiles) > 1 else 1

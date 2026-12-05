@@ -1,0 +1,351 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.Dockyard;
+import com.hexhaki.piece.fleet.FleetServer;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.FleetSounds;
+import com.hexhaki.piece.fleet.FurnitureItem;
+import com.hexhaki.piece.fleet.Locker;
+import com.hexhaki.piece.fleet.Prism;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.fleet.Still;
+import com.hexhaki.piece.fleet.Stove;
+import com.hexhaki.piece.network.C2SFurniture;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 5.1.5 (the owner: "I want a lot of the things in the ships to be usable"; their cabin collection, fleet/Dockyard): a player's word to
+ * a ship's furniture (network/C2SFurniture), checked here against her own: the piece in hand set at the place one aims at (her owner
+ * alone, the place empty and taking it, no one standing there), a piece taken up (sneaking, an empty hand: its item back, with what it
+ * held and what stood on it), and a piece used for what it is: Minecraft's own menus (the crafting bench, the stoves, the brewing table,
+ * the anvil, grindstone, loom and cartography table) on her own slots and work, her chests, lockers and bookshelves (the captain's
+ * locker hers alone), her beds, the washstand's fresh water and the navigation table's reckoning. Every menu closes as soon as one walks
+ * off from its piece, she sinks or it is taken up.
+ */
+public final class FurnitureServer {
+    /** How far from a piece one may use it, and keep its menu open (blocks, eyes to its middle). */
+    static final double USE_REACH = Dockyard.REACH + 1.0;
+    static final double KEEP_REACH = Dockyard.REACH + 2.5;
+
+    private FurnitureServer() {
+    }
+
+    public static void act(ServerPlayer p, int shipId, int action, int index) {
+        if (!(p.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()
+            || !p.m_6084_() || p.m_5833_() || !ship.solid()) {
+            return;
+        }
+        Dockyard.Rooms rooms = ship.rooms();
+        if (rooms == null || index < 0 || index >= rooms.sockets().size()) {
+            return;
+        }
+        Dockyard.Socket socket = rooms.sockets().get(index);
+        if (!reaches(p, ship, socket)) {
+            return; // (the client aims as the server does: a word from further is stale or false)
+        }
+        switch (action) {
+            case C2SFurniture.PLACE -> place(p, ship, rooms, socket);
+            case C2SFurniture.TAKE -> take(p, ship, rooms, socket);
+            case C2SFurniture.USE -> use(p, level, ship, socket);
+            default -> {
+            }
+        }
+    }
+
+    /** Whether the place is within reach of one's eyes and in sight (none of her walls or decks between). */
+    static boolean reaches(Player p, FleetShip ship, Dockyard.Socket socket) {
+        double[] eye = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20188_(), p.m_20189_(), eye);
+        Dockyard.Piece piece = Dockyard.piece(ship.furniture.get(socket.socket()));
+        double[] m;
+        if (piece != null) {
+            m = Dockyard.middle(socket, piece);
+        } else {
+            double[] e = socket.envelope();
+            m = new double[] {(e[0] + e[3]) * 0.5, (e[1] + e[4]) * 0.5, (e[2] + e[5]) * 0.5};
+        }
+        double dx = m[0] - eye[0];
+        double dy = m[1] - eye[1];
+        double dz = m[2] - eye[2];
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > USE_REACH) {
+            return false;
+        }
+        if (d < 1e-6) {
+            return true;
+        }
+        // in sight short of the piece's own box (about a block before its middle)
+        return Dockyard.clear(ship.type, eye, new double[] {dx / d, dy / d, dz / d}, Math.max(0.0, d - 0.9), socket.socket());
+    }
+
+    /** Whether {@code p} may go on using the piece {@code piece} at {@code socket} of hers (its menu stays open while true). */
+    static boolean near(Player p, FleetShip ship, String socket, String piece) {
+        if (!ship.m_6084_() || !ship.solid() || !piece.equals(ship.furniture.get(socket)) || !p.m_6084_()) {
+            return false;
+        }
+        double[] w = ship.pieceWorld(socket);
+        if (w == null) {
+            return false;
+        }
+        double dx = w[0] - p.m_20185_();
+        double dy = w[1] - p.m_20188_();
+        double dz = w[2] - p.m_20189_();
+        return dx * dx + dy * dy + dz * dz <= KEEP_REACH * KEEP_REACH;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ placing
+
+    /** The piece in either hand (its stack), or null. */
+    static ItemStack held(Player p) {
+        if (p.m_21205_().m_41720_() instanceof FurnitureItem) {
+            return p.m_21205_();
+        }
+        return p.m_21206_().m_41720_() instanceof FurnitureItem ? p.m_21206_() : null;
+    }
+
+    static void place(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
+        ItemStack held = held(p);
+        if (held == null) {
+            return;
+        }
+        String piece = ((FurnitureItem) held.m_41720_()).piece;
+        String why = ShipyardServer.refused(p, ship);
+        if (why == null) {
+            why = Dockyard.refused(rooms, ship.furniture, socket, piece);
+        }
+        if (why == null && standing(ship, socket, piece)) {
+            why = "Someone is standing there";
+        }
+        if (why != null) {
+            ShipyardServer.tell(p, why);
+            return;
+        }
+        ship.furniture.put(socket.socket(), piece);
+        ship.refit();
+        if (!p.m_150110_().f_35937_) {
+            held.m_41774_(1);
+        }
+        FleetSounds.repair(ship, p);
+        ShipyardServer.tell(p, Dockyard.name(piece) + " set (" + room(socket) + ")");
+    }
+
+    /** Whether anyone stands where the piece's solid would be (they would be in it). */
+    static boolean standing(FleetShip ship, Dockyard.Socket socket, String piece) {
+        Prism solid = Dockyard.solid(socket, Dockyard.piece(piece));
+        if (solid == null) {
+            return false;
+        }
+        java.util.List<Entity> near = new java.util.ArrayList<>(ship.aboard);
+        if (ship.m_9236_() instanceof ServerLevel level) {
+            near.addAll(level.m_6907_());
+        }
+        double[] l = new double[3];
+        for (Entity e : near) {
+            ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            double r = e.m_20205_() * 0.5;
+            if (l[1] + e.m_20206_() <= solid.minY || l[1] >= solid.maxY) {
+                continue;
+            }
+            double dx = l[0] - solid.cx;
+            double dz = l[2] - solid.cz;
+            if (Math.abs(dx * solid.ux + dz * solid.uz) <= solid.a + r && Math.abs(-dx * solid.uz + dz * solid.ux) <= solid.b + r) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String room(Dockyard.Socket socket) {
+        return com.hexhaki.piece.fleet.Shipwright.slotName(socket.room());
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ taking up
+
+    static void take(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
+        String piece = ship.furniture.get(socket.socket());
+        if (piece == null) {
+            return;
+        }
+        String why = ShipyardServer.refused(p, ship);
+        if (why != null) {
+            ShipyardServer.tell(p, why);
+            return;
+        }
+        java.util.List<String> gone = new java.util.ArrayList<>(Dockyard.onTop(rooms, ship.furniture, socket.socket()));
+        gone.add(socket.socket());
+        for (String s : gone) {
+            if (ship.sleepingIn(s)) {
+                ShipyardServer.tell(p, "Someone is asleep in it");
+                return;
+            }
+        }
+        for (String s : gone) {
+            String what = ship.furniture.remove(s);
+            ship.empty(s, p, null);
+            net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(what);
+            if (item != null) {
+                ItemStack stack = new ItemStack(item, 1);
+                if (!p.m_150109_().m_36054_(stack)) {
+                    p.m_36176_(stack, false);
+                }
+            }
+        }
+        ship.refit();
+        FleetSounds.repair(ship, p);
+        ShipyardServer.tell(p, Dockyard.name(piece) + " taken up");
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ using
+
+    static void use(ServerPlayer p, ServerLevel level, FleetShip ship, Dockyard.Socket socket) {
+        String id = ship.furniture.get(socket.socket());
+        Dockyard.Piece piece = Dockyard.piece(id);
+        if (piece == null) {
+            return;
+        }
+        String name = Dockyard.name(id);
+        Predicate<Player> ok = who -> near(who, ship, socket.socket(), id);
+        double[] w = ship.pieceWorld(socket.socket());
+        ContainerLevelAccess access = ContainerLevelAccess.m_39289_(level, BlockPos.m_274561_(w[0], w[1], w[2]));
+        Component title = Component.m_237113_(name);
+        switch (piece.behavior()) {
+            case Dockyard.CRAFTING -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.CraftingMenu(i, inv, access) {
+                @Override
+                public boolean m_6875_(Player player) {
+                    return ok.test(player);
+                }
+            }, title));
+            case Dockyard.ANVIL -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.AnvilMenu(i, inv, access) {
+                @Override
+                public boolean m_6875_(Player player) {
+                    return ok.test(player);
+                }
+            }, title));
+            case Dockyard.GRINDSTONE -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.GrindstoneMenu(i, inv, access) {
+                @Override
+                public boolean m_6875_(Player player) {
+                    return ok.test(player);
+                }
+            }, title));
+            case Dockyard.LOOM -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.LoomMenu(i, inv, access) {
+                @Override
+                public boolean m_6875_(Player player) {
+                    return ok.test(player);
+                }
+            }, title));
+            case Dockyard.CARTOGRAPHY -> p.m_5893_(new SimpleMenuProvider((i, inv, who) ->
+                new net.minecraft.world.inventory.CartographyTableMenu(i, inv, access) {
+                    @Override
+                    public boolean m_6875_(Player player) {
+                        return ok.test(player);
+                    }
+                }, title));
+            case Dockyard.FURNACE, Dockyard.SMOKER, Dockyard.BLAST -> {
+                Stove stove = ship.stove(socket.socket());
+                if (stove == null) {
+                    return;
+                }
+                stove.items.near = ok;
+                p.m_5893_(new SimpleMenuProvider((i, inv, who) -> switch (piece.behavior()) {
+                    case Dockyard.SMOKER -> new net.minecraft.world.inventory.SmokerMenu(i, inv, stove.items, stove.data);
+                    case Dockyard.BLAST -> new net.minecraft.world.inventory.BlastFurnaceMenu(i, inv, stove.items, stove.data);
+                    default -> new net.minecraft.world.inventory.FurnaceMenu(i, inv, stove.items, stove.data);
+                }, title));
+            }
+            case Dockyard.BREWING -> {
+                Still still = ship.still(socket.socket());
+                if (still == null) {
+                    return;
+                }
+                still.items.near = ok;
+                p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.BrewingStandMenu(i, inv, still.items, still.data),
+                    title));
+            }
+            case Dockyard.BED -> {
+                java.util.List<ShipType.Point> beds = ship.type.beds();
+                for (int b = 0; b < beds.size(); b++) {
+                    if (beds.get(b).name().equals(socket.socket())) {
+                        FleetServer.sleep(p, ship, b);
+                        return;
+                    }
+                }
+            }
+            case Dockyard.WASHSTAND -> wash(p, level, w);
+            case Dockyard.NAVIGATION -> ShipyardServer.tell(p, reckoning(ship));
+            default -> {
+                Locker box = ship.locker(socket.socket());
+                if (box == null) {
+                    return;
+                }
+                if (Dockyard.PRIVATE.equals(piece.behavior()) && ship.owner != null && !ship.owner.equals(p.m_20148_()) && !p.m_20310_(2)) {
+                    ShipyardServer.tell(p, "The " + name + " is her captain's alone");
+                    return;
+                }
+                box.near = ok;
+                int rows = box.m_6643_() / 9;
+                net.minecraft.world.inventory.MenuType<?> type = rows == 1 ? net.minecraft.world.inventory.MenuType.f_39957_
+                    : rows == 2 ? net.minecraft.world.inventory.MenuType.f_39958_ : net.minecraft.world.inventory.MenuType.f_39959_;
+                p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.ChestMenu(type, i, inv, box, rows), title));
+            }
+        }
+    }
+
+    /** The washstand: a glass bottle filled with water, an empty bucket with a bucket of water. */
+    static void wash(ServerPlayer p, ServerLevel level, double[] w) {
+        net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        ItemStack held = p.m_21120_(hand);
+        ItemStack filled;
+        String sound;
+        if (ShipyardServer.matches(held, "minecraft:glass_bottle")) {
+            filled = new ItemStack(item("minecraft:potion"), 1);
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            tag.m_128359_("Potion", "minecraft:water"); // a water bottle is a potion item whose potion is water
+            filled.m_41751_(tag);
+            sound = FleetSounds.FILL_BOTTLE;
+        } else if (ShipyardServer.matches(held, "minecraft:bucket")) {
+            filled = new ItemStack(item("minecraft:water_bucket"), 1);
+            sound = FleetSounds.FILL_BUCKET;
+        } else {
+            ShipyardServer.tell(p, "Hold a glass bottle or an empty bucket to fill it");
+            return;
+        }
+        if (!p.m_150110_().f_35937_) {
+            held.m_41774_(1);
+        }
+        if (held.m_41619_()) {
+            p.m_21008_(hand, filled);
+        } else if (!p.m_150109_().m_36054_(filled)) {
+            p.m_36176_(filled, false);
+        }
+        FleetSounds.at(level, w[0], w[1], w[2], sound, 1.0F, 1.0F);
+    }
+
+    static net.minecraft.world.item.Item item(String id) {
+        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(ShipyardServer.id(id));
+    }
+
+    /** The navigation table: where she is, her heading and her speed. */
+    static String reckoning(FleetShip ship) {
+        String[] points = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+        double bow = ((ship.yawDegrees() + 180.0) % 360.0 + 360.0) % 360.0; // her bow's compass bearing (north: -z)
+        int point = (int) Math.round(bow / 22.5) % 16;
+        double speed = Math.abs(ship.motion.speed) * 20.0;
+        return String.format(java.util.Locale.ROOT, "%s at X %d, Z %d, heading %s (%d°), %.1f blocks/s", ship.shownName(),
+            Math.round(ship.m_20185_()), Math.round(ship.m_20189_()), points[point], Math.round(bow) % 360, speed);
+    }
+
+    /** Whether {@code p} is aboard {@code ship} (her decks or her stations). */
+    static boolean aboard(Player p, FleetShip ship) {
+        return Decks.aboard(p) == ship || p.m_20202_() == ship;
+    }
+}

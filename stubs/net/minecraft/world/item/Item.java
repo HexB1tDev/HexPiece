@@ -30,4 +30,5 @@ public class Item implements net.minecraft.world.level.ItemLike {
         /** rarity (2.1.4; the original's ModItems) */ public Properties m_41497_(Rarity rarity) { throw new UnsupportedOperationException(); }
         /** craftRemainder (1.3.40) */ public Properties m_41495_(Item remainder) { throw new UnsupportedOperationException(); }
     }
+    /** inventoryTick(stack, level, holder, slot, selected) (5.1.6: an old berth/chest kit turns into its furniture) */ public void m_6883_(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) { throw new UnsupportedOperationException(); }
 }

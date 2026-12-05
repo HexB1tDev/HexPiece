@@ -22,6 +22,22 @@ public final class FittingKitItem extends Item {
         this.kind = kind;
     }
 
+    /**
+     * 5.1.5: a berth kit or a cargo chest kit (the cabin collection made beds and chests furniture) turns into its piece in the inventory
+     * that holds it, as many as there were.
+     */
+    @Override
+    public void m_6883_(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
+        String piece = Shipwright.OLD_KITS.get(this.kind);
+        if (piece == null || level.f_46443_ || !(holder instanceof net.minecraft.world.entity.player.Player p)) {
+            return;
+        }
+        net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(piece);
+        if (item != null && slot >= 0 && slot < p.m_150109_().m_6643_() && p.m_150109_().m_8020_(slot) == stack) {
+            p.m_150109_().m_6836_(slot, new ItemStack(item, stack.m_41613_()));
+        }
+    }
+
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.m_237113_("§7Hold it aboard your ship: the empty " + Shipwright.kindName(this.kind).toLowerCase(java.util.Locale.ROOT)

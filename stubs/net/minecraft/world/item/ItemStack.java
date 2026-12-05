@@ -24,4 +24,9 @@ public final class ItemStack {
     /** copy (1.3.29) */ public ItemStack m_41777_() { throw new UnsupportedOperationException(); }
     /** getMaxStackSize (1.3.29) */ public int m_41741_() { throw new UnsupportedOperationException(); }
     /** isSameItemSameTags(a, b) (1.3.29) */ public static boolean m_150942_(ItemStack a, ItemStack b) { throw new UnsupportedOperationException(); }
+    /** isSameItem(a, b) (5.1.6) */ public static boolean m_41656_(ItemStack a, ItemStack b) { throw new UnsupportedOperationException(); }
+    /** grow(count) (5.1.6) */ public void m_41769_(int count) { throw new UnsupportedOperationException(); }
+    /** is(item) (5.1.6) */ public boolean m_150930_(Item item) { throw new UnsupportedOperationException(); }
+    /** Forge IForgeItemStack (5.1.6): its crafting-remaining item (a lava bucket's empty bucket) */ public boolean hasCraftingRemainingItem() { throw new UnsupportedOperationException(); }
+    public ItemStack getCraftingRemainingItem() { throw new UnsupportedOperationException(); }
 }

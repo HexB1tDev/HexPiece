@@ -53,6 +53,20 @@ public final class PieceItems {
             KIT_ITEMS.put(kind, ITEMS.register(kind, () -> new com.hexhaki.piece.fleet.FittingKitItem(kind)));
         }
     }
+    /** 5.1.5: the owner's cabin collection, a piece each (fleet/FurnitureItem; hexhaki:&lt;piece&gt;), in the catalogue's order. */
+    public static final Map<String, RegistryObject<Item>> FURNITURE = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String piece : com.hexhaki.piece.fleet.Dockyard.ids()) {
+            FURNITURE.put(piece, ITEMS.register(piece, () -> new com.hexhaki.piece.fleet.FurnitureItem(piece)));
+        }
+    }
+
+    /** 5.1.5: a piece's item, or null. */
+    public static Item furniture(String piece) {
+        RegistryObject<Item> item = FURNITURE.get(piece);
+        return item == null ? null : item.get();
+    }
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 
@@ -129,8 +143,13 @@ public final class PieceItems {
                 output.m_246342_(new ItemStack(deed.get(), 1));
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
-            for (RegistryObject<Item> kit : KIT_ITEMS.values()) {
-                output.m_246342_(new ItemStack(kit.get(), 1));
+            for (Map.Entry<String, RegistryObject<Item>> kit : KIT_ITEMS.entrySet()) {
+                if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit.getKey())) {
+                    output.m_246342_(new ItemStack(kit.getValue().get(), 1));
+                }
+            }
+            for (RegistryObject<Item> piece : FURNITURE.values()) {
+                output.m_246342_(new ItemStack(piece.get(), 1));
             }
         })
         .m_257652_());

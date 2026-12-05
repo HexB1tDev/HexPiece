@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.5"
+VERSION = "5.1.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -484,33 +484,27 @@ EXPECTED_HULL_SHA256 = "a327177990bc265846433d605b3b80f5a8dad22c70ab5019c6bee080
 
 
 class FleetPack:
-    """5.1.4: the fleet pack (HexPiece_Fleet/...) with the cabin collection's fixes taken so far: its corrected bones of the sloop's rig
-    (RIG_FIXES: her flag and mainsail turned right, the collection's checks/sloop_rig_orientation.json) laid over the fleet pack's own
-    bones in her working and topsail geos. (Its whole hulls, with their rooms, come with the furniture they are made for.)"""
-
-    RIG_FIXES = {"assets/hexpiece/geo/cinderfin_sloop.geo.json": ("flag_1", "sail_1"),
-                 "assets/hexpiece/geo/rigs/cinderfin_sloop_topsail.geo.json": ("flag_1", "sail_1")}
+    """5.1.4: the fleet pack (HexPiece_Fleet/...) read with the owner's cabin collection's overrides/ over it. 5.1.5: all of them (their
+    corrected hulls and starter rigs: the room partitions with their doors, the built-in furniture emptied for the rooms, the sloop's
+    flag and mainsail turned right); an entry the collection does not override is the fleet pack's own."""
 
     def __init__(self, fleet, cabin):
         self.fleet = fleet
         self.cabin = cabin
+        self.overrides = {n[len("overrides/"):] for n in cabin.namelist() if n.startswith("overrides/") and not n.endswith("/")}
 
     def namelist(self):
         return self.fleet.namelist()
 
     def read(self, name):
-        rel = name[len("HexPiece_Fleet/"):] if name.startswith("HexPiece_Fleet/") else None
-        if rel in self.RIG_FIXES:
-            geo = json.loads(self.fleet.read(name))
-            fixed = {b["name"]: b for b in json.loads(self.cabin.read("overrides/" + rel))["minecraft:geometry"][0]["bones"]}
-            bones = geo["minecraft:geometry"][0]["bones"]
-            for i, bone in enumerate(bones):
-                if bone["name"] in self.RIG_FIXES[rel]:
-                    if fixed[bone["name"]].get("parent") != bone.get("parent") or fixed[bone["name"]].get("pivot") != bone.get("pivot"):
-                        raise RuntimeError(f"{rel}: the collection's {bone['name']} hangs elsewhere")
-                    bones[i] = fixed[bone["name"]]
-            return json.dumps(geo).encode()
+        if name.startswith("HexPiece_Fleet/") and name[len("HexPiece_Fleet/"):] in self.overrides:
+            return self.cabin.read("overrides/" + name[len("HexPiece_Fleet/"):])
         return self.fleet.read(name)
+
+
+# 5.1.5: the furniture's names (lang key -> name) and item ids, as the last fleet_assets() found them
+DOCKYARD_LANG = {}
+FURNITURE_IDS = []
 
 
 def open_fleet_pack():
@@ -618,6 +612,7 @@ def fleet_assets():
     out = {}
     index = []
     pack = open_fleet_pack()
+    definitions = {}
     try:
         ships = fleet_ships(pack)
         art = fleet_icon.ship_files(pack)
@@ -695,11 +690,22 @@ def fleet_assets():
             if place["upgrade_to"]:
                 definition["upgrade_to"] = place["upgrade_to"]
             out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
+            definitions[ship] = definition
             index.append({"id": ship, "name": name})
             out[f"assets/hexhaki/models/item/fleet_{ship}.json"] = json.dumps(
                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/fleet/{ship}"}}, indent=2).encode()
             geo, tex = art[ship]
             out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
+        # 5.1.5: the cabin collection's furniture (tools/dockyard_assets.py)
+        import dockyard_assets
+        dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions)
+        for name, data in dock.items():
+            if name in out:
+                raise RuntimeError(f"A furniture asset would overwrite a fleet one: {name}")
+            out[name] = data
+        DOCKYARD_LANG.clear()
+        DOCKYARD_LANG.update(lang)
+        FURNITURE_IDS[:] = ids
     finally:
         pack.close()
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
@@ -997,7 +1003,7 @@ def assemble():
             raise RuntimeError(f"A fleet asset would overwrite an entry: {name}")
         entries[name] = data
     lang = json.loads(entries[LANG].decode("utf-8"))
-    for key, value in fleet_names(fleet).items():
+    for key, value in list(fleet_names(fleet).items()) + list(DOCKYARD_LANG.items()):
         if key in lang:
             raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
         lang[key] = value
@@ -1058,7 +1064,9 @@ def check_archive_scope():
         if not PATCHED <= changed:
             raise RuntimeError(f"Patched entries left unchanged: {sorted(PATCHED - changed)}")
         added = new - old
-        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES))
+        furniture = tuple(f"assets/hexhaki/models/item/{i}.json" for i in FURNITURE_IDS) + (
+            "data/hexpiece/dockyard/", "assets/hexhaki/textures/item/furniture/")
+        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture))
         if stray:
             raise RuntimeError(f"Unexpected new entries (stubs must never be packaged): {stray}")
         return len(added), len([n for n in changed if n.startswith(ANIMATIONS)])

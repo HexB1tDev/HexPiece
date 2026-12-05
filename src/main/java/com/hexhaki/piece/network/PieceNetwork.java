@@ -39,8 +39,8 @@ public final class PieceNetwork {
      * in her beds (C2SFleet SLEEP, S2CFleetPlace's bed). 42 (5.0.4): the shipwright's hammer (C2SShipyard, 53), her cargo chests
      * (C2SFleet CHEST) and her outfit (synced entity data). 43 (5.0.5): her look (C2SShipLook, 54; her paint, flag and name in her
      * outfit). 44 (5.0.9): the Fuku Fuku no Mi's Quick Change (S2CFukuForm, 55). 45 (5.1.2): the shipwright's counter (S2CShipwright,
-     * 56; C2SShipwright, 57). */
-    private static final String PROTOCOL = "45";
+     * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). */
+    private static final String PROTOCOL = "46";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -124,6 +124,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(55, S2CFukuForm.class, S2CFukuForm::encode, S2CFukuForm::decode, S2CFukuForm::handle);
         CHANNEL.registerMessage(56, S2CShipwright.class, S2CShipwright::encode, S2CShipwright::decode, S2CShipwright::handle);
         CHANNEL.registerMessage(57, C2SShipwright.class, C2SShipwright::encode, C2SShipwright::decode, C2SShipwright::handle);
+        CHANNEL.registerMessage(58, C2SFurniture.class, C2SFurniture::encode, C2SFurniture::decode, C2SFurniture::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -111,6 +111,9 @@ public final class ShipType {
     public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
     /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
     public java.util.Set<String> installed = java.util.Set.of();
+    /** 5.1.5: her furniture (socket to piece, fleet/Dockyard) and what tells her fitting apart (her id, modules and furniture). */
+    public Map<String, String> furniture = Map.of();
+    public String key;
     public ShipType bare = this;
     public final Prism[] solids;
     public final Map<String, Point> points;
@@ -182,6 +185,7 @@ public final class ShipType {
 
     ShipType(String id, List<Prism> solids, Map<String, Point> points, List<Gun> guns) {
         this.id = id;
+        this.key = id + "||";
         this.solids = solids.toArray(new Prism[0]);
         this.points = Collections.unmodifiableMap(new LinkedHashMap<>(points));
         this.guns = Collections.unmodifiableList(new ArrayList<>(guns));

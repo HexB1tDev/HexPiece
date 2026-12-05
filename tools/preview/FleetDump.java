@@ -76,6 +76,31 @@ public final class FleetDump {
         for (ShipType.Point p : t.points.values()) {
             out.append("P ").append(p.name()).append(' ').append(p.x()).append(' ').append(p.y()).append(' ').append(p.z()).append('\n');
         }
+        // 5.1.6: her furniture (-Dfurniture=defaults, a preset of her rooms (furnished_residence), or every place's first piece: all):
+        // "F socket piece geo x y z yaw" at its place, as client/fleet/Furnishing draws it
+        String furniture = System.getProperty("furniture", "");
+        com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+        if (!furniture.isEmpty() && rooms != null) {
+            Map<String, String> placed = new java.util.TreeMap<>();
+            if (furniture.equals("defaults")) {
+                placed.putAll(com.hexhaki.piece.fleet.Dockyard.defaults(rooms));
+            } else if (furniture.equals("all")) {
+                for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                    if (s.onSocket() == null || placed.containsKey(s.onSocket())) {
+                        placed.put(s.socket(), s.onSocket() == null ? s.compatible().get(0) : s.compatible().get(0));
+                    }
+                }
+            } else if (rooms.presets().containsKey(furniture)) {
+                placed.putAll(rooms.presets().get(furniture));
+            }
+            placed = com.hexhaki.piece.fleet.Dockyard.valid(rooms, placed);
+            for (Map.Entry<String, String> e : placed.entrySet()) {
+                com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(e.getKey());
+                com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
+                out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ').append(piece.geo()).append(' ').append(s.x()).append(' ')
+                    .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append('\n');
+            }
+        }
         System.out.print(out);
     }
 }

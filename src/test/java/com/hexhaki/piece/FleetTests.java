@@ -49,11 +49,13 @@ public final class FleetTests {
         rigs(load("tern_patrol_cutter"));
         for (String id : ShipTypes.IDS) {
             decks(load(id));
+            decks(DeckTests.furnished(load(id), true)); // 5.1.6: furnished as the showroom, her mobs still walk every level of her
         }
         shipyard();
         counter();
         liveries();
         ownerTest514();
+        furniture();
         Check.done("FleetTests");
     }
 
@@ -61,7 +63,7 @@ public final class FleetTests {
      * 5.1.2 (the pack's prompt, "Required shipwright NPC and fleet progression"): the starters are the two first hulls, pirates' first;
      * a starter costs its catalog price in materials; the trade-in allowance is 55 % of the old hull's price, her damage weighing half;
      * the next hull costs its price less it; the brig and the flagship ask the standings set; her facts are the pack's (the sloop: 18
-     * blocks, 4 seats, 2 mounts, 2 berths, 2 chests, one mast); the berth is looked for nearest first, her bow away from the shipwright;
+     * blocks, 4 seats, 2 mounts, one mast; 5.1.6: places for 1 bed and 4 chests in her rooms); the berth is looked for nearest first, her bow away from the shipwright;
      * a shipwright asked about ships opens the counter (and only a shipwright offers it); the villages' shipwright look is the trade's.
      */
     static void shipyard() throws Exception {
@@ -90,7 +92,8 @@ public final class FleetTests {
         Check.that(com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 1, 1, 2, false) == null
             && com.hexhaki.piece.fleet.Shipyard.standingBlocked(3, 0, 1, 2, true) == null, "enough standing, or creative: free to commission");
         com.hexhaki.piece.fleet.Shipyard.Facts f = com.hexhaki.piece.fleet.Shipyard.facts(sloop, "working");
-        Check.that(f.length() == 18 && f.seats() == 4 && f.mounts() == 2 && f.berths() == 2 && f.chests() == 2 && f.side().equals("pirate")
+        // (5.1.6: her beds and chests are her rooms' places for them, the cabin collection's: one bed, four chests)
+        Check.that(f.length() == 18 && f.seats() == 4 && f.mounts() == 2 && f.berths() == 1 && f.chests() == 4 && f.side().equals("pirate")
             && f.tier() == 1, "the sloop's facts: " + f);
         Check.that(f.sails().equals("Working rig, 1 mast") && f.handling().equals("7.2 blocks/s, turns 24\u00b0/s"), "her sails and handling: " + f);
         Check.that(com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling().startsWith("7.8"), "the topsail sails faster: "
@@ -132,6 +135,192 @@ public final class FleetTests {
     }
 
     /**
+     * 5.1.6 (the owner: "I want a lot of the things in the ships to be usable ... the big ship also needs a crafting table"; their cabin
+     * collection, fleet/Dockyard): every ship comes with a joiner's bench and a cast iron stove in her lowest room with places for both;
+     * every place's every piece stands on her floor, inside her hull and clear of all her own solids (never set in a wall, a rail or a
+     * stair); a piece is aimed at from before it and never through a wall; tabletop pieces only on their tables (refused, valid, onTop);
+     * a trade-up takes her furniture to the next hull piece by piece, with the next hull's own bench and stove where none came.
+     */
+    static void furniture() throws Exception {
+        String bench = com.hexhaki.piece.fleet.Dockyard.BENCH;
+        String stove = com.hexhaki.piece.fleet.Dockyard.STOVE;
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+            Check.that(rooms != null && !rooms.sockets().isEmpty(), id + " has her rooms");
+            Map<String, String> d = com.hexhaki.piece.fleet.Dockyard.defaults(rooms);
+            Check.that(d.size() == 2 && d.containsValue(bench) && d.containsValue(stove), id + " comes with her bench and stove: " + d);
+            double lowest = Double.MAX_VALUE;
+            for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                lowest = Math.min(lowest, s.floorY());
+            }
+            java.util.Set<String> where = new java.util.TreeSet<>();
+            for (String socket : d.keySet()) {
+                where.add(rooms.socket(socket).room());
+                Check.that(rooms.socket(socket).floorY() == lowest, id + ": her " + d.get(socket) + " in her lowest room");
+            }
+            Check.that(where.size() == 1, id + ": her bench and stove in one room " + where);
+            int pieces = 0;
+            for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
+                for (String pid : s.compatible()) {
+                    com.hexhaki.piece.fleet.Dockyard.Piece p = com.hexhaki.piece.fleet.Dockyard.piece(pid);
+                    Check.that(p != null, id + ": " + s.socket() + "'s " + pid + " is one of the collection's pieces");
+                    com.hexhaki.piece.fleet.Prism g = com.hexhaki.piece.fleet.Dockyard.solid(s, p);
+                    if (g == null) {
+                        continue;
+                    }
+                    pieces++;
+                    String clash = clash(t, g);
+                    Check.that(clash == null, id + ": a " + pid + " at " + s.socket() + " is set in her " + clash);
+                }
+                if (s.y() <= s.floorY() + 0.25) {
+                    Check.near(s.y(), floorUnder(t, s.x(), s.y(), s.z()), 0.04, id + ": " + s.socket() + " stands on her floor");
+                }
+            }
+            Check.that(pieces > 20, id + ": " + pieces + " pieces checked");
+            // the same hull again: every piece stays where it is
+            Map<String, String> preset = rooms.presets().get("furnished_residence");
+            Map<String, String> into = new java.util.TreeMap<>();
+            Map<String, String> moved = com.hexhaki.piece.fleet.Dockyard.moved(rooms, preset, rooms, into);
+            Check.that(moved.size() == preset.size(), id + ": all her showroom pieces kept");
+            for (Map.Entry<String, String> e : moved.entrySet()) {
+                Check.that(e.getKey().equals(e.getValue()), id + ": " + e.getKey() + " kept in its place, not " + e.getValue());
+            }
+            // aimed at from before it, within reach; and placed, the piece is what is aimed at
+            String at = null;
+            for (Map.Entry<String, String> e : d.entrySet()) {
+                if (e.getValue().equals(stove)) {
+                    at = e.getKey();
+                }
+            }
+            com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(at);
+            com.hexhaki.piece.fleet.Dockyard.Piece p = com.hexhaki.piece.fleet.Dockyard.piece(stove);
+            double[] m = com.hexhaki.piece.fleet.Dockyard.middle(s, p);
+            double yaw = Math.toRadians(s.yaw());
+            double fx = -Math.sin(yaw);
+            double fz = -Math.cos(yaw);
+            double half = (p.bounds()[5] - p.bounds()[2]) * 0.5;
+            double[] eye = {m[0] + fx * (half + 0.3), s.floorY() + 1.62, m[2] + fz * (half + 0.3)};
+            double[] look = unit(m[0] - eye[0], m[1] - eye[1], m[2] - eye[2]);
+            com.hexhaki.piece.fleet.Dockyard.Aim aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, rooms, Map.of(), stove, eye, look);
+            Check.that(aim != null && aim.socket() == s && com.hexhaki.piece.fleet.Dockyard.refused(rooms, Map.of(), s, stove) == null,
+                id + ": her stove's place aimed at from before it: " + (aim == null ? null : aim.socket().socket()));
+            ShipType fitted = ShipTypes.fitted(t, java.util.List.of(), d);
+            aim = com.hexhaki.piece.fleet.Dockyard.aimPiece(fitted, rooms, d, eye, look);
+            Check.that(aim != null && aim.socket() == s && aim.what() == com.hexhaki.piece.fleet.Dockyard.PIECE, id + ": her stove aimed at");
+            Check.that(fitted.solids.length > t.solids.length, id + ": her bench and stove are solid");
+        }
+        // never through a wall: the sloop's galley stove (turned to face her galley) from her fore stores, behind the bulkhead
+        com.hexhaki.piece.fleet.Dockyard.Rooms sloop = com.hexhaki.piece.fleet.Dockyard.rooms("cinderfin_sloop");
+        ShipType t = load("cinderfin_sloop");
+        com.hexhaki.piece.fleet.Dockyard.Socket oven = sloop.socket("galley_oven_1");
+        Check.that(Math.abs(Math.abs(oven.yaw()) - 180.0) < 1e-9, "the sloop's galley stove turned to face her galley, not her bulkhead: " + oven.yaw());
+        double[] m = com.hexhaki.piece.fleet.Dockyard.middle(oven, com.hexhaki.piece.fleet.Dockyard.piece(stove));
+        double[] behind = {oven.x(), oven.floorY() + 1.62, -4.1};
+        com.hexhaki.piece.fleet.Dockyard.Aim aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, behind,
+            unit(m[0] - behind[0], m[1] - behind[1], m[2] - behind[2]));
+        Check.that(aim == null || aim.socket() != oven, "her galley stove's place is never aimed at through her bulkhead");
+        double[] before = {oven.x() + 0.3, oven.floorY() + 1.62, -1.5};
+        aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, before, unit(m[0] - before[0], m[1] - before[1], m[2] - before[2]));
+        Check.that(aim != null && aim.socket() == oven, "from her galley it is");
+        // a tabletop piece only on its table, and taken up with it
+        String table = "salon_side_table";
+        Check.that(sloop.socket("galley_small_4").takes(table) && "galley_small_4".equals(sloop.socket("galley_small_4_top").onSocket()),
+            "the sloop's tea place stands on her side table's");
+        Check.that(com.hexhaki.piece.fleet.Dockyard.refused(sloop, Map.of(), sloop.socket("galley_small_4_top"), "tea_service") != null,
+            "no tea service with no table under it");
+        Map<String, String> tea = Map.of("galley_small_4", table, "galley_small_4_top", "tea_service");
+        Check.that(com.hexhaki.piece.fleet.Dockyard.valid(sloop, tea).equals(tea), "a tea service on its table is kept");
+        Check.that(com.hexhaki.piece.fleet.Dockyard.valid(sloop, Map.of("galley_small_4_top", "tea_service")).isEmpty(),
+            "a tea service with no table is left out");
+        Check.that(com.hexhaki.piece.fleet.Dockyard.onTop(sloop, tea, "galley_small_4").equals(java.util.List.of("galley_small_4_top")),
+            "the tea service goes with its table");
+        Check.that(com.hexhaki.piece.fleet.Dockyard.valid(sloop, Map.of("galley_small_4", "captains_single_bed", "nowhere", table)).isEmpty(),
+            "a piece where it does not fit, or a place she does not have, is left out");
+        // a trade-up: the sloop's showroom furniture into the brig, every piece found a place, the tea on a table, a bench and a stove
+        Map<String, String> preset = sloop.presets().get("furnished_residence");
+        com.hexhaki.piece.fleet.Dockyard.Rooms brig = com.hexhaki.piece.fleet.Dockyard.rooms("pirate_brig");
+        Map<String, String> into = new java.util.TreeMap<>();
+        Map<String, String> moved = com.hexhaki.piece.fleet.Dockyard.moved(sloop, preset, brig, into);
+        Check.that(moved.size() == preset.size(), "every piece of the sloop's found a place in the brig: " + moved.size() + " of " + preset.size());
+        for (Map.Entry<String, String> e : moved.entrySet()) {
+            Check.that(preset.get(e.getKey()).equals(into.get(e.getValue())), "the " + preset.get(e.getKey()) + " went to " + e.getValue());
+        }
+        Check.that(com.hexhaki.piece.fleet.Dockyard.valid(brig, into).equals(into), "all of it where it may stand (the tea on its table)");
+        int added = 0;
+        for (Map.Entry<String, String> e : into.entrySet()) {
+            if (!moved.containsValue(e.getKey())) {
+                added++;
+                Check.that(brig.socket(e.getKey()).floorY() < 0.0, "her own " + e.getValue() + " on her lowest floor, not at " + e.getKey());
+            }
+        }
+        Check.that(added <= 2 && into.size() == preset.size() + added, "and nothing else: " + added + " added");
+        // as she comes (her bench and stove) into the brig: to the brig's own galley places for them, nothing added
+        into = new java.util.TreeMap<>();
+        moved = com.hexhaki.piece.fleet.Dockyard.moved(sloop, com.hexhaki.piece.fleet.Dockyard.defaults(sloop), brig, into);
+        Check.that(moved.size() == 2 && into.equals(com.hexhaki.piece.fleet.Dockyard.defaults(brig)),
+            "her bench and stove go to the brig's galley: " + into);
+        // a sloop with neither: the brig's own
+        into = new java.util.TreeMap<>();
+        com.hexhaki.piece.fleet.Dockyard.moved(sloop, Map.of(), brig, into);
+        Check.that(into.equals(com.hexhaki.piece.fleet.Dockyard.defaults(brig)), "with none, the brig's own bench and stove: " + into);
+        // the brig's furniture into the sloop: what finds no place is not in it (it is given back)
+        Map<String, String> big = brig.presets().get("furnished_residence");
+        Map<String, String> small = new java.util.TreeMap<>();
+        moved = com.hexhaki.piece.fleet.Dockyard.moved(brig, big, sloop, small);
+        Check.that(moved.size() < big.size() && com.hexhaki.piece.fleet.Dockyard.valid(sloop, small).equals(small),
+            "a smaller hull takes what it has places for (" + moved.size() + " of " + big.size() + ")");
+        // the words: what a right-click does
+        Check.that("Open the Cedar Sea Chest".equals(com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("cedar_sea_chest")))
+            && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece("captains_runner")) == null
+            && com.hexhaki.piece.fleet.Dockyard.verb(com.hexhaki.piece.fleet.Dockyard.piece(bench)).equals("Use the Joiner's Bench"),
+            "a chest opens, a rug does nothing, the bench is used");
+    }
+
+    static double[] unit(double x, double y, double z) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return new double[] {x / l, y / l, z / l};
+    }
+
+    /** The solid of hers a piece's solid {@code g} is set in (its inside, 0.06 in from its faces, inside hers), or null. */
+    static String clash(ShipType t, com.hexhaki.piece.fleet.Prism g) {
+        double in = 0.06;
+        for (double u : new double[] {-g.a + in, 0.0, g.a - in}) {
+            for (double v : new double[] {-g.b + in, 0.0, g.b - in}) {
+                for (double y : new double[] {g.minY + in, (g.minY + g.maxY) * 0.5, g.maxY - in}) {
+                    double x = g.cx + g.ux * u - g.uz * v;
+                    double z = g.cz + g.uz * u + g.ux * v;
+                    double hw = t.halfWidth(z, y);
+                    if (hw < 0.0 || Math.abs(x) > hw + 0.05) {
+                        return "hull's outside";
+                    }
+                    for (com.hexhaki.piece.fleet.Prism q : t.solids) {
+                        double dx = x - q.cx;
+                        double dz = z - q.cz;
+                        if (y >= q.minY && y <= q.maxY && Math.abs(dx * q.ux + dz * q.uz) <= q.a && Math.abs(-dx * q.uz + dz * q.ux) <= q.b) {
+                            return q.id;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The top of her highest solid under (x, z) at or below {@code y} (a little over): the floor a piece stands on. */
+    static double floorUnder(ShipType t, double x, double y, double z) {
+        double top = -99.0;
+        for (com.hexhaki.piece.fleet.Prism q : t.solids) {
+            double dx = x - q.cx;
+            double dz = z - q.cz;
+            if (Math.abs(dx * q.ux + dz * q.uz) <= q.a && Math.abs(-dx * q.uz + dz * q.ux) <= q.b && q.maxY <= y + 0.05) {
+                top = Math.max(top, q.maxY);
+            }
+        }
+        return top;
+    }
+
+    /**
      * 5.1.4 (the owner's test of the sloop): her berth's sleeper lies on its drawn bedding (the sloop's blanket at 0.25, above the frame's
      * -0.08); her furled mainsail lies along its boom (its foot stays where it is) and her jib is stowed away; her triangle sails' faces
      * put the same triangle on both sides (the jib's and topsail's swapped east and west UVs) and every flag of every hull reads the
@@ -140,9 +329,17 @@ public final class FleetTests {
     @SuppressWarnings("unchecked")
     static void ownerTest514() throws Exception {
         ShipType sloop = load("cinderfin_sloop");
-        ShipType fitted = ShipTypes.fitted(sloop, java.util.List.of("bed__port", "bed__starboard"));
-        Check.that(fitted.beds().size() == 2 && Math.abs(fitted.beds().get(0).y() - 0.25) < 0.02, "the sloop's sleeper on her blanket: "
-            + fitted.beds().get(0).y());
+        // 5.1.6: her bed is the cabin collection's (her old berth slots are gone): its sleeper on its bedding, facing its head
+        com.hexhaki.piece.fleet.Dockyard.Socket bedAt = com.hexhaki.piece.fleet.Dockyard.rooms("cinderfin_sloop").socket("aft_salon_bed_1");
+        com.hexhaki.piece.fleet.Dockyard.Piece bed = com.hexhaki.piece.fleet.Dockyard.piece("captains_single_bed");
+        ShipType fitted = ShipTypes.fitted(sloop, java.util.List.of(), Map.of("aft_salon_bed_1", "captains_single_bed"));
+        ShipType.Point sleeper = fitted.beds().size() == 1 ? fitted.beds().get(0) : null;
+        Check.that(sleeper != null && Math.abs(sleeper.y() - (bedAt.y() + bed.sleepY())) < 1e-9 && bed.sleepY() > 0.5 && bed.sleepY() < 0.9,
+            "the sloop's sleeper on her bed's bedding: " + sleeper + " (bedding " + bed.sleepY() + " over her floor)");
+        Check.that(Math.abs(sleeper.facing() - 180.0) < 1e-9, "the sleeper faces the bed's head (astern): " + sleeper.facing());
+        com.hexhaki.piece.fleet.Prism solid = com.hexhaki.piece.fleet.Dockyard.solid(bedAt, bed);
+        Check.that(solid != null && Math.abs(solid.maxY - sleeper.y()) < 1e-9 && Math.abs(solid.minY - bedAt.floorY()) < 0.05,
+            "her bed stands on her floor, solid to its bedding (one walks onto it, not into it)");
         java.util.List<com.hexhaki.piece.fleet.ShipPose.Furl> furls = com.hexhaki.piece.fleet.ShipPose.furls(sloop);
         Check.that(furls.size() == 2, "the sloop's two fore-and-aft sails furl her own way: " + furls);
         com.hexhaki.piece.fleet.ShipPose pose = new com.hexhaki.piece.fleet.ShipPose(sloop, clips("cinderfin_sloop"));
@@ -331,7 +528,11 @@ public final class FleetTests {
         for (Map.Entry<String, Object> e : ((Map<String, Object>) v.get("available_outfits")).entrySet()) {
             listed.put(e.getKey(), ((Double) e.getValue()).intValue());
         }
-        Check.that(kinds.equals(listed), t.id + ": her slots " + kinds + " are the pack's " + listed);
+        // 5.1.6: the owner's cabin collection corrects every hull: her berths and chests are furniture in her rooms now (fleet/Dockyard),
+        // no longer the pack's berth and chest kits' slots; her guns' slots are as the pack counts them
+        listed.remove("berth_kit");
+        listed.remove("cargo_chest_kit");
+        Check.that(kinds.equals(listed), t.id + ": her slots " + kinds + " are the pack's gun kits " + listed);
         ShipType full = ShipTypes.fitted(t, t.slots.stream().map(ShipType.Slot::socket).toList());
         Check.that(full.guns.size() == ((Double) v.get("mounts")).intValue(), t.id + ": fitted, " + full.guns.size() + " guns, one a mount");
         Check.that(full.bare == t && t.bare == t && full.installed.size() == t.slots.size(), t.id + ": fitted from her bare hull");

@@ -432,7 +432,12 @@ public final class ShipTypes {
         return t;
     }
 
-    private static final Map<String, ShipType> FITTED = new LinkedHashMap<>();
+    private static final Map<String, ShipType> FITTED = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ShipType> eldest) {
+            return this.size() > KEPT;
+        }
+    };
 
     /**
      * 5.0.4: her type fitted with {@code installed} (outfit slot sockets; the unknown ones left out): her bare solids and each installed
@@ -440,6 +445,17 @@ public final class ShipTypes {
      * guns whose slot is installed (a gun with no slot is always hers). Cached by its modules (the same set is the same type).
      */
     public static synchronized ShipType fitted(ShipType bare, java.util.Collection<String> installed) {
+        return fitted(bare, installed, Map.of());
+    }
+
+    /** The fitted types kept (the most recently used; a ship's furniture makes many). */
+    static final int KEPT = 96;
+
+    /**
+     * 5.1.5: her type fitted with {@code installed} and her furniture ({@code furniture}: socket to piece, fleet/Dockyard; what may not
+     * stand there left out): each piece's solid (a bed's and a seat's to their tops, a rug none) and a bed for each bed, named as its place.
+     */
+    public static synchronized ShipType fitted(ShipType bare, java.util.Collection<String> installed, Map<String, String> furniture) {
         bare = bare.bare;
         java.util.TreeSet<String> sockets = new java.util.TreeSet<>();
         for (String socket : installed) {
@@ -447,10 +463,16 @@ public final class ShipTypes {
                 sockets.add(socket);
             }
         }
-        if (sockets.isEmpty()) {
+        Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id);
+        Map<String, String> pieces = Dockyard.valid(rooms, furniture);
+        if (sockets.isEmpty() && pieces.isEmpty()) {
             return bare;
         }
-        String key = bare.id + "|" + String.join(",", sockets);
+        StringBuilder placed = new StringBuilder();
+        for (Map.Entry<String, String> e : pieces.entrySet()) {
+            placed.append(placed.length() == 0 ? "" : ",").append(e.getKey()).append('=').append(e.getValue());
+        }
+        String key = bare.id + "|" + String.join(",", sockets) + "|" + placed;
         ShipType t = FITTED.get(key);
         if (t != null) {
             return t;
@@ -465,6 +487,18 @@ public final class ShipTypes {
                 if (bed != null) {
                     points.put(bed.name(), bed);
                 }
+            }
+        }
+        for (Map.Entry<String, String> e : pieces.entrySet()) {
+            Dockyard.Socket socket = rooms.socket(e.getKey());
+            Dockyard.Piece piece = Dockyard.piece(e.getValue());
+            Prism solid = Dockyard.solid(socket, piece);
+            if (solid != null) {
+                solids.add(solid);
+            }
+            if (Dockyard.BED.equals(piece.behavior())) {
+                ShipType.Point bed = Dockyard.bed(socket, piece);
+                points.put(bed.name(), bed);
             }
         }
         List<ShipType.Gun> guns = new ArrayList<>();
@@ -500,6 +534,8 @@ public final class ShipTypes {
         t.pivots.putAll(bare.pivots);
         t.parents.putAll(bare.parents);
         t.installed = java.util.Set.copyOf(sockets);
+        t.furniture = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(pieces));
+        t.key = key;
         t.bare = bare;
         FITTED.put(key, t);
         return t;

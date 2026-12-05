@@ -9,4 +9,5 @@ public class SimpleContainer implements Container {
     public net.minecraft.world.item.ItemStack m_8020_(int slot) { throw new UnsupportedOperationException(); }
     public void m_6836_(int slot, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
     public void m_6596_() { throw new UnsupportedOperationException(); }
+    /** stillValid(player) (5.1.6) */ public boolean m_6542_(net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }
 }

@@ -49,6 +49,11 @@ public final class Shipwright {
 
     /** 5.1.1: the kit item of a slot kind (its registry name: hexhaki:&lt;kind&gt;), and the kinds there are. */
     public static final java.util.List<String> KITS = java.util.List.of("deck_cannon_kit", "triple_turret_kit", "berth_kit", "cargo_chest_kit");
+    /**
+     * 5.1.5: the kits the owner's cabin collection replaced (its corrected hulls have no berth or chest slots: beds and chests are
+     * furniture): still known, so none in an inventory is lost, each turned into its piece (FittingKitItem).
+     */
+    public static final java.util.Map<String, String> OLD_KITS = java.util.Map.of("berth_kit", "captains_single_bed", "cargo_chest_kit", "cedar_sea_chest");
 
     /** What fitting a slot of {@code kind} costs. */
     public static List<Part> kit(String kind) {

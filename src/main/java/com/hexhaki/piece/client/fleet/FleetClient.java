@@ -564,8 +564,8 @@ public final class FleetClient {
             return;
         }
         hintAge = 0;
-        if (p.m_20159_() || Decks.ships(level).isEmpty()) {
-            return;
+        if (p.m_20159_() || Decks.ships(level).isEmpty() || FurnitureAim.aiming()) {
+            return; // 5.1.6: her furniture tells its own (client/fleet/FurnitureAim)
         }
         int[] looked = lookedStation(p, level);
         if (looked != null) {
@@ -588,6 +588,9 @@ public final class FleetClient {
         }
         if (KitAim.use(event)) {
             return; // 5.1.1: a kit fitted into the slot it points at
+        }
+        if (FurnitureAim.use(event)) {
+            return; // 5.1.6: her furniture set, used or taken up
         }
         if (p.m_20202_() instanceof FleetShip ship) {
             int station = ship.stationOf(p);
