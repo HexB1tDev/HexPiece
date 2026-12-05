@@ -193,10 +193,8 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
 
 ## 3. OPEN (in order)
 
-0. **THE WAKE-UPS (the owner's request):** every 5 h 05 min; on each wake-up FIRST check list_triggers (never a duplicate), set the
-   next one 305 minutes later (send_later, initiation human_request), then keep working. The one set now: 17:06 Lisbon on 2026-12-05
-   (trig_01FLWqFFkJ5WaAiTjof1qw8Z), into session_014TodNoNxnxDX9mHs8hLL1t (the session that wrote this). A NEW session must not
-   leave two sessions waking on the same branch: ask the owner, or delete that one (delete_trigger) once the new session sets its own.
+0. **NO MORE WAKE-UPS (the owner, 2026-12-05: "No more wake ups").** The scheduled wake-ups are deleted (none remain); never set
+   another one unless the owner asks again.
 1. **FINISH 5.1.5 (section 1b), then the owner's list (their test of 5.1.3, round 2), in this order:** 5.1.6 craftable cannonballs +
    loading by right-clicking a gun (triple: three) and lanterns lighting the ship at night (no particles), seats to sit on; 5.1.7 the
    chart table's self-updating journey map (the owner will build on this map later: the chart tile (320,192)-(416,256) is on every hull);
