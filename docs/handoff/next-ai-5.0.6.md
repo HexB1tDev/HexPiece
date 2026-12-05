@@ -109,7 +109,7 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
 
 0. **THE WAKE-UPS (the owner's request):** the 20:52 Lisbon wake (2026-12-04) fired; the next is set for 01:57 Lisbon on 2026-12-05
    (trig_017FaFM9aRrnLg66rj3zYaw9). On every wake-up the FIRST thing is to set the next one 5 h 05 min later (send_later), checking
-   list_triggers first so there is never a duplicate, then keep working. (The owner, mid-work after 5.0.4: "Push asap": push often.) The 01:57 wake fired; the next is 07:15 Lisbon on 2026-12-05 (trig_01RAjnLDyqXg3eKmqMRFMFtD).
+   list_triggers first so there is never a duplicate, then keep working. (The owner, mid-work after 5.0.4: "Push asap": push often.) The 01:57 wake fired; the next is 06:55 Lisbon on 2026-12-05 (trig_01RAjnLDyqXg3eKmqMRFMFtD; the owner asked for 6:55).
 1. **The owner's test of 5.0.4 and 5.0.5** (the hammer, fitting, trading up, the topsail, the chests, walking on the four new hulls;
    painting, the flag, renaming). Fix what they report first.
 2. **Customization still open** (the owner: "The entire ship should be entirely customizable"): more fronts and figureheads for the
