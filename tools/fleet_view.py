@@ -9,7 +9,7 @@ red lines their bores; cyan dots the stations and the helm; the blue plane is th
 Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
-       [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it)
+       [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
        [--furniture=defaults|furnished_residence|all] (5.1.6: her furniture at its places) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
@@ -158,7 +158,33 @@ def mean_colour(tex, uv, size):
     return tex[v0:v1, u0:u1].reshape(-1, 3).mean(axis=0)
 
 
-def triangles(geo, tex, pose, hidden=()):
+# 5.1.7: each face's corners as GeckoLib bakes them (BakedModelFactory: west trb tlb blb brb, east tlf trf brf blf, north tlb tlf blf
+# blb, south trf trb brb brf, up trb trf tlf tlb, down blb blf brf brb; as tools/furniture_icons.py), against its uv corners
+# (u+us, v), (u, v), (u, v+vs), (u+us, v+vs); indices into triangles()'s eight corners
+BAKED = {"west": (3, 2, 0, 1), "east": (4, 5, 7, 6), "north": (2, 4, 6, 0), "south": (5, 3, 1, 7), "up": (3, 5, 4, 2), "down": (0, 6, 7, 1)}
+
+
+def textured(pts, idx, uv, tex, step, normal, out):
+    """5.1.7 (--fine=STEP): a sail's or flag's face cut into pieces of about STEP texture pixels, each its own mean colour, so a drawn
+    flag shows on her sails as the game textures it."""
+    v0, v1, v2, v3 = (pts[i] for i in idx)
+    u, v = uv["uv"]
+    us, vs = uv["uv_size"]
+    na = max(1, int(np.ceil(abs(us) / step)))
+    nb = max(1, int(np.ceil(abs(vs) / step)))
+
+    def at(a, b):
+        return (1 - a) * (1 - b) * v1 + a * (1 - b) * v0 + (1 - a) * b * v2 + a * b * v3
+
+    for i in range(na):
+        for j in range(nb):
+            a0, a1, b0, b1 = i / na, (i + 1) / na, j / nb, (j + 1) / nb
+            quad = np.array([at(a1, b0), at(a0, b0), at(a0, b1), at(a1, b1)])
+            colour = mean_colour(tex, (u + a0 * us, v + b0 * vs), ((a1 - a0) * us, (b1 - b0) * vs))
+            out.append((quad, colour, normal))
+
+
+def triangles(geo, tex, pose, hidden=(), fine=0):
     """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]."""
     bones = {b["name"]: b for b in geo["bones"]}
     mats = {}
@@ -212,6 +238,9 @@ def triangles(geo, tex, pose, hidden=()):
                 normal = full[:3, :3] @ np.array(n, float)
                 ln = np.linalg.norm(normal)
                 if ln < 1e-9:
+                    continue
+                if fine and name.startswith(("sail", "flag")):
+                    textured(pts, BAKED[face], uv, tex, fine, normal / ln, out)
                     continue
                 out.append((pts[list(idx)], mean_colour(tex, uv["uv"], uv["uv_size"]), normal / ln))
     return out
@@ -309,7 +338,7 @@ def main():
     if "atlas" in opts:  # 5.0.5: a painted atlas (UiPreview "shipyard" writes them) in place of the pack's
         tex = np.asarray(Image.open(opts["atlas"]).convert("RGB")).astype(np.float32) / 255.0
     bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""), opts.get("furniture", ""))
-    faces = triangles(geo, tex, bones, hidden)
+    faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")))
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:
         faces = [f for f in faces if f[0][:, 1].min() < float(opts["cuty"])]

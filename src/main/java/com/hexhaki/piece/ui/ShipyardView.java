@@ -153,8 +153,12 @@ public final class ShipyardView {
             s.groupBase = new int[bare.paintGroups.size()];
             for (int i = 0; i < bare.paintGroups.size(); i++) {
                 com.hexhaki.piece.fleet.ShipType.PaintGroup g = bare.paintGroups.get(i);
-                s.groupNames.add(g.where().isEmpty() || g.id().equals("sails") ? g.name() : g.name() + " - " + g.where());
-                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH, g.rects());
+                // 5.1.7: her banner sails are her flag, never painted: the group paints her plain sails (and her banner sails only
+                // when plain cloth takes their banner away)
+                boolean sails = g.id().equals("sails");
+                s.groupNames.add(sails && bare.emblemTile != null ? "Plain sails" : g.where().isEmpty() || sails ? g.name() : g.name() + " - " + g.where());
+                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH,
+                    com.hexhaki.piece.fleet.ShipLook.outside(g.rects(), sails ? bare.emblemTile : null));
             }
             s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.foldShade();
             s.cloth = atlas == null ? null : clothColours(atlas, atlasW, atlasH);
@@ -457,7 +461,7 @@ public final class ShipyardView {
         if (CreationView.inside(hue(l), x, y)) {
             return "hue";
         }
-        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PRESETS.length; i++) {
             if (CreationView.inside(preset(l, i), x, y)) {
                 return "preset:" + i;
             }
@@ -603,7 +607,7 @@ public final class ShipyardView {
             return true;
         }
         if (what.startsWith("preset:")) {
-            int rgb = com.hexhaki.piece.fleet.ShipLook.PALETTE[Integer.parseInt(what.substring(7))];
+            int rgb = com.hexhaki.piece.fleet.ShipLook.PRESETS[Integer.parseInt(what.substring(7))];
             colour(s, rgb);
             s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(rgb);
             return true;
@@ -929,9 +933,9 @@ public final class ShipyardView {
         PirateUi.border(c, hb[0] - 1, hb[1] - 1, hb[2] + 1, hb[3] + 1, PirateUi.INK);
         int hy = hb[1] + (int) Math.round(s.hsv[0] / 360.0 * (hb[3] - hb[1] - 1));
         c.fill(hb[0] - 2, hy, hb[2] + 2, hy + 1, 0xFF000000);
-        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PRESETS.length; i++) {
             int[] p = preset(l, i);
-            c.fill(p[0], p[1], p[2], p[3], opaque(com.hexhaki.piece.fleet.ShipLook.PALETTE[i]));
+            c.fill(p[0], p[1], p[2], p[3], opaque(com.hexhaki.piece.fleet.ShipLook.PRESETS[i]));
             PirateUi.border(c, p[0], p[1], p[2], p[3], ("preset:" + i).equals(hover) ? PirateUi.GOLD : PirateUi.INK);
         }
         int[] hx = hexBox(l);
@@ -1007,6 +1011,13 @@ public final class ShipyardView {
             boolean enabled = !(id.equals("undo") && s.undo.isEmpty()) && !(id.equals("redo") && s.redo.isEmpty());
             String label = id.equals("clear") && s.clearArmed >= 0 && s.time <= s.clearArmed ? "Sure?" : TOOL_NAMES[i];
             PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], c.fit(label, b[2] - b[0] - 2), active || ("tool:" + id).equals(hover), enabled);
+        }
+        // 5.1.7: where it flies (the owner: "It's like the entire fucking sail is the flag")
+        int[] tb = toolButton(l, 0);
+        int[] box = content(l);
+        if (tb[3] + 14 <= applyButton(l)[1]) {
+            c.centered(c.fit("Flies on her ensign and fills her banner sails", box[2] - box[0]), (box[0] + box[2]) / 2, tb[3] + 5,
+                PirateUi.INK_SOFT, false);
         }
     }
 

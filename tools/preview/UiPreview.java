@@ -629,10 +629,28 @@ public class UiPreview {
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[3], 3.2);
             });
             // the ship's own painted atlas (what her texture becomes), beside
-            int[] painted = com.hexhaki.piece.fleet.ShipLook.apply(atlas, ATLAS_W, ATLAS_H, bare.paintGroups, state.paint, state.flag);
+            int[] painted = com.hexhaki.piece.fleet.ShipLook.compose(atlas, ATLAS_W, ATLAS_H, bare, state.paint, state.flag, state.sails, "");
             java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(ATLAS_W, ATLAS_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
             img.setRGB(0, 0, ATLAS_W, ATLAS_H, painted, 0, ATLAS_W);
             javax.imageio.ImageIO.write(img, "png", new File(dir, shot[0] + "-atlas.png"));
+        }
+        // 5.1.7 (the owner's screenshot: her sails painted black, a black flag with a red emblem): every hull's atlas so, her banner sails
+        // her flag; and the flagships with plain cloth (no banner: every sail painted)
+        for (String id : com.hexhaki.piece.fleet.ShipTypes.IDS) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get(id).bare;
+            int[] atlas = atlas(id);
+            int[] paint = com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
+            paint[paint.length - 1] = com.hexhaki.piece.fleet.ShipLook.PRESETS[3];
+            byte[] flag = sampleFlag();
+            for (int i = 0; i < flag.length; i++) {
+                flag[i] = flag[i] == 1 ? (byte) 6 : flag[i];
+            }
+            for (int sails = 0; sails <= (bare.sailCloth != null ? 1 : 0); sails++) {
+                int[] out = com.hexhaki.piece.fleet.ShipLook.compose(atlas, ATLAS_W, ATLAS_H, bare, paint, flag, sails, "Black Pearl");
+                java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(ATLAS_W, ATLAS_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                img.setRGB(0, 0, ATLAS_W, ATLAS_H, out, 0, ATLAS_W);
+                javax.imageio.ImageIO.write(img, "png", new File(dir, "sails-" + id + (sails == 1 ? "-plain" : "") + "-atlas.png"));
+            }
         }
         for (Object[] shot : shots) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);

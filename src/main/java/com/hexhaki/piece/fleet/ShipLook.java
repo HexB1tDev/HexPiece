@@ -26,8 +26,17 @@ public final class ShipLook {
     /** A paint not set: her own colour. */
     public static final int ORIGINAL = -1;
 
-    /** The flag's colours (Minecraft's sixteen dyes; a cell's value 1..16), 0xRRGGBB. */
+    /**
+     * The flag's colours (Minecraft's sixteen dyes; a cell's value 1..16), 0xRRGGBB. 5.1.7 (the owner: "the black that you pick from the
+     * color of like the flag, it should be actual black. Like it's kind of grayish instead of pure black"): its Black is pure black (the
+     * dye's own 0x1D1D21 is grey on cloth).
+     */
     public static final int[] PALETTE = {
+        0xF9FFFE, 0x9D9D97, 0x474F52, 0x000000, 0x835432, 0xB02E26, 0xF9801D, 0xFED83D,
+        0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA, 0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA,
+    };
+    /** 5.1.7: the Paint tab's sixteen presets: the dyes as Minecraft colours them (its Black the dye's own, so painted wood keeps its grain). */
+    public static final int[] PRESETS = {
         0xF9FFFE, 0x9D9D97, 0x474F52, 0x1D1D21, 0x835432, 0xB02E26, 0xF9801D, 0xFED83D,
         0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA, 0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA,
     };
@@ -181,12 +190,24 @@ public final class ShipLook {
     }
 
     public static int[] apply(int[] base, int w, int h, List<ShipType.PaintGroup> groups, int[] paint, byte[] flag) {
+        return apply(base, w, h, groups, paint, flag, null);
+    }
+
+    /**
+     * 5.1.7: the same with her banner sails' tile ({@code banner}: {@link #banner}; null: none) left out of her paint: those sails are
+     * her flag (the owner: "you shouldn't like pick the color of the sails ... At least not the ones that have like the banner, because
+     * like they should be the same color as the banner that you picked").
+     */
+    public static int[] apply(int[] base, int w, int h, List<ShipType.PaintGroup> groups, int[] paint, byte[] flag, int[] banner) {
         int[] out = base.clone();
         for (int i = 0; i < groups.size() && paint != null && i < paint.length; i++) {
             if (paint[i] == ORIGINAL) {
                 continue;
             }
-            List<int[]> rects = groups.get(i).rects();
+            List<int[]> rects = outside(groups.get(i).rects(), banner);
+            if (rects.isEmpty()) {
+                continue;
+            }
             double mean = luma(0xFF000000 | meanColour(base, w, h, rects));
             if (mean < 1.0) {
                 mean = 1.0;
@@ -278,15 +299,22 @@ public final class ShipLook {
 
     /**
      * 5.1.4: her whole look composed from her (pure; client/fleet/ShipTextures makes her texture of it): her livery's atlas {@code base},
-     * plain canvas on her sails if chosen, her paint, her drawn flag on her ensign and (heraldic sails) in place of the emblem on her
-     * sails (the owner: "any flag that has a symbol should be replaced by your flag"), and her name on her stern's plate (the owner:
-     * "the name on the back should also self-update"). A new array.
+     * plain canvas on her sails if chosen, her paint, her drawn flag on her ensign and over the whole of her banner sails, and her name
+     * on her stern's plate (the owner: "the name on the back should also self-update"). A new array.
+     *
+     * <p>5.1.7 (the owner, with a screenshot of a sail painted black and their flag a small grey patch in its middle: "Make sure that
+     * they are the same as the flag, and that the flag fills the entire thing. It's like the entire fucking sail is the flag ... for
+     * every single one of them"): every hull's banner sails (each sail drawn from her heraldic tile: the starters' mainsails and
+     * topsails, the brigs' courses, the flagships' banner sails) take her drawn flag over all of that tile, stretched to it; they are
+     * never painted (her other sails are); with no flag drawn they keep her own banner as built; plain cloth (the flagships' choice)
+     * has no banner, and paints like her other sails.
      */
     public static int[] compose(int[] base, int w, int h, ShipType bare, int[] paint, byte[] flag, int sails, String name) {
         int[] cloth = sails == PLAIN ? cloth(base, w, h, bare.sailCloth) : base;
-        int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag);
-        if (sails != PLAIN && drawn(flag) && bare.emblemTile != null) {
-            emblem(out, w, h, bare.emblemTile, flag);
+        int[] banner = banner(bare, sails);
+        int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag, banner);
+        if (banner != null && drawn(flag)) {
+            bannerSail(out, w, h, banner, flag, field(base, w, h, flagRect()));
         }
         if (name != null && !name.isEmpty() && bare.namePlate != null) {
             plate(out, w, h, bare.namePlate, name);
@@ -294,64 +322,75 @@ public final class ShipLook {
         return out;
     }
 
+    /** 5.1.7: her banner sails' tile in her atlas while her sails are heraldic (every hull's (0,256)-(256,512)), else null. */
+    public static int[] banner(ShipType bare, int sails) {
+        return sails == PLAIN ? null : bare.emblemTile;
+    }
+
+    /** 5.1.7: the parts of {@code rects} (x0, y0, x1, y1) outside {@code cut} (null: {@code rects} as they are). */
+    public static List<int[]> outside(List<int[]> rects, int[] cut) {
+        if (cut == null) {
+            return rects;
+        }
+        List<int[]> out = new java.util.ArrayList<>();
+        for (int[] r : rects) {
+            int x0 = Math.max(r[0], cut[0]);
+            int y0 = Math.max(r[1], cut[1]);
+            int x1 = Math.min(r[2], cut[2]);
+            int y1 = Math.min(r[3], cut[3]);
+            if (x0 >= x1 || y0 >= y1) {
+                out.add(r);
+                continue;
+            }
+            // above, below, then left and right of the cut (within its rows)
+            add(out, r[0], r[1], r[2], y0);
+            add(out, r[0], y1, r[2], r[3]);
+            add(out, r[0], y0, x0, y1);
+            add(out, x1, y0, r[2], y1);
+        }
+        return out;
+    }
+
+    static void add(List<int[]> out, int x0, int y0, int x1, int y1) {
+        if (x0 < x1 && y0 < y1) {
+            out.add(new int[] {x0, y0, x1, y1});
+        }
+    }
+
     /**
-     * 5.1.4: her drawn flag on her sails' heraldic tile in place of its emblem: the emblem taken out of the tile's middle (each row's own
-     * cloth, its seams and stripes kept), the flag's cells drawn there six pixels each (192 x 96 on a 256 tile), centred, the cloth's
-     * seams showing faintly through; its undrawn cells the sail's own cloth.
+     * 5.1.7: her drawn flag over the whole of her banner sails' tile {@code t}: the 32 x 16 cells stretched to it (8 x 16 pixels each on
+     * a 256 tile), each its colour, an undrawn cell her ensign's own cloth ({@code field}, as her ensign shows it), so the sail IS her
+     * flag; nothing of the emblem or the tile's border left; the cloth only in its seams ({@link #seam}); every pixel's alpha kept.
      */
-    static void emblem(int[] out, int w, int h, int[] t, byte[] flag) {
+    static void bannerSail(int[] out, int w, int h, int[] t, byte[] flag, int field) {
         int tw = t[2] - t[0];
         int th = t[3] - t[1];
         if (t[0] < 0 || t[1] < 0 || t[2] > w || t[3] > h || tw < FLAG_W || th < FLAG_H) {
             return;
         }
-        int ix0 = t[0] + tw / 10;
-        int ix1 = t[2] - tw / 10;
-        int ground = field(out, w, h, t);
-        for (int y = t[1] + th / 10; y < t[3] - th / 10; y++) {
-            // each emblem pixel (one far from the cloth's colour) takes the nearest cloth pixel of its row: its grain carries on
-            int[] row = java.util.Arrays.copyOfRange(out, y * w + t[0], y * w + t[2]);
-            for (int x = ix0; x < ix1; x++) {
-                int c = row[x - t[0]];
-                if ((c >>> 24) < 128 || distance(c, ground) <= 60) {
-                    continue;
-                }
-                int fill = c & 0xFF000000 | ground;
-                for (int d = 1; d < tw; d++) {
-                    int l = x - t[0] - d;
-                    int r = x - t[0] + d;
-                    if (l >= 0 && (row[l] >>> 24) >= 128 && distance(row[l], ground) <= 60) {
-                        fill = c & 0xFF000000 | row[l] & 0xFFFFFF;
-                        break;
-                    }
-                    if (r < tw && (row[r] >>> 24) >= 128 && distance(row[r], ground) <= 60) {
-                        fill = c & 0xFF000000 | row[r] & 0xFFFFFF;
-                        break;
-                    }
-                }
-                out[y * w + x] = fill;
-            }
-        }
-        int cell = Math.max(1, Math.min(tw * 3 / 4 / FLAG_W, th * 3 / 4 / FLAG_H));
-        int x0 = t[0] + (tw - cell * FLAG_W) / 2;
-        int y0 = t[1] + (th - cell * FLAG_H) / 2;
-        double mean = Math.max(1.0, luma(0xFF000000 | meanColour(out, w, h, List.of(new int[] {x0, y0, x0 + cell * FLAG_W, y0 + cell * FLAG_H}))));
-        for (int cy = 0; cy < FLAG_H; cy++) {
-            for (int cx = 0; cx < FLAG_W; cx++) {
+        for (int y = t[1]; y < t[3]; y++) {
+            int cy = Math.min(FLAG_H - 1, (y - t[1]) * FLAG_H / th);
+            for (int x = t[0]; x < t[2]; x++) {
+                int cx = Math.min(FLAG_W - 1, (x - t[0]) * FLAG_W / tw);
                 int v = flag[cy * FLAG_W + cx];
-                if (v <= 0 || v > PALETTE.length) {
-                    continue;
-                }
-                for (int dy = 0; dy < cell; dy++) {
-                    for (int dx = 0; dx < cell; dx++) {
-                        int i = (y0 + cy * cell + dy) * w + x0 + cx * cell + dx;
-                        int c = out[i];
-                        double k = 0.85 + 0.15 * luma(c) / mean;
-                        out[i] = shade(PALETTE[v - 1], k, c >>> 24);
-                    }
-                }
+                int colour = v > 0 && v <= PALETTE.length ? PALETTE[v - 1] : field;
+                int i = y * w + x;
+                out[i] = shade(colour, seam(x - t[0], y - t[1], tw, th), out[i] >>> 24);
             }
         }
+    }
+
+    /**
+     * 5.1.7: a banner sail's cloth over its flag, as a brightness at (x, y) of a {@code w} x {@code h} tile: its panels' seams (every
+     * eighth of its width, a pixel 8% darker) and two soft bellies across it (3% at most); black stays black.
+     */
+    public static double seam(int x, int y, int w, int h) {
+        int panel = Math.max(2, w / 8);
+        double k = 0.985 + 0.015 * Math.cos(2.0 * Math.PI * 2.0 * (x + 0.5) / Math.max(1, w));
+        if (x % panel == 0 && x > 0) {
+            k *= 0.92;
+        }
+        return k;
     }
 
     /**

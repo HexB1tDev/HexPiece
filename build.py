@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.6"
+VERSION = "5.1.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -652,6 +652,8 @@ def fleet_assets():
                 geo_entry = asset(rig["geo"])
                 merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
                 merged = sheet_faces(merged)
+                painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
+                merged = banner_rows(merged)
                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
                 outfit_bones, option_bones = ob, pb
@@ -683,7 +685,7 @@ def fleet_assets():
                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
                 "outfit_bones": outfit_bones, "option_bones": option_bones,
-                "paint_groups": paint_groups(json.loads(merged)), "liveries": liveries})
+                "paint_groups": paint_groups(json.loads(painted)), "liveries": liveries})
             definition.update(look_tiles(json.loads(merged)))
             if sail_cloth:
                 definition["sail_cloth"] = sail_cloth
@@ -773,6 +775,63 @@ def sheet_faces(geo_bytes):
                 other = uv["west" if face == "east" else "east"]
                 uv[face] = {"uv": list(other["uv"]), "uv_size": list(other["uv_size"])}
             changed = True
+    return json.dumps(geo).encode() if changed else geo_bytes
+
+
+def banner_rows(geo_bytes):
+    """5.1.7 (the owner: "Make sure that they are the same as the flag, and that the flag fills the entire thing. It's like the entire
+    fucking sail is the flag ... for every single one of them"): every banner sail (a sail bone drawn from her heraldic tile,
+    (0,256)-(256,512), where fleet/ShipLook puts her drawn flag) shows ALL of that tile: a sail built of strips each sampling only
+    part of its row (the Cinderfin Sloop's gaff mainsail, both rigs: a triangle of the tile, cutting the flag's hoist off one side and
+    its fly off the other) has each strip's broad faces sample the whole row, so the whole flag (or her own banner, its border then
+    tracing the sail's edges) is laid over the sail's shape; the strips' thin top and bottom edges (the pack's crimson swatch, thin
+    red lines across a drawn flag) take the tile's own colour near that row's hoist (the flag's fourth column: most flags' field, the
+    pack's banner its plain cloth inside its border; the middle column drew a flag's emblem across its field). Sails whose rows the tile already spans (every
+    other hull's) are left as they are. Raises if a banner sail's rows still miss part of the tile. Returns the geo (bytes)."""
+    geo = json.loads(geo_bytes)
+    changed = False
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        if not bone["name"].startswith("sail"):
+            continue
+        rows = {}
+        for c in bone.get("cubes", []):
+            uv = c.get("uv")
+            if not isinstance(uv, dict):
+                continue
+            for fn in ("north", "south", "east", "west"):
+                f = uv.get(fn)
+                if not f:
+                    continue
+                u, v = f["uv"]
+                du, dv = f["uv_size"]
+                x0, x1 = sorted((u, u + du))
+                y0, y1 = sorted((v, v + dv))
+                if x0 >= 0 and x1 <= 256 and y0 >= 256 and y1 <= 512 and x1 - x0 >= 8:
+                    rows.setdefault((fn, round(y0, 3), round(y1, 3)), []).append((c, f, x0, x1))
+        if not rows:
+            continue
+
+        def covered(spans):
+            reach = 0.0
+            for x0, x1 in sorted(spans):
+                if x0 > reach + 0.5:
+                    return False
+                reach = max(reach, x1)
+            return reach >= 255.5
+
+        if all(covered([(x0, x1) for _, _, x0, x1 in faces]) for faces in rows.values()):
+            continue
+        if any(len(faces) != 1 for faces in rows.values()):
+            raise RuntimeError(f"banner sail {bone['name']}: its rows are made of several faces, some missing part of the tile")
+        for (fn, y0, y1), [(c, f, x0, x1)] in rows.items():
+            du, dv = f["uv_size"]
+            f["uv"] = [0.0 if du >= 0 else 256.0, f["uv"][1]]
+            f["uv_size"] = [256.0 if du >= 0 else -256.0, dv]
+            middle = int((y0 + y1) / 2)
+            for edge in ("up", "down"):
+                if edge in c["uv"]:
+                    c["uv"][edge] = {"uv": [28.25, middle + 0.25], "uv_size": [0.5, 0.5]}
+        changed = True
     return json.dumps(geo).encode() if changed else geo_bytes
 
 

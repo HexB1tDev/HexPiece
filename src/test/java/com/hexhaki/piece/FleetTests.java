@@ -681,14 +681,7 @@ public final class FleetTests {
             }
         }
         int[] composed = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, paint, mark, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "Black Pearl");
-        if (t.emblemTile != null) {
-            int cxp = (t.emblemTile[0] + t.emblemTile[2]) / 2;
-            int cyp = (t.emblemTile[1] + t.emblemTile[3]) / 2;
-            int c = composed[cyp * w + cxp];
-            if ((c >>> 24) > 0) {
-                Check.that((c & 0xFF) > (c >> 16 & 0xFF) + 40, t.id + ": her sail's emblem is her drawn flag (blue at its middle: " + Integer.toHexString(c) + ")");
-            }
-        }
+        banners(t, base, w, h, paint, mark, composed, field);
         Check.that((t.namePlate != null) == (t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter")), t.id + ": a stern plate on the starters");
         if (t.namePlate != null) {
             int[] r = t.namePlate;
@@ -708,6 +701,89 @@ public final class FleetTests {
                 }
             }
         }
+    }
+
+    /**
+     * 5.1.7 (the owner: "Make sure that they are the same as the flag, and that the flag fills the entire thing. It's like the entire
+     * fucking sail is the flag ... for every single one of them"; "the black ... should be actual black"): every hull has banner sails;
+     * a drawn flag is ALL of their tile (each pixel its cell's colour stretched over the tile, an undrawn cell her ensign's cloth, only
+     * the seams shading it, every alpha kept); her sails' paint never reaches the banner tile while her sails are heraldic, and does
+     * with plain cloth; the flag's Black is pure black on her banner sails and her ensign.
+     */
+    static void banners(ShipType t, int[] base, int w, int h, int[] paint, byte[] mark, int[] composed, int field) {
+        int[] r = t.emblemTile;
+        Check.that(r != null && r[0] == 0 && r[1] == 256 && r[2] == 256 && r[3] == 512, t.id + ": her banner sails' tile is (0,256)-(256,512)");
+        if (r == null) {
+            return;
+        }
+        int tw = r[2] - r[0];
+        int th = r[3] - r[1];
+        int wrong = 0;
+        for (int y = r[1]; y < r[3]; y++) {
+            for (int x = r[0]; x < r[2]; x++) {
+                int cell = (y - r[1]) * com.hexhaki.piece.fleet.ShipLook.FLAG_H / th * com.hexhaki.piece.fleet.ShipLook.FLAG_W
+                    + (x - r[0]) * com.hexhaki.piece.fleet.ShipLook.FLAG_W / tw;
+                int colour = mark[cell] > 0 ? com.hexhaki.piece.fleet.ShipLook.PALETTE[mark[cell] - 1] : field;
+                int want = com.hexhaki.piece.fleet.ShipLook.shade(colour, com.hexhaki.piece.fleet.ShipLook.seam(x - r[0], y - r[1], tw, th),
+                    base[y * w + x] >>> 24);
+                wrong += composed[y * w + x] == want ? 0 : 1;
+            }
+        }
+        Check.that(wrong == 0, t.id + ": her drawn flag is all of her banner sails' tile (" + wrong + " pixels otherwise)");
+        // her sails painted, no flag drawn: the banner tile as built, her other sails painted
+        int[] p = paint.clone();
+        p[p.length - 1] = 0x20A040;
+        byte[] none = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        int[] heraldic = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, p, none, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "");
+        boolean kept = true;
+        for (int y = r[1]; y < r[3]; y++) {
+            for (int x = r[0]; x < r[2]; x++) {
+                kept &= heraldic[y * w + x] == base[y * w + x];
+            }
+        }
+        Check.that(kept, t.id + ": her sails' paint leaves her banner sails as they are (they are her flag)");
+        int others = 0;
+        for (int y = 256; y < 512; y++) {
+            for (int x = 256; x < 512; x++) {
+                others += heraldic[y * w + x] != base[y * w + x] ? 1 : 0;
+            }
+        }
+        Check.that(others > 1000, t.id + ": her plain sails are painted (" + others + " pixels)");
+        if (t.sailCloth != null) {
+            int[] plain = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, p, none, com.hexhaki.piece.fleet.ShipLook.PLAIN, "");
+            int[] cloth = com.hexhaki.piece.fleet.ShipLook.cloth(base, w, h, t.sailCloth);
+            int painted = 0;
+            for (int y = r[1]; y < r[3]; y++) {
+                for (int x = r[0]; x < r[2]; x++) {
+                    painted += plain[y * w + x] != cloth[y * w + x] ? 1 : 0;
+                }
+            }
+            Check.that(painted > 1000, t.id + ": plain cloth has no banner: her paint reaches those sails too (" + painted + " pixels)");
+            int[] flagged = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, p, mark, com.hexhaki.piece.fleet.ShipLook.PLAIN, "");
+            boolean same = true;
+            for (int y = r[1]; y < r[3]; y++) {
+                for (int x = r[0]; x < r[2]; x++) {
+                    same &= flagged[y * w + x] == plain[y * w + x];
+                }
+            }
+            Check.that(same, t.id + ": plain cloth carries no flag on those sails");
+        }
+        // the flag's Black: pure black on her banner sails and her ensign
+        byte[] black = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        java.util.Arrays.fill(black, (byte) 4);
+        Check.that(com.hexhaki.piece.fleet.ShipLook.PALETTE[3] == 0x000000, "the flag's Black is pure black");
+        int[] dark = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, paint, black, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "");
+        int grey = 0;
+        int[] er = com.hexhaki.piece.fleet.ShipLook.flagRect();
+        for (int[] q : new int[][] {r, er}) {
+            for (int y = q[1]; y < q[3]; y++) {
+                for (int x = q[0]; x < q[2]; x++) {
+                    int c = dark[y * w + x];
+                    grey += (c >>> 24) > 0 && (c & 0xFFFFFF) != 0 ? 1 : 0;
+                }
+            }
+        }
+        Check.that(grey == 0, t.id + ": a black flag is pure black on her banner sails and her ensign (" + grey + " pixels not)");
     }
 
     static double luma(int argb) {
