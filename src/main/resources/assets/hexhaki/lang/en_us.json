@@ -309,5 +309,9 @@
   "item.hexhaki.kuku_kuku_no_mi": "§e§lKuku Kuku §r§7no Mi",
   "subtitles.hexhaki.piece.fuku.sew": "Clothes made",
   "subtitles.hexhaki.piece.fuku.change": "A quick change",
-  "item.hexhaki.fuku_fuku_no_mi": "§2§lFuku Fuku §r§7no Mi"
+  "item.hexhaki.fuku_fuku_no_mi": "§2§lFuku Fuku §r§7no Mi",
+  "item.hexhaki.deck_cannon_kit": "Deck Cannon Kit",
+  "item.hexhaki.triple_turret_kit": "Triple Turret Kit",
+  "item.hexhaki.berth_kit": "Berth Kit",
+  "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit"
 }

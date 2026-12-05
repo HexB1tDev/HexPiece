@@ -41,6 +41,7 @@ public final class FleetTests {
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
         hullAlerts();
+        kitPick(load("cinderfin_sloop"));
         for (String id : ShipTypes.IDS) {
             look(load(id));
         }
@@ -316,6 +317,42 @@ public final class FleetTests {
             && !com.hexhaki.piece.fleet.HullAlerts.critical(com.hexhaki.piece.fleet.HullAlerts.REPAIRS), "hull alerts: a boarder told only a critical one");
         Check.that((com.hexhaki.piece.fleet.HullAlerts.colour(1.0) >> 8 & 0xFF) > 200 && (com.hexhaki.piece.fleet.HullAlerts.colour(0.0) >> 16 & 0xFF) > 200,
             "hull strip: green when whole, red when gone");
+    }
+
+    /**
+     * 5.1.1 (the pack's prompt: "the closest compatible, empty, visible socket within reach ... occupied, incompatible ... distinct
+     * feedback"): a deck cannon kit pointed from her deck at her port gun's slot fits it; fitted, the slot is taken; a berth kit there is
+     * the wrong kind; looking away, nothing; every kit kind of hers is one the hammer makes.
+     */
+    static void kitPick(ShipType t) {
+        ShipType.Slot gun = null;
+        for (ShipType.Slot slot : t.slots) {
+            if (slot.kind().equals("deck_cannon_kit") && gun == null) {
+                gun = slot;
+            }
+            Check.that(com.hexhaki.piece.fleet.Shipwright.KITS.contains(slot.kind()), t.id + ": a kit is made for her " + slot.kind() + " slots");
+        }
+        Check.that(gun != null, t.id + " has a deck cannon slot");
+        double[] m = com.hexhaki.piece.fleet.KitPick.middle(gun);
+        double[] eye = {m[0] * 0.3, t.deckY + 1.62, m[2] + 2.5};
+        double[] look = {m[0] - eye[0], m[1] - eye[1], m[2] - eye[2]};
+        double len = Math.sqrt(look[0] * look[0] + look[1] * look[1] + look[2] * look[2]);
+        for (int k = 0; k < 3; k++) {
+            look[k] /= len;
+        }
+        int index = t.slots.indexOf(gun);
+        com.hexhaki.piece.fleet.KitPick.Pick fits = com.hexhaki.piece.fleet.KitPick.pick(t, java.util.Set.of(), "deck_cannon_kit", eye, look);
+        Check.that(fits != null && fits.slot() == index && fits.state() == com.hexhaki.piece.fleet.KitPick.FITS,
+            "kit aim: a deck cannon kit fits the gun slot it points at (" + fits + ")");
+        com.hexhaki.piece.fleet.KitPick.Pick taken = com.hexhaki.piece.fleet.KitPick.pick(t, java.util.Set.of(gun.socket()), "deck_cannon_kit", eye, look);
+        Check.that(taken == null || taken.slot() != index || taken.state() == com.hexhaki.piece.fleet.KitPick.TAKEN,
+            "kit aim: a fitted slot is taken (" + taken + ")");
+        com.hexhaki.piece.fleet.KitPick.Pick wrong = com.hexhaki.piece.fleet.KitPick.pick(t, java.util.Set.of(), "berth_kit", eye, look);
+        Check.that(wrong == null || wrong.slot() != index || wrong.state() == com.hexhaki.piece.fleet.KitPick.WRONG,
+            "kit aim: a berth kit at a gun slot is the wrong kind (" + wrong + ")");
+        double[] away = {-look[0], -look[1], -look[2]};
+        com.hexhaki.piece.fleet.KitPick.Pick none = com.hexhaki.piece.fleet.KitPick.pick(t, java.util.Set.of(), "deck_cannon_kit", eye, away);
+        Check.that(none == null || none.slot() != index, "kit aim: looking away from it, not that slot");
     }
 
     static String read(ZipFile zip, String entry) throws Exception {

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "hexhaki:piece/fleet/shipwright_hammer"
+    "layer0": "hexhaki:item/fleet/shipwright_hammer"
   }
 }

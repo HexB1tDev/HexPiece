@@ -826,8 +826,9 @@ public final class ShipyardView {
             PirateUi.ropeButton(c, a[0], a[1], a[2], a[3], "Apply", "apply".equals(hover), true);
             PirateUi.ropeButton(c, r[0], r[1], r[2], r[3], "Revert", "revert".equals(hover), true);
         } else {
-            String foot = s.tab >= PAINT ? "Try colours on her: Apply keeps them" : s.creative ? "Creative: nothing costs anything"
-                : "Paid from your inventory";
+            String foot = s.tab >= PAINT ? "Try colours on her: Apply keeps them"
+                : s.tab == 0 ? "Make a kit, then hold it aboard her: right-click the slot that glows"
+                : s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
             c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
         }
     }
@@ -1006,7 +1007,8 @@ public final class ShipyardView {
                 PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Remove", key.equals(hover), true);
             } else {
                 costs(c, slot.cost(), row[0] + 7, row[1] + 14, b[0] - 6);
-                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Fit", key.equals(hover), affordable(s, slot.cost()));
+                // 5.1.1: a kit to carry and fit by hand (the pack's prompt: buying never fits it)
+                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Make kit", key.equals(hover), affordable(s, slot.cost()));
             }
         }
         int max = maxScroll(l, s);

@@ -45,6 +45,14 @@ public final class PieceItems {
     /** 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem): her fittings, hull, rig and look, from a menu. */
     public static final RegistryObject<Item> SHIPWRIGHT_HAMMER = ITEMS.register("shipwright_hammer",
         com.hexhaki.piece.fleet.ShipwrightHammerItem::new);
+    /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
+    public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String kind : com.hexhaki.piece.fleet.Shipwright.KITS) {
+            KIT_ITEMS.put(kind, ITEMS.register(kind, () -> new com.hexhaki.piece.fleet.FittingKitItem(kind)));
+        }
+    }
     /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 
@@ -121,6 +129,9 @@ public final class PieceItems {
                 output.m_246342_(new ItemStack(deed.get(), 1));
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
+            for (RegistryObject<Item> kit : KIT_ITEMS.values()) {
+                output.m_246342_(new ItemStack(kit.get(), 1));
+            }
         })
         .m_257652_());
 

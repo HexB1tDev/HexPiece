@@ -43,7 +43,7 @@ public final class ShipyardServer {
         }
         ShipType bare = ship.type.bare;
         String arg = "";
-        if (action == Shipwright.INSTALL || action == Shipwright.REMOVE) {
+        if (action == Shipwright.INSTALL || action == Shipwright.REMOVE || action == Shipwright.PLACE) {
             if (a < 0 || a >= bare.slots.size()) {
                 return;
             }
@@ -72,6 +72,7 @@ public final class ShipyardServer {
         }
         switch (action) {
             case Shipwright.INSTALL -> install(player, ship, arg);
+            case Shipwright.PLACE -> place(player, ship, arg);
             case Shipwright.REMOVE -> remove(player, ship, arg);
             case Shipwright.RIG -> rig(player, ship, arg);
             case Shipwright.OPTION -> option(player, ship, arg);
@@ -129,22 +130,71 @@ public final class ShipyardServer {
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    /**
+     * 5.1.1: the kit for slot {@code socket}'s kind made (paid in materials) into the inventory: never fitted by it (the pack's prompt);
+     * one fits it by holding it aboard her and right-clicking the slot that glows (client/fleet/KitAim, {@link #place}).
+     */
     static void install(ServerPlayer player, FleetShip ship, String socket) {
         ShipType.Slot slot = ship.type.bare.slot(socket);
+        if (slot == null) {
+            return;
+        }
+        net.minecraft.world.item.Item kit = kitItem(slot.kind());
+        if (kit == null || !pay(player, Shipwright.kit(slot.kind()))) {
+            return;
+        }
+        ItemStack stack = new ItemStack(kit, 1);
+        if (!player.m_150109_().m_36054_(stack)) {
+            player.m_36176_(stack, false);
+        }
+        FleetSounds.repair(ship, player);
+        tell(player, "A " + Shipwright.kindName(slot.kind()).toLowerCase(java.util.Locale.ROOT)
+            + " kit: hold it aboard her and right-click the slot that glows green");
+    }
+
+    /** A kind's kit item (null if it has none). */
+    static net.minecraft.world.item.Item kitItem(String kind) {
+        var kit = com.hexhaki.piece.PieceItems.KIT_ITEMS.get(kind);
+        return kit == null ? null : kit.get();
+    }
+
+    /** 5.1.1: a held kit fitted into slot {@code socket} (it must be her slot of the kit's kind, empty; the kit spent unless creative). */
+    static void place(ServerPlayer player, FleetShip ship, String socket) {
+        ShipType.Slot slot = ship.type.bare.slot(socket);
         if (slot == null || ship.installed.contains(socket)) {
+            return;
+        }
+        net.minecraft.world.item.Item kit = kitItem(slot.kind());
+        ItemStack held = kit == null ? null : player.m_21205_().m_41720_() == kit ? player.m_21205_()
+            : player.m_21206_().m_41720_() == kit ? player.m_21206_() : null;
+        if (held == null) {
+            tell(player, "Hold a " + Shipwright.kindName(slot.kind()).toLowerCase(java.util.Locale.ROOT) + " kit to fit that slot");
             return;
         }
         if (slot.kind().startsWith("berth") && ship.sleeping(socket)) {
             tell(player, "Someone is asleep aboard her");
             return;
         }
-        if (!pay(player, Shipwright.kit(slot.kind()))) {
-            return;
+        if (!player.m_150110_().f_35937_) {
+            held.m_41774_(1);
         }
         ship.installed.add(socket);
         ship.refit();
         FleetSounds.repair(ship, player);
         tell(player, Shipwright.kindName(slot.kind()) + " fitted (" + Shipwright.slotName(socket) + ")");
+    }
+
+    /** A kit given back (when a fitting comes off). */
+    static void giveKit(ServerPlayer player, String kind) {
+        net.minecraft.world.item.Item kit = kitItem(kind);
+        if (kit == null) {
+            give(player, Shipwright.refund(Shipwright.kit(kind)));
+            return;
+        }
+        ItemStack stack = new ItemStack(kit, 1);
+        if (!player.m_150109_().m_36054_(stack)) {
+            player.m_36176_(stack, false);
+        }
     }
 
     static void remove(ServerPlayer player, FleetShip ship, String socket) {
@@ -159,7 +209,7 @@ public final class ShipyardServer {
         ship.dropChest(socket, player);
         ship.installed.remove(socket);
         ship.refit();
-        give(player, Shipwright.refund(Shipwright.kit(slot.kind())));
+        giveKit(player, slot.kind()); // 5.1.1: its kit back, to fit again
         FleetSounds.repair(ship, player);
         tell(player, Shipwright.kindName(slot.kind()) + " taken off (" + Shipwright.slotName(socket) + ")");
     }
@@ -236,7 +286,7 @@ public final class ShipyardServer {
                 grown.takeChest(socket, ship);
             } else {
                 ship.dropChest(socket, player);
-                back.addAll(Shipwright.refund(Shipwright.kit(ship.type.bare.slot(socket).kind())));
+                giveKit(player, ship.type.bare.slot(socket).kind()); // 5.1.1: its kit back, to fit again
             }
         }
         for (java.util.Map.Entry<String, String> e : ship.options.entrySet()) {

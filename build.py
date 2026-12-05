@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.0"
+VERSION = "5.1.1"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -171,8 +171,13 @@ NEW_PREFIXES = (
     "assets/hexpiece/",
     "data/hexpiece/ships/",
     "assets/hexhaki/models/item/fleet_",
-    # 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem; its icon is under textures/piece/fleet)
+    # 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem); 5.1.1: the fleet's item icons under textures/item/fleet (only
+    # textures/item and textures/block are stitched into the item atlas: under textures/piece they drew as the missing texture)
+    "assets/hexhaki/textures/item/fleet/",
     "assets/hexhaki/models/item/shipwright_hammer.json",
+    # 5.1.1: the fittings' kits
+    "assets/hexhaki/models/item/deck_cannon_kit.json", "assets/hexhaki/models/item/triple_turret_kit.json",
+    "assets/hexhaki/models/item/berth_kit.json", "assets/hexhaki/models/item/cargo_chest_kit.json",
     # 5.0.7: the lesser fruits' item models and the owner's logos for them (build.py NEW_LOGOS)
     "assets/hexhaki/models/item/kiro_kiro_no_mi.json", "assets/hexhaki/models/item/sube_sube_no_mi.json",
     "assets/hexhaki/models/item/bane_bane_no_mi.json", "assets/hexhaki/models/item/bomu_bomu_no_mi.json",
@@ -629,9 +634,9 @@ def fleet_assets():
             out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
             index.append({"id": ship, "name": name})
             out[f"assets/hexhaki/models/item/fleet_{ship}.json"] = json.dumps(
-                {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:piece/fleet/{ship}_item"}}, indent=2).encode()
+                {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/fleet/{ship}"}}, indent=2).encode()
             geo, tex = art[ship]
-            out[f"assets/hexhaki/textures/piece/fleet/{ship}_item.png"] = fleet_icon.icon_png(geo, tex)
+            out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
     return out
 
@@ -882,6 +887,25 @@ def assemble():
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as out:
         for name, data in entries.items():
             out.writestr(name, data)
+
+
+def check_item_atlas():
+    """5.1.1: every item model's own textures are ones the item atlas stitches (textures/item or textures/block, or Minecraft's):
+    one under textures/piece draws as the missing texture in the inventory (the fleet's deeds and hammer did, 5.0.1 to 5.1.0)."""
+    bad = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if not (name.startswith("assets/hexhaki/models/item/") and name.endswith(".json")):
+                continue
+            model = json.loads(jar.read(name))
+            for key, texture in (model.get("textures") or {}).items():
+                if key == "particle" and texture.startswith("hexhaki:item/"):
+                    continue
+                path = texture.split(":", 1)[1] if ":" in texture else texture
+                if not texture.startswith("minecraft:") and not path.startswith(("item/", "block/")) and not texture.startswith("#"):
+                    bad.append(f"{name}: {key} = {texture}")
+    if bad:
+        raise RuntimeError("Item textures outside the item atlas (they draw as the missing texture):\n  " + "\n  ".join(bad))
 
 
 def changed_entries():
@@ -1185,6 +1209,7 @@ def main():
     # 2.8.9: the patched classes linked by the JVM's own verifier (2.8.8's missing stack map frame crashed the game at load)
     run("java", "-cp", TOOLS, "JvmVerify", OUTPUT, STUBS, CHANGED_LIST)
     added, animations = check_archive_scope()
+    check_item_atlas()
     check_srg_shapes()
     check_impact_fields()
     check_imu()

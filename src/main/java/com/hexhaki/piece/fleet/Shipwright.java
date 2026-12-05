@@ -31,8 +31,12 @@ public final class Shipwright {
     /** A chest's slots (a Minecraft chest's: three rows). */
     public static final int CHEST_SLOTS = 27;
 
-    /** The actions (network/C2SShipyard). */
+    /**
+     * The actions (network/C2SShipyard). 5.1.1 (the pack's prompt: "Buying ... grants one tangible inventory item. Buying or unlocking must
+     * never install equipment automatically"): INSTALL makes the slot's kit (paid) into the inventory; PLACE fits a held kit into its slot.
+     */
     public static final int INSTALL = 0;
+    public static final int PLACE = 5;
     public static final int REMOVE = 1;
     public static final int RIG = 2;
     public static final int UPGRADE = 3;
@@ -40,6 +44,9 @@ public final class Shipwright {
 
     private Shipwright() {
     }
+
+    /** 5.1.1: the kit item of a slot kind (its registry name: hexhaki:&lt;kind&gt;), and the kinds there are. */
+    public static final java.util.List<String> KITS = java.util.List.of("deck_cannon_kit", "triple_turret_kit", "berth_kit", "cargo_chest_kit");
 
     /** What fitting a slot of {@code kind} costs. */
     public static List<Part> kit(String kind) {

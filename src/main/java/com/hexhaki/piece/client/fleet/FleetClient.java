@@ -579,6 +579,9 @@ public final class FleetClient {
         if (p == null || level == null || Decks.ships(level).isEmpty()) {
             return;
         }
+        if (KitAim.use(event)) {
+            return; // 5.1.1: a kit fitted into the slot it points at
+        }
         if (p.m_20202_() instanceof FleetShip ship) {
             int station = ship.stationOf(p);
             if (event.isAttack()) {
