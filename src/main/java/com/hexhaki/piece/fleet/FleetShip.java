@@ -88,6 +88,9 @@ public class FleetShip extends Entity implements GeoAnimatable {
     public String name = "";
     /** On the client: the look the hammer's menu is trying on her while it is open (null: her own). */
     public int[] previewPaint;
+    /** 5.1.3: her livery (ShipLook.STANDARD or 1, the pack's alternate atlas) and her sail cloth (ShipLook.HERALDIC or PLAIN). */
+    public int livery;
+    public int sails;
     public byte[] previewFlag;
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
@@ -252,6 +255,8 @@ public class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128385_("paint", this.paint);
         tag.m_128385_("flag", packFlag(this.flag));
         tag.m_128359_("name", this.name);
+        tag.m_128405_("livery", this.livery);
+        tag.m_128405_("sails", this.sails);
         return tag;
     }
 
@@ -317,6 +322,11 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.paint = paint.length == bare.paintGroups.size() && ShipLook.valid(bare, paint, ShipLook.blankFlag()) ? paint : ShipLook.originalPaint(bare);
         this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
         this.name = ShipLook.cleanName(tag.m_128461_("name"));
+        // 5.1.3: her livery and sail cloth, as built where not hers to have
+        int livery = tag.m_128451_("livery");
+        int sails = tag.m_128451_("sails");
+        this.livery = ShipLook.validCloth(bare, livery, ShipLook.HERALDIC) ? livery : ShipLook.STANDARD;
+        this.sails = ShipLook.validCloth(bare, ShipLook.STANDARD, sails) ? sails : ShipLook.HERALDIC;
         String who = tag.m_128461_("owner");
         try {
             this.owner = who.isEmpty() ? null : java.util.UUID.fromString(who);

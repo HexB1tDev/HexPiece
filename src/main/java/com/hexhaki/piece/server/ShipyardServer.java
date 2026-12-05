@@ -65,6 +65,9 @@ public final class ShipyardServer {
             }
             arg = slots.get(a) + "=" + (b < 0 ? "default" : choices.get(b));
         }
+        if (action == Shipwright.LIVERY && !ShipLook.validCloth(bare, a, b)) {
+            return;
+        }
         String why = refused(player, ship);
         if (why != null) {
             tell(player, why);
@@ -77,6 +80,16 @@ public final class ShipyardServer {
             case Shipwright.RIG -> rig(player, ship, arg);
             case Shipwright.OPTION -> option(player, ship, arg);
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
+            case Shipwright.LIVERY -> {
+                boolean changed = ship.livery != a || ship.sails != b;
+                ship.livery = a;
+                ship.sails = b;
+                ship.refit();
+                if (changed) {
+                    tell(player, "Her " + (a == ShipLook.STANDARD ? "standard" : bare.liveries.get(a)) + " livery, " + (b == ShipLook.PLAIN ? "plain"
+                        : "heraldic") + " sails");
+                }
+            }
             default -> {
             }
         }
@@ -293,6 +306,9 @@ public final class ShipyardServer {
         // 5.0.5: her look goes with her: her name and flag, her paint where the new hull has the same part to paint
         grown.name = ship.name;
         grown.flag = ship.flag.clone();
+        // 5.1.3: her livery and sail cloth too, where the new hull has them
+        grown.livery = ShipLook.validCloth(next, ship.livery, ShipLook.HERALDIC) ? ship.livery : ShipLook.STANDARD;
+        grown.sails = ShipLook.validCloth(next, ShipLook.STANDARD, ship.sails) ? ship.sails : ShipLook.HERALDIC;
         for (int i = 0; i < next.paintGroups.size(); i++) {
             for (int j = 0; j < ship.type.bare.paintGroups.size() && j < ship.paint.length; j++) {
                 if (ship.type.bare.paintGroups.get(j).id().equals(next.paintGroups.get(i).id())) {

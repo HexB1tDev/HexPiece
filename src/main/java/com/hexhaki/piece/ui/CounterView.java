@@ -645,7 +645,7 @@ public final class CounterView {
                 y = row(c, "Trade-in", taken, col[0], y, col[2], GREEN);
             }
             y = row(c, "Asks", asks, col[0], y, col[2], s.needsMet ? PirateUi.INK : PirateUi.RED);
-            row(c, "Keeps", "her name, flag, paint, chests, fittings", col[0], y, col[2], PirateUi.INK);
+            row(c, "Keeps", "her name, flag, paint, livery, chests, fittings", col[0], y, col[2], PirateUi.INK);
         } else {
             y = price(c, "Price:", s.nextCost, col[0], y + 2, col[2]);
             if (!s.saved.isEmpty() && y + LINE <= bottom + 2) {

@@ -46,6 +46,8 @@ public final class CounterScreen extends Screen {
     private long turnedAt;
     private double lastDragX = Double.NaN;
     private long lastFrame = System.currentTimeMillis();
+    /** Whether the hammer's menu took the counter's place (the shipwright stays by for it). */
+    private boolean refitting;
 
     CounterScreen(S2CShipwright data) {
         super(Component.m_237113_("Shipwright"));
@@ -202,6 +204,8 @@ public final class CounterScreen extends Screen {
             }
             case "refit" -> {
                 if (this.state.ship >= 0) {
+                    this.refitting = true;
+                    PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.REFIT, this.state.ship)); // the shipwright held by
                     ShipyardScreen.open(this.state.ship);
                 }
             }
@@ -232,6 +236,9 @@ public final class CounterScreen extends Screen {
     @Override
     public void m_7861_() {
         this.stand.clear();
+        if (!this.refitting) {
+            PieceNetwork.toServer(new C2SShipwright(this.data.npc(), Shipyard.LEAVE, 0)); // closed: the shipwright free to go
+        }
     }
 
     @Override

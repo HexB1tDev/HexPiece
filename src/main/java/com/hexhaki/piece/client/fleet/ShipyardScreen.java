@@ -82,8 +82,13 @@ public final class ShipyardScreen extends Screen {
         for (int r : ship.stationRider) {
             manned |= r >= 0;
         }
-        int[] atlas = ShipTextures.base(ship.type.id);
-        int[] size = atlas == null ? new int[] {0, 0} : ShipTextures.size(ship.type.id);
+        // 5.1.3: her livery's atlas (the paint's colours as built and the flag's cloth from it), her sail cloth
+        this.state.livery = ship.livery;
+        this.state.sails = ship.sails;
+        String atlasName = ShipTextures.atlasName(ship.type.id, ship.livery >= 0 && ship.livery < ship.type.bare.liveries.size()
+            ? ship.type.bare.liveries.get(ship.livery) : "standard");
+        int[] atlas = ShipTextures.base(atlasName);
+        int[] size = atlas == null ? new int[] {0, 0} : ShipTextures.size(atlasName);
         List<Integer> rows = ShipyardView.fill(this.state, ship.type.bare, ship.rig, ship.installed, ship.options,
             ship.maxHealth <= 0 ? 0.0F : ship.health / ship.maxHealth, p != null && p.m_150110_().f_35937_, ship.sinkTicks > 0, manned,
             material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
@@ -144,7 +149,15 @@ public final class ShipyardScreen extends Screen {
             Minecraft.m_91087_().m_91152_(null);
         } else if (at.startsWith("option:")) {
             String[] parts = at.split(":");
-            send(ship, Shipwright.OPTION, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]) - 1);
+            int row = Integer.parseInt(parts[1]);
+            int choice = Integer.parseInt(parts[2]);
+            if (row == this.state.liveryRow) {
+                send(ship, Shipwright.LIVERY, choice, ship.sails); // 5.1.3: her livery, her sails as they are
+            } else if (row == this.state.sailRow) {
+                send(ship, Shipwright.LIVERY, ship.livery, choice);
+            } else {
+                send(ship, Shipwright.OPTION, ShipyardView.optionIndex(this.state, row), choice - 1);
+            }
         }
         return true;
     }

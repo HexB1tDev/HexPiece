@@ -36,23 +36,32 @@ public final class ShipTextures {
     public static ResourceLocation of(FleetShip ship, ResourceLocation plain) {
         int[] paint = ship.drawnPaint();
         byte[] flag = ship.drawnFlag();
+        // 5.1.3: her livery (the pack's alternate atlas) and her sail cloth (plain canvas over the heraldic tile)
+        int livery = ShipLook.validCloth(ship.type.bare, ship.livery, ShipLook.HERALDIC) ? ship.livery : ShipLook.STANDARD;
+        int sails = ShipLook.validCloth(ship.type.bare, ShipLook.STANDARD, ship.sails) ? ship.sails : ShipLook.HERALDIC;
         Made made = MADE.get(ship.m_19879_());
-        if (ShipLook.plain(paint, flag)) {
+        if (ShipLook.plain(paint, flag) && sails == ShipLook.HERALDIC) {
             if (made != null) {
                 release(ship.m_19879_());
             }
-            return plain;
+            // as built, or the alternate livery as the pack gives it: its own file
+            return livery == ShipLook.STANDARD ? plain : ResourceLocation.m_214293_(plain.m_135827_(), "textures/entity/ship/" + ship.type.id
+                + "_" + ship.type.bare.liveries.get(livery) + ".png");
         }
-        String key = ship.type.id + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag);
+        String key = ship.type.id + "|" + livery + "|" + sails + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag);
         long now = System.currentTimeMillis();
         if (made != null && (made.key.equals(key) || now - made.at < EVERY_MS)) {
             return made.location;
         }
-        int[] base = base(ship.type.id);
+        String atlas = atlasName(ship.type.id, ship.type.bare.liveries.get(livery));
+        int[] base = base(atlas);
         if (base == null) {
             return made != null ? made.location : plain;
         }
-        int[] wh = SIZE.get(ship.type.id);
+        int[] wh = SIZE.get(atlas);
+        if (sails == ShipLook.PLAIN) {
+            base = ShipLook.cloth(base, wh[0], wh[1], ship.type.bare.sailCloth);
+        }
         int[] argb = ShipLook.apply(base, wh[0], wh[1], ship.type.bare.paintGroups, paint, flag);
         NativeImage image = new NativeImage(wh[0], wh[1], false);
         for (int y = 0; y < wh[1]; y++) {
@@ -84,6 +93,11 @@ public final class ShipTextures {
                 release(id);
             }
         }
+    }
+
+    /** 5.1.3: the name of a hull's atlas in a livery: "vermilion_wyrm", "vermilion_wyrm_alternate". */
+    public static String atlasName(String type, String livery) {
+        return livery == null || "standard".equals(livery) ? type : type + "_" + livery;
     }
 
     /** The pack's atlas of {@code type} as ARGB (read once from the jar), or null if it cannot be read. */

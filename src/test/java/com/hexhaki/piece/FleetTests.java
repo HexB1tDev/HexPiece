@@ -52,6 +52,7 @@ public final class FleetTests {
         }
         shipyard();
         counter();
+        liveries();
         Check.done("FleetTests");
     }
 
@@ -127,6 +128,44 @@ public final class FleetTests {
                     == com.hexhaki.piece.npc.SeaTalk.Effect.SHIPYARD, "the shipwright's answer opens the counter");
             }
         }
+    }
+
+    /**
+     * 5.1.3 (the pack's customization README: "Each ship has its own 512x512 atlas, a complete alternate livery, a clean sail tile ... The
+     * heraldic sail occupies (0,256)-(256,512) in atlas pixels, and plain canvas occupies the adjacent 256-square tile"): every hull has
+     * the standard and the alternate livery, its atlas in the jar; the two flagships have sail cloth; the plain canvas is copied over the
+     * heraldic tile and nothing else; what is not hers is refused; the Look tab lists her livery and sail cloth first.
+     */
+    static void liveries() throws Exception {
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            Check.that(t.liveries.equals(java.util.List.of("standard", "alternate")), id + ": the standard and the alternate livery");
+            Check.that(ShipTypes.class.getResource("/assets/hexpiece/textures/entity/ship/" + id + "_alternate.png") != null,
+                id + ": her alternate atlas is in the jar");
+            boolean flagship = id.equals("vermilion_wyrm") || id.equals("g8_breakwater");
+            Check.that((t.sailCloth != null) == flagship, id + ": sail cloth only where the pack gives a plain tile");
+            Check.that(com.hexhaki.piece.fleet.ShipLook.validCloth(t, 1, 0) && !com.hexhaki.piece.fleet.ShipLook.validCloth(t, 2, 0)
+                && com.hexhaki.piece.fleet.ShipLook.validCloth(t, 0, 1) == flagship && !com.hexhaki.piece.fleet.ShipLook.validCloth(t, -1, 0),
+                id + ": only her own livery and cloth");
+            com.hexhaki.piece.ui.ShipyardView.State st = new com.hexhaki.piece.ui.ShipyardView.State();
+            st.livery = 1;
+            com.hexhaki.piece.ui.ShipyardView.fill(st, t, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 0);
+            Check.that(st.liveryRow == 0 && st.options.get(0).chosen() == 1 && (st.sailRow == 1) == flagship
+                && com.hexhaki.piece.ui.ShipyardView.optionIndex(st, st.options.size() - 1) == t.optionBones.size() - 1,
+                id + ": the Look tab's livery and sail rows first, her fittings after");
+        }
+        int w = 512;
+        int[] atlas = new int[w * w];
+        for (int i = 0; i < atlas.length; i++) {
+            atlas[i] = 0xFF000000 | i;
+        }
+        int[][] tiles = load("vermilion_wyrm").sailCloth;
+        int[] plain = com.hexhaki.piece.fleet.ShipLook.cloth(atlas, w, w, tiles);
+        Check.that(plain[300 * w + 10] == atlas[300 * w + 266] && plain[511 * w + 255] == atlas[511 * w + 511], "the plain tile over the heraldic");
+        Check.that(plain[300 * w + 300] == atlas[300 * w + 300] && plain[100 * w + 10] == atlas[100 * w + 10], "and nothing else");
+        Check.that(com.hexhaki.piece.fleet.ShipLook.cloth(atlas, w, w, null) == atlas, "no sail cloth: the atlas as it is");
+        Check.that(com.hexhaki.piece.fleet.ShipLook.plain(null, null, 0, 0) && !com.hexhaki.piece.fleet.ShipLook.plain(null, null, 1, 0)
+            && !com.hexhaki.piece.fleet.ShipLook.plain(null, null, 0, 1), "as built only in her standard livery and heraldic sails");
     }
 
     /**

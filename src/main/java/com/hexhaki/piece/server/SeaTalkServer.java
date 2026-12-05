@@ -167,7 +167,7 @@ public final class SeaTalkServer {
             // 5.1.2: the counter opens in place of the talk; its words over the shipwright's head
             Bubbles.say(npc, reply.line());
             close(player, npc);
-            shipwright.talking(player, now + 200L);
+            shipwright.talking(player, now + ShipwrightServer.HOLD);
             ShipwrightServer.open(player, shipwright);
             return;
         }

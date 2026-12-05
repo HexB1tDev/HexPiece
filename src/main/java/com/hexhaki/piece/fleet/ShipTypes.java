@@ -348,6 +348,26 @@ public final class ShipTypes {
             t.rigs.add(new ShipType.Rig("working", "hexpiece:geo/" + id + ".geo.json", "hexpiece:animations/" + id + ".animation.json", 0,
                 new double[] {1, 1, 1, 0}));
         }
+        // 5.1.3: her liveries (the first her standard atlas, "alternate" the pack's second one) and her sail cloth tiles
+        if (root.get("liveries") instanceof List<?> liveries && !liveries.isEmpty()) {
+            t.liveries.clear();
+            for (Object o : liveries) {
+                t.liveries.add(str(o, id + " livery"));
+            }
+        }
+        if (root.get("sail_cloth") instanceof Map<?, ?> cloth) {
+            Map<String, Object> c = obj(cloth, id + ".sail_cloth");
+            int[][] tiles = new int[2][];
+            String[] keys = {"heraldic", "plain"};
+            for (int k = 0; k < 2; k++) {
+                List<?> q = list(c.get(keys[k]), id + " sail cloth " + keys[k]);
+                if (q.size() != 4) {
+                    throw new IllegalArgumentException(id + ": a sail cloth tile is not four numbers");
+                }
+                tiles[k] = new int[] {(int) num(q.get(0), "x0"), (int) num(q.get(1), "y0"), (int) num(q.get(2), "x1"), (int) num(q.get(3), "y1")};
+            }
+            t.sailCloth = tiles;
+        }
         if (root.get("paint_groups") instanceof List<?> groups) {
             for (Object o : groups) {
                 Map<String, Object> m = obj(o, id + ".paint_group");
@@ -433,6 +453,9 @@ public final class ShipTypes {
         t.hullLength = bare.hullLength;
         t.beam = bare.beam;
         System.arraycopy(bare.modelBox, 0, t.modelBox, 0, 6);
+        t.liveries.clear();
+        t.liveries.addAll(bare.liveries);
+        t.sailCloth = bare.sailCloth;
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);
         t.optionBones.putAll(bare.optionBones);

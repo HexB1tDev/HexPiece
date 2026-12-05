@@ -36,6 +36,8 @@ public final class Shipyard {
     public static final int HAMMER = 1;
     public static final int COMMISSION = 2;
     public static final int REFIT = 3;
+    /** 5.1.3: the counter closed (the shipwright free again). */
+    public static final int LEAVE = 4;
 
     private Shipyard() {
     }

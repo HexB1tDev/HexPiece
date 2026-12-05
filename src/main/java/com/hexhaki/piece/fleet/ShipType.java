@@ -81,6 +81,11 @@ public final class ShipType {
      */
     public final double[] modelBox = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
 
+    /** 5.1.3: her liveries ("standard": the pack's atlas; "alternate": its second one, customization/&lt;ship&gt;_alternate.png). */
+    public final List<String> liveries = new java.util.ArrayList<>(List.of("standard"));
+    /** 5.1.3: her sail cloth's tiles in her atlas (x0, y0, x1, y1): {heraldic, plain}; null where the pack gives none. */
+    public int[][] sailCloth;
+
     /** Her model's extent if read, else her solids': min x, y, z, max x, y, z. */
     public double[] box() {
         return this.modelBox[3] >= this.modelBox[0] ? this.modelBox.clone()

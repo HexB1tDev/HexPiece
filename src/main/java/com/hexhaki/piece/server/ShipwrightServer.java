@@ -43,6 +43,8 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ShipwrightServer {
     /** The shipwright's berth (in their own data): x, y, z, heading, the type it was found for. */
     static final String BERTH = "HexPieceBerth";
+    /** How long the shipwright stands by the player after each word at the counter or work at their dock (ticks). */
+    static final long HOLD = 1200L;
     /** When a berth for a type was last looked for and none found (in the shipwright's data), and how long that holds (ticks). */
     static final String NO_BERTH = "HexPieceNoBerth_";
     static final long AGAIN = 600L;
@@ -79,12 +81,18 @@ public final class ShipwrightServer {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return;
         }
+        if (action == Shipyard.LEAVE) {
+            if (player.m_9236_().m_6815_(npcId) instanceof Civilian c) {
+                c.talking(null, -1); // the counter closed: the shipwright free to go about the yard
+            }
+            return;
+        }
         Civilian npc = shipwright(player, npcId);
         if (npc == null) {
             ShipyardServer.tell(player, "Stand by the shipwright to deal with them");
             return;
         }
-        npc.talking(player, level.m_46467_() + 200L);
+        npc.talking(player, level.m_46467_() + HOLD);
         switch (action) {
             case Shipyard.BUY -> buy(player, level, npc, a);
             case Shipyard.HAMMER -> hammer(player);
@@ -92,6 +100,9 @@ public final class ShipwrightServer {
                 if (level.m_6815_(a) instanceof FleetShip ship && ship == ownShip(player, npc)) {
                     ShipyardServer.act(player, ship.m_19879_(), Shipwright.UPGRADE, 0, 0); // her owner, her state, the dock: all checked there
                 }
+            }
+            case Shipyard.REFIT -> {
+                return; // the hammer's menu opened at the dock: the shipwright held there (atDock holds them while it is used)
             }
             default -> {
             }
@@ -113,6 +124,7 @@ public final class ShipwrightServer {
         for (Civilian c : player.m_9236_().m_6443_(Civilian.class, player.m_20191_().m_82400_(Shipyard.TALK),
             c -> c.m_6084_() && c.trade() == SeaTalk.Trade.SHIPWRIGHT)) {
             if (c.m_20280_(player) <= Shipyard.TALK * Shipyard.TALK && ShipyardServer.distance(c, ship) <= Shipyard.DOCK) {
+                c.talking(player, player.m_9236_().m_46467_() + HOLD); // they stay by while their dock's work goes on
                 return true;
             }
         }
@@ -255,8 +267,9 @@ public final class ShipwrightServer {
             return null;
         }
         CompoundTag data = npc.getPersistentData();
-        if (data.m_128441_(BERTH)) {
-            CompoundTag b = data.m_128469_(BERTH);
+        String key = BERTH + "_" + id; // a berth for each hull: a cutter is longer than a sloop
+        if (data.m_128441_(key)) {
+            CompoundTag b = data.m_128469_(key);
             double[] kept = {b.m_128459_("X"), b.m_128459_("Y"), b.m_128459_("Z"), b.m_128459_("Yaw")};
             if (fits(level, probe, kept)) {
                 return kept;
@@ -288,7 +301,7 @@ public final class ShipwrightServer {
                     b.m_128347_("Y", at[1]);
                     b.m_128347_("Z", at[2]);
                     b.m_128347_("Yaw", at[3]);
-                    data.m_128365_(BERTH, b);
+                    data.m_128365_(key, b);
                     data.m_128473_(none);
                     return at;
                 }

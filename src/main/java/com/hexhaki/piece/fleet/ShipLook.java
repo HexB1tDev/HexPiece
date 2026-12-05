@@ -142,6 +142,44 @@ public final class ShipLook {
      * Her atlas painted: {@code base} (ARGB, w x h) with each group of {@code groups} whose {@code paint} is set recoloured, then her
      * flag's cells drawn over the ensign. A new array; {@code base} is left as it was.
      */
+    /** 5.1.3: her livery (0 her standard atlas, 1 the pack's alternate) and her sail cloth (0 heraldic, 1 plain) as built. */
+    public static final int STANDARD = 0;
+    public static final int HERALDIC = 0;
+    public static final int PLAIN = 1;
+
+    /** Whether {@code livery} and {@code sails} are hers to choose (a livery the pack gives her; plain sails only with a plain tile). */
+    public static boolean validCloth(ShipType bare, int livery, int sails) {
+        return livery >= 0 && livery < bare.liveries.size() && (sails == HERALDIC || sails == PLAIN && bare.sailCloth != null);
+    }
+
+    /** Whether she looks as built in all of it: no paint, no flag, her standard livery, her heraldic sails. */
+    public static boolean plain(int[] paint, byte[] flag, int livery, int sails) {
+        return livery == STANDARD && sails == HERALDIC && plain(paint, flag);
+    }
+
+    /**
+     * 5.1.3: her atlas with plain canvas on her sails: the plain tile copied over the heraldic one ({@code tiles}: {heraldic, plain},
+     * the same size; alpha and all); the atlas itself where she has none or the tiles do not fit it.
+     */
+    public static int[] cloth(int[] atlas, int w, int h, int[][] tiles) {
+        if (tiles == null) {
+            return atlas;
+        }
+        int[] to = tiles[0];
+        int[] from = tiles[1];
+        int tw = to[2] - to[0];
+        int th = to[3] - to[1];
+        if (tw != from[2] - from[0] || th != from[3] - from[1] || Math.max(to[2], from[2]) > w || Math.max(to[3], from[3]) > h
+            || Math.min(Math.min(to[0], to[1]), Math.min(from[0], from[1])) < 0) {
+            return atlas;
+        }
+        int[] out = atlas.clone();
+        for (int y = 0; y < th; y++) {
+            System.arraycopy(atlas, (from[1] + y) * w + from[0], out, (to[1] + y) * w + to[0], tw);
+        }
+        return out;
+    }
+
     public static int[] apply(int[] base, int w, int h, List<ShipType.PaintGroup> groups, int[] paint, byte[] flag) {
         int[] out = base.clone();
         for (int i = 0; i < groups.size() && paint != null && i < paint.length; i++) {

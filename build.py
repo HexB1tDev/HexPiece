@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.2"
+VERSION = "5.1.3"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -614,6 +614,16 @@ def fleet_assets():
                 anim_entry = asset(rig["animation"])
                 out[anim_entry[len("HexPiece_Fleet/"):]] = pack.read(anim_entry)
             out[f"assets/hexpiece/textures/entity/ship/{ship}.png"] = pack.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png")
+            # 5.1.3: her liveries (the pack's customization/<ship>_alternate.png: a whole second atlas, the same UVs) and, where the pack
+            # gives a plain sail tile, her sail cloth (its README: the heraldic sail at (0,256)-(256,512), plain canvas the tile beside it)
+            liveries = ["standard"]
+            alternate = f"HexPiece_Fleet/customization/{ship}_alternate.png"
+            if alternate in names:
+                out[f"assets/hexpiece/textures/entity/ship/{ship}_alternate.png"] = pack.read(alternate)
+                liveries.append("alternate")
+            sail_cloth = None
+            if f"HexPiece_Fleet/customization/{ship}_plain_sail.png" in names:
+                sail_cloth = {"heraldic": [0, 256, 256, 512], "plain": [256, 256, 512, 512]}
             # 5.0.4: a hull whose definition gives no collision to her rails (the pack's four new hulls: their solids stop at the deck,
             # their rails and bulwarks are drawn only) has it from her model's own rail cubes: walking into the rail one sees stops at it
             # (a rail is never stepped onto: fleet/Prism.rail), never through it into the sea
@@ -628,7 +638,9 @@ def fleet_assets():
                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
                 "outfit_bones": outfit_bones, "option_bones": option_bones,
-                "paint_groups": paint_groups(json.loads(merged))})
+                "paint_groups": paint_groups(json.loads(merged)), "liveries": liveries})
+            if sail_cloth:
+                definition["sail_cloth"] = sail_cloth
             if place["upgrade_to"]:
                 definition["upgrade_to"] = place["upgrade_to"]
             out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()

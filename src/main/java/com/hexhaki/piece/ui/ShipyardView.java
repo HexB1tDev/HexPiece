@@ -61,6 +61,15 @@ public final class ShipyardView {
         public boolean creative;
         public int tab;
         public int scroll;
+        /**
+         * 5.1.3: the Look tab's own scroll; her livery and sail cloth (set by the screen before {@link #fill}) and the rows they have at
+         * the top of the Look tab (-1: none for her).
+         */
+        public int lookScroll;
+        public int livery;
+        public int sails;
+        public int liveryRow = -1;
+        public int sailRow = -1;
         // 5.0.5: her look (fleet/ShipLook) as the menu edits it: the draft tried on her, and her name
         /** Her own name ("" for none) and her hull's. */
         public String shipName = "";
@@ -182,6 +191,21 @@ public final class ShipyardView {
                 r.id().equals(rig), costs(com.hexhaki.piece.fleet.Shipwright.rig(r), have)));
         }
         s.options.clear();
+        // 5.1.3: her livery (the pack's alternate atlas) and her sail cloth (where the pack gives a plain tile), first
+        s.liveryRow = -1;
+        s.sailRow = -1;
+        if (bare.liveries.size() > 1) {
+            List<String> names = new ArrayList<>();
+            for (String livery : bare.liveries) {
+                names.add(com.hexhaki.piece.fleet.Shipwright.choiceName(livery));
+            }
+            s.liveryRow = s.options.size();
+            s.options.add(new Option("Livery", names, Math.max(0, Math.min(names.size() - 1, s.livery))));
+        }
+        if (bare.sailCloth != null) {
+            s.sailRow = s.options.size();
+            s.options.add(new Option("Sail cloth", List.of("Heraldic", "Plain"), s.sails == com.hexhaki.piece.fleet.ShipLook.PLAIN ? 1 : 0));
+        }
         for (java.util.Map.Entry<String, java.util.Map<String, List<String>>> e : bare.optionBones.entrySet()) {
             List<String> names = new ArrayList<>();
             names.add(com.hexhaki.piece.fleet.Shipwright.choiceName("default"));
@@ -248,7 +272,12 @@ public final class ShipyardView {
     }
 
     public static int maxScroll(CreationView.Layout l, State s) {
-        return Math.max(0, s.slots.size() - rows(l));
+        return Math.max(0, (s.tab == 2 ? s.options.size() : s.slots.size()) - rows(l));
+    }
+
+    /** 5.1.3: the Look tab's fitting rows, for her options' order (her livery and sail cloth rows not counted). */
+    public static int optionIndex(State s, int row) {
+        return row - (s.liveryRow >= 0 ? 1 : 0) - (s.sailRow >= 0 ? 1 : 0);
     }
 
     static int[] button(int[] row) {
@@ -334,14 +363,20 @@ public final class ShipyardView {
                 }
             }
         } else {
-            for (int i = 0; i < s.options.size(); i++) {
-                int[] row = {box[0], box[1] + i * ROW, box[2], box[1] + (i + 1) * ROW - 2};
+            int rows = rows(l);
+            boolean scrolls = maxScroll(l, s) > 0;
+            for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
+                int i = s.lookScroll + r;
+                int[] row = {box[0], box[1] + r * ROW, box[2] - (scrolls ? 12 : 0), box[1] + (r + 1) * ROW - 2};
                 int[][] boxes = choiceBoxes(row, s.options.get(i).choices().size());
                 for (int m = 0; m < boxes.length; m++) {
                     if (CreationView.inside(boxes[m], x, y)) {
                         return "option:" + i + ":" + m;
                     }
                 }
+            }
+            if (scrolls && x >= box[2] - 10 && x < box[2]) {
+                return y < (box[1] + box[3]) / 2.0 ? "up" : "down";
             }
         }
         return null;
@@ -774,11 +809,19 @@ public final class ShipyardView {
             return true;
         }
         if (what.equals("up")) {
-            s.scroll = Math.max(0, s.scroll - 1);
+            if (s.tab == 2) {
+                s.lookScroll = Math.max(0, s.lookScroll - 1);
+            } else {
+                s.scroll = Math.max(0, s.scroll - 1);
+            }
             return true;
         }
         if (what.equals("down")) {
-            s.scroll = Math.min(maxScroll(l, s), s.scroll + 1);
+            if (s.tab == 2) {
+                s.lookScroll = Math.min(maxScroll(l, s), s.lookScroll + 1);
+            } else {
+                s.scroll = Math.min(maxScroll(l, s), s.scroll + 1);
+            }
             return true;
         }
         return false;
@@ -1117,10 +1160,14 @@ public final class ShipyardView {
             c.centered("Her hull has no fittings to choose between.", (box[0] + box[2]) / 2, box[1] + 20, PirateUi.INK_SOFT, false);
             return;
         }
-        for (int i = 0; i < s.options.size(); i++) {
+        int rows = rows(l);
+        int max = maxScroll(l, s);
+        s.lookScroll = Math.max(0, Math.min(max, s.lookScroll));
+        for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
+            int i = s.lookScroll + r;
             Option o = s.options.get(i);
-            int[] row = {box[0], box[1] + i * ROW, box[2], box[1] + (i + 1) * ROW - 2};
-            c.text(o.name(), row[0] + 6, row[1] + 8, PirateUi.INK, false);
+            int[] row = {box[0], box[1] + r * ROW, box[2] - (max > 0 ? 12 : 0), box[1] + (r + 1) * ROW - 2};
+            c.text(c.fit(o.name(), 102), row[0] + 6, row[1] + 8, PirateUi.INK, false);
             int[][] boxes = choiceBoxes(row, o.choices().size());
             for (int m = 0; m < boxes.length; m++) {
                 int[] b = boxes[m];
@@ -1128,6 +1175,15 @@ public final class ShipyardView {
                 rowCard(c, b, o.chosen() == m, key.equals(hover), 0);
                 c.centered(c.fit(o.choices().get(m), b[2] - b[0] - 4), (b[0] + b[2]) / 2, b[1] + 4, PirateUi.INK, false);
             }
+        }
+        if (max > 0) {
+            // the list's place, as the Fittings list shows it
+            int x0 = box[2] - 8;
+            int h = box[3] - box[1];
+            int thumb = Math.max(12, h * rows / s.options.size());
+            int y = box[1] + (h - thumb) * s.lookScroll / max;
+            c.fill(x0, box[1], x0 + 4, box[3], PirateUi.PARCHMENT_DARK);
+            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
         }
     }
 }

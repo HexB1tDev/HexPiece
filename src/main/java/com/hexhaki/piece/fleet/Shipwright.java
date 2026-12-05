@@ -41,6 +41,8 @@ public final class Shipwright {
     public static final int RIG = 2;
     public static final int UPGRADE = 3;
     public static final int OPTION = 4;
+    /** 5.1.3: her livery ({@code a}) and sail cloth ({@code b}) set (free: they change only how she looks). */
+    public static final int LIVERY = 6;
 
     private Shipwright() {
     }

@@ -582,6 +582,11 @@ public class UiPreview {
             {"shipyard-cutter-creative", "tern_patrol_cutter", java.util.Set.of(), "working", 0, 0, true, "fit:0", 640, 360},
             {"shipyard-small", "marine_patrol_brig", java.util.Set.of("gun__port_1"), "working", 0, 0, false, "fit:1", 427, 240},
             {"shipyard-small-hull", "marine_patrol_brig", java.util.Set.of(), "working", 1, 0, false, "upgrade", 427, 240},
+            // 5.1.3: the Look tab's livery and sail cloth rows (the alternate livery and plain sails chosen), scrolled on the flagship
+            {"shipyard-wyrm-look", "vermilion_wyrm", java.util.Set.of(), "working", 2, 0, false, "option:1:0", 640, 360},
+            {"shipyard-wyrm-look-scrolled", "vermilion_wyrm", java.util.Set.of(), "working", 2, 3, false, "down", 640, 360},
+            {"shipyard-sloop-look", "cinderfin_sloop", java.util.Set.of(), "working", 2, 0, false, "option:0:0", 640, 360},
+            {"shipyard-small-look", "g8_breakwater", java.util.Set.of(), "working", 2, 2, false, "option:2:1", 427, 240},
         };
         // 5.0.5: the Paint and Flag tabs (docked left; the world behind them stands in as a dark sea here), and the Hull tab renaming
         Object[][] looks = {
@@ -643,9 +648,12 @@ public class UiPreview {
                     }
                 }
             }
+            state.livery = 1;
+            state.sails = 1;
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, 0.82F, (Boolean) shot[6], false, false, have);
             state.tab = (Integer) shot[4];
             state.scroll = (Integer) shot[5];
+            state.lookScroll = (Integer) shot[5];
             int w = (Integer) shot[8];
             int h = (Integer) shot[9];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
