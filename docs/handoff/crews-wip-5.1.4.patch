@@ -1,0 +1,788 @@
+diff --git a/src/main/java/com/hexhaki/piece/crew/CrewRules.java b/src/main/java/com/hexhaki/piece/crew/CrewRules.java
+new file mode 100644
+index 0000000..424f95b
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/crew/CrewRules.java
+@@ -0,0 +1,138 @@
++package com.hexhaki.piece.crew;
++
++import com.hexhaki.piece.Faction;
++import java.util.Locale;
++
++/**
++ * 5.1.4 (the fleet pack's prompt: "Give authorized players a crew-creation and renaming flow ... Keep the stable crew ID separate from its
++ * display name and from each ship's independently editable name. Define permissions for creating, renaming and changing shared insignia;
++ * sanitize length, formatting and control characters. Keep Marine faction ownership distinct from pirate crew identity"): a pirate crew's
++ * rules (pure; kept by server/CrewStore, worked by server/CrewServer; CrewTests in FleetTests). A crew has a stable id, a name, a captain,
++ * officers and deckhands, and a banner (a flag drawn as a ship's is: fleet/ShipLook); its name is not its ships' names.
++ */
++public final class CrewRules {
++    /** A crew's name: its shortest and longest (characters, after cleaning). */
++    public static final int NAME_MIN = 3;
++    public static final int NAME_MAX = 28;
++    /** The most a crew holds. */
++    public static final int MEMBERS_MAX = 24;
++    /** How long an invitation holds (ticks: two minutes). */
++    public static final long INVITE_TICKS = 2400L;
++
++    /** A member's place: the captain (one), officers (who may invite, keep the banner and work on the crew's ships), deckhands. */
++    public enum Role {
++        CAPTAIN("Captain"), OFFICER("Officer"), HAND("Deckhand");
++
++        public final String title;
++
++        Role(String title) {
++            this.title = title;
++        }
++
++        public static Role byName(String name) {
++            for (Role r : values()) {
++                if (r.name().equals(name)) {
++                    return r;
++                }
++            }
++            return HAND;
++        }
++    }
++
++    /** What a member may ask. */
++    public enum Act {
++        /** Rename the crew; promote, demote, hand over the captaincy; disband it. */
++        RENAME, PROMOTE, CAPTAINCY,
++        /** Invite a player; keep the crew's banner; work on a crewmate's ship (the hammer, at a shipwright's dock). */
++        INVITE, BANNER, REFIT,
++        /** Put a member out (the captain anyone; an officer a deckhand). */
++        KICK
++    }
++
++    private CrewRules() {
++    }
++
++    /** Whether {@code role} may do {@code act} (to a member of {@code target}'s place, for KICK; else ignored). */
++    public static boolean may(Role role, Act act, Role target) {
++        if (role == null) {
++            return false;
++        }
++        return switch (act) {
++            case RENAME, PROMOTE, CAPTAINCY -> role == Role.CAPTAIN;
++            case INVITE, BANNER, REFIT -> role == Role.CAPTAIN || role == Role.OFFICER;
++            case KICK -> role == Role.CAPTAIN ? target != Role.CAPTAIN : role == Role.OFFICER && target == Role.HAND;
++        };
++    }
++
++    /**
++     * A crew's name made clean: Minecraft's formatting codes (§ and the character after it) and control characters taken out, its spaces
++     * made single, trimmed and cut to {@link #NAME_MAX}.
++     */
++    public static String cleanName(String raw) {
++        if (raw == null) {
++            return "";
++        }
++        StringBuilder out = new StringBuilder();
++        boolean space = false;
++        for (int i = 0; i < raw.length(); i++) {
++            char ch = raw.charAt(i);
++            if (ch == '§') {
++                i++; // the code's letter too
++                continue;
++            }
++            if (Character.isISOControl(ch) || Character.getType(ch) == Character.FORMAT) {
++                continue;
++            }
++            if (Character.isWhitespace(ch)) {
++                space = out.length() > 0;
++                continue;
++            }
++            if (space) {
++                out.append(' ');
++                space = false;
++            }
++            out.append(ch);
++        }
++        String s = out.toString();
++        return s.length() > NAME_MAX ? s.substring(0, NAME_MAX).stripTrailing() : s;
++    }
++
++    /** Why a cleaned name will not do (null: it will): too short, or the same as another crew's ({@code taken}, case ignored). */
++    public static String nameProblem(String cleaned, java.util.Collection<String> taken) {
++        if (cleaned.length() < NAME_MIN) {
++            return "A crew's name needs at least " + NAME_MIN + " letters";
++        }
++        String key = cleaned.toLowerCase(Locale.ROOT);
++        for (String other : taken) {
++            if (other.toLowerCase(Locale.ROOT).equals(key)) {
++                return "There is already a crew called " + other;
++            }
++        }
++        return null;
++    }
++
++    /** Why a player of {@code side} may not found or join a crew (null: they may): crews are pirates'; the Marines are a service. */
++    public static String sideProblem(Faction side) {
++        if (side == Faction.MARINE) {
++            return "Marines serve the Marines: a crew is a pirate's";
++        }
++        if (side != Faction.PIRATE) {
++            return "Only pirates sail under a crew's flag (choose your side first)";
++        }
++        return null;
++    }
++
++    /** Who takes the captaincy when the captain leaves: the first officer, else the first deckhand (members in the order they joined). */
++    public static java.util.UUID successor(java.util.LinkedHashMap<java.util.UUID, Role> members) {
++        java.util.UUID hand = null;
++        for (java.util.Map.Entry<java.util.UUID, Role> e : members.entrySet()) {
++            if (e.getValue() == Role.OFFICER) {
++                return e.getKey();
++            }
++            if (e.getValue() == Role.HAND && hand == null) {
++                hand = e.getKey();
++            }
++        }
++        return hand;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+index ac1bdfe..3dd3a23 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+@@ -261,7 +261,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
+     }
+ 
+     /** Her flag's cells (0..16) four to an int, for her tag. */
+-    static int[] packFlag(byte[] flag) {
++    public static int[] packFlag(byte[] flag) {
+         int[] out = new int[(flag.length + 3) / 4];
+         for (int i = 0; i < flag.length; i++) {
+             out[i / 4] |= (flag[i] & 0xFF) << (8 * (i % 4));
+@@ -269,7 +269,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
+         return out;
+     }
+ 
+-    static byte[] unpackFlag(int[] packed) {
++    public static byte[] unpackFlag(int[] packed) {
+         byte[] flag = ShipLook.blankFlag();
+         if (packed.length * 4 >= flag.length) {
+             for (int i = 0; i < flag.length; i++) {
+diff --git a/src/main/java/com/hexhaki/piece/server/CrewServer.java b/src/main/java/com/hexhaki/piece/server/CrewServer.java
+new file mode 100644
+index 0000000..c4dd8fd
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/CrewServer.java
+@@ -0,0 +1,423 @@
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.crew.CrewRules;
++import com.hexhaki.piece.fleet.Decks;
++import com.hexhaki.piece.fleet.FleetShip;
++import com.hexhaki.piece.fleet.ShipLook;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CCrew;
++import com.mojang.brigadier.arguments.StringArgumentType;
++import com.mojang.brigadier.context.CommandContext;
++import com.mojang.brigadier.exceptions.CommandSyntaxException;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.level.Level;
++import net.minecraftforge.event.RegisterCommandsEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * 5.1.4 (the fleet pack's prompt: a crew-creation and renaming flow, roles and permissions, the crew's name shown with its ships, a
++ * crew banner published to its ships): pirate crews on the server. The crews are kept with the world (server/CrewStore); /crew
++ * founds, renames, invites, accepts, leaves, puts out, promotes, demotes, hands over the captaincy and disbands (crew/CrewRules says who
++ * may); every member online is told their crew (network/S2CCrew: its name, their place, its banner) when they log in and on every
++ * change; every ship a member owns carries the crew's name (FleetShip.crew, stamped when she is refitted, loaded, or the crew changes);
++ * officers and the captain may work on a crewmate's ship with the hammer (ShipyardServer.refused); an officer may set the crew's banner
++ * (network/C2SCrewBanner), which any member may then fly (the hammer's Flag tab).
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class CrewServer {
++    record Invite(String crew, String from, long until) {
++    }
++
++    private static final Map<UUID, Invite> INVITES = new HashMap<>();
++
++    private CrewServer() {
++    }
++
++    static CrewStore store(MinecraftServer server) {
++        return server.m_129783_().m_8895_().m_164861_(CrewStore::load, CrewStore::new, CrewStore.FILE);
++    }
++
++    static CrewStore store(ServerPlayer player) {
++        return store(((ServerLevel) player.m_9236_()).m_7654_());
++    }
++
++    /** The name of the crew {@code owner} sails with ("" none): what her ships carry (FleetShip.refit on the server). */
++    public static String crewName(Level level, UUID owner) {
++        if (owner == null || !(level instanceof ServerLevel server)) {
++            return "";
++        }
++        try {
++            CrewStore.Crew c = store(server.m_7654_()).of(owner);
++            return c == null ? "" : c.name;
++        } catch (RuntimeException notReady) {
++            return "";
++        }
++    }
++
++    /** Whether {@code player} may work on a ship of {@code owner}'s with the hammer: an officer or the captain of the owner's crew. */
++    public static boolean mayWork(ServerPlayer player, UUID owner) {
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(owner);
++        return c != null && c == store.of(player.m_20148_()) && CrewRules.may(c.members.get(player.m_20148_()), CrewRules.Act.REFIT, null);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ telling
++
++    static void say(ServerPlayer player, String text) {
++        player.m_5661_(Component.m_237113_(text), false);
++    }
++
++    /** Every member of {@code c} online told {@code text}. */
++    static void tellCrew(MinecraftServer server, CrewStore.Crew c, String text) {
++        for (UUID who : c.members.keySet()) {
++            ServerPlayer p = server.m_6846_().m_11259_(who);
++            if (p != null) {
++                say(p, "§6[" + c.name + "]§r " + text);
++            }
++        }
++    }
++
++    /** {@code player} told their crew as it stands (none: an empty name). */
++    public static void sync(ServerPlayer player) {
++        CrewStore.Crew c = store(player).of(player.m_20148_());
++        CrewRules.Role role = c == null ? null : c.members.get(player.m_20148_());
++        PieceNetwork.sendTo(player, new S2CCrew(c == null ? "" : c.name, role == null ? -1 : role.ordinal(),
++            c == null || c.banner == null ? new byte[0] : c.banner.clone()));
++    }
++
++    /** Each of {@code who} online told their crew, and every ship each one owns stamped with its name again. */
++    static void changed(MinecraftServer server, java.util.Collection<UUID> who) {
++        for (UUID id : who) {
++            ServerPlayer p = server.m_6846_().m_11259_(id);
++            if (p != null) {
++                sync(p);
++            }
++        }
++        for (ServerLevel level : server.m_129785_()) {
++            for (FleetShip ship : Decks.ships(level)) {
++                if (ship.owner != null && who.contains(ship.owner)) {
++                    ship.refit(); // her outfit sent again, the crew's name in it
++                }
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
++        if (event.getEntity() instanceof ServerPlayer player) {
++            CrewStore store = store(player);
++            CrewStore.Crew c = store.of(player.m_20148_());
++            if (c != null && !player.m_36316_().getName().equals(c.names.get(player.m_20148_()))) {
++                c.names.put(player.m_20148_(), player.m_36316_().getName()); // the name they go by now
++                store.m_77762_();
++            }
++            sync(player);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the banner
++
++    /** An officer's drawing made the crew's banner (C2SCrewBanner): checked (its size, its dyes), kept, every member told. */
++    public static void banner(ServerPlayer player, byte[] flag) {
++        if (flag.length != ShipLook.FLAG_W * ShipLook.FLAG_H) {
++            return;
++        }
++        for (byte b : flag) {
++            if (b < 0 || b > ShipLook.PALETTE.length) {
++                return;
++            }
++        }
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null) {
++            ShipyardServer.tell(player, "You sail under no crew");
++            return;
++        }
++        if (!CrewRules.may(c.members.get(player.m_20148_()), CrewRules.Act.BANNER, null)) {
++            ShipyardServer.tell(player, "Only the captain and the officers set the crew's banner");
++            return;
++        }
++        c.banner = flag.clone();
++        store.changed(c);
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        tellCrew(server, c, player.m_36316_().getName() + " set the crew's banner: fly it from the hammer's Flag tab");
++        changed(server, new ArrayList<>(c.members.keySet()));
++    }
++
++    // ------------------------------------------------------------------------------------------------------ /crew
++
++    @SubscribeEvent
++    public static void commands(RegisterCommandsEvent event) {
++        event.getDispatcher().register(Commands.m_82127_("crew").executes(CrewServer::info)
++            .then(Commands.m_82127_("found").then(Commands.m_82129_("name", StringArgumentType.greedyString()).executes(CrewServer::found)))
++            .then(Commands.m_82127_("rename").then(Commands.m_82129_("name", StringArgumentType.greedyString()).executes(CrewServer::rename)))
++            .then(Commands.m_82127_("invite").then(Commands.m_82129_("player", StringArgumentType.word()).executes(CrewServer::invite)))
++            .then(Commands.m_82127_("accept").executes(CrewServer::accept))
++            .then(Commands.m_82127_("leave").executes(CrewServer::leave))
++            .then(Commands.m_82127_("kick").then(Commands.m_82129_("player", StringArgumentType.word()).executes(c -> place(c, "kick"))))
++            .then(Commands.m_82127_("promote").then(Commands.m_82129_("player", StringArgumentType.word()).executes(c -> place(c, "promote"))))
++            .then(Commands.m_82127_("demote").then(Commands.m_82129_("player", StringArgumentType.word()).executes(c -> place(c, "demote"))))
++            .then(Commands.m_82127_("captain").then(Commands.m_82129_("player", StringArgumentType.word()).executes(c -> place(c, "captain"))))
++            .then(Commands.m_82127_("disband").executes(CrewServer::disband)));
++    }
++
++    static int info(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore.Crew c = store(player).of(player.m_20148_());
++        if (c == null) {
++            say(player, "You sail under no crew. Found one: /crew found <name> (pirates only); or accept a captain's invitation: /crew accept");
++            return 1;
++        }
++        say(player, "§6" + c.name + "§r (" + c.members.size() + (c.members.size() == 1 ? " member" : " members") + ")");
++        for (CrewRules.Role role : CrewRules.Role.values()) {
++            List<String> names = new ArrayList<>();
++            for (Map.Entry<UUID, CrewRules.Role> e : c.members.entrySet()) {
++                if (e.getValue() == role) {
++                    names.add(c.nameOf(e.getKey()));
++                }
++            }
++            if (!names.isEmpty()) {
++                say(player, "  " + role.title + (names.size() > 1 ? "s" : "") + ": " + String.join(", ", names));
++            }
++        }
++        say(player, "  You are its " + c.members.get(player.m_20148_()).title.toLowerCase(Locale.ROOT) + ". /crew invite, leave, kick, promote,"
++            + " demote, captain, rename, disband");
++        return 1;
++    }
++
++    static int found(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        if (store.of(player.m_20148_()) != null) {
++            say(player, "You already sail with the " + store.of(player.m_20148_()).name + ": /crew leave first");
++            return 0;
++        }
++        String side = CrewRules.sideProblem(ProfileServer.of(player).faction());
++        if (side != null) {
++            say(player, side);
++            return 0;
++        }
++        String name = CrewRules.cleanName(StringArgumentType.getString(context, "name"));
++        String problem = CrewRules.nameProblem(name, store.names());
++        if (problem != null) {
++            say(player, problem);
++            return 0;
++        }
++        CrewStore.Crew c = store.found(name, player.m_20148_(), player.m_36316_().getName());
++        say(player, "You are the captain of the §6" + c.name + "§r. Invite your crew: /crew invite <player>");
++        changed(((ServerLevel) player.m_9236_()).m_7654_(), List.of(player.m_20148_()));
++        return 1;
++    }
++
++    static int rename(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null || !CrewRules.may(c.members.get(player.m_20148_()), CrewRules.Act.RENAME, null)) {
++            say(player, c == null ? "You sail under no crew" : "Only the captain renames the crew");
++            return 0;
++        }
++        String name = CrewRules.cleanName(StringArgumentType.getString(context, "name"));
++        List<String> others = store.names();
++        others.remove(c.name);
++        String problem = CrewRules.nameProblem(name, others);
++        if (problem != null) {
++            say(player, problem);
++            return 0;
++        }
++        String was = c.name;
++        c.name = name;
++        store.changed(c);
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        tellCrew(server, c, "The " + was + " sail as the " + name + " now");
++        changed(server, new ArrayList<>(c.members.keySet()));
++        return 1;
++    }
++
++    static int invite(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null || !CrewRules.may(c.members.get(player.m_20148_()), CrewRules.Act.INVITE, null)) {
++            say(player, c == null ? "You sail under no crew: /crew found <name>" : "Only the captain and the officers invite");
++            return 0;
++        }
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        ServerPlayer who = server.m_6846_().m_11255_(StringArgumentType.getString(context, "player"));
++        if (who == null || who == player) {
++            say(player, who == null ? "No one by that name is on the server" : "You are already aboard");
++            return 0;
++        }
++        if (store.of(who.m_20148_()) != null) {
++            say(player, who.m_36316_().getName() + " already sails with the " + store.of(who.m_20148_()).name);
++            return 0;
++        }
++        String side = CrewRules.sideProblem(ProfileServer.of(who).faction());
++        if (side != null) {
++            say(player, who.m_36316_().getName() + ": " + side);
++            return 0;
++        }
++        if (c.members.size() >= CrewRules.MEMBERS_MAX) {
++            say(player, "The crew is full (" + CrewRules.MEMBERS_MAX + ")");
++            return 0;
++        }
++        INVITES.put(who.m_20148_(), new Invite(c.id, player.m_36316_().getName(), who.m_9236_().m_46467_() + CrewRules.INVITE_TICKS));
++        say(who, "§6" + player.m_36316_().getName() + "§r invites you to join the §6" + c.name + "§r: /crew accept (within 2"
++            + " minutes)");
++        say(player, "Invitation sent to " + who.m_36316_().getName());
++        return 1;
++    }
++
++    static int accept(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        Invite invite = INVITES.remove(player.m_20148_());
++        CrewStore store = store(player);
++        CrewStore.Crew c = invite == null ? null : store.crews.get(invite.crew());
++        if (c == null || player.m_9236_().m_46467_() > invite.until()) {
++            say(player, "You have no invitation (they last 2 minutes)");
++            return 0;
++        }
++        if (store.of(player.m_20148_()) != null) {
++            say(player, "You already sail with the " + store.of(player.m_20148_()).name);
++            return 0;
++        }
++        String side = CrewRules.sideProblem(ProfileServer.of(player).faction());
++        if (side != null || c.members.size() >= CrewRules.MEMBERS_MAX) {
++            say(player, side != null ? side : "The crew is full");
++            return 0;
++        }
++        store.join(c, player.m_20148_(), player.m_36316_().getName());
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        tellCrew(server, c, player.m_36316_().getName() + " joins the crew");
++        changed(server, List.of(player.m_20148_()));
++        return 1;
++    }
++
++    static int leave(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null) {
++            say(player, "You sail under no crew");
++            return 0;
++        }
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        out(server, store, c, player.m_20148_(), player.m_36316_().getName() + " leaves the crew");
++        say(player, "You leave the " + c.name);
++        return 1;
++    }
++
++    /** {@code who} out of {@code c} (the captaincy passed on if it was theirs), the crew told, their ships unstamped. */
++    static void out(MinecraftServer server, CrewStore store, CrewStore.Crew c, UUID who, String news) {
++        boolean captain = c.members.get(who) == CrewRules.Role.CAPTAIN;
++        store.leave(c, who);
++        if (captain && !c.members.isEmpty()) {
++            UUID next = CrewRules.successor(c.members);
++            c.members.put(next, CrewRules.Role.CAPTAIN);
++            store.changed(c);
++            news += "; " + c.nameOf(next) + " is captain now";
++        }
++        if (!c.members.isEmpty()) {
++            tellCrew(server, c, news);
++        }
++        List<UUID> all = new ArrayList<>(c.members.keySet());
++        all.add(who);
++        changed(server, all);
++    }
++
++    /** kick, promote, demote, captain: {@code player} on a member named in the command. */
++    static int place(CommandContext<CommandSourceStack> context, String what) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null) {
++            say(player, "You sail under no crew");
++            return 0;
++        }
++        String named = StringArgumentType.getString(context, "player");
++        UUID target = null;
++        for (Map.Entry<UUID, String> e : c.names.entrySet()) {
++            if (e.getValue().equalsIgnoreCase(named)) {
++                target = e.getKey();
++            }
++        }
++        if (target == null || target.equals(player.m_20148_())) {
++            say(player, target == null ? "No one by that name sails with the " + c.name : "Not yourself");
++            return 0;
++        }
++        CrewRules.Role mine = c.members.get(player.m_20148_());
++        CrewRules.Role theirs = c.members.get(target);
++        String name = c.nameOf(target);
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        switch (what) {
++            case "kick" -> {
++                if (!CrewRules.may(mine, CrewRules.Act.KICK, theirs)) {
++                    say(player, "You may not put " + name + " out");
++                    return 0;
++                }
++                out(server, store, c, target, name + " is put out of the crew by " + player.m_36316_().getName());
++                ServerPlayer gone = server.m_6846_().m_11259_(target);
++                if (gone != null) {
++                    say(gone, "You are put out of the " + c.name);
++                }
++                return 1;
++            }
++            case "promote", "demote" -> {
++                boolean up = what.equals("promote");
++                if (!CrewRules.may(mine, CrewRules.Act.PROMOTE, theirs) || theirs != (up ? CrewRules.Role.HAND : CrewRules.Role.OFFICER)) {
++                    say(player, !CrewRules.may(mine, CrewRules.Act.PROMOTE, theirs) ? "Only the captain promotes and demotes"
++                        : name + " is " + theirs.title.toLowerCase(Locale.ROOT) + " already");
++                    return 0;
++                }
++                c.members.put(target, up ? CrewRules.Role.OFFICER : CrewRules.Role.HAND);
++                store.changed(c);
++                tellCrew(server, c, name + " is " + (up ? "an officer" : "a deckhand") + " now");
++                changed(server, List.of(target));
++                return 1;
++            }
++            default -> {
++                if (!CrewRules.may(mine, CrewRules.Act.CAPTAINCY, theirs)) {
++                    say(player, "Only the captain hands over the captaincy");
++                    return 0;
++                }
++                c.members.put(target, CrewRules.Role.CAPTAIN);
++                c.members.put(player.m_20148_(), CrewRules.Role.OFFICER);
++                store.changed(c);
++                tellCrew(server, c, name + " is captain now");
++                changed(server, List.of(target, player.m_20148_()));
++                return 1;
++            }
++        }
++    }
++
++    static int disband(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
++        ServerPlayer player = context.getSource().m_81375_();
++        CrewStore store = store(player);
++        CrewStore.Crew c = store.of(player.m_20148_());
++        if (c == null || !CrewRules.may(c.members.get(player.m_20148_()), CrewRules.Act.RENAME, null)) {
++            say(player, c == null ? "You sail under no crew" : "Only the captain disbands the crew");
++            return 0;
++        }
++        MinecraftServer server = ((ServerLevel) player.m_9236_()).m_7654_();
++        tellCrew(server, c, "The crew is disbanded");
++        List<UUID> all = new ArrayList<>(c.members.keySet());
++        for (UUID who : all) {
++            store.leave(c, who);
++        }
++        changed(server, all);
++        return 1;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/CrewStore.java b/src/main/java/com/hexhaki/piece/server/CrewStore.java
+new file mode 100644
+index 0000000..182f2bd
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/CrewStore.java
+@@ -0,0 +1,162 @@
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.crew.CrewRules;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.world.level.saveddata.SavedData;
++
++/**
++ * 5.1.4: the world's pirate crews (crew/CrewRules), saved with the overworld as Minecraft saves its own world data
++ * (data/hexpiece_crews.dat): each crew by its stable id, its name, its members in the order they joined (each one's place and last
++ * known name) and its banner (a ship's flag's cells, packed four to an int as FleetShip packs hers), with a revision counted up by every
++ * change. Only names and numbers: no list tags (one string of members, one of ids).
++ */
++public final class CrewStore extends SavedData {
++    /** One crew. */
++    public static final class Crew {
++        public final String id;
++        public String name;
++        public final LinkedHashMap<UUID, CrewRules.Role> members = new LinkedHashMap<>();
++        public final Map<UUID, String> names = new LinkedHashMap<>();
++        /** Its banner's cells (fleet/ShipLook: FLAG_W x FLAG_H, 0 the cloth, 1-16 a dye), or null for none yet. */
++        public byte[] banner;
++        public int revision;
++
++        Crew(String id, String name) {
++            this.id = id;
++            this.name = name;
++        }
++
++        public UUID captain() {
++            for (Map.Entry<UUID, CrewRules.Role> e : this.members.entrySet()) {
++                if (e.getValue() == CrewRules.Role.CAPTAIN) {
++                    return e.getKey();
++                }
++            }
++            return null;
++        }
++
++        public String nameOf(UUID who) {
++            return this.names.getOrDefault(who, "?");
++        }
++    }
++
++    static final String FILE = "hexpiece_crews";
++
++    final Map<String, Crew> crews = new LinkedHashMap<>();
++    final Map<UUID, String> memberOf = new LinkedHashMap<>();
++
++    public CrewStore() {
++    }
++
++    /** The crew {@code who} belongs to (null: none). */
++    public Crew of(UUID who) {
++        String id = who == null ? null : this.memberOf.get(who);
++        return id == null ? null : this.crews.get(id);
++    }
++
++    public List<String> names() {
++        List<String> out = new ArrayList<>();
++        for (Crew c : this.crews.values()) {
++            out.add(c.name);
++        }
++        return out;
++    }
++
++    Crew found(String name, UUID captain, String captainName) {
++        Crew c = new Crew(UUID.randomUUID().toString(), name);
++        c.members.put(captain, CrewRules.Role.CAPTAIN);
++        c.names.put(captain, captainName);
++        this.crews.put(c.id, c);
++        this.memberOf.put(captain, c.id);
++        this.changed(c);
++        return c;
++    }
++
++    void join(Crew c, UUID who, String name) {
++        c.members.put(who, CrewRules.Role.HAND);
++        c.names.put(who, name);
++        this.memberOf.put(who, c.id);
++        this.changed(c);
++    }
++
++    void leave(Crew c, UUID who) {
++        c.members.remove(who);
++        c.names.remove(who);
++        this.memberOf.remove(who);
++        if (c.members.isEmpty()) {
++            this.crews.remove(c.id);
++        }
++        this.changed(c);
++    }
++
++    void changed(Crew c) {
++        c.revision++;
++        this.m_77762_();
++    }
++
++    @Override
++    public CompoundTag m_7176_(CompoundTag tag) {
++        tag.m_128359_("Ids", String.join(",", this.crews.keySet()));
++        for (Crew c : this.crews.values()) {
++            CompoundTag t = new CompoundTag();
++            t.m_128359_("Name", c.name);
++            StringBuilder members = new StringBuilder();
++            for (Map.Entry<UUID, CrewRules.Role> e : c.members.entrySet()) {
++                members.append(members.length() == 0 ? "" : ",").append(e.getKey()).append(':').append(e.getValue().name()).append(':')
++                    .append(c.names.getOrDefault(e.getKey(), "").replace(",", "").replace(":", ""));
++            }
++            t.m_128359_("Members", members.toString());
++            if (c.banner != null) {
++                t.m_128385_("Banner", com.hexhaki.piece.fleet.FleetShip.packFlag(c.banner));
++            }
++            t.m_128405_("Rev", c.revision);
++            tag.m_128365_("Crew_" + c.id, t);
++        }
++        return tag;
++    }
++
++    public static CrewStore load(CompoundTag tag) {
++        CrewStore store = new CrewStore();
++        for (String id : tag.m_128461_("Ids").split(",")) {
++            if (id.isEmpty() || !tag.m_128441_("Crew_" + id)) {
++                continue;
++            }
++            CompoundTag t = tag.m_128469_("Crew_" + id);
++            Crew c = new Crew(id, CrewRules.cleanName(t.m_128461_("Name")));
++            for (String m : t.m_128461_("Members").split(",")) {
++                String[] p = m.split(":", 3);
++                if (p.length < 2) {
++                    continue;
++                }
++                try {
++                    UUID who = UUID.fromString(p[0]);
++                    if (store.memberOf.containsKey(who)) {
++                        continue; // one crew a player
++                    }
++                    c.members.put(who, CrewRules.Role.byName(p[1]));
++                    c.names.put(who, p.length > 2 ? p[2] : "?");
++                    store.memberOf.put(who, id);
++                } catch (IllegalArgumentException bad) {
++                    // a malformed member is left out
++                }
++            }
++            if (t.m_128441_("Banner")) {
++                c.banner = com.hexhaki.piece.fleet.FleetShip.unpackFlag(t.m_128465_("Banner"));
++            }
++            c.revision = t.m_128451_("Rev");
++            if (c.members.isEmpty()) {
++                continue;
++            }
++            if (c.captain() == null) {
++                c.members.put(CrewRules.successor(c.members), CrewRules.Role.CAPTAIN); // never a crew without its captain
++            }
++            store.crews.put(id, c);
++        }
++        return store;
++    }
++}
+diff --git a/stubs/net/minecraft/server/MinecraftServer.java b/stubs/net/minecraft/server/MinecraftServer.java
+index 0de0303..080c3e2 100644
+--- a/stubs/net/minecraft/server/MinecraftServer.java
++++ b/stubs/net/minecraft/server/MinecraftServer.java
+@@ -2,6 +2,7 @@
+ package net.minecraft.server;
+ 
+ public abstract class MinecraftServer {
++    /** overworld (5.1.4: the crews' store) */ public net.minecraft.server.level.ServerLevel m_129783_() { throw new UnsupportedOperationException(); }
+     /** getPlayerList */ public net.minecraft.server.players.PlayerList m_6846_() { throw new UnsupportedOperationException(); }
+     /** getAdvancements */ public ServerAdvancementManager m_129889_() { throw new UnsupportedOperationException(); }
+     /** getAllLevels */ public Iterable<net.minecraft.server.level.ServerLevel> m_129785_() { throw new UnsupportedOperationException(); }
+diff --git a/stubs/net/minecraft/server/players/PlayerList.java b/stubs/net/minecraft/server/players/PlayerList.java
+index 7913dc7..2c09e67 100644
+--- a/stubs/net/minecraft/server/players/PlayerList.java
++++ b/stubs/net/minecraft/server/players/PlayerList.java
+@@ -2,6 +2,8 @@
+ package net.minecraft.server.players;
+ 
+ public abstract class PlayerList {
++    /** getPlayerByName (5.1.4: /crew invite) */ public net.minecraft.server.level.ServerPlayer m_11255_(String name) { throw new UnsupportedOperationException(); }
++    /** getPlayers (5.1.4) */ public java.util.List<net.minecraft.server.level.ServerPlayer> m_11314_() { throw new UnsupportedOperationException(); }
+     /** getPlayer(uuid) */ public net.minecraft.server.level.ServerPlayer m_11259_(java.util.UUID id) { throw new UnsupportedOperationException(); }
+     /** broadcastSystemMessage(message, overlay) (1.3.2) */ public void m_240416_(net.minecraft.network.chat.Component message, boolean overlay) { throw new UnsupportedOperationException(); }
+ }

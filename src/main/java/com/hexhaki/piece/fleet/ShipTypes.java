@@ -180,6 +180,17 @@ public final class ShipTypes {
                     }
                     double[] o = vec(cube.get("origin"), name);
                     double[] size = vec(cube.get("size"), name);
+                    // 5.1.4: a sail's sheet (its cubes broad two ways, not its ropes and spars): where she furls it (fleet/ShipPose)
+                    if (name.startsWith("sail") && size[0] <= 2.0 && Math.min(size[1], size[2]) >= 2.0 && Math.max(size[1], size[2]) >= 16.0 && cube.get("rotation") == null) {
+                        double[] sheet = t.sheets.computeIfAbsent(name, k -> new double[] {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
+                            -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE});
+                        sheet[0] = Math.min(sheet[0], -(o[0] + size[0]) / 16.0);
+                        sheet[1] = Math.min(sheet[1], o[1] / 16.0);
+                        sheet[2] = Math.min(sheet[2], o[2] / 16.0);
+                        sheet[3] = Math.max(sheet[3], -o[0] / 16.0);
+                        sheet[4] = Math.max(sheet[4], (o[1] + size[1]) / 16.0);
+                        sheet[5] = Math.max(sheet[5], (o[2] + size[2]) / 16.0);
+                    }
                     double[] box = t.modelBox;
                     box[0] = Math.min(box[0], -(o[0] + size[0]) / 16.0);
                     box[1] = Math.min(box[1], o[1] / 16.0);
@@ -195,6 +206,17 @@ public final class ShipTypes {
                 throw new IllegalArgumentException(t.id + ": gun " + g.id() + " has a bone the model lacks");
             }
         }
+    }
+
+    /** 5.1.4: four numbers (x0, y0, x1, y1) as a rectangle, or null when not given. */
+    static int[] rect(Object o, String what) {
+        if (!(o instanceof List<?> q)) {
+            return null;
+        }
+        if (q.size() != 4) {
+            throw new IllegalArgumentException(what + ": not four numbers");
+        }
+        return new int[] {(int) num(q.get(0), "x0"), (int) num(q.get(1), "y0"), (int) num(q.get(2), "x1"), (int) num(q.get(3), "y1")};
     }
 
     public static ShipType parse(String id, String json) {
@@ -348,6 +370,9 @@ public final class ShipTypes {
             t.rigs.add(new ShipType.Rig("working", "hexpiece:geo/" + id + ".geo.json", "hexpiece:animations/" + id + ".animation.json", 0,
                 new double[] {1, 1, 1, 0}));
         }
+        // 5.1.4: her sails' heraldic tile and her stern's name plate (build.py finds them from her model's faces)
+        t.emblemTile = rect(root.get("emblem_tile"), id + ".emblem_tile");
+        t.namePlate = rect(root.get("name_plate"), id + ".name_plate");
         // 5.1.3: her liveries (the first her standard atlas, "alternate" the pack's second one) and her sail cloth tiles
         if (root.get("liveries") instanceof List<?> liveries && !liveries.isEmpty()) {
             t.liveries.clear();
@@ -455,7 +480,10 @@ public final class ShipTypes {
         System.arraycopy(bare.modelBox, 0, t.modelBox, 0, 6);
         t.liveries.clear();
         t.liveries.addAll(bare.liveries);
+        t.sheets.putAll(bare.sheets);
         t.sailCloth = bare.sailCloth;
+        t.emblemTile = bare.emblemTile;
+        t.namePlate = bare.namePlate;
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);
         t.optionBones.putAll(bare.optionBones);

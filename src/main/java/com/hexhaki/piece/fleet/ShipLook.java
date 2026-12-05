@@ -200,25 +200,21 @@ public final class ShipLook {
                 }
             }
         }
-        if (flag != null && flag.length == FLAG_W * FLAG_H && w >= FLAG_X + FLAG_W * FLAG_CELL && h >= FLAG_Y + FLAG_H * FLAG_CELL) {
-            double mean = luma(0xFF000000 | meanColour(base, w, h, List.of(flagRect())));
-            if (mean < 1.0) {
-                mean = 1.0;
-            }
+        if (drawn(flag) && w >= FLAG_X + FLAG_W * FLAG_CELL && h >= FLAG_Y + FLAG_H * FLAG_CELL) {
+            // 5.1.4 (the owner: "no matter what color you paint it, the skull is always in the back"): a drawn flag is all of her
+            // ensign: each cell its colour, every undrawn one the ensign's own plain cloth (its field), no emblem showing through;
+            // folds kept gently (fold)
+            int field = field(base, w, h, flagRect());
             for (int cy = 0; cy < FLAG_H; cy++) {
                 for (int cx = 0; cx < FLAG_W; cx++) {
                     int v = flag[cy * FLAG_W + cx];
-                    if (v <= 0 || v > PALETTE.length) {
-                        continue;
-                    }
+                    int colour = v > 0 && v <= PALETTE.length ? PALETTE[v - 1] : field;
                     for (int dy = 0; dy < FLAG_CELL; dy++) {
                         for (int dx = 0; dx < FLAG_CELL; dx++) {
                             int x = FLAG_X + cx * FLAG_CELL + dx;
                             int y = FLAG_Y + cy * FLAG_CELL + dy;
                             int c = base[y * w + x];
-                            // the cloth's folds kept, gently (a flag's colour reads true): halfway between flat and the cloth's shading
-                            double k = 0.5 + 0.5 * luma(c) / mean;
-                            out[y * w + x] = shade(PALETTE[v - 1], k, (c >>> 24) == 0 ? 0 : 255);
+                            out[y * w + x] = shade(colour, fold(x - FLAG_X, FLAG_W * FLAG_CELL), (c >>> 24) == 0 ? 0 : 255);
                         }
                     }
                 }
@@ -227,9 +223,208 @@ public final class ShipLook {
         return out;
     }
 
+    /** 5.1.4: whether anything is drawn on {@code flag}. */
+    public static boolean drawn(byte[] flag) {
+        if (flag == null || flag.length != FLAG_W * FLAG_H) {
+            return false;
+        }
+        for (byte b : flag) {
+            if (b > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 5.1.4: a flag's folds across its fly, as its brightness at {@code x} of {@code width} (two soft folds, five hundredths deep). */
+    public static double fold(int x, int width) {
+        return 0.96 + 0.04 * Math.cos(2.0 * Math.PI * 2.0 * (x + 0.5) / Math.max(1, width));
+    }
+
+    /**
+     * 5.1.4: the colour most of {@code rect} is (its plain cloth or ground; opaque pixels only), 0xRRGGBB: its pixels counted in close
+     * shades (eight levels a channel apart: a cloth's grain is many shades of one colour, an emblem's flat colour only one), the mean of
+     * the commonest.
+     */
+    public static int field(int[] base, int w, int h, int[] rect) {
+        java.util.Map<Integer, int[]> buckets = new java.util.HashMap<>();
+        int[] best = null;
+        for (int y = Math.max(0, rect[1]); y < Math.min(h, rect[3]); y++) {
+            for (int x = Math.max(0, rect[0]); x < Math.min(w, rect[2]); x++) {
+                int c = base[y * w + x];
+                if ((c >>> 24) < 128) {
+                    continue;
+                }
+                int key = (c >> 19 & 0x1F) << 10 | (c >> 11 & 0x1F) << 5 | (c >> 3 & 0x1F);
+                int[] b = buckets.computeIfAbsent(key, k -> new int[4]);
+                b[0]++;
+                b[1] += c >> 16 & 0xFF;
+                b[2] += c >> 8 & 0xFF;
+                b[3] += c & 0xFF;
+                if (best == null || b[0] > best[0]) {
+                    best = b;
+                }
+            }
+        }
+        if (best == null) {
+            return 0x808080;
+        }
+        return Math.round(best[1] / (float) best[0]) << 16 | Math.round(best[2] / (float) best[0]) << 8 | Math.round(best[3] / (float) best[0]);
+    }
+
+    static int distance(int a, int b) {
+        return Math.abs((a >> 16 & 0xFF) - (b >> 16 & 0xFF)) + Math.abs((a >> 8 & 0xFF) - (b >> 8 & 0xFF)) + Math.abs((a & 0xFF) - (b & 0xFF));
+    }
+
+    /**
+     * 5.1.4: her whole look composed from her (pure; client/fleet/ShipTextures makes her texture of it): her livery's atlas {@code base},
+     * plain canvas on her sails if chosen, her paint, her drawn flag on her ensign and (heraldic sails) in place of the emblem on her
+     * sails (the owner: "any flag that has a symbol should be replaced by your flag"), and her name on her stern's plate (the owner:
+     * "the name on the back should also self-update"). A new array.
+     */
+    public static int[] compose(int[] base, int w, int h, ShipType bare, int[] paint, byte[] flag, int sails, String name) {
+        int[] cloth = sails == PLAIN ? cloth(base, w, h, bare.sailCloth) : base;
+        int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag);
+        if (sails != PLAIN && drawn(flag) && bare.emblemTile != null) {
+            emblem(out, w, h, bare.emblemTile, flag);
+        }
+        if (name != null && !name.isEmpty() && bare.namePlate != null) {
+            plate(out, w, h, bare.namePlate, name);
+        }
+        return out;
+    }
+
+    /**
+     * 5.1.4: her drawn flag on her sails' heraldic tile in place of its emblem: the emblem taken out of the tile's middle (each row's own
+     * cloth, its seams and stripes kept), the flag's cells drawn there six pixels each (192 x 96 on a 256 tile), centred, the cloth's
+     * seams showing faintly through; its undrawn cells the sail's own cloth.
+     */
+    static void emblem(int[] out, int w, int h, int[] t, byte[] flag) {
+        int tw = t[2] - t[0];
+        int th = t[3] - t[1];
+        if (t[0] < 0 || t[1] < 0 || t[2] > w || t[3] > h || tw < FLAG_W || th < FLAG_H) {
+            return;
+        }
+        int ix0 = t[0] + tw / 10;
+        int ix1 = t[2] - tw / 10;
+        int ground = field(out, w, h, t);
+        for (int y = t[1] + th / 10; y < t[3] - th / 10; y++) {
+            // each emblem pixel (one far from the cloth's colour) takes the nearest cloth pixel of its row: its grain carries on
+            int[] row = java.util.Arrays.copyOfRange(out, y * w + t[0], y * w + t[2]);
+            for (int x = ix0; x < ix1; x++) {
+                int c = row[x - t[0]];
+                if ((c >>> 24) < 128 || distance(c, ground) <= 60) {
+                    continue;
+                }
+                int fill = c & 0xFF000000 | ground;
+                for (int d = 1; d < tw; d++) {
+                    int l = x - t[0] - d;
+                    int r = x - t[0] + d;
+                    if (l >= 0 && (row[l] >>> 24) >= 128 && distance(row[l], ground) <= 60) {
+                        fill = c & 0xFF000000 | row[l] & 0xFFFFFF;
+                        break;
+                    }
+                    if (r < tw && (row[r] >>> 24) >= 128 && distance(row[r], ground) <= 60) {
+                        fill = c & 0xFF000000 | row[r] & 0xFFFFFF;
+                        break;
+                    }
+                }
+                out[y * w + x] = fill;
+            }
+        }
+        int cell = Math.max(1, Math.min(tw * 3 / 4 / FLAG_W, th * 3 / 4 / FLAG_H));
+        int x0 = t[0] + (tw - cell * FLAG_W) / 2;
+        int y0 = t[1] + (th - cell * FLAG_H) / 2;
+        double mean = Math.max(1.0, luma(0xFF000000 | meanColour(out, w, h, List.of(new int[] {x0, y0, x0 + cell * FLAG_W, y0 + cell * FLAG_H}))));
+        for (int cy = 0; cy < FLAG_H; cy++) {
+            for (int cx = 0; cx < FLAG_W; cx++) {
+                int v = flag[cy * FLAG_W + cx];
+                if (v <= 0 || v > PALETTE.length) {
+                    continue;
+                }
+                for (int dy = 0; dy < cell; dy++) {
+                    for (int dx = 0; dx < cell; dx++) {
+                        int i = (y0 + cy * cell + dy) * w + x0 + cx * cell + dx;
+                        int c = out[i];
+                        double k = 0.85 + 0.15 * luma(c) / mean;
+                        out[i] = shade(PALETTE[v - 1], k, c >>> 24);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 5.1.4: her name on her stern's plate: the plate's ground over its old name (its most common colour inside its border), her name
+     * in capitals in the old name's colour (the one most unlike the ground), five by seven pixels a letter, centred; letters closer when
+     * it is long, cut short if it still does not fit.
+     */
+    static void plate(int[] out, int w, int h, int[] r, String name) {
+        int x0 = r[0] + 2;
+        int x1 = r[2] - 2;
+        int y0 = r[1] + 2;
+        int y1 = r[3] - 2;
+        if (r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h || x1 - x0 < 8 || y1 - y0 < 7) {
+            return;
+        }
+        int[] inner = {x0, y0, x1, y1};
+        int ground = field(out, w, h, inner);
+        int ink = ground;
+        java.util.Map<Integer, Integer> count = new java.util.HashMap<>();
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) {
+                count.merge(out[y * w + x] & 0xFFFFFF, 1, Integer::sum);
+            }
+        }
+        for (java.util.Map.Entry<Integer, Integer> e : count.entrySet()) {
+            if (e.getValue() >= 6 && distance(e.getKey(), ground) > distance(ink, ground)) {
+                ink = e.getKey();
+            }
+        }
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) {
+                out[y * w + x] = out[y * w + x] & 0xFF000000 | ground;
+            }
+        }
+        StringBuilder text = new StringBuilder();
+        for (char c : name.toUpperCase(java.util.Locale.ROOT).toCharArray()) {
+            text.append(PlateFont.has(c) ? c : ' ');
+        }
+        String t = text.toString().strip();
+        int room = x1 - x0;
+        int pitch = t.length() * 6 - 1 <= room ? 6 : 5;
+        while (t.length() * pitch - (pitch - 5) > room && !t.isEmpty()) {
+            t = t.substring(0, t.length() - 1).stripTrailing();
+        }
+        int width = t.length() * pitch - (pitch - 5);
+        int left = x0 + (room - width) / 2;
+        int top = y0 + (y1 - y0 - 7) / 2;
+        for (int i = 0; i < t.length(); i++) {
+            int[] rows = PlateFont.glyph(t.charAt(i));
+            for (int gy = 0; gy < 7; gy++) {
+                for (int gx = 0; gx < 5; gx++) {
+                    if ((rows[gy] >> (4 - gx) & 1) != 0) {
+                        int x = left + i * pitch + gx;
+                        int y = top + gy;
+                        out[y * w + x] = out[y * w + x] & 0xFF000000 | ink;
+                    }
+                }
+            }
+        }
+    }
+
     /** The ensign's pixels in her atlas: (x0, y0, x1, y1). */
     public static int[] flagRect() {
         return new int[] {FLAG_X, FLAG_Y, FLAG_X + FLAG_W * FLAG_CELL, FLAG_Y + FLAG_H * FLAG_CELL};
+    }
+
+    /** 5.1.4: each flag cell's shading as her ensign shows a drawn flag (its folds: {@link #fold}), for the canvas. */
+    public static double[] foldShade() {
+        double[] k = new double[FLAG_W * FLAG_H];
+        for (int i = 0; i < k.length; i++) {
+            k[i] = fold((i % FLAG_W) * FLAG_CELL + FLAG_CELL / 2, FLAG_W * FLAG_CELL);
+        }
+        return k;
     }
 
     /** Each flag cell's cloth shading (its pixels' brightness over the ensign's mean), for drawing the canvas as the cloth will show it. */

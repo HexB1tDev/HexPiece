@@ -156,7 +156,7 @@ public final class ShipyardView {
                 s.groupNames.add(g.where().isEmpty() || g.id().equals("sails") ? g.name() : g.name() + " - " + g.where());
                 s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH, g.rects());
             }
-            s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.clothShade(atlas, atlasW, atlasH);
+            s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.foldShade();
             s.cloth = atlas == null ? null : clothColours(atlas, atlasW, atlasH);
             s.group = 0;
             s.groupScroll = 0;
@@ -768,15 +768,16 @@ public final class ShipyardView {
 
     /** Each flag cell's cloth colour as built (the mean of its 3 x 3 pixels of the ensign), ARGB. */
     static int[] clothColours(int[] atlas, int w, int h) {
+        // 5.1.4 (the owner: "the skull is always in the back"): the canvas's cloth is the ensign's own plain cloth, folds and all, no
+        // emblem: what the drawn flag shows on her (fleet/ShipLook)
         int n = com.hexhaki.piece.fleet.ShipLook.FLAG_W * com.hexhaki.piece.fleet.ShipLook.FLAG_H;
         int[] out = new int[n];
+        int field = com.hexhaki.piece.fleet.ShipLook.field(atlas, w, h, com.hexhaki.piece.fleet.ShipLook.flagRect());
         int cs = com.hexhaki.piece.fleet.ShipLook.FLAG_CELL;
         for (int i = 0; i < n; i++) {
             int cx = i % com.hexhaki.piece.fleet.ShipLook.FLAG_W;
-            int cy = i / com.hexhaki.piece.fleet.ShipLook.FLAG_W;
-            int x0 = com.hexhaki.piece.fleet.ShipLook.FLAG_X + cx * cs;
-            int y0 = com.hexhaki.piece.fleet.ShipLook.FLAG_Y + cy * cs;
-            out[i] = 0xFF000000 | com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, w, h, List.of(new int[] {x0, y0, x0 + cs, y0 + cs}));
+            double k = com.hexhaki.piece.fleet.ShipLook.fold(cx * cs + cs / 2, com.hexhaki.piece.fleet.ShipLook.FLAG_W * cs);
+            out[i] = com.hexhaki.piece.fleet.ShipLook.shade(field, k, 255);
         }
         return out;
     }

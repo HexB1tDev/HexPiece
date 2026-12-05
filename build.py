@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.3"
+VERSION = "5.1.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -473,6 +473,57 @@ def dragon_assets():
 
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
 EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
+# 5.1.4: the owner's two shipyard collections (input/fleet/addon: their Shipyard_Addon_Prompt.md is the brief): the cabin collection's
+# overrides/ are their corrected hulls and starter rigs (the room partitions, the sloop's flag and mainsail turned right, the built-in
+# furniture emptied for the rooms), read over the fleet pack's own files (FleetPack); its rooms and furniture, and the hull collection's
+# shells, come in later versions. Both pinned.
+CABIN_ZIP = ROOT / "input" / "fleet" / "addon" / "HexPiece_Cabin_Collection.zip"
+EXPECTED_CABIN_SHA256 = "2cfdbdc2822960d24a87685b1b7ff2c3d353e55fe232fb93cdc236b820cb1613"
+HULL_ZIP = ROOT / "input" / "fleet" / "addon" / "HexPiece_Hull_Collection.zip"
+EXPECTED_HULL_SHA256 = "a327177990bc265846433d605b3b80f5a8dad22c70ab5019c6bee08013814311"
+
+
+class FleetPack:
+    """5.1.4: the fleet pack (HexPiece_Fleet/...) with the cabin collection's fixes taken so far: its corrected bones of the sloop's rig
+    (RIG_FIXES: her flag and mainsail turned right, the collection's checks/sloop_rig_orientation.json) laid over the fleet pack's own
+    bones in her working and topsail geos. (Its whole hulls, with their rooms, come with the furniture they are made for.)"""
+
+    RIG_FIXES = {"assets/hexpiece/geo/cinderfin_sloop.geo.json": ("flag_1", "sail_1"),
+                 "assets/hexpiece/geo/rigs/cinderfin_sloop_topsail.geo.json": ("flag_1", "sail_1")}
+
+    def __init__(self, fleet, cabin):
+        self.fleet = fleet
+        self.cabin = cabin
+
+    def namelist(self):
+        return self.fleet.namelist()
+
+    def read(self, name):
+        rel = name[len("HexPiece_Fleet/"):] if name.startswith("HexPiece_Fleet/") else None
+        if rel in self.RIG_FIXES:
+            geo = json.loads(self.fleet.read(name))
+            fixed = {b["name"]: b for b in json.loads(self.cabin.read("overrides/" + rel))["minecraft:geometry"][0]["bones"]}
+            bones = geo["minecraft:geometry"][0]["bones"]
+            for i, bone in enumerate(bones):
+                if bone["name"] in self.RIG_FIXES[rel]:
+                    if fixed[bone["name"]].get("parent") != bone.get("parent") or fixed[bone["name"]].get("pivot") != bone.get("pivot"):
+                        raise RuntimeError(f"{rel}: the collection's {bone['name']} hangs elsewhere")
+                    bones[i] = fixed[bone["name"]]
+            return json.dumps(geo).encode()
+        return self.fleet.read(name)
+
+
+def open_fleet_pack():
+    """The fleet pack read through the cabin collection's overrides (both checked against their pinned hashes); close() closes both."""
+    for path, want in ((FLEET_ZIP, EXPECTED_FLEET_SHA256), (CABIN_ZIP, EXPECTED_CABIN_SHA256), (HULL_ZIP, EXPECTED_HULL_SHA256)):
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != want:
+            raise RuntimeError(f"{path.name} differs from the one inspected: {actual}")
+    fleet = zipfile.ZipFile(FLEET_ZIP)
+    cabin = zipfile.ZipFile(CABIN_ZIP)
+    pack = FleetPack(fleet, cabin)
+    pack.close = lambda: (fleet.close(), cabin.close())
+    return pack
 
 # 5.0.6 (the owner's rework file, input/rework/REWORK.zip: "Update all the 2d logos including the existing fruits with my new ones ... I
 # also added new 2d icons for the Yoru, Gryphon and Mace (now renamed to Kanabo)"): each of their 64 x 64 logos in place of the icon it
@@ -563,13 +614,11 @@ def fleet_assets():
     and name, what fleet/ShipTypes.IDS registers). Her names: fleet_names()."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fleet_icon
-    actual = hashlib.sha256(FLEET_ZIP.read_bytes()).hexdigest()
-    if actual != EXPECTED_FLEET_SHA256:
-        raise RuntimeError(f"The fleet zip differs from the one inspected: {actual}")
     import fleet_merge
     out = {}
     index = []
-    with zipfile.ZipFile(FLEET_ZIP) as pack:
+    pack = open_fleet_pack()
+    try:
         ships = fleet_ships(pack)
         art = fleet_icon.ship_files(pack)
         names = set(pack.namelist())
@@ -607,6 +656,7 @@ def fleet_assets():
             for rig in rigs:
                 geo_entry = asset(rig["geo"])
                 merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
+                merged = sheet_faces(merged)
                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
                 outfit_bones, option_bones = ob, pb
@@ -639,6 +689,7 @@ def fleet_assets():
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
                 "outfit_bones": outfit_bones, "option_bones": option_bones,
                 "paint_groups": paint_groups(json.loads(merged)), "liveries": liveries})
+            definition.update(look_tiles(json.loads(merged)))
             if sail_cloth:
                 definition["sail_cloth"] = sail_cloth
             if place["upgrade_to"]:
@@ -649,8 +700,74 @@ def fleet_assets():
                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/fleet/{ship}"}}, indent=2).encode()
             geo, tex = art[ship]
             out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
+    finally:
+        pack.close()
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
     return out
+
+
+def look_tiles(geo):
+    """5.1.4: where her look is written in her atlas (the pack's README's layout), found from her own model's faces: her sails' heraldic
+    tile (0,256)-(256,512) when a sail samples it (the owner's drawn flag goes there in place of the emblem) and her stern's name plate
+    (0,240)-(96,256) when a hull bone samples it (the starters' "CINDERFIN", "PATROL 07": her name is written there)."""
+    emblem = plate = False
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        for cube in bone.get("cubes", []):
+            for face in (cube.get("uv") or {}).values():
+                if not isinstance(face, dict):
+                    continue
+                u, v = face["uv"]
+                du, dv = face["uv_size"]
+                x0, x1 = sorted((u, u + du))
+                y0, y1 = sorted((v, v + dv))
+                if bone["name"].startswith("sail") and x0 >= 0 and x1 <= 256 and y0 >= 256 and y1 <= 512 and x1 - x0 >= 32:
+                    emblem = True
+                if not bone["name"].startswith(("sail", "flag")) and x0 >= 0 and x1 <= 96 and y0 >= 240 and y1 <= 256 and x1 - x0 >= 48:
+                    plate = True
+    out = {}
+    if emblem:
+        out["emblem_tile"] = [0, 256, 256, 512]
+    if plate:
+        out["name_plate"] = [0, 240, 96, 256]
+    return out
+
+
+def sheet_faces(geo_bytes):
+    """5.1.4 (the owner, testing the sloop: "the sails are completely fucked, as in like they're like flipped"): the two faces of a thin
+    sheet (a fore-and-aft sail, a flag: thin across her, its broad faces east and west) as GeckoLib lays them. GeckoLib reads a face's
+    UV literally and mirrors the model's x itself (its BakedModelFactory and GeoQuad, 1.20.1 Forge sources): an authored face whose UV
+    width is negative comes out mirrored a second time.
+    - A sail whose shape is its texture's cut-out (the starters' jib and topsail: a triangle on a square sheet) must map the same
+      triangle onto both faces: as authored, both faces put its upright edge at the bow (the owner's screenshot), so its east and west
+      UVs are swapped (both faces then put it on the mast, as the pack's own Cinderfin_Rig_Check.jpg shows).
+    - A flag reads the right way from both sides with both faces unmirrored: the pack author's own fix of the sloop's flag (the cabin
+      collection's overrides), done here for every flag of every hull.
+    Returns the geo (bytes) with every such face set; nothing else is touched."""
+    geo = json.loads(geo_bytes)
+    changed = False
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        name = bone["name"]
+        sail = name.startswith("sail")
+        flag = name.startswith("flag")
+        if not (sail or flag):
+            continue
+        for cube in bone.get("cubes", []):
+            size = cube.get("size", [0, 0, 0])
+            uv = cube.get("uv")
+            if not isinstance(uv, dict) or "east" not in uv or "west" not in uv or size[0] > 2.0 or min(size[1], size[2]) < 8.0:
+                continue  # not a thin fore-and-aft sheet (ropes, spars and square sails keep their faces)
+            east, west = uv["east"], uv["west"]
+            mirrored = [f for f in ("east", "west") if uv[f]["uv_size"][0] < 0]
+            if len(mirrored) != 1:
+                continue
+            if sail:
+                uv["east"], uv["west"] = west, east
+            else:
+                face = mirrored[0]
+                other = uv["west" if face == "east" else "east"]
+                uv[face] = {"uv": list(other["uv"]), "uv_size": list(other["uv_size"])}
+            changed = True
+    return json.dumps(geo).encode() if changed else geo_bytes
 
 
 RAIL_BONES = ("railings", "hull_bulwarks")

@@ -382,12 +382,57 @@ public final class FleetTests {
             }
         }
         Check.that(changed > 0, t.id + ": her ensign has cloth where the flag is drawn");
+        // 5.1.4 (the owner: "the skull is always in the back"): a drawn flag is all of her ensign: every undrawn cell her ensign's own
+        // plain cloth (one colour, folds only), nothing outside the ensign touched
+        int field = com.hexhaki.piece.fleet.ShipLook.field(base, w, h, com.hexhaki.piece.fleet.ShipLook.flagRect());
+        int[] er = com.hexhaki.piece.fleet.ShipLook.flagRect();
         for (int i = 0; i < base.length; i++) {
             int x = i % w;
             int y = i / w;
+            boolean inEnsign = x >= er[0] && x < er[2] && y >= er[1] && y < er[3];
             boolean cell = x >= 15 && x < 18 && y >= com.hexhaki.piece.fleet.ShipLook.FLAG_Y + 9 && y < com.hexhaki.piece.fleet.ShipLook.FLAG_Y + 12;
-            if (!cell && out[i] != base[i]) {
-                Check.that(false, t.id + ": one flag cell drew outside itself at " + x + ", " + y);
+            if (!inEnsign && out[i] != base[i]) {
+                Check.that(false, t.id + ": the flag drew outside her ensign at " + x + ", " + y);
+            }
+            if (inEnsign && !cell && (base[i] >>> 24) > 0) {
+                int c = out[i];
+                double k = com.hexhaki.piece.fleet.ShipLook.fold(x - er[0], er[2] - er[0]);
+                Check.that(c == com.hexhaki.piece.fleet.ShipLook.shade(field, k, 255), t.id + ": an undrawn cell is her plain cloth (no emblem) at " + x + ", " + y);
+            }
+        }
+        // her sails' heraldic tile: the drawn flag in place of the emblem; her name on her stern's plate (where she has them)
+        byte[] mark = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        for (int cx = 10; cx < 22; cx++) {
+            for (int cy = 4; cy < 12; cy++) {
+                mark[cy * com.hexhaki.piece.fleet.ShipLook.FLAG_W + cx] = 13; // a block of blue (the palette's thirteenth)
+            }
+        }
+        int[] composed = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, paint, mark, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "Black Pearl");
+        if (t.emblemTile != null) {
+            int cxp = (t.emblemTile[0] + t.emblemTile[2]) / 2;
+            int cyp = (t.emblemTile[1] + t.emblemTile[3]) / 2;
+            int c = composed[cyp * w + cxp];
+            if ((c >>> 24) > 0) {
+                Check.that((c & 0xFF) > (c >> 16 & 0xFF) + 40, t.id + ": her sail's emblem is her drawn flag (blue at its middle: " + Integer.toHexString(c) + ")");
+            }
+        }
+        Check.that((t.namePlate != null) == (t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter")), t.id + ": a stern plate on the starters");
+        if (t.namePlate != null) {
+            int[] r = t.namePlate;
+            int inkPixels = 0;
+            for (int y = r[1]; y < r[3]; y++) {
+                for (int x = r[0]; x < r[2]; x++) {
+                    if (composed[y * w + x] != base[y * w + x]) {
+                        inkPixels++;
+                    }
+                }
+            }
+            Check.that(inkPixels > 40, t.id + ": her name written on her plate (" + inkPixels + " pixels changed)");
+            int[] unnamed = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, paint, mark, com.hexhaki.piece.fleet.ShipLook.HERALDIC, "");
+            for (int y = r[1]; y < r[3]; y++) {
+                for (int x = r[0]; x < r[2]; x++) {
+                    Check.that(unnamed[y * w + x] == base[y * w + x], t.id + ": no name of her own: her plate as built");
+                }
             }
         }
     }

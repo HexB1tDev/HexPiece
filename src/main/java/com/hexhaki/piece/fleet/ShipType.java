@@ -81,6 +81,17 @@ public final class ShipType {
      */
     public final double[] modelBox = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
 
+    /**
+     * 5.1.4: each fore-and-aft sail's sheet (its broad cubes, unrotated: min x, y, z, max x, y, z, her frame, blocks; ropes and spars left
+     * out): where fleet/ShipPose furls it.
+     */
+    public final Map<String, double[]> sheets = new LinkedHashMap<>();
+
+    /** 5.1.4: her sails' heraldic tile (x0, y0, x1, y1 in her atlas: her drawn flag goes there in place of the emblem), or null. */
+    public int[] emblemTile;
+    /** 5.1.4: her stern's name plate in her atlas (x0, y0, x1, y1: her name is written there), or null for none. */
+    public int[] namePlate;
+
     /** 5.1.3: her liveries ("standard": the pack's atlas; "alternate": its second one, customization/&lt;ship&gt;_alternate.png). */
     public final List<String> liveries = new java.util.ArrayList<>(List.of("standard"));
     /** 5.1.3: her sail cloth's tiles in her atlas (x0, y0, x1, y1): {heraldic, plain}; null where the pack gives none. */

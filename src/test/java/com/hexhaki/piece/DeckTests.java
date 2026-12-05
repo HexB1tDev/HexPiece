@@ -149,11 +149,19 @@ public final class DeckTests {
 
     /** 5.0.4: a free spot of the floor next under height {@code y} near (x, z): a deck under her weather deck, or her hold. */
     static double[] below(ShipType t, double x, double y, double z, double w, double h) {
-        double floor = SOLVER.floorUnder(t, x, y, z, w, 20.0);
-        if (Double.isNaN(floor)) {
-            throw new AssertionError("FAILED: no floor of " + t.id + " under (" + x + ", " + y + ", " + z + ")");
+        // 5.1.4: the next floor down with room to stand (a partition wall's top under the deck has none: the floor under it, then)
+        double from = y;
+        while (true) {
+            double floor = SOLVER.floorUnder(t, x, from, z, w, 20.0);
+            if (Double.isNaN(floor)) {
+                throw new AssertionError("FAILED: no floor of " + t.id + " with room to stand under (" + x + ", " + y + ", " + z + ")");
+            }
+            try {
+                return free(t, x, floor, z, w, h);
+            } catch (AssertionError none) {
+                from = floor - 0.02;
+            }
         }
-        return free(t, x, floor, z, w, h);
     }
 
     static double[] local(Body b, Ship s) {
@@ -537,12 +545,17 @@ public final class DeckTests {
                     s.turn = turn;
                     s.heave = 0.04;
                     String what = flight + " turn " + turn + (shipFirst ? " ship first" : " body first");
-                    Input ahead = (t, body) -> new double[] {1, 0, 0, 0};
+                    // 5.1.4: walking as a player walks a stair: forward, looking along the stair (kept on its line as she turns under
+                    // them: the cabin collection's partitions leave a doorway just wide enough at its foot)
+                    double upYaw = dir > 0 ? 180.0 : 0.0;
+                    double downYaw = dir > 0 ? 0.0 : 180.0;
+                    Input up = (t, body) -> steer(body, s, x, upYaw);
+                    Input down = (t, body) -> steer(body, s, x, downYaw);
                     Body b = player();
                     place(b, s, x, bottom, footZ, dir > 0 ? 180.0 : 0.0); // local yaw 180 faces +Z (her forward is -Z)
                     boolean reached = false;
                     for (int t = 0; t < 90 && !reached; t++) {
-                        run(new Ship[] {s}, new Body[] {b}, new Input[] {ahead}, 1, shipFirst, what + " up");
+                        run(new Ship[] {s}, new Body[] {b}, new Input[] {up}, 1, shipFirst, what + " up");
                         double[] l = local(b, s);
                         // off its head onto her floor there (or on up a stair that goes on from it: the brigs' quarterdeck stair
                         // starts at the companionway's head)
@@ -552,7 +565,7 @@ public final class DeckTests {
                     place(b, s, x, top, headZ, dir > 0 ? 0.0 : 180.0);
                     reached = false;
                     for (int t = 0; t < 90 && !reached; t++) {
-                        run(new Ship[] {s}, new Body[] {b}, new Input[] {ahead}, 1, shipFirst, what + " down");
+                        run(new Ship[] {s}, new Body[] {b}, new Input[] {down}, 1, shipFirst, what + " down");
                         double[] l = local(b, s);
                         reached = Math.abs(l[1] - bottom) < 1e-3 && dir * (l[2] - foot) < 0.0;
                     }
@@ -560,6 +573,19 @@ public final class DeckTests {
                 }
             }
         }
+    }
+
+    /**
+     * 5.1.4: a player's walk along a line of her frame (x = {@code lineX}, facing local yaw {@code localYaw}: 0 her bow, -Z; 180 aft): they
+     * look along it as she turns under them and lean back onto it when carried off it (a strafe of at most half a step), forward always.
+     */
+    static double[] steer(Body body, Ship s, double lineX, double localYaw) {
+        body.yaw = Math.toDegrees(s.now.yaw) + localYaw;
+        double[] l = local(body, s);
+        double off = l[0] - lineX;
+        // her local +X is starboard; facing aft (180) a body's left is her starboard: the strafe's sign follows the facing
+        double strafe = Math.max(-0.5, Math.min(0.5, off * 4.0)) * (localYaw > 90.0 ? -1.0 : 1.0);
+        return new double[] {1, strafe, 0, 0};
     }
 
     /**

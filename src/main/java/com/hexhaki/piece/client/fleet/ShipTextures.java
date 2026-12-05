@@ -40,7 +40,9 @@ public final class ShipTextures {
         int livery = ShipLook.validCloth(ship.type.bare, ship.livery, ShipLook.HERALDIC) ? ship.livery : ShipLook.STANDARD;
         int sails = ShipLook.validCloth(ship.type.bare, ShipLook.STANDARD, ship.sails) ? ship.sails : ShipLook.HERALDIC;
         Made made = MADE.get(ship.m_19879_());
-        if (ShipLook.plain(paint, flag) && sails == ShipLook.HERALDIC) {
+        // 5.1.4: her name on her stern's plate (a ship with a plate and a name of her own is drawn by her own texture)
+        String name = ship.type.bare.namePlate != null && ship.name != null ? ship.name : "";
+        if (ShipLook.plain(paint, flag) && sails == ShipLook.HERALDIC && name.isEmpty()) {
             if (made != null) {
                 release(ship.m_19879_());
             }
@@ -48,7 +50,8 @@ public final class ShipTextures {
             return livery == ShipLook.STANDARD ? plain : ResourceLocation.m_214293_(plain.m_135827_(), "textures/entity/ship/" + ship.type.id
                 + "_" + ship.type.bare.liveries.get(livery) + ".png");
         }
-        String key = ship.type.id + "|" + livery + "|" + sails + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag);
+        String key = ship.type.id + "|" + livery + "|" + sails + "|" + java.util.Arrays.hashCode(paint) + "|" + java.util.Arrays.hashCode(flag) + "|"
+            + name;
         long now = System.currentTimeMillis();
         if (made != null && (made.key.equals(key) || now - made.at < EVERY_MS)) {
             return made.location;
@@ -59,10 +62,7 @@ public final class ShipTextures {
             return made != null ? made.location : plain;
         }
         int[] wh = SIZE.get(atlas);
-        if (sails == ShipLook.PLAIN) {
-            base = ShipLook.cloth(base, wh[0], wh[1], ship.type.bare.sailCloth);
-        }
-        int[] argb = ShipLook.apply(base, wh[0], wh[1], ship.type.bare.paintGroups, paint, flag);
+        int[] argb = ShipLook.compose(base, wh[0], wh[1], ship.type.bare, paint, flag, sails, name);
         NativeImage image = new NativeImage(wh[0], wh[1], false);
         for (int y = 0; y < wh[1]; y++) {
             for (int x = 0; x < wh[0]; x++) {

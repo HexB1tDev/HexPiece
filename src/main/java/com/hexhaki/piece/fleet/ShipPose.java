@@ -1,7 +1,9 @@
 package com.hexhaki.piece.fleet;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,6 +32,8 @@ public final class ShipPose {
      * drawn planks within a pixel everywhere on her deck, at all times.
      */
     final double swayScale;
+    /** 5.1.4: her fore-and-aft sails and how each furls. */
+    private final List<Furl> furls;
     static final double SWAY_LIMIT = 1.0 / 16.0 - 1e-4;
 
     public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
@@ -68,6 +72,10 @@ public final class ShipPose {
             }
         }
         this.swayScale = lift <= SWAY_LIMIT ? 1.0 : SWAY_LIMIT / lift;
+        this.furls = furls(type);
+        for (Furl furl : this.furls) {
+            this.pose.putIfAbsent(furl.bone(), new double[9]);
+        }
     }
 
     /**
@@ -115,6 +123,7 @@ public final class ShipPose {
         if (deploy != null) {
             add(deploy, sail * deploy.length(), 1.0);
         }
+        furl(sail);
         loop("wind", seconds, sail);
         loop("ensigns", seconds, 1.0);
         // her anchor: let go (lower_anchor's end) or home (its start)
@@ -146,6 +155,69 @@ public final class ShipPose {
             }
         }
         return this.pose;
+    }
+
+    /** A fore-and-aft sail's furl: its bone, the way it furls, the point it furls to (her frame, blocks), its pivot (blocks). */
+    record Furl(String bone, int way, double[] to, double[] pivot) {
+    }
+
+    /** The ways a fore-and-aft sail furls: down onto its boom, into its tack at the bow, in against its mast. */
+    static final int BOOM = 0;
+    static final int TACK = 1;
+    static final int MAST = 2;
+    /** How much of a sail is left showing furled (a bundle of cloth). */
+    static final double FURLED = 0.06;
+
+    /**
+     * 5.1.4 (the owner, testing the sloop: the sails "don't close properly"; the pack's clip shrinks every sail toward its own pivot, the
+     * starters' jib into a plank at the masthead and the mainsail into a wedge under its yard): her fore-and-aft sails (sheets thin across
+     * her: the starters') furled as a sloop's are: the jib rolled into its tack at the bow, a low sail with a boom lowered onto the boom
+     * along its whole length, a high sail (the topsail) in against the mast. Her square sails keep the pack's clip (brailed up to their
+     * yards, as the owner had them).
+     */
+    static List<Furl> furls(ShipType type) {
+        List<Furl> out = new ArrayList<>();
+        for (Map.Entry<String, double[]> e : type.sheets.entrySet()) {
+            double[] b = e.getValue();
+            double[] pivot = type.pivots.getOrDefault(e.getKey(), new double[3]);
+            if (b[3] - b[0] > 0.6 || b[5] - b[2] < 1.0) {
+                continue; // a square sail (broad across her): the pack's own furl
+            }
+            double mastZ = Math.max(b[2], Math.min(b[5], pivot[2]));
+            double midX = (b[0] + b[3]) / 2.0;
+            if (e.getKey().contains("jib")) {
+                // its tack: the end of its foot away from the mast
+                double tackZ = Math.abs(b[2] - pivot[2]) > Math.abs(b[5] - pivot[2]) ? b[2] : b[5];
+                out.add(new Furl(e.getKey(), TACK, new double[] {midX, b[1], tackZ}, pivot));
+            } else if (b[1] < type.deckY + 3.5) {
+                out.add(new Furl(e.getKey(), BOOM, new double[] {midX, b[1], mastZ}, pivot));
+            } else {
+                out.add(new Furl(e.getKey(), MAST, new double[] {midX, b[1], mastZ}, pivot));
+            }
+        }
+        return out;
+    }
+
+    /** Her fore-and-aft sails furled by {@code sail} (0 furled, 1 set): scaled about the point each furls to, in place of the clip's. */
+    private void furl(double sail) {
+        double k = Math.max(0.0, Math.min(1.0, sail));
+        double f = FURLED + (1.0 - FURLED) * (k * k * (3.0 - 2.0 * k));
+        for (Furl furl : this.furls) {
+            double[] p = this.pose.get(furl.bone());
+            if (p == null) {
+                continue;
+            }
+            // a jib is stowed: it rolls into its tack and is gone (not a bundle left hanging on the stay)
+            double g = furl.way() == TACK ? Math.max(0.002, f - FURLED) / (1.0 - FURLED) : f;
+            double sy = furl.way() == MAST ? 1.0 : g;
+            double sz = furl.way() == BOOM ? 1.0 : g;
+            p[6] = 1.0;
+            p[7] = sy;
+            p[8] = sz;
+            // scaled about its furl point, not its pivot: moved by (1 - s)(point - pivot) (GeckoLib's position: pixels, x negated)
+            p[4] += 16.0 * (1.0 - sy) * (furl.to()[1] - furl.pivot()[1]);
+            p[5] += 16.0 * (1.0 - sz) * (furl.to()[2] - furl.pivot()[2]);
+        }
     }
 
     private void loop(String name, double seconds, double weight) {
