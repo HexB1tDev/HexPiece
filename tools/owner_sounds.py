@@ -20,6 +20,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -43,13 +44,16 @@ MOVE = (-15.0, -2.0, 6.0)
 SMALL = (-17.0, -3.0, 5.0)
 LOOP = (-18.0, -3.0, 0.0)
 BED = (-16.0, -3.0, 0.0)
-SEA = (-23.0, -4.0, 0.0)
+# 5.1.5 (the owner: "super low volumes, which is currently happening still"): the ship's way raised from -23 (its quiet stretches
+# under -31 on average) and evened first (evened(): its swells and lulls brought nearer its mean, round, so the loop keeps no seam)
+SEA = (-15.0, -1.0, 6.0)
 
 # clip -> how it is made. kind: "cut" (start, end, fade in, fade out: seconds), "loop" (start, end, crossfade), "join" (the
 # sources one after the other, crossfaded, the end into the start), "swells" (the recording's swells cut apart: the first n)
 CLIPS = {
     # the ship under way (the owner's two, mixed one after the other)
-    "ship_sailing": dict(kind="join", parts=[("Ship_Sailing.mp3", 0.0, 25.0), ("Ship_Sailing2.mp3", 0.0, 25.0)], cross=3.0, level=SEA),
+    "ship_sailing": dict(kind="join", parts=[("Ship_Sailing.mp3", 0.0, 25.0), ("Ship_Sailing2.mp3", 0.0, 25.0)], cross=3.0, level=SEA,
+                         even=0.7),
     # the Conqueror's release (its four booms)
     "conqueror_1": dict(src="Conquerors_1.mp3", kind="cut", start=0.15, end=6.8, fin=0.01, fout=2.2, level=BLAST),
     "conqueror_2": dict(src="Conquerors_2.mp3", kind="cut", start=0.1, end=6.8, fin=0.01, fout=2.2, level=BLAST),
@@ -125,7 +129,7 @@ EVENTS = {
     "piece.fist.miss": ([owner("miss"), owner("miss", 1.0, 0.9)], 12, "Swing misses", False),
     "piece.sword.hit": ([owner("blade_hit"), owner("blade_hit", 1.0, 0.92)], 16, "Blade cuts", False),
     "piece.sword.armament": ([owner("sword_armament")], 16, "Blade coated with Haki", False),
-    "piece.mace.hit": ([owner("mace_hit")], 24, "Mace crashes", False),
+    "piece.mace.hit": ([owner("mace_hit")], 24, "Kanabo crashes", False),
     "piece.mace.thunder_bagua": ([owner("thunder_bagua", 0.25)], 96, "Thunder Bagua strikes", False),
     "piece.ito.charge": ([owner("ito_charge")], 24, "Strings wind tight", False),
     "piece.ito.cage_charge": ([owner("ito_cage_charge")], 32, "Strings pour skyward", True),
@@ -312,6 +316,29 @@ def limited(a, ceiling_db, attack=0.004):
     return a * np.minimum(smooth, least)
 
 
+def evened(a, strength, window=1.0, smooth=2.0, most=9.0):
+    """A loop's swells and lulls brought {@code strength} of the way to its mean loudness (a slow, round gain: its short-term level over
+    {@code window} s, the gain smoothed over {@code smooth} s, both measured round the loop's end into its start, so it stays seamless;
+    at most {@code most} dB up or down): its quiet stretches no longer fall away under the rest."""
+    hop = RATE // 100
+    n = len(a) // hop
+    frames = np.resize(a, n * hop).reshape(n, hop)
+    power = (frames ** 2).mean(axis=1) + 1e-12
+
+    def round_mean(x, seconds):
+        k = max(1, int(seconds * 100))
+        padded = np.concatenate([x[-k:], x, x[:k]])
+        return np.convolve(padded, np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:k + len(x)]
+
+    level = 10.0 * np.log10(round_mean(power, window))
+    mean = 10.0 * np.log10(power.mean())
+    gain = np.clip((mean - level) * strength, -most, most)
+    gain = round_mean(gain, smooth)
+    t = (np.arange(len(a)) / hop) - 0.5
+    g = np.interp(t, np.arange(-1, n + 1), np.concatenate([gain[-1:], gain, gain[:1]]))
+    return a * 10.0 ** (g / 20.0)
+
+
 def levelled(a, level, tmp):
     target, ceiling, lift = level
     gain = target - loudest(a, tmp)
@@ -331,14 +358,17 @@ def ogg(a, out, tmp):
                     str(RATE), "-fflags", "+bitexact", "-flags:a", "+bitexact", "-serial_offset", "7", out], check=True)
 
 
-def make(tmp, src_dir):
-    """Every clip into sounds/piece/owner; a report line each."""
+def make(tmp, src_dir, only=None):
+    """Every clip into sounds/piece/owner (or only the named ones, the rest left as they are); a report line each."""
     os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        if f.endswith(".ogg"):
-            os.remove(os.path.join(OUT, f))
+    if not only:
+        for f in os.listdir(OUT):
+            if f.endswith(".ogg"):
+                os.remove(os.path.join(OUT, f))
     report = []
     for name, spec in CLIPS.items():
+        if only and name not in only:
+            continue
         kind = spec["kind"]
         if kind == "cut":
             outs = {name: fades(pcm(os.path.join(src_dir, spec["src"]), spec["start"], spec["end"]), spec["fin"], spec["fout"])}
@@ -352,6 +382,8 @@ def make(tmp, src_dir):
             for p in parts[1:]:
                 joined = crossfaded(joined, p, spec["cross"])
             outs = {name: looped(joined, spec["cross"])}
+            if spec.get("even"):
+                outs = {name: evened(outs[name], spec["even"])}
         elif kind == "swells":
             cut = swells(pcm(os.path.join(src_dir, spec["src"])), spec["count"])
             if len(cut) < spec["count"]:
@@ -437,7 +469,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         src_dir = os.path.join(tmp, "src")
         unpack(src_dir)
-        report = make(tmp, src_dir)
+        report = make(tmp, src_dir, sys.argv[1:])
     gone = update(sources())
     print(f"{'clip':24} {'seconds':>7} {'gain dB':>8} {'loudest':>8} {'peak':>6}")
     for clip, seconds, gain, m, peak in report:

@@ -12,6 +12,8 @@ import net.minecraft.sounds.SoundSource;
  * 4.4.6 (the owner: "during the struggle (lighting + strong wind)"): the Conqueror's clash's struggle heard at the bubble's heart (a
  * place, not a body: client/LoopSound follows one), round and round (tools/clash_sounds.py: the raging wind, the arcs crackling under
  * it): it rises as the clash begins, swells as the winner's Haki swallows the bubble, and fades out the moment the bubble explodes.
+ * 5.1.5: one Haki sound at a time (haki/LightningGate): it waits for the clash's opening to finish; while it plays no thunder or zap
+ * starts; the bubble's explosion (the owner's Conqueror's) takes its place.
  */
 final class ClashStormSound extends AbstractTickableSoundInstance {
     /** How long it fades in and out (ticks). */
@@ -44,7 +46,10 @@ final class ClashStormSound extends AbstractTickableSoundInstance {
         if (event == null) {
             return;
         }
-        Minecraft.m_91087_().m_91106_().m_120367_(new ClashStormSound(event, x, y, z, volume, on, swell));
+        // 5.1.5 (the owner: "if a sound is playing, none other will play until this one finishes"): it starts once the wills' first
+        // collision (the clash's opening, the owner's own) has finished, never over it, if the clash still goes on then
+        LightningSounds.whenFree(com.hexhaki.piece.haki.LightningGate.BED, on,
+            () -> Minecraft.m_91087_().m_91106_().m_120367_(new ClashStormSound(event, x, y, z, volume, on, swell)));
     }
 
     @Override

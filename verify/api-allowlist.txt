@@ -638,3 +638,7 @@ F net/minecraft/core/particles/ParticleTypes f_123816_ Lnet/minecraft/core/parti
 C net/minecraft/world/level/material/WaterFluid   # [srg] joined.tsrg class dxk; intermediary net/minecraft/class_3621 (yarn WaterFluid)
 M net/minecraft/world/level/material/WaterFluid m_213811_ (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/util/RandomSource;)V   # [srg] animateTick: joined.tsrg dxk "a (Lcmm;Lgu;Ldxe;Lapf;)V m_213811_" (cmm Level, gu BlockPos, dxe FluidState, apf RandomSource); WaterFluid's own override of Fluid.animateTick (yarn FluidState.randomDisplayTick calls it)
 M net/minecraft/world/entity/Entity m_5841_ ()V   # [srg] doWaterSplashEffect: joined.tsrg bfj "bd ()V m_5841_"; intermediary method_5746 (yarn onSwimmingStart)
+
+# --- 5.1.5: one Haki sound at a time (client/haki/LightningSounds asks the sound engine whether the one playing still plays) ---------
+M net/minecraft/client/sounds/SoundManager m_120403_ (Lnet/minecraft/client/resources/sounds/SoundInstance;)Z   # [srg] isActive: joined.tsrg fzc "c (Lfxy;)Z m_120403_"; intermediary METHOD fzc (Lfxy;)Z method_4877 (yarn SoundManager.isPlaying); fzc = SoundManager (m_120367_ play, the expansion's), fxy = SoundInstance
+M net/minecraft/client/sounds/SoundManager m_120399_ (Lnet/minecraft/client/resources/sounds/SoundInstance;)V   # [srg] stop(sound): joined.tsrg fzc "b (Lfxy;)V m_120399_"; intermediary METHOD fzc (Lfxy;)V method_4870 (yarn SoundManager.stop)

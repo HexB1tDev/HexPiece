@@ -1,13 +1,17 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 3.6.0 (the owner: "Full COnqueror on releasing should not play all the lightning sounds at once, just one (currently they're all
- * playing at once when the key is released causing a ridiculously loud sound)"): one Haki lightning sound heard at a time, whoever
- * plays it (the server's release, the original's Armament zaps and Last Stand thunder, the expansion's crackles and landings).
+ * 3.6.0 (the owner: "Full COnqueror on releasing should not play all the lightning sounds at once, just one"), 5.1.5 (the owner: "don't
+ * you dare do the same shit as you did with the Conqueror's Haki that is still bugged, mind you, that, like, there's multiple sounds
+ * playing at once. Every time there's a thunder, there's one fucking sound ... So, if a sound is playing, none other will play until this
+ * one finishes. So to avoid interruptions and like super low volumes"): ONE Haki sound at a time, whoever plays it (the server's release
+ * and clash, the original's Armament zaps and Last Stand thunder, the expansion's storms, landings, crackles and Thunder Bagua).
  *
- * <p>Pure: client/haki/LightningSounds asks it for every sound about to start. A lightning sound starts only when none is still
- * ringing, or when it outranks the one that is (the release's strike over a thunder over a zap); while it rings ({@link #LENGTH}, the
- * recordings' own lengths in tools/lightning_sounds.py) every other lightning sound of its rank or below is skipped.
+ * <p>Pure: client/haki/LightningSounds asks it for every sound about to start, with the rank of the one still playing (the sound engine
+ * says whether it still plays: no lengths kept here). While one plays, every Haki sound of its rank or below is not played at all, never
+ * laid over it; a greater one (the owner's Conqueror's over a thunder or a zap) takes its place: the one playing is stopped and the new
+ * one plays, so the release's boom is never lost under a crackle and two never sound together. The clash's struggle (its loop) waits
+ * for the clash's opening to finish before it starts (client/haki/ClashStormSound).
  */
 public final class LightningGate {
     public static final int NONE = 0;
@@ -15,15 +19,25 @@ public final class LightningGate {
     public static final int ZAP = 1;
     /** The storm's thunder: the original's {@code last_stand_lightning} (piece/lightning/web/thunder). */
     public static final int THUNDER = 2;
-    /** The release's strike: the original's {@code conqueror_release} (piece/lightning/web/strike1..3). */
-    public static final int STRIKE = 3;
-    /** How long each rank's recording rings (milliseconds): zap1 0.65 s, thunder 3.48 s, strike1..3 4 s. */
-    public static final long[] LENGTH = {0L, 650L, 3500L, 4000L};
+    /** The clash's struggle, round and round while the wills clash (the owner's two clash recordings). */
+    public static final int BED = 3;
+    /** The owner's Conqueror's (the release, the full release, every path's explosion), the clash's opening, Thunder Bagua. */
+    public static final int CONQUEROR = 4;
 
-    private long until = Long.MIN_VALUE;
-    private int rank = NONE;
+    /** What becomes of a Haki sound about to start. */
+    public enum Verdict {
+        /** It plays (and is the one playing now). */
+        PLAY,
+        /** It is not played: one of its rank or greater still plays. */
+        SKIP,
+        /** The one playing (a lesser one) is stopped, and this one plays in its place. */
+        REPLACE
+    }
 
-    /** The rank of the sound event {@code namespace:path}, {@link #NONE} for any sound that is not a Haki lightning sound. */
+    private LightningGate() {
+    }
+
+    /** The rank of the sound event {@code namespace:path}, {@link #NONE} for any sound that is not a Haki sound. */
     public static int rank(String namespace, String path) {
         if (!"hexhaki".equals(namespace) || path == null) {
             return NONE;
@@ -31,21 +45,18 @@ public final class LightningGate {
         return switch (path) {
             case "armament_ambient_zap" -> ZAP;
             case "last_stand_lightning" -> THUNDER;
-            case "conqueror_release" -> STRIKE;
+            case "piece.conqueror.clash_wind" -> BED;
+            case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.explosion", "piece.conqueror.explosion_good",
+                 "piece.conqueror.explosion_evil", "piece.conqueror.clash_impact", "piece.mace.thunder_bagua" -> CONQUEROR;
             default -> NONE;
         };
     }
 
-    /** True if a sound of {@code rank} may start at {@code now} (milliseconds); a lightning sound let through holds the gate. */
-    public boolean allow(int rank, long now) {
-        if (rank <= NONE || rank >= LENGTH.length) {
-            return true;
+    /** What becomes of a sound of {@code rank} about to start while one of {@code playing} still plays ({@link #NONE}: none). */
+    public static Verdict decide(int rank, int playing) {
+        if (rank <= NONE || playing <= NONE) {
+            return Verdict.PLAY;
         }
-        if (now < until && rank <= this.rank) {
-            return false;
-        }
-        until = now + LENGTH[rank];
-        this.rank = rank;
-        return true;
+        return rank > playing ? Verdict.REPLACE : Verdict.SKIP;
     }
 }

@@ -833,9 +833,6 @@ public final class LightningTests {
             for (int i = 1; i < event.length; i++) {
                 Check.that(entry.contains("\"hexhaki:piece/lightning/web/" + event[i] + "\""), event[0] + " plays " + event[i]);
                 Check.that(credits.contains(event[i] + ".ogg: ") && credits.contains("(CC0 1.0)"), event[i] + " is a credited CC0 recording");
-                double seconds = oggSeconds(new java.io.File(web, event[i] + ".ogg"));
-                long rings = com.hexhaki.piece.haki.LightningGate.LENGTH[com.hexhaki.piece.haki.LightningGate.rank("hexhaki", event[0])];
-                Check.that(Math.abs(seconds * 1000.0 - rings) <= 60.0, event[i] + " rings as long as the gate holds (" + seconds + " s)");
             }
             java.util.regex.Matcher volume = java.util.regex.Pattern.compile("\"volume\": ([0-9.]+)").matcher(entry);
             int volumes = 0;
@@ -849,27 +846,66 @@ public final class LightningTests {
         // the booms and every other sound keep theirs (the owner: "ONLY the lightning sounds")
         Check.that(entry(sounds, "\"" + com.hexhaki.piece.haki.ConquerorMix.EXPLOSION + "\"").contains("\"volume\": 0.25"),
             "the release's explosion is as loud as before");
-        // one lightning sound at a time
-        com.hexhaki.piece.haki.LightningGate gate = new com.hexhaki.piece.haki.LightningGate();
+        // 5.1.5 (the owner: "if a sound is playing, none other will play until this one finishes"): one Haki sound at a time
+        int none = com.hexhaki.piece.haki.LightningGate.NONE;
         int zap = com.hexhaki.piece.haki.LightningGate.ZAP;
         int thunder = com.hexhaki.piece.haki.LightningGate.THUNDER;
-        int strike = com.hexhaki.piece.haki.LightningGate.STRIKE;
-        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "conqueror_release") == strike
-            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "armament_ambient_zap") == zap
-            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "last_stand_lightning") == thunder, "the three lightning events ranked");
-        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.conqueror.explosion") == 0
-            && com.hexhaki.piece.haki.LightningGate.rank("minecraft", "conqueror_release") == 0
-            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "conqueror_supreme_blast") == 0, "nothing else is held back");
-        Check.that(gate.allow(0, 0L) && gate.allow(0, 0L), "a sound that is not lightning always plays");
-        Check.that(gate.allow(zap, 1000L), "a zap plays");
-        Check.that(!gate.allow(zap, 1200L) && !gate.allow(zap, 1600L), "a second zap under it does not");
-        Check.that(gate.allow(zap, 1700L), "once it has rung out the next one does");
-        Check.that(gate.allow(strike, 1800L), "the release's strike plays over a zap");
-        for (long at = 1900L; at < 1800L + 4000L; at += 100L) {
-            Check.that(!gate.allow(zap, at) && !gate.allow(thunder, at) && !gate.allow(strike, at),
-                "while the strike rings, no other lightning sound starts (" + at + " ms)");
+        int bed = com.hexhaki.piece.haki.LightningGate.BED;
+        int conqueror = com.hexhaki.piece.haki.LightningGate.CONQUEROR;
+        Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "armament_ambient_zap") == zap
+            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "last_stand_lightning") == thunder
+            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.conqueror.clash_wind") == bed, "the zap, the thunder, the clash ranked");
+        for (String event : new String[] {"conqueror_release", "conqueror_supreme_blast", com.hexhaki.piece.haki.ConquerorMix.EXPLOSION,
+            com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL,
+            com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT, "piece.mace.thunder_bagua"}) {
+            Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", event) == conqueror, event + " is one of the Conqueror's");
         }
-        Check.that(gate.allow(thunder, 5800L) && !gate.allow(zap, 6000L), "after it, a thunder; a zap not under the thunder");
+        // every Haki sound that sounds at all is ranked (none may play over another unseen)
+        for (String event : new String[] {"armament_ambient_zap", "last_stand_lightning", "conqueror_release", "conqueror_supreme_blast",
+            com.hexhaki.piece.haki.ConquerorMix.EXPLOSION, com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT,
+            com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, "piece.mace.thunder_bagua"}) {
+            Check.that(entry(sounds, "\"" + event + "\"").contains("\"name\""), event + " sounds (so it is gated)");
+        }
+        for (String event : new String[] {com.hexhaki.piece.haki.ConquerorMix.CHARGE, com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD,
+            com.hexhaki.piece.haki.ConquerorMix.CLASH_BANG, com.hexhaki.piece.haki.ConquerorMix.CLASH_CRACKLE, "conqueror_supreme_rumble",
+            "conqueror_supreme_snap", "conqueror_charge"}) {
+            Check.that(!entry(sounds, "\"" + event + "\"").contains("\"name\""), event + " stays silent");
+        }
+        Check.that(com.hexhaki.piece.haki.LightningGate.rank("minecraft", "conqueror_release") == none
+            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.fleet.sailing") == none
+            && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.fist.haki_hit") == none, "no other sound is held back");
+        java.util.function.BiFunction<Integer, Integer, com.hexhaki.piece.haki.LightningGate.Verdict> d =
+            com.hexhaki.piece.haki.LightningGate::decide;
+        com.hexhaki.piece.haki.LightningGate.Verdict play = com.hexhaki.piece.haki.LightningGate.Verdict.PLAY;
+        com.hexhaki.piece.haki.LightningGate.Verdict skip = com.hexhaki.piece.haki.LightningGate.Verdict.SKIP;
+        com.hexhaki.piece.haki.LightningGate.Verdict replace = com.hexhaki.piece.haki.LightningGate.Verdict.REPLACE;
+        int[] ranks = {zap, thunder, bed, conqueror};
+        for (int r : ranks) {
+            Check.that(d.apply(r, none) == play, "a Haki sound plays when none does (" + r + ")");
+            Check.that(d.apply(none, r) == play, "a sound that is not Haki always plays (" + r + ")");
+            for (int under : ranks) {
+                com.hexhaki.piece.haki.LightningGate.Verdict v = d.apply(r, under);
+                Check.that(v != play, "never two Haki sounds at once (" + r + " over " + under + ")");
+                Check.that(v == (r > under ? replace : skip), "a greater one takes its place, any other waits it out (" + r + " / " + under + ")");
+            }
+        }
+        // a storm: a thunder for every landing, a zap for every spark, while the owner's Conqueror's plays: not one more sound
+        int playing = none;
+        int heard = 0;
+        int stopped = 0;
+        int[] storm = {conqueror, thunder, thunder, zap, thunder, zap, zap, thunder, conqueror, thunder};
+        for (int r : storm) {
+            com.hexhaki.piece.haki.LightningGate.Verdict v = d.apply(r, playing);
+            if (v != skip) {
+                stopped += v == replace ? 1 : 0;
+                playing = r;
+                heard++;
+            }
+        }
+        Check.that(heard == 1 && stopped == 0 && playing == conqueror, "a whole storm under the Conqueror's: one sound (" + heard + ")");
+        Check.that(d.apply(conqueror, thunder) == replace && d.apply(conqueror, zap) == replace,
+            "the release's boom is never lost under a thunder or a zap: it takes its place");
+        Check.that(d.apply(bed, conqueror) == skip, "the clash's struggle waits for its opening to finish");
         Check.that(com.hexhaki.piece.server.ConquerorRelease.FULL_STRIKE > 1F,
             "the full release's one strike is asked at least as loud as a partial release's");
     }

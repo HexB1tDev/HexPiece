@@ -293,6 +293,18 @@ public final class FleetTests {
             quiet = level <= 0.0 ? tick : -1;
         }
         Check.that(quiet > 30 && quiet < 200, "anchored it dies away over seconds (" + quiet + " ticks)");
+        // 5.1.5 (the owner: "super low volumes"; "if a sound is playing, none other will play until this one finishes")
+        Check.that(com.hexhaki.piece.fleet.Sailing.LEAST >= 0.6 && com.hexhaki.piece.fleet.Sailing.VOLUME >= 1.0F,
+            "heard well from a crawl, all of it at full sail");
+        Check.near(com.hexhaki.piece.fleet.Sailing.heard(1.0, 0.0), 1.0, 1e-12, "beside her: all of it");
+        Check.near(com.hexhaki.piece.fleet.Sailing.heard(1.0, com.hexhaki.piece.fleet.Sailing.REACH), 0.0, 1e-12, "at her reach: none");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.0, 0.0}, -1, -1) == -1, "no ship under way: no sound");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.2, 0.9, 0.5}, -1, -1) == 1, "the loudest of three: ONE sound");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.2, 0.9, 0.5}, 0, -1) == 0, "the one she is aboard first");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.2, 0.9, 0.5}, -1, 2) == 2,
+            "the one already heard kept while she is heard (never hopping between ships)");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.2, 0.9, 0.0}, -1, 2) == 1, "a ship stopped: the next heard");
+        Check.that(com.hexhaki.piece.fleet.Sailing.pick(new double[] {0.0, 0.9}, 0, -1) == 1, "aboard a still ship: the one under way");
         double[] at = new double[3];
         com.hexhaki.piece.fleet.Sailing.source(t, 20.0, -500.0, at);
         Check.that(at[2] >= t.minZ - 1e-9 && at[2] <= t.maxZ + 1e-9 && at[0] == 0.0, "heard from her keel line, inside her length");

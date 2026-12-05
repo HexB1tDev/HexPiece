@@ -11,15 +11,18 @@ public final class Sailing {
     /** Her way under which she is still (blocks a tick), and her full sail's (ShipMotion.SAIL_SPEED's last). */
     public static final double STILL = 0.004;
     public static final double FULL = 0.36;
-    /** Its loudness once she moves at all, of all of it. */
-    public static final double LEAST = 0.35;
+    /**
+     * Its loudness once she moves at all, of all of it. 5.1.5 (the owner: "super low volumes, which is currently happening still"):
+     * 0.6 (was 0.35: a third of an already quiet loop at a crawl), the loop itself evened and raised (tools/owner_sounds.py SEA).
+     */
+    public static final double LEAST = 0.6;
     /** Up from nothing to all of it in so many ticks; down from all of it to nothing in so many. */
     public static final int RISE_TICKS = 80;
     public static final int FALL_TICKS = 50;
     public static final double RISE = 1.0 / RISE_TICKS;
     public static final double FALL = 1.0 / FALL_TICKS;
-    /** Its loudness at the most (sounds.json's levels it), and its pitch from a crawl to full sail. */
-    public static final float VOLUME = 0.9F;
+    /** Its loudness at the most (sounds.json's levels it; 5.1.5: all of it, was 0.9), and its pitch from a crawl to full sail. */
+    public static final float VOLUME = 1.0F;
     public static final float PITCH_LOW = 0.94F;
     public static final float PITCH_HIGH = 1.04F;
 
@@ -41,6 +44,37 @@ public final class Sailing {
             return Math.min(target, level + RISE);
         }
         return Math.max(target, level - FALL);
+    }
+
+    /** How far she is heard (blocks: sounds.json's attenuation distance for piece.fleet.sailing; it falls off evenly to there). */
+    public static final double REACH = 48.0;
+
+    /** How much of her way's sound ({@code target}, 0..1) reaches a listener {@code distance} blocks from where she is heard. */
+    public static double heard(double target, double distance) {
+        return target * Math.max(0.0, 1.0 - distance / REACH);
+    }
+
+    /**
+     * 5.1.5 (the owner: "if a sound is playing, none other will play until this one finishes"): ONE ship's sound at a time on a
+     * client, however many sail about it. Of the ships each heard {@code heard[i]} (0: still or out of hearing): the one this client is
+     * aboard ({@code aboard}, -1 none) while she is heard; else the one already heard ({@code current}, -1 none) while she still is (it
+     * never hops between two ships under way); else the loudest; -1 for none. client/fleet/SailingSound follows it, dying away from one
+     * ship before it swells in on the next.
+     */
+    public static int pick(double[] heard, int aboard, int current) {
+        if (aboard >= 0 && aboard < heard.length && heard[aboard] > 0.0) {
+            return aboard;
+        }
+        if (current >= 0 && current < heard.length && heard[current] > 0.0) {
+            return current;
+        }
+        int best = -1;
+        for (int i = 0; i < heard.length; i++) {
+            if (heard[i] > 0.0 && (best < 0 || heard[i] > heard[best])) {
+                best = i;
+            }
+        }
+        return best;
     }
 
     /** Its pitch for her way. */

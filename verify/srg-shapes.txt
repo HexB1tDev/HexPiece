@@ -191,6 +191,8 @@ m_118495_ (Lacq;Lfug;)V
 m_118506_ (Lacq;)Lfug;
 m_118513_ (Lacq;)V
 m_120367_ (Lfxy;)V
+m_120399_ (Lfxy;)V
+m_120403_ (Lfxy;)Z
 m_121878_ ()J
 m_122022_ (J)Lgu;
 m_122169_ (DDD)Lgu$a;

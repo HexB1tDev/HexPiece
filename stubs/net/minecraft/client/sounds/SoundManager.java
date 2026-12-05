@@ -3,4 +3,6 @@ package net.minecraft.client.sounds;
 
 public class SoundManager {
     /** play */ public void m_120367_(net.minecraft.client.resources.sounds.SoundInstance sound) { throw new UnsupportedOperationException(); }
+    /** isActive (yarn isPlaying) (5.1.5: one Haki sound at a time) */ public boolean m_120403_(net.minecraft.client.resources.sounds.SoundInstance sound) { throw new UnsupportedOperationException(); }
+    /** stop(sound) (5.1.5) */ public void m_120399_(net.minecraft.client.resources.sounds.SoundInstance sound) { throw new UnsupportedOperationException(); }
 }
