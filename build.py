@@ -16,16 +16,18 @@ whole, as compact meshes; the atlases as they are; one item model per katana), c
 """
 from pathlib import Path
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.5"
+VERSION = "5.0.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -457,6 +459,46 @@ def dragon_assets():
 
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
 EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
+
+# 5.0.6 (the owner's rework file, input/rework/REWORK.zip: "Update all the 2d logos including the existing fruits with my new ones ... I
+# also added new 2d icons for the Yoru, Gryphon and Mace (now renamed to Kanabo)"): each of their 64 x 64 logos in place of the icon it
+# names. The only original entries the build may replace (the original's own three fruits and the Nika fruit), and only with these.
+REWORK_ZIP = ROOT / "input/rework/REWORK.zip"
+EXPECTED_REWORK_SHA256 = "e7c3c8c19775e4e12deec9183e9a274da9a77af6861cf8964210332777aac82e"
+OWNER_LOGOS = {
+    "Hito_Hito_No_Mi.png": "assets/hexhaki/textures/item/nika_fruit.png",
+    "magu_magu_no_mi.png": "assets/hexhaki/textures/item/magu_magu_no_mi.png",
+    "pika_pika_no_mi.png": "assets/hexhaki/textures/item/pika_pika_no_mi.png",
+    "Itsumade.png": "assets/hexhaki/textures/item/itsu_itsu_no_mi.png",
+    "ito_ito_no_mi.png": "assets/hexhaki/textures/item/ito_ito_no_mi.png",
+    "mochi_mochi_no_mi.png": "assets/hexhaki/textures/item/mochi_mochi_no_mi.png",
+    "noro_noro_no_mi.png": "assets/hexhaki/textures/item/noro_noro_no_mi.png",
+    "supa_supa_no_mi.png": "assets/hexhaki/textures/item/supa_supa_no_mi.png",
+    "tori_tori_no_mi_model_phoenix.png": "assets/hexhaki/textures/item/tori_tori_no_mi.png",
+    "uo_uo_no_mi_model_seiryu.png": "assets/hexhaki/textures/item/uo_uo_no_mi.png",
+    "yoru.png": "assets/hexhaki/textures/item/katana/yoru_icon.png",
+    "gryphon.png": "assets/hexhaki/textures/item/katana/gryphon_icon.png",
+    "mace.png": "assets/hexhaki/textures/item/katana/iron_mace_icon.png",
+}
+
+
+def owner_logos():
+    """5.0.6: {jar entry: the owner's logo} (REWORK.zip's New_Item_Logos, SHA pinned; each a square PNG)."""
+    data = REWORK_ZIP.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != EXPECTED_REWORK_SHA256:
+        raise RuntimeError(f"input/rework/REWORK.zip changed (sha256 {digest}): look at it, then pin it in build.py")
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for logo, entry in OWNER_LOGOS.items():
+            png = z.read("New_Item_Logos/" + logo)
+            if png[:8] != b"\x89PNG\r\n\x1a\n":
+                raise RuntimeError(f"REWORK.zip's {logo} is not a PNG")
+            w, h = struct.unpack(">II", png[16:24])
+            if w != h or w < 16:
+                raise RuntimeError(f"REWORK.zip's {logo} is not a square icon ({w} x {h})")
+            out[entry] = png
+    return out
 # the owner's first two ships first (their deeds' order), then any other ship of the pack by id
 FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater")
 FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater", "cinderfin_sloop": "Cinderfin Sloop",
@@ -804,6 +846,10 @@ def assemble():
             raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
         lang[key] = value
     entries[LANG] = json.dumps(lang, indent=2, ensure_ascii=False).encode("utf-8")
+    for name, data in owner_logos().items():
+        if name not in entries:
+            raise RuntimeError(f"The owner's logo is for {name}, which the jar does not have")
+        entries[name] = data
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as out:
         for name, data in entries.items():
@@ -824,7 +870,7 @@ def check_archive_scope():
         if missing:
             raise RuntimeError(f"Original entries were removed: {sorted(missing)}")
         changed = {n for n in old if before.read(n) != after.read(n)}
-        allowed = PATCHED | {LANG, SOUNDS}
+        allowed = PATCHED | {LANG, SOUNDS} | set(OWNER_LOGOS.values())
         unexpected = sorted(n for n in changed if n not in allowed and not n.startswith(ANIMATIONS))
         if unexpected:
             raise RuntimeError(f"Unexpected changes to original entries: {unexpected}")

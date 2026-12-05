@@ -1,5 +1,6 @@
 package com.hexhaki.piece.client;
 
+import com.hexhaki.piece.FruitLore;
 import com.hexhaki.piece.FruitRanks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -18,13 +19,26 @@ public final class FruitTooltip {
     public static void rank(ItemTooltipEvent event) {
         Item item = event.getItemStack().m_41720_();
         FruitRanks.Rank rank = null;
+        String key = null;
         if (item instanceof com.hexhaki.fruit.FruitItem fruit) {
             rank = FruitRanks.of(fruit.fruit);
+            key = fruit.fruit == null ? null : fruit.fruit.name();
         } else if (item == com.hexhaki.registry.ModItems.NIKA_FRUIT.get()) {
             rank = FruitRanks.NIKA;
+            key = "NIKA";
         }
         if (rank != null && !event.getToolTip().isEmpty()) {
-            event.getToolTip().add(1, Component.m_237113_(rank.line()));
+            java.util.List<Component> tip = event.getToolTip();
+            tip.add(1, Component.m_237113_(rank.line()));
+            // 5.0.6: its kind and English name, then a few words on what it gives
+            FruitLore.Lore lore = FruitLore.of(key);
+            if (lore != null) {
+                int at = 2;
+                tip.add(at++, Component.m_237113_(FruitLore.kindLine(lore)));
+                for (String line : FruitLore.lines(lore)) {
+                    tip.add(at++, Component.m_237113_("§7§o" + line));
+                }
+            }
         }
     }
 }

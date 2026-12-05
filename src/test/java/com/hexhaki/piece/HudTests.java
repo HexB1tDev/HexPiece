@@ -843,7 +843,15 @@ public final class HudTests {
                 continue;
             }
             Check.that(rank != null, "ranks: " + fruit + " has a rank");
-            Check.that(lang.contains("\"item.hexhaki." + fruit.id + "_" + fruit.id + "_no_mi\": \"" + rank.code), "ranks: " + fruit + "'s name in its colour");
+            // 5.0.6 (the owner: "Improve their names (colors and style etc)"): its name in its own colour and bold (FruitLore), its rank
+            // in the star line under it; its kind and English name and a description that fits the tooltip
+            com.hexhaki.piece.FruitLore.Lore lore = com.hexhaki.piece.FruitLore.of(fruit.name());
+            Check.that(lore != null, "lore: " + fruit + " has its words");
+            Check.that(lang.contains("\"item.hexhaki." + fruit.id + "_" + fruit.id + "_no_mi\": \"" + lore.colour() + "§l"),
+                "names: " + fruit + "'s name in its own colour, bold");
+            for (String line : com.hexhaki.piece.FruitLore.lines(lore)) {
+                Check.that(line.length() <= com.hexhaki.piece.FruitLore.WRAP, "lore: " + fruit + "'s description wraps");
+            }
         }
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.NORO) == com.hexhaki.piece.FruitRanks.Rank.COMMON,
             "ranks: the Noro fruit Common (the owner: \"New common Fruits\")");
@@ -881,7 +889,8 @@ public final class HudTests {
         Check.that(lang.contains("\"effect.hexhaki.gloom\": \"Gloom\""), "Gloom: its name");
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.UO) == com.hexhaki.piece.FruitRanks.Rank.MYTHICAL
             && com.hexhaki.piece.FruitRanks.NIKA == com.hexhaki.piece.FruitRanks.Rank.MYTHICAL, "ranks: the Uo Uo and Nika fruits Mythical");
-        Check.that(lang.contains("\"item.hexhaki.nika_fruit\": \"" + com.hexhaki.piece.FruitRanks.NIKA.code), "ranks: the Nika fruit's name in its colour");
+        Check.that(lang.contains("\"item.hexhaki.nika_fruit\": \"" + com.hexhaki.piece.FruitLore.of("NIKA").colour() + "§l"),
+            "names: the Nika fruit's name in its own colour, bold");
         for (java.util.List<com.hexhaki.fruit.FruitMove> moves : java.util.List.of(com.hexhaki.piece.server.GuraKit.MOVES,
             com.hexhaki.piece.server.HieKit.MOVES, com.hexhaki.piece.server.MaguKit.MOVES, com.hexhaki.piece.server.NoroKit.MOVES,
             com.hexhaki.piece.server.PikaKit.MOVES, com.hexhaki.piece.server.SupaKit.MOVES, com.hexhaki.piece.server.HoroKit.MOVES,

@@ -1,0 +1,85 @@
+package com.hexhaki.piece;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 5.0.6 (the owner's rework file: "Improve their names (colors and style etc), their description as well to look super beautiful organized
+ * and appealing to read"): every fruit's name as written (its own colour, bold, "no Mi" in grey; the language file's names, kept in step
+ * by FleetTests' lore check), its kind and English name, and a few words on what it gives (client/FruitTooltip draws them under its
+ * rank). Keyed by the fruit's enum name ("GURA", ...; "NIKA" for the original's Nika fruit). Pure.
+ */
+public final class FruitLore {
+    /** A fruit's words: its colour code, its kind (Paramecia, Logia, Zoan ...), its English name, its description. */
+    public record Lore(String colour, String kind, String english, String description) {
+    }
+
+    /** The widest a description line runs (characters). */
+    public static final int WRAP = 38;
+
+    public static final Map<String, Lore> LORE = Map.ofEntries(
+        Map.entry("GURA", new Lore("§f", "Paramecia", "Tremor-Tremor Fruit",
+            "Cracks the very air like glass. Every blow is a quake, and the sea itself rises when its master wills it.")),
+        Map.entry("PIKA", new Lore("§e", "Logia", "Glint-Glint Fruit",
+            "A body of pure light: strike at the speed of light, draw a sword of it, and rain a sky of shining bullets.")),
+        Map.entry("MAGU", new Lore("§c", "Logia", "Magma-Magma Fruit",
+            "A body of molten rock, hotter than any flame. What it touches burns; what it strikes melts away.")),
+        Map.entry("HIE", new Lore("§b", "Logia", "Ice-Ice Fruit",
+            "Freeze the air, the ground and the sea. Its master walks on water that turns to ice beneath them.")),
+        Map.entry("UO", new Lore("§9", "Mythical Zoan", "Fish-Fish Fruit, Model: Seiryu",
+            "Become the Azure Dragon of legend: coil through the skies and pour blazing breath on the world below.")),
+        Map.entry("NORO", new Lore("§d", "Paramecia", "Slow-Slow Fruit",
+            "Fire beams of Noro Noro photons that slow anything they touch to a crawl.")),
+        Map.entry("SUPA", new Lore("§7", "Paramecia", "Dice-Dice Fruit",
+            "Turn any part of the body into steel blades. Every limb cuts, and the whole body becomes a weapon.")),
+        Map.entry("HORO", new Lore("§5", "Paramecia", "Hollow-Hollow Fruit",
+            "Call up ghosts that drain the will to fight from all they pass through, and leave the body as a wandering spirit.")),
+        Map.entry("ITO", new Lore("§d", "Paramecia", "String-String Fruit",
+            "Spin strings that cut through steel: bind foes like puppets, walk the clouds and close the Birdcage.")),
+        Map.entry("MOCHI", new Lore("§f", "Special Paramecia", "Mochi-Mochi Fruit",
+            "A body of sticky rice cake: stretch, bind and pound foes, and turn the ground itself to mochi.")),
+        Map.entry("TORI", new Lore("§b", "Mythical Zoan", "Bird-Bird Fruit, Model: Phoenix",
+            "Become the phoenix: wings of blue flame that mend every wound and never tire of the sky.")),
+        Map.entry("ITSU", new Lore("§3", "Mythical Zoan", "Itsumade",
+            "The bird of ill omen from the old tales: take its form, spread its spectral wings and fill the sky with its cry.")),
+        Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
+            "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
+
+    private FruitLore() {
+    }
+
+    /** {@code fruit}'s words (null: none known). */
+    public static Lore of(String fruit) {
+        return fruit == null ? null : LORE.get(fruit);
+    }
+
+    /** Its kind (grey) and English name (in its colour), as the tooltip has them under its rank: "Paramecia  ·  Tremor-Tremor Fruit". */
+    public static String kindLine(Lore lore) {
+        return "§8" + lore.kind() + "  ·  " + lore.colour() + lore.english();
+    }
+
+    /** Its description broken into lines of at most {@link #WRAP} characters, at spaces. */
+    public static List<String> lines(Lore lore) {
+        List<String> out = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : lore.description().split(" ")) {
+            if (line.length() > 0 && line.length() + 1 + word.length() > WRAP) {
+                out.add(line.toString());
+                line.setLength(0);
+            }
+            line.append(line.length() > 0 ? " " : "").append(word);
+        }
+        if (line.length() > 0) {
+            out.add(line.toString());
+        }
+        return out;
+    }
+
+    /**
+     * Its name as the language file writes it: its two words in its colour and bold, "no Mi" in grey, a model after it in its colour:
+     * "§f§lGura Gura §r§7no Mi", "§b§lTori Tori §r§7no Mi§8: §bModel Phoenix".
+     */
+    public static String styledName(String colour, String words, String model) {
+        return colour + "§l" + words + " §r§7no Mi" + (model == null ? "" : "§8: " + colour + "Model " + model);
+    }
+}

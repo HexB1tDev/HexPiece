@@ -69,8 +69,9 @@ public enum Katana {
     // 3.8.7: the owner's first mace (input/newmodels/NewModels.zip: First_mace.blend, baked into art/mace), its category Mace: "Right
     // handed, rests on the back like Yoru, the pull out is slow, when idle the player rests it on it's right shoulder, has range, hits
     // ragdoll but are slow when cocking them, fast on the swing"
-    IRON_MACE("iron_mace", "Iron Mace", "Mace", Grade.SAIJO_O_WAZAMONO,
-        "A great club of blued black iron, as long as a man is tall, its head ringed with six rows of spikes and a ring at its pommel. It "
+    // 5.0.6 (the owner's rework file: "Mace (now renamed to Kanabo)"): its name and category Kanabo (its id and clips stay "mace")
+    IRON_MACE("iron_mace", "Kanabo", "Kanabo", Grade.SAIJO_O_WAZAMONO,
+        "An oni's great club of blued black iron, as long as a man is tall, its head ringed with six rows of spikes and a ring at its pommel. It "
             + "comes off the back slowly and rests on the shoulder; drawn back, it falls like a landslide and throws whatever it meets.",
         Carry.BACK, 1.65F, 0.6);
 
@@ -117,7 +118,7 @@ public enum Katana {
      * own animations. Every weapon the owner gives from now on comes with one.
      */
     public enum Category {
-        KATANA("Katana"), SABER("Saber"), MACE("Mace"), YORU("Yoru"), GUN("Gun");
+        KATANA("Katana"), SABER("Saber"), MACE("Kanabo"), YORU("Yoru"), GUN("Gun");
 
         public final String label;
 
@@ -214,7 +215,7 @@ public enum Katana {
         return switch (this) {
             case GRYPHON -> "Saber  ·  the second strongest blade";
             case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
-            case IRON_MACE -> "Mace  ·  spiked black iron  ·  throws what it hits";
+            case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
             default -> "Katana  ·  Hamon: " + this.hamon;
         };
     }

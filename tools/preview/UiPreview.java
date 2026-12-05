@@ -655,9 +655,116 @@ public class UiPreview {
         return f;
     }
 
+    /** Minecraft's sixteen text colours by code. */
+    static final String CODES = "0123456789abcdef";
+    static final int[] COLOURS = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF,
+        0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+
+    /** One tooltip line with its formatting codes drawn as Minecraft does (colours; bold one pixel wider; shadow); its width back. */
+    static int formatted(com.hexhaki.piece.ui.UiCanvas c, String line, int x, int y, int base) {
+        int colour = base;
+        boolean bold = false;
+        int at = x;
+        for (int i = 0; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch == '\u00A7' && i + 1 < line.length()) {
+                char k = Character.toLowerCase(line.charAt(++i));
+                int idx = CODES.indexOf(k);
+                if (idx >= 0) {
+                    colour = 0xFF000000 | COLOURS[idx];
+                    bold = false;
+                } else if (k == 'l') {
+                    bold = true;
+                } else if (k == 'r') {
+                    colour = base;
+                    bold = false;
+                }
+                continue;
+            }
+            String one = String.valueOf(ch);
+            c.text(one, at, y, colour, true);
+            if (bold) {
+                c.text(one, at + 1, y, colour, false);
+            }
+            at += c.width(one) + (bold ? 1 : 0);
+        }
+        return at - x;
+    }
+
+    /** 5.0.6: every fruit's tooltip (FruitLore under its rank, its name as the language file writes it) beside the owner's logo. */
+    static void tooltips(String dir) throws Exception {
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        String[][] fruits = {{"GURA", "gura_gura_no_mi"}, {"PIKA", "pika_pika_no_mi"}, {"MAGU", "magu_magu_no_mi"}, {"HIE", "hie_hie_no_mi"},
+            {"UO", "uo_uo_no_mi"}, {"NIKA", "nika_fruit"}, {"TORI", "tori_tori_no_mi"}, {"ITSU", "itsu_itsu_no_mi"}, {"MOCHI", "mochi_mochi_no_mi"},
+            {"ITO", "ito_ito_no_mi"}, {"SUPA", "supa_supa_no_mi"}, {"NORO", "noro_noro_no_mi"}, {"HORO", "horo_horo_no_mi"}};
+        String[] ranks = {"LEGENDARY", "LEGENDARY", "LEGENDARY", "LEGENDARY", "MYTHICAL", "MYTHICAL", "MYTHICAL", "MYTHICAL", "LEGENDARY", "RARE",
+            "UNCOMMON", "COMMON", "COMMON"};
+        int w = 300;
+        int h = 150;
+        for (int f = 0; f < fruits.length; f++) {
+            @SuppressWarnings("unchecked")
+            String name = (String) ((java.util.Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(lang)).get("item.hexhaki." + fruits[f][1]);
+            com.hexhaki.piece.FruitLore.Lore lore = com.hexhaki.piece.FruitLore.of(fruits[f][0]);
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.add(name);
+            lines.add(com.hexhaki.piece.FruitRanks.Rank.valueOf(ranks[f]).line());
+            lines.add(com.hexhaki.piece.FruitLore.kindLine(lore));
+            for (String l : com.hexhaki.piece.FruitLore.lines(lore)) {
+                lines.add("\u00A77\u00A7o" + l);
+            }
+            String file = fruits[f][1].equals("nika_fruit") ? "Hito_Hito_No_Mi.png" : fruits[f][1].equals("itsu_itsu_no_mi") ? "Itsumade.png"
+                : fruits[f][1].equals("tori_tori_no_mi") ? "tori_tori_no_mi_model_phoenix.png" : fruits[f][1].equals("uo_uo_no_mi")
+                ? "uo_uo_no_mi_model_seiryu.png" : fruits[f][1] + ".png";
+            java.awt.image.BufferedImage logo = null;
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile("input/rework/REWORK.zip")) {
+                java.util.zip.ZipEntry e = zip.getEntry("New_Item_Logos/" + file);
+                if (e != null) {
+                    logo = javax.imageio.ImageIO.read(zip.getInputStream(e));
+                }
+            }
+            final java.awt.image.BufferedImage icon = logo;
+            save(dir, "tooltip-" + fruits[f][0].toLowerCase(), w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF8B8B8B);
+                // the slot and its icon (GUI scale 2: 32 pixels), as the inventory draws it
+                c.fill(8, 8, 44, 44, 0xFF373737);
+                c.fill(10, 10, 44, 44, 0xFFFFFFFF);
+                c.fill(10, 10, 42, 42, 0xFF8B8B8B);
+                if (icon != null) {
+                    for (int y = 0; y < 32; y++) {
+                        for (int x = 0; x < 32; x++) {
+                            int argb = icon.getRGB(x * icon.getWidth() / 32, y * icon.getHeight() / 32);
+                            if ((argb >>> 24) > 16) {
+                                c.fill(10 + x, 10 + y, 11 + x, 11 + y, argb | 0xFF000000);
+                            }
+                        }
+                    }
+                }
+                int tw = 0;
+                for (String l : lines) {
+                    tw = Math.max(tw, c.width(l.replaceAll("\u00A7.", "")) + 6);
+                }
+                int x0 = 52;
+                int y0 = 14;
+                int th = 10 * lines.size() + 4;
+                c.fill(x0 - 3, y0 - 4, x0 + tw + 3, y0 + th, 0xF0100010);
+                c.fill(x0 - 2, y0 - 3, x0 + tw + 2, y0 - 2, 0x505000FF);
+                c.fill(x0 - 2, y0 + th - 2, x0 + tw + 2, y0 + th - 1, 0x5028007F);
+                c.fill(x0 - 2, y0 - 3, x0 - 1, y0 + th - 1, 0x505000FF);
+                c.fill(x0 + tw + 1, y0 - 3, x0 + tw + 2, y0 + th - 1, 0x505000FF);
+                for (int i = 0; i < lines.size(); i++) {
+                    formatted(c, lines.get(i), x0, y0 + i * 10 + (i > 0 ? 2 : 0), 0xFFFFFFFF);
+                }
+            });
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("tooltips")) {
+            tooltips(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("shipyard")) {
             shipyard(dir);
             return;
