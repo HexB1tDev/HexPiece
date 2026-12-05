@@ -133,7 +133,9 @@ public final class FleetClient {
             st.carried = false;
             if (pending != null) {
                 placePending(p, level);
-            } else if (st.bedShip >= 0 && p.m_5803_()) {
+            } else if (st.bedShip >= 0 && (p.m_5803_() || !st.bedAsleep)) {
+                // asleep in her bed (or told so and Minecraft's word that she sleeps not here yet): held in it as she sails
+                st.bedAsleep |= p.m_5803_();
                 inBed(p, st, level);
             } else if (p.m_20202_() instanceof FleetShip ship) {
                 carryTurn(p, ship);
@@ -234,6 +236,9 @@ public final class FleetClient {
      * 5.0.1: this client's player asleep in a ship's bed: kept lying in it as the ship sails and turns (from where she lay a tick ago),
      * not where Minecraft's own lying down put her (a block's middle: no bed block under her).
      */
+    /** 5.1.4: the longest this client waits for Minecraft's word that its player sleeps, once told her bed (ticks). */
+    static final int BED_WAIT = 40;
+
     static void inBed(LocalPlayer p, DeckState st, ClientLevel level) {
         FleetShip ship = Decks.ship(level, st.bedShip);
         if (ship == null || !ship.solid() || st.bedIndex < 0 || st.bedIndex >= ship.type.beds().size()) {
@@ -326,6 +331,8 @@ public final class FleetClient {
             st.aboard = ship.m_19879_();
             if (pending.bed()) {
                 st.bedShip = ship.m_19879_();
+                st.bedAsleep = p.m_5803_();
+                st.bedWait = 0;
                 st.bedIndex = com.hexhaki.piece.fleet.Beds.nearest(ship.type, pending.x(), pending.y(), pending.z(), 0.6);
                 st.bedX = pending.x();
                 st.bedY = pending.y();
@@ -414,8 +421,8 @@ public final class FleetClient {
         if (pending != null) {
             return;
         }
-        if (st.bedShip >= 0 && !p.m_5803_()) {
-            st.bedShip = -1; // awake
+        if (st.bedShip >= 0 && !p.m_5803_() && (st.bedAsleep || ++st.bedWait > BED_WAIT)) {
+            st.bedShip = -1; // awake (or never fell asleep)
         }
         FleetShip ship = p.m_20159_() || p.m_5833_() ? null : Decks.aboard(p);
         st.aboard = ship == null ? -1 : ship.m_19879_();

@@ -22,6 +22,8 @@ import net.minecraft.sounds.SoundSource;
  */
 public final class SailingSound extends AbstractTickableSoundInstance {
     private static final Map<Integer, SailingSound> PLAYING = new HashMap<>();
+    /** Its volume as it starts: not nought (else never played), too quiet to hear. */
+    static final float START = 0.002F;
     private final FleetShip ship;
     private final double[] local = new double[3];
     private final double[] world = new double[3];
@@ -31,7 +33,10 @@ public final class SailingSound extends AbstractTickableSoundInstance {
     private SailingSound(SoundEvent event, FleetShip ship) {
         super(event, SoundSource.NEUTRAL, SoundInstance.m_235150_());
         this.ship = ship;
-        this.f_119573_ = 0.0F;
+        // 5.1.4 (the owner: "When moving, the ship also has to play the sounds that I sent you ... It's not playing"): Minecraft's sound
+        // engine skips a sound whose volume is nought when it starts (SoundEngine.play: "volume was zero"); this one starts at a whisper
+        // and swells in from there (m_7788_)
+        this.f_119573_ = START;
         this.f_119574_ = Sailing.pitch(ship.speedShown);
         this.f_119578_ = true;
         this.f_119579_ = 0;
@@ -88,7 +93,7 @@ public final class SailingSound extends AbstractTickableSoundInstance {
             this.m_119609_();
             return;
         }
-        this.f_119573_ = (float) (Sailing.VOLUME * this.level);
+        this.f_119573_ = (float) Math.max(START, Sailing.VOLUME * this.level);
         this.f_119574_ = Sailing.pitch(this.ship.speedShown);
         if (!gone) {
             this.place();

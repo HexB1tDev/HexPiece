@@ -86,6 +86,8 @@ public final class ShipType {
      * out): where fleet/ShipPose furls it.
      */
     public final Map<String, double[]> sheets = new LinkedHashMap<>();
+    /** 5.1.4: each fitting bone's own cubes (min x, y, z, max x, y, z each, her frame, blocks): her berths' bedding (fleet/Beds). */
+    public final Map<String, java.util.List<double[]>> fittingCubes = new LinkedHashMap<>();
 
     /** 5.1.4: her sails' heraldic tile (x0, y0, x1, y1 in her atlas: her drawn flag goes there in place of the emblem), or null. */
     public int[] emblemTile;

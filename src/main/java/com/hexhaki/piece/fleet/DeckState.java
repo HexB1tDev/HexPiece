@@ -70,6 +70,13 @@ public final class DeckState {
      * heading in her frame); both sides.
      */
     public int bedShip = -1;
+    /**
+     * 5.1.4 (the owner: "when you're sleeping on the bed and moving, your body stays behind"): whether this client has seen its player
+     * asleep since its bed was told (the server's word of the bed can come before Minecraft's own word that she sleeps), and the ticks
+     * waited for it.
+     */
+    public boolean bedAsleep;
+    public int bedWait;
     public int bedIndex;
     public double bedX;
     public double bedY;

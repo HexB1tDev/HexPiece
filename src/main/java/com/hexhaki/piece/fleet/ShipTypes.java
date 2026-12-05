@@ -172,7 +172,7 @@ public final class ShipTypes {
                 t.parents.put(name, parent);
             }
             // 5.1.2: her model's own extent (its cubes, her frame, blocks; a fitting's bones left out: they show when fitted)
-            if (!name.startsWith("outfit") && bone.get("cubes") instanceof List<?> cubes) {
+            if (bone.get("cubes") instanceof List<?> cubes) {
                 for (Object c : cubes) {
                     Map<String, Object> cube = obj(c, name + " cube");
                     if (cube.get("origin") == null || cube.get("size") == null) {
@@ -180,6 +180,11 @@ public final class ShipTypes {
                     }
                     double[] o = vec(cube.get("origin"), name);
                     double[] size = vec(cube.get("size"), name);
+                    // 5.1.4: a fitting's cubes (her berths' bedding: where a sleeper lies, fleet/Beds)
+                    if (name.startsWith("outfit") && cube.get("rotation") == null) {
+                        t.fittingCubes.computeIfAbsent(name, k -> new ArrayList<>()).add(new double[] {-(o[0] + size[0]) / 16.0, o[1] / 16.0,
+                            o[2] / 16.0, -o[0] / 16.0, (o[1] + size[1]) / 16.0, (o[2] + size[2]) / 16.0});
+                    }
                     // 5.1.4: a sail's sheet (its cubes broad two ways, not its ropes and spars): where she furls it (fleet/ShipPose)
                     if (name.startsWith("sail") && size[0] <= 2.0 && Math.min(size[1], size[2]) >= 2.0 && Math.max(size[1], size[2]) >= 16.0 && cube.get("rotation") == null) {
                         double[] sheet = t.sheets.computeIfAbsent(name, k -> new double[] {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
@@ -190,6 +195,9 @@ public final class ShipTypes {
                         sheet[3] = Math.max(sheet[3], -o[0] / 16.0);
                         sheet[4] = Math.max(sheet[4], (o[1] + size[1]) / 16.0);
                         sheet[5] = Math.max(sheet[5], (o[2] + size[2]) / 16.0);
+                    }
+                    if (name.startsWith("outfit")) {
+                        continue; // (a fitting shows only when fitted: not her extent)
                     }
                     double[] box = t.modelBox;
                     box[0] = Math.min(box[0], -(o[0] + size[0]) / 16.0);
@@ -453,7 +461,7 @@ public final class ShipTypes {
             ShipType.Slot slot = bare.slot(socket);
             solids.addAll(slot.solids());
             if (slot.kind().startsWith("berth")) {
-                ShipType.Point bed = Beds.ofSlot(slot);
+                ShipType.Point bed = Beds.ofSlot(slot, bare);
                 if (bed != null) {
                     points.put(bed.name(), bed);
                 }
@@ -481,6 +489,7 @@ public final class ShipTypes {
         t.liveries.clear();
         t.liveries.addAll(bare.liveries);
         t.sheets.putAll(bare.sheets);
+        t.fittingCubes.putAll(bare.fittingCubes);
         t.sailCloth = bare.sailCloth;
         t.emblemTile = bare.emblemTile;
         t.namePlate = bare.namePlate;

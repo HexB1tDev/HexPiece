@@ -3,6 +3,7 @@ package com.hexhaki.piece.fleet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -1087,6 +1088,51 @@ public class FleetShip extends Entity implements GeoAnimatable {
      * The client's tick (client/fleet/FleetClient, at the tick's start): her clock runs on and she is put where it says; her helm, guns
      * and sails eased toward what was told.
      */
+    /** 5.1.4: her wake's least way (blocks a tick) and the way at which her bow throws spray. */
+    static final double WAKE_FROM = 0.03;
+    static final double SPRAY_FROM = 0.16;
+
+    /**
+     * 5.1.4 (the owner: "water particles from the back of the ship, like it's actually sailing, like bubbles and splashes"): her wake on
+     * this client as she makes way: foam on the surface astern across her stern (Minecraft's fishing wake), bubbles just under it and
+     * droplets thrown up, more the faster she goes; under way fast, spray off both bows. Her frame's waterline (y 0) is the sea's surface.
+     */
+    void wake() {
+        double way = Math.abs(this.speedShown);
+        if (way < WAKE_FROM || this.sinkTicks > 0 || this.wreck || this.hull == null) {
+            return;
+        }
+        net.minecraft.util.RandomSource r = this.m_9236_().m_213780_();
+        ShipType t = this.type;
+        double[] w = new double[3];
+        // astern (going astern, her bow is where the wake is)
+        double z = this.speedShown >= 0.0 ? t.maxZ - 0.4 : t.minZ + 0.4;
+        double half = Math.max(0.4, t.halfWidth(z, 0.0));
+        int n = 1 + (int) Math.min(4.0, way * 12.0);
+        for (int i = 0; i < n; i++) {
+            double x = (r.m_188500_() * 2.0 - 1.0) * half * 0.9;
+            this.frame.toWorld(x, 0.05, z + r.m_188500_() * 0.6, w);
+            this.m_9236_().m_7106_(ParticleTypes.f_123816_, w[0], w[1], w[2], 0.0, 0.0, 0.0);
+            this.frame.toWorld(x, -0.35, z, w);
+            this.m_9236_().m_7106_(ParticleTypes.f_123795_, w[0], w[1], w[2], 0.0, 0.04, 0.0);
+            if (r.m_188501_() < 0.5) {
+                this.frame.toWorld(x, 0.1, z, w);
+                this.m_9236_().m_7106_(ParticleTypes.f_123769_, w[0], w[1], w[2], 0.0, 0.1, 0.0);
+            }
+        }
+        // spray off her bows
+        if (way >= SPRAY_FROM) {
+            double bz = this.speedShown >= 0.0 ? t.minZ + 1.2 : t.maxZ - 1.2;
+            double bh = Math.max(0.3, t.halfWidth(bz, 0.0));
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i < 2; i++) {
+                    this.frame.toWorld(side * (bh + 0.1), 0.1, bz + r.m_188500_(), w);
+                    this.m_9236_().m_7106_(ParticleTypes.f_123769_, w[0], w[1], w[2], 0.0, 0.15, 0.0);
+                }
+            }
+        }
+    }
+
     public void clientTick() {
         // 5.0.4: her outfit as the server last sent it (OUTFIT): her type refitted when it changes
         CompoundTag shown = this.f_19804_.m_135370_(OUTFIT);
@@ -1130,6 +1176,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         }
         this.health = st.hull() * this.maxHealth;
         this.sinkTicks = st.sinking() > 0 ? st.sinking() + (int) Math.max(0.0, Math.floor(t) - st.tick()) : 0;
+        this.wake();
         if (this.playback.hits(t - 1.0, t) > 0) {
             this.hurtAt = this.age;
         }

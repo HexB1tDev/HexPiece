@@ -158,7 +158,7 @@ public final class ShipPose {
     }
 
     /** A fore-and-aft sail's furl: its bone, the way it furls, the point it furls to (her frame, blocks), its pivot (blocks). */
-    record Furl(String bone, int way, double[] to, double[] pivot) {
+    public record Furl(String bone, int way, double[] to, double[] pivot) {
     }
 
     /** The ways a fore-and-aft sail furls: down onto its boom, into its tack at the bow, in against its mast. */
@@ -175,7 +175,7 @@ public final class ShipPose {
      * along its whole length, a high sail (the topsail) in against the mast. Her square sails keep the pack's clip (brailed up to their
      * yards, as the owner had them).
      */
-    static List<Furl> furls(ShipType type) {
+    public static List<Furl> furls(ShipType type) {
         List<Furl> out = new ArrayList<>();
         for (Map.Entry<String, double[]> e : type.sheets.entrySet()) {
             double[] b = e.getValue();

@@ -89,6 +89,19 @@ public abstract class EntityMixin implements DeckBody {
         }
     }
 
+    /**
+     * 5.1.4 (the owner: "When you're at the lowest floor of the ships, there's water particles all around you non-stop"): no splash of
+     * bubbles and droplets (Entity.doWaterSplashEffect, m_5841_) for a body aboard a ship or in her hold: the sea under her deck is not
+     * entered.
+     */
+    @Inject(method = "m_5841_()V", at = @At("HEAD"), cancellable = true, remap = false)
+    private void hexpiece$noSplashAboard(CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (Decks.state(self).aboard >= 0 || Decks.dry(self)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "m_20323_()V", at = @At("HEAD"), cancellable = true, remap = false)
     private void hexpiece$dryEyes(CallbackInfo ci) {
         if (Decks.dryEyes((Entity) (Object) this)) {

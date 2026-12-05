@@ -287,7 +287,12 @@ public final class Decks {
             return false;
         }
         AABB box = e.m_20191_();
-        return inHold(e.m_9236_(), (box.f_82288_ + box.f_82291_) * 0.5, box.f_82289_ + 0.1, (box.f_82290_ + box.f_82293_) * 0.5);
+        double x = (box.f_82288_ + box.f_82291_) * 0.5;
+        double z = (box.f_82290_ + box.f_82293_) * 0.5;
+        // 5.1.4: dry if her feet, her middle or her eyes are in a hold (one point at her feet flickered out of the hull's narrow
+        // bottom on a moving ship, and every flicker was a splash: the owner's "water particles all around you non-stop")
+        return inHold(e.m_9236_(), x, box.f_82289_ + 0.1, z) || inHold(e.m_9236_(), x, (box.f_82289_ + box.f_82292_) * 0.5, z)
+            || inHold(e.m_9236_(), x, e.m_20188_() - 0.11111111, z);
     }
 
     /** Whether an entity's eyes are in a ship's dry hold. */

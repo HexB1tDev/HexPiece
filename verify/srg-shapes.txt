@@ -36,9 +36,11 @@ f_123755_
 f_123759_
 f_123762_
 f_123769_
+f_123795_
 f_123796_
 f_123797_
 f_123804_
+f_123816_
 f_12490_
 f_13131_
 f_135028_
@@ -351,6 +353,7 @@ m_21254_ ()Z
 m_21259_ ()Lha;
 m_21324_ (F)F
 m_213780_ ()Lapf;
+m_213811_ (Lcmm;Lgu;Ldxe;Lapf;)V
 m_213877_ ()Z
 m_214023_ ()Laou;
 m_214293_ (Ljava/lang/String;Ljava/lang/String;)Lacq;
@@ -566,6 +569,7 @@ m_5802_ (Lgu;)V
 m_5803_ ()Z
 m_5829_ ()Z
 m_5833_ ()Z
+m_5841_ ()V
 m_5893_ (Lbea;)Ljava/util/OptionalInt;
 m_5954_ (FFFFFFFFFIIFFF)V
 m_6021_ (DDD)V

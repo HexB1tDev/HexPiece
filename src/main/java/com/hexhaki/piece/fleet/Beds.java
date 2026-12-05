@@ -27,6 +27,35 @@ public final class Beds {
      * end along its long side (the pack sets the anchor at the head). Named as the slot. Null if the berth has no shapes.
      */
     public static ShipType.Point ofSlot(ShipType.Slot slot) {
+        return ofSlot(slot, null);
+    }
+
+    /**
+     * 5.1.4 (the owner: "The beds make you kind of sleep on the floor instead of above them"): the same, the bed point raised to the top
+     * of the berth's drawn bedding at its middle ({@code bare}'s fitting cubes: the sloop's mattress and blanket rise a third of a block
+     * over the frame its shape is), so a sleeper lies on the blanket, not in it.
+     */
+    public static ShipType.Point ofSlot(ShipType.Slot slot, ShipType bare) {
+        ShipType.Point point = ofShapes(slot);
+        if (point == null || bare == null) {
+            return point;
+        }
+        double top = point.y();
+        for (String bone : slot.bones()) {
+            for (double[] c : bare.fittingCubes.getOrDefault(bone, java.util.List.of())) {
+                boolean under = point.x() >= c[0] && point.x() <= c[3] && point.z() >= c[2] && point.z() <= c[5];
+                if (under && c[4] - c[1] <= BEDDING && c[1] >= point.y() - BEDDING && c[4] > top) {
+                    top = c[4];
+                }
+            }
+        }
+        return new ShipType.Point(point.name(), point.kind(), point.parent(), point.x(), top, point.z(), point.facing());
+    }
+
+    /** The thickest a cube of bedding is (blocks): a mattress, a blanket; a headboard or a post is taller. */
+    static final double BEDDING = 0.5;
+
+    static ShipType.Point ofShapes(ShipType.Slot slot) {
         Prism best = null;
         Prism highest = null;
         for (Prism p : slot.solids()) {

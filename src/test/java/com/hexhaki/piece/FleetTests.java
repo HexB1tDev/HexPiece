@@ -53,6 +53,7 @@ public final class FleetTests {
         shipyard();
         counter();
         liveries();
+        ownerTest514();
         Check.done("FleetTests");
     }
 
@@ -126,6 +127,65 @@ public final class FleetTests {
                 Check.that(com.hexhaki.piece.npc.SeaTalk.choices(c).get(0) == com.hexhaki.piece.npc.SeaTalk.Choice.SHIPYARD, "and first");
                 Check.that(com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.SHIPYARD).effect()
                     == com.hexhaki.piece.npc.SeaTalk.Effect.SHIPYARD, "the shipwright's answer opens the counter");
+            }
+        }
+    }
+
+    /**
+     * 5.1.4 (the owner's test of the sloop): her berth's sleeper lies on its drawn bedding (the sloop's blanket at 0.25, above the frame's
+     * -0.08); her furled mainsail lies along its boom (its foot stays where it is) and her jib is stowed away; her triangle sails' faces
+     * put the same triangle on both sides (the jib's and topsail's swapped east and west UVs) and every flag of every hull reads the
+     * right way from both sides (no mirrored face).
+     */
+    @SuppressWarnings("unchecked")
+    static void ownerTest514() throws Exception {
+        ShipType sloop = load("cinderfin_sloop");
+        ShipType fitted = ShipTypes.fitted(sloop, java.util.List.of("bed__port", "bed__starboard"));
+        Check.that(fitted.beds().size() == 2 && Math.abs(fitted.beds().get(0).y() - 0.25) < 0.02, "the sloop's sleeper on her blanket: "
+            + fitted.beds().get(0).y());
+        java.util.List<com.hexhaki.piece.fleet.ShipPose.Furl> furls = com.hexhaki.piece.fleet.ShipPose.furls(sloop);
+        Check.that(furls.size() == 2, "the sloop's two fore-and-aft sails furl her own way: " + furls);
+        com.hexhaki.piece.fleet.ShipPose pose = new com.hexhaki.piece.fleet.ShipPose(sloop, clips("cinderfin_sloop"));
+        java.util.Map<String, double[]> bones = pose.compute(1.0, 0.0, 0.0, 1.0, 0.0, new float[0], new float[0], new double[0], -1.0, -1.0);
+        double[] main = bones.get("sail_1");
+        double[] sheet = sloop.sheets.get("sail_1");
+        double[] pivot = sloop.pivots.get("sail_1");
+        double foot = pivot[1] + main[7] * (sheet[1] - pivot[1]) + main[4] / 16.0;
+        Check.that(main[7] < 0.1 && Math.abs(foot - sheet[1]) < 1e-6 && main[8] == 1.0, "furled, the mainsail lies along its boom (foot "
+            + foot + ", scale " + main[7] + ")");
+        double[] jib = bones.get("sail_jib");
+        Check.that(jib[7] <= 0.003 && jib[8] <= 0.003, "furled, the jib is stowed away");
+        bones = pose.compute(1.0, 0.0, 1.0, 1.0, 0.0, new float[0], new float[0], new double[0], -1.0, -1.0);
+        Check.that(bones.get("sail_1")[7] == 1.0 && bones.get("sail_jib")[8] == 1.0 && bones.get("sail_1")[4] == 0.0, "set, the sails as drawn");
+        java.net.URL at = ShipTypes.class.getResource("/assets/hexpiece/geo/cinderfin_sloop.geo.json");
+        if (at == null) {
+            return;
+        }
+        for (String id : ShipTypes.IDS) {
+            String text = new String(ShipTypes.class.getResourceAsStream("/assets/hexpiece/geo/" + id + ".geo.json").readAllBytes(), StandardCharsets.UTF_8);
+            Map<String, Object> geo = (Map<String, Object>) ((java.util.List<Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(text))
+                .get("minecraft:geometry")).get(0);
+            for (Object b : (java.util.List<Object>) geo.get("bones")) {
+                Map<String, Object> bone = (Map<String, Object>) b;
+                String name = (String) bone.get("name");
+                if (!(name.startsWith("flag") || name.equals("sail_jib") || name.equals("sail_2")) || bone.get("cubes") == null) {
+                    continue;
+                }
+                for (Object c : (java.util.List<Object>) bone.get("cubes")) {
+                    Map<String, Object> cube = (Map<String, Object>) c;
+                    java.util.List<Object> size = (java.util.List<Object>) cube.get("size");
+                    Map<String, Object> uv = (Map<String, Object>) cube.get("uv");
+                    if ((Double) size.get(0) > 2.0 || Math.min((Double) size.get(1), (Double) size.get(2)) < 8.0 || uv == null) {
+                        continue;
+                    }
+                    double east = (Double) ((java.util.List<Object>) ((Map<String, Object>) uv.get("east")).get("uv_size")).get(0);
+                    double west = (Double) ((java.util.List<Object>) ((Map<String, Object>) uv.get("west")).get("uv_size")).get(0);
+                    if (name.startsWith("flag")) {
+                        Check.that(east > 0 && west > 0, id + " " + name + ": reads the right way from both sides");
+                    } else if (id.equals("cinderfin_sloop") || id.equals("tern_patrol_cutter")) {
+                        Check.that(east < 0 && west > 0, id + " " + name + ": its triangle on the mast from both sides (east " + east + ", west " + west + ")");
+                    }
+                }
             }
         }
     }
