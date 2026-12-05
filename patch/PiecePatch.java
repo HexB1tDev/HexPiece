@@ -172,6 +172,23 @@ public final class PiecePatch implements Opcodes {
     static final String[] ITSU = {"itsu", "Itsumade", "Itsumade", "8A2BE2",
         "A Mythical Zoan that makes its eater the Itsumade: a monstrous bird of the old tales with a long serpent's tail, its fire alive"
             + " and a ribbon of black flame about it. Saint Marcus Mars' fruit."};
+    /**
+     * 5.0.7 (the owner's rework file: "Add the following common and uncommon Devil Fruits to introduce more variety ... considerably
+     * weaker than legendary fruits"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi, Paramecia all (their kits server/KiroKit,
+     * SubeKit, BaneKit, BomuKit; their passives server/Lesser).
+     */
+    static final String[] KIRO = {"kiro", "Kiro Kiro no Mi", "Weight", "F0A030",
+        "A Paramecia that lets its eater change their own weight at will: light as a feather to leap and drift, or ten thousand kilos to"
+            + " shrug off blows and crush whatever is beneath them. Miss Valentine's fruit."};
+    static final String[] SUBE = {"sube", "Sube Sube no Mi", "Smooth", "F28AA0",
+        "A Paramecia that makes its eater's skin perfectly smooth: blows and blades glance off it, and its eater slides across the ground"
+            + " like ice. Alvida's fruit."};
+    static final String[] BANE = {"bane", "Bane Bane no Mi", "Spring", "9A6AD0",
+        "A Paramecia that turns its eater's limbs into metal springs: punches that shoot out, leaps over rooftops and a body that hurls"
+            + " itself like a cannonball. Bellamy the Hyena's fruit."};
+    static final String[] BOMU = {"bomu", "Bomu Bomu no Mi", "Bomb", "B03028",
+        "A Paramecia that makes its eater a Bomb Human: any part of the body explodes at will, the eater untouched by their own blasts."
+            + " Mr. 5's fruit."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -953,9 +970,10 @@ public final class PiecePatch implements Opcodes {
         // no Mi (ordinal 9); 3.5.5: the Mochi Mochi no Mi (ordinal 10)
         // 3.6.9: the Tori Tori no Mi, Model: Phoenix (ordinal 11); 3.9.4: the Itsumade (ordinal 12, free since the Leopard is gone: a
         // saved Leopard was read by its id, "neko", which no fruit has now)
-        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU};
-        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU"};
-        boolean[] logia = {false, true, false, false, false, false, false, false, false};
+        // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
+        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU};
+        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU"};
+        boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

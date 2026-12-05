@@ -125,6 +125,11 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 5.0.7: the lesser fruits' (each one of Minecraft's own: LesserSounds)
+        for (String[] event : LesserSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 5.0.2: the owner's own recordings' new events (OwnerSounds, tools/owner_sounds.py)
         for (String name : OwnerSounds.ALL) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

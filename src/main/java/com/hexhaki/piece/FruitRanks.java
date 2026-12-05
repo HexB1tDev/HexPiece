@@ -69,6 +69,13 @@ public final class FruitRanks {
         if (fruit == Fruit.SUPA) {
             return Rank.UNCOMMON; // 3.3.5 (the owner: "Supa Supa No Mi (UnCommon)")
         }
+        // 5.0.7 (the owner's rework file: "Distribute them in rarities, none of them reach rare tier. (Uncommon max)")
+        if (fruit == Fruit.KIRO || fruit == Fruit.SUBE) {
+            return Rank.COMMON;
+        }
+        if (fruit == Fruit.BANE || fruit == Fruit.BOMU) {
+            return Rank.UNCOMMON;
+        }
         return Rank.LEGENDARY; // Gura, Pika, Magu, Hie
     }
 }

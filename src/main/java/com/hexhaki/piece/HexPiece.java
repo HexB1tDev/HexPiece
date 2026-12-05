@@ -41,6 +41,11 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.MOCHI, com.hexhaki.piece.server.MochiKit::new); // 3.5.5
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.TORI, com.hexhaki.piece.server.PhoenixKit::new); // 3.6.9
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.ITSU, com.hexhaki.piece.server.ItsuKit::new); // 3.9.4
+        // 5.0.7: the lesser fruits of the owner's rework file (PiecePatch.uoFruit adds them to the enum)
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.KIRO, com.hexhaki.piece.server.KiroKit::new);
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.SUBE, com.hexhaki.piece.server.SubeKit::new);
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.BANE, com.hexhaki.piece.server.BaneKit::new);
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.BOMU, com.hexhaki.piece.server.BomuKit::new);
         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
     }
 }

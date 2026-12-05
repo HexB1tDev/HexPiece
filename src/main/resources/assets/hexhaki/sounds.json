@@ -2801,5 +2801,161 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.kiro.light": {
+    "subtitle": "subtitles.hexhaki.piece.kiro.light",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kiro.heavy": {
+    "subtitle": "subtitles.hexhaki.piece.kiro.heavy",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.place",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kiro.leap": {
+    "subtitle": "subtitles.hexhaki.piece.kiro.leap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.long_jump",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.kiro.press": {
+    "subtitle": "subtitles.hexhaki.piece.kiro.press",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.sube.slide": {
+    "subtitle": "subtitles.hexhaki.piece.sube.slide",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.sube.defense": {
+    "subtitle": "subtitles.hexhaki.piece.sube.defense",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.sube.glance": {
+    "subtitle": "subtitles.hexhaki.piece.sube.glance",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.sube.kick": {
+    "subtitle": "subtitles.hexhaki.piece.sube.kick",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.bane.spring": {
+    "subtitle": "subtitles.hexhaki.piece.bane.spring",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.4,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.bane.boing": {
+    "subtitle": "subtitles.hexhaki.piece.bane.boing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.jump",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.bane.hit": {
+    "subtitle": "subtitles.hexhaki.piece.bane.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.bomu.fuse": {
+    "subtitle": "subtitles.hexhaki.piece.bomu.fuse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.creeper.primed",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.bomu.throw": {
+    "subtitle": "subtitles.hexhaki.piece.bomu.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.snowball.throw",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

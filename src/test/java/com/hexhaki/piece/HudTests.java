@@ -834,6 +834,59 @@ public final class HudTests {
         return String.valueOf(Math.round(v * 1000.0) / 1000.0);
     }
 
+    /**
+     * 5.0.7 (the owner's rework file: "common and uncommon Devil Fruits ... none of them reach rare tier ... Use Z, X, C, V ... Use
+     * Minecraft appropriate sounds, none custom"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: their ranks, keys, passives
+     * and sounds.
+     */
+    static void lesser(String lang) throws Exception {
+        com.hexhaki.fruit.Fruit kiro = com.hexhaki.fruit.Fruit.KIRO;
+        com.hexhaki.fruit.Fruit sube = com.hexhaki.fruit.Fruit.SUBE;
+        com.hexhaki.fruit.Fruit bane = com.hexhaki.fruit.Fruit.BANE;
+        com.hexhaki.fruit.Fruit bomu = com.hexhaki.fruit.Fruit.BOMU;
+        Check.that(com.hexhaki.piece.FruitRanks.of(kiro) == com.hexhaki.piece.FruitRanks.Rank.COMMON
+            && com.hexhaki.piece.FruitRanks.of(sube) == com.hexhaki.piece.FruitRanks.Rank.COMMON
+            && com.hexhaki.piece.FruitRanks.of(bane) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON
+            && com.hexhaki.piece.FruitRanks.of(bomu) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON, "lesser: Kiro and Sube Common, Bane and Bomu Uncommon");
+        String[][] keys = {
+            keys(com.hexhaki.piece.server.KiroKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
+            keys(com.hexhaki.piece.server.SubeKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
+            keys(com.hexhaki.piece.server.BaneKit.MOVES), {"passive", "[Z]", "[X]", "[C]", "[V]"},
+            keys(com.hexhaki.piece.server.BomuKit.MOVES), {"passive", "[Z]", "[X]", "[C]", "[V]"},
+        };
+        for (int i = 0; i < keys.length; i += 2) {
+            Check.that(java.util.Arrays.equals(keys[i], keys[i + 1]), "lesser: keys as the rework file has them " + java.util.Arrays.toString(keys[i]));
+        }
+        java.util.function.Function<Object[], Double> kept = a -> com.hexhaki.piece.server.Lesser.kept((com.hexhaki.fruit.Fruit) a[0],
+            (String) a[1], (Boolean) a[2], (Boolean) a[3], (Boolean) a[4], (Boolean) a[5], (Boolean) a[6]);
+        Check.near(kept.apply(new Object[] {kiro, "fall", false, false, false, false, false}), 0.4, 1e-9, "Kiro: falls hurt less");
+        Check.near(kept.apply(new Object[] {bane, "fall", false, false, false, false, false}), 0.4, 1e-9, "Bane: falls hurt less");
+        Check.near(kept.apply(new Object[] {bane, "fall", false, false, false, true, false}), 0.0, 1e-9, "a move's own landing: no fall damage");
+        Check.near(kept.apply(new Object[] {sube, "player", true, false, false, false, false}), 0.75, 1e-9, "Sube: a blow glances off");
+        Check.near(kept.apply(new Object[] {sube, "mob", true, false, false, false, true}), 0.3, 1e-9, "Sube: Slippery Defense");
+        Check.near(kept.apply(new Object[] {sube, "player", true, true, false, false, true}), 1.0, 1e-9, "Sube: Haki is not fooled");
+        Check.near(kept.apply(new Object[] {sube, "fall", false, false, false, false, false}), 1.0, 1e-9, "Sube: a fall is no blow");
+        Check.near(kept.apply(new Object[] {bomu, "explosion.player", false, false, true, false, false}), 0.0, 1e-9, "Bomu: own blasts never hurt");
+        Check.near(kept.apply(new Object[] {bomu, "explosion", false, false, false, false, false}), 0.5, 1e-9, "Bomu: others' blasts half");
+        Check.near(kept.apply(new Object[] {kiro, "explosion", false, false, false, false, false}), 1.0, 1e-9, "Kiro: blasts as anyone");
+        // weaker than the legendary fruits: no blow of theirs past 10 hearts' half
+        Check.that(com.hexhaki.piece.server.KiroKit.PRESS_DAMAGE <= 10 && com.hexhaki.piece.server.BaneKit.CANNON_DAMAGE <= 10
+            && com.hexhaki.piece.server.SubeKit.KICK_DAMAGE <= 10 && com.hexhaki.piece.server.BomuKit.DETONATION_POWER < 3.0F,
+            "lesser: their blows below the legendary fruits' (the detonation under a creeper's blast)");
+        String sounds = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> json = (java.util.Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(sounds);
+        for (String[] event : com.hexhaki.piece.LesserSounds.EVENTS) {
+            Object entry = json.get(event[0]);
+            Check.that(entry != null && entry.toString().contains("minecraft:" + event[1]), "lesser: " + event[0] + " is Minecraft's own " + event[1]);
+            Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), "lesser: " + event[0] + " has a subtitle");
+        }
+    }
+
+    static String[] keys(java.util.List<com.hexhaki.fruit.FruitMove> moves) {
+        return moves.stream().map(com.hexhaki.fruit.FruitMove::key).toArray(String[]::new);
+    }
+
     static void ranks() throws Exception {
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         for (com.hexhaki.fruit.Fruit fruit : com.hexhaki.fruit.Fruit.values()) {
@@ -875,6 +928,7 @@ public final class HudTests {
         // the slot and never opened)
         Check.that(com.hexhaki.piece.server.ItsuSaint.N_SLOT == com.hexhaki.piece.client.FruitKeyN.ABILITY
             && com.hexhaki.piece.server.ItsuKit.TELEPORT.key().equals("[N]"), "the Itsumade: N (Hellish Teleport) reaches its kit");
+        lesser(lang);
         skyRoad();
         birdcage();
         mochi();

@@ -1,0 +1,57 @@
+package com.hexhaki.piece.client.lesser;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.FruitMove;
+import com.hexhaki.fruit.client.ClientKit;
+import com.hexhaki.fruit.client.ClientKits;
+import java.util.List;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 5.0.7: the lesser fruits on the client (the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: server/KiroKit and the rest): their
+ * moves for the panel and the log, put in the original's ClientKits once (it has no client kit for them). No stance and no effects of
+ * their own to draw: every particle and sound is Minecraft's own, sent by the server; their clips are the existing ones.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class LesserClient implements ClientKit {
+    private final Fruit fruit;
+    private final List<FruitMove> moves;
+    private static boolean added;
+
+    private LesserClient(Fruit fruit, List<FruitMove> moves) {
+        this.fruit = fruit;
+        this.moves = moves;
+    }
+
+    @Override
+    public Fruit fruit() {
+        return this.fruit;
+    }
+
+    @Override
+    public List<FruitMove> moves() {
+        return this.moves;
+    }
+
+    @Override
+    public String stance(AbstractClientPlayer player, CompoundTag state, long now) {
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (added || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        added = true;
+        ClientKits.KITS.put(Fruit.KIRO, new LesserClient(Fruit.KIRO, com.hexhaki.piece.server.KiroKit.MOVES));
+        ClientKits.KITS.put(Fruit.SUBE, new LesserClient(Fruit.SUBE, com.hexhaki.piece.server.SubeKit.MOVES));
+        ClientKits.KITS.put(Fruit.BANE, new LesserClient(Fruit.BANE, com.hexhaki.piece.server.BaneKit.MOVES));
+        ClientKits.KITS.put(Fruit.BOMU, new LesserClient(Fruit.BOMU, com.hexhaki.piece.server.BomuKit.MOVES));
+    }
+}

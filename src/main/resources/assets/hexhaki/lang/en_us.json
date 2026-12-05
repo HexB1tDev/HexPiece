@@ -279,5 +279,22 @@
   "subtitles.hexhaki.piece.tori.detransform": "Phoenix flames die down",
   "subtitles.hexhaki.piece.haki.armament_on": "Armament Haki coats the body",
   "subtitles.hexhaki.piece.haki.armament_off": "Armament Haki fades",
-  "item.hexhaki.shipwright_hammer": "Shipwright's Hammer"
+  "item.hexhaki.shipwright_hammer": "Shipwright's Hammer",
+  "subtitles.hexhaki.piece.kiro.light": "Body goes light",
+  "subtitles.hexhaki.piece.kiro.heavy": "Body grows heavy",
+  "subtitles.hexhaki.piece.kiro.leap": "Leaps up",
+  "subtitles.hexhaki.piece.kiro.press": "Ten thousand kilos land",
+  "subtitles.hexhaki.piece.sube.slide": "Slides",
+  "subtitles.hexhaki.piece.sube.defense": "Skin turns slick",
+  "subtitles.hexhaki.piece.sube.glance": "A blow slides off",
+  "subtitles.hexhaki.piece.sube.kick": "Sliding kick",
+  "subtitles.hexhaki.piece.bane.spring": "A spring shoots out",
+  "subtitles.hexhaki.piece.bane.boing": "Springs",
+  "subtitles.hexhaki.piece.bane.hit": "Spring blow",
+  "subtitles.hexhaki.piece.bomu.fuse": "Fuse hisses",
+  "subtitles.hexhaki.piece.bomu.throw": "Bomb thrown",
+  "item.hexhaki.kiro_kiro_no_mi": "§6§lKiro Kiro §r§7no Mi",
+  "item.hexhaki.sube_sube_no_mi": "§d§lSube Sube §r§7no Mi",
+  "item.hexhaki.bane_bane_no_mi": "§5§lBane Bane §r§7no Mi",
+  "item.hexhaki.bomu_bomu_no_mi": "§c§lBomu Bomu §r§7no Mi"
 }

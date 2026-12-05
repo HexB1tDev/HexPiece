@@ -1,0 +1,42 @@
+package com.hexhaki.piece;
+
+/**
+ * 5.0.7 (the owner's rework file: "Use Minecraft appropriate sounds, none custom, simple sounds, no roars"): the lesser fruits' sound
+ * events, each one of Minecraft's own (sounds.json: {"name": "minecraft:...", "type": "event"}; HudTests checks each is there and
+ * points at Minecraft's). Their blasts are Minecraft's own explosion, which plays its own sound. Pure.
+ */
+public final class LesserSounds {
+    public static final String KIRO_LIGHT = "piece.kiro.light";
+    public static final String KIRO_HEAVY = "piece.kiro.heavy";
+    public static final String KIRO_LEAP = "piece.kiro.leap";
+    public static final String KIRO_PRESS = "piece.kiro.press";
+    public static final String SUBE_SLIDE = "piece.sube.slide";
+    public static final String SUBE_DEFENSE = "piece.sube.defense";
+    public static final String SUBE_GLANCE = "piece.sube.glance";
+    public static final String SUBE_KICK = "piece.sube.kick";
+    public static final String BANE_SPRING = "piece.bane.spring";
+    public static final String BANE_BOING = "piece.bane.boing";
+    public static final String BANE_HIT = "piece.bane.hit";
+    public static final String BOMU_FUSE = "piece.bomu.fuse";
+    public static final String BOMU_THROW = "piece.bomu.throw";
+
+    /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
+    public static final String[][] EVENTS = {
+        {KIRO_LIGHT, "entity.parrot.fly", "1.0", "1.3", "Body goes light"},
+        {KIRO_HEAVY, "block.anvil.place", "0.7", "0.6", "Body grows heavy"},
+        {KIRO_LEAP, "entity.goat.long_jump", "1.0", "1.0", "Leaps up"},
+        {KIRO_PRESS, "block.anvil.land", "1.0", "0.6", "Ten thousand kilos land"},
+        {SUBE_SLIDE, "block.honey_block.slide", "1.0", "1.5", "Slides"},
+        {SUBE_DEFENSE, "entity.slime.squish_small", "1.0", "1.3", "Skin turns slick"},
+        {SUBE_GLANCE, "block.honey_block.slide", "0.8", "1.9", "A blow slides off"},
+        {SUBE_KICK, "entity.player.attack.knockback", "1.0", "1.0", "Sliding kick"},
+        {BANE_SPRING, "block.piston.extend", "1.0", "1.4", "A spring shoots out"},
+        {BANE_BOING, "entity.slime.jump", "1.0", "0.9", "Springs"},
+        {BANE_HIT, "entity.player.attack.strong", "1.0", "0.9", "Spring blow"},
+        {BOMU_FUSE, "entity.creeper.primed", "0.8", "1.2", "Fuse hisses"},
+        {BOMU_THROW, "entity.snowball.throw", "1.0", "0.7", "Bomb thrown"},
+    };
+
+    private LesserSounds() {
+    }
+}

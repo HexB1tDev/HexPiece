@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.6"
+VERSION = "5.0.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -173,6 +173,11 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/fleet_",
     # 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem; its icon is under textures/piece/fleet)
     "assets/hexhaki/models/item/shipwright_hammer.json",
+    # 5.0.7: the lesser fruits' item models and the owner's logos for them (build.py NEW_LOGOS)
+    "assets/hexhaki/models/item/kiro_kiro_no_mi.json", "assets/hexhaki/models/item/sube_sube_no_mi.json",
+    "assets/hexhaki/models/item/bane_bane_no_mi.json", "assets/hexhaki/models/item/bomu_bomu_no_mi.json",
+    "assets/hexhaki/textures/item/kiro_kiro_no_mi.png", "assets/hexhaki/textures/item/sube_sube_no_mi.png",
+    "assets/hexhaki/textures/item/bane_bane_no_mi.png", "assets/hexhaki/textures/item/bomu_bomu_no_mi.png",
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
     "assets/hexhaki/textures/piece/npc/shanks.png",
@@ -482,6 +487,15 @@ OWNER_LOGOS = {
 }
 
 
+# 5.0.7: the owner's logos for the lesser fruits (new textures, not replacing any: each fruit's item model names it)
+NEW_LOGOS = {
+    "kiro_kiro_no_mi.png": "assets/hexhaki/textures/item/kiro_kiro_no_mi.png",
+    "sube_sube_no_mi.png": "assets/hexhaki/textures/item/sube_sube_no_mi.png",
+    "bane_bane_no_mi.png": "assets/hexhaki/textures/item/bane_bane_no_mi.png",
+    "bomu_bomu_no_mi.png": "assets/hexhaki/textures/item/bomu_bomu_no_mi.png",
+}
+
+
 def owner_logos():
     """5.0.6: {jar entry: the owner's logo} (REWORK.zip's New_Item_Logos, SHA pinned; each a square PNG)."""
     data = REWORK_ZIP.read_bytes()
@@ -490,7 +504,7 @@ def owner_logos():
         raise RuntimeError(f"input/rework/REWORK.zip changed (sha256 {digest}): look at it, then pin it in build.py")
     out = {}
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        for logo, entry in OWNER_LOGOS.items():
+        for logo, entry in {**OWNER_LOGOS, **NEW_LOGOS}.items():
             png = z.read("New_Item_Logos/" + logo)
             if png[:8] != b"\x89PNG\r\n\x1a\n":
                 raise RuntimeError(f"REWORK.zip's {logo} is not a PNG")
@@ -847,7 +861,13 @@ def assemble():
         lang[key] = value
     entries[LANG] = json.dumps(lang, indent=2, ensure_ascii=False).encode("utf-8")
     for name, data in owner_logos().items():
-        if name not in entries:
+        if name in NEW_LOGOS.values():
+            if name in entries:
+                raise RuntimeError(f"The owner's new logo {name} would replace an entry")
+            model = "assets/hexhaki/models/item/" + name.rsplit("/", 1)[1][:-4] + ".json"
+            if model not in entries:
+                raise RuntimeError(f"The owner's new logo {name} has no item model ({model})")
+        elif name not in entries:
             raise RuntimeError(f"The owner's logo is for {name}, which the jar does not have")
         entries[name] = data
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

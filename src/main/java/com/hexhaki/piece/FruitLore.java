@@ -42,6 +42,15 @@ public final class FruitLore {
             "Become the phoenix: wings of blue flame that mend every wound and never tire of the sky.")),
         Map.entry("ITSU", new Lore("§3", "Mythical Zoan", "Itsumade",
             "The bird of ill omen from the old tales: take its form, spread its spectral wings and fill the sky with its cry.")),
+        // 5.0.7: the lesser fruits of the owner's rework file
+        Map.entry("KIRO", new Lore("§6", "Paramecia", "Kilo-Kilo Fruit",
+            "Change your weight at will: drift light as a feather, or drop as ten thousand kilos on whoever is below.")),
+        Map.entry("SUBE", new Lore("§d", "Paramecia", "Smooth-Smooth Fruit",
+            "Skin so smooth that blows glance off it and the ground becomes ice beneath you. Haki is not fooled.")),
+        Map.entry("BANE", new Lore("§5", "Paramecia", "Spring-Spring Fruit",
+            "Limbs of coiled metal springs: punches that shoot out, leaps over rooftops and a body fired like a cannonball.")),
+        Map.entry("BOMU", new Lore("§c", "Paramecia", "Bomb-Bomb Fruit",
+            "Any part of your body explodes at will: blasting punches, thrown bombs, and blasts that never hurt you.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 
