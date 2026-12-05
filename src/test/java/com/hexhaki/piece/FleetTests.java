@@ -40,6 +40,7 @@ public final class FleetTests {
         playback();
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
+        hullAlerts();
         for (String id : ShipTypes.IDS) {
             look(load(id));
         }
@@ -287,6 +288,34 @@ public final class FleetTests {
         }
         Check.that(com.hexhaki.piece.fleet.ShipLook.parseHex("#abc") == 0xAABBCC && com.hexhaki.piece.fleet.ShipLook.parseHex("zz") == -1
             && com.hexhaki.piece.fleet.ShipLook.parseHex("A0B1C2") == 0xA0B1C2, "hex colours read");
+    }
+
+    /**
+     * 5.1.0 (the pack's prompt: alerts "on transitions ... Prioritize sinking over lesser warnings ... hysteresis, deduplication ... A new
+     * boarder may receive the active critical alert once"): a hull run down and patched again warns once a step, worst first, never twice
+     * in a row while it wavers about a line, and again after it has been patched well above it.
+     */
+    static void hullAlerts() {
+        int level = com.hexhaki.piece.fleet.HullAlerts.FINE;
+        java.util.List<String> heard = new java.util.ArrayList<>();
+        double[] hull = {1.0, 0.6, 0.49, 0.51, 0.48, 0.52, 0.3, 0.24, 0.26, 0.24, 0.2, 0.4, 0.49, 0.7, 0.45, 0.1};
+        for (double f : hull) {
+            int now = com.hexhaki.piece.fleet.HullAlerts.level(f, false, level);
+            String a = com.hexhaki.piece.fleet.HullAlerts.alert(level, now);
+            if (a != null) {
+                heard.add(a);
+            }
+            level = now;
+        }
+        int sinking = com.hexhaki.piece.fleet.HullAlerts.level(0.0, true, level);
+        String last = com.hexhaki.piece.fleet.HullAlerts.alert(level, sinking);
+        heard.add(last);
+        Check.that(heard.equals(java.util.List.of("Repairs needed", "Taking on water", "Repairs needed", "Taking on water", "Ship sinking")),
+            "hull alerts: once a step on the way down, again only after a real patch, sinking last (" + heard + ")");
+        Check.that(com.hexhaki.piece.fleet.HullAlerts.critical(com.hexhaki.piece.fleet.HullAlerts.SINKING)
+            && !com.hexhaki.piece.fleet.HullAlerts.critical(com.hexhaki.piece.fleet.HullAlerts.REPAIRS), "hull alerts: a boarder told only a critical one");
+        Check.that((com.hexhaki.piece.fleet.HullAlerts.colour(1.0) >> 8 & 0xFF) > 200 && (com.hexhaki.piece.fleet.HullAlerts.colour(0.0) >> 16 & 0xFF) > 200,
+            "hull strip: green when whole, red when gone");
     }
 
     static String read(ZipFile zip, String entry) throws Exception {

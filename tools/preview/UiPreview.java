@@ -763,6 +763,28 @@ public class UiPreview {
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("hull")) {
+            // 5.1.0: the ship's hull strip, alone, under a boss bar, and with each warning, at GUI scale 2 and on a small screen
+            Object[][] shots = {{"hull-full", 640, 360, 3, 480F, null, 0.0}, {"hull-boss", 640, 360, 31, 300F, null, 0.0},
+                {"hull-repairs", 640, 360, 3, 220F, "Repairs needed", 1.0}, {"hull-water", 640, 360, 3, 100F, "Taking on water", 1.0},
+                {"hull-sinking", 427, 240, 3, 0F, "Ship sinking", 1.0}};
+            for (Object[] shot : shots) {
+                int w = (Integer) shot[1];
+                int h = (Integer) shot[2];
+                int level = shot[5] == null ? 0 : shot[5].equals("Repairs needed") ? 1 : shot[5].equals("Taking on water") ? 2 : 3;
+                save(dir, (String) shot[0], w, h, c -> {
+                    c.fill(0, 0, w, h * 2 / 3, 0xFF7FA9D6);
+                    c.fill(0, h * 2 / 3, w, h, 0xFF2D5C86);
+                    if ((Integer) shot[3] > 10) {
+                        c.centered("Elder Guardian", w / 2, 3, 0xFFFFFFFF, true);
+                        c.fill(w / 2 - 91, 12, w / 2 + 91, 17, 0xFFB03CC8);
+                    }
+                    com.hexhaki.piece.ui.HullBarView.draw(c, w, h, (Integer) shot[3], "Black Pearl", (Float) shot[4], 480F, (String) shot[5],
+                        com.hexhaki.piece.fleet.HullAlerts.subtitle(level), (Double) shot[6]);
+                });
+            }
+            return;
+        }
         if (args.length > 1 && args[1].equals("tooltips")) {
             tooltips(dir);
             return;
