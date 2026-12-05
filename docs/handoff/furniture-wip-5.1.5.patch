@@ -1277,6 +1277,31 @@ index cd67acf..395c31e 100644
          }
          double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
          place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetSounds.java b/src/main/java/com/hexhaki/piece/fleet/FleetSounds.java
+index 45d868a..9f3056b 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetSounds.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetSounds.java
+@@ -25,7 +25,10 @@ public final class FleetSounds {
+     /** Every one of them (PieceSounds registers them). */
+     /** 5.0.2: her way through the sea (the owner's two sailing recordings, one into the other, round: client/fleet/SailingSound). */
+     public static final String SAILING = "piece.fleet.sailing";
+-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING};
++    /** 5.1.5: the washstand fills a bottle or a bucket (Minecraft's own fills). */
++    public static final String FILL_BOTTLE = "piece.fleet.fill_bottle";
++    public static final String FILL_BUCKET = "piece.fleet.fill_bucket";
++    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET};
+ 
+     private FleetSounds() {
+     }
+@@ -48,7 +51,7 @@ public final class FleetSounds {
+             0.15F, 0.9F + e.m_9236_().m_213780_().m_188501_() * 0.2F);
+     }
+ 
+-    static void at(Level level, double x, double y, double z, String name, float volume, float pitch) {
++    public static void at(Level level, double x, double y, double z, String name, float volume, float pitch) {
+         SoundEvent sound = PieceSounds.event(name);
+         if (sound != null) {
+             level.m_6263_(null, x, y, z, sound, SoundSource.NEUTRAL, volume, pitch);
 diff --git a/src/main/java/com/hexhaki/piece/fleet/FurnitureItem.java b/src/main/java/com/hexhaki/piece/fleet/FurnitureItem.java
 new file mode 100644
 index 0000000..8523243
@@ -1481,7 +1506,7 @@ index 4a4631e..cac4bcf 100644
      public static List<Part> kit(String kind) {
 diff --git a/src/main/java/com/hexhaki/piece/fleet/Still.java b/src/main/java/com/hexhaki/piece/fleet/Still.java
 new file mode 100644
-index 0000000..6409dde
+index 0000000..612dba5
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/fleet/Still.java
 @@ -0,0 +1,113 @@
@@ -1547,7 +1572,7 @@ index 0000000..6409dde
 +    /** One tick (the server): its fire taken from blaze powder, its brew counted down and done. */
 +    public void tick() {
 +        ItemStack powder = this.items.m_8020_(4);
-+        if (this.fuel <= 0 && powder.m_150930_(net.minecraft.world.item.Items.f_42593_)) {
++        if (this.fuel <= 0 && com.hexhaki.piece.server.ShipyardServer.matches(powder, "minecraft:blaze_powder")) {
 +            this.fuel = FUEL_USES;
 +            powder.m_41774_(1);
 +        }
@@ -1883,10 +1908,10 @@ index 5c77fe0..580d4b7 100644
      public static void sendTo(ServerPlayer receiver, Object message) {
 diff --git a/src/main/java/com/hexhaki/piece/server/FurnitureServer.java b/src/main/java/com/hexhaki/piece/server/FurnitureServer.java
 new file mode 100644
-index 0000000..a918e3d
+index 0000000..094d36c
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/server/FurnitureServer.java
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,349 @@
 +package com.hexhaki.piece.server;
 +
 +import com.hexhaki.piece.fleet.Decks;
@@ -2192,14 +2217,16 @@ index 0000000..a918e3d
 +        net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
 +        ItemStack held = p.m_21120_(hand);
 +        ItemStack filled;
-+        net.minecraft.sounds.SoundEvent sound;
-+        if (held.m_150930_(net.minecraft.world.item.Items.f_42590_)) {
-+            filled = net.minecraft.world.item.alchemy.PotionUtils.m_43549_(new ItemStack(net.minecraft.world.item.Items.f_42589_),
-+                net.minecraft.world.item.alchemy.Potions.f_43599_);
-+            sound = net.minecraft.sounds.SoundEvents.f_11770_;
-+        } else if (held.m_150930_(net.minecraft.world.item.Items.f_42446_)) {
-+            filled = new ItemStack(net.minecraft.world.item.Items.f_42447_);
-+            sound = net.minecraft.sounds.SoundEvents.f_11781_;
++        String sound;
++        if (ShipyardServer.matches(held, "minecraft:glass_bottle")) {
++            filled = new ItemStack(item("minecraft:potion"), 1);
++            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
++            tag.m_128359_("Potion", "minecraft:water"); // a water bottle is a potion item whose potion is water
++            filled.m_41751_(tag);
++            sound = FleetSounds.FILL_BOTTLE;
++        } else if (ShipyardServer.matches(held, "minecraft:bucket")) {
++            filled = new ItemStack(item("minecraft:water_bucket"), 1);
++            sound = FleetSounds.FILL_BUCKET;
 +        } else {
 +            ShipyardServer.tell(p, "Hold a glass bottle or an empty bucket to fill it");
 +            return;
@@ -2212,7 +2239,11 @@ index 0000000..a918e3d
 +        } else if (!p.m_150109_().m_36054_(filled)) {
 +            p.m_36176_(filled, false);
 +        }
-+        level.m_6263_(null, w[0], w[1], w[2], sound, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
++        FleetSounds.at(level, w[0], w[1], w[2], sound, 1.0F, 1.0F);
++    }
++
++    static net.minecraft.world.item.Item item(String id) {
++        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(ShipyardServer.id(id));
 +    }
 +
 +    /** The navigation table: where she is, her heading and her speed. */
@@ -2230,6 +2261,53 @@ index 0000000..a918e3d
 +        return Decks.aboard(p) == ship || p.m_20202_() == ship;
 +    }
 +}
+diff --git a/src/main/resources/assets/hexhaki/lang/en_us.json b/src/main/resources/assets/hexhaki/lang/en_us.json
+index 2b9b64d..f2deeef 100644
+--- a/src/main/resources/assets/hexhaki/lang/en_us.json
++++ b/src/main/resources/assets/hexhaki/lang/en_us.json
+@@ -313,5 +313,7 @@
+   "item.hexhaki.deck_cannon_kit": "Deck Cannon Kit",
+   "item.hexhaki.triple_turret_kit": "Triple Turret Kit",
+   "item.hexhaki.berth_kit": "Berth Kit",
+-  "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit"
++  "item.hexhaki.cargo_chest_kit": "Cargo Chest Kit",
++  "subtitles.hexhaki.piece.fleet.fill_bottle": "Bottle fills at the washstand",
++  "subtitles.hexhaki.piece.fleet.fill_bucket": "Bucket fills at the washstand"
+ }
+diff --git a/src/main/resources/assets/hexhaki/sounds.json b/src/main/resources/assets/hexhaki/sounds.json
+index df43560..a2fbcc8 100644
+--- a/src/main/resources/assets/hexhaki/sounds.json
++++ b/src/main/resources/assets/hexhaki/sounds.json
+@@ -3065,5 +3065,29 @@
+         "attenuation_distance": 32
+       }
+     ]
++  },
++  "piece.fleet.fill_bottle": {
++    "subtitle": "subtitles.hexhaki.piece.fleet.fill_bottle",
++    "sounds": [
++      {
++        "name": "minecraft:item.bottle.fill",
++        "type": "event",
++        "volume": 1.0,
++        "pitch": 1.0,
++        "attenuation_distance": 16
++      }
++    ]
++  },
++  "piece.fleet.fill_bucket": {
++    "subtitle": "subtitles.hexhaki.piece.fleet.fill_bucket",
++    "sounds": [
++      {
++        "name": "minecraft:item.bucket.fill",
++        "type": "event",
++        "volume": 1.0,
++        "pitch": 1.0,
++        "attenuation_distance": 16
++      }
++    ]
+   }
+ }
 diff --git a/tools/dockyard_assets.py b/tools/dockyard_assets.py
 new file mode 100644
 index 0000000..3ef7073

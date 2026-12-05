@@ -96,6 +96,15 @@ PotionUtils m_43549_, Potions f_43599_ (WATER), SoundEvents f_11770_ / f_11781_ 
 m_20206_, Player m_21120_ / m_21008_; Forge (not SRG, from Forge 47's sources): ForgeHooks.getBurnTime(ItemStack, RecipeType),
 IForgeItemStack hasCraftingRemainingItem / getCraftingRemainingItem, BrewingRecipeRegistry.canBrew / brewPotions.
 
+**Re-parked by the next session (still not compiled), with these changes in the patch:** the washstand and the still use items by
+registry id (ShipyardServer.matches / ForgeRegistries.ITEMS: yarn does not map Items' fields, so Items.f_* cannot be proven by
+srg_prove) and a water bottle is a minecraft:potion with the tag Potion "minecraft:water" (no PotionUtils/Potions); the washstand's
+fills are two new events in sounds.json pointing at Minecraft's own (piece.fleet.fill_bottle -> item.bottle.fill,
+piece.fleet.fill_bucket -> item.bucket.fill; FleetSounds.FILL_BOTTLE/FILL_BUCKET, FleetSounds.at public; subtitles). THE OWNER asked
+about these (they feared their ship sounds were replaced: they were not, the sailing loop and all 33 recordings are untouched) and was
+offered a silent washstand instead (their 5.0.3 rule: as few sounds as possible). Do what they answer. Maps for proving were fetched to
+the scratchpad (gone with it: fetch again, next-ai-4.4.9.md section 5 at line ~1364).
+
 ### What is still to write (in this order)
 
 1. Compile (`bash <scratchpad>/qc.sh N` was this session's quick compile; or `python3 build.py`), stubs and proofs as above.
