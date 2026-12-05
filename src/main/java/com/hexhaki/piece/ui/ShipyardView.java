@@ -36,7 +36,14 @@ public final class ShipyardView {
     public record Option(String name, List<String> choices, int chosen) {
     }
 
-    public static final String[] TABS = {"Fittings", "Hull", "Look"};
+    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag"};
+    /** 5.0.5: the tabs drawn docked to the left of the screen, her ship (and her colours tried on her) seen beside them. */
+    public static final int PAINT = 3;
+    public static final int FLAG = 4;
+    /** The flag's tools. */
+    public static final int BRUSH = 0;
+    public static final int BIG = 1;
+    public static final int FILL = 2;
 
     /** What the menu shows: her, her slots, rigs, fittings and upgrade; the tab open and the list's scroll. */
     public static final class State {
@@ -54,6 +61,44 @@ public final class ShipyardView {
         public boolean creative;
         public int tab;
         public int scroll;
+        // 5.0.5: her look (fleet/ShipLook) as the menu edits it: the draft tried on her, and her name
+        /** Her own name ("" for none) and her hull's. */
+        public String shipName = "";
+        /** The type the draft was made for (a trade-up starts it again). */
+        public String lookType;
+        public int[] paint = new int[0];
+        public byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        /** Whether the draft differs from her look as applied. */
+        public boolean changed;
+        public final List<String> groupNames = new ArrayList<>();
+        /** Each paint group's colour as built (its swatch's mean). */
+        public int[] groupBase = new int[0];
+        public int group;
+        public int groupScroll;
+        /** The colour picker: hue (0..360), saturation and value (0..1). */
+        public double[] hsv = {0, 0, 0};
+        public boolean hexEdit;
+        public String hexText = "";
+        /** The flag: each cell's cloth shading, the brush colour (0 the cloth, 1..16 the palette), the tool, mirroring, undo and redo. */
+        public double[] shade;
+        public byte colour = 6;
+        public int tool = BRUSH;
+        public boolean mirror;
+        public final java.util.ArrayDeque<byte[]> undo = new java.util.ArrayDeque<>();
+        public final java.util.ArrayDeque<byte[]> redo = new java.util.ArrayDeque<>();
+        /** "Clear" asks again until this time (the menu's seconds). */
+        public double clearArmed = -1;
+        /** The name being typed (null: not renaming). */
+        public String nameText;
+        /** What the mouse is dragging: "sv", "hue", "cell" or null. */
+        public String dragging;
+        /** The menu's clock (seconds), as last drawn. */
+        public double time;
+        /** Her look as applied (for Revert, and a name saved alone). */
+        public int[] appliedPaint = new int[0];
+        public byte[] appliedFlag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        /** Each flag cell's cloth colour as built (ARGB). */
+        public int[] cloth;
     }
 
     /** A slot kind's place in the Fittings list: guns, then turrets, berths, chests. */
@@ -76,9 +121,45 @@ public final class ShipyardView {
     public static List<Integer> fill(State s, com.hexhaki.piece.fleet.ShipType bare, String rig, java.util.Set<String> installed,
         java.util.Map<String, String> options, float health, boolean creative, boolean sinking, boolean manned,
         java.util.function.ToIntFunction<String> have) {
+        return fill(s, bare, rig, installed, options, health, creative, sinking, manned, have, null, null, "", null, 0, 0);
+    }
+
+    /**
+     * 5.0.5: the same with her look: her applied paint and flag (null: as built), her name, and her atlas (ARGB, w x h; null if it
+     * cannot be read: the groups' colours then grey) for the groups' colours as built and the flag's cloth. The draft starts from her
+     * look the first time (and again for a new hull); after that it is the menu's until applied or reverted.
+     */
+    public static List<Integer> fill(State s, com.hexhaki.piece.fleet.ShipType bare, String rig, java.util.Set<String> installed,
+        java.util.Map<String, String> options, float health, boolean creative, boolean sinking, boolean manned,
+        java.util.function.ToIntFunction<String> have, int[] paint, byte[] flag, String name, int[] atlas, int atlasW, int atlasH) {
         bare = bare.bare;
         com.hexhaki.piece.fleet.ShipType hull = bare;
-        s.name = bare.name;
+        int[] applied = paint != null && paint.length == bare.paintGroups.size() ? paint : com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
+        byte[] appliedFlag = flag != null ? flag : com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        if (!bare.id.equals(s.lookType)) {
+            s.lookType = bare.id;
+            s.paint = applied.clone();
+            s.flag = appliedFlag.clone();
+            s.groupNames.clear();
+            s.groupBase = new int[bare.paintGroups.size()];
+            for (int i = 0; i < bare.paintGroups.size(); i++) {
+                com.hexhaki.piece.fleet.ShipType.PaintGroup g = bare.paintGroups.get(i);
+                s.groupNames.add(g.where().isEmpty() || g.id().equals("sails") ? g.name() : g.name() + " - " + g.where());
+                s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH, g.rects());
+            }
+            s.shade = atlas == null ? null : com.hexhaki.piece.fleet.ShipLook.clothShade(atlas, atlasW, atlasH);
+            s.cloth = atlas == null ? null : clothColours(atlas, atlasW, atlasH);
+            s.group = 0;
+            s.groupScroll = 0;
+            pickGroup(s, 0);
+            s.undo.clear();
+            s.redo.clear();
+        }
+        s.changed = !java.util.Arrays.equals(s.paint, applied) || !java.util.Arrays.equals(s.flag, appliedFlag);
+        s.appliedPaint = applied;
+        s.appliedFlag = appliedFlag;
+        s.shipName = name == null ? "" : name;
+        s.name = s.shipName.isEmpty() ? bare.name : s.shipName;
         s.hull = bare.name;
         s.side = bare.side;
         s.tier = bare.tier;
@@ -134,13 +215,22 @@ public final class ShipyardView {
     /** The row height of the lists, and the content box. */
     static final int ROW = 26;
 
+    /** The menu's panel: the parchment in the middle, or (Paint and Flag) docked to the left so her ship shows beside it. */
+    public static CreationView.Layout frame(CreationView.Layout l, State s) {
+        if (s.tab < PAINT) {
+            return l;
+        }
+        int w = Math.min(330, Math.max(280, l.width() / 2 - 10));
+        return new CreationView.Layout(l.width(), l.height(), 10, l.y0(), Math.min(l.width() - 10, 10 + w), l.y1());
+    }
+
     static int[] content(CreationView.Layout l) {
         return new int[] {l.x0() + 14, l.y0() + 56, l.x1() - 14, l.y1() - 30};
     }
 
     static int[] tab(CreationView.Layout l, int i) {
-        int w = 86;
-        int gap = 8;
+        int gap = 6;
+        int w = Math.min(80, (l.x1() - l.x0() - 24 - gap * (TABS.length - 1)) / TABS.length);
         int total = TABS.length * w + (TABS.length - 1) * gap;
         int x = (l.x0() + l.x1()) / 2 - total / 2 + i * (w + gap);
         return new int[] {x, l.y0() + 32, x + w, l.y0() + 48};
@@ -194,6 +284,7 @@ public final class ShipyardView {
      * "rig:N", "option:N:M" (fitting N's choice M; 0 its standard), or null.
      */
     public static String at(CreationView.Layout l, State s, double x, double y) {
+        l = frame(l, s);
         for (int i = 0; i < TABS.length; i++) {
             if (CreationView.inside(tab(l, i), x, y)) {
                 return "tab:" + i;
@@ -202,7 +293,24 @@ public final class ShipyardView {
         if (CreationView.inside(close(l), x, y)) {
             return "close";
         }
+        if (s.changed && CreationView.inside(applyButton(l), x, y)) {
+            return "apply";
+        }
+        if (s.changed && CreationView.inside(revertButton(l), x, y)) {
+            return "revert";
+        }
         int[] box = content(l);
+        if (s.tab == PAINT) {
+            return atPaint(l, s, x, y);
+        }
+        if (s.tab == FLAG) {
+            return atFlag(l, s, x, y);
+        }
+        if (s.tab == 1) {
+            if (CreationView.inside(renameButton(l), x, y)) {
+                return s.nameText == null ? "rename" : "name-save";
+            }
+        }
         if (s.tab == 0) {
             int rows = rows(l);
             for (int r = 0; r < rows && s.scroll + r < s.slots.size(); r++) {
@@ -236,6 +344,405 @@ public final class ShipyardView {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ 5.0.5: her look
+
+    static int[] applyButton(CreationView.Layout l) {
+        return new int[] {l.x1() - 172, l.y1() - 24, l.x1() - 108, l.y1() - 8};
+    }
+
+    static int[] revertButton(CreationView.Layout l) {
+        return new int[] {l.x1() - 240, l.y1() - 24, l.x1() - 178, l.y1() - 8};
+    }
+
+    /** The Hull tab's Rename (or Save) button, on her name's line. */
+    static int[] renameButton(CreationView.Layout l) {
+        int[] box = content(l);
+        return new int[] {box[2] - 64, box[1] - 2, box[2] - 4, box[1] + 11};
+    }
+
+    /** The Paint tab: the groups' list width, a row's height, the picker's left and its colour square's side. */
+    static final int GROUP_ROW = 14;
+
+    static int listWidth(CreationView.Layout l) {
+        int[] box = content(l);
+        return Math.min(130, (box[2] - box[0]) / 2 - 4);
+    }
+
+    static int groupRows(CreationView.Layout l) {
+        int[] box = content(l);
+        return Math.max(1, (box[3] - box[1]) / GROUP_ROW);
+    }
+
+    static int[] sv(CreationView.Layout l) {
+        int[] box = content(l);
+        int x = box[0] + listWidth(l) + 8;
+        int side = Math.max(24, Math.min(Math.min(80, box[3] - box[1] - 44), box[2] - x - 18));
+        return new int[] {x, box[1], x + side, box[1] + side};
+    }
+
+    static int[] hue(CreationView.Layout l) {
+        int[] q = sv(l);
+        return new int[] {q[2] + 4, q[1], q[2] + 12, q[3]};
+    }
+
+    static int[] preset(CreationView.Layout l, int i) {
+        int[] q = sv(l);
+        int x = q[0] + (i % 8) * 12;
+        int y = q[3] + 4 + (i / 8) * 12;
+        return new int[] {x, y, x + 10, y + 10};
+    }
+
+    static int[] hexBox(CreationView.Layout l) {
+        int[] q = sv(l);
+        return new int[] {q[0], q[3] + 30, q[0] + 52, q[3] + 43};
+    }
+
+    static int[] originalButton(CreationView.Layout l) {
+        int[] q = sv(l);
+        return new int[] {q[0] + 56, q[3] + 30, q[0] + 118, q[3] + 43};
+    }
+
+    static String atPaint(CreationView.Layout l, State s, double x, double y) {
+        int[] box = content(l);
+        int lw = listWidth(l);
+        for (int r = 0; r < groupRows(l) && s.groupScroll + r < s.groupNames.size(); r++) {
+            if (CreationView.inside(new int[] {box[0], box[1] + r * GROUP_ROW, box[0] + lw, box[1] + (r + 1) * GROUP_ROW - 1}, x, y)) {
+                return "group:" + (s.groupScroll + r);
+            }
+        }
+        if (s.groupNames.isEmpty()) {
+            return null;
+        }
+        if (CreationView.inside(sv(l), x, y)) {
+            return "sv";
+        }
+        if (CreationView.inside(hue(l), x, y)) {
+            return "hue";
+        }
+        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+            if (CreationView.inside(preset(l, i), x, y)) {
+                return "preset:" + i;
+            }
+        }
+        if (CreationView.inside(hexBox(l), x, y)) {
+            return "hex";
+        }
+        if (CreationView.inside(originalButton(l), x, y)) {
+            return "original";
+        }
+        return null;
+    }
+
+    /** The flag canvas: its cells' side (pixels) and its box. */
+    static int cell(CreationView.Layout l) {
+        int[] box = content(l);
+        return Math.max(3, Math.min((box[2] - box[0]) / com.hexhaki.piece.fleet.ShipLook.FLAG_W,
+            (box[3] - box[1] - 36) / com.hexhaki.piece.fleet.ShipLook.FLAG_H));
+    }
+
+    static int[] canvas(CreationView.Layout l) {
+        int[] box = content(l);
+        int c = cell(l);
+        int w = c * com.hexhaki.piece.fleet.ShipLook.FLAG_W;
+        int x = (box[0] + box[2]) / 2 - w / 2;
+        return new int[] {x, box[1], x + w, box[1] + c * com.hexhaki.piece.fleet.ShipLook.FLAG_H};
+    }
+
+    static int[] swatch(CreationView.Layout l, int i) {
+        int[] box = content(l);
+        int[] cv = canvas(l);
+        int n = com.hexhaki.piece.fleet.ShipLook.PALETTE.length + 1;
+        int step = Math.min(14, (box[2] - box[0]) / n);
+        int x = (box[0] + box[2]) / 2 - step * n / 2 + i * step;
+        return new int[] {x, cv[3] + 4, x + step - 2, cv[3] + 4 + step - 2};
+    }
+
+    static final String[] TOOLS = {"brush", "big", "fill", "mirror", "undo", "redo", "clear"};
+    static final String[] TOOL_NAMES = {"Brush", "Big", "Fill", "Mirror", "Undo", "Redo", "Clear"};
+
+    static int[] toolButton(CreationView.Layout l, int i) {
+        int[] box = content(l);
+        int[] sw = swatch(l, 0);
+        int gap = 3;
+        int w = (box[2] - box[0] - gap * (TOOLS.length - 1)) / TOOLS.length;
+        int x = box[0] + i * (w + gap);
+        return new int[] {x, sw[3] + 4, x + w, sw[3] + 18};
+    }
+
+    static String atFlag(CreationView.Layout l, State s, double x, double y) {
+        int[] cv = canvas(l);
+        if (CreationView.inside(cv, x, y)) {
+            int c = cell(l);
+            int cx = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_W - 1, (int) ((x - cv[0]) / c));
+            int cy = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_H - 1, (int) ((y - cv[1]) / c));
+            return "cell:" + cx + ":" + cy;
+        }
+        for (int i = 0; i <= com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+            if (CreationView.inside(swatch(l, i), x, y)) {
+                return "pal:" + i;
+            }
+        }
+        for (int i = 0; i < TOOLS.length; i++) {
+            if (CreationView.inside(toolButton(l, i), x, y)) {
+                return "tool:" + TOOLS[i];
+            }
+        }
+        return null;
+    }
+
+    /** A paint group chosen: the picker set to its colour now. */
+    static void pickGroup(State s, int i) {
+        if (i < 0 || i >= s.paint.length) {
+            return;
+        }
+        s.group = i;
+        int c = s.paint[i] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[i] : s.paint[i];
+        s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(c);
+        s.hexEdit = false;
+    }
+
+    static void colour(State s, int rgb) {
+        if (s.group >= 0 && s.group < s.paint.length) {
+            s.paint[s.group] = rgb & 0xFFFFFF;
+        }
+    }
+
+    /** The picker's square and hue bar read at (x, y). */
+    static void pick(CreationView.Layout l, State s, String what, double x, double y) {
+        if ("sv".equals(what)) {
+            int[] q = sv(l);
+            s.hsv[1] = Math.max(0, Math.min(1, (x - q[0]) / (q[2] - q[0] - 1)));
+            s.hsv[2] = Math.max(0, Math.min(1, 1 - (y - q[1]) / (q[3] - q[1] - 1)));
+        } else {
+            int[] q = hue(l);
+            s.hsv[0] = Math.max(0, Math.min(359.9, 360 * (y - q[1]) / (q[3] - q[1])));
+        }
+        colour(s, com.hexhaki.piece.fleet.ShipLook.hsv(s.hsv[0], s.hsv[1], s.hsv[2]));
+    }
+
+    static void stroke(CreationView.Layout l, State s, double x, double y) {
+        int[] cv = canvas(l);
+        if (!CreationView.inside(cv, x, y)) {
+            return;
+        }
+        int c = cell(l);
+        int cx = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_W - 1, (int) ((x - cv[0]) / c));
+        int cy = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_H - 1, (int) ((y - cv[1]) / c));
+        com.hexhaki.piece.fleet.ShipLook.brush(s.flag, cx, cy, s.tool == BIG ? 2 : 1, s.mirror, s.colour);
+    }
+
+    static void remember(State s) {
+        s.undo.push(s.flag.clone());
+        while (s.undo.size() > 64) {
+            s.undo.removeLast();
+        }
+        s.redo.clear();
+    }
+
+    /**
+     * 5.0.5: a press at (x, y) on {@code what} (from {@link #at}) handled here (true), or left to the screen: "apply", "name-save",
+     * "close", and the 5.0.4 actions.
+     */
+    public static boolean click(CreationView.Layout l, State s, String what, double x, double y) {
+        l = frame(l, s);
+        if (what == null) {
+            s.hexEdit = false;
+            return false;
+        }
+        if (!what.equals("hex")) {
+            s.hexEdit = false;
+        }
+        if (what.startsWith("tab:")) {
+            s.nameText = null;
+        }
+        if (what.startsWith("group:")) {
+            pickGroup(s, Integer.parseInt(what.substring(6)));
+            return true;
+        }
+        if (what.equals("sv") || what.equals("hue")) {
+            pick(l, s, what, x, y);
+            s.dragging = what;
+            return true;
+        }
+        if (what.startsWith("preset:")) {
+            int rgb = com.hexhaki.piece.fleet.ShipLook.PALETTE[Integer.parseInt(what.substring(7))];
+            colour(s, rgb);
+            s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(rgb);
+            return true;
+        }
+        if (what.equals("original")) {
+            if (s.group < s.paint.length) {
+                s.paint[s.group] = com.hexhaki.piece.fleet.ShipLook.ORIGINAL;
+                pickGroup(s, s.group);
+            }
+            return true;
+        }
+        if (what.equals("hex")) {
+            s.hexEdit = true;
+            s.hexText = com.hexhaki.piece.fleet.ShipLook.hex(com.hexhaki.piece.fleet.ShipLook.hsv(s.hsv[0], s.hsv[1], s.hsv[2]));
+            return true;
+        }
+        if (what.startsWith("cell:")) {
+            String[] p = what.split(":");
+            remember(s);
+            if (s.tool == FILL) {
+                com.hexhaki.piece.fleet.ShipLook.fill(s.flag, Integer.parseInt(p[1]), Integer.parseInt(p[2]), s.colour);
+                if (s.mirror) {
+                    com.hexhaki.piece.fleet.ShipLook.fill(s.flag, com.hexhaki.piece.fleet.ShipLook.FLAG_W - 1 - Integer.parseInt(p[1]),
+                        Integer.parseInt(p[2]), s.colour);
+                }
+            } else {
+                stroke(l, s, x, y);
+                s.dragging = "cell";
+            }
+            return true;
+        }
+        if (what.startsWith("pal:")) {
+            s.colour = (byte) Integer.parseInt(what.substring(4));
+            return true;
+        }
+        if (what.startsWith("tool:")) {
+            switch (what.substring(5)) {
+                case "brush" -> s.tool = BRUSH;
+                case "big" -> s.tool = BIG;
+                case "fill" -> s.tool = FILL;
+                case "mirror" -> s.mirror = !s.mirror;
+                case "undo" -> {
+                    if (!s.undo.isEmpty()) {
+                        s.redo.push(s.flag.clone());
+                        s.flag = s.undo.pop();
+                    }
+                }
+                case "redo" -> {
+                    if (!s.redo.isEmpty()) {
+                        s.undo.push(s.flag.clone());
+                        s.flag = s.redo.pop();
+                    }
+                }
+                case "clear" -> {
+                    if (s.clearArmed >= 0 && s.time <= s.clearArmed) {
+                        remember(s);
+                        s.flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+                        s.clearArmed = -1;
+                    } else {
+                        s.clearArmed = s.time + 3.0;
+                    }
+                }
+                default -> {
+                }
+            }
+            return true;
+        }
+        if (what.equals("revert")) {
+            s.paint = s.appliedPaint.clone();
+            s.flag = s.appliedFlag.clone();
+            pickGroup(s, s.group);
+            return true;
+        }
+        if (what.equals("rename")) {
+            s.nameText = s.shipName;
+            return true;
+        }
+        return click(l, s, what);
+    }
+
+    /** The mouse dragged to (x, y) with its button held: the colour square or hue bar followed, the brush drawn on. */
+    public static void drag(CreationView.Layout l, State s, double x, double y) {
+        l = frame(l, s);
+        if ("sv".equals(s.dragging) || "hue".equals(s.dragging)) {
+            pick(l, s, s.dragging, x, y);
+        } else if ("cell".equals(s.dragging) && s.tab == FLAG) {
+            stroke(l, s, x, y);
+        }
+    }
+
+    public static void release(State s) {
+        s.dragging = null;
+    }
+
+    /** A character typed: into her name or the colour's hex (true: taken). */
+    public static boolean typed(State s, char ch) {
+        if (s.nameText != null) {
+            if (ch >= ' ' && ch != '\u00A7' && s.nameText.length() < com.hexhaki.piece.fleet.ShipLook.NAME_MAX) {
+                s.nameText += ch;
+            }
+            return true;
+        }
+        if (s.hexEdit) {
+            if ((Character.digit(ch, 16) >= 0 || ch == '#') && s.hexText.length() < 7) {
+                s.hexText += Character.toUpperCase(ch);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * A key pressed (GLFW codes): Backspace, Enter, Escape while typing; Ctrl+Z / Ctrl+Y on the flag. Returns null (not taken), ""
+     * (taken), or "name-save" (her name to be sent).
+     */
+    public static String key(State s, int key, boolean ctrl) {
+        boolean back = key == 259;
+        boolean enter = key == 257 || key == 335;
+        boolean escape = key == 256;
+        if (s.nameText != null) {
+            if (back && !s.nameText.isEmpty()) {
+                s.nameText = s.nameText.substring(0, s.nameText.length() - 1);
+            } else if (enter) {
+                return "name-save";
+            } else if (escape) {
+                s.nameText = null;
+            }
+            return back || enter || escape ? "" : null;
+        }
+        if (s.hexEdit) {
+            if (back && !s.hexText.isEmpty()) {
+                s.hexText = s.hexText.substring(0, s.hexText.length() - 1);
+            } else if (enter) {
+                int rgb = com.hexhaki.piece.fleet.ShipLook.parseHex(s.hexText);
+                if (rgb >= 0) {
+                    colour(s, rgb);
+                    s.hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(rgb);
+                }
+                s.hexEdit = false;
+            } else if (escape) {
+                s.hexEdit = false;
+            }
+            return back || enter || escape ? "" : null;
+        }
+        if (ctrl && s.tab == FLAG && (key == 90 || key == 89)) {
+            click(CreationView.Layout.of(1, 1), s, key == 90 ? "tool:undo" : "tool:redo", 0, 0);
+            return "";
+        }
+        return null;
+    }
+
+    /** The mouse wheel: the Paint tab's list, else the Fittings list. */
+    public static void wheel(CreationView.Layout l, State s, double delta) {
+        l = frame(l, s);
+        if (s.tab == PAINT) {
+            int max = Math.max(0, s.groupNames.size() - groupRows(l));
+            s.groupScroll = Math.max(0, Math.min(max, s.groupScroll + (delta > 0 ? -1 : 1)));
+        } else {
+            click(l, s, delta > 0 ? "up" : "down");
+        }
+    }
+
+    /** Each flag cell's cloth colour as built (the mean of its 3 x 3 pixels of the ensign), ARGB. */
+    static int[] clothColours(int[] atlas, int w, int h) {
+        int n = com.hexhaki.piece.fleet.ShipLook.FLAG_W * com.hexhaki.piece.fleet.ShipLook.FLAG_H;
+        int[] out = new int[n];
+        int cs = com.hexhaki.piece.fleet.ShipLook.FLAG_CELL;
+        for (int i = 0; i < n; i++) {
+            int cx = i % com.hexhaki.piece.fleet.ShipLook.FLAG_W;
+            int cy = i / com.hexhaki.piece.fleet.ShipLook.FLAG_W;
+            int x0 = com.hexhaki.piece.fleet.ShipLook.FLAG_X + cx * cs;
+            int y0 = com.hexhaki.piece.fleet.ShipLook.FLAG_Y + cy * cs;
+            out[i] = 0xFF000000 | com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, w, h, List.of(new int[] {x0, y0, x0 + cs, y0 + cs}));
+        }
+        return out;
     }
 
     /** Room for the Hull tab's line on what a trade-up keeps (not on a small screen: GUI scale 3 at 720p). */
@@ -278,38 +785,189 @@ public final class ShipyardView {
 
     // ------------------------------------------------------------------------------------------------------------ drawing
 
-    public static void draw(UiCanvas c, CreationView.Layout l, State s, String hover, double time) {
-        int horizon = l.height() * 2 / 3;
-        PirateUi.sky(c, 0, 0, l.width(), horizon, time);
-        PirateUi.sea(c, 0, horizon, l.width(), l.height(), time, PirateUi.SEA_TOP, PirateUi.SEA_LOW, PirateUi.CREST);
-        c.bigCentered("SHIPWRIGHT", l.width() / 2, Math.max(4, l.y0() - 24), PirateUi.GOLD, true, 2.0F);
+    public static void draw(UiCanvas c, CreationView.Layout full, State s, String hover, double time) {
+        s.time = time;
+        CreationView.Layout l = frame(full, s);
+        if (s.tab < PAINT) {
+            int horizon = l.height() * 2 / 3;
+            PirateUi.sky(c, 0, 0, l.width(), horizon, time);
+            PirateUi.sea(c, 0, horizon, l.width(), l.height(), time, PirateUi.SEA_TOP, PirateUi.SEA_LOW, PirateUi.CREST);
+        }
+        // (Paint and Flag: no backdrop; the world, her ship wearing the colours tried, shows beside the docked menu)
+        c.bigCentered("SHIPWRIGHT", (l.x0() + l.x1()) / 2, Math.max(4, l.y0() - 24), PirateUi.GOLD, true, 2.0F);
         PirateUi.parchment(c, l.x0(), l.y0(), l.x1(), l.y1());
         int cx = (l.x0() + l.x1()) / 2;
-        c.bigCentered(s.name, cx, l.y0() + 8, PirateUi.INK, false, 1.35F);
-        String sub = tierName(s.tier) + " - " + ("marine".equals(s.side) ? "Marine" : "Pirate") + " - hull "
-            + Math.round(s.health * 100) + "%";
-        c.centered(sub, cx, l.y0() + 21, PirateUi.INK_SOFT, false);
+        c.bigCentered(c.fit(s.name, (int) ((l.x1() - l.x0() - 20) / 1.35F)), cx, l.y0() + 8, PirateUi.INK, false, 1.35F);
+        String sub = (s.shipName.isEmpty() ? "" : s.hull + " - ") + tierName(s.tier) + " - " + ("marine".equals(s.side) ? "Marine" : "Pirate")
+            + " - hull " + Math.round(s.health * 100) + "%";
+        c.centered(c.fit(sub, l.x1() - l.x0() - 20), cx, l.y0() + 21, PirateUi.INK_SOFT, false);
         for (int i = 0; i < TABS.length; i++) {
             int[] t = tab(l, i);
-            PirateUi.ropeButton(c, t[0], t[1], t[2], t[3], TABS[i], ("tab:" + i).equals(hover) || s.tab == i, true);
+            String label = c.width(TABS[i]) <= t[2] - t[0] - 6 ? TABS[i] : TABS[i].substring(0, 3);
+            PirateUi.ropeButton(c, t[0], t[1], t[2], t[3], label, ("tab:" + i).equals(hover) || s.tab == i, true);
         }
         if (s.tab == 0) {
             fittings(c, l, s, hover);
         } else if (s.tab == 1) {
             hull(c, l, s, hover);
-        } else {
+        } else if (s.tab == 2) {
             look(c, l, s, hover);
+        } else if (s.tab == PAINT) {
+            paint(c, l, s, hover);
+        } else {
+            flag(c, l, s, hover);
         }
         int[] close = close(l);
         PirateUi.ropeButton(c, close[0], close[1], close[2], close[3], "Done", "close".equals(hover), true);
-        String foot = s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
-        c.text(foot, l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
+        if (s.changed) {
+            // her look tried on her, not yet hers: Apply keeps it, Revert (or Done) drops it
+            int[] a = applyButton(l);
+            int[] r = revertButton(l);
+            PirateUi.ropeButton(c, a[0], a[1], a[2], a[3], "Apply", "apply".equals(hover), true);
+            PirateUi.ropeButton(c, r[0], r[1], r[2], r[3], "Revert", "revert".equals(hover), true);
+        } else {
+            String foot = s.tab >= PAINT ? "Try colours on her: Apply keeps them" : s.creative ? "Creative: nothing costs anything"
+                : "Paid from your inventory";
+            c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
+        }
+    }
+
+    /** A colour as an opaque ARGB. */
+    static int opaque(int rgb) {
+        return 0xFF000000 | rgb & 0xFFFFFF;
+    }
+
+    static void paint(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = content(l);
+        if (s.groupNames.isEmpty()) {
+            c.centered("Her hull has no parts to paint.", (box[0] + box[2]) / 2, box[1] + 20, PirateUi.INK_SOFT, false);
+            return;
+        }
+        int lw = listWidth(l);
+        int rows = groupRows(l);
+        for (int r = 0; r < rows && s.groupScroll + r < s.groupNames.size(); r++) {
+            int i = s.groupScroll + r;
+            int[] row = {box[0], box[1] + r * GROUP_ROW, box[0] + lw, box[1] + (r + 1) * GROUP_ROW - 1};
+            rowCard(c, row, i == s.group, ("group:" + i).equals(hover), 0);
+            int now = s.paint[i] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[i] : s.paint[i];
+            c.fill(row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, opaque(now));
+            PirateUi.border(c, row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, PirateUi.INK);
+            c.text(c.fit(s.groupNames.get(i), lw - 18), row[0] + 15, row[1] + 3, PirateUi.INK, false);
+        }
+        if (s.groupNames.size() > rows) {
+            int x0 = box[0] + lw + 1;
+            int h = rows * GROUP_ROW;
+            int thumb = Math.max(8, h * rows / s.groupNames.size());
+            int y = box[1] + (h - thumb) * s.groupScroll / Math.max(1, s.groupNames.size() - rows);
+            c.fill(x0, box[1], x0 + 3, box[1] + h, PirateUi.PARCHMENT_DARK);
+            c.fill(x0, y, x0 + 3, y + thumb, PirateUi.WOOD);
+        }
+        // the picker: saturation across and brightness up the square, hue down the bar
+        int[] q = sv(l);
+        int side = q[2] - q[0];
+        int step = 2;
+        for (int y = 0; y < side; y += step) {
+            for (int x = 0; x < side; x += step) {
+                int rgb = com.hexhaki.piece.fleet.ShipLook.hsv(s.hsv[0], (x + step / 2.0) / side, 1 - (y + step / 2.0) / side);
+                c.fill(q[0] + x, q[1] + y, Math.min(q[2], q[0] + x + step), Math.min(q[3], q[1] + y + step), opaque(rgb));
+            }
+        }
+        PirateUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, PirateUi.INK);
+        int mx = q[0] + (int) Math.round(s.hsv[1] * (side - 1));
+        int my = q[1] + (int) Math.round((1 - s.hsv[2]) * (side - 1));
+        PirateUi.border(c, mx - 2, my - 2, mx + 3, my + 3, s.hsv[2] > 0.5 ? 0xFF000000 : 0xFFFFFFFF);
+        int[] hb = hue(l);
+        for (int y = hb[1]; y < hb[3]; y++) {
+            c.fill(hb[0], y, hb[2], y + 1, opaque(com.hexhaki.piece.fleet.ShipLook.hsv(360.0 * (y - hb[1]) / (hb[3] - hb[1]), 1, 1)));
+        }
+        PirateUi.border(c, hb[0] - 1, hb[1] - 1, hb[2] + 1, hb[3] + 1, PirateUi.INK);
+        int hy = hb[1] + (int) Math.round(s.hsv[0] / 360.0 * (hb[3] - hb[1] - 1));
+        c.fill(hb[0] - 2, hy, hb[2] + 2, hy + 1, 0xFF000000);
+        for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+            int[] p = preset(l, i);
+            c.fill(p[0], p[1], p[2], p[3], opaque(com.hexhaki.piece.fleet.ShipLook.PALETTE[i]));
+            PirateUi.border(c, p[0], p[1], p[2], p[3], ("preset:" + i).equals(hover) ? PirateUi.GOLD : PirateUi.INK);
+        }
+        int[] hx = hexBox(l);
+        int now = s.paint[s.group] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[s.group] : s.paint[s.group];
+        c.fill(hx[0], hx[1], hx[2], hx[3], s.hexEdit ? 0xFFFFF7E0 : 0xFFE6D5AE);
+        PirateUi.border(c, hx[0], hx[1], hx[2], hx[3], s.hexEdit || "hex".equals(hover) ? PirateUi.GOLD : 0xFFB59A68);
+        String text = s.hexEdit ? s.hexText + ((int) (s.time * 2) % 2 == 0 ? "_" : "") : com.hexhaki.piece.fleet.ShipLook.hex(now);
+        c.text(text, hx[0] + 3, hx[1] + 3, PirateUi.INK, false);
+        int[] ob = originalButton(l);
+        boolean painted = s.paint[s.group] != com.hexhaki.piece.fleet.ShipLook.ORIGINAL;
+        PirateUi.ropeButton(c, ob[0], ob[1], ob[2], ob[3], "Original", "original".equals(hover), painted);
+    }
+
+    static void flag(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] cv = canvas(l);
+        int size = cell(l);
+        int w = com.hexhaki.piece.fleet.ShipLook.FLAG_W;
+        c.fill(cv[0] - 2, cv[1] - 2, cv[2] + 2, cv[3] + 2, PirateUi.WOOD);
+        for (int i = 0; i < s.flag.length; i++) {
+            int x = cv[0] + (i % w) * size;
+            int y = cv[1] + (i / w) * size;
+            int v = s.flag[i];
+            int argb;
+            if (v <= 0) {
+                argb = s.cloth != null ? s.cloth[i] : 0xFFD8CFB8;
+            } else {
+                double k = s.shade != null ? s.shade[i] : 1.0;
+                argb = com.hexhaki.piece.fleet.ShipLook.shade(com.hexhaki.piece.fleet.ShipLook.PALETTE[v - 1], k, 255);
+            }
+            c.fill(x, y, x + size, y + size, argb);
+        }
+        if (size >= 6) {
+            for (int x = 1; x < w; x++) {
+                c.fill(cv[0] + x * size, cv[1], cv[0] + x * size + 1, cv[3], 0x22000000);
+            }
+            for (int y = 1; y < com.hexhaki.piece.fleet.ShipLook.FLAG_H; y++) {
+                c.fill(cv[0], cv[1] + y * size, cv[2], cv[1] + y * size + 1, 0x22000000);
+            }
+        }
+        if (s.mirror) {
+            int mid = (cv[0] + cv[2]) / 2;
+            for (int y = cv[1]; y < cv[3]; y += 4) {
+                c.fill(mid, y, mid + 1, Math.min(cv[3], y + 2), PirateUi.GOLD);
+            }
+        }
+        if (hover != null && hover.startsWith("cell:")) {
+            String[] p = hover.split(":");
+            int x = cv[0] + Integer.parseInt(p[1]) * size;
+            int y = cv[1] + Integer.parseInt(p[2]) * size;
+            int span = s.tool == BIG ? 2 * size : size;
+            PirateUi.border(c, x, y, Math.min(cv[2], x + span), Math.min(cv[3], y + span), 0xFFFFFFFF);
+        }
+        for (int i = 0; i <= com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
+            int[] q = swatch(l, i);
+            if (i == 0) {
+                // the cloth (to rub out): her own cloth, crossed
+                c.fill(q[0], q[1], q[2], q[3], s.cloth != null ? s.cloth[w * 8 + 16] : 0xFFD8CFB8);
+                PirateUi.line(c, q[0] + 1, q[3] - 1, q[2] - 1, q[1] + 1, 1, 0xFF7A1020);
+            } else {
+                c.fill(q[0], q[1], q[2], q[3], opaque(com.hexhaki.piece.fleet.ShipLook.PALETTE[i - 1]));
+            }
+            boolean on = s.colour == i;
+            PirateUi.border(c, q[0], q[1], q[2], q[3], on ? PirateUi.GOLD : ("pal:" + i).equals(hover) ? 0xFFF4E2C0 : PirateUi.INK);
+            if (on) {
+                PirateUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, PirateUi.GOLD);
+            }
+        }
+        for (int i = 0; i < TOOLS.length; i++) {
+            int[] b = toolButton(l, i);
+            String id = TOOLS[i];
+            boolean active = (id.equals("brush") && s.tool == BRUSH) || (id.equals("big") && s.tool == BIG) || (id.equals("fill") && s.tool == FILL)
+                || (id.equals("mirror") && s.mirror);
+            boolean enabled = !(id.equals("undo") && s.undo.isEmpty()) && !(id.equals("redo") && s.redo.isEmpty());
+            String label = id.equals("clear") && s.clearArmed >= 0 && s.time <= s.clearArmed ? "Sure?" : TOOL_NAMES[i];
+            PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], c.fit(label, b[2] - b[0] - 2), active || ("tool:" + id).equals(hover), enabled);
+        }
     }
 
     static String tierName(int tier) {
         return switch (tier) {
             case 1 -> "Starter";
-            case 2 -> "Brig";
+            case 2 -> "Medium";
             default -> "Flagship";
         };
     }
@@ -366,8 +1024,18 @@ public final class ShipyardView {
     static void hull(UiCanvas c, CreationView.Layout l, State s, String hover) {
         int[] box = content(l);
         int x = box[0] + 6;
-        c.text("She is the " + s.hull + ", a " + tierName(s.tier).toLowerCase(java.util.Locale.ROOT) + ".", x, box[1] + 2, PirateUi.INK,
-            false);
+        // 5.0.5: her name (typed here: Enter saves it, Escape leaves it)
+        int[] rb = renameButton(l);
+        if (s.nameText != null) {
+            c.fill(box[0], box[1] - 2, rb[0] - 4, box[1] + 11, 0xFFFFF7E0);
+            PirateUi.border(c, box[0], box[1] - 2, rb[0] - 4, box[1] + 11, PirateUi.GOLD);
+            c.text(c.fit("Name: " + s.nameText, rb[0] - x - 12) + ((int) (s.time * 2) % 2 == 0 ? "_" : ""), x, box[1] + 1, PirateUi.INK, false);
+            PirateUi.ropeButton(c, rb[0], rb[1], rb[2], rb[3], "Save", "name-save".equals(hover), true);
+        } else {
+            c.text(c.fit(s.shipName.isEmpty() ? "She is the " + s.hull + ", a " + (s.tier == 2 ? "medium hull" : tierName(s.tier).toLowerCase(java.util.Locale.ROOT))
+                + ". Give her a name:" : "Her name: " + s.shipName, rb[0] - x - 6), x, box[1] + 1, PirateUi.INK, false);
+            PirateUi.ropeButton(c, rb[0], rb[1], rb[2], rb[3], "Rename", "rename".equals(hover), true);
+        }
         c.fill(box[0], box[1] + 13, box[2], box[1] + 14, PirateUi.PARCHMENT_DARK);
         boolean tall = tall(l);
         if (s.next == null) {

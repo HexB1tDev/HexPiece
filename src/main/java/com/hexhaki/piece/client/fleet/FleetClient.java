@@ -102,6 +102,7 @@ public final class FleetClient {
         if (level == null) {
             PLACED.clear();
             SailingSound.clear();
+            ShipTextures.sweep(id -> false); // 5.0.5: every painted ship's texture let go
             pending = null;
             told = -1;
             return;
@@ -121,6 +122,9 @@ public final class FleetClient {
         }
         if (!mc.m_91104_()) {
             SailingSound.tick(ships); // 5.0.2: her way through the sea, swelling in as she gathers way
+        }
+        if (level.m_46467_() % 100 == 0) {
+            ShipTextures.sweep(id -> level.m_6815_(id) instanceof FleetShip s && s.m_6084_()); // 5.0.5: a gone ship's paint let go
         }
         LocalPlayer p = mc.f_91074_;
         carriedTurn = 0.0F;

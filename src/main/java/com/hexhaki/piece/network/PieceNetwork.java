@@ -37,8 +37,9 @@ public final class PieceNetwork {
      * (52), a player put on a deck in her frame. 40 (4.9.9): S2CFleet carries her hull (4.9.7 changed it without a new number: a
      * 4.9.5 or 4.9.6 side and a later one are now refused at login, not left misreading it); C2SFleet's REPAIR. 41 (5.0.1): sleeping
      * in her beds (C2SFleet SLEEP, S2CFleetPlace's bed). 42 (5.0.4): the shipwright's hammer (C2SShipyard, 53), her cargo chests
-     * (C2SFleet CHEST) and her outfit (synced entity data). */
-    private static final String PROTOCOL = "42";
+     * (C2SFleet CHEST) and her outfit (synced entity data). 43 (5.0.5): her look (C2SShipLook, 54; her paint, flag and name in her
+     * outfit). */
+    private static final String PROTOCOL = "43";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -118,6 +119,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(51, C2SFleet.class, C2SFleet::encode, C2SFleet::decode, C2SFleet::handle);
         CHANNEL.registerMessage(52, S2CFleetPlace.class, S2CFleetPlace::encode, S2CFleetPlace::decode, S2CFleetPlace::handle);
         CHANNEL.registerMessage(53, C2SShipyard.class, C2SShipyard::encode, C2SShipyard::decode, C2SShipyard::handle);
+        CHANNEL.registerMessage(54, C2SShipLook.class, C2SShipLook::encode, C2SShipLook::decode, C2SShipLook::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

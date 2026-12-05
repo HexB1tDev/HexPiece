@@ -3,6 +3,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FleetSounds;
+import com.hexhaki.piece.fleet.ShipLook;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
 import com.hexhaki.piece.fleet.Shipwright;
@@ -78,6 +79,29 @@ public final class ShipyardServer {
             default -> {
             }
         }
+    }
+
+    /**
+     * 5.0.5: her new look from the menu's Apply (network/C2SShipLook): her paint, flag and name, checked against her type (malformed:
+     * ignored) and her owner, reach and state as every other change; free (her look changes nothing of how she sails or fights).
+     */
+    public static void look(ServerPlayer player, int shipId, int[] paint, byte[] flag, String name) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
+            return;
+        }
+        if (!ShipLook.valid(ship.type.bare, paint, flag)) {
+            return;
+        }
+        String why = refused(player, ship);
+        if (why != null) {
+            tell(player, why);
+            return;
+        }
+        ship.paint = paint.clone();
+        ship.flag = flag.clone();
+        ship.name = ShipLook.cleanName(name);
+        ship.refit();
+        tell(player, "Her new look is set");
     }
 
     /** Why {@code player} may not work on {@code ship} now (null: they may). */
@@ -218,6 +242,16 @@ public final class ShipyardServer {
         for (java.util.Map.Entry<String, String> e : ship.options.entrySet()) {
             if (next.optionBones.containsKey(e.getKey()) && next.optionBones.get(e.getKey()).containsKey(e.getValue())) {
                 grown.options.put(e.getKey(), e.getValue());
+            }
+        }
+        // 5.0.5: her look goes with her: her name and flag, her paint where the new hull has the same part to paint
+        grown.name = ship.name;
+        grown.flag = ship.flag.clone();
+        for (int i = 0; i < next.paintGroups.size(); i++) {
+            for (int j = 0; j < ship.type.bare.paintGroups.size() && j < ship.paint.length; j++) {
+                if (ship.type.bare.paintGroups.get(j).id().equals(next.paintGroups.get(i).id())) {
+                    grown.paint[i] = ship.paint[j];
+                }
             }
         }
         grown.motion.anchored = ship.motion.anchored;

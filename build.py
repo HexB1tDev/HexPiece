@@ -25,7 +25,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.0.4"
+VERSION = "5.0.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -558,7 +558,8 @@ def fleet_assets():
                 "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 480),
                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
-                "outfit_bones": outfit_bones, "option_bones": option_bones})
+                "outfit_bones": outfit_bones, "option_bones": option_bones,
+                "paint_groups": paint_groups(json.loads(merged))})
             if place["upgrade_to"]:
                 definition["upgrade_to"] = place["upgrade_to"]
             out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
@@ -572,6 +573,54 @@ def fleet_assets():
 
 
 RAIL_BONES = ("railings", "hull_bulwarks")
+
+# 5.0.5: the pack's material swatches (its customization README: 64-pixel cells, rows 0-2) and what a captain may paint of them
+PAINT_MATERIALS = (("oak", "dark planking", "ebony", "decking", "gold", "rope", "steel", "iron"),
+                   ("crimson", "cream", "navy", "armor plate", "glass", None, "linen", "bone"),
+                   ("jade", "blue", "charcoal", "parchment", None, "mahogany", "lacquer roof", "ivory"))
+PAINT_WHERE = {"hull_bulwarks": "bulwarks", "main_deck": "deck", "lower_decks": "below decks", "armor_plating": "armour",
+               "hull_livery": "livery", "quarter_awning": "awning", "transom_gallery": "stern", "stern_gallery": "stern",
+               "hardpoint_shoes": "gun mounts", "running_tackle": "rigging", "captain_quarters": "cabin", "command_bridge": "bridge",
+               "foredeck_windlass": "windlass", "signals_and_rescue": "signals", "cockpit_joinery": "cockpit"}
+
+
+def paint_groups(geo):
+    """5.0.5: the parts of a ship one can paint (fleet/ShipLook), from her model: each material swatch her own bones use enough (glass
+    and lights left alone), most used first, at most ten, named by the material and where on her it is mostly; then her sails' tiles
+    (the README: rows 4-7 of the atlas, heraldic and plain canvas), if her sails use them."""
+    uses, where, sails = {}, {}, False
+    for bone in geo["minecraft:geometry"][0]["bones"]:
+        name = bone["name"]
+        if name.startswith(("option__", "outfit__")):
+            continue  # (her fittings use the same swatches: they are painted with her)
+        owner = name
+        if any(k in name for k in ("gun", "barrel", "turret", "carriage", "cannon")) or name.startswith(("port_", "starboard_", "chaser")):
+            owner = "guns"
+        for cube in bone.get("cubes", []):
+            for face in (cube.get("uv") or {}).values() if isinstance(cube.get("uv"), dict) else ():
+                x, y = face["uv"]
+                w, h = face["uv_size"]
+                x0, y0 = min(x, x + w), min(y, y + h)
+                col, row = int(x0 // 64), int(y0 // 64)
+                if y0 >= 256:
+                    sails = True
+                elif row < 3 and col < 8 and PAINT_MATERIALS[row][col]:
+                    key = (col, row)
+                    uses[key] = uses.get(key, 0) + 1
+                    where.setdefault(key, {})
+                    where[key][owner] = where[key].get(owner, 0) + 1
+    groups = []
+    for (col, row), n in sorted(uses.items(), key=lambda e: (-e[1], e[0][1], e[0][0])):
+        if n < 24 or len(groups) >= 10:
+            continue
+        top = max(where[(col, row)].items(), key=lambda e: (e[1], e[0]))[0]
+        top = PAINT_WHERE.get(top, top.replace("_", " ").rstrip("0123456789 "))
+        material = PAINT_MATERIALS[row][col]
+        groups.append({"id": material.replace(" ", "_"), "name": material.capitalize(), "where": top,
+                       "rects": [[col * 64, row * 64, col * 64 + 64, row * 64 + 64]]})
+    if sails:
+        groups.append({"id": "sails", "name": "Sails", "where": "canvas", "rects": [[0, 256, 512, 512]]})
+    return groups
 
 
 def rail_solids(geo, solids):

@@ -134,7 +134,10 @@ Built from your HexPiece_Modular_Fleet2 pack:
 - **A new rig** is a `rigs` entry in the catalog (its own geo and animation; `sail_area_factor`, `mast_mass_factor`,
   `turn_response_factor` change how she sails). **A new look option** is an entry in `customization/<ship>_options.json` (its `slot`,
   `choice`, `operation` and patch `file`): the menu lists it by itself.
-- Coming (5.0.5): paint any colour, your own flag drawn pixel by pixel, her name.
+- **Paint, flag and name (5.0.5):** the hammer's Paint tab paints each of her parts (the build finds them from the material
+  swatches her model uses: `paint_groups` in her definition; her sails' tiles last) any colour, keeping each pixel's light and dark;
+  the Flag tab draws a 32 x 16 flag over the ensign (atlas pixels (0,192)-(96,240)); the Hull tab renames her. All saved per ship.
+  A new swatch in your atlas is found by itself if her bones use it on enough faces (24 or more).
 
 ## 8. What happens automatically for a new ship
 

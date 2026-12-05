@@ -540,6 +540,52 @@ public class UiPreview {
             {"shipyard-small", "marine_patrol_brig", java.util.Set.of("gun__port_1"), "working", 0, 0, false, "fit:1", 427, 240},
             {"shipyard-small-hull", "marine_patrol_brig", java.util.Set.of(), "working", 1, 0, false, "upgrade", 427, 240},
         };
+        // 5.0.5: the Paint and Flag tabs (docked left; the world behind them stands in as a dark sea here), and the Hull tab renaming
+        Object[][] looks = {
+            {"shipyard-paint", "cinderfin_sloop", PAINT_TAB, "sv", 640, 360},
+            {"shipyard-paint-small", "g8_breakwater", PAINT_TAB, "preset:5", 427, 240},
+            {"shipyard-flag", "vermilion_wyrm", FLAG_TAB, "cell:10:6", 640, 360},
+            {"shipyard-flag-small", "tern_patrol_cutter", FLAG_TAB, "pal:6", 427, 240},
+            {"shipyard-rename", "pirate_brig", 1, "name-save", 640, 360},
+        };
+        for (Object[] shot : looks) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
+            int[] atlas = atlas(bare.id);
+            com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
+            int[] paint = com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
+            byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
+                paint, flag, shot[0].equals("shipyard-rename") ? "Black Pearl" : "", atlas, ATLAS_W, ATLAS_H);
+            state.tab = (Integer) shot[2];
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            CreationView.Layout layout = CreationView.Layout.of(w, h);
+            // a draft: her hull navy, her trim white; a skull-and-bar flag drawn in black and white, mirrored
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "group:1", 0, 0);
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:12", 0, 0);
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "group:0", 0, 0);
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "preset:0", 0, 0);
+            state.flag = sampleFlag();
+            if (shot[0].equals("shipyard-rename")) {
+                state.paint = paint.clone();
+                state.flag = flag.clone();
+                state.nameText = "Black Pearl II";
+            }
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
+                paint, flag, shot[0].equals("shipyard-rename") ? "Black Pearl" : "", atlas, ATLAS_W, ATLAS_H);
+            state.mirror = shot[0].equals("shipyard-flag");
+            System.out.println(shot[0] + ": groups " + state.groupNames);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2B3A4A);
+                c.fill(0, h * 2 / 3, w, h, 0xFF1D3550);
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[3], 3.2);
+            });
+            // the ship's own painted atlas (what her texture becomes), beside
+            int[] painted = com.hexhaki.piece.fleet.ShipLook.apply(atlas, ATLAS_W, ATLAS_H, bare.paintGroups, state.paint, state.flag);
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(ATLAS_W, ATLAS_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            img.setRGB(0, 0, ATLAS_W, ATLAS_H, painted, 0, ATLAS_W);
+            javax.imageio.ImageIO.write(img, "png", new File(dir, shot[0] + "-atlas.png"));
+        }
         for (Object[] shot : shots) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
             com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
@@ -564,6 +610,49 @@ public class UiPreview {
                 + " next " + state.next + " blocked " + state.nextBlocked);
             save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[7], 3.0));
         }
+    }
+
+    static final int PAINT_TAB = com.hexhaki.piece.ui.ShipyardView.PAINT;
+    static final int FLAG_TAB = com.hexhaki.piece.ui.ShipyardView.FLAG;
+    static int ATLAS_W;
+    static int ATLAS_H;
+
+    /** A ship's atlas from the built jar on the classpath, ARGB. */
+    static int[] atlas(String id) throws Exception {
+        try (java.io.InputStream in = UiPreview.class.getResourceAsStream("/assets/hexpiece/textures/entity/ship/" + id + ".png")) {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+            ATLAS_W = img.getWidth();
+            ATLAS_H = img.getHeight();
+            return img.getRGB(0, 0, ATLAS_W, ATLAS_H, null, 0, ATLAS_W);
+        }
+    }
+
+    /** A sample flag: a black field, a white skull over crossed bars (mirrored, as the Mirror tool draws). */
+    static byte[] sampleFlag() {
+        byte[] f = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        com.hexhaki.piece.fleet.ShipLook.fill(f, 0, 0, (byte) 4);
+        String[] skull = {
+            "......XXXX",
+            "....XXXXXX",
+            "...XXXXXXX",
+            "...XX..XXX",
+            "...XX..XXX",
+            "...XXXXXXX",
+            "....XXXX.X",
+            ".....XXXXX",
+            "......X.X.",
+        };
+        for (int y = 0; y < skull.length; y++) {
+            for (int x = 0; x < skull[y].length(); x++) {
+                if (skull[y].charAt(x) == 'X') {
+                    com.hexhaki.piece.fleet.ShipLook.brush(f, 6 + x, 2 + y, 1, true, (byte) 1);
+                }
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            com.hexhaki.piece.fleet.ShipLook.brush(f, 10 + i, 12 + (i % 2), 1, true, (byte) 1);
+        }
+        return f;
     }
 
     public static void main(String[] args) throws Exception {

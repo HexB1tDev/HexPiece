@@ -4,6 +4,8 @@ import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.Shipwright;
+import com.hexhaki.piece.fleet.ShipLook;
+import com.hexhaki.piece.network.C2SShipLook;
 import com.hexhaki.piece.network.C2SShipyard;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.server.ShipyardServer;
@@ -75,11 +77,16 @@ public final class ShipyardScreen extends Screen {
         for (int r : ship.stationRider) {
             manned |= r >= 0;
         }
+        int[] atlas = ShipTextures.base(ship.type.id);
+        int[] size = atlas == null ? new int[] {0, 0} : ShipTextures.size(ship.type.id);
         List<Integer> rows = ShipyardView.fill(this.state, ship.type.bare, ship.rig, ship.installed, ship.options,
             ship.maxHealth <= 0 ? 0.0F : ship.health / ship.maxHealth, p != null && p.m_150110_().f_35937_, ship.sinkTicks > 0, manned,
-            material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
+            material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
+        // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
+        ship.previewPaint = this.state.changed ? this.state.paint : null;
+        ship.previewFlag = this.state.changed ? this.state.flag : null;
         this.state.scroll = Math.max(0, Math.min(ShipyardView.maxScroll(this.layout(), this.state), this.state.scroll));
     }
 
@@ -108,12 +115,17 @@ public final class ShipyardScreen extends Screen {
         CreationView.Layout layout = this.layout();
         String at = ShipyardView.at(layout, this.state, mouseX, mouseY);
         if (at == null || ship == null) {
+            ShipyardView.click(layout, this.state, null, mouseX, mouseY);
             return false;
         }
-        if (ShipyardView.click(layout, this.state, at)) {
+        if (ShipyardView.click(layout, this.state, at, mouseX, mouseY)) {
             return true;
         }
-        if (at.equals("close")) {
+        if (at.equals("apply")) {
+            PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.paint.clone(), this.state.flag.clone(), this.state.shipName));
+        } else if (at.equals("name-save")) {
+            this.saveName(ship);
+        } else if (at.equals("close")) {
             Minecraft.m_91087_().m_91152_(null);
         } else if (at.startsWith("fit:") || at.startsWith("remove:")) {
             int row = Integer.parseInt(at.substring(at.indexOf(':') + 1));
@@ -136,10 +148,60 @@ public final class ShipyardScreen extends Screen {
         PieceNetwork.toServer(new C2SShipyard(ship.m_19879_(), action, a, b));
     }
 
+    /** Her name as typed sent (with her look as applied: a colour still being tried is not applied by it). */
+    private void saveName(FleetShip ship) {
+        if (this.state.nameText != null) {
+            PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.appliedPaint.clone(), this.state.appliedFlag.clone(),
+                ShipLook.cleanName(this.state.nameText)));
+            this.state.nameText = null;
+        }
+    }
+
     @Override
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
-        ShipyardView.click(this.layout(), this.state, delta > 0 ? "up" : "down");
+        ShipyardView.wheel(this.layout(), this.state, delta);
         return true;
+    }
+
+    @Override
+    public boolean m_7979_(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0) {
+            ShipyardView.drag(this.layout(), this.state, mouseX, mouseY);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean m_6348_(double mouseX, double mouseY, int button) {
+        ShipyardView.release(this.state);
+        return true;
+    }
+
+    @Override
+    public boolean m_5534_(char codePoint, int modifiers) {
+        return ShipyardView.typed(this.state, codePoint);
+    }
+
+    @Override
+    public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+        String taken = ShipyardView.key(this.state, keyCode, (modifiers & 2) != 0);
+        if ("name-save".equals(taken)) {
+            FleetShip ship = this.ship();
+            if (ship != null) {
+                this.saveName(ship);
+            }
+        }
+        return taken != null || super.m_7933_(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void m_7861_() {
+        // 5.0.5: closed: her own look again (a trial not applied is dropped)
+        FleetShip ship = this.ship();
+        if (ship != null) {
+            ship.previewPaint = null;
+            ship.previewFlag = null;
+        }
     }
 
     @Override

@@ -79,6 +79,16 @@ public class FleetShip extends Entity implements GeoAnimatable {
     public final java.util.Set<String> installed = new java.util.TreeSet<>();
     public final java.util.Map<String, String> options = new java.util.TreeMap<>();
     public java.util.UUID owner;
+    /**
+     * 5.0.5: her look (fleet/ShipLook): her paint (a colour for each paint group of her type, ShipLook.ORIGINAL for her own), her flag
+     * (32 x 16 cells) and her name ("": her hull's). Saved and synced with her outfit.
+     */
+    public int[] paint = new int[0];
+    public byte[] flag = ShipLook.blankFlag();
+    public String name = "";
+    /** On the client: the look the hammer's menu is trying on her while it is open (null: her own). */
+    public int[] previewPaint;
+    public byte[] previewFlag;
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
     private CompoundTag outfitShown;
@@ -144,6 +154,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         this.gunArrays(null);
         this.f_19811_ = true; // noCulling: she is far bigger than her box
         this.maxHealth = this.type.hullStrength;
+        this.paint = ShipLook.originalPaint(this.type);
         this.health = this.maxHealth;
     }
 
@@ -238,7 +249,43 @@ public class FleetShip extends Entity implements GeoAnimatable {
         }
         tag.m_128359_("options", chosen.toString());
         tag.m_128359_("owner", this.owner == null ? "" : this.owner.toString());
+        tag.m_128385_("paint", this.paint);
+        tag.m_128385_("flag", packFlag(this.flag));
+        tag.m_128359_("name", this.name);
         return tag;
+    }
+
+    /** Her flag's cells (0..16) four to an int, for her tag. */
+    static int[] packFlag(byte[] flag) {
+        int[] out = new int[(flag.length + 3) / 4];
+        for (int i = 0; i < flag.length; i++) {
+            out[i / 4] |= (flag[i] & 0xFF) << (8 * (i % 4));
+        }
+        return out;
+    }
+
+    static byte[] unpackFlag(int[] packed) {
+        byte[] flag = ShipLook.blankFlag();
+        if (packed.length * 4 >= flag.length) {
+            for (int i = 0; i < flag.length; i++) {
+                flag[i] = (byte) (packed[i / 4] >> (8 * (i % 4)));
+            }
+        }
+        return flag;
+    }
+
+    /** Her name as shown: the one her captain gave her, or her hull's. */
+    public String shownName() {
+        return this.name.isEmpty() ? this.type.bare.name : this.name;
+    }
+
+    /** Her paint and flag as drawn now: the menu's trial on the client while it is open, else her own. */
+    public int[] drawnPaint() {
+        return this.previewPaint != null ? this.previewPaint : this.paint;
+    }
+
+    public byte[] drawnFlag() {
+        return this.previewFlag != null ? this.previewFlag : this.flag;
     }
 
     /** 5.0.4: her outfit from {@link #outfitTag} (unknown slots, rigs and choices left out): her type fitted to it. */
@@ -263,6 +310,13 @@ public class FleetShip extends Entity implements GeoAnimatable {
                 }
             }
         }
+        // 5.0.5: her look, what is not well formed for her type left as built
+        int[] paint = tag.m_128441_("paint") ? tag.m_128465_("paint") : new int[0];
+        byte[] flag = tag.m_128441_("flag") ? unpackFlag(tag.m_128465_("flag")) : ShipLook.blankFlag();
+        ShipType bare = this.type.bare;
+        this.paint = paint.length == bare.paintGroups.size() && ShipLook.valid(bare, paint, ShipLook.blankFlag()) ? paint : ShipLook.originalPaint(bare);
+        this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
+        this.name = ShipLook.cleanName(tag.m_128461_("name"));
         String who = tag.m_128461_("owner");
         try {
             this.owner = who.isEmpty() ? null : java.util.UUID.fromString(who);
@@ -689,7 +743,7 @@ public class FleetShip extends Entity implements GeoAnimatable {
         String sail = this.motion.sails < 0 ? "backed" : this.motion.sails == 0 ? "furled" : "▮".repeat(this.motion.sails)
             + "▯".repeat(ShipMotion.SAILS_MAX - this.motion.sails);
         double knots = Math.abs(this.motion.speed) * 20.0 * 1.944;
-        return Component.m_237113_("Sails " + sail + "   " + (this.motion.anchored ? "Anchored" : "Anchor up") + "   "
+        return Component.m_237113_((this.name.isEmpty() ? "" : this.name + "   ") + "Sails " + sail + "   " + (this.motion.anchored ? "Anchored" : "Anchor up") + "   "
             + String.format(java.util.Locale.ROOT, "%.1f knots", knots) + (this.motion.speed < -1e-4 ? " astern" : "")
             + String.format(java.util.Locale.ROOT, "   Hull %d%%", Math.round(100.0F * this.health / this.maxHealth))
             + "   [W/S sails, A/D steer, Space anchor, Shift leave]");

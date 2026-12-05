@@ -40,6 +40,10 @@ public final class FleetTests {
         playback();
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
+        for (String id : ShipTypes.IDS) {
+            look(load(id));
+        }
+        lookRules();
         rigs(load("tern_patrol_cutter"));
         for (String id : ShipTypes.IDS) {
             decks(load(id));
@@ -151,6 +155,138 @@ public final class FleetTests {
         Check.near(speed[1] / speed[0], Math.sqrt(1.16), 1e-6, t.id + ": the topsail sails faster (" + speed[1] + ")");
         Check.that(reach[1] < reach[0], t.id + ": the topsail gathers way sooner (" + reach[1] + " < " + reach[0] + " ticks)");
         Check.that(turn[1] < turn[0] && turn[1] > turn[0] * 0.9, t.id + ": and turns a little slower (" + turn[1] + " < " + turn[0] + ")");
+    }
+
+    /**
+     * 5.0.5 (the owner: "painting the ship like different colors ... being able to draw the flag yourself"): her paint groups (found
+     * from her model's swatches, her sails last); her atlas painted keeps every pixel outside the painted parts, every alpha, the grain
+     * (a darker pixel stays darker) and comes out near the colour asked; a flag cell drawn red is red on her ensign, shaded by its cloth.
+     */
+    static void look(ShipType t) throws Exception {
+        Check.that(!t.paintGroups.isEmpty() && t.paintGroups.size() <= 11, t.id + " has parts to paint (" + t.paintGroups.size() + ")");
+        Check.that(t.paintGroups.get(t.paintGroups.size() - 1).id().equals("sails"), t.id + ": her sails are the last part to paint");
+        java.awt.image.BufferedImage img;
+        try (java.io.InputStream in = FleetTests.class.getResourceAsStream("/assets/hexpiece/textures/entity/ship/" + t.id + ".png")) {
+            if (in == null) {
+                return; // (no built jar at hand)
+            }
+            img = javax.imageio.ImageIO.read(in);
+        }
+        int w = img.getWidth();
+        int h = img.getHeight();
+        int[] base = img.getRGB(0, 0, w, h, null, 0, w);
+        int[] paint = com.hexhaki.piece.fleet.ShipLook.originalPaint(t);
+        byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        Check.that(java.util.Arrays.equals(base, com.hexhaki.piece.fleet.ShipLook.apply(base, w, h, t.paintGroups, paint, flag)),
+            t.id + ": as built, her atlas unchanged");
+        for (int g = 0; g < t.paintGroups.size(); g++) {
+            int[] p = paint.clone();
+            int target = 0x2050A0;
+            p[g] = target;
+            int[] out = com.hexhaki.piece.fleet.ShipLook.apply(base, w, h, t.paintGroups, p, flag);
+            int[] q = t.paintGroups.get(g).rects().get(0);
+            long sr = 0;
+            long sg = 0;
+            long sb = 0;
+            long n = 0;
+            boolean outsideKept = true;
+            boolean alphaKept = true;
+            boolean grainKept = true;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x;
+                    boolean in = false;
+                    for (int[] r : t.paintGroups.get(g).rects()) {
+                        in |= x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+                    }
+                    if (!in) {
+                        outsideKept &= out[i] == base[i];
+                        continue;
+                    }
+                    alphaKept &= (out[i] >>> 24) == (base[i] >>> 24);
+                    if ((base[i] >>> 24) > 8) {
+                        sr += out[i] >> 16 & 0xFF;
+                        sg += out[i] >> 8 & 0xFF;
+                        sb += out[i] & 0xFF;
+                        n++;
+                        if (x + 1 < q[2] && (base[i + 1] >>> 24) > 8 && luma(base[i]) + 4 < luma(base[i + 1])) {
+                            grainKept &= luma(out[i]) <= luma(out[i + 1]) + 1e-9;
+                        }
+                    }
+                }
+            }
+            String part = t.id + " " + t.paintGroups.get(g).id();
+            Check.that(outsideKept, part + ": only that part is painted");
+            Check.that(alphaKept, part + ": its alpha kept");
+            Check.that(grainKept, part + ": its grain kept (a darker pixel stays darker)");
+            Check.that(n > 0 && Math.abs(sr / n - 0x20) <= 12 && Math.abs(sg / n - 0x50) <= 12 && Math.abs(sb / n - 0xA0) <= 12,
+                part + ": comes out near the colour asked (" + (n == 0 ? 0 : sr / n) + ", " + (n == 0 ? 0 : sg / n) + ", " + (n == 0 ? 0 : sb / n) + ")");
+        }
+        byte[] red = flag.clone();
+        red[3 * com.hexhaki.piece.fleet.ShipLook.FLAG_W + 5] = 6; // red (the palette's sixth)
+        int[] out = com.hexhaki.piece.fleet.ShipLook.apply(base, w, h, t.paintGroups, paint, red);
+        int changed = 0;
+        for (int dy = 0; dy < 3; dy++) {
+            for (int dx = 0; dx < 3; dx++) {
+                int i = (com.hexhaki.piece.fleet.ShipLook.FLAG_Y + 9 + dy) * w + com.hexhaki.piece.fleet.ShipLook.FLAG_X + 15 + dx;
+                if ((base[i] >>> 24) > 0) {
+                    int c = out[i];
+                    Check.that((c >> 16 & 0xFF) > 2 * (c >> 8 & 0xFF) && (c >> 16 & 0xFF) > 2 * (c & 0xFF), t.id + ": a red flag cell is red");
+                    changed++;
+                }
+            }
+        }
+        Check.that(changed > 0, t.id + ": her ensign has cloth where the flag is drawn");
+        for (int i = 0; i < base.length; i++) {
+            int x = i % w;
+            int y = i / w;
+            boolean cell = x >= 15 && x < 18 && y >= com.hexhaki.piece.fleet.ShipLook.FLAG_Y + 9 && y < com.hexhaki.piece.fleet.ShipLook.FLAG_Y + 12;
+            if (!cell && out[i] != base[i]) {
+                Check.that(false, t.id + ": one flag cell drew outside itself at " + x + ", " + y);
+            }
+        }
+    }
+
+    static double luma(int argb) {
+        return 0.299 * (argb >> 16 & 0xFF) + 0.587 * (argb >> 8 & 0xFF) + 0.114 * (argb & 0xFF);
+    }
+
+    /** 5.0.5: what the server accepts of a look, a name as kept, the flag's tools, the colour picker's sums. */
+    static void lookRules() throws Exception {
+        ShipType t = load("cinderfin_sloop");
+        int[] paint = com.hexhaki.piece.fleet.ShipLook.originalPaint(t);
+        byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        Check.that(com.hexhaki.piece.fleet.ShipLook.valid(t, paint, flag), "a look as built is valid");
+        Check.that(!com.hexhaki.piece.fleet.ShipLook.valid(t, new int[paint.length + 1], flag), "too many paints refused");
+        Check.that(!com.hexhaki.piece.fleet.ShipLook.valid(t, paint, new byte[10]), "a flag of the wrong size refused");
+        byte[] bad = flag.clone();
+        bad[0] = 17;
+        Check.that(!com.hexhaki.piece.fleet.ShipLook.valid(t, paint, bad), "a flag colour past the palette refused");
+        int[] badPaint = paint.clone();
+        badPaint[0] = 0x1000000;
+        Check.that(!com.hexhaki.piece.fleet.ShipLook.valid(t, badPaint, flag), "a paint past 24 bits refused");
+        Check.that(com.hexhaki.piece.fleet.ShipLook.cleanName("\u00A7cBad\nName   x").equals("cBadName x"), "a name loses formatting codes and controls");
+        Check.that(com.hexhaki.piece.fleet.ShipLook.cleanName("A very long name that goes on and on").length() <= com.hexhaki.piece.fleet.ShipLook.NAME_MAX,
+            "a name is kept short");
+        byte[] f = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        com.hexhaki.piece.fleet.ShipLook.fill(f, 3, 3, (byte) 5);
+        boolean all = true;
+        for (byte b : f) {
+            all &= b == 5;
+        }
+        Check.that(all, "a fill of a blank flag fills it all");
+        f = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        com.hexhaki.piece.fleet.ShipLook.brush(f, 2, 4, 1, true, (byte) 7);
+        Check.that(f[4 * 32 + 2] == 7 && f[4 * 32 + 29] == 7, "the mirrored brush draws both sides");
+        for (int rgb : new int[] {0x000000, 0xFFFFFF, 0x2050A0, 0xB02E26, 0x7FFF00}) {
+            double[] hsv = com.hexhaki.piece.fleet.ShipLook.toHsv(rgb);
+            int back = com.hexhaki.piece.fleet.ShipLook.hsv(hsv[0], hsv[1], hsv[2]);
+            for (int sh = 0; sh <= 16; sh += 8) {
+                Check.that(Math.abs((back >> sh & 0xFF) - (rgb >> sh & 0xFF)) <= 1, "HSV round trip of " + Integer.toHexString(rgb));
+            }
+        }
+        Check.that(com.hexhaki.piece.fleet.ShipLook.parseHex("#abc") == 0xAABBCC && com.hexhaki.piece.fleet.ShipLook.parseHex("zz") == -1
+            && com.hexhaki.piece.fleet.ShipLook.parseHex("A0B1C2") == 0xA0B1C2, "hex colours read");
     }
 
     static String read(ZipFile zip, String entry) throws Exception {

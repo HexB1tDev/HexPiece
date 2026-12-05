@@ -9,6 +9,7 @@ red lines their bores; cyan dots the stations and the helm; the blue plane is th
 Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
+       [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it)
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -285,6 +286,8 @@ def main():
     views = opts.get("views", "port,three,bow,top").split(",")
     rig = opts.get("rig", "working")
     geo, tex = pack(ship, rig)
+    if "atlas" in opts:  # 5.0.5: a painted atlas (UiPreview "shipyard" writes them) in place of the pack's
+        tex = np.asarray(Image.open(opts["atlas"]).convert("RGB")).astype(np.float32) / 255.0
     bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""))
     faces = triangles(geo, tex, bones, hidden)
     marks = []

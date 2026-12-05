@@ -50,7 +50,8 @@ public class FleetModel extends GeoModel<FleetShip> {
 
     @Override
     public ResourceLocation getTextureResource(FleetShip ship) {
-        return this.texture;
+        // 5.0.5: her own paint and flag (or the menu's trial of them) on her own texture; the pack's atlas while she looks as built
+        return ShipTextures.of(ship, this.texture);
     }
 
     @Override

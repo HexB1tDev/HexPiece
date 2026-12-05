@@ -202,6 +202,7 @@ m_128359_ (Ljava/lang/String;Ljava/lang/String;)V
 m_128362_ (Ljava/lang/String;Ljava/util/UUID;)V
 m_128365_ (Ljava/lang/String;Lrk;)Lrk;
 m_128379_ (Ljava/lang/String;Z)V
+m_128385_ (Ljava/lang/String;[I)V
 m_128405_ (Ljava/lang/String;I)V
 m_128441_ (Ljava/lang/String;)Z
 m_128451_ (Ljava/lang/String;)I
@@ -209,6 +210,7 @@ m_128454_ (Ljava/lang/String;)J
 m_128457_ (Ljava/lang/String;)F
 m_128459_ (Ljava/lang/String;)D
 m_128461_ (Ljava/lang/String;)Ljava/lang/String;
+m_128465_ (Ljava/lang/String;)[I
 m_128469_ (Ljava/lang/String;)Lqr;
 m_128471_ (Ljava/lang/String;)Z
 m_128473_ (Ljava/lang/String;)V
@@ -542,6 +544,7 @@ m_5478_ (Lbzt;)Lacq;
 m_5478_ (Lcaf;)Lacq;
 m_5478_ (Lcah;)Lacq;
 m_5478_ (Lfiv;)Lacq;
+m_5534_ (CI)Z
 m_5616_ (F)V
 m_5624_ (Lbfj;D)Z
 m_5634_ (F)V
@@ -585,6 +588,7 @@ m_6263_ (Lbyo;DDDLamg;Lami;FF)V
 m_6299_ (Lfkf;)Lein;
 m_6325_ (II)Lddx;
 m_6325_ (II)Ldei;
+m_6348_ (DDI)Z
 m_6375_ (DDI)Z
 m_6425_ (Lgu;)Ldxe;
 m_6443_ (Ljava/lang/Class;Leed;Ljava/util/function/Predicate;)Ljava/util/List;
@@ -762,10 +766,12 @@ m_7702_ (Lgu;)Lczn;
 m_7731_ (Lgu;Ldcb;I)Z
 m_7785_ (DDDLamg;Lami;FFZ)V
 m_7788_ ()V
+m_7861_ ()V
 m_7904_ ()Lacq;
 m_7933_ (III)Z
 m_7966_ (Lbyo;Lgu;)Z
 m_7967_ (Lbfj;)Z
+m_7979_ (DDIDD)Z
 m_7998_ (Lbfj;Z)Z
 m_8020_ (I)Lcfz;
 m_8024_ ()V

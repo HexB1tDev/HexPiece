@@ -328,6 +328,21 @@ public final class ShipTypes {
             t.rigs.add(new ShipType.Rig("working", "hexpiece:geo/" + id + ".geo.json", "hexpiece:animations/" + id + ".animation.json", 0,
                 new double[] {1, 1, 1, 0}));
         }
+        if (root.get("paint_groups") instanceof List<?> groups) {
+            for (Object o : groups) {
+                Map<String, Object> m = obj(o, id + ".paint_group");
+                List<int[]> rects = new ArrayList<>();
+                for (Object r : list(m.get("rects"), id + " paint rects")) {
+                    List<?> q = list(r, id + " paint rect");
+                    if (q.size() != 4) {
+                        throw new IllegalArgumentException(id + ": a paint rectangle is not four numbers");
+                    }
+                    rects.add(new int[] {(int) num(q.get(0), "x0"), (int) num(q.get(1), "y0"), (int) num(q.get(2), "x1"), (int) num(q.get(3), "y1")});
+                }
+                t.paintGroups.add(new ShipType.PaintGroup(str(m.get("id"), "paint id"), str(m.get("name"), "paint name"),
+                    m.get("where") instanceof String w ? w : "", List.copyOf(rects)));
+            }
+        }
         if (root.get("option_bones") instanceof Map<?, ?> ob) {
             for (Map.Entry<String, Object> e : obj(ob, id + ".option_bones").entrySet()) {
                 Map<String, List<String>> choices = new LinkedHashMap<>();
@@ -398,6 +413,7 @@ public final class ShipTypes {
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);
         t.optionBones.putAll(bare.optionBones);
+        t.paintGroups.addAll(bare.paintGroups);
         t.pivots.putAll(bare.pivots);
         t.parents.putAll(bare.parents);
         t.installed = java.util.Set.copyOf(sockets);

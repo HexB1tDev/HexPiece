@@ -38,6 +38,13 @@ public final class ShipType {
     public record Slot(String socket, String kind, double[] anchor, List<String> items, List<Prism> solids, List<String> bones) {
     }
 
+    /**
+     * 5.0.5: a part of her one can paint: its id (the pack's material, or "sails"), its words ("Mahogany", where on her it is mostly:
+     * "hull") and its atlas rectangles (x0, y0, x1, y1 pixels).
+     */
+    public record PaintGroup(String id, String name, String where, List<int[]> rects) {
+    }
+
     /** 5.0.4: a rig she may carry (the shipyard catalog's: the working rig and, for the starters, the topsail): its model and clips. */
     public record Rig(String id, String geo, String animation, int price, double[] factors) {
     }
@@ -68,6 +75,8 @@ public final class ShipType {
     public final List<Slot> slots = new java.util.ArrayList<>();
     public final List<Rig> rigs = new java.util.ArrayList<>();
     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
+    /** 5.0.5: the parts of her atlas a captain can paint (fleet/ShipLook), as the build found them on her model. */
+    public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
     /** 5.0.4: the modules this type is fitted with (none: the bare hull) and the bare hull it was fitted from (itself if bare). */
     public java.util.Set<String> installed = java.util.Set.of();
     public ShipType bare = this;
