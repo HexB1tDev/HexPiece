@@ -850,7 +850,7 @@ public final class HudTests {
             && com.hexhaki.piece.FruitRanks.of(bomu) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON, "lesser: Kiro and Sube Common, Bane and Bomu Uncommon");
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi, Common all
         for (com.hexhaki.fruit.Fruit f : new com.hexhaki.fruit.Fruit[] {com.hexhaki.fruit.Fruit.SHARI, com.hexhaki.fruit.Fruit.BERI,
-            com.hexhaki.fruit.Fruit.KUKU}) {
+            com.hexhaki.fruit.Fruit.KUKU, com.hexhaki.fruit.Fruit.FUKU}) {
             Check.that(com.hexhaki.piece.FruitRanks.of(f) == com.hexhaki.piece.FruitRanks.Rank.COMMON, "lesser: " + f + " Common");
         }
         Check.near(com.hexhaki.piece.server.Lesser.kept(com.hexhaki.fruit.Fruit.BERI, "mob", true, false, false, false, false, false, false),
@@ -868,6 +868,7 @@ public final class HudTests {
             keys(com.hexhaki.piece.server.ShariKit.MOVES), {"[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.BeriKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.KukuKit.MOVES), {"[Z]", "[X]", "[C]"},
+            keys(com.hexhaki.piece.server.FukuKit.MOVES), {"[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.KiroKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.SubeKit.MOVES), {"passive", "[Z]", "[X]", "[C]"},
             keys(com.hexhaki.piece.server.BaneKit.MOVES), {"passive", "[Z]", "[X]", "[C]", "[V]"},

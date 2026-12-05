@@ -3041,5 +3041,29 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.fuku.sew": {
+    "subtitle": "subtitles.hexhaki.piece.fuku.sew",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.1,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.fuku.change": {
+    "subtitle": "subtitles.hexhaki.piece.fuku.change",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

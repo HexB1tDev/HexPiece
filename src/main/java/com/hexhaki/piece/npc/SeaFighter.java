@@ -391,6 +391,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (other == this.foe || this.grudged(other)) {
             return true;
         }
+        // 5.0.9 (the owner's rework file: Fuku Fuku's Disguise "temporarily allows the user to avoid detection by ordinary hostile faction
+        // NPCs"): a grunt or an officer takes no notice of a player in plain clothes (a captain sees through it; a fight already on stays on)
+        if (this.rank() < 2 && other instanceof ServerPlayer disguised && com.hexhaki.piece.server.FukuKit.disguised(disguised)) {
+            return false;
+        }
         // 4.2.9 (the owner: "every time they see the player, they'll go hunt them"): a Marine hunts a player wanted where they are
         if (this.faction() == Faction.MARINE && other instanceof ServerPlayer wanted && com.hexhaki.piece.server.WantedServer.hunted(wanted)) {
             return true;

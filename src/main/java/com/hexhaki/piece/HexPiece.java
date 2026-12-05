@@ -49,6 +49,7 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.SHARI, com.hexhaki.piece.server.ShariKit::new); // 5.0.8
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.BERI, com.hexhaki.piece.server.BeriKit::new);
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.KUKU, com.hexhaki.piece.server.KukuKit::new);
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.FUKU, com.hexhaki.piece.server.FukuKit::new); // 5.0.9
         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
     }
 }

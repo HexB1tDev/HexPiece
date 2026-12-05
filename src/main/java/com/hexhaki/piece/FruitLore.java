@@ -57,6 +57,8 @@ public final class FruitLore {
             "A body that comes apart into spheres like a cluster of berries: blunt blows sink in, and the spheres fly where you send them.")),
         Map.entry("KUKU", new Lore("§e", "Paramecia", "Cook-Cook Fruit",
             "Cook anything into food: blocks and odds and ends become bread, and a hot meal is never far away.")),
+        Map.entry("FUKU", new Lore("§2", "Paramecia", "Garb-Garb Fruit",
+            "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 

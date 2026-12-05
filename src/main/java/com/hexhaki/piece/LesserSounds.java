@@ -26,6 +26,8 @@ public final class LesserSounds {
     public static final String BERI_HIT = "piece.beri.hit";
     public static final String KUKU_COOK = "piece.kuku.cook";
     public static final String KUKU_EAT = "piece.kuku.eat";
+    public static final String FUKU_SEW = "piece.fuku.sew";
+    public static final String FUKU_CHANGE = "piece.fuku.change";
 
     /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
     public static final String[][] EVENTS = {
@@ -49,6 +51,8 @@ public final class LesserSounds {
         {BERI_HIT, "entity.slime.attack", "1.0", "1.2", "A sphere strikes"},
         {KUKU_COOK, "block.smoker.smoke", "1.0", "1.2", "Food cooked up"},
         {KUKU_EAT, "entity.generic.eat", "1.0", "1.0", "Eats a quick meal"},
+        {FUKU_SEW, "item.armor.equip_leather", "1.0", "1.1", "Clothes made"},
+        {FUKU_CHANGE, "entity.illusioner.mirror_move", "0.8", "1.2", "A quick change"},
     };
 
     private LesserSounds() {

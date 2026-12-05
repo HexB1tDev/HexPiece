@@ -306,5 +306,8 @@
   "subtitles.hexhaki.piece.kuku.eat": "Eats a quick meal",
   "item.hexhaki.shari_shari_no_mi": "§3§lShari Shari §r§7no Mi",
   "item.hexhaki.beri_beri_no_mi": "§9§lBeri Beri §r§7no Mi",
-  "item.hexhaki.kuku_kuku_no_mi": "§e§lKuku Kuku §r§7no Mi"
+  "item.hexhaki.kuku_kuku_no_mi": "§e§lKuku Kuku §r§7no Mi",
+  "subtitles.hexhaki.piece.fuku.sew": "Clothes made",
+  "subtitles.hexhaki.piece.fuku.change": "A quick change",
+  "item.hexhaki.fuku_fuku_no_mi": "§2§lFuku Fuku §r§7no Mi"
 }

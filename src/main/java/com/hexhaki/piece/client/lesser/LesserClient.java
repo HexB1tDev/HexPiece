@@ -56,5 +56,6 @@ public final class LesserClient implements ClientKit {
         ClientKits.KITS.put(Fruit.SHARI, new LesserClient(Fruit.SHARI, com.hexhaki.piece.server.ShariKit.MOVES)); // 5.0.8
         ClientKits.KITS.put(Fruit.BERI, new LesserClient(Fruit.BERI, com.hexhaki.piece.server.BeriKit.MOVES));
         ClientKits.KITS.put(Fruit.KUKU, new LesserClient(Fruit.KUKU, com.hexhaki.piece.server.KukuKit.MOVES));
+        ClientKits.KITS.put(Fruit.FUKU, new LesserClient(Fruit.FUKU, com.hexhaki.piece.server.FukuKit.MOVES)); // 5.0.9
     }
 }

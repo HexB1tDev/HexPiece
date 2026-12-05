@@ -78,6 +78,10 @@ public final class Lesser {
         long scatterAt = -1;
         Vec3 scatterTo;
         final List<Sphere> spheres = new ArrayList<>();
+        // Fuku Fuku
+        long disguiseUntil = -1;
+        String form;
+        long formSent;
         /** No fall damage until then (a move's own landing). */
         long safeUntil = -1;
     }
@@ -114,6 +118,11 @@ public final class Lesser {
 
     static State state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.m_20148_(), k -> new State());
+    }
+
+    /** Their state if they have one (never makes one). */
+    static State peek(ServerPlayer player) {
+        return STATES.get(player.m_20148_());
     }
 
     static long now(ServerPlayer player) {
@@ -220,6 +229,7 @@ public final class Lesser {
         BomuKit.tick(player, s, now);
         ShariKit.tick(player, s, now);
         BeriKit.tick(player, s, now);
+        FukuKit.tick(player, s, now);
     }
 
     /** All of a user's moves dropped (fruit lost, logged out, cancelled). */

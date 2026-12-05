@@ -199,6 +199,10 @@ public final class PiecePatch implements Opcodes {
     static final String[] KUKU = {"kuku", "Kuku Kuku no Mi", "Cook", "6FBF4A",
         "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become bread, and a meal is never far."
             + " Streusen's fruit."};
+    /** 5.0.9: the Fuku Fuku no Mi (the rework file's last), a Paramecia (server/FukuKit, client/lesser/FukuForms). */
+    static final String[] FUKU = {"fuku", "Fuku Fuku no Mi", "Garb", "3E9E5A",
+        "A Paramecia that lets its eater make clothes out of nothing: reinforced garments, plain disguises, and quick changes so complete"
+            + " that its eater seems to become whatever they please. Inuppe's fruit."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -982,10 +986,12 @@ public final class PiecePatch implements Opcodes {
         // saved Leopard was read by its id, "neko", which no fruit has now)
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
-        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU};
+        // 5.0.9: the Fuku Fuku no Mi (ordinal 20)
+        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU", "SHARI",
-            "BERI", "KUKU"};
-        boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+            "BERI", "KUKU", "FUKU"};
+        boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));
