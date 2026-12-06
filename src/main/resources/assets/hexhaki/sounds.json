@@ -3300,5 +3300,29 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.soru.ride_on": {
+    "subtitle": "subtitles.hexhaki.piece.soru.ride_on",
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.soru.ride_off": {
+    "subtitle": "subtitles.hexhaki.piece.soru.ride_off",
+    "sounds": [
+      {
+        "name": "minecraft:entity.puffer_fish.blow_out",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

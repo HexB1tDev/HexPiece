@@ -25,6 +25,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -81,7 +83,28 @@ public final class SoruMoves {
         long nextWeigh = Long.MIN_VALUE / 4;
         /** 5.2.9: Prometheus on his way home after Heavenly Fire (no strike of his own till then). */
         long homeUntil = Long.MIN_VALUE / 4;
+        /** 5.3.0: riding Zeus (Thundercloud Rider; null: not). Not a move of its own: Prometheus's moves and Soul Pocus go on from it. */
+        Ride ride;
     }
+
+    /** 5.3.0: Thundercloud Rider going on: since when, and the flight the player had before it (given back after). */
+    static final class Ride {
+        final long since;
+        final boolean hadMayfly;
+        final float oldSpeed;
+
+        Ride(long since, boolean hadMayfly, float oldSpeed) {
+            this.since = since;
+            this.hadMayfly = hadMayfly;
+            this.oldSpeed = oldSpeed;
+        }
+    }
+
+    /** The player data's mark while Zeus carries the player: a crash with it on gives the flight back at the next login. */
+    static final String RIDE_MARK = "HexPieceSoruRide";
+    /** No fall damage on the first landing after getting off, for this long at most (ticks). */
+    static final int RIDE_SOFT = 600;
+    private static final Map<UUID, Long> SOFT = new HashMap<>();
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 
@@ -144,7 +167,8 @@ public final class SoruMoves {
     }
 
     static int packed(ServerPlayer player, State s) {
-        return SoruRules.pack(s == null ? SoruRules.CALM : s.prometheus, s == null ? SoruRules.CALM : s.zeus, out(player));
+        return SoruRules.pack(s == null ? SoruRules.CALM : s.prometheus, s == null ? SoruRules.CALM : s.zeus, out(player),
+            s != null && s.ride != null);
     }
 
     /** A homie into its attack model or out of it (the owner: "Automatically switch to the corresponding attack model immediately before
@@ -175,6 +199,8 @@ public final class SoruMoves {
             pocus(player);
         } else if (ability == SoruKit.HEAVENLY.slot()) {
             heavenly(player);
+        } else if (ability == SoruKit.RIDER.slot()) {
+            ride(player);
         }
     }
 
@@ -196,6 +222,9 @@ public final class SoruMoves {
     static void end(ServerPlayer player, State s) {
         s.move = null;
         FruitUtil.animate(player, "__clear__", 1);
+        if (s.ride != null) {
+            ItoMoves.animate(player, "soru_ride"); // still riding Zeus: back to standing on him
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ M1: Prometheus's fire
@@ -303,7 +332,7 @@ public final class SoruMoves {
 
     static void barrage(ServerPlayer player) {
         State s = state(player);
-        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.BARRAGE)) {
+        if (!free(player, s) || s.ride != null || !ItoMoves.ready(player, SoruKit.BARRAGE)) { // Zeus is under the feet, not in the hand
             return;
         }
         Barrage barrage = new Barrage(now(player));
@@ -721,6 +750,129 @@ public final class SoruMoves {
         });
     }
 
+    // ------------------------------------------------------------------------------------------------------ B: Thundercloud Rider
+
+    /**
+     * 5.3.0, B (the owner: "Zeus enlarges and moves underneath the player, allowing them to ride him as a flying mount ... Fully
+     * controllable flight. Smooth acceleration and deceleration ... Gradually consumes Devil Fruit energy. Press B again to dismount ...
+     * Automatically deactivates when energy is depleted. Restore Zeus's original size and position after dismounting"): B mounts him,
+     * B again gets off. The flight is Minecraft's own (creative's: its smooth speeding up and slowing down, sprint, jump and sneak), at
+     * its own speed; the client keeps it on and hovers the rider clear of the ground (client/soru/SoruClient), everyone's client draws
+     * Zeus swollen under the rider (client/soru/SoruFx) from the synced state. Not a move of its own: M1, V and Z go on from his back;
+     * Zeus's right click and his own strikes wait (he is under the feet).
+     */
+    static void ride(ServerPlayer player) {
+        State s = state(player);
+        if (s.ride != null) {
+            dismount(player, s);
+            return;
+        }
+        if (!out(player) || s.move != null || player.m_20159_() || !ItoMoves.ready(player, SoruKit.RIDER)
+            || !FruitEnergy.afford(player, SoruKit.RIDER)) {
+            return;
+        }
+        if (s.strike != null && !s.strike.prometheus) {
+            s.strike = null; // Zeus's own lunge breaks off: he goes under the feet
+            rage(player, s, false, false);
+        }
+        FruitEnergy.spend(player, SoruKit.RIDER, 0);
+        net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
+        s.ride = new Ride(now(player), abilities.f_35936_, abilities.m_35942_());
+        player.getPersistentData().m_128379_(RIDE_MARK, true);
+        rideFlight(player);
+        if (!abilities.f_35935_) {
+            abilities.f_35935_ = true;
+            player.m_6885_();
+        }
+        player.f_19789_ = 0.0F;
+        SOFT.remove(player.m_20148_());
+        settle(player, s);
+        ItoMoves.animate(player, "soru_ride");
+        ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_ON, 1.0F, 1.0F);
+    }
+
+    /** Off Zeus (B again, out of energy, the homies gone): the flight given back, Zeus back to his size and his place, a soft landing. */
+    static void dismount(ServerPlayer player, State s) {
+        Ride ride = s.ride;
+        if (ride == null) {
+            return;
+        }
+        s.ride = null;
+        giveBack(player, ride);
+        ItoMoves.cool(player, SoruKit.RIDER, SoruRules.RIDE_COOL);
+        settle(player, s);
+        if (s.move == null) {
+            FruitUtil.animate(player, "__clear__", 1);
+        }
+        ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_OFF, 1.0F, 1.0F);
+    }
+
+    /** Zeus's flight: allowed, at his speed (told the player's client when it changes). */
+    static void rideFlight(ServerPlayer player) {
+        net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
+        if (!abilities.f_35936_ || abilities.m_35942_() != SoruRules.RIDE_SPEED) {
+            abilities.f_35936_ = true;
+            abilities.m_35943_(SoruRules.RIDE_SPEED);
+            player.m_6885_();
+        }
+    }
+
+    /** The flight as it was before (a creative or spectator player keeps theirs; {@code ride} null: a crash's leftover), no fall counted. */
+    static void giveBack(ServerPlayer player, Ride ride) {
+        net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
+        boolean keep = ride != null && ride.hadMayfly || player.m_7500_() || player.m_5833_();
+        abilities.f_35936_ = keep;
+        if (!keep) {
+            abilities.f_35935_ = false;
+        }
+        abilities.m_35943_(ride == null ? 0.05F : ride.oldSpeed);
+        player.m_6885_();
+        player.f_19789_ = 0.0F;
+        player.getPersistentData().m_128473_(RIDE_MARK);
+        SOFT.put(player.m_20148_(), now(player) + RIDE_SOFT);
+    }
+
+    static void rideTick(ServerPlayer player, State s, Ride ride, long now) {
+        if (!out(player) || player.m_20159_() || !FruitEnergy.drain(player, SoruRules.RIDE_DRAIN)) {
+            dismount(player, s); // the owner: "Automatically deactivates when energy is depleted"
+            return;
+        }
+        rideFlight(player); // something else took the flight (a game mode change): Zeus's again
+        player.f_19789_ = 0.0F;
+    }
+
+    /** No fall damage while riding Zeus, nor on the first landing after getting off. */
+    @SubscribeEvent
+    public static void fell(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        State s = STATES.get(player.m_20148_());
+        if (s != null && s.ride != null) {
+            event.setCanceled(true);
+            return;
+        }
+        Long until = SOFT.remove(player.m_20148_());
+        if (until != null && now(player) < until) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** The server stopped while Zeus carried the player (a crash): the flight is not theirs. */
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getPersistentData().m_128471_(RIDE_MARK)) {
+            giveBack(player, null);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SOFT.remove(player.m_20148_());
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ the homies' own strikes
 
     static final class Strike {
@@ -758,7 +910,7 @@ public final class SoruMoves {
         if (best == null) {
             return;
         }
-        boolean prometheus = player.m_217043_().m_188500_() < 0.5;
+        boolean prometheus = s.ride != null || player.m_217043_().m_188500_() < 0.5; // Zeus carries his rider, never leaves him
         s.strike = new Strike(best, prometheus, now);
         rage(player, s, prometheus, true);
         fx(player, STRIKE, best.m_19879_(), StyleCombat.middle(best), Vec3.f_82478_, prometheus ? STRIKE_PROMETHEUS : STRIKE_ZEUS, 0,
@@ -799,6 +951,9 @@ public final class SoruMoves {
         } else if (s.move instanceof Heavenly heaven) {
             heavenTick(player, s, heaven, now);
         }
+        if (s.ride != null) {
+            rideTick(player, s, s.ride, now);
+        }
         if (s.strike != null) {
             strikeTick(player, s, s.strike, now);
         }
@@ -810,7 +965,19 @@ public final class SoruMoves {
     static void forget(ServerPlayer player) {
         State s = STATES.remove(player.m_20148_());
         if (s == null) {
+            if (player.getPersistentData().m_128471_(RIDE_MARK)) {
+                giveBack(player, null); // a flight left over (a crash) is not the player's
+            }
             return;
+        }
+        if (s.ride != null) {
+            Ride ride = s.ride;
+            s.ride = null;
+            giveBack(player, ride);
+            ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_OFF, 0.8F, 1.0F);
+            if (s.move == null) {
+                FruitUtil.animate(player, "__clear__", 1);
+            }
         }
         if (s.move instanceof Beam) {
             fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
@@ -833,5 +1000,6 @@ public final class SoruMoves {
 
     static void clear() {
         STATES.clear();
+        SOFT.clear();
     }
 }

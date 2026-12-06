@@ -19,6 +19,9 @@ public final class SoruSounds {
     /** 5.2.9: Heavenly Fire: Prometheus swelling into the sun, and hurled (the explosion is the Dragon's own, a CC0 recording). */
     public static final String HEAVEN_RISE = "piece.soru.heaven_rise";
     public static final String HEAVEN_THROW = "piece.soru.heaven_throw";
+    /** 5.3.0: Thundercloud Rider: Zeus puffing up under the rider's feet, and puffing back down to his size. */
+    public static final String RIDE_ON = "piece.soru.ride_on";
+    public static final String RIDE_OFF = "piece.soru.ride_off";
 
     /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
     public static final String[][] EVENTS = {
@@ -34,6 +37,8 @@ public final class SoruSounds {
         {SPIT, "entity.blaze.shoot", "0.8", "1.2", "A homie strikes"},
         {HEAVEN_RISE, "entity.blaze.burn", "1.0", "0.5", "Prometheus swells into a sun"},
         {HEAVEN_THROW, "entity.ghast.shoot", "1.0", "0.55", "Prometheus is hurled"},
+        {RIDE_ON, "entity.puffer_fish.blow_up", "1.0", "0.6", "Zeus puffs up to be ridden"},
+        {RIDE_OFF, "entity.puffer_fish.blow_out", "1.0", "0.7", "Zeus puffs back down"},
     };
 
     private SoruSounds() {

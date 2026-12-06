@@ -93,6 +93,26 @@ public final class SoruFx {
         boolean thrown;
         long homeAt = -1;
         Vec3 homeFrom;
+        /** 5.3.0, Thundercloud Rider: riding Zeus (as the server tells), since when that changed, how far into it he is (0 to 1: swollen
+         * under the feet; back to 0 as he shrinks home), and the flight he answers to: the rider's last place and facing, his lean, bank
+         * and squash (eased) and the rider's speed (blocks a tick). */
+        boolean riding;
+        long rideAt = -100;
+        double grow;
+        double growPrev;
+        double lastX = Double.NaN;
+        double lastY;
+        double lastZ;
+        double lastYaw;
+        double lean;
+        double leanPrev;
+        double bank;
+        double bankPrev;
+        double squash;
+        double squashPrev;
+        double vx;
+        double vy;
+        double vz;
     }
 
     /** A homie's own lunge: Prometheus or Zeus, at whom (and where they were), since when, how long. */
@@ -321,6 +341,7 @@ public final class SoruFx {
             return;
         }
         SoruClient.tickInput(minecraft);
+        SoruClient.tickRide(minecraft);
         for (Player player : level.m_6907_()) {
             CompoundTag state = FruitClient.state(player.m_19879_());
             if (state == null || FruitClient.fruit(player.m_19879_()) != Fruit.SORU) {
@@ -328,7 +349,13 @@ public final class SoruFx {
             }
             int packed = state.m_128451_("soruHomies");
             if (SoruRules.shown(packed) || PAIRS.containsKey(player.m_19879_())) {
-                follow(level, player, pair(player.m_19879_()), packed);
+                Pair p = pair(player.m_19879_());
+                follow(level, player, p, packed);
+                if (p.riding) {
+                    // 5.3.0: standing on Zeus, not walking on air: the legs' stride stilled (the clip keys no leg, the owner's rule)
+                    LivingEntity rider = player;
+                    rider.f_267362_.m_267771_(0.0F);
+                }
             }
         }
         for (Iterator<Map.Entry<Integer, Pair>> it = PAIRS.entrySet().iterator(); it.hasNext();) {
@@ -413,6 +440,36 @@ public final class SoruFx {
         double d = wrap(yaw - p.facing);
         p.facing = p.placed ? p.facing + d * 0.25 : yaw;
         Vec3 feet = owner.m_20182_();
+        // 5.3.0, Thundercloud Rider: Zeus swoops under the feet and swells, leaning, banking and squashing with the flight
+        boolean riding = SoruRules.riding(packed) && shown;
+        if (riding != p.riding) {
+            p.riding = riding;
+            p.rideAt = clock;
+        }
+        p.growPrev = p.grow;
+        p.grow = Math.max(0.0, Math.min(1.0, p.grow + (riding ? 1.0 / SoruRules.RIDE_SWOOP : -1.0 / 8.0)));
+        if (Double.isNaN(p.lastX)) {
+            p.lastX = feet.f_82479_;
+            p.lastY = feet.f_82480_;
+            p.lastZ = feet.f_82481_;
+            p.lastYaw = yaw;
+        }
+        p.vx = feet.f_82479_ - p.lastX;
+        p.vy = feet.f_82480_ - p.lastY;
+        p.vz = feet.f_82481_ - p.lastZ;
+        double turn = wrap(yaw - p.lastYaw);
+        p.lastX = feet.f_82479_;
+        p.lastY = feet.f_82480_;
+        p.lastZ = feet.f_82481_;
+        p.lastYaw = yaw;
+        double heading = Math.toRadians(yaw);
+        double forward = -p.vx * Math.sin(heading) + p.vz * Math.cos(heading);
+        p.leanPrev = p.lean;
+        p.bankPrev = p.bank;
+        p.squashPrev = p.squash;
+        p.lean += (SoruRules.rideLean(forward) - p.lean) * 0.18;
+        p.bank += (SoruRules.rideBank(turn) - p.bank) * 0.18;
+        p.squash += (SoruRules.rideSquash(p.vy) - p.squash) * 0.25;
         double[] want = new double[6];
         double[] at = new double[3];
         // Prometheus: by the right shoulder; over it and ahead while he breathes; high over the head swelling into the sun (5.2.9);
@@ -441,7 +498,15 @@ public final class SoruFx {
         lunge(level, strike, true, at);
         System.arraycopy(at, 0, want, 0, 3);
         // Zeus: by the left shoulder; grabbed and held out ahead of the left hand while he fires; lunging
-        if (holding) {
+        if (riding) {
+            // under the feet; swooping in, he comes from his place at the left low and from the side (never through the rider's body)
+            double[] side = new double[3];
+            SoruRules.anchor(feet.f_82479_, feet.f_82480_, feet.f_82481_, p.facing, false, 0.0, side);
+            double away = 1.0 - p.grow;
+            at[0] = feet.f_82479_ + (side[0] - feet.f_82479_) * away * 1.4;
+            at[1] = feet.f_82480_ - SoruRules.rideDrop(p.grow);
+            at[2] = feet.f_82481_ + (side[2] - feet.f_82481_) * away * 1.4;
+        } else if (holding) {
             held(owner, clock - p.barrage, at);
         } else {
             SoruRules.anchor(feet.f_82479_, feet.f_82480_, feet.f_82481_, p.facing, false, p.zeus == SoruRules.ENRAGED ? 1.0 : 0.0, at);
@@ -467,8 +532,15 @@ public final class SoruFx {
                 p.vel[k] = 0.0;
                 continue;
             }
-            // a spring, near critically damped: stiff while held in the hand or lunging, soft as they float after their owner
-            boolean quick = k < 3 ? beaming || rising || strike != null && strike.prometheus : holding || strike != null && !strike.prometheus;
+            if (k >= 3 && riding && clock - p.rideAt >= SoruRules.RIDE_SWOOP) {
+                p.pos[k] = want[k]; // under the rider's feet: carried exactly, however fast they fly
+                p.vel[k] = 0.0;
+                continue;
+            }
+            // a spring, near critically damped: stiff while held in the hand, lunging or swooping under the rider, soft as they float
+            // after their owner
+            boolean quick = k < 3 ? beaming || rising || strike != null && strike.prometheus
+                : holding || riding || strike != null && !strike.prometheus;
             double stiff = quick ? 0.34 : 0.11;
             double damp = quick ? 0.62 : 0.4;
             p.vel[k] += (want[k] - p.pos[k]) * stiff - p.vel[k] * damp;
@@ -669,7 +741,7 @@ public final class SoruFx {
         }
         double age = clock + partial + p.seed * 53;
         boolean calm = p.prometheus == SoruRules.CALM && p.zeus == SoruRules.CALM && p.beamOn < 0 && p.barrage < 0 && p.strike == null
-            && p.heavenAt < 0 && p.homeAt < 0;
+            && p.heavenAt < 0 && p.homeAt < 0 && p.grow <= 0.0;
         boolean rising = p.heavenAt >= 0 && !p.thrown;
         int scene = calm ? SoruArt.scene(age, p.seed, SCENE) : SoruArt.REST;
         boolean beaming = p.beamOn >= 0;
@@ -699,6 +771,23 @@ public final class SoruFx {
             SoruArt.idle(pose, prometheus, age);
             if (scene != SoruArt.REST) {
                 SoruArt.act(pose, prometheus, scene, SCENE[0], SCENE[1]);
+            }
+            double grow = p.growPrev + (p.grow - p.growPrev) * partial;
+            if (!prometheus && grow > 0.0) {
+                // 5.3.0, ridden: swollen, facing the way the rider faces, leaning into the flight, banking into turns, squashed and
+                // stretched as they drop and climb, his cloud never still (the owner: "Continuously animated cloud deformation")
+                pose.scale *= SoruRules.rideScale(grow);
+                pose.pitch = (p.leanPrev + (p.lean - p.leanPrev) * partial) * grow;
+                pose.roll = (p.bankPrev + (p.bank - p.bankPrev) * partial) * grow;
+                pose.squash = pose.squash * (1.0 - grow) + (p.squashPrev + (p.squash - p.squashPrev) * partial) * grow
+                    + 0.05 * Math.sin(age * 0.21) * grow;
+                double speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
+                pose.jiggle = Math.max(pose.jiggle, (0.5 + Math.min(0.5, speed * 1.2)) * grow);
+                pose.gazeX = 0.0;
+                pose.gazeY = 0.3 * grow;
+                if (p.riding && speed > 0.08) {
+                    SoruArt.cloudWake(SINK, pose.x, pose.y, pose.z, p.vx, p.vy, p.vz, pose.scale, age, p.seed);
+                }
             }
             // a homie at work looks where it works
             Vec3 target = null;

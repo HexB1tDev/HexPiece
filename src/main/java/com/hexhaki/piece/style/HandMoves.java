@@ -113,6 +113,8 @@ public final class HandMoves {
      * pointing where he flies (25), held till he lands. */
     static final double[][] SORU_HEAVEN = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.04, 0.3, -0.02, 45, 0, 0}, {21, 0.04, 0.31, -0.02, 46, 0, 0},
         {22, 0.08, 0.36, 0.06, 56, -6, 0}, {25, -0.14, 0.08, -0.3, 8, 10, 0}, {29, -0.12, 0.06, -0.24, 6, 8, 0}};
+    /** 5.3.0: Thundercloud Rider: the hand eased down and out a little, balancing on Zeus, held as long as the ride lasts. */
+    static final double[][] SORU_RIDE = {{0, 0, 0, 0, 0, 0, 0}, {8, 0.07, -0.07, 0.03, -5, 0, -9}};
     static final double[][] SORU_PULL = {{0, -0.15, 0.05, -0.4, 8, 10, 0}, {4, -0.08, 0.02, -0.26, -6, 8, 0}};
     /**
      * After 4.8.2 (the owner: "double check first person"), the Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn
@@ -256,6 +258,7 @@ public final class HandMoves {
             case "soru_grab" -> new Move(THRUST, 0);
             case "soru_pull" -> new Move(SORU_PULL, 0.6);
             case "soru_heaven" -> new Move(SORU_HEAVEN, 0); // 5.2.9: Heavenly Fire
+            case "soru_ride" -> new Move(SORU_RIDE, 0); // 5.3.0: Thundercloud Rider (steady: the tremble is a shake, not a sway)
             default -> null;
         };
     }

@@ -643,6 +643,44 @@ public final class SoruArt {
 
     private static final double[] SUN = new double[9];
 
+    /**
+     * 5.3.0, Thundercloud Rider: the wisps Zeus sheds carrying his rider fast: little puffs of his own cloud torn off his rim and left
+     * behind in the air as he flies on (Zeus's middle at ({@code x}, {@code y}, {@code z}), flying ({@code vx}, {@code vy}, {@code vz})
+     * blocks a tick, {@code scale} blocks per unit of his model), thinning as they fall back; none when he is slow.
+     */
+    public static void cloudWake(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double scale, double age,
+                                 int seed) {
+        double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        double strength = clamp01((v - 0.08) / 0.45);
+        if (strength <= 0.01) {
+            return;
+        }
+        double ux = vx / v;
+        double uy = vy / v;
+        double uz = vz / v;
+        double[] b = new double[6];
+        FireMesh.basis(ux, uy, uz, b);
+        int puffs = 9;
+        double life = 9.0;
+        FireMesh.palette(FireMesh.AIR);
+        for (int j = 0; j < puffs; j++) {
+            double clock = age + j * life / puffs;
+            double t = (clock % life) / life;
+            int s = seed * 31 + j * 7 + (int) Math.floor(clock / life) * 131; // each puff a new one every life
+            double a = FireMesh.rand(s, 0) * Math.PI * 2.0;
+            double out = scale * (0.9 + 0.6 * FireMesh.rand(s, 1));
+            double back = scale * 1.7 + t * life * v; // born at his back, left where it was as he flies on
+            double px = x - ux * back + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * out;
+            double py = y - uy * back + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * out * 0.5 - scale * 0.6;
+            double pz = z - uz * back + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * out;
+            double size = scale * (0.5 - 0.32 * t) * (0.8 + 0.4 * FireMesh.rand(s, 2));
+            // round and soft as his own cloud: no tongues, no rim band, white
+            FireMesh.puff(sink, px, py, pz, size, ux, uy, uz, 0.25, 0.0, 0.99 - 0.15 * t, 0.0, false, 0.8 * (1.0 - t) * strength, age + j,
+                s);
+        }
+        FireMesh.palette(FireMesh.BAND);
+    }
+
     /** 5.2.9: how many fires burn on the ground Heavenly Fire leaves (see {@link #groundFlame}). */
     public static final int GROUND_FLAMES = 18;
 

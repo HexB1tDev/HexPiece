@@ -13,7 +13,10 @@ the body only by its turn, side tilt and waist bend):
   animation that is on the Guruguranomi end move that the arm bends a little ... when it bends, it's pulling the soul out"): the arm
   thrust out at the face, then the Gura ultimate's release pose (the arm dropping to -80 and its elbow giving) tugging, held while the
   soul comes out (ten seconds at most, a player's), cleared the tick it ends;
-- soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies.
+- soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies;
+- soru_ride (5.3.0): B, Thundercloud Rider (the owner: "Simple standing or riding pose"): standing on Zeus, the arms a little out from
+  the sides for balance and the body leaning a touch into the flight, a slow sway, looped as long as the ride lasts (cleared the tick
+  the rider gets off; the legs are the player's own, their stride stilled by client/soru/SoruFx).
 
 Usage: python3 tools/soru_anims.py
 """
@@ -100,11 +103,32 @@ def heaven():
     write_parts("soru_heaven", 60, beats, "Soru Soru: Heavenly Fire: the arm raised as Prometheus swells, then thrown forward, pointing.", RIGHT)
 
 
+def ride():
+    stance = p(rightArm=arm(-10, 4, 20, -16), leftArm=arm(-10, -4, -20, -16), body={"bend": 4})
+    sway_r = p(stance, rightArm={"roll": 23, "pitch": -12}, leftArm={"roll": -17, "pitch": -8}, body={"roll": 2, "bend": 5})
+    sway_l = p(stance, rightArm={"roll": 17, "pitch": -8}, leftArm={"roll": -23, "pitch": -12}, body={"roll": -2, "bend": 5})
+    beats = [(0, "linear", REST), (8, "outsine", stance), (18, "inoutsine", sway_r), (28, "inoutsine", stance), (38, "inoutsine", sway_l),
+             (48, "inoutsine", stance)]
+    write_parts("soru_ride", 48, beats, "Soru Soru: Thundercloud Rider: standing on Zeus, arms a little out for balance, a slow sway (looped).",
+                ARMS)
+    # looped from the stance (tick 8) for as long as the ride lasts: server/SoruMoves clears it the tick the rider gets off
+    data = WRITTEN["soru_ride"]
+    data["emote"]["isLoop"] = True
+    data["emote"]["returnTick"] = 8
+    import json
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "hexhaki", "player_animation",
+                        "soru_ride.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=1)
+        handle.write("\n")
+
+
 def main():
     beam()
     point()
     pocus()
     heaven()
+    ride()
     names = sorted(n for n in WRITTEN if n.startswith("soru_"))
     print(f"wrote {len(names)} Soru animations: {', '.join(names)}")
 

@@ -24,6 +24,7 @@ public final class SoruTests {
         model();
         moves();
         heaven();
+        ride();
         files();
         Check.done("SoruTests");
     }
@@ -142,7 +143,8 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 5, "kit: fire, barrage, Soul Pocus, Heavenly Fire and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 6,
+            "kit: fire, barrage, Soul Pocus, Heavenly Fire, Thundercloud Rider and the companions");
     }
 
     /**
@@ -199,6 +201,62 @@ public final class SoruTests {
         Check.that(SoruRules.HEAVEN_COOL >= 200, "Heavenly Fire: a long cooldown for the big one");
     }
 
+    /**
+     * 5.3.0, B Thundercloud Rider: the riding bit round-trips beside the rest; Zeus swells smoothly under the feet, the rider on his top
+     * and his foot clear of the ground at the hover height; the hover lifts softly below it and never pulls down; he leans, banks and
+     * squashes within bounds; a full bar carries the rider a good while.
+     */
+    static void ride() throws Exception {
+        for (int r = 0; r < 2; r++) {
+            for (int shown = 0; shown < 2; shown++) {
+                int packed = SoruRules.pack(SoruRules.ENRAGED, SoruRules.CALM, shown == 1, r == 1);
+                Check.that(SoruRules.riding(packed) == (r == 1) && SoruRules.shown(packed) == (shown == 1)
+                    && SoruRules.prometheus(packed) == SoruRules.ENRAGED && SoruRules.zeus(packed) == SoruRules.CALM,
+                    "ride: riding round-trips beside the homies' state (" + r + shown + ")");
+            }
+        }
+        Check.that(!SoruRules.riding(SoruRules.pack(1, 1, true)), "ride: the old packing is never riding");
+        Check.near(SoruRules.rideScale(0), 1.0, 1e-9, "ride: his own size before");
+        Check.near(SoruRules.rideScale(1), SoruRules.RIDE_GROWTH, 1e-9, "ride: swollen when ridden");
+        double prev = 0.0;
+        for (double g = 0.0; g <= 1.0001; g += 0.05) {
+            double sc = SoruRules.rideScale(g);
+            Check.that(sc >= prev - 1e-9, "ride: he swells without a jump back");
+            prev = sc;
+        }
+        HomieModel model;
+        try (FileInputStream in = new FileInputStream("src/main/resources/assets/hexhaki/soru/homies.hom")) {
+            model = HomieModel.read(in);
+        }
+        HomieModel.Form zeus = model.form(HomieModel.ZEUS_CALM);
+        double scale = SoruRules.ZEUS_SCALE * SoruRules.RIDE_GROWTH;
+        Check.near(-zeus.lo[1], SoruRules.ZEUS_FOOT, 0.05, "ride: Zeus's foot as the owner's model has it");
+        double top = -SoruRules.rideDrop(1) + zeus.hi[1] * scale;
+        Check.that(top > 0.0 && top < 0.4, "ride: the rider stands on his top, the feet a little in the fluff: " + top);
+        double foot = SoruRules.rideDrop(1) + SoruRules.ZEUS_FOOT * scale * 1.05;
+        Check.that(foot <= SoruRules.RIDE_HOVER + 0.05, "ride: hovering, his foot never sinks into the ground (squashed a little too): " + foot);
+        Check.that(SoruRules.RIDE_GROWTH * SoruRules.ZEUS_SCALE * (zeus.hi[0] - zeus.lo[0]) > 2.5, "ride: much bigger than his own size");
+        // the hover
+        Check.near(SoruRules.rideLift(SoruRules.RIDE_HOVER + 1, -0.2), -0.2, 1e-9, "ride: over the hover height, falling as one flies");
+        Check.near(SoruRules.rideLift(SoruRules.RIDE_HOVER, 0.0), 0.0, 1e-9, "ride: at the hover height, nothing");
+        Check.that(SoruRules.rideLift(SoruRules.RIDE_HOVER - 0.5, -0.3) > 0.0, "ride: below it, lifted");
+        Check.that(SoruRules.rideLift(0.0, -1.0) <= 0.42 + 1e-9, "ride: lifted softly, never a jolt");
+        Check.that(SoruRules.rideLift(0.5, 0.6) == 0.6, "ride: never slowing a climb");
+        for (double a = 0.0; a < SoruRules.RIDE_HOVER; a += 0.1) {
+            Check.that(SoruRules.rideLift(a, -0.5) >= SoruRules.rideLift(a + 0.1, -0.5) - 1e-9, "ride: the lower, the firmer");
+        }
+        // the flight he answers to
+        Check.that(SoruRules.rideLean(0.0) == 0.0 && SoruRules.rideLean(5.0) <= 14.0 && SoruRules.rideLean(-5.0) >= -10.0,
+            "ride: a lean, never a dive");
+        Check.that(Math.abs(SoruRules.rideBank(90)) <= 18.0 && SoruRules.rideBank(0) == 0.0, "ride: a bank, never a roll over");
+        Check.that(SoruRules.rideBank(5) < 0 && SoruRules.rideBank(-5) > 0, "ride: into the turn");
+        Check.that(Math.abs(SoruRules.rideSquash(9)) <= 0.22 && SoruRules.rideSquash(0.1) > 0 && SoruRules.rideSquash(-0.1) < 0,
+            "ride: stretched climbing, squashed dropping, within bounds");
+        Check.that(SoruRules.rideSeconds(100.0) >= 30.0, "ride: a full bar carries the rider at least half a minute");
+        Check.that(SoruRules.RIDE_SPEED > 0.05F && SoruRules.RIDE_SPEED < 0.12F, "ride: a little faster than creative flight, never wild");
+        Check.that(SoruRules.RIDE_SWOOP > 0 && SoruRules.RIDE_SWOOP <= 20, "ride: under the feet within a second");
+    }
+
     static void files() throws Exception {
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
@@ -208,11 +266,13 @@ public final class SoruTests {
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), "sounds: " + event[0] + " has a subtitle");
         }
         Check.that(lang.contains("\"item.hexhaki.soru_soru_no_mi\""), "lang: the fruit is named");
-        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven"}) {
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride"}) {
             String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"));
             Check.that(!json.contains("\"head\"") && !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\""),
                 "animations: " + clip + " keys no head and no leg");
         }
+        String ride = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_ride.json"));
+        Check.that(ride.contains("\"isLoop\": true"), "animations: soru_ride loops as long as the ride lasts (cleared when it ends)");
         Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/item/soru_soru_no_mi.png")), "the fruit's icon");
     }
 }

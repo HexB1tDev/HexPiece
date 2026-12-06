@@ -305,6 +305,51 @@ public final class SoruShots {
                     }
                 }
             }
+            case "sride" -> {
+                // 5.3.0: Thundercloud Rider as client/soru/SoruFx draws it: the rider hovering soru/SoruRules.RIDE_HOVER over the ground at
+                // the origin facing +z, Zeus swollen under the feet: sride:grow[:speed:turn:up] (grow 0 to 1 into the ride; the flight
+                // blocks a tick ahead, degrees a tick turning, blocks a tick up: his lean, bank, squash and wake)
+                double grow = d(move, 1, 1);
+                double speed = d(move, 2, 0);
+                double turn = d(move, 3, 0);
+                double up = d(move, 4, 0);
+                double age = 1000 + d(move, 5, 0);
+                double hover = SoruRules.RIDE_HOVER * grow;
+                HieShots.body(sink, -ex, hover - ey, -ez);
+                SoruArt.Pose zp = new SoruArt.Pose();
+                double[] zeus = new double[3];
+                SoruRules.anchor(0, hover, 0, 0, false, 0.0, zeus);
+                // as client/soru/SoruFx wants him (swooping in from the side, low): the spring's lag left out
+                double[] at = {zeus[0] * (1 - grow) * 1.4, hover - SoruRules.rideDrop(grow), zeus[2] * (1 - grow) * 1.4};
+                zp.x = at[0] - ex;
+                zp.y = at[1] - ey;
+                zp.z = at[2] - ez;
+                zp.age = age;
+                zp.seed = 5;
+                SoruArt.idle(zp, false, age);
+                zp.scale = SoruRules.ZEUS_SCALE * SoruRules.rideScale(grow);
+                zp.pitch = SoruRules.rideLean(speed) * grow;
+                zp.roll = SoruRules.rideBank(turn) * grow;
+                zp.squash = zp.squash * (1 - grow) + (SoruRules.rideSquash(up) + 0.05 * Math.sin(age * 0.21)) * grow;
+                double v = Math.sqrt(speed * speed + up * up);
+                zp.jiggle = Math.max(zp.jiggle, (0.5 + Math.min(0.5, v * 1.2)) * grow);
+                zp.gazeY = 0.3 * grow;
+                SoruArt.homie(sink, model().form(HomieModel.ZEUS_CALM), zp);
+                if (v > 0.08) {
+                    SoruArt.cloudWake(sink, zp.x, zp.y, zp.z, 0, up, speed, zp.scale, age, 5);
+                }
+                double[] prom = new double[3];
+                SoruRules.anchor(0, hover, 0, 0, true, 0.0, prom);
+                SoruArt.Pose pp = new SoruArt.Pose();
+                pp.x = prom[0] - ex;
+                pp.y = prom[1] - ey;
+                pp.z = prom[2] - ez;
+                pp.age = age;
+                pp.seed = 5;
+                pp.scale = SoruRules.PROMETHEUS_SCALE;
+                SoruArt.idle(pp, true, age);
+                SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_CALM), pp);
+            }
             case "sheaven" -> {
                 // 5.2.9: Heavenly Fire as client/soru/SoruFx draws it, the owner at the origin facing +z, the target `dist` ahead on the
                 // ground: sheaven:0:t[:dist] Prometheus rising and swelling over the head (t 0 to 24), sheaven:1:u[:dist] hurled (u 0 to 1 of

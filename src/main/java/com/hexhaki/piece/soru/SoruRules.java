@@ -291,6 +291,69 @@ public final class SoruRules {
         return 0.5 + 0.5 * Math.cos(Math.PI * u);
     }
 
+    // ------------------------------------------------------------------------------------------------------ B: Thundercloud Rider
+
+    /**
+     * 5.3.0, B Thundercloud Rider (the owner: "Zeus enlarges and moves underneath the player, allowing them to ride him as a flying
+     * mount"): how many times his size Zeus swells to under the rider, his middle under the rider's feet (in units of his own model:
+     * the feet sink a little into the fluff of his top), how high the rider hovers over the ground (blocks: his cloud's foot just
+     * clear of it, so he never sinks into it), the flight's speed (creative's is 0.05; sprinting doubles it), the energy a tick it
+     * pours away (a full bar lasts {@link #rideSeconds} seconds), the ticks he takes to swoop under and swell, and the cooldown after
+     * getting off.
+     */
+    public static final double RIDE_GROWTH = 1.6;
+    public static final double RIDE_SINK = 1.6;
+    public static final double RIDE_HOVER = 2.2;
+    public static final float RIDE_SPEED = 0.07F;
+    public static final double RIDE_DRAIN = 0.11;
+    public static final int RIDE_SWOOP = 10;
+    public static final int RIDE_COOL = 30;
+    /** Zeus's cloud's lowest point under his middle (units of his model: the owner's zeus_calm reaches 1.75 down). */
+    public static final double ZEUS_FOOT = 1.75;
+
+    /** Zeus's size (times his own) {@code grow} of the way (0 to 1) into Thundercloud Rider. */
+    public static double rideScale(double grow) {
+        double g = Math.max(0.0, Math.min(1.0, grow));
+        return 1.0 + (RIDE_GROWTH - 1.0) * g * g * (3.0 - 2.0 * g);
+    }
+
+    /** How far under the rider's feet Zeus's middle floats (blocks), {@code grow} of the way in. */
+    public static double rideDrop(double grow) {
+        return RIDE_SINK * ZEUS_SCALE * rideScale(grow);
+    }
+
+    /** How many seconds a full bar of energy carries the rider (the refill waits while it pours). */
+    public static double rideSeconds(double most) {
+        return most / RIDE_DRAIN / 20.0;
+    }
+
+    /** How far Zeus leans into the flight (degrees, + nose down) at {@code forward} blocks a tick along the rider's facing. */
+    public static double rideLean(double forward) {
+        return Math.max(-10.0, Math.min(14.0, forward * 32.0));
+    }
+
+    /** How far he banks (degrees) as the rider turns {@code turn} degrees a tick (into the turn, as a bird does). */
+    public static double rideBank(double turn) {
+        return Math.max(-18.0, Math.min(18.0, -turn * 1.6));
+    }
+
+    /** How squashed (-) or stretched (+) he is climbing or dropping at {@code up} blocks a tick. */
+    public static double rideSquash(double up) {
+        return Math.max(-0.22, Math.min(0.22, up * 0.9));
+    }
+
+    /**
+     * How fast (blocks a tick, up) the rider is lifted at {@code above} blocks over the ground under them, already rising at
+     * {@code rising}: nothing at the hover height or over it, a soft spring up below it (never a jolt), firmer the lower they are.
+     */
+    public static double rideLift(double above, double rising) {
+        if (above >= RIDE_HOVER) {
+            return rising;
+        }
+        double want = Math.min(0.42, (RIDE_HOVER - above) * 0.3);
+        return Math.max(rising, want);
+    }
+
     // ------------------------------------------------------------------------------------------------------ the homies' state (synced)
 
     /** A homie's state, as its owner's clients are told it (server/SoruMoves, S2CUoFx HOMIES): calm, or its attack model. */
@@ -299,7 +362,16 @@ public final class SoruRules {
 
     /** The state of both homies in one number: Prometheus's in the low bits, Zeus's above, whether they show in bit 8. */
     public static int pack(int prometheus, int zeus, boolean shown) {
-        return (prometheus & 15) | (zeus & 15) << 4 | (shown ? 1 << 8 : 0);
+        return pack(prometheus, zeus, shown, false);
+    }
+
+    /** As {@link #pack(int, int, boolean)}, and 5.3.0: whether the owner rides Zeus (Thundercloud Rider) in bit 9. */
+    public static int pack(int prometheus, int zeus, boolean shown, boolean riding) {
+        return (prometheus & 15) | (zeus & 15) << 4 | (shown ? 1 << 8 : 0) | (riding ? 1 << 9 : 0);
+    }
+
+    public static boolean riding(int packed) {
+        return (packed & 1 << 9) != 0;
     }
 
     public static int prometheus(int packed) {
