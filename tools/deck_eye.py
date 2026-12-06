@@ -481,6 +481,7 @@ def main():
         with zipfile.ZipFile(fv.jar()) as z:
             tex = np.asarray(Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")) \
                 .astype(np.float32) / 255.0
+    geo, hidden = fv.carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
     faces = uv_faces(geo, bones_pose, hidden)
     dark = set(opts.get("dark", "").split(","))
     glow = (lambda lab: lab.startswith("furniture:") and lab.split(":")[2] in LAMPS and lab.split(":")[1] not in dark)

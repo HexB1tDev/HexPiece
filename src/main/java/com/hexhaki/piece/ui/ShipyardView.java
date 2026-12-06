@@ -33,6 +33,13 @@ public final class ShipyardView {
      * 5.1.8, 5.2.4: a piece in the Furniture tab: its id and name, its kind, what it is made of (each part with whether one has enough),
      * how many one carries, and where it goes ("2 × 3 squares of her floor", "a wall of hers", fleet/Dockyard.where).
      */
+    /**
+     * 5.2.6: one of the owner's carvings in the Figurehead tab: its id, name and group, whether it is colossal, what its button does for
+     * her now (fleet/Figureheads.press), what that takes and how many one carries.
+     */
+    public record Carve(String id, String name, String group, boolean colossal, int press, List<Cost> cost, int held) {
+    }
+
     public record Furnish(String id, String name, String category, List<Cost> cost, int held, String where) {
     }
 
@@ -43,7 +50,7 @@ public final class ShipyardView {
     public record Option(String name, List<String> choices, int chosen) {
     }
 
-    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag", "Furniture"};
+    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag", "Furniture", "Figurehead"};
     /** 5.0.5: the tabs drawn docked to the left of the screen, her ship (and her colours tried on her) seen beside them. */
     public static final int PAINT = 3;
     public static final int FLAG = 4;
@@ -53,6 +60,12 @@ public final class ShipyardView {
      * press (fleet/Shipwright.FURNISH), then set by hand on her squares (client/fleet/FurnitureAim); sorted by kind.
      */
     public static final int FURNITURE = 5;
+    /**
+     * 5.2.6 (the owner: "These are figureheads for the ships. They can be included, bought, purchased, crafted. They are replacements for
+     * the ones in the front that can be like upgradable"): the owner's carvings by group, each carved from its materials into one's pack,
+     * fitted to her bow, taken off, or carved up into its colossal one; a carving clicked is tried on her (docked left: she shows beside).
+     */
+    public static final int FIGUREHEAD = 6;
     /** The flag's tools. */
     public static final int BRUSH = 0;
     public static final int BIG = 1;
@@ -126,9 +139,20 @@ public final class ShipyardView {
         public final List<String> kinds = new ArrayList<>();
         public int kind;
         public int furnitureScroll;
+        /** 5.2.6: the Figurehead tab: every carving, its groups ("All" first) and the one shown, its scroll, hers, the one tried on her. */
+        public final List<Carve> carvings = new ArrayList<>();
+        public final List<String> carvingGroups = new ArrayList<>();
+        public int carvingGroup;
+        public int carvingScroll;
+        public String fitted = "";
+        /** The carving tried on her (null: none). */
+        public String trial;
         /** The row last pressed and until when it shines (the menu's seconds): the press answered at once, before the server's word. */
         public String pressed;
         public double pressedUntil;
+        /** 5.2.6: the tabs' labels as last drawn and their buttons' widths (measured in the font they are drawn in; null: not drawn yet). */
+        String[] tabLabels;
+        int[] tabWidths;
     }
 
     /** A slot kind's place in the Fittings list: guns, then turrets, berths, chests. */
@@ -281,12 +305,55 @@ public final class ShipyardView {
         return new int[] {l.x0() + 14, l.y0() + 56, l.x1() - 14, l.y1() - 30};
     }
 
-    static int[] tab(CreationView.Layout l, int i) {
-        int gap = 6;
-        int w = Math.min(80, (l.x1() - l.x0() - 24 - gap * (TABS.length - 1)) / TABS.length);
-        int total = TABS.length * w + (TABS.length - 1) * gap;
-        int x = (l.x0() + l.x1()) / 2 - total / 2 + i * (w + gap);
-        return new int[] {x, l.y0() + 32, x + w, l.y0() + 48};
+    /**
+     * 5.2.6 (seven tabs: equal buttons left "Fur" and "Fig" in Minecraft's font): the tabs' labels, the first set whose buttons, each as
+     * wide as its label, fit across her menu: in full, then the Furniture tab's shortened, then the longest three.
+     */
+    static final String[][] TAB_LABELS = {TABS, {"Fittings", "Hull", "Look", "Paint", "Flag", "Furn.", "Figurehead"},
+        {"Fit.", "Hull", "Look", "Paint", "Flag", "Furn.", "Fig."}};
+    static final int TAB_GAP = 3;
+    static final int TAB_PAD = 8;
+
+    /** The tabs' labels and widths measured in {@code c}'s font, kept in {@code s} for the mouse (at). */
+    static void measureTabs(UiCanvas c, CreationView.Layout l, State s) {
+        int room = l.x1() - l.x0() - 24 - TAB_GAP * (TABS.length - 1);
+        for (int k = 0; k < TAB_LABELS.length; k++) {
+            int[] w = new int[TABS.length];
+            int total = 0;
+            for (int i = 0; i < TABS.length; i++) {
+                w[i] = c.width(TAB_LABELS[k][i]) + TAB_PAD;
+                total += w[i];
+            }
+            if (total <= room || k == TAB_LABELS.length - 1) {
+                if (total > room) {
+                    // (narrower still: every button the same share, its label cut to it)
+                    java.util.Arrays.fill(w, room / TABS.length);
+                }
+                s.tabLabels = TAB_LABELS[k];
+                s.tabWidths = w;
+                return;
+            }
+        }
+    }
+
+    static int[] tab(CreationView.Layout l, State s, int i) {
+        if (s == null || s.tabWidths == null) {
+            // (before the menu is first drawn: equal buttons)
+            int gap = 6;
+            int w = Math.min(80, (l.x1() - l.x0() - 24 - gap * (TABS.length - 1)) / TABS.length);
+            int total = TABS.length * w + (TABS.length - 1) * gap;
+            int x = (l.x0() + l.x1()) / 2 - total / 2 + i * (w + gap);
+            return new int[] {x, l.y0() + 32, x + w, l.y0() + 48};
+        }
+        int total = (TABS.length - 1) * TAB_GAP;
+        for (int w : s.tabWidths) {
+            total += w;
+        }
+        int x = (l.x0() + l.x1()) / 2 - total / 2;
+        for (int k = 0; k < i; k++) {
+            x += s.tabWidths[k] + TAB_GAP;
+        }
+        return new int[] {x, l.y0() + 32, x + s.tabWidths[i], l.y0() + 48};
     }
 
     static int[] close(CreationView.Layout l) {
@@ -302,6 +369,9 @@ public final class ShipyardView {
     public static int maxScroll(CreationView.Layout l, State s) {
         if (s.tab == FURNITURE) {
             return Math.max(0, shown(s).size() - furnitureRows(l, s));
+        }
+        if (s.tab == FIGUREHEAD) {
+            return Math.max(0, shownCarvings(s).size() - carvingRows(l, s));
         }
         return Math.max(0, (s.tab == 2 ? s.options.size() : s.slots.size()) - rows(l));
     }
@@ -347,7 +417,7 @@ public final class ShipyardView {
     public static String at(CreationView.Layout l, State s, double x, double y) {
         l = frame(l, s);
         for (int i = 0; i < TABS.length; i++) {
-            if (CreationView.inside(tab(l, i), x, y)) {
+            if (CreationView.inside(tab(l, s, i), x, y)) {
                 return "tab:" + i;
             }
         }
@@ -369,6 +439,9 @@ public final class ShipyardView {
         }
         if (s.tab == FURNITURE) {
             return atFurniture(l, s, x, y);
+        }
+        if (s.tab == FIGUREHEAD) {
+            return atFigurehead(l, s, x, y);
         }
         if (s.tab == 1) {
             if (CreationView.inside(renameButton(l), x, y)) {
@@ -844,15 +917,35 @@ public final class ShipyardView {
             return true;
         }
         if (what.startsWith("kind:")) {
-            int n = Math.max(1, s.kinds.size());
+            int n = Math.max(1, kinds(s).size());
             String k = what.substring(5);
-            s.kind = k.equals("prev") ? (s.kind + n - 1) % n : k.equals("next") ? (s.kind + 1) % n : Integer.parseInt(k);
-            s.furnitureScroll = 0;
+            int now = kindOf(s);
+            int kind = k.equals("prev") ? (now + n - 1) % n : k.equals("next") ? (now + 1) % n : Integer.parseInt(k);
+            if (s.tab == FIGUREHEAD) {
+                s.carvingGroup = kind;
+                s.carvingScroll = 0;
+            } else {
+                s.kind = kind;
+                s.furnitureScroll = 0;
+            }
+            return true;
+        }
+        if (what.startsWith("carving:")) {
+            // 5.2.6: a carving clicked is tried on her (clicked again: no longer)
+            int i = Integer.parseInt(what.substring(8));
+            if (i >= 0 && i < s.carvings.size()) {
+                String id = s.carvings.get(i).id();
+                s.trial = id.equals(s.trial) ? null : id;
+            }
             return true;
         }
         if (what.equals("up")) {
             if (s.tab == FURNITURE) {
                 s.furnitureScroll = Math.max(0, s.furnitureScroll - 1);
+                return true;
+            }
+            if (s.tab == FIGUREHEAD) {
+                s.carvingScroll = Math.max(0, s.carvingScroll - 1);
                 return true;
             }
             if (s.tab == 2) {
@@ -865,6 +958,10 @@ public final class ShipyardView {
         if (what.equals("down")) {
             if (s.tab == FURNITURE) {
                 s.furnitureScroll = Math.min(maxScroll(l, s), s.furnitureScroll + 1);
+                return true;
+            }
+            if (s.tab == FIGUREHEAD) {
+                s.carvingScroll = Math.min(maxScroll(l, s), s.carvingScroll + 1);
                 return true;
             }
             if (s.tab == 2) {
@@ -895,9 +992,10 @@ public final class ShipyardView {
         String sub = (s.shipName.isEmpty() ? "" : s.hull + " - ") + tierName(s.tier) + " - " + ("marine".equals(s.side) ? "Marine" : "Pirate")
             + " - hull " + Math.round(s.health * 100) + "%";
         c.centered(c.fit(sub, l.x1() - l.x0() - 20), cx, l.y0() + 21, PirateUi.INK_SOFT, false);
+        measureTabs(c, l, s);
         for (int i = 0; i < TABS.length; i++) {
-            int[] t = tab(l, i);
-            String label = c.width(TABS[i]) <= t[2] - t[0] - 6 ? TABS[i] : TABS[i].substring(0, 3);
+            int[] t = tab(l, s, i);
+            String label = c.fit(s.tabLabels[i], t[2] - t[0] - 4);
             PirateUi.ropeButton(c, t[0], t[1], t[2], t[3], label, ("tab:" + i).equals(hover) || s.tab == i, true);
         }
         if (s.tab == 0) {
@@ -910,6 +1008,8 @@ public final class ShipyardView {
             paint(c, l, s, hover);
         } else if (s.tab == FURNITURE) {
             furniture(c, l, s, hover);
+        } else if (s.tab == FIGUREHEAD) {
+            figureheads(c, l, s, hover);
         } else {
             flag(c, l, s, hover);
         }
@@ -923,6 +1023,7 @@ public final class ShipyardView {
             PirateUi.ropeButton(c, r[0], r[1], r[2], r[3], "Revert", "revert".equals(hover), true);
         } else {
             String foot = s.tab == FURNITURE ? furnitureFoot(s, hover)
+                : s.tab == FIGUREHEAD ? figureheadFoot(s, hover)
                 : s.tab >= PAINT ? "Try colours on her: Apply keeps them"
                 : s.tab == 0 ? "Make a kit, then hold it aboard her: right-click the slot that glows"
                 : s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
@@ -1078,15 +1179,29 @@ public final class ShipyardView {
     }
 
     static void costs(UiCanvas c, List<Cost> cost, int x, int y, int maxX) {
+        costs(c, cost, x, y, maxX, false);
+    }
+
+    /**
+     * {@code cost} on one line from {@code x} to {@code maxX}, each part red when one has too little of it; {@code goesOn}: the list
+     * goes on on the next line (a comma after the last). 5.2.6: a part that does not fit is cut short with "..." (never a part left
+     * out after a dangling comma).
+     */
+    static void costs(UiCanvas c, List<Cost> cost, int x, int y, int maxX, boolean goesOn) {
         int at = x;
         for (int i = 0; i < cost.size(); i++) {
             Cost part = cost.get(i);
-            String text = part.text() + (i + 1 < cost.size() ? "," : "");
+            boolean comma = i + 1 < cost.size() || goesOn;
+            String text = part.text() + (comma ? "," : "");
             int w = c.width(text);
+            int colour = part.enough() ? PirateUi.INK_SOFT : PirateUi.RED;
             if (at + w > maxX) {
+                if (maxX - at >= c.width("4 a...")) {
+                    c.text(c.fit(part.text(), maxX - at), at, y, colour, false);
+                }
                 break;
             }
-            c.text(text, at, y, part.enough() ? PirateUi.INK_SOFT : PirateUi.RED, false);
+            c.text(text, at, y, colour, false);
             at += w + 4;
         }
     }
@@ -1290,11 +1405,12 @@ public final class ShipyardView {
     /** The kinds' chips (x0, y0, x1, y1 each), wrapped onto as many lines as they need. */
     static int[][] wrapped(UiCanvasWidth c, CreationView.Layout l, State s) {
         int[] box = content(l);
-        int[][] out = new int[s.kinds.size()][];
+        List<String> kinds = kinds(s);
+        int[][] out = new int[kinds.size()][];
         int x = box[0];
         int y = box[1] - 2;
-        for (int i = 0; i < s.kinds.size(); i++) {
-            int w = c.width(s.kinds.get(i)) + 10;
+        for (int i = 0; i < kinds.size(); i++) {
+            int w = c.width(kinds.get(i)) + 10;
             if (x + w > box[2] && x > box[0]) {
                 x = box[0];
                 y += CHIP_H + 3;
@@ -1335,7 +1451,9 @@ public final class ShipyardView {
             return wrapped(c, l, s);
         }
         int[] box = content(l);
-        int n = s.kinds.size();
+        List<String> kinds = kinds(s);
+        int kind = kindOf(s);
+        int n = kinds.size();
         int left = box[0] + 17;
         int right = box[2] - 17;
         int y = box[1] - 2;
@@ -1344,14 +1462,14 @@ public final class ShipyardView {
             out = new int[n][];
             int x = left;
             for (int i = first; i < n; i++) {
-                int w = c.width(s.kinds.get(i)) + 10;
+                int w = c.width(kinds.get(i)) + 10;
                 if (x + w > right) {
                     break;
                 }
                 out[i] = new int[] {x, y, x + w, y + CHIP_H};
                 x += w + 4;
             }
-            if (s.kind < 0 || s.kind >= n || out[s.kind] != null) {
+            if (kind < 0 || kind >= n || out[kind] != null) {
                 break;
             }
         }
@@ -1372,6 +1490,46 @@ public final class ShipyardView {
             bottom = q == null ? bottom : Math.max(bottom, q[3] + 5);
         }
         return bottom;
+    }
+
+    /** 5.2.6: a carving's row: its name and its costs over up to two lines (a colossal one's three parts do not fit on one). */
+    static final int CARVING_ROW = 34;
+
+    static int carvingRows(CreationView.Layout l, State s) {
+        return Math.max(1, (content(l)[3] - listTop(l, s) + 3) / CARVING_ROW);
+    }
+
+    /** A carving row's height: at least {@link #CARVING_ROW}, the rows that fit stretched to fill the list (no gap over the foot). */
+    static int carvingHeight(CreationView.Layout l, State s) {
+        return Math.max(CARVING_ROW, (content(l)[3] - listTop(l, s) + 3) / carvingRows(l, s));
+    }
+
+    static int[] carvingRow(CreationView.Layout l, State s, int r, boolean scrolls) {
+        int[] box = content(l);
+        int top = listTop(l, s);
+        int h = carvingHeight(l, s);
+        return new int[] {box[0], top + r * h, box[2] - (scrolls ? 12 : 0), top + (r + 1) * h - 3};
+    }
+
+    /** {@code cost} laid in lines at most {@code width} wide, a part never split (one too long alone cut short with "..."). */
+    static List<List<Cost>> costLines(UiCanvas c, List<Cost> cost, int width) {
+        List<List<Cost>> lines = new ArrayList<>();
+        List<Cost> line = new ArrayList<>();
+        int at = 0;
+        for (int i = 0; i < cost.size(); i++) {
+            int w = c.width(cost.get(i).text() + (i + 1 < cost.size() ? "," : ""));
+            if (!line.isEmpty() && at + w > width) {
+                lines.add(line);
+                line = new ArrayList<>();
+                at = 0;
+            }
+            line.add(cost.get(i));
+            at += w + 4;
+        }
+        if (!line.isEmpty()) {
+            lines.add(line);
+        }
+        return lines;
     }
 
     static int furnitureRows(CreationView.Layout l, State s) {
@@ -1436,8 +1594,17 @@ public final class ShipyardView {
         s.pressedUntil = s.time + 0.6;
     }
 
-    static void furniture(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
+    /** 5.2.6: the chips of the tab open (the Furniture tab's kinds, the Figurehead tab's groups) and the one chosen. */
+    static List<String> kinds(State s) {
+        return s.tab == FIGUREHEAD ? s.carvingGroups : s.kinds;
+    }
+
+    static int kindOf(State s) {
+        return s.tab == FIGUREHEAD ? s.carvingGroup : s.kind;
+    }
+
+    /** The chips drawn (and on a small screen their arrows). */
+    static void drawChips(UiCanvas c, CreationView.Layout l, State s, String hover) {
         int[][] chips = chips(ESTIMATE, l, s);
         if (strip(ESTIMATE, l, s)) {
             for (int side = 0; side < 2; side++) {
@@ -1453,12 +1620,17 @@ public final class ShipyardView {
             if (q == null) {
                 continue;
             }
-            boolean on = s.kind == i;
+            boolean on = kindOf(s) == i;
             boolean over = ("kind:" + i).equals(hover);
             c.fill(q[0], q[1], q[2], q[3], on ? PirateUi.WOOD : over ? 0xFFF3E6C6 : 0xFFE6D5AE);
             PirateUi.border(c, q[0], q[1], q[2], q[3], on || over ? PirateUi.GOLD : 0xFFB59A68);
-            c.centered(s.kinds.get(i), (q[0] + q[2]) / 2, q[1] + 3, on ? PirateUi.GOLD : PirateUi.INK, false);
+            c.centered(kinds(s).get(i), (q[0] + q[2]) / 2, q[1] + 3, on ? PirateUi.GOLD : PirateUi.INK, false);
         }
+    }
+
+    static void furniture(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = content(l);
+        drawChips(c, l, s, hover);
         List<Integer> shown = shown(s);
         if (shown.isEmpty()) {
             c.centered("No furniture of this kind.", (box[0] + box[2]) / 2, listTop(l, s) + 20, PirateUi.INK_SOFT, false);
@@ -1503,5 +1675,161 @@ public final class ShipyardView {
         }
         return (s.creative ? "Creative: crafted for free" : "Crafted from your inventory into your pack")
             + "; set it by hand on her squares (Shift + left-click turns it)";
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ 5.2.6: her figurehead
+
+    /**
+     * The Figurehead tab filled: every carving of the catalogue (fleet/Figureheads), the one she wears ({@code fitted}: "" her own), how
+     * many of each one carries ({@code carried}) and how much of a material one has ({@code have}): each row's press and what it takes.
+     */
+    public static void fillFigureheads(State s, String fitted, java.util.function.ToIntFunction<String> carried,
+                                       java.util.function.ToIntFunction<String> have) {
+        s.carvings.clear();
+        s.fitted = fitted == null ? "" : fitted;
+        List<String> groups = new ArrayList<>();
+        for (com.hexhaki.piece.fleet.Figureheads.Carving c : com.hexhaki.piece.fleet.Figureheads.all()) {
+            int held = carried.applyAsInt(c.id());
+            int press = com.hexhaki.piece.fleet.Figureheads.press(c, s.fitted, held);
+            s.carvings.add(new Carve(c.id(), c.name(), c.groupName(), c.colossal(), press,
+                costs(com.hexhaki.piece.fleet.Figureheads.cost(c, press), have), held));
+            if (!groups.contains(c.groupName())) {
+                groups.add(c.groupName());
+            }
+        }
+        s.carvingGroups.clear();
+        s.carvingGroups.add("All");
+        s.carvingGroups.addAll(groups);
+        s.carvingGroup = Math.max(0, Math.min(s.carvingGroups.size() - 1, s.carvingGroup));
+    }
+
+    /** The carvings shown: the group chosen ("All": every one), by their index in {@link State#carvings}. */
+    public static List<Integer> shownCarvings(State s) {
+        List<Integer> out = new ArrayList<>();
+        String group = s.carvingGroup <= 0 || s.carvingGroup >= s.carvingGroups.size() ? null : s.carvingGroups.get(s.carvingGroup);
+        for (int i = 0; i < s.carvings.size(); i++) {
+            if (group == null || s.carvings.get(i).group().equals(group)) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    static String atFigurehead(CreationView.Layout l, State s, double x, double y) {
+        int[][] chips = chips(ESTIMATE, l, s);
+        for (int i = 0; i < chips.length; i++) {
+            if (chips[i] != null && CreationView.inside(chips[i], x, y)) {
+                return "kind:" + i;
+            }
+        }
+        if (strip(ESTIMATE, l, s)) {
+            if (CreationView.inside(kindArrow(l, false), x, y)) {
+                return "kind:prev";
+            }
+            if (CreationView.inside(kindArrow(l, true), x, y)) {
+                return "kind:next";
+            }
+        }
+        List<Integer> shown = shownCarvings(s);
+        int rows = carvingRows(l, s);
+        boolean scrolls = shown.size() > rows;
+        s.carvingScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.carvingScroll));
+        for (int r = 0; r < rows && s.carvingScroll + r < shown.size(); r++) {
+            int i = shown.get(s.carvingScroll + r);
+            int[] row = carvingRow(l, s, r, scrolls);
+            if (CreationView.inside(carveButton(row), x, y)) {
+                return "carve:" + i;
+            }
+            if (CreationView.inside(row, x, y)) {
+                return "carving:" + i;
+            }
+        }
+        int[] box = content(l);
+        if (scrolls && x >= box[2] - 10 && x < box[2] && y >= listTop(l, s)) {
+            return y < (listTop(l, s) + box[3]) / 2.0 ? "up" : "down";
+        }
+        return null;
+    }
+
+    /** A carving row's button at its right (a little wider than Craft: "Take off", "Upgrade"). */
+    static int[] carveButton(int[] row) {
+        int mid = (row[1] + row[3]) / 2;  // (its height a button's, however tall the row is stretched)
+        return new int[] {row[2] - 64, mid - 9, row[2] - 4, mid + 9};
+    }
+
+    static void figureheads(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = content(l);
+        drawChips(c, l, s, hover);
+        List<Integer> shown = shownCarvings(s);
+        if (shown.isEmpty()) {
+            c.centered("No carvings of this kind.", (box[0] + box[2]) / 2, listTop(l, s) + 20, PirateUi.INK_SOFT, false);
+            return;
+        }
+        int rows = carvingRows(l, s);
+        boolean scrolls = shown.size() > rows;
+        s.carvingScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.carvingScroll));
+        for (int r = 0; r < rows && s.carvingScroll + r < shown.size(); r++) {
+            int i = shown.get(s.carvingScroll + r);
+            Carve f = s.carvings.get(i);
+            int[] row = carvingRow(l, s, r, scrolls);
+            boolean fitted = f.id().equals(s.fitted);
+            boolean tried = f.id().equals(s.trial);
+            boolean shine = s.pressed != null && s.time <= s.pressedUntil && s.pressed.equals("carve:" + i);
+            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("carve:") || hover.startsWith("carving:"));
+            rowCard(c, row, shine || tried, over, fitted ? PirateUi.GOLD : f.held() > 0 ? PirateUi.WOOD : f.colossal() ? 0xFF9A6A2A
+                : PirateUi.PARCHMENT_DARK);
+            int[] cb = carveButton(row);
+            int textEnd = cb[0] - 6;
+            int width = textEnd - row[0] - 8;
+            String title = f.name() + (f.colossal() ? " (colossal)" : "") + (fitted ? "  - on her bow"
+                : f.held() > 0 ? "  (you carry " + f.held() + ")" : tried ? "  - trying on" : "");
+            // its name and what it takes (a line, or two for a colossal one's three parts), the block centred in the row
+            List<List<Cost>> lines = f.press() == com.hexhaki.piece.fleet.Figureheads.FIT || f.press() == com.hexhaki.piece.fleet.Figureheads.TAKE_OFF
+                ? List.of() : costLines(c, f.cost(), width);
+            int count = 1 + Math.max(1, Math.min(2, lines.size()));
+            int y = row[1] + (row[3] - row[1] - (8 + (count - 1) * 10)) / 2;
+            c.text(c.fit(title, width), row[0] + 7, y, fitted ? 0xFF7A5232 : PirateUi.INK, false);
+            if (f.press() == com.hexhaki.piece.fleet.Figureheads.FIT) {
+                c.text(c.fit("In your pack: fits her free", width), row[0] + 7, y + 10, PirateUi.INK_SOFT, false);
+            } else if (f.press() == com.hexhaki.piece.fleet.Figureheads.TAKE_OFF) {
+                c.text(c.fit("Taken off, it goes back into your pack", width), row[0] + 7, y + 10, PirateUi.INK_SOFT, false);
+            } else {
+                for (int k = 0; k < Math.min(2, lines.size()); k++) {
+                    List<Cost> line = lines.get(k);
+                    boolean more = k == 1 && lines.size() > 2;
+                    costs(c, line, row[0] + 7, y + 10 + k * 10, textEnd, k + 1 < Math.min(2, lines.size()) || more);
+                }
+            }
+            PirateUi.ropeButton(c, cb[0], cb[1], cb[2], cb[3], com.hexhaki.piece.fleet.Figureheads.label(f.press()), ("carve:" + i).equals(hover),
+                affordable(s, f.cost()));
+        }
+        if (scrolls) {
+            int top = listTop(l, s);
+            int x0 = box[2] - 8;
+            int h = rows * carvingHeight(l, s) - 3;
+            int thumb = Math.max(12, h * rows / shown.size());
+            int y = top + (h - thumb) * s.carvingScroll / Math.max(1, shown.size() - rows);
+            c.fill(x0, top, x0 + 4, top + h, PirateUi.PARCHMENT_DARK);
+            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
+        }
+    }
+
+    /** The Figurehead tab's foot: what the button under the mouse does, else what she wears and how to try one on. */
+    static String figureheadFoot(State s, String hover) {
+        if (hover != null && (hover.startsWith("carve:") || hover.startsWith("carving:"))) {
+            int i = Integer.parseInt(hover.substring(hover.indexOf(':') + 1));
+            if (i >= 0 && i < s.carvings.size()) {
+                Carve f = s.carvings.get(i);
+                String what = switch (f.press()) {
+                    case com.hexhaki.piece.fleet.Figureheads.FIT -> "Fit: onto her bow; hers comes back to you";
+                    case com.hexhaki.piece.fleet.Figureheads.TAKE_OFF -> "Take off: her own figurehead again";
+                    case com.hexhaki.piece.fleet.Figureheads.UPGRADE -> "Upgrade: hers carved up in place";
+                    default -> (s.creative ? "Carve (creative: free)" : "Carve from your inventory") + " into your pack, then Fit";
+                };
+                return f.name() + ": " + what + (hover.startsWith("carving:") ? ". Click to try it on her" : "");
+            }
+        }
+        com.hexhaki.piece.fleet.Figureheads.Carving on = com.hexhaki.piece.fleet.Figureheads.get(s.fitted);
+        return (on == null ? "Her own figurehead" : "On her bow: the " + on.name()) + ". Click a carving to try it on her";
     }
 }

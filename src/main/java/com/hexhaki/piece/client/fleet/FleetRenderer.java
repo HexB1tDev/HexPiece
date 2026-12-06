@@ -71,6 +71,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         hull(pose, ship.hullShown);
         Furnishing.draw(ship, pose, buffers, light, lights, frame);
+        Carving.draw(ship, pose, buffers, light, lights, frame, ShipTextures.of(ship, this.texture)); // 5.2.6: her figurehead carving
         pose.m_85849_();
         pose.m_85849_();
     }
@@ -107,6 +108,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85849_();
         hull(pose, ship.hullShown); // 5.2.4: her furniture rocks with her hull
         Furnishing.draw(ship, pose, buffers, light, null, null);
+        Carving.draw(ship, pose, buffers, light, null, null, ShipTextures.of(ship, this.texture)); // 5.2.6
         pose.m_85849_();
     }
 

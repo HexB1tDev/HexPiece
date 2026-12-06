@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.2.5"
+VERSION = "5.2.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -484,6 +484,12 @@ CABIN_ZIP = ROOT / "input" / "fleet" / "addon" / "HexPiece_Cabin_Collection.zip"
 EXPECTED_CABIN_SHA256 = "2cfdbdc2822960d24a87685b1b7ff2c3d353e55fe232fb93cdc236b820cb1613"
 HULL_ZIP = ROOT / "input" / "fleet" / "addon" / "HexPiece_Hull_Collection.zip"
 EXPECTED_HULL_SHA256 = "a327177990bc265846433d605b3b80f5a8dad22c70ab5019c6bee08013814311"
+# 5.2.6: the owner's figureheads (their START_HERE.txt: each carving fitted to every hull, "already in ship bind space"): 46 carvings and
+# 8 colossal ones (tools/figureheads.py). Both pinned.
+FIGUREHEADS_ZIP = ROOT / "input" / "fleet" / "HexPiece_Figureheads.zip"
+EXPECTED_FIGUREHEADS_SHA256 = "ab2e1e07744d24f725b4da3b3c746724644c39d4a7f122d02815b12493f3ad62"
+COLOSSAL_ZIP = ROOT / "input" / "fleet" / "HexPiece_Colossal_Figureheads.zip"
+EXPECTED_COLOSSAL_SHA256 = "22c483b11429158649db2f5eb87f6c654b98c089d5c18877c4b41147a2aa3502"
 
 
 class FleetPack:
@@ -508,6 +514,9 @@ class FleetPack:
 # 5.1.5: the furniture's names (lang key -> name) and item ids, as the last fleet_assets() found them
 DOCKYARD_LANG = {}
 FURNITURE_IDS = []
+# 5.2.6: the carvings' names and item ids (tools/figureheads.py), as fleet_assets() made them
+FIGUREHEAD_LANG = {}
+FIGUREHEAD_IDS = []
 
 
 def open_fleet_pack():
@@ -743,6 +752,22 @@ def fleet_assets():
         DOCKYARD_LANG.clear()
         DOCKYARD_LANG.update(lang)
         FURNITURE_IDS[:] = ids
+        # 5.2.6: the owner's figureheads, each carving's fitting for every hull as the owner made it (tools/figureheads.py)
+        import figureheads
+        for path, want in ((FIGUREHEADS_ZIP, EXPECTED_FIGUREHEADS_SHA256), (COLOSSAL_ZIP, EXPECTED_COLOSSAL_SHA256)):
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != want:
+                raise RuntimeError(f"{path.name} differs from the inspected version: {actual}")
+        with zipfile.ZipFile(FIGUREHEADS_ZIP) as regular, zipfile.ZipFile(COLOSSAL_ZIP) as colossal:
+            carved, lang, ids = figureheads.assets(regular, colossal, list(definitions), geos,
+                                                   {s: out[f"assets/hexpiece/textures/entity/ship/{s}.png"] for s in definitions})
+        for name, data in carved.items():
+            if name in out:
+                raise RuntimeError(f"A figurehead asset would overwrite a fleet one: {name}")
+            out[name] = data
+        FIGUREHEAD_LANG.clear()
+        FIGUREHEAD_LANG.update(lang)
+        FIGUREHEAD_IDS[:] = ids
         # 5.2.4 (the owner: "distribute the entire layout of the ship into squares ... No more determined spots where everything
         # goes"): every floor of every ship as the game places furniture on it, read off her model and solids (tools/deck_grid.py)
         for ship in definitions:
@@ -1127,7 +1152,7 @@ def assemble():
             raise RuntimeError(f"A fleet asset would overwrite an entry: {name}")
         entries[name] = data
     lang = json.loads(entries[LANG].decode("utf-8"))
-    for key, value in list(fleet_names(fleet).items()) + list(DOCKYARD_LANG.items()):
+    for key, value in list(fleet_names(fleet).items()) + list(DOCKYARD_LANG.items()) + list(FIGUREHEAD_LANG.items()):
         if key in lang:
             raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
         lang[key] = value
@@ -1188,8 +1213,10 @@ def check_archive_scope():
         if not PATCHED <= changed:
             raise RuntimeError(f"Patched entries left unchanged: {sorted(PATCHED - changed)}")
         added = new - old
-        furniture = tuple(f"assets/hexhaki/models/item/{i}.json" for i in FURNITURE_IDS) + (
-            "data/hexpiece/dockyard/", "assets/hexhaki/textures/item/furniture/")
+        furniture = tuple(f"assets/hexhaki/models/item/{i}.json" for i in FURNITURE_IDS + FIGUREHEAD_IDS) + (
+            "data/hexpiece/dockyard/", "assets/hexhaki/textures/item/furniture/",
+            # 5.2.6: the figureheads' catalogue and icons (their models are under assets/hexpiece/, their recipes data/hexhaki/)
+            "data/hexpiece/figureheads.json", "assets/hexhaki/textures/item/figurehead/")
         stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture))
         if stray:
             raise RuntimeError(f"Unexpected new entries (stubs must never be packaged): {stray}")

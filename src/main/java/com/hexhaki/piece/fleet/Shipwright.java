@@ -52,6 +52,12 @@ public final class Shipwright {
      */
     public static final int FURNISH = 7;
     public static final int CRAFT = 0;
+    /**
+     * 5.2.6: the menu's Figurehead tab. FIGUREHEAD a b: the catalogue's carving {@code a} (fleet/Figureheads.all), pressed as
+     * {@code b} (Figureheads.CARVE: made from its materials into one's pack, as every bought thing is; FIT: one carried onto her bow, hers
+     * given back; TAKE_OFF: hers back into one's pack; UPGRADE: hers carved up into the colossal one in place).
+     */
+    public static final int FIGUREHEAD = 8;
 
     private Shipwright() {
     }
@@ -138,11 +144,22 @@ public final class Shipwright {
             case GOLD -> "gold ingot";
             case GUNPOWDER -> "gunpowder";
             case CHEST -> "chest";
-            default -> words(material.substring(material.indexOf(':') + 1)).toLowerCase(Locale.ROOT);
+            // 5.2.6: a carving as its name reads ("hexhaki:figurehead_sea_dragon" -> "sea dragon figurehead")
+            default -> material.startsWith("hexhaki:" + Figureheads.ITEM_PREFIX)
+                ? words(material.substring(("hexhaki:" + Figureheads.ITEM_PREFIX).length())).toLowerCase(Locale.ROOT) + " figurehead"
+                : words(material.substring(material.indexOf(':') + 1)).toLowerCase(Locale.ROOT);
         };
-        boolean plural = count != 1 && !one.equals("wool") && !one.equals("gunpowder");
-        return count + " " + one + (plural ? "s" : "");
+        // 5.2.6: as one says them: "4 blue ice", "2 tropical fish", "4 rose bushes", "2 sweet berries"
+        String last = one.substring(one.lastIndexOf(' ') + 1);
+        if (count == 1 || UNCOUNTED.contains(last) || last.endsWith("s")) {
+            return count + " " + one;
+        }
+        return count + " " + one + (last.endsWith("sh") || last.endsWith("ch") || last.endsWith("x") ? "es" : "s");
     }
+
+    /** A material's last word that takes no plural (wool, blue ice, tropical fish, lapis lazuli, blaze powder, ...). */
+    private static final java.util.Set<String> UNCOUNTED = java.util.Set.of("wool", "gunpowder", "powder", "ice", "fish", "cod", "salmon",
+        "lazuli", "prismarine", "kelp", "beef", "leather", "redstone", "quartz", "coal", "charcoal", "wheat", "glowstone", "flint");
 
     /** A fitting choice in words: "winged_prow" -> "Winged prow"; "default" -> "Standard". */
     public static String choiceName(String choice) {

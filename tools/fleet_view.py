@@ -7,7 +7,7 @@ starboard, +Y up, -Z bow (blocks). Faces are drawn in their texture's mean colou
 red lines their bores; cyan dots the stations and the helm; the blue plane is the waterline.
 
 Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
-       [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
+       [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline) [--figurehead=ID] (5.2.6: a carving worn)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
        [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
@@ -56,6 +56,19 @@ def pack(ship, rig="working"):
         geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))
         tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
     return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
+
+
+def carved(geo, hidden, ship, carving):
+    """5.2.6: her geo wearing one of the owner's figurehead carvings (--figurehead=ID), as the game draws it: her `figurehead` bone (and
+    the look's choices under it) hidden (client/fleet/FleetModel), the carving's fitting for her hull drawn under her hull's moving bone
+    at her origin (client/fleet/Carving: every hull's figurehead chain pivots at her origin, unturned). Returns (geo, hidden)."""
+    if not carving:
+        return geo, hidden
+    with zipfile.ZipFile(jar()) as z:
+        module = json.loads(z.read(f"assets/hexpiece/geo/figureheads/{ship}/{carving}.geo.json"))["minecraft:geometry"][0]
+    geo = dict(geo)
+    geo["bones"] = geo["bones"] + [dict(b, name="carving__" + b["name"], parent="visual") for b in module["bones"]]
+    return geo, set(hidden) | {"figurehead"}
 
 
 def resources():
@@ -433,6 +446,7 @@ def main():
     for a in getattr(dump, "aim", []):
         if a[0] == "ghost":
             print("aim:", a[1], a[3], a[4])
+    geo, hidden = carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
     faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")))
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:

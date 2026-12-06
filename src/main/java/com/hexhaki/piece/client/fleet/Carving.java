@@ -1,0 +1,102 @@
+package com.hexhaki.piece.client.fleet;
+
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.Figureheads;
+import com.hexhaki.piece.fleet.ShipLight;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * 5.2.6: her figurehead carving (fleet/Figureheads) drawn on her bow: the owner's model fitted to her hull (its cubes "already in ship
+ * bind space": the packs' START_HERE.txt), at her origin and moved with her hull's bone exactly as her own figurehead is (every hull's
+ * {@code figurehead} bone and its parents pivot at her origin, unturned: tools/figureheads.py checks it), on her own texture as painted
+ * (client/fleet/ShipTextures: her paint and livery on it too) and lit by her lights as her model is. Her own figurehead bone is hidden
+ * meanwhile (client/fleet/FleetModel). One stand-in a model (no controllers: a carving does not move of itself).
+ */
+final class Carving implements GeoAnimatable {
+    private static final Map<String, Carving> MODELS = new HashMap<>();
+    private static LitGeo<Carving> renderer;
+
+    final ResourceLocation model;
+    /** Her texture as drawn now (set before each draw: the render thread alone draws). */
+    ResourceLocation texture;
+    private AnimatableInstanceCache cache;
+
+    private Carving(ResourceLocation model) {
+        this.model = model;
+    }
+
+    /**
+     * Her carving drawn, if she wears one: {@code pose} is her frame moved as her hull's bone moves her model
+     * (client/fleet/FleetRenderer.hull), {@code texture} hers as drawn, {@code lights}/{@code frame} her lights (null: none).
+     */
+    static void draw(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light, ShipLight lights, Matrix4f frame,
+                     ResourceLocation texture) {
+        String id = ship.drawnFigurehead();
+        if (id == null || id.isEmpty() || Figureheads.get(id) == null) {
+            return;
+        }
+        String geo = Figureheads.geo(ship.type.bare.id, id);
+        Carving carving = MODELS.computeIfAbsent(geo, g -> new Carving(Furnishing.location(g)));
+        carving.texture = texture;
+        if (renderer == null) {
+            renderer = new LitGeo<>(new Model());
+        }
+        renderer.light(lights, frame);
+        pose.m_85836_();
+        pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone, as for her own
+        try {
+            renderer.render(pose, carving, buffers, null, null, light);
+        } catch (RuntimeException failure) {
+            // a model missing from the pack: her carving is not drawn, never her whole ship
+        } finally {
+            renderer.light(null, null);
+            pose.m_85849_();
+        }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // none: a carving moves only with her
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        if (this.cache == null) {
+            this.cache = GeckoLibUtil.createInstanceCache(this);
+        }
+        return this.cache;
+    }
+
+    @Override
+    public double getTick(Object object) {
+        return 0.0;
+    }
+
+    /** Every carving's model, on her texture as drawn. */
+    static final class Model extends GeoModel<Carving> {
+        @Override
+        public ResourceLocation getModelResource(Carving carving) {
+            return carving.model;
+        }
+
+        @Override
+        public ResourceLocation getTextureResource(Carving carving) {
+            return carving.texture;
+        }
+
+        @Override
+        public ResourceLocation getAnimationResource(Carving carving) {
+            return Furnishing.ANIMATIONS;
+        }
+    }
+}

@@ -63,6 +63,7 @@ public final class FleetTests {
         lights();
         chartTables();
         hullSway();
+        figureheads();
         Check.done("FleetTests");
     }
 
@@ -2125,4 +2126,170 @@ public final class FleetTests {
         }
     }
 
+    /**
+     * 5.2.6 (the owner's figureheads: "They can be included, bought, purchased, crafted. They are replacements for the ones in the front
+     * that can be like upgradable ... I already added the right measurements and the exact position it goes in"): the catalogue holds
+     * the owner's 46 carvings and 8 colossal ones, each with its materials, each colossal one carved up from a regular one (its upgrade:
+     * its recipe less that carving); every carving's item, model, icon, recipe and name are in the jar; each is fitted to every hull, one
+     * bone `figurehead` on her own atlas, where her own figurehead is (its box meets hers); every hull's model and rig has the
+     * `figurehead` bone the game hides, at her origin, unturned (client/fleet/Carving draws the carving there); the menu's press for
+     * each state and what it takes.
+     */
+    @SuppressWarnings("unchecked")
+    static void figureheads() throws Exception {
+        java.util.List<com.hexhaki.piece.fleet.Figureheads.Carving> all = com.hexhaki.piece.fleet.Figureheads.all();
+        if (all.isEmpty() && FleetTests.class.getResource("/data/hexpiece/ships/index.json") == null) {
+            return; // (no built jar on the path)
+        }
+        long colossal = all.stream().filter(com.hexhaki.piece.fleet.Figureheads.Carving::colossal).count();
+        Check.that(all.size() == 54 && colossal == 8, "figureheads: the owner's 46 carvings and 8 colossal ones (" + all.size() + ", " + colossal + ")");
+        Check.that(new java.util.HashSet<>(com.hexhaki.piece.fleet.Figureheads.ids()).size() == all.size(), "figureheads: every id once");
+        Check.that(com.hexhaki.piece.fleet.Shipwright.materialName("hexhaki:figurehead_sea_dragon", 1).equals("1 sea dragon figurehead"),
+            "figureheads: a carving named in a cost as it reads");
+        // a cost as one says it (the colossal ones' materials among them)
+        String[][] said = {{"minecraft:rose_bush", "4", "4 rose bushes"}, {"minecraft:blue_ice", "4", "4 blue ice"},
+            {"minecraft:tropical_fish", "2", "2 tropical fish"}, {"minecraft:lapis_lazuli", "2", "2 lapis lazuli"},
+            {"minecraft:dark_prismarine", "4", "4 dark prismarine"}, {"minecraft:prismarine_crystals", "4", "4 prismarine crystals"},
+            {"minecraft:blaze_powder", "2", "2 blaze powder"}, {"minecraft:diamond", "4", "4 diamonds"}, {"#minecraft:logs", "3", "3 logs"},
+            {"#minecraft:wool", "3", "3 wool"}, {"minecraft:gunpowder", "2", "2 gunpowder"}, {"minecraft:iron_ingot", "1", "1 iron ingot"},
+            {"hexhaki:figurehead_stag", "2", "2 stag figureheads"}};
+        for (String[] w : said) {
+            String got = com.hexhaki.piece.fleet.Shipwright.materialName(w[0], Integer.parseInt(w[1]));
+            Check.that(got.equals(w[2]), "a cost as one says it: " + got + " (" + w[2] + ")");
+        }
+        java.util.Set<String> recipes = new java.util.HashSet<>();
+        for (com.hexhaki.piece.fleet.Figureheads.Carving c : all) {
+            Check.that(!c.materials().isEmpty() && !c.name().isEmpty() && !c.groupName().isEmpty(), c.id() + ": named, grouped, with materials");
+            Check.that(recipes.add(c.materials().toString()), c.id() + ": a recipe of its own (" + c.materials() + ")");
+            if (c.colossal()) {
+                com.hexhaki.piece.fleet.Figureheads.Carving from = com.hexhaki.piece.fleet.Figureheads.get(c.from());
+                Check.that(from != null && !from.colossal() && c.id().equals(from.upgradeTo()), c.id() + ": carved up from a regular carving");
+                Check.that(c.materials().stream().anyMatch(p -> p.material().equals(com.hexhaki.piece.fleet.Figureheads.item(c.from()))),
+                    c.id() + ": its recipe takes the carving it is carved up from");
+                java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> up = new java.util.ArrayList<>(c.materials());
+                up.removeIf(p -> p.material().equals(com.hexhaki.piece.fleet.Figureheads.item(c.from())));
+                Check.that(up.equals(c.upgrade()) && !up.isEmpty(), c.id() + ": its upgrade is its recipe less that carving");
+                // the menu: carved up in place when she wears the regular one
+                Check.that(com.hexhaki.piece.fleet.Figureheads.press(c, c.from(), 0) == com.hexhaki.piece.fleet.Figureheads.UPGRADE
+                    && com.hexhaki.piece.fleet.Figureheads.cost(c, com.hexhaki.piece.fleet.Figureheads.UPGRADE).equals(c.upgrade()),
+                    c.id() + ": Upgrade on her regular carving, its upgrade paid");
+            } else {
+                Check.that(c.from() == null && c.upgrade().isEmpty(), c.id() + ": a regular carving is carved from its materials");
+            }
+            Check.that(com.hexhaki.piece.fleet.Figureheads.press(c, "", 0) == com.hexhaki.piece.fleet.Figureheads.CARVE
+                && com.hexhaki.piece.fleet.Figureheads.cost(c, com.hexhaki.piece.fleet.Figureheads.CARVE).equals(c.materials()),
+                c.id() + ": Carve, its materials paid");
+            Check.that(com.hexhaki.piece.fleet.Figureheads.press(c, "", 1) == com.hexhaki.piece.fleet.Figureheads.FIT
+                && com.hexhaki.piece.fleet.Figureheads.cost(c, com.hexhaki.piece.fleet.Figureheads.FIT).isEmpty(), c.id() + ": carried, Fit (free)");
+            Check.that(com.hexhaki.piece.fleet.Figureheads.press(c, c.id(), 1) == com.hexhaki.piece.fleet.Figureheads.TAKE_OFF,
+                c.id() + ": worn, Take off");
+            String item = "figurehead_" + c.id();
+            for (String entry : new String[] {"/assets/hexhaki/models/item/" + item + ".json", "/assets/hexhaki/textures/item/figurehead/"
+                + c.id() + ".png", "/data/hexhaki/recipes/figurehead/" + c.id() + ".json"}) {
+                Check.that(FleetTests.class.getResource(entry) != null, c.id() + ": " + entry + " in the jar");
+            }
+            String recipe = new String(FleetTests.class.getResourceAsStream("/data/hexhaki/recipes/figurehead/" + c.id() + ".json").readAllBytes(),
+                StandardCharsets.UTF_8);
+            Check.that(recipe.contains("\"hexhaki:" + item + "\""), c.id() + ": its recipe makes its item");
+        }
+        // (the built jar's language file: the original's, first on the tests' path, is the same name)
+        boolean named = false;
+        for (java.util.Enumeration<java.net.URL> e = FleetTests.class.getClassLoader().getResources("assets/hexhaki/lang/en_us.json"); e.hasMoreElements(); ) {
+            try (java.io.InputStream in = e.nextElement().openStream()) {
+                named |= new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("\"item.hexhaki.figurehead_wyvern\": \"Wyvern Figurehead\"");
+            }
+        }
+        Check.that(named, "figureheads: named in the language file");
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            java.util.List<String> models = new java.util.ArrayList<>();
+            for (ShipType.Rig rig : t.rigs) {
+                models.add(rig.geo().substring(rig.geo().indexOf(':') + 1));
+            }
+            double[] own = null;
+            for (String model : models) {
+                Map<String, Object> geo = geometry("/assets/hexpiece/" + model);
+                Map<String, Map<String, Object>> bones = new java.util.HashMap<>();
+                for (Object b : (java.util.List<Object>) geo.get("bones")) {
+                    bones.put((String) ((Map<String, Object>) b).get("name"), (Map<String, Object>) b);
+                }
+                Check.that(bones.containsKey("figurehead"), id + " " + model + ": her figurehead bone (hidden while she wears a carving)");
+                for (String name = "figurehead"; name != null; name = (String) bones.get(name).get("parent")) {
+                    Map<String, Object> bone = bones.get(name);
+                    Check.that(zero(bone.get("pivot")) && zero(bone.get("rotation")), id + " " + model + ": " + name
+                        + " at her origin, unturned (a carving is drawn there)");
+                }
+                if (own == null) {
+                    // her own figurehead's box (px): its cubes, and its standard's where the look moved them (fleet_merge's replace)
+                    own = box(bones.get("figurehead"), null);
+                    Map<String, Object> standard = bones.get("option__figurehead__default__figurehead");
+                    own = standard == null ? own : box(standard, own);
+                }
+            }
+            Check.that(own != null, id + ": her own figurehead has cubes");
+            int width = ((Number) ((Map<String, Object>) geometry("/assets/hexpiece/geo/" + id + ".geo.json").get("description"))
+                .get("texture_width")).intValue();
+            for (com.hexhaki.piece.fleet.Figureheads.Carving c : all) {
+                String res = com.hexhaki.piece.fleet.Figureheads.geo(id, c.id());
+                Map<String, Object> geo = geometry("/assets/" + res.replace(':', '/'));
+                java.util.List<Object> bones = (java.util.List<Object>) geo.get("bones");
+                Map<String, Object> bone = (Map<String, Object>) bones.get(0);
+                Check.that(bones.size() == 1 && "figurehead".equals(bone.get("name")) && zero(bone.get("pivot")) && zero(bone.get("rotation")),
+                    id + " " + c.id() + ": one bone `figurehead`, in her bind space");
+                Check.that(((Number) ((Map<String, Object>) geo.get("description")).get("texture_width")).intValue() == width,
+                    id + " " + c.id() + ": on her own atlas");
+                double[] b = box(bone, null);
+                // (its foot at her stem, where her own figurehead stands fore and aft, and on her middle line; the G-8's own is her
+                // icebreaker cheeks low on her stem, so not its height)
+                Check.that(own[2] - 16 <= b[5] && b[5] <= own[5] + 16 && Math.abs(b[0] + b[3]) < 2,
+                    id + " " + c.id() + ": on her bow, at her stem, on her middle line (" + b[5] + " in " + own[2] + ".." + own[5] + ")");
+                // (a small carving, the skull or the sun, stands a block shorter than the flagships' own dragon: as the owner fitted it)
+                Check.that(b[2] < own[5] - 8, id + " " + c.id() + ": stands out before her bow as hers does (" + b[2] + " / " + own[5] + ")");
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> geometry(String resource) throws Exception {
+        try (java.io.InputStream in = FleetTests.class.getResourceAsStream(resource)) {
+            Check.that(in != null, resource + " in the jar");
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return (Map<String, Object>) ((java.util.List<Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(text))
+                .get("minecraft:geometry")).get(0);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static boolean zero(Object v) {
+        if (v == null) {
+            return true;
+        }
+        for (Object o : (java.util.List<Object>) v) {
+            if (((Number) o).doubleValue() != 0.0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A bone's cubes' box (px: min x, y, z, max x, y, z; unturned), grown over {@code into}. */
+    @SuppressWarnings("unchecked")
+    static double[] box(Map<String, Object> bone, double[] into) {
+        double[] b = into != null ? into.clone() : new double[] {1e9, 1e9, 1e9, -1e9, -1e9, -1e9};
+        Object cubes = bone.get("cubes");
+        if (cubes == null) {
+            return into;
+        }
+        for (Object o : (java.util.List<Object>) cubes) {
+            Map<String, Object> cube = (Map<String, Object>) o;
+            java.util.List<Object> origin = (java.util.List<Object>) cube.get("origin");
+            java.util.List<Object> size = (java.util.List<Object>) cube.get("size");
+            for (int k = 0; k < 3; k++) {
+                double lo = ((Number) origin.get(k)).doubleValue();
+                b[k] = Math.min(b[k], lo);
+                b[k + 3] = Math.max(b[k + 3], lo + ((Number) size.get(k)).doubleValue());
+            }
+        }
+        return b;
+    }
 }

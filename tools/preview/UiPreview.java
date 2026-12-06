@@ -56,14 +56,45 @@ public class UiPreview {
         public void text(String text, int x, int y, int argb, boolean shadow) {
             if (shadow) {
                 this.g.setColor(colour(argb & 0xFF000000 | (argb & 0xFCFCFC) >> 2));
-                this.g.drawString(text, x + 1, y + 8);
+                this.glyphs(text, x + 1, y + 8);
             }
             this.g.setColor(colour(argb));
-            this.g.drawString(text, x, y + 7);
+            this.glyphs(text, x, y + 7);
+        }
+
+        /**
+         * 5.2.6: each glyph at Minecraft's own advance (its default font: most glyphs 5 pixels and a pixel's gap), so a line here is as
+         * long as in the game (this font's are a third narrower: menus judged here fitted text the game cuts).
+         */
+        void glyphs(String text, int x, int baseline) {
+            java.awt.FontMetrics m = this.g.getFontMetrics();
+            int at = x;
+            for (int i = 0; i < text.length(); i++) {
+                String ch = String.valueOf(text.charAt(i));
+                int cell = advance(text.charAt(i));
+                this.g.drawString(ch, at + Math.max(0, (cell - 1 - m.stringWidth(ch)) / 2), baseline);
+                at += cell;
+            }
+        }
+
+        /** A glyph's advance in Minecraft's default font (its ascii sheet: a glyph's width and one pixel). */
+        static int advance(char ch) {
+            return switch (ch) {
+                case ' ', '"', '(', ')', '*', 'I', '[', ']', 't', '{', '}' -> 4;
+                case '!', '\'', ',', '.', ':', ';', 'i', '|' -> 2;
+                case '`', 'l' -> 3;
+                case '<', '>', 'f', 'k' -> 5;
+                case '@', '~' -> 7;
+                default -> 6;
+            };
         }
 
         public int width(String text) {
-            return this.g.getFontMetrics().stringWidth(text);
+            int w = 0;
+            for (int i = 0; i < text.length(); i++) {
+                w += advance(text.charAt(i));
+            }
+            return w;
         }
 
         public void face(int x, int y, int size) {
@@ -738,6 +769,53 @@ public class UiPreview {
         }
     }
 
+    /**
+     * 5.2.6: the hammer's Figurehead tab (docked left: her ship shows beside it): every carving by group, a carving she wears (Take off),
+     * one carried (Fit), the colossal one of hers (Upgrade), one tried on her, and a small screen.
+     */
+    static void figureheadShots(String dir) throws Exception {
+        java.util.Map<String, Integer> bag = new java.util.HashMap<>();
+        bag.put("#minecraft:logs", 6);
+        bag.put("minecraft:blaze_powder", 2);
+        bag.put("minecraft:diamond", 4);
+        bag.put("minecraft:magma_block", 2);
+        java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
+        Object[][] shots = {
+            // name, hull, she wears, one carries, group chip, scroll, hover, tried, width, height, pressed
+            {"shipyard-figurehead", "cinderfin_sloop", "", "", 0, 0, "carve:0", null, 640, 360, null},
+            {"shipyard-figurehead-wings", "pirate_brig", "wyvern", "eagle", 3, 0, "carve:*", "griffin", 640, 360, null},
+            {"shipyard-figurehead-colossal", "vermilion_wyrm", "wyvern", "", 7, 0, "carve:47", "cinder_sovereign", 640, 360, "carve:47"},
+            {"shipyard-figurehead-small", "tern_patrol_cutter", "", "", 0, 3, "kind:next", null, 427, 240, null},
+        };
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
+            com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 0.82F, false, false, false, have);
+            String carried = (String) shot[3];
+            com.hexhaki.piece.ui.ShipyardView.fillFigureheads(state, (String) shot[2], id -> id.equals(carried) ? 1 : 0, have);
+            int w = (Integer) shot[8];
+            int h = (Integer) shot[9];
+            CreationView.Layout layout = CreationView.Layout.of(w, h);
+            state.tab = com.hexhaki.piece.ui.ShipyardView.FIGUREHEAD;
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "kind:" + shot[4], 0, 0);
+            state.carvingScroll = Math.min((Integer) shot[5], com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
+            state.trial = (String) shot[7];
+            int carriedAt = com.hexhaki.piece.fleet.Figureheads.index(carried);
+            String hover = ((String) shot[6]).replace("*", String.valueOf(carriedAt));
+            if (shot[10] != null) {
+                com.hexhaki.piece.ui.ShipyardView.pressed(state, (String) shot[10]);
+            }
+            System.out.println(shot[0] + ": " + bare.name + " carvings " + state.carvings.size() + " groups " + state.carvingGroups + " scroll "
+                + state.carvingScroll + "/" + com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
+            save(dir, (String) shot[0], w, h, c -> {
+                // (the world beside the docked menu: a dusk sky and the sea)
+                c.fill(0, 0, w, h, 0xFF2B3A4A);
+                c.fill(0, h * 2 / 3, w, h, 0xFF1D3550);
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, hover, 0.2);
+            });
+        }
+    }
+
     static final int PAINT_TAB = com.hexhaki.piece.ui.ShipyardView.PAINT;
     static final int FLAG_TAB = com.hexhaki.piece.ui.ShipyardView.FLAG;
     static int ATLAS_W;
@@ -922,6 +1000,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("furniture")) {
             furnitureShots(dir);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("figureheads")) {
+            figureheadShots(dir);
             return;
         }
         if (args.length > 1 && args[1].equals("counter")) {

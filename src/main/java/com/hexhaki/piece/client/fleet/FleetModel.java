@@ -16,6 +16,8 @@ import software.bernie.geckolib.model.GeoModel;
  * frame from her state between her last two ticks by fleet/ShipPose (her own clips sampled by hand: no GeckoLib controller).
  */
 public class FleetModel extends GeoModel<FleetShip> {
+    /** 5.2.6: her own figurehead's bone (every hull has one: the owner's carvings take its place, client/fleet/Carving). */
+    static final String FIGUREHEAD = "figurehead";
     private final String id;
     private final ResourceLocation model;
     private final ResourceLocation texture;
@@ -101,6 +103,13 @@ public class FleetModel extends GeoModel<FleetShip> {
                     }
                 }
             }
+        }
+        // 5.2.6: her own figurehead (its bone's cubes and the look's choices under it) hidden while she wears a carving
+        // (client/fleet/Carving draws it in its place); hidden, a bone hides its children too (GeckoLib's GeoBone.setHidden)
+        GeoBone head = this.getBone(FIGUREHEAD).orElse(null);
+        if (head != null) {
+            String carving = ship.drawnFigurehead();
+            head.setHidden(carving != null && !carving.isEmpty());
         }
         float t = ship.renderPartial;
         double now = ship.age + t;

@@ -1,6 +1,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.Figureheads;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FleetSounds;
 import com.hexhaki.piece.fleet.ShipLook;
@@ -77,6 +78,13 @@ public final class ShipyardServer {
             }
             arg = pieces.get(a).id();
         }
+        if (action == Shipwright.FIGUREHEAD) {
+            java.util.List<Figureheads.Carving> carvings = Figureheads.all();
+            if (a < 0 || a >= carvings.size() || b < Figureheads.CARVE || b > Figureheads.UPGRADE) {
+                return;
+            }
+            arg = carvings.get(a).id();
+        }
         String why = refused(player, ship);
         if (why != null) {
             tell(player, why);
@@ -90,6 +98,7 @@ public final class ShipyardServer {
             case Shipwright.OPTION -> option(player, ship, arg);
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
             case Shipwright.FURNISH -> furnish(player, ship, arg);
+            case Shipwright.FIGUREHEAD -> figurehead(player, ship, Figureheads.get(arg), b);
             case Shipwright.LIVERY -> {
                 boolean changed = ship.livery != a || ship.sails != b;
                 ship.livery = a;
@@ -345,6 +354,7 @@ public final class ShipyardServer {
         }
         // 5.0.5: her look goes with her: her name and flag, her paint where the new hull has the same part to paint
         grown.name = ship.name;
+        grown.figurehead = ship.figurehead; // 5.2.6: her carving (every one is fitted to every hull)
         grown.flag = ship.flag.clone();
         // 5.2.1: her journey goes on in the new hull (her chart: her track and the land seen)
         FleetShip.loadChart(grown.chart, FleetShip.chartTag(ship.chart));
@@ -400,6 +410,96 @@ public final class ShipyardServer {
         }
         com.hexhaki.piece.fleet.FleetSounds.repair(ship, player);
         tell(player, name + " made: hold it and right-click her floor to set it (Shift + left-click turns it)");
+    }
+
+    /**
+     * 5.2.6: the menu's Figurehead tab ({@code press}: fleet/Figureheads). CARVE: the carving made from its materials into one's pack
+     * (creative: free), to fit with FIT; FIT: one carried set on her bow (spent unless creative), the carving she wore given back;
+     * TAKE_OFF: hers given back, her own figurehead again; UPGRADE: hers (the colossal one's regular carving) carved up in place into the
+     * colossal one, its upgrade paid. Each checked against her as she is now, whatever the menu showed.
+     */
+    static void figurehead(ServerPlayer player, FleetShip ship, Figureheads.Carving c, int press) {
+        if (c == null) {
+            return;
+        }
+        Item item = com.hexhaki.piece.PieceItems.figurehead(c.id());
+        if (item == null) {
+            return;
+        }
+        String title = Figureheads.title(c);
+        switch (press) {
+            case Figureheads.CARVE -> {
+                if (c.materials().isEmpty() || !pay(player, c.materials())) {
+                    return;
+                }
+                giveCarving(player, c.id());
+                FleetSounds.repair(ship, player);
+                tell(player, title + " carved: press Fit to set it on her bow");
+            }
+            case Figureheads.FIT -> {
+                if (c.id().equals(ship.figurehead)) {
+                    return;
+                }
+                ItemStack held = null;
+                Inventory inv = player.m_150109_();
+                for (int i = 0; i < inv.m_6643_() && held == null; i++) {
+                    if (inv.m_8020_(i).m_41720_() == item) {
+                        held = inv.m_8020_(i);
+                    }
+                }
+                if (held == null && !player.m_150110_().f_35937_) {
+                    tell(player, "Carve the " + title + " first");
+                    return;
+                }
+                if (held != null && !player.m_150110_().f_35937_) {
+                    held.m_41774_(1);
+                }
+                String was = ship.figurehead;
+                ship.figurehead = c.id();
+                ship.refit();
+                giveCarving(player, was);
+                FleetSounds.repair(ship, player);
+                tell(player, title + " fitted to her bow" + (was.isEmpty() ? "" : ": her old one is in your pack"));
+            }
+            case Figureheads.TAKE_OFF -> {
+                if (!c.id().equals(ship.figurehead)) {
+                    return;
+                }
+                ship.figurehead = "";
+                ship.refit();
+                giveCarving(player, c.id());
+                FleetSounds.repair(ship, player);
+                tell(player, title + " taken off: her own figurehead again");
+            }
+            case Figureheads.UPGRADE -> {
+                if (c.from() == null || !c.from().equals(ship.figurehead)) {
+                    tell(player, "She must wear the " + Figureheads.title(Figureheads.get(c.from()) == null ? c : Figureheads.get(c.from()))
+                        + " to carve it up");
+                    return;
+                }
+                if (!pay(player, c.upgrade())) {
+                    return;
+                }
+                ship.figurehead = c.id();
+                ship.refit();
+                FleetSounds.repair(ship, player);
+                tell(player, "Her figurehead carved up: the colossal " + title);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** 5.2.6: a carving's item into one's pack (at one's feet if it is full; "": nothing). */
+    static void giveCarving(ServerPlayer player, String carving) {
+        Item item = carving.isEmpty() ? null : com.hexhaki.piece.PieceItems.figurehead(carving);
+        if (item == null) {
+            return;
+        }
+        ItemStack stack = new ItemStack(item, 1);
+        if (!player.m_150109_().m_36054_(stack)) {
+            player.m_36176_(stack, false);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ paying

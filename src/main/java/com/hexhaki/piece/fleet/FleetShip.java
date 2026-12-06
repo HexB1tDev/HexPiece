@@ -93,6 +93,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public int livery;
     public int sails;
     public byte[] previewFlag;
+    /**
+     * 5.2.6: her figurehead: one of the owner's carvings (fleet/Figureheads) worn in place of her own ("": her own), saved and synced
+     * with her outfit, carried to her next hull on a trade-up; and on the client the carving the hammer's menu is trying on her (null:
+     * none tried, "" her own tried).
+     */
+    public String figurehead = "";
+    public String previewFigurehead;
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
     private CompoundTag outfitShown;
@@ -669,6 +676,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128405_("furniture_v", FURNITURE_VERSION);
         tag.m_128359_("lit", String.join(",", this.lit));
         tag.m_128359_("dark", String.join(",", this.dark)); // 5.2.0
+        tag.m_128359_("figurehead", this.figurehead); // 5.2.6
         return tag;
     }
 
@@ -723,6 +731,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return this.previewFlag != null ? this.previewFlag : this.flag;
     }
 
+    /** 5.2.6: her figurehead as drawn now: the menu's trial on the client while it is open, else hers ("": her own). */
+    public String drawnFigurehead() {
+        return this.previewFigurehead != null ? this.previewFigurehead : this.figurehead;
+    }
+
     /** 5.0.4: her outfit from {@link #outfitTag} (unknown slots, rigs and choices left out): her type fitted to it. */
     public void outfit(CompoundTag tag) {
         String rigId = tag.m_128461_("rig");
@@ -770,6 +783,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.furniture.putAll(tag.m_128451_("furniture_v") >= 3 ? Dockyard.valid(this.rooms(), furnitureOf(tag.m_128461_("furniture")))
                 : java.util.Map.of());
         }
+        // 5.2.6: her carving, if it is one of the catalogue's (one written before it, or one no longer there: her own)
+        String carving = tag.m_128461_("figurehead");
+        this.figurehead = Figureheads.get(carving) != null ? carving : "";
         this.lit.clear();
         for (String socket : tag.m_128461_("lit").split(",")) {
             if (this.furniture.containsKey(socket)) {

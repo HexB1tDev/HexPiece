@@ -65,6 +65,22 @@ public final class PieceItems {
         }
     }
 
+    /** 5.2.6: the owner's figurehead carvings, one each (fleet/FigureheadItem; hexhaki:figurehead_&lt;carving&gt;), in the catalogue's order. */
+    public static final Map<String, RegistryObject<Item>> FIGUREHEADS = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String carving : com.hexhaki.piece.fleet.Figureheads.ids()) {
+            FIGUREHEADS.put(carving, ITEMS.register(com.hexhaki.piece.fleet.Figureheads.ITEM_PREFIX + carving,
+                () -> new com.hexhaki.piece.fleet.FigureheadItem(carving)));
+        }
+    }
+
+    /** 5.2.6: a carving's item, or null. */
+    public static Item figurehead(String carving) {
+        RegistryObject<Item> item = FIGUREHEADS.get(carving);
+        return item == null ? null : item.get();
+    }
+
     /** 5.1.5: a piece's item, or null. */
     public static Item furniture(String piece) {
         RegistryObject<Item> item = FURNITURE.get(piece);
@@ -154,6 +170,9 @@ public final class PieceItems {
             }
             for (RegistryObject<Item> piece : FURNITURE.values()) {
                 output.m_246342_(new ItemStack(piece.get(), 1));
+            }
+            for (RegistryObject<Item> carving : FIGUREHEADS.values()) {
+                output.m_246342_(new ItemStack(carving.get(), 1)); // 5.2.6
             }
         })
         .m_257652_());
