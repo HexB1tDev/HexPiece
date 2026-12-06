@@ -15,6 +15,7 @@
   "client": [
     "client.CameraDryMixin",
     "client.HoldWaterMixin",
+    "client.ShipLightMixin",
     "client.SleepAboardMixin",
     "client.WeatherDeckMixin"
   ],

@@ -696,3 +696,15 @@ C net/minecraftforge/common/brewing/BrewingRecipeRegistry   # [forge] 1.20.1 com
 M net/minecraftforge/common/brewing/BrewingRecipeRegistry canBrew (Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)Z   # [forge] BrewingRecipeRegistry.java:85 "public static boolean canBrew(NonNullList<ItemStack> inputs, ItemStack ingredient, int[] inputIndexes)"
 M net/minecraftforge/common/brewing/BrewingRecipeRegistry brewPotions (Lnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;[I)V   # [forge] BrewingRecipeRegistry.java:104 "public static void brewPotions(NonNullList<ItemStack> inputs, ItemStack ingredient, int[] inputIndexes)"
 M net/minecraft/server/level/ServerPlayer m_21120_ (Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;   # [srg] getItemInHand: joined.tsrg bfz "b (Lbdw;)Lcfz; m_21120_" (LivingEntity's), called through ServerPlayer (the washstand)
+
+# --- 5.2.0: lanterns light her at night (client/fleet/LitGeo reads each GeckoLib quad's corners to light it piece by piece) ---------
+C software/bernie/geckolib/cache/object/GeoQuad   # [geckolib] Forge/.../cache/object/GeoQuad.java:11 public record GeoQuad(GeoVertex[] vertices, Vector3f normal, Direction direction)
+C software/bernie/geckolib/cache/object/GeoVertex   # [geckolib] Forge/.../cache/object/GeoVertex.java:11 public record GeoVertex(Vector3f position, float texU, float texV)
+M software/bernie/geckolib/cache/object/GeoQuad vertices ()[Lsoftware/bernie/geckolib/cache/object/GeoVertex;   # [geckolib] GeoQuad.java:11, the record's own accessor (GeoRenderer.java:323 for (GeoVertex vertex : quad.vertices()))
+M software/bernie/geckolib/cache/object/GeoVertex position ()Lorg/joml/Vector3f;   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:324 vertex.position())
+M software/bernie/geckolib/cache/object/GeoVertex texU ()F   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:327 vertex.texU())
+M software/bernie/geckolib/cache/object/GeoVertex texV ()F   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:328 vertex.texV())
+# LitGeo overrides GeoRenderer.java:322 "default void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer
+# buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha)" (an override, not a reference: same shape)
+# mixin/client/ShipLightMixin injects at the return of EntityRenderer.getBlockLightLevel m_6086_ (Lnet/minecraft/world/entity/Entity;
+# Lnet/minecraft/core/BlockPos;)I: joined.tsrg fox "a (Lbfj;Lgu;)I m_6086_"; intermediary method_24087 (yarn getBlockLight): people aboard lit

@@ -160,9 +160,13 @@ public final class ShipTypes {
      * Her model's bones from the pack's geo (Bedrock geometry, 16 units a block, x mirrored): each bone's pivot in her frame and its
      * parent, into {@code t}. Every gun's yaw and pitch bone must be there.
      */
+    /** 5.2.0: a hull lantern's bone ("lantern_6_1"; its options' bones are not). */
+    static final java.util.regex.Pattern LANTERN_BONE = java.util.regex.Pattern.compile("lantern_\\d+_\\d+");
+
     public static void bones(ShipType t, String geoJson) {
         Map<String, Object> root = obj(MiniJson.parse(geoJson), t.id + " geo");
         Map<String, Object> geometry = obj(list(root.get("minecraft:geometry"), t.id + " geometry").get(0), t.id + " geometry");
+        Map<String, double[]> glass = new LinkedHashMap<>(); // 5.2.0: each hull lantern's biggest cube (volume, middle x, y, z)
         for (Object b : list(geometry.get("bones"), t.id + " bones")) {
             Map<String, Object> bone = obj(b, t.id + " bone");
             String name = str(bone.get("name"), t.id + " bone name");
@@ -196,6 +200,14 @@ public final class ShipTypes {
                         sheet[4] = Math.max(sheet[4], (o[1] + size[1]) / 16.0);
                         sheet[5] = Math.max(sheet[5], (o[2] + size[2]) / 16.0);
                     }
+                    if (LANTERN_BONE.matcher(name).matches() && cube.get("rotation") == null) {
+                        double volume = size[0] * size[1] * size[2];
+                        double[] was = glass.get(name);
+                        if (was == null || volume > was[0]) {
+                            glass.put(name, new double[] {volume, -(o[0] + size[0] * 0.5) / 16.0, (o[1] + size[1] * 0.5) / 16.0,
+                                (o[2] + size[2] * 0.5) / 16.0});
+                        }
+                    }
                     if (name.startsWith("outfit")) {
                         continue; // (a fitting shows only when fitted: not her extent)
                     }
@@ -208,6 +220,10 @@ public final class ShipTypes {
                     box[5] = Math.max(box[5], (o[2] + size[2]) / 16.0);
                 }
             }
+        }
+        t.lanterns.clear();
+        for (double[] g : glass.values()) {
+            t.lanterns.add(new double[] {g[1], g[2], g[3]});
         }
         for (ShipType.Gun g : t.allGuns) {
             if (!t.pivots.containsKey(g.yawBone()) || !t.pivots.containsKey(g.pitchBone()) || !t.pivots.containsKey(g.recoilBone())) {
@@ -539,6 +555,7 @@ public final class ShipTypes {
         t.liveries.addAll(bare.liveries);
         t.sheets.putAll(bare.sheets);
         t.fittingCubes.putAll(bare.fittingCubes);
+        t.lanterns.addAll(bare.lanterns);
         t.sailCloth = bare.sailCloth;
         t.emblemTile = bare.emblemTile;
         t.flagTiles = bare.flagTiles;

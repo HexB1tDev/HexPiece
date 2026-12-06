@@ -37,6 +37,8 @@ public final class Dockyard {
     public static final String WASHSTAND = "washstand";
     public static final String BOOKSHELF = "bookshelf";
     public static final String PRIVATE = "private_storage";
+    /** 5.2.0: a lamp (alight unless put out: fleet/ShipLight; a right-click lights it or puts it out). */
+    public static final String LAMP = "lamp";
     /** 5.1.9: the stores crates (tools/stores_crates.py): 27 to 54 slots, each climbing in place to the next. */
     public static final String STORES = "stores_storage";
 
@@ -77,7 +79,7 @@ public final class Dockyard {
         /** A right-click does something with it (its menu, its bed, its fresh water, her reckoning): not a lamp, a seat or decoration. */
         public boolean used() {
             return switch (this.behavior) {
-                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT -> true;
+                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT, LAMP -> true;
                 default -> this.rows() > 0;
             };
         }
@@ -840,11 +842,17 @@ public final class Dockyard {
 
     /** What a right-click at a placed piece does, for the hint over the hotbar ("Open the Sea Chest"), or null if nothing. */
     public static String verb(Piece p) {
+        return verb(p, false);
+    }
+
+    /** As {@link #verb(Piece)}, for a lamp put out ({@code dark}) or alight. */
+    public static String verb(Piece p, boolean dark) {
         if (!p.used()) {
             return null;
         }
         String name = name(p.id());
         return switch (p.behavior()) {
+            case LAMP -> (dark ? "Light the " : "Put out the ") + name; // 5.2.0
             case BED -> "Sleep in the " + name;
             case SEAT -> "Sit on the " + name; // 5.1.9
             case WASHSTAND -> "Fill a bottle or a bucket at the " + name;
@@ -873,7 +881,7 @@ public final class Dockyard {
             case STORES -> p.upgradeTo() == null ? "A strongroom: " + p.rows() * 9 + " slots"
                 : "A crate: " + p.rows() * 9 + " slots (it climbs to the " + name(p.upgradeTo()) + ")";
             case SEAT -> "A seat: sit on it";
-            case "lamp" -> "A lamp";
+            case LAMP -> "A lamp: it lights her rooms at night (right-click: light it or put it out)";
             case "lectern", "jukebox" -> "Furniture";
             default -> p.behavior().endsWith("_storage") ? "A chest: 27 slots" : "Furniture";
         };

@@ -31,7 +31,11 @@ public final class FleetSounds {
     /** 5.1.8: a cannonball rammed into a gun, and a gun fired with nothing loaded (Minecraft's own). */
     public static final String LOAD = "piece.fleet.load";
     public static final String DRY = "piece.fleet.dry";
-    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY};
+    /** 5.2.0: a lamp lit and put out (Minecraft's own: a flint and steel's strike, a candle snuffed). */
+    public static final String LAMP_ON = "piece.fleet.lamp_on";
+    public static final String LAMP_OUT = "piece.fleet.lamp_out";
+    public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY,
+        LAMP_ON, LAMP_OUT};
 
     private FleetSounds() {
     }

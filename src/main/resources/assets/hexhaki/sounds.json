@@ -3112,6 +3112,30 @@
       }
     ]
   },
+  "piece.fleet.lamp_on": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.lamp_on",
+    "sounds": [
+      {
+        "name": "minecraft:item.flintandsteel.use",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.lamp_out": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.lamp_out",
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "piece.fleet.dry": {
     "subtitle": "subtitles.hexhaki.piece.fleet.dry",
     "sounds": [

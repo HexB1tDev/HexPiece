@@ -154,8 +154,9 @@ public final class FurnitureAim {
             }
             String why = Dockyard.refused(rooms, s.furniture, at, item.piece);
             Dockyard.Piece there = Dockyard.piece(s.furniture.get(at.socket()));
-            if (there != null && Dockyard.verb(there) != null && !p.m_6144_()) {
-                return why + "  ·  [Right-click] " + Dockyard.verb(there);
+            boolean dark = s.dark.contains(at.socket()); // 5.2.0: a lamp put out is lit, one alight put out
+            if (there != null && Dockyard.verb(there, dark) != null && !p.m_6144_()) {
+                return why + "  ·  [Right-click] " + Dockyard.verb(there, dark);
             }
             return why;
         }
@@ -163,7 +164,7 @@ public final class FurnitureAim {
         if (there == null) {
             return null;
         }
-        String verb = Dockyard.verb(there);
+        String verb = Dockyard.verb(there, s.dark.contains(at.socket()));
         // 5.1.9: a stores crate climbs to the next one up, sneaking with what it takes in hand
         String climb = there.upgradeTo() == null ? null : "Upgrade to the " + Dockyard.name(there.upgradeTo()) + " ("
             + Dockyard.piece(there.upgradeTo()).rows() * 9 + " slots): " + costs(there.id());

@@ -1,16 +1,18 @@
-# HexPiece: handoff after 5.1.9 (the owner's middle floors: the seat rows out, a fore cabin, decorations and lots of upgradable storage; the seats to sit on), with the lanterns NEXT (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 5.2.0 (the lanterns lighting her at night, no particles: her own lanterns, every lamp, the stoves while they burn; a lamp put out by hand), with the chart table's journey map NEXT (the newest; read it whole, then CLAUDE.md's rules again)
 
-The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (5.1.9 released: the owner's middle floors and the seats; 5.1.8 the owner's test of 5.1.7 answered; 5.1.7 the owner's sails; 5.1.6 the furniture; fetch it first, it is the newest; push to the branch your session names; no pull requests). Answer
+The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (5.2.0 released: her lights at night; 5.1.9 the owner's middle floors and the seats; 5.1.8 the owner's test of 5.1.7 answered; 5.1.7 the owner's sails; 5.1.6 the furniture; fetch it first, it is the newest; push to the branch your session names; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
 docs/handoff/next-ai-4.4.9.md section 5 (building and proving names). Older handoffs only when a section points to them.
 
-**5.1.9 is the owner's middle floors (section 1e: "I want decorations in the middle floor as well, the seats in the middle floor are
+**5.2.0 is the lanterns lighting her at night, the owner's list's next item (section 1f: "lanterns lighting the ship at night (no
+particles)": the flagships' eight rail lanterns, every lamp of the furniture, the stoves while they burn, each lamp put out and lit by
+right-click; the light held by her hull, through her doors, stairwells and hatches; whoever stands aboard lit by it). 5.1.9 is the owner's middle floors (section 1e: "I want decorations in the middle floor as well, the seats in the middle floor are
 super pointless, should be decorations, a room and lots of upgradable storage": the brigs' and flagships' seat rows out, the flagships'
 fore cabin behind a new wall, decorations, the stores crates that climb in place from 27 to 54 slots) and the seats to sit on (the
 starters' thwarts, every chair, stool and bench). 5.1.8 is the owner's test of 5.1.7 answered (section 1d: the glitch sweep, wall
 furniture, Craft & place, cannonballs, the owner's two Haki sounds). 5.1.7 is the owner's sails (section 1c). 5.1.6 is the cabin
-collection's working furniture (section 1b).** NEXT: the lanterns lighting her at night (no particles), then the owner's list (section 3,
-item 1).
+collection's working furniture (section 1b).** NEXT: the chart table's self-updating journey map, then the rest of the owner's list
+(section 3, item 1).
 
 **THE OWNER'S TEST OF 5.1.7 (2026-12-05, mid-5.1.8, with screenshots of the Vermilion Wyrm's lower decks and its sails; VERBATIM): "Got a
 few complaints. Like some textures in the ship are a little glitchy. Some of the furniture is not attaching correctly to the walls. The
@@ -105,7 +107,8 @@ report and fix what they find FIRST, before anything new.
 | 5.1.6 | THE CABIN COLLECTION'S WORKING FURNITURE (section 1b): the corrected hulls with rooms and doors; 62 pieces craftable and placed with a green/amber/red preview (client/fleet/FurnitureAim), taken up by sneaking; a Joiner's Bench and a Cast Iron Stove in every ship's lowest room; crafting, furnace, smoker, blast furnace, brewing, anvil, grindstone, loom, cartography, chests/lockers/bookshelves, the captain's lockbox, beds, washstand, navigation table on Minecraft's own menus (server/FurnitureServer); drawn by GeckoLib (client/fleet/Furnishing); old berths and chests carried over (FleetShip.migrate); a trade-up moves it piece by piece (Dockyard.moved); the counter's Rooms row; places whose piece faced a wall turned round (tools/dockyard_assets.turned); mobs no longer stuck at doorways (DeckNav.floored room check); PROTOCOL 46 | Build #47534739537, Release #47534739574: GREEN |
 | 5.1.7 | THE OWNER'S SAILS (section 1c): every hull's banner sails (each sail drawn from her heraldic tile (0,256)-(256,512)) take her drawn flag over ALL of the tile (ShipLook.bannerSail: the 32 x 16 cells stretched, undrawn cells her ensign's cloth, seams only); her sails' paint never reaches the banner tile while heraldic (ShipLook.banner/outside; the Paint tab's row "Plain sails"); plain cloth has no banner; the flag's Black pure black (PALETTE[3] 0x000000; the Paint tab's presets ShipLook.PRESETS keep the dye's 0x1D1D21); build.py banner_rows: the sloop's gaff mainsail (both rigs) strips sample whole rows (the whole flag on the sail's shape; its strip edges the tile's colour near the row's hoist; paint groups still counted from the pack's faces); the Flag tab's line "Flies on her ensign and fills her banner sails"; tools/fleet_view.py --fine (sails and flags textured) | green (Build #524, Release #309) |
 | 5.1.8 | THE OWNER'S TEST OF 5.1.7 (section 1d): the glitch sweep of every hull's model at build time (tools/ship_fixes.py: fighting faces, floating parts, knees, stair stringers, picture rail stanchions; tools/geo_audit.py), wall furniture flush against its wall and on wall places only (Dockyard.hung, wall_back, FleetShip.rehome), the hammer's Furniture tab (Craft & place, Place one carried, kinds, the foot telling where; every button clicks), the brigs' and flagships' square sails take the drawn flag (ShipType.flagTiles), leaving a gun sets one behind it, no watery steps on her floors, cannonballs (hexhaki:fleet_cannonball: iron + gunpowder = 4; right-click a gun to load; only what is loaded fires), the owner's clash opener and held-G charge | Build #47566966532 (#526), Release #47566966502 (#310): GREEN |
-| 5.1.9 | THE OWNER'S MIDDLE FLOORS (section 1e): the brigs' and flagships' seat rows out (tools/middle_deck.py at build time), the flagships' fore cabin behind a wall cloned from her own partition, cargo decks and the fore cabin laid with two-high stacks of stores crates (every lower place comes with one), lamps, pictures, rugs, tables, bookcases, the chart table and its armchair; the stores crates (tools/stores_crates.py: 27 > 36 > 45 > 54 slots, climbing in place by sneak + right-click with the next one's materials, contents kept; recipes); the Breakwater's figurehead struts cut where they ran through her (middle_deck.unpierced); THE SEATS (fleet/Seats: the starters' thwarts and every chair, stool and bench; Shift stands up; the look clamped as a boat's); FleetTests.middleFloor/seats | (runs: see the commit after this one) |
+| 5.1.9 | THE OWNER'S MIDDLE FLOORS (section 1e): the brigs' and flagships' seat rows out (tools/middle_deck.py at build time), the flagships' fore cabin behind a wall cloned from her own partition, cargo decks and the fore cabin laid with two-high stacks of stores crates (every lower place comes with one), lamps, pictures, rugs, tables, bookcases, the chart table and its armchair; the stores crates (tools/stores_crates.py: 27 > 36 > 45 > 54 slots, climbing in place by sneak + right-click with the next one's materials, contents kept; recipes); the Breakwater's figurehead struts cut where they ran through her (middle_deck.unpierced); THE SEATS (fleet/Seats: the starters' thwarts and every chair, stool and bench; Shift stands up; the look clamped as a boat's); FleetTests.middleFloor/seats | Build #47593622897, Release #47593622895: GREEN |
+| 5.2.0 | THE LANTERNS LIGHTING HER AT NIGHT (section 1f): fleet/ShipLight (pure: her light field, 0.5-block cells shut by her bare hull's solids (never her rails), the hull skin sealed below her deck band from ShipType.halfWidth, cracked floors mended, a 26-neighbour flood at Minecraft's one level a block, no corner cutting); her own lanterns (ShipType.lanterns: the model's lantern_N_N bones; the flagships' 8), lamps (Dockyard LAMP: oil_lantern/storm_lamp 15, reading_lamp 14, three_candle_stand 9) not put out, stoves while lit (13); client/fleet/ShipLights (one field a ship, built off-thread when her lights change), client/fleet/LitGeo (GeckoLib's createVerticesOfQuad overridden: each lit face cut about a block a piece, each corner's light read 0.3 off the face), mixin/client/ShipLightMixin (EntityRenderer.m_6086_: whoever stands aboard lit); right-click a lamp: FleetShip.toggleLamp (outfit "dark"), FleetSounds LAMP_ON/LAMP_OUT; FleetTests.lights | (fill in) |
 
 **THE OWNER'S REQUEST (during 5.1.9, verbatim; DONE in 5.1.9, section 1e):** "I want decorations in the middle floor as well,
 the seats in the middle floor are super pointless, should be decorations, a room and lots of upgradable storage". Read as: the rows of
@@ -124,7 +127,8 @@ The owner's words it answers (their test of 5.1.3, round 2): "I want a lot of th
 ... on the bottom floor, should also be usable as a crafting bench. We also need the item to be like furnaces to be placeable and craftable
 as well ... in the bottom lowest floor of the ship where the cargo is, for every single one of them"; "the big ship also needs a crafting
 table"; "Implement the two attached collections" (input/fleet/addon/HexPiece_Cabin_Collection.zip and HexPiece_Hull_Collection.zip, their
-brief Shipyard_Addon_Prompt.md beside them; the brief is not the spec, the owner's words are). The hull collection is 5.2.0.
+brief Shipyard_Addon_Prompt.md beside them; the brief is not the spec, the owner's words are). The hull collection comes after the
+chart table's journey map (section 3, item 1).
 
 | Where | What |
 |---|---|
@@ -195,7 +199,7 @@ Make sure that they are the same as the flag, and that the flag fills the entire
 | cannonballs | fleet/CannonballItem hexhaki:fleet_cannonball (never the old ships' hexhaki:cannonball), recipe data/hexhaki/recipes/fleet_cannonball.json (iron ingot + gunpowder = 4), icon tools/kit_icons.py. Right-click a gun with it (client/fleet/FleetClient: the gun looked at within reach, manned or not) sends C2SFleet LOAD; FleetServer.load: its gunner, or anyone not at a station within reach, one a click (Gunnery.LOAD_TICKS), up to Gunnery.capacity (deck 1, triple 3), spent unless creative, FleetSounds LOAD. Only what is loaded fires (the triple's middle barrel first), an empty gun DRY; creative fires every barrel unloaded. FleetShip.gunLoad saved by socket, carried on a trade-up, given back when a gun comes off (ShipyardServer remove and trade-up). The gunner's line (Gunnery.status) shows the load. |
 | the owner's sounds | input/sounds/clash_start_owner.mp3 and conqueror_charge_owner.mp3 (tools/owner_sounds.py, levelled; sounds.json, SOURCES.txt). The clash: client/haki/ConquerorClashFx plays the owner's opening the moment it starts, above every Haki sound (haki/LightningGate stops what plays for it), then the old clash loop only if the clash lasts past it. The charge: client/haki/ConquerorChargeSound, heard only once G is held past a tap (ConquerorStun.TAP_TICKS), the recording 12 s then the held loop from 11.3 s; NPCs alike (server/ConquerorAura.npcCharge). |
 
-NOT TESTABLE HERE (say so; only the owner can): every one of these in game. NOT DONE: lanterns lighting her (5.1.9 did the seats).
+NOT TESTABLE HERE (say so; only the owner can): every one of these in game. (The lanterns: 5.2.0, section 1f.)
 
 ## 1e. 5.1.9 AS BUILT: THE OWNER'S MIDDLE FLOORS AND THE SEATS
 
@@ -215,6 +219,24 @@ decorations, a room and lots of upgradable storage".
 
 Renders judged (deck_eye, `--furniture=defaults`; the brigs with `--sea=0`): the Wyrm's fore cabin both ways and her cargo deck, the
 Breakwater's bow (struts gone) and forecastle, both brigs' cargo decks.
+
+## 1f. 5.2.0 AS BUILT: THE LANTERNS LIGHTING HER AT NIGHT (the owner's list: "lanterns lighting the ship at night (no particles)")
+
+| part | what |
+|---|---|
+| fleet/ShipLight (pure) | Her light field: CELL 0.5-block cells over her bare hull's box plus SIDE 4 either side, ABOVE 6, BELOW 1; light 0..FULL 240 (LEVEL 16 a Minecraft level). `of(type, sources)`: every non-rail Prism of her BARE hull shuts the cells it covers (a solid thinner than a cell inflated to half a cell + 1e-4 so it shuts a whole row); `seal(bare)`: below deckY - 0.5 her skin from her outline (ShipType.halfWidth), from hw - SKIN_IN 0.45 to max(hw, the row above's, below's) + SKIN_OUT 0.3, her whole width at the keel foot, stem and stern (the stepped strakes' ledges let light out before it); `mendFloors(bare)`: one-cell cracks in mostly-shut rows (the Wyrm's bow floor_15 met her slanted strake_6 with a crack); `flood()`: a bucket queue from each source (its cell forced open), face 8 / edge 11 / corner 14 per step (one level a block in the open), never between two cells that touch at an edge or corner unless each face it crosses is open. `at(x,y,z)` trilinear over open cells; `at(x,y,z,n)` read OFF 0.3 off a face; `level()` rounded /16. `sources(type, furniture, lit, dark, rooms)`: her lanterns ("lantern_N", 15), each LAMP piece not in `dark` (lampLevel: reading_lamp 14, three_candle_stand 9, the rest 15), each stove in `lit` (13), at Dockyard.hung's place, the middle of its bounds. `key()` tells two fields apart. `of(type, sources, lid)`: the tests' lid (every cell above it shut: hatches closed over). Timing: the flagships ~45-72 ms, built off the render thread. |
+| ShipType / ShipTypes | `lanterns`: the glass centre of each `lantern_N_N` bone's biggest unrotated cube (her frame), read in bones(); fitted copies keep them. The flagships have 8 (on their rails, y 7.57); the brigs and starters none. |
+| fleet/Dockyard, FleetShip, FurnitureServer | LAMP behaviour (`used()`; verb "Put out the ..." / "Light the ..."; does "A lamp: it lights her rooms at night"). FleetShip `dark` (sockets put out; saved in her outfit as "dark", only for sockets holding a lamp; cleared when the place is emptied), `toggleLamp(socket)`, `outfitStamp()`. FurnitureServer.use LAMP: toggles, FleetSounds LAMP_ON (item.flintandsteel.use) / LAMP_OUT (block.candle.extinguish), subtitles "Lamp lit" / "Lamp put out". |
+| client/fleet/ShipLights | One entry a ship (WeakHashMap): her sources recomputed when her outfit stamp or type changes; a field built by CompletableFuture.supplyAsync when wanted != built key; the old field drawn meanwhile; null with no lights. `block(entity, original)`: the brightest field level at any client ship's frame at the entity's middle, capped 15 (EntityRenderer m_6086_ through mixin/client/ShipLightMixin: players, mobs, items aboard). |
+| client/fleet/LitGeo | GeoObjectRenderer whose createVerticesOfQuad (GeckoLib GeoRenderer.java:322, same shape) cuts each face her field reaches (AROUND 2.0) into a grid of STEP 1.0 (MOST 48 a side), each corner's light `sky | max(block, field.at(p, n))`, uvs and positions bilinear in GeckoLib's corner order; plain path without a field. Scratch arrays, no garbage per quad. FleetRenderer's hull and Furnishing's pieces both draw through it (her frame's matrix copied before the translate); a lamp alight is drawn full bright (LIT). |
+| tools | tools/deck_eye.py `--night[=skyDarken] --dark=sockets --lit=sockets` (Minecraft's LightTexture emulated: sky 0.2 at night, gamma 0.5, flicker 1.5; faces cut as LitGeo cuts them); tools/preview/FleetDump `-Dlight=file -Ddark= -Dlit=` ("L what x y z level" and the field as HXLT). |
+| tests | FleetTests.lights: the flagships' 8 lanterns over their weather deck, the others none; every light as bright as its level beside it (within one); a lamp below decks alone with her hatches lidded: nothing outside her skin (a mutation test, the seal off, failed it: the brig's cargo lamp 11.4 outside); the flagships' fore cabin lamps light none of the deck over them; her lanterns light the deck under each (12+) and every spot of her deck as brightly as its distance to the nearest lantern lets it (within 1.5: nothing on her open deck blocks them); a lamp put out and a cold stove give no light and change the key; a light alone in the open fades a level a block; the lamp's verbs and levels. |
+
+Renders judged (deck_eye --night, `--furniture=defaults`): the Wyrm's weather deck under her 8 lanterns (bright at the rails, 8-9 amidships;
+the Breakwater 6-7 amidships: wider), her fore cabin lit and with its lamps put out (a gradient from the door), her cargo deck and
+stairs, her galley with the stove lit and cold (warm vs moonlit), her hold (moonlit cold, warm toward the galley lit), the brig's cargo
+deck (a warm pool fading), her side from outside (warm deck, moonlit hull, no cut-off), the sloop with two storm lamps on her weather
+deck places. The light leaving the sloop's galley is honest: up her open companionway and over her rail (traced cell by cell).
 
 ## 2. The fleet as built (4.9.5)
 
@@ -285,9 +307,9 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
 0. **NO MORE WAKE-UPS (the owner, 2026-12-05: "No more wake ups").** The scheduled wake-ups are deleted (none remain); never set
    another one unless the owner asks again.
 1. **The owner's list (their test of 5.1.3, round 2), in this order:** (5.1.8 done: craftable cannonballs + loading by right-clicking a
-   gun, triple: three; 5.1.9 done: seats to sit on, and the owner's middle floors) lanterns lighting the ship at night (no particles; the
-   middle floors' lamps and lanterns are lit pieces too); the chart table's self-updating journey map (the owner will build on this map later: the chart tile (320,192)-(416,256) is on
-   every hull); 5.2.0 the hull collection (input/fleet/addon/HexPiece_Hull_Collection.zip: hull_catalog.json, four shells a ship
+   gun, triple: three; 5.1.9 done: seats to sit on, and the owner's middle floors; 5.2.0 done: lanterns lighting the ship at night,
+   section 1f) NEXT the chart table's self-updating journey map (the owner will build on this map later: the chart tile (320,192)-(416,256) is on
+   every hull); then the hull collection (input/fleet/addon/HexPiece_Hull_Collection.zip: hull_catalog.json, four shells a ship
    (deep_v, round_bilge, icebreaker, twin_keel), replace the hull bone's cubes, remove_solid_ids/add_solids, offered at the shipwright).
    Crews are parked: docs/handoff/crews-wip-5.1.4.patch (the registry, /crew commands; apply and finish after these). Then ask the
    owner the waiting questions (top of this file).
@@ -305,8 +327,9 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
    player unknown to a viewer shows the user as themself.
 5. **The old ships:** cannot spawn (their code and spawning gone since 4.9.5, build.py check_old_ships).
 6. Known limits: no one climbs ladders or ratlines (drawn only); the Wyrm's cabin roof (9.06) has no way up; a wreck in shallow water
-   lies with her drawing partly in the sea floor; rain's splashes and sounds still use the world's blocks; a ship's light is the light
-   at her origin; a ship stops at unloaded chunks; `/kill` removes a ship or a wreck; deeds and the hammer come only from the creative
+   lies with her drawing partly in the sea floor; rain's splashes and sounds still use the world's blocks; a ship's sky light is the
+   light at her origin (her hold as moonlit as her deck; 5.2.0's lamps add block light over it, and light her and whoever is aboard
+   only, never the water or blocks beside her); a ship stops at unloaded chunks; `/kill` removes a ship or a wreck; deeds and the hammer come only from the creative
    tab or the shipwright (5.1.2: the counter sells the starters and the hammer; no crafting recipes). A berth needs open water at least 3
    deep within 40 blocks of the shipwright: a yard far inland sells nothing (its reason says so). The anchor: the owner's lower_anchor clip as given.
 

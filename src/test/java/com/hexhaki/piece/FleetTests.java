@@ -60,6 +60,7 @@ public final class FleetTests {
         middleFloor();
         seats();
         furnitureMenu();
+        lights();
         Check.done("FleetTests");
     }
 
@@ -414,6 +415,142 @@ public final class FleetTests {
             && com.hexhaki.piece.fleet.Seats.wrap(com.hexhaki.piece.fleet.Seats.clamp(200.0F, 0.0F)) == -105.0F
             && com.hexhaki.piece.fleet.Seats.clamp(-170.0F, 0.0F) == -105.0F && Math.abs(com.hexhaki.piece.fleet.Seats.clamp(10.0F, 170.0F) - 65.0F) < 1e-4
             && com.hexhaki.piece.fleet.Seats.wrap(190.0F) == -170.0F && com.hexhaki.piece.fleet.Seats.wrap(-190.0F) == 170.0F, "a sitter looks about, not behind");
+    }
+
+    /**
+     * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): her hull's own lanterns (the flagships' eight, on
+     * her weather deck) and every lamp of her furniture alight, each stove while it burns (fleet/ShipLight). Each light is as bright as
+     * its level beside it; the lanterns light her weather deck, every spot of it as brightly as its way to the nearest lets it; a lamp below decks keeps to her rooms: with her hatches and companionways
+     * closed over, nothing of it gets out through her skin, and the flagships' fore cabin lamps light none of the deck over them; a lamp
+     * put out gives no light, a stove only while it burns; lights fade by Minecraft's own one level a block; a lamp's right-click reads
+     * "Put out the ..." or "Light the ...".
+     */
+    static void lights() throws Exception {
+        int lamps = 0;
+        int sealed = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            ShipType bare = t.bare;
+            boolean flagship = id.equals("vermilion_wyrm") || id.equals("g8_breakwater");
+            int above = 0;
+            for (double[] l : bare.lanterns) {
+                above += l[1] > bare.deckY + 0.5 && Math.abs(l[0]) <= bare.maxX + 0.5 && l[2] >= bare.minZ && l[2] <= bare.maxZ ? 1 : 0;
+            }
+            Check.that(bare.lanterns.size() == (flagship ? 8 : 0) && above == bare.lanterns.size(),
+                id + ": her own lanterns over her weather deck (" + above + " of " + bare.lanterns.size() + ")");
+            com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+            Map<String, String> furniture = rooms == null ? Map.of() : com.hexhaki.piece.fleet.Dockyard.furnished(rooms);
+            java.util.Set<String> burning = new java.util.TreeSet<>(furniture.keySet());
+            java.util.List<com.hexhaki.piece.fleet.ShipLight.Source> all = com.hexhaki.piece.fleet.ShipLight.sources(t, furniture, burning,
+                java.util.Set.of(), rooms);
+            com.hexhaki.piece.fleet.ShipLight field = com.hexhaki.piece.fleet.ShipLight.of(t, all);
+            Check.that(com.hexhaki.piece.fleet.ShipLight.of(t, java.util.List.of()).level(0.0, bare.deckY + 1.0, 0.0) == 0, id + ": dark with no lights");
+            for (com.hexhaki.piece.fleet.ShipLight.Source s : all) {
+                double near = 0.0;
+                for (double[] d : new double[][] {{0, 0.6, 0}, {0.4, 0.3, 0}, {-0.4, 0.3, 0}, {0, 0.3, 0.4}, {0, 0.3, -0.4}, {0, -0.5, 0}}) {
+                    near = Math.max(near, field.at(s.x() + d[0], s.y() + d[1], s.z() + d[2]) / com.hexhaki.piece.fleet.ShipLight.LEVEL);
+                }
+                Check.that(near >= s.level() - 1.0 && near <= 15.0, id + ": the " + s.what() + " lights beside it (" + near + " of " + s.level() + ")");
+                if (s.what().startsWith("lantern_")) {
+                    continue;
+                }
+                lamps++;
+                // alone, below her weather deck, with every way up closed over: none of it outside her skin
+                com.hexhaki.piece.fleet.ShipLight alone = com.hexhaki.piece.fleet.ShipLight.of(t, java.util.List.of(s), bare.deckY - 0.25);
+                double outside = 0.0;
+                double inside = 0.0;
+                for (int k = 0; k < alone.nz; k++) {
+                    for (int j = 0; j < alone.ny; j++) {
+                        for (int i = 0; i < alone.nx; i++) {
+                            int v = alone.cell(i, j, k);
+                            double x = alone.x0 + (i + 0.5) * com.hexhaki.piece.fleet.ShipLight.CELL;
+                            double y = alone.y0 + (j + 0.5) * com.hexhaki.piece.fleet.ShipLight.CELL;
+                            double z = alone.z0 + (k + 0.5) * com.hexhaki.piece.fleet.ShipLight.CELL;
+                            double w = bare.halfWidth(z, y);
+                            if (v == 0 || w < 0.0 || y >= bare.deckY - 0.5) {
+                                continue;
+                            }
+                            if (Math.abs(x) > w + 0.6) {
+                                outside = Math.max(outside, v);
+                            } else {
+                                inside = Math.max(inside, v);
+                            }
+                        }
+                    }
+                }
+                Check.that(outside == 0.0 && inside > 0.0, id + ": the " + s.what() + " keeps to her rooms (" + outside / 16 + " outside her skin)");
+                sealed++;
+                // the flagships' fore cabins: none of their lamps' light on the deck over them
+                if (flagship && s.what().startsWith("fore_cabin")) {
+                    com.hexhaki.piece.fleet.ShipLight own = com.hexhaki.piece.fleet.ShipLight.of(t, java.util.List.of(s));
+                    for (double dx = -2.0; dx <= 2.0; dx += 0.5) {
+                        for (double dz = -2.0; dz <= 2.0; dz += 0.5) {
+                            Check.that(own.level(s.x() + dx, bare.deckY + 0.35, s.z() + dz) == 0, id + ": the " + s.what() + " lights none of the deck over it");
+                        }
+                    }
+                }
+            }
+            if (flagship) {
+                // her lanterns (at her rails) light her weather deck: bright under each
+                double minZ = Double.MAX_VALUE;
+                double maxZ = -Double.MAX_VALUE;
+                com.hexhaki.piece.fleet.ShipLight lanterns = com.hexhaki.piece.fleet.ShipLight.of(t, all.subList(0, bare.lanterns.size()));
+                for (double[] l : bare.lanterns) {
+                    minZ = Math.min(minZ, l[2]);
+                    maxZ = Math.max(maxZ, l[2]);
+                    int under = lanterns.level(l[0] - Math.signum(l[0]), bare.deckY + 0.6, l[2]);
+                    Check.that(under >= 12, id + ": the deck under her lantern at " + l[0] + ", " + l[2] + " lit (" + under + ")");
+                }
+                // and nothing on her open deck stands in their way: each spot as bright as its way to the nearest lantern lets it be
+                double worst = 99.0;
+                for (double z = minZ; z <= maxZ; z += 0.25) {
+                    for (double x = -4.0; x <= 4.0; x += 0.25) {
+                        double y = bare.deckY + 0.6;
+                        double d = 99.0;
+                        for (double[] l : bare.lanterns) {
+                            d = Math.min(d, Math.sqrt((x - l[0]) * (x - l[0]) + (y - l[1]) * (y - l[1]) + (z - l[2]) * (z - l[2])));
+                        }
+                        worst = Math.min(worst, lanterns.at(x, y, z) / com.hexhaki.piece.fleet.ShipLight.LEVEL - (15.0 - d));
+                    }
+                }
+                Check.that(worst >= -1.5, id + ": her lanterns light her weather deck, a level a block from the nearest (" + worst + ")");
+            }
+            if (rooms != null) {
+                // a lamp put out gives no light; a stove only while it burns
+                for (Map.Entry<String, String> e : furniture.entrySet()) {
+                    com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
+                    boolean lamp = com.hexhaki.piece.fleet.Dockyard.LAMP.equals(piece.behavior());
+                    if (!lamp && !piece.stove()) {
+                        continue;
+                    }
+                    java.util.List<com.hexhaki.piece.fleet.ShipLight.Source> out = com.hexhaki.piece.fleet.ShipLight.sources(t, furniture,
+                        lamp ? burning : java.util.Set.of(), lamp ? java.util.Set.of(e.getKey()) : java.util.Set.of(), rooms);
+                    Check.that(out.size() == all.size() - 1 && out.stream().noneMatch(x -> x.what().equals(e.getKey()))
+                        && !com.hexhaki.piece.fleet.ShipLight.key(t, out).equals(com.hexhaki.piece.fleet.ShipLight.key(t, all)),
+                        id + ": the " + e.getValue() + " at " + e.getKey() + " gives no light " + (lamp ? "put out" : "cold"));
+                }
+            }
+        }
+        Check.that(lamps >= 10 && sealed == lamps, "lamps looked at below decks: " + lamps);
+        // Minecraft's own fall: one level a block, in the open (a lantern alone in the sky, far over her mast)
+        ShipType sloop = load("cinderfin_sloop");
+        double top = sloop.bare.maxY + 5.0;
+        com.hexhaki.piece.fleet.ShipLight sky = com.hexhaki.piece.fleet.ShipLight.of(sloop, java.util.List.of(
+            new com.hexhaki.piece.fleet.ShipLight.Source("test", 0.25, top + 0.25, 0.25, 15)));
+        Check.that(sky.level(0.25, top + 0.25, 0.25) == 15 && sky.level(0.25 + 4.0, top + 0.25, 0.25) == 11
+            && sky.level(0.25, top + 0.25, 0.25 + 8.0) == 7, "a light fades a level a block ("
+            + sky.level(0.25 + 4.0, top + 0.25, 0.25) + ", " + sky.level(0.25, top + 0.25, 0.25 + 8.0) + ")");
+        // the right-click's words
+        com.hexhaki.piece.fleet.Dockyard.Piece lamp = null;
+        for (com.hexhaki.piece.fleet.Dockyard.Piece p : com.hexhaki.piece.fleet.Dockyard.pieces()) {
+            if (com.hexhaki.piece.fleet.Dockyard.LAMP.equals(p.behavior()) && lamp == null) {
+                lamp = p;
+            }
+        }
+        Check.that(lamp != null && lamp.used() && com.hexhaki.piece.fleet.Dockyard.verb(lamp).startsWith("Put out the ")
+            && com.hexhaki.piece.fleet.Dockyard.verb(lamp, true).startsWith("Light the ")
+            && com.hexhaki.piece.fleet.ShipLight.lampLevel("reading_lamp") == 14 && com.hexhaki.piece.fleet.ShipLight.lampLevel("three_candle_stand") == 9,
+            "a lamp is lit and put out by hand");
     }
 
     /** One stands up from seat {@code s} onto her floor (under the seat, near it), never left on the seat. */

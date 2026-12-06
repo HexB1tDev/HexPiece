@@ -103,10 +103,50 @@ public final class FleetDump {
             placed = com.hexhaki.piece.fleet.Dockyard.valid(rooms, placed);
             seatedWith.putAll(placed);
             for (Map.Entry<String, String> e : placed.entrySet()) {
-                com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(e.getKey());
                 com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
+                // 5.2.0: a wall's piece against its wall, as client/fleet/Furnishing draws it (Dockyard.hung)
+                com.hexhaki.piece.fleet.Dockyard.Socket s = com.hexhaki.piece.fleet.Dockyard.hung(rooms.socket(e.getKey()), piece);
                 out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ').append(piece.geo()).append(' ').append(s.x()).append(' ')
                     .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append('\n');
+            }
+        }
+        // 5.2.0: her lights with that furniture (fleet/ShipLight; -Dlight=file: the field written there, -Ddark= lamps put out, -Dlit= stoves
+        // burning, sockets by commas): "L what x y z level" each, the field as "HXLT", nx ny nz, x0 y0 z0, then each cell's shut byte and
+        // light short, x fastest, then y, then z
+        String lightFile = System.getProperty("light", "");
+        if (!lightFile.isEmpty()) {
+            java.util.Set<String> dark = new java.util.TreeSet<>(java.util.Arrays.asList(System.getProperty("dark", "").split(",")));
+            java.util.Set<String> lit = new java.util.TreeSet<>(java.util.Arrays.asList(System.getProperty("lit", "").split(",")));
+            java.util.List<com.hexhaki.piece.fleet.ShipLight.Source> sources = com.hexhaki.piece.fleet.ShipLight.sources(t, seatedWith, lit, dark, rooms);
+            com.hexhaki.piece.fleet.ShipLight field = com.hexhaki.piece.fleet.ShipLight.of(t, sources);
+            for (com.hexhaki.piece.fleet.ShipLight.Source src : sources) {
+                out.append("L ").append(src.what()).append(' ').append(src.x()).append(' ').append(src.y()).append(' ').append(src.z()).append(' ')
+                    .append(src.level()).append('\n');
+            }
+            try (java.io.DataOutputStream d = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(lightFile)))) {
+                d.writeBytes("HXLT");
+                d.writeInt(field.nx);
+                d.writeInt(field.ny);
+                d.writeInt(field.nz);
+                d.writeDouble(field.x0);
+                d.writeDouble(field.y0);
+                d.writeDouble(field.z0);
+                for (int k = 0; k < field.nz; k++) {
+                    for (int j = 0; j < field.ny; j++) {
+                        for (int i = 0; i < field.nx; i++) {
+                            d.writeByte(field.shut(i, j, k) ? 1 : 0);
+                        }
+                    }
+                }
+                for (int k = 0; k < field.nz; k++) {
+                    for (int j = 0; j < field.ny; j++) {
+                        for (int i = 0; i < field.nx; i++) {
+                            d.writeShort(field.cell(i, j, k));
+                        }
+                    }
+                }
+            } catch (java.io.IOException failed) {
+                throw new java.io.UncheckedIOException(failed);
             }
         }
         // 5.1.9: her seats with that furniture (fleet/Seats): "S name x y z facing" (each seat's surface middle, her frame)

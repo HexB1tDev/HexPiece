@@ -2,6 +2,7 @@ package com.hexhaki.piece.client.fleet;
 
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.ShipLight;
 import com.hexhaki.piece.fleet.ShipType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -16,7 +17,6 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
-import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
  * 4.9.5: a ship of the fleet drawn: the owner's GeckoLib model (client/fleet/FleetModel) in her frame between her last two ticks (her
@@ -31,14 +31,14 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     static final double MASK_INSET = 0.06;
     static final double MASK_STEP = 0.25;
 
-    private final GeoObjectRenderer<FleetShip> geo;
+    private final LitGeo<FleetShip> geo;
     private final ResourceLocation texture;
     /** Her waterline's inside, a quad strip along her length: z, half width (once, from her type). */
     private double[] mask;
 
     public FleetRenderer(EntityRendererProvider.Context context, String id) {
         super(context);
-        this.geo = new GeoObjectRenderer<>(new FleetModel(id));
+        this.geo = new LitGeo<>(new FleetModel(id));
         this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + id + ".png");
     }
 
@@ -55,9 +55,17 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         if (ship.sinkTicks == 0) {
             this.mask(ship.type, pose, buffers); // sinking, the sea comes in
         }
-        Furnishing.draw(ship, pose, buffers, light); // 5.1.6: her furniture, in her frame
+        // 5.2.0: her lanterns, lamps and stoves alight light her model and her furniture, vertex by vertex (client/fleet/ShipLights)
+        ShipLight lights = ShipLights.field(ship);
+        Matrix4f frame = new Matrix4f(pose.m_85850_().m_252922_()); // (copied: the pose is moved on below)
+        Furnishing.draw(ship, pose, buffers, light, lights, frame); // 5.1.6: her furniture, in her frame
         pose.m_85837_(-0.5, -0.51, -0.5);
-        this.geo.render(pose, ship, buffers, null, null, light);
+        this.geo.light(lights, frame);
+        try {
+            this.geo.render(pose, ship, buffers, null, null, light);
+        } finally {
+            this.geo.light(null, null);
+        }
         pose.m_85849_();
     }
 
@@ -68,7 +76,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     public void menu(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
         ship.renderPartial = 1.0F;
         pose.m_85836_();
-        Furnishing.draw(ship, pose, buffers, light);
+        Furnishing.draw(ship, pose, buffers, light, null, null);
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, ship, buffers, null, null, light);
         pose.m_85849_();

@@ -159,17 +159,136 @@ def clip_near(poly, near):
     return out
 
 
-def render(faces, cam, tex, sea=True):
+# --------------------------------------------------------------------------------------------- 5.2.0: her lights at night
+
+
+class LightField:
+    """5.2.0: her lights' field as fleet/ShipLight lays it (tools/preview/FleetDump -Dlight=FILE): cells half a block wide, each one shut or
+    open and its light (16 a level); read as ShipLight.at reads it (the eight cells about a point blended by nearness, a shut one left
+    out)."""
+    CELL = 0.5
+    OFF = 0.3
+
+    def __init__(self, path):
+        import struct
+        data = open(path, "rb").read()
+        assert data[:4] == b"HXLT", path
+        nx, ny, nz = struct.unpack(">iii", data[4:16])
+        self.origin = np.array(struct.unpack(">ddd", data[16:40]))
+        n = nx * ny * nz
+        self.dims = np.array([nx, ny, nz])
+        self.shut = np.frombuffer(data[40:40 + n], np.uint8).reshape(nz, ny, nx).astype(bool)
+        self.light = np.frombuffer(data[40 + n:40 + 3 * n], ">i2").reshape(nz, ny, nx).astype(np.float32)
+        lit = np.argwhere(self.light > 0)  # (k, j, i)
+        if len(lit):
+            lo = self.origin + (lit.min(0)[::-1] - 1) * self.CELL
+            hi = self.origin + (lit.max(0)[::-1] + 2) * self.CELL
+            self.box = (lo, hi)
+        else:
+            self.box = None
+
+    def reaches(self, lo, hi):
+        if self.box is None:
+            return False
+        return bool(np.all(hi >= self.box[0]) and np.all(lo <= self.box[1]))
+
+    def at(self, pts):
+        pts = np.atleast_2d(pts)
+        g = (pts - self.origin) / self.CELL - 0.5
+        i0 = np.floor(g).astype(int)
+        f = g - i0
+        total = np.zeros(len(pts))
+        weight = np.zeros(len(pts))
+        for c in range(8):
+            d = np.array([c & 1, (c >> 1) & 1, (c >> 2) & 1])
+            idx = i0 + d
+            inside = np.all((idx >= 0) & (idx < self.dims), axis=1)
+            ii, jj, kk = (np.clip(idx[:, a], 0, self.dims[a] - 1) for a in range(3))
+            open_ = inside & ~self.shut[kk, jj, ii]
+            val = np.where(inside, self.light[kk, jj, ii], 0.0)
+            w = np.prod(np.where(d == 1, f, 1.0 - f), axis=1)
+            total += np.where(open_, w * val, 0.0)
+            weight += np.where(open_, w, 0.0)
+        return np.where(weight > 1e-6, total / np.maximum(weight, 1e-9), 0.0)
+
+
+def lightmap(sky_darken=0.2, gamma=0.5):
+    """Minecraft 1.20.1's lightmap (LightTexture.updateLightTexture, the overworld, no flash, no night vision): a 16 x 16 table of colours
+    by block light (rows) and sky light (columns), the block light's warm flicker at its mean (1.5)."""
+    sky_factor = sky_darken * 0.95 + 0.05
+    sky_colour = np.array([sky_darken, sky_darken, 1.0]) * 0.65 + 0.35
+    table = np.zeros((16, 16, 3))
+
+    def brightness(level):
+        f = level / 15.0
+        return f / (4.0 - 3.0 * f)
+
+    for b in range(16):
+        for k in range(16):
+            sb = brightness(k) * sky_factor
+            bb = brightness(b) * 1.5
+            col = np.array([bb, bb * ((bb * 0.6 + 0.4) * 0.6 + 0.4), bb * (bb * bb * 0.6 + 0.4)])
+            col = col + sky_colour * sb
+            col = col * 0.96 + 0.75 * 0.04
+            col = np.clip(col, 0, 1)
+            col = col + ((1 - (1 - col) ** 4) - col) * gamma
+            col = col * 0.96 + 0.75 * 0.04
+            table[b, k] = np.clip(col, 0, 1)
+    return table
+
+
+def light_colour(table, block, sky=15.0):
+    """The lightmap read between its texels (its texture is filtered), block light 0..15 (fractional)."""
+    block = np.clip(block, 0.0, 15.0)
+    b0 = np.floor(block).astype(int)
+    b1 = np.minimum(b0 + 1, 15)
+    t = (block - b0)[..., None]
+    k = int(sky)
+    return table[b0, k] * (1 - t) + table[b1, k] * t
+
+
+def lit_faces(faces, field, glow=lambda label: False, step=1.0, most=48):
+    """client/fleet/LitGeo's cut: each face where her light reaches cut into squares about a block wide, each corner's light read off the
+    face (ShipLight.at with the face's normal), a glowing piece (a lamp alight) at the full: [(quad, uvs, normal, label, 4 lights 0..240)]."""
+    out = []
+    for quad, uvs, n, lab in faces:
+        base = 240.0 if glow(lab) else 0.0
+        lo, hi = quad.min(0) - LightField.OFF, quad.max(0) + LightField.OFF
+        if field is None or not field.reaches(lo, hi):
+            out.append((quad, uvs, n, lab, np.full(4, base)))
+            continue
+        ns = int(max(1, min(most, np.ceil(np.linalg.norm(quad[1] - quad[0]) / step))))
+        nt = int(max(1, min(most, np.ceil(np.linalg.norm(quad[3] - quad[0]) / step))))
+        s, t = np.meshgrid(np.arange(ns + 1) / ns, np.arange(nt + 1) / nt)
+
+        def bil(c):
+            return ((1 - t)[..., None] * ((1 - s)[..., None] * c[0] + s[..., None] * c[1])
+                    + t[..., None] * ((1 - s)[..., None] * c[3] + s[..., None] * c[2]))
+
+        pts = bil(quad)
+        uv = bil(uvs)
+        lights = np.maximum(base, np.minimum(240.0, field.at((pts + n * LightField.OFF).reshape(-1, 3)))).reshape(nt + 1, ns + 1)
+        for j in range(nt):
+            for i in range(ns):
+                corners = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+                out.append((np.array([pts[a, b] for a, b in corners]), np.array([uv[a, b] for a, b in corners]), n, lab,
+                            np.array([lights[a, b] for a, b in corners])))
+    return out
+
+
+def render(faces, cam, tex, sea=True, night=None):
+    """{@code night}: (lightmap table, sky light) — each face's fifth entry its corners' block light (16 a level), the picture lit as
+    Minecraft's lightmap lights it."""
     w, h = cam.w, cam.h
     img = np.zeros((h, w, 3), np.float32)
-    img[:] = (0.62, 0.74, 0.86)
+    img[:] = (0.62, 0.74, 0.86) if night is None else (0.015, 0.02, 0.05)
     depth = np.zeros((h, w), np.float32)  # 1/distance: the nearest wins
     label = np.full((h, w), -1, np.int32)
     th, tw = tex.shape[:2]
     alpha = tex.shape[2] == 4
 
     def raster(poly, n, idx, colour=None):
-        # poly: camera-space vertices [x, y, z, u, v]
+        # poly: camera-space vertices [x, y, z, u, v] (5.2.0: and its block light, at night)
         p = np.array(poly)
         iz = 1.0 / -p[:, 2]
         sx = w / 2 + p[:, 0] * iz * cam.focal
@@ -208,18 +327,25 @@ def render(faces, cam, tex, sea=True):
                     hit &= texel[..., 3] > 0.1
                     texel = texel[..., :3]
                 col = texel * shade(n)
+                if night is not None:
+                    lw = l1 * p[tri[0], 5] * zi[0] + l2 * p[tri[1], 5] * zi[1] + l3 * p[tri[2], 5] * zi[2]
+                    col = col * light_colour(night[0], (lw / d) / 16.0, night[1])
             else:
                 col = np.broadcast_to(np.array(colour, np.float32), hit.shape + (3,))
+                if night is not None:
+                    col = col * light_colour(night[0], np.zeros(hit.shape), night[1])
             sub[hit] = d[hit]
             region = img[y0:y1 + 1, x0:x1 + 1]
             region[hit] = col[hit]
             label[y0:y1 + 1, x0:x1 + 1][hit] = idx
 
-    for idx, (quad, uvs, n, _) in enumerate(faces):
+    for idx, face in enumerate(faces):
+        quad, uvs, n = face[0], face[1], face[2]
+        lights = face[4] if len(face) > 4 else np.zeros(4)
         cp = cam.to_cam(quad)
         if (cp[:, 2] > -cam.near).all():
             continue
-        poly = [np.r_[cp[i], uvs[i]] for i in range(4)]
+        poly = [np.r_[cp[i], uvs[i], lights[i]] for i in range(4)]
         poly = clip_near(poly, cam.near)
         if len(poly) >= 3:
             raster(poly, n, idx)
@@ -227,7 +353,7 @@ def render(faces, cam, tex, sea=True):
         r = 60.0
         quad = np.array([[-r, 0.0, -r], [r, 0.0, -r], [r, 0.0, r], [-r, 0.0, r]])
         cp = cam.to_cam(quad)
-        poly = clip_near([np.r_[cp[i], 0.0, 0.0] for i in range(4)], cam.near)
+        poly = clip_near([np.r_[cp[i], 0.0, 0.0, 0.0] for i in range(4)], cam.near)
         if len(poly) >= 3:
             raster(poly, np.array([0, 1, 0]), -2, colour=(0.12, 0.32, 0.52))
     return img, label
@@ -315,8 +441,21 @@ def main():
     yaw, pitch = (float(x) for x in opts.get("look", "0,0").split(","))
     w, h = (int(x) for x in opts.get("size", "960x600").split("x"))
     state = [30, 0.5, 1, 0, 0, 0, 0, 100]
+    # 5.2.0: --night[=SKYDARKEN] (her lights at night: Minecraft's lightmap, 0.2 at midnight, 1 at noon; --dark= lamps put out, --lit= stoves
+    # burning, sockets by commas)
+    night = None
+    extra = []
+    if "night" in opts or "--night" in sys.argv:
+        light_file = os.path.join(os.path.dirname(os.path.abspath(out)), ".light-" + os.path.basename(out) + ".bin")
+        extra = [f"-Dlight={light_file}", f"-Ddark={opts.get('dark', '')}", f"-Dlit={opts.get('lit', '')}"]
     bones_pose, _, _, hidden = fv.dump(ship, state, opts.get("fit", ""), opts.get("rig", "working"), opts.get("options", ""),
-                                       opts.get("furniture", ""))
+                                       opts.get("furniture", ""), extra)
+    field = None
+    if extra:
+        field = LightField(light_file)
+        os.remove(light_file)
+        night = (lightmap(float(opts.get("night", "0.2") or 0.2)), 15.0)
+        print("lights:", ", ".join(f"{w} L{lv}" for w, _, lv in getattr(fv.dump, "lights", [])))
     geo, _ = fv.pack(ship, opts.get("rig", "working"))
     if "atlas" in opts:
         tex = np.asarray(Image.open(opts["atlas"]).convert("RGBA")).astype(np.float32) / 255.0
@@ -325,8 +464,12 @@ def main():
             tex = np.asarray(Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")) \
                 .astype(np.float32) / 255.0
     faces = uv_faces(geo, bones_pose, hidden)
+    dark = set(opts.get("dark", "").split(","))
+    glow = (lambda lab: lab.startswith("furniture:") and lab.split(":")[2] in LAMPS and lab.split(":")[1] not in dark)
+    if night is not None:
+        faces = lit_faces(faces, field)
     cam = Camera(eye, yaw, pitch, float(opts.get("fov", 70)), w, h)
-    img, label = render(faces, cam, tex, sea=opts.get("sea", "1") != "0")
+    img, label = render(faces, cam, tex, sea=opts.get("sea", "1") != "0", night=night)
     pieces = getattr(fv.dump, "pieces", [])
     # 5.1.9: --sitters=all (someone on every seat she has, fleet/Seats) or names: each seat's sitter in the riding pose
     seats = getattr(fv.dump, "seats", [])
@@ -346,8 +489,10 @@ def main():
         both[:fh, :fw] = ftex
         both[0, fw:] = sw[0]
         ffaces = ffaces + sitter_faces(chosen, fw)
+        if night is not None:
+            ffaces = lit_faces(ffaces, field, glow)
         # the furniture and the sitters drawn into the same picture: their own atlas, the same depth
-        img, label = render_two(faces, tex, ffaces, both, cam, sea=opts.get("sea", "1") != "0")
+        img, label = render_two(faces, tex, ffaces, both, cam, sea=opts.get("sea", "1") != "0", night=night)
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
     if "labels" in opts:
         allf = faces + ((furniture_uv_faces(pieces)[0] if pieces else []) + sitter_faces(chosen, 0) if pieces or chosen else [])
@@ -356,7 +501,10 @@ def main():
     print(out)
 
 
-def render_two(faces, tex, ffaces, ftex, cam, sea=True):
+LAMPS = {"oil_lantern", "storm_lamp", "reading_lamp", "three_candle_stand"}
+
+
+def render_two(faces, tex, ffaces, ftex, cam, sea=True, night=None):
     """Her faces and her furniture's, each textured from its own atlas, into one picture (one depth)."""
     # the two atlases side by side: the furniture's uvs moved over by the ship's width
     th, tw = tex.shape[:2]
@@ -365,8 +513,8 @@ def render_two(faces, tex, ffaces, ftex, cam, sea=True):
     both = np.zeros((hh, tw + fw, 4), np.float32)
     both[:th, :tw] = tex
     both[:fh, tw:] = ftex
-    moved = [(q, uvs + np.array([tw, 0.0]), n, lab) for q, uvs, n, lab in ffaces]
-    return render(faces + moved, cam, both, sea=sea)
+    moved = [(f[0], f[1] + np.array([tw, 0.0])) + tuple(f[2:]) for f in ffaces]
+    return render(faces + moved, cam, both, sea=sea, night=night)
 
 
 if __name__ == "__main__":

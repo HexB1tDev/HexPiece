@@ -225,6 +225,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** 5.1.5: her furniture (place to piece, fleet/Dockyard) and her stoves alight, saved and synced with her outfit. */
     public final java.util.Map<String, String> furniture = new java.util.TreeMap<>();
     public final java.util.Set<String> lit = new java.util.TreeSet<>();
+    /** 5.2.0: her lamps put out (a lamp is alight unless it is here), saved and synced with her outfit. */
+    public final java.util.Set<String> dark = new java.util.TreeSet<>();
     /** 5.1.5: her stoves' and brewing tables' work (the server), by place, saved with her. */
     public final java.util.Map<String, Stove> stoves = new java.util.TreeMap<>();
     public final java.util.Map<String, Still> stills = new java.util.TreeMap<>();
@@ -245,6 +247,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** 5.1.5: her rooms (fleet/Dockyard), or null. */
+    /** 5.2.0: what changes whenever her outfit as last shown on this client does (client/fleet/ShipLights: her lights laid again). */
+    public Object outfitStamp() {
+        return this.outfitShown;
+    }
+
     public Dockyard.Rooms rooms() {
         return Dockyard.rooms(this.type.bare.id);
     }
@@ -314,6 +321,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             boxes.add(still.items);
         }
         this.lit.remove(socket);
+        this.dark.remove(socket);
         for (net.minecraft.world.SimpleContainer b : boxes) {
             if (b instanceof Locker l) {
                 l.near = null; // a menu on it closes
@@ -367,6 +375,23 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.stills.put(socket, still);
         }
         from.lit.remove(was);
+    }
+
+    /**
+     * 5.2.0: her lamp at {@code socket} lit, or put out if alight (the server; every client told with her outfit); whether it is alight
+     * now. Nothing (false) where no lamp stands.
+     */
+    public boolean toggleLamp(String socket) {
+        Dockyard.Piece lamp = Dockyard.piece(this.furniture.get(socket));
+        if (lamp == null || !Dockyard.LAMP.equals(lamp.behavior())) {
+            return false;
+        }
+        boolean alight = !this.dark.remove(socket);
+        if (alight) {
+            this.dark.add(socket);
+        }
+        this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        return !alight;
     }
 
     /** 5.1.5: whether anyone sleeps in her bed at {@code socket}. */
@@ -549,6 +574,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128359_("furniture", placed.toString());
         tag.m_128405_("furniture_v", FURNITURE_VERSION);
         tag.m_128359_("lit", String.join(",", this.lit));
+        tag.m_128359_("dark", String.join(",", this.dark)); // 5.2.0
         return tag;
     }
 
@@ -656,6 +682,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         for (String socket : tag.m_128461_("lit").split(",")) {
             if (this.furniture.containsKey(socket)) {
                 this.lit.add(socket);
+            }
+        }
+        // 5.2.0: her lamps put out (one written before 5.2.0 has none: every lamp alight)
+        this.dark.clear();
+        for (String socket : tag.m_128461_("dark").split(",")) {
+            Dockyard.Piece lamp = Dockyard.piece(this.furniture.get(socket));
+            if (lamp != null && Dockyard.LAMP.equals(lamp.behavior())) {
+                this.dark.add(socket);
             }
         }
         this.refit();

@@ -76,22 +76,26 @@ def resources():
     return out
 
 
-def dump(ship, state, fit="", rig="working", options="", furniture=""):
+def dump(ship, state, fit="", rig="working", options="", furniture="", extra=()):
     classes = os.path.join(ROOT, "build", "classes")
     preview = os.path.join(ROOT, "build", "preview")
     os.makedirs(preview, exist_ok=True)
     subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "FleetDump.java")], check=True,
                    stderr=subprocess.DEVNULL)
     props = [f"-Dfit={fit}", f"-Doptions={options}", f"-Dfurniture={furniture}"] + ([f"-Dclips=rigs/{ship}_{rig}"] if rig != "working" else [])
+    props += list(extra)  # 5.2.0: -Dlight=file (her lights' field written there), -Ddark=, -Dlit=
     out = subprocess.run(["java"] + props + ["-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
                          check=True, capture_output=True, text=True, cwd=ROOT).stdout
     bones, muzzles, points = {}, [], {}
     hidden = set()
     pieces = []
     seats = []
+    lights = []
     for line in out.splitlines():
         p = line.split()
-        if p[0] == "S":  # 5.1.9: a seat: name x y z facing, where one stands up from it x y z
+        if p[0] == "L":  # 5.2.0: a light: what x y z level
+            lights.append((p[1], np.array([float(x) for x in p[2:5]]), int(p[5])))
+        elif p[0] == "S":  # 5.1.9: a seat: name x y z facing, where one stands up from it x y z
             seats.append((p[1], np.array([float(x) for x in p[2:5]]), float(p[5]), np.array([float(x) for x in p[6:9]])))
         elif p[0] == "F":  # 5.1.6: socket piece geo x y z yaw
             pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7])))
@@ -105,6 +109,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture=""):
             points[p[1]] = np.array([float(x) for x in p[2:5]])
     dump.pieces = pieces
     dump.seats = seats
+    dump.lights = lights
     return bones, muzzles, points, hidden
 
 

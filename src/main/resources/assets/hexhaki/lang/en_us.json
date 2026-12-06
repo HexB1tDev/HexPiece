@@ -318,6 +318,8 @@
   "subtitles.hexhaki.piece.fleet.fill_bucket": "Bucket fills at the washstand",
   "subtitles.hexhaki.piece.fleet.load": "Cannonball loaded",
   "subtitles.hexhaki.piece.fleet.dry": "Unloaded gun clicks",
+  "subtitles.hexhaki.piece.fleet.lamp_on": "Lamp lit",
+  "subtitles.hexhaki.piece.fleet.lamp_out": "Lamp put out",
   "item.hexhaki.fleet_cannonball": "Cannonball",
   "subtitles.hexhaki.piece.conqueror.clash_open": "Conqueror's Haki wills collide"
 }

@@ -324,6 +324,11 @@ public final class FurnitureServer {
                     }
                 }
             }
+            case Dockyard.LAMP -> {
+                // 5.2.0: lit, or put out (her lights laid again on every client: client/fleet/ShipLights)
+                boolean alight = ship.toggleLamp(socket.socket());
+                FleetSounds.at(level, w[0], w[1] + 0.4, w[2], alight ? FleetSounds.LAMP_ON : FleetSounds.LAMP_OUT, 0.8F, 1.0F);
+            }
             case Dockyard.WASHSTAND -> wash(p, level, w);
             case Dockyard.NAVIGATION -> ShipyardServer.tell(p, reckoning(ship));
             default -> {

@@ -15,6 +15,7 @@ bigger version of one, and what happens automatically.
 | Sleep | Use a bed (the captain's berth or one of 8 crew bunks), like a normal bed: at night or in a thunderstorm, no monsters near. It doesn't set your spawn. |
 | Repair | Aboard, sneak and use wooden planks: 10 hull per plank. |
 | Damage | Shots and explosions damage her (hull: Wyrm 480, Breakwater 720). At 0 she sinks, settles on the sea floor as a wreck and leaves a chest of salvage. A huge blow (radius 5+ explosion) blows her up as she goes down. |
+| Light (5.2.0) | At night the flagships' eight rail lanterns light their weather deck. Every lamp of her furniture (Oil Lantern, Storm Lamp 15, Reading Lamp 14, Three-Candle Stand 9) lights its room, and a stove lights its galley while it burns. **Right-click a lamp** to put it out or light it again. The light stays in her: through doors, up stairwells, out of hatches, never through her hull or decks. Whoever stands aboard is lit by it. The starters have no lanterns of their own: put a lamp on a lamp place. |
 | Remove | `/kill` removes a ship or a wreck. (There's no way yet to put a ship back into its deed. Tell me if you want one.) |
 
 Mobs on board find their way around her decks and stairs, chase you across them, and stroll about when idle. Monsters never spawn
@@ -115,6 +116,9 @@ are used instead (same names replace mine).
 - **Her ladders and the rope ladders up her masts are drawn only:** nobody can climb them yet (they aren't Minecraft ladders). The
   Breakwater's bridge is reached by its outside stair (players and mobs).
 - **Barrels at zero at rest:** as Coordinates.md says, the gun bones carry no rotation at rest.
+- **Lanterns (5.2.0):** a bone named `lantern_N_N` is one of her lanterns: its biggest cube's middle is where her light comes from
+  (always alight at night, light level 15). Her light is held by her solids (not her rails), so a deck or wall left out of her
+  collision lets light through it.
 - **Sway:** the sailing clips can roll and pitch her hull, but the mod caps the visible lift at a pixel so walkers don't float or sink
   into the deck. Bigger sway in the clips just gets scaled down.
 
@@ -163,7 +167,8 @@ From the four files alone, without code changes:
 - her name (or `name`);
 - walking on her: collision from her solids, her deck, her hull outline, her dry hold, rain stopping under her;
 - mobs' walking paths over her decks and stairs;
-- her guns, stations, helm, sway, sails, anchor, damage, sinking and wreck.
+- her guns, stations, helm, sway, sails, anchor, damage, sinking and wreck;
+- her lights at night: her `lantern_N_N` bones and the lamps and stoves of her furniture, held in by her solids.
 
 What needs me: a new kind of station or interaction, a clip with a new name, a different sound, and the upgrade system.
 
