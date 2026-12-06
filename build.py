@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.2.1"
+VERSION = "5.2.2"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -1262,6 +1262,64 @@ def check_srg_shapes():
         raise RuntimeError("SRG references that do not exist in 1.20.1:\n  " + "\n  ".join(problems))
 
 
+def check_forge_patches():
+    """5.2.2 (the owner's crash on start, 5.1.8 to 5.2.1: "STILL CRASHING"; 5.1.8's mixin injected into vanilla's m_280568_, which Forge's
+    Entity patch removes, and Mixin stopped the game as Entity loaded): HexPiece's names checked against Minecraft as Forge patches it
+    (verify/forge-patches.txt, written by tools/forge_patches.py from Forge's 1.20.1 patches): no reference or mixin target names a member
+    Forge removes or re-signs; every Minecraft class referenced (and every mixin's target) was scanned; every mixin target that is not an
+    SRG id is a declaration Forge adds to its target class (Forge's own names are never obfuscated), its parameters as Forge has them."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import forge_patches  # noqa: E402
+    import srg_shapes  # noqa: E402
+    scanned = set()
+    removed = {}
+    added = {}
+    for line in (ROOT / "verify" / "forge-patches.txt").read_text(encoding="utf-8").splitlines():
+        parts = line.split(" ", 3)
+        if parts[0] == "scanned":
+            scanned.add(parts[1])
+        elif parts[0] == "removed":
+            removed[parts[2]] = (parts[1], parts[3])
+        elif parts[0] == "added":
+            added.setdefault((parts[1], parts[2]), set()).add(parts[3])
+    problems = []
+    for name, desc in sorted(srg_shapes.references(str(CLASSES))):
+        if name in removed:
+            cls, decl = removed[name]
+            problems.append(f"{name} {desc}: Forge's patch of {cls} removes or re-signs it (vanilla: {decl})")
+    for owner in sorted(forge_patches.referenced(str(CLASSES))):
+        if owner not in scanned:
+            problems.append(f"{owner}: Forge's patch not read (run python3 tools/forge_patches.py)")
+    simple = re.compile(r"\[*(?:L[\w/$]+;|[ZBCSIJFDV])")
+
+    def typed(desc):
+        # "(Lnet/x/BlockState;I)V" -> ("void", "BlockState,int") as the patches spell them
+        prim = {"Z": "boolean", "B": "byte", "C": "char", "S": "short", "I": "int", "J": "long", "F": "float", "D": "double", "V": "void"}
+
+        def one(t):
+            dims = t.count("[")
+            t = t.lstrip("[")
+            base = prim[t] if t in prim else t[1:-1].rsplit("/", 1)[-1].rsplit("$", 1)[-1]
+            return base + "[]" * dims
+        inside, ret = desc[1:].split(")", 1)
+        return one(ret), ",".join(one(t) for t in simple.findall(inside))
+
+    for base, _, names in os.walk(CLASSES / "com" / "hexhaki" / "piece" / "mixin"):
+        for n in names:
+            if not n.endswith(".class"):
+                continue
+            targets, members = forge_patches.mixin_targets(os.path.join(base, n))
+            for name, desc in members:
+                if re.fullmatch(r"[mf]_\d+_", name) or name.startswith(("hexpiece$", "lambda$")) or not targets:
+                    continue
+                ret, args = typed(desc)
+                want = f"{ret} {name}({args})"
+                if not any(want in added.get((forge_patches.outer(t), name), ()) for t in targets):
+                    problems.append(f"{n[:-6]} targets {name}{desc}: not a declaration Forge's patches add to {targets[0]} ({want})")
+    if problems:
+        raise RuntimeError("Names that do not exist in Minecraft as Forge patches it:\n  " + "\n  ".join(problems))
+
+
 def check_animations():
     sys.path.insert(0, str(ROOT / "tools"))
     import anim
@@ -1442,6 +1500,7 @@ def main():
     added, animations = check_archive_scope()
     check_item_atlas()
     check_srg_shapes()
+    check_forge_patches()
     check_impact_fields()
     check_imu()
     check_leopard()

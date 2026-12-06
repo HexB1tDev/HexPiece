@@ -106,8 +106,9 @@ public abstract class EntityMixin implements DeckBody {
     /**
      * 5.1.8 (the owner: "it still sounds like water when you're walking, like in the lowest part ... Your feet still are still playing like
      * a watery sound"): a body walking on a ship's floor makes no step of the world's block under her (the sea under her hold, a beach's
-     * sand, ice: Entity.playStepSound m_7355_ and its second sound m_280568_, both by the world's block), and no swimming sound
-     * (Entity.playSwimSound m_5625_) aboard or in her hold: her planks' own step plays (Decks.afterMove).
+     * sand, ice: Entity.playStepSound m_7355_ and, over a carpet or a snow layer, Forge's playCombinationStepSounds (5.2.2), both by the
+     * world's block), and no swimming sound (Entity.playSwimSound m_5625_) aboard or in her hold: her planks' own step plays
+     * (Decks.afterMove).
      */
     @Inject(method = "m_7355_(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("HEAD"),
         cancellable = true, remap = false)
@@ -117,8 +118,18 @@ public abstract class EntityMixin implements DeckBody {
         }
     }
 
-    @Inject(method = "m_280568_(Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("HEAD"), cancellable = true, remap = false)
-    private void hexpiece$noWorldStepAfter(net.minecraft.world.level.block.state.BlockState state, CallbackInfo ci) {
+    /**
+     * 5.2.2 (the owner's crash on start, every version from 5.1.8: Mixin's critical injection failure as Entity loaded): vanilla's
+     * playMuffledStepSound m_280568_ (BlockState)V is gone under Forge, whose Entity patch (patches/minecraft/.../Entity.java.patch:129-140)
+     * replaces it and its caller with playCombinationStepSounds(BlockState, BlockState, BlockPos, BlockPos) and playMuffledStepSound(BlockState,
+     * BlockPos), Forge's own names (never obfuscated). The step over a carpet or snow layer is the combination's: both its sounds stopped
+     * here at its head. Not required: were Forge ever to rename it, the game starts the same and only that step sounds aboard.
+     */
+    @Inject(method = "playCombinationStepSounds(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;"
+        + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void hexpiece$noWorldStepCombined(net.minecraft.world.level.block.state.BlockState primary,
+                                              net.minecraft.world.level.block.state.BlockState secondary, net.minecraft.core.BlockPos primaryPos,
+                                              net.minecraft.core.BlockPos secondaryPos, CallbackInfo ci) {
         if (Decks.standing((Entity) (Object) this)) {
             ci.cancel();
         }

@@ -268,6 +268,34 @@ def ccw(poly):
     return poly if area(poly) >= 0 else poly[::-1]
 
 
+FRONT = 0.05  # blocks: a third cube this near a fighting pair's first may cover their front
+
+
+def cells_of(c, grow):
+    """The whole blocks {@code c}'s box, grown by {@code grow}, covers (5.2.2: fighting()'s grid)."""
+    lo = np.floor(c.lo - grow).astype(int)
+    hi = np.floor(c.hi + grow).astype(int)
+    return [(x, y, z) for x in range(lo[0], hi[0] + 1) for y in range(lo[1], hi[1] + 1) for z in range(lo[2], hi[2] + 1)]
+
+
+def neighbours(grid, c, grow):
+    """Every cube sharing a block of the grid with {@code c}'s box grown by {@code grow}, once each (a superset of those near it)."""
+    found = {}
+    for cell in cells_of(c, grow):
+        for o in grid.get(cell, ()):
+            found[id(o)] = o
+    return found.values()
+
+
+def flat(index, quad, basis, u, v, flats):
+    """A face's corners in a plane's own axes, counter-clockwise (5.2.2: fighting() works each out once a plane)."""
+    key = (index, id(basis))
+    out = flats.get(key)
+    if out is None:
+        out = flats[key] = ccw([(float(p @ u), float(p @ v)) for p in quad])
+    return out
+
+
 def fighting(cubes):
     """[(cube a, face a, cube b, face b, overlap area)]: same-way faces of different cubes in one plane over the same place, the front
     open (not inside a third cube)."""
@@ -287,6 +315,15 @@ def fighting(cubes):
     for i, e in enumerate(entries):
         key = (round(e[4][0], 3), round(e[4][1], 3), round(e[4][2], 3), int(round(e[5] / PLANE)))
         groups.setdefault(key, []).append(i)
+    # 5.2.2: the cubes by the blocks they cover (the cubes near a face found among its neighbours, not all of hers: the same answer, a
+    # flagship's every shell mended in seconds), and each normal's in-plane axes worked out once
+    grid = {}
+    for o in cubes:
+        for cell in cells_of(o, FRONT):
+            grid.setdefault(cell, []).append(o)
+    planes = {}
+    flats = {}
+    normals = [tuple(float(x) for x in e[3]) for e in entries]
     out = []
     seen = set()
     for key, members in groups.items():
@@ -297,16 +334,22 @@ def fighting(cubes):
             continue
         for i in members:
             ca, fa, qa, na, nna, da = entries[i]
-            ref = np.array([1.0, 0, 0]) if abs(nna[0]) < 0.9 else np.array([0, 1.0, 0])
-            u = np.cross(nna, ref)
-            u /= np.linalg.norm(u)
-            v = np.cross(nna, u)
-            pa = ccw([(float(p @ u), float(p @ v)) for p in qa])
+            basis = planes.get(nna.tobytes())
+            if basis is None:
+                ref = np.array([1.0, 0, 0]) if abs(nna[0]) < 0.9 else np.array([0, 1.0, 0])
+                u = np.cross(nna, ref)
+                u /= np.linalg.norm(u)
+                v = np.cross(nna, u)
+                basis = planes[nna.tobytes()] = (u, v)
+            u, v = basis
+            pa = flat(i, qa, basis, u, v, flats)
+            ta = normals[i]
             for j in pool:
                 if j == i or (min(i, j), max(i, j)) in seen:
                     continue
                 cb, fb, qb, nb, nnb, db = entries[j]
-                if cb is ca or float(na @ nb) < 0.9999 or abs(db - da) > PLANE:
+                tb = normals[j]
+                if cb is ca or ta[0] * tb[0] + ta[1] * tb[1] + ta[2] * tb[2] < 0.9999 or abs(db - da) > PLANE:
                     continue
                 # 5.1.8: a moving part and another in one plane as built (a flag's top on its mast's truck: the flag waves round its
                 # hoist, its top staying in that plane) fight wherever she is: the moving one's face sunk into itself, never trimmed
@@ -314,13 +357,13 @@ def fighting(cubes):
                 if apart(ca.bone, cb.bone):
                     continue  # two choices of one fitting: never shown together
                 seen.add((min(i, j), max(i, j)))
-                inter = clip(pa, ccw([(float(p @ u), float(p @ v)) for p in qb]))
+                inter = clip(pa, flat(j, qb, basis, u, v, flats))
                 if len(inter) < 3 or abs(area(inter)) < 0.0005:
                     continue
                 cx = sum(p[0] for p in inter) / len(inter)
                 cy = sum(p[1] for p in inter) / len(inter)
                 centre = nna * da + u * cx + v * cy + na * 0.01
-                if any(inside(centre, o) for o in cubes if near(o, ca, 0.05) and o is not ca and o is not cb):
+                if any(inside(centre, o) for o in neighbours(grid, ca, FRONT) if near(o, ca, FRONT) and o is not ca and o is not cb):
                     continue
                 out.append((ca, fa, cb, fb, abs(area(inter)), moving))
     return out

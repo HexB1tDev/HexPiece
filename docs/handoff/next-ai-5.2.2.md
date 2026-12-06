@@ -1,10 +1,13 @@
-# HexPiece: handoff after 5.2.1 (the chart table's self-updating journey map: her route, where she set out, where she is and the land she passed, drawn by the server in the chart tile's own inks and laid on her chart tables), with the hull collection NEXT (the newest; read it whole, then CLAUDE.md's rules again)
+# HexPiece: handoff after 5.2.2 (THE OWNER'S CRASH ON START FIXED: every version from 5.1.8 to 5.2.1 crashed as Minecraft started, a mixin hooked a vanilla method Forge removes; a new build check reads Forge's own patches), with the hull collection NEXT (the newest; read it whole, then CLAUDE.md's rules again)
 
-The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (5.2.1 released: her chart's journey map; 5.2.0 her lights at night; 5.1.9 the owner's middle floors and the seats; 5.1.8 the owner's test of 5.1.7 answered; 5.1.7 the owner's sails; 5.1.6 the furniture; fetch it first, it is the newest; push to the branch your session names; no pull requests). Answer
+The repo HexB1tDev/HexPiece, branch `claude/nice-bell-gam7qf` (5.2.2 released: the owner's crash on start fixed; 5.2.1 her chart's journey map; 5.2.0 her lights at night; 5.1.9 the owner's middle floors and the seats; 5.1.8 the owner's test of 5.1.7 answered; 5.1.7 the owner's sails; 5.1.6 the furniture; fetch it first, it is the newest; push to the branch your session names; no pull requests). Answer
 the owner in English. Read with it: docs/handoff/fleet-plan.md (the fleet's plan, the owner's bar, the order of work) and
 docs/handoff/next-ai-4.4.9.md section 5 (building and proving names). Older handoffs only when a section points to them.
 
-**5.2.1 is the chart table's self-updating journey map, the owner's list's next item (section 1g: "the chart table's self-updating
+**5.2.2 is THE OWNER'S CRASH ON START, FIXED (section 1h: "STILL CRASHING"; every version from 5.1.8 to 5.2.1 could not start: 5.1.8's
+EntityMixin injected into vanilla Entity.playMuffledStepSound m_280568_, which Forge's Entity patch removes; now Forge's own
+playCombinationStepSounds, require 0; tools/forge_patches.py and build.py check_forge_patches so no name Forge removes is ever used again).
+5.2.1 is the chart table's self-updating journey map, the owner's list's next item (section 1g: "the chart table's self-updating
 journey map"; the owner will build on this map later: fleet/Chart is made for it). 5.2.0 is the lanterns lighting her at night, the owner's list's next item (section 1f: "lanterns lighting the ship at night (no
 particles)": the flagships' eight rail lanterns, every lamp of the furniture, the stoves while they burn, each lamp put out and lit by
 right-click; the light held by her hull, through her doors, stairwells and hatches; whoever stands aboard lit by it). 5.1.9 is the owner's middle floors (section 1e: "I want decorations in the middle floor as well, the seats in the middle floor are
@@ -14,6 +17,18 @@ starters' thwarts, every chair, stool and bench). 5.1.8 is the owner's test of 5
 furniture, Craft & place, cannonballs, the owner's two Haki sounds). 5.1.7 is the owner's sails (section 1c). 5.1.6 is the cabin
 collection's working furniture (section 1b).** NEXT: the hull collection, then crews, then the owner's waiting questions (section 3,
 item 1).
+
+**THE OWNER'S CRASH (2026-12-06, after 5.2.1; VERBATIM, a pasted stack trace that starts mid-way and stops before its last "Caused
+by", then their words):** "at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchPluginHandler.offerClassNodeToPlugins(LaunchPluginHandler.java:88)
+... at TRANSFORMER/forge@47.4.23/net.minecraftforge.registries.GameData.init(GameData.java:107) at
+TRANSFORMER/forge@47.4.23/net.minecraftforge.registries.GameData.<clinit>(GameData.java:93) at
+TRANSFORMER/minecraft@1.20.1/net.minecraft.core.registries.BuiltInRegistries.forge(BuiltInRegistries.java:429) ... at
+TRANSFORMER/minecraft@1.20.1/net.minecraft.server.Bootstrap.m_135870_(Bootstrap.java:43) at
+TRANSFORMER/minecraft@1.20.1/net.minecraft.client.main.Main.lambda$main$0(Main.java:151) ... Exception in thread "main"
+java.lang.RuntimeException: java.lang.reflect.InvocationTargetException ... Caused by: java.lang.reflect.InvocationTargetException at
+java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) STILL CRASHING" (Forge 47.4.23.) DONE in 5.2.2,
+section 1h. If it still crashes: ask for the whole crash report (crash-reports/ or logs/latest.log: its first lines and the last
+"Caused by:" lines name the cause) and the other mods in the folder.
 
 **THE OWNER'S TEST OF 5.1.7 (2026-12-05, mid-5.1.8, with screenshots of the Vermilion Wyrm's lower decks and its sails; VERBATIM): "Got a
 few complaints. Like some textures in the ship are a little glitchy. Some of the furniture is not attaching correctly to the walls. The
@@ -110,7 +125,8 @@ report and fix what they find FIRST, before anything new.
 | 5.1.8 | THE OWNER'S TEST OF 5.1.7 (section 1d): the glitch sweep of every hull's model at build time (tools/ship_fixes.py: fighting faces, floating parts, knees, stair stringers, picture rail stanchions; tools/geo_audit.py), wall furniture flush against its wall and on wall places only (Dockyard.hung, wall_back, FleetShip.rehome), the hammer's Furniture tab (Craft & place, Place one carried, kinds, the foot telling where; every button clicks), the brigs' and flagships' square sails take the drawn flag (ShipType.flagTiles), leaving a gun sets one behind it, no watery steps on her floors, cannonballs (hexhaki:fleet_cannonball: iron + gunpowder = 4; right-click a gun to load; only what is loaded fires), the owner's clash opener and held-G charge | Build #47566966532 (#526), Release #47566966502 (#310): GREEN |
 | 5.1.9 | THE OWNER'S MIDDLE FLOORS (section 1e): the brigs' and flagships' seat rows out (tools/middle_deck.py at build time), the flagships' fore cabin behind a wall cloned from her own partition, cargo decks and the fore cabin laid with two-high stacks of stores crates (every lower place comes with one), lamps, pictures, rugs, tables, bookcases, the chart table and its armchair; the stores crates (tools/stores_crates.py: 27 > 36 > 45 > 54 slots, climbing in place by sneak + right-click with the next one's materials, contents kept; recipes); the Breakwater's figurehead struts cut where they ran through her (middle_deck.unpierced); THE SEATS (fleet/Seats: the starters' thwarts and every chair, stool and bench; Shift stands up; the look clamped as a boat's); FleetTests.middleFloor/seats | Build #47593622897, Release #47593622895: GREEN |
 | 5.2.0 | THE LANTERNS LIGHTING HER AT NIGHT (section 1f): fleet/ShipLight (pure: her light field, 0.5-block cells shut by her bare hull's solids (never her rails), the hull skin sealed below her deck band from ShipType.halfWidth, cracked floors mended, a 26-neighbour flood at Minecraft's one level a block, no corner cutting); her own lanterns (ShipType.lanterns: the model's lantern_N_N bones; the flagships' 8), lamps (Dockyard LAMP: oil_lantern/storm_lamp 15, reading_lamp 14, three_candle_stand 9) not put out, stoves while lit (13); client/fleet/ShipLights (one field a ship, built off-thread when her lights change), client/fleet/LitGeo (GeckoLib's createVerticesOfQuad overridden: each lit face cut about a block a piece, each corner's light read 0.3 off the face), mixin/client/ShipLightMixin (EntityRenderer.m_6086_: whoever stands aboard lit); right-click a lamp: FleetShip.toggleLamp (outfit "dark"), FleetSounds LAMP_ON/LAMP_OUT; FleetTests.lights | Build #47637413348 (#530), Release #47637413382 (#312): GREEN |
-| 5.2.1 | THE CHART TABLE'S SELF-UPDATING JOURNEY MAP (section 1g): fleet/Chart (pure: her track, a point every 16 blocks, a jump > 256 a new line, thinned past 600 keeping its ends; the land she passed in 8-block cells by Minecraft's map colours, 16384 kept, oldest forgotten; drawn 96x64 in the chart tile's own inks: grid, land edged in the sea, her red route, a ring where she set out, her cross; framed to fit her whole voyage, never closer than 384 blocks across); FleetShip.chartTick (the server, once a second: log, survey within 64 blocks of loaded world, draw and send in synced CHART when changed); saved "fleet_chart", carried on a trade-up; client/fleet/ChartTextures (a DynamicTexture a ship) and Furnishing.chart (a quad over each chart table's chart face, Dockyard.Piece.chart from tools/dockyard_assets.chart_face, lit by her lights); PROTOCOL 47; ChartTests, FleetTests.chartTables | (fill in) |
+| 5.2.1 | THE CHART TABLE'S SELF-UPDATING JOURNEY MAP (section 1g): fleet/Chart (pure: her track, a point every 16 blocks, a jump > 256 a new line, thinned past 600 keeping its ends; the land she passed in 8-block cells by Minecraft's map colours, 16384 kept, oldest forgotten; drawn 96x64 in the chart tile's own inks: grid, land edged in the sea, her red route, a ring where she set out, her cross; framed to fit her whole voyage, never closer than 384 blocks across); FleetShip.chartTick (the server, once a second: log, survey within 64 blocks of loaded world, draw and send in synced CHART when changed); saved "fleet_chart", carried on a trade-up; client/fleet/ChartTextures (a DynamicTexture a ship) and Furnishing.chart (a quad over each chart table's chart face, Dockyard.Piece.chart from tools/dockyard_assets.chart_face, lit by her lights); PROTOCOL 47; ChartTests, FleetTests.chartTables | Build #47639330868 (#531), Release #47639330895 (#313): GREEN |
+| 5.2.2 | THE OWNER'S CRASH ON START (section 1h): mixin/EntityMixin's 5.1.8 step-sound inject moved from vanilla m_280568_ (Forge's Entity patch removes it: Mixin's critical injection failure while Entity loaded in the registries' bootstrap, every version 5.1.8-5.2.1) to Forge's playCombinationStepSounds(BlockState, BlockState, BlockPos, BlockPos), require 0; tools/forge_patches.py (Forge's 1.20.1 patches of the 161 Minecraft classes HexPiece references or targets, and their superclasses: verify/forge-patches.txt) and build.py check_forge_patches (no reference or mixin target names a member Forge removes; every referenced class scanned; every non-SRG mixin target one Forge adds, types matching); srg-shapes without m_280568_; tools/ship_fixes.py fighting() made fast (models byte-identical) | (fill in) |
 
 **THE OWNER'S REQUEST (during 5.1.9, verbatim; DONE in 5.1.9, section 1e):** "I want decorations in the middle floor as well,
 the seats in the middle floor are super pointless, should be decorations, a room and lots of upgradable storage". Read as: the rows of
@@ -260,6 +276,23 @@ inks, the route, islands edged, her cross; both tables lay it the same way round
 island-strewn coast drawn and judged at 4x (tools: the scratch ChartShots). Worst case saved: 16384 cells = 32768 ints (~128 KB before
 compression) a ship, only after charting a million square blocks of land.
 
+## 1h. 5.2.2 AS BUILT: THE OWNER'S CRASH ON START ("STILL CRASHING", verbatim at the top of this file)
+
+The cause: 5.1.8 (the watery steps) added `@Inject(method = "m_280568_(...BlockState;)V")` to mixin/EntityMixin: vanilla
+Entity.playMuffledStepSound. It was proven against vanilla (joined.tsrg, srg-shapes), but Forge's Entity patch
+(MinecraftForge 1.20.1, patches/minecraft/net/minecraft/world/entity/Entity.java.patch, lines 129-140) deletes it and re-signs its caller:
+playCombinationStepSounds(BlockState, BlockState, BlockPos, BlockPos) and playMuffledStepSound(BlockState, BlockPos), Forge's own names
+(never obfuscated; mixins name them with remap = false). An inject with require 1 that finds nothing is a critical failure; Mixin applies
+at the first transformed class, here Entity loading in BuiltInRegistries' bootstrap, so the game stopped before its window.
+
+| What | How |
+| --- | --- |
+| mixin/EntityMixin | `hexpiece$noWorldStepCombined`: Forge's playCombinationStepSounds at HEAD, cancelled while Decks.standing; require = 0 (were Forge ever to rename it, the game starts and only that step plays aboard). m_7355_ (playStepSound) stays: Forge keeps it. |
+| tools/forge_patches.py | Every Minecraft class HexPiece's classes reference (javap, Method/Field refs) or its mixins target (javap -v annotations), with their superclasses from build/stubs: Forge's patch fetched from GitHub raw (MinecraftForge/1.20.1, cached in build/forge-patches, "none" for a 404), its - and + declarations parsed; verify/forge-patches.txt: `scanned <cls> <sha256 or none>`, `removed <cls> <srg> <vanilla declaration>` (a - with no identical +), `added <cls> <name> <Forge declaration>` (non-SRG names). Today 161 classes; removed: KeyMapping f_90810_, ParticleEngine f_107293_, ServerPlayer m_5489_, Entity m_276961_, m_280568_; none referenced. Run it (needs GitHub raw) when build.py says a class was not scanned. |
+| build.py check_forge_patches | After check_srg_shapes, offline: fails if any reference or mixin target (srg_shapes' list) names a removed member, if a referenced Minecraft class was not scanned, or if a mixin target that is not an SRG name is not an `added` declaration of its class with the same simple types. Mutation test: with the 5.2.1 classes it fails on Entity m_280568_. |
+| verify/srg-shapes.txt | `m_280568_ (Ldcb;)V` gone (926 members). |
+| tools/ship_fixes.py | fighting(): a grid of cubes by block, plane memo, cached flats, pure-Python dot products: the six mended models byte-identical to before, minutes faster (the hull shells need it: 24 shells to mend). |
+
 ## 2. The fleet as built (4.9.5)
 
 ### Files (all new unless said)
@@ -330,9 +363,21 @@ winged is chosen), the menu at 640x360 and 427x240 (each tab).
    another one unless the owner asks again.
 1. **The owner's list (their test of 5.1.3, round 2), in this order:** (5.1.8 done: craftable cannonballs + loading by right-clicking a
    gun, triple: three; 5.1.9 done: seats to sit on, and the owner's middle floors; 5.2.0 done: lanterns lighting the ship at night,
-   section 1f; 5.2.1 done: the chart table's self-updating journey map, section 1g (the owner will build on this map later: fleet/Chart))
+   section 1f; 5.2.1 done: the chart table's self-updating journey map, section 1g (the owner will build on this map later: fleet/Chart);
+   5.2.2: the owner's crash on start fixed, section 1h)
    NEXT the hull collection (input/fleet/addon/HexPiece_Hull_Collection.zip: hull_catalog.json, four shells a ship
    (deep_v, round_bilge, icebreaker, twin_keel), replace the hull bone's cubes, remove_solid_ids/add_solids, offered at the shipwright).
+   WHAT IS KNOWN (worked out before 5.2.2, in scratch only): all 24 shells (6 ships x 4) mend in place with tools/ship_fixes.py (now
+   fast enough); the bones that differ per shell are hull_bulwarks, hold_outfit, the picture rails (fore_stores, fore_galley,
+   aft_stores) and lower_decks (a PARENT bone: its own cubes must move into a leaf child `lower_decks__shell_standard` so a shell can
+   hide them without hiding its children: GeckoLib skips a hidden bone's cubes and, with isHidingChildren, its children; leaf bones are
+   the safe unit to toggle). The only furniture-socket clash: the flagships' deep_v against aft_stores_chest_2. THE PLAN: build-time
+   tools/hull_shells.py (multiprocessing, cached) writing each shell's bones into the model; a "shells" list in the definition (id, label,
+   remove, add); ShipType.shell + ShipTypes.shelled (collision = base solids - remove_solid_ids + add_solids; box, grid, deck, outline,
+   probes all derive from solids; fitted keys carry the shell); FleetShip.shell saved in outfit and kept on refit; FleetModel shows the
+   shell's bones only; the hammer's Hull tab gets shell rows (Shipwright.SHELL), allowed only at a shipwright's dock, stopped (speed
+   <= 0.02), unmanned, not sinking, and blocked() passing with the new type; handling factors from hull_catalog.json (speed/turn/hull),
+   the icebreaker breaks ice; DeckTests on every shell, FleetTests; deck_eye/fleet_view/geo_audit `--shell`; render all 24 and judge.
    Crews are parked: docs/handoff/crews-wip-5.1.4.patch (the registry, /crew commands; apply and finish after these). Then ask the
    owner the waiting questions (top of this file).
 2. **Customization still open** (the owner: "The entire ship should be entirely customizable"; liveries and sail cloth done in 5.1.3):
@@ -394,3 +439,8 @@ with Haki and Ryou throws the lightning at the muzzle (ConquerorAura.mixed) and 
 - Building and proving names: next-ai-4.4.9.md section 5. New in 4.9.5: Mixin targets are SRG strings (remap = false); after adding
   one, run `python3 tools/srg_shapes.py <joined.tsrg>` (it now reads the mixins' targets and shadows and every SRG-named override) and
   check the target method is DECLARED in the target class in joined.tsrg (an inject into an inherited method fails the game's start).
+  NEW in 5.2.2: the game runs Minecraft AS FORGE PATCHES IT. A vanilla name can be gone under Forge (5.1.8's m_280568_ crashed every
+  start until 5.2.2). After adding a reference to a new Minecraft class or a mixin target, run `python3 tools/forge_patches.py` (GitHub
+  raw) and commit verify/forge-patches.txt; build.py check_forge_patches fails on any name Forge removes. Forge's own added methods are
+  targeted by their plain names, remap = false; prefer require = 0 for an inject that only polishes (a step sound), never for one
+  the ships' walking needs.

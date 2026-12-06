@@ -1,0 +1,351 @@
+# tools/forge_patches.py: what Forge's 1.20.1 patches change in the Minecraft classes HexPiece touches (build.py check_forge_patches)
+scanned net/minecraft/ChatFormatting none
+scanned net/minecraft/advancements/Advancement 1f69e61425248bbac5ebaaa0ff4c0f89c210dbe3789d8357b79a9e93142697f0
+added net/minecraft/advancements/Advancement fromJson Advancement.Builder fromJson(JsonObject,DeserializationContext,net.minecraftforge.common.crafting.conditions.ICondition.IContext)
+scanned net/minecraft/client/Camera 3ffacee41b18235ccac659332c40a22393926a84b10db5a288690a810d0ec884
+added net/minecraft/client/Camera getBlockAtCamera net.minecraft.world.level.block.state.BlockState getBlockAtCamera()
+added net/minecraft/client/Camera setAnglesInternal void setAnglesInternal(float,float)
+scanned net/minecraft/client/CameraType none
+scanned net/minecraft/client/KeyMapping 1fb59ff7f4e0f15012b0169f0a6ace275a435cda7bf4ea9cdd00cff5115f002c
+removed net/minecraft/client/KeyMapping f_90810_ Map f_90810_
+added net/minecraft/client/KeyMapping KeyMapping public KeyMapping(String,net.minecraftforge.client.settings.IKeyConflictContext,InputConstants.Key,String)
+added net/minecraft/client/KeyMapping KeyMapping public KeyMapping(String,net.minecraftforge.client.settings.IKeyConflictContext,InputConstants.Type,int,String)
+added net/minecraft/client/KeyMapping KeyMapping public KeyMapping(String,net.minecraftforge.client.settings.IKeyConflictContext,net.minecraftforge.client.settings.KeyModifier,InputConstants.Key,String)
+added net/minecraft/client/KeyMapping KeyMapping public KeyMapping(String,net.minecraftforge.client.settings.IKeyConflictContext,net.minecraftforge.client.settings.KeyModifier,InputConstants.Type,int,String)
+added net/minecraft/client/KeyMapping getDefaultKeyModifier net.minecraftforge.client.settings.KeyModifier getDefaultKeyModifier()
+added net/minecraft/client/KeyMapping getKey InputConstants.Key getKey()
+added net/minecraft/client/KeyMapping getKeyConflictContext net.minecraftforge.client.settings.IKeyConflictContext getKeyConflictContext()
+added net/minecraft/client/KeyMapping getKeyModifier net.minecraftforge.client.settings.KeyModifier getKeyModifier()
+added net/minecraft/client/KeyMapping setKeyConflictContext void setKeyConflictContext(net.minecraftforge.client.settings.IKeyConflictContext)
+added net/minecraft/client/KeyMapping setKeyModifierAndCode void setKeyModifierAndCode(.jetbrains.annotations.Nullable,InputConstants.Key)
+scanned net/minecraft/client/Minecraft 20be7d5039961f38794f36c8e6666b24adaa70836562d3af8baa3a7c2ba8ff15
+added net/minecraft/client/Minecraft getItemColors ItemColors getItemColors()
+added net/minecraft/client/Minecraft getPartialTick float getPartialTick()
+added net/minecraft/client/Minecraft getSearchTreeManager SearchRegistry getSearchTreeManager()
+scanned net/minecraft/client/OptionInstance none
+scanned net/minecraft/client/Options dd68378fd8b5a52ce78c480b66476b1f896e64d670faa6b56843b4938e14376f
+added net/minecraft/client/Options load void load(boolean)
+added net/minecraft/client/Options processOptionsForge void processOptionsForge(Options.FieldAccess)
+added net/minecraft/client/Options setForgeKeybindProperties void setForgeKeybindProperties()
+scanned net/minecraft/client/gui/Font 081ae5aab291794b94e1cb4a85b0bf9ad96e10f16842251220934f9cb2aede44
+scanned net/minecraft/client/gui/Gui ef91e1e335008ace5aa8c8170f515d3d99031dd3e588ae2cf6ef165d340b438a
+added net/minecraft/client/gui/Gui renderSelectedItemName void renderSelectedItemName(GuiGraphics,int)
+scanned net/minecraft/client/gui/GuiGraphics b1a46924a936eeb9cc7fb5cec4bc8005858e36e87e57540021340aedec464b6d
+added net/minecraft/client/gui/GuiGraphics blitRepeating void blitRepeating(ResourceLocation,int,int,int,int,int,int,int,int,int,int)
+added net/minecraft/client/gui/GuiGraphics drawString int drawString(Font,FormattedCharSequence,float,float,int,boolean)
+added net/minecraft/client/gui/GuiGraphics drawString int drawString(Font,String,float,float,int,boolean)
+added net/minecraft/client/gui/GuiGraphics renderComponentTooltip void renderComponentTooltip(Font,List,int,int,ItemStack)
+added net/minecraft/client/gui/GuiGraphics renderComponentTooltipFromElements void renderComponentTooltipFromElements(Font,List,int,int,ItemStack)
+added net/minecraft/client/gui/GuiGraphics renderTooltip void renderTooltip(Font,List,Optional,ItemStack,int,int)
+scanned net/minecraft/client/gui/components/ChatComponent none
+scanned net/minecraft/client/gui/components/events/AbstractContainerEventHandler none
+scanned net/minecraft/client/gui/screens/Screen 8e9179b37218139a1bc6121fc09e453a9491230af25dfb7a485b012b7e35dbf8
+added net/minecraft/client/gui/screens/Screen addEventWidget void addEventWidget(GuiEventListener)
+added net/minecraft/client/gui/screens/Screen getMinecraft Minecraft getMinecraft()
+scanned net/minecraft/client/gui/screens/inventory/InventoryScreen 96b77c603b40f151331321cd80bb2d522bf0f9672a40cf7a86ab3a51cb58eff1
+added net/minecraft/client/gui/screens/inventory/InventoryScreen renderEntityInInventoryFollowsAngle void renderEntityInInventoryFollowsAngle(GuiGraphics,int,int,int,float,float,LivingEntity)
+scanned net/minecraft/client/model/EntityModel none
+scanned net/minecraft/client/model/HumanoidModel 7ebe8e0ad596af9960c768ee4e7690c04cc05b32e98b0fd6c7fd4b51d6d2fdbc
+added net/minecraft/client/model/HumanoidModel ArmPose private ArmPose(boolean,.annotation.Nonnull)
+added net/minecraft/client/model/HumanoidModel applyTransform void applyTransform(HumanoidModel,T,net.minecraft.world.entity.HumanoidArm)
+added net/minecraft/client/model/HumanoidModel create ArmPose create(String,boolean,.annotation.Nonnull)
+scanned net/minecraft/client/model/Model none
+scanned net/minecraft/client/model/PlayerModel none
+scanned net/minecraft/client/model/geom/ModelLayers 501d7935ba996879097626111ee1fb9b3893ac15ff905dae3c94af031cd4c05b
+scanned net/minecraft/client/model/geom/ModelPart none
+scanned net/minecraft/client/model/geom/PartPose none
+scanned net/minecraft/client/model/geom/builders/CubeListBuilder none
+scanned net/minecraft/client/model/geom/builders/LayerDefinition none
+scanned net/minecraft/client/model/geom/builders/MeshDefinition none
+scanned net/minecraft/client/model/geom/builders/PartDefinition none
+scanned net/minecraft/client/multiplayer/ClientLevel 6bbe42ca314f67dd28079848b51e7e4b2538dc0dcd566f2a38f7944670792894
+added net/minecraft/client/multiplayer/ClientLevel getModelDataManager net.minecraftforge.client.model.data.ModelDataManager getModelDataManager()
+added net/minecraft/client/multiplayer/ClientLevel getPartEntities java.util.Collection getPartEntities()
+added net/minecraft/client/multiplayer/ClientLevel getShade float getShade(float,float,float,boolean)
+scanned net/minecraft/client/particle/ParticleEngine 3f1caa457506824dc464306cea80ebbe8ffd2e26db438930c8025612c74e944e
+removed net/minecraft/client/particle/ParticleEngine f_107293_ Int2ObjectMap f_107293_
+added net/minecraft/client/particle/ParticleEngine addBlockHitEffects void addBlockHitEffects(BlockPos,net.minecraft.world.phys.BlockHitResult)
+added net/minecraft/client/particle/ParticleEngine render void render(PoseStack,MultiBufferSource.BufferSource,LightTexture,Camera,float,net.minecraft.client.renderer.culling.Frustum)
+scanned net/minecraft/client/player/AbstractClientPlayer 91cfabd8b1bd1c0693282814f4bdcdf705c41fbdef5c5ed79e3bb7085b9fa6aa
+scanned net/minecraft/client/player/Input none
+scanned net/minecraft/client/player/LocalPlayer 77f2fc158e7e43ef3a23c681d98e3ef5dd5a3e6ff8c59b0b1e6489e51eb6a668
+added net/minecraft/client/player/LocalPlayer updateSyncFields void updateSyncFields(LocalPlayer)
+scanned net/minecraft/client/renderer/GameRenderer b99f71af985a42b4610096d7fd6856a9105e31f7261cc8a2564d5593fee886c5
+scanned net/minecraft/client/renderer/LevelRenderer da566ad5bf57106b330e0d8ebbd5d390521fa4b91ed1d1417a4d42eae16ccaa9
+added net/minecraft/client/renderer/LevelRenderer getFrustum Frustum getFrustum()
+added net/minecraft/client/renderer/LevelRenderer getTicks int getTicks()
+added net/minecraft/client/renderer/LevelRenderer playStreamingMusic void playStreamingMusic(SoundEvent,BlockPos,RecordItem)
+scanned net/minecraft/client/renderer/MultiBufferSource none
+scanned net/minecraft/client/renderer/RenderBuffers none
+scanned net/minecraft/client/renderer/RenderType d3da53c538ecf213eee9f1c71853dc4bf322e4097c150593ba8e36363adc687c
+added net/minecraft/client/renderer/RenderType getChunkLayerId int getChunkLayerId()
+scanned net/minecraft/client/renderer/block/BlockRenderDispatcher be38de963b7e14a46ac3f38b2aec5679c4714cf5ff45fb2990589fade1c7fcfb
+added net/minecraft/client/renderer/block/BlockRenderDispatcher renderBatched void renderBatched(BlockState,BlockPos,BlockAndTintGetter,PoseStack,VertexConsumer,boolean,RandomSource,net.minecraftforge.client.model.data.ModelData,net.minecraft.client.renderer.RenderType)
+added net/minecraft/client/renderer/block/BlockRenderDispatcher renderBreakingTexture void renderBreakingTexture(BlockState,BlockPos,BlockAndTintGetter,PoseStack,VertexConsumer,net.minecraftforge.client.model.data.ModelData)
+added net/minecraft/client/renderer/block/BlockRenderDispatcher renderSingleBlock void renderSingleBlock(BlockState,PoseStack,MultiBufferSource,int,int,net.minecraftforge.client.model.data.ModelData,net.minecraft.client.renderer.RenderType)
+scanned net/minecraft/client/renderer/entity/EntityRenderDispatcher 0592da31d0ef022531f8a4f89b22c7bf69647bc5b3d8f93de2931626d9d88422
+added net/minecraft/client/renderer/entity/EntityRenderDispatcher getSkinMap Map getSkinMap()
+scanned net/minecraft/client/renderer/entity/EntityRenderer 759cd9eaa27a63b191c153ab9e003f8d158ba32e36c1d8ca5537cb2f0be6a609
+scanned net/minecraft/client/renderer/entity/EntityRendererProvider none
+scanned net/minecraft/client/renderer/entity/HumanoidMobRenderer none
+scanned net/minecraft/client/renderer/entity/LivingEntityRenderer 38940ab48f70b877a3151e7597999b0c4b9ce663f892af9cbd6370ddb9e6dbc5
+scanned net/minecraft/client/renderer/entity/MobRenderer none
+scanned net/minecraft/client/renderer/entity/player/PlayerRenderer 5e959c985e9020ab56253866d767f71d294fbb58731c6992581d8a77154c98ca
+scanned net/minecraft/client/renderer/texture/AbstractTexture f4378192e5f230616a879887b445b881f1531a9df4fc9f4597eed801150eae76
+added net/minecraft/client/renderer/texture/AbstractTexture restoreLastBlurMipmap void restoreLastBlurMipmap()
+added net/minecraft/client/renderer/texture/AbstractTexture setBlurMipmap void setBlurMipmap(boolean,boolean)
+scanned net/minecraft/client/renderer/texture/DynamicTexture none
+scanned net/minecraft/client/renderer/texture/OverlayTexture none
+scanned net/minecraft/client/renderer/texture/TextureManager 6fa1bc018f055e4ff6a01afd63b3e5f18269fccbd992458fdb3a019f93bd7012
+scanned net/minecraft/client/resources/sounds/AbstractSoundInstance none
+scanned net/minecraft/client/resources/sounds/SimpleSoundInstance none
+scanned net/minecraft/client/resources/sounds/SoundInstance 8a4b08c34103a213eec589aa6db4b1c89a713b57cc80c7cd39827a2b8fe6ad92
+added net/minecraft/client/resources/sounds/SoundInstance getStream java.util.concurrent.CompletableFuture getStream(net.minecraft.client.sounds.SoundBufferLibrary,Sound,boolean)
+scanned net/minecraft/client/sounds/SoundManager none
+scanned net/minecraft/commands/CommandSourceStack c19caeec1d6ee79b6202d4b65587c8787767e5d6295585f95e9904e6d5621482
+scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643cc1f5315bcc6039f35b95814a
+scanned net/minecraft/core/BlockPos none
+scanned net/minecraft/core/Holder f067f1bda285effa40da5814e8fc82d0b9f845d3c66add8acde1d4e9c9b67ba8
+added net/minecraft/core/Holder containsTag boolean containsTag(TagKey)
+added net/minecraft/core/Holder get T get()
+added net/minecraft/core/Holder getTagKeys Stream getTagKeys()
+added net/minecraft/core/Holder getType Type getType()
+scanned net/minecraft/core/NonNullList none
+scanned net/minecraft/core/Vec3i none
+scanned net/minecraft/core/particles/ParticleTypes none
+scanned net/minecraft/core/registries/Registries none
+scanned net/minecraft/nbt/CompoundTag 5ec5e639edc9272b4101ab4d3105b9f9cb009750e0f3f57961694bacaa25223c
+scanned net/minecraft/network/FriendlyByteBuf 10ca188e9fe836d72be1297c8aba28ebe049a18a1e0f0024b9f7337b8ecf6560
+added net/minecraft/network/FriendlyByteBuf writeItemStack FriendlyByteBuf writeItemStack(ItemStack,boolean)
+scanned net/minecraft/network/chat/Component none
+scanned net/minecraft/network/chat/MutableComponent none
+scanned net/minecraft/network/chat/Style none
+scanned net/minecraft/network/protocol/game/ServerboundMovePlayerPacket none
+scanned net/minecraft/network/syncher/EntityDataSerializers adfbb6197f9274ef51886c82349819cafdc5a9a9d8671cfb0ef5de17ad15ed1f
+scanned net/minecraft/network/syncher/SynchedEntityData 41ede564950c5be5ecaf2a1337446a9a58ee841d004ef8e74d9d1a9bc30af4ac
+scanned net/minecraft/resources/ResourceKey a1f3fab6582ae0b6ac80a5926fa9c8ea85f0b45abc3a6f150c078a99925e8fea
+added net/minecraft/resources/ResourceKey compareTo int compareTo(ResourceKey)
+added net/minecraft/resources/ResourceKey equals boolean equals(Object)
+scanned net/minecraft/resources/ResourceLocation 6c70cf91a8f34777bb420876b3d439d36fff75c90cdc686eb1e521031091ed11
+added net/minecraft/resources/ResourceLocation bySeparator ResourceLocation bySeparator(String,char)
+added net/minecraft/resources/ResourceLocation compareNamespaced int compareNamespaced(ResourceLocation)
+added net/minecraft/resources/ResourceLocation fromNamespaceAndPath ResourceLocation fromNamespaceAndPath(String,String)
+added net/minecraft/resources/ResourceLocation parse ResourceLocation parse(String)
+added net/minecraft/resources/ResourceLocation withDefaultNamespace ResourceLocation withDefaultNamespace(String)
+scanned net/minecraft/server/level/ServerLevel 9da199969072548a2aae546db661cf72d57515c27b26eef53e6f59774376e201
+added net/minecraft/server/level/ServerLevel getPartEntities java.util.Collection getPartEntities()
+added net/minecraft/server/level/ServerLevel initCapabilities void initCapabilities()
+scanned net/minecraft/server/level/ServerPlayer 75ab7e828d0e0f468e680299ce6f13ad02bd098aa5015ee16eb0a99621dc5fb3
+removed net/minecraft/server/level/ServerPlayer m_5489_ Entity m_5489_(ServerLevel)
+added net/minecraft/server/level/ServerPlayer changeDimension Entity changeDimension(ServerLevel,net.minecraftforge.common.util.ITeleporter)
+added net/minecraft/server/level/ServerPlayer getLanguage String getLanguage()
+added net/minecraft/server/level/ServerPlayer getTabListFooter Component getTabListFooter()
+added net/minecraft/server/level/ServerPlayer getTabListHeader Component getTabListHeader()
+added net/minecraft/server/level/ServerPlayer refreshTabListName void refreshTabListName()
+added net/minecraft/server/level/ServerPlayer setTabListFooter void setTabListFooter(Component)
+added net/minecraft/server/level/ServerPlayer setTabListHeader void setTabListHeader(Component)
+added net/minecraft/server/level/ServerPlayer setTabListHeaderFooter void setTabListHeaderFooter(Component,Component)
+scanned net/minecraft/server/network/ServerGamePacketListenerImpl e86c8cce34a8dac11922340fd5ddbddcb365d8f0c46b5f7e233c3b1bef3b223f
+added net/minecraft/server/network/ServerGamePacketListenerImpl testPlayerCanReach boolean testPlayerCanReach(BlockPos)
+scanned net/minecraft/sounds/SoundEvent none
+scanned net/minecraft/sounds/SoundEvents none
+scanned net/minecraft/sounds/SoundSource none
+scanned net/minecraft/tags/DamageTypeTags none
+scanned net/minecraft/tags/FluidTags 30ea69be491e25e5324585f79303dcf83813bc56c3632047ee5001b441f94677
+added net/minecraft/tags/FluidTags create TagKey create(ResourceLocation)
+scanned net/minecraft/tags/ItemTags c934cbf56583fddafd5e7c12db7b0d46024ab139d9ed3c4ce0ddaecdec48bb73
+added net/minecraft/tags/ItemTags create TagKey create(ResourceLocation)
+scanned net/minecraft/util/KeyDispatchDataCodec none
+scanned net/minecraft/util/RandomSource none
+scanned net/minecraft/world/Container d0136576c344657c8b6829e83e9ce608394eb2f0bf1c2066d9120076f63a9192
+added net/minecraft/world/Container stillValidBlockEntity boolean stillValidBlockEntity(BlockEntity,Player,double)
+scanned net/minecraft/world/ContainerHelper none
+scanned net/minecraft/world/InteractionHand none
+scanned net/minecraft/world/InteractionResult none
+scanned net/minecraft/world/InteractionResultHolder none
+scanned net/minecraft/world/SimpleContainer none
+scanned net/minecraft/world/damagesource/DamageSource none
+scanned net/minecraft/world/damagesource/DamageSources none
+scanned net/minecraft/world/damagesource/DamageTypes none
+scanned net/minecraft/world/effect/MobEffectCategory none
+scanned net/minecraft/world/effect/MobEffects none
+scanned net/minecraft/world/entity/Entity b3c47ee667bba947aa8f37068a0e47706747aa4015467a3bf6f5f39b09cafb4d
+removed net/minecraft/world/entity/Entity m_276961_ void m_276961_(BlockState,BlockState)
+removed net/minecraft/world/entity/Entity m_280568_ void m_280568_(BlockState)
+added net/minecraft/world/entity/Entity canTrample boolean canTrample(BlockState,BlockPos,float)
+added net/minecraft/world/entity/Entity canUpdate boolean canUpdate()
+added net/minecraft/world/entity/Entity canUpdate void canUpdate(boolean)
+added net/minecraft/world/entity/Entity captureDrops java.util.Collection captureDrops()
+added net/minecraft/world/entity/Entity captureDrops java.util.Collection captureDrops(java.util.Collection)
+added net/minecraft/world/entity/Entity changeDimension Entity changeDimension(ServerLevel,net.minecraftforge.common.util.ITeleporter)
+added net/minecraft/world/entity/Entity getDimensionsForge EntityDimensions getDimensionsForge(Pose)
+added net/minecraft/world/entity/Entity getEyeHeightAccess float getEyeHeightAccess(Pose,EntityDimensions)
+added net/minecraft/world/entity/Entity getEyeInFluidType net.minecraftforge.fluids.FluidType getEyeInFluidType()
+added net/minecraft/world/entity/Entity getFluidTypeHeight double getFluidTypeHeight(net.minecraftforge.fluids.FluidType)
+added net/minecraft/world/entity/Entity getMaxHeightFluidType net.minecraftforge.fluids.FluidType getMaxHeightFluidType()
+added net/minecraft/world/entity/Entity getPersistentData CompoundTag getPersistentData()
+added net/minecraft/world/entity/Entity height double height(double)
+added net/minecraft/world/entity/Entity isInFluidType boolean isInFluidType()
+added net/minecraft/world/entity/Entity isInFluidType boolean isInFluidType(java.util.function.BiPredicate,boolean)
+added net/minecraft/world/entity/Entity playCombinationStepSounds void playCombinationStepSounds(BlockState,BlockState,BlockPos,BlockPos)
+added net/minecraft/world/entity/Entity playMuffledStepSound void playMuffledStepSound(BlockState,BlockPos)
+added net/minecraft/world/entity/Entity revive void revive()
+added net/minecraft/world/entity/Entity setFluidTypeHeight void setFluidTypeHeight(net.minecraftforge.fluids.FluidType,double)
+added net/minecraft/world/entity/Entity updateFluidHeightAndDoFluidPushing void updateFluidHeightAndDoFluidPushing()
+added net/minecraft/world/entity/Entity updateFluidHeightAndDoFluidPushing void updateFluidHeightAndDoFluidPushing(Predicate)
+scanned net/minecraft/world/entity/EntityDimensions none
+scanned net/minecraft/world/entity/EntityType 1608211407078c38794c0282d901a4874af8d30381a2ee0bcae02b5f5cc807ee
+added net/minecraft/world/entity/EntityType EntityType public EntityType(EntityType.EntityFactory,MobCategory,boolean,boolean,boolean,boolean,ImmutableSet,EntityDimensions,int,int,FeatureFlagSet,java.util.function.Predicate,java.util.function.ToIntFunction,java.util.function.ToIntFunction,java.util.function.BiFunction)
+added net/minecraft/world/entity/EntityType customClientSpawn T customClientSpawn(net.minecraftforge.network.PlayMessages.SpawnEntity,Level)
+added net/minecraft/world/entity/EntityType defaultTrackingRangeSupplier int defaultTrackingRangeSupplier()
+added net/minecraft/world/entity/EntityType defaultUpdateIntervalSupplier int defaultUpdateIntervalSupplier()
+added net/minecraft/world/entity/EntityType defaultVelocitySupplier boolean defaultVelocitySupplier()
+added net/minecraft/world/entity/EntityType setCustomClientFactory EntityType.Builder setCustomClientFactory(java.util.function.BiFunction)
+added net/minecraft/world/entity/EntityType setShouldReceiveVelocityUpdates EntityType.Builder setShouldReceiveVelocityUpdates(boolean)
+added net/minecraft/world/entity/EntityType setTrackingRange EntityType.Builder setTrackingRange(int)
+added net/minecraft/world/entity/EntityType setUpdateInterval EntityType.Builder setUpdateInterval(int)
+scanned net/minecraft/world/entity/EquipmentSlot none
+scanned net/minecraft/world/entity/ExperienceOrb 5f3b54b445923558471386dccff3c6f57ff9153340dcd69304f45b3bc53e69cc
+scanned net/minecraft/world/entity/HumanoidArm none
+scanned net/minecraft/world/entity/LivingEntity 73cadfb3d6b8efd4716887d56d3b5f8e0e751a82e7aed57a16b2729ea279c998
+added net/minecraft/world/entity/LivingEntity curePotionEffects boolean curePotionEffects(ItemStack)
+added net/minecraft/world/entity/LivingEntity getCapability net.minecraftforge.common.util.LazyOptional getCapability(net.minecraftforge.common.capabilities.Capability,Direction)
+added net/minecraft/world/entity/LivingEntity invalidateCaps void invalidateCaps()
+added net/minecraft/world/entity/LivingEntity reviveCaps void reviveCaps()
+added net/minecraft/world/entity/LivingEntity shouldRiderFaceForward boolean shouldRiderFaceForward(Player)
+scanned net/minecraft/world/entity/Mob dd7da65ef4d93885dd14aa93b507ac6229f8282bbf5e58db870d31a665fdf7b7
+added net/minecraft/world/entity/Mob getSpawnType MobSpawnType getSpawnType()
+added net/minecraft/world/entity/Mob isSpawnCancelled boolean isSpawnCancelled()
+added net/minecraft/world/entity/Mob jumpInFluid void jumpInFluid(net.minecraftforge.fluids.FluidType)
+added net/minecraft/world/entity/Mob jumpInLiquidInternal void jumpInLiquidInternal(Runnable)
+added net/minecraft/world/entity/Mob setSpawnCancelled void setSpawnCancelled(boolean)
+scanned net/minecraft/world/entity/MobCategory 676a08e31ef2f9b160885cf38d33673c61003bab5eb984b96e0efefd6cdd13b4
+added net/minecraft/world/entity/MobCategory byName MobCategory byName(String)
+added net/minecraft/world/entity/MobCategory create MobCategory create(String,String,int,boolean,boolean,int)
+added net/minecraft/world/entity/MobCategory init void init()
+scanned net/minecraft/world/entity/MobSpawnType none
+scanned net/minecraft/world/entity/MoverType none
+scanned net/minecraft/world/entity/PathfinderMob none
+scanned net/minecraft/world/entity/Pose none
+scanned net/minecraft/world/entity/TamableAnimal 83e8f1374313c96db90c39847edd98f6fc7f77c9ebb69f9d2bedecf2ed9ed5dc
+scanned net/minecraft/world/entity/WalkAnimationState none
+scanned net/minecraft/world/entity/ai/attributes/AttributeInstance none
+scanned net/minecraft/world/entity/ai/attributes/AttributeModifier none
+scanned net/minecraft/world/entity/ai/attributes/AttributeSupplier 3a07f98595611ccdd8e59cf4ebc385a0be0e3d64259f18970cceaa6a1d500172
+added net/minecraft/world/entity/ai/attributes/AttributeSupplier Builder public Builder(AttributeSupplier)
+added net/minecraft/world/entity/ai/attributes/AttributeSupplier combine void combine(Builder)
+added net/minecraft/world/entity/ai/attributes/AttributeSupplier hasAttribute boolean hasAttribute(Attribute)
+scanned net/minecraft/world/entity/ai/attributes/Attributes none
+scanned net/minecraft/world/entity/ai/control/LookControl none
+scanned net/minecraft/world/entity/ai/control/MoveControl e7185133ce5ce048bda11b7e99edaf18f4a12317cb48df741070cdf624869583
+scanned net/minecraft/world/entity/ai/goal/GoalSelector none
+scanned net/minecraft/world/entity/ai/navigation/PathNavigation d82bf70148606c45eefa5e2f1d2f8293b1c9ea03f9d9cdc04c77c1c57a86fe6d
+scanned net/minecraft/world/entity/animal/Animal 9363f2995b67ab54504879538a9cb51565a9d2d0f92aa7c64d4bc95550b6ad04
+scanned net/minecraft/world/entity/decoration/HangingEntity fe8d27d2b8d3562f905709cd7a59954fbc7d35d2311693a2de2bbbfd393a12e3
+scanned net/minecraft/world/entity/player/Abilities none
+scanned net/minecraft/world/entity/player/Inventory 832036d2409d4a2729e29dd12b106adb092cdd5d678bdd73c9e63b84d1f4c169
+scanned net/minecraft/world/entity/player/Player 33ab9dc747314283617ca3f68c36a543144f5788acc7556a0e531a98bfd27cb5
+added net/minecraft/world/entity/player/Player getCapability net.minecraftforge.common.util.LazyOptional getCapability(net.minecraftforge.common.capabilities.Capability,Direction)
+added net/minecraft/world/entity/player/Player getDigSpeed float getDigSpeed(BlockState,BlockPos)
+added net/minecraft/world/entity/player/Player getForcedPose Pose getForcedPose()
+added net/minecraft/world/entity/player/Player getPrefixes Collection getPrefixes()
+added net/minecraft/world/entity/player/Player getSuffixes Collection getSuffixes()
+added net/minecraft/world/entity/player/Player refreshDisplayName void refreshDisplayName()
+added net/minecraft/world/entity/player/Player setForcedPose void setForcedPose(Pose)
+scanned net/minecraft/world/entity/projectile/AbstractHurtingProjectile 01a691537eee321c93435eb1e393d2b9c37f8cc3f44012ac0e70a15aa2d8a317
+scanned net/minecraft/world/entity/projectile/Projectile 27bf0ed45922f4a0979012ef20b19cf49fbef40c049ba3b3dc65ee064cbab85b
+scanned net/minecraft/world/food/FoodData 24e385adbfdb32524eb863e013d6d331e0901636a99f4e4477a4fa1922b07141
+added net/minecraft/world/food/FoodData eat void eat(Item,ItemStack,.jetbrains.annotations.Nullable)
+scanned net/minecraft/world/inventory/AbstractContainerMenu 836f29ad0602a7c3da94e1752f9c4291d17a5182091d38c48c4d70f810d0d096
+scanned net/minecraft/world/inventory/ChestMenu none
+scanned net/minecraft/world/inventory/ContainerLevelAccess none
+scanned net/minecraft/world/inventory/MenuType 73d5575808baafaae13737e3a6ea3d7760de1145dd22ae8f93ec90939d4f7866
+added net/minecraft/world/inventory/MenuType create T create(int,Inventory,net.minecraft.network.FriendlyByteBuf)
+scanned net/minecraft/world/item/ArmorItem cdb48725fbacf6113c25b6777328e7c54bc53ec5342507a411e4bea692b4bcb8
+scanned net/minecraft/world/item/ArmorMaterial none
+scanned net/minecraft/world/item/ArmorMaterials none
+scanned net/minecraft/world/item/CreativeModeTab 6f035ad9539aa28797d1ef0ecfda1e374184c7c265884f96842a555321dee724
+added net/minecraft/world/item/CreativeModeTab CreativeModeTab protected CreativeModeTab(CreativeModeTab.Builder)
+added net/minecraft/world/item/CreativeModeTab builder CreativeModeTab.Builder builder()
+added net/minecraft/world/item/CreativeModeTab getBackgroundLocation net.minecraft.resources.ResourceLocation getBackgroundLocation()
+added net/minecraft/world/item/CreativeModeTab getLabelColor int getLabelColor()
+added net/minecraft/world/item/CreativeModeTab getSearchBarWidth int getSearchBarWidth()
+added net/minecraft/world/item/CreativeModeTab getSlotColor int getSlotColor()
+added net/minecraft/world/item/CreativeModeTab getTabsImage net.minecraft.resources.ResourceLocation getTabsImage()
+added net/minecraft/world/item/CreativeModeTab hasSearchBar boolean hasSearchBar()
+added net/minecraft/world/item/CreativeModeTab withBackgroundLocation CreativeModeTab.Builder withBackgroundLocation(net.minecraft.resources.ResourceLocation)
+added net/minecraft/world/item/CreativeModeTab withLabelColor CreativeModeTab.Builder withLabelColor(int)
+added net/minecraft/world/item/CreativeModeTab withSearchBar CreativeModeTab.Builder withSearchBar()
+added net/minecraft/world/item/CreativeModeTab withSearchBar CreativeModeTab.Builder withSearchBar(int)
+added net/minecraft/world/item/CreativeModeTab withSlotColor CreativeModeTab.Builder withSlotColor(int)
+added net/minecraft/world/item/CreativeModeTab withTabFactory CreativeModeTab.Builder withTabFactory(java.util.function.Function)
+added net/minecraft/world/item/CreativeModeTab withTabsAfter CreativeModeTab.Builder withTabsAfter(net.minecraft.resources.ResourceKey...)
+added net/minecraft/world/item/CreativeModeTab withTabsAfter CreativeModeTab.Builder withTabsAfter(net.minecraft.resources.ResourceLocation...)
+added net/minecraft/world/item/CreativeModeTab withTabsBefore CreativeModeTab.Builder withTabsBefore(net.minecraft.resources.ResourceKey...)
+added net/minecraft/world/item/CreativeModeTab withTabsBefore CreativeModeTab.Builder withTabsBefore(net.minecraft.resources.ResourceLocation...)
+added net/minecraft/world/item/CreativeModeTab withTabsImage CreativeModeTab.Builder withTabsImage(net.minecraft.resources.ResourceLocation)
+scanned net/minecraft/world/item/Item f3b0141e51655dc91b033a9bb9e764ec556f7e4db211d9be2dd2f5eeae64efef
+added net/minecraft/world/item/Item getRenderPropertiesInternal Object getRenderPropertiesInternal()
+added net/minecraft/world/item/Item initClient void initClient()
+added net/minecraft/world/item/Item initializeClient void initializeClient(java.util.function.Consumer)
+added net/minecraft/world/item/Item isRepairable boolean isRepairable(ItemStack)
+added net/minecraft/world/item/Item setNoRepair Item.Properties setNoRepair()
+scanned net/minecraft/world/item/ItemDisplayContext 9edc32fbc599046af051b710ae656fad715b5d2dcc8e9c1139248e8798ec87eb
+added net/minecraft/world/item/ItemDisplayContext ItemDisplayContext private ItemDisplayContext(net.minecraft.resources.ResourceLocation,ItemDisplayContext)
+added net/minecraft/world/item/ItemDisplayContext create ItemDisplayContext create(String,net.minecraft.resources.ResourceLocation,.annotation.Nullable)
+added net/minecraft/world/item/ItemDisplayContext isModded boolean isModded()
+scanned net/minecraft/world/item/ItemStack 74021264898fcf7501bfe6fa39417e626a1dfbe2755a03aa82aa9b896dea03f3
+added net/minecraft/world/item/ItemStack ItemStack public ItemStack(ItemLike,int,CompoundTag)
+added net/minecraft/world/item/ItemStack deserializeNBT void deserializeNBT(CompoundTag)
+added net/minecraft/world/item/ItemStack forgeInit void forgeInit()
+added net/minecraft/world/item/ItemStack onItemUse InteractionResult onItemUse(UseOnContext,java.util.function.Function)
+added net/minecraft/world/item/ItemStack onItemUseFirst InteractionResult onItemUseFirst(UseOnContext)
+scanned net/minecraft/world/item/Rarity 0dc91044fd30ea1b97bbecb5ee21db6a6eed6d17823f8b928a7888b9a5238501
+added net/minecraft/world/item/Rarity create Rarity create(String,ChatFormatting)
+added net/minecraft/world/item/Rarity create Rarity create(String,java.util.function.UnaryOperator)
+added net/minecraft/world/item/Rarity getStyleModifier java.util.function.UnaryOperator getStyleModifier()
+scanned net/minecraft/world/item/crafting/AbstractCookingRecipe none
+scanned net/minecraft/world/item/crafting/RecipeManager 7d683b6ee34835131a1283e8d7a464024ddb63f16c41e1c8d4f6b76e20c6d9c2
+added net/minecraft/world/item/crafting/RecipeManager RecipeManager public RecipeManager(net.minecraftforge.common.crafting.conditions.ICondition.IContext)
+added net/minecraft/world/item/crafting/RecipeManager fromJson Recipe fromJson(ResourceLocation,JsonObject,net.minecraftforge.common.crafting.conditions.ICondition.IContext)
+scanned net/minecraft/world/item/crafting/RecipeType aa2a1f99a47bfeed03ee59c77c908cc4c1e101b4649d2b06f221163b5d363efa
+added net/minecraft/world/item/crafting/RecipeType toString String toString()
+scanned net/minecraft/world/level/ClipContext af09e6015090d7a655f46ef75bb4168e531026095495ae0124c4fce5ae35e3bf
+added net/minecraft/world/level/ClipContext ClipContext public ClipContext(Vec3,Vec3,ClipContext.Block,ClipContext.Fluid,.jetbrains.annotations.Nullable)
+scanned net/minecraft/world/level/Explosion 1b96d021b84aa0ecbed284a5e67b78df42a862f08005e19943b3c07f3c9d3eb9
+added net/minecraft/world/level/Explosion getExploder Entity getExploder()
+added net/minecraft/world/level/Explosion getPosition Vec3 getPosition()
+scanned net/minecraft/world/level/GameRules none
+scanned net/minecraft/world/level/Level 5c47a3a40d855417e4f953dc141967b222e67bb9a85d36c838ce97184bbbe682
+added net/minecraft/world/level/Level addFreshBlockEntities void addFreshBlockEntities(java.util.Collection)
+added net/minecraft/world/level/Level getMaxEntityRadius double getMaxEntityRadius()
+added net/minecraft/world/level/Level increaseMaxEntityRadius double increaseMaxEntityRadius(double)
+added net/minecraft/world/level/Level markAndNotifyBlock void markAndNotifyBlock(BlockPos,LevelChunk,BlockState,BlockState,int,int)
+scanned net/minecraft/world/level/LevelReader dccf83dfc3053a15b3705579ee45d52d4e3be028d17f2e1153808c40dcac4c69
+added net/minecraft/world/level/LevelReader isAreaLoaded boolean isAreaLoaded(BlockPos,int)
+scanned net/minecraft/world/level/block/Block 0ef37770e4d2d95447f01faf9027c0b934377e32dbb3f11a705f8cbf3bf6827c
+added net/minecraft/world/level/block/Block canSustainPlant boolean canSustainPlant(BlockState,BlockGetter,BlockPos,Direction,net.minecraftforge.common.IPlantable)
+added net/minecraft/world/level/block/Block dropResources void dropResources(BlockState,Level,BlockPos,BlockEntity,Entity,ItemStack,boolean)
+added net/minecraft/world/level/block/Block getRenderPropertiesInternal Object getRenderPropertiesInternal()
+added net/minecraft/world/level/block/Block initClient void initClient()
+added net/minecraft/world/level/block/Block initializeClient void initializeClient(java.util.function.Consumer)
+scanned net/minecraft/world/level/block/Blocks f54ad2c0c422c7ddc3d187fc79ae74f76f248646a32d113e9ab4a087b4fb0643
+scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab454401104d31c457d468be36ffff4f1d9c4bf76c4ad79a
+added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
+added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
+scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
+scanned net/minecraft/world/level/block/state/properties/BlockStateProperties none
+scanned net/minecraft/world/level/levelgen/DensityFunction none
+scanned net/minecraft/world/level/levelgen/Heightmap none
+scanned net/minecraft/world/level/material/Fluid 5ebc222043b146e88df9db11e44c42a2e3b28abdea17f5d0d12dadc9b8edb1c8
+added net/minecraft/world/level/material/Fluid getFluidType net.minecraftforge.fluids.FluidType getFluidType()
+scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df337b5718e7ec9e73787a8f88b7b28cf8cc80903
+scanned net/minecraft/world/level/material/FogType none
+scanned net/minecraft/world/level/material/MapColor none
+scanned net/minecraft/world/level/material/WaterFluid none
+scanned net/minecraft/world/phys/AABB none
+scanned net/minecraft/world/phys/BlockHitResult none
+scanned net/minecraft/world/phys/EntityHitResult none
+scanned net/minecraft/world/phys/HitResult none
+scanned net/minecraft/world/phys/Vec3 none
+scanned net/minecraft/world/phys/shapes/VoxelShape none
