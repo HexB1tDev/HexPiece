@@ -180,6 +180,10 @@ public final class UoFx {
             com.hexhaki.piece.client.gear.NikaHoldClient.accept(m); // 3.2.8: the Nika fruit's (160 to 179): the Giant's hold
             return;
         }
+        if (m.kind() >= 520 && m.kind() < 580) {
+            com.hexhaki.piece.client.soru.SoruFx.accept(m); // 5.2.8: the Soru fruit's (520 to 579)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.server.ConquerorAura.SPARKS) {
             com.hexhaki.piece.client.haki.ConquerorSparksClient.accept(m); // 2.9.1: the Conqueror's lightning off its user
             return;

@@ -1,0 +1,36 @@
+package com.hexhaki.piece.soru;
+
+/**
+ * 5.2.8: the Soru Soru no Mi's sound events, each one of Minecraft's own (the owner, 3.9.6: "from now on all devil fruits are now gonna
+ * have minecraft sounds"; sounds.json: {"name": "minecraft:...", "type": "event"}; HudTests checks each is there and points at
+ * Minecraft's). Pure.
+ */
+public final class SoruSounds {
+    public static final String BEAM_START = "piece.soru.beam_start";
+    public static final String BEAM_LOOP = "piece.soru.beam_loop";
+    public static final String GRAB_ZEUS = "piece.soru.grab_zeus";
+    public static final String BOLT = "piece.soru.bolt";
+    public static final String SEIZE = "piece.soru.seize";
+    public static final String PULL = "piece.soru.pull";
+    public static final String SNAP = "piece.soru.snap";
+    public static final String TAKEN = "piece.soru.taken";
+    public static final String KEPT = "piece.soru.kept";
+    public static final String SPIT = "piece.soru.spit";
+
+    /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
+    public static final String[][] EVENTS = {
+        {BEAM_START, "item.firecharge.use", "1.0", "0.7", "Prometheus breathes fire"},
+        {BEAM_LOOP, "block.fire.ambient", "1.0", "0.7", "Fire roars"},
+        {GRAB_ZEUS, "entity.phantom.flap", "1.0", "0.8", "Zeus grabbed"},
+        {BOLT, "entity.lightning_bolt.impact", "0.6", "1.5", "Zeus strikes"},
+        {SEIZE, "entity.player.attack.strong", "1.0", "0.7", "A face seized"},
+        {PULL, "particle.soul_escape", "1.0", "0.7", "A soul is pulled"},
+        {SNAP, "entity.illusioner.mirror_move", "1.0", "0.6", "The soul slips back"},
+        {TAKEN, "entity.vex.charge", "1.0", "0.6", "A soul torn out"},
+        {KEPT, "block.respawn_anchor.charge", "0.8", "1.4", "A soul is kept"},
+        {SPIT, "entity.blaze.shoot", "0.8", "1.2", "A homie strikes"},
+    };
+
+    private SoruSounds() {
+    }
+}

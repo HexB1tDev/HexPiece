@@ -564,7 +564,17 @@ public final class HakiBolts {
         }
         // 2.9.4 (the owner: "Instead of using the proper lightning ... that adopts the Rio color ... Let's give him the old version"): the
         // Conqueror's own lightning, painted as the release's is, in its owner's Ryou colour (2.9.1 drew it in the original's red)
-        int color = colorOf(owner);
+        sparks(level, colorOf(owner), x, y, z, bolts, flash, loud);
+    }
+
+    /**
+     * 5.2.8: the same lightning in one fixed {@code color} whoever throws it (the Soru fruit's Zeus: "Reuse the existing Conqueror's Haki
+     * lightning ... recolored to a deep, saturated purple").
+     */
+    public static void sparks(ClientLevel level, int color, double x, double y, double z, List<Bolt> bolts, double flash, float loud) {
+        if (level == null || bolts.isEmpty() || alive + bolts.size() > MOST) {
+            return;
+        }
         bolts = new ArrayList<>(bolts);
         bolts.replaceAll(bolt -> bolt.tinted(color));
         BoltPainter.point(bolts);

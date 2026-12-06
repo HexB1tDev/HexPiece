@@ -63,6 +63,9 @@ public final class FruitRanks {
         if (fruit == Fruit.ITSU) {
             return Rank.MYTHICAL; // 3.9.4 (the owner: "New Fruit: Name: ???? Rarity: Mythical Type: Zoan", renamed "Itsumade")
         }
+        if (fruit == Fruit.SORU) {
+            return Rank.LEGENDARY; // 5.2.8 (the owner's input/soru: "Paramecia, Legendary")
+        }
         if (fruit == Fruit.MOCHI) {
             return Rank.LEGENDARY; // 3.5.5 (the owner: "research katakuris mochi fruit and add it ... Legendary fruit")
         }

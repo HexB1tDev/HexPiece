@@ -106,6 +106,10 @@ public final class HandMoves {
     static final double[][] PALM_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.06, -0.12, -0.2, -30, 6, 0}, {40, -0.05, -0.13, -0.2, -32, 4, 0},
         {52, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH = {{0, 0, 0, 0, 0, 0, 0}, {6, -0.1, -0.04, -0.28, -22, 8, 0}};
+    /** 5.2.8: the Soru fruit's: the swipe across into the point (Prometheus's fire); the thrust hand drawn back a little, tugging. */
+    static final double[][] SORU_BEAM = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.06, 0.0, 0, -30, 0}, {6, -0.2, 0.04, -0.16, 0, 20, 6},
+        {11, -0.12, 0.06, -0.24, 6, 8, 0}};
+    static final double[][] SORU_PULL = {{0, -0.15, 0.05, -0.4, 8, 10, 0}, {4, -0.08, 0.02, -0.26, -6, 8, 0}};
     /**
      * After 4.8.2 (the owner: "double check first person"), the Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn
      * back with the arms as it coils (4) and through the dash, flung forward and up after the one thrown (13), let down; Talon Slam's
@@ -241,6 +245,12 @@ public final class HandMoves {
             case "itsu_blast_end" -> new Move(POINT_END, 0);
             case "itsu_death" -> new Move(RAISED, 0);
             case "itsu_gate" -> new Move(PALM_DOWN, 0.5);
+            // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
+            // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
+            // left hand (the game draws no left hand in first person: he is drawn held out there)
+            case "soru_beam" -> new Move(SORU_BEAM, 0.3);
+            case "soru_grab" -> new Move(THRUST, 0);
+            case "soru_pull" -> new Move(SORU_PULL, 0.6);
             default -> null;
         };
     }

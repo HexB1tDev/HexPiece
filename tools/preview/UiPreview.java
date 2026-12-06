@@ -902,7 +902,8 @@ public class UiPreview {
             {"UO", "uo_uo_no_mi"}, {"NIKA", "nika_fruit"}, {"TORI", "tori_tori_no_mi"}, {"ITSU", "itsu_itsu_no_mi"}, {"MOCHI", "mochi_mochi_no_mi"},
             {"ITO", "ito_ito_no_mi"}, {"SUPA", "supa_supa_no_mi"}, {"NORO", "noro_noro_no_mi"}, {"HORO", "horo_horo_no_mi"},
             {"KIRO", "kiro_kiro_no_mi"}, {"SUBE", "sube_sube_no_mi"}, {"BANE", "bane_bane_no_mi"}, {"BOMU", "bomu_bomu_no_mi"},
-            {"SHARI", "shari_shari_no_mi"}, {"BERI", "beri_beri_no_mi"}, {"KUKU", "kuku_kuku_no_mi"}, {"FUKU", "fuku_fuku_no_mi"}};
+            {"SHARI", "shari_shari_no_mi"}, {"BERI", "beri_beri_no_mi"}, {"KUKU", "kuku_kuku_no_mi"}, {"FUKU", "fuku_fuku_no_mi"},
+            {"SORU", "soru_soru_no_mi"}};
         String[] ranks = {"LEGENDARY", "LEGENDARY", "LEGENDARY", "LEGENDARY", "MYTHICAL", "MYTHICAL", "MYTHICAL", "MYTHICAL", "LEGENDARY", "RARE",
             "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON", "UNCOMMON", "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON"};
         int w = 300;
@@ -967,6 +968,10 @@ public class UiPreview {
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("souls")) {
+            souls(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("hull")) {
             // 5.1.0: the ship's hull strip, alone, under a boss bar, and with each warning, at GUI scale 2 and on a small screen
             Object[][] shots = {{"hull-full", 640, 360, 3, 480F, null, 0.0}, {"hull-boss", 640, 360, 31, 300F, null, 0.0},
@@ -1226,6 +1231,39 @@ public class UiPreview {
                     (Double) bars[i][1], (Double) bars[i][2], (Integer) bars[i][3], (Double) bars[i][5], (Double) bars[i][4]);
             }
         });
+        souls(dir);
         System.out.println("wrote previews to " + dir);
+    }
+
+    /** 5.2.8: the soul bar's states (args: dir souls). */
+    static void souls(String dir) throws Exception {
+        // 5.2.8: the Soru fruit's souls (ui/SoulBarView) over the health side, the energy bar over the food side, at GUI scale 3
+        Object[][] souls = {{"no souls", 0.0, 0, 0.0, 10.0}, {"three souls", 3.0, 3, 0.0, 20.0}, {"a soul just taken", 5.0, 5, 0.8, 30.0},
+            {"a soul being spent", 5.4, 6, 0.0, 34.0}, {"full (seven)", 7.0, 7, 0.0, 40.0}};
+        save(dir, "souls", 230 * 3, souls.length * 64 * 3, 1, c -> {
+            c.scale(3.0F);
+            for (int i = 0; i < souls.length; i++) {
+                int oy = i * 64;
+                int bw = 230;
+                int bh = 64;
+                c.gradient(0, oy, bw, oy + bh, 0xFF6F9A58, 0xFF4E7A3C);
+                c.text((String) souls[i][0], 2, oy + 2, 0xFF101010, false);
+                int mid = bw / 2;
+                int bottom = oy + bh;
+                c.fill(mid - 91, bottom - 22, mid + 91, bottom, 0xC0303030);
+                for (int k = 0; k < 10; k++) {
+                    c.fill(mid - 91 + k * 8, bottom - 39, mid - 91 + k * 8 + 7, bottom - 32, 0xFFD02020);
+                    c.fill(mid + 91 - (k + 1) * 8 + 1, bottom - 39, mid + 91 - k * 8, bottom - 32, 0xFF9A6A30);
+                    if (i % 2 == 1) {
+                        c.fill(mid - 91 + k * 8, bottom - 49, mid - 91 + k * 8 + 7, bottom - 42, 0xFFB8C0C8); // armour
+                    }
+                }
+                int top = bottom - 49 - (i % 2 == 1 ? 10 : 0);
+                com.hexhaki.piece.ui.SoulBarView.draw(c, mid - 91 + com.hexhaki.piece.ui.SoulBarView.EMBLEM / 2, top, (Double) souls[i][1],
+                    (Integer) souls[i][2], (Double) souls[i][3], (Double) souls[i][4]);
+                com.hexhaki.piece.ui.EnergyBarView.draw(c, mid + 91 - com.hexhaki.piece.ui.EnergyBarView.EMBLEM / 2, bottom - 49, 0.8, 0.8,
+                    com.hexhaki.piece.ui.EnergyBarView.COLOUR, (Double) souls[i][4], 0.0);
+            }
+        });
     }
 }

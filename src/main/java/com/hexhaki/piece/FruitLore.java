@@ -59,6 +59,8 @@ public final class FruitLore {
             "Cook anything into food: blocks and odds and ends become bread, and a hot meal is never far away.")),
         Map.entry("FUKU", new Lore("§2", "Paramecia", "Garb-Garb Fruit",
             "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
+        Map.entry("SORU", new Lore("§5", "Paramecia", "Soul-Soul Fruit",
+            "Tear the souls out of others and give souls to things: Prometheus the sun and Zeus the thundercloud float at your side.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 

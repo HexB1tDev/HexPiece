@@ -90,7 +90,7 @@ public final class CombatMode {
     }
 
     /** 3.5.9: is every power off (the original's bit, server/Powers)? */
-    static boolean powersOff() {
+    public static boolean powersOff() {
         return com.hexhaki.binds.client.BindsClient.off();
     }
 

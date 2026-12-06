@@ -1,0 +1,698 @@
+package com.hexhaki.piece.client.soru;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.client.ClientKits;
+import com.hexhaki.fruit.client.FruitClient;
+import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.haki.HakiBolts;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.dragon.UoFire;
+import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.server.SoruMoves;
+import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.SoruArt;
+import com.hexhaki.piece.soru.SoruRules;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+/**
+ * 5.2.8: the Soru Soru no Mi as every client sees it. Each owner's Prometheus (right) and Zeus (left) float by their shoulders in fruit
+ * mode (their state from the fruit's view: soru/SoruRules.pack), following on springs, living and acting by soru/SoruArt, each in its
+ * attack model while it attacks (a pop as it changes); the moves from server/SoruMoves's messages (S2CUoFx 520 to 523, client/dragon/UoFx
+ * hands them here): Prometheus up over the shoulder breathing the Dragon fruit's fire beam out of his mouth onto the aim, Zeus grabbed and
+ * held out spitting the Conqueror's lightning in deep purple, the soul pulled out of a body toward the hand and flying home, the homies'
+ * own lunges. Drawn once a frame after the particles through the game's debugQuads type, eye-centred, as every fruit's 3D art is.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class SoruFx {
+    private static long clock;
+    private static boolean kitAdded;
+    private static HomieModel model;
+    private static boolean modelFailed;
+
+    /** Zeus's lightning: a deep, saturated purple (the owner: "Avoid blue, yellow, pink or predominantly white lightning"). */
+    public static final int PURPLE = 0x7A1CE8;
+    static final double FAR = 96.0;
+
+    /** One owner's homies as drawn. */
+    static final class Pair {
+        /** Prometheus's place, then Zeus's (the world's), last tick's and their speed. */
+        final double[] pos = new double[6];
+        final double[] prev = new double[6];
+        final double[] vel = new double[6];
+        /** Where each one's mouth was last drawn (the world's: the bolts leave from it). */
+        final double[] mouth = new double[6];
+        boolean mouthed;
+        boolean placed;
+        double facing;
+        int prometheus;
+        int zeus;
+        long prometheusAt = -100;
+        long zeusAt = -100;
+        /** Shown (fruit mode): eased in and out. */
+        double shown;
+        double shownPrev;
+        long beamOn = -1;
+        long beamOff = -1;
+        long barrage = -1;
+        int barrageTicks;
+        Strike strike;
+        double lightP = 1.0;
+        double lightZ = 1.0;
+        int seed;
+    }
+
+    /** A homie's own lunge: Prometheus or Zeus, at whom (and where they were), since when, how long. */
+    record Strike(boolean prometheus, int foe, Vec3 at, long born, int ticks) {
+    }
+
+    /** Soul Pocus going on: on whom, since when, pulling since when (-1 not yet), how long the pull, the soul slipped back at (-1 not). */
+    static final class Pocus {
+        final int target;
+        final long born;
+        long pullAt = -1;
+        int pull;
+        long snapAt = -1;
+        double pulledAtSnap;
+
+        Pocus(int target, long born) {
+            this.target = target;
+            this.born = born;
+        }
+    }
+
+    /** A taken soul flying home: whose, from where, since when, how long. */
+    record Flight(int user, Vec3 from, long born, int ticks, int seed) {
+    }
+
+    /** Prometheus's spit (his own strike): from, to, since when. */
+    record Spit(Vec3 from, Vec3 to, long born, int seed) {
+    }
+
+    static final Map<Integer, Pair> PAIRS = new HashMap<>();
+    static final Map<Integer, Pocus> POCUSES = new HashMap<>();
+    static final List<Flight> FLIGHTS = new ArrayList<>();
+    static final List<Spit> SPITS = new ArrayList<>();
+    static final int SPIT_TICKS = 5;
+
+    private SoruFx() {
+    }
+
+    static HomieModel model() {
+        if (model == null && !modelFailed) {
+            try (InputStream in = SoruFx.class.getResourceAsStream("/assets/hexhaki/soru/homies.hom")) {
+                model = in == null ? null : HomieModel.read(in);
+                modelFailed = model == null;
+            } catch (java.io.IOException | RuntimeException e) {
+                modelFailed = true;
+                com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the homies' model could not be read", e);
+            }
+        }
+        return model;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the messages
+
+    public static void accept(S2CUoFx m) {
+        switch (m.kind()) {
+            case SoruMoves.BEAM -> {
+                Pair p = pair(m.user());
+                if (m.bx() > 0.5F) {
+                    p.beamOn = clock;
+                    p.beamOff = -1;
+                    p.prometheus = SoruRules.ENRAGED;
+                    p.prometheusAt = clock;
+                } else if (p.beamOn >= 0 && p.beamOff < 0) {
+                    p.beamOff = clock;
+                }
+            }
+            case SoruMoves.BARRAGE -> {
+                Pair p = pair(m.user());
+                int phase = Math.round(m.bx());
+                if (phase == SoruMoves.BARRAGE_GRAB) {
+                    p.barrage = clock;
+                    p.barrageTicks = m.ticks();
+                    p.zeus = SoruRules.ENRAGED;
+                    p.zeusAt = clock;
+                } else if (phase == SoruMoves.BARRAGE_BOLT) {
+                    bolt(p, new Vec3(m.ax(), m.ay(), m.az()), new Vec3(m.x(), m.y(), m.z()), clock * 31L + m.id());
+                } else {
+                    p.barrage = -1;
+                }
+            }
+            case SoruMoves.POCUS -> pocus(m);
+            case SoruMoves.STRIKE -> {
+                Pair p = pair(m.user());
+                boolean prometheus = Math.round(m.bx()) == SoruMoves.STRIKE_PROMETHEUS;
+                p.strike = new Strike(prometheus, m.id(), new Vec3(m.x(), m.y(), m.z()), clock, m.ticks());
+                if (prometheus) {
+                    p.prometheus = SoruRules.ENRAGED;
+                    p.prometheusAt = clock;
+                } else {
+                    p.zeus = SoruRules.ENRAGED;
+                    p.zeusAt = clock;
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    static Pair pair(int user) {
+        return PAIRS.computeIfAbsent(user, k -> {
+            Pair p = new Pair();
+            p.seed = 5 + Math.floorMod(user * 7, 13);
+            return p;
+        });
+    }
+
+    static void pocus(S2CUoFx m) {
+        int phase = Math.round(m.bx());
+        switch (phase) {
+            case SoruMoves.POCUS_SEIZE -> POCUSES.put(m.user(), new Pocus(m.id(), clock));
+            case SoruMoves.POCUS_PULL -> {
+                Pocus p = POCUSES.computeIfAbsent(m.user(), k -> new Pocus(m.id(), clock));
+                p.pullAt = clock;
+                p.pull = Math.max(1, m.ticks());
+            }
+            case SoruMoves.POCUS_SNAP -> {
+                Pocus p = POCUSES.get(m.user());
+                if (p != null && p.snapAt < 0) {
+                    p.pulledAtSnap = p.pullAt < 0 ? 0.0 : Math.min(1.0, (clock - p.pullAt) / (double) p.pull);
+                    p.snapAt = clock;
+                }
+            }
+            case SoruMoves.POCUS_TAKEN -> {
+                POCUSES.remove(m.user());
+                if (FLIGHTS.size() < 32) {
+                    FLIGHTS.add(new Flight(m.user(), new Vec3(m.x(), m.y(), m.z()), clock, Math.max(1, m.ticks()), m.id()));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Zeus's bolt: from his mouth (as last drawn, else the server's reckoning) to {@code to}, in deep purple. */
+    static void bolt(Pair p, Vec3 from, Vec3 to, long seed) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91073_ == null) {
+            return;
+        }
+        double fx = p.mouthed ? p.mouth[3] : from.f_82479_;
+        double fy = p.mouthed ? p.mouth[4] : from.f_82480_;
+        double fz = p.mouthed ? p.mouth[5] : from.f_82481_;
+        HakiBolts.sparks(minecraft.f_91073_, PURPLE, fx, fy, fz, com.hexhaki.piece.haki.ConquerorStorm.between(new double[3],
+            new double[] {to.f_82479_ - fx, to.f_82480_ - fy, to.f_82481_ - fz}, 1.15, 0.0F, seed), 0.0, 0.0F);
+        HakiBolts.zap(minecraft.f_91073_, to.f_82479_, to.f_82480_, to.f_82481_, 0.5F);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the clock
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        clock++;
+        if (!kitAdded) {
+            kitAdded = true;
+            ClientKits.KITS.put(Fruit.SORU, new SoruClient()); // a fruit the original never had: no client kit of its own
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        if (level == null) {
+            PAIRS.clear();
+            POCUSES.clear();
+            FLIGHTS.clear();
+            SPITS.clear();
+            return;
+        }
+        if (minecraft.m_91104_()) {
+            return;
+        }
+        SoruClient.tickInput(minecraft);
+        for (Player player : level.m_6907_()) {
+            CompoundTag state = FruitClient.state(player.m_19879_());
+            if (state == null || FruitClient.fruit(player.m_19879_()) != Fruit.SORU) {
+                continue;
+            }
+            int packed = state.m_128451_("soruHomies");
+            if (SoruRules.shown(packed) || PAIRS.containsKey(player.m_19879_())) {
+                follow(level, player, pair(player.m_19879_()), packed);
+            }
+        }
+        for (Iterator<Map.Entry<Integer, Pair>> it = PAIRS.entrySet().iterator(); it.hasNext();) {
+            Map.Entry<Integer, Pair> e = it.next();
+            Entity owner = level.m_6815_(e.getKey());
+            Pair p = e.getValue();
+            if (!(owner instanceof Player) || !owner.m_6084_() || FruitClient.fruit(owner.m_19879_()) != Fruit.SORU
+                || p.shown <= 0.0 && p.shownPrev <= 0.0 && clock - p.prometheusAt > 4 && clock - p.zeusAt > 4) {
+                it.remove();
+            }
+        }
+        POCUSES.entrySet().removeIf(e -> level.m_6815_(e.getKey()) == null || level.m_6815_(e.getValue().target) == null
+            || e.getValue().snapAt >= 0 && clock - e.getValue().snapAt > 8 || clock - e.getValue().born > 260);
+        FLIGHTS.removeIf(f -> clock - f.born > f.ticks + 6);
+        SPITS.removeIf(s -> clock - s.born > SPIT_TICKS + UoFire.BURST_LIFE);
+    }
+
+    /** One tick of a pair: its state, where each homie wants to be and the spring that takes it there. */
+    static void follow(ClientLevel level, Player owner, Pair p, int packed) {
+        boolean shown = SoruRules.shown(packed);
+        int pr = SoruRules.prometheus(packed);
+        int ze = SoruRules.zeus(packed);
+        boolean beaming = p.beamOn >= 0 && p.beamOff < 0 && clock - p.beamOn <= SoruRules.BEAM_MAX + 20;
+        boolean holding = p.barrage >= 0 && clock - p.barrage <= p.barrageTicks + 2;
+        if (!beaming && p.beamOff >= 0 && clock - p.beamOff > 2) {
+            p.beamOn = -1;
+            p.beamOff = -1;
+        }
+        if (!holding) {
+            p.barrage = -1;
+        }
+        Strike strike = p.strike;
+        if (strike != null && clock - strike.born > strike.ticks) {
+            p.strike = null;
+            strike = null;
+        }
+        if (strike != null && clock - strike.born == SoruRules.STRIKE_AT) {
+            strike(level, p, strike);
+        }
+        // the state the server tells wins once the message's own change has had its moment
+        if (pr != p.prometheus && clock - p.prometheusAt > 3) {
+            p.prometheus = pr;
+            p.prometheusAt = clock;
+        }
+        if (ze != p.zeus && clock - p.zeusAt > 3) {
+            p.zeus = ze;
+            p.zeusAt = clock;
+        }
+        p.shownPrev = p.shown;
+        p.shown = Math.max(0.0, Math.min(1.0, p.shown + (shown ? 0.14 : -0.2)));
+        // the facing follows the owner's turn, eased
+        double yaw = owner.m_146908_();
+        double d = wrap(yaw - p.facing);
+        p.facing = p.placed ? p.facing + d * 0.25 : yaw;
+        Vec3 feet = owner.m_20182_();
+        double[] want = new double[6];
+        double[] at = new double[3];
+        // Prometheus: by the right shoulder; over it and ahead while he breathes; lunging at a foe
+        if (beaming) {
+            Vec3 eye = owner.m_146892_();
+            SoruRules.beamHome(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, owner.m_146909_(), at);
+        } else {
+            SoruRules.anchor(feet.f_82479_, feet.f_82480_, feet.f_82481_, p.facing, true, p.prometheus == SoruRules.ENRAGED ? 1.0 : 0.0, at);
+        }
+        lunge(level, strike, true, at);
+        System.arraycopy(at, 0, want, 0, 3);
+        // Zeus: by the left shoulder; grabbed and held out ahead of the left hand while he fires; lunging
+        if (holding) {
+            held(owner, clock - p.barrage, at);
+        } else {
+            SoruRules.anchor(feet.f_82479_, feet.f_82480_, feet.f_82481_, p.facing, false, p.zeus == SoruRules.ENRAGED ? 1.0 : 0.0, at);
+        }
+        lunge(level, strike, false, at);
+        System.arraycopy(at, 0, want, 3, 3);
+        System.arraycopy(p.pos, 0, p.prev, 0, 6);
+        if (!p.placed || dist(p.pos, 0, want) > 16.0 || dist(p.pos, 3, want) > 16.0) {
+            System.arraycopy(want, 0, p.pos, 0, 6);
+            System.arraycopy(want, 0, p.prev, 0, 6);
+            java.util.Arrays.fill(p.vel, 0.0);
+            p.placed = true;
+        }
+        for (int k = 0; k < 6; k++) {
+            // a spring, near critically damped: stiff while held in the hand or lunging, soft as they float after their owner
+            boolean quick = k < 3 ? beaming || strike != null && strike.prometheus : holding || strike != null && !strike.prometheus;
+            double stiff = quick ? 0.34 : 0.11;
+            double damp = quick ? 0.62 : 0.4;
+            p.vel[k] += (want[k] - p.pos[k]) * stiff - p.vel[k] * damp;
+            p.pos[k] += p.vel[k];
+        }
+        // the light where each floats (the suns are bright anyway: soru/SoruArt lights only the shaded parts by it)
+        p.lightP = light(level, p.pos[0], p.pos[1], p.pos[2]);
+        p.lightZ = light(level, p.pos[3], p.pos[4], p.pos[5]);
+    }
+
+    static double dist(double[] pos, int o, double[] want) {
+        double dx = pos[o] - want[o];
+        double dy = pos[o + 1] - want[o + 1];
+        double dz = pos[o + 2] - want[o + 2];
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** A striking homie out along the way to its foe (soru/SoruRules.lunge, lungeAt). */
+    static void lunge(ClientLevel level, Strike strike, boolean prometheus, double[] at) {
+        if (strike == null || strike.prometheus != prometheus) {
+            return;
+        }
+        Vec3 foe = strike.at;
+        if (level.m_6815_(strike.foe) instanceof LivingEntity body) {
+            foe = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.6, 0.0);
+        }
+        double dx = foe.f_82479_ - at[0];
+        double dy = foe.f_82480_ - at[1];
+        double dz = foe.f_82481_ - at[2];
+        double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (l < 1.0E-3) {
+            return;
+        }
+        double out = SoruRules.lunge(l) * SoruRules.lungeAt(clock - strike.born);
+        at[0] += dx / l * out;
+        at[1] += dy / l * out;
+        at[2] += dz / l * out;
+    }
+
+    /**
+     * Where Zeus is while the right click goes on ({@code t} ticks in): up to the left hand as it reaches for him (soru_point's reach at
+     * 4, the grab at 7), then swung out ahead of it and held (soru/SoruRules.HELD_*, as the server's bolts reckon).
+     */
+    static void held(Player owner, double t, double[] out) {
+        Vec3 eye = owner.m_146892_();
+        Vec3 look = owner.m_20154_();
+        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+        Vec3 left = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : new Vec3(flat.f_82481_, 0.0, -flat.f_82479_).m_82541_();
+        boolean first = firstPerson(owner);
+        Vec3 out1 = eye.m_82549_(look.m_82490_(first ? SoruRules.FIRST_AHEAD : SoruRules.HELD_AHEAD))
+            .m_82549_(left.m_82490_(first ? SoruRules.FIRST_LEFT : SoruRules.HELD_LEFT))
+            .m_82520_(0.0, first ? SoruRules.FIRST_UP : SoruRules.HELD_UP, 0.0);
+        Vec3 reach = eye.m_82549_(left.m_82490_(0.9)).m_82549_(flat.m_82490_(0.2)).m_82520_(0.0, 0.9, 0.0);
+        Vec3 v = t < 8 ? reach : out1;
+        out[0] = v.f_82479_;
+        out[1] = v.f_82480_;
+        out[2] = v.f_82481_;
+    }
+
+    /** Whether {@code player} is the one looking through their own eyes. */
+    static boolean firstPerson(Player player) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        return player == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+    }
+
+    static double light(ClientLevel level, double x, double y, double z) {
+        int packed = LevelRenderer.m_109541_(level, BlockPos.m_274561_(x, y, z));
+        double block = (packed >> 4 & 15) / 15.0;
+        double sky = (packed >> 20 & 15) / 15.0 * Math.max(0.2, Math.min(1.0, level.m_104805_(1.0F)));
+        return 0.3 + 0.7 * Math.max(block, sky);
+    }
+
+    static double wrap(double degrees) {
+        double d = degrees % 360.0;
+        if (d >= 180.0) {
+            d -= 360.0;
+        }
+        if (d < -180.0) {
+            d += 360.0;
+        }
+        return d;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the drawing
+
+    static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    static final Writer SINK = new Writer();
+    static final double[] MOUTH = new double[6];
+    static final double[] SCENE = new double[2];
+
+    /** The fire's aim: from Prometheus's mouth onto where his owner looks (straight). */
+    static final class Aimer implements UoFire.Aim {
+        final double[] now = new double[9];
+
+        @Override
+        public void at(double ago, double[] out) {
+            System.arraycopy(this.now, 0, out, 0, 9);
+        }
+    }
+
+    static final Aimer AIM = new Aimer();
+
+    @SubscribeEvent
+    public static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PAIRS.isEmpty() && POCUSES.isEmpty() && FLIGHTS.isEmpty()
+            && SPITS.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        HomieModel homies = model();
+        if (level == null || homies == null) {
+            return;
+        }
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        SINK.matrix = pose.m_85850_().m_252922_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        Vec3 cam = event.getCamera().m_90583_();
+        float partial = event.getPartialTick();
+        try {
+            SINK.buffer = buffers.m_6299_(type);
+            for (Map.Entry<Integer, Pair> e : PAIRS.entrySet()) {
+                if (level.m_6815_(e.getKey()) instanceof Player owner && owner.m_20182_().m_82554_(cam) < FAR) {
+                    draw(level, homies, owner, e.getValue(), cam, partial);
+                }
+            }
+            for (Map.Entry<Integer, Pocus> e : POCUSES.entrySet()) {
+                strand(minecraft, level, e.getKey(), e.getValue(), cam, partial);
+            }
+            for (Flight f : FLIGHTS) {
+                if (level.m_6815_(f.user) instanceof Player user) {
+                    Vec3 to = user.m_20318_(partial).m_82520_(0.0, user.m_20206_() * 0.6, 0.0);
+                    double u = (clock - f.born + partial) / f.ticks;
+                    SoruArt.soulFlight(SINK, f.from.f_82479_ - cam.f_82479_, f.from.f_82480_ - cam.f_82480_, f.from.f_82481_ - cam.f_82481_,
+                        to.f_82479_ - cam.f_82479_, to.f_82480_ - cam.f_82480_, to.f_82481_ - cam.f_82481_, u, clock + partial, f.seed);
+                }
+            }
+            for (Spit s : SPITS) {
+                double age = clock - s.born + partial;
+                if (age < SPIT_TICKS) {
+                    double u = age / SPIT_TICKS;
+                    Vec3 v = s.to.m_82546_(s.from);
+                    Vec3 at = s.from.m_82549_(v.m_82490_(u));
+                    UoFire.fireball(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, v.f_82479_,
+                        v.f_82480_, v.f_82481_, 0.35, age, v.m_82553_() * u, false, s.seed);
+                } else {
+                    UoFire.explosion(SINK, s.to.f_82479_ - cam.f_82479_, s.to.f_82480_ - cam.f_82480_, s.to.f_82481_ - cam.f_82481_, 1.0,
+                        age - SPIT_TICKS, s.seed);
+                }
+            }
+            buffers.m_109912_(type);
+        } catch (RuntimeException failure) {
+            buffers.m_109912_(type);
+            PAIRS.clear(); // the homies never stop the game
+            POCUSES.clear();
+            FLIGHTS.clear();
+            SPITS.clear();
+        }
+    }
+
+    /** One owner's pair, and Prometheus's fire. */
+    static void draw(ClientLevel level, HomieModel homies, Player owner, Pair p, Vec3 cam, float partial) {
+        double shown = p.shownPrev + (p.shown - p.shownPrev) * partial;
+        if (shown <= 0.01) {
+            return;
+        }
+        double age = clock + partial + p.seed * 53;
+        boolean calm = p.prometheus == SoruRules.CALM && p.zeus == SoruRules.CALM && p.beamOn < 0 && p.barrage < 0 && p.strike == null;
+        int scene = calm ? SoruArt.scene(age, p.seed, SCENE) : SoruArt.REST;
+        boolean beaming = p.beamOn >= 0;
+        for (int k = 0; k < 2; k++) {
+            boolean prometheus = k == 0;
+            int o = k * 3;
+            boolean angry = (prometheus ? p.prometheus : p.zeus) == SoruRules.ENRAGED;
+            SoruArt.Pose pose = new SoruArt.Pose();
+            pose.x = p.prev[o] + (p.pos[o] - p.prev[o]) * partial - cam.f_82479_;
+            pose.y = p.prev[o + 1] + (p.pos[o + 1] - p.prev[o + 1]) * partial - cam.f_82480_;
+            pose.z = p.prev[o + 2] + (p.pos[o + 2] - p.prev[o + 2]) * partial - cam.f_82481_;
+            pose.age = age;
+            pose.seed = p.seed;
+            pose.yaw = p.facing;
+            pose.alpha = shown;
+            pose.light = prometheus ? p.lightP : p.lightZ;
+            boolean held = !prometheus && p.barrage >= 0;
+            pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * (angry ? SoruRules.ENRAGED_GROWTH : 1.0)
+                * (held ? (firstPerson(owner) ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE) : 1.0) * (0.6 + 0.4 * shown);
+            long changed = prometheus ? p.prometheusAt : p.zeusAt;
+            double since = clock - changed + partial;
+            pose.pop = since < 8.0 ? 1.0 - since / 8.0 : 0.0;
+            SoruArt.idle(pose, prometheus, age);
+            if (scene != SoruArt.REST) {
+                SoruArt.act(pose, prometheus, scene, SCENE[0], SCENE[1]);
+            }
+            // a homie at work looks where it works
+            Vec3 target = null;
+            if (prometheus && beaming) {
+                target = aimed(level, owner, partial);
+            } else if (held) {
+                target = owner.m_20299_(partial).m_82549_(owner.m_20252_(partial).m_82490_(20.0));
+            } else if (p.strike != null && p.strike.prometheus == prometheus) {
+                target = level.m_6815_(p.strike.foe) instanceof LivingEntity body ? body.m_20318_(partial).m_82520_(0.0, body.m_20206_() * 0.6, 0.0)
+                    : p.strike.at;
+            }
+            if (target != null) {
+                double tx = target.f_82479_ - cam.f_82479_ - pose.x;
+                double ty = target.f_82480_ - cam.f_82480_ - pose.y;
+                double tz = target.f_82481_ - cam.f_82481_ - pose.z;
+                double flat = Math.sqrt(tx * tx + tz * tz);
+                pose.yaw = Math.toDegrees(Math.atan2(-tx, tz));
+                pose.pitch = Math.max(-50.0, Math.min(50.0, Math.toDegrees(Math.atan2(-ty, flat))));
+                pose.gazeX = 0.0;
+                pose.gazeY = 0.0;
+                pose.flare = 1.0;
+                pose.fury = 1.0;
+            }
+            HomieModel.Form form = homies.form(prometheus ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
+                : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM));
+            SoruArt.homie(SINK, form, pose);
+            SoruArt.mouth(form, pose, MOUTH);
+            p.mouth[o] = MOUTH[0] + cam.f_82479_;
+            p.mouth[o + 1] = MOUTH[1] + cam.f_82480_;
+            p.mouth[o + 2] = MOUTH[2] + cam.f_82481_;
+            p.mouthed = true;
+            if (prometheus && beaming) {
+                fire(level, owner, p, target, cam, partial);
+            }
+        }
+    }
+
+    /** The homie's own strike, the tick it lands (its mouth as last drawn): Prometheus spits fire, Zeus throws a bolt. */
+    static void strike(ClientLevel level, Pair p, Strike s) {
+        Vec3 target = s.at;
+        if (level.m_6815_(s.foe) instanceof LivingEntity body) {
+            target = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.6, 0.0);
+        }
+        int o = s.prometheus ? 0 : 3;
+        Vec3 from = p.mouthed ? new Vec3(p.mouth[o], p.mouth[o + 1], p.mouth[o + 2]) : new Vec3(p.pos[o], p.pos[o + 1], p.pos[o + 2]);
+        if (s.prometheus) {
+            if (SPITS.size() < 16) {
+                SPITS.add(new Spit(from, target, clock, (int) (clock * 13)));
+            }
+        } else {
+            bolt(p, from, target, clock * 17L + s.foe);
+        }
+    }
+
+    /** Where the owner aims: the first block along the look within the fire's reach (or its end). */
+    static Vec3 aimed(ClientLevel level, Player owner, float partial) {
+        Vec3 eye = owner.m_20299_(partial);
+        Vec3 to = eye.m_82549_(owner.m_20252_(partial).m_82490_(SoruRules.BEAM_RANGE + 4.0));
+        BlockHitResult wall = level.m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
+    }
+
+    /** Prometheus's beam (the Dragon fruit's fire beam) out of his mouth onto the aim, as far as the first wall. */
+    static void fire(ClientLevel level, Player owner, Pair p, Vec3 target, Vec3 cam, float partial) {
+        double age = clock - p.beamOn + partial - 6.0; // the fire leaves his mouth as the swipe ends (the server's first burn)
+        if (age < 0.0 || target == null) {
+            return;
+        }
+        double life = p.beamOff >= 0 ? p.beamOff - p.beamOn - 6.0 + 3.0 : SoruRules.BEAM_MAX + 6.0;
+        double mx = MOUTH[0] + cam.f_82479_;
+        double my = MOUTH[1] + cam.f_82480_;
+        double mz = MOUTH[2] + cam.f_82481_;
+        double dx = target.f_82479_ - mx;
+        double dy = target.f_82480_ - my;
+        double dz = target.f_82481_ - mz;
+        double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (l < 1.0E-3) {
+            return;
+        }
+        Vec3 from = new Vec3(mx, my, mz);
+        Vec3 way = new Vec3(dx / l, dy / l, dz / l);
+        double reach = SoruRules.BEAM_RANGE;
+        BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(way.m_82490_(reach)), ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, owner));
+        if (wall.m_6662_() == HitResult.Type.BLOCK) {
+            reach = Math.max(1.5, wall.m_82450_().m_82554_(from));
+        }
+        AIM.now[0] = MOUTH[0];
+        AIM.now[1] = MOUTH[1];
+        AIM.now[2] = MOUTH[2];
+        AIM.now[3] = way.f_82479_;
+        AIM.now[4] = way.f_82480_;
+        AIM.now[5] = way.f_82481_;
+        AIM.now[6] = way.f_82479_;
+        AIM.now[7] = way.f_82480_;
+        AIM.now[8] = way.f_82481_;
+        UoFire.fireBeam(SINK, AIM, age, life, 1.1, reach, owner.m_19879_());
+    }
+
+    /**
+     * Soul Pocus as seen: the soul pulled out of the body toward the user's hand (soru/SoruArt.soulStrand), stretching as they back away;
+     * when it slips back, the strand running back into the body.
+     */
+    static void strand(Minecraft minecraft, ClientLevel level, int userId, Pocus p, Vec3 cam, float partial) {
+        if (p.pullAt < 0 && p.snapAt < 0 || !(level.m_6815_(userId) instanceof Player user)
+            || !(level.m_6815_(p.target) instanceof LivingEntity body)) {
+            return;
+        }
+        double pull;
+        if (p.snapAt >= 0) {
+            double back = (clock - p.snapAt + partial) / 6.0;
+            if (back >= 1.0) {
+                return;
+            }
+            pull = p.pulledAtSnap * (1.0 - back);
+        } else {
+            pull = Math.min(1.0, (clock - p.pullAt + partial) / p.pull);
+        }
+        Vec3 chest = body.m_20318_(partial).m_82520_(0.0, body.m_20206_() * 0.72, 0.0);
+        Vec3 hand = hand(minecraft, user, partial);
+        double reach = p.snapAt >= 0 ? 1.0 - (clock - p.snapAt + partial) / 6.0 : 1.0;
+        Vec3 tip = chest.m_82549_(hand.m_82546_(chest).m_82490_(Math.max(0.05, reach)));
+        SoruArt.soulStrand(SINK, chest.f_82479_ - cam.f_82479_, chest.f_82480_ - cam.f_82480_, chest.f_82481_ - cam.f_82481_,
+            tip.f_82479_ - cam.f_82479_, tip.f_82480_ - cam.f_82480_, tip.f_82481_ - cam.f_82481_, pull, clock + partial, p.target);
+    }
+
+    /** The user's right hand (held out, as soru_pull holds it): in first person under the right of the view. */
+    static Vec3 hand(Minecraft minecraft, Player user, float partial) {
+        Vec3 eye = user.m_20299_(partial);
+        Vec3 look = user.m_20252_(partial);
+        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+        Vec3 right = flat.m_82556_() < 1.0E-6 ? new Vec3(-1, 0, 0) : new Vec3(-flat.f_82481_, 0.0, flat.f_82479_).m_82541_();
+        if (firstPerson(user)) {
+            return eye.m_82549_(look.m_82490_(0.75)).m_82549_(right.m_82490_(0.3)).m_82520_(0.0, -0.25, 0.0);
+        }
+        return eye.m_82549_(flat.m_82541_().m_82490_(0.75)).m_82549_(right.m_82490_(0.33)).m_82520_(0.0, -0.3, 0.0);
+    }
+}

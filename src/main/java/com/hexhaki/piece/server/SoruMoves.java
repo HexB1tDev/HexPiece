@@ -1,0 +1,697 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.FruitData;
+import com.hexhaki.fruit.FruitServer;
+import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.soru.SoruRules;
+import com.hexhaki.piece.soru.SoruSounds;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 5.2.8: the Soru Soru no Mi's moves (the owner's input/soru spec; server/SoruKit). The server decides every blow, the homies' state (calm
+ * or their attack models, synced in the fruit's view: soru/SoruRules.pack) and the souls (kept with the player's persisted data: they
+ * survive death and relogging); every client draws it all from the view and small messages (S2CUoFx kinds 520 to 523:
+ * client/soru/SoruFx). The Conqueror's lightning out of every blow (POINT ONE). Each move clears its own player animation the tick it ends
+ * (the owner: "There must be absolutely no delay between the ability ending and its animation ending").
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class SoruMoves {
+    /** M1's fire: user; bx 1 on (ticks the longest), 0 off. */
+    public static final int BEAM = 520;
+    /** The right click's barrage: user; bx BARRAGE_GRAB (ticks the move), BARRAGE_BOLT (id the foe, -1 none; x, y, z where it strikes, a
+     * where it left: Zeus's mouth as the server reckons it), BARRAGE_END. */
+    public static final int BARRAGE = 521;
+    public static final int BARRAGE_GRAB = 0;
+    public static final int BARRAGE_BOLT = 1;
+    public static final int BARRAGE_END = 2;
+    /** Soul Pocus: user; id the body; bx POCUS_SEIZE (ticks the grab), POCUS_PULL (ticks the pull), POCUS_SNAP (the soul slipped back),
+     * POCUS_TAKEN (x, y, z where the soul leaves the body, ticks its flight home), POCUS_MISS (the hand closed on nothing). */
+    public static final int POCUS = 522;
+    public static final int POCUS_SEIZE = 0;
+    public static final int POCUS_PULL = 1;
+    public static final int POCUS_SNAP = 2;
+    public static final int POCUS_TAKEN = 3;
+    public static final int POCUS_MISS = 4;
+    /** A homie's own strike: user; id the foe; bx STRIKE_PROMETHEUS or STRIKE_ZEUS; x, y, z the foe's middle; ticks the lunge. */
+    public static final int STRIKE = 523;
+    public static final int STRIKE_PROMETHEUS = 0;
+    public static final int STRIKE_ZEUS = 1;
+
+    /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
+    static final String SOULS = "SoruSouls";
+
+    static final class State {
+        int prometheus = SoruRules.CALM;
+        int zeus = SoruRules.CALM;
+        int sent = -1;
+        /** The move going on (null: none): a Beam, Barrage or Pocus. */
+        Object move;
+        Strike strike;
+        long graceUntil = Long.MIN_VALUE / 4;
+        long nextWeigh = Long.MIN_VALUE / 4;
+    }
+
+    private static final Map<UUID, State> STATES = new HashMap<>();
+
+    private SoruMoves() {
+    }
+
+    static State state(ServerPlayer player) {
+        return STATES.computeIfAbsent(player.m_20148_(), k -> new State());
+    }
+
+    static long now(ServerPlayer player) {
+        return player.m_9236_().m_46467_();
+    }
+
+    static void fx(ServerPlayer player, int kind, int id, Vec3 at, Vec3 a, double bx, double size, int ticks) {
+        ItoMoves.fx(player, kind, id, at, a, bx, 0, size, ticks);
+    }
+
+    /** Whether the homies are out: the fruit's, in fruit mode, the powers on, alive and out of the sea (the owner: "only on fruit mode"). */
+    static boolean out(ServerPlayer player) {
+        return FruitData.owns(player, Fruit.SORU) && player.m_6084_() && !player.m_5833_() && !Powers.off(player)
+            && !StyleServer.inCombat(player) && !FruitServer.inSea(player);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the souls
+
+    public static int souls(ServerPlayer player) {
+        return SoruRules.clamp(ProfileServer.root(player).m_128451_(SOULS));
+    }
+
+    static void souls(ServerPlayer player, int souls) {
+        ProfileServer.root(player).m_128405_(SOULS, SoruRules.clamp(souls));
+        FruitServer.sync(player);
+    }
+
+    /** One soul more (none past a full bar). */
+    static void gain(ServerPlayer player) {
+        souls(player, SoruRules.gained(souls(player)));
+    }
+
+    /** Pays {@code cost} souls: false (nothing taken) when there are too few (the moves that spend them: next versions). */
+    static boolean pay(ServerPlayer player, int cost) {
+        int have = souls(player);
+        if (!SoruRules.affords(have, cost)) {
+            return false;
+        }
+        souls(player, SoruRules.spent(have, cost));
+        return true;
+    }
+
+    /** The fruit lost: its souls go with it. */
+    static void clearSouls(ServerPlayer player) {
+        ProfileServer.root(player).m_128473_(SOULS);
+    }
+
+    static void view(ServerPlayer player, CompoundTag tag) {
+        State s = STATES.get(player.m_20148_());
+        tag.m_128405_("soruSouls", souls(player));
+        tag.m_128405_("soruHomies", packed(player, s));
+    }
+
+    static int packed(ServerPlayer player, State s) {
+        return SoruRules.pack(s == null ? SoruRules.CALM : s.prometheus, s == null ? SoruRules.CALM : s.zeus, out(player));
+    }
+
+    /** A homie into its attack model or out of it (the owner: "Automatically switch to the corresponding attack model immediately before
+     * executing any offensive ability ... When an attack ends or is cancelled, immediately restore the normal model"), told at once. */
+    static void rage(ServerPlayer player, State s, boolean prometheus, boolean angry) {
+        int to = angry ? SoruRules.ENRAGED : SoruRules.CALM;
+        if (prometheus) {
+            s.prometheus = to;
+        } else {
+            s.zeus = to;
+        }
+        settle(player, s);
+    }
+
+    /** The homies' state told to everyone who sees the player, if it changed. */
+    static void settle(ServerPlayer player, State s) {
+        int packed = packed(player, s);
+        if (packed != s.sent) {
+            s.sent = packed;
+            FruitServer.sync(player);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the keys
+
+    static void press(ServerPlayer player, int ability) {
+        if (ability == SoruKit.POCUS.slot()) {
+            pocus(player);
+        }
+    }
+
+    /** Whether a move can start now: the homies out, no other move of the fruit's, not riding. */
+    static boolean free(ServerPlayer player, State s) {
+        return out(player) && s.move == null && !player.m_20159_();
+    }
+
+    /** A move begins: a homie's own strike breaks off (the owner: "Never interrupt an active Devil Fruit ability"). */
+    static void begin(ServerPlayer player, State s, Object move) {
+        if (s.strike != null) {
+            Strike strike = s.strike;
+            s.strike = null;
+            rage(player, s, strike.prometheus, false);
+        }
+        s.move = move;
+    }
+
+    static void end(ServerPlayer player, State s) {
+        s.move = null;
+        FruitUtil.animate(player, "__clear__", 1);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ M1: Prometheus's fire
+
+    /** M1 held down or let go (network/C2SDragon, client/soru/SoruClient). */
+    public static void beam(ServerPlayer player, boolean on) {
+        State s = STATES.get(player.m_20148_());
+        if (!on) {
+            if (s != null && s.move instanceof Beam beam) {
+                beam.held = false;
+            }
+            return;
+        }
+        if (!FruitData.owns(player, Fruit.SORU)) {
+            return;
+        }
+        s = state(player);
+        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.BEAM)) {
+            return;
+        }
+        Beam beam = new Beam(now(player));
+        begin(player, s, beam);
+        FruitEnergy.spend(player, SoruKit.BEAM, 0);
+        rage(player, s, true, true);
+        ItoMoves.animate(player, "soru_beam");
+        fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 1, 0, SoruRules.BEAM_MAX);
+        ItoMoves.sound(player, mouth(player), SoruSounds.BEAM_START, 1.6F, 1.0F);
+    }
+
+    static final class Beam {
+        final long born;
+        boolean held = true;
+
+        Beam(long born) {
+            this.born = born;
+        }
+    }
+
+    /** Where Prometheus breathes from while he breathes (soru/SoruRules.beamHome, his mouth a little ahead of his middle). */
+    static Vec3 mouth(ServerPlayer player) {
+        double[] at = new double[3];
+        Vec3 eye = player.m_146892_();
+        SoruRules.beamHome(eye.f_82479_, eye.f_82480_, eye.f_82481_, player.m_146908_(), player.m_146909_(), at);
+        Vec3 home = new Vec3(at[0], at[1], at[2]);
+        return home.m_82549_(player.m_20154_().m_82490_(0.6)).m_82520_(0.0, -0.15, 0.0);
+    }
+
+    static void beamTick(ServerPlayer player, State s, Beam beam, long now) {
+        long t = now - beam.born;
+        boolean dry = t >= 6 && !FruitEnergy.drain(player, SoruRules.BEAM_DRAIN);
+        if (!out(player) || t > SoruRules.BEAM_MAX || !beam.held && t >= SoruRules.BEAM_LEAST || dry) {
+            beamEnd(player, s);
+            return;
+        }
+        if (t >= 6 && (t - 6) % SoruRules.BEAM_EVERY == 0) {
+            burn(player);
+        }
+        if (t >= 20 && (t - 20) % 40 == 0) {
+            ItoMoves.sound(player, mouth(player), SoruSounds.BEAM_LOOP, 1.4F, 1.0F); // his roar held while he burns
+        }
+    }
+
+    static void beamEnd(ServerPlayer player, State s) {
+        end(player, s);
+        fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
+        rage(player, s, true, false);
+        FruitData.cooldown(player, SoruKit.BEAM.cooldown(), SoruRules.BEAM_COOL);
+        FruitServer.sync(player);
+    }
+
+    /** One burn along the beam: from his mouth to where the player aims (the first wall stops it). */
+    static void burn(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 from = mouth(player);
+        Vec3 aim = UoMoves.aimed(player, SoruRules.BEAM_RANGE + 4.0).m_82546_(from);
+        Vec3 way = aim.m_82556_() < 1.0E-6 ? player.m_20154_() : aim.m_82541_();
+        Vec3 to = from.m_82549_(way.m_82490_(SoruRules.BEAM_RANGE));
+        BlockHitResult wall = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        boolean blocked = wall.m_6662_() == HitResult.Type.BLOCK;
+        double reach = blocked ? wall.m_82450_().m_82554_(from) : SoruRules.BEAM_RANGE;
+        AABB box = UoMoves.box(from, from.m_82549_(way.m_82490_(reach))).m_82400_(SoruRules.BEAM_WIDTH + 1.0);
+        boolean struck = false;
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, box, e -> e != player && e.m_6084_() && !e.m_5833_()
+            && FruitUtil.foe(player, e))) {
+            Vec3 rel = StyleCombat.middle(body).m_82546_(from);
+            double along = rel.m_82526_(way);
+            if (along < 0.0 || along > reach) {
+                continue;
+            }
+            double off = rel.m_82546_(way.m_82490_(along)).m_82553_();
+            if (off <= SoruRules.BEAM_WIDTH + body.m_20205_() * 0.5) {
+                if (MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.BEAM_HURT * 1.25F : SoruRules.BEAM_HURT)) {
+                    body.m_20254_(SoruRules.BEAM_FIRE);
+                }
+                ItoMoves.lightning(player, StyleCombat.middle(body)); // POINT ONE
+                struck = true;
+            }
+        }
+        if (!struck && blocked) {
+            ItoMoves.lightning(player, wall.m_82450_()); // the Conqueror's lightning where the fire strikes
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the right click: Zeus
+
+    static void barrage(ServerPlayer player) {
+        State s = state(player);
+        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.BARRAGE)) {
+            return;
+        }
+        Barrage barrage = new Barrage(now(player));
+        begin(player, s, barrage);
+        ItoMoves.cool(player, SoruKit.BARRAGE, SoruRules.BARRAGE_COOL);
+        rage(player, s, false, true);
+        ItoMoves.animate(player, "soru_point");
+        fx(player, BARRAGE, 0, player.m_20182_(), Vec3.f_82478_, BARRAGE_GRAB, 0, SoruRules.BARRAGE_LENGTH);
+        ItoMoves.sound(player, player.m_146892_(), SoruSounds.GRAB_ZEUS, 1.0F, 1.0F);
+    }
+
+    static final class Barrage {
+        final long born;
+        final List<LivingEntity> stunned = new ArrayList<>();
+
+        Barrage(long born) {
+            this.born = born;
+        }
+    }
+
+    /** Where Zeus is held out (soru/SoruRules.HELD_*): ahead of the eyes, out to the left. */
+    static Vec3 held(ServerPlayer player) {
+        Vec3 look = player.m_20154_();
+        Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
+        Vec3 left = flat.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : new Vec3(flat.f_82481_, 0.0, -flat.f_82479_).m_82541_();
+        return player.m_146892_().m_82549_(look.m_82490_(SoruRules.HELD_AHEAD)).m_82549_(left.m_82490_(SoruRules.HELD_LEFT))
+            .m_82520_(0.0, SoruRules.HELD_UP, 0.0);
+    }
+
+    static void barrageTick(ServerPlayer player, State s, Barrage barrage, long now) {
+        long t = now - barrage.born;
+        if (!out(player) || t >= SoruRules.BARRAGE_LENGTH) {
+            barrageEnd(player, s);
+            return;
+        }
+        for (int k = 0; k < SoruRules.BOLT_TICKS.length; k++) {
+            if (t == SoruRules.BOLT_TICKS[k]) {
+                bolt(player, barrage, k);
+            }
+        }
+    }
+
+    static void barrageEnd(ServerPlayer player, State s) {
+        end(player, s);
+        fx(player, BARRAGE, 0, player.m_20182_(), Vec3.f_82478_, BARRAGE_END, 0, 0);
+        rage(player, s, false, false);
+    }
+
+    /** The foes Zeus can strike: in front within the barrage's reach and cone, seen, the nearest to the aim first. */
+    static List<LivingEntity> targets(ServerPlayer player, Vec3 from) {
+        Vec3 look = player.m_20154_();
+        double cos = Math.cos(Math.toRadians(SoruRules.BARRAGE_CONE));
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity body : PikaMoves.foes(player, player.m_146892_(), SoruRules.BARRAGE_RANGE)) {
+            Vec3 d = StyleCombat.middle(body).m_82546_(player.m_146892_());
+            double l = d.m_82553_();
+            if (l > 1.0E-3 && d.m_82526_(look) / l >= cos && player.m_142582_(body)) {
+                out.add(body);
+            }
+        }
+        out.sort((a, b) -> Double.compare(angle(player, a), angle(player, b)));
+        while (out.size() > SoruRules.BARRAGE_MOST) {
+            out.remove(out.size() - 1);
+        }
+        return out;
+    }
+
+    static double angle(ServerPlayer player, LivingEntity body) {
+        Vec3 d = StyleCombat.middle(body).m_82546_(player.m_146892_());
+        double l = d.m_82553_();
+        return l < 1.0E-3 ? 0.0 : -d.m_82526_(player.m_20154_()) / l;
+    }
+
+    /** Bolt {@code k}: each foe in turn (one foe takes them all), at the aim if there is none. */
+    static void bolt(ServerPlayer player, Barrage barrage, int k) {
+        Vec3 from = held(player);
+        List<LivingEntity> foes = targets(player, from);
+        if (foes.isEmpty()) {
+            Vec3 at = ItoMoves.looked(player, SoruRules.BARRAGE_RANGE);
+            fx(player, BARRAGE, -1, at, from, BARRAGE_BOLT, 1.0, 0);
+            ItoMoves.lightning(player, at);
+            ItoMoves.sounds(player, at, SoruSounds.BOLT, 1.0F, 1.0F, 2, 3);
+            return;
+        }
+        LivingEntity body = foes.get(k % foes.size());
+        Vec3 at = StyleCombat.middle(body);
+        fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_BOLT, 1.0, 0);
+        if (MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.BOLT_HURT * 1.25F : SoruRules.BOLT_HURT)
+            && !barrage.stunned.contains(body)) {
+            barrage.stunned.add(body);
+            PhoenixMoves.stun(body, SoruRules.BOLT_STUN);
+        }
+        ItoMoves.lightning(player, at); // POINT ONE
+        ItoMoves.sounds(player, at, SoruSounds.BOLT, 1.0F, 0.9F + 0.05F * k, 2, 3);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ Z: Soul Pocus
+
+    static void pocus(ServerPlayer player) {
+        State s = state(player);
+        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.POCUS)) {
+            return;
+        }
+        LivingEntity target = grabbed(player);
+        if (target == null) {
+            // the hand closes on nothing: a short wait, nothing spent
+            ItoMoves.animate(player, "soru_grab");
+            fx(player, POCUS, -1, player.m_20182_(), Vec3.f_82478_, POCUS_MISS, 0, SoruRules.POCUS_GRAB);
+            FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_MISSED);
+            FruitServer.sync(player);
+            ItoMoves.later(player, SoruRules.POCUS_GRAB, () -> {
+                if (s.move == null) {
+                    FruitUtil.animate(player, "__clear__", 1);
+                }
+            });
+            return;
+        }
+        Pocus pocus = new Pocus(target, now(player));
+        begin(player, s, pocus);
+        FruitEnergy.spend(player, SoruKit.POCUS, 0);
+        ItoMoves.animate(player, "soru_grab");
+        fx(player, POCUS, target.m_19879_(), StyleCombat.middle(target), Vec3.f_82478_, POCUS_SEIZE, 0, SoruRules.POCUS_GRAB);
+        ItoMoves.sound(player, target.m_146892_(), SoruSounds.SEIZE, 1.0F, 1.0F);
+        hold(target);
+    }
+
+    /** Whoever the hand closes on: the nearest foe within {@link SoruRules#POCUS_REACH} blocks, the ones in front first. */
+    static LivingEntity grabbed(ServerPlayer player) {
+        Vec3 middle = StyleCombat.middle(player);
+        Vec3 look = FruitUtil.flat(player.m_20154_());
+        LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (LivingEntity body : PikaMoves.foes(player, middle, SoruRules.POCUS_REACH + 1.0)) {
+            Vec3 d = StyleCombat.middle(body).m_82546_(middle);
+            double reach = d.m_82553_() - body.m_20205_() * 0.5;
+            if (reach > SoruRules.POCUS_REACH) {
+                continue;
+            }
+            Vec3 f = new Vec3(d.f_82479_, 0.0, d.f_82481_);
+            double ahead = f.m_82556_() < 1.0E-6 ? 1.0 : f.m_82541_().m_82526_(look);
+            double score = reach - ahead * 1.5;
+            if (score < bestScore) {
+                bestScore = score;
+                best = body;
+            }
+        }
+        return best;
+    }
+
+    static final class Pocus {
+        final LivingEntity target;
+        final long born;
+        final int pull;
+        boolean pulling;
+
+        Pocus(LivingEntity target, long born) {
+            this.target = target;
+            this.born = born;
+            this.pull = SoruRules.pull(target instanceof net.minecraft.world.entity.player.Player);
+        }
+    }
+
+    /** Slow and blind while the soul comes (the owner: "slowness 5 and blindness (only while extracting)"), refreshed. */
+    static void hold(LivingEntity target) {
+        target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 15, 4, false, false, true));
+        target.m_7292_(new MobEffectInstance(MobEffects.f_19610_, 30, 0, false, false, true));
+    }
+
+    static void unhold(LivingEntity target) {
+        target.m_21195_(MobEffects.f_19597_);
+        target.m_21195_(MobEffects.f_19610_);
+    }
+
+    static void pocusTick(ServerPlayer player, State s, Pocus pocus, long now) {
+        long t = now - pocus.born;
+        LivingEntity target = pocus.target;
+        if (!out(player)) {
+            pocusEnd(player, s, pocus, SoruRules.POCUS_COOL_SNAPPED, true);
+            return;
+        }
+        if (!target.m_6084_() || target.m_213877_() || target.m_9236_() != player.m_9236_()) {
+            // gone some other way (killed, unloaded, through a portal): nothing to take
+            pocusEnd(player, s, pocus, SoruRules.POCUS_COOL, true);
+            return;
+        }
+        if (StyleCombat.middle(target).m_82554_(StyleCombat.middle(player)) > SoruRules.POCUS_BREAK) {
+            snap(player, s, pocus);
+            return;
+        }
+        if (t % 10 == 0) {
+            hold(target);
+        }
+        if (!pocus.pulling && t >= SoruRules.POCUS_GRAB) {
+            pocus.pulling = true;
+            s.graceUntil = now + SoruRules.POCUS_GRACE; // the owner: "1 second of pure immortality for the user"
+            ItoMoves.animate(player, "soru_pull");
+            fx(player, POCUS, target.m_19879_(), StyleCombat.middle(target), Vec3.f_82478_, POCUS_PULL, 0, pocus.pull);
+            ItoMoves.sound(player, target.m_146892_(), SoruSounds.PULL, 1.2F, 1.0F);
+        }
+        if (pocus.pulling && t > SoruRules.POCUS_GRAB && (t - SoruRules.POCUS_GRAB) % 40 == 0) {
+            ItoMoves.sound(player, target.m_146892_(), SoruSounds.PULL, 0.8F, 0.8F + 0.1F * ((t - SoruRules.POCUS_GRAB) / 40)); // rising
+        }
+        if (pocus.pulling && t >= SoruRules.POCUS_GRAB + pocus.pull) {
+            reap(player, s, pocus);
+        }
+    }
+
+    /** The soul slipped back (struck, or got away): the longer cooldown. */
+    static void snap(ServerPlayer player, State s, Pocus pocus) {
+        ItoMoves.sound(player, pocus.target.m_146892_(), SoruSounds.SNAP, 1.2F, 1.0F);
+        pocusEnd(player, s, pocus, SoruRules.POCUS_COOL_SNAPPED, true);
+    }
+
+    static void pocusEnd(ServerPlayer player, State s, Pocus pocus, int cooldown, boolean snapped) {
+        end(player, s);
+        s.graceUntil = Long.MIN_VALUE / 4;
+        if (snapped) {
+            fx(player, POCUS, pocus.target.m_19879_(), StyleCombat.middle(pocus.target), Vec3.f_82478_, POCUS_SNAP, 0, 0);
+        }
+        if (pocus.target.m_6084_()) {
+            unhold(pocus.target);
+        }
+        FruitData.cooldown(player, SoruKit.POCUS.cooldown(), cooldown);
+        FruitServer.sync(player);
+    }
+
+    /**
+     * The soul out (the owner: "Whoever gets their soul stolen, it's an instantaneous death. No excuses whatsoever ... Just make sure that
+     * they die no matter what they have or whatever resistance"): a touch of the user's first (the kill is theirs: its loot and
+     * experience), then Minecraft's own /kill blow (past armour, resistance, totems and invulnerability), and if anything still held them
+     * up, the death itself. The soul flies home and fills one segment (none past a full bar).
+     */
+    static void reap(ServerPlayer player, State s, Pocus pocus) {
+        LivingEntity target = pocus.target;
+        Vec3 from = StyleCombat.middle(target);
+        pocusEnd(player, s, pocus, SoruRules.POCUS_COOL, false);
+        fx(player, POCUS, target.m_19879_(), from, Vec3.f_82478_, POCUS_TAKEN, 0, SoruRules.POCUS_FLIGHT);
+        ItoMoves.sound(player, from, SoruSounds.TAKEN, 1.4F, 1.0F);
+        MaguMoves.hurt(player, target, 1.0F);
+        kill(target);
+        ItoMoves.lightning(player, from); // POINT ONE
+        ItoMoves.later(player, SoruRules.POCUS_FLIGHT, () -> {
+            if (FruitData.owns(player, Fruit.SORU)) {
+                gain(player);
+                ItoMoves.sound(player, StyleCombat.middle(player), SoruSounds.KEPT, 1.0F, 1.0F);
+            }
+        });
+    }
+
+    /** Dead, whatever they wear or drink: Minecraft's /kill blow, then the death itself if something cancelled it. */
+    static void kill(LivingEntity target) {
+        if (!target.m_6084_()) {
+            return;
+        }
+        DamageSource soul = target.m_269291_().m_287172_();
+        target.f_19802_ = 0;
+        target.m_6469_(soul, Float.MAX_VALUE);
+        if (target.m_6084_()) {
+            target.m_21153_(0.0F);
+            target.m_6667_(soul);
+        }
+    }
+
+    /** Whether {@code player} is in Soul Pocus's first second (nothing harms them). */
+    public static boolean graced(ServerPlayer player) {
+        State s = STATES.get(player.m_20148_());
+        return s != null && now(player) < s.graceUntil;
+    }
+
+    /**
+     * Every blow at anyone: nothing reaches a Soul Pocus user in its grace; a blow from the body whose soul is coming out, at its user, lets
+     * the soul slip back (the owner: "If the entity manages to hit the player ... then the soul is removed, is cancelled").
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void attacked(LivingAttackEvent event) {
+        if (STATES.isEmpty() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        State s = STATES.get(player.m_20148_());
+        if (s == null) {
+            return;
+        }
+        if (now(player) < s.graceUntil) {
+            event.setCanceled(true);
+            return;
+        }
+        if (s.move instanceof Pocus pocus) {
+            Entity by = event.getSource().m_7639_();
+            if (by != null && by == pocus.target) {
+                snap(player, s, pocus);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the homies' own strikes
+
+    static final class Strike {
+        final LivingEntity foe;
+        final boolean prometheus;
+        final long born;
+
+        Strike(LivingEntity foe, boolean prometheus, long born) {
+            this.foe = foe;
+            this.prometheus = prometheus;
+            this.born = born;
+        }
+    }
+
+    /** Every five seconds, one chance in ten: one homie lunges at a hostile creature near (never during a move, never both at once). */
+    static void weigh(ServerPlayer player, State s, long now) {
+        if (now < s.nextWeigh) {
+            return;
+        }
+        s.nextWeigh = now + SoruRules.STRIKE_EVERY;
+        if (s.move != null || s.strike != null || !out(player) || player.m_217043_().m_188500_() >= SoruRules.STRIKE_CHANCE) {
+            return;
+        }
+        LivingEntity best = null;
+        double nearest = Double.MAX_VALUE;
+        Vec3 middle = StyleCombat.middle(player);
+        for (LivingEntity body : PikaMoves.foes(player, middle, SoruRules.STRIKE_RANGE)) {
+            double d = StyleCombat.middle(body).m_82554_(middle);
+            if (d < nearest && ItoMoves.hostile(player, body) && player.m_142582_(body)) {
+                nearest = d;
+                best = body;
+            }
+        }
+        if (best == null) {
+            return;
+        }
+        boolean prometheus = player.m_217043_().m_188500_() < 0.5;
+        s.strike = new Strike(best, prometheus, now);
+        rage(player, s, prometheus, true);
+        fx(player, STRIKE, best.m_19879_(), StyleCombat.middle(best), Vec3.f_82478_, prometheus ? STRIKE_PROMETHEUS : STRIKE_ZEUS, 0,
+            SoruRules.STRIKE_LENGTH);
+    }
+
+    static void strikeTick(ServerPlayer player, State s, Strike strike, long now) {
+        long t = now - strike.born;
+        if (t == SoruRules.STRIKE_AT && strike.foe.m_6084_() && out(player)) {
+            Vec3 at = StyleCombat.middle(strike.foe);
+            if (MaguMoves.hurt(player, strike.foe, SoruRules.STRIKE_HURT)) {
+                if (strike.prometheus) {
+                    strike.foe.m_20254_(SoruRules.STRIKE_FIRE);
+                } else {
+                    PhoenixMoves.stun(strike.foe, SoruRules.STRIKE_STUN);
+                }
+            }
+            ItoMoves.lightning(player, at); // POINT ONE
+            ItoMoves.sound(player, at, strike.prometheus ? SoruSounds.SPIT : SoruSounds.BOLT, 1.0F, 1.1F);
+        }
+        if (t >= SoruRules.STRIKE_LENGTH || !out(player)) {
+            s.strike = null;
+            rage(player, s, strike.prometheus, false); // back to his normal model the moment it is over
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the clock
+
+    static void tick(ServerPlayer player) {
+        State s = state(player);
+        long now = now(player);
+        if (s.move instanceof Beam beam) {
+            beamTick(player, s, beam, now);
+        } else if (s.move instanceof Barrage barrage) {
+            barrageTick(player, s, barrage, now);
+        } else if (s.move instanceof Pocus pocus) {
+            pocusTick(player, s, pocus, now);
+        }
+        if (s.strike != null) {
+            strikeTick(player, s, s.strike, now);
+        }
+        weigh(player, s, now);
+        settle(player, s);
+    }
+
+    /** Everything stopped at once (death, a new dimension, logging out, the powers off, the fruit lost): calm homies, no pose left. */
+    static void forget(ServerPlayer player) {
+        State s = STATES.remove(player.m_20148_());
+        if (s == null) {
+            return;
+        }
+        if (s.move instanceof Beam) {
+            fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
+            FruitData.cooldown(player, SoruKit.BEAM.cooldown(), SoruRules.BEAM_COOL);
+        } else if (s.move instanceof Barrage) {
+            fx(player, BARRAGE, 0, player.m_20182_(), Vec3.f_82478_, BARRAGE_END, 0, 0);
+        } else if (s.move instanceof Pocus pocus) {
+            fx(player, POCUS, pocus.target.m_19879_(), StyleCombat.middle(pocus.target), Vec3.f_82478_, POCUS_SNAP, 0, 0);
+            if (pocus.target.m_6084_()) {
+                unhold(pocus.target);
+            }
+            FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_SNAPPED);
+        }
+        if (s.move != null) {
+            FruitUtil.animate(player, "__clear__", 1);
+        }
+    }
+
+    static void clear() {
+        STATES.clear();
+    }
+}

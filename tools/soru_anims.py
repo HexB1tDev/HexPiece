@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""5.2.8: the Soru Soru no Mi's animations (the owner's input/soru spec: "Simple player animations except X's; they end the instant the
+ability ends").
+
+Writes src/main/resources/assets/hexhaki/player_animation/soru_<move>.json in tools/gura_anims.py's conventions (no leg, never the head;
+the body only by its turn, side tilt and waist bend):
+- soru_beam: M1 held, Prometheus's fire: a swipe of the right hand across (commanding him), then the arm held out pointing where the
+  fire goes (held as long as M1 is: server/SoruMoves clears it the tick the fire stops, the owner: "no lingering poses ... no
+  additional recovery animations");
+- soru_point: the right click, Zeus's barrage: the left hand reaches up and grabs Zeus, swings him forward and holds him out pointed
+  at the foes (the owner: "the player grabs Zeus and points him ... left arm extended"), a kick of the arm with each bolt;
+- soru_grab / soru_pull: Soul Pocus (the owner: "arm fully forward, like on their face, basically, and then just the
+  animation that is on the Guruguranomi end move that the arm bends a little ... when it bends, it's pulling the soul out"): the arm
+  thrust out at the face, then the Gura ultimate's release pose (the arm dropping to -80 and its elbow giving) tugging, held while the
+  soul comes out (ten seconds at most, a player's), cleared the tick it ends.
+
+Usage: python3 tools/soru_anims.py
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from gura_anims import ARMS, REST, write_parts  # noqa: E402
+from style_anims import WRITTEN, arm, p  # noqa: E402
+
+RIGHT = ("body", "torso", "rightArm")
+LEFT = ("body", "torso", "leftArm")
+
+
+def beam():
+    across = p(rightArm=arm(-70, -48, -18, -30), body={"yaw": -22, "bend": 4})
+    swept = p(rightArm=arm(-84, 34, 8, -6), body={"yaw": 16, "bend": 6})
+    point = p(rightArm=arm(-90, 4, 4, -4), body={"yaw": 10, "bend": 4})
+    beats = [(0, "linear", REST), (3, "outsine", across), (6, "outexpo", swept), (11, "inoutsine", point)]
+    # held out as long as the fire pours (its hand steady, a slight push with Prometheus's roar)
+    t = 11
+    sign = 1
+    while t < 120:
+        t += 8
+        beats.append((t, "inoutsine", p(point, rightArm={"pitch": -90 - 2 * sign}, body={"bend": 4 + sign})))
+        sign = -sign
+    write_parts("soru_beam", 124, beats + [(124, "inoutsine", REST)],
+                "Soru Soru: Prometheus's fire: a swipe across, then the arm held out pointing where it burns.", RIGHT)
+
+
+def point():
+    reach = p(leftArm=arm(-160, 22, -10, -20), body={"yaw": 18, "bend": 2})
+    grabbed = p(leftArm=arm(-150, 10, -8, -46), body={"yaw": 14, "bend": 4})
+    out = p(leftArm=arm(-92, -6, -4, -4), body={"yaw": -18, "bend": 6})
+    kick = p(out, leftArm={"pitch": -100, "bend": -12}, body={"yaw": -20, "bend": 8})
+    beats = [(0, "linear", REST), (4, "outsine", reach), (7, "insine", grabbed), (11, "outexpo", out)]
+    # a kick of the arm with each bolt (server/SoruMoves.Barrage: on 12, 15, 18, 21, 24)
+    for t in (12, 15, 18, 21, 24):
+        beats.append((t, "outexpo", kick))
+        beats.append((t + 2, "inoutsine", out))
+    beats.append((34, "inoutsine", REST))
+    write_parts("soru_point", 34, beats, "Soru Soru: Zeus grabbed by the left hand and pointed at the foes, a kick with each bolt.", LEFT)
+
+
+GRAB = p(rightArm=arm(-96, 6, 4, -2), body={"yaw": 24, "bend": 10})
+
+
+def pocus():
+    wind = p(rightArm=arm(-40, 10, 10, -50), body={"yaw": -10, "bend": 2})
+    write_parts("soru_grab", 8, [(0, "linear", REST), (2, "insine", wind), (5, "outexpo", GRAB), (8, "inoutsine", p(GRAB, rightArm={"pitch": -94}))],
+                "Soru Soru: Soul Pocus: the hand thrust out onto the face.", RIGHT)
+    # the Gura ultimate's end (gura_ult_release ticks 2 to 14: the arm out, dropping to -80 and -78) with the elbow giving: the pull
+    pulled = p(GRAB, rightArm={"pitch": -80, "bend": -34}, body={"yaw": 30, "bend": 18})
+    beats = [(0, "constant", p(GRAB, rightArm={"pitch": -94})), (5, "outback", pulled)]
+    t = 5
+    sign = 1
+    while t < 200:
+        t += 5
+        beats.append((t, "inoutsine", p(pulled, rightArm={"pitch": -78 - 3 * sign, "bend": -34 - 6 * sign}, body={"bend": 18 + 2 * sign})))
+        sign = -sign
+    write_parts("soru_pull", 204, beats + [(204, "inoutsine", pulled)],
+                "Soru Soru: Soul Pocus: the elbow gives and the soul is pulled out, tugging.", RIGHT)
+
+
+def main():
+    beam()
+    point()
+    pocus()
+    names = sorted(n for n in WRITTEN if n.startswith("soru_"))
+    print(f"wrote {len(names)} Soru animations: {', '.join(names)}")
+
+
+if __name__ == "__main__":
+    main()

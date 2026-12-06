@@ -1,0 +1,84 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.FruitKit;
+import com.hexhaki.fruit.FruitMove;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * 5.2.8 (the owner's input/soru spec, "Soru Soru no Mi — Soul-Soul Fruit"): Big Mom's fruit, a Legendary Paramecia. Prometheus the sun
+ * floats at the right shoulder and Zeus the thundercloud at the left (in fruit mode), each in its normal model until it attacks; the
+ * souls taken fill the soul bar (seven). This version: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
+ * own strikes; the rest of the spec (Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz, Maser Cannon,
+ * the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
+ */
+public final class SoruKit extends FruitKit {
+    public static final FruitMove BEAM = new FruitMove("Prometheus: Fire Breath", "[LMB] hold", 0, "soru_beam",
+        "Swipe your hand and Prometheus rises over your shoulder in his angry form, breathing a beam of fire 26 blocks long where you aim for"
+            + " as long as M1 is held: it burns and sets alight whatever it touches, and drains your fruit energy as it pours.");
+    public static final FruitMove BARRAGE = new FruitMove("Zeus: Thunder Barrage", "[RMB]", 0, "soru_barrage",
+        "Grab Zeus and point him: he turns into his black thundercloud and spits five deep-purple bolts at up to five foes in front of you,"
+            + " each one stunned for a moment.");
+    public static final FruitMove POCUS = new FruitMove("Soul Pocus", "[Z]", 0, "soru_pocus",
+        "Seize whoever is within two blocks by the face and pull their soul out: slow and blind while it comes, five seconds (ten from a"
+            + " player). For the first second nothing can harm you. If they strike you or get 15 blocks away the soul slips back and the"
+            + " move cools longer; if not, they die, whatever protects them, and their soul flies into your soul bar.");
+    public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
+        "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
+            + " bolt of purple lightning, and floats back to your shoulder.");
+    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, COMPANIONS);
+
+    @Override
+    public Fruit fruit() {
+        return Fruit.SORU;
+    }
+
+    @Override
+    public List<FruitMove> moves() {
+        return MOVES;
+    }
+
+    /**
+     * {@code kind}: 0 a quick key down, 1 up, 2 the attack button (M1's fire comes by network/C2SDragon instead, held and let go exactly),
+     * 3 the use button down, 4 up.
+     */
+    @Override
+    public void action(ServerPlayer player, int kind, int ability, int flags) {
+        switch (kind) {
+            case 0 -> SoruMoves.press(player, ability);
+            case 3 -> SoruMoves.barrage(player);
+            default -> {
+            }
+        }
+    }
+
+    @Override
+    public void tick(ServerPlayer player) {
+        SoruMoves.tick(player);
+    }
+
+    /** The souls on the bar and the homies' state, for the player and everyone who sees them. */
+    @Override
+    public void view(ServerPlayer player, CompoundTag tag, boolean self) {
+        SoruMoves.view(player, tag);
+    }
+
+    @Override
+    public void cancel(ServerPlayer player) {
+        SoruMoves.forget(player);
+    }
+
+    /** The fruit lost: the moves stopped and the souls gone with it. */
+    @Override
+    public void removed(ServerPlayer player) {
+        SoruMoves.forget(player);
+        SoruMoves.clearSouls(player);
+    }
+
+    @Override
+    public void reset() {
+        SoruMoves.clear();
+    }
+}

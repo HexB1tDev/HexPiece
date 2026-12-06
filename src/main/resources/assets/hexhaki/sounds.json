@@ -3156,5 +3156,125 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "piece.soru.beam_start": {
+    "subtitle": "subtitles.hexhaki.piece.soru.beam_start",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.beam_loop": {
+    "subtitle": "subtitles.hexhaki.piece.soru.beam_loop",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.grab_zeus": {
+    "subtitle": "subtitles.hexhaki.piece.soru.grab_zeus",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.bolt": {
+    "subtitle": "subtitles.hexhaki.piece.soru.bolt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.seize": {
+    "subtitle": "subtitles.hexhaki.piece.soru.seize",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.pull": {
+    "subtitle": "subtitles.hexhaki.piece.soru.pull",
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.snap": {
+    "subtitle": "subtitles.hexhaki.piece.soru.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.taken": {
+    "subtitle": "subtitles.hexhaki.piece.soru.taken",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.kept": {
+    "subtitle": "subtitles.hexhaki.piece.soru.kept",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.4,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.spit": {
+    "subtitle": "subtitles.hexhaki.piece.soru.spit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -60,6 +60,8 @@ public final class FruitEnergy {
             // 4.0.0: the Itsumade's (a Mythical: its strongest as the dragon's and the Ito fruit's Birdcage)
             {"itsu_gust", "20"}, {"itsu_bite", "25"}, {"itsu_bow", "45"}, {"itsu_beam", "45"}, {"itsu_stare", "25"}, {"itsu_presence", "45"},
             {"itsu_blast", "35"}, {"itsu_death", "60"}, {"itsu_gate", "40"},
+            // 5.2.8: the Soru fruit's (its fire pours more out as it is held: FruitEnergy.drain)
+            {"soru_beam", "10"}, {"soru_barrage", "25"}, {"soru_pocus", "40"},
         };
         for (String[] c : costs) {
             COSTS.put(c[0], Integer.parseInt(c[1]));
@@ -134,6 +136,25 @@ public final class FruitEnergy {
         pool.energy = Math.max(0.0, pool.energy - amount);
         pool.spentAt = player.m_9236_().m_46467_();
         sync(player, pool);
+    }
+
+    /**
+     * 5.2.8: a held move's energy poured out as it lasts ({@code amount} this tick; the Soru fruit's fire: "Gradually consumes Devil Fruit
+     * energy ... Immediately stops when ... energy is depleted"): false once there is none left (creative, spectators and op mode never
+     * run dry). The refill waits while it pours.
+     */
+    public static boolean drain(ServerPlayer player, double amount) {
+        if (player.m_7500_() || player.m_5833_() || OpMode.on(player)) {
+            return true;
+        }
+        Pool pool = pool(player);
+        if (pool.energy <= 1.0E-6) {
+            return false;
+        }
+        pool.energy = Math.max(0.0, pool.energy - Math.max(0.0, amount));
+        pool.spentAt = player.m_9236_().m_46467_();
+        sync(player, pool);
+        return pool.energy > 1.0E-6;
     }
 
     static void sync(ServerPlayer player, Pool pool) {

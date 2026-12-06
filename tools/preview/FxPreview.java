@@ -480,7 +480,9 @@ public final class FxPreview {
                                         if (!HoroShots.shot(sink, eye, move)) { // 3.3.6: the Horo fruit's (tools/preview/HoroShots)
                                             if (!ItoShots.shot(sink, eye, move)) { // 3.3.7: the Ito fruit's (tools/preview/ItoShots)
                                                 if (!MochiShots.shot(sink, eye, move)) { // 3.5.5: the Mochi fruit's (tools/preview/MochiShots)
-                                                    IronShots.shot(sink, eye, move); // 3.5.8: Iron Fist's (tools/preview/IronShots)
+                                                    if (!IronShots.shot(sink, eye, move)) { // 3.5.8: Iron Fist's (tools/preview/IronShots)
+                                                        SoruShots.shot(sink, eye, move); // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
+                                                    }
                                                 }
                                             }
                                         }
