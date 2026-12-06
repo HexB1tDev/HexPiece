@@ -426,6 +426,10 @@ def furniture_uv_faces(pieces):
     out = []
     with zipfile.ZipFile(fv.jar()) as z:
         tex = np.asarray(Image.open(io.BytesIO(z.read("assets/hexpiece/textures/dockyard.png"))).convert("RGBA")).astype(np.float32) / 255.0
+        if CHART[0]:
+            # 5.2.1: her journey's chart over the chart tile (client/fleet/Furnishing lays it on each chart face the way the tile lies)
+            tex = tex.copy()
+            tex[192:256, 320:416] = np.asarray(Image.open(CHART[0]).convert("RGBA").resize((96, 64))).astype(np.float32) / 255.0
         for socket, piece, geo, pos, yaw in pieces:
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
             m = fv.tr(*pos) @ fv.ry(np.radians(yaw))
@@ -436,6 +440,7 @@ def furniture_uv_faces(pieces):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    CHART[0] = opts.get("chart")
     out, ship = args[0], args[1]
     eye = [float(x) for x in opts["eye"].split(",")]
     yaw, pitch = (float(x) for x in opts.get("look", "0,0").split(","))
@@ -502,6 +507,7 @@ def main():
 
 
 LAMPS = {"oil_lantern", "storm_lamp", "reading_lamp", "three_candle_stand"}
+CHART = [None]  # 5.2.1: --chart=PNG (96 x 64): a journey's chart (fleet/Chart) on her chart tables
 
 
 def render_two(faces, tex, ffaces, ftex, cam, sea=True, night=None):

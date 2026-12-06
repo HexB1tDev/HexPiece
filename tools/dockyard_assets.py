@@ -256,6 +256,28 @@ def hung_only(rooms):
     return changed
 
 
+CHART_TILE = (416.0, 256.0, -96.0, -64.0)
+
+
+def chart_face(geo, pid):
+    """5.2.1: the chart a piece's model lays on its top (an up face showing the pack's chart tile (320,192)-(416,256) whole, as the
+    Navigation Table's and the Mapmaker's Desk's): [min x, top y, min z, max x, max z] in blocks as client/fleet/Furnishing draws the
+    piece (GeckoLib mirrors the model's x), or None. Her journey's chart (fleet/Chart) is laid over it the way the tile lies on it."""
+    found = None
+    for bone in geo["minecraft:geometry"][0].get("bones", []):
+        for cube in bone.get("cubes", []) or []:
+            uv = cube.get("uv")
+            up = uv.get("up") if isinstance(uv, dict) else None
+            if not up or tuple(float(v) for v in list(up["uv"]) + list(up.get("uv_size", [0, 0]))) != CHART_TILE:
+                continue
+            if any(cube.get("rotation") or [0, 0, 0]) or any(bone.get("rotation") or [0, 0, 0]) or cube.get("inflate"):
+                raise RuntimeError(f"Furniture {pid}: its chart face is turned or inflated (the chart would not lie on it)")
+            o, sz = cube["origin"], cube["size"]
+            found = [round(-(o[0] + sz[0]) / 16, 4), round((o[1] + sz[1]) / 16, 4), round(o[2] / 16, 4), round(-o[0] / 16, 4),
+                     round((o[2] + sz[2]) / 16, 4)]
+    return found
+
+
 def wall_backs(rooms, geo_bytes):
     """5.1.8: each wall place's "wall_back": how far behind its place her built model's wall is (blocks; the nearest of nine looks back
     across its width and height, her shown parts only), so fleet/Dockyard.hung sets each piece's back against it."""
@@ -309,6 +331,9 @@ def assets(cabin, definitions, geos=None):
             it["sleep_y"] = round(surface(geo, under=0.75), 4)
         if it["behavior"] == "seat":
             it["seat_y"] = round(surface(geo, under=min(0.7, height)), 4)
+        face = chart_face(geo, it["id"])
+        if face:
+            it["chart"] = face
         if it["id"] not in RECIPES:
             raise RuntimeError(f"Furniture {it['id']} has no recipe")
         rows, key = RECIPES[it["id"]]

@@ -96,6 +96,21 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> OUTFIT =
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
     private CompoundTag outfitShown;
+    /**
+     * 5.2.1 (the owner's list: "the chart table's self-updating journey map"): her journey (fleet/Chart: her track and the land seen
+     * from her, kept and drawn on the server) and the chart drawn of it, sent to every client (CHART: its inks, Chart.pack) and laid on
+     * her chart tables (client/fleet/Furnishing, ChartTextures).
+     */
+    public final Chart chart = new Chart();
+    static final net.minecraft.network.syncher.EntityDataAccessor<CompoundTag> CHART =
+        net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
+    private int chartAge;
+    private int chartDrawnAt = -1000;
+    private boolean chartChanged = true;
+    private double surveyedX = Double.NaN;
+    private double surveyedZ;
+    private double chartDrawnX = Double.NaN;
+    private double chartDrawnZ;
     /** Where she is now (server: after this tick's way; client: as played) and a tick ago. */
     public final Frame frame = new Frame();
     public final Frame before = new Frame();
@@ -1156,6 +1171,73 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
         }
         this.guns(level);
+        this.chartTick(level);
+    }
+
+    /**
+     * 5.2.1: her journey charted (the server, once a second): a point of her track every Chart.STEP blocks; the land within Chart.SEE
+     * of her looked at again whenever she has come 4 blocks (or every 20 seconds), only where the world is loaded (one look a cell: the
+     * top block's map colour, Chart.kind); her chart drawn again and sent when it changed (at most every 3 seconds) or she has come a
+     * pixel of it (at most every 2 seconds).
+     */
+    void chartTick(ServerLevel level) {
+        if (++this.chartAge % 20 != 0) {
+            return;
+        }
+        double x = this.frame.x;
+        double z = this.frame.z;
+        this.chartChanged |= this.chart.log(x, z);
+        if (Double.isNaN(this.surveyedX) || Math.hypot(x - this.surveyedX, z - this.surveyedZ) >= 4.0 || this.chartAge % 400 == 0) {
+            this.chartChanged |= this.survey(level, x, z);
+            this.surveyedX = x;
+            this.surveyedZ = z;
+        }
+        double pixel = this.chart.frame(x, z)[2];
+        boolean drift = Double.isNaN(this.chartDrawnX) || Math.hypot(x - this.chartDrawnX, z - this.chartDrawnZ) >= pixel;
+        int since = this.chartAge - this.chartDrawnAt;
+        if (this.chartChanged && since >= 60 || drift && since >= 40) {
+            CompoundTag drawn = new CompoundTag();
+            drawn.m_128385_("inks", Chart.pack(this.chart.draw(x, z)));
+            this.f_19804_.m_135381_(CHART, drawn);
+            this.chartChanged = false;
+            this.chartDrawnAt = this.chartAge;
+            this.chartDrawnX = x;
+            this.chartDrawnZ = z;
+        }
+    }
+
+    /** The land within Chart.SEE of (x, z) looked at, where the world is loaded: true when her chart changed. */
+    boolean survey(ServerLevel level, double x, double z) {
+        boolean changed = false;
+        int r = Chart.SEE / Chart.CELL;
+        int cx0 = Math.floorDiv((int) Math.floor(x), Chart.CELL);
+        int cz0 = Math.floorDiv((int) Math.floor(z), Chart.CELL);
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                if (dx * dx + dz * dz > r * r) {
+                    continue;
+                }
+                int bx = (cx0 + dx) * Chart.CELL + Chart.CELL / 2;
+                int bz = (cz0 + dz) * Chart.CELL + Chart.CELL / 2;
+                BlockPos column = new BlockPos(bx, 64, bz); // (Level.isLoaded asks for the chunk: any height within the world)
+                if (!level.m_46749_(column)) {
+                    continue; // never loads the world to chart it
+                }
+                int top = level.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz) - 1;
+                BlockPos at = new BlockPos(bx, top, bz);
+                byte kind = Chart.kind(level.m_8055_(at).m_284242_(level, at).f_283805_);
+                if (kind >= 0) {
+                    changed |= this.chart.see(cx0 + dx, cz0 + dz, kind);
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** On the client: her chart as the server last sent it (its inks under "inks"), or null. */
+    public CompoundTag chartShown() {
+        CompoundTag tag = this.f_19804_.m_135370_(CHART);
+        return tag == null || !tag.m_128441_("inks") ? null : tag;
     }
 
     /** Sinking (the server): her way lost, her frame where she went down (the clip sinks her drawing), gone after it. */
@@ -1788,6 +1870,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     @Override
     protected void m_8097_() {
         this.f_19804_.m_135372_(OUTFIT, new CompoundTag()); // 5.0.4: her outfit (outfitTag), set on the server
+        this.f_19804_.m_135372_(CHART, new CompoundTag()); // 5.2.1: her chart's inks (chartTick), set on the server
     }
 
     @Override
@@ -1873,6 +1956,25 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             tag.m_128365_("fleet_recovered", saveBox(kept));
             tag.m_128405_("fleet_recovered_n", this.recovered.size());
         }
+        tag.m_128365_("fleet_chart", chartTag(this.chart)); // 5.2.1
+    }
+
+    /** 5.2.1: her journey as saved (and carried across a trade-up): her track, its lines' starts, her land and its kinds. */
+    public static CompoundTag chartTag(Chart chart) {
+        CompoundTag t = new CompoundTag();
+        t.m_128385_("track", chart.track());
+        t.m_128385_("starts", chart.lineStarts());
+        t.m_128385_("land", chart.landCells());
+        byte[] kinds = chart.landKinds();
+        t.m_128385_("kinds", Chart.pack(kinds));
+        t.m_128405_("kinds_n", kinds.length);
+        return t;
+    }
+
+    /** 5.2.1: her journey read back from {@link #chartTag}. */
+    public static void loadChart(Chart chart, CompoundTag t) {
+        int n = Math.max(0, Math.min(Chart.MOST_CELLS, t.m_128451_("kinds_n")));
+        chart.load(t.m_128465_("track"), t.m_128465_("starts"), t.m_128465_("land"), Chart.unpack(t.m_128465_("kinds"), n));
     }
 
     /** 5.1.5: a container's things as a tag (Minecraft's own form: ContainerHelper), and back. */
@@ -1959,6 +2061,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         for (int g = 0; g < this.type.guns.size(); g++) {
             ShipType.Gun gun = this.type.guns.get(g);
             this.gunLoad[g] = Math.max(0, Math.min(Gunnery.capacity(gun), loads.m_128451_(Gunnery.key(gun))));
+        }
+        if (tag.m_128441_("fleet_chart")) {
+            loadChart(this.chart, tag.m_128469_("fleet_chart")); // 5.2.1
+            this.chartChanged = true;
         }
         double yaw = tag.m_128441_("fleet_yaw") ? tag.m_128459_("fleet_yaw") : Math.toRadians(this.m_146908_());
         place(this.m_20185_(), this.m_20186_(), this.m_20189_(), yaw);

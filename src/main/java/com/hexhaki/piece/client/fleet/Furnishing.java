@@ -64,6 +64,7 @@ final class Furnishing implements GeoAnimatable {
             renderer = new LitGeo<>(new Model());
         }
         renderer.light(lights, frame); // 5.2.0: her lights on her furniture (a lamp alight is its own light, full)
+        ResourceLocation chart = ChartTextures.of(ship); // 5.2.1: her journey, laid on each chart table's chart
         for (Map.Entry<String, String> e : ship.furniture.entrySet()) {
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
             Dockyard.Socket at = Dockyard.hung(rooms.socket(e.getKey()), piece); // 5.1.8: a wall's piece against its wall
@@ -76,6 +77,9 @@ final class Furnishing implements GeoAnimatable {
             pose.m_85836_();
             pose.m_85837_(at.x(), at.y(), at.z());
             pose.m_252781_(Axis.f_252436_.m_252977_((float) at.yaw()));
+            if (chart != null && piece.chart() != null) {
+                chart(pose, buffers, piece.chart(), chart, chartLight(piece.chart(), at, light, lights));
+            }
             pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone
             try {
                 renderer.render(pose, of(lit ? piece.litGeo() : piece.geo()), buffers, null, null, glows ? light | LIT : light);
@@ -85,6 +89,44 @@ final class Furnishing implements GeoAnimatable {
             pose.m_85849_();
         }
         renderer.light(null, null);
+    }
+
+    /**
+     * 5.2.1: her chart over a piece's chart face ({@code r}: min x, top y, min z, max x, max z, in the piece's frame as drawn), a hair
+     * above it, laid as the face lays the pack's chart tile (tools/dockyard_assets.chart_face: the tile's left at max x, its top at max
+     * z), so her journey reads the way the chart drawn there did.
+     */
+    static void chart(PoseStack pose, MultiBufferSource buffers, double[] r, ResourceLocation texture, int light) {
+        com.mojang.blaze3d.vertex.VertexConsumer out = buffers.m_6299_(net.minecraft.client.renderer.RenderType.m_110458_(texture));
+        PoseStack.Pose last = pose.m_85850_();
+        Matrix4f m = last.m_252922_();
+        org.joml.Vector3f n = last.m_252943_().transform(new org.joml.Vector3f(0.0F, 1.0F, 0.0F));
+        float y = (float) (r[1] + 0.008);
+        corner(out, m, r[3], y, r[4], 0.0F, 0.0F, light, n);
+        corner(out, m, r[0], y, r[4], 1.0F, 0.0F, light, n);
+        corner(out, m, r[0], y, r[2], 1.0F, 1.0F, light, n);
+        corner(out, m, r[3], y, r[2], 0.0F, 1.0F, light, n);
+    }
+
+    private static void corner(com.mojang.blaze3d.vertex.VertexConsumer out, Matrix4f m, double x, float y, double z, float u, float v, int light,
+                               org.joml.Vector3f n) {
+        org.joml.Vector3f p = m.transformPosition(new org.joml.Vector3f((float) x, y, (float) z));
+        out.m_5954_(p.x, p.y, p.z, 1.0F, 1.0F, 1.0F, 1.0F, u, v, net.minecraft.client.renderer.texture.OverlayTexture.f_118083_, light, n.x, n.y, n.z);
+    }
+
+    /** The light on a chart: her lights' at its middle (5.2.0) where brighter than the world's. */
+    static int chartLight(double[] r, Dockyard.Socket at, int light, ShipLight lights) {
+        if (lights == null) {
+            return light;
+        }
+        double cx = (r[0] + r[3]) * 0.5;
+        double cz = (r[2] + r[4]) * 0.5;
+        double yaw = Math.toRadians(at.yaw());
+        // the piece turned as Axis.YP.rotationDegrees turns it
+        double x = at.x() + cx * Math.cos(yaw) + cz * Math.sin(yaw);
+        double z = at.z() - cx * Math.sin(yaw) + cz * Math.cos(yaw);
+        int lit = (int) Math.round(lights.at(x, at.y() + r[1], z, 0.0, 1.0, 0.0));
+        return light & 0xFFFF0000 | Math.max(light & 0xFFFF, Math.min(ShipLight.FULL, lit));
     }
 
     @Override

@@ -48,7 +48,7 @@ public final class Dockyard {
      * top of a stores crate takes any crate of its line) and the next one up it climbs to in place ({@code upgradeTo}, or null).
      */
     public record Piece(String id, String category, String behavior, double[] bounds, String geo, String litGeo, double sleepY, double seatY,
-                        int slots, String family, String upgradeTo) {
+                        int slots, String family, String upgradeTo, double[] chart) {
         public double width() {
             return this.bounds[3] - this.bounds[0];
         }
@@ -151,6 +151,24 @@ public final class Dockyard {
         return pieces;
     }
 
+    /**
+     * 5.2.1: the chart a piece lays on its top (the catalogue's "chart", tools/dockyard_assets.chart_face: min x, top y, min z, max x,
+     * max z, blocks, as client/fleet/Furnishing draws it), or null: her journey is drawn there (fleet/Chart).
+     */
+    static double[] chart(Object value, String id) {
+        if (!(value instanceof List<?> list) || list.size() != 5) {
+            return null;
+        }
+        double[] out = new double[5];
+        for (int i = 0; i < 5; i++) {
+            if (!(list.get(i) instanceof Double d)) {
+                throw new IllegalArgumentException(id + ".chart: five numbers");
+            }
+            out[i] = d;
+        }
+        return out;
+    }
+
     /** A piece by id, or null. */
     public static Piece piece(String id) {
         pieces();
@@ -199,7 +217,7 @@ public final class Dockyard {
                 m.get("sleep_y") instanceof Double s ? s : hi[1] * 0.5, m.get("seat_y") instanceof Double s ? s : hi[1] * 0.5,
                 m.get("rows") instanceof Double r ? Math.max(0, Math.min(6, (int) Math.round(r))) : 0,
                 m.get("family") instanceof String f && !f.isEmpty() ? f : id,
-                m.get("upgrade_to") instanceof String u && !u.isEmpty() ? u : null));
+                m.get("upgrade_to") instanceof String u && !u.isEmpty() ? u : null, chart(m.get("chart"), id)));
         }
         return Collections.unmodifiableList(out);
     }

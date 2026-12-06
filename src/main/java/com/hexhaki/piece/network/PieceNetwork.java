@@ -39,8 +39,9 @@ public final class PieceNetwork {
      * in her beds (C2SFleet SLEEP, S2CFleetPlace's bed). 42 (5.0.4): the shipwright's hammer (C2SShipyard, 53), her cargo chests
      * (C2SFleet CHEST) and her outfit (synced entity data). 43 (5.0.5): her look (C2SShipLook, 54; her paint, flag and name in her
      * outfit). 44 (5.0.9): the Fuku Fuku no Mi's Quick Change (S2CFukuForm, 55). 45 (5.1.2): the shipwright's counter (S2CShipwright,
-     * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). */
-    private static final String PROTOCOL = "46";
+     * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). 47 (5.2.1): her chart (synced entity data
+     * CHART after OUTFIT: a 5.2.0 client would read her data wrong). */
+    private static final String PROTOCOL = "47";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

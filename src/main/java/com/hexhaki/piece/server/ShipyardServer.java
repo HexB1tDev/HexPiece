@@ -346,6 +346,8 @@ public final class ShipyardServer {
         // 5.0.5: her look goes with her: her name and flag, her paint where the new hull has the same part to paint
         grown.name = ship.name;
         grown.flag = ship.flag.clone();
+        // 5.2.1: her journey goes on in the new hull (her chart: her track and the land seen)
+        FleetShip.loadChart(grown.chart, FleetShip.chartTag(ship.chart));
         // 5.1.3: her livery and sail cloth too, where the new hull has them
         grown.livery = ShipLook.validCloth(next, ship.livery, ShipLook.HERALDIC) ? ship.livery : ShipLook.STANDARD;
         grown.sails = ShipLook.validCloth(next, ShipLook.STANDARD, ship.sails) ? ship.sails : ShipLook.HERALDIC;

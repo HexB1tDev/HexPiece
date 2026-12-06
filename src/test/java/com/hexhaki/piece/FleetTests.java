@@ -61,6 +61,7 @@ public final class FleetTests {
         seats();
         furnitureMenu();
         lights();
+        chartTables();
         Check.done("FleetTests");
     }
 
@@ -1929,4 +1930,43 @@ public final class FleetTests {
         }
         Check.that(walks == pairs.length, t.id + ": every walk made");
     }
+    /**
+     * 5.2.1 (the owner's list: "the chart table's self-updating journey map"): her chart lies on the two chart tables' own chart tiles and
+     * nowhere else; each face within its table, on its top, the chart's own 3:2; the flagships come with both in the fore cabin, every
+     * other hull has table places that take one.
+     */
+    static void chartTables() {
+        int charted = 0;
+        for (com.hexhaki.piece.fleet.Dockyard.Piece p : com.hexhaki.piece.fleet.Dockyard.pieces()) {
+            boolean table = p.id().equals("navigation_table") || p.id().equals("mapmakers_desk");
+            Check.that(table == (p.chart() != null), p.id() + (table ? " carries her chart" : " carries no chart"));
+            if (p.chart() == null) {
+                continue;
+            }
+            charted++;
+            double[] r = p.chart();
+            double[] b = p.bounds();
+            double across = r[3] - r[0];
+            double deep = r[4] - r[2];
+            Check.that(r.length == 5 && r[0] >= b[0] && r[3] <= b[3] && r[2] >= b[2] && r[4] <= b[5] && across > 0.6 && deep > 0.4,
+                p.id() + "'s chart within its table (" + java.util.Arrays.toString(r) + ")");
+            Check.that(r[1] > b[4] - 0.12 && r[1] <= b[4] + 1e-6, p.id() + "'s chart on its top (" + r[1] + " of " + b[4] + ")");
+            Check.that(Math.abs(across / deep - (double) com.hexhaki.piece.fleet.Chart.W / com.hexhaki.piece.fleet.Chart.H) < 0.12,
+                p.id() + "'s chart the chart's own 3:2 (" + across / deep + ")");
+        }
+        Check.that(charted == 2, "two chart tables (" + charted + ")");
+        for (String ship : new String[] {"vermilion_wyrm", "g8_breakwater"}) {
+            com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(ship);
+            Check.that("navigation_table".equals(rooms.comesWith().get("fore_cabin_table_1"))
+                && "mapmakers_desk".equals(rooms.comesWith().get("fore_cabin_table_2")), ship + " comes with both chart tables");
+        }
+        for (String ship : new String[] {"cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig"}) {
+            int places = 0;
+            for (com.hexhaki.piece.fleet.Dockyard.Socket s : com.hexhaki.piece.fleet.Dockyard.rooms(ship).sockets()) {
+                places += s.compatible().contains("navigation_table") && s.compatible().contains("mapmakers_desk") ? 1 : 0;
+            }
+            Check.that(places >= 3, ship + " has places for a chart table (" + places + ")");
+        }
+    }
+
 }

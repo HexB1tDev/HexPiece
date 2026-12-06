@@ -708,3 +708,7 @@ M software/bernie/geckolib/cache/object/GeoVertex texV ()F   # [geckolib] GeoVer
 # buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha)" (an override, not a reference: same shape)
 # mixin/client/ShipLightMixin injects at the return of EntityRenderer.getBlockLightLevel m_6086_ (Lnet/minecraft/world/entity/Entity;
 # Lnet/minecraft/core/BlockPos;)I: joined.tsrg fox "a (Lbfj;Lgu;)I m_6086_"; intermediary method_24087 (yarn getBlockLight): people aboard lit
+# --- 5.2.1: the chart table's self-updating journey map (fleet/FleetShip.survey charts the land she passes by its map colour) ---------
+C net/minecraft/world/level/material/MapColor   # [srg] joined.tsrg "dxi net/minecraft/src/C_283734_ 283734" (1.20's MapColor, ex MaterialColor); intermediary CLASS dxi net/minecraft/class_3620 (yarn MapColor)
+F net/minecraft/world/level/material/MapColor f_283805_ I   # [srg] joined.tsrg dxi "al f_283805_ 283805"; intermediary FIELD dxi I al field_16021 (yarn MapColor.id: the colour's number, 0 none, 12 water, 7 plant, as maps store it)
+M net/minecraft/world/level/block/state/BlockState m_284242_ (Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/MapColor;   # [srg] joined.tsrg dca$a (BlockStateBase, BlockState's parent) "d (Lcls;Lgu;)Ldxi; m_284242_ 284242"; intermediary METHOD dca$a (Lcls;Lgu;)Ldxi; d method_26205 (yarn AbstractBlockState.getMapColor), called on BlockState as the level gives it
