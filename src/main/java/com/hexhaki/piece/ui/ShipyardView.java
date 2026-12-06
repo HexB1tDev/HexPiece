@@ -30,10 +30,10 @@ public final class ShipyardView {
 
     /** One rig: its name, whether she carries it, its cost. */
     /**
-     * 5.1.8: a piece in the Furniture tab: its id and name, its kind, what it is made of (each part with whether one has enough), how
-     * many free places of hers take it, how many one carries, and the room the first of those places is in ("" for none).
+     * 5.1.8, 5.2.4: a piece in the Furniture tab: its id and name, its kind, what it is made of (each part with whether one has enough),
+     * how many one carries, and where it goes ("2 × 3 squares of her floor", "a wall of hers", fleet/Dockyard.where).
      */
-    public record Furnish(String id, String name, String category, List<Cost> cost, int free, int held, String where) {
+    public record Furnish(String id, String name, String category, List<Cost> cost, int held, String where) {
     }
 
     public record Rig(String name, boolean current, List<Cost> cost) {
@@ -48,9 +48,9 @@ public final class ShipyardView {
     public static final int PAINT = 3;
     public static final int FLAG = 4;
     /**
-     * 5.1.8 (the owner: "there should be like a part of the menu ... a button like craft and auto attach. It's instantly put where it
-     * should go"; "I want the menu more interactive"): her furniture, each piece of the cabin collection made and set in her first free
-     * place that takes it with one press (fleet/Shipwright.FURNISH), or one carried set there; sorted by kind.
+     * 5.1.8 (the owner: "I want the menu more interactive"), 5.2.4 (the owner: "No fixed places, no auto placing. The user crafts it on
+     * the menu and places it wherever they please"): her furniture, each piece of the cabin collection crafted into one's pack with one
+     * press (fleet/Shipwright.FURNISH), then set by hand on her squares (client/fleet/FurnitureAim); sorted by kind.
      */
     public static final int FURNITURE = 5;
     /** The flag's tools. */
@@ -1255,16 +1255,15 @@ public final class ShipyardView {
     static final int CHIP_H = 13;
 
     /**
-     * The Furniture tab filled: every piece of the catalogue ({@code pieces}: id, name, kind), what it is made of ({@code cost}), how many
-     * free places of hers take it and the room of the first ({@code free}, {@code where}) and how many one carries ({@code carried}).
+     * The Furniture tab filled: every piece of the catalogue ({@code pieces}: id, name, kind), what it is made of ({@code cost}), where
+     * it goes ({@code where}) and how many one carries ({@code carried}).
      */
     public static void fillFurniture(State s, List<String[]> pieces, java.util.function.Function<String, List<Cost>> cost,
-        java.util.function.ToIntFunction<String> free, java.util.function.Function<String, String> where,
-        java.util.function.ToIntFunction<String> carried) {
+        java.util.function.Function<String, String> where, java.util.function.ToIntFunction<String> carried) {
         s.furniture.clear();
         java.util.Set<String> kinds = new java.util.TreeSet<>();
         for (String[] p : pieces) {
-            s.furniture.add(new Furnish(p[0], p[1], p[2], cost.apply(p[0]), free.applyAsInt(p[0]), carried.applyAsInt(p[0]), where.apply(p[0])));
+            s.furniture.add(new Furnish(p[0], p[1], p[2], cost.apply(p[0]), carried.applyAsInt(p[0]), where.apply(p[0])));
             kinds.add(p[2]);
         }
         s.furniture.sort(java.util.Comparator.comparing(Furnish::category).thenComparing(Furnish::name));
@@ -1385,13 +1384,9 @@ public final class ShipyardView {
         return new int[] {box[0], top + r * FURNITURE_ROW, box[2] - (scrolls ? 12 : 0), top + (r + 1) * FURNITURE_ROW - 3};
     }
 
-    /** A row's buttons: "Craft & place" at its right, "Place" (one carried) before it. */
+    /** A row's button: "Craft" at its right. */
     static int[] craftButton(int[] row) {
-        return new int[] {row[2] - 88, row[1] + 6, row[2] - 4, row[3] - 6};
-    }
-
-    static int[] carriedButton(int[] row) {
-        return new int[] {row[2] - 142, row[1] + 6, row[2] - 92, row[3] - 6};
+        return new int[] {row[2] - 60, row[1] + 6, row[2] - 4, row[3] - 6};
     }
 
     static String atFurniture(CreationView.Layout l, State s, double x, double y) {
@@ -1419,9 +1414,6 @@ public final class ShipyardView {
             if (CreationView.inside(craftButton(row), x, y)) {
                 return "craft:" + i;
             }
-            if (s.furniture.get(i).held() > 0 && CreationView.inside(carriedButton(row), x, y)) {
-                return "carried:" + i;
-            }
             if (CreationView.inside(row, x, y)) {
                 return "piece:" + i;
             }
@@ -1433,9 +1425,9 @@ public final class ShipyardView {
         return null;
     }
 
-    /** Whether the piece's "Craft & place" can be pressed: a free place takes it and one has its materials (creative: always). */
+    /** Whether the piece's "Craft" can be pressed: one has its materials (creative: always). */
     static boolean craftable(State s, Furnish f) {
-        return f.free() > 0 && affordable(s, f.cost());
+        return affordable(s, f.cost());
     }
 
     /** The row pressed shines a moment (the press answered at once; the server's word follows in the action bar). */
@@ -1479,24 +1471,15 @@ public final class ShipyardView {
             int i = shown.get(s.furnitureScroll + r);
             Furnish f = s.furniture.get(i);
             int[] row = furnitureRow(l, s, r, scrolls);
-            boolean shine = s.pressed != null && s.time <= s.pressedUntil && (s.pressed.equals("craft:" + i) || s.pressed.equals("carried:" + i));
-            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("craft:") || hover.startsWith("carried:")
-                || hover.startsWith("piece:"));
-            rowCard(c, row, shine, over, f.free() > 0 ? PirateUi.GOLD : PirateUi.PARCHMENT_DARK);
+            boolean shine = s.pressed != null && s.time <= s.pressedUntil && s.pressed.equals("craft:" + i);
+            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("craft:") || hover.startsWith("piece:"));
+            rowCard(c, row, shine, over, f.held() > 0 ? PirateUi.GOLD : PirateUi.PARCHMENT_DARK);
             int[] cb = craftButton(row);
-            int[] pb = carriedButton(row);
-            int textEnd = (f.held() > 0 ? pb[0] : cb[0]) - 6;
+            int textEnd = cb[0] - 6;
             String title = f.name() + (f.held() > 0 ? "  (you carry " + f.held() + ")" : "");
             c.text(c.fit(title, textEnd - row[0] - 8), row[0] + 7, row[1] + 4, PirateUi.INK, false);
-            if (f.free() <= 0) {
-                c.text(c.fit("No free place on her takes it", textEnd - row[0] - 8), row[0] + 7, row[1] + 15, PirateUi.RED, false);
-            } else {
-                costs(c, f.cost(), row[0] + 7, row[1] + 15, textEnd);
-            }
-            PirateUi.ropeButton(c, cb[0], cb[1], cb[2], cb[3], "Craft & place", ("craft:" + i).equals(hover), craftable(s, f));
-            if (f.held() > 0) {
-                PirateUi.ropeButton(c, pb[0], pb[1], pb[2], pb[3], "Place", ("carried:" + i).equals(hover), f.free() > 0);
-            }
+            costs(c, f.cost(), row[0] + 7, row[1] + 15, textEnd);
+            PirateUi.ropeButton(c, cb[0], cb[1], cb[2], cb[3], "Craft", ("craft:" + i).equals(hover), craftable(s, f));
         }
         if (scrolls) {
             int top = listTop(l, s);
@@ -1509,18 +1492,16 @@ public final class ShipyardView {
         }
     }
 
-    /** The Furniture tab's foot: where the piece under the mouse would go, else what the tab does. */
+    /** The Furniture tab's foot: where the piece under the mouse goes, else what the tab does. */
     static String furnitureFoot(State s, String hover) {
-        if (hover != null && (hover.startsWith("craft:") || hover.startsWith("carried:") || hover.startsWith("piece:"))) {
+        if (hover != null && (hover.startsWith("craft:") || hover.startsWith("piece:"))) {
             int i = Integer.parseInt(hover.substring(hover.indexOf(':') + 1));
             if (i >= 0 && i < s.furniture.size()) {
                 Furnish f = s.furniture.get(i);
-                if (f.free() <= 0) {
-                    return "Every place for a " + f.name() + " is taken: take one up first";
-                }
-                return "Goes to her " + f.where() + " (" + f.free() + " free place" + (f.free() == 1 ? "" : "s") + " take it)";
+                return f.name() + ": " + f.where() + ". Hold it aboard her and right-click where it goes";
             }
         }
-        return s.creative ? "Creative: made and set for free" : "Made from your inventory and set at once in her first free place";
+        return (s.creative ? "Creative: crafted for free" : "Crafted from your inventory into your pack")
+            + "; set it by hand on her squares (Shift + left-click turns it)";
     }
 }

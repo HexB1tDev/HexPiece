@@ -58,7 +58,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         // 5.2.0: her lanterns, lamps and stoves alight light her model and her furniture, vertex by vertex (client/fleet/ShipLights)
         ShipLight lights = ShipLights.field(ship);
         Matrix4f frame = new Matrix4f(pose.m_85850_().m_252922_()); // (copied: the pose is moved on below)
-        Furnishing.draw(ship, pose, buffers, light, lights, frame); // 5.1.6: her furniture, in her frame
+        pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.light(lights, frame);
         try {
@@ -67,6 +67,31 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
             this.geo.light(null, null);
         }
         pose.m_85849_();
+        // 5.1.6: her furniture, in her frame; 5.2.4: after her model, rocking with her hull as her model does (its bone as just drawn)
+        pose.m_85836_();
+        hull(pose, ship.hullShown);
+        Furnishing.draw(ship, pose, buffers, light, lights, frame);
+        pose.m_85849_();
+        pose.m_85849_();
+    }
+
+    /**
+     * 5.2.4 (the owner: "the entire boat like wobbles ... The issue is the furniture isn't wobbling with it"): {@code pose} moved as her
+     * hull's bone ({@code bone}: fleet/ShipPose.HULL's pose) moves her model, as GeckoLib does it (RenderUtils.prepMatrixForBone about her
+     * origin: moved, turned about z, y, x, scaled): fleet/ShipPose.swayed's.
+     */
+    static void hull(PoseStack pose, double[] bone) {
+        pose.m_85837_(-bone[3] / 16.0, bone[4] / 16.0, bone[5] / 16.0);
+        if (bone[2] != 0.0) {
+            pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.toDegrees(bone[2])));
+        }
+        if (bone[1] != 0.0) {
+            pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(bone[1])));
+        }
+        if (bone[0] != 0.0) {
+            pose.m_252781_(Axis.f_252529_.m_252977_((float) Math.toDegrees(bone[0])));
+        }
+        pose.m_85841_((float) bone[6], (float) bone[7], (float) bone[8]);
     }
 
     /**
@@ -76,9 +101,12 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     public void menu(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
         ship.renderPartial = 1.0F;
         pose.m_85836_();
-        Furnishing.draw(ship, pose, buffers, light, null, null);
+        pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, ship, buffers, null, null, light);
+        pose.m_85849_();
+        hull(pose, ship.hullShown); // 5.2.4: her furniture rocks with her hull
+        Furnishing.draw(ship, pose, buffers, light, null, null);
         pose.m_85849_();
     }
 

@@ -10,7 +10,8 @@ Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder 
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
-       [--furniture=defaults|furnished_residence|all] (5.1.6: her furniture at its places) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
+       [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
+       her hull's sway, as before 5.2.4) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -97,8 +98,8 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
             lights.append((p[1], np.array([float(x) for x in p[2:5]]), int(p[5])))
         elif p[0] == "S":  # 5.1.9: a seat: name x y z facing, where one stands up from it x y z
             seats.append((p[1], np.array([float(x) for x in p[2:5]]), float(p[5]), np.array([float(x) for x in p[6:9]])))
-        elif p[0] == "F":  # 5.1.6: socket piece geo x y z yaw
-            pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7])))
+        elif p[0] == "F":  # 5.1.6: socket piece geo x y z yaw (5.2.4: pitch)
+            pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7]), float(p[8]) if len(p) > 8 else 0.0))
         elif p[0] == "H":
             hidden.add(p[1])
         elif p[0] == "B":
@@ -113,15 +114,23 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
     return bones, muzzles, points, hidden
 
 
-def furniture_faces(pieces):
+def hull_matrix(bones):
+    """5.2.4: her hull bone's move (fleet/ShipPose.HULL, pivoted at her origin), as client/fleet/FleetRenderer.hull moves her furniture
+    with it (GeckoLib's prepMatrixForBone): her sway, her damage pulse, her sinking."""
+    p = bones.get("visual", [0, 0, 0, 0, 0, 0, 1, 1, 1])
+    return tr(-p[3] / 16.0, p[4] / 16.0, p[5] / 16.0) @ rz(p[2]) @ ry(p[1]) @ rx(p[0]) @ sc(p[6], p[7], p[8])
+
+
+def furniture_faces(pieces, hull=None):
     """5.1.6: her furniture's faces in her frame: each piece's own geo and the collection's texture, at its place turned by its yaw
-    (client/fleet/Furnishing: translate(place) * rotateY(yaw) * the model)."""
+    (client/fleet/Furnishing: translate(place) * rotateY(yaw) * rotateX(pitch) * the model); 5.2.4: all of it moved by her hull bone
+    ({@code hull}, hull_matrix: as the game draws it; None: her still frame, as before 5.2.4)."""
     out = []
     with zipfile.ZipFile(jar()) as z:
         tex = np.asarray(Image.open(io.BytesIO(z.read("assets/hexpiece/textures/dockyard.png"))).convert("RGB")).astype(np.float32) / 255.0
-        for socket, piece, geo, pos, yaw in pieces:
+        for socket, piece, geo, pos, yaw, pitch in pieces:
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
-            m = tr(*pos) @ ry(np.radians(yaw))
+            m = (np.eye(4) if hull is None else hull) @ tr(*pos) @ ry(np.radians(yaw)) @ rx(np.radians(pitch))
             for quad, colour, normal in triangles(g, tex, {}):
                 q = (m @ np.c_[quad, np.ones(len(quad))].T).T[:, :3]
                 out.append((q, colour, m[:3, :3] @ normal))
@@ -360,7 +369,7 @@ def main():
         faces = [f for f in faces if f[0][:, 0].min() < float(opts["cutsx"])]
     if "cutz" in opts:  # her faces wholly astern of it (her stern cut away, seen from astern)
         faces = [f for f in faces if f[0][:, 2].min() < float(opts["cutz"])]
-    faces += furniture_faces(dump.pieces)
+    faces += furniture_faces(dump.pieces, None if opts.get("still") == "1" else hull_matrix(bones))
     marks = []
     for gun, name, pos, d in muzzles:
         marks.append(("muzzle", pos, pos + d * 1.5))

@@ -185,10 +185,10 @@ public final class KitAim {
             ShipType.Slot sl = s.type.bare.slots.get(slot);
             if (sl.solids().isEmpty()) {
                 double[] m = sl.anchor();
-                box(f, cam, m[0], m[2], 1.0, 0.0, 0.3, 0.3, m[1], m[1] + 0.6, rgb, pulse);
+                box(f, s.hullShown, cam, m[0], m[2], 1.0, 0.0, 0.3, 0.3, m[1], m[1] + 0.6, rgb, pulse);
             }
             for (Prism p : sl.solids()) {
-                box(f, cam, p.cx, p.cz, p.ux, p.uz, p.a, p.b, p.minY, p.maxY, rgb, pulse);
+                box(f, s.hullShown, cam, p.cx, p.cz, p.ux, p.uz, p.a, p.b, p.minY, p.maxY, rgb, pulse);
             }
         } catch (RuntimeException failure) {
             ship = -1;
@@ -202,6 +202,12 @@ public final class KitAim {
     /** One of the slot's shapes: translucent faces and a thin bright outline, in her frame {@code f}, less the camera. */
     static void box(Frame f, Vec3 cam, double cx, double cz, double ux, double uz, double a, double b, double y0, double y1, int rgb,
         double pulse) {
+        box(f, null, cam, cx, cz, ux, uz, a, b, y0, y1, rgb, pulse);
+    }
+
+    /** As above, rocking with her hull ({@code hull}: her hull bone's pose, fleet/ShipPose.swayed; null: her frame as it is). */
+    static void box(Frame f, double[] hull, Vec3 cam, double cx, double cz, double ux, double uz, double a, double b, double y0, double y1,
+        int rgb, double pulse) {
         double grow = 0.03;
         a += grow;
         b += grow;
@@ -215,7 +221,12 @@ public final class KitAim {
             double su = (i & 1) == 0 ? -a : a;
             double sv = (i & 2) == 0 ? -b : b;
             double y = (i & 4) == 0 ? y0 : y1;
-            f.toWorld(cx + ux * su + vx * sv, y, cz + uz * su + vz * sv, w);
+            if (hull != null) {
+                com.hexhaki.piece.fleet.ShipPose.swayed(hull, cx + ux * su + vx * sv, y, cz + uz * su + vz * sv, w);
+                f.toWorld(w[0], w[1], w[2], w);
+            } else {
+                f.toWorld(cx + ux * su + vx * sv, y, cz + uz * su + vz * sv, w);
+            }
             corners[i][0] = w[0] - cam.f_82479_;
             corners[i][1] = w[1] - cam.f_82480_;
             corners[i][2] = w[2] - cam.f_82481_;

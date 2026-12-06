@@ -112,6 +112,10 @@ public class FleetModel extends GeoModel<FleetShip> {
         Map<String, double[]> bones = pose.compute(now / 20.0, ship.speedShown, ship.sailShownO + (ship.sailShown - ship.sailShownO) * t,
             ship.anchorShownO + (ship.anchorShown - ship.anchorShownO) * t, ship.rudderShownO + (ship.rudderShown - ship.rudderShownO) * t,
             this.gunYaw, this.gunPitch, this.since, (now - ship.hurtAt) / 20.0, ship.sinkTicks > 0 ? (ship.sinkTicks - 1 + t) / 20.0 : -1.0);
+        double[] hull = bones.get(com.hexhaki.piece.fleet.ShipPose.HULL);
+        if (hull != null) {
+            System.arraycopy(hull, 0, ship.hullShown, 0, 9); // 5.2.4: her furniture sways with her (client/fleet/FleetRenderer)
+        }
         for (Map.Entry<String, double[]> e : bones.entrySet()) {
             GeoBone bone = this.getBone(e.getKey()).orElse(null);
             if (bone == null) {

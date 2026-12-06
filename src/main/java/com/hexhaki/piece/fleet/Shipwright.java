@@ -46,13 +46,12 @@ public final class Shipwright {
     /** 5.1.3: her livery ({@code a}) and sail cloth ({@code b}) set (free: they change only how she looks). */
     public static final int LIVERY = 6;
     /**
-     * 5.1.8 (the owner: "there should be like a part of the menu ... a button like craft and auto attach. It's instantly put where it
-     * should go"): the menu's Furniture tab. FURNISH a b: the catalogue's piece {@code a} (fleet/Dockyard.pieces) set in her first free
-     * place that takes it (her lowest rooms first), made from its materials ({@code b} {@link #CRAFT}) or one carried ({@link #CARRIED}).
+     * 5.1.8: the menu's Furniture tab. FURNISH a b: the catalogue's piece {@code a} (fleet/Dockyard.pieces) made from its materials
+     * ({@code b} {@link #CRAFT}); 5.2.4 (the owner: "No more auto place ... You can craft them from the menu, but you have to ... place
+     * them all manually"): into one's inventory, set by hand.
      */
     public static final int FURNISH = 7;
     public static final int CRAFT = 0;
-    public static final int CARRIED = 1;
 
     private Shipwright() {
     }

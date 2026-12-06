@@ -76,38 +76,39 @@ public final class FleetDump {
         for (ShipType.Point p : t.points.values()) {
             out.append("P ").append(p.name()).append(' ').append(p.x()).append(' ').append(p.y()).append(' ').append(p.z()).append('\n');
         }
-        // 5.1.6: her furniture (-Dfurniture=defaults, a preset of her rooms (furnished_residence), or every place's first piece: all):
-        // "F socket piece geo x y z yaw" at its place, as client/fleet/Furnishing draws it
+        // 5.1.6: her furniture; 5.2.4 on her grid: -Dfurniture=showroom (the cabin collection's showroom set on her grid, Dockyard.showroom),
+        // or chosen pieces "place=piece,..." (her grid's places) or "piece@x,y,z[,turn],..." (each at the nearest place of her grid that fits
+        // it, Dockyard.nearest): "F socket piece geo x y z yaw pitch" at its place, as client/fleet/Furnishing draws it
         String furniture = System.getProperty("furniture", "");
         com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
         Map<String, String> seatedWith = new java.util.TreeMap<>();
         if (!furniture.isEmpty() && rooms != null) {
-            Map<String, String> placed = new java.util.TreeMap<>();
-            if (furniture.equals("defaults")) {
-                placed.putAll(com.hexhaki.piece.fleet.Dockyard.furnished(rooms)); // 5.1.9: what she comes with, her middle floor too
-            } else if (furniture.equals("all")) {
-                for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
-                    if (s.onSocket() == null || placed.containsKey(s.onSocket())) {
-                        placed.put(s.socket(), s.onSocket() == null ? s.compatible().get(0) : s.compatible().get(0));
+            Map<String, String> placed = new java.util.LinkedHashMap<>();
+            if (furniture.equals("showroom") || furniture.equals("furnished_residence") || furniture.equals("defaults") || furniture.equals("all")) {
+                placed.putAll(com.hexhaki.piece.fleet.Dockyard.showroom(id, null));
+            } else {
+                for (String pair : furniture.split(",(?=[a-z])")) {
+                    if (pair.contains("@")) {
+                        String[] kv = pair.split("@", 2);
+                        String[] v = kv[1].split(",");
+                        String at = com.hexhaki.piece.fleet.Dockyard.nearest(rooms, placed, kv[0], Double.parseDouble(v[0]), Double.parseDouble(v[1]),
+                            Double.parseDouble(v[2]), v.length > 3 ? Integer.parseInt(v[3]) : 0, null);
+                        if (at != null) {
+                            placed.put(at, kv[0]);
+                        }
+                    } else if (pair.contains("=")) {
+                        String[] kv = pair.split("=", 2);
+                        placed.put(kv[0], kv[1]);
                     }
-                }
-            } else if (rooms.presets().containsKey(furniture)) {
-                placed.putAll(rooms.presets().get(furniture));
-            } else if (furniture.contains("=")) {
-                // 5.1.9: chosen pieces at chosen places, "socket=piece,socket=piece"
-                for (String pair : furniture.split(",")) {
-                    String[] kv = pair.split("=", 2);
-                    placed.put(kv[0], kv[1]);
                 }
             }
             placed = com.hexhaki.piece.fleet.Dockyard.valid(rooms, placed);
             seatedWith.putAll(placed);
             for (Map.Entry<String, String> e : placed.entrySet()) {
                 com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
-                // 5.2.0: a wall's piece against its wall, as client/fleet/Furnishing draws it (Dockyard.hung)
-                com.hexhaki.piece.fleet.Dockyard.Socket s = com.hexhaki.piece.fleet.Dockyard.hung(rooms.socket(e.getKey()), piece);
+                com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(placed, e.getKey());
                 out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ').append(piece.geo()).append(' ').append(s.x()).append(' ')
-                    .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append('\n');
+                    .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append(' ').append(s.pitch()).append('\n');
             }
         }
         // 5.2.0: her lights with that furniture (fleet/ShipLight; -Dlight=file: the field written there, -Ddark= lamps put out, -Dlit= stoves

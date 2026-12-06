@@ -93,7 +93,7 @@ public final class ShipLight {
         if (rooms != null) {
             for (java.util.Map.Entry<String, String> e : furniture.entrySet()) {
                 Dockyard.Piece piece = Dockyard.piece(e.getValue());
-                Dockyard.Socket at = piece == null ? null : Dockyard.hung(rooms.socket(e.getKey()), piece);
+                Dockyard.Socket at = piece == null ? null : Dockyard.hung(rooms.socket(furniture, e.getKey()), piece);
                 if (at == null) {
                     continue;
                 }

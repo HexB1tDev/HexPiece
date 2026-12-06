@@ -67,7 +67,7 @@ final class Furnishing implements GeoAnimatable {
         ResourceLocation chart = ChartTextures.of(ship); // 5.2.1: her journey, laid on each chart table's chart
         for (Map.Entry<String, String> e : ship.furniture.entrySet()) {
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
-            Dockyard.Socket at = Dockyard.hung(rooms.socket(e.getKey()), piece); // 5.1.8: a wall's piece against its wall
+            Dockyard.Socket at = Dockyard.hung(rooms.socket(ship.furniture, e.getKey()), piece); // 5.1.8: a wall's piece against its wall
             if (at == null || piece == null) {
                 continue;
             }
@@ -77,6 +77,9 @@ final class Furnishing implements GeoAnimatable {
             pose.m_85836_();
             pose.m_85837_(at.x(), at.y(), at.z());
             pose.m_252781_(Axis.f_252436_.m_252977_((float) at.yaw()));
+            if (at.pitch() != 0.0) {
+                pose.m_252781_(Axis.f_252529_.m_252977_((float) at.pitch())); // 5.2.4: a hung piece leaning as her wall leans
+            }
             if (chart != null && piece.chart() != null) {
                 chart(pose, buffers, piece.chart(), chart, chartLight(piece.chart(), at, light, lights));
             }

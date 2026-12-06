@@ -1,5 +1,6 @@
 package com.hexhaki.piece.client.fleet;
 
+import com.hexhaki.piece.fleet.DeckGrid;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Dockyard;
 import com.hexhaki.piece.fleet.FleetShip;
@@ -25,31 +26,42 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.1.6 (the owner: "We also need the item to be like furnaces to be placeable"; the pack's prompt: "Draw a thin green outline and
- * translucent preview on the closest compatible, empty, visible socket within reach ... Give occupied, incompatible and locked locations
- * distinct feedback and a reason ... Never broadcast one player's placement overlay"): a ship's furniture aimed at by this player alone.
- * Holding a piece of the cabin collection: the place it is pointed at ({@link Dockyard#aimPlace}, her frame) drawn as the piece would
- * stand there, green where it fits, amber where another piece stands, red where it cannot go, with the reason over the hotbar; a
- * right-click sets it. Not holding one: the placed piece looked at ({@link Dockyard#aimPiece}) named with what a right-click does; a
- * right-click uses it (its menu, its bed, its water), sneaking with an empty hand takes it up; 5.1.9: sneaking with what a stores crate
- * takes to climb in hand climbs it. The server checks everything again (server/FurnitureServer).
+ * 5.1.6, 5.2.4 (the owner: "you're gonna distribute the entire layout of the ship into squares, and each decoration is a square or two
+ * or three, depending on their size ... the square should be on the ground, on the actual ground, not floating in the air ... free to
+ * place wherever the user pleases ... It should be properly rotated as well. The user should be able to rotate it, like by shift left
+ * clicking on things"): a ship's furniture aimed at by this player alone. Holding a piece: the squares of her floor it would stand on
+ * (fleet/Dockyard.aimPlace: about the square looked at; a wall's piece over the square before the wall looked at; a small piece on top
+ * of the side table or crate looked at) drawn on her floor among her squares about it, green where it fits, red where it does not with
+ * the reason over the hotbar, and the piece's ghost where it would stand; a right-click sets it; Shift + left-click turns it. Not holding
+ * one: the placed piece looked at named with what a right-click does; a right-click uses it, sneaking with an empty hand takes it up,
+ * Shift + left-click turns it in place; 5.1.9: sneaking with what a stores crate takes to climb in hand climbs it. The server checks
+ * everything again (server/FurnitureServer).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FurnitureAim {
     static final int FITS = 0;
     static final int TAKEN = 1;
     static final int WRONG = 2;
+    /** What is aimed at: a place for the piece in hand, or a placed piece. */
+    static final int PLACE = 0;
+    static final int PIECE = 1;
     /** Ticks the prompt keeps quiet after a click, so the server's answer is read. */
     static final int QUIET = 40;
+    /** Her squares drawn about the piece's own (squares each side). */
+    static final int AROUND = 3;
 
-    /** What is aimed at now: ship entity id (-1: none), the place's index in her rooms, its state, the piece drawn. */
+    /** What is aimed at now: ship entity id (-1: none), the socket, place or piece, its state, the piece drawn. */
     private static int ship = -1;
-    private static int socket = -1;
+    private static String socket;
+    private static int mode;
     private static int state;
     private static String piece;
+    private static String why;
     private static String said;
     private static long clock;
     private static long quietUntil;
+    /** The held piece's turn (quarters more than facing one): Shift + left-click. */
+    private static int turn;
 
     private FurnitureAim() {
     }
@@ -73,13 +85,14 @@ public final class FurnitureAim {
             return;
         }
         clock++;
-        int was = ship * 4096 + socket;
+        String was = ship + "|" + socket;
         ship = -1;
-        socket = -1;
+        socket = null;
+        why = null;
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
         ClientLevel level = mc.f_91073_;
-        if (p == null || level == null || p.m_20159_() || mc.f_91080_ != null || p.m_5833_() || KitAim.held(p) != null) {
+        if (p == null || level == null || p.m_20159_() || p.m_5803_() || mc.f_91080_ != null || p.m_5833_() || KitAim.held(p) != null) {
             said = null;
             return;
         }
@@ -89,9 +102,9 @@ public final class FurnitureAim {
         double[] end = new double[3];
         Vec3 e = p.m_146892_();
         Vec3 l = p.m_20154_();
-        double best = Double.MAX_VALUE;
+        FleetShip on = Decks.aboard(p);
         for (FleetShip s : Decks.ships(level)) {
-            if (!s.solid() || !s.near(p.m_20191_(), Dockyard.REACH)) {
+            if (!s.solid() || !s.near(p.m_20191_(), Dockyard.REACH) || ship >= 0 && s != on) {
                 continue;
             }
             Dockyard.Rooms rooms = s.rooms();
@@ -103,28 +116,33 @@ public final class FurnitureAim {
             look[0] = end[0] - eye[0];
             look[1] = end[1] - eye[1];
             look[2] = end[2] - eye[2];
-            Dockyard.Aim aim = item != null ? Dockyard.aimPlace(s.type, rooms, s.furniture, item.piece, eye, look)
-                : Dockyard.aimPiece(s.type, rooms, s.furniture, eye, look);
-            if (aim == null || aim.distance() >= best) {
+            String at = item == null ? null : Dockyard.aimPlace(s.type, rooms, s.furniture, item.piece, turn, eye, look);
+            if (at != null) {
+                ship = s.m_19879_();
+                socket = at;
+                mode = PLACE;
+                piece = item.piece;
+                why = Dockyard.refused(rooms, s.furniture, at, item.piece);
+                state = why == null ? FITS : WRONG;
                 continue;
             }
-            best = aim.distance();
-            ship = s.m_19879_();
-            socket = rooms.index(aim.socket().socket());
-            String placed = s.furniture.get(aim.socket().socket());
-            if (item == null) {
+            Dockyard.Aim aim = Dockyard.aimPiece(s.type, rooms, s.furniture, eye, look);
+            if (aim != null) {
+                ship = s.m_19879_();
+                socket = aim.socket().socket();
+                mode = PIECE;
+                piece = s.furniture.get(socket);
                 state = TAKEN;
-                piece = placed;
-            } else if (Dockyard.refused(rooms, s.furniture, aim.socket(), item.piece) == null) {
-                state = FITS;
-                piece = item.piece;
-            } else {
-                state = placed != null ? TAKEN : WRONG;
-                piece = placed != null ? placed : item.piece;
             }
         }
         if (ship < 0) {
-            said = null;
+            // holding a piece aboard her, aimed at nothing: how to set it
+            String hint = item != null && on != null ? (Dockyard.hangs(Dockyard.piece(item.piece)) ? "Aim at a wall of hers to hang the "
+                : "Aim at her floor to set the ") + Dockyard.name(item.piece) + "  ·  [Shift + left-click] Turn it" : null;
+            if (hint != null && clock >= quietUntil && (clock % 20 == 0 || !hint.equals(said))) {
+                p.m_5661_(Component.m_237113_(hint), true);
+            }
+            said = hint;
             return;
         }
         if (clock < quietUntil) {
@@ -132,7 +150,7 @@ public final class FurnitureAim {
         }
         String text = prompt(level, p, item);
         // held: kept up every few ticks (it follows the aim); a hint: said once a place, and again before it fades
-        boolean changed = was != ship * 4096 + socket || text == null || !text.equals(said);
+        boolean changed = !was.equals(ship + "|" + socket) || text == null || !text.equals(said);
         if (text != null && (item != null ? clock % 5 == 0 || changed : changed || clock % 50 == 0)) {
             p.m_5661_(Component.m_237113_(text), true);
         }
@@ -145,26 +163,19 @@ public final class FurnitureAim {
         if (s == null) {
             return null;
         }
-        Dockyard.Rooms rooms = s.rooms();
-        Dockyard.Socket at = rooms.sockets().get(socket);
-        String room = Shipwright.slotName(at.room());
-        if (item != null) {
+        if (mode == PLACE) {
             if (state == FITS) {
-                return "[Right-click] Set the " + Dockyard.name(item.piece) + " (" + room + ")";
+                Dockyard.Socket at = s.rooms().socket(s.furniture, socket, piece);
+                return "[Right-click] Set the " + Dockyard.name(piece) + (at == null ? "" : " (" + at.room() + ")")
+                    + "  ·  [Shift + left-click] Turn it";
             }
-            String why = Dockyard.refused(rooms, s.furniture, at, item.piece);
-            Dockyard.Piece there = Dockyard.piece(s.furniture.get(at.socket()));
-            boolean dark = s.dark.contains(at.socket()); // 5.2.0: a lamp put out is lit, one alight put out
-            if (there != null && Dockyard.verb(there, dark) != null && !p.m_6144_()) {
-                return why + "  ·  [Right-click] " + Dockyard.verb(there, dark);
-            }
-            return why;
+            return why + "  ·  [Shift + left-click] Turn it";
         }
         Dockyard.Piece there = Dockyard.piece(piece);
         if (there == null) {
             return null;
         }
-        String verb = Dockyard.verb(there, s.dark.contains(at.socket()));
+        String verb = Dockyard.verb(there, s.dark.contains(socket));
         // 5.1.9: a stores crate climbs to the next one up, sneaking with what it takes in hand
         String climb = there.upgradeTo() == null ? null : "Upgrade to the " + Dockyard.name(there.upgradeTo()) + " ("
             + Dockyard.piece(there.upgradeTo()).rows() * 9 + " slots): " + costs(there.id());
@@ -172,21 +183,21 @@ public final class FurnitureAim {
             if (climb != null && pays(p, there.id())) {
                 return "[Right-click] " + climb;
             }
-            return p.m_21205_().m_41619_() ? "[Right-click] Take up the " + Dockyard.name(piece) : climb;
+            return p.m_21205_().m_41619_() ? "[Right-click] Take up the " + Dockyard.name(piece) + "  ·  [Left-click] Turn it" : climb;
         }
         if (verb != null && climb != null) {
             return "[Right-click] " + verb + "  ·  [Sneak + right-click holding " + costs(there.id()) + "] Upgrade";
         }
         if (verb != null) {
-            return "[Right-click] " + verb + "  ·  [Sneak, empty hand] Take it up";
+            return "[Right-click] " + verb + "  ·  [Sneak, empty hand] Take it up  ·  [Shift + left-click] Turn it";
         }
-        return p.m_21205_().m_41619_() ? Dockyard.name(piece) + "  ·  [Sneak + right-click] Take it up" : null;
+        return Dockyard.name(piece) + "  ·  [Sneak + right-click] Take it up  ·  [Shift + left-click] Turn it";
     }
 
     /** 5.1.9: what climbing the piece takes, in words ("8 iron ingots", "4 gold ingots, 4 copper ingots"). */
     static String costs(String id) {
         StringBuilder out = new StringBuilder();
-        for (com.hexhaki.piece.fleet.Shipwright.Part part : Dockyard.upgrade(id)) {
+        for (Shipwright.Part part : Dockyard.upgrade(id)) {
             out.append(out.length() == 0 ? "" : ", ").append(Shipwright.materialName(part.material(), part.count()));
         }
         return out.toString();
@@ -195,7 +206,7 @@ public final class FurnitureAim {
     /** 5.1.9: whether the item in one's main hand is one of what climbing the piece takes (a sneaking right-click climbs it then). */
     static boolean pays(LocalPlayer p, String id) {
         net.minecraft.world.item.ItemStack held = p.m_21205_();
-        for (com.hexhaki.piece.fleet.Shipwright.Part part : Dockyard.upgrade(id)) {
+        for (Shipwright.Part part : Dockyard.upgrade(id)) {
             if (com.hexhaki.piece.server.ShipyardServer.matches(held, part.material())) {
                 return true;
             }
@@ -204,23 +215,50 @@ public final class FurnitureAim {
     }
 
     static FleetShip target(ClientLevel level) {
-        if (ship < 0 || socket < 0) {
+        if (ship < 0 || socket == null) {
             return null;
         }
-        if (level.m_6815_(ship) instanceof FleetShip s && s.rooms() != null && socket < s.rooms().sockets().size()) {
+        if (level.m_6815_(ship) instanceof FleetShip s && s.rooms() != null) {
             return s;
         }
         return null;
     }
 
     /**
-     * A right-click at her furniture: a piece set where it fits, a placed piece used (not sneaking) or taken up (sneaking, an empty
-     * hand). True: the click is taken. Called by FleetClient.interact after KitAim, before her stations.
+     * A click at her furniture: a right-click sets the piece in hand where it fits, uses a placed piece (not sneaking) or takes it up
+     * (sneaking, an empty hand); 5.2.4: Shift + left-click turns the piece in hand, or the placed piece looked at in place. True: the
+     * click is taken. Called by FleetClient.interact after KitAim, before her stations.
      */
     static boolean use(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
-        if (!event.isUseItem() || mc.f_91073_ == null || p == null || p.m_20159_()) {
+        if (mc.f_91073_ == null || p == null || p.m_20159_()) {
+            return false;
+        }
+        boolean holding = held(p) != null;
+        if (event.isAttack()) {
+            if (!p.m_6144_()) {
+                return false;
+            }
+            if (holding && (ship >= 0 || Decks.aboard(p) != null)) {
+                turn = Math.floorMod(turn + 1, 4);
+                quietUntil = 0;
+                said = null;
+                event.setSwingHand(false);
+                event.setCanceled(true);
+                return true;
+            }
+            FleetShip s = target(mc.f_91073_);
+            if (!holding && s != null && mode == PIECE) {
+                PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), C2SFurniture.ROTATE, socket));
+                quietUntil = clock + 4;
+                event.setSwingHand(true);
+                event.setCanceled(true);
+                return true;
+            }
+            return false;
+        }
+        if (!event.isUseItem()) {
             return false;
         }
         FleetShip s = target(mc.f_91073_);
@@ -230,19 +268,20 @@ public final class FurnitureAim {
         if (p.m_21205_().m_41720_() instanceof com.hexhaki.piece.fleet.ShipwrightHammerItem) {
             return false; // the shipwright's hammer opens her menu, whatever it points at
         }
-        Dockyard.Piece there = Dockyard.piece(s.furniture.get(s.rooms().sockets().get(socket).socket()));
-        boolean holding = held(p) != null;
         int action = -1;
-        if (holding && state == FITS) {
-            action = C2SFurniture.PLACE;
-        } else if (there != null && p.m_6144_() && p.m_21205_().m_41619_()) {
-            action = C2SFurniture.TAKE;
-        } else if (there != null && p.m_6144_() && there.upgradeTo() != null && pays(p, there.id())) {
-            action = C2SFurniture.UPGRADE; // 5.1.9
-        } else if (there != null && !p.m_6144_() && there.used()) {
-            action = C2SFurniture.USE;
-        } else if (!holding && there != null && p.m_6144_()) {
-            return false; // sneaking with something in hand: the item's own use, as on a block
+        if (mode == PLACE) {
+            action = state == FITS ? C2SFurniture.PLACE : -1;
+        } else {
+            Dockyard.Piece there = Dockyard.piece(s.furniture.get(socket));
+            if (there != null && p.m_6144_() && p.m_21205_().m_41619_()) {
+                action = C2SFurniture.TAKE;
+            } else if (there != null && p.m_6144_() && there.upgradeTo() != null && pays(p, there.id())) {
+                action = C2SFurniture.UPGRADE; // 5.1.9
+            } else if (there != null && !p.m_6144_() && there.used()) {
+                action = C2SFurniture.USE;
+            } else if (there != null && p.m_6144_()) {
+                return false; // sneaking with something in hand: the item's own use, as on a block
+            }
         }
         if (action >= 0) {
             PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), action, socket));
@@ -255,26 +294,29 @@ public final class FurnitureAim {
         return true;
     }
 
-    // ------------------------------------------------------------------------------------------------------------ the ghost
+    // ------------------------------------------------------------------------------------------------------------ the squares and the ghost
+
+    private static final double[] QUAD = new double[12];
+    private static final int[] COLOURS = new int[4];
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ship < 0) {
-            return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ship < 0 || mode != PLACE) {
+            return; // the squares and the ghost are the held piece's alone; a placed piece looked at is told over the hotbar
         }
         Minecraft mc = Minecraft.m_91087_();
         ClientLevel level = mc.f_91073_;
         LocalPlayer p = mc.f_91074_;
         FleetShip s = level == null ? null : target(level);
-        if (s == null || p == null || held(p) == null) {
-            return; // the ghost is the held piece's alone; a placed piece looked at is told over the hotbar
-        }
-        Dockyard.Socket at = s.rooms().sockets().get(socket);
         Dockyard.Piece shown = Dockyard.piece(piece);
-        if (shown == null) {
+        if (s == null || p == null || held(p) == null || shown == null) {
             return;
         }
-        Prism g = Dockyard.ghost(at, shown);
+        Dockyard.Rooms rooms = s.rooms();
+        Dockyard.Socket at = rooms.socket(s.furniture, socket, piece);
+        if (at == null) {
+            return;
+        }
         float partial = event.getPartialTick();
         Frame f = new Frame();
         f.set(s.before.x + (s.frame.x - s.before.x) * partial, s.before.y + (s.frame.y - s.before.y) * partial,
@@ -284,11 +326,17 @@ public final class FurnitureAim {
         MultiBufferSource.BufferSource buffers = mc.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
         KitAim.SINK.matrix = pose.m_85850_().m_252922_();
-        int rgb = state == FITS ? 0x40FF60 : state == TAKEN ? 0xFFB030 : 0xFF4040;
+        int rgb = state == FITS ? 0x40FF60 : 0xFF4040;
         double pulse = 0.5 + 0.5 * Math.sin((clock + partial) * 0.25);
         try {
             KitAim.SINK.buffer = buffers.m_6299_(type);
-            KitAim.box(f, cam, g.cx, g.cz, g.ux, g.uz, g.a, g.b, g.minY, g.maxY, rgb, pulse);
+            int[] sq = Dockyard.squares(socket, at);
+            DeckGrid.Floor floor = sq == null ? null : rooms.grid.floor(sq[0]);
+            if (floor != null) {
+                squares(floor, sq, f, s.hullShown, cam, rgb, pulse);
+            }
+            Prism g = Dockyard.ghost(at, shown);
+            KitAim.box(f, s.hullShown, cam, g.cx, g.cz, g.ux, g.uz, g.a, g.b, g.minY, g.maxY, rgb, pulse);
         } catch (RuntimeException failure) {
             ship = -1;
         }
@@ -296,5 +344,58 @@ public final class FurnitureAim {
             buffers.m_109912_(type);
         }
         KitAim.SINK.buffer = null;
+    }
+
+    /**
+     * Her floor's squares about the piece's ({@code sq}: floor, min gx, gz, max gx, gz) drawn on her floor: each a faint outline, the
+     * piece's own filled green or red with a bright outline, a hair over the floor at each square's middle; rocking with her hull as her
+     * floor does ({@code hull}, fleet/ShipPose.swayed).
+     */
+    static void squares(DeckGrid.Floor floor, int[] sq, Frame f, double[] hull, Vec3 cam, int rgb, double pulse) {
+        double g = DeckGrid.CELL;
+        int fill = (int) Math.round(70 + 40 * pulse) << 24 | rgb;
+        int edge = 0xE0000000 | rgb;
+        int faint = 0x70FFFFFF;
+        for (int gx = sq[1] - AROUND; gx <= sq[3] + AROUND; gx++) {
+            for (int gz = sq[2] - AROUND; gz <= sq[4] + AROUND; gz++) {
+                boolean own = gx >= sq[1] && gx <= sq[3] && gz >= sq[2] && gz <= sq[4];
+                double top = floor.topAt((gx + 0.5) * g, (gz + 0.5) * g);
+                if (Double.isNaN(top)) {
+                    if (!own) {
+                        continue;
+                    }
+                    top = floor.y;
+                }
+                double y = top + (own ? 0.03 : 0.02);
+                double[][] c = new double[4][];
+                for (int k = 0; k < 4; k++) {
+                    double x = (gx + ((k == 1 || k == 2) ? 1 : 0)) * g;
+                    double z = (gz + (k >= 2 ? 1 : 0)) * g;
+                    double[] w = new double[3];
+                    com.hexhaki.piece.fleet.ShipPose.swayed(hull, x, y, z, w);
+                    f.toWorld(w[0], w[1], w[2], w);
+                    c[k] = new double[] {w[0] - cam.f_82479_, w[1] - cam.f_82480_, w[2] - cam.f_82481_};
+                }
+                if (own) {
+                    for (int k = 0; k < 4; k++) {
+                        QUAD[k * 3] = c[k][0];
+                        QUAD[k * 3 + 1] = c[k][1];
+                        QUAD[k * 3 + 2] = c[k][2];
+                        COLOURS[k] = fill;
+                    }
+                    KitAim.SINK.quad(QUAD, COLOURS);
+                    // and from below (the quad is drawn from one side)
+                    for (int k = 0; k < 4; k++) {
+                        QUAD[k * 3] = c[3 - k][0];
+                        QUAD[k * 3 + 1] = c[3 - k][1];
+                        QUAD[k * 3 + 2] = c[3 - k][2];
+                    }
+                    KitAim.SINK.quad(QUAD, COLOURS);
+                }
+                for (int k = 0; k < 4; k++) {
+                    KitAim.line(c[k], c[(k + 1) % 4], own ? edge : faint);
+                }
+            }
+        }
     }
 }

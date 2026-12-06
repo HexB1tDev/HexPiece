@@ -95,25 +95,14 @@ public final class ShipyardScreen extends Screen {
             material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
-        // 5.1.8: her furniture (the Furniture tab): what each piece is made of, her free places for it, how many one carries
-        Dockyard.Rooms rooms = ship.rooms();
+        // 5.1.8, 5.2.4: her furniture (the Furniture tab): what each piece is made of, where it goes, how many one carries
         List<String[]> pieces = new ArrayList<>();
         for (Dockyard.Piece piece : Dockyard.pieces()) {
             pieces.add(new String[] {piece.id(), Dockyard.name(piece.id()), piece.category().isEmpty() ? "other" : piece.category()});
         }
         ShipyardView.fillFurniture(this.state, pieces,
             id -> ShipyardView.costs(Dockyard.materials(id), material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material)),
-            id -> {
-                int free = 0;
-                for (Dockyard.Socket s : rooms == null ? List.<Dockyard.Socket>of() : rooms.sockets()) {
-                    free += Dockyard.refused(rooms, ship.furniture, s, id) == null ? 1 : 0;
-                }
-                return free;
-            },
-            id -> {
-                Dockyard.Socket at = rooms == null ? null : Dockyard.free(rooms, ship.furniture, id);
-                return at == null ? "" : Shipwright.slotName(at.room()).toLowerCase(java.util.Locale.ROOT);
-            },
+            Dockyard::where,
             id -> {
                 net.minecraft.world.item.Item item = com.hexhaki.piece.PieceItems.furniture(id);
                 int n = 0;
@@ -159,7 +148,7 @@ public final class ShipyardScreen extends Screen {
             return false;
         }
         // 5.1.8 (the owner: "I want the menu more interactive"): every press of a button heard
-        if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("carried:") || at.startsWith("fit:")
+        if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("fit:")
             || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
             || at.startsWith("group:") || at.startsWith("pal:") || at.equals("close") || at.equals("apply") || at.equals("revert")
             || at.equals("upgrade") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
@@ -180,14 +169,14 @@ public final class ShipyardScreen extends Screen {
             if (row < this.order.size()) {
                 send(ship, at.startsWith("fit:") ? Shipwright.INSTALL : Shipwright.REMOVE, this.order.get(row), 0);
             }
-        } else if (at.startsWith("craft:") || at.startsWith("carried:")) {
-            // 5.1.8: made (or one carried) and set in her first free place that takes it, at once
+        } else if (at.startsWith("craft:")) {
+            // 5.1.8, 5.2.4: crafted into one's pack, set by hand on her squares
             int i = Integer.parseInt(at.substring(at.indexOf(':') + 1));
             if (i < this.state.furniture.size()) {
                 int index = Dockyard.pieces().indexOf(Dockyard.piece(this.state.furniture.get(i).id()));
                 if (index >= 0) {
                     ShipyardView.pressed(this.state, at);
-                    send(ship, Shipwright.FURNISH, index, at.startsWith("craft:") ? Shipwright.CRAFT : Shipwright.CARRIED);
+                    send(ship, Shipwright.FURNISH, index, Shipwright.CRAFT);
                 }
             }
         } else if (at.startsWith("rig:")) {

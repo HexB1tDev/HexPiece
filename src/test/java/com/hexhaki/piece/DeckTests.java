@@ -845,13 +845,25 @@ public final class DeckTests {
     }
 
     /**
-     * 5.1.6: her guns fitted and her furniture set: as every ship comes (her bench and stove) or furnished as the cabin collection's
-     * showroom (its furnished_residence preset, her bench and stove where it brings none).
+     * 5.1.6: her guns fitted and her furniture set: her bench and stove set by hand in the middle of her lowest floor (5.2.4: she comes
+     * with none, her buyer sets them), or furnished as the cabin collection's showroom (set on her squares).
      */
     static ShipType furnished(ShipType bare, boolean showroom) {
         com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(bare.id);
         java.util.Map<String, String> pieces = new java.util.TreeMap<>();
-        com.hexhaki.piece.fleet.Dockyard.moved(rooms, showroom ? rooms.presets().get("furnished_residence") : java.util.Map.of(), rooms, pieces);
+        if (showroom) {
+            pieces.putAll(com.hexhaki.piece.fleet.Dockyard.showroom(bare.id, null));
+        } else {
+            com.hexhaki.piece.fleet.DeckGrid.Floor low = rooms.grid.floors.get(0);
+            double x = low.x0 + low.w / (double) rooms.grid.res * 0.5;
+            double z = low.z0 + low.h / (double) rooms.grid.res * 0.5;
+            for (String piece : new String[] {com.hexhaki.piece.fleet.Dockyard.BENCH, com.hexhaki.piece.fleet.Dockyard.STOVE}) {
+                String at = com.hexhaki.piece.fleet.Dockyard.nearest(rooms, pieces, piece, x, low.y, z, 0, low.name);
+                if (at != null) {
+                    pieces.put(at, piece);
+                }
+            }
+        }
         ShipType t = ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList(), pieces);
         Check.that(t.furniture.size() == pieces.size() && pieces.size() >= 2, bare.id + ": furnished with " + pieces.size() + " pieces");
         return t;

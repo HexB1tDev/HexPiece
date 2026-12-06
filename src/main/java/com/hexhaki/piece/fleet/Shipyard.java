@@ -107,8 +107,8 @@ public final class Shipyard {
         return com.hexhaki.piece.Standing.least(level);
     }
 
-    /** A hull as the counter describes her. */
-    public record Facts(String side, String name, int tier, int length, int beam, int seats, int mounts, int berths, int chests,
+    /** A hull as the counter describes her; 5.2.4: her floors and their squares (fleet/DeckGrid), each hers to furnish by hand. */
+    public record Facts(String side, String name, int tier, int length, int beam, int seats, int mounts, int floors, int squares,
                         String sails, String handling) {
     }
 
@@ -122,40 +122,34 @@ public final class Shipyard {
             }
         }
         int mounts = 0;
-        int berths = 0;
-        int chests = 0;
         for (ShipType.Slot s : bare.slots) {
             if (s.kind().contains("cannon") || s.kind().contains("turret")) {
                 mounts++;
-            } else if (s.kind().startsWith("berth")) {
-                berths++;
-            } else if (s.kind().contains("chest")) {
-                chests++;
             }
         }
-        // 5.1.6: her rooms' places for a bed and for a chest (the owner's cabin collection: the corrected hulls have no berth or chest slots)
+        // 5.2.4: her floors and their squares, every one hers to furnish by hand (the owner's grid)
         Dockyard.Rooms rooms = Dockyard.rooms(bare.id);
+        int floors = 0;
+        int squares = 0;
         if (rooms != null) {
-            for (Dockyard.Socket s : rooms.sockets()) {
-                boolean bed = false;
-                boolean chest = false;
-                boolean seat = false;
-                for (String id : s.compatible()) {
-                    Dockyard.Piece p = Dockyard.piece(id);
-                    bed |= p != null && Dockyard.BED.equals(p.behavior());
-                    chest |= p != null && p.behavior().endsWith("_storage");
-                    seat |= p != null && Dockyard.SEAT.equals(p.behavior());
+            for (DeckGrid.Floor f : rooms.grid.floors) {
+                floors++;
+                int gx0 = (int) Math.floor(f.x0 / DeckGrid.CELL);
+                int gz0 = (int) Math.floor(f.z0 / DeckGrid.CELL);
+                int gx1 = (int) Math.ceil((f.x0 + (double) f.w / rooms.grid.res) / DeckGrid.CELL);
+                int gz1 = (int) Math.ceil((f.z0 + (double) f.h / rooms.grid.res) / DeckGrid.CELL);
+                for (int gx = gx0; gx <= gx1; gx++) {
+                    for (int gz = gz0; gz <= gz1; gz++) {
+                        squares += rooms.grid.square(f, gx, gz) ? 1 : 0;
+                    }
                 }
-                berths += bed ? 1 : 0;
-                chests += chest ? 1 : 0;
-                seats += seat ? 1 : 0; // 5.1.9: a chair's, a stool's or a bench's place is a seat too (its piece sat on)
             }
         }
         int length = (int) Math.round(bare.hullLength > 0 ? bare.hullLength : bare.maxZ - bare.minZ);
         int beam = (int) Math.round(bare.beam > 0 ? bare.beam : bare.maxX - bare.minX);
         ShipType.Rig r = bare.rig(rig);
         String sails = sails(bare, r);
-        return new Facts(bare.side, bare.name, bare.tier, length, beam, seats, mounts, berths, chests, sails, handling(r));
+        return new Facts(bare.side, bare.name, bare.tier, length, beam, seats, mounts, floors, squares, sails, handling(r));
     }
 
     /** Her sail plan in words: "Working rig" / "Topsail rig" and her masts. */

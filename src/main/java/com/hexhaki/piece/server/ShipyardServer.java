@@ -72,7 +72,7 @@ public final class ShipyardServer {
         }
         if (action == Shipwright.FURNISH) {
             java.util.List<com.hexhaki.piece.fleet.Dockyard.Piece> pieces = com.hexhaki.piece.fleet.Dockyard.pieces();
-            if (a < 0 || a >= pieces.size() || (b != Shipwright.CRAFT && b != Shipwright.CARRIED)) {
+            if (a < 0 || a >= pieces.size() || b != Shipwright.CRAFT) {
                 return;
             }
             arg = pieces.get(a).id();
@@ -89,7 +89,7 @@ public final class ShipyardServer {
             case Shipwright.RIG -> rig(player, ship, arg);
             case Shipwright.OPTION -> option(player, ship, arg);
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
-            case Shipwright.FURNISH -> furnish(player, ship, arg, b == Shipwright.CARRIED);
+            case Shipwright.FURNISH -> furnish(player, ship, arg);
             case Shipwright.LIVERY -> {
                 boolean changed = ship.livery != a || ship.sails != b;
                 ship.livery = a;
@@ -311,8 +311,8 @@ public final class ShipyardServer {
                 com.hexhaki.piece.fleet.FleetServer.giveCannonballs(player, ship.unload(socket)); // 5.1.8: and its balls
             }
         }
-        // 5.1.6: her furniture goes with her, piece by piece, into the new hull's places, with what it holds; what finds no place
-        // comes back to the player with its contents; the new hull's own bench and stove where she brings none
+        // 5.1.6: her furniture goes with her, piece by piece, with what it holds; 5.2.4: each to the nearest place of the new hull's
+        // grid that fits it, on her floor of the same name; what finds no place comes back to the player with its contents
         grown.furniture.clear();
         java.util.Map<String, String> into = new java.util.TreeMap<>();
         java.util.Map<String, String> moves = com.hexhaki.piece.fleet.Dockyard.moved(ship.rooms(), ship.furniture, grown.rooms(), into);
@@ -380,58 +380,26 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.1.8 (the owner: "a button like craft and auto attach. It's instantly put where it should go. So the player has[n't] to be like
-     * running around like a fucking maniac"): the menu's Furniture tab: {@code piece} set in her first free place that takes it (her
-     * lowest rooms first; no one standing there), made from its materials (paid from one's inventory; creative: free) or, {@code
-     * carried}, one of it taken from one's inventory. Her owner alone, within reach (as every other change, {@link #refused}).
+     * 5.1.8, 5.2.4 (the owner: "No more auto place ... You can craft them from the menu, but you have to ... place them all manually"):
+     * the menu's Furniture tab: {@code piece} made from its materials (paid from one's inventory; creative: free) into one's inventory,
+     * to set anywhere aboard her by hand. Her owner alone, within reach (as every other change, {@link #refused}).
      */
-    static void furnish(ServerPlayer player, FleetShip ship, String piece, boolean carried) {
-        com.hexhaki.piece.fleet.Dockyard.Rooms rooms = ship.rooms();
+    static void furnish(ServerPlayer player, FleetShip ship, String piece) {
         String name = com.hexhaki.piece.fleet.Dockyard.name(piece);
-        com.hexhaki.piece.fleet.Dockyard.Socket at = rooms == null ? null : place(rooms, ship, piece);
-        if (at == null) {
-            tell(player, "No free place on her takes a " + name);
+        Item item = com.hexhaki.piece.PieceItems.furniture(piece);
+        if (item == null) {
             return;
         }
-        if (carried) {
-            Item item = com.hexhaki.piece.PieceItems.furniture(piece);
-            Inventory inv = player.m_150109_();
-            int slot = -1;
-            for (int i = 0; i < inv.m_6643_() && item != null; i++) {
-                if (inv.m_8020_(i).m_41720_() == item) {
-                    slot = i;
-                    break;
-                }
-            }
-            if (slot < 0 && !player.m_150110_().f_35937_) {
-                tell(player, "You carry no " + name);
-                return;
-            }
-            if (slot >= 0 && !player.m_150110_().f_35937_) {
-                inv.m_8020_(slot).m_41774_(1);
-            }
-        } else {
-            java.util.List<Shipwright.Part> cost = com.hexhaki.piece.fleet.Dockyard.materials(piece);
-            if (cost.isEmpty() || !pay(player, cost)) {
-                return;
-            }
+        java.util.List<Shipwright.Part> cost = com.hexhaki.piece.fleet.Dockyard.materials(piece);
+        if (cost.isEmpty() || !pay(player, cost)) {
+            return;
         }
-        ship.furniture.put(at.socket(), piece);
-        ship.refit();
+        ItemStack stack = new ItemStack(item, 1);
+        if (!player.m_150109_().m_36054_(stack)) {
+            player.m_36176_(stack, false);
+        }
         com.hexhaki.piece.fleet.FleetSounds.repair(ship, player);
-        tell(player, name + " set (" + Shipwright.slotName(at.room()) + ")");
-    }
-
-    /** Her first free place (her lowest rooms first) that takes {@code piece} with no one standing there, or null. */
-    static com.hexhaki.piece.fleet.Dockyard.Socket place(com.hexhaki.piece.fleet.Dockyard.Rooms rooms, FleetShip ship, String piece) {
-        com.hexhaki.piece.fleet.Dockyard.Socket best = null;
-        for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
-            if (com.hexhaki.piece.fleet.Dockyard.refused(rooms, ship.furniture, s, piece) == null && (best == null || s.floorY() < best.floorY())
-                && !FurnitureServer.standing(ship, s, piece)) {
-                best = s;
-            }
-        }
-        return best;
+        tell(player, name + " made: hold it and right-click her floor to set it (Shift + left-click turns it)");
     }
 
     // ------------------------------------------------------------------------------------------------------ paying

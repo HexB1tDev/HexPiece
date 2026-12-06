@@ -59,6 +59,9 @@ public final class FleetServer {
     /** Where a player says she stands on a ship (her frame), or that she is off every ship. */
     public static void said(ServerPlayer p, C2SFleetMove m) {
         DeckState st = Decks.state(p);
+        if (st.bedShip >= 0 && st.bedShip == st.saidShip && p.m_5803_()) {
+            return; // 5.2.4: asleep in her bed, her word is her bed's (fleet/FleetServer.sleep) till she wakes
+        }
         if (m.ship() < 0 || p.m_20159_() || !p.m_6084_() || p.m_5833_()) {
             st.saidShip = -1;
             return;
@@ -140,6 +143,12 @@ public final class FleetServer {
         }
         double[] w = new double[3];
         ship.frame.toWorld(st.saidX, st.saidY, st.saidZ, w);
+        if (st.bedShip == st.saidShip && p.m_5803_()) {
+            // 5.2.4: put back while asleep in her bed (Minecraft's own check of a sleeper's moves): told again as her bed, so her client
+            // keeps her lying in it (told as a place on her deck, it let her go to Minecraft's own lying down: on the floor beside it)
+            PieceNetwork.sendTo(p, new S2CFleetPlace(ship.m_20148_(), st.saidX, st.saidY, st.saidZ, st.saidYaw, true));
+            return;
+        }
         double dx = w[0] - x;
         double dy = w[1] - y;
         double dz = w[2] - z;

@@ -215,11 +215,13 @@ public final class ShipwrightServer {
         ship.refit();
         level.m_7967_(ship);
         FleetSounds.launch(ship);
+        FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
         double dx = at[0] - npc.m_20185_();
         double dz = at[2] - npc.m_20189_();
         player.m_5661_(Component.m_237113_("§6" + npc.title() + ": §fYour " + t.name + " is moored at the berth, "
             + Math.round(Math.sqrt(dx * dx + dz * dz)) + " blocks " + compass(dx, dz) + " of the yard (" + Math.round(at[0]) + ", "
-            + Math.round(at[2]) + "). Her helm is yours."), false);
+            + Math.round(at[2]) + "). Her helm is yours. Her joiner's bench and cast iron stove are in your pack: set them anywhere on her "
+            + "floors."), false);
     }
 
     static void hammer(ServerPlayer player) {

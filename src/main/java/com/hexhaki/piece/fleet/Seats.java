@@ -152,8 +152,7 @@ public final class Seats {
     public static void stand(ShipType t, Seat s, double[] out) {
         double[] d = new double[2];
         ahead(s, d);
-        double[][] tries = {{STAND_OUT, 0.0}, {STAND_OUT + 0.35, 0.0}, {0.0, STAND_OUT}, {0.0, -STAND_OUT}, {-STAND_OUT, 0.0}};
-        for (double[] at : tries) {
+        for (double[] at : TRIES) {
             double fx = s.x() + d[0] * at[0] - d[1] * at[1];
             double fz = s.z() + d[1] * at[0] + d[0] * at[1];
             double floor = floor(t, fx, fz, s.y() - FLOOR_MAX, s.y() - FLOOR_MIN);
@@ -167,6 +166,24 @@ public final class Seats {
         out[0] = s.x();
         out[1] = s.y() + 0.01;
         out[2] = s.z();
+    }
+
+    /**
+     * Where one stands up from a seat (ahead of it, across it), nearest first: before it, beside it, behind it; 5.2.4 (a seat set by
+     * hand anywhere on her squares, in a corner too): then all about it, a little farther out.
+     */
+    static final double[][] TRIES = tries();
+
+    static double[][] tries() {
+        java.util.List<double[]> out = new java.util.ArrayList<>(java.util.List.of(new double[] {STAND_OUT, 0.0}, new double[] {STAND_OUT + 0.35, 0.0},
+            new double[] {0.0, STAND_OUT}, new double[] {0.0, -STAND_OUT}, new double[] {-STAND_OUT, 0.0}));
+        for (double r : new double[] {STAND_OUT, STAND_OUT + 0.25, STAND_OUT + 0.45}) {
+            for (int k = 0; k < 16; k++) {
+                double a = Math.toRadians(k * 22.5);
+                out.add(new double[] {Math.cos(a) * r, Math.sin(a) * r});
+            }
+        }
+        return out.toArray(new double[0][]);
     }
 
     /** How far under a seat's surface the floor one stands up on may be (blocks): a seat is at least a little over its floor. */

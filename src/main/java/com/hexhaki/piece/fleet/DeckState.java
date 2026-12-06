@@ -77,6 +77,12 @@ public final class DeckState {
      */
     public boolean bedAsleep;
     public int bedWait;
+    /**
+     * 5.2.4 (the owner, of 5.2.3: "you're not sleeping on top of the bed. You're sleeping literally like on the side of it, like on the
+     * floor"): the ticks this client's player has slept aboard with no bed of hers held (Minecraft's own lying down puts her at a
+     * block's middle beside it): past a few, the bed nearest is taken again (client/fleet/FleetClient).
+     */
+    public int bedLost;
     public int bedIndex;
     public double bedX;
     public double bedY;

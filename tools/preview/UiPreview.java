@@ -693,38 +693,26 @@ public class UiPreview {
         bag.put("#minecraft:logs", 3);
         java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
         Object[][] shots = {
-            // name, hull, kind chip, scroll, hover, width, height, pressed, furnished (a preset taking her places)
-            {"shipyard-furniture", "cinderfin_sloop", 0, 0, "craft:1", 640, 360, null, null},
-            {"shipyard-furniture-kind", "pirate_brig", 2, 0, "carried:0", 640, 360, "craft:0", null},
-            {"shipyard-furniture-carried", "pirate_brig", 10, 0, "carried:*", 640, 360, "craft:*", null},
-            {"shipyard-furniture-scrolled", "vermilion_wyrm", 0, 6, "kind:3", 640, 360, null, "furnished_residence"},
-            {"shipyard-furniture-full", "cinderfin_sloop", 0, 0, "craft:2", 640, 360, null, "furnished_residence"},
-            {"shipyard-furniture-small", "tern_patrol_cutter", 0, 0, "craft:0", 427, 240, null, null},
-            {"shipyard-furniture-small-kind", "marine_patrol_brig", 1, 1, "down", 427, 240, "carried:0", null},
+            // name, hull, kind chip, scroll, hover, width, height, pressed
+            {"shipyard-furniture", "cinderfin_sloop", 0, 0, "craft:1", 640, 360, null},
+            {"shipyard-furniture-kind", "pirate_brig", 2, 0, "craft:0", 640, 360, "craft:0"},
+            {"shipyard-furniture-carried", "pirate_brig", 10, 0, "craft:*", 640, 360, "craft:*"},
+            {"shipyard-furniture-scrolled", "vermilion_wyrm", 0, 6, "kind:3", 640, 360, null},
+            {"shipyard-furniture-full", "cinderfin_sloop", 0, 0, "craft:2", 640, 360, null},
+            {"shipyard-furniture-small", "tern_patrol_cutter", 0, 0, "craft:0", 427, 240, null},
+            {"shipyard-furniture-small-kind", "marine_patrol_brig", 1, 1, "down", 427, 240, "craft:0"},
         };
         for (Object[] shot : shots) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
             com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 0.82F, false, false, false, have);
-            com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(bare.id);
-            java.util.Map<String, String> furnished = shot[8] == null ? java.util.Map.of() : rooms.presets().get((String) shot[8]);
             java.util.List<String[]> pieces = new java.util.ArrayList<>();
             for (com.hexhaki.piece.fleet.Dockyard.Piece piece : com.hexhaki.piece.fleet.Dockyard.pieces()) {
                 pieces.add(new String[] {piece.id(), com.hexhaki.piece.fleet.Dockyard.name(piece.id()), piece.category().isEmpty() ? "other" : piece.category()});
             }
             com.hexhaki.piece.ui.ShipyardView.fillFurniture(state, pieces,
                 id -> com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Dockyard.materials(id), have),
-                id -> {
-                    int free = 0;
-                    for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
-                        free += com.hexhaki.piece.fleet.Dockyard.refused(rooms, furnished, s, id) == null ? 1 : 0;
-                    }
-                    return free;
-                },
-                id -> {
-                    com.hexhaki.piece.fleet.Dockyard.Socket at = com.hexhaki.piece.fleet.Dockyard.free(rooms, furnished, id);
-                    return at == null ? "" : com.hexhaki.piece.fleet.Shipwright.slotName(at.room()).toLowerCase(java.util.Locale.ROOT);
-                },
+                com.hexhaki.piece.fleet.Dockyard::where,
                 id -> id.equals("cedar_sea_chest") || id.equals("captains_single_bed") ? 2 : 0);
             int w = (Integer) shot[5];
             int h = (Integer) shot[6];

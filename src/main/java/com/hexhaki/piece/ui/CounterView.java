@@ -442,7 +442,7 @@ public final class CounterView {
             y = row(c, "Hull", f.length() + " \u00d7 " + f.beam() + " blocks", x, y, maxX, PirateUi.INK);
             y = row(c, "Seats", String.valueOf(f.seats()), x, y, maxX, PirateUi.INK);
             y = row(c, "Gun mounts", f.mounts() + ", empty: cannon kits fit them", x, y, maxX, PirateUi.INK);
-            y = row(c, "Rooms", "places for " + count(f.berths(), "bed") + " and " + count(f.chests(), "chest") + "; a bench and a stove",
+            y = row(c, "Rooms", count(f.floors(), "floor") + ", " + f.squares() + " squares to furnish as you like; a bench and a stove",
                 x, y, maxX, PirateUi.INK);
             y = row(c, "Sails", f.sails(), x, y, maxX, PirateUi.INK);
             return row(c, "Handling", f.handling(), x, y, maxX, PirateUi.INK);
@@ -450,8 +450,8 @@ public final class CounterView {
         c.text(c.fit(sideName(f.side()) + " " + ShipyardView.tierName(f.tier()).toLowerCase(java.util.Locale.ROOT) + "  \u00b7  " + f.length()
             + " \u00d7 " + f.beam() + " blocks", w), x, y, PirateUi.INK, false);
         y += LINE;
-        c.text(c.fit(count(f.seats(), "seat") + "  \u00b7  " + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.berths(), "bed")
-            + "  \u00b7  " + count(f.chests(), "chest"), w), x, y, PirateUi.INK_SOFT, false);
+        c.text(c.fit(count(f.seats(), "seat") + "  \u00b7  " + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.floors(), "floor")
+            + "  \u00b7  " + f.squares() + " squares", w), x, y, PirateUi.INK_SOFT, false);
         y += LINE;
         c.text(c.fit(f.sails(), w), x, y, PirateUi.INK_SOFT, false);
         y += LINE;

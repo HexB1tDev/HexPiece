@@ -69,6 +69,7 @@ public final class FleetItem extends Item {
         s.owner = player.m_20148_(); // 5.0.4: hers who launched her (the shipwright's hammer refits her for them)
         s.refit();
         ((ServerLevel) level).m_7967_(s);
+        FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
         FleetSounds.launch(s);
         if (!player.m_150110_().f_35937_) {
             stack.m_41774_(1);

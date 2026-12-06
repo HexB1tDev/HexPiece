@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 5.1.5 (the owner: "I want a lot of the things in the ships to be usable"; their cabin collection, fleet/Dockyard): a player's word to
  * a ship's furniture (network/C2SFurniture), checked here against her own: the piece in hand set at the place one aims at (her owner
- * alone, the place empty and taking it, no one standing there), a piece taken up (sneaking, an empty hand: its item back, with what it
+ * alone; 5.2.4: on her grid where it fits, no one standing there), a piece turned (5.2.4: Shift + left-click), a piece taken up (sneaking, an empty hand: its item back, with what it
  * held and what stood on it), and a piece used for what it is: Minecraft's own menus (the crafting bench, the stoves, the brewing table,
  * the anvil, grindstone, loom and cartography table) on her own slots and work, her chests, lockers and bookshelves (the captain's
  * locker hers alone), her beds, the washstand's fresh water and the navigation table's reckoning. Every menu closes as soon as one walks
@@ -40,53 +40,54 @@ public final class FurnitureServer {
     private FurnitureServer() {
     }
 
-    public static void act(ServerPlayer p, int shipId, int action, int index) {
+    public static void act(ServerPlayer p, int shipId, int action, String id) {
         if (!(p.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()
             || !p.m_6084_() || p.m_5833_() || !ship.solid()) {
             return;
         }
         Dockyard.Rooms rooms = ship.rooms();
-        if (rooms == null || index < 0 || index >= rooms.sockets().size()) {
+        if (rooms == null || Dockyard.kind(id) == 0) {
             return;
         }
-        Dockyard.Socket socket = rooms.sockets().get(index);
-        if (!reaches(p, ship, socket)) {
+        String piece = action == C2SFurniture.PLACE ? heldPiece(p) : ship.furniture.get(id);
+        Dockyard.Socket socket = piece == null ? null : rooms.socket(ship.furniture, id, piece);
+        if (socket == null || !reaches(p, ship, socket, piece)) {
             return; // (the client aims as the server does: a word from further is stale or false)
         }
         switch (action) {
-            case C2SFurniture.PLACE -> place(p, ship, rooms, socket);
+            case C2SFurniture.PLACE -> place(p, ship, rooms, socket, piece);
             case C2SFurniture.TAKE -> take(p, ship, rooms, socket);
             case C2SFurniture.USE -> use(p, level, ship, socket);
             case C2SFurniture.UPGRADE -> upgrade(p, ship, socket);
+            case C2SFurniture.ROTATE -> rotate(p, ship, rooms, socket);
             default -> {
             }
         }
     }
 
-    /** Whether the place is within reach of one's eyes and in sight (none of her walls or decks between). */
-    static boolean reaches(Player p, FleetShip ship, Dockyard.Socket socket) {
+    /** The piece in either hand (its id), or null. */
+    static String heldPiece(Player p) {
+        ItemStack held = held(p);
+        return held == null ? null : ((FurnitureItem) held.m_41720_()).piece;
+    }
+
+    /** Whether the piece at its place is within reach of one's eyes and in sight (none of her walls or decks between). */
+    static boolean reaches(Player p, FleetShip ship, Dockyard.Socket socket, String id) {
         double[] eye = new double[3];
         ship.frame.toLocal(p.m_20185_(), p.m_20188_(), p.m_20189_(), eye);
-        Dockyard.Piece piece = Dockyard.piece(ship.furniture.get(socket.socket()));
-        double[] m;
-        if (piece != null) {
-            m = Dockyard.middle(socket, piece);
-        } else {
-            double[] e = socket.envelope();
-            m = new double[] {(e[0] + e[3]) * 0.5, (e[1] + e[4]) * 0.5, (e[2] + e[5]) * 0.5};
-        }
+        double[] m = Dockyard.middle(socket, Dockyard.piece(id));
         double dx = m[0] - eye[0];
         double dy = m[1] - eye[1];
         double dz = m[2] - eye[2];
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d > USE_REACH) {
+        if (d > USE_REACH + 1.0) {
             return false;
         }
         if (d < 1e-6) {
             return true;
         }
-        // in sight short of the piece's own box (about a block before its middle)
-        return Dockyard.clear(ship.type, eye, new double[] {dx / d, dy / d, dz / d}, Math.max(0.0, d - 0.9), socket.socket());
+        // in sight short of the piece's own box (about a block before its middle; a piece set on a wall, its wall)
+        return Dockyard.clear(ship.type, eye, new double[] {dx / d, dy / d, dz / d}, Math.max(0.0, d - 1.0), socket.socket());
     }
 
     /** Whether {@code p} may go on using the piece {@code piece} at {@code socket} of hers (its menu stays open while true). */
@@ -114,15 +115,14 @@ public final class FurnitureServer {
         return p.m_21206_().m_41720_() instanceof FurnitureItem ? p.m_21206_() : null;
     }
 
-    static void place(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
+    static void place(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket, String piece) {
         ItemStack held = held(p);
         if (held == null) {
             return;
         }
-        String piece = ((FurnitureItem) held.m_41720_()).piece;
         String why = ShipyardServer.refused(p, ship);
         if (why == null) {
-            why = Dockyard.refused(rooms, ship.furniture, socket, piece);
+            why = Dockyard.refused(rooms, ship.furniture, socket.socket(), piece);
         }
         if (why == null && standing(ship, socket, piece)) {
             why = "Someone is standing there";
@@ -137,10 +137,44 @@ public final class FurnitureServer {
             held.m_41774_(1);
         }
         FleetSounds.repair(ship, p);
-        ShipyardServer.tell(p, Dockyard.name(piece) + " set (" + room(socket) + ")");
+        ShipyardServer.tell(p, Dockyard.name(piece) + " set (" + socket.room() + ")");
     }
 
-    /** Whether anyone stands where the piece's solid would be (they would be in it). */
+    /**
+     * 5.2.4 (the owner: "The user should be able to rotate it, like by shift left clicking on things"): the piece at {@code socket}
+     * turned a quarter in place (a wall's piece: to her next wall about its square), the next turn that fits; what it holds and what
+     * stands on it go with it. Her owner alone; no one asleep or sitting on it, no one where it would stand.
+     */
+    static void rotate(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
+        String id = socket.socket();
+        String piece = ship.furniture.get(id);
+        if (piece == null) {
+            return;
+        }
+        String why = ShipyardServer.refused(p, ship);
+        if (why == null && (ship.sleepingIn(id) || ship.seated(id))) {
+            why = "Someone is on it";
+        }
+        if (why != null) {
+            ShipyardServer.tell(p, why);
+            return;
+        }
+        String to = Dockyard.turned(rooms, ship.furniture, id, piece);
+        if (to == null) {
+            ShipyardServer.tell(p, "No room to turn the " + Dockyard.name(piece) + " here");
+            return;
+        }
+        Dockyard.Socket now = rooms.socket(ship.furniture, to, piece);
+        if (now != null && Dockyard.kind(id) != Dockyard.TOP && standing(ship, now, piece)) {
+            ShipyardServer.tell(p, "Someone is standing there");
+            return;
+        }
+        ship.rekey(id, to);
+        ship.refit();
+        FleetSounds.repair(ship, p);
+    }
+
+    /** Whether anyone stands where the piece's solid would be (they would be in it; on top of it is not in it). */
     static boolean standing(FleetShip ship, Dockyard.Socket socket, String piece) {
         Prism solid = Dockyard.solid(socket, Dockyard.piece(piece));
         if (solid == null) {
@@ -166,10 +200,6 @@ public final class FurnitureServer {
         return false;
     }
 
-    static String room(Dockyard.Socket socket) {
-        return com.hexhaki.piece.fleet.Shipwright.slotName(socket.room());
-    }
-
     // ------------------------------------------------------------------------------------------------------------ taking up
 
     static void take(ServerPlayer p, FleetShip ship, Dockyard.Rooms rooms, Dockyard.Socket socket) {
@@ -182,7 +212,7 @@ public final class FurnitureServer {
             ShipyardServer.tell(p, why);
             return;
         }
-        java.util.List<String> gone = new java.util.ArrayList<>(Dockyard.onTop(rooms, ship.furniture, socket.socket()));
+        java.util.List<String> gone = new java.util.ArrayList<>(Dockyard.onTop(ship.furniture, socket.socket()));
         gone.add(socket.socket());
         for (String s : gone) {
             if (ship.sleepingIn(s)) {
@@ -224,7 +254,7 @@ public final class FurnitureServer {
             return;
         }
         String next = piece.upgradeTo();
-        if (next == null || Dockyard.piece(next) == null || !socket.takes(next)) {
+        if (next == null || Dockyard.piece(next) == null) {
             ShipyardServer.tell(p, "The " + Dockyard.name(id) + " climbs no further");
             return;
         }

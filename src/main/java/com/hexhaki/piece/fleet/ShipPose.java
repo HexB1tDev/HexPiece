@@ -35,6 +35,11 @@ public final class ShipPose {
     /** 5.1.4: her fore-and-aft sails and how each furls. */
     private final List<Furl> furls;
     static final double SWAY_LIMIT = 1.0 / 16.0 - 1e-4;
+    /**
+     * 5.2.4: her hull's bone (every hull's, pivoted at her origin, unturned at rest): her sway, her damage pulse and her sinking are its,
+     * and her furniture goes with it ({@link #swayed}).
+     */
+    public static final String HULL = "visual";
 
     public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
         this.type = type;
@@ -76,6 +81,31 @@ public final class ShipPose {
         for (Furl furl : this.furls) {
             this.pose.putIfAbsent(furl.bone(), new double[9]);
         }
+    }
+
+    /**
+     * 5.2.4 (the owner: "the entire boat like wobbles ... The issue is the furniture isn't wobbling with it. It's not sticking to the
+     * ground properly"): a point of her frame where her hull's bone ({@link #HULL}, its pose {@code bone} as {@link #compute} gives it)
+     * takes it, exactly as GeckoLib moves her model's (RenderUtils.prepMatrixForBone about her origin: scaled, turned about x, then y,
+     * then z, then moved, its x the other way round).
+     */
+    public static void swayed(double[] bone, double x, double y, double z, double[] out) {
+        x *= bone[6];
+        y *= bone[7];
+        z *= bone[8];
+        double c = Math.cos(bone[0]);
+        double s = Math.sin(bone[0]);
+        double y1 = y * c - z * s;
+        double z1 = y * s + z * c;
+        c = Math.cos(bone[1]);
+        s = Math.sin(bone[1]);
+        double x2 = x * c + z1 * s;
+        double z2 = -x * s + z1 * c;
+        c = Math.cos(bone[2]);
+        s = Math.sin(bone[2]);
+        out[0] = x2 * c - y1 * s - bone[3] / 16.0;
+        out[1] = x2 * s + y1 * c + bone[4] / 16.0;
+        out[2] = z2 + bone[5] / 16.0;
     }
 
     /**

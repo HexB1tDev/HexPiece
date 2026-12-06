@@ -242,6 +242,11 @@ public final class FleetClient {
      */
     /** 5.1.4: the longest this client waits for Minecraft's word that its player sleeps, once told her bed (ticks). */
     static final int BED_WAIT = 40;
+    /** 5.2.4: a place told this near her bed's (blocks, each way) is her bed's. */
+    static final double BED_SAME = 0.35;
+    /** 5.2.4: asleep aboard with no bed held this many ticks, the nearest bed (within BED_FIND blocks of her bed's lying place) taken again. */
+    static final int BED_LOST = 8;
+    static final double BED_FIND = 1.6;
 
     static void inBed(LocalPlayer p, DeckState st, ClientLevel level) {
         FleetShip ship = Decks.ship(level, st.bedShip);
@@ -268,6 +273,33 @@ public final class FleetClient {
         p.f_19859_ = was;
         p.f_20884_ = was;
         p.f_20886_ = was;
+    }
+
+    /** 5.2.4: this client's player asleep aboard with no bed held: put in the bed of a ship of hers nearest (its lying place), if one is near. */
+    static void retake(LocalPlayer p, DeckState st, ClientLevel level) {
+        double[] l = new double[3];
+        double[] at = new double[3];
+        for (FleetShip ship : Decks.ships(level)) {
+            if (!ship.solid() || !ship.near(p.m_20191_(), 2.0)) {
+                continue;
+            }
+            ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
+            int bed = com.hexhaki.piece.fleet.Beds.nearest(ship.type, l[0], l[1], l[2], BED_FIND);
+            if (bed < 0) {
+                continue;
+            }
+            com.hexhaki.piece.fleet.Beds.lie(ship.type.beds().get(bed), at);
+            st.bedShip = ship.m_19879_();
+            st.bedIndex = bed;
+            st.bedAsleep = true;
+            st.bedWait = 0;
+            st.bedLost = 0;
+            st.bedX = at[0];
+            st.bedY = at[1];
+            st.bedZ = at[2];
+            inBed(p, st, level);
+            return;
+        }
     }
 
     /** This client's player at a station: turned with the ship (her place there is the station's, Minecraft's own riding). */
@@ -333,7 +365,10 @@ public final class FleetClient {
             p.m_20242_(heldGravity);
             DeckState st = Decks.state(p);
             st.aboard = ship.m_19879_();
-            if (pending.bed()) {
+            boolean atBed = st.bedShip == ship.m_19879_() && p.m_5803_() && Math.abs(pending.x() - st.bedX) < BED_SAME
+                && Math.abs(pending.y() - st.bedY) < BED_SAME && Math.abs(pending.z() - st.bedZ) < BED_SAME;
+            if (pending.bed() || atBed) {
+                // (5.2.4: a place told while she sleeps, at her bed, is her bed: she is kept lying in it)
                 st.bedShip = ship.m_19879_();
                 st.bedAsleep = p.m_5803_();
                 st.bedWait = 0;
@@ -461,6 +496,16 @@ public final class FleetClient {
         }
         if (st.bedShip >= 0 && !p.m_5803_() && (st.bedAsleep || ++st.bedWait > BED_WAIT)) {
             st.bedShip = -1; // awake (or never fell asleep)
+        }
+        if (st.bedShip < 0 && p.m_5803_() && !p.m_20159_()) {
+            // 5.2.4 (the owner, of 5.2.3: "you're not sleeping on top of the bed ... like on the side of it, like on the floor"): asleep
+            // aboard with no bed of hers held, Minecraft's own lying down leaves her at a block's middle beside it: the bed nearest
+            // taken again (a few ticks first: waking, her place on her feet is told before Minecraft's word that she is up)
+            if (++st.bedLost >= BED_LOST) {
+                retake(p, st, mc.f_91073_);
+            }
+        } else {
+            st.bedLost = 0;
         }
         FleetShip ship = p.m_20159_() || p.m_5833_() ? null : Decks.aboard(p);
         st.aboard = ship == null ? -1 : ship.m_19879_();

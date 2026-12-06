@@ -516,7 +516,7 @@ public final class ShipTypes {
             }
         }
         for (Map.Entry<String, String> e : pieces.entrySet()) {
-            Dockyard.Socket socket = rooms.socket(e.getKey());
+            Dockyard.Socket socket = rooms.socket(pieces, e.getKey());
             Dockyard.Piece piece = Dockyard.piece(e.getValue());
             Prism solid = Dockyard.solid(socket, piece);
             if (solid != null) {

@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.2.3"
+VERSION = "5.2.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -733,10 +733,30 @@ def fleet_assets():
         DOCKYARD_LANG.clear()
         DOCKYARD_LANG.update(lang)
         FURNITURE_IDS[:] = ids
+        # 5.2.4 (the owner: "distribute the entire layout of the ship into squares ... No more determined spots where everything
+        # goes"): every floor of every ship as the game places furniture on it, read off her model and solids (tools/deck_grid.py)
+        for ship in definitions:
+            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, out[f"assets/hexpiece/geo/{ship}.geo.json"],
+                                                                         out[f"data/hexpiece/ships/{ship}.json"])
     finally:
         pack.close()
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
     return out
+
+
+def deck_grid(ship, geo, definition):
+    """5.2.4: her grid (tools/deck_grid.py) as data/hexpiece/dockyard/grid/<ship>.json, cached under build/ by what it is read from
+    (her model, her definition, the tool itself): a few seconds a ship."""
+    import deck_grid as tool
+    key = hashlib.sha256(geo + b"\0" + definition + b"\0" + (ROOT / "tools" / "deck_grid.py").read_bytes()).hexdigest()[:24]
+    cache = BUILD / "deck-grid-cache" / f"{ship}-{key}.json"
+    if not cache.exists():
+        data, _, _ = tool.grid(ship, geo, json.loads(definition))
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        for old in cache.parent.glob(f"{ship}-*.json"):
+            old.unlink()
+        cache.write_bytes(data)
+    return cache.read_bytes()
 
 
 def look_tiles(geo):
