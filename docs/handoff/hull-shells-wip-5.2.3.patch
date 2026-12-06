@@ -1043,10 +1043,21 @@ index 0000000..71e0b92
 +        h.update(b"\0")
 +    return h.hexdigest()
 diff --git a/tools/middle_deck.py b/tools/middle_deck.py
-index e647c9b..a48f9c0 100644
+index e647c9b..977816a 100644
 --- a/tools/middle_deck.py
 +++ b/tools/middle_deck.py
-@@ -100,26 +100,32 @@ def unpierced(ship, geo_bytes):
+@@ -62,6 +62,10 @@ def unseat_definition(ship, definition):
+ 
+ # ------------------------------------------------------------------------------------------------------------ fittings through her
+ 
++# (blocks) a point of a cut part this near her skin along it is going into her (unpierced)
++GRAZE = 0.1
++
++
+ def enclosed(hull, p):
+     """Whether point {@code p} is in her air within her (her sides either way, a deck over it, a floor under it, her bow or her stern:
+     a look along her length can run out through her open doors), or inside one of her parts (her skin): (inside, in her skin)."""
+@@ -100,26 +104,32 @@ def unpierced(ship, geo_bytes):
              marks.append("in" if inside else "skin" if skin else "out")
          if "in" not in marks:
              continue
@@ -1094,3 +1105,18 @@ index e647c9b..a48f9c0 100644
          keep_at = order[buried[-1]]
          frac = (keep_at / n) if order[0] == 0 else (1.0 - keep_at / n)
          outside_end = lo if order[0] == 0 else lo + a * 2.0 * c.half[k]
+@@ -137,7 +147,13 @@ def unpierced(ship, geo_bytes):
+                 break
+         else:
+             raise RuntimeError(f"{ship}: {c.bone}#{c.index} could not be cut from its outside end")
+-        done = not any(enclosed(hull, c.centre - c.axes[k] * c.half[k] + c.axes[k] * (2.0 * c.half[k]) * i / n)[0] for i in range(n + 1))
++        # (5.2.3: a point of it a hair before it goes into her skin may read as within her where her parts close round it, the deep-V
++        # Breakwater's armour plates either side of her stem: within GRAZE of her skin along it, it is going into her, not in her air)
++        along = [c.centre - c.axes[k] * c.half[k] + c.axes[k] * (2.0 * c.half[k]) * i / n for i in range(n + 1)]
++        seen = [enclosed(hull, q) for q in along]
++        step = 2.0 * c.half[k] / n
++        skins = [i for i, (_, s) in enumerate(seen) if s]
++        done = not any(inside and not any(abs(i - j) * step <= GRAZE for j in skins) for i, (inside, _) in enumerate(seen))
+         if not done:
+             raise RuntimeError(f"{ship}: {c.bone}#{c.index} still stands within her however it is cut")
+         # its faces' texture along the cut length shortened with it

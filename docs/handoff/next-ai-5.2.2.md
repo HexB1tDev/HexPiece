@@ -18,6 +18,47 @@ furniture, Craft & place, cannonballs, the owner's two Haki sounds). 5.1.7 is th
 collection's working furniture (section 1b).** NEXT: the hull collection, then crews, then the owner's waiting questions (section 3,
 item 1).
 
+**THE OWNER'S TEST OF 5.2.2 (2026-12-06, mid-5.2.3, with screenshots: a three-masted ship's sails all plain teal while her mastheads'
+pennants fly the black flag with its red emblem; the player in a bed below decks at night with "Leave Bed"; the weather deck's lanterns
+on their posts; their own edit of a brig's cargo deck with a green grid drawn over its floor; the sloop's lower deck: partition ends and
+loose posts, a slanted board, a slit between a partition and her side, the stove's partition, and the red placing box floating on a wall
+with the floor under it circled; VERBATIM, their messages in order):** "flags are still bugged, I made the banner but the sails are
+still plain colors." Then: "I'll tell you something if it's possible. Let's change something while we're still at this. From now on, all
+the ships in every layer of each ship, it's gonna be fully customizable. As in, like, you're gonna distribute the entire layout of the
+ship into squares, and each decoration is a square or two or three, depending on their size. You can put beds next to each other. You can
+do anything you like. No more determined spots where everything goes. No more auto place like the furniture. No, just like you have to
+place every single one of them manually. You can craft them from the menu, but you have to like do them all manually. Um, you have to
+place them all manually. That's what I mean. So it's simpler for you, so you don't have to be predetermining where everything is. Just
+give the player complete freedom to do whatever he wants in the ship." Then: "Also, sleeping is still bugged. You're glitching in and out
+of the ship like continuously. You can't properly lay in bed without your body moving, which is really, really unsettling to look at.
+Like this all has to be patched as well. So yeah, good luck." Then: "Also, these ship lights that you put in the decoration, they
+shouldn't be added like instantaneously to the ship. No, they are like currently. I don't even know how the area works. I think it's part
+of the look category. I'm not very sure, but they should not all appear at once. They are a thing that also needs to be crafted and
+placed. And this is not this is a requirement." Then: "This image that I made highlights exactly what I'm talking about. Dividing every
+floor into squares and each like decoration into their custom square size. So this is going to allow it for a ton of customization. Once
+this is done, your next task is going to be to optimize the ships to make sure they don't lag. Oh, and I caught another bug. Okay, after
+you do this of it just told you about, there's some things you need to patch that are clearly still wrong. Which is I just spawned a
+sloop, which is like the smallest ship, and there's still holes in the wall. Like there's walls that have holes in them, and random like
+boards that are just sticking out of a wall. Yeah, the bottom floor is full of like sticking out like boards out of nowhere. It also has
+like a random sign here that does nothing. And it's not wanted. Like all the fucking walls in this place are not attached to anything or
+finish anywhere. Like they are meant to finish, you know what I mean? Like the walls, they're not meant to go outside the ship, but just
+like finish out. They can have holes in them, otherwise it just looks fucking weird. In fact, I don't even want this wall here, bro. Like
+in the smallest ship, in the very smallest one, there's one wall at the very front of the stairs that is not needed. The other one, like
+of the room downstairs, that's needed. It needs to be like the planks in that room needs to be removed. The wall needs to be properly
+finished, and then yeah, and then we're good. But remember what I said. I want this properly divided into squares, and I don't want to
+see any of this. The image I highlighted now is the red square that shows that the thing cannot attach somewhere, or like dude, it should
+be like the square should be on the ground, on the actual ground, not floating in the air, not anywhere. Like it should be free to place
+wherever the user pleases, no matter what. It should be properly rotated as well. The user should be able to rotate it, like by shift
+left clicking on things. They should rotate the things. I don't want no excuses. This is a perfection job. It is going good, and I'm happy
+with the results. It's just we need to get this thing properly done. There's no excuses. This is the main point of the entire game. Is
+the sea exploration. So we really gotta do this proper." ("They can have holes in them" reads as "they can't": walls finish, no holes.)
+THE ORDER THEY SET: (1) every floor of every ship a grid of squares, each piece 1-3 squares by its size, placed anywhere by hand (beds
+side by side), the placing square ON THE FLOOR, rotated by Shift + left-click, no fixed places, no auto-place (craft from the menu, place
+by hand), her deck lanterns crafted and placed (never all at once with her), sleeping still (no glitching in and out), her banner sails
+the flag; (2) the sloop's walls (holes, boards sticking out of walls, loose boards on her bottom floor, the sign that does nothing, the
+partition at the very front of her stairs OUT, the room's partition downstairs kept and finished to her sides, its stray planks out);
+(3) optimise the ships so they do not lag. The hull collection (parked: docs/handoff/hull-shells-wip-5.2.3.patch) and crews after.
+
 **THE OWNER'S CRASH (2026-12-06, after 5.2.1; VERBATIM, a pasted stack trace that starts mid-way and stops before its last "Caused
 by", then their words):** "at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchPluginHandler.offerClassNodeToPlugins(LaunchPluginHandler.java:88)
 ... at TRANSFORMER/forge@47.4.23/net.minecraftforge.registries.GameData.init(GameData.java:107) at
