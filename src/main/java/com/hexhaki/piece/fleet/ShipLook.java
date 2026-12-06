@@ -307,11 +307,11 @@ public final class ShipLook {
      * every single one of them"): every hull's banner sails (each sail drawn from her heraldic tile: the starters' mainsails and
      * topsails, the brigs' courses, the flagships' banner sails) take her drawn flag over all of that tile, stretched to it; they are
      * never painted (her other sails are); with no flag drawn they keep her own banner as built; plain cloth (the flagships' choice)
-     * has no banner, and paints like her other sails.
+     * with no flag drawn has no banner, and paints like her other sails (5.2.3: a flag drawn fills them in plain cloth too).
      */
     public static int[] compose(int[] base, int w, int h, ShipType bare, int[] paint, byte[] flag, int sails, String name) {
         int[] cloth = sails == PLAIN ? cloth(base, w, h, bare.sailCloth) : base;
-        int[] banner = banner(bare, sails);
+        int[] banner = banner(bare, sails, flag);
         int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag, banner);
         if (banner != null && drawn(flag)) {
             // 5.1.8 (the owner, testing the Wyrm: "There's still a few banners that are not like our color ... Like the sales"): every
@@ -327,9 +327,14 @@ public final class ShipLook {
         return out;
     }
 
-    /** 5.1.7: her banner sails' tile in her atlas while her sails are heraldic (every hull's (0,256)-(256,512)), else null. */
-    public static int[] banner(ShipType bare, int sails) {
-        return sails == PLAIN ? null : bare.emblemTile;
+    /**
+     * 5.1.7: her banner sails' tile in her atlas (every hull's (0,256)-(256,512)), else null. 5.2.3 (the owner, testing 5.2.2 on a
+     * flagship in plain cloth, every sail teal and her pennants flying the flag: "flags are still bugged, I made the banner but the sails
+     * are still plain colors"): a drawn flag fills her banner sails whatever her cloth; plain cloth has no banner only while no flag is
+     * drawn (its sails then plain canvas, painted as her others).
+     */
+    public static int[] banner(ShipType bare, int sails, byte[] flag) {
+        return sails == PLAIN && !drawn(flag) ? null : bare.emblemTile;
     }
 
     /** 5.1.7: the parts of {@code rects} (x0, y0, x1, y1) outside {@code cut} (null: {@code rects} as they are). */

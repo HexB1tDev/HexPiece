@@ -1239,14 +1239,26 @@ public final class FleetTests {
                 }
             }
             Check.that(painted > 1000, t.id + ": plain cloth has no banner: her paint reaches those sails too (" + painted + " pixels)");
+            // 5.2.3 (the owner, a flagship in plain cloth: "flags are still bugged, I made the banner but the sails are still plain
+            // colors"): a drawn flag fills her banner sails and her other square sails in plain cloth too, her paint never on them
             int[] flagged = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, p, mark, com.hexhaki.piece.fleet.ShipLook.PLAIN, "");
-            boolean same = true;
-            for (int y = r[1]; y < r[3]; y++) {
-                for (int x = r[0]; x < r[2]; x++) {
-                    same &= flagged[y * w + x] == plain[y * w + x];
+            for (int[] q : t.flagTiles) {
+                int tw = q[2] - q[0];
+                int th = q[3] - q[1];
+                int wrong = 0;
+                for (int y = q[1]; y < q[3]; y++) {
+                    for (int x = q[0]; x < q[2]; x++) {
+                        int cell = (y - q[1]) * com.hexhaki.piece.fleet.ShipLook.FLAG_H / th * com.hexhaki.piece.fleet.ShipLook.FLAG_W
+                            + (x - q[0]) * com.hexhaki.piece.fleet.ShipLook.FLAG_W / tw;
+                        int colour = mark[cell] > 0 ? com.hexhaki.piece.fleet.ShipLook.PALETTE[mark[cell] - 1] : field;
+                        int want = com.hexhaki.piece.fleet.ShipLook.shade(colour, com.hexhaki.piece.fleet.ShipLook.seam(x - q[0], y - q[1], tw, th),
+                            cloth[y * w + x] >>> 24);
+                        wrong += flagged[y * w + x] == want ? 0 : 1;
+                    }
                 }
+                Check.that(wrong == 0, t.id + ": plain cloth, a flag drawn: her flag is all of tile " + java.util.Arrays.toString(q) + " ("
+                    + wrong + " pixels otherwise)");
             }
-            Check.that(same, t.id + ": plain cloth carries no flag on those sails");
         }
         // the flag's Black: pure black on her banner sails and her ensign
         byte[] black = com.hexhaki.piece.fleet.ShipLook.blankFlag();

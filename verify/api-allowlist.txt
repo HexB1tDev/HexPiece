@@ -127,6 +127,7 @@ F com/mojang/blaze3d/platform/GlStateManager$SourceFactor ONE_MINUS_DST_COLOR Lc
 F com/mojang/blaze3d/platform/GlStateManager$SourceFactor DST_COLOR Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;   # [srg] unobfuscated: joined.tsrg GlStateManager$SourceFactor DST_COLOR DST_COLOR 84739
 F com/mojang/blaze3d/platform/GlStateManager$DestFactor SRC_COLOR Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;   # [srg] unobfuscated: joined.tsrg GlStateManager$DestFactor SRC_COLOR SRC_COLOR 84644, beside ONE 84636 and ZERO 84645 the original uses
 M net/minecraftforge/client/event/ViewportEvent$ComputeFov usedConfiguredFov ()Z   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeFov.usedConfiguredFov() (line 395, raw GitHub MinecraftForge 1.20.1): true for the world's view, false for the hand's; beside getFOV the original uses
+M net/minecraftforge/client/event/ViewportEvent$ComputeCameraAngles setYaw (F)V   # [forge] 1.20.1 client/event/ViewportEvent.java ComputeCameraAngles.setYaw(float) beside its setPitch and setRoll (5.2.3: one's view asleep in a ship's bed, along it: client/fleet/FleetClient.bedView)
 
 # --- 2.4.7: Ryou's fists glow (client/haki/RyouGlow, gone in 2.5.3 with its post chain): the view's matrices (2.5.3: RyouAura reads
 # the eye from them), the blend constants (ImpactClient's), JOML.

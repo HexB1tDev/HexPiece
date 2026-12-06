@@ -391,6 +391,32 @@ public final class FleetClient {
         hint(mc, p, level);
     }
 
+    /**
+     * 5.2.3 (the owner: "sleeping is still bugged ... glitching in and out of the ship"): one's own view asleep in a ship's bed, as from
+     * Minecraft's own beds: level, toward one's feet along the bed, turning with her. Minecraft turns a sleeper's view by the bed block's
+     * facing; with none under her (Forge's UP) it looked one fixed way of the world whatever her heading, through her side as she swung.
+     * Her body's yaw lies along the bed (fleet/Beds.bodyYaw, 90 less the head's yaw): the feet are the head's yaw turned half round.
+     */
+    @SubscribeEvent
+    public static void bedView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.m_91087_();
+        LocalPlayer p = mc.f_91074_;
+        if (p == null || mc.m_91288_() != p || !p.m_5803_() || Decks.state(p).bedShip < 0
+            || mc.f_91066_.m_92176_() != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
+        }
+        double partial = event.getPartialTick();
+        float was = p.f_20884_;
+        float body = was + (float) (partial * wrap(p.f_20883_ - was));
+        event.setYaw(-90.0F - body);
+        event.setPitch(0.0F);
+    }
+
+    static float wrap(float degrees) {
+        float d = degrees % 360.0F;
+        return d >= 180.0F ? d - 360.0F : d < -180.0F ? d + 360.0F : d;
+    }
+
     /** Where an entity is drawn from this tick: where it was before its ship carried it. */
     static void uncarry(Entity e, DeckState st) {
         e.f_19854_ = st.carriedFromX;
@@ -424,6 +450,14 @@ public final class FleetClient {
         carriedTurn = 0.0F;
         if (pending != null) {
             return;
+        }
+        if (st.bedShip >= 0 && p.m_5803_()) {
+            // 5.2.3 (the owner: "sleeping is still bugged. You're glitching in and out of the ship like continuously. You can't properly
+            // lay in bed without your body moving"): held in her bed again once Minecraft's own tick is done. Held only at the tick's
+            // start, her tick then took her old place as where she was (its setOldPosAndRot), let her fall 0.08 onto the mattress and
+            // turned her body toward that move: drawn sinking and snapping back twenty times a second, in steps while her ship glides.
+            // Now from where her bed was a tick ago to where it is, as her ship herself is drawn, still and lying along it.
+            inBed(p, st, mc.f_91073_);
         }
         if (st.bedShip >= 0 && !p.m_5803_() && (st.bedAsleep || ++st.bedWait > BED_WAIT)) {
             st.bedShip = -1; // awake (or never fell asleep)
