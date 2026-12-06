@@ -16,6 +16,9 @@ public final class SoruSounds {
     public static final String TAKEN = "piece.soru.taken";
     public static final String KEPT = "piece.soru.kept";
     public static final String SPIT = "piece.soru.spit";
+    /** 5.2.9: Heavenly Fire: Prometheus swelling into the sun, and hurled (the explosion is the Dragon's own, a CC0 recording). */
+    public static final String HEAVEN_RISE = "piece.soru.heaven_rise";
+    public static final String HEAVEN_THROW = "piece.soru.heaven_throw";
 
     /** Each event: its name, the Minecraft sound it plays, its volume and pitch, its subtitle. */
     public static final String[][] EVENTS = {
@@ -29,6 +32,8 @@ public final class SoruSounds {
         {TAKEN, "entity.vex.charge", "1.0", "0.6", "A soul torn out"},
         {KEPT, "block.respawn_anchor.charge", "0.8", "1.4", "A soul is kept"},
         {SPIT, "entity.blaze.shoot", "0.8", "1.2", "A homie strikes"},
+        {HEAVEN_RISE, "entity.blaze.burn", "1.0", "0.5", "Prometheus swells into a sun"},
+        {HEAVEN_THROW, "entity.ghast.shoot", "1.0", "0.55", "Prometheus is hurled"},
     };
 
     private SoruSounds() {

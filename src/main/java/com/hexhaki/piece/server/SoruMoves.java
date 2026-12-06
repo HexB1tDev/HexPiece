@@ -59,6 +59,14 @@ public final class SoruMoves {
     public static final int STRIKE_PROMETHEUS = 0;
     public static final int STRIKE_ZEUS = 1;
 
+    /** 5.2.9, Heavenly Fire: user; bx HEAVEN_RISE (ticks to the throw), HEAVEN_THROW (x, y, z where he lands, a where he leaves, ticks his
+     * flight), HEAVEN_BOOM (x, y, z the blast, size the bomb's), HEAVEN_STOP (broken off before the throw). */
+    public static final int HEAVENLY = 524;
+    public static final int HEAVEN_RISE = 0;
+    public static final int HEAVEN_THROW = 1;
+    public static final int HEAVEN_BOOM = 2;
+    public static final int HEAVEN_STOP = 3;
+
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
 
@@ -71,6 +79,8 @@ public final class SoruMoves {
         Strike strike;
         long graceUntil = Long.MIN_VALUE / 4;
         long nextWeigh = Long.MIN_VALUE / 4;
+        /** 5.2.9: Prometheus on his way home after Heavenly Fire (no strike of his own till then). */
+        long homeUntil = Long.MIN_VALUE / 4;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -163,6 +173,8 @@ public final class SoruMoves {
     static void press(ServerPlayer player, int ability) {
         if (ability == SoruKit.POCUS.slot()) {
             pocus(player);
+        } else if (ability == SoruKit.HEAVENLY.slot()) {
+            heavenly(player);
         }
     }
 
@@ -586,6 +598,129 @@ public final class SoruMoves {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------ V: Heavenly Fire
+
+    /**
+     * 5.2.9 (the owner: "Prometheus flies above the player, switches to his aggressive attack model and grows into a massive, furious sun
+     * ... The player launches Prometheus towards the targeted location, creating a massive fiery explosion"): the arm raised, Prometheus
+     * up over the head in his attack model swelling into the sun (soru/SoruRules.heavenSwell), at {@link SoruRules#HEAVEN_THROW} hurled
+     * at what the player aims at; where he lands the Dragon's bomb (its fire, its mushroom cloud, the ground left burning), every foe near
+     * it burnt and thrown, the Conqueror's lightning out of the blast (UoMoves.explode: POINT ONE), the ground burning for
+     * {@link SoruRules#HEAVEN_BURN} ticks. The player's part (and its pose) ends with the blast; Prometheus floats home calm and small.
+     */
+    static void heavenly(ServerPlayer player) {
+        State s = state(player);
+        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.HEAVENLY)) {
+            return;
+        }
+        Heavenly heaven = new Heavenly(now(player));
+        begin(player, s, heaven);
+        ItoMoves.cool(player, SoruKit.HEAVENLY, SoruRules.HEAVEN_COOL);
+        rage(player, s, true, true);
+        ItoMoves.animate(player, "soru_heaven");
+        fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_RISE, 0, SoruRules.HEAVEN_THROW);
+        ItoMoves.sound(player, heavenHome(player), SoruSounds.HEAVEN_RISE, 2.0F, 0.5F);
+    }
+
+    static final class Heavenly {
+        final long born;
+        /** Thrown: where from, where to, the tick he lands (0: not yet). */
+        Vec3 from;
+        Vec3 to;
+        long lands;
+
+        Heavenly(long born) {
+            this.born = born;
+        }
+    }
+
+    /** Where Prometheus hangs over his owner's head (soru/SoruRules.heavenHome). */
+    static Vec3 heavenHome(ServerPlayer player) {
+        double[] at = new double[3];
+        Vec3 eye = player.m_146892_();
+        SoruRules.heavenHome(eye.f_82479_, eye.f_82480_, eye.f_82481_, player.m_146908_(), at);
+        return new Vec3(at[0], at[1], at[2]);
+    }
+
+    static void heavenTick(ServerPlayer player, State s, Heavenly heaven, long now) {
+        long t = now - heaven.born;
+        if (heaven.to == null) {
+            if (!out(player)) {
+                // broken off before the throw (fruit mode left, the powers off): he calms down where he hangs and comes home
+                end(player, s);
+                fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_STOP, 0, 0);
+                rage(player, s, true, false);
+                return;
+            }
+            if (t >= SoruRules.HEAVEN_THROW) {
+                throwSun(player, heaven, now);
+            }
+            return;
+        }
+        if (now >= heaven.lands) {
+            boom(player, s, heaven.to);
+        }
+    }
+
+    /** Hurled at the aim: the first foe or block along the look within {@link SoruRules#HEAVEN_RANGE}, its end in the air. */
+    static void throwSun(ServerPlayer player, Heavenly heaven, long now) {
+        Vec3 from = heavenHome(player);
+        Vec3 to = UoMoves.aimed(player, SoruRules.HEAVEN_RANGE);
+        int flight = SoruRules.heavenFlight(to.m_82554_(from));
+        heaven.from = from;
+        heaven.to = to;
+        heaven.lands = now + flight;
+        fx(player, HEAVENLY, 0, to, from, HEAVEN_THROW, 0, flight);
+        ItoMoves.sound(player, from, SoruSounds.HEAVEN_THROW, 2.2F, 0.55F);
+    }
+
+    /** He lands: the blast, the crater, the quake, the burning ground; the player's part over, Prometheus calm again on his way home. */
+    static void boom(ServerPlayer player, State s, Vec3 at) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        end(player, s);
+        rage(player, s, true, false);
+        s.homeUntil = now(player) + SoruRules.HEAVEN_HOME;
+        float hurt = ItoMoves.coated(player) ? SoruRules.HEAVEN_HURT * 1.25F : SoruRules.HEAVEN_HURT;
+        UoMoves.explode(player, level, at, new Vec3(0, 1, 0), SoruRules.HEAVEN_RADIUS, hurt, SoruRules.HEAVEN_FIRE, 1.8);
+        Craters.open(level, player, at, SoruRules.HEAVEN_CRATER);
+        com.hexhaki.fx.Impact.quake(level, at, SoruRules.HEAVEN_RADIUS * 5.0 + 16.0, 0.85F, 30);
+        fx(player, HEAVENLY, 0, at, Vec3.f_82478_, HEAVEN_BOOM, SoruRules.HEAVEN_BOMB, SoruRules.HEAVEN_BURN);
+        com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.dragon.UoSounds.BLAST, 4.0F,
+            0.85F);
+        burning(player, level, at);
+    }
+
+    /** The ground left burning: whoever stands in it is burnt every {@link SoruRules#HEAVEN_BURN_EVERY} ticks, for its life. */
+    static void burning(ServerPlayer player, ServerLevel level, Vec3 at) {
+        UoMoves.live(new UoMoves.Live() {
+            int age;
+
+            @Override
+            public boolean tick(long now) {
+                this.age++;
+                if (this.age > SoruRules.HEAVEN_BURN || !player.m_6084_() || player.m_9236_() != level) {
+                    return true;
+                }
+                if (this.age % SoruRules.HEAVEN_BURN_EVERY == 0) {
+                    for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(at, at).m_82400_(SoruRules.HEAVEN_BURN_RADIUS + 1.0),
+                        e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
+                        if (body.m_20182_().m_82554_(at) <= SoruRules.HEAVEN_BURN_RADIUS + body.m_20205_() * 0.5
+                            && Math.abs(body.m_20186_() - at.f_82480_) < 3.0) {
+                            MaguMoves.hurt(player, body, SoruRules.HEAVEN_BURN_HURT);
+                            body.m_20254_(4);
+                        }
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public ServerLevel level() {
+                return level;
+            }
+        });
+    }
+
     // ------------------------------------------------------------------------------------------------------ the homies' own strikes
 
     static final class Strike {
@@ -606,7 +741,8 @@ public final class SoruMoves {
             return;
         }
         s.nextWeigh = now + SoruRules.STRIKE_EVERY;
-        if (s.move != null || s.strike != null || !out(player) || player.m_217043_().m_188500_() >= SoruRules.STRIKE_CHANCE) {
+        if (s.move != null || s.strike != null || now < s.homeUntil || !out(player)
+            || player.m_217043_().m_188500_() >= SoruRules.STRIKE_CHANCE) {
             return;
         }
         LivingEntity best = null;
@@ -660,6 +796,8 @@ public final class SoruMoves {
             barrageTick(player, s, barrage, now);
         } else if (s.move instanceof Pocus pocus) {
             pocusTick(player, s, pocus, now);
+        } else if (s.move instanceof Heavenly heaven) {
+            heavenTick(player, s, heaven, now);
         }
         if (s.strike != null) {
             strikeTick(player, s, s.strike, now);
@@ -685,6 +823,8 @@ public final class SoruMoves {
                 unhold(pocus.target);
             }
             FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_SNAPPED);
+        } else if (s.move instanceof Heavenly) {
+            fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_STOP, 0, 0);
         }
         if (s.move != null) {
             FruitUtil.animate(player, "__clear__", 1);

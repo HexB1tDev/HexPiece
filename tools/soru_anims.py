@@ -12,7 +12,8 @@ the body only by its turn, side tilt and waist bend):
 - soru_grab / soru_pull: Soul Pocus (the owner: "arm fully forward, like on their face, basically, and then just the
   animation that is on the Guruguranomi end move that the arm bends a little ... when it bends, it's pulling the soul out"): the arm
   thrust out at the face, then the Gura ultimate's release pose (the arm dropping to -80 and its elbow giving) tugging, held while the
-  soul comes out (ten seconds at most, a player's), cleared the tick it ends.
+  soul comes out (ten seconds at most, a player's), cleared the tick it ends;
+- soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies.
 
 Usage: python3 tools/soru_anims.py
 """
@@ -78,10 +79,32 @@ def pocus():
                 "Soru Soru: Soul Pocus: the elbow gives and the soul is pulled out, tugging.", RIGHT)
 
 
+def heaven():
+    """5.2.9, V, Heavenly Fire (the owner: "Raise one arm upwards before pointing it forward"): the right arm thrown up to the sky as
+    Prometheus rises and swells (5), held, straining, as the sun grows over the head; a wind back over the shoulder (22) and the throw,
+    the arm pointing where he goes (25), held while he flies (server/SoruMoves clears it the tick he lands)."""
+    up = p(rightArm=arm(-172, 6, 10, -4), body={"yaw": -6, "bend": -4})
+    strain = p(up, rightArm={"pitch": -176, "roll": 12}, body={"bend": -5})
+    wind = p(rightArm=arm(-196, 10, 14, -26), body={"yaw": -14, "bend": -7})
+    thrown = p(rightArm=arm(-92, 4, 4, -4), body={"yaw": 12, "bend": 8})
+    beats = [(0, "linear", REST), (5, "outback", up)]
+    t = 5
+    sign = 1
+    while t < 19:
+        t += 4
+        beats.append((t, "inoutsine", strain if sign > 0 else up))
+        sign = -sign
+    beats += [(22, "inoutsine", wind), (25, "outexpo", thrown)]
+    # held pointing while he flies (up to SoruRules.HEAVEN_FLIGHT_MOST ticks), a settle and the slightest push
+    beats += [(32, "inoutsine", p(thrown, rightArm={"pitch": -90}, body={"bend": 6})), (60, "inoutsine", p(thrown, rightArm={"pitch": -88}, body={"bend": 5}))]
+    write_parts("soru_heaven", 60, beats, "Soru Soru: Heavenly Fire: the arm raised as Prometheus swells, then thrown forward, pointing.", RIGHT)
+
+
 def main():
     beam()
     point()
     pocus()
+    heaven()
     names = sorted(n for n in WRITTEN if n.startswith("soru_"))
     print(f"wrote {len(names)} Soru animations: {', '.join(names)}")
 

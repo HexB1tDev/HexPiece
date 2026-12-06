@@ -3276,5 +3276,29 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.soru.heaven_rise": {
+    "subtitle": "subtitles.hexhaki.piece.soru.heaven_rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.burn",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.soru.heaven_throw": {
+    "subtitle": "subtitles.hexhaki.piece.soru.heaven_throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ghast.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

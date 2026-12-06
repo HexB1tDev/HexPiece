@@ -87,6 +87,12 @@ public final class SoruFx {
         double lightP = 1.0;
         double lightZ = 1.0;
         int seed;
+        /** 5.2.9, Heavenly Fire: rising and swelling since (-1 not), thrown (Prometheus drawn in flight, not here), on his way home since
+         * (-1 not) and from where. */
+        long heavenAt = -1;
+        boolean thrown;
+        long homeAt = -1;
+        Vec3 homeFrom;
     }
 
     /** A homie's own lunge: Prometheus or Zeus, at whom (and where they were), since when, how long. */
@@ -112,6 +118,14 @@ public final class SoruFx {
     record Flight(int user, Vec3 from, long born, int ticks, int seed) {
     }
 
+    /** 5.2.9: Prometheus hurled as the sun: whose, from, to, since when, how long his flight. */
+    record Throw(int user, Vec3 from, Vec3 to, long born, int ticks, int seed) {
+    }
+
+    /** 5.2.9: where he landed: the Dragon's bomb, its size, since when, and the ground under each of its fires (found in tick). */
+    record Boom(Vec3 at, double size, long born, int seed, double[] floor) {
+    }
+
     /** Prometheus's spit (his own strike): from, to, since when. */
     record Spit(Vec3 from, Vec3 to, long born, int seed) {
     }
@@ -120,6 +134,8 @@ public final class SoruFx {
     static final Map<Integer, Pocus> POCUSES = new HashMap<>();
     static final List<Flight> FLIGHTS = new ArrayList<>();
     static final List<Spit> SPITS = new ArrayList<>();
+    static final List<Throw> THROWS = new ArrayList<>();
+    static final List<Boom> BOOMS = new ArrayList<>();
     static final int SPIT_TICKS = 5;
 
     private SoruFx() {
@@ -168,6 +184,7 @@ public final class SoruFx {
                 }
             }
             case SoruMoves.POCUS -> pocus(m);
+            case SoruMoves.HEAVENLY -> heaven(m);
             case SoruMoves.STRIKE -> {
                 Pair p = pair(m.user());
                 boolean prometheus = Math.round(m.bx()) == SoruMoves.STRIKE_PROMETHEUS;
@@ -181,6 +198,49 @@ public final class SoruFx {
                 }
             }
             default -> {
+            }
+        }
+    }
+
+    /** 5.2.9: Heavenly Fire's messages: the rise, the throw (from where he is drawn now), the blast, broken off. */
+    static void heaven(S2CUoFx m) {
+        Pair p = pair(m.user());
+        int phase = Math.round(m.bx());
+        switch (phase) {
+            case SoruMoves.HEAVEN_RISE -> {
+                p.heavenAt = clock;
+                p.thrown = false;
+                p.homeAt = -1;
+                p.prometheus = SoruRules.ENRAGED;
+                p.prometheusAt = clock;
+            }
+            case SoruMoves.HEAVEN_THROW -> {
+                Vec3 from = p.placed ? new Vec3(p.pos[0], p.pos[1], p.pos[2]) : new Vec3(m.ax(), m.ay(), m.az());
+                p.thrown = true;
+                THROWS.removeIf(t -> t.user == m.user());
+                if (THROWS.size() < 16) {
+                    THROWS.add(new Throw(m.user(), from, new Vec3(m.x(), m.y(), m.z()), clock, Math.max(1, m.ticks()), (int) (clock * 7 + m.user())));
+                }
+            }
+            case SoruMoves.HEAVEN_BOOM -> {
+                Vec3 at = new Vec3(m.x(), m.y(), m.z());
+                THROWS.removeIf(t -> t.user == m.user());
+                if (BOOMS.size() < 8) {
+                    BOOMS.add(new Boom(at, m.size(), clock, (int) (clock * 13 + m.user()), new double[SoruArt.GROUND_FLAMES]));
+                }
+                p.heavenAt = -1;
+                p.thrown = false;
+                p.homeAt = clock;
+                p.homeFrom = at;
+                p.prometheus = SoruRules.CALM;
+                p.prometheusAt = clock;
+            }
+            default -> {
+                p.heavenAt = -1;
+                p.thrown = false;
+                THROWS.removeIf(t -> t.user == m.user());
+                p.prometheus = SoruRules.CALM;
+                p.prometheusAt = clock;
             }
         }
     }
@@ -253,6 +313,8 @@ public final class SoruFx {
             POCUSES.clear();
             FLIGHTS.clear();
             SPITS.clear();
+            THROWS.clear();
+            BOOMS.clear();
             return;
         }
         if (minecraft.m_91104_()) {
@@ -274,7 +336,7 @@ public final class SoruFx {
             Entity owner = level.m_6815_(e.getKey());
             Pair p = e.getValue();
             if (!(owner instanceof Player) || !owner.m_6084_() || FruitClient.fruit(owner.m_19879_()) != Fruit.SORU
-                || p.shown <= 0.0 && p.shownPrev <= 0.0 && clock - p.prometheusAt > 4 && clock - p.zeusAt > 4) {
+                || p.shown <= 0.0 && p.shownPrev <= 0.0 && clock - p.prometheusAt > 4 && clock - p.zeusAt > 4 && p.homeAt < 0) {
                 it.remove();
             }
         }
@@ -282,6 +344,35 @@ public final class SoruFx {
             || e.getValue().snapAt >= 0 && clock - e.getValue().snapAt > 8 || clock - e.getValue().born > 260);
         FLIGHTS.removeIf(f -> clock - f.born > f.ticks + 6);
         SPITS.removeIf(s -> clock - s.born > SPIT_TICKS + UoFire.BURST_LIFE);
+        THROWS.removeIf(t -> clock - t.born > t.ticks + 4);
+        BOOMS.removeIf(b -> clock - b.born > Math.max(UoFire.BOMB_LIFE, SoruRules.HEAVEN_BURN));
+        for (Boom b : BOOMS) {
+            if ((clock - b.born) % 10 == 2) { // after the crater is dug, then now and then (the ground can change under it)
+                grounds(level, b);
+            }
+        }
+    }
+
+    /** Where each of a blast's ground fires stands: the top of the ground under it, near the blast's height (NaN: none, or water). */
+    static void grounds(ClientLevel level, Boom b) {
+        double[] spot = new double[2];
+        int foot = (int) Math.floor(b.at.f_82480_);
+        for (int i = 0; i < SoruArt.GROUND_FLAMES; i++) {
+            SoruArt.groundFlame(i, b.seed, SoruRules.HEAVEN_BURN_RADIUS, spot);
+            int x = (int) Math.floor(b.at.f_82479_ + spot[0]);
+            int z = (int) Math.floor(b.at.f_82481_ + spot[1]);
+            b.floor[i] = Double.NaN;
+            for (int y = foot + 3; y >= foot - 6; y--) {
+                BlockPos pos = new BlockPos(x, y, z);
+                if (!level.m_6425_(pos).m_76178_()) {
+                    break; // water: no fire
+                }
+                if (!level.m_8055_(pos).m_60795_()) {
+                    b.floor[i] = y + 1 - b.at.f_82480_;
+                    break;
+                }
+            }
+        }
     }
 
     /** One tick of a pair: its state, where each homie wants to be and the spring that takes it there. */
@@ -324,12 +415,28 @@ public final class SoruFx {
         Vec3 feet = owner.m_20182_();
         double[] want = new double[6];
         double[] at = new double[3];
-        // Prometheus: by the right shoulder; over it and ahead while he breathes; lunging at a foe
-        if (beaming) {
+        // Prometheus: by the right shoulder; over it and ahead while he breathes; high over the head swelling into the sun (5.2.9);
+        // lunging at a foe
+        boolean rising = p.heavenAt >= 0 && !p.thrown;
+        if (p.homeAt >= 0 && clock - p.homeAt > SoruRules.HEAVEN_HOME) {
+            p.homeAt = -1;
+        }
+        boolean homing = p.homeAt >= 0;
+        if (rising) {
+            Vec3 eye = owner.m_146892_();
+            SoruRules.heavenHome(eye.f_82479_, eye.f_82480_, eye.f_82481_, p.facing, at);
+        } else if (beaming) {
             Vec3 eye = owner.m_146892_();
             SoruRules.beamHome(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, owner.m_146909_(), at);
         } else {
             SoruRules.anchor(feet.f_82479_, feet.f_82480_, feet.f_82481_, p.facing, true, p.prometheus == SoruRules.ENRAGED ? 1.0 : 0.0, at);
+        }
+        if (homing && p.homeFrom != null) {
+            // from the blast back to his shoulder (soru/SoruRules.heavenHomeAt), a little arc over the way
+            double k = SoruRules.heavenHomeAt(clock - p.homeAt);
+            at[0] = p.homeFrom.f_82479_ + (at[0] - p.homeFrom.f_82479_) * k;
+            at[1] = p.homeFrom.f_82480_ + (at[1] - p.homeFrom.f_82480_) * k + Math.sin(Math.PI * k) * 2.0;
+            at[2] = p.homeFrom.f_82481_ + (at[2] - p.homeFrom.f_82481_) * k;
         }
         lunge(level, strike, true, at);
         System.arraycopy(at, 0, want, 0, 3);
@@ -342,15 +449,26 @@ public final class SoruFx {
         lunge(level, strike, false, at);
         System.arraycopy(at, 0, want, 3, 3);
         System.arraycopy(p.pos, 0, p.prev, 0, 6);
-        if (!p.placed || dist(p.pos, 0, want) > 16.0 || dist(p.pos, 3, want) > 16.0) {
+        if (!p.placed || !homing && !p.thrown && dist(p.pos, 0, want) > 16.0 || dist(p.pos, 3, want) > 16.0) {
             System.arraycopy(want, 0, p.pos, 0, 6);
             System.arraycopy(want, 0, p.prev, 0, 6);
             java.util.Arrays.fill(p.vel, 0.0);
             p.placed = true;
         }
         for (int k = 0; k < 6; k++) {
+            if (k < 3 && (homing || p.thrown)) {
+                // on his way home he follows his own path; thrown, he is drawn in flight (and waits where he left)
+                if (homing) {
+                    p.pos[k] = want[k];
+                    if (clock - p.homeAt <= 1) {
+                        p.prev[k] = want[k]; // out of the blast, not streaking there from where he left
+                    }
+                }
+                p.vel[k] = 0.0;
+                continue;
+            }
             // a spring, near critically damped: stiff while held in the hand or lunging, soft as they float after their owner
-            boolean quick = k < 3 ? beaming || strike != null && strike.prometheus : holding || strike != null && !strike.prometheus;
+            boolean quick = k < 3 ? beaming || rising || strike != null && strike.prometheus : holding || strike != null && !strike.prometheus;
             double stiff = quick ? 0.34 : 0.11;
             double damp = quick ? 0.62 : 0.4;
             p.vel[k] += (want[k] - p.pos[k]) * stiff - p.vel[k] * damp;
@@ -469,7 +587,7 @@ public final class SoruFx {
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PAIRS.isEmpty() && POCUSES.isEmpty() && FLIGHTS.isEmpty()
-            && SPITS.isEmpty()) {
+            && SPITS.isEmpty() && THROWS.isEmpty() && BOOMS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -516,6 +634,21 @@ public final class SoruFx {
                         age - SPIT_TICKS, s.seed);
                 }
             }
+            for (Throw t : THROWS) {
+                if (t.from.m_82554_(cam) < FAR * 1.5 || t.to.m_82554_(cam) < FAR * 1.5) {
+                    sunFlight(homies, t, cam, partial);
+                }
+            }
+            for (Boom b : BOOMS) {
+                if (b.at.m_82554_(cam) < FAR * 2.0) {
+                    UoFire.bomb(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, b.size,
+                        clock - b.born + partial, b.seed);
+                    if (clock - b.born >= 2) {
+                        SoruArt.burningGround(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_,
+                            SoruRules.HEAVEN_BURN_RADIUS, clock - b.born + partial, SoruRules.HEAVEN_BURN, b.seed, b.floor);
+                    }
+                }
+            }
             buffers.m_109912_(type);
         } catch (RuntimeException failure) {
             buffers.m_109912_(type);
@@ -523,6 +656,8 @@ public final class SoruFx {
             POCUSES.clear();
             FLIGHTS.clear();
             SPITS.clear();
+            THROWS.clear();
+            BOOMS.clear();
         }
     }
 
@@ -533,12 +668,17 @@ public final class SoruFx {
             return;
         }
         double age = clock + partial + p.seed * 53;
-        boolean calm = p.prometheus == SoruRules.CALM && p.zeus == SoruRules.CALM && p.beamOn < 0 && p.barrage < 0 && p.strike == null;
+        boolean calm = p.prometheus == SoruRules.CALM && p.zeus == SoruRules.CALM && p.beamOn < 0 && p.barrage < 0 && p.strike == null
+            && p.heavenAt < 0 && p.homeAt < 0;
+        boolean rising = p.heavenAt >= 0 && !p.thrown;
         int scene = calm ? SoruArt.scene(age, p.seed, SCENE) : SoruArt.REST;
         boolean beaming = p.beamOn >= 0;
         for (int k = 0; k < 2; k++) {
             boolean prometheus = k == 0;
             int o = k * 3;
+            if (prometheus && p.thrown) {
+                continue; // hurled: drawn in flight (sunFlight)
+            }
             boolean angry = (prometheus ? p.prometheus : p.zeus) == SoruRules.ENRAGED;
             SoruArt.Pose pose = new SoruArt.Pose();
             pose.x = p.prev[o] + (p.pos[o] - p.prev[o]) * partial - cam.f_82479_;
@@ -550,7 +690,8 @@ public final class SoruFx {
             pose.alpha = shown;
             pose.light = prometheus ? p.lightP : p.lightZ;
             boolean held = !prometheus && p.barrage >= 0;
-            pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * (angry ? SoruRules.ENRAGED_GROWTH : 1.0)
+            double swell = prometheus && rising ? SoruRules.heavenSwell(clock - p.heavenAt + partial) : angry ? SoruRules.ENRAGED_GROWTH : 1.0;
+            pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * swell
                 * (held ? (firstPerson(owner) ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE) : 1.0) * (0.6 + 0.4 * shown);
             long changed = prometheus ? p.prometheusAt : p.zeusAt;
             double since = clock - changed + partial;
@@ -561,7 +702,7 @@ public final class SoruFx {
             }
             // a homie at work looks where it works
             Vec3 target = null;
-            if (prometheus && beaming) {
+            if (prometheus && (beaming || rising)) {
                 target = aimed(level, owner, partial);
             } else if (held) {
                 target = owner.m_20299_(partial).m_82549_(owner.m_20252_(partial).m_82490_(20.0));
@@ -584,6 +725,11 @@ public final class SoruFx {
             HomieModel.Form form = homies.form(prometheus ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
                 : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM));
             SoruArt.homie(SINK, form, pose);
+            if (prometheus && rising) {
+                double t = clock - p.heavenAt + partial;
+                SoruArt.sunAura(SINK, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * SUN_BODY, Math.min(1.0, t / SoruRules.HEAVEN_RISE),
+                    pose.age, p.seed);
+            }
             SoruArt.mouth(form, pose, MOUTH);
             p.mouth[o] = MOUTH[0] + cam.f_82479_;
             p.mouth[o + 1] = MOUTH[1] + cam.f_82480_;
@@ -593,6 +739,64 @@ public final class SoruFx {
                 fire(level, owner, p, target, cam, partial);
             }
         }
+    }
+
+    /** Prometheus's body's radius in his own model's units (his disc and the inner flames: the sun's fire starts there). */
+    static final double SUN_BODY = 1.9;
+
+    /**
+     * 5.2.9: Prometheus hurled as the sun (soru/SoruRules.heavenAlong, heavenBow): his attack model at its full swell, facing the way he
+     * flies, wrapped in the sun's fire, a great tail of the Dragon's fire streaming behind him.
+     */
+    static void sunFlight(HomieModel homies, Throw t, Vec3 cam, float partial) {
+        double u = (clock - t.born + partial) / t.ticks;
+        if (u > 1.0) {
+            return;
+        }
+        double distance = t.to.m_82554_(t.from);
+        double a = SoruRules.heavenAlong(u);
+        double a2 = SoruRules.heavenAlong(Math.min(1.0, u + 0.05));
+        double lift = SoruRules.heavenBow(u, distance);
+        double lift2 = SoruRules.heavenBow(Math.min(1.0, u + 0.05), distance);
+        Vec3 d = t.to.m_82546_(t.from);
+        double x = t.from.f_82479_ + d.f_82479_ * a;
+        double y = t.from.f_82480_ + d.f_82480_ * a + lift;
+        double z = t.from.f_82481_ + d.f_82481_ * a;
+        double vx = d.f_82479_ * (a2 - a);
+        double vy = d.f_82480_ * (a2 - a) + lift2 - lift;
+        double vz = d.f_82481_ * (a2 - a);
+        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (vl < 1.0E-6) {
+            vx = d.f_82479_;
+            vy = d.f_82480_;
+            vz = d.f_82481_;
+            vl = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+        }
+        double ux = vx / vl;
+        double uy = vy / vl;
+        double uz = vz / vl;
+        double scale = SoruRules.PROMETHEUS_SCALE * SoruRules.heavenSwell(SoruRules.HEAVEN_RISE + 1);
+        double radius = scale * SUN_BODY;
+        double age = clock + partial;
+        double ex = x - cam.f_82479_;
+        double ey = y - cam.f_82480_;
+        double ez = z - cam.f_82481_;
+        // the comet's tail streaming back off his rim (he is its head)
+        SoruArt.sunTrail(SINK, ex, ey, ez, ux, uy, uz, radius, distance * a, age, t.seed);
+        SoruArt.Pose pose = new SoruArt.Pose();
+        pose.x = ex;
+        pose.y = ey;
+        pose.z = ez;
+        pose.age = age;
+        pose.seed = t.seed;
+        pose.scale = scale;
+        pose.yaw = Math.toDegrees(Math.atan2(-ux, uz));
+        pose.pitch = Math.max(-60.0, Math.min(60.0, Math.toDegrees(Math.atan2(-uy, Math.sqrt(ux * ux + uz * uz)))));
+        pose.fury = 1.0;
+        pose.flare = 1.0;
+        pose.light = 1.0;
+        SoruArt.homie(SINK, homies.form(HomieModel.PROMETHEUS_ENRAGED), pose);
+        SoruArt.sunAura(SINK, ex, ey, ez, pose.yaw, pose.pitch, radius, 1.0, age, t.seed);
     }
 
     /** The homie's own strike, the tick it lands (its mouth as last drawn): Prometheus spits fire, Zeus throws a bolt. */

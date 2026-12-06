@@ -109,6 +109,10 @@ public final class HandMoves {
     /** 5.2.8: the Soru fruit's: the swipe across into the point (Prometheus's fire); the thrust hand drawn back a little, tugging. */
     static final double[][] SORU_BEAM = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.22, 0.06, 0.0, 0, -30, 0}, {6, -0.2, 0.04, -0.16, 0, 20, 6},
         {11, -0.12, 0.06, -0.24, 6, 8, 0}};
+    /** 5.2.9: Heavenly Fire: the hand raised to the sky as Prometheus swells (5), held, wound back over the shoulder (22), thrown out
+     * pointing where he flies (25), held till he lands. */
+    static final double[][] SORU_HEAVEN = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.04, 0.3, -0.02, 45, 0, 0}, {21, 0.04, 0.31, -0.02, 46, 0, 0},
+        {22, 0.08, 0.36, 0.06, 56, -6, 0}, {25, -0.14, 0.08, -0.3, 8, 10, 0}, {29, -0.12, 0.06, -0.24, 6, 8, 0}};
     static final double[][] SORU_PULL = {{0, -0.15, 0.05, -0.4, 8, 10, 0}, {4, -0.08, 0.02, -0.26, -6, 8, 0}};
     /**
      * After 4.8.2 (the owner: "double check first person"), the Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn
@@ -251,6 +255,7 @@ public final class HandMoves {
             case "soru_beam" -> new Move(SORU_BEAM, 0.3);
             case "soru_grab" -> new Move(THRUST, 0);
             case "soru_pull" -> new Move(SORU_PULL, 0.6);
+            case "soru_heaven" -> new Move(SORU_HEAVEN, 0); // 5.2.9: Heavenly Fire
             default -> null;
         };
     }

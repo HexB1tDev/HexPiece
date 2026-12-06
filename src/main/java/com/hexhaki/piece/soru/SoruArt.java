@@ -639,6 +639,186 @@ public final class SoruArt {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------ the sun (Heavenly Fire)
+
+    private static final double[] SUN = new double[9];
+
+    /** 5.2.9: how many fires burn on the ground Heavenly Fire leaves (see {@link #groundFlame}). */
+    public static final int GROUND_FLAMES = 18;
+
+    /**
+     * Where ground fire {@code i} of {@link #GROUND_FLAMES} burns round the heart of the blast, for a burning ground {@code radius}
+     * blocks round: {@code out} gets its x and z from the heart (spread evenly over the whole disc, never in rings: a sunflower's
+     * seeds, jittered), the same every time for one {@code seed}, so where the client finds the ground stays where it draws the fire.
+     */
+    public static void groundFlame(int i, int seed, double radius, double[] out) {
+        double a = i * 2.399963 + FireMesh.rand(seed + 21, i) * 0.9;
+        double d = radius * Math.sqrt((i + 0.5) / GROUND_FLAMES) * (0.82 + 0.3 * FireMesh.rand(seed + 22, i));
+        out[0] = Math.cos(a) * Math.min(radius, d);
+        out[1] = Math.sin(a) * Math.min(radius, d);
+    }
+
+    /**
+     * 5.2.9, Heavenly Fire (the owner: "leaving the ground on fire for a while"): the fires burning on the ground round the heart of the
+     * blast at ({@code x}, {@code y}, {@code z}), {@code radius} blocks round, {@code age} ticks after it out of {@code life}: each of
+     * {@link #GROUND_FLAMES} a column of the Dragon's fire licking up and dying, smoke off its tip, embers rising; they catch as the
+     * blast's flash fades, burn their whole time and die down at its end. {@code floor}: each fire's ground height over {@code y}
+     * (NaN: no ground there, no fire), or null for flat ground.
+     */
+    public static void burningGround(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed,
+                                     double[] floor) {
+        if (age < 3.0 || age > life) {
+            return;
+        }
+        double env = Math.min(1.0, (age - 3.0) / 9.0) * Math.min(1.0, (life - age) / 30.0);
+        if (env <= 0.01) {
+            return;
+        }
+        com.hexhaki.piece.dragon.UoFire.glow(sink, x, y + 0.6, z, radius * 1.3, 0xFF8A2A, 0.22 * env);
+        double[] at = new double[2];
+        for (int i = 0; i < GROUND_FLAMES; i++) {
+            double lift = floor == null ? 0.0 : floor[i];
+            if (Double.isNaN(lift)) {
+                continue;
+            }
+            groundFlame(i, seed, radius, at);
+            double gx = x + at[0];
+            double gy = y + lift;
+            double gz = z + at[1];
+            // the nearer the heart, the taller it burns: knee high at the rim, over a man's head in the middle
+            double tall = (0.9 + 0.6 * FireMesh.rand(seed + 23, i)) * (1.35 - 0.55 * Math.hypot(at[0], at[1]) / radius) * env;
+            int licks = 4;
+            for (int k = 0; k < licks; k++) {
+                double period = 10.0 + 6.0 * FireMesh.rand(seed + 24, i * 4 + k);
+                double t = ((age + k * period / licks + FireMesh.rand(seed + 25, i) * period) % period) / period;
+                double sway = 0.18 * Math.sin(age * 0.35 + i * 1.7 + k);
+                double size = 0.62 * tall * Math.sin(Math.PI * Math.min(1.0, 0.2 + t * 0.9)) * (1.0 - 0.4 * t);
+                FireMesh.puff(sink, gx + sway * t, gy + 0.25 + t * 1.9 * tall, gz + sway * 0.6 * t, size, 0.0, 1.0, 0.0, 2.0, 0.55,
+                    0.84 - 0.52 * t, 0.68, t > 0.45, 1.0, age * 2.0 + i * 7 + k, seed * 17 + i * 5 + k);
+            }
+            // smoke off the taller fires' tips, rising and thinning
+            if (i % 3 == 0) {
+                double st = ((age * 0.5 + FireMesh.rand(seed + 26, i) * 24.0) % 24.0) / 24.0;
+                FireMesh.palette(FireMesh.SMOKE);
+                FireMesh.puff(sink, gx + 0.4 * st, gy + 1.6 * tall + st * 2.6, gz + 0.2 * st, (0.55 + 0.6 * st) * tall, 0.0, 1.0, 0.0, 0.4,
+                    0.2, 0.75 - 0.25 * st, 0.45, false, 0.55 * (1.0 - st) * env, age + i * 11, seed * 19 + i);
+                FireMesh.palette(FireMesh.BAND);
+            }
+        }
+    }
+
+    /**
+     * 5.2.9: the comet's tail Prometheus drags behind him when he is hurled (Heavenly Fire): the Dragon's fire streaming back from the
+     * rim of the sun at ({@code x}, {@code y}, {@code z}), flying along ({@code ux}, {@code uy}, {@code uz}) (a unit vector), his body
+     * {@code radius} blocks round, {@code travelled} blocks out so far (the tail is never longer than his way). No head of its own:
+     * the sun itself is the head, so he reads as one burning body, not a fireball beside him.
+     */
+    public static void sunTrail(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius,
+                                double travelled, double age, int seed) {
+        double[] b = new double[6];
+        FireMesh.basis(ux, uy, uz, b);
+        // many small licks, never so big they poke back through his face: hot gold at his rim, deepening to red and smoke behind
+        int puffs = 22;
+        double spacing = radius * 0.32;
+        for (int j = 0; j < puffs; j++) {
+            double t = j / (double) (puffs - 1);
+            double size = radius * (0.5 - 0.34 * t) * (0.85 + 0.3 * FireMesh.rand(seed * 7 + j, 1));
+            double back = radius * 0.95 + j * spacing;
+            if (back > travelled + radius) {
+                break;
+            }
+            int s = seed * 7 + j;
+            double jit = radius * (0.25 + 0.35 * t);
+            double a = FireMesh.rand(s, 0) * Math.PI * 2.0 + age * 0.35;
+            double px = x - ux * back + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * jit;
+            double py = y - uy * back + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * jit + t * radius * 0.3;
+            double pz = z - uz * back + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * jit;
+            FireMesh.puff(sink, px, py, pz, size, ux, uy, uz, 1.6, 0.3, 0.78 - 0.5 * t, 0.7, t > 0.55, 1.0, age * 1.8 + j, s);
+        }
+    }
+
+    /**
+     * 5.2.9, Heavenly Fire (the owner: "grows into a massive, furious sun. His entire body becomes surrounded by violently animated
+     * flames"): the fire round Prometheus swollen into the sun, at ({@code x}, {@code y}, {@code z}) facing {@code yaw}, {@code pitch},
+     * his body {@code radius} blocks round: big slow licks of the Dragon's fire leaning round his rim and quick tongues racing round it
+     * the other way, all in his disc's own plane (his face and his back kept clear, whichever way he is seen), sparks thrown off, and its
+     * warm light;
+     * {@code fury} 0 to 1 (how far into the swell), {@code age} ticks rolling it.
+     */
+    public static void sunAura(FireMesh.Sink sink, double x, double y, double z, double yaw, double pitch, double radius, double fury,
+                               double age, int seed) {
+        double f = clamp01(fury);
+        if (f <= 0.01 || radius <= 0.0) {
+            return;
+        }
+        rotation(yaw, pitch, 0.0, SUN);
+        double rx = SUN[0];
+        double ry = SUN[3];
+        double rz = SUN[6];
+        double ux = SUN[1];
+        double uy = SUN[4];
+        double uz = SUN[7];
+        double fx = SUN[2];
+        double fy = SUN[5];
+        double fz = SUN[8];
+        com.hexhaki.piece.dragon.UoFire.glow(sink, x, y, z, radius * (2.4 + 0.3 * Math.sin(age * 0.7)), 0xFFB848, 0.4 * f);
+        // every flame burns in the disc's own plane, out of its rim (nothing in front of his face or behind his back: from wherever he
+        // is seen he stays a sun with a face, ringed in fire)
+        // the big licks: slow, long, orange to red, leaning round as the sun turns
+        int licks = 9;
+        for (int k = 0; k < licks; k++) {
+            double life = 14.0 + 6.0 * FireMesh.rand(seed + 3, k);
+            double t = ((age * (1.0 + 0.5 * f) + k * life / licks) % life) / life;
+            double a = k * Math.PI * 2.0 / licks + age * 0.03 + FireMesh.rand(seed + 4, k) * 0.5;
+            double dx = rx * Math.cos(a) + ux * Math.sin(a);
+            double dy = ry * Math.cos(a) + uy * Math.sin(a);
+            double dz = rz * Math.cos(a) + uz * Math.sin(a);
+            // leaning: each lick sweeps round the rim as it rises (the sun's own turn)
+            double sx = -rx * Math.sin(a) + ux * Math.cos(a);
+            double sy = -ry * Math.sin(a) + uy * Math.cos(a);
+            double sz = -rz * Math.sin(a) + uz * Math.cos(a);
+            double reach = radius * (0.55 + 0.35 * FireMesh.rand(seed + 5, k)) * (0.5 + 0.5 * f);
+            double out = radius * 0.95 + reach * t;
+            double lean = 0.35 * t;
+            double size = radius * 0.26 * Math.sin(Math.PI * Math.min(1.0, t * 1.1)) * (0.6 + 0.4 * f);
+            if (size <= 0.02) {
+                continue;
+            }
+            FireMesh.puff(sink, x + dx * out + sx * reach * lean, y + dy * out + sy * reach * lean, z + dz * out + sz * reach * lean, size,
+                dx + sx * lean, dy + sy * lean, dz + sz * lean, 2.0, 0.42, 0.82 - 0.42 * t, 0.68, t > 0.45, 1.0, age * 1.8 + k, seed * 11 + k);
+        }
+        // the tongues: quick, many, racing round the other way (the violence the owner asked for), each licked out and gone
+        int tongues = 22;
+        for (int k = 0; k < tongues; k++) {
+            double life = 6.0 + 4.0 * FireMesh.rand(seed + 6, k);
+            double t = ((age * (1.2 + 0.8 * f) + k * life / tongues) % life) / life;
+            double a = k * Math.PI * 2.0 / tongues - age * 0.07 + FireMesh.rand(seed + 7, k) * 0.3;
+            double dx = rx * Math.cos(a) + ux * Math.sin(a);
+            double dy = ry * Math.cos(a) + uy * Math.sin(a);
+            double dz = rz * Math.cos(a) + uz * Math.sin(a);
+            double reach = radius * (0.3 + 0.3 * FireMesh.rand(seed + 8, k)) * (0.6 + 0.4 * f);
+            double out = radius * 0.92 + reach * t;
+            double size = radius * 0.14 * Math.sin(Math.PI * t) * (0.7 + 0.3 * f);
+            if (size <= 0.02) {
+                continue;
+            }
+            FireMesh.puff(sink, x + dx * out, y + dy * out, z + dz * out, size, dx, dy, dz, 2.2, 0.35, 0.95 - 0.45 * t, 0.7, t > 0.6, 1.0,
+                age * 2.4 + k, seed * 13 + k);
+        }
+        // sparks thrown off the sun
+        for (int k = 0; k < 12; k++) {
+            double life = 9.0;
+            double t = ((age + k * 0.75) % life) / life;
+            double a = FireMesh.rand(seed + 9, k + (int) ((age + k * 0.75) / life) * 12) * Math.PI * 2.0;
+            double dx = rx * Math.cos(a) + ux * Math.sin(a);
+            double dy = ry * Math.cos(a) + uy * Math.sin(a);
+            double dz = rz * Math.cos(a) + uz * Math.sin(a);
+            double out = radius * (1.0 + 1.6 * t);
+            FireMesh.streak(sink, x + dx * out, y + dy * out + t * radius * 0.4, z + dz * out, dx, dy + 0.3, dz, radius * 0.35, 0.05 + 0.02 * radius,
+                0xFFB43A, (1.0 - t) * f);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ the soul (Soul Pocus)
 
     /**

@@ -23,6 +23,7 @@ public final class SoruTests {
         places();
         model();
         moves();
+        heaven();
         files();
         Check.done("SoruTests");
     }
@@ -141,7 +142,61 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 4, "kit: fire, barrage, Soul Pocus and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 5, "kit: fire, barrage, Soul Pocus, Heavenly Fire and the companions");
+    }
+
+    /**
+     * 5.2.9, V Heavenly Fire: Prometheus swells over the head (clear of it, his flames too), is thrown and flies there in time, lands
+     * where aimed, blows up and burns, and comes home; his clip ends with the move and the ground fires stay in their disc.
+     */
+    static void heaven() {
+        double[] at = new double[3];
+        for (int yaw = -180; yaw < 180; yaw += 30) {
+            SoruRules.heavenHome(4, 70, -2, yaw, at);
+            Check.that(at[1] - 70 == SoruRules.HEAVEN_UP, "Heavenly Fire: he hangs high over the head");
+        }
+        Check.near(SoruRules.heavenSwell(0), SoruRules.ENRAGED_GROWTH, 1e-9, "Heavenly Fire: he starts at his attack size");
+        double most = 0.0;
+        for (double t = 0.0; t <= SoruRules.HEAVEN_THROW; t += 0.25) {
+            double sw = SoruRules.heavenSwell(t);
+            most = Math.max(most, sw);
+            Check.that(sw >= SoruRules.ENRAGED_GROWTH - 1e-9, "Heavenly Fire: never smaller than his attack size while swelling");
+        }
+        Check.that(most > SoruRules.HEAVEN_GROWTH && most < SoruRules.HEAVEN_GROWTH * 1.2, "Heavenly Fire: a throb past full size, not a jump");
+        // the swollen sun's lowest flame (client/soru/SoruFx: his body SUN_BODY 1.9 times his scale; SoruArt.sunAura's licks out to
+        // 1.85 of it) stays over the head: eyes at 0, the head's top 0.2 above them
+        double radius = SoruRules.PROMETHEUS_SCALE * most * 1.9;
+        Check.that(SoruRules.HEAVEN_UP - radius * 1.85 > 0.2 + 1.0, "Heavenly Fire: the sun and its flames clear the head by a block");
+        Check.that(SoruRules.HEAVEN_RISE < SoruRules.HEAVEN_THROW, "Heavenly Fire: swollen before he is thrown");
+        Check.that(SoruRules.heavenFlight(0) == SoruRules.HEAVEN_FLIGHT_LEAST && SoruRules.heavenFlight(10_000) == SoruRules.HEAVEN_FLIGHT_MOST,
+            "Heavenly Fire: his flight clamped");
+        Check.that(SoruRules.heavenFlight(SoruRules.HEAVEN_RANGE) <= SoruRules.HEAVEN_FLIGHT_MOST, "Heavenly Fire: the longest throw in time");
+        Check.near(SoruRules.heavenAlong(0), 0.0, 1e-9, "Heavenly Fire: thrown from where he hung");
+        Check.near(SoruRules.heavenAlong(1), 1.0, 1e-9, "Heavenly Fire: lands where aimed");
+        Check.near(SoruRules.heavenAlong(2), 1.0, 1e-9, "Heavenly Fire: never past the end");
+        double prev = 0.0;
+        for (double u = 0.05; u <= 1.0; u += 0.05) {
+            double a = SoruRules.heavenAlong(u);
+            Check.that(a > prev, "Heavenly Fire: always flying on");
+            Check.that(a - prev >= SoruRules.heavenAlong(u - 0.05) - SoruRules.heavenAlong(Math.max(0, u - 0.1)) - 1e-9,
+                "Heavenly Fire: gathering speed");
+            prev = a;
+        }
+        Check.near(SoruRules.heavenBow(0, 40), 0.0, 1e-9, "Heavenly Fire: the bow starts on the line");
+        Check.near(SoruRules.heavenBow(1, 40), 0.0, 1e-9, "Heavenly Fire: and lands on it");
+        Check.that(SoruRules.heavenBow(0.5, 1000) <= 3.0, "Heavenly Fire: a bow, never a lob");
+        Check.near(SoruRules.heavenHomeAt(0), 0.0, 1e-9, "Heavenly Fire: home from the blast");
+        Check.near(SoruRules.heavenHomeAt(SoruRules.HEAVEN_HOME), 1.0, 1e-9, "Heavenly Fire: at the shoulder when home");
+        Check.that(SoruRules.heavenFlight(SoruRules.HEAVEN_RANGE) + SoruRules.HEAVEN_THROW <= 60,
+            "Heavenly Fire: the clip (60 ticks) outlasts the move, and is cleared when it ends");
+        Check.that(SoruRules.HEAVEN_BURN <= com.hexhaki.piece.dragon.UoFire.BOMB_LIFE, "Heavenly Fire: the ground burns as long as the fire is drawn");
+        Check.that(SoruRules.HEAVEN_BURN_RADIUS < SoruRules.HEAVEN_RADIUS + 0.01, "Heavenly Fire: the burning ground within the blast");
+        double[] spot = new double[2];
+        for (int i = 0; i < SoruArt.GROUND_FLAMES; i++) {
+            SoruArt.groundFlame(i, 77, SoruRules.HEAVEN_BURN_RADIUS, spot);
+            Check.that(Math.hypot(spot[0], spot[1]) <= SoruRules.HEAVEN_BURN_RADIUS + 1e-9, "Heavenly Fire: every ground fire within the burn");
+        }
+        Check.that(SoruRules.HEAVEN_COOL >= 200, "Heavenly Fire: a long cooldown for the big one");
     }
 
     static void files() throws Exception {
@@ -153,7 +208,7 @@ public final class SoruTests {
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), "sounds: " + event[0] + " has a subtitle");
         }
         Check.that(lang.contains("\"item.hexhaki.soru_soru_no_mi\""), "lang: the fruit is named");
-        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull"}) {
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven"}) {
             String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"));
             Check.that(!json.contains("\"head\"") && !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\""),
                 "animations: " + clip + " keys no head and no leg");

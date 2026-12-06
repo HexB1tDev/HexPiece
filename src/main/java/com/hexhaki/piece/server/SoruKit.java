@@ -10,9 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * 5.2.8 (the owner's input/soru spec, "Soru Soru no Mi — Soul-Soul Fruit"): Big Mom's fruit, a Legendary Paramecia. Prometheus the sun
  * floats at the right shoulder and Zeus the thundercloud at the left (in fruit mode), each in its normal model until it attacks; the
- * souls taken fill the soul bar (seven). This version: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
- * own strikes; the rest of the spec (Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz, Maser Cannon,
- * the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
+ * souls taken fill the soul bar (seven). 5.2.8: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
+ * own strikes; 5.2.9: V Heavenly Fire; the rest of the spec (Napoleon, Ikoku Sovereignty, Thundercloud Rider, Heavenly Feuer Blitz,
+ * Maser Cannon, the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
  */
 public final class SoruKit extends FruitKit {
     public static final FruitMove BEAM = new FruitMove("Prometheus: Fire Breath", "[LMB] hold", 0, "soru_beam",
@@ -25,10 +25,14 @@ public final class SoruKit extends FruitKit {
         "Seize whoever is within two blocks by the face and pull their soul out: slow and blind while it comes, five seconds (ten from a"
             + " player). For the first second nothing can harm you. If they strike you or get 15 blocks away the soul slips back and the"
             + " move cools longer; if not, they die, whatever protects them, and their soul flies into your soul bar.");
+    public static final FruitMove HEAVENLY = new FruitMove("Heavenly Fire", "[V]", 0, "soru_heavenly",
+        "Raise your arm: Prometheus flies up over your head in his angry form and swells into a massive, furious sun wrapped in flames."
+            + " Point, and he is hurled where you aim: a huge fiery explosion that burns everything near it and leaves the ground on fire"
+            + " for a while. Then he floats back to your shoulder, small and calm again.");
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
-    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, COMPANIONS);
+    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, HEAVENLY, COMPANIONS);
 
     @Override
     public Fruit fruit() {

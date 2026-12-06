@@ -305,6 +305,112 @@ public final class SoruShots {
                     }
                 }
             }
+            case "sheaven" -> {
+                // 5.2.9: Heavenly Fire as client/soru/SoruFx draws it, the owner at the origin facing +z, the target `dist` ahead on the
+                // ground: sheaven:0:t[:dist] Prometheus rising and swelling over the head (t 0 to 24), sheaven:1:u[:dist] hurled (u 0 to 1 of
+                // the flight), sheaven:2:age[:dist] the blast `age` ticks old and Prometheus on his way home (3: the burning ground alone)
+                int stage = (int) d(move, 1, 0);
+                double t = d(move, 2, 10);
+                double dist = d(move, 3, 20);
+                double age = 1000 + t;
+                HieShots.body(sink, -ex, -ey, -ez);
+                double[] home = new double[3];
+                SoruRules.heavenHome(0, 1.62, 0, 0, home);
+                double[] to = {0, 0, dist};
+                double[] zeus = new double[3];
+                SoruRules.anchor(0, 0, 0, 0, false, 0.0, zeus);
+                SoruArt.Pose zp = new SoruArt.Pose();
+                zp.x = zeus[0] - ex;
+                zp.y = zeus[1] - ey;
+                zp.z = zeus[2] - ez;
+                zp.age = age;
+                zp.seed = 5;
+                zp.scale = SoruRules.ZEUS_SCALE;
+                SoruArt.idle(zp, false, age);
+                SoruArt.homie(sink, model().form(HomieModel.ZEUS_CALM), zp);
+                double body = 1.9;
+                if (stage == 0) {
+                    SoruArt.Pose pose = new SoruArt.Pose();
+                    pose.x = home[0] - ex;
+                    pose.y = home[1] - ey;
+                    pose.z = home[2] - ez;
+                    pose.age = age;
+                    pose.seed = 5;
+                    pose.scale = SoruRules.PROMETHEUS_SCALE * SoruRules.heavenSwell(t);
+                    pose.pop = t < 8 ? 1.0 - t / 8.0 : 0.0;
+                    SoruArt.idle(pose, true, age);
+                    double tx = 0 - home[0];
+                    double ty = 1.62 - home[1];
+                    double tz = 22 - home[2];
+                    pose.yaw = Math.toDegrees(Math.atan2(-tx, tz));
+                    pose.pitch = Math.max(-50.0, Math.min(50.0, Math.toDegrees(Math.atan2(-ty, Math.sqrt(tx * tx + tz * tz)))));
+                    pose.gazeX = 0;
+                    pose.gazeY = 0;
+                    pose.fury = 1;
+                    pose.flare = 1;
+                    SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_ENRAGED), pose);
+                    SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * body, Math.min(1.0, t / SoruRules.HEAVEN_RISE),
+                        age, 5);
+                } else if (stage == 1) {
+                    double u = t;
+                    double dx = to[0] - home[0];
+                    double dy = to[1] - home[1];
+                    double dz = to[2] - home[2];
+                    double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    int ticks = SoruRules.heavenFlight(distance);
+                    double a = SoruRules.heavenAlong(u);
+                    double a2 = SoruRules.heavenAlong(Math.min(1.0, u + 0.05));
+                    double lift = SoruRules.heavenBow(u, distance);
+                    double lift2 = SoruRules.heavenBow(Math.min(1.0, u + 0.05), distance);
+                    double x = home[0] + dx * a;
+                    double y = home[1] + dy * a + lift;
+                    double z = home[2] + dz * a;
+                    double vx = dx * (a2 - a);
+                    double vy = dy * (a2 - a) + lift2 - lift;
+                    double vz = dz * (a2 - a);
+                    double vl = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+                    double ux = vx / vl;
+                    double uy = vy / vl;
+                    double uz = vz / vl;
+                    double scale = SoruRules.PROMETHEUS_SCALE * SoruRules.heavenSwell(SoruRules.HEAVEN_RISE + 1);
+                    double radius = scale * body;
+                    SoruArt.sunTrail(sink, x - ex, y - ey, z - ez, ux, uy, uz, radius, distance * a, age, 9);
+                    SoruArt.Pose pose = new SoruArt.Pose();
+                    pose.x = x - ex;
+                    pose.y = y - ey;
+                    pose.z = z - ez;
+                    pose.age = age;
+                    pose.seed = 9;
+                    pose.scale = scale;
+                    pose.yaw = Math.toDegrees(Math.atan2(-ux, uz));
+                    pose.pitch = Math.max(-60.0, Math.min(60.0, Math.toDegrees(Math.atan2(-uy, Math.sqrt(ux * ux + uz * uz)))));
+                    pose.fury = 1;
+                    pose.flare = 1;
+                    SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_ENRAGED), pose);
+                    SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, radius, 1.0, age, 9);
+                } else {
+                    if (stage == 2) {
+                        com.hexhaki.piece.dragon.UoFire.bomb(sink, to[0] - ex, to[1] - ey, to[2] - ez, SoruRules.HEAVEN_BOMB, t, 11);
+                    }
+                    SoruArt.burningGround(sink, to[0] - ex, to[1] - ey, to[2] - ez, SoruRules.HEAVEN_BURN_RADIUS, t, SoruRules.HEAVEN_BURN, 11,
+                        null);
+                    double[] anchor = new double[3];
+                    SoruRules.anchor(0, 0, 0, 0, true, 0.0, anchor);
+                    double k = SoruRules.heavenHomeAt(t);
+                    if (t <= SoruRules.HEAVEN_HOME + 4) {
+                        SoruArt.Pose pose = new SoruArt.Pose();
+                        pose.x = to[0] + (anchor[0] - to[0]) * k - ex;
+                        pose.y = to[1] + (anchor[1] - to[1]) * k + Math.sin(Math.PI * k) * 2.0 - ey;
+                        pose.z = to[2] + (anchor[2] - to[2]) * k - ez;
+                        pose.age = age;
+                        pose.seed = 5;
+                        pose.scale = SoruRules.PROMETHEUS_SCALE;
+                        pose.pop = t < 8 ? 1.0 - t / 8.0 : 0.0;
+                        SoruArt.idle(pose, true, age);
+                        SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_CALM), pose);
+                    }
+                }
+            }
             case "sflight" -> {
                 double u = d(move, 1, 0.5);
                 double age = d(move, 2, 10);

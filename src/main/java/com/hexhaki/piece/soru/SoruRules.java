@@ -167,6 +167,92 @@ public final class SoruRules {
     public static final double LUNGE_MOST = 4.0;
 
     /**
+     * 5.2.9, V, Heavenly Fire (the owner: "Prometheus flies above the player, switches to his aggressive attack model and grows into a
+     * massive, furious sun. His entire body becomes surrounded by violently animated flames. The player launches Prometheus towards the
+     * targeted location, creating a massive fiery explosion ... Large area of effect. Heavy fire damage. Temporary burning area ...
+     * After the explosion, Prometheus returns to his original size, switches back to his normal model and returns to the player"):
+     * the ticks he rises and swells over his owner's head, the tick he is thrown (the arm pointing), where he hangs (blocks over the
+     * eyes, back of them, to the right), how many times his calm size he swells to, how far he can be thrown and how fast he flies
+     * (blocks a tick: his flight's ticks clamped), the explosion (its radius, its blow at the heart, seconds alight, the crater, the
+     * size the Dragon's bomb is drawn at), the burning ground (ticks, radius, a burn every so many ticks), his way home (ticks) and
+     * the cooldown.
+     */
+    public static final int HEAVEN_RISE = 14;
+    public static final int HEAVEN_THROW = 24;
+    public static final double HEAVEN_UP = 7.5;
+    public static final double HEAVEN_BACK = 0.8;
+    public static final double HEAVEN_SIDE = 0.6;
+    public static final double HEAVEN_GROWTH = 3.2;
+    public static final double HEAVEN_RANGE = 48.0;
+    public static final double HEAVEN_SPEED = 1.6;
+    public static final int HEAVEN_FLIGHT_LEAST = 8;
+    public static final int HEAVEN_FLIGHT_MOST = 30;
+    public static final double HEAVEN_RADIUS = 7.0;
+    public static final float HEAVEN_HURT = 20.0F;
+    public static final int HEAVEN_FIRE = 8;
+    public static final double HEAVEN_CRATER = 3.0;
+    public static final double HEAVEN_BOMB = 5.0;
+    public static final int HEAVEN_BURN = 170;
+    public static final double HEAVEN_BURN_RADIUS = 6.0;
+    public static final int HEAVEN_BURN_EVERY = 10;
+    public static final float HEAVEN_BURN_HURT = 2.0F;
+    public static final int HEAVEN_HOME = 24;
+    public static final int HEAVEN_COOL = 400;
+
+    /** Where Prometheus hangs while he swells, for eyes at ({@code x}, {@code y}, {@code z}) facing {@code yaw}: high over the head. */
+    public static void heavenHome(double x, double y, double z, double yaw, double[] out) {
+        double r = Math.toRadians(yaw);
+        double fx = -Math.sin(r);
+        double fz = Math.cos(r);
+        double rx = -fz;
+        double rz = fx;
+        out[0] = x + rx * HEAVEN_SIDE - fx * HEAVEN_BACK;
+        out[1] = y + HEAVEN_UP;
+        out[2] = z + rz * HEAVEN_SIDE - fz * HEAVEN_BACK;
+    }
+
+    /**
+     * How many times his calm size Prometheus is {@code t} ticks into Heavenly Fire: his attack model's size at once, swelling to
+     * {@link #HEAVEN_GROWTH} by {@link #HEAVEN_RISE} with a throb past it and back (a sun bursting into being), then held, churning.
+     */
+    public static double heavenSwell(double t) {
+        if (t <= 0.0) {
+            return ENRAGED_GROWTH;
+        }
+        if (t < HEAVEN_RISE) {
+            double u = t / HEAVEN_RISE;
+            double e = 1.0 - Math.pow(1.0 - u, 3.0);
+            double over = 0.12 * Math.sin(Math.PI * u) * u;
+            return ENRAGED_GROWTH + (HEAVEN_GROWTH - ENRAGED_GROWTH) * (e + over);
+        }
+        return HEAVEN_GROWTH * (1.0 + 0.04 * Math.sin((t - HEAVEN_RISE) * 0.9));
+    }
+
+    /** His flight's ticks for a throw {@code distance} blocks long. */
+    public static int heavenFlight(double distance) {
+        int ticks = (int) Math.round(Math.max(0.0, distance) / HEAVEN_SPEED);
+        return Math.max(HEAVEN_FLIGHT_LEAST, Math.min(HEAVEN_FLIGHT_MOST, ticks));
+    }
+
+    /** How far along his throw he is at {@code u} of its ticks (0 to 1): hurled, gathering speed as he goes (never past the end). */
+    public static double heavenAlong(double u) {
+        double c = Math.max(0.0, Math.min(1.0, u));
+        return 0.35 * c + 0.65 * c * c;
+    }
+
+    /** How high above the straight line his throw bows at {@code u} (blocks), for a throw {@code distance} long. */
+    public static double heavenBow(double u, double distance) {
+        double c = Math.max(0.0, Math.min(1.0, u));
+        return Math.sin(Math.PI * c) * Math.min(3.0, 0.08 * distance);
+    }
+
+    /** How far home Prometheus is {@code t} ticks after the explosion (0 at the blast, 1 at the shoulder): out fast, settling in. */
+    public static double heavenHomeAt(double t) {
+        double u = Math.max(0.0, Math.min(1.0, t / HEAVEN_HOME));
+        return 1.0 - Math.pow(1.0 - u, 3.0);
+    }
+
+    /**
      * Where Prometheus floats while he breathes his fire, for eyes at ({@code x}, {@code y}, {@code z}) looking along {@code yaw} and
      * {@code pitch} (Minecraft's): ahead, up and to the right in the view's own frame (into {@code out}).
      */
