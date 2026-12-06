@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.2.4"
+VERSION = "5.2.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -610,6 +610,7 @@ def fleet_assets():
     deed's model and simple icon (tools/fleet_icon.py: her own colours), and the fleet's index (data/hexpiece/ships/index.json: her id
     and name, what fleet/ShipTypes.IDS registers). Her names: fleet_names()."""
     sys.path.insert(0, str(ROOT / "tools"))
+    import deck_lantern
     import fleet_icon
     import fleet_merge
     import middle_deck
@@ -647,6 +648,8 @@ def fleet_assets():
             opts_name = f"HexPiece_Fleet/customization/{ship}_options.json"
             if opts_name in names:
                 for o in json.loads(pack.read(opts_name))["options"]:
+                    if o["slot"] == "lantern":
+                        continue  # 5.2.5: her rail lanterns are gone (crafted and placed now: tools/deck_lantern.py), their caged lamp too
                     options.append((o["slot"], o["choice"], o["operation"], pack.read("HexPiece_Fleet/customization/" + o["file"])))
             rigs = [{"id": "working", "geo": f"hexpiece:geo/{ship}.geo.json", "animation": f"hexpiece:animations/{ship}.animation.json",
                      "price": 0}]
@@ -656,7 +659,11 @@ def fleet_assets():
             outfit_bones = option_bones = None
             for rig in rigs:
                 geo_entry = asset(rig["geo"])
-                merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
+                # 5.2.5 (the owner, testing 5.2.2: "these ship lights ... they should not all appear at once. They are a thing that
+                # also needs to be crafted and placed ... this is a requirement"): her own rail lanterns out of her model; the deck
+                # lantern made of them is crafted and set on her squares (tools/deck_lantern.py, tools/dockyard_assets.py)
+                base, _ = deck_lantern.unlit(pack.read(geo_entry))
+                merged, ob, pb = fleet_merge.merged(base, outfits, options)
                 merged = sheet_faces(merged)
                 painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
                 # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of
@@ -725,7 +732,10 @@ def fleet_assets():
             out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
         # 5.1.5: the cabin collection's furniture (tools/dockyard_assets.py)
         import dockyard_assets
-        dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions, geos)
+        # 5.2.5: her deck lantern made of the Vermilion Wyrm's own rail lantern, as the pack gives it
+        wyrm = ("HexPiece_Fleet/assets/hexpiece/geo/vermilion_wyrm.geo.json",
+                "HexPiece_Fleet/assets/hexpiece/textures/entity/ship/vermilion_wyrm.png")
+        dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions, geos, (pack.read(wyrm[0]), pack.read(wyrm[1])))
         for name, data in dock.items():
             if name in out:
                 raise RuntimeError(f"A furniture asset would overwrite a fleet one: {name}")

@@ -20,11 +20,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 5.1.6 (the owner's cabin collection, its Integration.md: "For local vertex p in blocks, apply shipTransform *
  * translate(socket.position_blocks) * rotateY(socket.yaw_degrees) * p ... through the existing Gecko renderer"): a ship's furniture
  * drawn in her frame, each piece the collection's own GeckoLib model (assets/hexpiece/geo/dockyard, its lit one for a stove alight) on
- * the collection's texture, at its place and turned by its place's yaw, exactly as fleet/Dockyard places its solid and aims at it.
+ * the collection's texture (5.2.5: or its own), at its place and turned by its place's yaw, exactly as fleet/Dockyard places its solid and aims at it.
  * One stand-in a model (no controllers: a piece does not move).
  */
 final class Furnishing implements GeoAnimatable {
-    static final ResourceLocation TEXTURE = new ResourceLocation("hexpiece", "textures/dockyard.png");
     /** Never fetched (no controllers), but GeckoLib asks: one of the fleet's own clips. */
     static final ResourceLocation ANIMATIONS = new ResourceLocation("hexpiece", "animations/cinderfin_sloop.animation.json");
     /** A stove alight is lit from within: its block light raised to the full (its fire glows in a dark hold). */
@@ -34,18 +33,26 @@ final class Furnishing implements GeoAnimatable {
     private static LitGeo<Furnishing> renderer;
 
     final ResourceLocation model;
+    /** 5.2.5: its texture (the collection's atlas, or the piece's own: the deck lantern's). */
+    final ResourceLocation texture;
     private AnimatableInstanceCache cache;
 
-    private Furnishing(ResourceLocation model) {
+    private Furnishing(ResourceLocation model, ResourceLocation texture) {
         this.model = model;
+        this.texture = texture;
     }
 
-    /** The stand-in for a model named as the collection names it ("hexpiece:geo/dockyard/x.geo.json"). */
-    static Furnishing of(String geo) {
-        return MODELS.computeIfAbsent(geo, g -> {
-            int colon = g.indexOf(':');
-            return new Furnishing(colon < 0 ? new ResourceLocation("hexpiece", g) : new ResourceLocation(g.substring(0, colon), g.substring(colon + 1)));
-        });
+    /**
+     * The stand-in for a model named as the collection names it ("hexpiece:geo/dockyard/x.geo.json") on its texture (as named:
+     * "hexpiece:textures/dockyard.png").
+     */
+    static Furnishing of(String geo, String texture) {
+        return MODELS.computeIfAbsent(geo + "|" + texture, k -> new Furnishing(location(geo), location(texture)));
+    }
+
+    static ResourceLocation location(String name) {
+        int colon = name.indexOf(':');
+        return colon < 0 ? new ResourceLocation("hexpiece", name) : new ResourceLocation(name.substring(0, colon), name.substring(colon + 1));
     }
 
     /**
@@ -85,7 +92,7 @@ final class Furnishing implements GeoAnimatable {
             }
             pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone
             try {
-                renderer.render(pose, of(lit ? piece.litGeo() : piece.geo()), buffers, null, null, glows ? light | LIT : light);
+                renderer.render(pose, of(lit ? piece.litGeo() : piece.geo(), piece.texture()), buffers, null, null, glows ? light | LIT : light);
             } catch (RuntimeException failure) {
                 // a model missing from the pack: that piece is not drawn, never her whole ship
             }
@@ -159,7 +166,7 @@ final class Furnishing implements GeoAnimatable {
 
         @Override
         public ResourceLocation getTextureResource(Furnishing piece) {
-            return TEXTURE;
+            return piece.texture;
         }
 
         @Override

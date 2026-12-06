@@ -514,8 +514,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): her hull's own lanterns (the flagships' eight, on
-     * her weather deck) and every lamp of her furniture alight, each stove while it burns (fleet/ShipLight). Each light is as bright as
+     * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): (5.2.5: no hull's own lanterns any more: her deck
+     * lanterns are crafted and set by hand, {@link #deckLanterns}) every lamp of her furniture alight, each stove while it burns (fleet/ShipLight). Each light is as bright as
      * its level beside it; the lanterns light her weather deck, every spot of it as brightly as its way to the nearest lets it; a lamp below decks keeps to her rooms: with her hatches and companionways
      * closed over, nothing of it gets out through her skin, and the flagships' fore cabin lamps light none of the deck over them; a lamp
      * put out gives no light, a stove only while it burns; lights fade by Minecraft's own one level a block; a lamp's right-click reads
@@ -532,8 +532,10 @@ public final class FleetTests {
             for (double[] l : bare.lanterns) {
                 above += l[1] > bare.deckY + 0.5 && Math.abs(l[0]) <= bare.maxX + 0.5 && l[2] >= bare.minZ && l[2] <= bare.maxZ ? 1 : 0;
             }
-            Check.that(bare.lanterns.size() == (flagship ? 8 : 0) && above == bare.lanterns.size(),
-                id + ": her own lanterns over her weather deck (" + above + " of " + bare.lanterns.size() + ")");
+            // 5.2.5 (the owner: "these ship lights ... they should not all appear at once. They are a thing that also needs to be crafted
+            // and placed ... this is a requirement"): no hull keeps lanterns of her own (the flagships' eight rail lanterns gone)
+            Check.that(bare.lanterns.isEmpty() && above == 0 && t.bare.optionBones.get("lantern") == null,
+                id + ": no lanterns of her own (" + bare.lanterns.size() + "), no caged lamp to choose");
             com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
             // (5.2.4: the cabin collection's showroom set on her squares; {@code was}: each place's in her old rooms)
             Map<String, String> was = new java.util.TreeMap<>();
@@ -588,30 +590,8 @@ public final class FleetTests {
                     }
                 }
             }
-            if (flagship) {
-                // her lanterns (at her rails) light her weather deck: bright under each
-                double minZ = Double.MAX_VALUE;
-                double maxZ = -Double.MAX_VALUE;
-                com.hexhaki.piece.fleet.ShipLight lanterns = com.hexhaki.piece.fleet.ShipLight.of(t, all.subList(0, bare.lanterns.size()));
-                for (double[] l : bare.lanterns) {
-                    minZ = Math.min(minZ, l[2]);
-                    maxZ = Math.max(maxZ, l[2]);
-                    int under = lanterns.level(l[0] - Math.signum(l[0]), bare.deckY + 0.6, l[2]);
-                    Check.that(under >= 12, id + ": the deck under her lantern at " + l[0] + ", " + l[2] + " lit (" + under + ")");
-                }
-                // and nothing on her open deck stands in their way: each spot as bright as its way to the nearest lantern lets it be
-                double worst = 99.0;
-                for (double z = minZ; z <= maxZ; z += 0.25) {
-                    for (double x = -4.0; x <= 4.0; x += 0.25) {
-                        double y = bare.deckY + 0.6;
-                        double d = 99.0;
-                        for (double[] l : bare.lanterns) {
-                            d = Math.min(d, Math.sqrt((x - l[0]) * (x - l[0]) + (y - l[1]) * (y - l[1]) + (z - l[2]) * (z - l[2])));
-                        }
-                        worst = Math.min(worst, lanterns.at(x, y, z) / com.hexhaki.piece.fleet.ShipLight.LEVEL - (15.0 - d));
-                    }
-                }
-                Check.that(worst >= -1.5, id + ": her lanterns light her weather deck, a level a block from the nearest (" + worst + ")");
+            if (rooms != null) {
+                deckLanterns(id, t, rooms);
             }
             if (rooms != null) {
                 // a lamp put out gives no light; a stove only while it burns
@@ -651,6 +631,53 @@ public final class FleetTests {
             && com.hexhaki.piece.fleet.Dockyard.verb(lamp, true).startsWith("Light the ")
             && com.hexhaki.piece.fleet.ShipLight.lampLevel("reading_lamp") == 14 && com.hexhaki.piece.fleet.ShipLight.lampLevel("three_candle_stand") == 9,
             "a lamp is lit and put out by hand");
+    }
+
+    /**
+     * 5.2.5: her deck lanterns (tools/deck_lantern.py: the flagships' rail lantern made a piece of furniture), crafted and set by hand: one
+     * square each, a lamp at Minecraft's lantern's 15; set along both sides of her weather deck every five blocks where they fit (as a
+     * captain would set them), every one stands on her squares, lights the planks beside it as bright as a lantern does, and gives none
+     * put out.
+     */
+    static void deckLanterns(String id, ShipType t, com.hexhaki.piece.fleet.Dockyard.Rooms rooms) {
+        com.hexhaki.piece.fleet.Dockyard.Piece lantern = com.hexhaki.piece.fleet.Dockyard.piece(com.hexhaki.piece.fleet.Dockyard.DECK_LANTERN);
+        Check.that(lantern != null && com.hexhaki.piece.fleet.Dockyard.LAMP.equals(lantern.behavior()) && lantern.used()
+            && "hexpiece:textures/furniture/deck_lantern.png".equals(lantern.texture())
+            && FleetTests.class.getResource("/assets/hexpiece/textures/furniture/deck_lantern.png") != null
+            && FleetTests.class.getResource("/assets/hexpiece/geo/dockyard/deck_lantern.geo.json") != null
+            && com.hexhaki.piece.fleet.DeckGrid.squares(lantern.width()) == 1 && lantern.height() > 2.2 && lantern.height() < 2.6
+            && com.hexhaki.piece.fleet.ShipLight.lampLevel(lantern.id()) == 15 && !com.hexhaki.piece.fleet.Dockyard.hangs(lantern)
+            && !com.hexhaki.piece.fleet.Dockyard.materials(lantern.id()).isEmpty(),
+            "the deck lantern: a lamp of one square, its own texture, a lantern's light, made of materials");
+        ShipType bare = t.bare;
+        Map<String, String> deck = new java.util.TreeMap<>();
+        for (double z = bare.minZ + 2.0; z <= bare.maxZ - 2.0; z += 5.0) {
+            for (int side = -1; side <= 1; side += 2) {
+                double x = side * Math.max(0.5, bare.halfWidth(z, bare.deckY + 0.5) - 1.0);
+                String at = com.hexhaki.piece.fleet.Dockyard.nearest(rooms, deck, lantern.id(), x, bare.deckY, z, 0, "Weather deck");
+                com.hexhaki.piece.fleet.Dockyard.Socket s = at == null ? null : rooms.socket(deck, at, lantern.id());
+                if (s != null && Math.abs(s.floorY() - bare.deckY) < 1.0 && Math.hypot(s.x() - x, s.z() - z) < 2.0) {
+                    Check.that(com.hexhaki.piece.fleet.Dockyard.refused(rooms, deck, at, lantern.id()) == null, id + ": a deck lantern fits at " + at);
+                    deck.put(at, lantern.id());
+                }
+            }
+        }
+        Check.that(deck.size() >= 4, id + ": deck lanterns set along her weather deck (" + deck.size() + ")");
+        java.util.List<com.hexhaki.piece.fleet.ShipLight.Source> sources = com.hexhaki.piece.fleet.ShipLight.sources(t, deck, java.util.Set.of(),
+            java.util.Set.of(), rooms);
+        Check.that(sources.size() == deck.size(), id + ": every deck lantern alight (" + sources.size() + " of " + deck.size() + ")");
+        com.hexhaki.piece.fleet.ShipLight field = com.hexhaki.piece.fleet.ShipLight.of(t, sources);
+        for (com.hexhaki.piece.fleet.ShipLight.Source src : sources) {
+            com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(deck, src.what());
+            // the planks a square inboard of it, at a walker's knee
+            double in = -Math.signum(s.x()) * 0.75;
+            int beside = field.level(s.x() + in, s.floorY() + 0.6, s.z());
+            Check.that(beside >= 12, id + ": the deck beside her lantern at " + src.what() + " lit (" + beside + ")");
+            Check.that(src.y() > s.floorY() + 0.8, id + ": the lantern's light from its glass, up its post (" + (src.y() - s.floorY()) + ")");
+            java.util.List<com.hexhaki.piece.fleet.ShipLight.Source> out = com.hexhaki.piece.fleet.ShipLight.sources(t, deck, java.util.Set.of(),
+                java.util.Set.of(src.what()), rooms);
+            Check.that(out.size() == sources.size() - 1, id + ": the deck lantern at " + src.what() + " gives no light put out");
+        }
     }
 
     /** One stands up from seat {@code s} onto her floor (under the seat, near it), never left on the seat. */

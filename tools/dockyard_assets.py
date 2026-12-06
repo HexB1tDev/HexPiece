@@ -18,6 +18,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deck_lantern  # noqa: E402
 import furniture_icons  # noqa: E402
 import middle_deck  # noqa: E402
 import stores_crates  # noqa: E402
@@ -96,6 +97,8 @@ RECIPES = {
     "framed_mirror": (["G", "F"], {"G": item("glass_pane"), "F": item("item_frame")}),
     "sea_charts_rack": (["RRR", "PPP"], {"R": item("paper"), "P": PLANKS}),
     "salon_side_table": (["PPP", " S ", " P "], {"P": PLANKS, "S": item("stick")}),
+    # 5.2.5: her deck lantern (tools/deck_lantern.py: the flagships' rail lantern): a lantern on a post of iron bars
+    "deck_lantern": (["L", "B", "B"], {"L": item("lantern"), "B": item("iron_bars")}),
     # 5.1.9: the stores crates (tools/stores_crates.py): the first from a chest, each next one from the one under it
     "stores_crate": (["SPS", "PCP", "SPS"], {"S": item("stick"), "P": PLANKS, "C": item("chest")}),
     "iron_banded_crate": (["III", "ICI", "III"], {"I": item("iron_ingot"), "C": {"item": "hexhaki:stores_crate"}}),
@@ -307,14 +310,25 @@ def wall_backs(rooms, geo_bytes):
     return out
 
 
-def assets(cabin, definitions, geos=None):
+LANTERN_TEXTURE = "hexpiece:textures/furniture/deck_lantern.png"
+
+
+def lantern_item(bounds):
+    """5.2.5: the deck lantern's catalogue entry (tools/deck_lantern.py), as the collection writes its own lamps'."""
+    return {"id": "deck_lantern", "category": "lighting", "behavior": "lamp", "bounds": bounds, "pivot": "floor_center",
+            "geometry": "hexpiece:geo/dockyard/deck_lantern.geo.json", "texture": LANTERN_TEXTURE, "craftable": True, "removable": True}
+
+
+def assets(cabin, definitions, geos=None, lantern=None):
     """{jar entry: bytes} for the furniture; {lang key: name}; the item ids. {@code definitions}: ship id -> its definition (solids).
-    {@code geos}: ship id -> her built model (bytes: each wall place's wall measured on it)."""
+    {@code geos}: ship id -> her built model (bytes: each wall place's wall measured on it). {@code lantern}: (the Vermilion Wyrm's
+    model as the pack gives it, her atlas) bytes: her rail lantern made the deck lantern (tools/deck_lantern.py), or None."""
     out = {}
     lang = {}
     tex_bytes = cabin.read("assets/hexpiece/textures/dockyard.png")
     tex = Image.open(io.BytesIO(tex_bytes))
     out["assets/hexpiece/textures/dockyard.png"] = tex_bytes
+    textures = {"hexpiece:textures/dockyard.png": tex}
     for n in cabin.namelist():
         if n.startswith("assets/hexpiece/geo/dockyard/") and n.endswith(".geo.json"):
             out[n] = cabin.read(n)
@@ -323,6 +337,15 @@ def assets(cabin, definitions, geos=None):
     for cid, geo in stores_crates.models().items():
         out["assets/hexpiece/geo/dockyard/" + cid + ".geo.json"] = json.dumps(geo, indent=1).encode()
     items.extend(stores_crates.catalogue())
+    if lantern:
+        # 5.2.5 (the owner: "these ship lights ... They are a thing that also needs to be crafted and placed"): after the collection's
+        # own lamps
+        model, png, bounds = deck_lantern.lantern(*lantern)
+        out["assets/hexpiece/geo/dockyard/deck_lantern.geo.json"] = json.dumps(model, indent=1).encode()
+        out["assets/hexpiece/textures/" + LANTERN_TEXTURE.split(":textures/", 1)[1]] = png
+        textures[LANTERN_TEXTURE] = Image.open(io.BytesIO(png))
+        last = max(i for i, it in enumerate(items) if it["category"] == "lighting")
+        items.insert(last + 1, lantern_item(bounds))
     ids = []
     for it in items:
         geo = json.loads(out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"])
@@ -347,8 +370,10 @@ def assets(cabin, definitions, geos=None):
              "result": {"item": "hexhaki:" + it["id"], "count": 1}}, indent=2).encode()
         out[f"assets/hexhaki/models/item/{it['id']}.json"] = json.dumps(
             {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/furniture/{it['id']}"}}, indent=2).encode()
+        if it.get("texture", "hexpiece:textures/dockyard.png") not in textures:
+            raise RuntimeError(f"Furniture {it['id']}: its texture {it.get('texture')} is not in the jar")
         out[f"assets/hexhaki/textures/item/furniture/{it['id']}.png"] = furniture_icons.icon_png(
-            out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"], tex)
+            out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"], textures[it.get("texture", "hexpiece:textures/dockyard.png")])
         lang["item.hexhaki." + it["id"]] = name(it["id"])
         ids.append(it["id"])
     out["data/hexpiece/dockyard/items.json"] = json.dumps(items, indent=1).encode()

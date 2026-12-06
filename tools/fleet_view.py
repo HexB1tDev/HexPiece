@@ -11,7 +11,8 @@ Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder 
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
        [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
-       her hull's sway, as before 5.2.4) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
+       her hull's sway, as before 5.2.4) [--aim=piece@ex,ey,ez,lx,ly,lz[,turn]] (5.2.5: the hand's placing squares and ghost, held
+       from that eye along that look, as client/fleet/FurnitureAim draws them) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
 Views: port, starboard, bow, stern, top, three (three-quarter from the port bow, above), deck (from above the deck, aft), low (port
 quarter, low). Run python3 build.py first (it compiles build/classes).
 """
@@ -84,7 +85,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
     subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "FleetDump.java")], check=True,
                    stderr=subprocess.DEVNULL)
     props = [f"-Dfit={fit}", f"-Doptions={options}", f"-Dfurniture={furniture}"] + ([f"-Dclips=rigs/{ship}_{rig}"] if rig != "working" else [])
-    props += list(extra)  # 5.2.0: -Dlight=file (her lights' field written there), -Ddark=, -Dlit=
+    props += list(extra)  # 5.2.0: -Dlight=file (her lights' field written there), -Ddark=, -Dlit=; 5.2.5: -Daim=piece@eye,look[,turn]
     out = subprocess.run(["java"] + props + ["-cp", os.pathsep.join((preview, classes, resources())), "FleetDump", ship] + [str(x) for x in state],
                          check=True, capture_output=True, text=True, cwd=ROOT).stdout
     bones, muzzles, points = {}, [], {}
@@ -92,6 +93,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
     pieces = []
     seats = []
     lights = []
+    aim = []
     for line in out.splitlines():
         p = line.split()
         if p[0] == "L":  # 5.2.0: a light: what x y z level
@@ -108,6 +110,11 @@ def dump(ship, state, fit="", rig="working", options="", furniture="", extra=())
             muzzles.append((p[1], p[2], np.array([float(x) for x in p[3:6]]), np.array([float(x) for x in p[6:9]])))
         elif p[0] == "P":
             points[p[1]] = np.array([float(x) for x in p[2:5]])
+        elif p[0] == "Q":  # 5.2.5: the hand's squares (own|faint, four corners)
+            aim.append(("square", p[1], np.array([float(x) for x in p[2:14]]).reshape(4, 3)))
+        elif p[0] == "G" and len(p) > 2:  # 5.2.5: the hand's ghost (fits|refused, cx cz ux uz a b minY maxY, socket, reason)
+            aim.append(("ghost", p[1], [float(x) for x in p[2:10]], p[10] if len(p) > 10 else "", p[11].replace("_", " ") if len(p) > 11 else ""))
+    dump.aim = aim
     dump.pieces = pieces
     dump.seats = seats
     dump.lights = lights
@@ -127,14 +134,29 @@ def furniture_faces(pieces, hull=None):
     ({@code hull}, hull_matrix: as the game draws it; None: her still frame, as before 5.2.4)."""
     out = []
     with zipfile.ZipFile(jar()) as z:
-        tex = np.asarray(Image.open(io.BytesIO(z.read("assets/hexpiece/textures/dockyard.png"))).convert("RGB")).astype(np.float32) / 255.0
         for socket, piece, geo, pos, yaw, pitch in pieces:
+            tex = piece_texture(z, piece, "RGB")
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
             m = (np.eye(4) if hull is None else hull) @ tr(*pos) @ ry(np.radians(yaw)) @ rx(np.radians(pitch))
             for quad, colour, normal in triangles(g, tex, {}):
                 q = (m @ np.c_[quad, np.ones(len(quad))].T).T[:, :3]
                 out.append((q, colour, m[:3, :3] @ normal))
     return out
+
+
+_TEXTURES = {}
+
+
+def piece_texture(z, piece, mode):
+    """5.2.5: a piece's texture as the game draws it (the catalogue's "texture": the cabin collection's atlas, or the piece's own, as the
+    deck lantern's), from the jar {@code z}: an array of {@code mode} ("RGB" or "RGBA") in 0..1."""
+    key = (z.filename, piece, mode)
+    if key not in _TEXTURES:
+        items = {it["id"]: it for it in json.loads(z.read("data/hexpiece/dockyard/items.json"))}
+        name = items.get(piece, {}).get("texture", "hexpiece:textures/dockyard.png")
+        ns, path = name.split(":", 1)
+        _TEXTURES[key] = np.asarray(Image.open(io.BytesIO(z.read(f"assets/{ns}/{path}"))).convert(mode)).astype(np.float32) / 255.0
+    return _TEXTURES[key]
 
 
 def rx(a):
@@ -275,7 +297,38 @@ def project(points, view):
     return points @ r.T
 
 
-def render(faces, marks, view, size=(900, 520), span=None, centre=None, transparent=False, sea=False):
+def aim_overlay(aim, hull):
+    """5.2.5: the hand's placing aim as client/fleet/FurnitureAim draws it: its own squares filled green (fits) or red (refused) with a
+    bright edge, the squares about them faint white outlines, its ghost box's edges (the ghost moved by her hull bone {@code hull}, as
+    KitAim.box sways its corners): ([(quad, rgb, alpha)], [(a, b, rgb)])."""
+    sheets, lines = [], []
+    rgb = (0.25, 1.0, 0.38)
+    for a in aim:
+        if a[0] == "ghost" and a[1] == "refused":
+            rgb = (1.0, 0.25, 0.25)
+    for a in aim:
+        if a[0] == "square":
+            q = a[2]
+            if a[1] == "own":
+                sheets.append((q, rgb, 0.5))
+            for k in range(4):
+                lines.append((q[k], q[(k + 1) % 4], rgb if a[1] == "own" else (0.95, 0.95, 0.95)))
+        elif a[0] == "ghost":
+            cx, cz, ux, uz, ha, hb, y0, y1 = a[2]
+            vx, vz = -uz, ux
+            corners = []
+            for y in (y0, y1):
+                for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    p = np.array([cx + ux * ha * sa + vx * hb * sb, y, cz + uz * ha * sa + vz * hb * sb, 1.0])
+                    corners.append((hull @ p)[:3] if hull is not None else p[:3])
+            for k in range(4):
+                lines.append((corners[k], corners[(k + 1) % 4], rgb))
+                lines.append((corners[4 + k], corners[4 + (k + 1) % 4], rgb))
+                lines.append((corners[k], corners[4 + k], rgb))
+    return sheets, lines
+
+
+def render(faces, marks, view, size=(900, 520), span=None, centre=None, transparent=False, sea=False, sheets=(), lines=()):
     sun = np.array([0.4, 0.8, 0.45])
     sun /= np.linalg.norm(sun)
     w, h = size
@@ -331,6 +384,22 @@ def render(faces, marks, view, size=(900, 520), span=None, centre=None, transpar
         quad = to_screen(project(np.array([[-r, 0.0, -r], [r, 0.0, -r], [r, 0.0, r], [-r, 0.0, r]]), view))
         fill(quad[[0, 1, 2]], (0.12, 0.32, 0.52), blend=0.55)
         fill(quad[[0, 2, 3]], (0.12, 0.32, 0.52), blend=0.55)
+    for quad, colour, alpha in sheets:  # 5.2.5: translucent sheets in front of what is behind them (the hand's squares)
+        sq = to_screen(project(np.asarray(quad), view))
+        fill(sq[[0, 1, 2]], colour, blend=alpha)
+        fill(sq[[0, 2, 3]], colour, blend=alpha)
+    for a, b, colour in lines:  # 5.2.5: edges drawn where not behind her (sampled along their length against her depth)
+        sa, sb = to_screen(project(np.array([a, b]), view))
+        n = int(max(2, np.hypot(*(sb[:2] - sa[:2])) / 2))
+        for i in range(n):
+            t = (i + 0.5) / n
+            px, py, pz = sa + (sb - sa) * t
+            xi, yi = int(px), int(py)
+            if 0 <= xi < w and 0 <= yi < h and pz >= zbuf[yi, xi] - 0.04:
+                for dx in (0, 1):
+                    for dy in (0, 1):
+                        if 0 <= xi + dx < w and 0 <= yi + dy < h:
+                            img[yi + dy, xi + dx] = colour
     if transparent:
         rgba = np.dstack([img, np.isfinite(zbuf).astype(np.float32)])
         return Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
@@ -358,7 +427,12 @@ def main():
     geo, tex = pack(ship, rig)
     if "atlas" in opts:  # 5.0.5: a painted atlas (UiPreview "shipyard" writes them) in place of the pack's
         tex = np.asarray(Image.open(opts["atlas"]).convert("RGB")).astype(np.float32) / 255.0
-    bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""), opts.get("furniture", ""))
+    extra = [f"-Daim={opts['aim']}"] if "aim" in opts else []  # 5.2.5: the hand's squares and ghost (piece@eye,look[,turn])
+    bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""), opts.get("furniture", ""), extra)
+    sheets, lines = aim_overlay(getattr(dump, "aim", []), None if opts.get("still") == "1" else hull_matrix(bones))
+    for a in getattr(dump, "aim", []):
+        if a[0] == "ghost":
+            print("aim:", a[1], a[3], a[4])
     faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")))
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:
@@ -386,7 +460,7 @@ def main():
         centre = np.array([float(v) for v in opts["centre"].split(",")])
         span = float(opts.get("span", "8"))
     sea = "sea" in opts
-    tiles = [render(faces, marks, v, centre=centre, span=span, sea=sea) for v in views]
+    tiles = [render(faces, marks, v, centre=centre, span=span, sea=sea, sheets=sheets, lines=lines) for v in views]
     cols = 2 if len(tiles) > 1 else 1
     rows = (len(tiles) + cols - 1) // cols
     tw, th = tiles[0].size

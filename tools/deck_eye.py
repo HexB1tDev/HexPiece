@@ -430,10 +430,23 @@ def furniture_uv_faces(pieces):
             # 5.2.1: her journey's chart over the chart tile (client/fleet/Furnishing lays it on each chart face the way the tile lies)
             tex = tex.copy()
             tex[192:256, 320:416] = np.asarray(Image.open(CHART[0]).convert("RGBA").resize((96, 64))).astype(np.float32) / 255.0
-        for socket, piece, geo, pos, yaw in pieces:
+        # 5.2.5: a piece with a texture of its own (the deck lantern's) drawn from it, laid beside the collection's atlas
+        own = {}
+        for socket, piece, geo, pos, yaw, pitch in pieces:
             g = json.loads(z.read("assets/hexpiece/" + geo.split(":", 1)[1]))["minecraft:geometry"][0]
-            m = fv.tr(*pos) @ fv.ry(np.radians(yaw))
-            out.extend(uv_faces(g, place=m, tag=f"furniture:{socket}:{piece}:"))
+            # (5.2.4: a hung piece leans as her wall leans: client/fleet/Furnishing's rotateX(pitch))
+            m = fv.tr(*pos) @ fv.ry(np.radians(yaw)) @ fv.rx(np.radians(pitch))
+            faces = uv_faces(g, place=m, tag=f"furniture:{socket}:{piece}:")
+            ptex = fv.piece_texture(z, piece, "RGBA")
+            if ptex.shape != tex.shape or not np.array_equal(ptex, tex):
+                if piece not in own:
+                    own[piece] = tex.shape[1]
+                    grown = np.zeros((max(tex.shape[0], ptex.shape[0]), tex.shape[1] + ptex.shape[1], 4), np.float32)
+                    grown[:tex.shape[0], :tex.shape[1]] = tex
+                    grown[:ptex.shape[0], tex.shape[1]:] = ptex
+                    tex = grown
+                faces = [(f[0], f[1] + np.array([own[piece], 0.0])) + tuple(f[2:]) for f in faces]
+            out.extend(faces)
     return out, tex
 
 
@@ -506,7 +519,7 @@ def main():
     print(out)
 
 
-LAMPS = {"oil_lantern", "storm_lamp", "reading_lamp", "three_candle_stand"}
+LAMPS = {"oil_lantern", "storm_lamp", "reading_lamp", "three_candle_stand", "deck_lantern"}
 CHART = [None]  # 5.2.1: --chart=PNG (96 x 64): a journey's chart (fleet/Chart) on her chart tables
 
 

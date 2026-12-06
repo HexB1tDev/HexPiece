@@ -40,14 +40,22 @@ public final class Dockyard {
     public static final String LAMP = "lamp";
     /** 5.1.9: the stores crates (tools/stores_crates.py): 27 to 54 slots, each climbing in place to the next. */
     public static final String STORES = "stores_storage";
+    /** 5.2.5: the cabin collection's atlas, every piece's texture but those the catalogue gives one of their own. */
+    public static final String TEXTURE = "hexpiece:textures/dockyard.png";
+    /**
+     * 5.2.5 (the owner: "these ship lights ... should not all appear at once. They are a thing that also needs to be crafted and
+     * placed"): the flagships' rail lantern as a piece (tools/deck_lantern.py), a lamp set on her squares like every other.
+     */
+    public static final String DECK_LANTERN = "deck_lantern";
 
     /**
      * A piece of furniture: its id (hexhaki:&lt;id&gt; is its item), its model and lit model (stoves), bounds and behaviour. 5.1.9: its
      * container's rows where the catalogue gives them ({@code slots}, 0: as its behaviour has it), its line ({@code family}: a place on
-     * top of a stores crate takes any crate of its line) and the next one up it climbs to in place ({@code upgradeTo}, or null).
+     * top of a stores crate takes any crate of its line) and the next one up it climbs to in place ({@code upgradeTo}, or null). 5.2.5:
+     * its texture (the catalogue's "texture": the collection's atlas, {@link #TEXTURE}, or one of its own, as the deck lantern's).
      */
     public record Piece(String id, String category, String behavior, double[] bounds, String geo, String litGeo, double sleepY, double seatY,
-                        int slots, String family, String upgradeTo, double[] chart) {
+                        int slots, String family, String upgradeTo, double[] chart, String texture) {
         public double width() {
             return this.bounds[3] - this.bounds[0];
         }
@@ -368,7 +376,8 @@ public final class Dockyard {
                 m.get("sleep_y") instanceof Double s ? s : hi[1] * 0.5, m.get("seat_y") instanceof Double s ? s : hi[1] * 0.5,
                 m.get("rows") instanceof Double r ? Math.max(0, Math.min(6, (int) Math.round(r))) : 0,
                 m.get("family") instanceof String f && !f.isEmpty() ? f : id,
-                m.get("upgrade_to") instanceof String u && !u.isEmpty() ? u : null, chart(m.get("chart"), id)));
+                m.get("upgrade_to") instanceof String u && !u.isEmpty() ? u : null, chart(m.get("chart"), id),
+                m.get("texture") instanceof String t && !t.isEmpty() ? t : TEXTURE));
         }
         return Collections.unmodifiableList(out);
     }
@@ -1297,7 +1306,8 @@ public final class Dockyard {
             case STORES -> p.upgradeTo() == null ? "A strongroom: " + p.rows() * 9 + " slots"
                 : "A crate: " + p.rows() * 9 + " slots (it climbs to the " + name(p.upgradeTo()) + ")";
             case SEAT -> "A seat: sit on it";
-            case LAMP -> "A lamp: it lights her rooms at night (right-click: light it or put it out)";
+            case LAMP -> DECK_LANTERN.equals(p.id()) ? "A deck lantern: it lights her decks at night (right-click: light it or put it out)"
+                : "A lamp: it lights her rooms at night (right-click: light it or put it out)";
             case "lectern", "jukebox" -> "Furniture";
             default -> p.behavior().endsWith("_storage") ? "A chest: 27 slots" : "Furniture";
         };

@@ -111,6 +111,60 @@ public final class FleetDump {
                     .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append(' ').append(s.pitch()).append('\n');
             }
         }
+        // 5.2.5: the hand's placing aim (client/fleet/FurnitureAim) for a held piece, from an eye and a look of her frame
+        // (-Daim=piece@ex,ey,ez,lx,ly,lz[,turn]: Dockyard.aimPlace as the hand aims, refused or not): "Q own|faint x y z x y z x y z x y z"
+        // each square drawn about it (FurnitureAim.squares: AROUND 3, a hair over her floor) and "G fits|refused reason cx cz ux uz a b
+        // minY maxY" its ghost (Dockyard.ghost), both moved by her hull bone as the hand draws them (ShipPose.swayed)
+        String aim = System.getProperty("aim", "");
+        if (!aim.isEmpty() && rooms != null) {
+            String piece = aim.substring(0, aim.indexOf('@'));
+            String[] v = aim.substring(aim.indexOf('@') + 1).split(",");
+            double[] eye = {Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2])};
+            double[] look = {Double.parseDouble(v[3]), Double.parseDouble(v[4]), Double.parseDouble(v[5])};
+            double len = Math.sqrt(look[0] * look[0] + look[1] * look[1] + look[2] * look[2]);
+            look[0] /= len;
+            look[1] /= len;
+            look[2] /= len;
+            int turn = v.length > 6 ? Integer.parseInt(v[6]) : 0;
+            ShipType furnished = com.hexhaki.piece.fleet.ShipTypes.fitted(t, new java.util.ArrayList<>(t.installed), seatedWith);
+            String socket = com.hexhaki.piece.fleet.Dockyard.aimPlace(furnished, rooms, seatedWith, piece, turn, eye, look);
+            com.hexhaki.piece.fleet.Dockyard.Socket at = socket == null ? null : rooms.socket(seatedWith, socket, piece);
+            double[] hull = bones.getOrDefault(ShipPose.HULL, new double[] {0, 0, 0, 0, 0, 0, 1, 1, 1});
+            if (at != null) {
+                String why = com.hexhaki.piece.fleet.Dockyard.refused(rooms, seatedWith, socket, piece);
+                int[] sq = com.hexhaki.piece.fleet.Dockyard.squares(socket, at);
+                com.hexhaki.piece.fleet.DeckGrid.Floor floor = sq == null ? null : rooms.grid.floor(sq[0]);
+                double g = com.hexhaki.piece.fleet.DeckGrid.CELL;
+                if (floor != null) {
+                    for (int gx = sq[1] - 3; gx <= sq[3] + 3; gx++) {
+                        for (int gz = sq[2] - 3; gz <= sq[4] + 3; gz++) {
+                            boolean own = gx >= sq[1] && gx <= sq[3] && gz >= sq[2] && gz <= sq[4];
+                            double top = floor.topAt((gx + 0.5) * g, (gz + 0.5) * g);
+                            if (Double.isNaN(top)) {
+                                if (!own) {
+                                    continue;
+                                }
+                                top = floor.y;
+                            }
+                            double y = top + (own ? 0.03 : 0.02);
+                            out.append("Q ").append(own ? "own" : "faint");
+                            for (int k = 0; k < 4; k++) {
+                                double[] w = new double[3];
+                                ShipPose.swayed(hull, (gx + ((k == 1 || k == 2) ? 1 : 0)) * g, y, (gz + (k >= 2 ? 1 : 0)) * g, w);
+                                out.append(' ').append(w[0]).append(' ').append(w[1]).append(' ').append(w[2]);
+                            }
+                            out.append('\n');
+                        }
+                    }
+                }
+                com.hexhaki.piece.fleet.Prism gh = com.hexhaki.piece.fleet.Dockyard.ghost(at, com.hexhaki.piece.fleet.Dockyard.piece(piece));
+                out.append("G ").append(why == null ? "fits" : "refused").append(' ').append(gh.cx).append(' ').append(gh.cz).append(' ')
+                    .append(gh.ux).append(' ').append(gh.uz).append(' ').append(gh.a).append(' ').append(gh.b).append(' ').append(gh.minY)
+                    .append(' ').append(gh.maxY).append(' ').append(socket).append(' ').append(why == null ? "" : why.replace(' ', '_')).append('\n');
+            } else {
+                out.append("G none\n");
+            }
+        }
         // 5.2.0: her lights with that furniture (fleet/ShipLight; -Dlight=file: the field written there, -Ddark= lamps put out, -Dlit= stoves
         // burning, sockets by commas): "L what x y z level" each, the field as "HXLT", nx ny nz, x0 y0 z0, then each cell's shut byte and
         // light short, x fastest, then y, then z
