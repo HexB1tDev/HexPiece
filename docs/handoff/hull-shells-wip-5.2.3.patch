@@ -1,0 +1,1096 @@
+diff --git a/build.py b/build.py
+index 8b776e7..89e3d47 100644
+--- a/build.py
++++ b/build.py
+@@ -603,6 +603,60 @@ def fleet_ships(pack):
+     return sorted(found, key=lambda s: (FLEET_FIRST.index(s) if s in FLEET_FIRST else len(FLEET_FIRST), s))
+ 
+ 
++HULL_SHELL_CACHE = ROOT / "build" / "hull-shells"
++
++
++def ship_model(job):
++    """5.2.3: one rig's model of one ship, as built or in a hull shell (tools/hull_shells.py; {@code job}: ship, the rig's geo, her outfit
++    patches, her fitting choices, the shell's cubes or None): her fittings merged in (tools/fleet_merge.py), her sheets' faces, her middle
++    floor (tools/middle_deck.py), her banners and her mending (tools/ship_fixes.py), as {painted, mended, outfit_bones, option_bones,
++    walls, extra}. Kept under build/hull-shells by a hash of everything it comes from (every tools/*.py and this file's steps): the
++    same inputs give the same model, and a rebuild need not mend her again."""
++    import inspect
++    ship, raw, outfits, options, cubes = job
++    sys.path.insert(0, str(ROOT / "tools"))
++    import fleet_merge
++    import hull_shells
++    import middle_deck
++    import ship_fixes
++    tools = b"".join(f.read_bytes() for f in sorted((ROOT / "tools").glob("*.py")))
++    key = hull_shells.key(ship, raw, tools, inspect.getsource(sheet_faces), inspect.getsource(banner_rows), inspect.getsource(ship_model),
++                          json.dumps(cubes), *[p for o in outfits for p in o], *[p for o in options for p in o])
++    cache = HULL_SHELL_CACHE / (key + ".json")
++    if cache.exists():
++        made = json.loads(cache.read_text(encoding="utf-8"))
++        made["painted"] = made["painted"].encode()
++        made["mended"] = made["mended"].encode()
++        return made
++    if cubes is not None:
++        # the shell's planks in place of her hull's own before anything is merged onto her (her fittings keep theirs)
++        raw = hull_shells.swapped(raw, "hull", cubes)
++    merged, ob, pb = fleet_merge.merged(raw, outfits, options)
++    merged = sheet_faces(merged)
++    painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
++    # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of upgradable
++    # storage"): her middle floor's seat rows out and the flagships' fore cabin's wall in (tools/middle_deck.py)
++    merged = middle_deck.unseated(ship, merged)
++    # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's figurehead's
++    # struts crossed her fore cabin)
++    merged = middle_deck.unpierced(ship, merged)
++    walls = []
++    merged = middle_deck.partitioned(ship, merged, walls)
++    merged = banner_rows(merged)
++    # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
++    # (tools/ship_fixes.py; the owner's files as they are)
++    mends, extra = [], []
++    merged = ship_fixes.mended(ship, merged, mends, extra)
++    # (all but the models as JSON gives them back: one made now and one read from the cache compare the same)
++    made = json.loads(json.dumps({"outfit_bones": ob, "option_bones": pb, "walls": walls, "extra": extra}))
++    made.update(painted=painted, mended=merged)
++    HULL_SHELL_CACHE.mkdir(parents=True, exist_ok=True)
++    tmp = cache.with_suffix(".tmp%d" % os.getpid())
++    tmp.write_text(json.dumps(dict(made, painted=painted.decode(), mended=merged.decode())), encoding="utf-8")
++    tmp.replace(cache)
++    return made
++
++
+ def fleet_assets():
+     """4.9.5: {jar entry: bytes} for the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, the owner's models as they are): each
+     ship's GeckoLib model, clips and atlas under assets/hexpiece/ (GeckoLib's own paths), and its definition (the models' contract:
+@@ -611,9 +665,9 @@ def fleet_assets():
+     and name, what fleet/ShipTypes.IDS registers). Her names: fleet_names()."""
+     sys.path.insert(0, str(ROOT / "tools"))
+     import fleet_icon
+-    import fleet_merge
++    import hull_shells
+     import middle_deck
+-    import ship_fixes
++    import multiprocessing
+     out = {}
+     geos = {}
+     index = []
+@@ -639,6 +693,12 @@ def fleet_assets():
+             ns, path = resource.split(":", 1)
+             return f"HexPiece_Fleet/assets/{ns}/{path}"
+ 
++        # 5.2.3 (the owner's list: "the hull collection"): her hull shells (tools/hull_shells.py), each rig made in each of them too
++        with zipfile.ZipFile(HULL_ZIP) as hull_zip:
++            shell_rows = hull_shells.catalog(hull_zip)
++            shell_cubes = {(r["ship"], r["option"]): hull_shells.shell_cubes(hull_zip, r) for rows in shell_rows.values() for r in rows}
++        plans = {}
++        jobs = []
+         for ship in ships:
+             definition = json.loads(pack.read(f"HexPiece_Fleet/definitions/{ship}.json"))
+             # 5.0.4: every outfit slot's patch and every fitting choice merged in as bones of their own (tools/fleet_merge.py)
+@@ -653,28 +713,39 @@ def fleet_assets():
+             for rig in catalog.get("rigs", {}).get(ship, []):
+                 if rig["id"] != "working":
+                     rigs.append(rig)
+-            outfit_bones = option_bones = None
++            plans[ship] = (definition, rigs)
++            for rig in rigs:
++                raw = pack.read(asset(rig["geo"]))
++                for shell in [hull_shells.STANDARD] + [r["option"] for r in shell_rows.get(ship, [])]:
++                    cubes = None if shell == hull_shells.STANDARD else shell_cubes[(ship, shell)]
++                    jobs.append(((ship, rig["id"], shell), (ship, raw, outfits, options, cubes)))
++        jobs.sort(key=lambda j: -len(j[1][1]))  # (the biggest first: the pool ends together)
++        with multiprocessing.get_context("fork").Pool(max(1, os.cpu_count() or 1)) as pool:
++            made = dict(zip([j[0] for j in jobs], pool.map(ship_model, [j[1] for j in jobs], chunksize=1)))
++        for ship in ships:
++            definition, rigs = plans[ship]
++            rows = shell_rows.get(ship, [])
++            # 5.2.3: the bones a shell's model differs in, all her rigs together (every rig carries the same shell bones)
++            pairs = {}
++            for rig in rigs:
++                variants = {r["option"]: made[(ship, rig["id"], r["option"])]["mended"] for r in rows}
++                for bone, opts in hull_shells.differing(made[(ship, rig["id"], hull_shells.STANDARD)]["mended"], variants).items():
++                    pairs.setdefault(bone, set()).update(opts)
++            outfit_bones = option_bones = shown = None
+             for rig in rigs:
+                 geo_entry = asset(rig["geo"])
+-                merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
+-                merged = sheet_faces(merged)
+-                painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
+-                # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of
+-                # upgradable storage"): her middle floor's seat rows out and the flagships' fore cabin's wall in (tools/middle_deck.py)
+-                merged = middle_deck.unseated(ship, merged)
+-                # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's
+-                # figurehead's struts crossed her fore cabin)
+-                merged = middle_deck.unpierced(ship, merged)
+-                walls = []
+-                merged = middle_deck.partitioned(ship, merged, walls)
+-                merged = banner_rows(merged)
+-                # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
+-                # (tools/ship_fixes.py; the owner's files as they are)
+-                mends, extra = [], []
+-                merged = ship_fixes.mended(ship, merged, mends, extra)
++                standard = made[(ship, rig["id"], hull_shells.STANDARD)]
++                merged, ob, pb = standard["mended"], standard["outfit_bones"], standard["option_bones"]
+                 if rig["id"] == "working":
+-                    geos[ship] = merged
+-                    mended_solids = extra + walls
++                    geos[ship] = merged  # (her rooms and furniture are laid out on her as built: tools/dockyard_assets.py)
++                    painted = standard["painted"]
++                    mended_solids = standard["extra"] + standard["walls"]
++                if rows:
++                    variants = {r["option"]: made[(ship, rig["id"], r["option"])]["mended"] for r in rows}
++                    merged, seen, every = hull_shells.compose(merged, variants, pairs)
++                    if shown is not None and seen != shown:
++                        raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} shows other shell bones than her working rig")
++                    shown = seen
+                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
+                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
+                 outfit_bones, option_bones = ob, pb
+@@ -702,6 +773,23 @@ def fleet_assets():
+             # wall's, and her seat rows' points and solids out (tools/middle_deck.py)
+             definition["solids"].extend(mended_solids)
+             middle_deck.unseat_definition(ship, definition)
++            # 5.2.3: her hull shells: the bones each shows, her solids each takes away and adds (the catalog's, and where a shell's
++            # mending gave her other parts: a picture rail's stanchions), how each sails (tools/hull_shells.SHELL_TRAITS)
++            if rows:
++                ids = {sd["id"] for sd in definition["solids"]}
++                shells = [dict(id=hull_shells.STANDARD, bones=shown[hull_shells.STANDARD], remove=[], add=[],
++                               **hull_shells.SHELL_TRAITS[hull_shells.STANDARD])]
++                for r in rows:
++                    mine = made[(ship, "working", r["option"])]
++                    removed, added = hull_shells.solid_delta(mended_solids, mine["extra"] + mine["walls"])
++                    missing = [i for i in r["remove_solid_ids"] if i not in ids]
++                    if missing:
++                        raise RuntimeError(f"Fleet ship {ship}: shell {r['option']} takes away solids she has not: {missing[:4]}")
++                    traits = {k: v for k, v in hull_shells.SHELL_TRAITS[r["option"]].items() if k != "name"}
++                    shells.append(dict(id=r["option"], name=r["label"], bones=shown[r["option"]],
++                                       remove=sorted(set(r["remove_solid_ids"]) | set(removed)), add=r["add_solids"] + added, **traits))
++                definition["shells"] = shells
++                definition["shell_bones"] = every
+             place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
+             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
+             definition.update({
+@@ -726,6 +814,14 @@ def fleet_assets():
+         # 5.1.5: the cabin collection's furniture (tools/dockyard_assets.py)
+         import dockyard_assets
+         dock, lang, ids = dockyard_assets.assets(pack.cabin, definitions, geos)
++        # 5.2.3: the furniture places each hull shell's new planks cut into (not places on her while she wears it)
++        for ship, definition in definitions.items():
++            rooms_entry = f"data/hexpiece/dockyard/rooms/{ship}.json"
++            if definition.get("shells") and rooms_entry in dock:
++                rooms = json.loads(dock[rooms_entry])
++                for shell in definition["shells"][1:]:
++                    shell["blocked"] = hull_shells.blocked(rooms, shell["add"])
++                out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
+         for name, data in dock.items():
+             if name in out:
+                 raise RuntimeError(f"A furniture asset would overwrite a fleet one: {name}")
+diff --git a/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java b/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
+index 9d0a15e..f3bdecf 100644
+--- a/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
++++ b/src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java
+@@ -102,6 +102,16 @@ public class FleetModel extends GeoModel<FleetShip> {
+                 }
+             }
+         }
++        // 5.2.3: her hull shell's bones shown, every other shell's hidden (the model holds them all: tools/hull_shells.py)
++        if (!ship.type.shellBones.isEmpty()) {
++            java.util.List<String> worn = ship.type.worn().bones();
++            for (String name : ship.type.shellBones) {
++                GeoBone bone = this.getBone(name).orElse(null);
++                if (bone != null) {
++                    bone.setHidden(!worn.contains(name));
++                }
++            }
++        }
+         float t = ship.renderPartial;
+         double now = ship.age + t;
+         for (int g = 0; g < this.gunYaw.length; g++) {
+diff --git a/src/main/java/com/hexhaki/piece/fleet/Dockyard.java b/src/main/java/com/hexhaki/piece/fleet/Dockyard.java
+index 2400cf6..e533d77 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/Dockyard.java
++++ b/src/main/java/com/hexhaki/piece/fleet/Dockyard.java
+@@ -102,8 +102,13 @@ public final class Dockyard {
+      * A ship's rooms: her sockets in the file's order, by socket, and the collection's showroom presets. 5.1.9: what she comes with on
+      * her middle floor ({@code comesWith}, socket to piece: tools/middle_deck.py).
+      */
++    /**
++     * A ship's rooms: her places in order (a place's number is its place here: the network names it so), by name, the collection's
++     * presets, what she comes with; 5.2.3: and the places her hull shell's planks cut into ({@code blocked}: nothing stands there while
++     * she wears it, fleet/ShipType.Shell; the numbers stay the same in every shell).
++     */
+     public record Rooms(String ship, List<Socket> sockets, Map<String, Socket> bySocket, Map<String, Map<String, String>> presets,
+-                        Map<String, String> comesWith) {
++                        Map<String, String> comesWith, java.util.Set<String> blocked) {
+         public Socket socket(String id) {
+             return this.bySocket.get(id);
+         }
+@@ -195,6 +200,17 @@ public final class Dockyard {
+         return r;
+     }
+ 
++    /** 5.2.3: a ship's rooms in a hull shell that cuts into {@code blocked} places (her rooms as they are where it cuts into none). */
++    public static synchronized Rooms rooms(String ship, java.util.Set<String> blocked) {
++        Rooms r = rooms(ship);
++        if (r == null || blocked.isEmpty()) {
++            return r;
++        }
++        String key = ship + "|" + String.join(",", new java.util.TreeSet<>(blocked));
++        return ROOMS.computeIfAbsent(key, k -> new Rooms(r.ship(), r.sockets(), r.bySocket(), r.presets(), r.comesWith(),
++            java.util.Set.copyOf(blocked)));
++    }
++
+     static String resource(String path) {
+         try (InputStream in = Dockyard.class.getResourceAsStream(path)) {
+             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+@@ -329,7 +345,7 @@ public final class Dockyard {
+             }
+         }
+         return new Rooms(ship, Collections.unmodifiableList(sockets), Collections.unmodifiableMap(by), Collections.unmodifiableMap(presets),
+-            Collections.unmodifiableMap(comes));
++            Collections.unmodifiableMap(comes), java.util.Set.of());
+     }
+ 
+     // ------------------------------------------------------------------------------------------------------------ placing
+@@ -345,6 +361,9 @@ public final class Dockyard {
+         if (furniture.containsKey(socket.socket())) {
+             return "Taken: a " + name(furniture.get(socket.socket())) + " stands there";
+         }
++        if (rooms != null && rooms.blocked().contains(socket.socket())) {
++            return "Her hull's planks leave no room there"; // 5.2.3: her hull shell's
++        }
+         if (!socket.takes(piece)) {
+             return "A " + name(piece) + " does not fit there";
+         }
+@@ -362,13 +381,13 @@ public final class Dockyard {
+         }
+         for (Map.Entry<String, String> e : furniture.entrySet()) {
+             Socket s = rooms.socket(e.getKey());
+-            if (s != null && piece(e.getValue()) != null && s.takes(e.getValue()) && s.onSocket() == null) {
++            if (s != null && piece(e.getValue()) != null && s.takes(e.getValue()) && s.onSocket() == null && !rooms.blocked().contains(e.getKey())) {
+                 out.put(e.getKey(), e.getValue());
+             }
+         }
+         for (Map.Entry<String, String> e : furniture.entrySet()) {
+             Socket s = rooms.socket(e.getKey());
+-            if (s != null && piece(e.getValue()) != null && s.takes(e.getValue()) && s.onSocket() != null
++            if (s != null && piece(e.getValue()) != null && s.takes(e.getValue()) && s.onSocket() != null && !rooms.blocked().contains(e.getKey())
+                 && bears(s.onPiece(), out.get(s.onSocket()))) {
+                 out.put(e.getKey(), e.getValue());
+             }
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+index 9ba04eb..5038ff5 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+@@ -77,6 +77,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+      * synced to every client as one tag (OUTFIT), saved with her.
+      */
+     public String rig = "working";
++    /** 5.2.3: the hull shell she wears (ShipType.Shell: the standard, or one of the hull collection's, set at a shipwright's dock). */
++    public String shell = ShipType.STANDARD_SHELL;
+     public final java.util.Set<String> installed = new java.util.TreeSet<>();
+     public final java.util.Map<String, String> options = new java.util.TreeMap<>();
+     public java.util.UUID owner;
+@@ -136,7 +138,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     public int age;
+     /** Her hull's strength left and its whole. */
+     public float health;
+-    public final float maxHealth;
++    /** Her hull's strength (5.2.3: her hull shell's: an armoured icebreaker is stronger; her damage kept as a share when it changes). */
++    public float maxHealth;
+     /** Ticks she has been sinking (0 afloat). From the first, no one stands on her or is dry in her: she floods. */
+     public int sinkTicks;
+     /** Where her waterline was when she began to go down (her dive's start). */
+@@ -268,7 +271,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     }
+ 
+     public Dockyard.Rooms rooms() {
+-        return Dockyard.rooms(this.type.bare.id);
++        return Dockyard.rooms(this.type.bare.id, this.type.worn().blocked()); // 5.2.3: in her hull shell
+     }
+ 
+     /** 5.1.5: the slots of her piece at {@code socket} if it holds things (made empty the first time), else null. */
+@@ -569,6 +572,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     public CompoundTag outfitTag() {
+         CompoundTag tag = new CompoundTag();
+         tag.m_128359_("rig", this.rig);
++        tag.m_128359_("shell", this.shell); // 5.2.3
+         tag.m_128359_("installed", String.join(",", this.installed));
+         StringBuilder chosen = new StringBuilder();
+         for (java.util.Map.Entry<String, String> e : this.options.entrySet()) {
+@@ -648,6 +652,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     public void outfit(CompoundTag tag) {
+         String rigId = tag.m_128461_("rig");
+         this.rig = this.type.bare.rig(rigId) != null ? rigId : "working";
++        // 5.2.3: her hull shell (one from before the hull collection, or not hers: the standard)
++        String shellId = tag.m_128461_("shell");
++        ShipType standard = ShipTypes.get(this.typeId);
++        this.shell = standard != null && standard.shell(shellId) != null ? shellId : ShipType.STANDARD_SHELL;
+         this.installed.clear();
+         for (String socket : tag.m_128461_("installed").split(",")) {
+             if (!socket.isEmpty() && this.type.bare.slot(socket) != null) {
+@@ -717,7 +725,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+      */
+     public void refit() {
+         ShipType was = this.type;
+-        ShipType now = ShipTypes.fitted(this.type.bare, this.installed, this.furniture);
++        // 5.2.3: in her hull shell (its solids, its hull's strength: her damage kept as a share of it)
++        ShipType now = ShipTypes.fitted(ShipTypes.shelled(this.type, this.shell), this.installed, this.furniture);
++        if (now.hullStrength != this.maxHealth && now.hullStrength > 0) {
++            float share = this.maxHealth > 0 ? this.health / this.maxHealth : 1.0F;
++            this.maxHealth = now.hullStrength;
++            this.health = Math.max(0.0F, Math.min(this.maxHealth, share * this.maxHealth));
++        }
+         if (now != was) {
+             if (!this.m_9236_().f_46443_) {
+                 for (int i = 1; i < this.stationRider.length; i++) {
+@@ -739,6 +753,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+         // 5.0.4: her rig's handling (the topsail: more sail, a heavier mast, a little slower to turn)
+         ShipType.Rig rig = this.type.rig(this.rig);
+         this.motion.rig(rig == null ? null : rig.factors());
++        ShipType.Shell worn = this.type.worn(); // 5.2.3: and her hull shell's (a clipper quicker, an icebreaker slower, ...)
++        this.motion.shell(worn.speed(), worn.turn());
+         if (!this.m_9236_().f_46443_) {
+             this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+         }
+@@ -1150,6 +1166,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+         Frame next = new Frame();
+         this.motion.advance(this.frame, next);
+         boolean moving = next.x != this.frame.x || next.z != this.frame.z || next.yaw != this.frame.yaw;
++        if (moving && this.type.worn().ice()) {
++            this.breakIce(level, next); // 5.2.3: an armoured icebreaker's bow breaks the ice before her
++        }
+         if (moving && this.blocked(level, next) > 0 && this.blocked(level, next) >= this.blocked(level, this.frame)) {
+             // aground, or into a dock or another ship: she stops where she is
+             this.motion.speed = 0.0;
+@@ -1401,6 +1420,39 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+         FleetSounds.anchor(this);
+     }
+ 
++    /**
++     * 5.2.3 (the hull collection's "Armored icebreaker"): the ice (ice, packed, blue and frosted ice) where her hull's probes are at
++     * {@code f}, and a little ahead of her, broken into the sea (Minecraft's own breaking: its sound and shards).
++     */
++    void breakIce(ServerLevel level, Frame f) {
++        double[] probes = this.type.probes();
++        double[] w = new double[3];
++        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
++        double ahead = Math.signum(this.motion.speed) * ICE_AHEAD;
++        for (int i = 0; i < probes.length; i += 3) {
++            for (double reach : new double[] {0.0, ahead}) {
++                f.toWorld(probes[i], probes[i + 1], probes[i + 2] - reach, w);
++                pos.m_122169_(w[0], w[1], w[2]);
++                if (!level.m_46749_(pos)) {
++                    continue;
++                }
++                BlockState state = level.m_8055_(pos);
++                if (isIce(state.m_60734_())) {
++                    level.m_46796_(2001, pos, net.minecraft.world.level.block.Block.m_49956_(state));
++                    level.m_7731_(pos, net.minecraft.world.level.block.Blocks.f_49990_.m_49966_(), 3);
++                }
++            }
++        }
++    }
++
++    /** blocks: how far before her bow an icebreaker breaks the ice (her probes moved forward by it). */
++    static final double ICE_AHEAD = 1.0;
++
++    static boolean isIce(net.minecraft.world.level.block.Block block) {
++        return block == net.minecraft.world.level.block.Blocks.f_50126_ || block == net.minecraft.world.level.block.Blocks.f_50354_
++            || block == net.minecraft.world.level.block.Blocks.f_50449_ || block == net.minecraft.world.level.block.Blocks.f_50568_;
++    }
++
+     /** How many of her hull's probes are in the world's solid blocks (or unloaded ground) at a frame. */
+     public int blocked(Level level, Frame f) {
+         double[] probes = this.type.probes();
+@@ -2010,6 +2062,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+         CompoundTag outfit = tag.m_128469_("fleet_outfit");
+         if (tag.m_128441_("fleet_outfit")) {
+             this.outfit(outfit);
++            // 5.2.3: her damage as saved, against her hull shell's strength
++            if (tag.m_128441_("fleet_health")) {
++                this.health = Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health")));
++            }
+             // 5.1.8: a piece set where its place no longer takes it (a wall's frame, clock or life ring stood on a floor before 5.1.8: the
+             // owner, "furniture not attaching to walls") hung on a free wall place of hers that takes it, else kept for her owner
+             if (outfit.m_128441_("furniture_v")) {
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipMotion.java b/src/main/java/com/hexhaki/piece/fleet/ShipMotion.java
+index 7c22915..49ac45c 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipMotion.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipMotion.java
+@@ -54,6 +54,15 @@ public final class ShipMotion {
+         this.turnFactor = turn;
+     }
+ 
++    /**
++     * 5.2.3: her hull shell's handling over her rig's (fleet/ShipType.Shell: her way under sail and her turn as factors, between a half
++     * and twice), set after {@link #rig}.
++     */
++    public void shell(double speed, double turn) {
++        this.speedFactor *= Math.max(0.5, Math.min(2.0, speed));
++        this.turnFactor *= Math.max(0.5, Math.min(2.0, turn));
++    }
++
+     /** Sails a step up (more sail) or down; false if already at the end. */
+     public boolean setSails(int step) {
+         int next = Math.max(SAILS_MIN, Math.min(SAILS_MAX, this.sails + step));
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipType.java b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+index fd2a948..6f2b795 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipType.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipType.java
+@@ -49,6 +49,21 @@ public final class ShipType {
+     public record Rig(String id, String geo, String animation, int price, double[] factors) {
+     }
+ 
++    /**
++     * 5.2.3 (the owner's list: "the hull collection", input/fleet/addon/HexPiece_Hull_Collection.zip): a hull shell she may wear (her
++     * definition's "shells", tools/hull_shells.py): its id ("standard", "deep_v", "round_bilge", "icebreaker", "twin_keel"), its name
++     * (the collection's label), the bones of her model it shows (every other shell bone hidden: client/fleet/FleetModel), the solids it
++     * takes away (ids of her standard ones) and adds (ShipTypes.shelled), how she sails in it (speed and turn as factors of her rig's,
++     * her hull's strength as a factor of her own), whether her bow breaks the ice before her, and the furniture places its new planks
++     * cut into (not places while she wears it).
++     */
++    public record Shell(String id, String name, List<String> bones, java.util.Set<String> remove, List<Prism> add, double speed, double turn,
++                        double hull, boolean ice, java.util.Set<String> blocked) {
++    }
++
++    /** 5.2.3: the standard shell's id (the hull she was built with). */
++    public static final String STANDARD_SHELL = "standard";
++
+     /** Bucket size of the solids' grid (blocks). */
+     static final double CELL = 2.0;
+     /** The outline's steps along the length and the height (blocks). */
+@@ -118,6 +133,13 @@ public final class ShipType {
+     }
+     public final List<Slot> slots = new java.util.ArrayList<>();
+     public final List<Rig> rigs = new java.util.ArrayList<>();
++    /**
++     * 5.2.3: the hull shells she may wear (the standard first; only it where the collection has none for her), every shell bone of
++     * her model, and the one this type wears (its solids are the shell's: ShipTypes.shelled).
++     */
++    public final List<Shell> shells = new java.util.ArrayList<>();
++    public final List<String> shellBones = new java.util.ArrayList<>();
++    public String shell = STANDARD_SHELL;
+     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
+     /** 5.0.5: the parts of her atlas a captain can paint (fleet/ShipLook), as the build found them on her model. */
+     public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
+@@ -194,6 +216,22 @@ public final class ShipType {
+         return null;
+     }
+ 
++    /** 5.2.3: a shell by id, or null. */
++    public Shell shell(String id) {
++        for (Shell sh : this.shells) {
++            if (sh.id().equals(id)) {
++                return sh;
++            }
++        }
++        return null;
++    }
++
++    /** 5.2.3: the shell this type wears (the standard's traits where she has none listed). */
++    public Shell worn() {
++        Shell sh = this.shell(this.shell);
++        return sh != null ? sh : new Shell(STANDARD_SHELL, "Standard hull", List.of(), java.util.Set.of(), List.of(), 1, 1, 1, false, java.util.Set.of());
++    }
++
+     /** 5.0.4: a rig by id, or null. */
+     public Rig rig(String id) {
+         for (Rig rig : this.rigs) {
+diff --git a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+index ddc8a62..08ae782 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
++++ b/src/main/java/com/hexhaki/piece/fleet/ShipTypes.java
+@@ -42,6 +42,9 @@ public final class ShipTypes {
+         return new String[] {"cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater"};
+     }
+     private static final Map<String, ShipType> LOADED = new LinkedHashMap<>();
++    /** 5.2.3: each loaded ship's definition as written, and her types in each hull shell (ship@shell). */
++    private static final Map<String, String> TEXTS = new java.util.HashMap<>();
++    private static final Map<String, ShipType> SHELLED = new java.util.HashMap<>();
+ 
+     private ShipTypes() {
+     }
+@@ -63,7 +66,9 @@ public final class ShipTypes {
+             if (in == null) {
+                 throw new IllegalStateException("the jar has no data/hexpiece/ships/" + id + ".json");
+             }
+-            t = parse(id, new String(in.readAllBytes(), StandardCharsets.UTF_8));
++            String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
++            t = parse(id, json);
++            TEXTS.put(id, json);
+         } catch (IOException failure) {
+             throw new IllegalStateException("cannot read ship " + id, failure);
+         }
+@@ -86,6 +91,45 @@ public final class ShipTypes {
+         return t;
+     }
+ 
++    /**
++     * 5.2.3: her bare type in the hull shell {@code shell} (ShipTypes.parse with the shell: her solids, outline, walking and hull's
++     * strength as it makes them); her standard type for "standard", a shell she has not, or one the jar has no definition text for
++     * (the tests' own types). Kept: the same shell is the same type.
++     */
++    public static synchronized ShipType shelled(ShipType any, String shell) {
++        ShipType standard = get(any.id);
++        if (standard == null) {
++            return any.bare;
++        }
++        if (shell == null || ShipType.STANDARD_SHELL.equals(shell) || standard.shell(shell) == null || !TEXTS.containsKey(any.id)) {
++            return standard;
++        }
++        String key = any.id + "@" + shell;
++        ShipType t = SHELLED.get(key);
++        if (t == null) {
++            t = parse(any.id, TEXTS.get(any.id), shell);
++            t.key = key;
++            // (her extras and her model's bones as her standard type has them: a shell changes her hull's planks, not her points)
++            for (Map.Entry<String, ShipType.Point> e : standard.points.entrySet()) {
++                t.points.putIfAbsent(e.getKey(), e.getValue());
++            }
++            copyModel(standard, t);
++            SHELLED.put(key, t);
++        }
++        return t;
++    }
++
++    /** What her model gives her type (ShipTypes.bones), from one type of hers to another. */
++    static void copyModel(ShipType from, ShipType t) {
++        System.arraycopy(from.modelBox, 0, t.modelBox, 0, 6);
++        t.sheets.putAll(from.sheets);
++        t.fittingCubes.putAll(from.fittingCubes);
++        t.lanterns.clear();
++        t.lanterns.addAll(from.lanterns);
++        t.pivots.putAll(from.pivots);
++        t.parents.putAll(from.parents);
++    }
++
+     /**
+      * 5.0.1: what HexPiece adds to a ship whose pack lacks it (data/hexpiece/ships/extra/id.json, {"points": {...}} as the definitions'
+      * own): her beds, for the first models (a point the pack has is never replaced).
+@@ -232,6 +276,62 @@ public final class ShipTypes {
+         }
+     }
+ 
++    /** One solid of her definition's (its half extents positive and not huge), a rail where its bone is one of her rails. */
++    static Prism solid(Map<String, Object> m, List<String> railBones) {
++        String sid = str(m.get("id"), "solid id");
++        double[] half = vec(m.get("half"), sid);
++        if (half[0] <= 0 || half[1] <= 0 || half[2] <= 0 || half[0] > 64 || half[1] > 64 || half[2] > 64) {
++            throw new IllegalArgumentException(sid + ": half extents not positive or too large");
++        }
++        Prism p = Prism.of(sid, vec(m.get("center"), sid), half, vec(m.get("rotation_xyz"), sid));
++        return railBones.contains(p.bone()) ? p.asRail() : p;
++    }
++
++    /**
++     * 5.2.3: her definition's hull shells (the standard first, then the collection's; none where it has none for her): each one's
++     * name, bones shown, solids taken away and added, traits (factors between a half and twice) and the furniture places it cuts into.
++     */
++    static List<ShipType.Shell> shells(String id, Map<String, Object> root, List<String> railBones) {
++        List<ShipType.Shell> out = new ArrayList<>();
++        if (!(root.get("shells") instanceof List<?> list)) {
++            return out;
++        }
++        for (Object o : list) {
++            Map<String, Object> m = obj(o, id + ".shell");
++            String sid = str(m.get("id"), id + " shell id");
++            List<String> bones = new ArrayList<>();
++            for (Object b : list(m.get("bones"), sid + ".bones")) {
++                bones.add(str(b, sid + " bone"));
++            }
++            java.util.Set<String> remove = new java.util.HashSet<>();
++            for (Object r : list(m.get("remove"), sid + ".remove")) {
++                remove.add(str(r, sid + " removed solid"));
++            }
++            List<Prism> add = new ArrayList<>();
++            for (Object a : list(m.get("add"), sid + ".add")) {
++                add.add(solid(obj(a, sid + ".add"), railBones));
++            }
++            java.util.Set<String> blocked = new java.util.TreeSet<>();
++            if (m.get("blocked") instanceof List<?> bl) {
++                for (Object b : bl) {
++                    blocked.add(str(b, sid + " blocked place"));
++                }
++            }
++            double speed = num(m.get("speed"), sid + ".speed");
++            double turn = num(m.get("turn"), sid + ".turn");
++            double hull = num(m.get("hull"), sid + ".hull");
++            if (speed < 0.5 || speed > 2 || turn < 0.5 || turn > 2 || hull < 0.5 || hull > 2) {
++                throw new IllegalArgumentException(sid + ": a trait out of a half to twice");
++            }
++            out.add(new ShipType.Shell(sid, str(m.get("name"), sid + ".name"), List.copyOf(bones), java.util.Set.copyOf(remove), List.copyOf(add),
++                speed, turn, hull, Boolean.TRUE.equals(m.get("ice")), java.util.Collections.unmodifiableSet(blocked)));
++        }
++        if (!out.isEmpty() && !out.get(0).id().equals(ShipType.STANDARD_SHELL)) {
++            throw new IllegalArgumentException(id + ": her shells do not start with the standard");
++        }
++        return out;
++    }
++
+     /** 5.1.4: four numbers (x0, y0, x1, y1) as a rectangle, or null when not given. */
+     static int[] rect(Object o, String what) {
+         if (!(o instanceof List<?> q)) {
+@@ -244,6 +344,15 @@ public final class ShipTypes {
+     }
+ 
+     public static ShipType parse(String id, String json) {
++        return parse(id, json, ShipType.STANDARD_SHELL);
++    }
++
++    /**
++     * 5.2.3: her definition read for the hull shell {@code shell} (her "shells", tools/hull_shells.py): her standard solids less the
++     * ones the shell takes away, and the shell's own (the collection's: "Build the collision set from the base definition, subtract
++     * remove_solid_ids and add add_solids"); her hull's strength by the shell's. An unknown shell is the standard.
++     */
++    public static ShipType parse(String id, String json, String shell) {
+         Map<String, Object> root = obj(MiniJson.parse(json), id);
+         if (!Double.valueOf(1.0).equals(root.get("schema"))) {
+             throw new IllegalArgumentException(id + ": schema is not 1");
+@@ -312,16 +421,25 @@ public final class ShipTypes {
+         } else {
+             railBones.add("railings");
+         }
++        List<ShipType.Shell> shells = shells(id, root, railBones);
++        ShipType.Shell worn = null;
++        for (ShipType.Shell sh : shells) {
++            if (sh.id().equals(shell)) {
++                worn = sh;
++            }
++        }
++        if (worn == null && !shells.isEmpty()) {
++            worn = shells.get(0);
++        }
+         List<Prism> solids = new ArrayList<>();
+         for (Object s : list(root.get("solids"), id + ".solids")) {
+-            Map<String, Object> m = obj(s, id + ".solid");
+-            String sid = str(m.get("id"), "solid id");
+-            double[] half = vec(m.get("half"), sid);
+-            if (half[0] <= 0 || half[1] <= 0 || half[2] <= 0 || half[0] > 64 || half[1] > 64 || half[2] > 64) {
+-                throw new IllegalArgumentException(sid + ": half extents not positive or too large");
++            Prism p = solid(obj(s, id + ".solid"), railBones);
++            if (worn == null || !worn.remove().contains(p.id)) {
++                solids.add(p);
+             }
+-            Prism p = Prism.of(sid, vec(m.get("center"), sid), half, vec(m.get("rotation_xyz"), sid));
+-            solids.add(railBones.contains(p.bone()) ? p.asRail() : p);
++        }
++        if (worn != null) {
++            solids.addAll(worn.add());
+         }
+         if (solids.isEmpty()) {
+             throw new IllegalArgumentException(id + ": no solids");
+@@ -346,6 +464,17 @@ public final class ShipTypes {
+         t.baseStorage = root.get("base_storage_slots") instanceof Double b && b >= 0 ? b.intValue() : 0;
+         t.hullLength = root.get("hull_length") instanceof Double l && l > 0 && l < 1000 ? l : 0.0;
+         t.beam = root.get("beam_blocks") instanceof Double b && b > 0 && b < 1000 ? b : 0.0;
++        // 5.2.3: her hull shells, every shell bone of her model, the one worn (her hull's strength by its)
++        t.shells.addAll(shells);
++        if (root.get("shell_bones") instanceof List<?> sb) {
++            for (Object b : sb) {
++                t.shellBones.add(str(b, id + ".shell_bones"));
++            }
++        }
++        if (worn != null) {
++            t.shell = worn.id();
++            t.hullStrength = (float) (t.hullStrength * worn.hull());
++        }
+         // 5.0.4: her outfit slots (their own solids: solid only when installed), her bones for each (build.py's merge), rigs, fittings
+         Map<String, Object> outfitBones = root.get("outfit_bones") instanceof Map<?, ?> ob ? obj(ob, id + ".outfit_bones") : Map.of();
+         if (root.get("outfit_slots") instanceof List<?> slots) {
+@@ -489,7 +618,7 @@ public final class ShipTypes {
+                 sockets.add(socket);
+             }
+         }
+-        Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id);
++        Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id, bare.worn().blocked()); // 5.2.3: in her hull shell
+         Map<String, String> pieces = Dockyard.valid(rooms, furniture);
+         if (sockets.isEmpty() && pieces.isEmpty()) {
+             return bare;
+@@ -498,7 +627,7 @@ public final class ShipTypes {
+         for (Map.Entry<String, String> e : pieces.entrySet()) {
+             placed.append(placed.length() == 0 ? "" : ",").append(e.getKey()).append('=').append(e.getValue());
+         }
+-        String key = bare.id + "|" + String.join(",", sockets) + "|" + placed;
++        String key = (bare.key != null ? bare.key : bare.id) + "|" + String.join(",", sockets) + "|" + placed;
+         ShipType t = FITTED.get(key);
+         if (t != null) {
+             return t;
+@@ -562,6 +691,9 @@ public final class ShipTypes {
+         t.namePlate = bare.namePlate;
+         t.slots.addAll(bare.slots);
+         t.rigs.addAll(bare.rigs);
++        t.shells.addAll(bare.shells);
++        t.shellBones.addAll(bare.shellBones);
++        t.shell = bare.shell;
+         t.optionBones.putAll(bare.optionBones);
+         t.paintGroups.addAll(bare.paintGroups);
+         t.pivots.putAll(bare.pivots);
+diff --git a/src/main/java/com/hexhaki/piece/fleet/Shipwright.java b/src/main/java/com/hexhaki/piece/fleet/Shipwright.java
+index 69f8469..9bd3e58 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/Shipwright.java
++++ b/src/main/java/com/hexhaki/piece/fleet/Shipwright.java
+@@ -27,6 +27,8 @@ public final class Shipwright {
+     public static final String GOLD = "minecraft:gold_ingot";
+     public static final String GUNPOWDER = "minecraft:gunpowder";
+     public static final String CHEST = "minecraft:chest";
++    /** 5.2.3: the Copperfin clipper's sheathing. */
++    public static final String COPPER = "minecraft:copper_ingot";
+ 
+     /** How far from her (blocks, her nearest side) one may work on her with the hammer. */
+     public static final double REACH = 12.0;
+@@ -53,6 +55,13 @@ public final class Shipwright {
+     public static final int FURNISH = 7;
+     public static final int CRAFT = 0;
+     public static final int CARRIED = 1;
++    /**
++     * 5.2.3 (the owner's list: "the hull collection"): SHELL a: her hull shell set to her {@code a}-th (ShipType.shells), paid in
++     * materials, only at a shipwright's dock, stopped, with nobody at her helm or guns and nothing standing where the new shell's planks go.
++     */
++    public static final int SHELL = 8;
++    /** blocks a tick: at most this way on her for a hull to be changed (she lies still at the dock). */
++    public static final double SHELL_STILL = 0.02;
+ 
+     private Shipwright() {
+     }
+@@ -84,6 +93,83 @@ public final class Shipwright {
+         return List.of(new Part(WOOL, Math.max(4, rig.price() / 45)), new Part(PLANKS, Math.max(4, rig.price() / 60)));
+     }
+ 
++    /**
++     * 5.2.3: what refitting her hull shell costs, by her length (her definitions' hull length, else her solids'): her own standard
++     * hull back for planks alone; a Copperfin clipper sheathed in copper, a merchant round-bilge in more timber and a little iron, an
++     * armoured icebreaker in iron plate, a twin-keel coaster's keels in iron.
++     */
++    public static List<Part> shell(ShipType bare, ShipType.Shell shell) {
++        int l = (int) Math.max(8, Math.round(bare.hullLength > 0 ? bare.hullLength : bare.maxZ - bare.minZ));
++        return switch (shell.id()) {
++            case "deep_v" -> List.of(new Part(PLANKS, l * 2), new Part(COPPER, l));
++            case "round_bilge" -> List.of(new Part(PLANKS, l * 3), new Part(IRON, l / 8 + 1));
++            case "icebreaker" -> List.of(new Part(PLANKS, l * 2), new Part(IRON, l / 2));
++            case "twin_keel" -> List.of(new Part(PLANKS, l * 2), new Part(IRON, l / 4));
++            default -> List.of(new Part(PLANKS, l));
++        };
++    }
++
++    /** 5.2.3: how a shell sails, in words ("Speed +10%, turning -5%"; "As she was built" for her standard one). */
++    public static String shellTraits(ShipType.Shell shell) {
++        List<String> out = new ArrayList<>();
++        if (Math.abs(shell.speed() - 1.0) > 1e-6) {
++            out.add("speed " + percent(shell.speed()));
++        }
++        if (Math.abs(shell.turn() - 1.0) > 1e-6) {
++            out.add("turning " + percent(shell.turn()));
++        }
++        if (Math.abs(shell.hull() - 1.0) > 1e-6) {
++            out.add("hull " + percent(shell.hull()));
++        }
++        if (shell.ice()) {
++            out.add("breaks ice");
++        }
++        if (out.isEmpty()) {
++            return "As she was built";
++        }
++        String text = String.join(", ", out);
++        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
++    }
++
++    static String percent(double factor) {
++        long p = Math.round((factor - 1.0) * 100.0);
++        return (p > 0 ? "+" : "") + p + "%";
++    }
++
++    /**
++     * 5.2.3: why {@code ship}'s hull shell cannot be set to {@code shell} now (null: it can): the one she wears, away from a shipwright's
++     * dock, under way, someone at her helm or a gun, sinking, or a piece of her furniture where the new shell's planks go (its words).
++     */
++    public static String shellBlocked(ShipType type, ShipType.Shell shell, boolean atDock, double speed, boolean manned, boolean sinking,
++                                      java.util.Map<String, String> furniture) {
++        if (shell == null) {
++            return "Her hull has no such shape";
++        }
++        if (shell.id().equals(type.bare.shell)) {
++            return "She wears it now";
++        }
++        if (sinking) {
++            return "She is sinking";
++        }
++        if (!atDock) {
++            return "Only at a shipwright's dock";
++        }
++        if (Math.abs(speed) > SHELL_STILL) {
++            return "Bring her to a stop first";
++        }
++        if (manned) {
++            return "Someone is at her helm or a gun";
++        }
++        for (String socket : shell.blocked()) {
++            String piece = furniture.get(socket);
++            if (piece != null) {
++                return "Take up the " + Dockyard.name(piece).toLowerCase(Locale.ROOT) + " (" + slotName(socket).toLowerCase(Locale.ROOT)
++                    + ") first: the new hull's planks go there";
++            }
++        }
++        return null;
++    }
++
+     /** Trading up to {@code next} (her next hull): its catalog price in materials. */
+     public static List<Part> upgrade(ShipType next) {
+         return priced(next.price);
+diff --git a/tools/hull_shells.py b/tools/hull_shells.py
+new file mode 100644
+index 0000000..71e0b92
+--- /dev/null
++++ b/tools/hull_shells.py
+@@ -0,0 +1,198 @@
++"""5.2.3 (the owner's list, after the chart: "the hull collection", input/fleet/addon/HexPiece_Hull_Collection.zip, SHA pinned in
++build.py: four hull shells a ship, its hull_catalog.json: "Replace only the named hull bone's direct cubes with the referenced geometry
++root's direct cubes at identity bind pose. Keep its parent, pivot, child bones, deck and rails ... Build the collision set from the base
++definition, subtract remove_solid_ids and add add_solids"): each shell built into her model at build time, beside her standard hull.
++
++How (build.py fleet_assets): every rig's model is made once more for each shell with the hull bone's own cubes swapped for the shell's
++(`swapped`), through the same steps as her standard one (her middle floor, banners, ship_fixes' mending: a shell's planks meet her
++decks, bulwarks and picture rails differently, so a few of those bones mend differently too). `compose` then lays each bone that came
++out different (the hull always; on some hulls her bulwarks, hold outfit, a picture rail, her lower decks) as leaf bones under it:
++`<bone>__shell_standard` (its own cubes, moved: a parent bone keeps its children) and `<bone>__shell_<option>` for each shell it differs
++for, the same pivot, no rotation (they move as the bone moves). Her definition's "shells" say which of those bones each shell shows
++(client/fleet/FleetModel hides the rest), and how her solids change (fleet/ShipTypes.shelled): the catalog's own, and where a shell's
++mending gives her different solids (a picture rail's stanchions), those too.
++
++Not the catalog's: what each shell is like at sea (HexPiece's, named in the release notes): SHELL_TRAITS.
++"""
++import hashlib
++import json
++import math
++import os
++
++CATALOG = "data/hexpiece/dockyard/hull_catalog.json"
++STANDARD = "standard"
++# 5.2.3: how each shell sails (speed and turning as factors of her rig's, her hull's strength as a factor of her own) and whether her
++# bow breaks the ice before her: the catalog gives only shapes and names, these are HexPiece's (the labels: a clipper is quick, a
++# merchant round-bilge stout, an armoured icebreaker strong and slow, a twin-keel coaster handy)
++SHELL_TRAITS = {
++    STANDARD: {"name": "Standard hull", "speed": 1.0, "turn": 1.0, "hull": 1.0, "ice": False},
++    "deep_v": {"speed": 1.10, "turn": 0.95, "hull": 1.0, "ice": False},
++    "round_bilge": {"speed": 0.95, "turn": 1.0, "hull": 1.10, "ice": False},
++    "icebreaker": {"speed": 0.92, "turn": 0.95, "hull": 1.25, "ice": True},
++    "twin_keel": {"speed": 1.0, "turn": 1.10, "hull": 1.0, "ice": False},
++}
++ORDER = (STANDARD, "deep_v", "round_bilge", "icebreaker", "twin_keel")
++SHELL_BONE = "__shell_"
++# blocks: a furniture place whose room a shell's new planks reach into more than this is not a place on that shell
++CUT = 0.03
++
++
++def catalog(hull_zip):
++    """{ship: [row]} of the hull collection's catalog, in ORDER (each row checked: the operation the build does, its geo in the zip)."""
++    names = set(hull_zip.namelist())
++    rows = {}
++    for row in json.loads(hull_zip.read(CATALOG)):
++        if row.get("operation") != "replace_cubes" or row.get("source_geometry_bone") != "root" \
++                or row.get("transform") != "identity_bind_pose" or row.get("exclusive_slot") != "hull_shell":
++            raise RuntimeError(f"hull collection: {row.get('ship')} {row.get('option')}: not a hull-cube swap at bind pose")
++        if row["option"] not in SHELL_TRAITS or row["option"] == STANDARD:
++            raise RuntimeError(f"hull collection: {row['ship']} {row['option']}: a shell HexPiece has no traits for (SHELL_TRAITS)")
++        if geo_entry(row) not in names:
++            raise RuntimeError(f"hull collection: {row['ship']} {row['option']}: its geo {row['asset']} is not in the zip")
++        rows.setdefault(row["ship"], []).append(row)
++    for ship in rows:
++        rows[ship].sort(key=lambda r: ORDER.index(r["option"]))
++    return rows
++
++
++def geo_entry(row):
++    ns, path = row["asset"].split(":", 1)
++    return f"assets/{ns}/{path}"
++
++
++def shell_cubes(hull_zip, row):
++    """The shell's cubes: its geo's root bone's own (the catalog's count checked)."""
++    geo = json.loads(hull_zip.read(geo_entry(row)))["minecraft:geometry"][0]
++    roots = [b for b in geo["bones"] if b["name"] == row["source_geometry_bone"]]
++    if len(roots) != 1:
++        raise RuntimeError(f"hull collection: {row['asset']}: no single bone {row['source_geometry_bone']}")
++    cubes = roots[0].get("cubes", [])
++    if "cube_count" in row and len(cubes) != row["cube_count"]:
++        raise RuntimeError(f"hull collection: {row['asset']}: {len(cubes)} cubes, the catalog says {row['cube_count']}")
++    return cubes
++
++
++def swapped(geo_bytes, bone, cubes):
++    """Her model (bytes) with {@code bone}'s own cubes swapped for {@code cubes} (its parent, pivot and children kept)."""
++    data = json.loads(geo_bytes)
++    found = [b for b in data["minecraft:geometry"][0]["bones"] if b["name"] == bone]
++    if len(found) != 1:
++        raise RuntimeError(f"hull shell: her model has no single bone {bone}")
++    found[0]["cubes"] = json.loads(json.dumps(cubes))
++    return json.dumps(data, separators=(",", ":")).encode()
++
++
++def differing(standard, variants):
++    """{bone: [options]}: each bone whose cubes differ from her standard model's in a shell's model (every other key the same)."""
++    base = {b["name"]: b for b in json.loads(standard)["minecraft:geometry"][0]["bones"]}
++    out = {}
++    for option, model in variants.items():
++        bones = json.loads(model)["minecraft:geometry"][0]["bones"]
++        if [b["name"] for b in bones] != list(base):
++            raise RuntimeError(f"hull shell {option}: her bones differ from her standard model's (only cubes may)")
++        for b in bones:
++            mine = base[b["name"]]
++            if {k: v for k, v in b.items() if k != "cubes"} != {k: v for k, v in mine.items() if k != "cubes"}:
++                raise RuntimeError(f"hull shell {option}: bone {b['name']} changed more than its cubes")
++            if b.get("cubes", []) != mine.get("cubes", []):
++                out.setdefault(b["name"], []).append(option)
++    return out
++
++
++def compose(standard, variants, pairs):
++    """Her standard model (bytes) with each shell's bones laid in ({@code variants}: option to that shell's model; {@code pairs}:
++    bone to the options it is laid for, every rig's together so all her rigs carry the same bones): (bytes, {option: [bones shown]},
++    [every shell bone])."""
++    data = json.loads(standard)
++    geometry = data["minecraft:geometry"][0]
++    shells = {o: {b["name"]: b for b in json.loads(m)["minecraft:geometry"][0]["bones"]} for o, m in variants.items()}
++    out = []
++    shown = {o: [] for o in [STANDARD] + list(variants)}
++    every = []
++    for bone in geometry["bones"]:
++        out.append(bone)
++        options = pairs.get(bone["name"])
++        if not options:
++            continue
++        name = bone["name"]
++        kept = {k: bone[k] for k in ("pivot", "mirror", "inflate") if k in bone}
++        leaf = dict(name=name + SHELL_BONE + STANDARD, parent=name, **kept, cubes=bone.get("cubes", []))
++        bone["cubes"] = []
++        out.append(leaf)
++        every.append(leaf["name"])
++        for o in shown:
++            if o not in options:
++                shown[o].append(leaf["name"])
++        for o in variants:
++            if o in options:
++                mine = dict(name=name + SHELL_BONE + o, parent=name, **kept, cubes=shells[o][name].get("cubes", []))
++                out.append(mine)
++                every.append(mine["name"])
++                shown[o].append(mine["name"])
++    if any(SHELL_BONE in b["name"] for b in geometry["bones"]):
++        raise RuntimeError("hull shell: her model already has shell bones")
++    geometry["bones"] = out
++    return json.dumps(data, separators=(",", ":")).encode(), shown, every
++
++
++def solid_delta(standard, mine):
++    """(ids to remove, solids to add) that turn her standard model's own solids ({@code standard}: her mended parts' and walls') into a
++    shell's ({@code mine})."""
++    key = lambda s: json.dumps(s, sort_keys=True)
++    have = {key(s) for s in standard}
++    want = {key(s) for s in mine}
++    removed = sorted({s["id"] for s in standard if key(s) not in want})
++    added = [s for s in mine if key(s) not in have or s["id"] in removed]
++    return removed, added
++
++
++def rot(r):
++    """The pack's solid rotation (degrees about x, y, z; applied x, then y, then z) as a 3 x 3 matrix (rows)."""
++    ax, ay, az = (math.radians(v) for v in r)
++    cx, sx, cy, sy, cz, sz = math.cos(ax), math.sin(ax), math.cos(ay), math.sin(ay), math.cos(az), math.sin(az)
++    x = ((1, 0, 0), (0, cx, -sx), (0, sx, cx))
++    y = ((cy, 0, sy), (0, 1, 0), (-sy, 0, cy))
++    z = ((cz, -sz, 0), (sz, cz, 0), (0, 0, 1))
++    mul = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
++    return mul(z, mul(y, x))
++
++
++def depth(solid, lo, hi, n=7):
++    """How far into the solid (blocks) the box lo..hi reaches: the deepest of n^3 points of the box inside it (0: none inside)."""
++    c, h, m = solid["center"], solid["half"], rot(solid["rotation_xyz"])
++    best = 0.0
++    for i in range(n):
++        for j in range(n):
++            for k in range(n):
++                p = [lo[a] + (hi[a] - lo[a]) * t / (n - 1) for a, t in zip(range(3), (i, j, k))]
++                d = [p[a] - c[a] for a in range(3)]
++                local = [sum(d[r] * m[r][col] for r in range(3)) for col in range(3)]  # (its axes are the matrix's columns)
++                inside = min(h[a] - abs(local[a]) for a in range(3))
++                best = max(best, inside)
++    return best
++
++
++def blocked(rooms, added):
++    """Her furniture places a shell's new planks cut into (the room of a place, its envelope, reached more than CUT): not places on her
++    while she wears it."""
++    out = []
++    for room in rooms.get("rooms", []):
++        for slot in room.get("slots", []):
++            lo, hi = slot["envelope"]
++            for solid in added:
++                # (quick: the solid's bounding sphere first)
++                r = math.sqrt(sum(v * v for v in solid["half"]))
++                near = all(lo[a] - r <= solid["center"][a] <= hi[a] + r for a in range(3))
++                if near and depth(solid, lo, hi) > CUT:
++                    out.append(slot["socket"])
++                    break
++    return sorted(set(out))
++
++
++def key(*parts):
++    """A cache key of everything a shell's mended model comes from."""
++    h = hashlib.sha256()
++    for p in parts:
++        h.update(p if isinstance(p, bytes) else str(p).encode())
++        h.update(b"\0")
++    return h.hexdigest()
+diff --git a/tools/middle_deck.py b/tools/middle_deck.py
+index e647c9b..a48f9c0 100644
+--- a/tools/middle_deck.py
++++ b/tools/middle_deck.py
+@@ -100,26 +100,32 @@ def unpierced(ship, geo_bytes):
+             marks.append("in" if inside else "skin" if skin else "out")
+         if "in" not in marks:
+             continue
+-        if marks[0] == "out":
+-            order = list(range(n + 1))
+-        elif marks[-1] == "out":
+-            order = list(range(n, -1, -1))
+-        else:
+-            raise RuntimeError(f"{ship}: {c.bone}#{c.index} stands within her with no end outside her")
+-        first_in = next(i for i in order if marks[i] == "in")
+-        first_skin = next((i for i in order if marks[i] == "skin"), None)
+-        if first_skin is None or order.index(first_skin) > order.index(first_in):
+-            raise RuntimeError(f"{ship}: {c.bone}#{c.index} goes into her without passing her skin")
+         # kept from its outside end to the furthest sample, before its middle goes into her air, where its middle line and its four
+         # edges are all in her skin: its cut face buried in her (a cut nearer her air leaves its edges' corners showing within her, a
+-        # cut nearer outside shortens what is seen of it outside)
++        # cut nearer outside shortens what is seen of it outside). Its outside end: one out of her, tried first (from its low end
++        # first); 5.2.3: else one only grazing her skin (a hull shell's deeper bow at the Breakwater's cutwater) where the other end
++        # gives no buried place
+         others = [j for j in range(3) if j != k]
+         lines = [np.zeros(3)] + [c.axes[others[0]] * c.half[others[0]] * u + c.axes[others[1]] * c.half[others[1]] * v
+                                  for u in (-0.98, 0.98) for v in (-0.98, 0.98)]
+-        buried = [at for at in range(order.index(first_skin), order.index(first_in))
+-                  if all(enclosed(hull, lo + a * (2.0 * c.half[k]) * order[at] / n + off)[1] for off in lines)]
+-        if not buried:
+-            raise RuntimeError(f"{ship}: {c.bone}#{c.index} has no place where its cut would be buried in her skin")
++        ends = [o for o in (list(range(n + 1)), list(range(n, -1, -1))) if marks[o[0]] != "in"]
++        ends.sort(key=lambda o: marks[o[0]] != "out")
++        if not ends:
++            raise RuntimeError(f"{ship}: {c.bone}#{c.index} stands within her with no end outside her")
++        why = None
++        for order in ends:
++            first_in = next(i for i in order if marks[i] == "in")
++            first_skin = next((i for i in order if marks[i] == "skin"), None)
++            if first_skin is None or order.index(first_skin) > order.index(first_in):
++                why = why or "goes into her without passing her skin"
++                continue
++            buried = [at for at in range(order.index(first_skin), order.index(first_in))
++                      if all(enclosed(hull, lo + a * (2.0 * c.half[k]) * order[at] / n + off)[1] for off in lines)]
++            if buried:
++                break
++            why = "has no place where its cut would be buried in her skin"
++        else:
++            raise RuntimeError(f"{ship}: {c.bone}#{c.index} {why}")
+         keep_at = order[buried[-1]]
+         frac = (keep_at / n) if order[0] == 0 else (1.0 - keep_at / n)
+         outside_end = lo if order[0] == 0 else lo + a * 2.0 * c.half[k]
