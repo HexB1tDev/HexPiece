@@ -80,10 +80,11 @@ public final class FleetDump {
         // "F socket piece geo x y z yaw" at its place, as client/fleet/Furnishing draws it
         String furniture = System.getProperty("furniture", "");
         com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
+        Map<String, String> seatedWith = new java.util.TreeMap<>();
         if (!furniture.isEmpty() && rooms != null) {
             Map<String, String> placed = new java.util.TreeMap<>();
             if (furniture.equals("defaults")) {
-                placed.putAll(com.hexhaki.piece.fleet.Dockyard.defaults(rooms));
+                placed.putAll(com.hexhaki.piece.fleet.Dockyard.furnished(rooms)); // 5.1.9: what she comes with, her middle floor too
             } else if (furniture.equals("all")) {
                 for (com.hexhaki.piece.fleet.Dockyard.Socket s : rooms.sockets()) {
                     if (s.onSocket() == null || placed.containsKey(s.onSocket())) {
@@ -92,14 +93,29 @@ public final class FleetDump {
                 }
             } else if (rooms.presets().containsKey(furniture)) {
                 placed.putAll(rooms.presets().get(furniture));
+            } else if (furniture.contains("=")) {
+                // 5.1.9: chosen pieces at chosen places, "socket=piece,socket=piece"
+                for (String pair : furniture.split(",")) {
+                    String[] kv = pair.split("=", 2);
+                    placed.put(kv[0], kv[1]);
+                }
             }
             placed = com.hexhaki.piece.fleet.Dockyard.valid(rooms, placed);
+            seatedWith.putAll(placed);
             for (Map.Entry<String, String> e : placed.entrySet()) {
                 com.hexhaki.piece.fleet.Dockyard.Socket s = rooms.socket(e.getKey());
                 com.hexhaki.piece.fleet.Dockyard.Piece piece = com.hexhaki.piece.fleet.Dockyard.piece(e.getValue());
                 out.append("F ").append(s.socket()).append(' ').append(piece.id()).append(' ').append(piece.geo()).append(' ').append(s.x()).append(' ')
                     .append(s.y()).append(' ').append(s.z()).append(' ').append(s.yaw()).append('\n');
             }
+        }
+        // 5.1.9: her seats with that furniture (fleet/Seats): "S name x y z facing" (each seat's surface middle, her frame)
+        ShipType seated = com.hexhaki.piece.fleet.ShipTypes.fitted(t, new java.util.ArrayList<>(t.installed), seatedWith);
+        for (com.hexhaki.piece.fleet.Seats.Seat seat : seated.seats()) {
+            double[] st = new double[3];
+            com.hexhaki.piece.fleet.Seats.stand(seated, seat, st);
+            out.append("S ").append(seat.name()).append(' ').append(seat.x()).append(' ').append(seat.y()).append(' ').append(seat.z())
+                .append(' ').append(seat.facing()).append(' ').append(st[0]).append(' ').append(st[1]).append(' ').append(st[2]).append('\n');
         }
         System.out.print(out);
     }

@@ -57,6 +57,7 @@ public final class FurnitureServer {
             case C2SFurniture.PLACE -> place(p, ship, rooms, socket);
             case C2SFurniture.TAKE -> take(p, ship, rooms, socket);
             case C2SFurniture.USE -> use(p, level, ship, socket);
+            case C2SFurniture.UPGRADE -> upgrade(p, ship, socket);
             default -> {
             }
         }
@@ -188,6 +189,10 @@ public final class FurnitureServer {
                 ShipyardServer.tell(p, "Someone is asleep in it");
                 return;
             }
+            if (ship.seated(s)) {
+                ShipyardServer.tell(p, "Someone is sitting on it"); // 5.1.9
+                return;
+            }
         }
         for (String s : gone) {
             String what = ship.furniture.remove(s);
@@ -205,6 +210,39 @@ public final class FurnitureServer {
         ShipyardServer.tell(p, Dockyard.name(piece) + " taken up");
     }
 
+    // ------------------------------------------------------------------------------------------------------------ climbing
+
+    /**
+     * 5.1.9 (the owner: "lots of upgradable storage"): the stores crate at {@code socket} climbed to the next one up (a Stores Crate to an
+     * Iron-Banded Crate, to a Brass-Bound Crate, to a Strongroom Chest), what it takes paid from one's inventory (creative: free), her owner
+     * alone; its things kept in its bigger hold (FleetShip.locker), a menu still open on it closed.
+     */
+    static void upgrade(ServerPlayer p, FleetShip ship, Dockyard.Socket socket) {
+        String id = ship.furniture.get(socket.socket());
+        Dockyard.Piece piece = Dockyard.piece(id);
+        if (piece == null) {
+            return;
+        }
+        String next = piece.upgradeTo();
+        if (next == null || Dockyard.piece(next) == null || !socket.takes(next)) {
+            ShipyardServer.tell(p, "The " + Dockyard.name(id) + " climbs no further");
+            return;
+        }
+        String why = ShipyardServer.refused(p, ship);
+        if (why != null) {
+            ShipyardServer.tell(p, why);
+            return;
+        }
+        if (!ShipyardServer.pay(p, Dockyard.upgrade(id))) {
+            return; // (pay says what is missing)
+        }
+        ship.furniture.put(socket.socket(), next);
+        ship.locker(socket.socket()); // (its hold grown now, its things in it)
+        ship.refit();
+        FleetSounds.repair(ship, p);
+        ShipyardServer.tell(p, "The " + Dockyard.name(id) + " is now a " + Dockyard.name(next) + ": " + Dockyard.piece(next).rows() * 9 + " slots");
+    }
+
     // ------------------------------------------------------------------------------------------------------------ using
 
     static void use(ServerPlayer p, ServerLevel level, FleetShip ship, Dockyard.Socket socket) {
@@ -219,6 +257,12 @@ public final class FurnitureServer {
         ContainerLevelAccess access = ContainerLevelAccess.m_39289_(level, BlockPos.m_274561_(w[0], w[1], w[2]));
         Component title = Component.m_237113_(name);
         switch (piece.behavior()) {
+            case Dockyard.SEAT -> {
+                // 5.1.9: sat down on it (a bench's free place nearest), facing its front
+                if (p.m_20159_() || !ship.sit(p, socket.socket())) {
+                    ShipyardServer.tell(p, "There's no free place on the " + name);
+                }
+            }
             case Dockyard.CRAFTING -> p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.CraftingMenu(i, inv, access) {
                 @Override
                 public boolean m_6875_(Player player) {
@@ -293,8 +337,15 @@ public final class FurnitureServer {
                 }
                 box.near = ok;
                 int rows = box.m_6643_() / 9;
-                net.minecraft.world.inventory.MenuType<?> type = rows == 1 ? net.minecraft.world.inventory.MenuType.f_39957_
-                    : rows == 2 ? net.minecraft.world.inventory.MenuType.f_39958_ : net.minecraft.world.inventory.MenuType.f_39959_;
+                // 5.1.9: up to six rows (the stores crates upgraded: 36, 45, 54 slots)
+                net.minecraft.world.inventory.MenuType<?> type = switch (rows) {
+                    case 1 -> net.minecraft.world.inventory.MenuType.f_39957_;
+                    case 2 -> net.minecraft.world.inventory.MenuType.f_39958_;
+                    case 4 -> net.minecraft.world.inventory.MenuType.f_39960_;
+                    case 5 -> net.minecraft.world.inventory.MenuType.f_39961_;
+                    case 6 -> net.minecraft.world.inventory.MenuType.f_39962_;
+                    default -> net.minecraft.world.inventory.MenuType.f_39959_;
+                };
                 p.m_5893_(new SimpleMenuProvider((i, inv, who) -> new net.minecraft.world.inventory.ChestMenu(type, i, inv, box, rows), title));
             }
         }

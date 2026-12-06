@@ -238,7 +238,7 @@ public final class FleetServer {
             return;
         }
         int station = ship.stationOf(p);
-        if (m.action() == C2SFleet.FIRE && station >= 1) {
+        if (m.action() == C2SFleet.FIRE && ship.isGun(station)) {
             ship.fire(p, station - 1);
         } else if (m.action() == C2SFleet.ANCHOR && station == 0) {
             ship.toggleAnchor();
@@ -252,7 +252,7 @@ public final class FleetServer {
      * creative.
      */
     static void load(ServerPlayer p, FleetShip ship, int station) {
-        if (ship == null || !ship.solid() || station < 1 || station >= ship.stations()) {
+        if (ship == null || !ship.solid() || !ship.isGun(station)) {
             return;
         }
         if (p.m_20202_() == ship ? ship.stationOf(p) != station : p.m_20159_()) {
@@ -478,15 +478,15 @@ public final class FleetServer {
         if (ship.m_213877_() || ship.sinkTicks > 0 || !p.m_6084_() || p.m_213877_()) {
             return; // gone, or sinking: she is no one's to stand on (they go to the sea)
         }
-        ShipType.Point point = ship.stationPoint(station);
-        if (point == null) {
+        double[] at = new double[3];
+        if (!ship.leavePoint(station, at)) {
             return;
         }
         DeckState st = Decks.state(p);
         st.saidShip = ship.m_19879_();
-        st.saidX = point.x();
-        st.saidY = point.y() + 0.01;
-        st.saidZ = point.z();
+        st.saidX = at[0];
+        st.saidY = at[1];
+        st.saidZ = at[2];
         st.saidYaw = p.m_146908_() - ship.yawDegrees();
         st.saidPitch = p.m_146909_();
         st.usedFor = null;

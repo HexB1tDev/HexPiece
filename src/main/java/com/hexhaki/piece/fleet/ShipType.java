@@ -153,6 +153,15 @@ public final class ShipType {
      */
     public final Map<String, double[]> pivots = new LinkedHashMap<>();
     private java.util.List<Point> beds;
+    private java.util.List<Seats.Seat> seats;
+
+    /** 5.1.8: her seats (fleet/Seats: her own and her furniture's, the free ones), in a fixed order: her stations after her guns. */
+    public synchronized java.util.List<Seats.Seat> seats() {
+        if (this.seats == null) {
+            this.seats = java.util.List.copyOf(Seats.of(this));
+        }
+        return this.seats;
+    }
 
     /** 5.0.1: her beds (points of kind "bed"), in her definitions' order (a bed's number is its place here). */
     public synchronized java.util.List<Point> beds() {

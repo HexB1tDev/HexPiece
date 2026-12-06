@@ -233,6 +233,67 @@ def render(faces, cam, tex, sea=True):
     return img, label
 
 
+# 5.1.9: a sitter as Minecraft draws a rider who sits (HumanoidModel.setupAnim, riding: both arms 36 degrees forward, both legs 81 degrees
+# forward and 18 degrees out), the player model's parts (pivot, box corner, box size in model pixels, y down, rotation x, y, z) and its
+# swatch in SITTER_COLOURS; LivingEntityRenderer: scale(-1, -1, 1), translate(0, -1.501, 0), PlayerRenderer's scale 0.9375.
+SITTER_PARTS = [
+    ((0, 0, 0), (-4, -8, -4), (8, 8, 8), (0, 0, 0), 0),          # head
+    ((0, 0, 0), (-4, 0, -2), (8, 12, 4), (0, 0, 0), 1),          # body
+    ((-5, 2, 0), (-3, -2, -2), (4, 12, 4), (-np.pi / 5, 0, 0), 2),  # right arm
+    ((5, 2, 0), (-1, -2, -2), (4, 12, 4), (-np.pi / 5, 0, 0), 2),   # left arm
+    ((-1.9, 12, 0), (-2, 0, -2), (4, 12, 4), (-1.4137167, np.pi / 10, 0.07853982), 3),   # right leg
+    ((1.9, 12, 0), (-2, 0, -2), (4, 12, 4), (-1.4137167, -np.pi / 10, -0.07853982), 3),  # left leg
+]
+SITTER_COLOURS = [(0.86, 0.66, 0.52), (0.10, 0.62, 0.66), (0.72, 0.52, 0.40), (0.24, 0.26, 0.62)]
+SITTER_DROP = 0.59  # fleet/Seats.DROP: the feet this far under the seat's surface
+
+
+def sitter_faces(seats, swatch_u):
+    """Each seat's sitter's faces in her frame: (corners, uvs (one swatch texel at swatch_u + colour), normal, label)."""
+    out = []
+    for k, (name, at, facing) in enumerate(seats):
+        feet = np.array([at[0], at[1] - SITTER_DROP, at[2]])
+        f = np.radians(-facing)  # the model's face (-z) turned to the seat's way: Ry(-facing)
+        ry = np.array([[np.cos(f), 0, np.sin(f)], [0, 1, 0], [-np.sin(f), 0, np.cos(f)]])
+        for pivot, corner, size, (rx_, ry_, rz_), col in SITTER_PARTS:
+            cx, sx = np.cos(rx_), np.sin(rx_)
+            cy, sy = np.cos(ry_), np.sin(ry_)
+            cz, sz = np.cos(rz_), np.sin(rz_)
+            mx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+            my = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+            mz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+            rot = mz @ my @ mx
+            o, z = np.array(corner, float), np.array(size, float)
+            box = [o + z * np.array([i, j, l]) for i in (0, 1) for j in (0, 1) for l in (0, 1)]
+            pts = []
+            for b in box:
+                m = np.array(pivot, float) + rot @ b  # model pixels, y down
+                fig = np.array([-m[0] / 16.0, 1.501 - m[1] / 16.0, m[2] / 16.0]) * 0.9375
+                pts.append(feet + ry @ fig)
+            pts = np.array(pts)
+            # faces as index quads of the box (i, j, l bits: x, y, z)
+            quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+            for qd in quads:
+                q = pts[list(qd)]
+                n = np.cross(q[1] - q[0], q[3] - q[0])
+                ln = np.linalg.norm(n)
+                if ln < 1e-9:
+                    continue
+                if np.dot(n, q.mean(axis=0) - pts.mean(axis=0)) < 0:
+                    n = -n  # outward (the shading tells up from down)
+                u = swatch_u + col
+                uvs = np.array([[u + 0.2, 0.2], [u + 0.8, 0.2], [u + 0.8, 0.8], [u + 0.2, 0.8]])
+                out.append((q, uvs, n / ln, f"sitter:{name}"))
+    return out
+
+
+def sitter_swatches():
+    sw = np.zeros((1, len(SITTER_COLOURS), 4), np.float32)
+    for i, c in enumerate(SITTER_COLOURS):
+        sw[0, i] = (*c, 1.0)
+    return sw
+
+
 def furniture_uv_faces(pieces):
     """Her furniture's faces in her frame (client/fleet/Furnishing: translate(place) * rotateY(yaw) * the model), textured from the
     collection's atlas: (faces, atlas)."""
@@ -267,13 +328,29 @@ def main():
     cam = Camera(eye, yaw, pitch, float(opts.get("fov", 70)), w, h)
     img, label = render(faces, cam, tex, sea=opts.get("sea", "1") != "0")
     pieces = getattr(fv.dump, "pieces", [])
-    if pieces:
-        ffaces, ftex = furniture_uv_faces(pieces)
-        # the furniture drawn into the same picture: its own atlas, the same depth
-        img, label = render_two(faces, tex, ffaces, ftex, cam, sea=opts.get("sea", "1") != "0")
+    # 5.1.9: --sitters=all (someone on every seat she has, fleet/Seats) or names: each seat's sitter in the riding pose
+    seats = getattr(fv.dump, "seats", [])
+    if "sitters" in opts:
+        want = opts["sitters"].split(",")
+        chosen = [(n, at, f) for n, at, f, _ in seats if "all" in want or n in want]
+        if "standers" in opts:
+            print("\n".join(f"seat {n}: surface {at.round(3).tolist()} facing {f:.0f}, stands up at {st.round(3).tolist()}" for n, at, f, st in seats
+                             if "all" in want or n in want))
+    else:
+        chosen = []
+    if pieces or chosen:
+        ffaces, ftex = furniture_uv_faces(pieces) if pieces else ([], np.zeros((1, 1, 4), np.float32))
+        sw = sitter_swatches()
+        fh, fw = ftex.shape[:2]
+        both = np.zeros((max(fh, 1), fw + sw.shape[1], 4), np.float32)
+        both[:fh, :fw] = ftex
+        both[0, fw:] = sw[0]
+        ffaces = ffaces + sitter_faces(chosen, fw)
+        # the furniture and the sitters drawn into the same picture: their own atlas, the same depth
+        img, label = render_two(faces, tex, ffaces, both, cam, sea=opts.get("sea", "1") != "0")
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
     if "labels" in opts:
-        allf = faces + (furniture_uv_faces(pieces)[0] if pieces else [])
+        allf = faces + ((furniture_uv_faces(pieces)[0] if pieces else []) + sitter_faces(chosen, 0) if pieces or chosen else [])
         ys, xs = (int(v) for v in opts["labels"].split(","))
         print(allf[label[ys, xs]][3] if label[ys, xs] >= 0 else "sky/sea")
     print(out)

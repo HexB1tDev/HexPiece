@@ -31,8 +31,8 @@ import net.minecraftforge.fml.common.Mod;
  * Holding a piece of the cabin collection: the place it is pointed at ({@link Dockyard#aimPlace}, her frame) drawn as the piece would
  * stand there, green where it fits, amber where another piece stands, red where it cannot go, with the reason over the hotbar; a
  * right-click sets it. Not holding one: the placed piece looked at ({@link Dockyard#aimPiece}) named with what a right-click does; a
- * right-click uses it (its menu, its bed, its water), sneaking with an empty hand takes it up. The server checks everything again
- * (server/FurnitureServer).
+ * right-click uses it (its menu, its bed, its water), sneaking with an empty hand takes it up; 5.1.9: sneaking with what a stores crate
+ * takes to climb in hand climbs it. The server checks everything again (server/FurnitureServer).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FurnitureAim {
@@ -164,13 +164,42 @@ public final class FurnitureAim {
             return null;
         }
         String verb = Dockyard.verb(there);
+        // 5.1.9: a stores crate climbs to the next one up, sneaking with what it takes in hand
+        String climb = there.upgradeTo() == null ? null : "Upgrade to the " + Dockyard.name(there.upgradeTo()) + " ("
+            + Dockyard.piece(there.upgradeTo()).rows() * 9 + " slots): " + costs(there.id());
         if (p.m_6144_()) {
-            return p.m_21205_().m_41619_() ? "[Right-click] Take up the " + Dockyard.name(piece) : null;
+            if (climb != null && pays(p, there.id())) {
+                return "[Right-click] " + climb;
+            }
+            return p.m_21205_().m_41619_() ? "[Right-click] Take up the " + Dockyard.name(piece) : climb;
+        }
+        if (verb != null && climb != null) {
+            return "[Right-click] " + verb + "  ·  [Sneak + right-click holding " + costs(there.id()) + "] Upgrade";
         }
         if (verb != null) {
             return "[Right-click] " + verb + "  ·  [Sneak, empty hand] Take it up";
         }
         return p.m_21205_().m_41619_() ? Dockyard.name(piece) + "  ·  [Sneak + right-click] Take it up" : null;
+    }
+
+    /** 5.1.9: what climbing the piece takes, in words ("8 iron ingots", "4 gold ingots, 4 copper ingots"). */
+    static String costs(String id) {
+        StringBuilder out = new StringBuilder();
+        for (com.hexhaki.piece.fleet.Shipwright.Part part : Dockyard.upgrade(id)) {
+            out.append(out.length() == 0 ? "" : ", ").append(Shipwright.materialName(part.material(), part.count()));
+        }
+        return out.toString();
+    }
+
+    /** 5.1.9: whether the item in one's main hand is one of what climbing the piece takes (a sneaking right-click climbs it then). */
+    static boolean pays(LocalPlayer p, String id) {
+        net.minecraft.world.item.ItemStack held = p.m_21205_();
+        for (com.hexhaki.piece.fleet.Shipwright.Part part : Dockyard.upgrade(id)) {
+            if (com.hexhaki.piece.server.ShipyardServer.matches(held, part.material())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static FleetShip target(ClientLevel level) {
@@ -207,6 +236,8 @@ public final class FurnitureAim {
             action = C2SFurniture.PLACE;
         } else if (there != null && p.m_6144_() && p.m_21205_().m_41619_()) {
             action = C2SFurniture.TAKE;
+        } else if (there != null && p.m_6144_() && there.upgradeTo() != null && pays(p, there.id())) {
+            action = C2SFurniture.UPGRADE; // 5.1.9
         } else if (there != null && !p.m_6144_() && there.used()) {
             action = C2SFurniture.USE;
         } else if (!holding && there != null && p.m_6144_()) {

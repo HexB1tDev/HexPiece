@@ -37,9 +37,16 @@ public final class Dockyard {
     public static final String WASHSTAND = "washstand";
     public static final String BOOKSHELF = "bookshelf";
     public static final String PRIVATE = "private_storage";
+    /** 5.1.9: the stores crates (tools/stores_crates.py): 27 to 54 slots, each climbing in place to the next. */
+    public static final String STORES = "stores_storage";
 
-    /** A piece of furniture: its id (hexhaki:&lt;id&gt; is its item), its model and lit model (stoves), bounds and behaviour. */
-    public record Piece(String id, String category, String behavior, double[] bounds, String geo, String litGeo, double sleepY, double seatY) {
+    /**
+     * A piece of furniture: its id (hexhaki:&lt;id&gt; is its item), its model and lit model (stoves), bounds and behaviour. 5.1.9: its
+     * container's rows where the catalogue gives them ({@code slots}, 0: as its behaviour has it), its line ({@code family}: a place on
+     * top of a stores crate takes any crate of its line) and the next one up it climbs to in place ({@code upgradeTo}, or null).
+     */
+    public record Piece(String id, String category, String behavior, double[] bounds, String geo, String litGeo, double sleepY, double seatY,
+                        int slots, String family, String upgradeTo) {
         public double width() {
             return this.bounds[3] - this.bounds[0];
         }
@@ -55,6 +62,9 @@ public final class Dockyard {
 
         /** It holds things (a chest, a locker, a trunk, a toolbox or a bookshelf): its container's rows of nine. */
         public int rows() {
+            if (this.slots > 0) {
+                return this.slots;
+            }
             if (this.behavior.endsWith("_storage")) {
                 return 3;
             }
@@ -67,7 +77,7 @@ public final class Dockyard {
         /** A right-click does something with it (its menu, its bed, its fresh water, her reckoning): not a lamp, a seat or decoration. */
         public boolean used() {
             return switch (this.behavior) {
-                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED -> true;
+                case CRAFTING, FURNACE, SMOKER, BLAST, BREWING, ANVIL, GRINDSTONE, LOOM, CARTOGRAPHY, NAVIGATION, WASHSTAND, BED, SEAT -> true;
                 default -> this.rows() > 0;
             };
         }
@@ -86,8 +96,12 @@ public final class Dockyard {
         }
     }
 
-    /** A ship's rooms: her sockets in the file's order, by socket, and the collection's showroom presets. */
-    public record Rooms(String ship, List<Socket> sockets, Map<String, Socket> bySocket, Map<String, Map<String, String>> presets) {
+    /**
+     * A ship's rooms: her sockets in the file's order, by socket, and the collection's showroom presets. 5.1.9: what she comes with on
+     * her middle floor ({@code comesWith}, socket to piece: tools/middle_deck.py).
+     */
+    public record Rooms(String ship, List<Socket> sockets, Map<String, Socket> bySocket, Map<String, Map<String, String>> presets,
+                        Map<String, String> comesWith) {
         public Socket socket(String id) {
             return this.bySocket.get(id);
         }
@@ -111,6 +125,7 @@ public final class Dockyard {
     private static List<Piece> pieces;
     private static Map<String, Piece> byId;
     private static Map<String, List<Shipwright.Part>> materials = Map.of();
+    private static Map<String, List<Shipwright.Part>> upgrades = Map.of();
     private static final Map<String, Rooms> ROOMS = new LinkedHashMap<>();
 
     private Dockyard() {
@@ -124,6 +139,7 @@ public final class Dockyard {
             String json = resource("/data/hexpiece/dockyard/items.json");
             pieces = json == null ? List.of() : parsePieces(json);
             materials = json == null ? Map.of() : parseMaterials(json);
+            upgrades = json == null ? Map.of() : parseUpgrades(json);
             Map<String, Piece> map = new LinkedHashMap<>();
             for (Piece p : pieces) {
                 map.put(p.id(), p);
@@ -178,9 +194,45 @@ public final class Dockyard {
             out.add(new Piece(id, m.get("category") instanceof String c ? c : "", ShipTypes.str(m.get("behavior"), id + ".behavior"),
                 new double[] {lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]}, ShipTypes.str(m.get("geometry"), id + ".geometry"),
                 m.get("active_geometry") instanceof String a && !a.isEmpty() ? a : null,
-                m.get("sleep_y") instanceof Double s ? s : hi[1] * 0.5, m.get("seat_y") instanceof Double s ? s : hi[1] * 0.5));
+                m.get("sleep_y") instanceof Double s ? s : hi[1] * 0.5, m.get("seat_y") instanceof Double s ? s : hi[1] * 0.5,
+                m.get("rows") instanceof Double r ? Math.max(0, Math.min(6, (int) Math.round(r))) : 0,
+                m.get("family") instanceof String f && !f.isEmpty() ? f : id,
+                m.get("upgrade_to") instanceof String u && !u.isEmpty() ? u : null));
         }
         return Collections.unmodifiableList(out);
+    }
+
+    /** 5.1.9: what climbing each piece to the next one up takes, in place (tools/dockyard_assets.py: "upgrade"), by piece. */
+    public static Map<String, List<Shipwright.Part>> parseUpgrades(String json) {
+        Map<String, List<Shipwright.Part>> out = new LinkedHashMap<>();
+        for (Object o : ShipTypes.list(MiniJson.parse(json), "items")) {
+            Map<String, Object> m = ShipTypes.obj(o, "item");
+            String id = ShipTypes.str(m.get("id"), "item id");
+            if (m.get("upgrade") instanceof List<?> list) {
+                List<Shipwright.Part> parts = new ArrayList<>();
+                for (Object e : list) {
+                    List<?> pair = ShipTypes.list(e, id + " upgrade");
+                    parts.add(new Shipwright.Part(ShipTypes.str(pair.get(0), id + " upgrade"), (int) ShipTypes.num(pair.get(1), id + " count")));
+                }
+                out.put(id, List.copyOf(parts));
+            }
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** 5.1.9: what climbing {@code id} to the next one up takes (empty: it climbs no further, or the catalogue gives nothing). */
+    public static List<Shipwright.Part> upgrade(String id) {
+        pieces();
+        return upgrades.getOrDefault(id, List.of());
+    }
+
+    /**
+     * 5.1.9: whether {@code there} (a piece's id, or null) bears what a place on top of it asks for ({@code needed}: a side table, or a
+     * stores crate, any crate of whose line will do).
+     */
+    public static boolean bears(String needed, String there) {
+        Piece p = piece(there);
+        return p != null && (needed.equals(there) || needed.equals(p.family()));
     }
 
     /** 5.1.8: what each piece is made of (its recipe's materials, tools/dockyard_assets.py: "materials"), by piece. */
@@ -250,7 +302,14 @@ public final class Dockyard {
                 presets.put(e.getKey(), Collections.unmodifiableMap(chosen));
             }
         }
-        return new Rooms(ship, Collections.unmodifiableList(sockets), Collections.unmodifiableMap(by), Collections.unmodifiableMap(presets));
+        Map<String, String> comes = new LinkedHashMap<>();
+        if (root.get("comes_with") instanceof Map<?, ?> c) {
+            for (Map.Entry<String, Object> e : ShipTypes.obj(c, ship + ".comes_with").entrySet()) {
+                comes.put(e.getKey(), ShipTypes.str(e.getValue(), e.getKey()));
+            }
+        }
+        return new Rooms(ship, Collections.unmodifiableList(sockets), Collections.unmodifiableMap(by), Collections.unmodifiableMap(presets),
+            Collections.unmodifiableMap(comes));
     }
 
     // ------------------------------------------------------------------------------------------------------------ placing
@@ -269,7 +328,7 @@ public final class Dockyard {
         if (!socket.takes(piece)) {
             return "A " + name(piece) + " does not fit there";
         }
-        if (socket.onSocket() != null && !socket.onPiece().equals(furniture.get(socket.onSocket()))) {
+        if (socket.onSocket() != null && !bears(socket.onPiece(), furniture.get(socket.onSocket()))) {
             return "It stands on a " + name(socket.onPiece()) + ": place one there first";
         }
         return null;
@@ -290,7 +349,7 @@ public final class Dockyard {
         for (Map.Entry<String, String> e : furniture.entrySet()) {
             Socket s = rooms.socket(e.getKey());
             if (s != null && piece(e.getValue()) != null && s.takes(e.getValue()) && s.onSocket() != null
-                && s.onPiece().equals(out.get(s.onSocket()))) {
+                && bears(s.onPiece(), out.get(s.onSocket()))) {
                 out.put(e.getKey(), e.getValue());
             }
         }
@@ -447,7 +506,37 @@ public final class Dockyard {
                 into.put(at.socket(), e.getValue());
             }
         }
+        // 5.1.9: and what the new hull comes with on her middle floor, where its places are free
+        furnish(to, into);
         return out;
+    }
+
+    /**
+     * 5.1.9 (the owner: "I want decorations in the middle floor as well ... a room and lots of upgradable storage"): what a ship of these
+     * rooms comes with: her bench and stove ({@link #defaults}) and her middle floor's stores crates, lamps, pictures, rugs, shelves and
+     * table (the rooms' "comes_with", tools/middle_deck.py).
+     */
+    public static Map<String, String> furnished(Rooms rooms) {
+        Map<String, String> out = defaults(rooms);
+        if (rooms != null) {
+            furnish(rooms, out);
+        }
+        return out;
+    }
+
+    /** Her middle floor's pieces she comes with set in {@code furniture} where their places are free (each place's own first). */
+    public static boolean furnish(Rooms rooms, Map<String, String> furniture) {
+        boolean any = false;
+        for (int pass = 0; pass < 2; pass++) {
+            for (Map.Entry<String, String> e : rooms.comesWith().entrySet()) {
+                Socket s = rooms.socket(e.getKey());
+                if (s != null && (s.onSocket() == null) == (pass == 0) && refused(rooms, furniture, s, e.getValue()) == null) {
+                    furniture.put(s.socket(), e.getValue());
+                    any = true;
+                }
+            }
+        }
+        return any;
     }
 
     /**
@@ -529,8 +618,9 @@ public final class Dockyard {
     public static Prism solid(Socket socket, Piece piece) {
         double[] b = piece.bounds();
         double top = BED.equals(piece.behavior()) ? piece.sleepY() : SEAT.equals(piece.behavior()) ? piece.seatY() : b[4];
-        if (top - b[1] < FLAT || socket.y() > socket.floorY() + 0.25) {
-            return null; // a rug, a coil of rope; a frame or a clock on a wall; a tea service on its table
+        boolean stacked = socket.onSocket() != null && piece.rows() > 0 && piece.behavior().equals(STORES);
+        if (top - b[1] < FLAT || socket.y() > socket.floorY() + 0.25 && !stacked) {
+            return null; // a rug, a coil of rope; a frame or a clock on a wall; a tea service on its table (5.1.9: a crate on a crate: solid)
         }
         double cx = (b[0] + b[3]) * 0.5;
         double cz = (b[2] + b[5]) * 0.5;
@@ -742,6 +832,8 @@ public final class Dockyard {
             case "three_candle_stand" -> "Three-Candle Stand";
             case "ink_and_quill" -> "Ink and Quill";
             case "bread_and_board" -> "Bread and Board";
+            case "iron_banded_crate" -> "Iron-Banded Crate";
+            case "brass_bound_crate" -> "Brass-Bound Crate";
             default -> ShipTypes.title(id);
         };
     }
@@ -754,6 +846,7 @@ public final class Dockyard {
         String name = name(p.id());
         return switch (p.behavior()) {
             case BED -> "Sleep in the " + name;
+            case SEAT -> "Sit on the " + name; // 5.1.9
             case WASHSTAND -> "Fill a bottle or a bucket at the " + name;
             case NAVIGATION -> "Read her position at the " + name;
             default -> p.rows() > 0 ? "Open the " + name : "Use the " + name;
@@ -777,7 +870,9 @@ public final class Dockyard {
             case WASHSTAND -> "Fills bottles and buckets with fresh water";
             case BOOKSHELF -> "A bookshelf: " + p.rows() * 9 + " slots";
             case PRIVATE -> "A locker: 27 slots, for her captain alone";
-            case SEAT -> "A seat";
+            case STORES -> p.upgradeTo() == null ? "A strongroom: " + p.rows() * 9 + " slots"
+                : "A crate: " + p.rows() * 9 + " slots (it climbs to the " + name(p.upgradeTo()) + ")";
+            case SEAT -> "A seat: sit on it";
             case "lamp" -> "A lamp";
             case "lectern", "jukebox" -> "Furniture";
             default -> p.behavior().endsWith("_storage") ? "A chest: 27 slots" : "Furniture";

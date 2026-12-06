@@ -26,7 +26,7 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
         b.writeByte(s.sails());
         b.writeBoolean(s.anchored());
         b.writeFloat(s.rudder());
-        b.writeByte(s.stations().length);
+        b.writeShort(s.stations().length); // 5.1.8: her seats too (a flagship's can pass 64)
         for (int r : s.stations()) {
             b.writeInt(r);
         }
@@ -67,7 +67,10 @@ public record S2CFleet(int ship, FleetPlayback.State state) {
         byte sails = b.readByte();
         boolean anchored = b.readBoolean();
         float rudder = b.readFloat();
-        int[] stations = new int[Math.max(0, Math.min(64, b.readByte()))];
+        int[] stations = new int[b.readShort() & 0xFFFF];
+        if (stations.length > 1024) {
+            throw new IllegalArgumentException("A ship's state with " + stations.length + " stations");
+        }
         for (int i = 0; i < stations.length; i++) {
             stations[i] = b.readInt();
         }

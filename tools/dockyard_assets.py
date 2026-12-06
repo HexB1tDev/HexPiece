@@ -19,6 +19,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_icons  # noqa: E402
+import middle_deck  # noqa: E402
+import stores_crates  # noqa: E402
 from PIL import Image  # noqa: E402
 
 PLANKS = {"tag": "minecraft:planks"}
@@ -94,6 +96,13 @@ RECIPES = {
     "framed_mirror": (["G", "F"], {"G": item("glass_pane"), "F": item("item_frame")}),
     "sea_charts_rack": (["RRR", "PPP"], {"R": item("paper"), "P": PLANKS}),
     "salon_side_table": (["PPP", " S ", " P "], {"P": PLANKS, "S": item("stick")}),
+    # 5.1.9: the stores crates (tools/stores_crates.py): the first from a chest, each next one from the one under it
+    "stores_crate": (["SPS", "PCP", "SPS"], {"S": item("stick"), "P": PLANKS, "C": item("chest")}),
+    "iron_banded_crate": (["III", "ICI", "III"], {"I": item("iron_ingot"), "C": {"item": "hexhaki:stores_crate"}}),
+    "brass_bound_crate": (["GKG", "KCK", "GKG"], {"G": item("gold_ingot"), "K": item("copper_ingot"),
+                                                 "C": {"item": "hexhaki:iron_banded_crate"}}),
+    "strongroom_chest": (["DOD", "OCO", "DOD"], {"D": item("diamond"), "O": item("obsidian"),
+                                                "C": {"item": "hexhaki:brass_bound_crate"}}),
 }
 
 # names that are not just the id's words
@@ -102,6 +111,7 @@ NAMES = {
     "joiners_bench": "Joiner's Bench", "mapmakers_desk": "Mapmaker's Desk", "shipwright_toolbox": "Shipwright's Toolbox",
     "ships_clock": "Ship's Clock", "three_candle_stand": "Three-Candle Stand", "ink_and_quill": "Ink and Quill",
     "bread_and_board": "Bread and Board", "iron_anvil": "Iron Anvil",
+    "iron_banded_crate": "Iron-Banded Crate", "brass_bound_crate": "Brass-Bound Crate",
 }
 
 
@@ -287,6 +297,10 @@ def assets(cabin, definitions, geos=None):
         if n.startswith("assets/hexpiece/geo/dockyard/") and n.endswith(".geo.json"):
             out[n] = cabin.read(n)
     items = json.loads(cabin.read("data/hexpiece/dockyard/items.json"))
+    # 5.1.9: the stores crates (tools/stores_crates.py), built here from the collection's own atlas, after its own pieces
+    for cid, geo in stores_crates.models().items():
+        out["assets/hexpiece/geo/dockyard/" + cid + ".geo.json"] = json.dumps(geo, indent=1).encode()
+    items.extend(stores_crates.catalogue())
     ids = []
     for it in items:
         geo = json.loads(out["assets/hexpiece/geo/dockyard/" + it["id"] + ".geo.json"])
@@ -299,6 +313,10 @@ def assets(cabin, definitions, geos=None):
             raise RuntimeError(f"Furniture {it['id']} has no recipe")
         rows, key = RECIPES[it["id"]]
         it["materials"] = materials(rows, key)
+        if it.get("upgrade_to"):
+            # 5.1.9: what climbing to the next one takes, in place (its recipe but the crate itself)
+            up_rows, up_key = RECIPES[it["upgrade_to"]]
+            it["upgrade"] = [m for m in materials(up_rows, up_key) if m[0] != "hexhaki:" + it["id"]]
         out[f"data/hexhaki/recipes/furniture/{it['id']}.json"] = json.dumps(
             {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": rows, "key": key,
              "result": {"item": "hexhaki:" + it["id"], "count": 1}}, indent=2).encode()
@@ -314,6 +332,27 @@ def assets(cabin, definitions, geos=None):
         if entry not in cabin.namelist():
             continue
         rooms = json.loads(cabin.read(entry))
+        # 5.1.9: her middle floor's rooms (tools/middle_deck.py: the seat rows' floor made a fore cabin and a cargo deck of stores
+        # crates and decorations) and what she comes with there
+        if geos and ship in geos:
+            more, comes = middle_deck.layout(ship, geos[ship], definition, {it["id"]: it for it in items}, rooms)
+            rooms["rooms"].extend(more)
+            if comes:
+                rooms["comes_with"] = comes
+                # the collection's furnished showroom with the middle floor full: every place of it taken (DeckTests walks it)
+                full = dict(comes)
+                family = {it["id"]: it.get("family", it["id"]) for it in items}
+                for room in more:
+                    for slot in room["slots"]:
+                        if slot["socket"] in full:
+                            continue
+                        req = slot.get("requires")
+                        if req and full.get(req["socket"]) not in [p for p in family if p == req["item"] or family[p] == req["item"]]:
+                            continue  # (a top only where its place below holds what bears it: a lamp is no side table)
+                        full[slot["socket"]] = slot["compatible"][0] if "_wall" not in slot["socket"] else "framed_sea_chart"
+                for preset in rooms.get("presets", {}).values():
+                    if preset is rooms.get("presets", {}).get("furnished_residence"):
+                        preset.update(full)
         hung_only(rooms)
         if geos and ship in geos:
             wall_backs(rooms, geos[ship])

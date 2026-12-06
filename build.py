@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.1.8"
+VERSION = "5.1.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -612,6 +612,7 @@ def fleet_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import fleet_icon
     import fleet_merge
+    import middle_deck
     import ship_fixes
     out = {}
     geos = {}
@@ -658,6 +659,14 @@ def fleet_assets():
                 merged, ob, pb = fleet_merge.merged(pack.read(geo_entry), outfits, options)
                 merged = sheet_faces(merged)
                 painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
+                # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of
+                # upgradable storage"): her middle floor's seat rows out and the flagships' fore cabin's wall in (tools/middle_deck.py)
+                merged = middle_deck.unseated(ship, merged)
+                # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's
+                # figurehead's struts crossed her fore cabin)
+                merged = middle_deck.unpierced(ship, merged)
+                walls = []
+                merged = middle_deck.partitioned(ship, merged, walls)
                 merged = banner_rows(merged)
                 # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
                 # (tools/ship_fixes.py; the owner's files as they are)
@@ -665,7 +674,7 @@ def fleet_assets():
                 merged = ship_fixes.mended(ship, merged, mends, extra)
                 if rig["id"] == "working":
                     geos[ship] = merged
-                    mended_solids = extra
+                    mended_solids = extra + walls
                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
                 outfit_bones, option_bones = ob, pb
@@ -689,8 +698,10 @@ def fleet_assets():
             if not any(sd["id"].startswith("railings/") for sd in definition["solids"]):
                 definition["solids"].extend(rail_solids(json.loads(pack.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json")),
                                                         definition["solids"]))
-            # 5.1.8: her mended model's new parts' solids (her picture rails' stanchions: tools/ship_fixes.py)
+            # 5.1.8: her mended model's new parts' solids (her picture rails' stanchions: tools/ship_fixes.py); 5.1.9: her fore cabin's
+            # wall's, and her seat rows' points and solids out (tools/middle_deck.py)
             definition["solids"].extend(mended_solids)
+            middle_deck.unseat_definition(ship, definition)
             place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
             definition.update({

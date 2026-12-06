@@ -70,12 +70,14 @@ def faces(cube):
 
 
 def render(geo, tex, size=SIZE, scale=SCALE):
-    """The model drawn three-quarters front (its front, +z, toward the eye, its right side and top seen), size x size RGBA."""
+    """The model drawn three-quarters front, size x size RGBA: its front (the collection's pieces face north, -z: a stove's door, a
+    chest's lock, a chair's seat before its back) toward the eye, a side and its top seen. (5.1.9: till then the eye stood behind
+    every piece, its back drawn.)"""
     g = geo["minecraft:geometry"][0]
     tw = g["description"].get("texture_width", tex.width)
     th = g["description"].get("texture_height", tex.height)
     t = np.asarray(tex.convert("RGBA")).astype(np.float32)
-    yaw, pitch = math.radians(-35.0), math.radians(28.0)
+    yaw, pitch = math.radians(145.0), math.radians(28.0)
     # camera: right and up in model space; the eye looks along -fwd
     fwd = np.array([math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)])
     right = np.cross(np.array([0.0, 1.0, 0.0]), fwd)

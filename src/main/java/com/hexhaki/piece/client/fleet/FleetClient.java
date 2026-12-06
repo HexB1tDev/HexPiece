@@ -41,6 +41,8 @@ public final class FleetClient {
     static final double STATION_RADIUS = 0.8;
     /** A bed's size to the eye (blocks about its middle). */
     static final double BED_RADIUS = 0.75;
+    /** 5.1.9: how near a seat's middle the look must pass (blocks): a sitter's width. */
+    static final double SEAT_RADIUS = 0.45;
     /** How long a place waits for its ship (ticks), the player held still meanwhile. */
     static final int PLACE_WAIT = 200;
     /** Ticks someone placed by a ship stays hers after she last named them. */
@@ -471,13 +473,26 @@ public final class FleetClient {
             if (!ship.solid() || !ship.near(p.m_20191_(), STATION_REACH)) {
                 continue;
             }
-            for (int i = guns ? 1 : 0; i < ship.stations(); i++) {
+            int last = guns ? Math.min(ship.stations() - 1, ship.type.guns.size()) : ship.stations() - 1;
+            for (int i = guns ? 1 : 0; i <= last; i++) {
                 if (!guns && ship.stationRider[i] >= 0) {
+                    continue;
+                }
+                com.hexhaki.piece.fleet.Seats.Seat seat = ship.seat(i);
+                if (seat != null && seat.socket() != null) {
+                    continue; // 5.1.9: a piece's seat is sat on through the piece (client/fleet/FurnitureAim)
+                }
+                boolean hit = false;
+                if (seat != null) {
+                    // 5.1.9: her own seat (a thwart, a locker seat, a sea chest): a ball on its middle
+                    ship.frame.toWorld(seat.x(), seat.y() + 0.15, seat.z(), w);
+                    if (ball(eye, look, w, SEAT_RADIUS, best)) {
+                        found = new int[] {ship.m_19879_(), i};
+                    }
                     continue;
                 }
                 ShipType.Point point = ship.stationPoint(i);
                 double[] bone = ship.type.pivots.get(i == 0 ? "helm" : ship.type.guns.get(i - 1).pitchBone());
-                boolean hit = false;
                 if (bone != null) {
                     ship.frame.toWorld(bone[0], bone[1], bone[2], w);
                     hit = ball(eye, look, w, STATION_RADIUS, best);
@@ -589,12 +604,29 @@ public final class FleetClient {
         }
         int[] looked = lookedStation(p, level);
         if (looked != null) {
-            p.m_5661_(Component.m_237113_(looked[1] == 0 ? "[Right-click] Take the helm" : "[Right-click] Man the gun"), true);
+            FleetShip at = Decks.ship(level, looked[0]);
+            String what = looked[1] == 0 ? "[Right-click] Take the helm" : at != null && at.isSeat(looked[1]) ? "[Right-click] Sit down"
+                : "[Right-click] Man the gun";
+            p.m_5661_(Component.m_237113_(what), true);
         } else if (lookedChest(p, level) != null) {
             p.m_5661_(Component.m_237113_("[Right-click] Open the chest"), true);
         } else if (lookedBed(p, level) != null && !p.m_5803_()) {
             p.m_5661_(Component.m_237113_("[Right-click] Sleep"), true);
         }
+    }
+
+    /**
+     * 5.1.9: who is drawn now, for FleetShip.shouldRiderSit (Minecraft asks the vehicle, not of which rider): a sitter is drawn sitting,
+     * the helmsman and the gunners standing.
+     */
+    @SubscribeEvent
+    public static void drawing(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        FleetShip.drawn = event.getEntity().m_19879_();
+    }
+
+    @SubscribeEvent
+    public static void drawnDone(net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+        FleetShip.drawn = -1;
     }
 
     /** Right-click at a station takes it; attack at a gun fires it; nothing reaches the world through a ship's hull. */
@@ -612,17 +644,18 @@ public final class FleetClient {
         if (FurnitureAim.use(event)) {
             return; // 5.1.6: her furniture set, used or taken up
         }
-        if (p.m_20202_() instanceof FleetShip ship) {
+        if (p.m_20202_() instanceof FleetShip ship && !ship.isSeat(ship.stationOf(p))) {
+            // (5.1.9: a sitter's hands are free: they eat, drink and use what they hold, as in a boat)
             int station = ship.stationOf(p);
             if (event.isAttack()) {
-                if (station >= 1) {
+                if (ship.isGun(station)) {
                     PieceNetwork.toServer(new C2SFleet(C2SFleet.FIRE, ship.m_19879_(), station));
                 }
                 event.setCanceled(true);
                 event.setSwingHand(false);
                 return;
             }
-            if (event.isUseItem() && station >= 1 && holdsCannonballs(p)) {
+            if (event.isUseItem() && ship.isGun(station) && holdsCannonballs(p)) {
                 // 5.1.8: her gunner loads her own gun from where she stands at it
                 PieceNetwork.toServer(new C2SFleet(C2SFleet.LOAD, ship.m_19879_(), station));
                 event.setCanceled(true);

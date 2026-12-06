@@ -146,6 +146,14 @@ Built from your HexPiece_Modular_Fleet2 pack:
 - **Her model is mended at build time (5.1.8):** tools/ship_fixes.py pulls apart faces that would flicker, seats floating parts, puts
   floating stair treads on stringers and wall boards on posts, and the build fails if anything is left. A part of your model that
   floated and holds a fitting option is hidden (tell me where it should stand instead).
+- **The middle floors (5.1.9):** the brigs' lower deck and the flagships' middle deck are rooms of crate stacks and decorations
+  (tools/middle_deck.py lays them on her model at build time: her seat rows out, the flagships' fore cabin wall cloned from her own
+  partition). A long part of a fitting option that runs from outside her into her rooms is cut where it goes into her (the Breakwater's
+  figurehead's struts): model fittings to stay outside her hull, or tell me. **Stores crates** climb in place (sneak + right-click holding
+  the next one's materials): Stores Crate 27 slots, Iron-Banded 36, Brass-Bound 45, Strongroom Chest 54, contents kept; a crate place's
+  upper half takes a crate only on a crate.
+- **Seats (5.1.9):** right-click a thwart, a chair, a stool or a bench to sit (a bench seats two); sneak to stand up in front of it. A
+  seat point of kind `seat` in a definition is a seat by itself (its surface the top of the solid under it, facing inboard).
 
 ## 8. What happens automatically for a new ship
 

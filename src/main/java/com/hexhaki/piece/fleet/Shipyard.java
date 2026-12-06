@@ -139,13 +139,16 @@ public final class Shipyard {
             for (Dockyard.Socket s : rooms.sockets()) {
                 boolean bed = false;
                 boolean chest = false;
+                boolean seat = false;
                 for (String id : s.compatible()) {
                     Dockyard.Piece p = Dockyard.piece(id);
                     bed |= p != null && Dockyard.BED.equals(p.behavior());
                     chest |= p != null && p.behavior().endsWith("_storage");
+                    seat |= p != null && Dockyard.SEAT.equals(p.behavior());
                 }
                 berths += bed ? 1 : 0;
                 chests += chest ? 1 : 0;
+                seats += seat ? 1 : 0; // 5.1.9: a chair's, a stool's or a bench's place is a seat too (its piece sat on)
             }
         }
         int length = (int) Math.round(bare.hullLength > 0 ? bare.hullLength : bare.maxZ - bare.minZ);

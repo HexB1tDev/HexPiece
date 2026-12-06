@@ -162,15 +162,17 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.maxHealth = this.type.hullStrength;
         this.paint = ShipLook.originalPaint(this.type);
         this.health = this.maxHealth;
-        // 5.1.5: every ship comes with a joiner's bench and a cast iron stove in her lowest room (a saved one: as she was saved)
-        this.furniture.putAll(Dockyard.defaults(Dockyard.rooms(this.type.bare.id)));
+        // 5.1.5: every ship comes with a joiner's bench and a cast iron stove in her lowest room (a saved one: as she was saved); 5.1.9:
+        // and her middle floor furnished (stores crates, lamps, pictures, a rug: Dockyard.furnished)
+        this.furniture.putAll(Dockyard.furnished(Dockyard.rooms(this.type.bare.id)));
         this.refit();
     }
 
     /** Her gun arrays for her type's guns, each gun's own kept from {@code was} (the type she had) where it is still hers. */
     private void gunArrays(ShipType was) {
         int guns = this.type.guns.size();
-        int[] rider = new int[1 + guns];
+        java.util.List<Seats.Seat> seats = this.type.seats();
+        int[] rider = new int[1 + guns + seats.size()];
         float[] yaw = new float[guns];
         float[] pitch = new float[guns];
         int[] reload = new int[guns];
@@ -193,6 +195,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                     fired[g] = this.gunFiredAt[o];
                     yawO[g] = this.gunYawO[o];
                     pitchO[g] = this.gunPitchO[o];
+                }
+            }
+            // 5.1.9: a sitter keeps the seat she had (by its name) while it is still hers
+            java.util.List<Seats.Seat> had = was.seats();
+            for (int j = 0; j < seats.size(); j++) {
+                int o = seatIndex(had, seats.get(j).name());
+                int at = 1 + was.guns.size() + o;
+                if (o >= 0 && at < this.stationRider.length) {
+                    rider[1 + guns + j] = this.stationRider[at];
                 }
             }
         }
@@ -248,6 +259,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (box == null || box.m_6643_() != p.rows() * 9) {
             Locker made = new Locker(p.rows() * 9);
             if (box != null) {
+                // 5.1.9 (a stores crate climbed: its slots grow, its things kept): a menu still open on the old one closes, and no click
+                // reaches it (Minecraft asks the menu's stillValid first)
+                box.near = null;
                 for (int i = 0; i < Math.min(box.m_6643_(), made.m_6643_()); i++) {
                     made.m_6836_(i, box.m_8020_(i));
                 }
@@ -538,8 +552,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return tag;
     }
 
-    /** 5.1.5: her outfit's furniture as written (1: the owner's cabin collection). An outfit with none is from before it. */
-    static final int FURNITURE_VERSION = 1;
+    /**
+     * 5.1.5: her outfit's furniture as written (1: the owner's cabin collection; 2, 5.1.9: her middle floor made over). An outfit with
+     * none is from before it.
+     */
+    static final int FURNITURE_VERSION = 2;
 
     /** Her furniture as her outfit writes it ("socket=piece;..."). */
     static java.util.Map<String, String> furnitureOf(String written) {
@@ -630,6 +647,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (tag.m_128441_("furniture_v")) {
             this.furniture.clear();
             this.furniture.putAll(Dockyard.valid(this.rooms(), furnitureOf(tag.m_128461_("furniture"))));
+            // 5.1.9: a ship saved before her middle floor was made over (her seat rows gone): what she comes with there set in
+            if (tag.m_128451_("furniture_v") < 2 && this.rooms() != null) {
+                Dockyard.furnish(this.rooms(), this.furniture);
+            }
         }
         this.lit.clear();
         for (String socket : tag.m_128461_("lit").split(",")) {
@@ -651,7 +672,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (now != was) {
             if (!this.m_9236_().f_46443_) {
                 for (int i = 1; i < this.stationRider.length; i++) {
-                    if (this.stationRider[i] >= 0 && (i - 1 >= was.guns.size() || !now.guns.contains(was.guns.get(i - 1)))) {
+                    if (this.stationRider[i] >= 0 && !kept(was, now, i)) {
                         Entity rider = this.m_9236_().m_6815_(this.stationRider[i]);
                         if (rider != null) {
                             rider.m_8127_();
@@ -773,15 +794,138 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     // ------------------------------------------------------------------------------------------------------------ stations
 
-    /** How many stations she has (the helm and her guns). */
+    /** How many stations she has (the helm, her guns, 5.1.9: her seats). */
     public int stations() {
         return this.stationRider.length;
     }
 
-    /** A station's point in her frame (where its rider's feet are): the helm's, or a gun's operator's. */
-    public ShipType.Point stationPoint(int station) {
-        return station == 0 ? this.type.points.get("helm_control") : this.type.points.get(this.type.guns.get(station - 1).operator());
+    /** 5.1.9: whether station {@code station} is one of her guns (1 to her guns' count). */
+    public boolean isGun(int station) {
+        return station >= 1 && station <= this.type.guns.size() && station < this.stationRider.length;
     }
+
+    /** 5.1.9: whether station {@code station} is one of her seats (after her guns). */
+    public boolean isSeat(int station) {
+        return this.seat(station) != null;
+    }
+
+    /** 5.1.9: the seat at station {@code station}, or null (the helm, a gun, none). */
+    public Seats.Seat seat(int station) {
+        int i = station - 1 - this.type.guns.size();
+        java.util.List<Seats.Seat> seats = this.type.seats();
+        return i >= 0 && i < seats.size() && station < this.stationRider.length ? seats.get(i) : null;
+    }
+
+    /** 5.1.9: the station of seat number {@code i} of hers (fleet/Seats: her type's seats() order). */
+    public int seatStation(int i) {
+        return 1 + this.type.guns.size() + i;
+    }
+
+    /** The index of the seat named {@code name} in {@code seats}, -1 none. */
+    static int seatIndex(java.util.List<Seats.Seat> seats, String name) {
+        for (int i = 0; i < seats.size(); i++) {
+            if (seats.get(i).name().equals(name)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether station {@code i} of type {@code was} is still a station of type {@code now} (its gun still hers, its seat still free). */
+    static boolean kept(ShipType was, ShipType now, int i) {
+        int guns = was.guns.size();
+        if (i <= guns) {
+            return now.guns.contains(was.guns.get(i - 1));
+        }
+        java.util.List<Seats.Seat> had = was.seats();
+        return i - 1 - guns < had.size() && seatIndex(now.seats(), had.get(i - 1 - guns).name()) >= 0;
+    }
+
+    /**
+     * A station's point in her frame (where its rider's feet are): the helm's, a gun's operator's, or (5.1.9) a sitter's on her seat (a
+     * point of kind "seat" facing the seat's way).
+     */
+    public ShipType.Point stationPoint(int station) {
+        if (station == 0) {
+            return this.type.points.get("helm_control");
+        }
+        if (this.isGun(station)) {
+            return this.type.points.get(this.type.guns.get(station - 1).operator());
+        }
+        Seats.Seat seat = this.seat(station);
+        if (seat == null) {
+            return null;
+        }
+        double[] at = new double[3];
+        Seats.sit(seat, at);
+        return new ShipType.Point(seat.name(), "seat", seat.socket(), at[0], at[1], at[2], seat.facing());
+    }
+
+    /** 5.1.9: where one lets go of station {@code station} (her frame, into out): a seat's floor in front of it, else its point. */
+    public boolean leavePoint(int station, double[] out) {
+        Seats.Seat seat = this.seat(station);
+        if (seat != null) {
+            Seats.stand(this.type, seat, out);
+            return true;
+        }
+        ShipType.Point p = this.stationPoint(station);
+        if (p == null) {
+            return false;
+        }
+        out[0] = p.x();
+        out[1] = p.y() + 0.01;
+        out[2] = p.z();
+        return true;
+    }
+
+    /** 5.1.9: the way a sitter at seat station {@code station} faces (Minecraft's degrees), her heading carried. */
+    public float seatYaw(int station) {
+        Seats.Seat seat = this.seat(station);
+        return seat == null ? this.yawDegrees() : Seats.wrap((float) (this.yawDegrees() + seat.facing()));
+    }
+
+    /**
+     * 5.1.9: the server: {@code player} sits at the free seat of her piece at {@code socket} nearest them (a bench seats two); false if
+     * none is free.
+     */
+    public boolean sit(ServerPlayer player, String socket) {
+        java.util.List<Seats.Seat> seats = this.type.seats();
+        double[] me = new double[3];
+        this.frame.toLocal(player.m_20185_(), player.m_20186_(), player.m_20189_(), me);
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < seats.size(); i++) {
+            Seats.Seat s = seats.get(i);
+            int station = this.seatStation(i);
+            if (!socket.equals(s.socket()) || station >= this.stationRider.length || this.stationRider[station] >= 0) {
+                continue;
+            }
+            double d = (s.x() - me[0]) * (s.x() - me[0]) + (s.z() - me[2]) * (s.z() - me[2]);
+            if (d < bestD) {
+                bestD = d;
+                best = station;
+            }
+        }
+        return best >= 0 && this.takeStation(player, best);
+    }
+
+    /** 5.1.9: whether anyone sits on her piece at {@code socket}. */
+    public boolean seated(String socket) {
+        java.util.List<Seats.Seat> seats = this.type.seats();
+        for (int i = 0; i < seats.size(); i++) {
+            int station = this.seatStation(i);
+            if (socket.equals(seats.get(i).socket()) && station < this.stationRider.length && this.stationRider[station] >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 5.1.9: the entity being drawn now (client/fleet/FleetClient's RenderLivingEvent.Pre, -1 after), so {@link #shouldRiderSit} answers
+     * for that rider alone: a sitter sits, the helmsman and the gunners stand.
+     */
+    public static int drawn = -1;
 
     /** The station an entity stands at, -1 none. */
     public int stationOf(Entity e) {
@@ -816,6 +960,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     @Override
     public boolean shouldRiderSit() {
+        int id = drawn;
+        if (id < 0) {
+            return false;
+        }
+        for (int i = 0; i < this.stationRider.length; i++) {
+            if (this.stationRider[i] == id) {
+                return this.isSeat(i);
+            }
+        }
         return false;
     }
 
@@ -826,9 +979,37 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         ShipType.Point p = this.stationPoint(station);
+        if (p == null) {
+            return;
+        }
         double[] w = new double[3];
         this.frame.toWorld(p.x(), p.y(), p.z(), w);
         move.m_20372_(passenger, w[0], w[1], w[2]);
+        this.faceSeat(passenger, station);
+    }
+
+    /** 5.1.9: a sitter turned by the mouse: kept looking within Seats.LOOK of the seat's way, as in a boat. */
+    @Override
+    public void m_7340_(Entity passenger) {
+        this.faceSeat(passenger, this.stationOf(passenger));
+    }
+
+    /** A sitter's body faces the seat's way; the look is kept within Seats.LOOK of it (a boat's clampRotation). */
+    private void faceSeat(Entity passenger, int station) {
+        if (!this.isSeat(station)) {
+            return;
+        }
+        float seatYaw = this.seatYaw(station);
+        if (passenger instanceof LivingEntity living) {
+            living.f_20883_ = seatYaw;
+        }
+        float yaw = passenger.m_146908_();
+        float kept = Seats.clamp(yaw, seatYaw);
+        if (kept != yaw) {
+            passenger.f_19859_ += kept - yaw;
+            passenger.m_146922_(kept);
+            passenger.m_5616_(kept);
+        }
     }
 
     /**
@@ -872,9 +1053,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             Integer left = this.leftStations.remove(passenger.m_19879_());
             station = left != null && left < this.stations() ? left : -1;
         }
-        ShipType.Point p = station >= 0 ? this.stationPoint(station) : this.type.points.get("helm_control");
+        double[] l = new double[3];
+        if (station < 0 || !this.leavePoint(station, l)) {
+            ShipType.Point p = this.type.points.get("helm_control");
+            l[0] = p.x();
+            l[1] = p.y() + 0.01;
+            l[2] = p.z();
+        }
         double[] w = new double[3];
-        this.frame.toWorld(p.x(), p.y() + 0.01, p.z(), w);
+        this.frame.toWorld(l[0], l[1], l[2], w);
         return new Vec3(w[0], w[1], w[2]);
     }
 

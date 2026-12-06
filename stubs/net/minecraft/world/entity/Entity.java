@@ -104,6 +104,7 @@ public abstract class Entity {
     /** positionRider(passenger, move) */ protected void m_19956_(Entity passenger, MoveFunction move) { throw new UnsupportedOperationException(); }
     /** canAddPassenger */ protected boolean m_7310_(Entity passenger) { throw new UnsupportedOperationException(); }
     /** shouldRiderSit (Forge's IForgeEntity) */ public boolean shouldRiderSit() { throw new UnsupportedOperationException(); }
+    /** onPassengerTurned (5.1.9: a sitter's look kept within its seat's, as Boat.clampRotation) */ public void m_7340_(Entity passenger) { throw new UnsupportedOperationException(); }
     /** getDismountLocationForPassenger */ public net.minecraft.world.phys.Vec3 m_7688_(LivingEntity passenger) { throw new UnsupportedOperationException(); }
     /** getAddEntityPacket */ public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> m_5654_() { throw new UnsupportedOperationException(); }
     /** shouldRenderAtSqrDistance */ public boolean m_6783_(double distanceSq) { throw new UnsupportedOperationException(); }

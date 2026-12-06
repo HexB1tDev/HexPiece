@@ -88,9 +88,12 @@ def dump(ship, state, fit="", rig="working", options="", furniture=""):
     bones, muzzles, points = {}, [], {}
     hidden = set()
     pieces = []
+    seats = []
     for line in out.splitlines():
         p = line.split()
-        if p[0] == "F":  # 5.1.6: socket piece geo x y z yaw
+        if p[0] == "S":  # 5.1.9: a seat: name x y z facing, where one stands up from it x y z
+            seats.append((p[1], np.array([float(x) for x in p[2:5]]), float(p[5]), np.array([float(x) for x in p[6:9]])))
+        elif p[0] == "F":  # 5.1.6: socket piece geo x y z yaw
             pieces.append((p[1], p[2], p[3], np.array([float(x) for x in p[4:7]]), float(p[7])))
         elif p[0] == "H":
             hidden.add(p[1])
@@ -101,6 +104,7 @@ def dump(ship, state, fit="", rig="working", options="", furniture=""):
         elif p[0] == "P":
             points[p[1]] = np.array([float(x) for x in p[2:5]])
     dump.pieces = pieces
+    dump.seats = seats
     return bones, muzzles, points, hidden
 
 

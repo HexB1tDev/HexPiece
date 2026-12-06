@@ -510,6 +510,11 @@ public final class ShipTypes {
                 ShipType.Point bed = Dockyard.bed(socket, piece);
                 points.put(bed.name(), bed);
             }
+            if (Dockyard.SEAT.equals(piece.behavior())) {
+                for (ShipType.Point seat : Seats.points(socket, piece)) { // 5.1.8: a chair's, a stool's, a bench's two
+                    points.put(seat.name(), seat);
+                }
+            }
         }
         List<ShipType.Gun> guns = new ArrayList<>();
         for (ShipType.Gun g : bare.allGuns) {
