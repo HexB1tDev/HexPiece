@@ -283,7 +283,8 @@ def chart_face(geo, pid):
 
 def wall_backs(rooms, geo_bytes):
     """5.1.8: each wall place's "wall_back": how far behind its place her built model's wall is (blocks; the nearest of nine looks back
-    across its width and height, her shown parts only), so fleet/Dockyard.hung sets each piece's back against it."""
+    across its width and height, her shown parts only), so fleet/Dockyard.hung sets each piece's back against it. (5.2.4: her old wall
+    places only say where a piece hung before her grid; the pieces hang on her grid's walls.)"""
     import numpy as np
     import ship_fixes
     geo = json.loads(geo_bytes)["minecraft:geometry"][0]
@@ -300,10 +301,11 @@ def wall_backs(rooms, geo_bytes):
             near = []
             for k in (-0.25, 0.0, 0.25):
                 for h in (0.2, 0.5, 0.8):
-                    t, _ = ship_fixes.ray(cubes, np.array([x, y + h, z]) + side * k, back, far=1.0)
+                    t, _ = ship_fixes.ray(cubes, np.array([x, y + h, z]) + side * k, back, far=2.5)
                     near.append(t)
             d = min(near)
-            if not d < 0.5:
+            # (5.2.7: a place that hung on a picture rail has her side behind it now: tools/cabin_walls.py takes the rails out)
+            if not d < 2.5:
                 raise RuntimeError(f"{rooms.get('hull')}: wall place {slot['socket']} has no wall behind it")
             slot["wall_back"] = round(float(d), 4)
             out[slot["socket"]] = slot["wall_back"]

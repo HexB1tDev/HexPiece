@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.2.6"
+VERSION = "5.2.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -621,6 +621,7 @@ def fleet_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import deck_lantern
     import fleet_icon
+    import cabin_walls
     import fleet_merge
     import middle_deck
     import ship_fixes
@@ -681,8 +682,15 @@ def fleet_assets():
                 # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's
                 # figurehead's struts crossed her fore cabin)
                 merged = middle_deck.unpierced(ship, merged)
+                # 5.2.7 (the owner, of the sloop's lower deck: "there's still holes in the wall ... random like boards that are just
+                # sticking out of a wall ... a random sign here that does nothing ... all the fucking walls in this place are not attached
+                # to anything or finish anywhere ... there's one wall at the very front of the stairs that is not needed"): her picture
+                # rails and her hold's slanted boards out of every hull, the sloop's wall at the foot of her stairs out, and every wall of
+                # her rooms run out to her side and up into her deck (tools/cabin_walls.py)
+                merged = cabin_walls.trimmed(ship, merged)
                 walls = []
                 merged = middle_deck.partitioned(ship, merged, walls)
+                merged = cabin_walls.finished(ship, merged, walls)
                 merged = banner_rows(merged)
                 # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
                 # (tools/ship_fixes.py; the owner's files as they are)
@@ -714,10 +722,11 @@ def fleet_assets():
             if not any(sd["id"].startswith("railings/") for sd in definition["solids"]):
                 definition["solids"].extend(rail_solids(json.loads(pack.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json")),
                                                         definition["solids"]))
-            # 5.1.8: her mended model's new parts' solids (her picture rails' stanchions: tools/ship_fixes.py); 5.1.9: her fore cabin's
-            # wall's, and her seat rows' points and solids out (tools/middle_deck.py)
+            # 5.1.9: her fore cabin's wall's solids, and her seat rows' points and solids out (tools/middle_deck.py); 5.2.7: her rooms'
+            # walls' new boards' solids, and the sloop's wall at the foot of her stairs out (tools/cabin_walls.py)
             definition["solids"].extend(mended_solids)
             middle_deck.unseat_definition(ship, definition)
+            cabin_walls.trimmed_definition(ship, definition)
             place = line.get(ship, {"side": "pirate", "line": ship, "tier": 1, "price": 0, "upgrade_to": None})
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
             definition.update({

@@ -14,8 +14,7 @@ owner's files are never changed: build.py's fleet_assets lays this over the merg
 - her hull's seams: two side planks of one strake end to end at different turns open a wedge at the joint (the sea seen through it);
   each is lengthened at that end until it closes, the overlap inside the planks.
 
-- picture rails (the boards a wall's frame or clock hangs on) standing in the air off her sloping sides: set between two stanchions,
-  floor to deck, one solid for the three (mend_rails).
+- (5.1.8 to 5.2.6 set her picture rails between stanchions; 5.2.7 takes the rails out: tools/cabin_walls.py)
 - stairs whose treads stand on nothing: two stringers under them (mend_stairs).
 - any group of her parts touching nothing of her body: moved the least way that sets it against her (mend_floating).
 
@@ -471,71 +470,7 @@ def mend_knees(geo, cubes, log):
     return len(gone)
 
 
-POST = 1.6  # model pixels: a picture rail's stanchion, its width along the rail
-PROUD = 0.24  # model pixels: how far a stanchion stands proud of its rail's faces
 UV_SCALE = 0.75  # the pack's texels to a model pixel (its walls: 72.85 pixels wide on 55 texels)
-
-
-def mend_rails(geo, cubes, log, solids):
-    """5.1.8 (the owner, of 5.1.7: "Some of the furniture is not attaching correctly to the walls ... There's just like floating blocks
-    everywhere"): her picture rails (the cabin collection's boards a wall's frame, clock or life ring hangs on) stand in the air, a
-    third of a block to nearly two off her hull, whose sides there turn up to fifty degrees toward her bilge: nothing to hang a board
-    on. Each is set between two stanchions of its own wood, from her floor under it to the deck over it, flush with its ends, standing
-    a little proud of its faces; one solid for the three (in {@code solids}: her definition's), so none is walked through."""
-    shown_cubes = [c for c in cubes if shown(c.bone) and not c.animated and not c.bone.startswith("picture_rail")]
-    for b in geo["bones"]:
-        if not b["name"].startswith("picture_rail") or not b.get("cubes"):
-            continue
-        rail = b["cubes"][0]
-        if rail.get("rotation") or any(abs(v) > 1e-9 for v in b.get("rotation", [0, 0, 0])) or len(b["cubes"]) != 1:
-            log.append(f"left {b['name']}: not one upright board")
-            continue
-        o, sz = rail["origin"], rail["size"]
-        thin = 0 if sz[0] < sz[2] else 2
-        along = 2 if thin == 0 else 0
-        # her frame (blocks) of a geo point (pixels)
-        mid = [o[k] + sz[k] / 2.0 for k in range(3)]
-        ends = []
-        for side in (-1, 1):
-            p = list(mid)
-            p[along] = o[along] - POST / 2.0 if side < 0 else o[along] + sz[along] + POST / 2.0
-            ends.append(p)
-        floors, ceilings = [], []
-        for p in ends:
-            at = np.array([-p[0], p[1], p[2]]) / 16.0
-            down, _ = ray(shown_cubes, at, np.array([0.0, -1.0, 0.0]), far=4.0)
-            up, _ = ray(shown_cubes, at, np.array([0.0, 1.0, 0.0]), far=4.0)
-            floors.append(at[1] - down)
-            ceilings.append(at[1] + up)
-        if not all(np.isfinite(floors + ceilings)):
-            log.append(f"left {b['name']}: no floor or deck over it")
-            continue
-        y0 = max(floors) * 16.0 - 0.1
-        y1 = min(ceilings) * 16.0 + 0.1
-        u0, v0 = rail["uv"]["north"]["uv"]
-        for k, p in enumerate(ends):
-            org = [0.0, y0, 0.0]
-            size = [0.0, y1 - y0, 0.0]
-            org[thin] = o[thin] - PROUD
-            size[thin] = sz[thin] + 2 * PROUD
-            org[along] = o[along] - POST if k == 0 else o[along] + sz[along]
-            size[along] = POST
-
-            def face(a, bb):
-                return {"uv": [u0, v0], "uv_size": [max(1.0, round(a * UV_SCALE)), max(1.0, min(63.0, round(bb * UV_SCALE)))]}
-            uv = {"north": face(size[0], size[1]), "south": face(size[0], size[1]), "east": face(size[2], size[1]),
-                  "west": face(size[2], size[1]), "up": face(size[0], size[2]), "down": face(size[0], size[2])}
-            b["cubes"].append({"origin": [round(v, 4) for v in org], "size": [round(v, 4) for v in size], "uv": uv})
-        lo = [0.0] * 3
-        hi = [0.0] * 3
-        lo[thin], hi[thin] = o[thin] - PROUD, o[thin] + sz[thin] + PROUD
-        lo[along], hi[along] = o[along] - POST, o[along] + sz[along] + POST
-        lo[1], hi[1] = y0 + 0.1, y1 - 0.1
-        centre = [-(lo[0] + hi[0]) / 32.0, (lo[1] + hi[1]) / 32.0, (lo[2] + hi[2]) / 32.0]
-        half = [(hi[k] - lo[k]) / 32.0 for k in range(3)]
-        solids.append({"id": f"picture_rails/{b['name']}", "center": [round(v, 5) for v in centre], "half": [round(v, 5) for v in half],
-                       "rotation_xyz": [0.0, 0.0, 0.0]})
-        log.append(f"stanchions for {b['name']} ({(y1 - y0) / 16.0:.2f} blocks tall)")
 
 
 STRINGER = 2.4  # model pixels: a stair's stringer, square (the pack's own hold stairs')
@@ -834,7 +769,7 @@ def mend_bare(geo, cubes, log):
 
 
 def mended(ship, geo_bytes, log=None, solids=None):
-    """The merged geo (bytes) mended: its knees, its picture rails, its stairs, its floating parts, its fighting faces. {@code log}: a
+    """The merged geo (bytes) mended: its knees, its stairs, its floating parts, its fighting faces. {@code log}: a
     list the mends are told to; {@code solids}: a list her new parts' solids (her definition's) are put in. Fails if a glitch is left:
     a face still fighting, a part still touching nothing of her (build.py stops: never a ship with one in the jar)."""
     log = [] if log is None else log
@@ -843,8 +778,6 @@ def mended(ship, geo_bytes, log=None, solids=None):
     geo = data["minecraft:geometry"][0]
     cubes = cubes_of(geo)
     mend_knees(geo, cubes, log)
-    cubes = cubes_of(geo)
-    mend_rails(geo, cubes, log, solids)
     cubes = cubes_of(geo)
     mend_stairs(geo, cubes, log)
     cubes = cubes_of(geo)

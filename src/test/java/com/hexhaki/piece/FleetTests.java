@@ -302,18 +302,20 @@ public final class FleetTests {
             String ring = com.hexhaki.piece.fleet.Dockyard.nearest(rooms, none, "life_ring", cx, lowest.y + 1.5, cz, 0, null);
             Check.that(ring != null && ring.startsWith("w"), id + ": a life ring finds a wall of hers: " + ring);
         }
-        // never through a wall: the sloop's stove by her bulkhead in her galley, from her fore stores behind it
+        // never through a wall: the sloop's stove by her aft wall in her galley, from her aft salon behind it (5.2.7: her wall at the
+        // foot of her stairs is gone, as the owner asked; her aft wall's port panel runs from her side to her door, x -2.18 to 0.23)
         com.hexhaki.piece.fleet.Dockyard.Rooms sloop = com.hexhaki.piece.fleet.Dockyard.rooms("cinderfin_sloop");
         ShipType t = load("cinderfin_sloop");
         com.hexhaki.piece.fleet.Dockyard.Socket old = com.hexhaki.piece.fleet.Dockyard.legacy("cinderfin_sloop").socket("galley_oven_1");
-        String ovenAt = com.hexhaki.piece.fleet.Dockyard.nearest(sloop, Map.of(), stove, old.x(), old.y(), old.z(), 2, null);
+        String ovenAt = com.hexhaki.piece.fleet.Dockyard.nearest(sloop, Map.of(), stove, -1.2, old.y(), 2.9, 2, null);
         com.hexhaki.piece.fleet.Dockyard.Socket oven = sloop.socket(Map.of(), ovenAt, stove);
         double[] m = com.hexhaki.piece.fleet.Dockyard.middle(oven, com.hexhaki.piece.fleet.Dockyard.piece(stove));
-        double[] behind = {oven.x(), oven.floorY() + 1.62, -4.1};
+        Check.that(m[2] < 3.4 && m[2] > 1.5 && m[0] < -0.3, "her stove in her galley, before her aft wall's port panel: " + m[0] + ", " + m[2]);
+        double[] behind = {m[0], oven.floorY() + 1.62, 4.4};
         String aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, 0, behind, unit(m[0] - behind[0], oven.y() - behind[1], m[2] - behind[2]));
-        Check.that(aim == null || !sloop.floorOf(aim).equals(sloop.floorOf(ovenAt)) || Math.abs(m[2] - (-4.1)) < 1.0,
-            "her galley's floor is never aimed at through her bulkhead: " + aim);
-        double[] before = {oven.x() + 0.3, oven.floorY() + 1.62, -1.5};
+        Check.that(aim == null || !sloop.floorOf(aim).equals(sloop.floorOf(ovenAt)) || Math.abs(m[2] - 4.4) < 1.0,
+            "her galley's floor is never aimed at through her aft wall: " + aim);
+        double[] before = {m[0] + 0.3, oven.floorY() + 1.62, 0.8};
         aim = com.hexhaki.piece.fleet.Dockyard.aimPlace(t, sloop, Map.of(), stove, 0, before, unit(m[0] - before[0], oven.y() - before[1], m[2] - before[2]));
         Check.that(aim != null && sloop.floorOf(aim) == sloop.floorOf(ovenAt), "from her galley it is: " + aim);
         // a tabletop piece only on its table, and taken up with it
