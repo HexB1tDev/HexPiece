@@ -29,9 +29,9 @@ its first act; an old session's wake-ups land in the old session.
 **THE ORDER, FROM HERE:**
 1. Check 5.4.2's runs are green (if not, fix that first).
 2. **THE REST OF THE SEA EXPLORATION** (docs/handoff/sea-exploration-brief.md), in its order:
-   - **crates from sunk ships and the crate spear (items 7, 8): NEXT, 5.4.3.** Started: fleet/CrateLoot (pure: what a sunk sea ship
-     leaves floating, by her tier and side), PARKED as docs/handoff/crates-wip-5.4.3.patch (`git apply` it, `git rm` the patch). The
-     plan: section 3.
+   - **crates from sunk ships and the crate spear (items 7, 8): NEXT, 5.4.3.** Mostly written, NOT YET COMPILED: PARKED as
+     docs/handoff/crates-wip-5.4.3.patch (the owner stopped the session for a handoff mid-work). `git apply` it, `git rm` the patch, then
+     finish it: section 3 says exactly what is done and what is left.
    - the treasure maps and their tiers (items 9, 10);
    - **THE RULE THAT CANNOT PASS: ONE OF EACH DEVIL FRUIT PER WORLD** (item 11).
 3. **Then:** THE NAVY COMBAT (next-ai-5.2.7.md section 3; merge it with the sea exploration, much is built now: don't build twice),
@@ -49,7 +49,7 @@ its first act; an old session's wake-ups land in the old session.
 | 5.3.8 | the sea's own ships | green |
 | 5.3.9 | pirates and Marines fight at sea | green |
 | 5.4.0 | fruits, swords and Haki hurt ships (item 5) | green |
-| 5.4.1 | mending a ship (item 6) | pushed 066d5f7: check |
+| 5.4.1 | mending a ship (item 6) | green (066d5f7: Build and Release) |
 | 5.4.2 | the owner's fixes on 5.3.9: helmsman, gun crews, crew dead sinks her, slower, near islands by stars, no jib | this push: check |
 
 ## 1. What 5.4.0 to 5.4.2 made
@@ -130,29 +130,74 @@ cannon, mount it, and use it to shoot and reload. They shouldn't be firing by th
   swim back to her. She does not founder while he lives.
 - Crew in an unloaded chunk count as dead (ServerLevel.getEntity): she could founder with a sailor far away. They stay near her.
 - The player's own ship keeps her way when no one is at her helm (asked: section 6, question 1).
+- The jib's hiding (ShipPose.GONE, FleetModel) was proven by FleetTests and the source, but NOT RENDERED yet: run tools/fleet_view.py on
+  tern_patrol_cutter and cinderfin_sloop (both rigs) after a build, look at it, and fix anything left of the triangle sail.
 - next-ai-5.3.8.md section 2 and next-ai-5.3.9.md section 2 stand, except "crews only fight within reach" (fixed) and "fruits,
   swords and Haki don't hurt ships" (5.4.0).
 
-## 3. NEXT: ITEMS 7 AND 8, CRATES AND THE CRATE SPEAR (5.4.3)
+## 3. NEXT: ITEMS 7 AND 8, CRATES AND THE CRATE SPEAR (5.4.3), PARKED HALF DONE
 
 The owner (sea-exploration-brief.md): "If you manage to sink a ship, they can leave provisions, like chests floating in the water ...
 they can have food, ores, like nothing too valuable. Depending on the size, the better the rewards, obviously. But you do have to sink
-the ship to get the rewards", then the spear to fish them out.
-- fleet/CrateLoot (parked patch): STORES by side and tier; crates(tier) 2, 3, or 4-5; roll() one stack a store, 3 to 7 stacks;
-  count() a quarter more a tier, never past 64. Test it (FleetTests).
-- The plan:
-  - A ShipCrateItem: a BlockItem on Blocks.CHEST that overrides Forge's registerBlocks and removeFromBlockToItemMap as no-ops (never
-    hijack the vanilla chest's item mapping) and its description id. Its loot sits in BlockEntityTag, so placing it puts down a chest
-    with the loot.
-  - A FloatingCrate entity: bobs and drifts on the surface, lasts about 10 minutes, taken only with the spear (a bare-hand click tells
-    how).
-  - A CrateHook entity and a CrateSpearItem: cast, hook, reel the crate into the inventory.
-  - Their renderers in a client package (PieceVerify).
-  - Sounds piece.fleet.spear_throw, spear_reel and crate_catch, mapped in sounds.json to Minecraft's fishing sounds.
-  - A recipe data/hexhaki/recipes/fleet_crate_spear.json (ids "fleet_": build.py includes those prefixes).
-  - A natural ship that goes down (sunk or foundered) throws her crates up as she sinks. Her sea-floor salvage chest
-    (FleetShip.salvage) is then for players' own ships only.
-  - Render the crate and the spear (tools/fleet_view.py-style or a new preview) and judge them.
+the ship to get the rewards", then "an item that is like a spear ... that acts like a fishing rod, sort of. But like you can grab these
+crates and they are transferred to your inventory. Upon placing them, they're going to see the items that you have inside."
+
+**The parked patch** (docs/handoff/crates-wip-5.4.3.patch, `git apply` checked clean on 5.4.2; binary: it carries the spear's icon).
+WRITTEN (read every file before going on; nothing of it has been compiled, proven or rendered yet):
+- fleet/CrateLoot (pure): STORES by side and tier; crates(tier) 2, 3, or 4-5; roll() one stack a store, 3 to 7 stacks; count() a
+  quarter more a tier, never past 64. "Nothing too valuable": food, ores and metal, her own stores; gold and an emerald only seldom.
+- fleet/ShipCrateItem (hexhaki:fleet_crate, "Ship's Provisions"): a BlockItem on Minecraft's chest (looked up in ForgeRegistries.BLOCKS),
+  stack size 1, its provisions in its BlockEntityTag (so Minecraft places a chest holding them), its tooltip lists them (6 lines at
+  most). It overrides m_5524_ getDescriptionId, and as NO-OPS Minecraft's registerBlocks **m_6192_(Map, Item)** and Forge's
+  **removeFromBlockToItemMap(Map, Item)**: both confirmed in Forge's 1.20.1 BlockItem patch (MinecraftForge 1.20.1
+  patches/minecraft/net/minecraft/world/item/BlockItem.java.patch). Without them Blocks.CHEST.asItem() would become this item: never
+  drop them. contents(stacks) builds the tag (slots spread by slot(k, n)); stack(tag) builds the item.
+- fleet/FloatingCrate (entity hexhaki:fleet_crate, 0.875 cube): floats a third under (Entity.getFluidHeight m_204036_ with
+  FluidTags.WATER, buoyancy with damping), drifts slowly (its own drift direction, saved), moves with Entity.move m_6478_ (so hulls
+  and shores stop it: EntityMixin's Decks.collide runs on it), gone after LIFE 12000 ticks, saved (loot, life, drift). Synced REEL (the
+  reeler's entity id): reeled toward the player at 0.7 blocks a tick on both sides, caught within 1.6 (or after 80 ticks) into the
+  inventory (else dropped at their feet). interact m_6096_: with a crate spear in hand it is speared at once (the spear wears 1); by
+  hand an action-bar hint. isPickable true, isAttackable false, isPushable false. stacks(drawn) turns CrateLoot's draws into stacks.
+- fleet/CrateHook (entity hexhaki:fleet_crate_hook, never saved): synced OWNER, CRATE, STATE (FLYING, AFLOAT, STUCK, HOOKED). Thrown at
+  1.45 blocks a tick from the eye, gravity 0.045, drag 0.99, pointed along its flight (arrow-style yaw and pitch). Server: a floating
+  chest along its flight (swept AABB) is bitten; else a block or fluid hit (ClipContext Fluid.ANY): water = AFLOAT (splash, then bites
+  any chest within SNAG 1.8, checked every 4 ticks), else STUCK. HOOKED rides the chest's lid (y + 0.72, pitch -55). Its line parts when
+  the thrower lets go of the spear (either hand), is dead, is beyond LINE 36, or after LIFE 1200. CrateHook.OUT maps each thrower's UUID
+  to their hook (of() drops stale ones). pull(): hooked = the chest is reeled in (the spear wears 1) and the hook rides it; else the
+  spear is drawn back.
+- fleet/CrateSpearItem (hexhaki:fleet_crate_spear, "Crate Spear", durability 64): use m_7203_ casts or pulls (server), sidedSuccess for
+  the swing; wear() = hurtAndBreak m_41622_ with broadcastBreakEvent m_21190_. Recipe data/hexhaki/recipes/fleet_crate_spear.json
+  ("  I", " S#", "S #": iron ingot, sticks, string). Icon tools/kit_icons.py "crate_spear" (a barbed harpoon head, hemp lashing),
+  written to textures/item/fleet/crate_spear.png; model parent item/handheld. fleet_crate's model is parent minecraft:item/chest.
+- client/fleet/CrateRenderer: Minecraft's chest item (ItemRenderer.m_269128_, ItemDisplayContext.NONE) rocking (rock(): bob, roll,
+  pitch, its phase by entity id; still while reeled). client/fleet/CrateHookRenderer: the spear item drawn 1.6 long, point at the hook;
+  the line from its butt (1.4 back) to the thrower's hand (hand(): spear hand side by main arm, waist height, a little forward), two
+  crossed ribbons in RenderType.m_269058_ (textBackground, already proven), taut while flying or reeling, a lead's hang otherwise.
+- PieceEntities FLEET_CRATE, FLEET_CRATE_HOOK; PieceItems SHIP_CRATE, CRATE_SPEAR (the spear in FLEET_TAB); FleetRenderer registers
+  both renderers; FleetSounds SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH (sounds.json: Minecraft's fishing bobber's
+  throw, splash, retrieve, a trident's hit, an item's pickup; lang: names and subtitles).
+- FleetShip: a natural ship at sinkTicks == CRATES_AT (30) throws her crates up and out over alternate sides along her length
+  (provisions()); her sea-floor salvage chest is now for players' own ships only.
+
+LEFT TO DO, in order:
+1. Stubs (compile-only, stubs/): ResourceLocation(String) constructor; Entity m_204036_(TagKey<Fluid>) getFluidHeight, m_6478_(MoverType,
+   Vec3) move, m_6096_(Player, InteractionHand) interact, m_6097_ isAttackable; ItemStack static m_41712_(CompoundTag) of,
+   m_41739_(CompoundTag) save, m_41786_ getHoverName, m_41622_(int, LivingEntity, Consumer) hurtAndBreak; LivingEntity m_21190_
+   broadcastBreakEvent; Item m_5524_ getDescriptionId; BlockItem m_6192_ and removeFromBlockToItemMap; Item.Properties m_41503_
+   durability; CompoundTag m_128344_ putByte. Then compile (the quick javac line in next-ai-4.4.9.md section 5) and fix what else it
+   names (the first compile stopped at these).
+2. Prove every new name: tools/srg_prove.py (already proven this session, add their allowlist lines: m_6096_ interact = joined.tsrg bfj
+   "a (Lbyo;Lbdw;)Lbdx; m_6096_" method_5688; m_41739_ save = cfz "b (Lqr;)Lqr;" method_7953; m_41712_ of = cfz "a (Lqr;)Lcfz;"
+   method_7915; m_6097_ isAttackable). Then tools/srg_shapes.py and tools/forge_patches.py (BlockItem is newly referenced: it must be
+   scanned), then the full build.
+3. Tests (FleetTests): CrateLoot (crates by tier, stacks 3..7, never two of one store, counts 1..64, nothing precious, tier-3 only
+   emeralds), ShipCrateItem.slot (distinct, 0..26), the rocking bounded, source scans (the two no-op overrides present, salvage only
+   for !natural, provisions at CRATES_AT).
+4. Render and judge (CLAUDE.md): the floating chest on water and the spear on its line (a new preview tool, tools/fleet_view.py-style),
+   the icon in the inventory (it was judged at 16x: scratchpad only).
+5. VERSION 5.4.3, .github/release-notes-5.4.3.md (with the questions below carried), handoff, push, check both runs green.
+Open questions to carry (defaults in use): may a chest be taken by hand from the water (default: no, the spear only, a hint says so);
+should the sea's chests last longer than 10 minutes (default 10).
 
 ## 4. THE STANDING RULE (copy into every handoff)
 
