@@ -116,6 +116,11 @@ public final class NapoleonServer {
         return -1;
     }
 
+    /** 5.3.5: whether an X's turn (or its hand-over to the stance) is under way: Ikoku Sovereignty waits for it. */
+    static boolean turning(ServerPlayer player) {
+        return TURNS.containsKey(player.m_20148_()) || HANDOVERS.containsKey(player.m_20148_());
+    }
+
     static boolean mainHand(ServerPlayer player, ItemStack stack) {
         return player.m_21205_() == stack;
     }

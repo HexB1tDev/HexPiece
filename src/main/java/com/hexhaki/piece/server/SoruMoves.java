@@ -84,6 +84,16 @@ public final class SoruMoves {
     public static final int CONQUEST_STOP = 1;
     public static final int CONQUEST_BLAST = 2;
     public static final int CONQUEST_END = 3;
+    /** 5.3.5, Ikoku Sovereignty (server/IkokuServer): id the move; bx IKOKU_START (a.x Napoleon's dye, size where he was: soru/IkokuRules
+     * FROM_*, ticks the move's), IKOKU_WAVE (x, y, z the shockwave's middle, a its way, size its width, ticks its life), IKOKU_HIT (x, y, z
+     * the middle of one it cut, size their height), IKOKU_STOP (x, y, z where the shockwave broke on a wall, or its thrower gone), IKOKU_END
+     * (the move broken off: Napoleon back where he was at once). */
+    public static final int IKOKU = 527;
+    public static final int IKOKU_START = 0;
+    public static final int IKOKU_WAVE = 1;
+    public static final int IKOKU_HIT = 2;
+    public static final int IKOKU_STOP = 3;
+    public static final int IKOKU_END = 4;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
@@ -147,6 +157,12 @@ public final class SoruMoves {
     static boolean moving(ServerPlayer player) {
         State s = STATES.get(player.m_20148_());
         return s != null && s.move != null;
+    }
+
+    /** 5.3.5: whether Ikoku Sovereignty is under way for the player (Napoleon's blade fights with nothing else meanwhile). */
+    static boolean ikoku(ServerPlayer player) {
+        State s = STATES.get(player.m_20148_());
+        return s != null && s.move instanceof IkokuServer.Ikoku;
     }
 
     static void fx(ServerPlayer player, int kind, int id, Vec3 at, Vec3 a, double bx, double size, int ticks) {
@@ -241,6 +257,8 @@ public final class SoruMoves {
             blitz(player);
         } else if (move == SoruKit.NAPOLEON) {
             NapoleonServer.x(player);
+        } else if (move == SoruKit.IKOKU) {
+            IkokuServer.press(player);
         }
     }
 
@@ -1258,6 +1276,8 @@ public final class SoruMoves {
             heavenTick(player, s, heaven, now);
         } else if (s.move instanceof Blitz blitz) {
             blitzTick(player, s, blitz, now);
+        } else if (s.move instanceof IkokuServer.Ikoku ikoku) {
+            IkokuServer.tick(player, s, ikoku, now);
         }
         if (s.ride != null) {
             rideTick(player, s, s.ride, now);
@@ -1305,6 +1325,8 @@ public final class SoruMoves {
             fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_STOP, 0, 0);
         } else if (s.move instanceof Blitz) {
             fx(player, BLITZ, 0, player.m_20182_(), Vec3.f_82478_, BLITZ_END, 0, 0);
+        } else if (s.move instanceof IkokuServer.Ikoku ikoku) {
+            IkokuServer.forgotten(player, ikoku);
         }
         if (s.move != null) {
             FruitUtil.animate(player, "__clear__", 1);

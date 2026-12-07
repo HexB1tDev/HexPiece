@@ -418,6 +418,9 @@ public final class SwordServer {
         if (action != C2SSword.RELEASE && Clashes.staggered(player, now)) {
             return; // 2.3.6: knocked back by a clash, nothing new until it has passed
         }
+        if (action != C2SSword.RELEASE && SoruMoves.ikoku(player)) {
+            return; // 5.3.5: Ikoku Sovereignty's swing is Napoleon's blade's until it ends
+        }
         if (!ready(player, state)) {
             if (state.katana == null && swordsman(player) && action != C2SSword.RELEASE) {
                 player.m_5661_(Component.m_237113_("No katana: a Swordsman needs one in the inventory"), true);

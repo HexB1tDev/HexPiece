@@ -12,7 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
  * floats at the right shoulder and Zeus the thundercloud at the left (in fruit mode), each in its normal model until it attacks; the
  * souls taken fill the soul bar (seven). 5.2.8: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
  * own strikes; 5.2.9: V Heavenly Fire; 5.3.0: B Thundercloud Rider; 5.3.1: N Heavenly Feuer Blitz; 5.3.2: X Napoleon
- * (server/NapoleonServer); the rest of the spec (Ikoku Sovereignty, Maser Cannon, the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
+ * (server/NapoleonServer); 5.3.4: Napoleon's Conquest of the Sea (server/ConquestServer); 5.3.5: C Ikoku Sovereignty (server/IkokuServer);
+ * the rest of the spec (Maser Cannon, the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
  */
 public final class SoruKit extends FruitKit {
     public static final FruitMove BEAM = new FruitMove("Prometheus: Fire Breath", "[LMB] hold", 0, "soru_beam",
@@ -49,10 +50,15 @@ public final class SoruKit extends FruitKit {
             + " shoots out of his crown with a snap, and you fall into the Kanabo's stance with him: he swings, cocks and slams as heavy as"
             + " Kaido's club (with Armament his blade is coated black too), and his right click dashes in and cuts whoever it meets, leaving"
             + " them limp where they stand. Press X again and his blade goes back into his crown and he goes back on your head.");
+    public static final FruitMove IKOKU = new FruitMove("Ikoku Sovereignty", "[C]", 0, "soru_ikoku",
+        "Wherever Napoleon is (on your head, in your pack, in your hand), he leaps into your hand and his blade snaps out of his crown: one"
+            + " great horizontal slash lets go an enormous crescent of pressure that flies 33 blocks ahead, cutting through everyone in its"
+            + " way and throwing them along, its wind shoving aside everyone beside it, the ground shaking under the swing. Then his blade"
+            + " goes back into his crown and he hops back where he was (if he was your blade already, he stays it).");
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
-    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, HEAVENLY, RIDER, RIDE_STORM, BLITZ,
+    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, IKOKU, HEAVENLY, RIDER, RIDE_STORM, BLITZ,
         COMPANIONS);
     /** 5.3.3: the ability numbers N and M reach the server as (HexPiece's own keys, client/FruitKeyN.ABILITY and ABILITY_M): the
      * original's nine quick slots (G K L H B Z C V X) have neither, so a move on "[N]" or "[M]" has no slot() (-1). */

@@ -15,6 +15,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import com.hexhaki.piece.soru.IkokuRules;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -172,16 +173,35 @@ public final class NapoleonDraw {
      */
     static void transforming(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                              float partial) {
+        between(pose, buffers, light, player, model, partial, NapoleonRules.inHand(form, age), 0.0F, 1.0);
+    }
+
+    /**
+     * Napoleon {@code u} of the way from the head (0: worn there) to the hand (1: held as {@link #form} and {@link #age} say, his steel
+     * {@code coat} black, drawn {@code appear} times his size about the fist), lifted off or set on between (5.3.5: Ikoku Sovereignty's
+     * as well as the X's).
+     */
+    static void between(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                        PlayerModel<AbstractClientPlayer> model, float partial, double u, float coat, double appear) {
         HomieModel homies = SoruFx.model();
         if (homies == null) {
             return;
         }
-        double u = NapoleonRules.inHand(form, age);
         if (u >= 1.0) {
+            if (appear <= 0.01) {
+                return;
+            }
             pose.m_85836_();
             SwordLayer.hand(pose, player, model, SwordLayer.whole(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
             pose.m_85841_(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-            inKatanaFrame(pose, buffers, light, 0.0F);
+            if (appear < 1.0) {
+                // out of the pack (and back): grown out of the fist (the katanas' frame's fist at GRIP_PX) and shrunk back into it
+                float a = (float) appear;
+                pose.m_252880_(0.0F, (float) NapoleonRules.GRIP_PX, 0.0F);
+                pose.m_85841_(a, a, a);
+                pose.m_252880_(0.0F, (float) -NapoleonRules.GRIP_PX, 0.0F);
+            }
+            inKatanaFrame(pose, buffers, light, coat);
             pose.m_85849_();
             return;
         }
@@ -219,6 +239,25 @@ public final class NapoleonDraw {
         // 5.3.3: his crown's fit round the head easing off as he is lifted (and on as he is set there): no pop at the grab
         draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0 - u);
         pose.m_85849_();
+    }
+
+    /**
+     * 5.3.5, Ikoku Sovereignty (client/soru/IkokuFx; the item itself never moves): Napoleon {@code age} ticks into the move as every
+     * client draws him, from where he was ({@code from}, soru/IkokuRules FROM_*): off the head into the hand, or grown out of the fist
+     * (from the pack), his blade snapping out of his crown as the X's own steps do it sped up, the slash, then his blade back in and him
+     * back on the head (or shrunk back into the fist); already the blade, the blade throughout. {@code dyed}: his dye.
+     */
+    public static void ikoku(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                             PlayerModel<AbstractClientPlayer> model, float partial, int from, double age, int dyed, float coat) {
+        form = IkokuRules.turn(from, age);
+        NapoleonDraw.age = IkokuRules.turnAge(from, age);
+        dye = dyed;
+        try {
+            double u = from == IkokuRules.FROM_HEAD ? IkokuRules.inHand(from, age) : 1.0;
+            between(pose, buffers, light, player, model, partial, u, coat, IkokuRules.appear(from, age));
+        } finally {
+            reset();
+        }
     }
 
     /** To (sign 1) or from (sign -1) the brim the hand holds him by, in the hat form's units (NapoleonRules.BRIM). */

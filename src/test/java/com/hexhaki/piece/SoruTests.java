@@ -3,6 +3,8 @@ package com.hexhaki.piece;
 import com.hexhaki.piece.soru.ConquestMesh;
 import com.hexhaki.piece.soru.ConquestRules;
 import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.IkokuMesh;
+import com.hexhaki.piece.soru.IkokuRules;
 import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
@@ -31,6 +33,7 @@ public final class SoruTests {
         blitz();
         napoleon();
         conquest();
+        ikoku();
         files();
         Check.done("SoruTests");
     }
@@ -149,8 +152,9 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 9,
-            "kit: fire, barrage, Soul Pocus, Napoleon, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 10,
+            "kit: fire, barrage, Soul Pocus, Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz"
+                + " and the companions");
         // 5.3.3 (the owner: "a tap right click turns him into the dark variant ... not repeatedly, just occasionally ... it lasts about 15
         // seconds and goes on cooldown")
         Check.that(SoruRules.STORM_LENGTH == 300, "ride storm: fifteen seconds");
@@ -530,6 +534,76 @@ public final class SoruTests {
             && Files.exists(Path.of("src/main/resources/assets/hexhaki/sounds/piece/owner/conquest_release.ogg")),
             "conquest: the owner's let-go recording is played");
         Check.that(java.util.Arrays.asList(OwnerSounds.ALL).contains(OwnerSounds.CONQUEST), "conquest: its sound is registered");
+    }
+
+    /**
+     * 5.3.5, C Ikoku Sovereignty (the owner's spec: "Napoleon transforms into his weapon form ... a powerful forward slash, releasing an
+     * enormous travelling shockwave ... Returns Napoleon to his previous state after execution"): C starts it; Napoleon is in the hand
+     * through the slash wherever he came from and back where he was by the end, never anywhere twice; the shockwave is wide, travels
+     * far and is drawn as the server cuts; the swing keys no head or leg and lasts as the server holds it.
+     */
+    static void ikoku() throws Exception {
+        com.hexhaki.fruit.FruitMove c = com.hexhaki.piece.server.SoruKit.IKOKU;
+        Check.that("[C]".equals(c.key()) && com.hexhaki.piece.server.SoruKit.pressed(c.slot()) == c && c.slot() >= 0
+            && c.slot() < com.hexhaki.piece.server.SoruKit.N_SLOT, "ikoku: on C, one of the original's quick slots");
+        Check.that(IkokuRules.FLY < IkokuRules.OUT && IkokuRules.OUT < IkokuRules.LAUNCH && IkokuRules.LAUNCH < IkokuRules.BACK
+            && IkokuRules.END <= IkokuRules.SWING, "ikoku: in the hand and his blade out before the slash, back in after it, within the swing");
+        for (int from = IkokuRules.FROM_HEAD; from <= IkokuRules.FROM_BLADE; from++) {
+            for (double t = IkokuRules.OUT; t < IkokuRules.BACK; t += 0.25) {
+                Check.that(IkokuRules.inHand(from, t) == 1.0 && IkokuRules.appear(from, t) == 1.0
+                    && IkokuRules.turn(from, t) == NapoleonRules.BLADE, "ikoku: his blade fully in the hand through the slash (" + from + ")");
+                Check.that(NapoleonRules.blade(IkokuRules.turn(from, t), IkokuRules.turnAge(from, t)) == 1.0
+                    && NapoleonRules.hold(IkokuRules.turn(from, t), IkokuRules.turnAge(from, t)) == 0.0, "ikoku: held by his handle, out");
+            }
+        }
+        // the X's own steps in the hand, sped up: angry, his blade out, the grip taken, by OUT; back in and calm before he hops back
+        Check.that(NapoleonRules.angry(IkokuRules.turn(IkokuRules.FROM_HEAD, IkokuRules.FLY), IkokuRules.turnAge(IkokuRules.FROM_HEAD,
+            IkokuRules.FLY)), "ikoku: angry as he lands in the hand");
+        double inAt = IkokuRules.BACK + IkokuRules.SHEATHE - 0.01;
+        Check.that(NapoleonRules.blade(IkokuRules.turn(IkokuRules.FROM_HEAD, inAt), IkokuRules.turnAge(IkokuRules.FROM_HEAD, inAt)) < 0.01,
+            "ikoku: his blade in before he leaves the hand");
+        Check.that(IkokuRules.inHand(IkokuRules.FROM_HEAD, 0.0) == 0.0 && IkokuRules.inHand(IkokuRules.FROM_HEAD, IkokuRules.END) == 0.0,
+            "ikoku: from the head and back on it");
+        Check.that(IkokuRules.appear(IkokuRules.FROM_PACK, 0.0) == 0.0 && IkokuRules.appear(IkokuRules.FROM_PACK, IkokuRules.END) == 0.0,
+            "ikoku: out of the pack and back into it");
+        Check.that(IkokuRules.end(IkokuRules.FROM_BLADE) == IkokuRules.SWING && IkokuRules.end(IkokuRules.FROM_HEAD) == IkokuRules.END,
+            "ikoku: already the blade he stays it to the swing's end");
+        for (double t = 0.0; t <= IkokuRules.END; t += 0.25) {
+            double u = IkokuRules.inHand(IkokuRules.FROM_HEAD, t);
+            Check.that(u >= 0.0 && u <= 1.0, "ikoku: between the head and the hand, never past either");
+            Check.that(IkokuRules.turn(IkokuRules.FROM_HEAD, t) == NapoleonRules.HAT || IkokuRules.turn(IkokuRules.FROM_HEAD, t) == NapoleonRules.DEPLOY
+                || u >= 1.0 || t < IkokuRules.FLY, "ikoku: only a hat flies");
+        }
+        // the shockwave
+        double run = IkokuRules.SPEED * IkokuRules.LIFE;
+        Check.that(run >= 25.0 && run <= 40.0, "ikoku: a powerful ranged attack, 25 to 40 blocks (" + run + ")");
+        Check.that(IkokuRules.WIDTH >= 7.0, "ikoku: an enormous shockwave");
+        Check.that(IkokuRules.SPEED * 0.5 < IkokuRules.DEPTH, "ikoku: its half-steps are shorter than its depth: no one slips through it");
+        Check.that(IkokuRules.travelled(30, 4.0) == 4.0 && IkokuRules.travelled(-2, -1.0) == 0.0, "ikoku: stops where a wall broke it");
+        Check.that(IkokuRules.tall(0.0) == IkokuRules.TALL && IkokuRules.tall(1.0) == 0.0 && IkokuRules.bow(0.0) == 0.0
+            && IkokuRules.bow(1.0) == IkokuRules.BOW && IkokuRules.bow(-1.0) == IkokuRules.BOW, "ikoku: a crescent, tallest at its middle, tips swept back");
+        int[] quads = {0};
+        double[] span = {1e9, -1e9};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            quads[0]++;
+            for (int k = 0; k < 4; k++) {
+                span[0] = Math.min(span[0], xyz[k * 3]);
+                span[1] = Math.max(span[1], xyz[k * 3]);
+            }
+        };
+        IkokuMesh.wave(sink, 0, 0, 0, 0, 1, IkokuRules.WIDTH, 6.0, 1.0, 0.0, 7);
+        Check.that(quads[0] > 300 && quads[0] < 4000, "ikoku: the shockwave is a full mesh, not too heavy (" + quads[0] + " quads)");
+        Check.near(span[1] - span[0], IkokuRules.WIDTH, 0.6, "ikoku: drawn as wide as it cuts");
+        quads[0] = 0;
+        IkokuMesh.wave(sink, 0, 0, 0, 0, 1, IkokuRules.WIDTH, 6.0, 0.0, 0.0, 7);
+        Check.that(quads[0] == 0, "ikoku: faded out, nothing drawn");
+        // the swing
+        String clip = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_ikoku.json"));
+        Check.that(!clip.contains("\"head\"") && !clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\""),
+            "ikoku: its swing keys no head and no leg");
+        java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(clip);
+        Check.that(end.find() && Integer.parseInt(end.group(1)) == IkokuRules.SWING, "ikoku: the clip is as long as the swing");
+        Check.that(clip.contains("\"rightItem\""), "ikoku: the clip turns the wrist that holds him");
     }
 
     static void files() throws Exception {
