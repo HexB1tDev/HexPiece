@@ -60,6 +60,7 @@ Minecraft's own, with subtitles, one at a time:
 - **The slash crescent** is built but I haven't rendered it to judge it yet.
 - In the X, while you look at him, he's tilted so far that from the front he covers your face for a moment.
 - In the regrip, his blade tips about 20° forward before it settles on your shoulder.
+- As you bring him down from your head to your face (and back up), his brim brushes over your brow for about a tick.
 
 ## Next
 

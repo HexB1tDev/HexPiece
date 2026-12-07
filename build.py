@@ -1507,6 +1507,8 @@ def check_blade_tips():
     tips = dict(re.findall(r'case ([A-Z_]+) -> ([\d.]+)F;', src))
     wrong = []
     for enum, key in keys.items():
+        if key in SORU_KEYS:
+            continue  # 5.3.2: Napoleon's blade is his own mesh (soru/SoruArt), his tip NapoleonRules.TIP (SoruTests), not the zip's
         measured = float(sword_view.mesh(key)[0][:, 1].max())
         if enum not in tips or abs(float(tips[enum]) - measured) > 0.02:
             wrong.append(f"{enum}: {tips.get(enum)} (the mesh: {measured:.2f})")

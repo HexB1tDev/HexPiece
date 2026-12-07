@@ -180,6 +180,10 @@ N_GRAB = p(rightArm=arm(-180.3, -35.5, 8.1, 0.4), leftArm=arm(0, 0, -4, -4), bod
 N_LIFT = p(N_GRAB, rightArm=arm(-176.9, -31.2, -12.3, -1.0), rightItem={"pitch": 1.6, "yaw": -2.9, "roll": 1.1})
 N_LOOK = p(rightArm=arm(-124.6, 4.3, 101.9, -9.9), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": 3},
            rightItem={"pitch": 1.6, "yaw": -71.6, "roll": 62.0})
+# N_SWING: between N_LIFT and N_LOOK, the arm let down out to the side before it brings him across before the face (a straight blend
+# of the two swings the forearm through the head: tools/anim.lint, build.py's check_animations); the wrist halfway turned
+N_SWING = p(rightArm=arm(-135.5, -9.9, 11.2, -6.3), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": 1.5},
+            rightItem={"pitch": 1.6, "yaw": -44.1, "roll": 37.6})
 N_SETTLE = p(rightArm=arm(-28.7, -22.0, 3.0, -67.7), leftArm=arm(-8, 4, -8, -14), body={"yaw": 2, "bend": -2},
              rightItem={"pitch": -73.2, "yaw": -21.7, "roll": 74.8})
 N_HANDLE = p(N_SETTLE, rightArm=arm(-54.8, -22.9, 5.8, -0.6), leftArm=arm(4, 2, -6, -10),
@@ -194,7 +198,8 @@ def napoleon():
     stance, ending exactly on its idle's first frame (54)."""
     reach = p(rightArm=arm(-150, -30, 4, -30), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": -1},
               rightItem={"pitch": 0, "yaw": 0, "roll": 0})
-    beats = [(5, "insine", reach), (9, "outsine", N_GRAB), (13, "inoutsine", N_LIFT), (18, "inoutsine", N_LOOK),
+    beats = [(5, "insine", reach), (9, "outsine", N_GRAB), (13, "inoutsine", N_LIFT), (16, "inoutsine", N_SWING),
+             (18, "inoutsine", N_LOOK),
              (20, "inoutsine", p(N_LOOK, rightItem={"pitch": 4.6}, rightArm={"pitch": -123.1})), (22, "inoutsine", N_LOOK)]
     # (4) his face turning angry: the hand shudders with him
     sign = 1
@@ -215,10 +220,13 @@ def napoleon():
 def napoleon_back():
     """5.3.2, X again, the blade into the hat (soru/NapoleonRules: 28 ticks): from the Kanabo's stance he is brought up before him by
     his handle (4), the hand slides to his brim (4 to 7), his blade goes back into his crown (7 to 10) as he grows back to the worn
-    size and is turned to the face, calm at 11; the hand lifts him over the head (17) and sets him on it, letting go at 21; the arm
-    comes down by 28."""
+    size and is turned to the face, calm at 11; the arm drops out to the side (15) and lifts him over the head (17) and sets him on
+    it, letting go at 21; the arm comes away out to the side (24) and down by 28, never through the head."""
+    reach = p(rightArm=arm(-150, -30, 4, -30), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": -1},
+              rightItem={"pitch": 0, "yaw": 0, "roll": 0})
     beats = [(4, "inoutsine", N_HANDLE), (7, "inoutsine", N_SETTLE), (11, "inoutsine", N_LOOK), (14, "inoutsine", N_LOOK),
-             (17, "inoutsine", N_LIFT), (21, "inoutsine", N_GRAB), (28, "inoutsine", REST)]
+             (15, "inoutsine", N_SWING), (17, "inoutsine", N_LIFT), (21, "inoutsine", N_GRAB), (24, "inoutsine", reach),
+             (28, "inoutsine", REST)]
     write_held("soru_napoleon_back", 28, beats, "Soru Soru: Napoleon's X again: taken by the brim, his blade back into his crown, "
                "turned to the face, set back on the head by the brim, the arm down.", ARMS)
 

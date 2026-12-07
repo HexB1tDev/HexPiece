@@ -125,6 +125,9 @@ third person at any tick of either clip, mirroring NapoleonRules (BRIM, HOLD_TUR
 
 **Defects I named and left (fix them if you can do better):**
 - In the regrip (36 to 40) the blade tips about 20° forward before it settles on the shoulder.
+- N_SWING (tools/soru_anims.py, deploy tick 16, retract tick 15) lets the arm down out to the side between the lift and the look:
+  a straight blend swung the forearm through the head (build.py check_animations failed on it). The retract also comes away out to
+  the side at 24 before the arm drops. Around deploy 14.5 (retract 16) his brim brushes the top front of the head for about a tick.
 - During the look he is tilted about 40°, and from the front he covers the face for a moment.
 - In the preview, the retract's tick 0 starts from rest (the clip has no tick-0 beat), so the blade points out from the hip. That is a
   preview artefact; in game the arm eases from the Kanabo stance. Add a tick-0 beat to napoleon_back() if you want the clip to own it.
