@@ -12,7 +12,7 @@ the body only by its turn, side tilt and waist bend):
 - soru_grab / soru_pull: Soul Pocus (the owner: "arm fully forward, like on their face, basically, and then just the
   animation that is on the Guruguranomi end move that the arm bends a little ... when it bends, it's pulling the soul out"): the arm
   thrust out at the face, then the Gura ultimate's release pose (the arm dropping to -80 and its elbow giving) tugging, held while the
-  soul comes out (ten seconds at most, a player's), cleared the tick it ends;
+  soul comes out (twenty seconds at most, a player's, after 5.3.7), cleared the tick it ends;
 - soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies;
 - soru_blitz (5.3.1): N, Heavenly Feuer Blitz (the owner: "Extend both arms forward"): both arms thrust out at the storm and held,
   straining, as long as it rages (server/SoruMoves clears it the tick it ends);
@@ -78,11 +78,12 @@ def pocus():
     beats = [(0, "constant", p(GRAB, rightArm={"pitch": -94})), (5, "outback", pulled)]
     t = 5
     sign = 1
-    while t < 200:
+    while t < 400:
         t += 5
         beats.append((t, "inoutsine", p(pulled, rightArm={"pitch": -78 - 3 * sign, "bend": -34 - 6 * sign}, body={"bend": 18 + 2 * sign})))
         sign = -sign
-    write_parts("soru_pull", 204, beats + [(204, "inoutsine", pulled)],
+    # 5.3.7: held as long as the longest pull (twenty seconds from a player: the owner's "double the time")
+    write_parts("soru_pull", 404, beats + [(404, "inoutsine", pulled)],
                 "Soru Soru: Soul Pocus: the elbow gives and the soul is pulled out, tugging.", RIGHT)
 
 

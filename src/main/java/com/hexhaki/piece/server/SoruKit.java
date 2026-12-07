@@ -23,7 +23,7 @@ public final class SoruKit extends FruitKit {
         "Grab Zeus and point him: he turns into his black thundercloud and spits five deep-purple bolts at up to five foes in front of you,"
             + " each one stunned for a moment.");
     public static final FruitMove POCUS = new FruitMove("Soul Pocus", "[Z]", 0, "soru_pocus",
-        "Seize whoever is within two blocks by the face and pull their soul out: slow and blind while it comes, five seconds (ten from a"
+        "Seize whoever is within two blocks by the face and pull their soul out: slow and blind while it comes, ten seconds (twenty from a"
             + " player). For the first second nothing can harm you. If they strike you or get 15 blocks away the soul slips back and the"
             + " move cools longer; if not, they die, whatever protects them, and their soul flies into your soul bar.");
     public static final FruitMove HEAVENLY = new FruitMove("Heavenly Fire", "[V]", 0, "soru_heavenly",
@@ -32,7 +32,7 @@ public final class SoruKit extends FruitKit {
             + " for a while. Then he floats back to your shoulder, small and calm again.");
     public static final FruitMove BLITZ = new FruitMove("Heavenly Feuer Blitz", "[N]", 0, "soru_blitz",
         "Costs two souls. Thrust both arms out: Prometheus and Zeus fly to where you aim, both in their attack models, and raise a storm"
-            + " eight blocks round for seven seconds: a funnel of fire whirling up into Zeus's black thundercloud, deep-purple bolts striking"
+            + " twelve blocks round for seven seconds: a funnel of fire whirling up into Zeus's black thundercloud, deep-purple bolts striking"
             + " down through the flames and bursting into fire, and a wind that drags everyone round in it. Everyone inside keeps burning"
             + " and taking hits; the bolts stun. Then both come straight back, calm.");
     public static final FruitMove RIDER = new FruitMove("Thundercloud Rider", "[B]", 0, "soru_ride",
@@ -45,7 +45,7 @@ public final class SoruKit extends FruitKit {
             + " lightning now and then, at whoever is near or at the ground from place to place; whoever it hits is hurt. Then it cools down."
             + " Holding Napoleon or any blade or gun, the right click is the weapon's.");
     public static final FruitMove NAPOLEON = new FruitMove("Napoleon", "[X]", 0, "soru_napoleon",
-        "Big Mom's living bicorne, worn on your head (dye him with any dye: only his pink takes it). Press X with no Napoleon about you and"
+        "Your sentient bicorne, worn on your head (dye him with any dye: only his pink takes it). Press X with no Napoleon about you and"
             + " a new one is born on your head. Press X wearing him: you take him off, look at him, his face turns angry and his longsword"
             + " shoots out of his crown with a snap, and you fall into the Kanabo's stance with him: he swings, cocks and slams as heavy as"
             + " Kaido's club (with Armament his blade is coated black too), and his right click dashes in and cuts whoever it meets, leaving"
@@ -60,13 +60,19 @@ public final class SoruKit extends FruitKit {
             + " hold him forward in both. Prometheus, enraged, wraps his blade in fire and Zeus, his black thundercloud, in deep-purple"
             + " lightning, while their power gathers at his point; then an enormous beam pours from it for two seconds, fire spiralling"
             + " round it and Zeus's lightning coiling round it and branching off it. It pierces everyone along it, sets them alight, and"
-            + " blows up where it strikes. Its aim follows your look, slowly. Then the homies are home at once and Napoleon goes back where"
-            + " he was. Long cooldown.");
+            + " blows up where it strikes. While it charges the camera rises behind you, lining the beam up with your crosshair; once it"
+            + " fires, your aim is locked where you held it. Then the homies are home at once and Napoleon goes back where he was. Long"
+            + " cooldown.");
+    public static final FruitMove BLOCK_HOMIES = new FruitMove("Block Homies", "[Sneak+RMB]", 0, null,
+        "Holding Napoleon, sneak and right-click a block to give it one of your souls: it stands up on little legs of its own, grins at"
+            + " you and follows you for a minute, punching whatever hostile creature comes near and whoever strikes you. Then it squares up"
+            + " and sits back down into its block (dropped as an item if its place is taken). Never a chest or anything that holds things,"
+            + " never bedrock, never a protected block; up to seven at once.");
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
     public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, IKOKU, HEAVENLY, RIDER, RIDE_STORM, BLITZ,
-        MASER, COMPANIONS);
+        MASER, BLOCK_HOMIES, COMPANIONS);
     /** 5.3.3: the ability numbers N and M reach the server as (HexPiece's own keys, client/FruitKeyN.ABILITY and ABILITY_M): the
      * original's nine quick slots (G K L H B Z C V X) have neither, so a move on "[N]" or "[M]" has no slot() (-1). */
     public static final int N_SLOT = 40;

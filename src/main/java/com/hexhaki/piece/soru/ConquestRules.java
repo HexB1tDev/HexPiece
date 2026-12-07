@@ -1,74 +1,70 @@
 package com.hexhaki.piece.soru;
 
 /**
- * 5.3.4, Conquest of the Sea (the owner: "the right click of Napoleon upon unlocking Conqueror's Haki and Rio should become Conquest of
- * the Sea ... Becomes like a horizontal tornado, like that pushes and drags everything along with it and explodes at the end, like a
- * really thick, like mass of energy with lightning of the conquerors like crackling all along it. It's a slow move that is a huge blast,
- * causes knockback and just an explosion at the end. But it's full of colours and it's really beautiful"): its numbers (pure). The swing
- * (sword_conquest) lets it go at {@link #LAUNCH}; the tornado then rolls along the flat look at {@link #SPEED} blocks a tick for
- * {@link #LIFE} ticks (or grinds {@link #GRIND} ticks against what stops it) and bursts. Its head is {@link #radius} wide, its body
- * {@link #LENGTH} radii long behind it (soru/ConquestMesh draws the same).
+ * Conquest of the Sea's numbers (pure). 5.3.4 made it a horizontal tornado rolling along the flat look into an explosion; 5.3.7 (the
+ * owner: "you can't aim it ... it's always going forward instead of where the player is looking. Also ... it's getting smaller and
+ * small ... a small projectile ... instead of being like a big vortex ... I don't think that Conquest of the Sea is an explosion move. I
+ * think it's a drill move. I think it should just like go through everything that it touches and then self repair afterwards. And ... it
+ * should come from the right where the sword is ... whatever is like caught in it is gonna continuously take damage") made it a drill:
+ * the swing (sword_conquest) lets it go at {@link #LAUNCH} from over the right shoulder ({@link #UP}, {@link #RIGHT}), aimed at the point
+ * {@link #AIM} blocks down the look; its point bores on at {@link #SPEED} blocks a tick up to {@link #REACH} blocks, the vortex one long
+ * body from the blade to its point ({@link #radius} round, soru/ConquestMesh draws the same), through every block (torn out and grown
+ * back {@link #REPAIR} ticks after it is gone); it spins there {@link #HOLD} ticks, then unwinds into its point over {@link #FADE}. All
+ * the while it drags whoever it catches round it and on to its point, hurting them every {@link #HURT_EVERY} ticks. No explosion.
  */
 public final class ConquestRules {
-    /** The swing: how long it lasts, and the tick the tornado leaves the blade. */
+    /** The swing: how long it lasts, and the tick the vortex leaves the blade. */
     public static final int SWING = 34;
     public static final int LAUNCH = 12;
-    /** The tornado: blocks a tick, its life (ticks: about 31 blocks), how long it grinds against a wall before it bursts. */
-    public static final double SPEED = 0.35;
-    public static final int LIFE = 90;
-    public static final int GRIND = 10;
-    /** Its body behind the head, in radii (soru/ConquestMesh.LENGTH). */
-    public static final double LENGTH = 2.6;
-    /** Born this far ahead of the chest. */
-    public static final double AHEAD = 2.5;
+    /** Where it leaves from: this far over the eye and to the right of it (the blade's side), and ahead. */
+    public static final double UP = 0.9;
+    public static final double RIGHT = 1.1;
+    public static final double AHEAD = 0.6;
+    /** It is aimed at the point this far down the look (from the eye), so it meets the crosshair. */
+    public static final double AIM = 28.0;
+    /** Its point: blocks a tick, and how far it bores. */
+    public static final double SPEED = 0.55;
+    public static final double REACH = 40.0;
+    /** Its whole length out, spinning (ticks); then unwinding into its point. */
+    public static final int HOLD = 16;
+    public static final int FADE = 14;
+    /** It bores (ticks); its life. */
+    public static final int DRILL = (int) Math.ceil(REACH / SPEED);
+    public static final int LIFE = DRILL + HOLD + FADE;
+    /** The tunnel it bores is this share of its girth; the blocks grow back this long after it is gone (ticks). */
+    public static final double TUNNEL = 0.8;
+    public static final long REPAIR = 60L;
     /** Each one in it is hurt this often (ticks). */
-    public static final int HURT_EVERY = 10;
-    /** The drag: pulled to the axis (a share of the distance a tick), carried along (times its speed), spun round it (blocks a tick). */
+    public static final int HURT_EVERY = 5;
+    /** The drag: pulled to a ring inside it (a share of the distance a tick), carried on to the point (times its speed), spun round
+     *  it (blocks a tick). */
     public static final double PULL = 0.22;
-    public static final double CARRY = 1.15;
-    public static final double SPIN = 0.32;
-    /** The Conqueror's lightning crackles along it every few ticks (client: soru/ConquestMesh, ConquerorStorm.between). */
+    public static final double CARRY = 1.2;
+    public static final double SPIN = 0.36;
+    /** The Conqueror's lightning crackles along it every few ticks (client: client/soru/ConquestFx, ConquerorStorm.between). */
     public static final int CRACKLE_EVERY = 3;
-    /** How long the tornado takes to fade into its burst (ticks). */
-    public static final int FADE = 6;
 
     private ConquestRules() {
     }
 
-    /** The head's radius (blocks) for a hold of {@code charge} (0 to 1). */
+    /** Its girth (blocks) for a hold of {@code charge} (0 to 1). */
     public static double radius(double charge) {
-        return 2.6 + 1.4 * clamp(charge);
+        return 2.8 + 1.6 * clamp(charge);
     }
 
-    /** The burst's radius (blocks). */
-    public static double blast(double charge) {
-        return 5.0 + 3.0 * clamp(charge);
-    }
-
-    /** What each tick of drag hurts (every {@link #HURT_EVERY} ticks), before the blade's edge and the mastery. */
+    /** What it hurts every {@link #HURT_EVERY} ticks, before the blade's edge and the mastery. */
     public static float hurt(double charge) {
-        return (float) (3.0 + 3.0 * clamp(charge));
+        return (float) (3.5 + 3.5 * clamp(charge));
     }
 
-    /** What the burst hurts at its middle (less to its edge), before the blade's edge and the mastery. */
-    public static float blastHurt(double charge) {
-        return (float) (18.0 + 22.0 * clamp(charge));
+    /** How far its point is from the blade {@code age} ticks after it left (blocks): boring on, then still. */
+    public static double length(double age) {
+        return Math.min(REACH, Math.max(0.0, age) * SPEED);
     }
 
-    /** How hard the burst throws (UoMoves.explode's knock). */
-    public static double knock(double charge) {
-        return 2.2 + 1.2 * clamp(charge);
-    }
-
-    /** Where the head is {@code age} ticks after it left (blocks along the look), stopped at {@code stopped} (negative: not stopped). */
-    public static double travelled(double age, double stopped) {
-        double run = Math.max(0.0, age) * SPEED;
-        return stopped >= 0.0 ? Math.min(run, stopped) : run;
-    }
-
-    /** The head's height over the feet: up to the chest and a share of its size (its lower rim just above the ground). */
-    public static double height(double radius) {
-        return 1.4 + 0.3 * radius;
+    /** How far it has unwound {@code age} ticks after it left: 0 until its hold is over, 1 when it is gone. */
+    public static double unwound(double age) {
+        return clamp((age - DRILL - HOLD) / FADE);
     }
 
     static double clamp(double x) {

@@ -147,6 +147,24 @@ public final class SoruFx {
     record Flight(int user, Vec3 from, long born, int ticks, int seed) {
     }
 
+    /** 5.3.7: a soul flying from one point to another (into a block from the sword; up out of a Block Homie turning back). */
+    record Gift(Vec3 from, Vec3 to, long born, int ticks, int seed) {
+    }
+
+    static final List<Gift> GIFTS = new ArrayList<>();
+
+    static void gift(S2CUoFx m) {
+        if (GIFTS.size() >= 32) {
+            return;
+        }
+        Vec3 at = new Vec3(m.x(), m.y(), m.z());
+        if (Math.round(m.bx()) == SoruMoves.INFUSE_GIVE) {
+            GIFTS.add(new Gift(new Vec3(m.ax(), m.ay(), m.az()), at, clock, Math.max(1, m.ticks()), m.id()));
+        } else {
+            GIFTS.add(new Gift(at, at.m_82520_(0.0, 1.9, 0.0), clock, Math.max(1, m.ticks()), m.id()));
+        }
+    }
+
     /** 5.2.9: Prometheus hurled as the sun: whose, from, to, since when, how long his flight. */
     record Throw(int user, Vec3 from, Vec3 to, long born, int ticks, int seed) {
     }
@@ -232,6 +250,7 @@ public final class SoruFx {
             case SoruMoves.CONQUEST -> ConquestFx.accept(m); // 5.3.4: Napoleon's Conquest of the Sea
             case SoruMoves.IKOKU -> IkokuFx.accept(m); // 5.3.5: Ikoku Sovereignty
             case SoruMoves.MASER -> MaserFx.accept(m); // 5.3.6: Maser Cannon
+            case SoruMoves.INFUSE -> gift(m); // 5.3.7: a soul into a block (a Block Homie), or out of it
             case SoruMoves.STRIKE -> {
                 Pair p = pair(m.user());
                 boolean prometheus = Math.round(m.bx()) == SoruMoves.STRIKE_PROMETHEUS;
@@ -419,6 +438,7 @@ public final class SoruFx {
             PAIRS.clear();
             POCUSES.clear();
             FLIGHTS.clear();
+            GIFTS.clear();
             SPITS.clear();
             THROWS.clear();
             BOOMS.clear();
@@ -459,6 +479,7 @@ public final class SoruFx {
         POCUSES.entrySet().removeIf(e -> level.m_6815_(e.getKey()) == null || level.m_6815_(e.getValue().target) == null
             || e.getValue().snapAt >= 0 && clock - e.getValue().snapAt > 8 || clock - e.getValue().born > 260);
         FLIGHTS.removeIf(f -> clock - f.born > f.ticks + 6);
+        GIFTS.removeIf(g -> clock - g.born > g.ticks + 6);
         SPITS.removeIf(s -> clock - s.born > SPIT_TICKS + UoFire.BURST_LIFE);
         THROWS.removeIf(t -> clock - t.born > t.ticks + 4);
         BOOMS.removeIf(b -> clock - b.born > Math.max(UoFire.BOMB_LIFE, SoruRules.HEAVEN_BURN));
@@ -797,7 +818,7 @@ public final class SoruFx {
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PAIRS.isEmpty() && POCUSES.isEmpty() && FLIGHTS.isEmpty()
-            && SPITS.isEmpty() && THROWS.isEmpty() && BOOMS.isEmpty()) {
+            && SPITS.isEmpty() && THROWS.isEmpty() && BOOMS.isEmpty() && GIFTS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -830,6 +851,11 @@ public final class SoruFx {
                     SoruArt.soulFlight(SINK, f.from.f_82479_ - cam.f_82479_, f.from.f_82480_ - cam.f_82480_, f.from.f_82481_ - cam.f_82481_,
                         to.f_82479_ - cam.f_82479_, to.f_82480_ - cam.f_82480_, to.f_82481_ - cam.f_82481_, u, clock + partial, f.seed);
                 }
+            }
+            for (Gift g : GIFTS) {
+                SoruArt.soulFlight(SINK, g.from.f_82479_ - cam.f_82479_, g.from.f_82480_ - cam.f_82480_, g.from.f_82481_ - cam.f_82481_,
+                    g.to.f_82479_ - cam.f_82479_, g.to.f_82480_ - cam.f_82480_, g.to.f_82481_ - cam.f_82481_, (clock - g.born + partial) / g.ticks,
+                    clock + partial, g.seed);
             }
             for (Spit s : SPITS) {
                 double age = clock - s.born + partial;
@@ -878,6 +904,7 @@ public final class SoruFx {
             PAIRS.clear(); // the homies never stop the game
             POCUSES.clear();
             FLIGHTS.clear();
+            GIFTS.clear();
             SPITS.clear();
             THROWS.clear();
             BOOMS.clear();

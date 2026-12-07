@@ -39,6 +39,15 @@ public final class SoruClient implements ClientKit {
         return SoruKit.MOVES;
     }
 
+    /** 5.3.7: whether {@code player} rides Zeus now (the synced fruit state; any player in sight). */
+    public static boolean riding(Player player) {
+        if (player == null || FruitClient.fruit(player.m_19879_()) != Fruit.SORU) {
+            return false;
+        }
+        CompoundTag state = FruitClient.state(player.m_19879_());
+        return state != null && SoruRules.riding(state.m_128451_("soruHomies"));
+    }
+
     /**
      * 5.3.0, Thundercloud Rider, each tick (client/soru/SoruFx): while the server has this player riding Zeus (the synced state,
      * soru/SoruRules.riding) and has given the flight: the flight kept on (a landing or a double jump would turn Minecraft's off) and

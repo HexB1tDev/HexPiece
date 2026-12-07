@@ -135,6 +135,12 @@ final class MaserServer {
             return;
         }
         int fireEnd = MaserRules.CHARGE + MaserRules.FIRE;
+        if (t < MaserRules.CHARGE) {
+            // 5.3.7: aimed freely while it charges (the beam leaves where the look is at the let-go; then the look is held there:
+            // client/dragon/AimLock, the owner's "it should be locked once you let go")
+            move.yaw = player.m_146908_();
+            move.pitch = player.m_146909_();
+        }
         if (t < fireEnd) {
             // planted while it charges and pours
             Vec3 v = player.m_20184_();
@@ -169,7 +175,7 @@ final class MaserServer {
 
     /** One tick of the beam, {@code f} ticks after it left. */
     static void pour(ServerPlayer player, ServerLevel level, Maser move, long f) {
-        // its aim follows the look, slowly
+        // its aim on the look (held by the client from the let-go: client/dragon/AimLock), met within a tick or two of the let-go
         move.yaw = (float) MaserRules.follow(move.yaw, player.m_146908_());
         move.pitch = (float) Math.max(-89.0, Math.min(89.0, MaserRules.follow(move.pitch, player.m_146909_())));
         Vec3 from = blade(player, 1.0);

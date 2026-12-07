@@ -1,5 +1,7 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.soru.BlockHomieMesh;
+import com.hexhaki.piece.soru.BlockHomieRules;
 import com.hexhaki.piece.soru.ConquestMesh;
 import com.hexhaki.piece.soru.ConquestRules;
 import com.hexhaki.piece.soru.HomieModel;
@@ -37,6 +39,7 @@ public final class SoruTests {
         conquest();
         ikoku();
         maser();
+        homies();
         files();
         Check.done("SoruTests");
     }
@@ -143,21 +146,26 @@ public final class SoruTests {
         Check.that(shut && open, "model: they blink and open their eyes again");
     }
 
-    static void moves() {
+    static void moves() throws Exception {
         Check.that(SoruRules.BEAM_LEAST < SoruRules.BEAM_MAX && SoruRules.BEAM_DRAIN > 0.0, "moves: the fire drains while held, within its longest");
         int last = SoruRules.BOLT_TICKS[SoruRules.BOLT_TICKS.length - 1];
         Check.that(last < SoruRules.BARRAGE_LENGTH && SoruRules.BOLT_TICKS.length == SoruRules.BARRAGE_MOST, "moves: every bolt before the barrage ends");
         Check.that(SoruRules.POCUS_REACH == 2.0, "Soul Pocus: whoever is within two blocks (the owner's)");
         Check.that(SoruRules.POCUS_GRACE == 20, "Soul Pocus: one second of immortality");
         Check.that(SoruRules.POCUS_BREAK == 15.0, "Soul Pocus: fifteen blocks away and the soul slips back");
-        Check.that(SoruRules.pull(true) == 200 && SoruRules.pull(false) == 100, "Soul Pocus: ten seconds from a player, five from anything else");
+        Check.that(SoruRules.pull(true) == 400 && SoruRules.pull(false) == 200,
+            "Soul Pocus: twenty seconds from a player, ten from anything else (5.3.7: the owner's \"double the time\")");
+        java.util.regex.Matcher pullEnd = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(
+            Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_pull.json")));
+        Check.that(pullEnd.find() && Integer.parseInt(pullEnd.group(1)) >= SoruRules.pull(true),
+            "Soul Pocus: the pull's clip is held as long as the longest pull");
         Check.that(SoruRules.POCUS_COOL_SNAPPED > SoruRules.POCUS_COOL && SoruRules.POCUS_COOL > SoruRules.POCUS_COOL_MISSED,
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 11,
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 12,
             "kit: fire, barrage, Soul Pocus, Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz,"
-                + " Maser Cannon and the companions");
+                + " Maser Cannon, the Block Homies and the companions");
         // 5.3.3 (the owner: "a tap right click turns him into the dark variant ... not repeatedly, just occasionally ... it lasts about 15
         // seconds and goes on cooldown")
         Check.that(SoruRules.STORM_LENGTH == 300, "ride storm: fifteen seconds");
@@ -337,7 +345,8 @@ public final class SoruTests {
         Check.that(SoruRules.BLITZ_EVERY > 0 && SoruRules.BLITZ_BOLT_EVERY > 0 && SoruRules.BLITZ_STORM / SoruRules.BLITZ_BOLT_EVERY >= 10,
             "Blitz: repeated burns and many bolts");
         Check.that(SoruRules.blitzLength() <= 156, "Blitz: the clip (156 ticks) outlasts the move, and is cleared when it ends");
-        Check.that(SoruRules.BLITZ_RANGE >= 30.0 && SoruRules.BLITZ_RADIUS >= 6.0, "Blitz: a large area, cast far");
+        Check.that(SoruRules.BLITZ_RANGE >= 30.0 && SoruRules.BLITZ_RADIUS >= 12.0 && SoruRules.BLITZ_TALL >= 12.0,
+            "Blitz: a large area, cast far (5.3.7, the owner: \"It should be a bigger AoE\")");
     }
 
     /**
@@ -451,13 +460,15 @@ public final class SoruTests {
         NapoleonRules.between(ra, rb, 1.0, o);
         Check.that(Math.abs(o[0] - 5) < 1e-9 && Math.abs(o[3] - Math.PI / 2) < 1e-6 && Math.abs(o[5] - 1) < 1e-6 && Math.abs(o[7] - 2) < 1e-9,
             "between(): u 1 is the second (a quarter turn about y, twice the size)");
-        // sizes: the worn hat Big Mom's great bicorne; 5.3.3 (the owner: "It is a very, very big blade"): his point past Yoru's, about
+        // sizes: the worn hat a great bicorne; 5.3.3 (the owner: "It is a very, very big blade"): his point past Yoru's, about
         // three blocks from the guard
         Check.that(NapoleonRules.WORN_SCALE * 5.08 > 1.1 && NapoleonRules.WORN_SCALE * 5.08 < 1.4, "Napoleon: worn about 1.25 blocks wide");
         Check.that(NapoleonRules.TIP > 45.0F && NapoleonRules.TIP < 56.0F, "Napoleon: his point about three blocks out (" + NapoleonRules.TIP + ")");
         Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/models/item/napoleon.json")), "Napoleon: his item model");
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon\""), "Napoleon: named");
+        Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon, the Sentient Bicorne\""), "Napoleon: named (5.3.7: the owner's \"better looking name\")");
+        Check.that(!com.hexhaki.piece.sword.Katana.NAPOLEON.description().contains("Big Mom") && !lang.contains("Big Mom"),
+            "Napoleon: his description a sentient hat's, never Big Mom's (the owner: \"I don't want it to mention Big Mom anywhere\")");
     }
 
     /** A clip's keyed values at {@code tick} ("part.channel"), read from its JSON as tools/soru_anims.py writes it. */
@@ -472,31 +483,41 @@ public final class SoruTests {
     }
 
     /**
-     * 5.3.4, Conquest of the Sea (the owner: "a horizontal tornado, like that pushes and drags everything along with it and explodes at
-     * the end ... a slow move that is a huge blast"): the swing lets it go before it ends, it rolls slowly for about 30 blocks and stops
-     * where a wall is, a longer hold makes it bigger and harder, the client draws the body the server drags along, its swing keys no head
-     * and no leg, the owner's let-go recording is played.
+     * Conquest of the Sea, 5.3.7's drill (the owner: "you can't aim it ... it's getting smaller and small ... instead of being like a big
+     * vortex ... it's a drill move ... go through everything that it touches and then self repair afterwards ... it should come from the
+     * right where the sword is ... whatever is like caught in it is gonna continuously take damage"): the swing lets it go before it ends,
+     * from over the right shoulder; its point bores far and stops; it holds, unwinds and is gone within its life; it hurts often (not
+     * only at an end), a longer hold is bigger and harder; the client draws one long body from the blade to its point, as thick all
+     * along, and the server drags along the same girth; no explosion is left; the swing keys no head and no leg; the owner's let-go
+     * recording is played as it is let go (the release's message comes between ticks: never from a swing tick 0).
      */
     static void conquest() throws Exception {
         Check.that(ConquestRules.LAUNCH > 0 && ConquestRules.LAUNCH < ConquestRules.SWING, "conquest: let go inside its swing");
-        double run = ConquestRules.SPEED * ConquestRules.LIFE;
-        Check.that(run >= 25.0 && run <= 35.0, "conquest: rolls 25 to 35 blocks (" + run + ")");
-        Check.that(ConquestRules.SPEED <= 0.4, "conquest: slow (the owner: \"It's a slow move\")");
-        Check.that(ConquestRules.travelled(40, 5.0) == 5.0 && ConquestRules.travelled(10, -1.0) == 10 * ConquestRules.SPEED
-            && ConquestRules.travelled(-3, -1.0) == 0.0, "conquest: stops where a wall stopped it, never runs backwards");
-        Check.that(ConquestRules.radius(1.0) > ConquestRules.radius(0.0) && ConquestRules.blast(1.0) > ConquestRules.blast(0.0)
-            && ConquestRules.blastHurt(1.0) > ConquestRules.blastHurt(0.0) && ConquestRules.hurt(1.0) > ConquestRules.hurt(0.0)
-            && ConquestRules.knock(1.0) > ConquestRules.knock(0.0), "conquest: a longer hold is bigger and harder");
+        Check.that(ConquestRules.RIGHT > 0.5 && ConquestRules.UP > 0.3, "conquest: it leaves from over the right shoulder (the blade's side)");
+        Check.that(ConquestRules.REACH >= 30.0 && ConquestRules.length(ConquestRules.DRILL) == ConquestRules.REACH
+            && ConquestRules.length(ConquestRules.DRILL + 30) == ConquestRules.REACH && ConquestRules.length(-3) == 0.0
+            && ConquestRules.length(10) == 10 * ConquestRules.SPEED, "conquest: its point bores on to its reach and stops there");
+        Check.that(ConquestRules.unwound(ConquestRules.DRILL + ConquestRules.HOLD) == 0.0 && ConquestRules.unwound(ConquestRules.LIFE) == 1.0
+            && ConquestRules.LIFE == ConquestRules.DRILL + ConquestRules.HOLD + ConquestRules.FADE, "conquest: bores, holds, unwinds, gone");
+        Check.that(ConquestRules.HURT_EVERY <= 6 && ConquestRules.LIFE / ConquestRules.HURT_EVERY >= 15,
+            "conquest: whoever it holds is hurt all the while, not at an end");
+        Check.that(ConquestRules.radius(1.0) > ConquestRules.radius(0.0) && ConquestRules.hurt(1.0) > ConquestRules.hurt(0.0),
+            "conquest: a longer hold is bigger and harder");
         Check.that(ConquestRules.radius(-5) == ConquestRules.radius(0) && ConquestRules.radius(9) == ConquestRules.radius(1),
             "conquest: the hold is clamped");
-        Check.that(ConquestRules.blast(0.0) > ConquestRules.radius(1.0), "conquest: the burst is wider than the tornado (a huge blast)");
-        Check.that(ConquestRules.height(ConquestRules.radius(0.0)) - ConquestRules.radius(0.0) * 0.6 > 0.0,
-            "conquest: its middle above the chest, its lower rim near the ground");
-        Check.that(ConquestRules.HURT_EVERY >= 10, "conquest: the drag hurts no faster than the damage immunity resets");
-        // the body drawn is the body dragged: the mesh's length the rules', wide at the head, narrowing to the tail
-        Check.that(ConquestMesh.envelope(0.12) > 0.9 && ConquestMesh.envelope(0.12) > ConquestMesh.envelope(0.5)
-            && ConquestMesh.envelope(0.5) > ConquestMesh.envelope(1.0) && ConquestMesh.envelope(1.0) < 0.4
-            && ConquestMesh.envelope(0.0) < 0.05, "conquest: a round head, a long taper");
+        Check.that(ConquestRules.REPAIR > 0 && ConquestRules.TUNNEL > 0.5 && ConquestRules.TUNNEL <= 1.0,
+            "conquest: it bores a tunnel near its own size, grown back after it is gone");
+        // as thick all along (the owner: "it's getting smaller and small"): the same girth halfway as near its point, only its point
+        // and its neck at the blade thinner
+        double r = ConquestRules.radius(0.5);
+        double len = ConquestRules.REACH;
+        Check.that(Math.abs(ConquestMesh.girth(len * 0.5, len, r, 0.0) - r) < r * 0.07
+            && Math.abs(ConquestMesh.girth(len * 0.85, len, r, 0.0) - r) < r * 0.07
+            && ConquestMesh.girth(0.0, len, r, 0.0) < 0.05 && ConquestMesh.girth(len, len, r, 0.0) < r * 0.35
+            && ConquestMesh.girth(len + 1, len, r, 0.0) == 0.0, "conquest: one long vortex, as thick all along, a point, a neck");
+        Check.that(ConquestMesh.drawnLength(ConquestRules.DRILL) == ConquestRules.REACH && ConquestMesh.drawnLength(ConquestRules.LIFE) == 0.0
+            && ConquestMesh.drawnFade(ConquestRules.LIFE) == 0.0 && ConquestMesh.drawnFade(ConquestRules.DRILL) == 1.0,
+            "conquest: drawn whole until it unwinds, gone at its end");
         double[] box = {1e9, -1e9};
         int[] quads = {0};
         com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
@@ -506,20 +527,19 @@ public final class SoruTests {
                 box[1] = Math.max(box[1], xyz[k * 3 + 2]);
             }
         };
-        double r = ConquestRules.radius(0.5);
-        ConquestMesh.vortex(sink, 0, 0, 0, 0, 0, 1, r, 20.0, 1.0, 7);
-        Check.that(quads[0] > 500 && quads[0] < 6000, "conquest: the tornado is a full mesh, not too heavy (" + quads[0] + " quads)");
-        Check.that(box[1] < r * 0.6 && box[0] > -ConquestRules.LENGTH * r * 1.15 && box[0] < -ConquestRules.LENGTH * r * 0.8,
-            "conquest: drawn from its head back along its length (" + box[0] + " to " + box[1] + ")");
+        ConquestMesh.vortex(sink, 0, 0, 100, 0, 0, 1, len, r, 20.0, 1.0, 7);
+        Check.that(quads[0] > 1000 && quads[0] < 9000, "conquest: the vortex is a full mesh, not too heavy (" + quads[0] + " quads)");
+        Check.that(box[1] < 100.5 && box[0] > 100 - len - 1.0 && box[0] < 100 - len + 1.0,
+            "conquest: drawn from its point back to the blade (" + box[0] + " to " + box[1] + ")");
         quads[0] = 0;
-        ConquestMesh.vortex(sink, 0, 0, 0, 0, 0, 1, r, 20.0, 0.0, 7);
+        ConquestMesh.vortex(sink, 0, 0, 100, 0, 0, 1, len, r, 20.0, 0.0, 7);
         Check.that(quads[0] == 0, "conquest: faded out, nothing drawn");
-        quads[0] = 0;
-        ConquestMesh.blast(sink, 0, 0, 0, ConquestRules.blast(0.5), 6.0, 7);
-        Check.that(quads[0] > 50, "conquest: the burst is drawn");
-        quads[0] = 0;
-        ConquestMesh.blast(sink, 0, 0, 0, ConquestRules.blast(0.5), ConquestMesh.BLAST_LIFE + 1.0, 7);
-        Check.that(quads[0] == 0, "conquest: the burst ends");
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/ConquestServer.java"));
+        Check.that(!server.contains("explode(") && !server.contains("Craters.open") && server.contains("scars.tear("),
+            "conquest: no explosion, it bores (and the tunnel grows back)");
+        String sword = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/SwordServer.java"));
+        Check.that(sword.contains("ConquestServer.begin(player)") && !server.contains("tick == 0"),
+            "conquest: the owner's recording is played as it is let go, never from a tick that never comes");
         // the swing
         Check.that("sword_conquest".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CONQUEST,
             com.hexhaki.piece.sword.Katana.NAPOLEON)), "conquest: Napoleon plays sword_conquest");
@@ -686,6 +706,140 @@ public final class SoruTests {
         java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(clip);
         Check.that(end.find() && Integer.parseInt(end.group(1)) == MaserRules.STANCE_END, "maser: the clip lasts to the stance");
         Check.that(clip.contains("\"leftArm\"") && clip.contains("\"rightItem\""), "maser: both hands on him");
+    }
+
+    /**
+     * 5.3.7, the Block Homies (the owner's spec: "Remain alive for exactly 60 seconds ... Consume one soul only upon successful creation ...
+     * Exclude containers, bedrock and protected blocks ... return to their original block form ... Prevent block duplication ... highly
+     * expressive, detailed and properly animated"): their life and cost, the blocks that may live, the block kept turned the way it will be
+     * put back, a plain block when it stands up and when it sits down, a punch that winds up and lands, its faces from the sheet, its limbs.
+     */
+    static void homies() throws Exception {
+        Check.that(BlockHomieRules.LIFE == 1200, "homies: they live exactly 60 seconds");
+        Check.that(BlockHomieRules.SOULS == 1 && BlockHomieRules.MOST == SoruRules.MOST_SOULS, "homies: one soul each, the bar's own most");
+        Check.that(BlockHomieRules.INFUSE < BlockHomieRules.TREMBLE && BlockHomieRules.TREMBLE < BlockHomieRules.WAKE
+            && BlockHomieRules.WAKE < BlockHomieRules.LIFE - BlockHomieRules.DROWSY && BlockHomieRules.SIT < BlockHomieRules.SETTLE,
+            "homies: the soul goes in, it trembles, it wakes, long before it gets sleepy and sits back down");
+        // which blocks may live
+        Check.that(BlockHomieRules.eligible(false, false, false, 0.5F, true, true, true, false), "homies: dirt may live");
+        Check.that(BlockHomieRules.eligible(false, false, false, 50.0F, true, true, true, false), "homies: obsidian may live");
+        Check.that(!BlockHomieRules.eligible(true, false, false, 0.0F, true, true, true, false), "homies: never air");
+        Check.that(!BlockHomieRules.eligible(false, true, false, 100.0F, true, true, true, false), "homies: never a fluid");
+        Check.that(!BlockHomieRules.eligible(false, false, true, 2.5F, true, true, true, false), "homies: never a container (a chest)");
+        Check.that(!BlockHomieRules.eligible(false, false, false, -1.0F, true, true, true, false), "homies: never bedrock");
+        Check.that(!BlockHomieRules.eligible(false, false, false, 0.2F, false, true, true, false), "homies: never half a door or a bed");
+        Check.that(!BlockHomieRules.eligible(false, false, false, 0.5F, true, false, true, false), "homies: only a block drawn as a model");
+        Check.that(!BlockHomieRules.eligible(false, false, false, 0.5F, true, true, false, false), "homies: never one it could not drop");
+        Check.that(!BlockHomieRules.eligible(false, false, false, 0.5F, true, true, true, true), "homies: never a block a move put there");
+        Check.that(BlockHomieRules.health(0.5F) < BlockHomieRules.health(1.5F) && BlockHomieRules.health(1.5F) < BlockHomieRules.health(50.0F)
+            && BlockHomieRules.health(50.0F) <= 40.0F, "homies: the harder the block, the tougher, to obsidian's 40");
+        Check.that(BlockHomieRules.punch(0.5F) < BlockHomieRules.punch(1.5F) && BlockHomieRules.punch(50.0F) <= 7.0F,
+            "homies: the harder the block, the harder it hits, to 7");
+        Check.that(BlockHomieRules.dark(0x191919) && !BlockHomieRules.dark(0x976D4D) && !BlockHomieRules.dark(0x707070),
+            "homies: obsidian takes the pale-ink face, dirt and stone the dark");
+        // its block kept as it faces south, put back turned as it faces: the same block both ways
+        for (float yaw = -720.0F; yaw <= 720.0F; yaw += 7.0F) {
+            int q = BlockHomieRules.quarters(yaw);
+            Check.that(q >= 0 && q <= 3, "homies: a quarter turn count 0 to 3 at yaw " + yaw);
+            Check.that(q == BlockHomieRules.quarters(BlockHomieRules.square(yaw)), "homies: squared, it turns its block the same at " + yaw);
+            Check.that(Math.floorMod(BlockHomieRules.quarters(yaw) + BlockHomieRules.quarters(-BlockHomieRules.square(yaw)), 4) == 0,
+                "homies: kept and put back are one round trip at " + yaw);
+        }
+        Check.that(BlockHomieRules.quarters(0.0F) == 0 && BlockHomieRules.quarters(90.0F) == 1 && BlockHomieRules.quarters(-90.0F) == 3
+            && BlockHomieRules.quarters(180.0F) == 2 && BlockHomieRules.quarters(46.0F) == 1, "homies: the quarter turns");
+        Check.that(Math.abs(BlockHomieRules.turn(170.0F, -170.0F, 1.0F) - 190.0F) < 1.0E-3
+            && Math.abs(BlockHomieRules.turn(10.0F, 350.0F, 0.5F)) < 1.0E-3, "homies: it turns the short way round");
+        // a plain block when the soul goes in and when it leaves
+        for (double age : new double[] {0.0, BlockHomieRules.INFUSE - 0.5, BlockHomieRules.LIFE}) {
+            BlockHomieRules.Pose p = BlockHomieRules.pose(age, 0.0, 0.0, -1.0, false, 0.0, 3, null);
+            Check.that(p.rise == 0.0 && p.size == 1.0 && p.arms == 0.0 && p.bodyY == 0.0 && p.face == BlockHomieRules.NONE
+                && p.sx == 1.0 && p.sy == 1.0 && p.yaw == 0.0 && p.pitch == 0.0 && p.roll == 0.0,
+                "homies: at age " + age + " it is exactly its block, faceless");
+            int[] parts = new int[3];
+            BlockHomieMesh.build(p, false, (xyz, uv, nx, ny, nz, part) -> parts[Math.min(part, 2)]++);
+            Check.that(parts[BlockHomieMesh.LIMB] == 0 && parts[BlockHomieMesh.FACE] == 0, "homies: no limbs and no face at age " + age);
+            double[] m = BlockHomieMesh.body(p, null);
+            double[] corners = {0, 0, 0, 1, 1, 1};
+            BlockHomieMesh.apply(m, corners);
+            Check.that(Math.abs(corners[0] + 0.5) < 1.0E-9 && Math.abs(corners[1]) < 1.0E-9 && Math.abs(corners[2] + 0.5) < 1.0E-9
+                && Math.abs(corners[3] - 0.5) < 1.0E-9 && Math.abs(corners[4] - 1.0) < 1.0E-9 && Math.abs(corners[5] - 0.5) < 1.0E-9,
+                "homies: at age " + age + " its body fills its cell exactly");
+        }
+        BlockHomieRules.Pose last = BlockHomieRules.pose(BlockHomieRules.LIFE - 1.0, 0.0, 0.0, -1.0, false, 0.0, 3, null);
+        Check.that(last.arms == 0.0 && last.face == BlockHomieRules.NONE && last.size > 0.99 && last.bodyY < 0.3,
+            "homies: its last tick it has all but sat down, limbs in, faceless");
+        BlockHomieRules.Pose up = BlockHomieRules.pose(BlockHomieRules.WAKE + 30.0, 0.0, 0.0, -1.0, false, 0.0, 3, null);
+        Check.that(up.rise == 1.0 && up.arms == 1.0 && Math.abs(up.size - BlockHomieRules.BODY / 16.0) < 1.0E-9
+            && Math.abs(up.bodyY - BlockHomieRules.LEG_H) < 1.0E-9, "homies: awake it stands on its legs, its arms out");
+        // a punch: it winds up, lands at PUNCH_HIT, and comes back
+        Check.that(BlockHomieRules.lands(BlockHomieRules.PUNCH_HIT) && !BlockHomieRules.lands(BlockHomieRules.PUNCH_HIT - 1)
+            && BlockHomieRules.PUNCH_EVERY >= BlockHomieRules.PUNCH, "homies: one blow a punch, never two punches at once");
+        double age = BlockHomieRules.WAKE + 100.0;
+        double wind = BlockHomieRules.pose(age, 0.0, 0.0, 2.5, false, 0.0, 3, null).armR;
+        double hit = BlockHomieRules.pose(age, 0.0, 0.0, BlockHomieRules.PUNCH_HIT, false, 0.0, 3, null).armR;
+        double held = BlockHomieRules.pose(age, 0.0, 0.0, 5.5, false, 0.0, 3, null).armR;
+        double back = BlockHomieRules.pose(age, 0.0, 0.0, BlockHomieRules.PUNCH - 0.01, false, 0.0, 3, null).armR;
+        BlockHomieRules.Pose leftHit = BlockHomieRules.pose(age, 0.0, 0.0, 5.5, true, 0.0, 3, null);
+        Check.that(wind < -20.0 && hit > 50.0 && held > 90.0 && Math.abs(back) < 5.0, "homies: the right fist winds back, strikes, comes back"
+            + " (" + wind + ", " + hit + ", " + held + ", " + back + ")");
+        Check.that(leftHit.armL > 90.0 && leftHit.armR < 0.0, "homies: the left fist strikes with the left arm");
+        Check.that(BlockHomieRules.pose(age, 0.0, 0.0, 5.5, false, 0.0, 3, null).face == BlockHomieRules.ANGRY
+            && BlockHomieRules.pose(age, 0.0, 0.0, -1.0, false, 0.6, 3, null).face == BlockHomieRules.HURT,
+            "homies: angry as it punches, hurt as it is struck");
+        Check.that(BlockHomieRules.pose(BlockHomieRules.LIFE - 30.0, 0.0, 0.0, -1.0, false, 0.0, 3, null).face == BlockHomieRules.SLEEPY
+            || BlockHomieRules.pose(BlockHomieRules.LIFE - 30.0, 0.0, 0.0, -1.0, false, 0.0, 3, null).face == BlockHomieRules.DOZE,
+            "homies: sleepy its last seconds");
+        boolean laughs = false;
+        for (int t = BlockHomieRules.WAKE + 40; t < BlockHomieRules.LIFE - BlockHomieRules.DROWSY && !laughs; t++) {
+            laughs = BlockHomieRules.pose(t, 0.0, 0.0, -1.0, false, 0.0, 3, null).face == BlockHomieRules.LAUGH;
+        }
+        Check.that(laughs, "homies: it laughs now and then");
+        // its face from the sheet: 4 frames across, 4 down, the pale ink in the bottom two rows
+        Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/soru/block_homie_face.png")), "homies: the face sheet");
+        for (int frame : new int[] {BlockHomieRules.OPEN, BlockHomieRules.LAUGH, BlockHomieRules.DOZE,
+            BlockHomieRules.LAUGH + BlockHomieRules.PALE, BlockHomieRules.DOZE + BlockHomieRules.PALE}) {
+            BlockHomieRules.Pose p = BlockHomieRules.pose(age, 0.0, 0.0, -1.0, false, 0.0, 3, null);
+            p.face = frame;
+            double[] box = {9, 9, -9, -9};
+            int[] faces = {0};
+            BlockHomieMesh.build(p, false, (xyz, uv, nx, ny, nz, part) -> {
+                if (part == BlockHomieMesh.FACE) {
+                    faces[0]++;
+                    for (int i = 0; i < 8; i += 2) {
+                        box[0] = Math.min(box[0], uv[i]);
+                        box[1] = Math.min(box[1], uv[i + 1]);
+                        box[2] = Math.max(box[2], uv[i]);
+                        box[3] = Math.max(box[3], uv[i + 1]);
+                    }
+                }
+            });
+            double u0 = (frame % 4) / 4.0;
+            double v0 = (frame / 4) / 4.0;
+            Check.that(faces[0] == 1 && Math.abs(box[0] - u0) < 1.0E-9 && Math.abs(box[1] - v0) < 1.0E-9
+                && Math.abs(box[2] - u0 - 0.25) < 1.0E-9 && Math.abs(box[3] - v0 - 0.25) < 1.0E-9, "homies: face " + frame + " is its frame");
+        }
+        // its limbs: two arms and two legs of its own block, its feet on the ground as it walks
+        for (double walk = 0.0; walk < 10.0; walk += 0.37) {
+            BlockHomieRules.Pose p = BlockHomieRules.pose(age, walk, 1.0, -1.0, false, 0.0, 3, null);
+            int[] limbs = {0, 0};
+            double[] low = {9.0};
+            BlockHomieMesh.build(p, false, (xyz, uv, nx, ny, nz, part) -> {
+                if (part == BlockHomieMesh.LIMB) {
+                    limbs[0]++;
+                    for (int i = 1; i < 12; i += 3) {
+                        low[0] = Math.min(low[0], xyz[i]);
+                    }
+                    for (double c : uv) {
+                        if (c < -1.0E-9 || c > 16.0 + 1.0E-9) {
+                            limbs[1]++;
+                        }
+                    }
+                }
+            });
+            Check.that(limbs[0] == 24, "homies: two arms and two legs, six sides each (walk " + walk + ": " + limbs[0] + ")");
+            Check.that(limbs[1] == 0, "homies: its limbs cut inside its block's texture (walk " + walk + ")");
+            Check.that(low[0] > -0.02 && low[0] < 0.08, "homies: its feet on the ground as it walks (walk " + walk + ": " + low[0] + ")");
+        }
     }
 
     static void files() throws Exception {

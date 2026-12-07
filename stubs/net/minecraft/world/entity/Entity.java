@@ -76,6 +76,9 @@ public abstract class Entity {
     /** setNoGravity (1.3.15) */ public void m_20242_(boolean noGravity) { throw new UnsupportedOperationException(); }
     /** getCustomName */ public net.minecraft.network.chat.Component m_7770_() { throw new UnsupportedOperationException(); }
     /** hurt */ public boolean m_6469_(net.minecraft.world.damagesource.DamageSource source, float amount) { throw new UnsupportedOperationException(); }
+    /** blockPosition (5.3.7) */ public net.minecraft.core.BlockPos m_20183_() { throw new UnsupportedOperationException(); }
+    /** playSound(sound, volume, pitch) (5.3.7) */ public void m_5496_(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) { throw new UnsupportedOperationException(); }
+    /** playStepSound(pos, state) (5.3.7: a Block Homie's own block's steps) */ protected void m_7355_(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { throw new UnsupportedOperationException(); }
     /** damageSources */ public net.minecraft.world.damagesource.DamageSources m_269291_() { throw new UnsupportedOperationException(); }
     /** getYRot */ public float m_146908_() { throw new UnsupportedOperationException(); }
     /** getPosition(partialTick): the position between last tick and this one (2.1.5; the original calls it) */ public net.minecraft.world.phys.Vec3 m_20318_(float partialTick) { throw new UnsupportedOperationException(); }

@@ -27,6 +27,8 @@ scanned net/minecraft/client/Options dd68378fd8b5a52ce78c480b66476b1f896e64d670f
 added net/minecraft/client/Options load void load(boolean)
 added net/minecraft/client/Options processOptionsForge void processOptionsForge(Options.FieldAccess)
 added net/minecraft/client/Options setForgeKeybindProperties void setForgeKeybindProperties()
+scanned net/minecraft/client/color/block/BlockColors 5a09f205758fc42b870501b162e9858d8b7024ac036539fbaa2a3e29765cc12f
+removed net/minecraft/client/color/block/BlockColors f_92571_ IdMapper f_92571_
 scanned net/minecraft/client/gui/Font 081ae5aab291794b94e1cb4a85b0bf9ad96e10f16842251220934f9cb2aede44
 scanned net/minecraft/client/gui/Gui ef91e1e335008ace5aa8c8170f515d3d99031dd3e588ae2cf6ef165d340b438a
 added net/minecraft/client/gui/Gui renderSelectedItemName void renderSelectedItemName(GuiGraphics,int)
@@ -83,6 +85,9 @@ scanned net/minecraft/client/renderer/block/BlockRenderDispatcher be38de963b7e14
 added net/minecraft/client/renderer/block/BlockRenderDispatcher renderBatched void renderBatched(BlockState,BlockPos,BlockAndTintGetter,PoseStack,VertexConsumer,boolean,RandomSource,net.minecraftforge.client.model.data.ModelData,net.minecraft.client.renderer.RenderType)
 added net/minecraft/client/renderer/block/BlockRenderDispatcher renderBreakingTexture void renderBreakingTexture(BlockState,BlockPos,BlockAndTintGetter,PoseStack,VertexConsumer,net.minecraftforge.client.model.data.ModelData)
 added net/minecraft/client/renderer/block/BlockRenderDispatcher renderSingleBlock void renderSingleBlock(BlockState,PoseStack,MultiBufferSource,int,int,net.minecraftforge.client.model.data.ModelData,net.minecraft.client.renderer.RenderType)
+scanned net/minecraft/client/renderer/block/model/BakedQuad 6c150b2a6feaf8298b993c7f02d7b6e90a78343345f287f62737fa02bd75268b
+added net/minecraft/client/renderer/block/model/BakedQuad BakedQuad public BakedQuad(int[],int,Direction,TextureAtlasSprite,boolean,boolean)
+added net/minecraft/client/renderer/block/model/BakedQuad hasAmbientOcclusion boolean hasAmbientOcclusion()
 scanned net/minecraft/client/renderer/entity/EntityRenderDispatcher 0592da31d0ef022531f8a4f89b22c7bf69647bc5b3d8f93de2931626d9d88422
 added net/minecraft/client/renderer/entity/EntityRenderDispatcher getSkinMap Map getSkinMap()
 scanned net/minecraft/client/renderer/entity/EntityRenderer 759cd9eaa27a63b191c153ab9e003f8d158ba32e36c1d8ca5537cb2f0be6a609
@@ -96,7 +101,11 @@ added net/minecraft/client/renderer/texture/AbstractTexture restoreLastBlurMipma
 added net/minecraft/client/renderer/texture/AbstractTexture setBlurMipmap void setBlurMipmap(boolean,boolean)
 scanned net/minecraft/client/renderer/texture/DynamicTexture none
 scanned net/minecraft/client/renderer/texture/OverlayTexture none
+scanned net/minecraft/client/renderer/texture/TextureAtlasSprite 84e1d8a2341ba468371b74b2466a0ecc14643fa1f9aa2b791ba5170f672aab9c
+added net/minecraft/client/renderer/texture/TextureAtlasSprite getPixelRGBA int getPixelRGBA(int,int,int)
 scanned net/minecraft/client/renderer/texture/TextureManager 6fa1bc018f055e4ff6a01afd63b3e5f18269fccbd992458fdb3a019f93bd7012
+scanned net/minecraft/client/resources/model/BakedModel 3b32ae2bb47c5d795693c1b8043f62fcdd0ce656751536e642eb113eb373f5e7
+removed net/minecraft/client/resources/model/BakedModel m_7442_ ItemTransforms m_7442_()
 scanned net/minecraft/client/resources/sounds/AbstractSoundInstance none
 scanned net/minecraft/client/resources/sounds/SimpleSoundInstance none
 scanned net/minecraft/client/resources/sounds/SoundInstance 8a4b08c34103a213eec589aa6db4b1c89a713b57cc80c7cd39827a2b8fe6ad92
@@ -105,6 +114,7 @@ scanned net/minecraft/client/sounds/SoundManager none
 scanned net/minecraft/commands/CommandSourceStack c19caeec1d6ee79b6202d4b65587c8787767e5d6295585f95e9904e6d5621482
 scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643cc1f5315bcc6039f35b95814a
 scanned net/minecraft/core/BlockPos none
+scanned net/minecraft/core/Direction none
 scanned net/minecraft/core/Holder f067f1bda285effa40da5814e8fc82d0b9f845d3c66add8acde1d4e9c9b67ba8
 added net/minecraft/core/Holder containsTag boolean containsTag(TagKey)
 added net/minecraft/core/Holder get T get()
@@ -115,6 +125,7 @@ scanned net/minecraft/core/Vec3i none
 scanned net/minecraft/core/particles/ParticleTypes none
 scanned net/minecraft/core/registries/Registries none
 scanned net/minecraft/nbt/CompoundTag 5ec5e639edc9272b4101ab4d3105b9f9cb009750e0f3f57961694bacaa25223c
+scanned net/minecraft/nbt/NbtUtils none
 scanned net/minecraft/network/FriendlyByteBuf 10ca188e9fe836d72be1297c8aba28ebe049a18a1e0f0024b9f7337b8ecf6560
 added net/minecraft/network/FriendlyByteBuf writeItemStack FriendlyByteBuf writeItemStack(ItemStack,boolean)
 scanned net/minecraft/network/chat/Component none
@@ -338,6 +349,9 @@ added net/minecraft/world/level/block/Block getRenderPropertiesInternal Object g
 added net/minecraft/world/level/block/Block initClient void initClient()
 added net/minecraft/world/level/block/Block initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/level/block/Blocks f54ad2c0c422c7ddc3d187fc79ae74f76f248646a32d113e9ab4a087b4fb0643
+scanned net/minecraft/world/level/block/RenderShape none
+scanned net/minecraft/world/level/block/Rotation none
+scanned net/minecraft/world/level/block/SoundType b7fa86d6bc04ed61eb53a6118e1288db051ce215654e5b5fee44dbdeaba84f7e
 scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab454401104d31c457d468be36ffff4f1d9c4bf76c4ad79a
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)

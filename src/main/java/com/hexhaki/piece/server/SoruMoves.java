@@ -76,13 +76,11 @@ public final class SoruMoves {
     public static final int BLITZ_END = 2;
     /** 5.3.3, Zeus's storm while ridden (BARRAGE's kind): a bolt from Zeus under the rider (where he is drawn) to x, y, z; id the foe or -1. */
     public static final int BARRAGE_RIDE_BOLT = 3;
-    /** 5.3.4, Conquest of the Sea (Napoleon's, server/ConquestServer): id the tornado; bx CONQUEST_GO (x, y, z its head, a its way, size its
-     * radius, ticks its life), CONQUEST_STOP (x, y, z where a wall stopped it, ticks it grinds there), CONQUEST_BLAST (x, y, z, size the
-     * burst's radius), CONQUEST_END (gone without a burst: its owner gone). */
+    /** Conquest of the Sea (Napoleon's, server/ConquestServer): id the vortex; bx CONQUEST_GO (x, y, z where it leaves the blade, a its
+     * way, size its girth, ticks its life: its point bores on and it unwinds as soru/ConquestRules says), CONQUEST_END (gone now: its
+     * owner gone). */
     public static final int CONQUEST = 526;
     public static final int CONQUEST_GO = 0;
-    public static final int CONQUEST_STOP = 1;
-    public static final int CONQUEST_BLAST = 2;
     public static final int CONQUEST_END = 3;
     /** 5.3.5, Ikoku Sovereignty (server/IkokuServer): id the move; bx IKOKU_START (a.x Napoleon's dye, size where he was: soru/IkokuRules
      * FROM_*, ticks the move's), IKOKU_WAVE (x, y, z the shockwave's middle, a its way, size its width, ticks its life), IKOKU_HIT (x, y, z
@@ -104,6 +102,11 @@ public final class SoruMoves {
     public static final int MASER_IMPACT = 2;
     public static final int MASER_DONE = 3;
     public static final int MASER_END = 4;
+    /** 5.3.7, the Block Homies (server/BlockHomieServer): id the homie; bx INFUSE_GIVE (x, y, z the block's middle, a where the soul
+     * leaves the sword, ticks its flight), INFUSE_GONE (user the homie; x, y, z where its soul leaves it, ticks its rise). */
+    public static final int INFUSE = 529;
+    public static final int INFUSE_GIVE = 0;
+    public static final int INFUSE_GONE = 1;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
@@ -697,7 +700,8 @@ public final class SoruMoves {
             ItoMoves.sound(player, target.m_146892_(), SoruSounds.PULL, 1.2F, 1.0F);
         }
         if (pocus.pulling && t > SoruRules.POCUS_GRAB && (t - SoruRules.POCUS_GRAB) % 40 == 0) {
-            ItoMoves.sound(player, target.m_146892_(), SoruSounds.PULL, 0.8F, 0.8F + 0.1F * ((t - SoruRules.POCUS_GRAB) / 40)); // rising
+            // rising over the whole pull (5.3.7: a pull twice as long rises no higher)
+            ItoMoves.sound(player, target.m_146892_(), SoruSounds.PULL, 0.8F, 0.8F + 0.8F * (t - SoruRules.POCUS_GRAB) / (float) pocus.pull);
         }
         if (pocus.pulling && t >= SoruRules.POCUS_GRAB + pocus.pull) {
             reap(player, s, pocus);

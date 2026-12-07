@@ -26,7 +26,10 @@ import net.minecraftforge.fml.common.Mod;
  * along (straight ahead of the body), so while one's M2 is held or under way ({@link SwordAnims#aims}: the iai, a charge, the release,
  * the dash) the camera glides to the middle, {@link #AIM_UP} over the eye and {@link #AIM_BACK} behind: the move's line runs straight
  * up the middle of the view to the crosshair, what it will reach seen over the head; it glides back to the shoulder after. Third
- * person for it even with the blade still in its saya (the iai's stance), back to first person after if that is where it was.
+ * person for it even with the blade still in its saya (the iai's stance), back to first person after if that is where it was. 5.3.7
+ * (the owner: "the camera should also adapt to make you aim better with it, because I can't see shit every time I charge that"): the
+ * Soru fruit's Maser Cannon takes the same aim while it charges and fires (client/soru/MaserFx.aiming), its beam straight up the middle
+ * of the view to the crosshair, the view locked on that line once it fires (client/dragon/AimLock).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SwordCamera {
@@ -87,7 +90,7 @@ public final class SwordCamera {
         boolean drawn;
         boolean aiming;
         try {
-            aiming = aiming(player);
+            aiming = aiming(player) || com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
             drawn = drawn(player) || aiming;
         } catch (RuntimeException failure) {
             aiming = false;

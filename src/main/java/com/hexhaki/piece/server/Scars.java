@@ -77,6 +77,12 @@ public final class Scars {
         return LEVELS.computeIfAbsent(level, Scars::new);
     }
 
+    /** 5.3.7: whether the block at {@code pos} is one a move put there or tore out for a while (it will be put back: never taken). */
+    static boolean holds(ServerLevel level, net.minecraft.core.BlockPos pos) {
+        Scars scars = LEVELS.get(level);
+        return scars != null && scars.ledger.contains(pos.m_121878_());
+    }
+
     static void tickAll() {
         LEVELS.values().removeIf(scars -> {
             scars.restoreDue();

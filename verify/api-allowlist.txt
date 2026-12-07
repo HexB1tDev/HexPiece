@@ -744,3 +744,30 @@ M net/minecraftforge/event/entity/item/ItemTossEvent getPlayer ()Lnet/minecraft/
 C net/minecraftforge/event/entity/player/PlayerContainerEvent$Close   # [forge] 1.20.1 event/entity/player/PlayerContainerEvent.java line 27 (public static class Close extends PlayerContainerEvent)
 M net/minecraftforge/event/entity/player/PlayerContainerEvent$Close getContainer ()Lnet/minecraft/world/inventory/AbstractContainerMenu;   # [forge] PlayerContainerEvent.java line 35 (inherited)
 M net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteractSpecific getTarget ()Lnet/minecraft/world/entity/Entity;   # [forge] PlayerInteractEvent.java line 65-66 (@Cancelable static class EntityInteractSpecific), getTarget line 89
+# --- 5.3.7: the Block Homies (soru/BlockHomie, server/BlockHomieServer, client/soru/BlockHomieRenderer: a block given a soul, drawn from its own model) and Napoleon's gold name (sword/NapoleonItem) ---
+C net/minecraft/client/renderer/texture/TextureAtlasSprite   # [srg] joined.tsrg fuv C_4486_; intermediary net/minecraft/class_1058 (yarn Sprite)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118409_ ()F   # [srg] getU0: joined.tsrg fuv "c ()F m_118409_"; intermediary METHOD fuv ()F c method_4594 (yarn getMinU)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118410_ ()F   # [srg] getU1: joined.tsrg fuv "d ()F m_118410_"; intermediary method_4577 (yarn getMaxU)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118411_ ()F   # [srg] getV0: joined.tsrg fuv "g ()F m_118411_"; intermediary method_4593 (yarn getMinV)
+M net/minecraft/client/renderer/texture/TextureAtlasSprite m_118412_ ()F   # [srg] getV1: joined.tsrg fuv "h ()F m_118412_"; intermediary method_4575 (yarn getMaxV)
+M net/minecraft/client/renderer/block/model/BakedQuad m_173410_ ()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;   # [srg] getSprite: joined.tsrg fkr "a ()Lfuv; m_173410_"; intermediary method_35788 (yarn BakedQuad.getSprite)
+M net/minecraft/client/resources/model/BakedModel m_6160_ ()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;   # [srg] getParticleIcon: joined.tsrg fwr "e ()Lfuv; m_6160_"; intermediary method_4711 (yarn getParticleSprite)
+F net/minecraft/world/level/material/MapColor f_283871_ I   # [srg] col: joined.tsrg dxi C_283734_ "ak f_283871_"; intermediary field_16011 (yarn MapColor.color)
+M net/minecraft/world/entity/WalkAnimationState m_267590_ (F)F   # [srg] position(partialTick): joined.tsrg bgz "c (F)F m_267590_"; intermediary method_48572 (yarn LimbAnimator.getPos)
+F net/minecraft/client/renderer/entity/EntityRenderer f_114477_ F   # [srg] shadowRadius: joined.tsrg fox "d f_114477_"; intermediary field_4673 (yarn EntityRenderer.shadowRadius), set by the homie's renderer
+M net/minecraft/world/entity/LivingEntity m_147240_ (DDD)V   # [srg] knockback: joined.tsrg bfz "q (DDD)V m_147240_"; intermediary method_6005 (yarn takeKnockback)
+M net/minecraft/world/item/ItemStack <init> (Lnet/minecraft/world/level/ItemLike;)V   # [srg] joined.tsrg cfz "<init> (Lcml;)V" (cml = ItemLike, intermediary class_1935): the block's own item for its broken drop
+M net/minecraft/world/level/block/SoundType m_56775_ ()Lnet/minecraft/sounds/SoundEvent;   # [srg] getBreakSound: joined.tsrg cxa "c ()Lamg; m_56775_"; intermediary method_10595
+M net/minecraft/world/level/block/SoundType m_56776_ ()Lnet/minecraft/sounds/SoundEvent;   # [srg] getStepSound: joined.tsrg cxa "d ()Lamg; m_56776_"; intermediary method_10594
+M net/minecraft/world/level/block/SoundType m_56778_ ()Lnet/minecraft/sounds/SoundEvent;   # [srg] getHitSound: joined.tsrg cxa "f ()Lamg; m_56778_"; intermediary method_10596
+M net/minecraft/world/level/block/state/BlockState m_247087_ ()Z   # [srg] canBeReplaced(): joined.tsrg dca$a C_2056_$C_2058_ "r ()Z m_247087_"; intermediary method_45474 (yarn AbstractBlockState.isReplaceable), called through BlockState
+M net/minecraft/world/entity/PathfinderMob m_7380_ (Lnet/minecraft/nbt/CompoundTag;)V   # [srg] addAdditionalSaveData: joined.tsrg bfj "b (Lqr;)V m_7380_" (Entity), overridden by bfz (LivingEntity) and bgb (Mob, 21483); PathfinderMob inherits Mob's; intermediary method_5652
+M net/minecraft/world/entity/PathfinderMob m_7378_ (Lnet/minecraft/nbt/CompoundTag;)V   # [srg] readAdditionalSaveData: joined.tsrg bfj "a (Lqr;)V m_7378_" (Entity), overridden by bfz and bgb (21449); intermediary method_5749
+M net/minecraft/world/entity/Entity m_5496_ (Lnet/minecraft/sounds/SoundEvent;FF)V   # [srg] playSound: joined.tsrg bfj "a (Lamg;FF)V m_5496_"; intermediary method_5783 (yarn Entity.playSound)
+C net/minecraftforge/common/util/BlockSnapshot   # [forge] 1.20.1 common/util/BlockSnapshot.java line 30 (public class BlockSnapshot)
+M net/minecraftforge/common/util/BlockSnapshot create (Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraftforge/common/util/BlockSnapshot;   # [forge] BlockSnapshot.java line 59 (public static BlockSnapshot create(ResourceKey<Level>, LevelAccessor, BlockPos))
+M net/minecraftforge/common/util/BlockSnapshot getReplacedBlock ()Lnet/minecraft/world/level/block/state/BlockState;   # [forge] BlockSnapshot.java line 93
+C net/minecraftforge/event/ForgeEventFactory   # [forge] 1.20.1 event/ForgeEventFactory.java line 154 (public class ForgeEventFactory)
+M net/minecraftforge/event/ForgeEventFactory onBlockPlace (Lnet/minecraft/world/entity/Entity;Lnet/minecraftforge/common/util/BlockSnapshot;Lnet/minecraft/core/Direction;)Z   # [forge] ForgeEventFactory.java line 165 (true when cancelled: a protected block is never taken)
+M net/minecraft/world/item/Item m_7626_ (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/network/chat/Component;   # [srg] getName: joined.tsrg cfu "m (Lcfz;)Lsw; m_7626_"; intermediary method_7864 (yarn Item.getName): Napoleon's name in gold
+M net/minecraft/world/item/Item m_5671_ (Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;   # [srg] getDescriptionId(stack): joined.tsrg cfu "j (Lcfz;)Ljava/lang/String; m_5671_"; intermediary method_7866 (yarn getTranslationKey)

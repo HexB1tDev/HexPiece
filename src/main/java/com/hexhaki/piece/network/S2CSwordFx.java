@@ -17,8 +17,6 @@ public record S2CSwordFx(int kind, double x, double y, double z, double dx, doub
     public static final int QUICK = 2;
     /** 4.8.6: a great cloud of dust at (x, y, z) (Thunder Bagua's crash: the Buzz Cut's own, MochiDraw.dust). */
     public static final int DUST = 3;
-    /** 5.3.2: Napoleon's slash through one he dashed into: a great crescent of steel across them at (x, y, z), along (dx, dz). */
-    public static final int SLASH = 4;
 
     public static void encode(S2CSwordFx message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.kind);

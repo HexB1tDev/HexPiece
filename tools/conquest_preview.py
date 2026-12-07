@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""5.3.4: Conquest of the Sea (soru/ConquestMesh) off-game, as the game draws it (debugQuads: alpha blended, sorted far to near), over a
-sea, from four views (head on, the side, behind the thrower, above). Usage:
-python3 tools/conquest_preview.py --classes <compile of src/main/java> out.png vortex|blast radius ages(comma)"""
+"""Conquest of the Sea (soru/ConquestMesh; 5.3.7's drill) off-game, as the game draws it (debugQuads: alpha blended, sorted far to near),
+over a sea, a player-sized post at the thrower's place, from four views (behind the thrower, the side, above, from its point back).
+Usage: python3 tools/conquest_preview.py --classes <compile of src/main/java> out.png radius ages(comma)"""
 import math, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -21,8 +21,8 @@ def compiled(classes):
     return out + os.pathsep + classes
 
 
-def dump(cp, what, radius, age, eye):
-    text = subprocess.run(["java", "-cp", cp, "ConquestDump", what, str(radius), str(age), *map(str, eye)], check=True,
+def dump(cp, radius, age, eye):
+    text = subprocess.run(["java", "-cp", cp, "ConquestDump", str(radius), str(age), *map(str, eye)], check=True,
                           capture_output=True, text=True).stdout
     quads = []
     for line in text.splitlines():
@@ -32,6 +32,16 @@ def dump(cp, what, radius, age, eye):
                          for c in v[12:16]])
         quads.append((xyz, cols))
     return quads
+
+
+def post(eye):
+    """The thrower: a dark post 0.6 wide and 1.8 tall at the origin (camera-relative, as the dump's quads are)."""
+    e = np.array(eye, float)
+    out = []
+    for (a, b) in (((-0.3, -0.3), (0.3, -0.3)), ((0.3, -0.3), (0.3, 0.3)), ((0.3, 0.3), (-0.3, 0.3)), ((-0.3, 0.3), (-0.3, -0.3))):
+        xyz = np.array([[a[0], 0.0, a[1]], [b[0], 0.0, b[1]], [b[0], 1.8, b[1]], [a[0], 1.8, a[1]]]) - e
+        out.append((xyz, np.array([[0.15, 0.12, 0.1, 1.0]] * 4)))
+    return out
 
 
 def camera(eye, target):
@@ -89,17 +99,18 @@ def render(quads, cam, label):
 
 
 def main():
-    if len(sys.argv) != 7 or sys.argv[1] != "--classes":
+    if len(sys.argv) != 6 or sys.argv[1] != "--classes":
         raise SystemExit(__doc__)
     cp = compiled(sys.argv[2])
-    out, what, radius, ages = sys.argv[3], sys.argv[4], float(sys.argv[5]), [float(a) for a in sys.argv[6].split(",")]
-    views = {"head-on": ([1.5, 2.2, 6.0 + 13.0], HEAD), "side": ([13.0, 2.5, 3.0], [0, 1.5, 3.0]),
-             "thrower": ([0.6, 2.0, -5.0], HEAD), "above": ([7.0, 9.0, -2.0], [0, 1.5, 4.0])}
+    out, radius, ages = sys.argv[3], float(sys.argv[4]), [float(a) for a in sys.argv[5].split(",")]
+    what = "drill"
+    views = {"thrower": ([1.2, 3.0, -6.0], [0, 2.0, 12.0]), "side": ([26.0, 6.0, 14.0], [0, 2.0, 16.0]),
+             "above": ([14.0, 30.0, 4.0], [0, 1.5, 18.0]), "far": ([4.0, 3.5, 52.0], [0, 2.0, 10.0])}
     sheet = Image.new("RGB", (W * len(ages), H * len(views)))
     for j, (name, (eye, tgt)) in enumerate(views.items()):
         cam = camera(np.array(eye, float), tgt)
         for i, age in enumerate(ages):
-            sheet.paste(render(dump(cp, what, radius, age, eye), cam, f"{what} {name} t={age}"), (i * W, j * H))
+            sheet.paste(render(dump(cp, radius, age, eye) + post(eye), cam, f"{what} {name} t={age}"), (i * W, j * H))
     sheet.save(out)
 
 

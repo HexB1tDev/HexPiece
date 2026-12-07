@@ -1,5 +1,6 @@
 package com.hexhaki.piece.client.soru;
 
+import com.hexhaki.piece.client.dragon.AimLock;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.dragon.FireMesh;
@@ -128,14 +129,27 @@ public final class MaserFx {
                 }
                 // the owner: "After execution, Prometheus and Zeus immediately return to their normal models and positions"
                 SoruFx.maser(m.user(), false);
+                AimLock.off(m.user());
             }
             default -> {
                 // MASER_END: broken off; Napoleon back where he is, the homies home, the beam gone at once
                 IkokuFx.stop(m.user());
                 CANNONS.remove(m.user());
                 SoruFx.maser(m.user(), false);
+                AimLock.off(m.user());
             }
         }
+    }
+
+    /**
+     * 5.3.7 (the owner, of the Maser Cannon: "the camera should also adapt to make you aim better with it, because I can't see shit
+     * every time I charge that"): whether {@code user}'s own cannon charges or pours now; client/sword/SwordCamera then takes the view
+     * behind and over the head, the line the beam runs straight ahead of it (the M2's aim view), out of the fire and lightning round
+     * the blade.
+     */
+    public static boolean aiming(int user) {
+        Cannon c = CANNONS.get(user);
+        return c != null && c.offAt < 0;
     }
 
     /** How many ticks into the move user {@code c} is this frame. */
@@ -178,6 +192,11 @@ public final class MaserFx {
                 }
                 it.remove();
                 continue;
+            }
+            if (age == MaserRules.CHARGE && minecraft.f_91074_ != null && c.user == minecraft.f_91074_.m_19879_()) {
+                // 5.3.7 (the owner, of the Maser Cannon: "I don't think you should be able to move your camera. I think it should be
+                // locked once you let go"): one's own view held where the beam leaves, as long as it pours
+                AimLock.beam(c.user, minecraft.f_91074_.m_146908_(), minecraft.f_91074_.m_146909_(), MaserRules.FIRE + 1);
             }
             lightning(level, c, age);
         }

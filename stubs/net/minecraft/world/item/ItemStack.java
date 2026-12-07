@@ -10,6 +10,10 @@ public final class ItemStack {
     public ItemStack(net.minecraft.world.level.ItemLike item, int count) {
     }
 
+    /** ItemStack(item) (5.3.7: a Block Homie's block dropped as its item) */
+    public ItemStack(net.minecraft.world.level.ItemLike item) {
+    }
+
     /** is(TagKey) */ public boolean m_204117_(net.minecraft.tags.TagKey<Item> tag) { throw new UnsupportedOperationException(); }
     /** getItem */ public Item m_41720_() { throw new UnsupportedOperationException(); }
     /** getTag (1.3.25) */ public net.minecraft.nbt.CompoundTag m_41783_() { throw new UnsupportedOperationException(); }

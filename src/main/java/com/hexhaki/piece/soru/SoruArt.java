@@ -829,8 +829,11 @@ public final class SoruArt {
         if (st <= 0.01) {
             return;
         }
-        double foot = radius * 0.15;
-        double top = radius * 0.5;
+        // 5.3.7 (the owner: "a bigger tornado ... overall just bigger things"): the funnel wider, and its flames, wind and dust as big
+        // as the storm is (k: its size against 5.3.1's 8 blocks)
+        double k = Math.max(1.0, radius / 8.0);
+        double foot = radius * 0.18;
+        double top = radius * 0.58;
         double h0 = (tall + 0.6) * (0.5 + 0.5 * st); // up into the underside of Zeus's cloud
         // the light: warm at the foot, purple under the cloud
         com.hexhaki.piece.dragon.UoFire.glow(sink, x, y + 1.0, z, radius * 1.3, 0xFF9A3A, 0.3 * st);
@@ -839,7 +842,7 @@ public final class SoruArt {
         FireMesh.tube(sink, x, y, z, x, y + h0, z, foot * 0.6 * st, top * 0.45 * st, 0xFFC860, 0xFF7A2A, 0xFFE8B0, 0.3, 0.18 * st, 0.2, age, seed);
         // the funnel's shape: four ribbons of fire wound up it (as Wind Force's tornado's wind, in the Dragon's fire), turning
         int arms = 3;
-        for (int k = 0; k < arms; k++) {
+        for (int arm = 0; arm < arms; arm++) {
             int steps = 24;
             double pix = 0;
             double piy = 0;
@@ -850,9 +853,9 @@ public final class SoruArt {
             for (int i = 0; i <= steps; i++) {
                 double u = i / (double) steps;
                 double h = h0 * u;
-                double a = age * 0.24 + k * Math.PI * 2.0 / arms + u * 5.0;
-                double rad = (foot + (top - foot) * u * u) * st * (1.0 + 0.07 * Math.sin(age * 0.3 + k));
-                double band = 0.7 + 1.3 * u;
+                double a = age * 0.24 + arm * Math.PI * 2.0 / arms + u * 5.0;
+                double rad = (foot + (top - foot) * u * u) * st * (1.0 + 0.07 * Math.sin(age * 0.3 + arm));
+                double band = (0.7 + 1.3 * u) * k;
                 double ix = x + Math.cos(a) * rad;
                 double iy = y + h;
                 double iz = z + Math.sin(a) * rad;
@@ -876,12 +879,12 @@ public final class SoruArt {
         }
         // flames streaming up each ribbon in a chain, born small at the foot, swelling as they climb, licked into the cloud: the funnel's
         // spiral read at once
-        int chain = 20;
-        for (int k = 0; k < arms; k++) {
+        int chain = (int) Math.round(20 * k);
+        for (int arm = 0; arm < arms; arm++) {
             for (int j = 0; j < chain; j++) {
                 double u = ((j + age * 0.4) / chain) % 1.0;
                 double h = h0 * u;
-                double a = age * 0.24 + k * Math.PI * 2.0 / arms + u * 5.0;
+                double a = age * 0.24 + arm * Math.PI * 2.0 / arms + u * 5.0;
                 double rad = (foot + (top - foot) * u * u) * st;
                 double px = x + Math.cos(a) * rad;
                 double py = y + h + 0.3;
@@ -890,39 +893,40 @@ public final class SoruArt {
                 double dx = -Math.sin(a) * rad * 5.0 * 0.04 + Math.cos(a) * (top - foot) * 2.0 * u * 0.04;
                 double dy = h0 * 0.04;
                 double dz = Math.cos(a) * rad * 5.0 * 0.04 + Math.sin(a) * (top - foot) * 2.0 * u * 0.04;
-                double size = (0.34 + 0.62 * u) * Math.sin(Math.PI * Math.min(1.0, u * 1.06 + 0.05)) * st;
+                double size = (0.34 + 0.62 * u) * Math.sin(Math.PI * Math.min(1.0, u * 1.06 + 0.05)) * st * k;
                 FireMesh.puff(sink, px, py, pz, size, dx, dy, dz, 2.2, 0.5, 0.96 - 0.56 * u, 0.68, u > 0.6, 1.0, age * 1.7 + j,
-                    seed * 7 + k * 31 + j);
+                    seed * 7 + arm * 31 + j);
             }
         }
         // the wind: white streaks whipping round the whole storm, low over the ground, and the dust it carries
-        int streaks = 16;
-        for (int k = 0; k < streaks; k++) {
-            double h = 0.3 + 3.2 * FireMesh.rand(seed + 5, k);
-            double rad = radius * (0.35 + 0.6 * FireMesh.rand(seed + 6, k)) * st;
-            double a = age * (0.32 + 0.12 * FireMesh.rand(seed + 7, k)) + k * 1.7;
-            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, -Math.sin(a), 0.08, Math.cos(a), 2.4 + 1.6 * st, 0.05,
-                0xFFFFFF, 0.7 * st);
+        int streaks = (int) Math.round(16 * k);
+        for (int i = 0; i < streaks; i++) {
+            double h = (0.3 + 3.2 * FireMesh.rand(seed + 5, i)) * k;
+            double rad = radius * (0.35 + 0.6 * FireMesh.rand(seed + 6, i)) * st;
+            double a = age * (0.32 + 0.12 * FireMesh.rand(seed + 7, i)) / k + i * 1.7;
+            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, -Math.sin(a), 0.08, Math.cos(a), (2.4 + 1.6 * st) * k,
+                0.05 * k, 0xFFFFFF, 0.7 * st);
         }
         FireMesh.palette(FireMesh.SMOKE);
-        for (int k = 0; k < 10; k++) {
-            double h = 0.4 + 1.6 * FireMesh.rand(seed + 8, k);
-            double rad = radius * (0.5 + 0.45 * FireMesh.rand(seed + 9, k)) * st;
-            double a = age * 0.28 + k * 0.63;
-            FireMesh.puff(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, 0.6 + 0.4 * FireMesh.rand(seed + 10, k), -Math.sin(a), 0.1,
-                Math.cos(a), 2.2, 0.1, 0.92, 0.3, false, 0.35 * st, age * 1.3 + k, seed * 9 + k);
+        for (int i = 0; i < 10; i++) {
+            double h = (0.4 + 1.6 * FireMesh.rand(seed + 8, i)) * k;
+            double rad = radius * (0.5 + 0.45 * FireMesh.rand(seed + 9, i)) * st;
+            double a = age * 0.28 / k + i * 0.63;
+            FireMesh.puff(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, (0.6 + 0.4 * FireMesh.rand(seed + 10, i)) * k, -Math.sin(a),
+                0.1, Math.cos(a), 2.2, 0.1, 0.92, 0.3, false, 0.35 * st, age * 1.3 + i, seed * 9 + i);
         }
         FireMesh.palette(FireMesh.BAND);
         // embers carried round and up
-        for (int k = 0; k < 14; k++) {
-            double u = ((age * 0.03 + FireMesh.rand(seed + 11, k)) % 1.0);
-            double a = age * 0.3 + k * 0.9 + u * 5.0;
+        for (int i = 0; i < (int) Math.round(14 * k); i++) {
+            double u = ((age * 0.03 + FireMesh.rand(seed + 11, i)) % 1.0);
+            double a = age * 0.3 + i * 0.9 + u * 5.0;
             double rad = (foot + (top - foot) * u) * 1.15 * st;
-            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h0 * u, z + Math.sin(a) * rad, -Math.sin(a), 0.5, Math.cos(a), 0.5, 0.06,
+            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h0 * u, z + Math.sin(a) * rad, -Math.sin(a), 0.5, Math.cos(a), 0.5 * k, 0.06 * k,
                 0xFFC040, 0.95 * st);
         }
         // a ring of dust and fire thrown round its foot
-        FireMesh.ring(sink, x, y + 0.15, z, 0.0, 1.0, 0.0, radius * (0.85 + 0.05 * Math.sin(age * 0.4)) * st, 1.3, 0.5, 0xFFB060, 0.35 * st);
+        FireMesh.ring(sink, x, y + 0.15, z, 0.0, 1.0, 0.0, radius * (0.85 + 0.05 * Math.sin(age * 0.4)) * st, 1.3 * k, 0.5 * k, 0xFFB060,
+            0.35 * st);
     }
 
     /** 5.2.9: how many fires burn on the ground Heavenly Fire leaves (see {@link #groundFlame}). */

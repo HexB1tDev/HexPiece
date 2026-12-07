@@ -47,6 +47,10 @@ public final class PieceEntities {
     /** 3.4.2: the Ito fruit's Black Knight, a clone woven of string (ito/StringKnight): a player's size, never spawned by the world. */
     public static final RegistryObject<EntityType<StringKnight>> KNIGHT = ENTITIES.register("black_knight", () -> EntityType.Builder.<StringKnight>m_20704_(
         StringKnight::new, MobCategory.CREATURE).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("black_knight").toString()));
+    /** 5.3.7: a Soul-Soul eater's Block Homie (soru/BlockHomie): a block given a soul, on legs; never spawned by the world. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.soru.BlockHomie>> BLOCK_HOMIE = ENTITIES.register("block_homie", () ->
+        EntityType.Builder.<com.hexhaki.piece.soru.BlockHomie>m_20704_(com.hexhaki.piece.soru.BlockHomie::new, MobCategory.CREATURE)
+            .m_20699_(0.9F, 1.3F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("block_homie").toString()));
     /** 3.4.2: the Horo fruit's body left behind during Astral Projection (horo/AstralBody): struck, its owner is. */
     public static final RegistryObject<EntityType<com.hexhaki.piece.horo.AstralBody>> ASTRAL_BODY = ENTITIES.register("astral_body", () ->
         EntityType.Builder.<com.hexhaki.piece.horo.AstralBody>m_20704_(com.hexhaki.piece.horo.AstralBody::new, MobCategory.CREATURE)
@@ -92,6 +96,7 @@ public final class PieceEntities {
             event.put(CIVILIAN.get(), com.hexhaki.piece.npc.Civilian.attributes().m_22265_());
             event.put(CHILD.get(), com.hexhaki.piece.npc.Child.attributes().m_22265_());
             event.put(KNIGHT.get(), StringKnight.attributes().m_22265_());
+            event.put(BLOCK_HOMIE.get(), com.hexhaki.piece.soru.BlockHomie.attributes().m_22265_());
             event.put(ASTRAL_BODY.get(), com.hexhaki.piece.horo.AstralBody.attributes().m_22265_());
             event.put(LORD.get(), com.hexhaki.piece.npc.LordOfTheCoast.attributes().m_22265_());
         }

@@ -656,6 +656,11 @@ public final class SwordServer {
         state.conquest = haki && state.katana == Katana.NAPOLEON && ConquerorAura.awakened(player);
         state.aim = player.m_20154_();
         state.releaseStruck.clear();
+        if (state.conquest) {
+            // 5.3.7 (the owner: "It's not playing the sound I sent you"): heard now; this message comes between ticks, and the swing's
+            // first tick ticked is its first, never its 0th
+            ConquestServer.begin(player);
+        }
         if (OpMode.on(player)) {
             return; // 3.6.2: no cooldowns in op mode
         }
@@ -1459,7 +1464,8 @@ public final class SwordServer {
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
         Vec3 feet = player.m_20182_();
         boolean napoleon = state.katana == Katana.NAPOLEON;
-        if (tick == 0 && (state.releaseHaki || !napoleon)) {
+        if (tick == 1 && (state.releaseHaki || !napoleon)) {
+            // 5.3.7: its first tick ticked (the let-go's message comes between ticks: tick 0 never is)
             Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
             ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
             // 5.0.3: let go, its lightning silent (the owner's Thunder Bagua is the blow's one sound)
@@ -1525,8 +1531,8 @@ public final class SwordServer {
     /**
      * 5.3.2 (the owner, of Napoleon's right click: "instead of knockback, it should cause like a slash ... still dash towards the entity,
      * and like slam it like Kaido's mace does ... But instead of knocking the person out, it just like stuns them like on the ragdoll, and
-     * like a slash"): the one Napoleon's dash meets is cut through where it stands, never thrown: a great crescent of steel across it
-     * (S2CSwordFx.SLASH; black and the Haki's colour with Armament), and it drops limp where it is for {@link #NAPOLEON_DOWN} ticks
+     * like a slash"): the one Napoleon's dash meets is cut through where it stands, never thrown (5.3.7: its hurt the game's own, no
+     * crescent drawn), and it drops limp where it is for {@link #NAPOLEON_DOWN} ticks
      * (HakiFalls, the Kanabo's ragdoll fall, no throw), not again until the Kanabo's grace after it is up (no stun locks). With Armament
      * the Conqueror's lightning off the cut as Thunder Bagua's (its own rules: only with the Conqueror's Haki awakened).
      */
@@ -1539,12 +1545,8 @@ public final class SwordServer {
             HakiFalls.knockDown(level, body, NAPOLEON_DOWN, false);
             GRACE.put(body.m_20148_(), now + NAPOLEON_DOWN + MACE_GRACE);
         }
-        int tint = state.releaseHaki ? (state.releaseColor == 0 ? 0x2A1040 : state.releaseColor & 0xFFFFFF) : 0;
-        // 5.3.3: dy carries the body's height (the crescent as big as the one it cuts)
-        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.SLASH, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_, body.m_20206_(), flat.f_82481_,
-            tint));
-        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
-            Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
+        // 5.3.7 (the owner: "When hitting a target with your Napoleon, I don't want this impact in this slash PNG ... just leave it in
+        // Minecraft default. Like just take damage"): no crescent, no sparks: the one it hits is hurt as the game hurts anything
         if (state.releaseHaki) {
             ConquerorAura.bolts(player, at, 2.0 + 1.5 * charge, 4 + (int) (5 * charge), -1.0, 1.1);
         }
@@ -1698,8 +1700,11 @@ public final class SwordServer {
         if (stun > 0) {
             target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, stun, 3, false, false, false));
         }
-        PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
-            dir.f_82481_, 0));
+        if (maceState == null || maceState.katana != Katana.NAPOLEON) {
+            // 5.3.7: Napoleon's hits are the game's own (the owner: "just take damage. That's it")
+            PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
+                dir.f_82481_, 0));
+        }
         // 5.0.2 (the owner's own recordings, OwnerSounds): a blade's cut landing, or a mace's blow
         boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();
         PieceSounds.play(user, mace(maceState) ? com.hexhaki.piece.OwnerSounds.MACE_HIT : com.hexhaki.piece.OwnerSounds.SWORD_HIT,

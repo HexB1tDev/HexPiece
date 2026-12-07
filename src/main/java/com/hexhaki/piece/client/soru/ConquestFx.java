@@ -25,17 +25,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.3.4, Conquest of the Sea as every client sees it (server/ConquestServer's messages, S2CUoFx {@link SoruMoves#CONQUEST}, handed here
- * by SoruFx): the tornado (soru/ConquestMesh) rolling out of Napoleon's swing along the flat look at the server's pace, growing out of the
- * blade, grinding where a wall stopped it, the Conqueror's lightning crackling all along it every {@link ConquestRules#CRACKLE_EVERY}
- * ticks (ConquerorStorm.between, the release's one look, in its thrower's will's colour, silent: the let-go's recording is the moment's
- * one sound); at the end it fades into its burst (the fire, the gif's colour rings racing out). Drawn once a frame after the particles
- * through the game's debugQuads type (sorted far to near by the game), eye-centred, as every fruit's 3D art is.
+ * Conquest of the Sea as every client sees it (server/ConquestServer's messages, S2CUoFx {@link SoruMoves#CONQUEST}, handed here by
+ * SoruFx). 5.3.7's drill: one long vortex (soru/ConquestMesh) from where it left the blade to its point, the point boring on along its
+ * aimed way at the server's pace (soru/ConquestRules.length), grown out of the blade over its first ticks, unwinding into its point at
+ * the end; the Conqueror's lightning crackling all along it every {@link ConquestRules#CRACKLE_EVERY} ticks (ConquerorStorm.between, the
+ * release's one look, in its thrower's will's colour, silent: the let-go's recording is the moment's one sound). Drawn once a frame
+ * after the particles through the game's debugQuads type (sorted far to near by the game), eye-centred, as every fruit's 3D art is.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ConquestFx {
-    /** One tornado: whose, its id, where its head left and its way, its radius, life, since when; stopped (blocks along, -1 not); over. */
-    static final class Tornado {
+    /** One vortex: whose, its id, where it left the blade and its way, its girth, life, since when; cut short (when, -1 not). */
+    static final class Drill {
         final int user;
         final int id;
         final Vec3 from;
@@ -44,13 +44,9 @@ public final class ConquestFx {
         final int life;
         final long born;
         final int seed;
-        double stopped = -1.0;
         long endAt = -1;
-        boolean burst;
-        Vec3 blastAt;
-        double blast;
 
-        Tornado(int user, int id, Vec3 from, Vec3 dir, double radius, int life, long born, int seed) {
+        Drill(int user, int id, Vec3 from, Vec3 dir, double radius, int life, long born, int seed) {
             this.user = user;
             this.id = id;
             this.from = from;
@@ -61,13 +57,13 @@ public final class ConquestFx {
             this.seed = seed;
         }
 
-        /** How far along the head is {@code age} ticks in. */
-        double along(double age) {
-            return ConquestRules.travelled(age, this.stopped);
+        /** Its point {@code age} ticks in. */
+        Vec3 point(double age) {
+            return this.from.m_82549_(this.dir.m_82490_(ConquestRules.length(age)));
         }
     }
 
-    static final List<Tornado> LIVE = new ArrayList<>();
+    static final List<Drill> LIVE = new ArrayList<>();
     static final int MOST = 12;
     static final double FAR = 160.0;
     static final SoruFx.Writer SINK = new SoruFx.Writer();
@@ -77,48 +73,21 @@ public final class ConquestFx {
     }
 
     public static void accept(S2CUoFx m) {
-        int phase = Math.round(m.bx());
-        Vec3 at = new Vec3(m.x(), m.y(), m.z());
-        Tornado t = find(m.user(), m.id());
-        switch (phase) {
-            case SoruMoves.CONQUEST_GO -> {
-                if (t == null && LIVE.size() < MOST) {
-                    Vec3 dir = new Vec3(m.ax(), m.ay(), m.az());
-                    dir = dir.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : dir.m_82541_();
-                    LIVE.add(new Tornado(m.user(), m.id(), at, dir, Math.max(0.5, m.size()), Math.max(1, m.ticks()), clock,
-                        (int) (clock * 29L + m.id() * 7L + m.user())));
-                }
+        Drill t = find(m.user(), m.id());
+        if (Math.round(m.bx()) == SoruMoves.CONQUEST_GO) {
+            if (t == null && LIVE.size() < MOST) {
+                Vec3 dir = new Vec3(m.ax(), m.ay(), m.az());
+                dir = dir.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : dir.m_82541_();
+                LIVE.add(new Drill(m.user(), m.id(), new Vec3(m.x(), m.y(), m.z()), dir, Math.max(0.5, m.size()), Math.max(1, m.ticks()),
+                    clock, (int) (clock * 29L + m.id() * 7L + m.user())));
             }
-            case SoruMoves.CONQUEST_STOP -> {
-                if (t != null) {
-                    t.stopped = Math.max(0.0, at.m_82546_(t.from).m_82526_(t.dir));
-                }
-            }
-            case SoruMoves.CONQUEST_BLAST -> {
-                if (t == null) {
-                    if (LIVE.size() >= MOST) {
-                        return;
-                    }
-                    // its start was missed (out of reach then): the burst alone
-                    t = new Tornado(m.user(), m.id(), at, new Vec3(0.0, 0.0, 1.0), 0.0, 1, clock - 1000, (int) (clock * 31L + m.id()));
-                    LIVE.add(t);
-                }
-                t.stopped = Math.max(0.0, at.m_82546_(t.from).m_82526_(t.dir));
-                t.endAt = clock;
-                t.burst = true;
-                t.blastAt = at;
-                t.blast = Math.max(1.0, m.size());
-            }
-            default -> {
-                if (t != null && t.endAt < 0) {
-                    t.endAt = clock;
-                }
-            }
+        } else if (t != null && t.endAt < 0) {
+            t.endAt = clock; // cut short (its thrower gone)
         }
     }
 
-    static Tornado find(int user, int id) {
-        for (Tornado t : LIVE) {
+    static Drill find(int user, int id) {
+        for (Drill t : LIVE) {
             if (t.user == user && t.id == id) {
                 return t;
             }
@@ -142,55 +111,56 @@ public final class ConquestFx {
         }
         clock++;
         Vec3 cam = minecraft.f_91063_.m_109153_().m_90583_();
-        Iterator<Tornado> it = LIVE.iterator();
+        Iterator<Drill> it = LIVE.iterator();
         while (it.hasNext()) {
-            Tornado t = it.next();
+            Drill t = it.next();
             long age = clock - t.born;
-            if (t.endAt >= 0 ? clock - t.endAt > ConquestMesh.BLAST_LIFE + 2 : age > t.life + 80) {
-                it.remove(); // over (or its end never came: dropped)
+            if (t.endAt >= 0 ? clock - t.endAt > ConquestRules.FADE : age > t.life + 2) {
+                it.remove();
                 continue;
             }
-            if (t.endAt < 0 && t.radius > 0.0 && age >= 2 && age % ConquestRules.CRACKLE_EVERY == 0) {
+            if (t.endAt < 0 && age >= 2 && age % ConquestRules.CRACKLE_EVERY == 0 && ConquestRules.unwound(age) < 0.6) {
                 crackle(level, t, age, cam);
             }
         }
     }
 
     /**
-     * The Conqueror's lightning crackling along it: one or two of the release's bolts from a point on its body to another further down
-     * it, round the other side (in its thrower's will's colour; silent).
+     * The Conqueror's lightning crackling along it: a few of the release's bolts (more the longer it is) from a point on its body to
+     * another further back down it, round the other side (in its thrower's will's colour; silent).
      */
-    static void crackle(ClientLevel level, Tornado t, long age, Vec3 cam) {
-        Vec3 head = t.from.m_82549_(t.dir.m_82490_(t.along(age)));
-        if (head.m_82554_(cam) > FAR) {
+    static void crackle(ClientLevel level, Drill t, long age, Vec3 cam) {
+        Vec3 head = t.point(age);
+        double length = ConquestMesh.drawnLength(age);
+        double radius = t.radius * ConquestMesh.drawnGirth(age);
+        if (length < 0.5 || head.m_82554_(cam) > FAR + length) {
             return;
         }
         double[] b = new double[6];
         FireMesh.basis(t.dir.f_82479_, t.dir.f_82480_, t.dir.f_82481_, b);
-        double length = ConquestRules.LENGTH * t.radius;
         int colour = RyouColors.orNeutral(t.user) & 0xFFFFFF;
-        int bolts = PieceFx.density() < 0.5 ? 1 : 2;
+        int bolts = Math.max(1, (int) Math.round(Math.min(4.0, 1.0 + length / 12.0) * Math.min(1.0, PieceFx.density() + 0.25)));
         for (int k = 0; k < bolts; k++) {
-            int n = (int) (age * 3 + k);
-            double s0 = 0.04 + 0.35 * FireMesh.rand(t.seed, 700 + n);
-            double s1 = Math.min(0.95, s0 + 0.2 + 0.3 * FireMesh.rand(t.seed, 800 + n));
+            int n = (int) (age * 5 + k);
+            double d0 = length * 0.9 * FireMesh.rand(t.seed, 700 + n);
+            double d1 = Math.min(length, d0 + 3.0 + 5.0 * FireMesh.rand(t.seed, 800 + n));
             double a0 = Math.PI * 2.0 * FireMesh.rand(t.seed, 900 + n);
             double a1 = a0 + Math.PI * (0.5 + FireMesh.rand(t.seed, 1000 + n));
-            double[] p = point(head, t.dir, b, length, t.radius, s0, a0);
-            double[] q = point(head, t.dir, b, length, t.radius, s1, a1);
+            double[] p = point(head, t.dir, b, length, radius, d0, a0, age);
+            double[] q = point(head, t.dir, b, length, radius, d1, a1, age);
             HakiBolts.sparks(level, colour, p[0], p[1], p[2], ConquerorStorm.between(new double[3],
                 new double[] {q[0] - p[0], q[1] - p[1], q[2] - p[2]}, 0.75, 0.0F, ((long) t.seed << 20) ^ n), 0.0, 0.0F);
         }
     }
 
-    /** A point on its body {@code s} of the way down from the head, at angle {@code a} round it, just outside its stripes. */
-    static double[] point(Vec3 head, Vec3 dir, double[] b, double length, double radius, double s, double a) {
-        double r = radius * 1.0 * ConquestMesh.envelope(s);
+    /** A point on its body {@code d} blocks back from its point, at angle {@code a} round it, at its stripes' outside. */
+    static double[] point(Vec3 head, Vec3 dir, double[] b, double length, double radius, double d, double a, double age) {
+        double r = Math.max(radius * 0.4, ConquestMesh.girth(d, length, radius, age));
         double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
         double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
         double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-        return new double[] {head.f_82479_ - dir.f_82479_ * length * s + ox * r, head.f_82480_ - dir.f_82480_ * length * s + oy * r,
-            head.f_82481_ - dir.f_82481_ * length * s + oz * r};
+        return new double[] {head.f_82479_ - dir.f_82479_ * d + ox * r, head.f_82480_ - dir.f_82480_ * d + oy * r,
+            head.f_82481_ - dir.f_82481_ * d + oz * r};
     }
 
     @SubscribeEvent
@@ -211,7 +181,7 @@ public final class ConquestFx {
         float partial = event.getPartialTick();
         try {
             SINK.buffer = buffers.m_6299_(type);
-            for (Tornado t : LIVE) {
+            for (Drill t : LIVE) {
                 draw(t, cam, partial);
             }
             buffers.m_109912_(type);
@@ -221,23 +191,16 @@ public final class ConquestFx {
         }
     }
 
-    static void draw(Tornado t, Vec3 cam, float partial) {
+    static void draw(Drill t, Vec3 cam, float partial) {
         double age = clock - t.born + partial;
-        if (t.radius > 0.0) {
-            double end = t.endAt < 0 ? 1.0 : 1.0 - (clock - t.endAt + partial) / ConquestRules.FADE;
-            // grown out of the blade over its first ticks, faded into its burst at the end
-            double birth = Math.min(1.0, age / 5.0);
-            birth = birth * birth * (3.0 - 2.0 * birth);
-            double fade = Math.max(0.0, Math.min(birth * 1.4, end));
-            Vec3 head = t.from.m_82549_(t.dir.m_82490_(t.along(age)));
-            if (fade > 0.01 && head.m_82554_(cam) < FAR) {
-                ConquestMesh.vortex(SINK, head.f_82479_ - cam.f_82479_, head.f_82480_ - cam.f_82480_, head.f_82481_ - cam.f_82481_,
-                    t.dir.f_82479_, t.dir.f_82480_, t.dir.f_82481_, t.radius * (0.3 + 0.7 * birth), age, fade, t.seed);
-            }
+        double cut = t.endAt < 0 ? 1.0 : Math.max(0.0, 1.0 - (clock - t.endAt + partial) / ConquestRules.FADE);
+        double fade = ConquestMesh.drawnFade(age) * cut;
+        double length = ConquestMesh.drawnLength(age);
+        Vec3 head = t.point(age);
+        if (fade <= 0.01 || length < 0.05 || head.m_82554_(cam) > FAR + length) {
+            return;
         }
-        if (t.burst && t.blastAt != null && t.blastAt.m_82554_(cam) < FAR * 1.5) {
-            ConquestMesh.blast(SINK, t.blastAt.f_82479_ - cam.f_82479_, t.blastAt.f_82480_ - cam.f_82480_, t.blastAt.f_82481_ - cam.f_82481_,
-                t.blast, clock - t.endAt + partial, t.seed);
-        }
+        ConquestMesh.vortex(SINK, head.f_82479_ - cam.f_82479_, head.f_82480_ - cam.f_82480_, head.f_82481_ - cam.f_82481_,
+            t.dir.f_82479_, t.dir.f_82480_, t.dir.f_82481_, length, t.radius * ConquestMesh.drawnGirth(age), age, fade, t.seed);
     }
 }

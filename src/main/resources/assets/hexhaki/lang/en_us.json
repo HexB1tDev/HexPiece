@@ -16,6 +16,7 @@
   "entity.hexhaki.child": "Child",
   "entity.hexhaki.black_knight": "Black Knight",
   "entity.hexhaki.astral_body": "Body",
+  "entity.hexhaki.block_homie": "Block Homie",
   "key.hexhaki.armament": "Combat style / fruit (R), the mode's power (Ctrl + R: Armament, Gear 5)",
   "key.hexhaki.acoc": "(empty: Ryou comes with Armament)",
   "subtitles.hexhaki.acoc_on": "Ryou crackles",
@@ -344,6 +345,6 @@
   "subtitles.hexhaki.piece.fleet.lamp_out": "Lamp put out",
   "item.hexhaki.fleet_cannonball": "Cannonball",
   "subtitles.hexhaki.piece.conqueror.clash_open": "Conqueror's Haki wills collide",
-  "item.hexhaki.napoleon": "Napoleon",
+  "item.hexhaki.napoleon": "Napoleon, the Sentient Bicorne",
   "subtitles.hexhaki.piece.napoleon.conquest": "Conquest of the Sea is let go"
 }

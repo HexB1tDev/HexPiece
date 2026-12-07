@@ -127,7 +127,7 @@ public final class SwordClient {
      */
     @SuppressWarnings("unchecked")
     static ModifierLayer<IAnimation> existing(AbstractClientPlayer player) {
-        boolean stance = anim(player.m_19879_()) == SwordAnims.GUARD;
+        boolean stance = anim(player.m_19879_()) == SwordAnims.GUARD && !com.hexhaki.piece.client.soru.SoruClient.riding(player);
         IAnimation existing = PlayerAnimationAccess.getPlayerAssociatedData(player).get(stance ? STANCE_LAYER : LAYER);
         return existing instanceof ModifierLayer<?> layer ? (ModifierLayer<IAnimation>) layer : null;
     }
@@ -142,7 +142,12 @@ public final class SwordClient {
         int anim = seen == null ? SwordAnims.NONE : seen.anim();
         int start = seen == null ? 0 : seen.start();
         Playing playing = PLAYING.get(id);
-        boolean stance = anim == SwordAnims.GUARD;
+        // 5.3.7 (the owner: "whenever you're holding it, or any other weapon, when you're like on top of Zeus ... the animation has
+        // priority in the sword. So the idle animation is gonna play while you're on top of Zeus, no matter what, if you're holding a
+        // sword, including Napoleon himself"): riding Zeus with a blade out, its idle plays over the ride's pose (the moves' layer,
+        // above the Haki layer the ride plays on), not the guard under it
+        boolean zeus = anim == SwordAnims.GUARD && com.hexhaki.piece.client.soru.SoruClient.riding(player);
+        boolean stance = anim == SwordAnims.GUARD && !zeus;
         ModifierLayer<IAnimation> layer = layer(player, stance);
         String name = SwordAnims.name(anim, katana(id));
         boolean baguaClip = name != null && (name.equals("sword_charge_mace") || name.equals("sword_release_mace"));
@@ -158,7 +163,7 @@ public final class SwordClient {
             // (tools/sword_anims.py thunder_bagua; server/SwordServer.thunderBagua)
             name = name + "_haki";
         }
-        if (anim == SwordAnims.GUARD && still(level, player)) {
+        if (anim == SwordAnims.GUARD && (zeus || still(level, player))) {
             name = SwordAnims.idle(katana(id));
         }
         name = napoleon(name, katana(id));

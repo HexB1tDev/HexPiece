@@ -74,14 +74,16 @@ public enum Katana {
         "An oni's great club of blued black iron, as long as a man is tall, its head ringed with six rows of spikes and a ring at its pommel. It "
             + "comes off the back slowly and rests on the shoulder; drawn back, it falls like a landslide and throws whatever it meets.",
         Carry.BACK, 1.65F, 0.6),
-    // 5.3.2: Big Mom's living hat Napoleon in his blade form (the Soru Soru no Mi's X; the owner's spec: "Although Napoleon visually
+    // 5.3.2: the living hat Napoleon in his blade form (the Soru Soru no Mi's X; the owner's spec: "Although Napoleon visually
     // resembles a sword, he must belong to the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's Kanabo"):
     // a Kanabo in everything (its clips, its timing, its charge) a little harder than the iron club, never as hard as Yoru (the standing
     // rule: Yoru uncontested). He is no blade of the poster's: he is the one sword/NapoleonItem, a hat until X draws his blade out,
     // and his steel takes the Armament coat as every blade's does (the owner: "blade gets also coated with haki, remember that").
     NAPOLEON("napoleon", "Napoleon", "Living blade", Grade.SAIJO_O_WAZAMONO,
-        "Big Mom's living bicorne, a skull grinning on its crest. Worn, he is a hat; at a word his longsword shoots out of his crown and he "
-            + "fights as heavy as Kaido's club, angrier than any blade alive.", Carry.BACK, 1.70F, 0.0);
+        // 5.3.7 (the owner: "I don't want it to mention Big Mom anywhere. I just want it to describe as a sentient hat ... It doesn't
+        // need any explanation of the abilities")
+        "A sentient bicorne with a soul of his own, a skull grinning on his crest. He watches the world from his master's head, growls at "
+            + "whoever stands against them, and has never once been made to serve anyone he did not choose.", Carry.BACK, 1.70F, 0.0);
 
     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
     public enum Carry {
@@ -227,7 +229,7 @@ public enum Katana {
             case GRYPHON -> "Saber  ·  the second strongest blade";
             case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
             case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
-            case NAPOLEON -> "Kanabo  ·  Big Mom's living hat  ·  slashes and stuns";
+            case NAPOLEON -> "Kanabo  ·  the sentient bicorne's own blade";
             default -> "Katana  ·  Hamon: " + this.hamon;
         };
     }

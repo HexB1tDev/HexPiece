@@ -20,7 +20,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 5.3.2: Napoleon, Big Mom's living hat (the Soru Soru no Mi; the owner's spec: "Napoleon must function as an actual wearable headpiece
+ * 5.3.2: Napoleon, the living hat (the Soru Soru no Mi; the owner's spec: "Napoleon must function as an actual wearable headpiece
  * ... Can be dyed using all 16 vanilla Minecraft dyes. Only the originally pink sections change color ... Preserve Napoleon's item
  * identity and dye information when switching between forms. Prevent item duplication through transformations or equipment
  * manipulation"). One item, one stack, whatever he is: his form ({@link NapoleonRules}: the hat, the X's transformation, the blade, the
@@ -162,25 +162,29 @@ public final class NapoleonItem extends KatanaItem implements DyeableLeatherItem
         return form(stack) == NapoleonRules.HAT ? EquipmentSlot.HEAD : null;
     }
 
+    /** 5.3.7 (the owner: "a better name, better looking name"): his name in his own gold. */
+    @Override
+    public Component m_7626_(ItemStack stack) {
+        return Component.m_237115_(this.m_5671_(stack)).m_130938_(style -> style.m_178520_(GOLD));
+    }
+
+    /** 5.3.7 (the owner: "describe as a sentient hat ... It doesn't need any explanation of the abilities ... The player will already know
+     *  what to do"): who he is, his blade's numbers when it is out, nothing about what to press. */
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        int form = form(stack);
-        lines.add(Component.m_237113_("Big Mom's living hat  ·  Soru Soru no Mi").m_130938_(style -> style.m_178520_(0xE0B860)));
-        if (form == NapoleonRules.BLADE) {
-            lines.add(Component.m_237113_(Katana.NAPOLEON.kindLine()).m_130938_(style -> style.m_178520_(0xE0B860)));
+        lines.add(Component.m_237113_("Sentient Bicorne  ·  Soru Soru no Mi").m_130938_(style -> style.m_178520_(GOLD)));
+        if (form(stack) == NapoleonRules.BLADE) {
+            lines.add(Component.m_237113_(Katana.NAPOLEON.kindLine()).m_130938_(style -> style.m_178520_(GOLD)));
             lines.add(Component.m_237113_(String.format(java.util.Locale.ROOT, "Edge x%.2f  ·  Reach %+.1f", Katana.NAPOLEON.edge(),
                 Katana.NAPOLEON.reach())).m_130940_(ChatFormatting.GRAY));
-            lines.add(Component.m_237113_("X: his blade back into his crown, and him back on your head").m_130938_(style -> style.m_178520_(0x8FB3D9)));
-        } else {
-            lines.add(Component.m_237113_("Worn on the head").m_130940_(ChatFormatting.GRAY));
-            lines.add(Component.m_237113_("X: his longsword out, a Kanabo in your hand").m_130938_(style -> style.m_178520_(0x8FB3D9)));
         }
         for (String line : wrap(Katana.NAPOLEON.description(), WRAP)) {
             lines.add(Component.m_237113_(line).m_130944_(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         }
-        lines.add(Component.m_237113_(dye(stack) >= 0 ? "Dyed: only his pink takes the colour" : "Dye him as a leather cap is dyed")
-            .m_130940_(ChatFormatting.GRAY));
     }
+
+    /** His gold (his name, his first lines). */
+    static final int GOLD = 0xE0B860;
 
     /** His renderer, on a client only (Forge calls this from the constructor there). */
     @Override

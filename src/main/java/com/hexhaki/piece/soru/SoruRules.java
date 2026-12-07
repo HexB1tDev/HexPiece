@@ -136,8 +136,10 @@ public final class SoruRules {
     public static final double POCUS_REACH = 2.0;
     public static final int POCUS_GRAB = 8;
     public static final int POCUS_GRACE = 20;
-    public static final int POCUS_PULL_PLAYER = 200;
-    public static final int POCUS_PULL_OTHER = 100;
+    // 5.3.7 (the owner: "Soul extraction ... double the time for every situation that it requires ... it's way too fast still"):
+    // twenty seconds from a player, ten from anything else (were ten and five)
+    public static final int POCUS_PULL_PLAYER = 400;
+    public static final int POCUS_PULL_OTHER = 200;
     public static final double POCUS_BREAK = 15.0;
     public static final int POCUS_FLIGHT = 16;
     public static final int POCUS_COOL = 300;
@@ -395,25 +397,28 @@ public final class SoruRules {
      * the souls it costs, the ticks the homies fly there, how long the storm rages, its radius and the height of its fire funnel (Zeus
      * over its top, Prometheus in it), its burn (every so many ticks, the blow, seconds alight), its bolts (every so many ticks, the
      * blow, the stun), its wind (round, in, up: blocks a tick), how much bigger the homies grow in it, how far round they circle and
-     * how fast, and the cooldown.
+     * how fast, and the cooldown. 5.3.7 (the owner: "Heavenly Fury Blitz, that move should also be like bigger. It should be a bigger
+     * AoE. Like in every way, like a bigger tornado, like the homies like twirling like around more wider ... just overall just bigger
+     * things so it's easier to hit"): half as wide again and as tall (radius 8 to 12, its funnel 8 to 12 high), the homies circling
+     * wider (Zeus's ring 2.4 to 4.2) and growing more in it (1.45 to 1.8 times), a bolt every five ticks over the wider ground.
      */
     public static final double BLITZ_RANGE = 40.0;
     public static final int BLITZ_SOULS = 2;
     public static final int BLITZ_FLY = 12;
     public static final int BLITZ_STORM = 140;
-    public static final double BLITZ_RADIUS = 8.0;
-    public static final double BLITZ_TALL = 8.0;
+    public static final double BLITZ_RADIUS = 12.0;
+    public static final double BLITZ_TALL = 12.0;
     public static final int BLITZ_EVERY = 10;
     public static final float BLITZ_HURT = 3.0F;
     public static final int BLITZ_FIRE = 3;
-    public static final int BLITZ_BOLT_EVERY = 7;
+    public static final int BLITZ_BOLT_EVERY = 5;
     public static final float BLITZ_BOLT_HURT = 5.0F;
     public static final int BLITZ_STUN = 10;
     public static final double BLITZ_SPIN = 0.32;
     public static final double BLITZ_PULL = 0.12;
     public static final double BLITZ_UP = 0.05;
-    public static final double BLITZ_GROW = 1.45;
-    public static final double BLITZ_ORBIT = 2.4;
+    public static final double BLITZ_GROW = 1.8;
+    public static final double BLITZ_ORBIT = 4.2;
     public static final double BLITZ_TURN = 0.1;
     public static final int BLITZ_COOL = 360;
 

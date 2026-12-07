@@ -271,7 +271,7 @@ public final class PikaMoves {
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
         for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, eye.m_82549_(look.m_82490_(reach))).m_82400_(slack * reach + 2.0),
-            e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
+            e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e) && !BlockHomieServer.mine(player, e))) {
             Vec3 rel = StyleCombat.middle(body).m_82546_(eye);
             double along = rel.m_82526_(look);
             if (along < 0.5 || along > reach + 1.0) {
@@ -302,7 +302,7 @@ public final class PikaMoves {
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity body : player.m_9236_().m_6443_(LivingEntity.class, UoMoves.box(at, at).m_82400_(radius + 1.0),
-            e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
+            e -> e != player && e.m_6084_() && !e.m_5833_() && foe.test(e) && !BlockHomieServer.mine(player, e))) {
             if (StyleCombat.middle(body).m_82554_(at) <= radius + body.m_20205_() * 0.5) {
                 out.add(body);
             }
