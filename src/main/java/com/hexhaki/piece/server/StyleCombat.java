@@ -154,6 +154,14 @@ public final class StyleCombat {
         }
         float damage = hit.damage() * PieceRules.masteryDamage(mastery);
         Vec3 look = facing(user);
+        if (user instanceof net.minecraft.server.level.ServerPlayer player && com.hexhaki.data.HakiData.flag(player, "armamentOn")) {
+            // 5.4.0: a fighting style's blow coated with Armament Haki hurts the ships it meets (bare fists don't dent a hull)
+            if (hit.line()) {
+                ShipStrikes.line(user, user.m_146892_(), end[0], hit.arc(), damage);
+            } else {
+                ShipStrikes.ahead(user, hit.reach(), hit.arc(), damage);
+            }
+        }
         int count = 0;
         for (LivingEntity target : targets) {
             if (move.effect() == StyleMove.Effect.ONCE && !struck.add(target.m_19879_())) {

@@ -164,6 +164,8 @@ public final class GuraUltimate {
         }
         // everyone in the cone struck as the wave reaches them
         double cos = Math.cos(Math.toRadians(CONE + 4.0));
+        // 5.4.0: the ultimate's wave through every hull in the cone (an ultimate's blow on a ship: fleet/ShipBlows)
+        ShipStrikes.cone(player, base, flat, reach, CONE, com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW);
         List<LivingEntity> struck = new ArrayList<>();
         for (LivingEntity body : PikaMoves.foes(player, base.m_82549_(flat.m_82490_(reach * 0.5)), reach * 0.5 + 3.0)) {
             Vec3 rel = body.m_20182_().m_82546_(base);

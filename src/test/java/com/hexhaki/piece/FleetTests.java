@@ -10,6 +10,7 @@ import com.hexhaki.piece.fleet.GunAim;
 import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.fleet.ShipMotion;
 import com.hexhaki.piece.fleet.ShipPose;
+import com.hexhaki.piece.fleet.ShipBlows;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
 import java.nio.charset.StandardCharsets;
@@ -69,6 +70,10 @@ public final class FleetTests {
         figureheads();
         seaShips();
         seaBattle();
+        for (String id : ShipTypes.IDS) {
+            seaCombat(load(id));
+        }
+        seaCombatSites();
         Check.done("FleetTests");
     }
 
@@ -2543,5 +2548,67 @@ public final class FleetTests {
             }
         }
         return b;
+    }
+
+    /**
+     * 5.4.0 (the sea exploration's item 5: "devil fruits ... and sword moves like that cut and shit should deal damage to the ship, but
+     * obviously reduced. Conqueror's Haki should also deal some damage to the ship"): a blow's share of a hull (fleet/ShipBlows): half,
+     * half again more with Armament Haki, at most a cannonball's but an ultimate's; nothing from nothing; one user's blows once a GAP; a
+     * blow's line sampled finely enough never to step over a hull; Gear 5's effects as blows (its beats, bounces and lightning none); and
+     * her hull met (ShipType.hullMet): inside her outline up to her bulwarks' band, and for someone standing on her only her deck and under.
+     */
+    static void seaCombat(ShipType t) {
+        float shot = 40.0F; // a cannonball's (fleet/FleetShot.HULL_DAMAGE)
+        Check.that(ShipBlows.share(10.0F, false) == 5.0F && ShipBlows.share(10.0F, true) == 7.5F, "sea combat: half a blow, more with Haki");
+        Check.that(ShipBlows.share(0.0F, true) == 0.0F && ShipBlows.share(-4.0F, false) == 0.0F && ShipBlows.share(Float.NaN, false) == 0.0F,
+            "sea combat: nothing from nothing");
+        Check.that(ShipBlows.share(39.0F, true) <= shot && ShipBlows.MOST == shot, "sea combat: a blow never more than a cannonball's");
+        Check.that(ShipBlows.share(ShipBlows.ULTIMATE_BLOW, false) == 30.0F && ShipBlows.share(ShipBlows.ULTIMATE_BLOW, true) == 45.0F
+            && ShipBlows.share(1000.0F, true) == ShipBlows.MOST_ULTIMATE, "sea combat: an ultimate's 30 (45 with Haki), at most twice a ball");
+        float hull = t.hullStrength;
+        Check.that(hull / ShipBlows.onHull(ShipBlows.MOST_ULTIMATE, hull) >= 5.0F - 1e-4F && ShipBlows.onHull(5.0F, hull) == 5.0F,
+            "sea combat: " + t.id + " (" + hull + ") never sunk in fewer than five of the hardest blows; a small one whole");
+        long none = Long.MIN_VALUE;
+        Check.that(ShipBlows.counts(none, 0L) && !ShipBlows.counts(100L, 100L + ShipBlows.GAP - 1) && ShipBlows.counts(100L, 100L + ShipBlows.GAP)
+            && ShipBlows.counts(100L, 50L), "sea combat: one user's blows once a GAP (and after the clock went back)");
+        for (double radius = 0.1; radius <= 12.0; radius += 0.7) {
+            for (double length = 0.0; length <= 300.0; length += 13.0) {
+                int n = ShipBlows.samples(length, radius);
+                double step = n > 1 ? length / (n - 1) : 0.0;
+                Check.that(n >= 1 && n <= 161 && (n == 161 || step <= Math.max(0.5, radius) + 1e-9), "sea combat: a blow's line sampled, "
+                    + length + " long, " + radius + " round: " + n);
+            }
+        }
+        Check.that(ShipBlows.gear("IMPACT", 1.0F) > 0.0F && ShipBlows.gear("STAR_GUN", 1.5F) > ShipBlows.gear("IMPACT", 1.5F)
+            && ShipBlows.gear("AWAKEN_LAND", 4.0F) == ShipBlows.ULTIMATE_BLOW && ShipBlows.gear("RUBBER_FIELD", 40.0F) > 0.0F,
+            "sea combat: Gear 5's blows");
+        for (String no : new String[] {"AWAKEN_BURST", "BOUNCE", "THROW_LIGHTNING", "AWAKEN_LIGHTNING", "LIGHTNING_LANCE", "STAR_TRAIL", null}) {
+            Check.that(ShipBlows.gear(no, 2.0F) == 0.0F, "sea combat: Gear 5's " + no + " is no blow");
+        }
+        Check.that(ShipBlows.gearReach("RUBBER_FIELD", 42.0F) == 30.0 && ShipBlows.gearReach("IMPACT", Float.NaN) > 1.0
+            && ShipBlows.gear("STAR_GUN", Float.NaN) > 0.0F, "sea combat: Gear 5's reaches kept in bounds");
+        double z = (t.minZ + t.maxZ) * 0.5;
+        Check.that(t.hullMet(0.0, t.deckY - 0.5, z, 0.0) && t.hullMet(0.0, t.deckY - 0.5, z, 0.0, true), t.id + ": her hull met under her deck");
+        Check.that(t.hullMet(0.0, t.deckY + 1.5, z, 0.0) && !t.hullMet(0.0, t.deckY + 1.5, z, 0.0, true),
+            t.id + ": a blow at her rail's height meets her, but not from her own deck");
+        Check.that(!t.hullMet(0.0, t.deckY + 4.0, z, 0.0) && !t.hullMet(0.0, t.deckY + 1.6, z, 1.0, true) && t.hullMet(0.0, t.deckY + 1.6, z, 2.0, true),
+            t.id + ": over her band nothing; from her own deck only a blow reaching down into it");
+        Check.that(!t.hullMet(40.0, t.deckY - 0.5, z, 1.0) && !t.hullMet(0.0, t.deckY - 0.5, t.maxZ + 3.0, 1.0), t.id + ": nothing off her sides");
+    }
+
+    /** 5.4.0: every fruit's, blade's and Haki's move lands on ships as on bodies (the files that strike bodies call server/ShipStrikes). */
+    static void seaCombatSites() throws Exception {
+        String[] files = {"UoMoves", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
+            "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "ItsuMoves", "ItsuSaint", "IronFist", "NikaWhip", "BaneKit", "BeriKit",
+            "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "ConquerorRelease", "IkokuServer",
+            "ConquestServer", "MaserServer", "AirServer", "GunShots", "ConquerorAura"};
+        for (String f : files) {
+            String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + f + ".java"));
+            Check.that(src.contains("ShipStrikes."), "sea combat: " + f + " lands its blows on ships");
+        }
+        String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
+        Check.that(strikes.contains("ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
+            "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
+        Check.that(strikes.contains("ship == this.aboard() && !ship.natural"), "sea combat: never the ship she stands on but the sea's own");
     }
 }

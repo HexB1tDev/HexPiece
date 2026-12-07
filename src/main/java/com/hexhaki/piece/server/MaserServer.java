@@ -209,6 +209,7 @@ final class MaserServer {
         if (f % MaserRules.HURT_EVERY == 0) {
             // it pierces: everyone along it, hurt and set alight
             AABB box = UoMoves.box(from, end).m_82400_(MaserRules.REACH + 1.0);
+            ShipStrikes.line(player, from, end, MaserRules.REACH, MaserRules.HURT); // 5.4.0: through every hull on it
             for (LivingEntity body : level.m_6443_(LivingEntity.class, box,
                 e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
                 Vec3 at = StyleCombat.middle(body);

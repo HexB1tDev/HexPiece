@@ -437,6 +437,22 @@ public final class ShipType {
      * Whether a local point is hers: inside the hull's outline at that height, or in the air over her decks up to her mast tops (and a
      * little over). Who is aboard is carried with her and has a dry hold (fleet/Decks).
      */
+    /**
+     * 5.4.0 (the sea exploration's item 5): whether a blow reaching {@code margin} round a local point meets her hull: her outline up to
+     * a little over her deck, as a gun's ball or an explosion meets her (her rigging above is not her hull).
+     */
+    public boolean hullMet(double x, double y, double z, double margin) {
+        return this.hullMet(x, y, z, margin, false);
+    }
+
+    /**
+     * 5.4.0: as {@link #hullMet(double, double, double, double)}; {@code deckOnly}: only her deck and what is under it (no bulwarks' band
+     * over it), for a blow of someone standing on her (her own rail is no wall to her: a blow meets her only reaching down into her deck).
+     */
+    public boolean hullMet(double x, double y, double z, double margin, boolean deckOnly) {
+        return this.inside(x, y, z, margin) && y <= this.deckY + (deckOnly ? 0.0 : BAND_ABOVE) + margin;
+    }
+
     public boolean inside(double x, double y, double z, double margin) {
         if (y < this.minY - margin || y > this.maxY + 3.0 || z < this.minZ - margin || z > this.maxZ + margin) {
             return false;

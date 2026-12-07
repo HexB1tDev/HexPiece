@@ -236,6 +236,7 @@ public final class NikaWhip {
 
     static void punch(ServerPlayer player, Goof goof, long now) {
         Vec3 middle = player.m_20182_().m_82520_(0, NikaGoof.MIDDLE, 0);
+        ShipStrikes.sphere(player, middle, GOOF_REACH, GOOF_DAMAGE); // 5.4.0: the ball of fists on a hull
         int n = 0;
         for (LivingEntity body : PikaMoves.foes(player, middle, GOOF_REACH)) {
             if (n >= GOOF_MOST) {
@@ -355,6 +356,7 @@ public final class NikaWhip {
     static void sweep(ServerPlayer player, Dawn dawn, long now) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 hips = player.m_20182_().m_82520_(0, 0.75, 0);
+        ShipStrikes.sphere(player, hips, NikaDawn.REACH, DAWN_DAMAGE); // 5.4.0: the leg sweeps through a hull too
         boolean first = true;
         int lightning = 0;
         for (LivingEntity body : PikaMoves.foes(player, hips, NikaDawn.REACH)) {

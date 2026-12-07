@@ -228,6 +228,10 @@ final class IkokuServer {
         /** Everyone in its crescent cut (once each) and thrown along; everyone just beside it pushed out of its way. */
         void sweep() {
             double half = IkokuRules.WIDTH * 0.5;
+            // 5.4.0: its crescent through each hull it meets, once
+            ShipStrikes.wall(this.user, this.middle.m_82549_(this.side.m_82490_(-half)), this.middle.m_82549_(this.side.m_82490_(half)),
+                this.middle.f_82480_ - IkokuRules.TALL * 0.5, this.middle.f_82480_ + IkokuRules.TALL * 0.5, IkokuRules.DEPTH * 0.5 + 0.4,
+                this.damage, this.cut);
             double reach = half + IkokuRules.WIND + IkokuRules.BOW + IkokuRules.DEPTH;
             double tall = IkokuRules.TALL + 1.0;
             Vec3 m = this.middle;

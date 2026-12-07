@@ -314,6 +314,7 @@ public final class SupaMoves {
             }
             Vec3 f = flat(player);
             fx(player, CLAW, which, chest(player), f, which, CLAW_REACH * 0.55, 0);
+            ShipStrikes.cone(player, chest(player), f, CLAW_REACH, CLAW_ARC, 4.0F); // 5.4.0: the claws on a hull
             for (LivingEntity body : ahead(player, CLAW_REACH, CLAW_ARC)) {
                 Vec3 side = new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_(which == 0 ? 0.15 : -0.15);
                 cut(player, body, 4.0F, f.m_82490_(0.25).m_82549_(side).m_82520_(0, 0.1, 0));
@@ -408,6 +409,7 @@ public final class SupaMoves {
             Vec3 to = at.m_82549_(step);
             BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
+            ShipStrikes.line(user, at, end, SLASH_REACH * scale, damage); // 5.4.0: the flying blade through a hull
             for (LivingEntity body : PikaMoves.crossed(user, at, end, SLASH_REACH * scale)) {
                 if (struck.add(body.m_19879_())) {
                     cut(user, body, damage, step.m_82541_().m_82490_(0.5 + 0.2 * scale).m_82520_(0, 0.15, 0));
@@ -478,6 +480,7 @@ public final class SupaMoves {
             double t = k / (double) ticks;
             Vec3 at = from.m_82549_(to.m_82546_(from).m_82490_(t)).m_82520_(0, 1.0, 0);
             later(player, k, () -> {
+                ShipStrikes.sphere(player, at, reach, damage); // 5.4.0: the dash's blades through a hull
                 for (LivingEntity body : PikaMoves.foes(player, at, reach)) {
                     if (struck.add(body.m_19879_())) {
                         Vec3 side = body.m_20182_().m_82546_(at);
@@ -635,6 +638,7 @@ public final class SupaMoves {
         long age = now - s.breakFrom;
         Vec3 middle = StyleCombat.middle(player);
         if (age > 0 && age % BREAK_EVERY == 0 && now < s.breakUntil) {
+            ShipStrikes.sphere(player, middle, BREAK_REACH, 3.5F); // 5.4.0: the spin's blades on a hull
             for (LivingEntity body : PikaMoves.foes(player, middle, BREAK_REACH)) {
                 Vec3 out = body.m_20182_().m_82546_(player.m_20182_());
                 out = new Vec3(out.f_82479_, 0, out.f_82481_);
@@ -647,6 +651,7 @@ public final class SupaMoves {
         if (now >= s.breakUntil) {
             s.breakUntil = -1;
             // the last burst (an explosion of blades: the Conqueror's lightning out of it, POINT ONE)
+            ShipStrikes.sphere(player, middle, BREAK_REACH + 0.6, 5.0F); // 5.4.0
             for (LivingEntity body : PikaMoves.foes(player, middle, BREAK_REACH + 0.6)) {
                 Vec3 out = body.m_20182_().m_82546_(player.m_20182_());
                 out = new Vec3(out.f_82479_, 0, out.f_82481_);
@@ -683,6 +688,7 @@ public final class SupaMoves {
         }
         if (now < s.spurtUntil) {
             Vec3 middle = StyleCombat.middle(player);
+            ShipStrikes.sphere(player, middle, SPURT_REACH, 5.0F); // 5.4.0: the blades through a hull as she runs
             for (LivingEntity body : PikaMoves.foes(player, middle, SPURT_REACH)) {
                 Long last = s.cut.get(body.m_19879_());
                 if (last == null || now - last >= 10) {

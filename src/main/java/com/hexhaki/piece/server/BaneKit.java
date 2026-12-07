@@ -79,6 +79,7 @@ public final class BaneKit extends FruitKit {
         Vec3 end = eye.m_82549_(look.m_82490_(PUNCH_REACH));
         Vec3 wall = Lesser.wall(player, eye, end);
         double reach = wall != null ? wall.m_82554_(eye) : PUNCH_REACH;
+        ShipStrikes.line(player, eye, eye.m_82549_(look.m_82490_(reach)), 1.0, PUNCH_DAMAGE); // 5.4.0: the spring into a hull
         LivingEntity struck = null;
         for (LivingEntity body : PikaMoves.foes(player, eye.m_82549_(look.m_82490_(reach * 0.5)), reach * 0.5 + 1.0)) {
             Vec3 rel = StyleCombat.middle(body).m_82546_(eye);
@@ -173,6 +174,7 @@ public final class BaneKit extends FruitKit {
         if (now < s.cannonUntil) {
             Lesser.push(player, s.cannonWay.m_82490_(CANNON_SPEED));
             Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_().m_82520_(0, 0.5, 0), 2, 0.1, 0.0);
+            ShipStrikes.sphere(player, StyleCombat.middle(player).m_82549_(s.cannonWay), 1.8, CANNON_DAMAGE); // 5.4.0
             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player).m_82549_(s.cannonWay), 1.8)) {
                 Lesser.hit(player, body, CANNON_DAMAGE, s.cannonWay.m_82490_(1.6).m_82520_(0, 0.5, 0), true);
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.BANE_HIT, 1.2F, 0.7F);

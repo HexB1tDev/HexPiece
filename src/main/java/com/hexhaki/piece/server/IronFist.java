@@ -252,6 +252,9 @@ public final class IronFist {
             }
             Vec3 f = flat(player);
             boolean landed = false;
+            if (armament(player)) {
+                ShipStrikes.ahead(player, IronMove.PUNCH_REACH, 35, 5.0F); // 5.4.0: a coated fist dents a hull, a bare one doesn't
+            }
             for (LivingEntity body : ahead(player, IronMove.PUNCH_REACH, 35)) {
                 landed |= hit(player, body, armament(player) ? 5.0F : 4.0F, f.m_82490_(0.35).m_82520_(0, 0.08, 0), 0);
             }
@@ -279,6 +282,7 @@ public final class IronFist {
                 body = near.isEmpty() ? null : near.get(0);
             }
             Vec3 at = body != null ? body.m_20182_().m_82520_(0, body.m_20206_() + 0.1, 0) : fist(player, 2.2).m_82520_(0, 0.6, 0);
+            ShipStrikes.ahead(player, IronMove.LOVE_REACH, 40, armament(player) ? 8.0F : 6.5F); // 5.4.0: the Fist of Love on a hull
             boolean landed = body != null && hit(player, body, armament(player) ? 8.0F : 6.5F, new Vec3(0, -0.7, 0), 16);
             fx(player, LOVE, ++seeds, at, player.m_20154_(), 0, landed ? 1 : 0, 1.0, 0);
             sound(player, at, landed ? IronSounds.PUNCH : IronSounds.SWING, 1.0F, landed ? 0.85F : 1.1F);
@@ -354,6 +358,11 @@ public final class IronFist {
             double r = IronMove.METEOR_RADIUS;
             Vec3 u = this.step.m_82541_();
             double len = this.step.m_82553_();
+            Vec3 hull = ShipStrikes.hull(this.owner, this.at, next, r); // 5.4.0: the cannonball bursts on a hull
+            if (hull != null) {
+                burst(hull);
+                return true;
+            }
             for (LivingEntity body : ItoMoves.foes(this.owner, this.at.m_82549_(next).m_82490_(0.5), len * 0.5 + r + 1.0)) {
                 Vec3 d = StyleCombat.middle(body).m_82546_(this.at);
                 double along = Math.max(0.0, Math.min(len, d.m_82526_(u)));
@@ -376,6 +385,7 @@ public final class IronFist {
             ServerPlayer player = this.owner;
             fx(player, BALL_END, this.seed, where, this.step.m_82541_(), 0, this.charge, blast, 0);
             float damage = (float) (10.0 + 12.0 * this.charge) * (armament(player) ? 1.2F : 1.0F);
+            ShipStrikes.sphere(player, where, blast, damage); // 5.4.0: Garp's own way of sinking a ship
             for (LivingEntity body : ItoMoves.foes(player, where, blast + 1.0)) {
                 Vec3 away = StyleCombat.middle(body).m_82546_(where);
                 double d = away.m_82553_();
@@ -415,6 +425,7 @@ public final class IronFist {
             fx(player, CRUSHER, ++seeds, at, launch.m_82541_(), 1, 0, target != null ? 1.0 : 0.7, 0);
             sound(player, at, IronSounds.SMASH, 1.4F, 0.8F);
             boolean ryou = ConquerorAura.ryou(player);
+            ShipStrikes.ahead(player, IronMove.CRUSHER_REACH, 45, ryou ? 26.0F : 20.0F); // 5.4.0: the uppercut into a hull
             ConquerorAura.bolts(player, at, ryou ? 5.0 : 3.5, ryou ? 8 : 5, -1.4, 1.0);
             if (target == null) {
                 return;
@@ -767,6 +778,9 @@ public final class IronFist {
             later(player, k, () -> {
                 double front = kk * IronMove.DIVIDE_SPEED;
                 Vec3 at = base.m_82549_(f.m_82490_(front));
+                // 5.4.0: Galaxy Divide's front through a hull (as wide as it cuts, as tall as it stands)
+                ShipStrikes.wall(player, at.m_82549_(side.m_82490_(-IronMove.DIVIDE_WIDTH * 0.5)), at.m_82549_(side.m_82490_(IronMove.DIVIDE_WIDTH * 0.5)),
+                    at.f_82480_ - 3.0, at.f_82480_ + IronMove.DIVIDE_HEIGHT, 2.0, 26.0F, null);
                 for (LivingEntity body : ItoMoves.foes(player, at.m_82520_(0, 6.0, 0), 12.0)) {
                     Vec3 d = body.m_20182_().m_82546_(base);
                     double along = d.m_82526_(f);
@@ -804,6 +818,7 @@ public final class IronFist {
             later(player, IronMove.barrageTick(k), () -> {
                 Vec3 f = flat(player);
                 Vec3 front = chest(player).m_82549_(f.m_82490_(2.2));
+                ShipStrikes.ahead(player, 4.8, 55, 2.6F); // 5.4.0: the barrage on a hull
                 for (LivingEntity body : ahead(player, 4.8, 55)) {
                     held.add(body.m_19879_());
                     // struck and kept there: drawn in a little to the barrage's front
@@ -833,6 +848,7 @@ public final class IronFist {
             Vec3 f = flat(player);
             Vec3 at = chest(player).m_82549_(f.m_82490_(2.0));
             fx(player, INF, ++seeds, at, f, 3, 0, 0, 0);
+            ShipStrikes.ahead(player, 10.0, 45, 20.0F); // 5.4.0: the last blow on a hull
             for (LivingEntity body : ahead(player, 10.0, 45)) {
                 hit(player, body, 20.0F, f.m_82490_(2.8).m_82520_(0, 0.6, 0), 30);
                 HakiFalls.knockDown(level, body, 40, false);
@@ -981,6 +997,8 @@ public final class IronFist {
             int tt = t;
             later(player, t, () -> {
                 double radius = IronMove.IMPACT_DOME * Math.min(1.0, (tt + 4) / (double) IronMove.IMPACT_DOME_TICKS);
+                // 5.4.0: Galaxy Impact's dome through every hull it reaches (an ultimate's blow on a ship: fleet/ShipBlows)
+                ShipStrikes.sphere(player, at, radius, com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW);
                 for (LivingEntity body : ItoMoves.foes(player, at, radius + 2.0)) {
                     if (body == player || !struck.add(body.m_19879_())) {
                         continue;

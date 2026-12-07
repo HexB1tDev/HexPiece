@@ -838,6 +838,9 @@ public final class SwordServer {
         float damage = iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)) * (state.iaiHaki ? IAI_HAKI : 1.0F);
         DamageSource source = StyleCombat.of(player);
         Vec3 way = state.iaiWay;
+        // 5.4.0: the line run is cut through the ships on it too
+        Vec3 runFrom = state.iaiFrom.m_82520_(0.0, 1.0, 0.0);
+        ShipStrikes.line(player, runFrom, runFrom.m_82549_(way.m_82490_(state.iaiDistance)), 1.7 + reach(state), damage);
         int landed = 0;
         for (int id : state.iaiMarked) {
             if (!(level.m_6815_(id) instanceof LivingEntity other) || !other.m_6084_() || other.m_20280_(player) > IAI_LEASH * IAI_LEASH) {
@@ -1377,6 +1380,8 @@ public final class SwordServer {
             }
         }
         AABB around = new AABB(minX, minY, minZ, maxX, maxY, maxZ).m_82400_(SwordRules.RADIUS + 0.5);
+        // 5.4.0: the blade's tip run this tick cuts the ships it meets
+        ShipStrikes.line(user, points.get(7), points.get(points.size() - 1), SwordRules.RADIUS + 0.75, damage);
         int landed = 0;
         Vec3 look = StyleCombat.facing(user);
         for (LivingEntity other : user.m_9236_().m_6443_(LivingEntity.class, around,
@@ -1406,6 +1411,7 @@ public final class SwordServer {
         Vec3 run = to.m_82546_(from);
         double length = run.m_82553_();
         Vec3 look = length < 1.0E-6 ? StyleCombat.facing(user) : run.m_82490_(1.0 / length);
+        ShipStrikes.line(user, from, to, radius, damage); // 5.4.0: the ships it cuts
         int landed = 0;
         for (LivingEntity other : crossed(user, from, to, radius, struck, foe)) {
             struck.add(other.m_19879_());
@@ -1491,6 +1497,7 @@ public final class SwordServer {
         double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED
             * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * Math.pow(charge, BAGUA_THROW_CURVE));
         DamageSource source = StyleCombat.of(player);
+        ShipStrikes.sphere(player, ahead, BAGUA_REACH, damage); // 5.4.0: the club's head on a hull
         int landed = 0;
         for (LivingEntity body : ItoMoves.foes(player, ahead, BAGUA_REACH)) {
             if (!FruitUtil.foe(player, body) || state.releaseStruck.contains(body.m_19879_())) {
@@ -1634,6 +1641,7 @@ public final class SwordServer {
             PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
             * PieceRules.masteryDamage(mastery(player)) * (haki ? 1.35 : 1.0));
         DamageSource source = StyleCombat.of(player);
+        ShipStrikes.sphere(player, ground, radius + 0.5, damage); // 5.4.0: the mace brought down on a deck
         int landed = 0;
         for (LivingEntity body : ItoMoves.foes(player, ground, radius + 1.0)) {
             if (!FruitUtil.foe(player, body) || state.releaseStruck.contains(body.m_19879_())) {

@@ -120,6 +120,7 @@ public final class SubeKit extends FruitKit {
             Vec3 v = player.m_20184_();
             Lesser.push(player, new Vec3(s.kickWay.f_82479_ * KICK_SPEED, Math.min(v.f_82480_, 0.0), s.kickWay.f_82481_ * KICK_SPEED));
             Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_().m_82520_(0, 0.15, 0), 1, 0.05, 0.0);
+            ShipStrikes.sphere(player, StyleCombat.middle(player).m_82549_(s.kickWay.m_82490_(0.8)), 1.3, KICK_DAMAGE); // 5.4.0
             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player).m_82549_(s.kickWay.m_82490_(0.8)), 1.3)) {
                 Lesser.hit(player, body, KICK_DAMAGE, s.kickWay.m_82490_(1.2).m_82520_(0, 0.45, 0), true);
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.SUBE_KICK, 1.0F, 1.0F);

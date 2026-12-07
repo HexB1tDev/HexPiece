@@ -496,6 +496,7 @@ public final class ItoMoves {
             }
             Vec3 f = flat(player);
             fx(player, SLASH, which, chest(player), f, which, 0, SLASH_REACH, 0);
+            ShipStrikes.cone(player, chest(player), f, SLASH_REACH, SLASH_ARC, 4.5F); // 5.4.0: the strings on a hull
             for (LivingEntity body : ahead(player, SLASH_REACH, SLASH_ARC)) {
                 if (body instanceof com.hexhaki.piece.ito.StringKnight knight && knight.weaver() == player) {
                     continue;
@@ -580,6 +581,11 @@ public final class ItoMoves {
             Vec3 to = at.m_82549_(step);
             BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
+            Vec3 hull = ShipStrikes.hull(user, at, end, BULLET_REACH); // 5.4.0: it stops in a hull as in a wall
+            if (hull != null) {
+                end = hull;
+                ShipStrikes.sphere(user, hull, BULLET_REACH, 4.0F);
+            }
             for (LivingEntity body : PikaMoves.crossed(user, at, end, BULLET_REACH)) {
                 if (struck.add(body.m_19879_())) {
                     cut(user, body, 4.0F, step.m_82541_().m_82490_(0.35).m_82520_(0, 0.05, 0));
@@ -632,6 +638,7 @@ public final class ItoMoves {
     static void rake(ServerPlayer player, ServerLevel level, Vec3 start, Vec3 way) {
         Vec3 side = new Vec3(-way.f_82481_, 0, way.f_82479_);
         Vec3 middle = start.m_82549_(way.m_82490_(GOSHIKI_LENGTH * 0.5));
+        ShipStrikes.line(player, start, start.m_82549_(way.m_82490_(GOSHIKI_LENGTH)), GOSHIKI_WIDTH, GOSHIKI_DAMAGE); // 5.4.0: the strip on a hull
         for (LivingEntity body : foes(player, middle, GOSHIKI_LENGTH * 0.5 + GOSHIKI_WIDTH + 1.0)) {
             Vec3 d = body.m_20182_().m_82546_(start);
             double on = d.f_82479_ * way.f_82479_ + d.f_82481_ * way.f_82481_;
@@ -686,6 +693,10 @@ public final class ItoMoves {
         Vec3 to = from.m_82549_(look.m_82490_(reach));
         BlockHitResult block = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
+        Vec3 hull = ShipStrikes.hull(player, from, end, 0.8); // 5.4.0: it strikes a hull as a wall (and bursts there)
+        if (hull != null) {
+            end = hull;
+        }
         double best = from.m_82554_(end);
         for (LivingEntity body : PikaMoves.crossed(player, from, end, 0.8)) {
             if (body instanceof com.hexhaki.piece.ito.StringKnight knight && knight.weaver() == player) {
@@ -982,6 +993,7 @@ public final class ItoMoves {
         Vec3 at = StyleCombat.middle(knight);
         if (owner != null) {
             fx(owner, SCATTER, ++seeds, at, Vec3.f_82478_, SCATTER_WHITE, 0, KNIGHT_BURST * 1.4, 0);
+            ShipStrikes.sphere(owner, at, KNIGHT_BURST, KNIGHT_BURST_DAMAGE); // 5.4.0
             for (LivingEntity body : foes(owner, at, KNIGHT_BURST)) {
                 if (body == knight || body.m_20280_(knight) > KNIGHT_BURST * KNIGHT_BURST) {
                     continue;
@@ -1149,6 +1161,7 @@ public final class ItoMoves {
     static void cageShut(ServerPlayer player, State s) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 c = s.cageAt;
+        ShipStrikes.sphere(player, c, s.cageR, CAGE_DAMAGE); // 5.4.0: Birdcage shut through a hull
         for (LivingEntity body : foes(player, c, s.cageR + 1.0)) {
             Vec3 d = StyleCombat.middle(body).m_82546_(c);
             if (d.m_82553_() > s.cageR + 0.5) {

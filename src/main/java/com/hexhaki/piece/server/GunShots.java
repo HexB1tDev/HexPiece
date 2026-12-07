@@ -160,6 +160,12 @@ public final class GunShots {
                 punch(ball, pos, state);
             }
         }
+        // 5.4.0: a ship's hull stops it as a block would (a Haki ball's piercing is the world's blocks, not a hull's planks), and takes it
+        Vec3 hull = ShipStrikes.hull(ball.owner, a, end, GunRules.BALL);
+        if (hull != null) {
+            end = hull;
+            struck = S2CGunShot.BLOCK;
+        }
         // the first body on the line it flew (up to where the blocks stopped it); one that dodges it (Observation) lets it by
         AABB area = new AABB(Math.min(a.f_82479_, end.f_82479_), Math.min(a.f_82480_, end.f_82480_), Math.min(a.f_82481_, end.f_82481_),
             Math.max(a.f_82479_, end.f_82479_), Math.max(a.f_82480_, end.f_82480_), Math.max(a.f_82481_, end.f_82481_)).m_82400_(1.0);
@@ -193,6 +199,9 @@ public final class GunShots {
             strike(ball, hit, hitAt);
             stop(ball, hitAt, S2CGunShot.BODY);
             return true;
+        }
+        if (hull != null) {
+            ShipStrikes.sphere(ball.owner, hull, GunRules.BALL + 0.5, GunRules.damage(ball.gun, ball.haki));
         }
         if (struck != S2CGunShot.AIR || end != b) {
             stop(ball, end, struck);

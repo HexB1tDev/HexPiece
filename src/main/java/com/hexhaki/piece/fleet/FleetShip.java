@@ -179,6 +179,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private float[] spreadPitch = new float[0];
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
+    /** 5.4.0, the server: each user's last blow on her (server/ShipStrikes: fleet/ShipBlows.GAP), by her age. Never saved. */
+    private final java.util.Map<java.util.UUID, Long> struckAt = new java.util.HashMap<>();
     /** The client: her age when her hull was last hit (the damage clip's start). */
     public double hurtAt = -1000.0;
 
@@ -881,12 +883,22 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * to sink (everyone at her stations let go, her way lost, her decks and hold no longer hers to stand on or keep dry).
      */
     public void damage(float amount, Entity by) {
+        this.damage(amount, by, true);
+    }
+
+    /**
+     * As above; {@code loud}: her timbers' crack is heard (a ball's, an explosion's). 5.4.0: a fruit's, a blade's or the Haki's blow
+     * (server/ShipStrikes) is quiet: the move's own sound is the moment's one (THE SOUND RULE), her shudder shows it.
+     */
+    public void damage(float amount, Entity by, boolean loud) {
         if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || amount <= 0.0F) {
             return;
         }
         this.health = Math.max(0.0F, this.health - amount);
         this.hits++;
-        FleetSounds.hit(this);
+        if (loud) {
+            FleetSounds.hit(this);
+        }
         com.hexhaki.piece.server.WillDeeds.shipBroken(by, 2); // the Itsumade's "destroying ships"
         if (this.health <= 0.0F) {
             this.sinkTicks = 1;
@@ -1581,6 +1593,53 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         this.foe = -1;
         return null;
+    }
+
+    /**
+     * 5.4.0: whether a blow of {@code user}'s counts on her now (fleet/ShipBlows.counts: once every GAP ticks a user), and if so, it is
+     * noted.
+     */
+    public boolean struckNow(java.util.UUID user) {
+        long now = this.age;
+        Long last = this.struckAt.get(user);
+        if (!ShipBlows.counts(last == null ? Long.MIN_VALUE : last, now)) {
+            return false;
+        }
+        if (this.struckAt.size() > 32) {
+            this.struckAt.values().removeIf(t -> now - t >= ShipBlows.GAP || t > now);
+        }
+        this.struckAt.put(user, now);
+        return true;
+    }
+
+    /** 5.4.0: whether a ball of {@code radius} along a world segment from a to b meets her hull (ShipType.hullMet, sampled along it). */
+    public boolean metBy(double ax, double ay, double az, double bx, double by, double bz, double radius) {
+        return this.firstMet(ax, ay, az, bx, by, bz, radius, false) >= 0.0;
+    }
+
+    /** 5.4.0: as {@link #metBy}; {@code deckOnly}: a blow of someone standing on her, meeting only her deck and under (ShipType.hullMet). */
+    public boolean metBy(double ax, double ay, double az, double bx, double by, double bz, double radius, boolean deckOnly) {
+        return this.firstMet(ax, ay, az, bx, by, bz, radius, deckOnly) >= 0.0;
+    }
+
+    /**
+     * 5.4.0: how far along a world segment from a to b (0..1) a ball of {@code radius} first meets her hull, or -1; {@code deckOnly}: her
+     * deck and under only (ShipType.hullMet).
+     */
+    public double firstMet(double ax, double ay, double az, double bx, double by, double bz, double radius, boolean deckOnly) {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        int n = ShipBlows.samples(Math.sqrt(dx * dx + dy * dy + dz * dz), radius);
+        double[] l = new double[3];
+        for (int i = 0; i < n; i++) {
+            double u = n == 1 ? 0.0 : (double) i / (n - 1);
+            this.frame.toLocal(ax + dx * u, ay + dy * u, az + dz * u, l);
+            if (this.type.hullMet(l[0], l[1], l[2], radius, deckOnly)) {
+                return u;
+            }
+        }
+        return -1.0;
     }
 
     /** 5.3.9: one of the sea's own ships struck by a ball of {@code by}'s: with no foe yet, {@code by} is hers (she fights back). */

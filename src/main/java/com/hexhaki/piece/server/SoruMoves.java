@@ -380,6 +380,7 @@ public final class SoruMoves {
         boolean blocked = wall.m_6662_() == HitResult.Type.BLOCK;
         double reach = blocked ? wall.m_82450_().m_82554_(from) : SoruRules.BEAM_RANGE;
         AABB box = UoMoves.box(from, from.m_82549_(way.m_82490_(reach))).m_82400_(SoruRules.BEAM_WIDTH + 1.0);
+        ShipStrikes.line(player, from, from.m_82549_(way.m_82490_(reach)), SoruRules.BEAM_WIDTH, SoruRules.BEAM_HURT); // 5.4.0: on a hull
         boolean struck = false;
         for (LivingEntity body : level.m_6443_(LivingEntity.class, box, e -> e != player && e.m_6084_() && !e.m_5833_()
             && FruitUtil.foe(player, e))) {
@@ -993,6 +994,10 @@ public final class SoruMoves {
         double strength = SoruRules.blitzStrength(storm);
         Vec3 at = blitz.at;
         List<LivingEntity> inside = new ArrayList<>();
+        if (strength > 0.2) {
+            // 5.4.0: the storm's column on a hull
+            ShipStrikes.line(player, at, at.m_82520_(0.0, SoruRules.BLITZ_TALL, 0.0), SoruRules.BLITZ_RADIUS, SoruRules.BLITZ_HURT);
+        }
         for (LivingEntity body : PikaMoves.foes(player, at, SoruRules.BLITZ_RADIUS)) {
             double dx = body.m_20185_() - at.f_82479_;
             double dz = body.m_20189_() - at.f_82481_;

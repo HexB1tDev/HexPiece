@@ -774,6 +774,7 @@ public final class ItsuMoves {
     static void shut(ServerPlayer player, ServerLevel level) {
         Vec3 jaws = mouth(player).m_82549_(player.m_20154_().m_82490_(BITE_REACH));
         DamageSource source = StyleCombat.of(player);
+        ShipStrikes.sphere(player, jaws, BITE_RADIUS + 1.0, BITE_DAMAGE); // 5.4.0: the jaws through a hull
         for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(jaws, jaws).m_82400_(BITE_RADIUS + 2.0),
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
             if (body.m_20191_().m_82400_(BITE_RADIUS).m_82390_(jaws)) {

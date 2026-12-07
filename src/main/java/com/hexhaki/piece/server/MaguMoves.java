@@ -343,6 +343,10 @@ public final class MaguMoves {
                     Vec3 to = this.at.m_82549_(step);
                     BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
+                    Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5); // 5.4.0: it bursts on a hull as on a wall
+                    if (hull != null) {
+                        end = hull;
+                    }
                     LivingEntity first = null;
                     double nearest = Double.MAX_VALUE;
                     for (LivingEntity body : along(player, this.at, end, size + 0.5)) {
@@ -352,7 +356,7 @@ public final class MaguMoves {
                             first = body;
                         }
                     }
-                    boolean done = first != null || wall.m_6662_() == HitResult.Type.BLOCK || this.age >= flight;
+                    boolean done = first != null || hull != null || wall.m_6662_() == HitResult.Type.BLOCK || this.age >= flight;
                     this.at = first != null ? StyleCombat.middle(first) : end;
                     if (!done) {
                         return false;
@@ -443,6 +447,7 @@ public final class MaguMoves {
                     GuraMoves.downOnLanding(level, target, 80);
                 }
                 fx(player, PIERCE, ++seeds, struck, aim, 0, 0, 0, 1.0, 0);
+                ShipStrikes.line(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4, 13.0F); // 5.4.0: through a hull
                 for (LivingEntity body : along(player, struck, struck.m_82549_(aim.m_82490_(4.0)), 1.4)) {
                     if (body != target) {
                         burn(player, body, 5.0F, aim.m_82490_(1.2).m_82520_(0, 0.3, 0), false, 5);
@@ -453,6 +458,7 @@ public final class MaguMoves {
             } else {
                 Vec3 ahead = fist(player).m_82549_(aim.m_82490_(0.8));
                 fx(player, PIERCE, ++seeds, ahead, aim, 0, 0, 0, 0.7, 0);
+                ShipStrikes.line(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2, 7.0F); // 5.4.0: into a hull
                 for (LivingEntity body : along(player, ahead, ahead.m_82549_(aim.m_82490_(3.0)), 1.2)) {
                     burn(player, body, 7.0F, aim.m_82490_(1.4).m_82520_(0, 0.3, 0), true, 6);
                 }
@@ -593,6 +599,7 @@ public final class MaguMoves {
                         sound(player, jaws, MaguSounds.BOOM, 2.0F, 1.0F);
                         return true;
                     }
+                    ShipStrikes.sphere(player, jaws, HOUND_SCALE * 1.3, 6.0F); // 5.4.0: the hound's jaws through a hull
                     for (LivingEntity body : PikaMoves.foes(player, jaws, HOUND_SCALE * 1.3)) {
                         if (!caught.contains(body)) {
                             caught.add(body);
@@ -661,6 +668,7 @@ public final class MaguMoves {
                         Vec3 sg = ground(level, spot, 3.0, 5.0);
                         Vec3 base = sg != null ? sg : spot;
                         fx(player, GEYSER, ++seeds, base, Vec3.f_82478_, 0, 0, 0, GEYSER_HEIGHT, 0);
+                        ShipStrikes.line(player, base, base.m_82520_(0, GEYSER_HEIGHT, 0), 2.0, 5.0F); // 5.4.0: up through a hull
                         for (LivingEntity body : PikaMoves.foes(player, base.m_82520_(0, 1.0, 0), 2.0)) {
                             burn(player, body, 5.0F, new Vec3(0, 1.5, 0), true, 5);
                         }
@@ -722,6 +730,7 @@ public final class MaguMoves {
                     return true;
                 }
                 Vec3 at = player.m_20182_();
+                ShipStrikes.line(player, this.last, at, 1.6, 6.0F); // 5.4.0: the flow through a hull
                 for (LivingEntity body : along(player, this.last, at, 1.6)) {
                     if (burned.add(body.m_19879_())) {
                         burn(player, body, 6.0F, way.m_82490_(0.5).m_82520_(0, 0.5, 0), false, 6);

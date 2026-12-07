@@ -331,6 +331,9 @@ public final class ConquerorRelease {
             }
             return;
         }
+        // 5.4.0 (the owner: "Conqueror's Haki should also deal some damage to the ship"): every ship in its radius but her own takes a
+        // blow, harder the longer it was held (a full charge's as an ultimate's: fleet/ShipBlows)
+        ShipStrikes.ring(player, radius, r.full ? RELEASE_FULL_BLOW : RELEASE_BLOW + RELEASE_BLOW_MORE * Math.max(0.0F, Math.min(1.0F, power)));
         // 4.2.4: a Lord of the Coast in the release's reach: spooked by a strong one, never stunned
         for (com.hexhaki.piece.npc.LordOfTheCoast lord : level.m_6443_(com.hexhaki.piece.npc.LordOfTheCoast.class,
             player.m_20191_().m_82400_(radius + 8.0), lord -> lord.m_6084_())) {
@@ -372,6 +375,14 @@ public final class ConquerorRelease {
                 r.stun);
         }
     }
+
+    /**
+     * 5.4.0: the release's blow on a ship in its radius (a body's damage: fleet/ShipBlows takes the ship's share of it), the least held to
+     * the most, and a full charge's.
+     */
+    static final float RELEASE_BLOW = 16.0F;
+    static final float RELEASE_BLOW_MORE = 30.0F;
+    static final float RELEASE_FULL_BLOW = 60.0F;
 
     /** 2.9.4: how hard the release throws what is in its radius (Blast Breath's biggest blast: 7): a tap, the least held, a full charge. */
     static final double THROW_TAP = 2.0;

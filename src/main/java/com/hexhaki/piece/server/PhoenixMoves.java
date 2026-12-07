@@ -314,6 +314,7 @@ public final class PhoenixMoves {
     static List<LivingEntity> blast(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 dir, double radius, float damage, int fire, double knock,
                                     int key, int stun) {
         ConquerorAura.exploded(user, level, at, radius);
+        ShipStrikes.sphere(user, at, radius, damage); // 5.4.0: the ships it meets
         List<LivingEntity> struck = new ArrayList<>();
         for (LivingEntity body : ItoMoves.foes(user, at, radius + 1.0)) {
             Vec3 middle = StyleCombat.middle(body);
@@ -578,6 +579,7 @@ public final class PhoenixMoves {
                 // whoever comes within reach is carried in front
                 double catchR = this.bird ? FUJI_RAM_CATCH : FUJI_CATCH;
                 Vec3 middle = at.m_82520_(0.0, 1.0, 0.0);
+                ShipStrikes.sphere(this.user, middle, catchR, this.bird ? FUJI_RAM_HURT : FUJI_HURT); // 5.4.0: the ram into a hull
                 for (LivingEntity body : ItoMoves.foes(this.user, middle, catchR)) {
                     if (!this.caught.contains(body)) {
                         this.caught.add(body);
@@ -738,6 +740,7 @@ public final class PhoenixMoves {
             double tall = com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_TALL * this.big;
             double low = com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_LOW * this.big;
             double high = com.hexhaki.piece.phoenix.PhoenixBlast.TORNADO_HIGH * this.big;
+            ShipStrikes.line(this.user, this.base, this.base.m_82520_(0.0, tall, 0.0), high, TORNADO_HURT * 2.0F); // 5.4.0: grinding a hull
             for (LivingEntity body : ItoMoves.foes(this.user, this.base.m_82520_(0.0, tall * 0.5, 0.0), high + tall * 0.5)) {
                 double h = Math.max(0.0, Math.min(tall, body.m_20186_() - this.base.f_82480_));
                 double radius = low + (high - low) * h / tall;
@@ -853,6 +856,7 @@ public final class PhoenixMoves {
                 sound(this.user, this.feet, IronSounds.DASH, 1.2F, 0.7F);
                 // after 4.8.2 (the owner: "better for combo potential"): those near lifted with the leap and held (was a small hop), the
                 // slam's marks
+                ShipStrikes.sphere(this.user, this.feet.m_82520_(0.0, 1.0, 0.0), TALON_STAGGER, TALON_LEAP_HURT); // 5.4.0
                 for (LivingEntity body : ItoMoves.foes(this.user, this.feet.m_82520_(0.0, 1.0, 0.0), TALON_STAGGER)) {
                     Vec3 lift = new Vec3(0.0, 0.55, 0.0);
                     hit(this.user, body, TALON_LEAP_HURT, lift, KEY_C, TALON_LEAP_STUN);
@@ -986,6 +990,7 @@ public final class PhoenixMoves {
                 }
                 drive(this.user, look.m_82490_(HAWK_SPEED));
                 Vec3 claws = this.user.m_20182_().m_82549_(look.m_82490_(1.2));
+                ShipStrikes.sphere(this.user, claws, HAWK_CATCH, HAWK_GRAB_HURT); // 5.4.0: the talons into a hull
                 for (LivingEntity body : ItoMoves.foes(this.user, claws, HAWK_CATCH)) {
                     this.seized = body;
                     this.grabbed = now;
@@ -1128,6 +1133,7 @@ public final class PhoenixMoves {
                 ItoMoves.sounds(this.user, hip, com.hexhaki.piece.pika.PikaSounds.KICK_BLAST, 0.7F, 1.2F + 0.05F * (t % 4), 1, 2);
                 // after 4.8.2 (the owner: "burst damage"): each kick harder than the one before (0.5 to 1.1)
                 float hurt = INFERNO_KICK_HURT + (INFERNO_KICK_MOST - INFERNO_KICK_HURT) * k / Math.max(1, PhoenixMoveArt.INFERNO_KICKS - 1);
+                ShipStrikes.ahead(this.user, PhoenixMoveArt.INFERNO_REACH, 60.0, hurt); // 5.4.0: the kicks on a hull
                 for (LivingEntity body : ItoMoves.ahead(this.user, PhoenixMoveArt.INFERNO_REACH, 60.0)) {
                     if (!this.held.contains(body)) {
                         this.held.add(body);
@@ -1157,6 +1163,7 @@ public final class PhoenixMoves {
                 fx(this.user, INFERNO, this.seed, hip, flat, INFERNO_KICK, 1, 6);
                 sound(this.user, hip, com.hexhaki.piece.pika.PikaSounds.KICK_BLAST, 1.2F, 0.85F);
                 // after 4.8.2: launched high (1.3 up, was 1.2) and held a moment: the window for the sphere or the dash
+                ShipStrikes.ahead(this.user, PhoenixMoveArt.INFERNO_REACH + 0.5, 70.0, INFERNO_LAST_HURT); // 5.4.0
                 for (LivingEntity body : ItoMoves.ahead(this.user, PhoenixMoveArt.INFERNO_REACH + 0.5, 70.0)) {
                     Vec3 up = flat.m_82490_(0.5).m_82520_(0.0, 1.3, 0.0);
                     hit(this.user, body, INFERNO_LAST_HURT, up, KEY_V, INFERNO_STUN);
@@ -1543,7 +1550,9 @@ public final class PhoenixMoves {
             if (wall) {
                 next = block.m_82450_();
             }
-            boolean met = !ItoMoves.foes(this.user, next, this.size * 0.5 + 0.6).isEmpty();
+            // 5.4.0: it bursts on a hull as on a body
+            boolean met = !ItoMoves.foes(this.user, next, this.size * 0.5 + 0.6).isEmpty()
+                || ShipStrikes.hull(this.user, this.at, next, this.size * 0.5) != null;
             this.at = next;
             this.gone += this.way.m_82553_();
             if (wall || met || this.gone >= PhoenixMoveArt.BLUE_RANGE) {
@@ -1682,6 +1691,7 @@ public final class PhoenixMoves {
             Vec3 dir = len < 1.0E-6 ? this.step.m_82541_() : seg.m_82490_(1.0 / len);
             double wide = CANNON_WIDE + 0.6 * this.charge;
             Vec3 mid = this.at.m_82549_(seg.m_82490_(0.5));
+            ShipStrikes.line(this.user, this.at, next, wide, CANNON_PIERCE_HURT + CANNON_PIERCE_MORE * (float) this.charge); // 5.4.0: through a hull
             for (LivingEntity body : ItoMoves.foes(this.user, mid, len * 0.5 + wide + 1.0)) {
                 if (this.pierced.contains(body.m_19879_())) {
                     continue;
@@ -1785,6 +1795,7 @@ public final class PhoenixMoves {
             double reach = blocked ? wall.m_82450_().m_82554_(from) : FLAME_RANGE;
             double tan = Math.tan(Math.toRadians(FLAME_CONE));
             net.minecraft.world.phys.AABB box = UoMoves.box(from, from.m_82549_(look.m_82490_(reach))).m_82400_(reach * tan + 1.0);
+            ShipStrikes.cone(this.user, from, look, reach, FLAME_CONE, FLAME_HURT); // 5.4.0: the flames on a hull
             boolean struck = false;
             for (LivingEntity body : this.level.m_6443_(LivingEntity.class, box, e -> e != this.user && e.m_6084_() && !e.m_5833_()
                 && com.hexhaki.fruit.FruitUtil.foe(this.user, e))) {

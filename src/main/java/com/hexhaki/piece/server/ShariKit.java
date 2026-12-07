@@ -92,6 +92,7 @@ public final class ShariKit extends FruitKit {
         Vec3 look = player.m_20154_();
         Lesser.sound(player, eye, LesserSounds.SHARI_GRIND, 1.0F, 1.0F);
         int n = 0;
+        ShipStrikes.ahead(player, STRIKE_REACH, 60.0, STRIKE_DAMAGE); // 5.4.0: the wheels on a hull
         for (LivingEntity body : PikaMoves.foes(player, eye.m_82549_(look.m_82490_(STRIKE_REACH * 0.5)), STRIKE_REACH)) {
             Vec3 rel = StyleCombat.middle(body).m_82546_(eye);
             double d = rel.m_82553_();
@@ -133,6 +134,7 @@ public final class ShariKit extends FruitKit {
             Vec3 v = player.m_20184_();
             Lesser.push(player, new Vec3(s.chargeWay.f_82479_ * CHARGE_SPEED, Math.min(v.f_82480_, 0.0), s.chargeWay.f_82481_ * CHARGE_SPEED));
             Lesser.puff(player, ParticleTypes.f_123762_, player.m_20182_().m_82520_(0, 0.1, 0), 2, 0.2, 0.0);
+            ShipStrikes.sphere(player, StyleCombat.middle(player).m_82549_(s.chargeWay.m_82490_(0.8)), 1.4, CHARGE_DAMAGE); // 5.4.0
             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player).m_82549_(s.chargeWay.m_82490_(0.8)), 1.4)) {
                 Lesser.hit(player, body, CHARGE_DAMAGE, s.chargeWay.m_82490_(1.3).m_82520_(0, 0.45, 0), true);
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.SHARI_GRIND, 1.0F, 0.8F);

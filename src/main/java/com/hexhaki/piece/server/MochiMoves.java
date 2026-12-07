@@ -518,6 +518,7 @@ public final class MochiMoves {
             BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             Vec3 u = this.step.m_82541_();
+            ShipStrikes.line(this.owner, this.at, end, 1.5, LANCE_STRIKE_HURT); // 5.4.0: the lance through a hull
             for (LivingEntity body : ItoMoves.foes(this.owner, this.at.m_82549_(end).m_82490_(0.5), this.step.m_82553_() * 0.5 + 1.5)) {
                 Vec3 d = StyleCombat.middle(body).m_82546_(this.at);
                 double along = Math.max(0.0, Math.min(this.step.m_82553_(), d.m_82526_(u)));
@@ -633,6 +634,7 @@ public final class MochiMoves {
         });
         later(player, (int) MochiV2.OBL_SURGE, () -> sound(player, feet, MochiSounds.SQUISH, 1.2F, 0.7F));
         later(player, (int) MochiV2.OBL_GRAB, () -> {
+            ShipStrikes.sphere(player, there.m_82520_(0, 1, 0), MochiV2.OBL_WALL, OBL_GRAB_HURT); // 5.4.0
             for (LivingEntity body : ItoMoves.foes(player, there.m_82520_(0, 1, 0), MochiV2.OBL_WALL)) {
                 hit(player, body, OBL_GRAB_HURT, Vec3.f_82478_);
                 stick(player, body, (int) (MochiV2.OBL_BURST - MochiV2.OBL_GRAB) + 2, false);
@@ -674,6 +676,7 @@ public final class MochiMoves {
         if (t >= MochiV2.STORM_FORM && t <= MochiV2.STORM_BARRAGE && (t - (long) MochiV2.STORM_FORM) % STORM_EVERY == 0) {
             s.stormAim = target(player, MochiV2.STORM_RANGE);
             fx(player, STORM, 0, s.stormAim, Vec3.f_82478_, STORM_AIM, 0, 0, 0);
+            ShipStrikes.sphere(player, s.stormAim, STORM_HIT_RADIUS, STORM_HIT_HURT); // 5.4.0: the barrage on a hull
             for (LivingEntity body : ItoMoves.foes(player, s.stormAim, STORM_HIT_RADIUS)) {
                 if (MaguMoves.hurt(player, body, STORM_HIT_HURT * (coat ? 1.25F : 1.0F))) {
                     body.m_20254_(1);
@@ -686,6 +689,7 @@ public final class MochiMoves {
         } else if (t == (long) MochiV2.STORM_LAST) {
             s.stormAim = target(player, MochiV2.STORM_RANGE);
             fx(player, STORM, 0, s.stormAim, Vec3.f_82478_, STORM_AIM, 0, 0, 0);
+            ShipStrikes.sphere(player, s.stormAim, STORM_HIT_RADIUS + 0.5, STORM_LAST_HURT); // 5.4.0
             for (LivingEntity body : ItoMoves.foes(player, s.stormAim, STORM_HIT_RADIUS + 0.5)) {
                 hit(player, body, STORM_LAST_HURT, ItoMoves.flat(player).m_82490_(0.2));
             }
@@ -819,6 +823,12 @@ public final class MochiMoves {
         Vec3 f = ItoMoves.flat(player);
         boolean last = k == MochiV2.TRIDENT_SWINGS - 1;
         int struck = 0;
+        // 5.4.0: the swing on a hull (the spin all round)
+        if (k == 2) {
+            ShipStrikes.sphere(player, chest, TRIDENT_REACH, last ? TRIDENT_LAST_HURT : TRIDENT_HURT);
+        } else {
+            ShipStrikes.cone(player, chest, f, TRIDENT_REACH, TRIDENT_ARC, last ? TRIDENT_LAST_HURT : TRIDENT_HURT);
+        }
         for (LivingEntity body : PikaMoves.foes(player, chest, TRIDENT_REACH + 1.0)) {
             Vec3 d = StyleCombat.middle(body).m_82546_(chest);
             double flat = Math.hypot(d.f_82479_, d.f_82481_);
@@ -933,6 +943,7 @@ public final class MochiMoves {
             if (ClashBoard.lands(player, cut)) {
                 return; // met by a blow coming back: the clash played instead
             }
+            ShipStrikes.ahead(player, PUNCH_REACH, PUNCH_ARC, PUNCH_DAMAGE); // 5.4.0: the fist on a hull
             for (LivingEntity body : ItoMoves.ahead(player, PUNCH_REACH, PUNCH_ARC)) {
                 hit(player, body, PUNCH_DAMAGE, f.m_82490_(0.55).m_82520_(0, 0.12, 0));
             }
@@ -1005,6 +1016,7 @@ public final class MochiMoves {
             BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             if (this.carried == null) {
+                ShipStrikes.line(this.owner, this.at, end, 1.3, (float) (3.0 + 3.0 * this.charge)); // 5.4.0: through a hull
                 for (LivingEntity body : ItoMoves.foes(this.owner, this.at.m_82549_(end).m_82490_(0.5), this.step.m_82553_() * 0.5 + 1.3)) {
                     Vec3 d = StyleCombat.middle(body).m_82546_(this.at);
                     Vec3 u = this.step.m_82541_();
@@ -1145,6 +1157,9 @@ public final class MochiMoves {
                 return true;
             }
             double radius = MochiDraw.CLAW_RADIUS * (this.coat ? MochiDraw.CLAW_HAKI : 1.0);
+            if (age == MochiDraw.CLAW_RISE) {
+                ShipStrikes.sphere(this.owner, this.at.m_82520_(0.0, 0.6, 0.0), radius, CLAW_HURT); // 5.4.0: the claw up through a hull
+            }
             List<LivingEntity> on = ItoMoves.foes(this.owner, this.at.m_82520_(0.0, 0.6, 0.0), radius + 0.4);
             if (age < MochiDraw.CLAW_RISE) {
                 // the puddle holds whoever is on it until the claw comes up
@@ -1205,6 +1220,7 @@ public final class MochiMoves {
             double pool = age >= 3 ? MochiDraw.MUDDLE_POOL : 0.0;
             Vec3 side = new Vec3(-this.way.f_82481_, 0, this.way.f_82479_);
             Vec3 mid = this.from.m_82549_(this.way.m_82490_(reach * 0.5));
+            ShipStrikes.line(this.owner, this.from, this.from.m_82549_(this.way.m_82490_(reach)), MochiDraw.MUDDLE_FAR, MUDDLE_HURT_NEAR); // 5.4.0
             for (LivingEntity body : ItoMoves.foes(this.owner, mid, reach * 0.5 + MochiDraw.MUDDLE_FAR + pool)) {
                 Vec3 d = body.m_20182_().m_82546_(this.from);
                 double along = d.m_82526_(this.way);
@@ -1607,6 +1623,7 @@ public final class MochiMoves {
                 return false;
             }
             List<LivingEntity> caught = new ArrayList<>(this.rolled);
+            ShipStrikes.sphere(this.owner, at, SCORCH_NEAR, SCORCH_BLOW_HURT); // 5.4.0: the wheel into a hull
             for (LivingEntity body : ItoMoves.foes(this.owner, at, SCORCH_NEAR)) {
                 if (!caught.contains(body) && caught.size() < BUZZ_MOST) {
                     caught.add(body);
@@ -1638,6 +1655,7 @@ public final class MochiMoves {
                 return scorchTick(now, age, at);
             }
             if (age >= 3) {
+                ShipStrikes.sphere(this.owner, at, MochiDraw.BUZZ_WHEEL + 0.6, BUZZ_BLOW_HURT); // 5.4.0: the wheel into a hull
                 List<LivingEntity> met = ItoMoves.foes(this.owner, at, MochiDraw.BUZZ_WHEEL + 0.6);
                 if (!met.isEmpty()) {
                     List<LivingEntity> caught = new ArrayList<>(ItoMoves.foes(this.owner, met.get(0).m_20182_(), 2.8));
@@ -1831,6 +1849,7 @@ public final class MochiMoves {
                 this.slammed = true;
                 Vec3 ground = grounded(this.owner, new Vec3(ball.f_82479_, this.feet.f_82480_ + 2.0, ball.f_82481_));
                 fx(this.owner, WHEEL, ++seeds, ground, Vec3.f_82478_, BUZZ_GROUND, this.scorch ? 1 : 0, 0, (int) MochiDraw.BUZZ_CRATER_LIFE);
+                ShipStrikes.sphere(this.owner, ground, 4.0, this.scorch ? SCORCH_SLAM_HURT : BUZZ_SLAM_HURT); // 5.4.0: the slam on a deck
                 double[] at = new double[3];
                 for (int k = 0; k < this.caught.size(); k++) {
                     LivingEntity body = this.caught.get(k);

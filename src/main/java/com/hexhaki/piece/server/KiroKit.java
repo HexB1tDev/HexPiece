@@ -156,6 +156,7 @@ public final class KiroKit extends FruitKit {
         Lesser.ring(player, at, 1.5, 12);
         Lesser.ring(player, at, 3.0, 18);
         Lesser.shake(player, at, 12.0, 0.35F, 8);
+        ShipStrikes.sphere(player, at, PRESS_RADIUS, PRESS_DAMAGE); // 5.4.0: the press on a deck
         for (LivingEntity body : PikaMoves.foes(player, at, PRESS_RADIUS)) {
             Vec3 away = StyleCombat.middle(body).m_82546_(at);
             Vec3 flat = new Vec3(away.f_82479_, 0, away.f_82481_);

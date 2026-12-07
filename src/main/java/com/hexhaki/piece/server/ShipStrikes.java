@@ -1,0 +1,208 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.ShipBlows;
+import java.util.ArrayList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 5.4.0 (the owner's sea exploration list, item 5: "proper sea combat using Haki as well, and devil fruits, as in counting devil fruits,
+ * and sword moves like that cut and shit should deal damage to the ship, but obviously reduced. Conqueror's Haki should also deal some
+ * damage to the ship"): a fruit's, a blade's or the Haki's blow landing on the ships its shape meets. Every move calls one of these where
+ * it lands its blow on bodies (the same centre, reach and damage), so a ship's hull takes the move's own blow, reduced (fleet/ShipBlows:
+ * half, Armament Haki half again more, at most a cannonball's but an ultimate's), whether or not anyone stood in it.
+ *
+ * <ul>
+ *   <li>Only a player's blows (a crew fighting on its own deck never wrecks it).</li>
+ *   <li>Never a ship of the user's own, nor the one she stands on (unless it is one of the sea's own: boarding her and smashing her
+ *       decks sinks her). On the one she stands on only a blow reaching down into her deck counts (her rail is no wall to her: a sword
+ *       fight with her crew on her deck, or a shot fired off it, leaves her be).</li>
+ *   <li>One user's blows count on one ship once every ShipBlows.GAP ticks: a move that lingers or a beam hurts her twice a second.</li>
+ *   <li>Quiet (the move's own sound is the moment's one: THE SOUND RULE); her hull shudders, and the striker's line over the hotbar
+ *       shows her hull left.</li>
+ *   <li>One of the sea's own ships struck by a player standing on a ship of hers turns on that ship (FleetShip.provoke).</li>
+ * </ul>
+ */
+public final class ShipStrikes {
+    private ShipStrikes() {
+    }
+
+    /** A blow round {@code at} reaching {@code radius} (a burst, a punch's spot, an explosion). */
+    public static void sphere(LivingEntity user, Vec3 at, double radius, float damage) {
+        blow(user, at, at, radius, damage);
+    }
+
+    /** A blow along the way from {@code a} to {@code b}, {@code radius} wide (a beam, a slash's sweep, a dash, a drill). */
+    public static void line(LivingEntity user, Vec3 a, Vec3 b, double radius, float damage) {
+        blow(user, a, b, radius, damage);
+    }
+
+    /** A blow in front of the user: from her eye along her look out to {@code reach}, within {@code degrees} of it. */
+    public static void ahead(LivingEntity user, double reach, double degrees, float damage) {
+        cone(user, user.m_146892_(), user.m_20154_(), reach, degrees, damage);
+    }
+
+    /**
+     * A blow from {@code from} along {@code way} (unit) out to {@code reach}, within {@code degrees} of it: taken as the way's line, as
+     * wide as half the cone's mouth (at least a block).
+     */
+    public static void cone(LivingEntity user, Vec3 from, Vec3 way, double reach, double degrees, float damage) {
+        double wide = Math.max(1.0, reach * Math.sin(Math.toRadians(Math.min(90.0, degrees))) * 0.5);
+        blow(user, from, from.m_82549_(way.m_82490_(reach)), wide, damage);
+    }
+
+    /** A blow all round the user (the Conqueror's release, a shockwave from the body). */
+    public static void ring(LivingEntity user, double radius, float damage) {
+        Vec3 c = user.m_20182_().m_82520_(0.0, user.m_20206_() * 0.5, 0.0);
+        blow(user, c, c, radius, damage);
+    }
+
+    /**
+     * A flying wall (a Haki slash's plane): along the way from {@code a} to {@code b}, standing from {@code low} to {@code high} (world
+     * heights), {@code thick} through; each ship once ({@code once}: the ids already struck, the ship's added when it is).
+     */
+    public static void wall(LivingEntity user, Vec3 a, Vec3 b, double low, double high, double thick, float damage,
+                            java.util.Set<Integer> once) {
+        if (!ready(user, damage)) {
+            return;
+        }
+        AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), low, Math.min(a.f_82481_, b.f_82481_), Math.max(a.f_82479_, b.f_82479_), high,
+            Math.max(a.f_82481_, b.f_82481_)).m_82400_(thick);
+        Blow blow = new Blow(user, damage);
+        for (FleetShip ship : new ArrayList<>(Decks.ships(user.m_9236_()))) {
+            if (once != null && once.contains(ship.m_19879_()) || !blow.may(ship, box)) {
+                continue;
+            }
+            // the wall's height nearest her deck's middle
+            double y = Math.max(low, Math.min(high, ship.frame.y + ship.type.deckY * 0.5));
+            if (ship.metBy(a.f_82479_, y, a.f_82481_, b.f_82479_, y, b.f_82481_, thick, ship == blow.aboard())
+                && blow.land(ship) && once != null) {
+                once.add(ship.m_19879_());
+            }
+        }
+    }
+
+    /**
+     * Where a flying thing of the user's (a fist, a bead, a meteor) going from {@code a} to {@code b}, {@code radius} round, first meets a
+     * ship's hull it may strike (not hers, not the one she stands on but the sea's own), or null: it bursts there as at a wall.
+     */
+    public static Vec3 hull(LivingEntity user, Vec3 a, Vec3 b, double radius) {
+        if (!ready(user, 1.0F)) {
+            return null;
+        }
+        AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_),
+            Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_)).m_82400_(radius);
+        FleetShip aboard = null;
+        boolean looked = false;
+        double best = Double.MAX_VALUE;
+        for (FleetShip ship : Decks.ships(user.m_9236_())) {
+            if (!ship.solid() || !ship.m_6084_() || !ship.near(box, 0.0) || user.m_20148_().equals(ship.owner)) {
+                continue;
+            }
+            if (!looked) {
+                aboard = Decks.aboard(user);
+                looked = true;
+            }
+            if (ship == aboard && !ship.natural) {
+                continue;
+            }
+            double u = ship.firstMet(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_, b.f_82481_, radius, ship == aboard);
+            if (u >= 0.0 && u < best) {
+                best = u;
+            }
+        }
+        return best == Double.MAX_VALUE ? null : a.m_82549_(b.m_82546_(a).m_82490_(best));
+    }
+
+    /**
+     * Gear 5's moves (the original jar's GearServerController), through ConquerorAura.gear (PiecePatch.gearLightning: every effect it
+     * sends goes past it first): the effect {@code kind} at {@code at} of its own {@code size} lands its blow (fleet/ShipBlows.gear). A
+     * fist's landing (IMPACT: on a body, or at the arm's full reach) strikes along the arm from the eye; the rest round their spot.
+     */
+    public static void gear(ServerPlayer player, Enum<?> kind, Vec3 at, float size) {
+        if (player == null || kind == null || at == null) {
+            return;
+        }
+        String name = kind.name();
+        float damage = ShipBlows.gear(name, size);
+        if (!ready(player, damage)) {
+            return;
+        }
+        double reach = ShipBlows.gearReach(name, size);
+        if ("IMPACT".equals(name)) {
+            blow(player, player.m_146892_(), at, reach, damage);
+        } else {
+            blow(player, at, at, reach, damage);
+        }
+    }
+
+    private static boolean ready(LivingEntity user, float damage) {
+        return user instanceof ServerPlayer && damage > 0.0F && user.m_9236_() instanceof ServerLevel level && !Decks.ships(level).isEmpty();
+    }
+
+    private static void blow(LivingEntity user, Vec3 a, Vec3 b, double radius, float damage) {
+        if (!ready(user, damage)) {
+            return;
+        }
+        AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_),
+            Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_)).m_82400_(radius);
+        Blow blow = new Blow(user, damage);
+        for (FleetShip ship : new ArrayList<>(Decks.ships(user.m_9236_()))) {
+            if (blow.may(ship, box) && ship.metBy(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_, b.f_82481_, radius,
+                ship == blow.aboard())) {
+                blow.land(ship);
+            }
+        }
+    }
+
+    /** One blow of a player's: what it takes off a hull, where she stands (looked up once). */
+    private static final class Blow {
+        final ServerPlayer user;
+        final float damage;
+        float amount = -1.0F;
+        boolean looked;
+        FleetShip aboard;
+
+        Blow(LivingEntity user, float damage) {
+            this.user = (ServerPlayer) user;
+            this.damage = damage;
+        }
+
+        /** Whether the ship may be struck by her at all (afloat, near the blow's box, not hers). */
+        boolean may(FleetShip ship, AABB box) {
+            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && !this.user.m_20148_().equals(ship.owner);
+        }
+
+        /** The ship she stands on (looked up once), or null. */
+        FleetShip aboard() {
+            if (!this.looked) {
+                this.aboard = Decks.aboard(this.user);
+                this.looked = true;
+            }
+            return this.aboard;
+        }
+
+        /** The blow lands on a ship it met (not the one she stands on but the sea's own, once a GAP); true when it did. */
+        boolean land(FleetShip ship) {
+            if (ship == this.aboard() && !ship.natural || !ship.struckNow(this.user.m_20148_())) {
+                return false;
+            }
+            if (this.amount < 0.0F) {
+                this.amount = ShipBlows.share(this.damage, com.hexhaki.data.HakiData.flag(this.user, "armamentOn"));
+            }
+            ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false);
+            if (this.aboard != null && this.aboard != ship) {
+                ship.provoke(this.aboard);
+            }
+            this.user.m_5661_(Component.m_237113_(String.format(java.util.Locale.ROOT, "%s   Hull %d%%",
+                ship.name.isEmpty() ? "Ship" : ship.name, Math.round(100.0F * ship.health / ship.maxHealth))), true);
+            return true;
+        }
+    }
+}

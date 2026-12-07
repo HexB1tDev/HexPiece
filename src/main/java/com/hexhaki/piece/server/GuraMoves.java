@@ -304,6 +304,7 @@ public final class GuraMoves {
      */
     static List<LivingEntity> shock(ServerPlayer player, Vec3 from, Vec3 way, double reach, double degrees, float damage, double knock,
                                     boolean down, Set<Integer> skip) {
+        ShipStrikes.cone(player, from, way, reach, degrees, damage); // 5.4.0: the ships it meets
         double cos = Math.cos(Math.toRadians(degrees));
         ServerLevel level = (ServerLevel) player.m_9236_();
         List<LivingEntity> struck = new ArrayList<>();
@@ -521,6 +522,7 @@ public final class GuraMoves {
         float grip = (float) Math.min(1.0, held / 60.0);
         Impact.quake(level, c, s.shakeRadius * 1.5, 0.3F + 0.4F * grip, 12);
         ConquerorAura.mixed(player, c.m_82520_(0, 0.3, 0), 3.5 + 3.0 * grip, 4, -0.3);
+        ShipStrikes.sphere(player, c, s.shakeRadius, 1.0F + 3.0F * grip); // 5.4.0: the hulls in it shake
         for (LivingEntity body : PikaMoves.foes(player, c, s.shakeRadius)) {
             if (!body.m_20096_()) {
                 continue;
@@ -546,6 +548,7 @@ public final class GuraMoves {
         Vec3 c = player.m_20182_();
         double radius = s.shakeRadius;
         fx(player, SHAKE_OFF, 0, centre(player), Vec3.f_82478_, power, 0, 0, radius, ++seeds);
+        ShipStrikes.sphere(player, c, radius, 4.0F + 8.0F * power); // 5.4.0: the hulls in it thrown
         for (LivingEntity body : PikaMoves.foes(player, c, radius)) {
             Vec3 away = body.m_20182_().m_82546_(c);
             away = new Vec3(away.f_82479_, 0, away.f_82481_);
@@ -679,6 +682,7 @@ public final class GuraMoves {
         double big = b > 1.0 ? 1.5 : 1.0;
         Craters.open(level, player, spot, 2.6 * big);
         fx(player, QUAKE, 1, spot, way, 1.0, 0, 0, 7.0 * big, ++seeds);
+        ShipStrikes.sphere(player, spot, 6.5 * big, 12.0F); // 5.4.0: Kabutowari on a deck
         ConquerorAura.mixed(player, spot.m_82520_(0, 0.4, 0), 5.0, 12, -0.4);
         for (LivingEntity body : PikaMoves.foes(player, spot, 6.5 * big)) {
             if (skip.contains(body.m_19879_())) {
@@ -840,6 +844,9 @@ public final class GuraMoves {
                     }
                     Impact.quake(this.level, front, 30.0, 0.7F, 14);
                     sound(this.owner, front, GuraSounds.WAVE, 2.0F, 0.8F);
+                    // 5.4.0: the walls crash together on the hulls between them
+                    ShipStrikes.line(this.owner, front.m_82549_(this.along.m_82490_(-this.length * 0.5)),
+                        front.m_82549_(this.along.m_82490_(this.length * 0.5)), 4.0, 10.0F);
                 }
                 for (LivingEntity body : this.caught) {
                     if (body.m_6084_()) {
@@ -862,6 +869,9 @@ public final class GuraMoves {
                 return false; // still rising out of the water
             }
             Vec3 middle = new Vec3(front.f_82479_, this.groundY + height * 0.5, front.f_82481_);
+            // 5.4.0: the wall rolling over a hull
+            ShipStrikes.line(this.owner, middle.m_82549_(this.along.m_82490_(-this.length * 0.5)),
+                middle.m_82549_(this.along.m_82490_(this.length * 0.5)), Math.max(2.5, height * 0.5), 4.0F);
             for (LivingEntity body : PikaMoves.foes(this.owner, middle, this.length * 0.5 + 2.0)) {
                 if (this.caught.contains(body)) {
                     continue;
@@ -1096,6 +1106,9 @@ public final class GuraMoves {
                         }
                     }
                 }
+                if (!this.narrow) {
+                    ShipStrikes.sphere(this.owner, g.m_82520_(0, 1.0, 0), this.wide ? 3.6 : 2.6, 7.0F); // 5.4.0: the crack under a hull
+                }
                 for (LivingEntity body : this.narrow ? List.<LivingEntity>of() : PikaMoves.foes(this.owner, g.m_82520_(0, 1.0, 0), this.wide ? 3.6 : 2.6)) {
                     if (!this.struck.add(body.m_19879_())) {
                         continue;
@@ -1137,6 +1150,7 @@ public final class GuraMoves {
         double strength = Math.min(1.0, fall / 20.0);
         double radius = Math.min(7.0, 2.5 + fall * 0.2) * boost(player);
         fx(player, TREMOR, 0, feet, Vec3.f_82478_, 0, 0, 0, radius, ++seeds);
+        ShipStrikes.sphere(player, feet, radius, (float) Math.min(8.0, 1.0 + fall * 0.3)); // 5.4.0: landing on a deck
         for (LivingEntity body : PikaMoves.foes(player, feet, radius)) {
             Vec3 out = body.m_20182_().m_82546_(feet);
             out = new Vec3(out.f_82479_, 0, out.f_82481_);

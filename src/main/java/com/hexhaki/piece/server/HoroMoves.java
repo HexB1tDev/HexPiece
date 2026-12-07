@@ -429,7 +429,8 @@ public final class HoroMoves {
         BlockHitResult block = level.m_45547_(new ClipContext(t.at, to.m_82549_(t.step.m_82541_().m_82490_(TOKU_SIZE * 0.5)),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         boolean wall = block.m_6662_() == HitResult.Type.BLOCK;
-        boolean touch = !PikaMoves.foes(player, t.at, TOKU_TOUCH).isEmpty();
+        // 5.4.0: it bursts on a hull as on a body
+        boolean touch = !PikaMoves.foes(player, t.at, TOKU_TOUCH).isEmpty() || ShipStrikes.hull(player, t.at, to, TOKU_TOUCH) != null;
         if (wall || touch || now >= t.until) {
             boom(player, s);
             return;

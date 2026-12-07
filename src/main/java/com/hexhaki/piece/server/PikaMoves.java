@@ -324,6 +324,7 @@ public final class PikaMoves {
 
     /** Every foe in front within {@code reach} and {@code degrees} of the look: hit; returns how many. */
     static int cone(ServerPlayer player, double reach, double degrees, float damage, Vec3 thrown, boolean heavy) {
+        ShipStrikes.ahead(player, reach, degrees, damage); // 5.4.0: the ships it meets
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         double cos = Math.cos(Math.toRadians(degrees));
@@ -464,6 +465,7 @@ public final class PikaMoves {
             Vec3 to = target != null ? StyleCombat.middle(target) : point(player, LASER_RANGE);
             fx(player, LASER, 0, from, to, 0, 0, 0, 0.22, 0);
             sound(player, from, PikaSounds.LASER, 1.0F, 1.0F);
+            ShipStrikes.line(player, from, to, 0.4, 4.0F); // 5.4.0: the ships it burns through
             if (target != null) {
                 hit(player, target, 4.0F, player.m_20154_().m_82490_(0.4).m_82520_(0, 0.25, 0), false);
             }
@@ -495,6 +497,7 @@ public final class PikaMoves {
         sound(player, from, PikaSounds.BEAM, 2.0F, 1.0F);
         double length = to.m_82554_(from);
         Vec3 way = to.m_82546_(from).m_82541_();
+        ShipStrikes.line(player, from, to, width, 6.0F + 8.0F * charge); // 5.4.0: the ships it burns through
         List<LivingEntity> caught = new ArrayList<>();
         for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(from, to).m_82400_(width + 1.0),
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
@@ -984,6 +987,7 @@ public final class PikaMoves {
         Vec3 way = c.m_82546_(s.lungeLast);
         if (way.m_82556_() > 1.0E-4) {
             Vec3 thrown = way.m_82541_().m_82490_(1.1).m_82520_(0, 0.35, 0);
+            ShipStrikes.line(player, s.lungeLast, c, 1.6, 7.0F); // 5.4.0: the blade through a hull
             for (LivingEntity body : crossed(player, s.lungeLast, c, 1.6)) {
                 if (s.lungeHit.add(body.m_19879_())) {
                     hit(player, body, 7.0F, thrown, true);
@@ -1012,6 +1016,7 @@ public final class PikaMoves {
             public boolean tick(long now) {
                 this.age++;
                 Vec3 at = start.m_82549_(step.m_82490_(this.age));
+                ShipStrikes.sphere(player, at, 2.6, 5.0F); // 5.4.0: the wave through a hull
                 for (LivingEntity body : foes(player, at, 2.6)) {
                     if (!struck.contains(body)) {
                         struck.add(body);

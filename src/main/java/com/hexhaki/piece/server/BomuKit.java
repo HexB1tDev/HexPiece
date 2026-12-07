@@ -148,6 +148,10 @@ public final class BomuKit extends FruitKit {
             Vec3 next = b.at.m_82549_(b.v);
             Vec3 wall = Lesser.wall(player, b.at, next);
             Vec3 hit = wall;
+            Vec3 hull = ShipStrikes.hull(player, b.at, next, 0.4); // 5.4.0: it bursts on a hull as on a wall
+            if (hull != null && hit == null) {
+                hit = hull;
+            }
             for (LivingEntity body : PikaMoves.foes(player, next, 0.9)) {
                 hit = StyleCombat.middle(body);
                 break;

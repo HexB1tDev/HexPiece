@@ -429,6 +429,7 @@ public final class ItsuSaint {
             }
             if (this.age % 4 == 0) {
                 DamageSource source = StyleCombat.of(this.user);
+                ShipStrikes.line(this.user, from, from.m_82549_(this.way.m_82490_(reach)), this.width, this.damage); // 5.4.0: on a hull
                 for (LivingEntity body : this.level.m_6443_(LivingEntity.class, UoMoves.box(from, from.m_82549_(this.way.m_82490_(reach)))
                     .m_82400_(this.width + 1.0), e -> e != this.user && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(this.user, e))) {
                     Vec3 rel = StyleCombat.middle(body).m_82546_(from);
@@ -514,6 +515,7 @@ public final class ItsuSaint {
         }
         Vec3 at = down.m_82450_();
         double reach = DEATH_BLAST + 0.5;
+        ShipStrikes.sphere(player, at, reach, DEATH_DAMAGE); // 5.4.0: the bolt on a hull
         for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(at, at).m_82400_(reach + 1.0),
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
             if (body.m_20191_().m_82400_(reach).m_82390_(at)) {

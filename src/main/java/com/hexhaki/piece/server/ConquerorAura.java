@@ -292,6 +292,11 @@ public final class ConquerorAura {
      */
     public static void gear(ServerPlayer player, Enum<?> kind, Vec3 at, float size) {
         try {
+            ShipStrikes.gear(player, kind, at, size); // 5.4.0: Gear 5's blows on the ships they meet
+        } catch (RuntimeException failure) {
+            // a ship never stops a move
+        }
+        try {
             if (player == null || kind == null || at == null || !GEAR_BLASTS.contains(kind.name())) {
                 return;
             }

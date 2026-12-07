@@ -371,6 +371,7 @@ public final class UoMoves {
                 return;
             }
             Vec3 jaws = mouth(player).m_82549_(toward(player, mouth(player), 12.0).m_82490_(3.0));
+            ShipStrikes.sphere(player, jaws, 5.5, 20.0F); // 5.4.0: the bite into a hull
             Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
             DamageSource source = StyleCombat.of(player);
             for (LivingEntity body : level.m_6443_(LivingEntity.class, box(jaws, jaws).m_82400_(5.0),
@@ -409,6 +410,7 @@ public final class UoMoves {
         Vec3 to = from.m_82549_(look.m_82490_(FLAME_RANGE));
         BlockHitResult wall = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : FLAME_RANGE;
+        ShipStrikes.cone(player, from, look, reach, FLAME_CONE, 4.0F); // 5.4.0: the flames on a hull
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         DamageSource source = StyleCombat.of(player);
         double tan = Math.tan(Math.toRadians(FLAME_CONE));
@@ -503,6 +505,10 @@ public final class UoMoves {
             }
             BlockHitResult wall = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
             double wallAt = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) / Math.max(1.0E-6, step) : Double.MAX_VALUE;
+            Vec3 hull = ShipStrikes.hull(this.user, from, to, this.size); // 5.4.0: it bursts on a hull as on a wall
+            if (hull != null) {
+                wallAt = Math.min(wallAt, hull.m_82554_(from) / Math.max(1.0E-6, step));
+            }
             double end = Math.min(first, wallAt);
             if (end <= 1.0) {
                 burst(from.m_82549_(to.m_82546_(from).m_82490_(Math.max(0.0, end - 0.05))), dir);
@@ -533,6 +539,7 @@ public final class UoMoves {
     /** {@code radius} around {@code at}: damage falling off to the edge, fire, a throw away from the middle (and on along {@code dir}). */
     static void explode(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 dir, double radius, float damage, int fire, double knock) {
         ConquerorAura.exploded(user, level, at, radius);
+        ShipStrikes.sphere(user, at, radius, damage); // 5.4.0: the ships it meets
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(user, other);
         DamageSource source = StyleCombat.of(user);
         for (LivingEntity body : level.m_6443_(LivingEntity.class, box(at, at).m_82400_(radius + 1.0),
@@ -594,6 +601,8 @@ public final class UoMoves {
             Predicate<LivingEntity> foe = other -> FruitUtil.foe(this.user, other);
             AABB funnel = box(this.base.m_82520_(-WIND_HIGH, -1.0, -WIND_HIGH), this.base.m_82520_(WIND_HIGH, WIND_TALL, WIND_HIGH));
             DamageSource source = StyleCombat.of(this.user);
+            // 5.4.0: the funnel grinding a hull (its wind's hurt every 10 ticks, half again with the GAP: fleet/ShipBlows)
+            ShipStrikes.line(this.user, this.base, this.base.m_82520_(0.0, WIND_TALL, 0.0), WIND_HIGH, 3.0F);
             for (LivingEntity body : this.level.m_6443_(LivingEntity.class, funnel, e -> e != this.user && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
                 double h = Math.max(0.0, Math.min(WIND_TALL, body.m_20186_() - this.base.f_82480_));
                 double radius = WIND_LOW + (WIND_HIGH - WIND_LOW) * h / WIND_TALL;
@@ -841,6 +850,12 @@ public final class UoMoves {
             BlockHitResult wall = this.level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
             boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
             double reach = hit ? wall.m_82450_().m_82554_(from) : out;
+            // 5.4.0: it strikes a hull as it strikes a block (and burns along the way to it)
+            Vec3 hull = ShipStrikes.hull(this.user, from, from.m_82549_(way.m_82490_(reach)), Math.max(0.5, this.width * 0.5));
+            if (hull != null) {
+                hit = true;
+                reach = hull.m_82554_(from);
+            }
             Vec3 to = from.m_82549_(way.m_82490_(reach));
             this.last = to;
             if (hit && !this.struck) {
@@ -866,6 +881,7 @@ public final class UoMoves {
             if (this.age % 4 == 0) {
                 Predicate<LivingEntity> foe = other -> FruitUtil.foe(this.user, other);
                 DamageSource source = StyleCombat.of(this.user);
+                ShipStrikes.line(this.user, from, to, this.width * 0.9, this.damage); // 5.4.0: the beam on a hull
                 for (LivingEntity body : this.level.m_6443_(LivingEntity.class, box(from, to).m_82400_(this.width + 1.0),
                     e -> e != this.user && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
                     Vec3 rel = StyleCombat.middle(body).m_82546_(from);

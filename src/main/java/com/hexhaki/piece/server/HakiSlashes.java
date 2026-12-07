@@ -229,6 +229,9 @@ public final class HakiSlashes {
         AABB area = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_) + up - half, Math.min(a.f_82481_, b.f_82481_),
             Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_) + up + half, Math.max(a.f_82481_, b.f_82481_)).m_82400_(thick + 0.3);
         double length = b.m_82546_(a).m_82553_();
+        // 5.4.0: the plane cuts each ship it passes through once (half its damage on a body: fleet/ShipBlows)
+        ShipStrikes.wall(slash.owner, a, b, Math.min(a.f_82480_, b.f_82480_) + up - half, Math.max(a.f_82480_, b.f_82480_) + up + half,
+            thick + 0.3, slash.damage, slash.hit);
         int samples = Math.max(2, (int) Math.ceil(length / 0.3) + 1);
         for (LivingEntity other : slash.level.m_6443_(LivingEntity.class, area,
             e -> e != slash.owner && e.m_6084_() && !e.m_5833_() && !slash.hit.contains(e.m_19879_()) && slash.foe.test(e))) {

@@ -390,6 +390,10 @@ public final class HieMoves {
                 BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to.m_82549_(dir.m_82490_(HieArt.SPEAR_LENGTH * 0.5)),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
+                Vec3 hull = ShipStrikes.hull(player, this.at, end, 0.5); // 5.4.0: the spear breaks on a hull as on a wall
+                if (hull != null) {
+                    end = hull;
+                }
                 LivingEntity first = null;
                 double nearest = Double.MAX_VALUE;
                 for (LivingEntity body : PikaMoves.crossed(player, this.at, end, 0.5)) {
@@ -408,7 +412,10 @@ public final class HieMoves {
                     sound(player, struck, HieSounds.HIT, 0.9F, 1.0F + level.m_213780_().m_188501_() * 0.2F);
                     return true;
                 }
-                if (wall.m_6662_() == HitResult.Type.BLOCK) {
+                if (hull != null) {
+                    ShipStrikes.sphere(player, end, 0.9, damage);
+                }
+                if (wall.m_6662_() == HitResult.Type.BLOCK || hull != null) {
                     burst(player, end, 0.8, 0.2, seed);
                     sound(player, end, HieSounds.HIT, 0.6F, 1.2F);
                     return true;
@@ -470,6 +477,7 @@ public final class HieMoves {
             } else {
                 Vec3 hand = fist(player).m_82549_(aim.m_82490_(0.6));
                 burst(player, hand, 0.7, 0.2, 0);
+                ShipStrikes.sphere(player, hand, 2.2, 4.0F); // 5.4.0: the grab on a hull
                 for (LivingEntity body : PikaMoves.foes(player, hand, 2.2)) {
                     hurt(player, body, 4.0F);
                     HieFreeze.freeze(player, body, TIME_HOLD - 15, false);
@@ -519,7 +527,11 @@ public final class HieMoves {
                     Vec3 to = this.at.m_82549_(step);
                     BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
-                    boolean met = !PikaMoves.crossed(player, this.at, end, ORB_RADIUS + 0.5).isEmpty();
+                    Vec3 hull = ShipStrikes.hull(player, this.at, end, ORB_RADIUS); // 5.4.0: the orb lands on a hull as on a wall
+                    if (hull != null) {
+                        end = hull;
+                    }
+                    boolean met = hull != null || !PikaMoves.crossed(player, this.at, end, ORB_RADIUS + 0.5).isEmpty();
                     this.at = end;
                     if (met || wall.m_6662_() == HitResult.Type.BLOCK || this.age >= flight) {
                         prison(player, level, end, seed);
@@ -545,6 +557,7 @@ public final class HieMoves {
     static void prison(ServerPlayer player, ServerLevel level, Vec3 at, int orb) {
         Vec3 g = MaguMoves.ground(level, at, 1.0, 4.0);
         Vec3 centre = g != null ? g.m_82520_(0, BALL_RADIUS * 0.72, 0) : at;
+        ShipStrikes.sphere(player, centre, BALL_RADIUS + 0.4, 6.0F); // 5.4.0: the crystal through a hull
         for (LivingEntity body : PikaMoves.foes(player, centre, BALL_RADIUS + 0.4)) {
             hurt(player, body, 6.0F);
             HieFreeze.freeze(player, body, BALL_HOLD, true);
@@ -650,6 +663,9 @@ public final class HieMoves {
                     BlockHitResult hit = level.m_45547_(new ClipContext(was.m_82549_(look.m_82490_(PHEASANT_SCALE * 1.5)), beak, ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, null));
                     boolean met = hit.m_6662_() == HitResult.Type.BLOCK;
+                    if (ShipStrikes.hull(player, was, beak, PHEASANT_SCALE * 0.6) != null) {
+                        met = true; // 5.4.0: the pheasant bursts on a hull as on a wall
+                    }
                     for (LivingEntity foe : PikaMoves.foes(player, body, PHEASANT_SCALE * 1.15)) {
                         if (struck.add(foe.m_19879_())) {
                             hurt(player, foe, 7.0F);
@@ -757,6 +773,8 @@ public final class HieMoves {
                         done++;
                     }
                     int sparks = 0;
+                    // 5.4.0: the wave's front freezing the hulls it reaches
+                    ShipStrikes.cone(player, origin, new Vec3(way.f_82479_, 0.0, way.f_82481_), front, Math.toDegrees(Math.acos(cos)), 6.0F);
                     for (LivingEntity body : PikaMoves.foes(player, origin, front + 1.0)) {
                         Vec3 p = body.m_20182_();
                         double dx = p.f_82479_ - origin.f_82479_;
@@ -850,6 +868,7 @@ public final class HieMoves {
             } else {
                 Vec3 hand = fist(player).m_82549_(aim.m_82490_(0.8));
                 burst(player, hand, 1.2, 0.4, 0);
+                ShipStrikes.sphere(player, hand, 2.0, 8.0F); // 5.4.0: the punch on a hull
                 for (LivingEntity body : PikaMoves.foes(player, hand, 2.0)) {
                     PikaMoves.hit(player, body, 8.0F, aim.m_82490_(1.2).m_82520_(0, 0.3, 0), true);
                     HieFreeze.frost(player, body, 1, false);
@@ -970,6 +989,7 @@ public final class HieMoves {
             fx(player, SLASH, ++seeds, middle, axis, look.f_82479_, look.f_82480_, look.f_82481_, 2.4, 0);
             double cos = Math.cos(Math.toRadians(75.0));
             boolean sparked = false;
+            ShipStrikes.ahead(player, CUT_REACH, 75.0, 6.0F); // 5.4.0: the cut on a hull
             for (LivingEntity body : PikaMoves.foes(player, eye.m_82549_(look.m_82490_(CUT_REACH * 0.5)), CUT_REACH)) {
                 Vec3 rel = StyleCombat.middle(body).m_82546_(eye);
                 double d = rel.m_82553_();

@@ -162,6 +162,7 @@ public final class BeriKit extends FruitKit {
             double out = sp.age <= half ? (double) sp.age / half : 1.0 - (double) (sp.age - half) / half;
             Vec3 at = player.m_146892_().m_82520_(0, -0.35, 0).m_82549_(sp.way.m_82490_(STRIKE_REACH * out));
             sp.at = at;
+            ShipStrikes.sphere(player, at, 0.9, STRIKE_DAMAGE); // 5.4.0
             for (LivingEntity body : PikaMoves.foes(player, at, 0.9)) {
                 if (sp.struck.add(body.m_19879_())) {
                     Lesser.hit(player, body, STRIKE_DAMAGE, sp.way.m_82490_(0.6).m_82520_(0, 0.25, 0), false);

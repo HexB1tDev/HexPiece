@@ -186,6 +186,8 @@ final class ConquestServer {
             AABB box = UoMoves.box(this.from, point).m_82400_(this.radius + 1.5);
             DamageSource source = StyleCombat.of(this.user);
             boolean boring = this.age < ConquestRules.DRILL;
+            // 5.4.0: the drill boring through a hull (her blows on it once every fleet/ShipBlows.GAP ticks)
+            ShipStrikes.line(this.user, this.from, point, Math.max(1.0, this.radius * ConquestRules.TUNNEL), ConquestRules.hurt(this.charge) * this.scale);
             for (LivingEntity body : this.level.m_6443_(LivingEntity.class, box,
                 e -> e != this.user && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(this.user, e))) {
                 Vec3 middle = StyleCombat.middle(body);
