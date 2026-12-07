@@ -34,8 +34,17 @@ public final class FleetSounds {
     /** 5.2.0: a lamp lit and put out (Minecraft's own: a flint and steel's strike, a candle snuffed). */
     public static final String LAMP_ON = "piece.fleet.lamp_on";
     public static final String LAMP_OUT = "piece.fleet.lamp_out";
+    /**
+     * 5.4.3: the crate spear thrown, splashing down, biting into a floating chest, reeled in, and the chest caught (Minecraft's own: a
+     * fishing rod's cast, splash and reel, a trident's bite, an item picked up).
+     */
+    public static final String SPEAR_THROW = "piece.fleet.spear_throw";
+    public static final String SPEAR_SPLASH = "piece.fleet.spear_splash";
+    public static final String SPEAR_BITE = "piece.fleet.spear_bite";
+    public static final String SPEAR_REEL = "piece.fleet.spear_reel";
+    public static final String CRATE_CATCH = "piece.fleet.crate_catch";
     public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY,
-        LAMP_ON, LAMP_OUT};
+        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH};
 
     private FleetSounds() {
     }

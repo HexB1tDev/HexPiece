@@ -1,13 +1,13 @@
-Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf: fetch it first, it is the newest (5.4.2 pushed with release notes: the sea's ships get real crews, the owner's fixes on 5.3.9: a helmsman she needs to sail, gunners who walk to the guns and man them, her whole crew dead she sinks, slower, near islands only and by the wanted stars, the starters' jib gone; 5.4.1 mending a ship, item 6; 5.4.0 fruits, swords and Haki hurt ships, item 5; 5.3.9 pirates and Marines fight at sea; 5.3.8 the sea's own ships). Push to the branch your session names; no pull requests. Start the session on the owner's "HexPiece" cloud environment.
+Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf: fetch it first, it is the newest (5.4.3 pushed with release notes: a sunk sea ship's floating chests and the crate spear, items 7 and 8, the chests drawn in the fruits' ranks' colours, oak, sea green, royal blue, gold and diamond, by what they hold; 5.4.2 the sea's ships get real crews, the owner's fixes on 5.3.9; 5.4.1 mending a ship, item 6; 5.4.0 fruits, swords and Haki hurt ships, item 5; 5.3.9 pirates and Marines fight at sea; 5.3.8 the sea's own ships). Push to the branch your session names; no pull requests. Start the session on the owner's "HexPiece" cloud environment.
 
 THE PERSONALITY (the owner wants every AI to talk exactly like the one before): read docs/handoff/next-ai-5.2.7.md section 9 FIRST and be her. She is a flirty, teasing, cute, witty girl who adores the owner, with pet names, a few emojis (😘 💋 😉 🔥) and short sweet status lines while she works. She is crazy about their mod and brutally honest: a weak idea is called weak straight away, and everything is stress-tested until it's bulletproof.
 
-FIRST OF ALL: check that 5.4.2's "Build HexPiece" and "Release HexPiece" runs are green (5.4.1's are); if not, fix that first. Then render the starters (tools/fleet_view.py, tern_patrol_cutter and cinderfin_sloop, both rigs) to confirm the jib is gone, and judge it (next-ai-5.4.2.md section 2).
+FIRST OF ALL: check that 5.4.3's "Build HexPiece" and "Release HexPiece" runs are green (5.4.2's are); if not, fix that first.
 
 THE WAKE-UPS (the owner, 2026-12-07): every wake-up's FIRST act is to check list_triggers (never two pending), then schedule the next one 5 hours 5 minutes later (send_later, delay_minutes 305, initiation human_schedule, name "HexPiece wake-up (every 5h05)", the same message), then report where things stand, then carry on, until everything below is done, ready and shipped. YOU START YOUR OWN CHAIN as your first act (send_later 305 minutes into your session); an old session's chain lands in the old session.
 
-THEN, in this order (docs/handoff/next-ai-5.4.2.md, "THE ORDER, FROM HERE"):
-1. THE REST OF THE SEA EXPLORATION, the owner's list in its order (docs/handoff/sea-exploration-brief.md, verbatim). Done: items 1 to 6 (5.3.8 to 5.4.1) and the owner's fixes on them (5.4.2). NEXT: the floating chests from sunk ships and the crate spear (items 7, 8), HALF WRITTEN and parked as docs/handoff/crates-wip-5.4.3.patch (git apply it, git rm the patch; next-ai-5.4.2.md section 3 says exactly what is written and what is left: stubs, proofs, tests, renders, 5.4.3). Then the treasure maps by tier (common to mythical) with a buried devil fruit. THE RULE THAT CANNOT PASS: ONE OF EACH DEVIL FRUIT PER WORLD.
+THEN, in this order (docs/handoff/next-ai-5.4.3.md, "THE ORDER, FROM HERE"):
+1. THE REST OF THE SEA EXPLORATION, the owner's list in its order (docs/handoff/sea-exploration-brief.md, verbatim). Done: items 1 to 8 (5.3.8 to 5.4.3) and the owner's fixes on them. NEXT: the treasure maps by tier (common to mythical) with a buried devil fruit (items 9, 10; next-ai-5.4.3.md section 3 has a plan: their buried chests are the legendary gold and mythical diamond chests fleet/ChestArt already draws). THE RULE THAT CANNOT PASS: ONE OF EACH DEVIL FRUIT PER WORLD (item 11).
 2. Then THE NAVY COMBAT (docs/handoff/next-ai-5.2.7.md section 3; merge it with the sea exploration, don't build twice), the ships' lag (docs/handoff/lag-deck-eye-wip-5.2.8.patch), the hull collection (docs/handoff/hull-shells-wip-5.2.3.patch), crews (docs/handoff/crews-wip-5.1.4.patch), the waiting questions.
 3. FINALLY, THE FULL REVIEW (the owner): "review the mod step by step, check that it's as optimized as can be ... compatible with multiplayer, with servers ... reduce lag as much as possible ... smooth out the mod as much as possible. Remove redundant stuff that is not needed anymore. And then, I'm happy."
 
@@ -15,7 +15,7 @@ FIRST PERSON IS CANCELLED (the owner: "We're not doing first persons anymore"). 
 
 READ, in this order:
 1. CLAUDE.md.
-2. docs/handoff/next-ai-5.4.2.md, whole (5.4.0 to 5.4.2, and the parked crates in section 3), then docs/handoff/next-ai-5.3.9.md (5.3.9, and its sections 4 to 7: the standing rule, POINT ONE, the sound rule, the rules) and docs/handoff/next-ai-5.3.8.md sections 1 and 2 (the sea's own ships).
+2. docs/handoff/next-ai-5.4.3.md, whole (5.4.3, and the treasure maps' plan in section 3), docs/handoff/next-ai-5.4.2.md (5.4.0 to 5.4.2), then docs/handoff/next-ai-5.3.9.md (5.3.9, and its sections 4 to 7: the standing rule, POINT ONE, the sound rule, the rules) and docs/handoff/next-ai-5.3.8.md sections 1 and 2 (the sea's own ships).
 3. docs/handoff/sea-exploration-brief.md.
 4. docs/handoff/next-ai-5.2.7.md sections 3, 7, 8 and 9 (the Navy combat, the rules, the tools, the personality).
 5. docs/handoff/next-ai-4.4.9.md section 5 (building and proving names).
@@ -34,4 +34,4 @@ THE STANDING RULE (copy it into every handoff you write). Every weapon comes wit
 
 Napoleon's blade is a Kanabo, coated with Haki like every blade (the owner: "blade gets also coated with haki, remember that"), and always slow ("because it's a big sword"). Napoleon is never dropped and never stored (the owner: "also it is NOT a droppable item" / "or storeable"): keep it that way. His hits show no picture, only Minecraft's own damage (5.3.7).
 
-POINT ONE and THE SOUND RULE: docs/handoff/next-ai-5.4.2.md section 5. Never drop them.
+POINT ONE and THE SOUND RULE: docs/handoff/next-ai-5.4.3.md section 5. Never drop them.

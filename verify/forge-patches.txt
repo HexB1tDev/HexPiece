@@ -72,6 +72,7 @@ scanned net/minecraft/client/player/AbstractClientPlayer 91cfabd8b1bd1c069328281
 scanned net/minecraft/client/player/Input none
 scanned net/minecraft/client/player/LocalPlayer 77f2fc158e7e43ef3a23c681d98e3ef5dd5a3e6ff8c59b0b1e6489e51eb6a668
 added net/minecraft/client/player/LocalPlayer updateSyncFields void updateSyncFields(LocalPlayer)
+scanned net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer none
 scanned net/minecraft/client/renderer/GameRenderer b99f71af985a42b4610096d7fd6856a9105e31f7261cc8a2564d5593fee886c5
 scanned net/minecraft/client/renderer/LevelRenderer da566ad5bf57106b330e0d8ebbd5d390521fa4b91ed1d1417a4d42eae16ccaa9
 added net/minecraft/client/renderer/LevelRenderer getFrustum Frustum getFrustum()
@@ -93,8 +94,13 @@ added net/minecraft/client/renderer/entity/EntityRenderDispatcher getSkinMap Map
 scanned net/minecraft/client/renderer/entity/EntityRenderer 759cd9eaa27a63b191c153ab9e003f8d158ba32e36c1d8ca5537cb2f0be6a609
 scanned net/minecraft/client/renderer/entity/EntityRendererProvider none
 scanned net/minecraft/client/renderer/entity/HumanoidMobRenderer none
+scanned net/minecraft/client/renderer/entity/ItemRenderer 4242bdaf87ae9fd4eef8cc16fce641fca94d203b0861968b7dab1c0b7b5f9dad
+added net/minecraft/client/renderer/entity/ItemRenderer getBlockEntityRenderer BlockEntityWithoutLevelRenderer getBlockEntityRenderer()
 scanned net/minecraft/client/renderer/entity/LivingEntityRenderer 38940ab48f70b877a3151e7597999b0c4b9ce663f892af9cbd6370ddb9e6dbc5
 scanned net/minecraft/client/renderer/entity/MobRenderer none
+scanned net/minecraft/client/renderer/entity/layers/ItemInHandLayer none
+scanned net/minecraft/client/renderer/entity/layers/PlayerItemInHandLayer none
+scanned net/minecraft/client/renderer/entity/layers/RenderLayer none
 scanned net/minecraft/client/renderer/entity/player/PlayerRenderer 5e959c985e9020ab56253866d767f71d294fbb58731c6992581d8a77154c98ca
 scanned net/minecraft/client/renderer/texture/AbstractTexture f4378192e5f230616a879887b445b881f1531a9df4fc9f4597eed801150eae76
 added net/minecraft/client/renderer/texture/AbstractTexture restoreLastBlurMipmap void restoreLastBlurMipmap()
@@ -107,6 +113,7 @@ scanned net/minecraft/client/renderer/texture/TextureManager 6fa1bc018f055e4ff6a
 scanned net/minecraft/client/resources/model/BakedModel 3b32ae2bb47c5d795693c1b8043f62fcdd0ce656751536e642eb113eb373f5e7
 removed net/minecraft/client/resources/model/BakedModel m_7442_ ItemTransforms m_7442_()
 scanned net/minecraft/client/resources/sounds/AbstractSoundInstance none
+scanned net/minecraft/client/resources/sounds/AbstractTickableSoundInstance none
 scanned net/minecraft/client/resources/sounds/SimpleSoundInstance none
 scanned net/minecraft/client/resources/sounds/SoundInstance 8a4b08c34103a213eec589aa6db4b1c89a713b57cc80c7cd39827a2b8fe6ad92
 added net/minecraft/client/resources/sounds/SoundInstance getStream java.util.concurrent.CompletableFuture getStream(net.minecraft.client.sounds.SoundBufferLibrary,Sound,boolean)
@@ -125,6 +132,7 @@ scanned net/minecraft/core/Vec3i none
 scanned net/minecraft/core/particles/ParticleTypes none
 scanned net/minecraft/core/registries/Registries none
 scanned net/minecraft/nbt/CompoundTag 5ec5e639edc9272b4101ab4d3105b9f9cb009750e0f3f57961694bacaa25223c
+scanned net/minecraft/nbt/ListTag none
 scanned net/minecraft/nbt/NbtUtils none
 scanned net/minecraft/network/FriendlyByteBuf 10ca188e9fe836d72be1297c8aba28ebe049a18a1e0f0024b9f7337b8ecf6560
 added net/minecraft/network/FriendlyByteBuf writeItemStack FriendlyByteBuf writeItemStack(ItemStack,boolean)
@@ -178,6 +186,10 @@ scanned net/minecraft/world/SimpleContainer none
 scanned net/minecraft/world/damagesource/DamageSource none
 scanned net/minecraft/world/damagesource/DamageSources none
 scanned net/minecraft/world/damagesource/DamageTypes none
+scanned net/minecraft/world/effect/MobEffect 4a6ad5bee567f5ed7b07281f162164fc16fbdc733907570c6e4883f243ff2e2a
+added net/minecraft/world/effect/MobEffect getEffectRendererInternal Object getEffectRendererInternal()
+added net/minecraft/world/effect/MobEffect initClient void initClient()
+added net/minecraft/world/effect/MobEffect initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/effect/MobEffectCategory none
 scanned net/minecraft/world/effect/MobEffects none
 scanned net/minecraft/world/entity/Entity b3c47ee667bba947aa8f37068a0e47706747aa4015467a3bf6f5f39b09cafb4d
@@ -271,9 +283,15 @@ scanned net/minecraft/world/entity/projectile/Projectile 27bf0ed45922f4a0979012e
 scanned net/minecraft/world/food/FoodData 24e385adbfdb32524eb863e013d6d331e0901636a99f4e4477a4fa1922b07141
 added net/minecraft/world/food/FoodData eat void eat(Item,ItemStack,.jetbrains.annotations.Nullable)
 scanned net/minecraft/world/inventory/AbstractContainerMenu 836f29ad0602a7c3da94e1752f9c4291d17a5182091d38c48c4d70f810d0d096
+scanned net/minecraft/world/inventory/AnvilMenu 78c3781d83c13a239fb94d2c81c57b55f9aed84490fd5f614dc14b14ade5c019
+added net/minecraft/world/inventory/AnvilMenu setMaximumCost void setMaximumCost(int)
+scanned net/minecraft/world/inventory/CartographyTableMenu none
 scanned net/minecraft/world/inventory/ChestMenu none
 scanned net/minecraft/world/inventory/ContainerLevelAccess none
+scanned net/minecraft/world/inventory/CraftingMenu none
+scanned net/minecraft/world/inventory/GrindstoneMenu 4ef53c6ce028ec257ad923044bec379fe71c3514dea2848b558a25aac6c1928f
 scanned net/minecraft/world/inventory/InventoryMenu 76ce14ca6b67df8a5d8d885650266fbda0ae9d0259e860db0f17c31dbd4a0512
+scanned net/minecraft/world/inventory/LoomMenu none
 scanned net/minecraft/world/inventory/MenuType 73d5575808baafaae13737e3a6ea3d7760de1145dd22ae8f93ec90939d4f7866
 added net/minecraft/world/inventory/MenuType create T create(int,Inventory,net.minecraft.network.FriendlyByteBuf)
 scanned net/minecraft/world/inventory/Slot 35bf49c10d09fbd59d3a809dddef4f2bdd9735f7db5c608030d469f6e33848fd
@@ -283,6 +301,10 @@ added net/minecraft/world/inventory/Slot setBackground Slot setBackground(Resour
 scanned net/minecraft/world/item/ArmorItem cdb48725fbacf6113c25b6777328e7c54bc53ec5342507a411e4bea692b4bcb8
 scanned net/minecraft/world/item/ArmorMaterial none
 scanned net/minecraft/world/item/ArmorMaterials none
+scanned net/minecraft/world/item/BlockItem 705887b79145cfb6ee9a07293c228b27dc1e82c947e5e22c9ab4fadfcd1539fc
+added net/minecraft/world/item/BlockItem getBlockRaw Block getBlockRaw()
+added net/minecraft/world/item/BlockItem getPlaceSound SoundEvent getPlaceSound(BlockState,Level,BlockPos,Player)
+added net/minecraft/world/item/BlockItem removeFromBlockToItemMap void removeFromBlockToItemMap(Map,Item)
 scanned net/minecraft/world/item/CreativeModeTab 6f035ad9539aa28797d1ef0ecfda1e374184c7c265884f96842a555321dee724
 added net/minecraft/world/item/CreativeModeTab CreativeModeTab protected CreativeModeTab(CreativeModeTab.Builder)
 added net/minecraft/world/item/CreativeModeTab builder CreativeModeTab.Builder builder()

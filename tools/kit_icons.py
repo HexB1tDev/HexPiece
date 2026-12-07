@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """5.1.1: the fittings' kit icons (fleet/FittingKitItem), 16 x 16 pixel art drawn here by hand, one row of pixels a string: a deck cannon
 on its carriage, a triple turret's three barrels on their ring, a berth's rolled blanket and pillow, a cargo crate bound in iron; 5.1.8 the
-cannonball (three iron balls stacked).
+cannonball (three iron balls stacked); 5.4.3 the crate spear (a barbed harpoon,
+lashed with hemp).
 Written to src/main/resources/assets/hexhaki/textures/item/fleet/<kind>.png (in the item atlas).
 
 Usage: python3 tools/kit_icons.py [--preview OUT.png]
@@ -20,9 +21,29 @@ PALETTE = {
     "B": (58, 36, 20), "b": (98, 62, 34), "o": (140, 92, 52), "y": (182, 128, 74),
     "R": (110, 24, 28), "r": (168, 40, 40), "p": (214, 84, 72), "c": (236, 228, 210), "C": (200, 190, 168),
     "g": (200, 160, 60), "G": (150, 110, 36),
+    "H": (112, 86, 50), "h": (170, 136, 86), "e": (214, 182, 128),
 }
 
 ICONS = {
+    # 5.4.3: the crate spear (fleet/CrateSpearItem): a barbed iron harpoon head on an ash shaft, hemp lashed round its butt, its line's end
+    "crate_spear": [
+        "................",
+        "............kkk.",
+        "...........kwwk.",
+        "..........kwlmk.",
+        "......kk.kwlmk..",
+        "......klkkwlmk..",
+        ".......klwlmk...",
+        "........kdmmk...",
+        ".......kydkkmk..",
+        "......kyok..kk..",
+        ".....kehk.......",
+        "....khHek.......",
+        "...kehHk........",
+        "..kyok.h........",
+        ".kyok..H........",
+        ".kkk...h........",
+    ],
     "deck_cannon_kit": [
         "................",
         "................",

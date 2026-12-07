@@ -33,4 +33,8 @@ public final class ItemStack {
     /** is(item) (5.1.6) */ public boolean m_150930_(Item item) { throw new UnsupportedOperationException(); }
     /** Forge IForgeItemStack (5.1.6): its crafting-remaining item (a lava bucket's empty bucket) */ public boolean hasCraftingRemainingItem() { throw new UnsupportedOperationException(); }
     public ItemStack getCraftingRemainingItem() { throw new UnsupportedOperationException(); }
+    /** of(tag) (5.4.3: a chest's stacks read back) */ public static ItemStack m_41712_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
+    /** save(tag) (5.4.3) */ public net.minecraft.nbt.CompoundTag m_41739_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
+    /** getHoverName (5.4.3) */ public net.minecraft.network.chat.Component m_41786_() { throw new UnsupportedOperationException(); }
+    /** hurtAndBreak(amount, entity, onBroken) (5.4.3: the crate spear wears) */ public <T extends net.minecraft.world.entity.LivingEntity> void m_41622_(int amount, T entity, java.util.function.Consumer<T> onBroken) { throw new UnsupportedOperationException(); }
 }

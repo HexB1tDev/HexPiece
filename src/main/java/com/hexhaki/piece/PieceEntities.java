@@ -75,6 +75,13 @@ public final class PieceEntities {
     public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.FleetShot>> FLEET_SHOT = ENTITIES.register("fleet_shot",
         () -> EntityType.Builder.<com.hexhaki.piece.fleet.FleetShot>m_20704_(com.hexhaki.piece.fleet.FleetShot::new, MobCategory.MISC)
             .m_20699_(0.4F, 0.4F).m_20702_(10).m_20717_(2).m_20719_().m_20712_(HexHaki.id("fleet_shot").toString()));
+    /** 5.4.3: a sunk ship's chest of provisions afloat (fleet/FloatingCrate), and the crate spear on its line (fleet/CrateHook). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.FloatingCrate>> FLEET_CRATE = ENTITIES.register("fleet_crate",
+        () -> EntityType.Builder.<com.hexhaki.piece.fleet.FloatingCrate>m_20704_(com.hexhaki.piece.fleet.FloatingCrate::new, MobCategory.MISC)
+            .m_20699_(0.875F, 0.875F).m_20702_(8).m_20717_(2).m_20719_().m_20712_(HexHaki.id("fleet_crate").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.CrateHook>> FLEET_CRATE_HOOK = ENTITIES.register(
+        "fleet_crate_hook", () -> EntityType.Builder.<com.hexhaki.piece.fleet.CrateHook>m_20704_(com.hexhaki.piece.fleet.CrateHook::new,
+            MobCategory.MISC).m_20699_(0.25F, 0.25F).m_20702_(8).m_20717_(1).m_20719_().m_20712_(HexHaki.id("fleet_crate_hook").toString()));
 
     private PieceEntities() {
     }

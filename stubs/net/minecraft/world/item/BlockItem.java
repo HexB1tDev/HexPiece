@@ -7,4 +7,6 @@ public class BlockItem extends Item {
     public BlockItem(net.minecraft.world.level.block.Block block, Item.Properties properties) {
         super(properties);
     }
+    /** registerBlocks(map, item) (5.4.3: a ship's chest never takes the chest block's item) */ public void m_6192_(java.util.Map<net.minecraft.world.level.block.Block, Item> map, Item item) { }
+    /** Forge's removeFromBlockToItemMap (its own name, BlockItem.java.patch) */ public void removeFromBlockToItemMap(java.util.Map<net.minecraft.world.level.block.Block, Item> map, Item item) { }
 }

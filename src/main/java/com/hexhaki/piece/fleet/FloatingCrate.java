@@ -1,0 +1,267 @@
+package com.hexhaki.piece.fleet;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 5.4.3 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in the
+ * water ... Depending on the size, the better the rewards ... But you do have to sink the ship to get the rewards"): a sunk ship's chest
+ * of provisions (fleet/CrateLoot) afloat. It rides the sea a third under, drifts slowly with the wind and the current, bumps against hulls
+ * and shores, and is gone after {@link #LIFE} ticks. It is taken with a crate spear (item 8, fleet/CrateSpearItem: hooked from afar and
+ * reeled in, or speared within reach), never by hand (a bare hand's click says how), and lands in its taker's inventory as a chest that,
+ * placed, holds its provisions (fleet/ShipCrateItem). Drawn by client/fleet/CrateRenderer (fleet/ChestArt in its rank's colours, bobbing).
+ */
+public class FloatingCrate extends Entity {
+    /** How long it floats before the sea takes it (ticks: ten minutes). */
+    public static final int LIFE = 12000;
+    /** How deep it rides (blocks under the surface, of its 0.875) and how hard the sea lifts it, how fast it drifts (blocks a tick). */
+    static final double FLOAT_DEPTH = 0.32;
+    static final double BUOY = 0.07;
+    static final double DRIFT = 0.012;
+    /** Reeled in: how fast it comes (blocks a tick), how near its taker it is caught, and the longest a reel takes (ticks). */
+    public static final double REEL_SPEED = 0.7;
+    public static final double CATCH = 1.6;
+    public static final int REEL_MOST = 80;
+
+    /** The one reeling it in (an entity id), or -1. */
+    static final EntityDataAccessor<Integer> REEL = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
+    /** Its rank (fleet/ChestArt's: what it holds, how it looks). */
+    static final EntityDataAccessor<Integer> RANK = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
+
+    /** Its provisions (the chest's BlockEntityTag: "Items", each with its "Slot"). */
+    private CompoundTag loot = new CompoundTag();
+    private int life;
+    private int reeled;
+    private double driftX;
+    private double driftZ;
+
+    public FloatingCrate(EntityType<? extends FloatingCrate> type, Level level) {
+        super(type, level);
+    }
+
+    /** A crate of {@code stacks} of {@code rank} (fleet/ChestArt's) thrown up at a point (the server): out of a sinking ship, with a velocity. */
+    public static FloatingCrate throwUp(ServerLevel level, double x, double y, double z, double vx, double vy, double vz,
+                                        List<ItemStack> stacks, int rank) {
+        FloatingCrate crate = com.hexhaki.piece.PieceEntities.FLEET_CRATE.get().m_20615_(level);
+        if (crate == null) {
+            return null;
+        }
+        crate.m_6034_(x, y, z);
+        crate.m_20334_(vx, vy, vz);
+        crate.m_146922_(level.m_213780_().m_188501_() * 360.0F);
+        double a = level.m_213780_().m_188500_() * Math.PI * 2.0;
+        crate.driftX = Math.cos(a) * DRIFT;
+        crate.driftZ = Math.sin(a) * DRIFT;
+        crate.loot = ShipCrateItem.contents(stacks);
+        crate.f_19804_.m_135381_(RANK, ShipCrateItem.clampRank(rank));
+        crate.m_20225_(true); // its splash is quiet: the ship going down is the moment's sound (THE SOUND RULE)
+        level.m_7967_(crate);
+        return crate;
+    }
+
+    /** CrateLoot's draws ({@code {item id, count}}) as stacks; an item not in the game is left out. */
+    public static List<ItemStack> stacks(List<String[]> drawn) {
+        List<ItemStack> out = new ArrayList<>();
+        for (String[] one : drawn) {
+            net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.resources.ResourceLocation(one[0]));
+            int count = Integer.parseInt(one[1]);
+            if (item != null && count > 0) {
+                out.add(new ItemStack(item, count));
+            }
+        }
+        return out;
+    }
+
+    @Override
+    protected void m_8097_() {
+        this.f_19804_.m_135372_(REEL, -1);
+        this.f_19804_.m_135372_(RANK, ChestArt.COMMON);
+    }
+
+    @Override
+    public void m_8119_() {
+        super.m_8119_();
+        Level level = this.m_9236_();
+        int reeler = this.f_19804_.m_135370_(REEL);
+        if (reeler >= 0) {
+            this.reel(level, level.m_6815_(reeler));
+            return;
+        }
+        if (!level.f_46443_ && ++this.life > LIFE) {
+            this.m_146870_();
+            return;
+        }
+        Vec3 v = this.m_20184_();
+        double vx = v.f_82479_;
+        double vy = v.f_82480_;
+        double vz = v.f_82481_;
+        double wet = this.m_204036_(net.minecraft.tags.FluidTags.f_13131_);
+        if (wet > 0.0) {
+            // afloat: the sea lifts it till it rides a third under, and it drifts
+            vy = (vy + (Math.min(wet, 0.875) - FLOAT_DEPTH) * BUOY) * 0.78;
+            vx = vx * 0.9 + this.driftX * 0.1;
+            vz = vz * 0.9 + this.driftZ * 0.1;
+        } else {
+            vy -= 0.04;
+            double drag = this.m_20096_() ? 0.6 : 0.98;
+            vx *= drag;
+            vy *= 0.98;
+            vz *= drag;
+        }
+        this.m_20334_(vx, vy, vz);
+        this.m_6478_(MoverType.SELF, this.m_20184_());
+    }
+
+    /** Reeled toward {@code by} (both sides: the client follows it the same way): caught at {@link #CATCH} (the server). */
+    private void reel(Level level, Entity by) {
+        if (!(by instanceof Player taker) || !taker.m_6084_()) {
+            if (!level.f_46443_) {
+                this.f_19804_.m_135381_(REEL, -1); // its taker is gone: back to the sea
+            }
+            return;
+        }
+        double tx = taker.m_20185_() - this.m_20185_();
+        double ty = taker.m_20186_() + 0.6 - this.m_20186_();
+        double tz = taker.m_20189_() - this.m_20189_();
+        double d = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        this.reeled++;
+        if (!level.f_46443_ && (d < CATCH || this.reeled > REEL_MOST)) {
+            this.caught(taker, false);
+            return;
+        }
+        double step = Math.min(REEL_SPEED, d) / Math.max(1e-6, d);
+        // a little lift while it is far, so it comes up out of the sea and over a rail rather than through it
+        double lift = d > 3.0 ? 0.08 : 0.0;
+        this.m_20334_(tx * step, ty * step + lift, tz * step);
+        this.m_6034_(this.m_20185_() + tx * step, this.m_20186_() + ty * step + lift, this.m_20189_() + tz * step);
+    }
+
+    /**
+     * Into {@code taker}'s inventory (or at their feet if it is full), as a chest of its provisions; {@code quiet}: no sound of its own
+     * (the spear broke on it: Minecraft's breaking is the moment's one sound).
+     */
+    void caught(Player taker, boolean quiet) {
+        ItemStack chest = ShipCrateItem.stack(this.loot, this.rank());
+        if (!chest.m_41619_() && !taker.m_150109_().m_36054_(chest)) {
+            taker.m_36176_(chest, false);
+        }
+        if (!quiet) {
+            FleetSounds.at(this.m_9236_(), taker.m_20185_(), taker.m_20186_(), taker.m_20189_(), FleetSounds.CRATE_CATCH, 0.8F,
+                0.9F + this.m_9236_().m_213780_().m_188501_() * 0.2F);
+        }
+        this.m_146870_();
+    }
+
+    /** The server: reeled in by {@code taker} from now on. */
+    public void reelTo(Player taker) {
+        this.reeled = 0;
+        this.f_19804_.m_135381_(REEL, taker.m_19879_());
+    }
+
+    /** Whether it is being reeled in. */
+    public boolean reeling() {
+        return this.f_19804_.m_135370_(REEL) >= 0;
+    }
+
+    /** Its rank (fleet/ChestArt's). */
+    public int rank() {
+        return this.f_19804_.m_135370_(RANK);
+    }
+
+    /** Its provisions as stacks (a copy). */
+    public List<ItemStack> provisions() {
+        List<ItemStack> out = new ArrayList<>();
+        ListTag items = this.loot.m_128437_("Items", 10);
+        for (int i = 0; i < items.size(); i++) {
+            out.add(ItemStack.m_41712_(items.m_128728_(i)));
+        }
+        return out;
+    }
+
+    /**
+     * A click on it: with a crate spear in hand, within reach, it is speared and caught at once (the spear wears a little); by hand it
+     * says how to take it.
+     */
+    @Override
+    public InteractionResult m_6096_(Player player, InteractionHand hand) {
+        ItemStack held = player.m_21120_(hand);
+        if (this.m_9236_().f_46443_) {
+            return InteractionResult.m_19078_(true);
+        }
+        if (this.m_213877_() || this.reeling()) {
+            return InteractionResult.PASS;
+        }
+        if (held.m_41720_() instanceof CrateSpearItem) {
+            this.caught(player, CrateSpearItem.wear(held, player, hand));
+            return InteractionResult.m_19078_(false);
+        }
+        if (hand == InteractionHand.MAIN_HAND) {
+            player.m_5661_(Component.m_237113_("§7Too heavy to lift out of the sea by hand: spear it, or hook it with a crate spear and reel it in."),
+                true);
+        }
+        return InteractionResult.m_19078_(false);
+    }
+
+    @Override
+    public boolean m_6087_() {
+        return !this.m_213877_();
+    }
+
+    @Override
+    public boolean m_6097_() {
+        return false;
+    }
+
+    @Override
+    public boolean m_6094_() {
+        return false;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> m_5654_() {
+        return new ClientboundAddEntityPacket(this);
+    }
+
+    @Override
+    public boolean m_6783_(double distanceSq) {
+        return distanceSq < 128.0 * 128.0;
+    }
+
+    @Override
+    protected void m_7380_(CompoundTag tag) {
+        tag.m_128365_("fleet_loot", this.loot.m_6426_());
+        tag.m_128405_("fleet_life", this.life);
+        tag.m_128405_("fleet_rank", this.rank());
+        tag.m_128347_("fleet_drift_x", this.driftX);
+        tag.m_128347_("fleet_drift_z", this.driftZ);
+    }
+
+    @Override
+    protected void m_7378_(CompoundTag tag) {
+        this.loot = tag.m_128469_("fleet_loot");
+        this.life = tag.m_128451_("fleet_life");
+        this.f_19804_.m_135381_(RANK, ShipCrateItem.clampRank(tag.m_128451_("fleet_rank")));
+        this.driftX = tag.m_128459_("fleet_drift_x");
+        this.driftZ = tag.m_128459_("fleet_drift_z");
+    }
+}

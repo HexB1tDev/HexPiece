@@ -28,4 +28,5 @@ public class CompoundTag implements Tag {
     /** getFloat (4.3.8) */ public float m_128457_(String key) { throw new UnsupportedOperationException(); }
     /** getDouble (4.3.8) */ public double m_128459_(String key) { throw new UnsupportedOperationException(); }
     /** getIntArray (4.3.8) */ public int[] m_128465_(String key) { throw new UnsupportedOperationException(); }
+    /** putByte (5.4.3: a chest's slot) */ public void m_128344_(String key, byte value) { throw new UnsupportedOperationException(); }
 }

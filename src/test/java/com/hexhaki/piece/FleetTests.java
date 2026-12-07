@@ -77,6 +77,8 @@ public final class FleetTests {
         seaCombatSites();
         mending();
         seaCrews();
+        crates();
+        chestRanks();
         Check.done("FleetTests");
     }
 
@@ -2820,5 +2822,312 @@ public final class FleetTests {
         }
         String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java"));
         Check.that(model.contains("ShipPose.GONE") && model.contains("gone.setHidden(true)"), "the jib: hidden in every rig");
+    }
+
+    /**
+     * 5.4.3 (the owner's sea exploration list, items 7 and 8: "If you manage to sink a ship, they can leave provisions, like chests floating
+     * in the water ... food, ores, like nothing too valuable. Depending on the size, the better the rewards ... you do have to sink the
+     * ship"; "an item that is like a spear ... like a fishing rod ... you can grab these crates and they are transferred to your inventory.
+     * Upon placing them, they're going to see the items"): fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots,
+     * the rocking, and the wiring by source.
+     */
+    static void crates() throws Exception {
+        java.util.Random random = new java.util.Random(543);
+        java.util.function.IntUnaryOperator rand = bound -> random.nextInt(bound);
+        // her chests: a starter 2, a medium hull 3, a flagship 4 or 5
+        java.util.Set<Integer> flagship = new java.util.TreeSet<>();
+        for (int i = 0; i < 200; i++) {
+            Check.that(com.hexhaki.piece.fleet.CrateLoot.crates(1, rand) == 2 && com.hexhaki.piece.fleet.CrateLoot.crates(2, rand) == 3,
+                "crates: a starter leaves 2, a medium hull 3");
+            flagship.add(com.hexhaki.piece.fleet.CrateLoot.crates(3, rand));
+        }
+        Check.that(flagship.equals(java.util.Set.of(4, 5)), "crates: a flagship leaves 4 or 5 (" + flagship + ")");
+        // nothing too valuable: food, ores and metal, her own stores; never a diamond, the Nether's or the End's, gear
+        java.util.Set<String> allowed = java.util.Set.of("minecraft:bread", "minecraft:cooked_cod", "minecraft:cooked_salmon", "minecraft:apple",
+            "minecraft:baked_potato", "minecraft:carrot", "minecraft:dried_kelp", "minecraft:cooked_beef", "minecraft:pumpkin_pie",
+            "minecraft:coal", "minecraft:raw_iron", "minecraft:iron_ingot", "minecraft:raw_copper", "minecraft:copper_ingot",
+            "minecraft:gold_nugget", "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:gold_ingot", "minecraft:emerald",
+            "minecraft:oak_planks", "minecraft:string", "minecraft:gunpowder", "hexhaki:" + com.hexhaki.piece.fleet.CannonballItem.ID,
+            "minecraft:paper");
+        for (com.hexhaki.piece.fleet.CrateLoot.Store st : com.hexhaki.piece.fleet.CrateLoot.STORES) {
+            Check.that(allowed.contains(st.item()) && !st.item().contains("diamond") && !st.item().contains("netherite")
+                && st.least() >= 1 && st.least() <= st.most() && st.most() <= 64 && st.tier() >= 1 && st.tier() <= 3,
+                "crates: " + st.item() + " is a sea chest's store (nothing too valuable)");
+        }
+        // each crate: one stack a store, its stacks and its worth growing with her size
+        double[] meanStacks = new double[4];
+        double[] meanItems = new double[4];
+        for (String side : new String[] {"pirate", "marine"}) {
+            for (int tier = 1; tier <= 3; tier++) {
+                int n = 4000;
+                int least = Integer.MAX_VALUE;
+                int most = 0;
+                for (int i = 0; i < n; i++) {
+                    java.util.List<String[]> crate = com.hexhaki.piece.fleet.CrateLoot.roll(tier, side, rand);
+                    java.util.Set<String> seen = new java.util.HashSet<>();
+                    int items = 0;
+                    for (String[] stack : crate) {
+                        int count = Integer.parseInt(stack[1]);
+                        Check.that(seen.add(stack[0]), "crates: never two stacks of one store in a chest (" + stack[0] + ")");
+                        Check.that(count >= 1 && count <= 64, "crates: a stack is 1 to 64 (" + stack[0] + " " + count + ")");
+                        Check.that(tier >= 3 || !stack[0].equals("minecraft:emerald"), "crates: an emerald only from a flagship");
+                        Check.that(tier >= 2 || !stack[0].equals("minecraft:gold_ingot") && !stack[0].equals("minecraft:cooked_beef"),
+                            "crates: a starter's chest holds no gold ingot (" + stack[0] + ")");
+                        items += count;
+                    }
+                    least = Math.min(least, crate.size());
+                    most = Math.max(most, crate.size());
+                    meanStacks[tier] += crate.size() / (double) n / 2.0;
+                    meanItems[tier] += items / (double) n / 2.0;
+                }
+                Check.that(least == 2 + tier && most == 3 + tier, "crates: a " + side + " tier " + tier + " chest holds " + (2 + tier) + " or "
+                    + (3 + tier) + " stacks (" + least + " to " + most + ")");
+            }
+        }
+        Check.that(meanStacks[1] < meanStacks[2] && meanStacks[2] < meanStacks[3] && meanItems[1] < meanItems[2] && meanItems[2] < meanItems[3],
+            "crates: the bigger she is, the better her chests (stacks " + meanStacks[1] + " " + meanStacks[2] + " " + meanStacks[3] + ", items "
+                + meanItems[1] + " " + meanItems[2] + " " + meanItems[3] + ")");
+        // placed, a chest's stacks are spread over its 27 slots, never two in one
+        for (int n = 1; n <= 27; n++) {
+            java.util.Set<Integer> slots = new java.util.HashSet<>();
+            for (int k = 0; k < n; k++) {
+                int slot = com.hexhaki.piece.fleet.ShipCrateItem.slot(k, n);
+                Check.that(slot >= 0 && slot <= 26 && slots.add(slot), "crates: stack " + k + " of " + n + " in its own slot (" + slot + ")");
+            }
+        }
+        // a floating chest rocks gently, still while reeled in
+        double bob = 0.0;
+        double roll = 0.0;
+        double pitch = 0.0;
+        for (int id = 0; id < 40; id++) {
+            for (double t = 0.0; t < 600.0; t += 0.5) {
+                double[] r = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false);
+                bob = Math.max(bob, Math.abs(r[0]));
+                roll = Math.max(roll, Math.abs(r[1]));
+                pitch = Math.max(pitch, Math.abs(r[2]));
+            }
+            double[] still = com.hexhaki.piece.client.fleet.CrateRenderer.rock(123.0, id, true);
+            Check.that(still[0] == 0.0 && still[1] == 0.0 && still[2] == 0.0, "crates: still while reeled in");
+        }
+        Check.that(bob > 0.02 && bob <= 0.05 && roll > 3.0 && roll <= 5.0 && pitch > 2.0 && pitch <= 3.5,
+            "crates: it rocks on the swell, gently (bob " + bob + ", roll " + roll + ", pitch " + pitch + ")");
+        // thrown from every hull of the sea's own, fully fitted: it starts clear of her, never lands on her, and falls into the sea outside her
+        com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
+        com.hexhaki.piece.fleet.DeckMover mover = new com.hexhaki.piece.fleet.DeckMover();
+        double h = com.hexhaki.piece.fleet.CrateLoot.HALF;
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            ShipType t = ShipTypes.fitted(bare, bare.slots.stream().map(ShipType.Slot::socket).toList());
+            com.hexhaki.piece.fleet.DeckMover.Hull[] hull = {new com.hexhaki.piece.fleet.DeckMover.Hull(t,
+                new com.hexhaki.piece.fleet.Frame(0.0, 0.0, 0.0, 0.0), 1)};
+            for (int n = 2; n <= 5; n++) {
+                for (int k = 0; k < n; k++) {
+                    double[] at = com.hexhaki.piece.fleet.CrateLoot.overSide(t, k, n, solver);
+                    Check.that(solver.penetration(t, at[0], at[1], at[2], h, com.hexhaki.piece.fleet.CrateLoot.HIGH) <= 0.0
+                        && at[1] >= t.deckY + 0.6 && Math.abs(at[3]) == 1.0 && Math.signum(at[0]) == at[3],
+                        "crates: " + id + "'s chest " + k + " of " + n + " starts clear of her, over her side (" + at[0] + ", " + at[1] + ", "
+                            + at[2] + ")");
+                    for (double[] v : new double[][] {{com.hexhaki.piece.fleet.CrateLoot.OUT, com.hexhaki.piece.fleet.CrateLoot.UP},
+                        {com.hexhaki.piece.fleet.CrateLoot.OUT + com.hexhaki.piece.fleet.CrateLoot.OUT_MORE,
+                            com.hexhaki.piece.fleet.CrateLoot.UP + com.hexhaki.piece.fleet.CrateLoot.UP_MORE},
+                        {com.hexhaki.piece.fleet.CrateLoot.OUT, com.hexhaki.piece.fleet.CrateLoot.UP + com.hexhaki.piece.fleet.CrateLoot.UP_MORE}}) {
+                        // her frame (yaw 0) turns her local x and z about: the throw as the game makes it, through her frame
+                        double[] w = new double[3];
+                        double[] wv = new double[3];
+                        hull[0].frame().toWorld(at[0], at[1], at[2], w);
+                        hull[0].frame().vecToWorld(at[3] * v[0], v[1], 0.0, wv);
+                        double x = w[0];
+                        double y = w[1];
+                        double z = w[2];
+                        double vx = wv[0];
+                        double vy = wv[1];
+                        double vz = wv[2];
+                        boolean onHer = false;
+                        int ticks = 0;
+                        // FloatingCrate's flight in the air: gravity 0.04, the air's drag 0.98; moved through her collision as the game's hook does
+                        while (y > -0.5 && ticks++ < 200) {
+                            vy -= 0.04;
+                            vx *= 0.98;
+                            vy *= 0.98;
+                            vz *= 0.98;
+                            mover.collide(hull, 1, x, y, z, h, com.hexhaki.piece.fleet.CrateLoot.HIGH, vx, vy, vz, false, 0.0);
+                            onHer |= mover.landed || mover.hits > 0;
+                            x += mover.mx;
+                            y += mover.my;
+                            z += mover.mz;
+                            vx = mover.mx;
+                            vy = mover.my;
+                            vz = mover.mz;
+                        }
+                        hull[0].frame().toLocal(x, y, z, w);
+                        double side = Math.max(t.halfWidth(w[2], 0.0), t.halfWidth(w[2], w[1] + 0.5));
+                        Check.that(!onHer && y <= -0.5 && Math.abs(w[0]) - h > side && Math.signum(w[0]) == at[3],
+                            "crates: " + id + "'s chest " + k + " of " + n + " falls clear of her into the sea on its side (at " + w[0] + ", "
+                                + w[1] + ", " + w[2] + " after " + ticks + " ticks, her side " + side + ")");
+                    }
+                }
+            }
+        }
+        // the wiring
+        String item = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/ShipCrateItem.java"));
+        Check.that(item.contains("public void m_6192_(Map<Block, Item> blockToItem, Item item) {\n        // never")
+            && item.contains("public void removeFromBlockToItemMap(Map<Block, Item> blockToItem, Item item) {\n        // nor"),
+            "crates: the chest item never takes Minecraft's chest's place as the chest block's item (both no-ops)");
+        String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
+        Check.that(ship.contains("if (this.natural && this.sinkTicks == CRATES_AT) {\n            this.provisions(level);")
+            && ship.contains("if (!this.natural) {\n                    this.salvage(level);"),
+            "crates: only a sunk ship of the sea's own throws her chests; a player's own leaves her salvage chest");
+        String crate = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
+        String hook = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/CrateHook.java"));
+        Check.that(crate.contains("crate.m_20225_(true)") && hook.contains("public boolean m_142391_() {\n        return false;")
+            && hook.contains("this.bite(near); // its bite is the moment's one sound"),
+            "crates: the chests splash quietly, a spear on its line is never saved, its bite never stacks on its splash");
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        String sounds = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        for (String key : new String[] {"item.hexhaki.fleet_crate\"", "item.hexhaki.fleet_crate_spear\"", "entity.hexhaki.fleet_crate\"",
+            "entity.hexhaki.fleet_crate_hook\""}) {
+            Check.that(lang.contains("\"" + key), "crates: named (" + key + ")");
+        }
+        for (String sound : new String[] {com.hexhaki.piece.fleet.FleetSounds.SPEAR_THROW, com.hexhaki.piece.fleet.FleetSounds.SPEAR_SPLASH,
+            com.hexhaki.piece.fleet.FleetSounds.SPEAR_BITE, com.hexhaki.piece.fleet.FleetSounds.SPEAR_REEL,
+            com.hexhaki.piece.fleet.FleetSounds.CRATE_CATCH}) {
+            Check.that(sounds.contains("\"" + sound + "\": {") && lang.contains("\"subtitles.hexhaki." + sound + "\""),
+                "crates: " + sound + " in sounds.json with its subtitle");
+        }
+        Check.that(FleetTests.class.getResource("/data/hexhaki/recipes/fleet_crate_spear.json") != null
+            || java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/hexhaki/recipes/fleet_crate_spear.json")),
+            "crates: the crate spear has its recipe");
+    }
+
+    /**
+     * 5.4.3 (the owner: "the chest models, like depending on their rarity, the stuff that is inside, they have a different color ...
+     * legendaries ... golden, or like the mythical being like diamond"): a chest's rank is its best store's, a sunk ship's never past
+     * rare, and the better the ship the better her chests; each rank drawn in its own colour, whole and in its block, the gold and the
+     * diamond glinting; the spear's mesh whole along it.
+     */
+    static void chestRanks() throws Exception {
+        int c = com.hexhaki.piece.fleet.ChestArt.COMMON;
+        int u = com.hexhaki.piece.fleet.ChestArt.UNCOMMON;
+        int r = com.hexhaki.piece.fleet.ChestArt.RARE;
+        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:bread", "5"}, new String[] {"minecraft:coal", "9"})) == c,
+            "chest ranks: plain provisions are a common chest");
+        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:bread", "5"}, new String[] {"minecraft:iron_ingot", "2"})) == u,
+            "chest ranks: iron makes it uncommon");
+        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:gold_ingot", "1"}, new String[] {"minecraft:iron_ingot", "2"}))
+            == r, "chest ranks: gold makes it rare");
+        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of()) == c, "chest ranks: an empty chest is common");
+        for (String id : com.hexhaki.piece.fleet.CrateLoot.GRADES.keySet()) {
+            boolean stored = false;
+            for (com.hexhaki.piece.fleet.CrateLoot.Store s : com.hexhaki.piece.fleet.CrateLoot.STORES) {
+                stored |= s.item().equals(id);
+            }
+            Check.that(stored, "chest ranks: " + id + " is graded and is one of the stores");
+        }
+        double[] mean = new double[4];
+        for (int tier = 1; tier <= 3; tier++) {
+            java.util.Random rand = new java.util.Random(tier * 977L);
+            int[] seen = new int[5];
+            int n = 4000;
+            for (int i = 0; i < n; i++) {
+                int rank = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.roll(tier, i % 2 == 0 ? "pirate" : "marine", rand::nextInt));
+                Check.that(rank >= c && rank <= com.hexhaki.piece.fleet.CrateLoot.SEA_BEST, "chest ranks: a sunk ship's chest is never past rare");
+                seen[rank]++;
+                mean[tier] += rank / (double) n;
+            }
+            Check.that(seen[c] > 0 && seen[u] > 0, "chest ranks: tier " + tier + "'s chests come common and uncommon");
+            Check.that(tier == 1 ? seen[r] == 0 : seen[r] > 0, "chest ranks: tier " + tier + (tier == 1 ? " never" : "") + " leaves a rare chest");
+        }
+        Check.that(mean[1] < mean[2] && mean[2] < mean[3], "chest ranks: the bigger the ship, the better her chests (" + mean[1] + ", "
+            + mean[2] + ", " + mean[3] + ")");
+        // the meshes
+        double[][] body = new double[5][3];
+        for (int rank = 0; rank < 5; rank++) {
+            final int k = rank;
+            java.util.List<double[]> quads = new java.util.ArrayList<>();
+            java.util.List<int[]> cols = new java.util.ArrayList<>();
+            com.hexhaki.piece.fleet.ChestArt.chest((xyz, argb) -> {
+                quads.add(xyz.clone());
+                cols.add(argb.clone());
+            }, k, com.hexhaki.piece.fleet.ChestArt.still(), 0.5, com.hexhaki.piece.fleet.ChestArt.HALF, 0.5, 1.0, 17.0);
+            Check.that(quads.size() > 40 && quads.size() < 3000, "chest ranks: rank " + k + "'s chest is whole (" + quads.size() + " quads)");
+            for (int q = 0; q < quads.size(); q++) {
+                for (int v = 0; v < 4; v++) {
+                    double x = quads.get(q)[v * 3];
+                    double y = quads.get(q)[v * 3 + 1];
+                    double z = quads.get(q)[v * 3 + 2];
+                    Check.that(Double.isFinite(x + y + z) && x > -0.01 && x < 1.01 && y > -0.03 && y < 0.95 && z > -0.1 && z < 1.01,
+                        "chest ranks: rank " + k + "'s chest stays in its block (" + x + ", " + y + ", " + z + ")");
+                    Check.that((cols.get(q)[v] >>> 24) == 255, "chest ranks: rank " + k + "'s chest is opaque");
+                }
+            }
+            // its body's colour: the mean of its quads' (the first are its body's planks)
+            for (int q = 0; q < 12; q++) {
+                int col = cols.get(q)[0];
+                body[k][0] += ((col >> 16) & 255) / 12.0;
+                body[k][1] += ((col >> 8) & 255) / 12.0;
+                body[k][2] += (col & 255) / 12.0;
+            }
+            // the gold and the diamond glint (their colours change as it passes), the others never
+            java.util.List<Integer> early = new java.util.ArrayList<>();
+            java.util.List<Integer> later = new java.util.ArrayList<>();
+            com.hexhaki.piece.fleet.ChestArt.chest((xyz, argb) -> early.add(argb[0]), k, com.hexhaki.piece.fleet.ChestArt.still(), 0, 0, 0,
+                1.0, 0.0);
+            com.hexhaki.piece.fleet.ChestArt.chest((xyz, argb) -> later.add(argb[0]), k, com.hexhaki.piece.fleet.ChestArt.still(), 0, 0, 0,
+                1.0, 31.0);
+            boolean glints = !early.equals(later);
+            Check.that(glints == (k >= com.hexhaki.piece.fleet.ChestArt.LEGENDARY), "chest ranks: rank " + k
+                + (k >= com.hexhaki.piece.fleet.ChestArt.LEGENDARY ? " glints" : " never glints"));
+        }
+        for (int a = 0; a < 5; a++) {
+            for (int b = a + 1; b < 5; b++) {
+                double d = Math.abs(body[a][0] - body[b][0]) + Math.abs(body[a][1] - body[b][1]) + Math.abs(body[a][2] - body[b][2]);
+                Check.that(d > 60.0, "chest ranks: ranks " + a + " and " + b + " are told apart by their colour at a glance (" + d + ")");
+            }
+        }
+        // the gold one is golden (red over green over blue) and the diamond one is the sea's cyan
+        Check.that(body[3][0] > body[3][1] && body[3][1] > body[3][2] * 1.6, "chest ranks: the legendary chest is gold");
+        Check.that(body[4][2] > body[4][0] && body[4][1] > body[4][0] * 1.3, "chest ranks: the mythical chest is diamond");
+        // the item's latch to the south, as Minecraft's chest item's
+        double[] turned = com.hexhaki.piece.fleet.ChestArt.rotation(180.0, 0.0, 0.0);
+        Check.near(turned[8], -1.0, 1e-9, "chest ranks: the item's turn sends its latch (north) south");
+        double[] still = com.hexhaki.piece.fleet.ChestArt.rotation(0.0, 0.0, 0.0);
+        for (int i = 0; i < 9; i++) {
+            Check.near(still[i], i % 4 == 0 ? 1.0 : 0.0, 1e-12, "chest ranks: no turn leaves it as it is");
+        }
+        // the spear: its point foremost, its quads along it, its line tied where its lashing is
+        for (double yaw : new double[] {0.0, 73.0, -140.0}) {
+            for (double pitch : new double[] {-60.0, 0.0, 35.0}) {
+                double[] f = com.hexhaki.piece.fleet.SpearArt.forward(yaw, pitch);
+                double[] most = {-1e9};
+                double[] least = {1e9};
+                int[] count = {0};
+                com.hexhaki.piece.fleet.SpearArt.spear((xyz, argb) -> {
+                    count[0]++;
+                    for (int v = 0; v < 4; v++) {
+                        double along = xyz[v * 3] * f[0] + xyz[v * 3 + 1] * f[1] + xyz[v * 3 + 2] * f[2];
+                        most[0] = Math.max(most[0], along);
+                        least[0] = Math.min(least[0], along);
+                    }
+                }, yaw, pitch, 1.0, 1.0);
+                Check.near(most[0], 0.0, 1e-9, "chest ranks: the spear's point is foremost (" + yaw + ", " + pitch + ")");
+                Check.near(least[0], -com.hexhaki.piece.fleet.SpearArt.LENGTH, 1e-9, "chest ranks: the spear is its length long");
+                Check.that(count[0] > 100, "chest ranks: the spear is whole");
+                double[] tie = com.hexhaki.piece.fleet.SpearArt.tie(yaw, pitch);
+                Check.near(tie[0] * f[0] + tie[1] * f[1] + tie[2] * f[2], -com.hexhaki.piece.fleet.SpearArt.TIED, 1e-9,
+                    "chest ranks: its line is tied at its lashing");
+            }
+        }
+        // the wiring
+        String item = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/ShipCrateItem.java"));
+        Check.that(item.contains("client.fleet.ChestItemRenderer.register(consumer)") && item.contains("public Component m_7626_(ItemStack stack)")
+            && item.contains("FruitRanks.Rank.values()[rank(stack)].line()"),
+            "chest ranks: the chest item is drawn in its rank, named in its colour, its tooltip led by its rank's stars");
+        String crate = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
+        Check.that(crate.contains("tag.m_128405_(\"fleet_rank\", this.rank());") && crate.contains("ShipCrateItem.stack(this.loot, this.rank())"),
+            "chest ranks: a floating chest keeps its rank, saved and in its taker's hands");
+        String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
+        Check.that(ship.contains("FloatingCrate.stacks(drawn), CrateLoot.rank(drawn))"), "chest ranks: a sunk ship's chest ranked by its stores");
+        String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/models/item/fleet_crate.json"));
+        Check.that(model.contains("minecraft:item/chest"), "chest ranks: the chest item's model is Minecraft's chest's (its builtin renderer)");
     }
 }

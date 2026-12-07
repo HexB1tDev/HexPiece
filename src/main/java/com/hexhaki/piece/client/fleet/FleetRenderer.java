@@ -178,6 +178,8 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
                 event.registerEntityRenderer(e.getValue().get(), c -> new FleetRenderer(c, ship));
             }
             event.registerEntityRenderer(PieceEntities.FLEET_SHOT.get(), ShotRenderer::new);
+            event.registerEntityRenderer(PieceEntities.FLEET_CRATE.get(), CrateRenderer::new); // 5.4.3
+            event.registerEntityRenderer(PieceEntities.FLEET_CRATE_HOOK.get(), CrateHookRenderer::new);
         }
     }
 }

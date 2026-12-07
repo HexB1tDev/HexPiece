@@ -33,6 +33,7 @@ OUT = os.path.join(ROOT, "verify", "forge-patches.txt")
 MODIFIERS = r"(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|transient|volatile)\s+)*"
 METHOD = re.compile(r"^([-+])\s+(?:@\w+(?:\([^)]*\))?\s+)*" + MODIFIERS + r"(?:<[^>]*>\s+)?([\w.$\[\]<>?, ]+?)\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)\s*(?:throws [\w., ]+)?\s*[{;]?\s*$")
 FIELD = re.compile(r"^([-+])\s+(?:@\w+(?:\([^)]*\))?\s+)*" + MODIFIERS + r"([\w.$\[\]<>?, ]+?)\s+(f_\d+_)\s*(?:=.*)?;\s*$")
+EXTENDS = re.compile(r"^(?:public |final |abstract |protected |private |static )*class com\.hexhaki\.piece\.[\w.$]+(?:<.*?>)? extends (net\.minecraft\.[\w.$]+)", re.M)
 KEYWORDS = {"return", "new", "else", "throw", "if", "for", "while", "switch", "case", "catch", "synchronized"}
 
 
@@ -117,6 +118,10 @@ def referenced(classes):
         out = subprocess.run(["javap", "-c", "-p"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
         for owner, _ in REF.findall(out):
             owners.add(outer(owner))
+        # 5.4.3: a Minecraft class one of ours extends, though no SRG member of it is called (ShipCrateItem overrides BlockItem's
+        # m_6192_ and Forge's removeFromBlockToItemMap): its overrides only work if Forge's patch keeps what they override
+        for sup in EXTENDS.findall(out):
+            owners.add(outer(sup.replace(".", "/")))
     for f in files:
         if os.sep + "mixin" + os.sep in f:
             for target in mixin_targets(f)[0]:

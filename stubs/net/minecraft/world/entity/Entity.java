@@ -138,4 +138,9 @@ public abstract class Entity {
     /** Forge's IForgeEntity: added to its level */ public void onAddedToWorld() { throw new UnsupportedOperationException(); }
     /** Forge's IForgeEntity: removed from its level */ public void onRemovedFromWorld() { throw new UnsupportedOperationException(); }
     /** ejectPassengers (4.9.7: a sinking ship lets go of everyone at her stations) */ public void m_20153_() { throw new UnsupportedOperationException(); }
+    /** getFluidHeight(tag) (5.4.3: a floating chest rides the sea; Forge maps WATER to the water type's height) */ public double m_204036_(net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tag) { throw new UnsupportedOperationException(); }
+    /** move(type, motion) (5.4.3: a floating chest drifts, stopped by shores and hulls) */ public void m_6478_(MoverType type, net.minecraft.world.phys.Vec3 motion) { throw new UnsupportedOperationException(); }
+    /** interact(player, hand) (5.4.3: a floating chest speared) */ public net.minecraft.world.InteractionResult m_6096_(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
+    /** isAttackable (5.4.3) */ public boolean m_6097_() { throw new UnsupportedOperationException(); }
+    /** setSilent (5.4.3: a floating chest's splash is quiet: THE SOUND RULE) */ public void m_20225_(boolean silent) { throw new UnsupportedOperationException(); }
 }

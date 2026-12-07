@@ -99,7 +99,7 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
     }
 
     /** Whether {@code buffers} are the original's Armament black ones (com.hexhaki.client.render.ArmamentItemBuffers.black). */
-    static boolean blackened(MultiBufferSource buffers) {
+    public static boolean blackened(MultiBufferSource buffers) {
         return buffers != null && buffers.getClass().getName().equals("com.hexhaki.client.render.ArmamentItemBuffers$BlackBufferSource");
     }
 

@@ -6,4 +6,5 @@ public class ResourceLocation {
     /** getPath */ public String m_135815_() { throw new UnsupportedOperationException(); }
     /** getNamespace */ public String m_135827_() { throw new UnsupportedOperationException(); }
     /** ResourceLocation(namespace, path) (2.3.4) */ public ResourceLocation(String namespace, String path) { throw new UnsupportedOperationException(); }
+    /** ResourceLocation("namespace:path") (5.4.3: a crate's stores by their ids) */ public ResourceLocation(String id) { throw new UnsupportedOperationException(); }
 }

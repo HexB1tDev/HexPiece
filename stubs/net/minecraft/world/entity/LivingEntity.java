@@ -59,4 +59,5 @@ public abstract class LivingEntity extends Entity {
     /** xxa (4.9.5: a helmsman's side keys) */ public float f_20900_;
     /** zza (4.9.5: a helmsman's ahead and astern keys) */ public float f_20902_;
     /** getBedOrientation (5.0.1: Forge's says UP where no bed block is) */ public net.minecraft.core.Direction m_21259_() { throw new UnsupportedOperationException(); }
+    /** broadcastBreakEvent(hand) (5.4.3: the crate spear breaks) */ public void m_21190_(net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
 }

@@ -3148,6 +3148,66 @@
       }
     ]
   },
+  "piece.fleet.spear_throw": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.spear_throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.throw",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.spear_splash": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.spear_splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.splash",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.fleet.spear_bite": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.spear_bite",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.fleet.spear_reel": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.spear_reel",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.retrieve",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fleet.crate_catch": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.crate_catch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.item.pickup",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "piece.conqueror.clash_open": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_open",
     "sounds": [

@@ -50,11 +50,11 @@ def pack(ship, rig="working"):
         with zipfile.ZipFile(built) as z:
             geo = f"assets/hexpiece/geo/{ship}.geo.json" if rig == "working" else f"assets/hexpiece/geo/rigs/{ship}_{rig}.geo.json"
             geo = json.loads(z.read(geo))
-            tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
+            tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")
         return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
     with zipfile.ZipFile(ZIP) as z:
         geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))
-        tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGB")
+        tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")
     return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
 
 
@@ -203,7 +203,8 @@ FACES = {  # GeckoLib's VertexSet corners (0..7) for each face, and the face's n
 }
 
 
-def mean_colour(tex, uv, size):
+def region(tex, uv, size):
+    """The texels under a face's uv rectangle (5.4.3: RGBA; the texture keeps its alpha)."""
     h, w = tex.shape[:2]
     u0, v0 = uv
     u1, v1 = u0 + size[0], v0 + size[1]
@@ -211,7 +212,22 @@ def mean_colour(tex, uv, size):
     v0, v1 = sorted((int(np.floor(v0)), int(np.ceil(v1))))
     u0, v0 = max(0, min(w - 1, u0)), max(0, min(h - 1, v0))
     u1, v1 = max(u0 + 1, min(w, u1)), max(v0 + 1, min(h, v1))
-    return tex[v0:v1, u0:u1].reshape(-1, 3).mean(axis=0)
+    return tex[v0:v1, u0:u1].reshape(-1, tex.shape[2])
+
+
+def mean_colour(tex, uv, size):
+    """The mean colour of a face's texels; the opaque ones only where there are any (5.4.3: a transparent texel is no colour)."""
+    texels = region(tex, uv, size)
+    if texels.shape[1] == 4 and (texels[:, 3] > 0.5).any():
+        return texels[texels[:, 3] > 0.5, :3].mean(axis=0)
+    return texels[:, :3].mean(axis=0)
+
+
+def opaque(tex, uv, size):
+    """5.4.3: whether the game draws a face's texels: the entity cutout drops a transparent texel (the owner's triangular sails are a
+    square cube with a triangle drawn on it: before, the preview painted their empty half black)."""
+    texels = region(tex, uv, size)
+    return texels.shape[1] < 4 or texels[:, 3].mean() >= 0.5
 
 
 # 5.1.7: each face's corners as GeckoLib bakes them (BakedModelFactory: west trb tlb blb brb, east tlf trf brf blf, north tlb tlf blf
@@ -236,6 +252,8 @@ def textured(pts, idx, uv, tex, step, normal, out):
         for j in range(nb):
             a0, a1, b0, b1 = i / na, (i + 1) / na, j / nb, (j + 1) / nb
             quad = np.array([at(a1, b0), at(a0, b0), at(a0, b1), at(a1, b1)])
+            if not opaque(tex, (u + a0 * us, v + b0 * vs), ((a1 - a0) * us, (b1 - b0) * vs)):
+                continue  # cut out in the game
             colour = mean_colour(tex, (u + a0 * us, v + b0 * vs), ((a1 - a0) * us, (b1 - b0) * vs))
             out.append((quad, colour, normal))
 
@@ -384,12 +402,22 @@ def render(faces, marks, view, size=(900, 520), span=None, centre=None, transpar
             region[hit] = region[hit] * (1.0 - blend) + np.array(colour) * blend
             return
         sub[hit] = z[hit]
+        colour = np.asarray(colour, np.float32)
+        if colour.ndim == 2:  # 5.4.3: a colour at each corner (the game's own lit quads), blended over the triangle
+            mixed = l1[..., None] * colour[0] + l2[..., None] * colour[1] + l3[..., None] * colour[2]
+            img[y0:y1 + 1, x0:x1 + 1][hit] = mixed[hit]
+            return
         img[y0:y1 + 1, x0:x1 + 1][hit] = colour
 
     for quad, colour, normal in faces:
         s = to_screen(project(quad, view))
-        shade = 0.55 + 0.45 * abs(float(normal @ sun))
-        col = np.clip(colour * shade, 0, 1)
+        # 5.4.3: a face with no normal is already lit (the game's mesh quads: tools/preview/CrateDump), drawn as it comes
+        shade = 1.0 if normal is None else 0.55 + 0.45 * abs(float(normal @ sun))
+        col = np.clip(np.asarray(colour, np.float32) * shade, 0, 1)
+        if col.ndim == 2:
+            fill(s[[0, 1, 2]], col[[0, 1, 2]])
+            fill(s[[0, 2, 3]], col[[0, 2, 3]])
+            continue
         fill(s[[0, 1, 2]], col)
         fill(s[[0, 2, 3]], col)
     if sea:
@@ -439,7 +467,7 @@ def main():
     rig = opts.get("rig", "working")
     geo, tex = pack(ship, rig)
     if "atlas" in opts:  # 5.0.5: a painted atlas (UiPreview "shipyard" writes them) in place of the pack's
-        tex = np.asarray(Image.open(opts["atlas"]).convert("RGB")).astype(np.float32) / 255.0
+        tex = np.asarray(Image.open(opts["atlas"]).convert("RGBA")).astype(np.float32) / 255.0
     extra = [f"-Daim={opts['aim']}"] if "aim" in opts else []  # 5.2.5: the hand's squares and ghost (piece@eye,look[,turn])
     bones, muzzles, points, hidden = dump(ship, state, opts.get("fit", ""), rig, opts.get("options", ""), opts.get("furniture", ""), extra)
     sheets, lines = aim_overlay(getattr(dump, "aim", []), None if opts.get("still") == "1" else hull_matrix(bones))

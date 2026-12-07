@@ -67,6 +67,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final int BURST_SPAN = 200;
     static final int BURST_GAP = 24;
     static final float BURST_POWER = 2.2F;
+    /**
+     * 5.4.3 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in
+     * the water"): this many ticks into her going down, a ship of the sea's own throws her chests of provisions up over her sides
+     * (fleet/CrateLoot, fleet/FloatingCrate); they splash down beside her and float. (A player's own ship leaves her stores in a chest on
+     * the sea floor instead: {@link #salvage}.)
+     */
+    static final int CRATES_AT = 30;
 
     public final String typeId;
     /** Her type fitted with what is installed (ShipTypes.fitted; 5.0.4): her collision, beds and guns are what she carries. */
@@ -1407,6 +1414,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private void sink(ServerLevel level) {
         this.sinkTicks = Math.min(this.sinkTicks + 1, Short.MAX_VALUE);
         this.aboard.clear();
+        if (this.natural && this.sinkTicks == CRATES_AT) {
+            this.provisions(level); // 5.4.3
+        }
         if (this.blownUp) {
             this.chain(level);
         }
@@ -1427,7 +1437,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.blocked(level, next) > 0) {
                 next.y += SINK_DIVE;
                 this.wreck = true;
-                this.salvage(level);
+                if (!this.natural) {
+                    this.salvage(level); // 5.4.3: the sea's own ships leave floating chests instead (provisions)
+                }
             }
         }
         this.before.set(this.frame);
@@ -1460,6 +1472,28 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] w = new double[3];
         this.frame.toWorld(probes[k], Math.max(probes[k + 1], 0.0) + 1.0, probes[k + 2], w);
         level.m_254849_(this, w[0], w[1], w[2], BURST_POWER, Level.ExplosionInteraction.NONE);
+    }
+
+    /**
+     * 5.4.3: a ship of the sea's own going down throws her chests of provisions over her sides, alternately to port and starboard along
+     * her length (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up and out, so they splash down beside her
+     * and float; each filled by her tier and side (fleet/CrateLoot).
+     */
+    private void provisions(ServerLevel level) {
+        net.minecraft.util.RandomSource r = level.m_213780_();
+        int n = CrateLoot.crates(this.type.tier, r::m_188503_);
+        DeckSolver solver = new DeckSolver();
+        double[] from = new double[3];
+        double[] out = new double[3];
+        for (int k = 0; k < n; k++) {
+            double[] at = CrateLoot.overSide(this.type, k, n, solver);
+            this.frame.toWorld(at[0], at[1], at[2], from);
+            this.frame.toWorld(at[0] + at[3], at[1], at[2], out);
+            double push = CrateLoot.OUT + r.m_188500_() * CrateLoot.OUT_MORE;
+            java.util.List<String[]> drawn = CrateLoot.roll(this.type.tier, this.type.side, r::m_188503_);
+            FloatingCrate.throwUp(level, from[0], from[1], from[2], (out[0] - from[0]) * push, CrateLoot.UP + r.m_188500_() * CrateLoot.UP_MORE,
+                (out[2] - from[2]) * push, FloatingCrate.stacks(drawn), CrateLoot.rank(drawn));
+        }
     }
 
     /**

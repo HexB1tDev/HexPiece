@@ -41,9 +41,11 @@ public class Item implements net.minecraft.world.level.ItemLike {
         /** food */ public Properties m_41489_(net.minecraft.world.food.FoodProperties food) { throw new UnsupportedOperationException(); }
         /** stacksTo (1.3.2) */ public Properties m_41487_(int count) { throw new UnsupportedOperationException(); }
         /** rarity (2.1.4; the original's ModItems) */ public Properties m_41497_(Rarity rarity) { throw new UnsupportedOperationException(); }
+        /** durability (5.4.3: the crate spear) */ public Properties m_41503_(int durability) { throw new UnsupportedOperationException(); }
         /** craftRemainder (1.3.40) */ public Properties m_41495_(Item remainder) { throw new UnsupportedOperationException(); }
     }
     /** getName(stack) (5.3.7: Napoleon's name in his gold) */ public net.minecraft.network.chat.Component m_7626_(ItemStack stack) { throw new UnsupportedOperationException(); }
     /** getDescriptionId(stack) (5.3.7) */ public String m_5671_(ItemStack stack) { throw new UnsupportedOperationException(); }
     /** inventoryTick(stack, level, holder, slot, selected) (5.1.6: an old berth/chest kit turns into its furniture) */ public void m_6883_(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) { throw new UnsupportedOperationException(); }
+    /** getDescriptionId (5.4.3: a ship's chest is not the chest block's name) */ public String m_5524_() { throw new UnsupportedOperationException(); }
 }

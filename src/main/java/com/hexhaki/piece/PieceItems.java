@@ -48,6 +48,11 @@ public final class PieceItems {
     /** 5.1.8: a ship's gun's ammunition (fleet/CannonballItem): loaded by right-clicking the gun with it. */
     public static final RegistryObject<Item> CANNONBALL = ITEMS.register(com.hexhaki.piece.fleet.CannonballItem.ID,
         com.hexhaki.piece.fleet.CannonballItem::new);
+    /** 5.4.3: a sunk ship's chest of provisions (fleet/ShipCrateItem) and the crate spear that brings it in (fleet/CrateSpearItem). */
+    public static final RegistryObject<Item> SHIP_CRATE = ITEMS.register(com.hexhaki.piece.fleet.ShipCrateItem.ID,
+        com.hexhaki.piece.fleet.ShipCrateItem::new);
+    public static final RegistryObject<Item> CRATE_SPEAR = ITEMS.register(com.hexhaki.piece.fleet.CrateSpearItem.ID,
+        com.hexhaki.piece.fleet.CrateSpearItem::new);
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -169,6 +174,7 @@ public final class PieceItems {
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
             output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
+            output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1)); // 5.4.3
             for (Map.Entry<String, RegistryObject<Item>> kit : KIT_ITEMS.entrySet()) {
                 if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit.getKey())) {
                     output.m_246342_(new ItemStack(kit.getValue().get(), 1));
