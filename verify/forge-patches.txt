@@ -94,8 +94,6 @@ added net/minecraft/client/renderer/entity/EntityRenderDispatcher getSkinMap Map
 scanned net/minecraft/client/renderer/entity/EntityRenderer 759cd9eaa27a63b191c153ab9e003f8d158ba32e36c1d8ca5537cb2f0be6a609
 scanned net/minecraft/client/renderer/entity/EntityRendererProvider none
 scanned net/minecraft/client/renderer/entity/HumanoidMobRenderer none
-scanned net/minecraft/client/renderer/entity/ItemRenderer 4242bdaf87ae9fd4eef8cc16fce641fca94d203b0861968b7dab1c0b7b5f9dad
-added net/minecraft/client/renderer/entity/ItemRenderer getBlockEntityRenderer BlockEntityWithoutLevelRenderer getBlockEntityRenderer()
 scanned net/minecraft/client/renderer/entity/LivingEntityRenderer 38940ab48f70b877a3151e7597999b0c4b9ce663f892af9cbd6370ddb9e6dbc5
 scanned net/minecraft/client/renderer/entity/MobRenderer none
 scanned net/minecraft/client/renderer/entity/layers/ItemInHandLayer none
@@ -151,6 +149,14 @@ added net/minecraft/resources/ResourceLocation compareNamespaced int compareName
 added net/minecraft/resources/ResourceLocation fromNamespaceAndPath ResourceLocation fromNamespaceAndPath(String,String)
 added net/minecraft/resources/ResourceLocation parse ResourceLocation parse(String)
 added net/minecraft/resources/ResourceLocation withDefaultNamespace ResourceLocation withDefaultNamespace(String)
+scanned net/minecraft/server/MinecraftServer 37cb11c6a989bb00f4cae90659ff22010752fd31d738fb5c7d77c979e097eff8
+added net/minecraft/server/MinecraftServer forgeGetWorldMap Map forgeGetWorldMap()
+added net/minecraft/server/MinecraftServer getServerResources MinecraftServer.ReloadableResources getServerResources()
+added net/minecraft/server/MinecraftServer getStatusJson String getStatusJson()
+added net/minecraft/server/MinecraftServer getTickTime long[] getTickTime(ResourceKey)
+added net/minecraft/server/MinecraftServer getWorldArray ServerLevel[] getWorldArray()
+added net/minecraft/server/MinecraftServer markWorldsDirty void markWorldsDirty()
+added net/minecraft/server/MinecraftServer resetStatusCache void resetStatusCache(ServerStatus)
 scanned net/minecraft/server/level/ServerLevel 9da199969072548a2aae546db661cf72d57515c27b26eef53e6f59774376e201
 added net/minecraft/server/level/ServerLevel getPartEntities java.util.Collection getPartEntities()
 added net/minecraft/server/level/ServerLevel initCapabilities void initCapabilities()
@@ -387,6 +393,8 @@ scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df3
 scanned net/minecraft/world/level/material/FogType none
 scanned net/minecraft/world/level/material/MapColor none
 scanned net/minecraft/world/level/material/WaterFluid none
+scanned net/minecraft/world/level/saveddata/SavedData none
+scanned net/minecraft/world/level/storage/DimensionDataStorage 9119d0632a9435938b43920e10d68db78cdf00dd930338c6539e0ee6a7594c8a
 scanned net/minecraft/world/phys/AABB none
 scanned net/minecraft/world/phys/BlockHitResult none
 scanned net/minecraft/world/phys/EntityHitResult none

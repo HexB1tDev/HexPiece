@@ -3126,7 +3126,10 @@ public final class FleetTests {
         Check.that(crate.contains("tag.m_128405_(\"fleet_rank\", this.rank());") && crate.contains("ShipCrateItem.stack(this.loot, this.rank())"),
             "chest ranks: a floating chest keeps its rank, saved and in its taker's hands");
         String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
-        Check.that(ship.contains("FloatingCrate.stacks(drawn), CrateLoot.rank(drawn))"), "chest ranks: a sunk ship's chest ranked by its stores");
+        // 5.4.4: ranked by its stores, then raised to a treasure map's rank when it holds one
+        Check.that(ship.contains("FloatingCrate.stacks(drawn);") && ship.contains("int rank = CrateLoot.rank(drawn);")
+            && ship.contains("rank = Math.max(rank, ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);")
+            && ship.contains("stacks, rank);"), "chest ranks: a sunk ship's chest ranked by its stores (and its map)");
         String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/models/item/fleet_crate.json"));
         Check.that(model.contains("minecraft:item/chest"), "chest ranks: the chest item's model is Minecraft's chest's (its builtin renderer)");
     }
