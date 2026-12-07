@@ -8,7 +8,7 @@ Big Mom's living hat. You wear him, you dye him, and he turns into his Kanabo bl
 
 - **Your first X makes him.** A soul fills him and he goes on your head if it's empty, or into your pack if it isn't.
 - **He's worn like a hat**, now big enough to look like Big Mom's hat on you.
-- **He takes dye** in a crafting grid, like leather armour. Only his raspberry parts change colour; his plum and oxblood parts and his
+- **He takes dye** in a crafting grid (your inventory's or a crafting table's), like leather armour. Only his raspberry parts change colour; his plum and oxblood parts and his
   leather band stay as they are. Your next Napoleon keeps the last colour you gave him.
 - **X while you wear him: the transformation (about 2.7 seconds).**
   1. Your right hand goes up to your head.

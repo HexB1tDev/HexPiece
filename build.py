@@ -195,6 +195,7 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/fuku_fuku_no_mi.json", "assets/hexhaki/textures/item/fuku_fuku_no_mi.png",
     # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py from the owner's next.png), the owner's homies (tools/soru_bake.py)
     "assets/hexhaki/models/item/soru_soru_no_mi.json", "assets/hexhaki/textures/item/soru_soru_no_mi.png", "assets/hexhaki/soru/",
+    "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
     "assets/hexhaki/textures/piece/npc/shanks.png",
