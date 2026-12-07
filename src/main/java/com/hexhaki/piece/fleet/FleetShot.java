@@ -147,6 +147,7 @@ public class FleetShot extends Entity {
         level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
         if (this.hitShip != null) {
             this.hitShip.damage(HULL_DAMAGE, gunner);
+            this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
         }
         if (gunner != null) {
             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);

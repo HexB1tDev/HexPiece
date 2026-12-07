@@ -349,6 +349,31 @@ public final class SeaShipsServer {
         }
     }
 
+    /**
+     * 5.3.9 (the sea exploration's item 4: "pirates usually fight marines, just like they do"): whether the sea's own {@code ship} takes
+     * {@code other} for her foe on sight. Another of the sea's own: when they sail under the two sides. A player's: when its owner is
+     * aboard or about her (within 32 blocks), not in creative or a spectator, and her side's foe as her crews judge one
+     * (npc/SeaFighter.foe): a Marine ship hunts a pirate's ship and a ship whose owner is wanted where they are; a pirate ship a Marine's.
+     */
+    public static boolean hostile(FleetShip ship, FleetShip other) {
+        if (!ship.natural || other == ship || other.type == null || ship.type == null) {
+            return false;
+        }
+        boolean pirate = "pirate".equals(ship.type.side);
+        if (other.natural) {
+            return pirate != "pirate".equals(other.type.side);
+        }
+        if (other.owner == null || !(ship.m_9236_().m_46003_(other.owner) instanceof ServerPlayer owner) || owner.m_5833_()
+            || owner.m_7500_() || Math.hypot(owner.m_20185_() - other.frame.x, owner.m_20189_() - other.frame.z) > 32.0) {
+            return false;
+        }
+        Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
+        if (side == Faction.MARINE && WantedServer.hunted(owner)) {
+            return true;
+        }
+        return ProfileServer.of(owner).faction() == side.enemy();
+    }
+
     /** Whether no player is within {@link SeaShips#GONE} of (x, z) (horizontally). */
     public static boolean unwatched(Level level, double x, double z) {
         if (!(level instanceof ServerLevel server)) {

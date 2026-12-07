@@ -68,6 +68,7 @@ public final class FleetTests {
         hullSway();
         figureheads();
         seaShips();
+        seaBattle();
         Check.done("FleetTests");
     }
 
@@ -1649,6 +1650,134 @@ public final class FleetTests {
             "sea ships: she comes up well inside her going, and goes only after half a minute alone");
         Check.that(SeaShips.MOST_AROUND >= 1 && SeaShips.MOST >= SeaShips.MOST_AROUND && SeaShips.HOME > SeaShips.FAR,
             "sea ships: her caps and the harbour's room");
+    }
+
+    /**
+     * 5.3.9 (the sea exploration's item 4, "pirates usually fight marines"): the sea's own ships at war (fleet/SeaBattle). Her bearing
+     * points her bow at her foe; far off she makes for her under every sail; near, with guns on her beams, she lays her side to her (the
+     * side nearer her heading) and too near bears away; with only a bow gun she runs at her and away. Her gun crews' elevation sends the
+     * ball on its own flight (FleetShot) to the mark, the low shot, and none past its reach. Every hull's guns: the broadside ones bear on
+     * their beam, a bow gun on neither, and only the cutter fights bow on. Two ships of every size meeting from any side close and circle
+     * in range, their guns bearing much of the time, never touching.
+     */
+    static void seaBattle() throws Exception {
+        for (int i = 0; i < 36; i++) {
+            double a = Math.toRadians(i * 10 + 3);
+            double tx = Math.cos(a) * 50.0;
+            double tz = Math.sin(a) * 50.0;
+            double b = com.hexhaki.piece.fleet.SeaBattle.bearing(0.0, 0.0, tx, tz);
+            Check.that(Math.abs(-Math.sin(b) * 50.0 - tx) < 1e-6 && Math.abs(Math.cos(b) * 50.0 - tz) < 1e-6, "sea battle: bearing " + i
+                + " along her bow");
+        }
+        double room = 20.0;
+        double far = room + com.hexhaki.piece.fleet.SeaBattle.CLOSE + 1.0;
+        double near = room + com.hexhaki.piece.fleet.SeaBattle.CLOSE - 1.0;
+        double tooNear = room + com.hexhaki.piece.fleet.SeaBattle.KEEP_OFF - 1.0;
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.course(0.3, 1.0, far, room, true) == 1.0, "sea battle: far off, straight for her");
+        double c = com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), near, room, true);
+        Check.that(Math.abs(Math.toDegrees(c) + 10.0) < 1e-6, "sea battle: near, her side to her, the side nearer her heading ("
+            + Math.toDegrees(c) + ")");
+        c = com.hexhaki.piece.fleet.SeaBattle.course(Math.toRadians(170.0), Math.toRadians(80.0), near, room, true);
+        Check.that(Math.abs(Math.toDegrees(c) - 170.0) < 1e-6, "sea battle: near, the other side when that is nearer (" + Math.toDegrees(c) + ")");
+        c = com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), tooNear, room, true);
+        Check.that(Math.abs(Math.toDegrees(c) + 45.0) < 1e-6, "sea battle: too near, she bears away (" + Math.toDegrees(c) + ")");
+        double run = room + com.hexhaki.piece.fleet.SeaBattle.BOW_OFF;
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.course(0.0, 1.0, run - 1.0, room, false) == 1.0
+            && Math.abs(com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), tooNear, room, false)
+                - Math.toRadians(80.0 - com.hexhaki.piece.fleet.SeaBattle.BOW_AWAY)) < 1e-9,
+            "sea battle: a bow gun's run: her bow on her, then away when too near");
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, far, room, true) == ShipMotion.SAILS_MAX
+            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 1.0, near, room, true) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
+            "sea battle: her sails, broadside");
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run + 1.0, room, false) == ShipMotion.SAILS_MAX
+            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run - 1.0, room, false) == 0
+            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, Math.toRadians(40.0), run - 1.0, room, false) == 1
+            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, tooNear, room, false) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
+            "sea battle: her sails, a bow gun: hove to with her bow on her, a little sail to come round, sail to get away");
+        // her gun crews' elevation: the ball's own flight to the mark
+        int lastFlight = 0;
+        for (double across = 14.0; across <= 110.0; across += 4.0) {
+            for (double up = -4.0; up <= 4.0; up += 2.0) {
+                double el = com.hexhaki.piece.fleet.SeaBattle.elevation(across, up, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
+                Check.that(!Double.isNaN(el) && el >= -20.0 && el <= 40.0, "sea battle: an elevation for " + across + " across, " + up + " up");
+                double h = com.hexhaki.piece.fleet.SeaBattle.height(across, el, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
+                Check.that(Math.abs(h - up) < 0.01, "sea battle: the ball comes to the mark (" + h + " for " + up + ")");
+                Check.that(el < 30.0, "sea battle: the low shot (" + el + " degrees for " + across + ")");
+            }
+            int flight = com.hexhaki.piece.fleet.SeaBattle.flight(across, 5.0, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
+            Check.that(flight >= lastFlight, "sea battle: further, longer in flight");
+            lastFlight = flight;
+        }
+        Check.that(Double.isNaN(com.hexhaki.piece.fleet.SeaBattle.elevation(2000.0, 0.0, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED)),
+            "sea battle: none past its reach");
+        // every hull's guns
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            java.util.Set<String> all = new java.util.TreeSet<>();
+            for (ShipType.Slot slot : bare.slots) {
+                all.add(slot.socket());
+            }
+            ShipType t = ShipTypes.fitted(bare, all);
+            boolean beam = false;
+            for (ShipType.Gun g : t.guns) {
+                boolean port = com.hexhaki.piece.fleet.SeaBattle.bears(g, -1.0, 0.0);
+                boolean starboard = com.hexhaki.piece.fleet.SeaBattle.bears(g, 1.0, 0.0);
+                boolean ahead = com.hexhaki.piece.fleet.SeaBattle.bears(g, 0.0, -1.0);
+                Check.that(port || starboard || ahead || com.hexhaki.piece.fleet.SeaBattle.bears(g, 0.0, 1.0), "sea battle: " + id + "'s "
+                    + g.id() + " bears somewhere");
+                Check.that(!(g.id().startsWith("port") && (!port || starboard)) && !(g.id().startsWith("starboard") && (!starboard || port)),
+                    "sea battle: " + id + "'s " + g.id() + " bears on its own beam");
+                beam |= port || starboard;
+            }
+            Check.that(beam == com.hexhaki.piece.fleet.SeaBattle.broadside(t.guns) && beam == !id.equals("tern_patrol_cutter"),
+                "sea battle: " + id + (beam ? " fights broadside on" : " fights bow on"));
+        }
+        // two ships meeting: they close and circle in range, guns bearing, never touching
+        for (boolean bowOnly : new boolean[] {false, true}) {
+            for (double r : new double[] {18.0, 46.0}) {
+                java.util.Random random = new java.util.Random(59L);
+                for (int trial = 0; trial < 6; trial++) {
+                    ShipMotion[] m = {new ShipMotion(), new ShipMotion()};
+                    Frame[] f = {new Frame(0.0, 0.0, 0.0, random.nextDouble() * Math.PI * 2.0),
+                        new Frame(120.0 * Math.cos(trial), 0.0, 120.0 * Math.sin(trial), random.nextDouble() * Math.PI * 2.0)};
+                    double[] course = new double[2];
+                    m[0].anchored = false;
+                    m[1].anchored = false;
+                    double least = Double.MAX_VALUE;
+                    int inRange = 0;
+                    int bearing = 0;
+                    for (int tick = 0; tick < 2400; tick++) {
+                        double d = Math.hypot(f[1].x - f[0].x, f[1].z - f[0].z);
+                        for (int i = 0; i < 2; i++) {
+                            Frame me = f[i];
+                            Frame foe = f[1 - i];
+                            if (tick % 20 == 0) {
+                                course[i] = com.hexhaki.piece.fleet.SeaBattle.course(me.yaw, com.hexhaki.piece.fleet.SeaBattle.bearing(me.x, me.z,
+                                    foe.x, foe.z), d, r, i == 0 || !bowOnly);
+                                m[i].setSails(com.hexhaki.piece.fleet.SeaBattle.sails(me.yaw, com.hexhaki.piece.fleet.SeaBattle.bearing(me.x, me.z,
+                                    foe.x, foe.z), d, r, i == 0 || !bowOnly) - m[i].sails);
+                            }
+                            m[i].step(SeaShips.rudder(me.yaw, course[i]));
+                            Frame next = new Frame();
+                            m[i].advance(me, next);
+                            me.set(next);
+                        }
+                        if (tick >= 600) {
+                            least = Math.min(least, d);
+                            inRange += com.hexhaki.piece.fleet.SeaBattle.inRange(d, r) ? 1 : 0;
+                            double rel = Math.abs(Math.toDegrees(SeaShips.wrap(com.hexhaki.piece.fleet.SeaBattle.bearing(f[1].x, f[1].z, f[0].x, f[0].z)
+                                - f[1].yaw)));
+                            bearing += (bowOnly ? rel < 25.0 : rel > 65.0 && rel < 115.0) && com.hexhaki.piece.fleet.SeaBattle.inRange(d, r) ? 1 : 0;
+                        }
+                    }
+                    String what = "sea battle: " + (bowOnly ? "a bow gun against a broadside" : "broadside against broadside") + ", " + r
+                        + " of room, meeting " + trial;
+                    Check.that(least > r, what + ": never touching (" + least + ")");
+                    Check.that(inRange >= 1700, what + ": in range (" + inRange + " of 1800 ticks)");
+                    Check.that(bearing >= (bowOnly ? 250 : 1200), what + ": her guns bearing (" + bearing + " of 1800 ticks)");
+                }
+            }
+        }
     }
 
     static ShipType load(String id) throws Exception {

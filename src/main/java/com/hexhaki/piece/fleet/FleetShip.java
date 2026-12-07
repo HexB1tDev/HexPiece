@@ -168,6 +168,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private double course = Double.NaN;
     private int courseUntil;
     private boolean headed;
+    /**
+     * 5.3.9 (the sea exploration's item 4, "pirates usually fight marines"): the sea's own ship's foe (its entity id; -1: none), taken
+     * by server/SeaShipsServer.hostile or by a ball of hers (the ship that fired it: {@link #provokedBy}); her gun crews' aim spread for
+     * the shot each gun has coming (degrees).
+     */
+    public int foe = -1;
+    private int provokedBy = -1;
+    private float[] spreadYaw = new float[0];
+    private float[] spreadPitch = new float[0];
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
     /** The client: her age when her hull was last hit (the damage clip's start). */
@@ -1527,9 +1536,60 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return true;
         }
         if (this.solid()) {
+            if (this.age % SeaBattle.LOOK_EVERY == 0) {
+                this.lookForFoe(level);
+            }
             this.autopilot(level);
         }
         return false;
+    }
+
+    /**
+     * 5.3.9: her foe kept while it is afloat, within SeaBattle.LOSE and still hers to fight (her side's foe, or the ship that fired on
+     * her); else the nearest such ship within SeaBattle.SIGHT, or none.
+     */
+    private void lookForFoe(ServerLevel level) {
+        FleetShip f = this.foeShip(level);
+        if (f != null && (Math.hypot(f.frame.x - this.frame.x, f.frame.z - this.frame.z) > SeaBattle.LOSE
+            || f.m_19879_() != this.provokedBy && !com.hexhaki.piece.server.SeaShipsServer.hostile(this, f))) {
+            f = null;
+        }
+        if (f == null) {
+            this.foe = -1;
+            this.provokedBy = -1;
+            double best = SeaBattle.SIGHT;
+            for (FleetShip s : Decks.ships(level)) {
+                if (s == this || !s.solid() || !s.m_6084_()) {
+                    continue;
+                }
+                double d = Math.hypot(s.frame.x - this.frame.x, s.frame.z - this.frame.z);
+                if (d < best && com.hexhaki.piece.server.SeaShipsServer.hostile(this, s)) {
+                    best = d;
+                    this.foe = s.m_19879_();
+                }
+            }
+        }
+    }
+
+    /** 5.3.9: her foe, afloat and in the world, or null. */
+    public FleetShip foeShip(ServerLevel level) {
+        if (this.foe < 0) {
+            return null;
+        }
+        if (level.m_6815_(this.foe) instanceof FleetShip f && f != this && f.m_6084_() && f.solid()) {
+            return f;
+        }
+        this.foe = -1;
+        return null;
+    }
+
+    /** 5.3.9: one of the sea's own ships struck by a ball of {@code by}'s: with no foe yet, {@code by} is hers (she fights back). */
+    public void provoke(Entity by) {
+        if (!this.natural || !(by instanceof FleetShip ship) || ship == this || this.foe >= 0 || !ship.solid()) {
+            return;
+        }
+        this.foe = ship.m_19879_();
+        this.provokedBy = ship.m_19879_();
     }
 
     /** 5.3.8: the sea's own ship gone from the world, with every one of her crew still in it. */
@@ -1554,7 +1614,20 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         java.util.Random r = new java.util.Random(this.m_20148_().getLeastSignificantBits() ^ this.age);
-        if (!this.headed || this.age >= this.courseUntil) {
+        FleetShip f = this.foeShip(level);
+        int cruise = SeaShips.CRUISE;
+        if (f != null) {
+            // 5.3.9: at war: closing on her foe, then her broadside laid on her, or bow-on runs with only a bow gun (fleet/SeaBattle);
+            // after it, her last course a while
+            double room = this.radius() + f.radius();
+            double d = Math.hypot(f.frame.x - this.frame.x, f.frame.z - this.frame.z);
+            double bearing = SeaBattle.bearing(this.frame.x, this.frame.z, f.frame.x, f.frame.z);
+            boolean broadside = SeaBattle.broadside(this.type.guns);
+            this.course = SeaBattle.course(this.frame.yaw, bearing, d, room, broadside);
+            this.courseUntil = this.age + SeaShips.HOLD_MIN;
+            this.headed = true;
+            cruise = SeaBattle.sails(this.frame.yaw, bearing, d, room, broadside);
+        } else if (!this.headed || this.age >= this.courseUntil) {
             this.course = this.headed ? this.course + Math.toRadians((r.nextDouble() * 2.0 - 1.0) * SeaShips.VEER) : this.frame.yaw;
             this.courseUntil = this.age + SeaShips.HOLD_MIN + r.nextInt(SeaShips.HOLD_MAX - SeaShips.HOLD_MIN + 1);
             this.headed = true;
@@ -1571,7 +1644,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 }
             }
         }
-        int want = clear ? SeaShips.CRUISE : 0;
+        int want = clear ? cruise : 0;
         if (this.motion.sails != want) {
             this.motion.setSails(want - this.motion.sails);
             this.motion.anchored = false;
@@ -1855,12 +1928,16 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private void guns(ServerLevel level) {
         double[] l = new double[3];
         double[] aim = new double[2];
+        FleetShip f = this.natural ? this.foeShip(level) : null;
         for (int g = 0; g < this.gunYaw.length; g++) {
             if (this.gunReload[g] > 0) {
                 this.gunReload[g]--;
             }
             Entity e = this.stationRider[g + 1] < 0 ? null : level.m_6815_(this.stationRider[g + 1]);
             if (e == null) {
+                if (f != null) {
+                    this.layOn(level, g, f, l, aim); // 5.3.9
+                }
                 continue;
             }
             if (e instanceof ServerPlayer gunner && (this.age % 10 == 0 || this.gunReload[g] == RELOAD - 1 || this.gunReload[g] == 0)) {
@@ -1934,6 +2011,76 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.gunReload[g] = Gunnery.LOAD_TICKS * 2; // one click, not a rattle while the attack key is held
             return;
         }
+        this.volley(level, g, firing, gunner);
+        this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, creative);
+    }
+
+    /**
+     * 5.3.9: gun {@code g} of the sea's own ship laid on her foe by its crew (fleet/SeaBattle): her foe within reach of it and of its
+     * swing, aimed where her foe will be when the ball comes (the ball's own flight; her foe's way and hers), each shot with its own
+     * spread; fired once laid and its reload done, every barrel, never short of balls.
+     */
+    private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim) {
+        if (this.spreadYaw.length != this.gunYaw.length) {
+            this.spreadYaw = new float[this.gunYaw.length];
+            this.spreadPitch = new float[this.gunYaw.length];
+        }
+        ShipType.Gun gun = this.type.guns.get(g);
+        double[] pos = new double[3];
+        double[] dir = new double[3];
+        double[] w = new double[3];
+        GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(this.gunYaw[g]), Math.toRadians(this.gunPitch[g]), 0.0, pos, dir);
+        this.frame.toWorld(pos[0], pos[1], pos[2], w);
+        double room = this.radius() + f.radius();
+        double tx = f.frame.x;
+        double ty = f.frame.y + Math.min(1.5, Math.max(0.5, f.type.deckY * 0.5));
+        double tz = f.frame.z;
+        if (!SeaBattle.inRange(Math.hypot(tx - this.frame.x, tz - this.frame.z), room)) {
+            return;
+        }
+        // her foe's way less her own (her deck's way goes with the ball), over the ball's flight
+        double vx = (f.frame.x - f.before.x) - (this.frame.x - this.before.x);
+        double vz = (f.frame.z - f.before.z) - (this.frame.z - this.before.z);
+        double el = SeaBattle.elevation(Math.hypot(tx - w[0], tz - w[2]), ty - w[1], SHOT_SPEED);
+        if (Double.isNaN(el)) {
+            return;
+        }
+        int t = SeaBattle.flight(Math.hypot(tx - w[0], tz - w[2]), el, SHOT_SPEED);
+        tx += vx * t;
+        tz += vz * t;
+        double across = Math.hypot(tx - w[0], tz - w[2]);
+        el = SeaBattle.elevation(across, ty - w[1], SHOT_SPEED);
+        if (Double.isNaN(el)) {
+            return;
+        }
+        this.frame.vecToLocal(tx - w[0], Math.tan(Math.toRadians(el)) * across, tz - w[2], l);
+        if (!SeaBattle.bears(gun, l[0], l[2])) {
+            return;
+        }
+        GunAim.aim(gun, l[0], l[1], l[2], aim);
+        if (Math.abs(aim[1] - el) > 0.5) {
+            return; // it cannot be raised or lowered that far
+        }
+        float yaw = (float) aim[0] + this.spreadYaw[g];
+        float pitch = (float) aim[1] + this.spreadPitch[g];
+        this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, yaw - this.gunYaw[g]));
+        this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, pitch - this.gunPitch[g]));
+        if (this.gunReload[g] == 0 && Math.abs(yaw - this.gunYaw[g]) < SeaBattle.LAID && Math.abs(pitch - this.gunPitch[g]) < SeaBattle.LAID) {
+            this.volley(level, g, gun.muzzles().size(), null);
+            this.gunReload[g] = SeaBattle.RELOAD;
+            java.util.Random r = new java.util.Random(this.m_20148_().getMostSignificantBits() ^ ((long) this.age << 8) ^ g);
+            this.spreadYaw[g] = (float) (r.nextGaussian() * SeaBattle.SPREAD_YAW);
+            this.spreadPitch[g] = (float) (r.nextGaussian() * SeaBattle.SPREAD_PITCH);
+        }
+    }
+
+    /**
+     * Gun {@code g} fires {@code firing} of its barrels as it is laid now (a shot out of each muzzle, fleet/FleetShot, with her deck's
+     * way, the boom heard far, smoke at the muzzles; a gunner's Ryou and Conqueror's Haki throw the Conqueror's lightning out of each,
+     * POINT ONE): {@code gunner} null for the sea's own gun crews (5.3.9).
+     */
+    private void volley(ServerLevel level, int g, int firing, ServerPlayer gunner) {
+        ShipType.Gun gun = this.type.guns.get(g);
         double alpha = Math.toRadians(this.gunYaw[g]);
         double beta = Math.toRadians(this.gunPitch[g]);
         double[] pos = new double[3];
@@ -1960,10 +2107,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             level.m_7967_(shot);
             FleetSounds.cannon(level, w[0], w[1], w[2]);
             FleetSounds.smoke(level, w[0], w[1], w[2], d[0], d[1], d[2]);
-            com.hexhaki.piece.server.ConquerorAura.mixed(gunner, new Vec3(w[0], w[1], w[2]), 1.4, 5, -0.5);
+            if (gunner != null) {
+                com.hexhaki.piece.server.ConquerorAura.mixed(gunner, new Vec3(w[0], w[1], w[2]), 1.4, 5, -0.5);
+            }
         }
         this.gunReload[g] = RELOAD;
-        this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, creative);
         this.shots.add(g);
     }
 
