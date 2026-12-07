@@ -64,6 +64,13 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
             return;
         }
         float partial = Minecraft.m_91087_().m_91296_();
+        // 5.3.3 (the owner: "when you activate [Haki], the fucking hat turns black, or like coated with [Haki]. That should not happen"):
+        // the original blackens whatever an Armament user's item renderer draws by handing it black buffers (its ItemInHandRendererMixin,
+        // which the game's head layer goes through for a worn item too); Napoleon is drawn into the game's own, in his own colours (his
+        // steel alone takes the coat, in the sword layer: as every blade's, KatanaItemRenderer.held)
+        if (blackened(buffers)) {
+            buffers = Minecraft.m_91087_().m_91269_().m_110104_();
+        }
         NapoleonDraw.use(stack, partial);
         try {
             int form = NapoleonDraw.form;
@@ -89,6 +96,11 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
         } finally {
             NapoleonDraw.reset();
         }
+    }
+
+    /** Whether {@code buffers} are the original's Armament black ones (com.hexhaki.client.render.ArmamentItemBuffers.black). */
+    static boolean blackened(MultiBufferSource buffers) {
+        return buffers != null && buffers.getClass().getName().equals("com.hexhaki.client.render.ArmamentItemBuffers$BlackBufferSource");
     }
 
     /** In the inventory (and smaller on the ground): the hat a little turned to show his skull, or his longsword across the slot. */

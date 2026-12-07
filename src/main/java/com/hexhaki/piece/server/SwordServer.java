@@ -502,8 +502,17 @@ public final class SwordServer {
      */
     static int slow(State state) {
         // after 4.8.2: with Armament Haki the mace's cuts keep a blade's pace (its clips played as fast: the client's "_mace_haki")
-        return mace(state) && !state.hakiMace && state.move != null && SwordAnims.slowed(SwordAnims.name(SwordAnims.of(state.move), state.katana))
+        return mace(state) && !fastMace(state) && state.move != null && SwordAnims.slowed(SwordAnims.name(SwordAnims.of(state.move), state.katana))
             ? SwordRules.MACE_SLOW : 1;
+    }
+
+    /**
+     * After 4.8.2, a mace's cuts at a blade's pace with Armament Haki (no cock-back, no slow clock): Kaido's club's. 5.3.3: never
+     * Napoleon's (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword ... It is a very, very big
+     * blade"): with Haki his blows still throw far and do not stun, at the heavy pace ({@link SwordAnims#paced}).
+     */
+    static boolean fastMace(State state) {
+        return state.hakiMace && SwordAnims.paced(state.katana);
     }
 
     /** The move's own tick {@code now} (its clip's tick: slowed for a mace). */
@@ -515,8 +524,9 @@ public final class SwordServer {
         if (state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0 || state.iaiPending) {
             return;
         }
-        if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST && !HakiData.flag(player, "armamentOn")) {
-            return; // 3.8.7: the mace cocked back again first (not with Armament Haki: after 4.8.2, way faster)
+        if (mace(state) && state.move == null && now < state.lastEnd + MACE_REST
+            && (!HakiData.flag(player, "armamentOn") || !SwordAnims.paced(state.katana))) {
+            return; // 3.8.7: the mace cocked back again first (not with Armament Haki: after 4.8.2, way faster; 5.3.3: Napoleon always)
         }
         if (state.move == null && drawFirst(state, now)) {
             if (now - state.drawStart > 0) {
@@ -527,7 +537,7 @@ public final class SwordServer {
         if (state.move != null) {
             if (state.bufferedAt < 0) {
                 long at = SwordCombo.buffered(state.move, state.moveStart, now, slow(state));
-                if (mace(state) && at >= now && !state.hakiMace) {
+                if (mace(state) && at >= now && !fastMace(state)) {
                     at += MACE_CHAIN; // 3.8.7: the next blow of a mace cocked slowly (not with Armament Haki)
                 }
                 if (at > now) {
@@ -1512,7 +1522,9 @@ public final class SwordServer {
             GRACE.put(body.m_20148_(), now + NAPOLEON_DOWN + MACE_GRACE);
         }
         int tint = state.releaseHaki ? (state.releaseColor == 0 ? 0x2A1040 : state.releaseColor & 0xFFFFFF) : 0;
-        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.SLASH, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_, 0.0, flat.f_82481_, tint));
+        // 5.3.3: dy carries the body's height (the crescent as big as the one it cuts)
+        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.SLASH, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_, body.m_20206_(), flat.f_82481_,
+            tint));
         PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
             Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
         if (state.releaseHaki) {

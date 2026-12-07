@@ -150,6 +150,20 @@ MACE_IDLE = p(rightArm=arm(-49.06, 7.94, 14.5, -105.03), leftArm=arm(9, 0, -6, -
               rightItem={"pitch": 10, "yaw": 16, "roll": 9.03, "y": 0})
 
 
+def napoleon_idle():
+    """5.3.3: Napoleon's own idle's first frame (sword_idle_napoleon.json, tools/napoleon_clips.py: the Kanabo's, his sword arm eased
+    out so his great guard clears the head): the X ends on it, as the client plays it for him."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "hexhaki",
+                        "player_animation", "sword_idle_napoleon.json")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import anim
+    first = anim.load(path).pose(0.0)
+    arm_now = {k: round(first["rightArm"][k], 2) for k in ("pitch", "yaw", "roll", "bend")}
+    item = {k: round(first["rightItem"][k], 2) for k in ("pitch", "yaw", "roll")}
+    item["y"] = 0
+    return p(MACE_IDLE, rightArm=arm_now, rightItem=item)
+
+
 def write_held(name, duration, beats, description, parts):
     """write_parts with the right wrist keyed too (client/sword/SwordLayer.hand turns what the hand holds by rightItem): Napoleon in the
     hand through his X. No beat on tick 0: every part eases out of whatever the player was doing (tools/style_anims.py's EASE_IN)."""
@@ -211,9 +225,13 @@ def napoleon():
     jolt = p(N_LOOK, rightArm={"pitch": -116.6, "bend": -14}, body={"bend": -2})
     start = p(rightArm=arm(-76.7, -8.9, 52.5, -38.8), leftArm=arm(-24, 10, -14, -34), body={"yaw": 4, "bend": -8},
               rightItem={"pitch": -35.8, "yaw": -46.7, "roll": 68.4})
+    idle = napoleon_idle()  # 5.3.3: his own Kanabo stance (tools/napoleon_clips.py)
     beats += [(27, "outexpo", jolt), (30, "outback", start), (34, "inoutsine", N_SETTLE), (40, "inoutsine", N_HANDLE),
-              (44, "inoutsine", p(MACE_IDLE, rightArm={"pitch": -50, "bend": -80}, body={"bend": 1})), (54, "inoutsine", MACE_IDLE)]
-    write_held("soru_napoleon", 54, beats, "Soru Soru: Napoleon's X: the hat taken off the head by the brim, looked at, his blade "
+              (44, "inoutsine", p(idle, rightArm={"pitch": idle["rightArm"]["pitch"] - 1, "bend": -80}, body={"bend": 1})),
+              (54, "inoutsine", idle)]
+    # 5.3.3: the last frame held CLIP_HOLD (10) ticks past the X's 54: the server lets the clip go once the Kanabo's stance is under it
+    # (soru/NapoleonRules.HANDOVER), so it never runs out first (the owner: "it flashes forward ... Just one frame")
+    write_held("soru_napoleon", 54 + 10, beats, "Soru Soru: Napoleon's X: the hat taken off the head by the brim, looked at, his blade "
                "snapping out, a start back, the grip taken on his handle, into the Kanabo's stance.", ARMS)
 
 

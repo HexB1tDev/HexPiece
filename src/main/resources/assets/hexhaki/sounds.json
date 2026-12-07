@@ -3337,6 +3337,18 @@
       }
     ]
   },
+  "piece.soru.storm_on": {
+    "subtitle": "subtitles.hexhaki.piece.soru.storm_on",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.25,
+        "attenuation_distance": 48
+      }
+    ]
+  },
   "piece.soru.napoleon_born": {
     "subtitle": "subtitles.hexhaki.piece.soru.napoleon_born",
     "sounds": [

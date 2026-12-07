@@ -191,10 +191,14 @@ public final class SwordTests {
         // 5.3.2: Napoleon's blade (the owner's spec: "the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's
         // Kanabo"), never above Yoru, coated with Haki (the owner: "blade gets also coated with haki, remember that")
         Check.that(Katana.NAPOLEON.category() == Katana.Category.MACE && Katana.NAPOLEON.edge() > Katana.IRON_MACE.edge()
-            && Katana.NAPOLEON.edge() < Katana.YORU.edge() && Katana.NAPOLEON.reach() < Katana.YORU.reach(),
-            "Napoleon: a Kanabo, harder than Kaido's club, never Yoru's equal");
-        Check.that(Katana.NAPOLEON.tip() > Katana.IRON_MACE.tip() && Katana.NAPOLEON.tip() < Katana.YORU.tip(),
-            "Napoleon: longer than the club, shorter than Yoru");
+            && Katana.NAPOLEON.edge() < Katana.YORU.edge(), "Napoleon: a Kanabo, harder than Kaido's club, never Yoru's equal");
+        // 5.3.3 (the owner: "It is a very, very big blade"): the longest blade there is, reaching as far as his steel does (no reach of
+        // his own past it); Yoru still hits hardest and swings at a blade's pace
+        Check.that(Katana.NAPOLEON.tip() > Katana.YORU.tip() && Katana.NAPOLEON.tip() > 45.0F, "Napoleon: the longest blade");
+        Check.that(Katana.NAPOLEON.reach() > Katana.YORU.reach() && Katana.NAPOLEON.reach() < 2.2,
+            "Napoleon: he reaches as far as his blade, no further (" + Katana.NAPOLEON.reach() + ")");
+        Check.that(!com.hexhaki.piece.sword.SwordAnims.paced(Katana.NAPOLEON) && com.hexhaki.piece.sword.SwordAnims.paced(Katana.IRON_MACE),
+            "Napoleon swings slow even with Haki (the owner: \"it's a big sword\"); Kaido's club at a blade's pace with Haki");
         Check.that(Katana.NAPOLEON.blackens() && Katana.NAPOLEON.legend() && Katana.NAPOLEON.carry() == Katana.Carry.BACK,
             "Napoleon: his steel takes the Armament coat; a legend (no patrol carries him, always out while he is a blade)");
         Check.that("sword_idle_mace".equals(com.hexhaki.piece.sword.SwordAnims.idle(Katana.NAPOLEON)),

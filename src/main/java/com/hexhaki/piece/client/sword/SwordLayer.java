@@ -18,6 +18,7 @@ import dev.kosmx.playerAnim.core.util.Pair;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
 import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
+import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -220,7 +221,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         }
         if (drawn && !lifting || glide != null) {
             pose.m_85836_();
-            hand(pose, player, model, layer, partial, katana);
+            hand(pose, player, model, katana == Katana.NAPOLEON ? whole(player) : layer, partial, katana);
             if (glide != null) {
                 // the glide's frame from the hand's: shifted (model px) and turned (z, y, x degrees)
                 float px = KatanaRenderer.px(katana);
@@ -377,7 +378,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         return null;
     }
 
-    public static Vec3f channel(ModifierLayer<IAnimation> layer, String part, TransformType type, float partial) {
+    public static Vec3f channel(IAnimation layer, String part, TransformType type, float partial) {
         if (layer == null || !layer.isActive()) {
             return Vec3f.ZERO;
         }
@@ -427,7 +428,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
     }
 
     /** The drawn blade's frame in the right hand. */
-    static void hand(PoseStack pose, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model, ModifierLayer<IAnimation> layer,
+    static void hand(PoseStack pose, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model, IAnimation layer,
                      float partial, Katana katana) {
         ModelPart arm = model.f_102811_;
         arm.m_104299_(pose);
@@ -443,6 +444,17 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         pose.m_252781_(Axis.f_252403_.m_252977_(-90.0F));
         pose.m_252781_(Axis.f_252529_.m_252977_(-90.0F));
         pose.m_252880_(0.0F, -(KatanaRenderer.GRIP - slide) * KatanaRenderer.px(katana), 0.0F); // 2.6.2: the blade's own size
+    }
+
+    /**
+     * 5.3.3: every layer of the player's animations at once, as the model's own parts are posed (each layer over the ones under it, a
+     * fading one blended with them), for a held blade's wrist: Napoleon's (the owner: "it flashes forward for some reason ... when you
+     * pull out Napoleon from your head. Just one frame"). His X's clip hands the arm to the Kanabo's stance underneath it; read from the
+     * stance's layer alone, the wrist was still that layer's nothing while it faded in (his blade straight ahead out of the fist) though
+     * the arm was the clip's. Only Napoleon reads it so (no clip that keys the held item can play while he is in the hand).
+     */
+    static IAnimation whole(AbstractClientPlayer player) {
+        return PlayerAnimationAccess.getPlayerAnimLayer(player);
     }
 
     /** The layer on both player renderers (wide and slim arms), as they are built. */

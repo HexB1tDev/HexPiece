@@ -9,7 +9,7 @@ import java.util.Locale;
  * pose through the game's own head and hand chains. One line per quad: x y z four times, then the four colours (ARGB, hex).
  * <p>
  * Usage (from the repository's root): {@code java -cp <classes>:build/preview NapoleonDump <hat|sword> <blade> <coat> <dye or -1> <pop>
- * <age>}
+ * <age> [fit]} (fit: how far worn, 0 to 1: his crown fitted round the head and lined over it, 5.3.3)
  */
 public final class NapoleonDump {
     private NapoleonDump() {
@@ -31,6 +31,13 @@ public final class NapoleonDump {
         pose.light = 1.0;
         pose.alpha = 1.0;
         pose.seed = 5;
+        double fit = args.length > 6 ? Double.parseDouble(args[6]) : 0.0;
+        if (fit > 0.0) {
+            pose.lining = com.hexhaki.piece.soru.NapoleonRules.liningY(); // 5.3.3: worn, his crown fitted round the head and lined over it
+            pose.liningHalf = com.hexhaki.piece.soru.NapoleonRules.liningHalf();
+            pose.liningFoot = com.hexhaki.piece.soru.NapoleonRules.liningFoot();
+            pose.fit = fit;
+        }
         StringBuilder out = new StringBuilder();
         FireMesh.Sink sink = (xyz, argb) -> {
             for (double v : xyz) {

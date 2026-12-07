@@ -82,6 +82,8 @@ public final class NapoleonServer {
     }
 
     private static final Map<UUID, Turn> TURNS = new HashMap<>();
+    /** 5.3.3: an X just ended in the blade: when its clip is let go (the Kanabo's stance already under it, NapoleonRules.HANDOVER). */
+    private static final Map<UUID, Long> HANDOVERS = new HashMap<>();
 
     private NapoleonServer() {
     }
@@ -259,7 +261,8 @@ public final class NapoleonServer {
             }
             if (t >= NapoleonRules.DEPLOY_TICKS) {
                 NapoleonItem.form(napoleon, NapoleonRules.BLADE, now);
-                stop(player);
+                player.f_36095_.m_38946_(); // his blade form told now, not with the next tick's inventory
+                handOver(player, now);
             }
             return;
         }
@@ -281,11 +284,39 @@ public final class NapoleonServer {
 
     /** The turn over: its clip cleared that tick, X ready again soon, the sword system told at once. */
     static void stop(ServerPlayer player) {
+        HANDOVERS.remove(player.m_20148_());
         if (TURNS.remove(player.m_20148_()) != null) {
             FruitUtil.animate(player, "__clear__", 1);
             ItoMoves.cool(player, SoruKit.NAPOLEON, COOL);
         }
         SwordServer.refresh(player);
+    }
+
+    /**
+     * 5.3.3 (the owner: "it flashes forward for some reason ... when you pull out Napoleon from your head. Just one frame"): the X ended
+     * in his blade. The sword system is told first, so the Kanabo's stance starts under the clip (whose last frame is the stance's first),
+     * and the clip is let go only {@link NapoleonRules#HANDOVER} ticks later, fading out over {@link NapoleonRules#HANDOVER_FADE}: the
+     * arm goes from the one to the other with no frame of the game's own pose between (his blade straight ahead out of a hanging fist).
+     */
+    static void handOver(ServerPlayer player, long now) {
+        TURNS.remove(player.m_20148_());
+        ItoMoves.cool(player, SoruKit.NAPOLEON, COOL);
+        SwordServer.refresh(player);
+        HANDOVERS.put(player.m_20148_(), now + NapoleonRules.HANDOVER);
+    }
+
+    /** The X's clip let go once the stance is under it, or at once when a cut starts or he leaves the hand meanwhile. */
+    static void handOverTick(ServerPlayer player, long due, long now) {
+        ItemStack held = player.m_21205_();
+        boolean blade = NapoleonItem.is(held) && NapoleonItem.form(held) == NapoleonRules.BLADE;
+        if (now < due && blade && !SwordServer.fighting(player)) {
+            return;
+        }
+        HANDOVERS.remove(player.m_20148_());
+        // a new X, or another of the fruit's moves begun meanwhile, has its own clip on the layer now: never cleared from under it
+        if (!TURNS.containsKey(player.m_20148_()) && !SoruMoves.moving(player)) {
+            FruitUtil.animate(player, "__clear__", now < due ? 1 : NapoleonRules.HANDOVER_FADE);
+        }
     }
 
     @SubscribeEvent
@@ -299,6 +330,10 @@ public final class NapoleonServer {
         Turn turn = TURNS.get(player.m_20148_());
         if (turn != null) {
             turnTick(player, turn, now(player));
+        }
+        Long due = HANDOVERS.get(player.m_20148_());
+        if (due != null) {
+            handOverTick(player, due, now(player));
         }
         if (player.f_19797_ % SWEEP_EVERY == 0) {
             sweep(player);
@@ -489,6 +524,9 @@ public final class NapoleonServer {
 
     /** Everything stopped (death, a new dimension, logging out, the powers off): a turn under way ends with him a hat. */
     static void forget(ServerPlayer player) {
+        if (HANDOVERS.remove(player.m_20148_()) != null && !TURNS.containsKey(player.m_20148_())) {
+            FruitUtil.animate(player, "__clear__", 1);
+        }
         if (!TURNS.containsKey(player.m_20148_())) {
             return;
         }
@@ -516,6 +554,7 @@ public final class NapoleonServer {
 
     static void clear() {
         TURNS.clear();
+        HANDOVERS.clear();
         KEPT.clear();
     }
 }

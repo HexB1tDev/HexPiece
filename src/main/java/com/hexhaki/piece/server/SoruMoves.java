@@ -74,6 +74,8 @@ public final class SoruMoves {
     public static final int BLITZ_START = 0;
     public static final int BLITZ_BOLT = 1;
     public static final int BLITZ_END = 2;
+    /** 5.3.3, Zeus's storm while ridden (BARRAGE's kind): a bolt from Zeus under the rider (where he is drawn) to x, y, z; id the foe or -1. */
+    public static final int BARRAGE_RIDE_BOLT = 3;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
@@ -91,6 +93,11 @@ public final class SoruMoves {
         long homeUntil = Long.MIN_VALUE / 4;
         /** 5.3.0: riding Zeus (Thundercloud Rider; null: not). Not a move of its own: Prometheus's moves and Soul Pocus go on from it. */
         Ride ride;
+        /** 5.3.3: who struck at the player and when (the homies defend them: {@link #threat}), the last idle strike's weighing, and which
+         * homie struck last (they take turns defending). */
+        final Map<LivingEntity, Long> threats = new java.util.WeakHashMap<>();
+        long nextIdle = Long.MIN_VALUE / 4;
+        boolean lastPrometheus;
     }
 
     /** 5.3.0: Thundercloud Rider going on: since when, and the flight the player had before it (given back after). */
@@ -98,6 +105,9 @@ public final class SoruMoves {
         final long since;
         final boolean hadMayfly;
         final float oldSpeed;
+        /** 5.3.3: Zeus's storm (right click while ridden): since when (-1: none), and when his next bolt falls. */
+        long storm = -1;
+        long nextBolt;
 
         Ride(long since, boolean hadMayfly, float oldSpeed) {
             this.since = since;
@@ -123,6 +133,12 @@ public final class SoruMoves {
 
     static long now(ServerPlayer player) {
         return player.m_9236_().m_46467_();
+    }
+
+    /** 5.3.3: whether a move of the fruit is under way for the player (its clip playing). */
+    static boolean moving(ServerPlayer player) {
+        State s = STATES.get(player.m_20148_());
+        return s != null && s.move != null;
     }
 
     static void fx(ServerPlayer player, int kind, int id, Vec3 at, Vec3 a, double bx, double size, int ticks) {
@@ -200,16 +216,22 @@ public final class SoruMoves {
 
     // ------------------------------------------------------------------------------------------------------ the keys
 
+    /**
+     * 5.3.3 (the owner: "Heavenly Feuer Blitz ... It's not working ... I can't get it to work"): a key's ability number to its move
+     * ({@link SoruKit#pressed}). Until 5.3.2 N was compared with BLITZ.slot(), which is -1 (the original's nine quick slots have no N:
+     * N is HexPiece's own key, sent as 40), so N never started anything.
+     */
     static void press(ServerPlayer player, int ability) {
-        if (ability == SoruKit.POCUS.slot()) {
+        com.hexhaki.fruit.FruitMove move = SoruKit.pressed(ability);
+        if (move == SoruKit.POCUS) {
             pocus(player);
-        } else if (ability == SoruKit.HEAVENLY.slot()) {
+        } else if (move == SoruKit.HEAVENLY) {
             heavenly(player);
-        } else if (ability == SoruKit.RIDER.slot()) {
+        } else if (move == SoruKit.RIDER) {
             ride(player);
-        } else if (ability == SoruKit.BLITZ.slot()) {
+        } else if (move == SoruKit.BLITZ) {
             blitz(player);
-        } else if (ability == SoruKit.NAPOLEON.slot()) {
+        } else if (move == SoruKit.NAPOLEON) {
             NapoleonServer.x(player);
         }
     }
@@ -342,11 +364,15 @@ public final class SoruMoves {
 
     static void barrage(ServerPlayer player) {
         State s = state(player);
-        if (!free(player, s) || s.ride != null || !ItoMoves.ready(player, SoruKit.BARRAGE)) { // Zeus is under the feet, not in the hand
+        if (weaponFirst(player)) {
+            return; // 5.3.2 / 5.3.3: the weapon's right click, never Zeus's
+        }
+        if (s.ride != null) {
+            rideStorm(player, s); // 5.3.3: Zeus is under the feet: his storm instead
             return;
         }
-        if (NapoleonServer.inHand(player)) {
-            return; // 5.3.2: the owner's spec: "When Napoleon is actively held in weapon form, his M1 and M2 attacks take priority"
+        if (!free(player, s) || !ItoMoves.ready(player, SoruKit.BARRAGE)) {
+            return;
         }
         Barrage barrage = new Barrage(now(player));
         begin(player, s, barrage);
@@ -355,6 +381,92 @@ public final class SoruMoves {
         ItoMoves.animate(player, "soru_point");
         fx(player, BARRAGE, 0, player.m_20182_(), Vec3.f_82478_, BARRAGE_GRAB, 0, SoruRules.BARRAGE_LENGTH);
         ItoMoves.sound(player, player.m_146892_(), SoruSounds.GRAB_ZEUS, 1.0F, 1.0F);
+    }
+
+    /**
+     * 5.3.2 (the owner's spec: "When Napoleon is actively held in weapon form, his M1 and M2 attacks take priority over Prometheus and
+     * Zeus") and 5.3.3 (the owner: "If the user is holding Napoleon or another sword that takes priority in the M2 ... the right click is
+     * cancelled, and only the sword keeps doing what it's doing, and the Zeus thing does not happen"): Napoleon in the hand or turning,
+     * any blade (a katana, a saber, a Kanabo, Yoru) or a gun in the main hand: the right click is the weapon's, never Zeus's.
+     */
+    static boolean weaponFirst(ServerPlayer player) {
+        net.minecraft.world.item.ItemStack held = player.m_21205_();
+        return NapoleonServer.inHand(player) || com.hexhaki.piece.sword.NapoleonItem.is(held)
+            || com.hexhaki.piece.sword.KatanaItem.of(held) != null || com.hexhaki.piece.gun.GunItem.of(held) != null;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ riding: Zeus's storm
+
+    /**
+     * 5.3.3 (the owner: "in the B mode of Thundercloud Rider ... he doesn't do anything while he's flying in this mode ... a tap right
+     * click turns him into the dark variant, and he starts shooting lightning everywhere, not repeatedly, just occasionally, from place to
+     * place. If it hits someone, it does damage ... Something simple ... it lasts about 15 seconds and goes on cooldown"): while ridden,
+     * a tap of the right click turns Zeus into his black thundercloud for {@link SoruRules#STORM_LENGTH} ticks; now and then
+     * ({@link SoruRules#stormGap}) he throws a deep-purple bolt at a foe near, or at the ground somewhere around; it cools down once over.
+     */
+    static void rideStorm(ServerPlayer player, State s) {
+        Ride ride = s.ride;
+        if (ride == null || ride.storm >= 0 || !out(player) || !ItoMoves.ready(player, SoruKit.RIDE_STORM)) {
+            return;
+        }
+        long now = now(player);
+        ride.storm = now;
+        ride.nextBolt = now + SoruRules.STORM_FIRST;
+        FruitEnergy.spend(player, SoruKit.RIDE_STORM, SoruRules.STORM_COOL);
+        rage(player, s, false, true);
+        ItoMoves.sound(player, player.m_20182_(), SoruSounds.STORM_ON, 1.0F, 1.0F);
+    }
+
+    static void stormTick(ServerPlayer player, State s, Ride ride, long now) {
+        if (ride.storm < 0) {
+            return;
+        }
+        if (now - ride.storm >= SoruRules.STORM_LENGTH) {
+            stormEnd(player, s, ride);
+            return;
+        }
+        if (now >= ride.nextBolt) {
+            ride.nextBolt = now + SoruRules.stormGap(player.m_217043_().m_188500_());
+            stormBolt(player, s);
+        }
+    }
+
+    /** One of Zeus's bolts from under the rider: at a foe in reach he can see (most often), else at the ground somewhere around. */
+    static void stormBolt(ServerPlayer player, State s) {
+        Vec3 from = player.m_20182_().m_82520_(0.0, -SoruRules.rideDrop(1.0) * 0.5, 0.0);
+        List<LivingEntity> foes = new ArrayList<>();
+        for (LivingEntity body : PikaMoves.foes(player, player.m_20182_(), SoruRules.STORM_RANGE)) {
+            if (player.m_142582_(body) && !taking(s, body)) {
+                foes.add(body);
+            }
+        }
+        net.minecraft.util.RandomSource random = player.m_217043_();
+        if (!foes.isEmpty() && random.m_188500_() < SoruRules.STORM_FOE_CHANCE) {
+            LivingEntity body = foes.get(random.m_188503_(foes.size()));
+            Vec3 at = StyleCombat.middle(body);
+            fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_RIDE_BOLT, 1.0, 0);
+            MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.STORM_HURT * 1.25F : SoruRules.STORM_HURT);
+            ItoMoves.lightning(player, at); // POINT ONE
+            ItoMoves.sounds(player, at, SoruSounds.BOLT, 1.0F, 0.85F + 0.3F * random.m_188501_(), 2, 3);
+            return;
+        }
+        double angle = random.m_188500_() * Math.PI * 2.0;
+        double far = SoruRules.STORM_SPOT_NEAR + (SoruRules.STORM_SPOT_FAR - SoruRules.STORM_SPOT_NEAR) * random.m_188500_();
+        Vec3 spot = ground(player.m_9236_(), player.m_20182_().m_82520_(Math.cos(angle) * far, -2.0, Math.sin(angle) * far));
+        fx(player, BARRAGE, -1, spot, from, BARRAGE_RIDE_BOLT, 1.0, 0);
+        ItoMoves.lightning(player, spot);
+        ItoMoves.sounds(player, spot, SoruSounds.BOLT, 1.0F, 0.85F + 0.3F * random.m_188501_(), 2, 3);
+    }
+
+    /** The storm over (its time up, or the ride over): Zeus white again, the move cooling. */
+    static void stormEnd(ServerPlayer player, State s, Ride ride) {
+        if (ride.storm < 0) {
+            return;
+        }
+        ride.storm = -1;
+        rage(player, s, false, false);
+        FruitData.cooldown(player, SoruKit.RIDE_STORM.cooldown(), SoruRules.STORM_COOL);
+        FruitServer.sync(player);
     }
 
     static final class Barrage {
@@ -627,6 +739,15 @@ public final class SoruMoves {
         State s = STATES.get(player.m_20148_());
         if (s == null) {
             return;
+        }
+        // 5.3.3 (the owner: the homies "are very rarely attacking entities ... that are openly attacking the user ... They should be
+        // protecting the user"): whoever strikes at the player is remembered, and the homies go for them at once
+        Entity attacker = event.getSource().m_7639_();
+        if (attacker instanceof LivingEntity living && living != player && living.m_6084_()) {
+            if (s.threats.size() < SoruRules.THREATS_MOST || s.threats.containsKey(living)) {
+                s.threats.put(living, now(player));
+            }
+            s.nextWeigh = Math.min(s.nextWeigh, now(player));
         }
         if (now(player) < s.graceUntil) {
             event.setCanceled(true);
@@ -910,7 +1031,7 @@ public final class SoruMoves {
         }
         FruitEnergy.spend(player, SoruKit.RIDER, 0);
         net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
-        s.ride = new Ride(now(player), abilities.f_35936_, abilities.m_35942_());
+        s.ride = new Ride(now(player), FlightBack.own(player), abilities.m_35942_()); // 5.3.3: only a survival flight of their own
         player.getPersistentData().m_128379_(RIDE_MARK, true);
         rideFlight(player);
         if (!abilities.f_35935_) {
@@ -930,6 +1051,7 @@ public final class SoruMoves {
         if (ride == null) {
             return;
         }
+        stormEnd(player, s, ride); // 5.3.3: his storm ends with the ride
         s.ride = null;
         giveBack(player, ride);
         ItoMoves.cool(player, SoruKit.RIDER, SoruRules.RIDE_COOL);
@@ -952,15 +1074,8 @@ public final class SoruMoves {
 
     /** The flight as it was before (a creative or spectator player keeps theirs; {@code ride} null: a crash's leftover), no fall counted. */
     static void giveBack(ServerPlayer player, Ride ride) {
-        net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
-        boolean keep = ride != null && ride.hadMayfly || player.m_7500_() || player.m_5833_();
-        abilities.f_35936_ = keep;
-        if (!keep) {
-            abilities.f_35935_ = false;
-        }
-        abilities.m_35943_(ride == null ? 0.05F : ride.oldSpeed);
-        player.m_6885_();
-        player.f_19789_ = 0.0F;
+        // 5.3.3 (the owner: "the player even in survival keeps flying ... instead of ... just dropping to the floor"): FlightBack
+        FlightBack.giveBack(player, ride != null && ride.hadMayfly, ride == null ? 0.05F : ride.oldSpeed);
         player.getPersistentData().m_128473_(RIDE_MARK);
         SOFT.put(player.m_20148_(), now(player) + RIDE_SOFT);
     }
@@ -972,6 +1087,7 @@ public final class SoruMoves {
         }
         rideFlight(player); // something else took the flight (a game mode change): Zeus's again
         player.f_19789_ = 0.0F;
+        stormTick(player, s, ride, now);
     }
 
     /** No fall damage while riding Zeus, nor on the first landing after getting off. */
@@ -1020,39 +1136,88 @@ public final class SoruMoves {
         }
     }
 
-    /** Every five seconds, one chance in ten: one homie lunges at a hostile creature near (never during a move, never both at once). */
+    /**
+     * One homie lunges at a foe (never during a move, never both at once). 5.3.3 (the owner: "They should be protecting the user"): first
+     * whoever threatens the player ({@link #threat}: struck at them lately, or a creature after them), at once and again every
+     * {@link SoruRules#DEFEND_EVERY} ticks while one is near, the two taking turns; with no threat, as before, every five seconds one chance
+     * in ten at a hostile creature near.
+     */
     static void weigh(ServerPlayer player, State s, long now) {
         if (now < s.nextWeigh) {
             return;
         }
-        s.nextWeigh = now + SoruRules.STRIKE_EVERY;
-        if (s.move != null || s.strike != null || now < s.homeUntil || !out(player)
-            || player.m_217043_().m_188500_() >= SoruRules.STRIKE_CHANCE) {
+        s.nextWeigh = now + SoruRules.DEFEND_EVERY;
+        if (s.move != null || s.strike != null || now < s.homeUntil || !out(player)) {
             return;
         }
-        LivingEntity best = null;
-        double nearest = Double.MAX_VALUE;
-        Vec3 middle = StyleCombat.middle(player);
-        for (LivingEntity body : PikaMoves.foes(player, middle, SoruRules.STRIKE_RANGE)) {
-            double d = StyleCombat.middle(body).m_82554_(middle);
-            if (d < nearest && ItoMoves.hostile(player, body) && player.m_142582_(body)) {
-                nearest = d;
-                best = body;
+        LivingEntity best = threat(player, s, now);
+        boolean defending = best != null;
+        if (best == null) {
+            if (now < s.nextIdle) {
+                return;
+            }
+            s.nextIdle = now + SoruRules.STRIKE_EVERY;
+            if (player.m_217043_().m_188500_() >= SoruRules.STRIKE_CHANCE) {
+                return;
+            }
+            double nearest = Double.MAX_VALUE;
+            Vec3 middle = StyleCombat.middle(player);
+            for (LivingEntity body : PikaMoves.foes(player, middle, SoruRules.STRIKE_RANGE)) {
+                double d = StyleCombat.middle(body).m_82554_(middle);
+                if (d < nearest && ItoMoves.hostile(player, body) && player.m_142582_(body) && !taking(s, body)) {
+                    nearest = d;
+                    best = body;
+                }
             }
         }
         if (best == null) {
             return;
         }
-        boolean prometheus = s.ride != null || player.m_217043_().m_188500_() < 0.5; // Zeus carries his rider, never leaves him
+        // Zeus carries his rider, never leaves him; defending, they take turns
+        boolean prometheus = s.ride != null || (defending ? !s.lastPrometheus : player.m_217043_().m_188500_() < 0.5);
+        s.lastPrometheus = prometheus;
         s.strike = new Strike(best, prometheus, now);
         rage(player, s, prometheus, true);
         fx(player, STRIKE, best.m_19879_(), StyleCombat.middle(best), Vec3.f_82478_, prometheus ? STRIKE_PROMETHEUS : STRIKE_ZEUS, 0,
             SoruRules.STRIKE_LENGTH);
     }
 
+    /**
+     * 5.3.3 (the owner: "if the user is stealing someone's soul ... the buddies should never attack that entity"): whether {@code body}'s
+     * soul is being pulled out by the player now (Soul Pocus): no homie and no bolt of Zeus's goes for it.
+     */
+    static boolean taking(State s, LivingEntity body) {
+        return s != null && s.move instanceof Pocus pocus && pocus.target == body;
+    }
+
+    /**
+     * 5.3.3: the nearest foe in reach that threatens the player and can be seen: one that struck at them in the last
+     * {@link SoruRules#THREAT_MEMORY} ticks, or a creature whose target they are. Null if none.
+     */
+    static LivingEntity threat(ServerPlayer player, State s, long now) {
+        s.threats.entrySet().removeIf(e -> !e.getKey().m_6084_() || now - e.getValue() > SoruRules.THREAT_MEMORY
+            || e.getKey().m_9236_() != player.m_9236_());
+        LivingEntity best = null;
+        double nearest = Double.MAX_VALUE;
+        Vec3 middle = StyleCombat.middle(player);
+        for (LivingEntity body : PikaMoves.foes(player, middle, SoruRules.STRIKE_RANGE)) {
+            if (taking(s, body)) {
+                continue;
+            }
+            boolean after = s.threats.containsKey(body)
+                || body instanceof net.minecraft.world.entity.Mob mob && mob.m_5448_() == player;
+            double d = StyleCombat.middle(body).m_82554_(middle);
+            if (after && d < nearest && player.m_142582_(body)) {
+                nearest = d;
+                best = body;
+            }
+        }
+        return best;
+    }
+
     static void strikeTick(ServerPlayer player, State s, Strike strike, long now) {
         long t = now - strike.born;
-        if (t == SoruRules.STRIKE_AT && strike.foe.m_6084_() && out(player)) {
+        if (t == SoruRules.STRIKE_AT && strike.foe.m_6084_() && out(player) && !taking(s, strike.foe)) {
             Vec3 at = StyleCombat.middle(strike.foe);
             if (MaguMoves.hurt(player, strike.foe, SoruRules.STRIKE_HURT)) {
                 if (strike.prometheus) {
@@ -1108,6 +1273,9 @@ public final class SoruMoves {
         if (s.ride != null) {
             Ride ride = s.ride;
             s.ride = null;
+            if (ride.storm >= 0) {
+                FruitData.cooldown(player, SoruKit.RIDE_STORM.cooldown(), SoruRules.STORM_COOL); // 5.3.3
+            }
             giveBack(player, ride);
             ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_OFF, 0.8F, 1.0F);
             if (s.move == null) {

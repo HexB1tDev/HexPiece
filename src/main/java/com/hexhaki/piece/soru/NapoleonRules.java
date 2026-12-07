@@ -37,6 +37,16 @@ public final class NapoleonRules {
     public static final int STANCE = 44;
     /** The whole transformation: at its end he is a blade and the Kanabo's own animations take over. */
     public static final int DEPLOY_TICKS = 54;
+    /**
+     * 5.3.3 (the owner: "When you start holding it, it flashes forward for some reason ... Just one frame"): at the X's end the Kanabo's
+     * stance is started under the clip and the clip let go only {@link #HANDOVER} ticks later, fading over {@link #HANDOVER_FADE}, so
+     * the arm is never the game's own for a frame (it was: the clip cleared in one tick while the stance faded in over three, his blade
+     * pointing straight ahead out of a hanging fist). The clip holds its last frame {@link #CLIP_HOLD} ticks past the X so it never
+     * runs out before it is let go.
+     */
+    public static final int HANDOVER = 4;
+    public static final int HANDOVER_FADE = 3;
+    public static final int CLIP_HOLD = 10;
 
     // ------------------------------------------------------------------------------------------------------ the X again, blade to hat
 
@@ -50,15 +60,43 @@ public final class NapoleonRules {
 
     // ------------------------------------------------------------------------------------------------------ his size
 
-    /** Blocks per unit of the owner's blade form: the hat at his guard as wide as the worn hat, the whole sword about 2.25 blocks. */
-    public static final double SWORD_SCALE = 0.24;
-    /** The blade form's hat is the hat form this many times over (fitted on the owner's two models: their brims and skulls). */
-    public static final double GUARD = 0.612;
-    /** Blocks per unit of the hat form at his guard (the owner's two models: his hat there is {@link #GUARD} of the hat form's size). */
-    public static final double HAT_SCALE = SWORD_SCALE * GUARD;
     /** Blocks per unit of the hat form while he is a hat (worn, carried, held up in the X): about 1.25 blocks wide, Big Mom's great
      * bicorne over the head (the owner, of 0.75: "way too small obviously"). */
     public static final double WORN_SCALE = 0.246;
+    /**
+     * How far (px) his brims come down past the top of the head when worn (client/sword/NapoleonDraw.worn). 5.3.3 (the owner, with a
+     * red ring drawn round the head: "the hat should be sitting where I highlighted in red around the head and not on top of it"): 1.5
+     * before, perched; 4.5 round the forehead, the eyes clear (6 hides them). His crown is fitted round the head ({@link #conform}) and
+     * lined over it ({@link #liningY}): the bare head never shows in him.
+     */
+    public static final double WORN_SINK = 4.5;
+    /** 5.3.3: the worn hat's lining, a square of his crown's own cloth just over the top of the head: how far over it and how wide
+     * (px; the head's top is 8 px square), so the bare head never shows inside his crown. */
+    public static final double LINING_OVER = 0.2;
+    public static final double LINING_HALF = 4.2;
+    /** 5.3.3: the lining is his crown's cap: its four sides come down round the head to this far (px) over the brims' foot (the open
+     * ends of a bicorne showed the head inside him). */
+    public static final double LINING_FOOT = 1.0;
+    /**
+     * 5.3.3: worn, his crown fitted round the head ({@link #conform}): the owner's crown is a shallow dish (about 6 px front to back,
+     * 2.6 px deep at its middle) and the head an 8 px cube, so set rigidly he could only perch on it. Every point of him nearer the
+     * head (its top and four sides, px) than {@link #FIT_REACH} is eased out, smoothly and in order (never folded), to at least
+     * {@link #FIT_CLEAR} off it; farther points are as the owner made them.
+     */
+    public static final double HEAD_HALF = 4.0;
+    public static final double FIT_CLEAR = 0.45;
+    public static final double FIT_REACH = 1.6;
+    /** The blade form's hat is the hat form this many times over (fitted on the owner's two models: their brims and skulls). */
+    public static final double GUARD = 0.612;
+    /**
+     * Blocks per unit of the owner's blade form: the hat at his guard exactly as big as the worn hat, the whole sword about 3.75 blocks.
+     * 5.3.3 (the owner: "it's very small. Like it shrinks instead of like keeping the size or increasing ... It is a very, very big
+     * blade"): 0.24 before, so the hat shrank to 0.6 of itself as the blade came out (the worn hat had grown in 5.3.2, the blade not).
+     */
+    public static final double SWORD_SCALE = WORN_SCALE / GUARD;
+    /** Blocks per unit of the hat form at his guard (the owner's two models: his hat there is {@link #GUARD} of the hat form's size):
+     * the worn hat's own, so he never changes size in the X. */
+    public static final double HAT_SCALE = SWORD_SCALE * GUARD;
     /** Where the fist holds his handle in the katanas' frame (model px: client/sword/KatanaRenderer.GRIP): the fist's middle. */
     public static final double GRIP_PX = -2.4;
     /**
@@ -91,10 +129,90 @@ public final class NapoleonRules {
     public static final double BLADE_POINT = 8.38;
     /** Model pixels per unit of the blade form (the katanas' frame: SWORD_SCALE in blocks, sixteen pixels a block). */
     public static final double PX = SWORD_SCALE * 16.0;
-    /** His point in the katanas' frame (model px from the guard): past the Kanabo's 29.65, short of Yoru's 32.2. */
+    /** His point in the katanas' frame (model px from the guard): about 50, the longest blade (the Kanabo's 29.65, Yoru's 32.2). */
     public static final float TIP = (float) ((BLADE_POINT - ORIGIN_Y) * PX);
 
     private NapoleonRules() {
+    }
+
+    /** Hat-form units per px on the head (the worn item's frame is the head's, 0.625 of a block a unit: a px is a tenth of one). */
+    static double wornUnit() {
+        return 1.0 / (10.0 * WORN_SCALE / 0.625);
+    }
+
+    /**
+     * 5.3.3: a point of the worn hat (the hat form's units, {@code p} x, y, z, changed in place) eased off the head ({@link #FIT_REACH}):
+     * the head is the box under its top ({@link #WORN_SINK} px over the brims' foot), {@link #HEAD_HALF} px each way; its distance
+     * from it, d (negative inside), becomes {@code R - (R - C)(1 - e^(-(R - d)/(R - C)))}: R at R (unchanged there, as steep), never
+     * under C, the farther in the farther out (in order: no fold).
+     */
+    public static void conform(double[] p) {
+        double unit = wornUnit();
+        double x = p[0] / unit;
+        double y = (p[1] - HAT_FOOT) / unit - WORN_SINK;
+        double z = p[2] / unit;
+        double qx = Math.abs(x) - HEAD_HALF;
+        double qy = y;
+        double qz = Math.abs(z) - HEAD_HALF;
+        double d;
+        double nx = 0.0;
+        double ny = 0.0;
+        double nz = 0.0;
+        if (qx > 1e-9 || qy > 1e-9 || qz > 1e-9) {
+            double ox = Math.max(qx, 0.0);
+            double oy = Math.max(qy, 0.0);
+            double oz = Math.max(qz, 0.0);
+            d = Math.sqrt(ox * ox + oy * oy + oz * oz);
+            if (d >= FIT_REACH) {
+                return;
+            }
+            nx = ox / d * Math.signum(x);
+            ny = oy / d;
+            nz = oz / d * Math.signum(z);
+        } else if (qy >= qx && qy >= qz) {
+            d = qy;
+            ny = 1.0;
+        } else if (qx >= qz) {
+            d = qx;
+            nx = x < 0.0 ? -1.0 : 1.0;
+        } else {
+            d = qz;
+            nz = z < 0.0 ? -1.0 : 1.0;
+        }
+        double span = FIT_REACH - FIT_CLEAR;
+        double out = FIT_REACH - span * (1.0 - Math.exp(-(FIT_REACH - d) / span)) - d;
+        p[0] += nx * out * unit;
+        p[1] += ny * out * unit;
+        p[2] += nz * out * unit;
+    }
+
+    /** 5.3.3: how far (px) a point of the worn hat is from the head (negative inside it), as {@link #conform} measures it. */
+    public static double offHead(double[] p) {
+        double unit = wornUnit();
+        double qx = Math.abs(p[0] / unit) - HEAD_HALF;
+        double qy = (p[1] - HAT_FOOT) / unit - WORN_SINK;
+        double qz = Math.abs(p[2] / unit) - HEAD_HALF;
+        if (qx > 0.0 || qy > 0.0 || qz > 0.0) {
+            double ox = Math.max(qx, 0.0);
+            double oy = Math.max(qy, 0.0);
+            double oz = Math.max(qz, 0.0);
+            return Math.sqrt(ox * ox + oy * oy + oz * oz);
+        }
+        return Math.max(qx, Math.max(qy, qz));
+    }
+
+    /** 5.3.3: the worn hat's lining, in the hat form's units: its height (just over the head's top) and half its width. */
+    public static double liningY() {
+        return HAT_FOOT + (WORN_SINK + LINING_OVER) * wornUnit();
+    }
+
+    public static double liningHalf() {
+        return LINING_HALF * wornUnit();
+    }
+
+    /** 5.3.3: where the lining's four sides end, in the hat form's units (a little over the brims' foot). */
+    public static double liningFoot() {
+        return HAT_FOOT + LINING_FOOT * wornUnit();
     }
 
     /** The hat form's place in the blade form's units: its middle {@link #GUARD_Y} up (the guard is the hat, {@link #GUARD} its size). */

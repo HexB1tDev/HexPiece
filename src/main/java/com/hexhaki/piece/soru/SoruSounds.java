@@ -24,6 +24,8 @@ public final class SoruSounds {
     public static final String RIDE_OFF = "piece.soru.ride_off";
     /** 5.3.1: Heavenly Feuer Blitz: the storm breaking (its bolts are Zeus's own {@link #BOLT}). */
     public static final String BLITZ = "piece.soru.blitz";
+    /** 5.3.3: Zeus turning into his thundercloud under the rider. */
+    public static final String STORM_ON = "piece.soru.storm_on";
     /** 5.3.2: Napoleon: born (a soul put into a hat), put on the head, angry, his blade snapping out of his crown, and drawn back in. */
     public static final String NAPOLEON_BORN = "piece.soru.napoleon_born";
     public static final String NAPOLEON_ON = "piece.soru.napoleon_on";
@@ -48,6 +50,7 @@ public final class SoruSounds {
         {RIDE_ON, "entity.puffer_fish.blow_up", "1.0", "0.6", "Zeus puffs up to be ridden"},
         {RIDE_OFF, "entity.puffer_fish.blow_out", "1.0", "0.7", "Zeus puffs back down"},
         {BLITZ, "item.trident.thunder", "1.0", "0.8", "A storm of fire and lightning breaks"},
+        {STORM_ON, "item.trident.thunder", "1.0", "1.25", "Zeus darkens into a thundercloud"},
         {NAPOLEON_BORN, "particle.soul_escape", "1.0", "1.3", "A soul fills Napoleon"},
         {NAPOLEON_ON, "item.armor.equip_leather", "1.0", "0.9", "Napoleon is put on"},
         {NAPOLEON_GROWL, "entity.wolf.growl", "1.0", "0.6", "Napoleon growls"},

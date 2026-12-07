@@ -164,6 +164,38 @@ public final class SoruRules {
     public static final int STRIKE_FIRE = 3;
     public static final int STRIKE_STUN = 8;
     public static final double LUNGE_SHARE = 0.4;
+    /**
+     * 5.3.3 (the owner: the homies "are very rarely attacking entities ... that are openly attacking the user. This has to be corrected.
+     * They should be protecting the user"): how often a threat is looked for (ticks; a blow at the player looks at once), how long one
+     * that struck at the player stays a threat, and how many are remembered. A strike lasts {@link #STRIKE_LENGTH}, so under attack a homie
+     * goes for the attacker about every two seconds, the two in turn.
+     */
+    public static final int DEFEND_EVERY = 10;
+    public static final int THREAT_MEMORY = 200;
+    public static final int THREATS_MOST = 16;
+
+    /**
+     * 5.3.3, Zeus's storm while ridden (the owner: "a tap right click turns him into the dark variant, and he starts shooting lightning
+     * everywhere, not repeatedly, just occasionally, from place to place ... it lasts about 15 seconds and goes on cooldown"): how long
+     * (ticks), the cooldown once over, the first bolt's delay, the gap between bolts (ticks, drawn between the two), how far a foe may be,
+     * how often he goes for a foe when there is one (else the ground somewhere around, between the two distances), the blow.
+     */
+    public static final int STORM_LENGTH = 300;
+    public static final int STORM_COOL = 400;
+    public static final int STORM_FIRST = 6;
+    public static final int STORM_GAP_MIN = 14;
+    public static final int STORM_GAP_MAX = 30;
+    public static final double STORM_RANGE = 16.0;
+    public static final double STORM_FOE_CHANCE = 0.7;
+    public static final double STORM_SPOT_NEAR = 4.0;
+    public static final double STORM_SPOT_FAR = 12.0;
+    public static final float STORM_HURT = 6.0F;
+
+    /** The ticks to Zeus's next bolt in his storm, {@code r} a random draw (0 to 1). */
+    public static int stormGap(double r) {
+        double u = Math.max(0.0, Math.min(1.0, r));
+        return (int) Math.round(STORM_GAP_MIN + (STORM_GAP_MAX - STORM_GAP_MIN) * u);
+    }
     public static final double LUNGE_MOST = 4.0;
 
     /**

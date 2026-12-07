@@ -31,11 +31,11 @@ CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "pla
 HAT, DEPLOY, BLADE, RETRACT = 0, 1, 2, 3
 GRAB, LIFT, ANGRY, SNAP, SHOOT, GRIP, STANCE, DEPLOY_TICKS = 9, 4, 22, 27, 3, 34, 44, 54
 SHEATHE, CALM, SET, RETRACT_TICKS = 7, 11, 21, 28
-SWORD_SCALE = 0.24
-GUARD = 0.612
-HAT_SCALE = SWORD_SCALE * GUARD
 WORN_SCALE = 0.246
-SINK = 1.5
+GUARD = 0.612
+SWORD_SCALE = WORN_SCALE / GUARD  # 5.3.3: no shrink in the X (0.24 before)
+HAT_SCALE = SWORD_SCALE * GUARD
+SINK = 4.5  # 5.3.3: worn round the head, not on top (1.5 before; soru/NapoleonRules.WORN_SINK)
 ORIGIN_Y = 0.575
 GUARD_Y = 0.935
 PX = SWORD_SCALE * 16.0
@@ -207,9 +207,10 @@ def classes_dir(given=None):
     return given or os.path.join(ROOT, "build", "classes")
 
 
-def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None):
-    """[(4 corners in his units, 4 colours (r, g, b) 0..1)] of 'hat' or 'sword'."""
-    key = (form, round(blade, 3), round(coat, 3), dye, round(pop, 3), round(age, 1))
+def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None, fit=0.0):
+    """[(4 corners in his units, 4 colours (r, g, b) 0..1)] of 'hat' or 'sword' (fit: how far worn, 5.3.3: his crown fitted round the
+    head and lined over it, NapoleonRules.conform)."""
+    key = (form, round(blade, 3), round(coat, 3), dye, round(pop, 3), round(age, 1), round(fit, 3))
     if key not in _MESH:
         preview = os.path.join(ROOT, "build", "preview")
         os.makedirs(preview, exist_ok=True)
@@ -219,7 +220,7 @@ def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None):
         if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(src):
             subprocess.run(["javac", "-nowarn", "-cp", cp, "-d", preview, src], check=True, stderr=subprocess.DEVNULL)
         text = subprocess.run(["java", "-cp", preview + os.pathsep + cp, "NapoleonDump", form, str(blade), str(coat), str(dye), str(pop),
-                               str(age)], check=True, capture_output=True, text=True, cwd=ROOT).stdout
+                               str(age)] + ([str(fit)] if fit > 0.0 else []), check=True, capture_output=True, text=True, cwd=ROOT).stdout
         quads = []
         cols = []
         for line in text.splitlines():
@@ -271,9 +272,9 @@ def napoleon_at(pose, form, age, dye=-1, coat=0.0, classes=None, arm="wide"):
     h = hold(form, age)
     s = size(form, age)
     if form == HAT or u <= 0.0:
-        return [(mesh("hat", 0.0, 0.0, dye, 0.0, classes=classes), head_hat(pose))]
+        return [(mesh("hat", 0.0, 0.0, dye, 0.0, classes=classes, fit=1.0), head_hat(pose))]
     if u < 1.0:
-        return [(mesh("hat", 0.0, 0.0, dye, classes=classes), between(head_hat(pose) @ rig.tr(*BRIM), hand_hat(pose, h, s, arm) @ rig.tr(*BRIM), u) @ rig.tr(*(-np.array(BRIM))))]
+        return [(mesh("hat", 0.0, 0.0, dye, classes=classes, fit=1.0 - u), between(head_hat(pose) @ rig.tr(*BRIM), hand_hat(pose, h, s, arm) @ rig.tr(*BRIM), u) @ rig.tr(*(-np.array(BRIM))))]
     if not angry(form, age):
         return [(mesh("hat", 0.0, 0.0, dye, classes=classes), hand_hat(pose, h, s, arm))]
     m = sword_units(pose, h, s, arm)
@@ -320,6 +321,7 @@ def main():
     ap.add_argument("--classes", default=None)
     ap.add_argument("--scale", type=float, default=110.0)
     ap.add_argument("--focus", default=None)
+    ap.add_argument("--clip", default=None, help="blade: the clip he is posed by (default his own idle, sword_idle_napoleon)")
     args = ap.parse_args()
     dye = -1 if args.dye == "-1" else int(args.dye, 16)
     views = args.views.split(",")
@@ -328,7 +330,7 @@ def main():
     elif args.what == "retract":
         form, clip, ticks = RETRACT, "soru_napoleon_back", [0, 5, 7, 9, 11, 15, 17, 19, 21, 24, 28]
     elif args.what == "blade":
-        form, clip, ticks = BLADE, "sword_idle_mace", [0, 35, 70, 105]
+        form, clip, ticks = BLADE, args.clip or "sword_idle_napoleon", [0, 35, 70, 105]
     else:
         form, clip, ticks = HAT, None, [0]
     if args.ticks:

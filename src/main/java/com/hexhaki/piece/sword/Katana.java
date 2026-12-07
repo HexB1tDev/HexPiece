@@ -81,7 +81,7 @@ public enum Katana {
     // and his steel takes the Armament coat as every blade's does (the owner: "blade gets also coated with haki, remember that").
     NAPOLEON("napoleon", "Napoleon", "Living blade", Grade.SAIJO_O_WAZAMONO,
         "Big Mom's living bicorne, a skull grinning on its crest. Worn, he is a hat; at a word his longsword shoots out of his crown and he "
-            + "fights as heavy as Kaido's club, angrier than any blade alive.", Carry.BACK, 1.70F, 0.6);
+            + "fights as heavy as Kaido's club, angrier than any blade alive.", Carry.BACK, 1.70F, 0.0);
 
     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
     public enum Carry {

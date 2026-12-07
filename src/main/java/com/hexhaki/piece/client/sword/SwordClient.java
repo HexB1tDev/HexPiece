@@ -146,7 +146,9 @@ public final class SwordClient {
         ModifierLayer<IAnimation> layer = layer(player, stance);
         String name = SwordAnims.name(anim, katana(id));
         boolean baguaClip = name != null && (name.equals("sword_charge_mace") || name.equals("sword_release_mace"));
-        if (name != null && (SwordAnims.slowed(name) || baguaClip)
+        // 5.3.3 (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword"): Napoleon's cuts never
+        // take the fast "_mace_haki" clips (server/SwordServer.fastMace)
+        if (name != null && (SwordAnims.slowed(name) && SwordAnims.paced(katana(id)) || baguaClip)
             && (HakiDraw.haki(player) > 0 || baguaClip && katana(id) == com.hexhaki.piece.sword.Katana.NAPOLEON)
             && PlayerAnimationRegistry.getAnimation(HexHaki.id(name + "_haki")) != null) {
             // 5.3.2 (the owner: Napoleon's right click without Haki "do basically Kaido's thing ... still dash towards the entity"):
@@ -159,6 +161,7 @@ public final class SwordClient {
         if (anim == SwordAnims.GUARD && still(level, player)) {
             name = SwordAnims.idle(katana(id));
         }
+        name = napoleon(name, katana(id));
         if (playing != null && playing.layer() == layer && playing.anim() == anim && (anim == SwordAnims.NONE || playing.start() == start)
             && java.util.Objects.equals(playing.name(), name)) {
             return;
@@ -191,6 +194,18 @@ public final class SwordClient {
         } else {
             PLAYING.put(id, new Playing(layer, anim, start, name));
         }
+    }
+
+    /**
+     * 5.3.3: Napoleon's own clip for a Kanabo's one when there is one (tools/napoleon_clips.py: the same move, his sword arm eased out so
+     * his great guard, the worn hat's own size since 5.3.3, clears the head and the body); the server's cuts stay the Kanabo's.
+     */
+    static String napoleon(String name, com.hexhaki.piece.sword.Katana katana) {
+        if (name == null || katana != com.hexhaki.piece.sword.Katana.NAPOLEON || !name.contains("_mace")) {
+            return name;
+        }
+        String own = SwordAnims.napoleon(name);
+        return PlayerAnimationRegistry.getAnimation(HexHaki.id(own)) != null ? own : name;
     }
 
     /**

@@ -2,13 +2,17 @@ package com.hexhaki.piece.client.sword;
 
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.network.S2CSwordFx;
+import com.hexhaki.piece.sword.CrescentCut;
+import com.hexhaki.piece.sword.SlashMesh;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordMove;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.client.Camera;
@@ -48,6 +52,10 @@ public final class SwordFx {
     static final int STEEL = 0xFFE6EEF8;
     private static final Random RANDOM = new Random();
     private static final Map<Integer, ArrayDeque<double[]>> TRAILS = new HashMap<>();
+    /** 5.3.3: Napoleon's slashes on screen (sword/CrescentCut): when (seconds), the middle, the striker's facing, the body's height, the colour. */
+    private static final List<double[]> CUTS = new ArrayList<>();
+    private static final int MOST_CUTS = 16;
+    private static final SlashMesh.Quads CUT_QUADS = new SlashMesh.Quads();
     /** The view rotation of this frame (columns of the camera's turn, from the level's first stage), to take a layer's points to the world. */
     private static final float[][] VIEW = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
 
@@ -66,7 +74,7 @@ public final class SwordFx {
             case S2CSwordFx.RELEASE -> release(at, dir, message.dy());
             case S2CSwordFx.QUICK -> quick(at, dir, message.dy() > 0.0 ? message.dy() : 5.0, message.color() == 1);
             case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
-            case S2CSwordFx.SLASH -> slash(at, dir, message.color());
+            case S2CSwordFx.SLASH -> slash(at, dir, message.dy() > 0.0 ? message.dy() : 1.8, message.color());
             default -> {
             }
         }
@@ -111,27 +119,16 @@ public final class SwordFx {
      */
     /**
      * 5.3.2 (the owner, of Napoleon's right click: "it should cause like a slash"): one great crescent cut across the one struck, from
-     * high on the swing's side down through their middle to low on the other, its streaks running along the cut (white steel, or
-     * {@code color} when Haki tints it), and a scatter of sparks off its middle.
+     * high on the striker's right down through their middle to low on their left. 5.3.3: drawn as a crescent of light (sword/CrescentCut:
+     * a mesh, as every effect of the mod, drawn in the level's stage below); 5.3.2's 34 streak sprites along it, rendered, were a soft
+     * white bar, never a crescent. White steel, or with Haki ({@code color}) the Haki's colour burning on a black blade; {@code height}
+     * the body's, the cut as big as it is. A scatter of sparks off its middle.
      */
-    static void slash(Vec3 mid, Vec3 dir, int color) {
-        Vec3 side = new Vec3(-dir.f_82481_, 0.0, dir.f_82479_);
-        int body = color == 0 ? 0xF4FFFFFF : 0xF0000000 | color & 0xFFFFFF;
-        int fade = color == 0 ? 0x00D8ECFF : color & 0xFFFFFF;
-        int count = PieceFx.count(34);
-        for (int i = 0; i < count; i++) {
-            double u = (i + RANDOM.nextDouble() * 0.6) / count;
-            double a = Math.toRadians(-70.0 + 140.0 * u);
-            // the crescent: round the middle, leaning across the body (high on one side, low on the other), bowed toward the swing
-            double cx = Math.sin(a) * 1.25;
-            double cy = Math.sin(a) * -0.85 + 0.05;
-            double bow = Math.cos(a) * 0.55;
-            Vec3 at = mid.m_82549_(side.m_82490_(cx)).m_82520_(0.0, cy, 0.0).m_82549_(dir.m_82490_(bow - 0.35));
-            Vec3 along = side.m_82490_(Math.cos(a) * 1.25).m_82520_(0.0, Math.cos(a) * -0.85, 0.0).m_82549_(dir.m_82490_(-Math.sin(a) * 0.55));
-            double n = Math.max(1.0E-6, along.m_82553_());
-            PieceFx.at(PieceFx.STREAK, false, 7 + RANDOM.nextInt(4), at).velocity(along.m_82490_(0.32 / n)).colors(body, fade)
-                .size(1.1, 0.07).drag(0.55).bloom(1).spawn();
+    static void slash(Vec3 mid, Vec3 dir, double height, int color) {
+        while (CUTS.size() >= MOST_CUTS) {
+            CUTS.remove(0);
         }
+        CUTS.add(new double[] {System.nanoTime() / 1.0E9, mid.f_82479_, mid.f_82480_, mid.f_82481_, dir.f_82479_, dir.f_82481_, height, color});
         int sparks = PieceFx.count(12);
         for (int i = 0; i < sparks; i++) {
             Vec3 v = dir.m_82490_(0.25 + RANDOM.nextDouble() * 0.3).m_82520_(r(0.25), r(0.25), r(0.25));
@@ -219,11 +216,17 @@ public final class SwordFx {
                 VIEW[i][1] = axis.y;
                 VIEW[i][2] = axis.z;
             }
-        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !TRAILS.isEmpty()) {
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && (!TRAILS.isEmpty() || !CUTS.isEmpty())) {
             try {
-                drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
+                if (!TRAILS.isEmpty()) {
+                    drawTrails(event.getPoseStack(), event.getCamera().m_90583_());
+                }
+                if (!CUTS.isEmpty()) {
+                    drawCuts(event.getPoseStack(), event.getCamera().m_90583_());
+                }
             } catch (RuntimeException failure) {
                 TRAILS.clear();
+                CUTS.clear();
             }
         }
     }
@@ -265,6 +268,36 @@ public final class SwordFx {
         buffers.m_109912_(type);
     }
 
+    /** 5.3.3: Napoleon's slashes (sword/CrescentCut), round the camera, alpha blended, sorted far to near, gone once their life is up. */
+    static void drawCuts(PoseStack pose, Vec3 cam) {
+        double now = System.nanoTime() / 1.0E9;
+        CUT_QUADS.clear();
+        Iterator<double[]> it = CUTS.iterator();
+        while (it.hasNext()) {
+            double[] c = it.next();
+            double[] mid = {c[1] - cam.f_82479_, c[2] - cam.f_82480_, c[3] - cam.f_82481_};
+            if (!CrescentCut.build(CUT_QUADS, mid, c[4], c[5], c[6], (int) c[7], (now - c[0]) * 20.0)) {
+                it.remove();
+            }
+        }
+        if (CUT_QUADS.n == 0) {
+            return;
+        }
+        CUT_QUADS.sortBackToFront();
+        MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        VertexConsumer buffer = buffers.m_6299_(type);
+        Matrix4f matrix = pose.m_85850_().m_252922_();
+        for (int q = 0; q < CUT_QUADS.n; q++) {
+            for (int k = 0; k < 4; k++) {
+                int c = CUT_QUADS.c[q * 4 + k];
+                buffer.m_252986_(matrix, (float) CUT_QUADS.v[q * 12 + k * 3], (float) CUT_QUADS.v[q * 12 + k * 3 + 1], (float) CUT_QUADS.v[q * 12 + k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+        buffers.m_109912_(type);
+    }
+
     /** One stretch of the ribbon, both faces: pale steel, as opaque as its strength (strongest along the edge, fading behind). */
     static void ribbon(VertexConsumer buffer, Matrix4f matrix, Matrix3f normal, double[] p, double[] q, float a0, float a1) {
         float r = ((STEEL >> 16) & 255) / 255.0F;
@@ -282,5 +315,6 @@ public final class SwordFx {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         TRAILS.clear();
+        CUTS.clear();
     }
 }

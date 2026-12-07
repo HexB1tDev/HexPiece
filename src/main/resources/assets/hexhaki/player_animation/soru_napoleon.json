@@ -5,8 +5,8 @@
  "description": "Soru Soru: Napoleon's X: the hat taken off the head by the brim, looked at, his blade snapping out, a start back, the grip taken on his handle, into the Kanabo's stance.",
  "emote": {
   "beginTick": 0,
-  "endTick": 54,
-  "stopTick": 57,
+  "endTick": 64,
+  "stopTick": 67,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -2060,21 +2060,21 @@
     "tick": 44,
     "easing": "inoutsine",
     "rightArm": {
-     "pitch": -50.0
+     "pitch": -56.45
     }
    },
    {
     "tick": 44,
     "easing": "inoutsine",
     "rightArm": {
-     "yaw": 7.94
+     "yaw": 33.96
     }
    },
    {
     "tick": 44,
     "easing": "inoutsine",
     "rightArm": {
-     "roll": 14.5
+     "roll": 3.41
     }
    },
    {
@@ -2116,21 +2116,21 @@
     "tick": 44,
     "easing": "inoutsine",
     "rightItem": {
-     "pitch": 10.0
+     "pitch": -2.01
     }
    },
    {
     "tick": 44,
     "easing": "inoutsine",
     "rightItem": {
-     "yaw": 16.0
+     "yaw": 36.41
     }
    },
    {
     "tick": 44,
     "easing": "inoutsine",
     "rightItem": {
-     "roll": 9.03
+     "roll": -18.98
     }
    },
    {
@@ -2193,28 +2193,28 @@
     "tick": 54,
     "easing": "inoutsine",
     "rightArm": {
-     "pitch": -49.06
+     "pitch": -55.45
     }
    },
    {
     "tick": 54,
     "easing": "inoutsine",
     "rightArm": {
-     "yaw": 7.94
+     "yaw": 33.96
     }
    },
    {
     "tick": 54,
     "easing": "inoutsine",
     "rightArm": {
-     "roll": 14.5
+     "roll": 3.41
     }
    },
    {
     "tick": 54,
     "easing": "inoutsine",
     "rightArm": {
-     "bend": -105.03
+     "bend": -91.82
     }
    },
    {
@@ -2249,21 +2249,21 @@
     "tick": 54,
     "easing": "inoutsine",
     "rightItem": {
-     "pitch": 10.0
+     "pitch": -2.01
     }
    },
    {
     "tick": 54,
     "easing": "inoutsine",
     "rightItem": {
-     "yaw": 16.0
+     "yaw": 36.41
     }
    },
    {
     "tick": 54,
     "easing": "inoutsine",
     "rightItem": {
-     "roll": 9.03
+     "roll": -18.98
     }
    },
    {

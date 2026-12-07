@@ -39,6 +39,10 @@ public final class SoruKit extends FruitKit {
             + " (sprint to go faster, jump to climb, sneak to sink; he hovers you clear of the ground). It drains your fruit energy as you"
             + " fly. Press B again to get off; you get off on your own when your energy runs out, and land without harm. Prometheus keeps"
             + " following you.");
+    public static final FruitMove RIDE_STORM = new FruitMove("Zeus: Riding Storm", "[RMB]", 0, "soru_ride_storm",
+        "While you ride Zeus, tap right click: he turns into his black thundercloud and for fifteen seconds throws a bolt of deep-purple"
+            + " lightning now and then, at whoever is near or at the ground from place to place; whoever it hits is hurt. Then it cools down."
+            + " Holding Napoleon or any blade or gun, the right click is the weapon's.");
     public static final FruitMove NAPOLEON = new FruitMove("Napoleon", "[X]", 0, "soru_napoleon",
         "Big Mom's living bicorne, worn on your head (dye him with any dye: only his pink takes it). Press X with no Napoleon about you and"
             + " a new one is born on your head. Press X wearing him: you take him off, look at him, his face turns angry and his longsword"
@@ -48,7 +52,30 @@ public final class SoruKit extends FruitKit {
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
-    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, HEAVENLY, RIDER, BLITZ, COMPANIONS);
+    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, HEAVENLY, RIDER, RIDE_STORM, BLITZ,
+        COMPANIONS);
+    /** 5.3.3: the ability numbers N and M reach the server as (HexPiece's own keys, client/FruitKeyN.ABILITY and ABILITY_M): the
+     * original's nine quick slots (G K L H B Z C V X) have neither, so a move on "[N]" or "[M]" has no slot() (-1). */
+    public static final int N_SLOT = 40;
+    public static final int M_SLOT = 41;
+
+    /** 5.3.3: the move a key's ability number starts (N and M by their own numbers, every other key by its quick slot), or null. */
+    public static FruitMove pressed(int ability) {
+        for (FruitMove move : MOVES) {
+            String key = move.key();
+            if (key == null) {
+                continue;
+            }
+            if (key.startsWith("[N]") || key.startsWith("[M]")) {
+                if (ability == (key.startsWith("[N]") ? N_SLOT : M_SLOT)) {
+                    return move;
+                }
+            } else if (ability >= 0 && ability < N_SLOT && ability == move.slot()) {
+                return move;
+            }
+        }
+        return null;
+    }
 
     @Override
     public Fruit fruit() {

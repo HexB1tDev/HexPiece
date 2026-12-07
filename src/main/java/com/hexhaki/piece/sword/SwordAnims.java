@@ -141,6 +141,19 @@ public final class SwordAnims {
      * 3.9.3: whether clip {@code name} is a mace's own cut, written {@link SwordRules#MACE_SLOW} times longer than the katanas' (its guard,
      * idle, charge, release, clash and quick cut keep the katanas' pace).
      */
+    /**
+     * After 4.8.2: whether {@code katana}'s mace cuts go at a blade's pace with Armament Haki (the "_mace_haki" clips): Kaido's club's.
+     * 5.3.3: never Napoleon's (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword").
+     */
+    public static boolean paced(Katana katana) {
+        return katana != Katana.NAPOLEON;
+    }
+
+    /** 5.3.3: the name of Napoleon's own clip for a Kanabo's ("_mace" to "_napoleon": tools/napoleon_clips.py). */
+    public static String napoleon(String mace) {
+        return mace.replace("_mace", "_napoleon");
+    }
+
     public static boolean slowed(String name) {
         return name != null && name.endsWith("_mace") && !name.startsWith("sword_guard") && !name.startsWith("sword_idle")
             && !name.startsWith("sword_charge") && !name.startsWith("sword_release") && !name.startsWith("sword_clash")

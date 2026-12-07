@@ -55,7 +55,16 @@ public final class SoruArt {
         /** How visible, 0 to 1 (the arcs and embers fade with it). */
         public double alpha = 1.0;
         public int seed;
+        /** 5.3.3: Napoleon worn: the height of his crown's lining in his units (NapoleonRules.liningY; NaN, none), half its width and
+         * where its sides end; his crown fitted round the head then too (NapoleonRules.conform), all of it {@link #fit} of the way (1
+         * on the head, easing to 0 as he is lifted off it). */
+        public double lining = Double.NaN;
+        public double liningHalf;
+        public double liningFoot;
+        public double fit = 1.0;
     }
+
+    private static final double[] FIT = new double[3];
 
     /** The light (world direction, toward it): high, from the front left as a stage light. */
     static final double LX = -0.38;
@@ -323,6 +332,16 @@ public final class SoruArt {
                     default -> {
                     }
                 }
+                if (!Double.isNaN(pose.lining)) {
+                    // 5.3.3: worn, his crown fitted round the head (the owner: "around the head and not on top of it")
+                    FIT[0] = x;
+                    FIT[1] = y;
+                    FIT[2] = z;
+                    NapoleonRules.conform(FIT);
+                    x += (FIT[0] - x) * pose.fit;
+                    y += (FIT[1] - y) * pose.fit;
+                    z += (FIT[2] - z) * pose.fit;
+                }
                 x *= qxz;
                 y *= qy;
                 z *= qxz;
@@ -349,6 +368,86 @@ public final class SoruArt {
                 }
                 sink.quad(XYZ, ARGB);
             }
+        }
+        if (!Double.isNaN(pose.lining)) {
+            lining(sink, form, pose, s);
+        }
+    }
+
+    /** The part and vertex of a form's crown nearest its middle over the head (its lining's cloth), found once per form. */
+    private static HomieModel.Form liningForm;
+    private static HomieModel.Part liningPart;
+    private static int liningVertex = -1;
+
+    /**
+     * 5.3.3 (the owner: the hat "around the head and not on top of it"): Napoleon worn, his crown is open round its dome, and the top of
+     * the head showed in it from above. A square of his crown's own cloth (dyed and lit as it is, facing up) just over the head's top
+     * covers it: it shows only where the bare head showed.
+     */
+    static void lining(FireMesh.Sink sink, HomieModel.Form form, Pose pose, double s) {
+        if (liningForm != form) {
+            liningForm = form;
+            liningPart = null;
+            liningVertex = -1;
+            // the darkest of his cloth over the head: the velvet of his crown's inside, as it is seen there
+            double best = Double.MAX_VALUE;
+            for (HomieModel.Part p : form.parts) {
+                if (p.motion != HomieModel.DYE) {
+                    continue;
+                }
+                for (int v = 0; v < p.vertices(); v++) {
+                    double x = p.pos[v * 3];
+                    double z = p.pos[v * 3 + 2];
+                    int c = p.col[v];
+                    double lum = (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
+                    if (Math.abs(x) < pose.liningHalf && Math.abs(z) < pose.liningHalf && lum < best) {
+                        best = lum;
+                        liningPart = p;
+                        liningVertex = v;
+                    }
+                }
+            }
+        }
+        if (liningPart == null) {
+            return;
+        }
+        int v = liningVertex;
+        int rgb = shade(liningPart, v, liningPart.nrm[v * 3], liningPart.nrm[v * 3 + 1], liningPart.nrm[v * 3 + 2], pose);
+        int alpha = (int) Math.round(255.0 * Math.max(0.0, Math.min(1.0, pose.alpha)));
+        // lifted off the head (fit under 1), the cap draws up into his crown and closes
+        double w = Math.max(0.0, Math.min(1.0, pose.fit));
+        if (w < 0.02) {
+            return;
+        }
+        double h = pose.liningHalf * w;
+        double y = pose.lining;
+        double f = y + (Math.min(y, pose.liningFoot) - y) * w;
+        // the cap: its top over the head, its four sides down round it (each both ways round)
+        liningQuad(sink, pose, s, alpha << 24 | rgb, -h, y, -h, -h, y, h, h, y, h, h, y, -h);
+        int side = alpha << 24 | scale(rgb, 0.85);
+        liningQuad(sink, pose, s, side, -h, y, h, h, y, h, h, f, h, -h, f, h);
+        liningQuad(sink, pose, s, side, h, y, -h, -h, y, -h, -h, f, -h, h, f, -h);
+        liningQuad(sink, pose, s, side, h, y, h, h, y, -h, h, f, -h, h, f, h);
+        liningQuad(sink, pose, s, side, -h, y, -h, -h, y, h, -h, f, h, -h, f, -h);
+    }
+
+    private static final double[] CORNERS = new double[12];
+
+    /** One face of the lining (his units: four corners), both ways round, through the pose. */
+    private static void liningQuad(FireMesh.Sink sink, Pose pose, double s, int argb, double... c) {
+        System.arraycopy(c, 0, CORNERS, 0, 12);
+        for (int way = 0; way < 2; way++) {
+            for (int k = 0; k < 4; k++) {
+                int i = (way == 0 ? k : 3 - k) * 3;
+                double x = CORNERS[i];
+                double y = CORNERS[i + 1];
+                double z = CORNERS[i + 2];
+                XYZ[k * 3] = pose.x + (M[0] * x + M[1] * y + M[2] * z) * s;
+                XYZ[k * 3 + 1] = pose.y + (M[3] * x + M[4] * y + M[5] * z) * s;
+                XYZ[k * 3 + 2] = pose.z + (M[6] * x + M[7] * y + M[8] * z) * s;
+                ARGB[k] = argb;
+            }
+            sink.quad(XYZ, ARGB);
         }
     }
 

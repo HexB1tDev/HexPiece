@@ -216,6 +216,10 @@ public final class SoruFx {
                     p.zeusAt = clock;
                 } else if (phase == SoruMoves.BARRAGE_BOLT) {
                     bolt(p, new Vec3(m.ax(), m.ay(), m.az()), new Vec3(m.x(), m.y(), m.z()), clock * 31L + m.id());
+                } else if (phase == SoruMoves.BARRAGE_RIDE_BOLT) {
+                    // 5.3.3: Zeus's storm under the rider: from where he is drawn (his middle), else where the server reckons him
+                    Vec3 from = p.placed ? new Vec3(p.pos[3], p.pos[4], p.pos[5]) : new Vec3(m.ax(), m.ay(), m.az());
+                    bolt(p, from, new Vec3(m.x(), m.y(), m.z()), clock * 41L + m.id());
                 } else {
                     p.barrage = -1;
                 }
@@ -878,7 +882,9 @@ public final class SoruFx {
             pose.alpha = shown;
             pose.light = prometheus ? p.lightP : p.lightZ;
             boolean held = !prometheus && p.barrage >= 0;
-            double swell = prometheus && rising ? SoruRules.heavenSwell(clock - p.heavenAt + partial) : angry ? SoruRules.ENRAGED_GROWTH : 1.0;
+            // 5.3.3: Zeus ridden keeps his ride size in his storm (swollen more, he would rise into the rider's feet)
+            double swell = prometheus && rising ? SoruRules.heavenSwell(clock - p.heavenAt + partial)
+                : angry && (prometheus || p.grow <= 0.0) ? SoruRules.ENRAGED_GROWTH : 1.0;
             pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * swell
                 * (held ? (firstPerson(owner) ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE) : 1.0) * (0.6 + 0.4 * shown);
             long changed = prometheus ? p.prometheusAt : p.zeusAt;

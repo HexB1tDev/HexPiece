@@ -146,8 +146,30 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 8,
-            "kit: fire, barrage, Soul Pocus, Napoleon, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 9,
+            "kit: fire, barrage, Soul Pocus, Napoleon, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz and the companions");
+        // 5.3.3 (the owner: "a tap right click turns him into the dark variant ... not repeatedly, just occasionally ... it lasts about 15
+        // seconds and goes on cooldown")
+        Check.that(SoruRules.STORM_LENGTH == 300, "ride storm: fifteen seconds");
+        Check.that(SoruRules.STORM_COOL > 0, "ride storm: then a cooldown");
+        for (double r = 0.0; r <= 1.0; r += 0.05) {
+            int gap = SoruRules.stormGap(r);
+            Check.that(gap >= SoruRules.STORM_GAP_MIN && gap <= SoruRules.STORM_GAP_MAX && gap >= 10,
+                "ride storm: a bolt now and then, never a stream");
+        }
+        Check.that(SoruRules.STORM_LENGTH / SoruRules.STORM_GAP_MAX >= 8 && SoruRules.STORM_LENGTH / SoruRules.STORM_GAP_MIN <= 25,
+            "ride storm: about ten to twenty bolts in all");
+        // 5.3.3 (the owner: the homies "should be protecting the user")
+        Check.that(SoruRules.DEFEND_EVERY < SoruRules.STRIKE_LENGTH && SoruRules.DEFEND_EVERY * 5 <= SoruRules.STRIKE_EVERY,
+            "companions: a threat to the user is answered at once, again and again, not one chance in ten every five seconds");
+        Check.that(SoruRules.THREAT_MEMORY >= 100, "companions: an attacker stays a threat for seconds");
+        // 5.3.3 (the owner: "Heavenly Feuer Blitz ... It's not working"): N reaches the server as 40, never as a quick slot
+        Check.that(com.hexhaki.piece.server.SoruKit.BLITZ.key().startsWith("[N]"), "kit: Heavenly Feuer Blitz is on N");
+        Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == com.hexhaki.piece.server.SoruKit.BLITZ,
+            "kit: N (ability 40) starts Heavenly Feuer Blitz");
+        Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == null, "kit: nothing on M yet");
+        Check.that(com.hexhaki.piece.server.SoruKit.N_SLOT == 40 && com.hexhaki.piece.server.SoruKit.M_SLOT == 41,
+            "kit: N and M as client/FruitKeyN sends them");
     }
 
     /**
@@ -315,14 +337,27 @@ public final class SoruTests {
     static void napoleon() throws Exception {
         String deploy = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon.json"));
         String back = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon_back.json"));
-        Check.that(deploy.contains("\"endTick\": " + NapoleonRules.DEPLOY_TICKS + ","), "Napoleon: the X's clip lasts the X");
+        Check.that(deploy.contains("\"endTick\": " + (NapoleonRules.DEPLOY_TICKS + NapoleonRules.CLIP_HOLD) + ","),
+            "Napoleon: the X's clip lasts the X and holds its last frame past it");
+        // 5.3.3 (the owner: "it flashes forward ... Just one frame"): the clip is let go only once the stance is under it, and before
+        // its own hold runs out
+        Check.that(NapoleonRules.HANDOVER >= 3 && NapoleonRules.HANDOVER_FADE >= 2
+            && NapoleonRules.HANDOVER + NapoleonRules.HANDOVER_FADE <= NapoleonRules.CLIP_HOLD,
+            "Napoleon: the X's clip is let go after the stance starts under it, before its hold runs out");
+        // 5.3.3 (the owner: "it shrinks instead of like keeping the size or increasing ... It is a very, very big blade"): he never
+        // changes size in the X
+        Check.near(NapoleonRules.HAT_SCALE, NapoleonRules.WORN_SCALE, 1e-9, "Napoleon: the hat at his guard is the worn hat's size");
+        for (double t = 0.0; t <= NapoleonRules.DEPLOY_TICKS; t += 0.5) {
+            Check.near(NapoleonRules.size(NapoleonRules.DEPLOY, t), NapoleonRules.WORN_SCALE, 1e-9, "Napoleon: no shrink in the X");
+        }
         Check.that(back.contains("\"endTick\": " + NapoleonRules.RETRACT_TICKS + ","), "Napoleon: the X again's clip lasts it");
         Check.that(NapoleonRules.GRAB < NapoleonRules.ANGRY && NapoleonRules.ANGRY < NapoleonRules.SNAP && NapoleonRules.SNAP < NapoleonRules.GRIP
             && NapoleonRules.GRIP < NapoleonRules.STANCE && NapoleonRules.STANCE < NapoleonRules.DEPLOY_TICKS, "Napoleon: the eight steps in order");
         Check.that(NapoleonRules.SHEATHE < NapoleonRules.CALM && NapoleonRules.CALM < NapoleonRules.SET && NapoleonRules.SET < NapoleonRules.RETRACT_TICKS,
             "Napoleon: the X again in order");
         // the clip ends on the Kanabo's idle's first frame
-        String idle = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/sword_idle_mace.json"));
+        // 5.3.3: his own (tools/napoleon_clips.py: the Kanabo's, his arm eased out so his great guard clears the head)
+        String idle = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/sword_idle_napoleon.json"));
         java.util.Map<String, Double> end = frame(deploy, NapoleonRules.DEPLOY_TICKS);
         java.util.Map<String, Double> stance = frame(idle, 0);
         for (String key : new String[] {"rightArm.pitch", "rightArm.yaw", "rightArm.roll", "rightArm.bend", "leftArm.pitch", "leftArm.yaw",
@@ -405,9 +440,10 @@ public final class SoruTests {
         NapoleonRules.between(ra, rb, 1.0, o);
         Check.that(Math.abs(o[0] - 5) < 1e-9 && Math.abs(o[3] - Math.PI / 2) < 1e-6 && Math.abs(o[5] - 1) < 1e-6 && Math.abs(o[7] - 2) < 1e-9,
             "between(): u 1 is the second (a quarter turn about y, twice the size)");
-        // sizes: the worn hat Big Mom's great bicorne, his blade a Kanabo's length
+        // sizes: the worn hat Big Mom's great bicorne; 5.3.3 (the owner: "It is a very, very big blade"): his point past Yoru's, about
+        // three blocks from the guard
         Check.that(NapoleonRules.WORN_SCALE * 5.08 > 1.1 && NapoleonRules.WORN_SCALE * 5.08 < 1.4, "Napoleon: worn about 1.25 blocks wide");
-        Check.that(NapoleonRules.TIP > 29.65F && NapoleonRules.TIP < 32.2F, "Napoleon: his point past the club's, short of Yoru's");
+        Check.that(NapoleonRules.TIP > 45.0F && NapoleonRules.TIP < 56.0F, "Napoleon: his point about three blocks out (" + NapoleonRules.TIP + ")");
         Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/models/item/napoleon.json")), "Napoleon: his item model");
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon\""), "Napoleon: named");

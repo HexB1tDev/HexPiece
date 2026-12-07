@@ -75,7 +75,7 @@ public final class PhoenixServer {
             }
             State fresh = new State();
             Abilities abilities = player.m_150110_();
-            fresh.hadMayfly = abilities.f_35936_;
+            fresh.hadMayfly = FlightBack.own(player); // 5.3.3: only a survival flight of their own
             fresh.oldSpeed = abilities.m_35942_();
             STATES.put(player.m_20148_(), fresh);
             player.getPersistentData().m_128379_(MARK, true);
@@ -141,15 +141,7 @@ public final class PhoenixServer {
 
     /** The flight as it was before (a creative or spectator player keeps it), and no fall counted after it. */
     static void giveBack(ServerPlayer player, State state) {
-        Abilities abilities = player.m_150110_();
-        boolean keep = state.hadMayfly || player.m_7500_() || player.m_5833_();
-        abilities.f_35936_ = keep;
-        if (!keep) {
-            abilities.f_35935_ = false;
-        }
-        abilities.m_35943_(state.oldSpeed);
-        player.m_6885_();
-        player.f_19789_ = 0.0F;
+        FlightBack.giveBack(player, state.hadMayfly, state.oldSpeed); // 5.3.3: survival drops, whatever it was before
         player.getPersistentData().m_128473_(MARK);
         long now = player.m_9236_().m_46467_();
         RESTING.put(player.m_20148_(), now + REST);

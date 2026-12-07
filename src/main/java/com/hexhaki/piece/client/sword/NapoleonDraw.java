@@ -101,8 +101,8 @@ public final class NapoleonDraw {
         pose.m_252880_(0.0F, (float) NapoleonRules.HAT_LIFT, 0.0F);
     }
 
-    /** How far (px) his brims come down past the top of the head when worn. */
-    static final double WORN_SINK = 1.5;
+    /** How far (px) his brims come down past the top of the head when worn (5.3.3: NapoleonRules.WORN_SINK, round the head). */
+    static final double WORN_SINK = NapoleonRules.WORN_SINK;
 
     /**
      * From the katanas' frame (model px: the guard at y 0, the blade up +y, the fist's middle at NapoleonRules.GRIP_PX) to the blade
@@ -160,7 +160,7 @@ public final class NapoleonDraw {
         }
         pose.m_85836_();
         worn(pose);
-        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0);
         pose.m_85849_();
     }
 
@@ -179,7 +179,7 @@ public final class NapoleonDraw {
         double u = NapoleonRules.inHand(form, age);
         if (u >= 1.0) {
             pose.m_85836_();
-            SwordLayer.hand(pose, player, model, WifiPull.layer(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
+            SwordLayer.hand(pose, player, model, SwordLayer.whole(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
             pose.m_85841_(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
             inKatanaFrame(pose, buffers, light, 0.0F);
             pose.m_85849_();
@@ -191,7 +191,7 @@ public final class NapoleonDraw {
         headItem(pose);
         worn(pose);
         if (u <= 0.0) {
-            draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+            draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0);
             pose.m_85849_();
             return;
         }
@@ -200,7 +200,7 @@ public final class NapoleonDraw {
         Bulk.read(pose.m_85850_(), HEAD, NORMAL);
         pose.m_85849_();
         pose.m_85836_();
-        SwordLayer.hand(pose, player, model, WifiPull.layer(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
+        SwordLayer.hand(pose, player, model, SwordLayer.whole(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
         pose.m_85841_(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
         held(pose, NapoleonRules.hold(form, age), NapoleonRules.size(form, age));
         hatAtGuard(pose);
@@ -216,7 +216,8 @@ public final class NapoleonDraw {
         float s = (float) MIX[7];
         pose.m_85841_(s, s, s);
         brim(pose, -1.0);
-        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+        // 5.3.3: his crown's fit round the head easing off as he is lifted (and on as he is set there): no pop at the grab
+        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0 - u);
         pose.m_85849_();
     }
 
@@ -228,6 +229,15 @@ public final class NapoleonDraw {
 
     /** One of his forms in its own units at the pose. */
     static void draw(PoseStack pose, MultiBufferSource buffers, HomieModel.Form shape, int light, double blade, double coat, double pop) {
+        draw(pose, buffers, shape, light, blade, coat, pop, 0.0);
+    }
+
+    /**
+     * ... {@code fit}: how far worn on the head (1 on it, 0 off it; 5.3.3: his crown fitted round the head and lined over it,
+     * NapoleonRules.conform and liningY, the bare head never showing in it; easing off as he is lifted, on as he is set there).
+     */
+    static void draw(PoseStack pose, MultiBufferSource buffers, HomieModel.Form shape, int light, double blade, double coat, double pop,
+                     double fit) {
         if (shape == null) {
             return;
         }
@@ -253,6 +263,10 @@ public final class NapoleonDraw {
         p.blade = blade;
         p.coat = coat;
         p.seed = 5;
+        p.lining = fit > 0.0 ? NapoleonRules.liningY() : Double.NaN;
+        p.fit = fit;
+        p.liningHalf = NapoleonRules.liningHalf();
+        p.liningFoot = NapoleonRules.liningFoot();
         VertexConsumer buffer = buffers.m_6299_(RenderType.m_269166_());
         SINK.buffer = buffer;
         SINK.matrix = pose.m_85850_().m_252922_();
