@@ -1,0 +1,693 @@
+diff --git a/.github/release-notes-5.3.9.md b/.github/release-notes-5.3.9.md
+new file mode 100644
+index 0000000..55b4bf7
+--- /dev/null
++++ b/.github/release-notes-5.3.9.md
+@@ -0,0 +1,76 @@
++# HexPiece 5.3.9: pirates and Marines fight at sea
++
++**Not tested in game yet.** The build and every test suite pass. Only you can launch it.
++
++Point 4 of your sea exploration list: when a pirate ship and a Marine ship meet, they fight, guns and all.
++
++## Ship against ship
++
++- **They find each other.** Every 2 seconds, each of the sea's own ships looks for an enemy ship within 112 blocks: pirates for Marines,
++  Marines for pirates. She keeps after her foe until one of them sinks or they're more than 160 blocks apart, then goes back to cruising.
++- **They sail to fight:**
++  - **Far off,** she makes straight for her foe under full sail.
++  - **In close,** she turns her side to her foe so her whole broadside bears, and fights at two thirds sail. When two broadside ships
++    meet, they end up running side by side, trading broadsides.
++  - **Too close,** she bears away a little. Ships never ram each other: in every test duel, the hulls never touched.
++  - **The Tern Patrol Cutter has only a bow gun,** so she fights bow-on. She closes in, heaves to with her bow on her foe and swings
++    round to keep it there, then turns away and comes round again if she gets too close.
++  - Land and shallows still come first. If the way to her foe is blocked, she turns clear as she always does.
++- **Their guns fire.** Every gun that can bear is laid and fired by its crew:
++  - they aim where the ball will actually fly (its real speed, drag and drop), lead a moving target, and account for their own ship's
++    motion;
++  - each shot has a little spread, because a gun crew isn't a sniper, so not every ball hits;
++  - each gun fires every 5 seconds, every barrel at once (the G-8's turrets all three), and never runs out of balls;
++  - their guns fire the same cannonballs as yours: same damage, same blast (no blocks broken), same hit on the hull (40 a ball).
++- **A battle ends with a sinking.** A sloop takes 5 hits, the G-8 Breakwater 18.
++
++## They fight you too
++
++- **Fire on one of the sea's ships and she fights back.** Whoever's ship fired the ball becomes her foe, pirate or Marine, friend or not.
++- **She hunts your ship if you're her enemy.** A Marine ship comes after a pirate player's ship, and after any player wanted where they
++  are. A pirate ship comes after a Marine player's ship. Only while you're aboard your ship or within 32 blocks of it, and never in
++  creative or spectator. Players without a side are left alone unless they shoot first.
++
++## Things I know aren't perfect yet
++
++- Their crews only fight each other when they come within reach. Ships fighting at gun range keep the crews apart.
++- Two broadside ships on a running fight can sail a long way together. They turn away from land as always, and they break off past
++  160 blocks.
++- Fruits, swords and Haki don't hurt ships yet. That's the next point on your list (sea combat).
++
++## Next
++
++Your sea exploration list goes on:
++1. sea combat (Haki, fruits, swords, the Conqueror's Haki: reduced damage to ships);
++2. repairs;
++3. crates from sunk ships and the crate spear;
++4. the treasure maps by tier;
++5. one of each devil fruit per world.
++
++Then the Navy, the ships' lag, hulls and crews. Then the full review of the whole mod.
++
++## Questions for you (I keep working on the defaults)
++
++1. **Sea ships:** should they hunt the ships of players on the other side (a Marine ship after a pirate player's ship), or only fight
++   back when shot at? Default: they hunt them.
++2. **Sea ships:** how often? Default: a 40% chance every 30 seconds at sea, at most 2 around you.
++3. **Sea ships:** should the Marines' flags vary too (a division number, a different field), or stay the Navy's one emblem? Default:
++   one emblem.
++4. **Block Homies:** is sneak + right-click on a block with Napoleon the gesture you want? Default: yes.
++5. **Block Homies:** when one turns back into a block, should its soul come back to your bar? Default: no, it's spent.
++6. **Zeus:** I read "the idle animation is gonna play while you're on top of Zeus" as the sword's idle playing over the ride pose. Is
++   that right? Default: yes.
++7. Napoleon's reach is longer than Yoru's (about 1.9 against 1.55), because his blade is so much longer. Keep it, or cap it at Yoru's?
++   Default: keep it.
++8. The survey instruments and the folded signals (optional fittings) are hidden for now. Should they go on a shelf instead?
++9. Should the evil path's voice lines wait their turn too, one sound at a time?
++10. The washstand: keep Minecraft's fill sounds, or make it silent?
++11. Should the Conqueror's sound wait for a small zap that's already playing to finish, instead of cutting it?
++12. Z with a full bar (7 souls): right now the grab still kills and no soul is stored. Should Z refuse to start at 7 instead?
++13. Napoleon can't be stored, so every screen with slots gives him back: anvils, enchanting tables, smithing tables too. Is that what
++    you want, or should any of those be allowed?
++14. The jar's size: I offered ways to make it lighter (mono sounds, halving the oversized textures, packing the meshes tighter). Want
++    them?
++15. Ikoku Sovereignty with another blade in your hand: it refuses now. Should it draw Napoleon over it instead? (Maser Cannon does the
++    same.)
++16. Maser Cannon: 45 seconds of cooldown and 3 souls. Too long, or right for an ultimate?
+diff --git a/build.py b/build.py
+index 9a572f4..cb4abb8 100644
+--- a/build.py
++++ b/build.py
+@@ -27,7 +27,7 @@ import sys
+ import zipfile
+ 
+ ROOT = Path(__file__).resolve().parent
+-VERSION = "5.3.8"
++VERSION = "5.3.9"
+ INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
+ EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
+ # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+index 2d09cf4..8c83558 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+@@ -168,6 +168,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     private double course = Double.NaN;
+     private int courseUntil;
+     private boolean headed;
++    /**
++     * 5.3.9 (the sea exploration's item 4, "pirates usually fight marines"): the sea's own ship's foe (its entity id; -1: none), taken
++     * by server/SeaShipsServer.hostile or by a ball of hers (the ship that fired it: {@link #provokedBy}); her gun crews' aim spread for
++     * the shot each gun has coming (degrees).
++     */
++    public int foe = -1;
++    private int provokedBy = -1;
++    private float[] spreadYaw = new float[0];
++    private float[] spreadPitch = new float[0];
+     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
+     public int hits;
+     /** The client: her age when her hull was last hit (the damage clip's start). */
+@@ -1527,11 +1536,62 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+             return true;
+         }
+         if (this.solid()) {
++            if (this.age % SeaBattle.LOOK_EVERY == 0) {
++                this.lookForFoe(level);
++            }
+             this.autopilot(level);
+         }
+         return false;
+     }
+ 
++    /**
++     * 5.3.9: her foe kept while it is afloat, within SeaBattle.LOSE and still hers to fight (her side's foe, or the ship that fired on
++     * her); else the nearest such ship within SeaBattle.SIGHT, or none.
++     */
++    private void lookForFoe(ServerLevel level) {
++        FleetShip f = this.foeShip(level);
++        if (f != null && (Math.hypot(f.frame.x - this.frame.x, f.frame.z - this.frame.z) > SeaBattle.LOSE
++            || f.m_19879_() != this.provokedBy && !com.hexhaki.piece.server.SeaShipsServer.hostile(this, f))) {
++            f = null;
++        }
++        if (f == null) {
++            this.foe = -1;
++            this.provokedBy = -1;
++            double best = SeaBattle.SIGHT;
++            for (FleetShip s : Decks.ships(level)) {
++                if (s == this || !s.solid() || !s.m_6084_()) {
++                    continue;
++                }
++                double d = Math.hypot(s.frame.x - this.frame.x, s.frame.z - this.frame.z);
++                if (d < best && com.hexhaki.piece.server.SeaShipsServer.hostile(this, s)) {
++                    best = d;
++                    this.foe = s.m_19879_();
++                }
++            }
++        }
++    }
++
++    /** 5.3.9: her foe, afloat and in the world, or null. */
++    public FleetShip foeShip(ServerLevel level) {
++        if (this.foe < 0) {
++            return null;
++        }
++        if (level.m_6815_(this.foe) instanceof FleetShip f && f != this && f.m_6084_() && f.solid()) {
++            return f;
++        }
++        this.foe = -1;
++        return null;
++    }
++
++    /** 5.3.9: one of the sea's own ships struck by a ball of {@code by}'s: with no foe yet, {@code by} is hers (she fights back). */
++    public void provoke(Entity by) {
++        if (!this.natural || !(by instanceof FleetShip ship) || ship == this || this.foe >= 0 || !ship.solid()) {
++            return;
++        }
++        this.foe = ship.m_19879_();
++        this.provokedBy = ship.m_19879_();
++    }
++
+     /** 5.3.8: the sea's own ship gone from the world, with every one of her crew still in it. */
+     public void vanish(ServerLevel level) {
+         for (java.util.UUID id : this.crew) {
+@@ -1554,7 +1614,20 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+             return;
+         }
+         java.util.Random r = new java.util.Random(this.m_20148_().getLeastSignificantBits() ^ this.age);
+-        if (!this.headed || this.age >= this.courseUntil) {
++        FleetShip f = this.foeShip(level);
++        int cruise = SeaShips.CRUISE;
++        if (f != null) {
++            // 5.3.9: at war: closing on her foe, then her broadside laid on her, or bow-on runs with only a bow gun (fleet/SeaBattle);
++            // after it, her last course a while
++            double room = this.radius() + f.radius();
++            double d = Math.hypot(f.frame.x - this.frame.x, f.frame.z - this.frame.z);
++            double bearing = SeaBattle.bearing(this.frame.x, this.frame.z, f.frame.x, f.frame.z);
++            boolean broadside = SeaBattle.broadside(this.type.guns);
++            this.course = SeaBattle.course(this.frame.yaw, bearing, d, room, broadside);
++            this.courseUntil = this.age + SeaShips.HOLD_MIN;
++            this.headed = true;
++            cruise = SeaBattle.sails(this.frame.yaw, bearing, d, room, broadside);
++        } else if (!this.headed || this.age >= this.courseUntil) {
+             this.course = this.headed ? this.course + Math.toRadians((r.nextDouble() * 2.0 - 1.0) * SeaShips.VEER) : this.frame.yaw;
+             this.courseUntil = this.age + SeaShips.HOLD_MIN + r.nextInt(SeaShips.HOLD_MAX - SeaShips.HOLD_MIN + 1);
+             this.headed = true;
+@@ -1571,7 +1644,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+                 }
+             }
+         }
+-        int want = clear ? SeaShips.CRUISE : 0;
++        int want = clear ? cruise : 0;
+         if (this.motion.sails != want) {
+             this.motion.setSails(want - this.motion.sails);
+             this.motion.anchored = false;
+@@ -1855,12 +1928,16 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+     private void guns(ServerLevel level) {
+         double[] l = new double[3];
+         double[] aim = new double[2];
++        FleetShip f = this.natural ? this.foeShip(level) : null;
+         for (int g = 0; g < this.gunYaw.length; g++) {
+             if (this.gunReload[g] > 0) {
+                 this.gunReload[g]--;
+             }
+             Entity e = this.stationRider[g + 1] < 0 ? null : level.m_6815_(this.stationRider[g + 1]);
+             if (e == null) {
++                if (f != null) {
++                    this.layOn(level, g, f, l, aim); // 5.3.9
++                }
+                 continue;
+             }
+             if (e instanceof ServerPlayer gunner && (this.age % 10 == 0 || this.gunReload[g] == RELOAD - 1 || this.gunReload[g] == 0)) {
+@@ -1934,6 +2011,76 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+             this.gunReload[g] = Gunnery.LOAD_TICKS * 2; // one click, not a rattle while the attack key is held
+             return;
+         }
++        this.volley(level, g, firing, gunner);
++        this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, creative);
++    }
++
++    /**
++     * 5.3.9: gun {@code g} of the sea's own ship laid on her foe by its crew (fleet/SeaBattle): her foe within reach of it and of its
++     * swing, aimed where her foe will be when the ball comes (the ball's own flight; her foe's way and hers), each shot with its own
++     * spread; fired once laid and its reload done, every barrel, never short of balls.
++     */
++    private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim) {
++        if (this.spreadYaw.length != this.gunYaw.length) {
++            this.spreadYaw = new float[this.gunYaw.length];
++            this.spreadPitch = new float[this.gunYaw.length];
++        }
++        ShipType.Gun gun = this.type.guns.get(g);
++        double[] pos = new double[3];
++        double[] dir = new double[3];
++        double[] w = new double[3];
++        GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(this.gunYaw[g]), Math.toRadians(this.gunPitch[g]), 0.0, pos, dir);
++        this.frame.toWorld(pos[0], pos[1], pos[2], w);
++        double room = this.radius() + f.radius();
++        double tx = f.frame.x;
++        double ty = f.frame.y + Math.min(1.5, Math.max(0.5, f.type.deckY * 0.5));
++        double tz = f.frame.z;
++        if (!SeaBattle.inRange(Math.hypot(tx - this.frame.x, tz - this.frame.z), room)) {
++            return;
++        }
++        // her foe's way less her own (her deck's way goes with the ball), over the ball's flight
++        double vx = (f.frame.x - f.before.x) - (this.frame.x - this.before.x);
++        double vz = (f.frame.z - f.before.z) - (this.frame.z - this.before.z);
++        double el = SeaBattle.elevation(Math.hypot(tx - w[0], tz - w[2]), ty - w[1], SHOT_SPEED);
++        if (Double.isNaN(el)) {
++            return;
++        }
++        int t = SeaBattle.flight(Math.hypot(tx - w[0], tz - w[2]), el, SHOT_SPEED);
++        tx += vx * t;
++        tz += vz * t;
++        double across = Math.hypot(tx - w[0], tz - w[2]);
++        el = SeaBattle.elevation(across, ty - w[1], SHOT_SPEED);
++        if (Double.isNaN(el)) {
++            return;
++        }
++        this.frame.vecToLocal(tx - w[0], Math.tan(Math.toRadians(el)) * across, tz - w[2], l);
++        if (!SeaBattle.bears(gun, l[0], l[2])) {
++            return;
++        }
++        GunAim.aim(gun, l[0], l[1], l[2], aim);
++        if (Math.abs(aim[1] - el) > 0.5) {
++            return; // it cannot be raised or lowered that far
++        }
++        float yaw = (float) aim[0] + this.spreadYaw[g];
++        float pitch = (float) aim[1] + this.spreadPitch[g];
++        this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, yaw - this.gunYaw[g]));
++        this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, pitch - this.gunPitch[g]));
++        if (this.gunReload[g] == 0 && Math.abs(yaw - this.gunYaw[g]) < SeaBattle.LAID && Math.abs(pitch - this.gunPitch[g]) < SeaBattle.LAID) {
++            this.volley(level, g, gun.muzzles().size(), null);
++            this.gunReload[g] = SeaBattle.RELOAD;
++            java.util.Random r = new java.util.Random(this.m_20148_().getMostSignificantBits() ^ ((long) this.age << 8) ^ g);
++            this.spreadYaw[g] = (float) (r.nextGaussian() * SeaBattle.SPREAD_YAW);
++            this.spreadPitch[g] = (float) (r.nextGaussian() * SeaBattle.SPREAD_PITCH);
++        }
++    }
++
++    /**
++     * Gun {@code g} fires {@code firing} of its barrels as it is laid now (a shot out of each muzzle, fleet/FleetShot, with her deck's
++     * way, the boom heard far, smoke at the muzzles; a gunner's Ryou and Conqueror's Haki throw the Conqueror's lightning out of each,
++     * POINT ONE): {@code gunner} null for the sea's own gun crews (5.3.9).
++     */
++    private void volley(ServerLevel level, int g, int firing, ServerPlayer gunner) {
++        ShipType.Gun gun = this.type.guns.get(g);
+         double alpha = Math.toRadians(this.gunYaw[g]);
+         double beta = Math.toRadians(this.gunPitch[g]);
+         double[] pos = new double[3];
+@@ -1960,10 +2107,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+             level.m_7967_(shot);
+             FleetSounds.cannon(level, w[0], w[1], w[2]);
+             FleetSounds.smoke(level, w[0], w[1], w[2], d[0], d[1], d[2]);
+-            com.hexhaki.piece.server.ConquerorAura.mixed(gunner, new Vec3(w[0], w[1], w[2]), 1.4, 5, -0.5);
++            if (gunner != null) {
++                com.hexhaki.piece.server.ConquerorAura.mixed(gunner, new Vec3(w[0], w[1], w[2]), 1.4, 5, -0.5);
++            }
+         }
+         this.gunReload[g] = RELOAD;
+-        this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, creative);
+         this.shots.add(g);
+     }
+ 
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShot.java b/src/main/java/com/hexhaki/piece/fleet/FleetShot.java
+index 07e4648..5f11c72 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShot.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShot.java
+@@ -147,6 +147,7 @@ public class FleetShot extends Entity {
+         level.m_254849_(this, at.f_82479_, at.f_82480_, at.f_82481_, BLAST, Level.ExplosionInteraction.NONE);
+         if (this.hitShip != null) {
+             this.hitShip.damage(HULL_DAMAGE, gunner);
++            this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
+         }
+         if (gunner != null) {
+             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);
+diff --git a/src/main/java/com/hexhaki/piece/fleet/SeaBattle.java b/src/main/java/com/hexhaki/piece/fleet/SeaBattle.java
+new file mode 100644
+index 0000000..c21f741
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/fleet/SeaBattle.java
+@@ -0,0 +1,175 @@
++package com.hexhaki.piece.fleet;
++
++/**
++ * 5.3.9, the sea's own ships at war (the owner's sea exploration list, item 4: "if two ships spawn, like pirates usually fight marines,
++ * just like they do"), pure: when a ship of the sea's takes another for her foe, how she closes and lays her broadside on her, and how her
++ * gunners lay their guns (the ball's own flight, fleet/FleetShot: its speed, drag and fall) and lead her. The ship's half is
++ * FleetShip.battle; the foes are chosen by server/SeaShipsServer.foe.
++ */
++public final class SeaBattle {
++    private SeaBattle() {
++    }
++
++    /** She looks round for a foe this often (ticks), as far as this (blocks); a foe further than {@link #LOSE} is let go. */
++    public static final int LOOK_EVERY = 40;
++    public static final double SIGHT = 112.0;
++    public static final double LOSE = 160.0;
++    /**
++     * Her distances in a fight, past {@code room} (her reach and her foe's, from their middles: two hulls that size touch at it): further
++     * than {@link #CLOSE} past it she closes under every sail she has; nearer, she lays her broadside on her foe at {@link #FIGHT_SAILS};
++     * nearer than {@link #KEEP_OFF} past it she bears away a little as she fights (never a ram). Her guns fire within {@link #RANGE} past
++     * it, each again after {@link #RELOAD} ticks (slower than a player's gun crew, fleet/FleetShip.RELOAD).
++     */
++    public static final double CLOSE = 26.0;
++    public static final int FIGHT_SAILS = 2;
++    public static final double KEEP_OFF = 8.0;
++    /**
++     * With only a bow gun she makes for her foe till {@link #BOW_OFF} past {@code room}, then heaves to with her bow on her (she still
++     * turns at rest, fleet/ShipMotion.REST_TURN, to keep it on); nearer than {@link #KEEP_OFF} past it she turns {@link #BOW_AWAY}
++     * degrees off her under sail and comes round again.
++     */
++    public static final double BOW_OFF = 30.0;
++    public static final double BOW_AWAY = 100.0;
++    public static final double BOW_ON = 12.0;
++    public static final double RANGE = 56.0;
++    public static final int RELOAD = 100;
++    /** A gun fires once laid within this of its aim (degrees), its aim spread so (degrees: a gun crew is no marksman). */
++    public static final double LAID = 2.5;
++    public static final double SPREAD_YAW = 1.6;
++    public static final double SPREAD_PITCH = 0.9;
++
++    /** The heading (Minecraft's yaw, radians) from (x, z) to (tx, tz): her bow along (-sin yaw, cos yaw). */
++    public static double bearing(double x, double z, double tx, double tz) {
++        return Math.atan2(-(tx - x), tz - z);
++    }
++
++    /**
++     * Her course in a fight (Minecraft's yaw, radians), heading {@code yaw}, her foe bearing {@code bearing} at {@code distance} with
++     * {@code room} between their middles. With guns on her beams ({@code broadside}): far off, straight for her; near, her side to her
++     * (whichever side is nearer her own heading), bearing away a little when too near. With guns only at her bow (a cutter's bow gun):
++     * her bow on her (hove to near, {@link #sails}), until too near, then away and round again.
++     */
++    public static double course(double yaw, double bearing, double distance, double room, boolean broadside) {
++        if (!broadside) {
++            if (distance >= room + KEEP_OFF) {
++                return bearing;
++            }
++            double away = Math.toRadians(BOW_AWAY);
++            double port = SeaShips.wrap(bearing - away);
++            double starboard = SeaShips.wrap(bearing + away);
++            return Math.abs(SeaShips.wrap(port - yaw)) <= Math.abs(SeaShips.wrap(starboard - yaw)) ? port : starboard;
++        }
++        if (broadside && distance > room + CLOSE) {
++            return bearing;
++        }
++        double off = Math.toRadians(distance < room + KEEP_OFF ? 125.0 : 90.0);
++        double port = SeaShips.wrap(bearing - off);
++        double starboard = SeaShips.wrap(bearing + off);
++        return Math.abs(SeaShips.wrap(port - yaw)) <= Math.abs(SeaShips.wrap(starboard - yaw)) ? port : starboard;
++    }
++
++    /**
++     * Her sails in a fight at {@code distance} ({@code room} and {@code broadside} as {@link #course}): every sail far off,
++     * {@link #FIGHT_SAILS} near; with only a bow gun, between {@link #KEEP_OFF} and {@link #BOW_OFF} past {@code room} hove to with
++     * her bow on her foe (heading {@code yaw}, her foe bearing {@code bearing}), a little sail set to come round faster while her foe is
++     * more than {@link #BOW_ON} degrees off her bow.
++     */
++    public static int sails(double yaw, double bearing, double distance, double room, boolean broadside) {
++        if (!broadside && distance >= room + KEEP_OFF && distance <= room + BOW_OFF) {
++            return Math.abs(Math.toDegrees(SeaShips.wrap(bearing - yaw))) > BOW_ON ? 1 : 0;
++        }
++        return distance > room + CLOSE ? ShipMotion.SAILS_MAX : FIGHT_SAILS;
++    }
++
++    /** Whether any of her guns bears on her beam (port or starboard): she fights broadside on, else bow on. */
++    public static boolean broadside(java.util.List<ShipType.Gun> guns) {
++        for (ShipType.Gun g : guns) {
++            if (bears(g, 1.0, 0.0) || bears(g, -1.0, 0.0)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** Whether her guns reach a foe at {@code distance} ({@code room} as {@link #course}). */
++    public static boolean inRange(double distance, double room) {
++        return distance <= room + RANGE;
++    }
++
++    /**
++     * The elevation (degrees) that sends a ball out of a muzzle at {@code speed} (blocks a tick) to a point {@code across} blocks off and
++     * {@code up} blocks above it, on the ball's own flight (FleetShot: it moves, then slows by DRAG and falls by GRAVITY, each tick); the
++     * low one (the flat shot); NaN where no elevation from -20 to 40 degrees reaches it.
++     */
++    public static double elevation(double across, double up, double speed) {
++        double lo = -20.0;
++        double hi = 40.0;
++        if (height(across, lo, speed) > up || !(height(across, hi, speed) >= up)) {
++            return Double.NaN;
++        }
++        for (int i = 0; i < 30; i++) {
++            double mid = (lo + hi) * 0.5;
++            if (height(across, mid, speed) < up) {
++                lo = mid;
++            } else {
++                hi = mid;
++            }
++        }
++        return (lo + hi) * 0.5;
++    }
++
++    /** The ball's height (blocks above the muzzle) once it has come {@code across} blocks, fired at {@code degrees}; NaN if it never does. */
++    public static double height(double across, double degrees, double speed) {
++        double a = Math.toRadians(degrees);
++        double vx = Math.cos(a) * speed;
++        double vy = Math.sin(a) * speed;
++        double x = 0.0;
++        double y = 0.0;
++        for (int tick = 0; tick < FleetShot.LIFE; tick++) {
++            double nx = x + vx;
++            double ny = y + vy;
++            if (nx >= across) {
++                double u = (across - x) / (nx - x);
++                return y + (ny - y) * u;
++            }
++            x = nx;
++            y = ny;
++            vx *= FleetShot.DRAG;
++            vy = vy * FleetShot.DRAG - FleetShot.GRAVITY;
++        }
++        return Double.NaN;
++    }
++
++    /** The ticks the ball takes to come {@code across} blocks, fired at {@code degrees} (for leading a foe); the ball's life if never. */
++    public static int flight(double across, double degrees, double speed) {
++        double vx = Math.cos(Math.toRadians(degrees)) * speed;
++        double x = 0.0;
++        for (int tick = 1; tick <= FleetShot.LIFE; tick++) {
++            x += vx;
++            if (x >= across) {
++                return tick;
++            }
++            vx *= FleetShot.DRAG;
++        }
++        return FleetShot.LIFE;
++    }
++
++    /**
++     * Whether gun {@code g} can be trained on a direction (her frame: dx, dz) at all: its swing from its rest (its forward) within its
++     * yaw limits, with a degree to spare.
++     */
++    public static boolean bears(ShipType.Gun g, double dx, double dz) {
++        double[] f = g.forward();
++        double h = Math.hypot(dx, dz);
++        double fh = Math.hypot(f[0], f[2]);
++        if (h < 1e-6 || fh < 1e-6) {
++            return false;
++        }
++        double fx = f[0] / fh;
++        double fz = f[2] / fh;
++        double ux = dx / h;
++        double uz = dz / h;
++        double alpha = Math.toDegrees(Math.atan2(fz * ux - fx * uz, fx * ux + fz * uz)); // as fleet/GunAim.aim
++        return alpha >= g.yawMin() - 1.0 && alpha <= g.yawMax() + 1.0;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/SeaShipsServer.java b/src/main/java/com/hexhaki/piece/server/SeaShipsServer.java
+index 87fd574..8c59e35 100644
+--- a/src/main/java/com/hexhaki/piece/server/SeaShipsServer.java
++++ b/src/main/java/com/hexhaki/piece/server/SeaShipsServer.java
+@@ -349,6 +349,31 @@ public final class SeaShipsServer {
+         }
+     }
+ 
++    /**
++     * 5.3.9 (the sea exploration's item 4: "pirates usually fight marines, just like they do"): whether the sea's own {@code ship} takes
++     * {@code other} for her foe on sight. Another of the sea's own: when they sail under the two sides. A player's: when its owner is
++     * aboard or about her (within 32 blocks), not in creative or a spectator, and her side's foe as her crews judge one
++     * (npc/SeaFighter.foe): a Marine ship hunts a pirate's ship and a ship whose owner is wanted where they are; a pirate ship a Marine's.
++     */
++    public static boolean hostile(FleetShip ship, FleetShip other) {
++        if (!ship.natural || other == ship || other.type == null || ship.type == null) {
++            return false;
++        }
++        boolean pirate = "pirate".equals(ship.type.side);
++        if (other.natural) {
++            return pirate != "pirate".equals(other.type.side);
++        }
++        if (other.owner == null || !(ship.m_9236_().m_46003_(other.owner) instanceof ServerPlayer owner) || owner.m_5833_()
++            || owner.m_7500_() || Math.hypot(owner.m_20185_() - other.frame.x, owner.m_20189_() - other.frame.z) > 32.0) {
++            return false;
++        }
++        Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
++        if (side == Faction.MARINE && WantedServer.hunted(owner)) {
++            return true;
++        }
++        return ProfileServer.of(owner).faction() == side.enemy();
++    }
++
+     /** Whether no player is within {@link SeaShips#GONE} of (x, z) (horizontally). */
+     public static boolean unwatched(Level level, double x, double z) {
+         if (!(level instanceof ServerLevel server)) {
+diff --git a/src/test/java/com/hexhaki/piece/FleetTests.java b/src/test/java/com/hexhaki/piece/FleetTests.java
+index 90e9762..3561602 100644
+--- a/src/test/java/com/hexhaki/piece/FleetTests.java
++++ b/src/test/java/com/hexhaki/piece/FleetTests.java
+@@ -68,6 +68,7 @@ public final class FleetTests {
+         hullSway();
+         figureheads();
+         seaShips();
++        seaBattle();
+         Check.done("FleetTests");
+     }
+ 
+@@ -1651,6 +1652,134 @@ public final class FleetTests {
+             "sea ships: her caps and the harbour's room");
+     }
+ 
++    /**
++     * 5.3.9 (the sea exploration's item 4, "pirates usually fight marines"): the sea's own ships at war (fleet/SeaBattle). Her bearing
++     * points her bow at her foe; far off she makes for her under every sail; near, with guns on her beams, she lays her side to her (the
++     * side nearer her heading) and too near bears away; with only a bow gun she runs at her and away. Her gun crews' elevation sends the
++     * ball on its own flight (FleetShot) to the mark, the low shot, and none past its reach. Every hull's guns: the broadside ones bear on
++     * their beam, a bow gun on neither, and only the cutter fights bow on. Two ships of every size meeting from any side close and circle
++     * in range, their guns bearing much of the time, never touching.
++     */
++    static void seaBattle() throws Exception {
++        for (int i = 0; i < 36; i++) {
++            double a = Math.toRadians(i * 10 + 3);
++            double tx = Math.cos(a) * 50.0;
++            double tz = Math.sin(a) * 50.0;
++            double b = com.hexhaki.piece.fleet.SeaBattle.bearing(0.0, 0.0, tx, tz);
++            Check.that(Math.abs(-Math.sin(b) * 50.0 - tx) < 1e-6 && Math.abs(Math.cos(b) * 50.0 - tz) < 1e-6, "sea battle: bearing " + i
++                + " along her bow");
++        }
++        double room = 20.0;
++        double far = room + com.hexhaki.piece.fleet.SeaBattle.CLOSE + 1.0;
++        double near = room + com.hexhaki.piece.fleet.SeaBattle.CLOSE - 1.0;
++        double tooNear = room + com.hexhaki.piece.fleet.SeaBattle.KEEP_OFF - 1.0;
++        Check.that(com.hexhaki.piece.fleet.SeaBattle.course(0.3, 1.0, far, room, true) == 1.0, "sea battle: far off, straight for her");
++        double c = com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), near, room, true);
++        Check.that(Math.abs(Math.toDegrees(c) + 10.0) < 1e-6, "sea battle: near, her side to her, the side nearer her heading ("
++            + Math.toDegrees(c) + ")");
++        c = com.hexhaki.piece.fleet.SeaBattle.course(Math.toRadians(170.0), Math.toRadians(80.0), near, room, true);
++        Check.that(Math.abs(Math.toDegrees(c) - 170.0) < 1e-6, "sea battle: near, the other side when that is nearer (" + Math.toDegrees(c) + ")");
++        c = com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), tooNear, room, true);
++        Check.that(Math.abs(Math.toDegrees(c) + 45.0) < 1e-6, "sea battle: too near, she bears away (" + Math.toDegrees(c) + ")");
++        double run = room + com.hexhaki.piece.fleet.SeaBattle.BOW_OFF;
++        Check.that(com.hexhaki.piece.fleet.SeaBattle.course(0.0, 1.0, run - 1.0, room, false) == 1.0
++            && Math.abs(com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), tooNear, room, false)
++                - Math.toRadians(80.0 - com.hexhaki.piece.fleet.SeaBattle.BOW_AWAY)) < 1e-9,
++            "sea battle: a bow gun's run: her bow on her, then away when too near");
++        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, far, room, true) == ShipMotion.SAILS_MAX
++            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 1.0, near, room, true) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
++            "sea battle: her sails, broadside");
++        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run + 1.0, room, false) == ShipMotion.SAILS_MAX
++            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run - 1.0, room, false) == 0
++            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, Math.toRadians(40.0), run - 1.0, room, false) == 1
++            && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, tooNear, room, false) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
++            "sea battle: her sails, a bow gun: hove to with her bow on her, a little sail to come round, sail to get away");
++        // her gun crews' elevation: the ball's own flight to the mark
++        int lastFlight = 0;
++        for (double across = 14.0; across <= 110.0; across += 4.0) {
++            for (double up = -4.0; up <= 4.0; up += 2.0) {
++                double el = com.hexhaki.piece.fleet.SeaBattle.elevation(across, up, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
++                Check.that(!Double.isNaN(el) && el >= -20.0 && el <= 40.0, "sea battle: an elevation for " + across + " across, " + up + " up");
++                double h = com.hexhaki.piece.fleet.SeaBattle.height(across, el, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
++                Check.that(Math.abs(h - up) < 0.01, "sea battle: the ball comes to the mark (" + h + " for " + up + ")");
++                Check.that(el < 30.0, "sea battle: the low shot (" + el + " degrees for " + across + ")");
++            }
++            int flight = com.hexhaki.piece.fleet.SeaBattle.flight(across, 5.0, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED);
++            Check.that(flight >= lastFlight, "sea battle: further, longer in flight");
++            lastFlight = flight;
++        }
++        Check.that(Double.isNaN(com.hexhaki.piece.fleet.SeaBattle.elevation(2000.0, 0.0, com.hexhaki.piece.fleet.FleetShip.SHOT_SPEED)),
++            "sea battle: none past its reach");
++        // every hull's guns
++        for (String id : ShipTypes.IDS) {
++            ShipType bare = load(id);
++            java.util.Set<String> all = new java.util.TreeSet<>();
++            for (ShipType.Slot slot : bare.slots) {
++                all.add(slot.socket());
++            }
++            ShipType t = ShipTypes.fitted(bare, all);
++            boolean beam = false;
++            for (ShipType.Gun g : t.guns) {
++                boolean port = com.hexhaki.piece.fleet.SeaBattle.bears(g, -1.0, 0.0);
++                boolean starboard = com.hexhaki.piece.fleet.SeaBattle.bears(g, 1.0, 0.0);
++                boolean ahead = com.hexhaki.piece.fleet.SeaBattle.bears(g, 0.0, -1.0);
++                Check.that(port || starboard || ahead || com.hexhaki.piece.fleet.SeaBattle.bears(g, 0.0, 1.0), "sea battle: " + id + "'s "
++                    + g.id() + " bears somewhere");
++                Check.that(!(g.id().startsWith("port") && (!port || starboard)) && !(g.id().startsWith("starboard") && (!starboard || port)),
++                    "sea battle: " + id + "'s " + g.id() + " bears on its own beam");
++                beam |= port || starboard;
++            }
++            Check.that(beam == com.hexhaki.piece.fleet.SeaBattle.broadside(t.guns) && beam == !id.equals("tern_patrol_cutter"),
++                "sea battle: " + id + (beam ? " fights broadside on" : " fights bow on"));
++        }
++        // two ships meeting: they close and circle in range, guns bearing, never touching
++        for (boolean bowOnly : new boolean[] {false, true}) {
++            for (double r : new double[] {18.0, 46.0}) {
++                java.util.Random random = new java.util.Random(59L);
++                for (int trial = 0; trial < 6; trial++) {
++                    ShipMotion[] m = {new ShipMotion(), new ShipMotion()};
++                    Frame[] f = {new Frame(0.0, 0.0, 0.0, random.nextDouble() * Math.PI * 2.0),
++                        new Frame(120.0 * Math.cos(trial), 0.0, 120.0 * Math.sin(trial), random.nextDouble() * Math.PI * 2.0)};
++                    double[] course = new double[2];
++                    m[0].anchored = false;
++                    m[1].anchored = false;
++                    double least = Double.MAX_VALUE;
++                    int inRange = 0;
++                    int bearing = 0;
++                    for (int tick = 0; tick < 2400; tick++) {
++                        double d = Math.hypot(f[1].x - f[0].x, f[1].z - f[0].z);
++                        for (int i = 0; i < 2; i++) {
++                            Frame me = f[i];
++                            Frame foe = f[1 - i];
++                            if (tick % 20 == 0) {
++                                course[i] = com.hexhaki.piece.fleet.SeaBattle.course(me.yaw, com.hexhaki.piece.fleet.SeaBattle.bearing(me.x, me.z,
++                                    foe.x, foe.z), d, r, i == 0 || !bowOnly);
++                                m[i].setSails(com.hexhaki.piece.fleet.SeaBattle.sails(me.yaw, com.hexhaki.piece.fleet.SeaBattle.bearing(me.x, me.z,
++                                    foe.x, foe.z), d, r, i == 0 || !bowOnly) - m[i].sails);
++                            }
++                            m[i].step(SeaShips.rudder(me.yaw, course[i]));
++                            Frame next = new Frame();
++                            m[i].advance(me, next);
++                            me.set(next);
++                        }
++                        if (tick >= 600) {
++                            least = Math.min(least, d);
++                            inRange += com.hexhaki.piece.fleet.SeaBattle.inRange(d, r) ? 1 : 0;
++                            double rel = Math.abs(Math.toDegrees(SeaShips.wrap(com.hexhaki.piece.fleet.SeaBattle.bearing(f[1].x, f[1].z, f[0].x, f[0].z)
++                                - f[1].yaw)));
++                            bearing += (bowOnly ? rel < 25.0 : rel > 65.0 && rel < 115.0) && com.hexhaki.piece.fleet.SeaBattle.inRange(d, r) ? 1 : 0;
++                        }
++                    }
++                    String what = "sea battle: " + (bowOnly ? "a bow gun against a broadside" : "broadside against broadside") + ", " + r
++                        + " of room, meeting " + trial;
++                    Check.that(least > r, what + ": never touching (" + least + ")");
++                    Check.that(inRange >= 1700, what + ": in range (" + inRange + " of 1800 ticks)");
++                    Check.that(bearing >= (bowOnly ? 250 : 1200), what + ": her guns bearing (" + bearing + " of 1800 ticks)");
++                }
++            }
++        }
++    }
++
+     static ShipType load(String id) throws Exception {
+         // 5.0.4: as the game loads her (the built jar's data/hexpiece/ships: the pack's definition with what the build adds, her rails'
+         // collision for the hulls whose definitions lack it); the pack's own file only where no built jar is at hand
