@@ -200,6 +200,36 @@ Sea instead of the slash (the slash is 5.3.2's `SwordServer.napoleonSlash`; `sta
 
 Render it many times and judge it against the gif.
 
+## 3b. THE JAR'S SIZE (the owner, 2026-12-07, verbatim: "is there a way to make it lighter? 50 mb is crazy")
+
+Measured on build/hexpiece-5.3.2.jar (52.3 MB, 3772 entries):
+
+| what | MB |
+|---|---|
+| textures (the Lord ×4 at 1 MB each, Itsumade 4096×2048 1.6, Seiryu 1.3, the impact frame 2016² 2.1, 28 katana atlases 7) | 23.3 |
+| sounds (10.8 minutes; 3.1 MB of them stereo) | 7.3 |
+| katana meshes (.hkm, 28 blades × 3 detail levels; already compressed) | 6.3 |
+| the Itsumade model (assets/hexhaki/itsumade/itsumade.sry, gzipped) | 5.1 |
+| classes | 4.4 |
+| the rest (animations, geo, clothes, ...) | ~6 |
+
+What I measured:
+- lossless PNG re-saving: 23.3 → 22.7 MB (worthless);
+- LZMA on the meshes and the Itsumade file: nothing (already compressed);
+- 256-colour palettes everywhere: 23 → 4 MB, but only 0.4 MB of it passes 42 dB PSNR: the Lord, Seiryu and the katanas land at 35 to 40
+  dB (dither grain), the impact frame and the galaxy discs at 19 to 23 dB (ruined). Never blanket-quantize.
+
+What I offered the owner (no answer yet; ask once the Napoleon work is done):
+1. Sounds mono (positional sounds should be mono anyway) and re-encoded at a sane quality: about −3 MB. Measure loudness (THE SOUND
+   RULE); the owner's recordings keep their level.
+2. Textures by hand: halve the oversized (impact frame 2016² → 1024², Itsumade 4096×2048 → 2048×1024), a proper quantizer only where a
+   render shows no change: about −5 to −8 MB. Render before and after, judge each.
+3. Katana meshes: quantized vertices or no middle detail level: about −2 to −3 MB.
+4. The Itsumade model packed tighter: about −2 to −3 MB.
+That is about 35 to 40 MB with nothing visible, or 25 to 30 MB with small visible trades the owner must approve. Do not strip debug
+info from the classes (−1 MB, crash reports lose their lines). Everything goes through build.py: the owner's files are never altered.
+Installing pip packages (pyoxipng) was refused by the session's permissions; Pillow and ffmpeg are there.
+
 ## 4. THE STANDING RULE (copy into every handoff)
 
 The owner: "Whenever I give you a weapon from now on Ill name one of these categories, write this in every handoff". Every weapon comes

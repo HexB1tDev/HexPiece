@@ -14,6 +14,7 @@ THEN, in this order:
 5. The hull collection (docs/handoff/hull-shells-wip-5.2.3.patch).
 6. Crews (docs/handoff/crews-wip-5.1.4.patch).
 7. The waiting questions (the handoff's section 6).
+ALSO WAITING FOR THE OWNER: the jar's size (the owner: "is there a way to make it lighter? 50 mb is crazy"). The handoff's section 3b has the measurements and the four options I offered; do what the owner picks, as its own version.
 
 READ, in this order:
 1. CLAUDE.md.
