@@ -13,6 +13,7 @@ import com.hexhaki.piece.fleet.ShipPose;
 import com.hexhaki.piece.fleet.ShipBlows;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.ui.ShipyardView;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.zip.ZipFile;
@@ -74,6 +75,7 @@ public final class FleetTests {
             seaCombat(load(id));
         }
         seaCombatSites();
+        mending();
         Check.done("FleetTests");
     }
 
@@ -2610,5 +2612,45 @@ public final class FleetTests {
         Check.that(strikes.contains("ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
         Check.that(strikes.contains("ship == this.aboard() && !ship.natural"), "sea combat: never the ship she stands on but the sea's own");
+    }
+
+    /**
+     * 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): fleet/Mending. Under fire for 10 seconds after a hit; by hand a
+     * plank mends 10 at each carpenter's pace, under fire 5 at her whole crew's plank a second, which never keeps up with one gun (a
+     * cannonball's 40 every 5 seconds); the hammer mends her whole for the planks it takes by hand, never under fire, sinking, whole or
+     * the sea's own.
+     */
+    static void mending() {
+        long never = Long.MIN_VALUE;
+        Check.that(!com.hexhaki.piece.fleet.Mending.underFire(never, 1000L) && com.hexhaki.piece.fleet.Mending.underFire(100L, 100L)
+            && com.hexhaki.piece.fleet.Mending.underFire(100L, 299L) && !com.hexhaki.piece.fleet.Mending.underFire(100L, 300L)
+            && !com.hexhaki.piece.fleet.Mending.underFire(100L, 50L), "mending: under fire for 10 seconds after a hit");
+        Check.that(com.hexhaki.piece.fleet.Mending.ready(0L, never, 5L, false) && !com.hexhaki.piece.fleet.Mending.ready(10L, never, 14L, false)
+            && com.hexhaki.piece.fleet.Mending.ready(10L, 13L, 15L, false), "mending: by hand at each carpenter's own pace");
+        Check.that(!com.hexhaki.piece.fleet.Mending.ready(0L, 100L, 119L, true) && com.hexhaki.piece.fleet.Mending.ready(118L, 100L, 120L, true)
+            && com.hexhaki.piece.fleet.Mending.ready(never, never, 0L, true) && com.hexhaki.piece.fleet.Mending.ready(0L, 500L, 120L, true),
+            "mending: under fire at her whole crew's pace (and after the clock went back)");
+        float underFire = com.hexhaki.piece.fleet.Mending.perPlank(true) * 20.0F / com.hexhaki.piece.fleet.Mending.FIRE_TICKS;
+        float calm = com.hexhaki.piece.fleet.Mending.perPlank(false) * 20.0F / com.hexhaki.piece.fleet.Mending.HAND_TICKS;
+        Check.that(underFire < 40.0F / 5.0F && calm > underFire, "mending: under fire, slower than one gun's balls come in (" + underFire + "/s)");
+        Check.that(com.hexhaki.piece.fleet.Mending.planks(200.0F, 200.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(190.0F, 200.0F) == 1
+            && com.hexhaki.piece.fleet.Mending.planks(195.0F, 200.0F) == 1 && com.hexhaki.piece.fleet.Mending.planks(0.0F, 200.0F) == 20
+            && com.hexhaki.piece.fleet.Mending.planks(-5.0F, 200.0F) == 20 && com.hexhaki.piece.fleet.Mending.planks(199.9999F, 200.0F) == 0
+            && com.hexhaki.piece.fleet.Mending.planks(10.0F, 0.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(105.6F, 480.0F) == 38,
+            "mending: the planks a hull takes");
+        Check.that(com.hexhaki.piece.fleet.Mending.cost(480.0F, 480.0F).isEmpty()
+            && com.hexhaki.piece.fleet.Mending.cost(400.0F, 480.0F).equals(java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part(
+                com.hexhaki.piece.fleet.Shipwright.PLANKS, 8))), "mending: the hammer asks the planks mending by hand takes");
+        Check.that(com.hexhaki.piece.fleet.Mending.blocked(false, false, false, false) == null
+            && com.hexhaki.piece.fleet.Mending.blocked(true, false, false, false) != null
+            && com.hexhaki.piece.fleet.Mending.blocked(false, true, false, false) != null
+            && com.hexhaki.piece.fleet.Mending.blocked(false, false, true, false) != null
+            && com.hexhaki.piece.fleet.Mending.blocked(false, false, false, true).contains("by hand"), "mending: when the hammer cannot");
+        ShipyardView.State s = new ShipyardView.State();
+        ShipyardView.fill(s, ShipTypes.get("cinderfin_sloop"), "working", java.util.Set.of(), java.util.Map.of(), 0.5F, false, false, false, m -> 64);
+        Check.that(s.mendCost.size() == 1 && s.mendCost.get(0).enough() && s.mendCost.get(0).text().startsWith("10 "),
+            "mending: the Hull tab shows her mending's cost (" + s.mendCost + ")");
+        ShipyardView.fill(s, ShipTypes.get("cinderfin_sloop"), "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 0);
+        Check.that(s.mendCost.isEmpty(), "mending: nothing to mend on a whole hull");
     }
 }

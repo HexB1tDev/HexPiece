@@ -84,6 +84,9 @@ public final class ShipyardView {
         public String next;
         public List<Cost> nextCost = List.of();
         public String nextBlocked;
+        /** 5.4.1: what mending her whole hull at once costs (empty: she is whole), and whether she is sinking (past mending). */
+        public List<Cost> mendCost = List.of();
+        public boolean sinking;
         public boolean creative;
         public int tab;
         public int scroll;
@@ -226,6 +229,9 @@ public final class ShipyardView {
         s.tier = bare.tier;
         s.health = health;
         s.creative = creative;
+        s.sinking = sinking;
+        float strength = bare.hullStrength;
+        s.mendCost = costs(com.hexhaki.piece.fleet.Mending.cost(Math.max(0.0F, Math.min(1.0F, health)) * strength, strength), have);
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < bare.slots.size(); i++) {
             order.add(i);
@@ -461,6 +467,9 @@ public final class ShipyardView {
                 return y < (box[1] + box[3]) / 2.0 ? "up" : "down";
             }
         } else if (s.tab == 1) {
+            if (!s.mendCost.isEmpty() && CreationView.inside(mendButton(l), x, y)) {
+                return "mend";
+            }
             if (CreationView.inside(upgradeButton(l), x, y)) {
                 return "upgrade";
             }
@@ -897,13 +906,21 @@ public final class ShipyardView {
 
     static int[] upgradeButton(CreationView.Layout l) {
         int[] box = content(l);
-        return new int[] {box[2] - 104, box[1] + 16, box[2] - 4, box[1] + 32};
+        return new int[] {box[2] - 104, box[1] + 16 + MEND_ROW, box[2] - 4, box[1] + 32 + MEND_ROW};
+    }
+
+    /** 5.4.1: the Hull tab's mending row (under her name), and how far it moves the trade-up and the rigs down. */
+    static final int MEND_ROW = 18;
+
+    static int[] mendButton(CreationView.Layout l) {
+        int[] box = content(l);
+        return new int[] {box[2] - 104, box[1] + 15, box[2] - 4, box[1] + 29};
     }
 
     /** The rig rows: under the trade-up, below a rule. */
     static int[] rigRow(CreationView.Layout l, int i) {
         int[] box = content(l);
-        int top = box[1] + (tall(l) ? 58 : 46);
+        int top = box[1] + (tall(l) ? 58 : 46) + MEND_ROW;
         return new int[] {box[0], top + i * ROW, box[2], top + (i + 1) * ROW - 2};
     }
 
@@ -1258,21 +1275,36 @@ public final class ShipyardView {
             PirateUi.ropeButton(c, rb[0], rb[1], rb[2], rb[3], "Rename", "rename".equals(hover), true);
         }
         c.fill(box[0], box[1] + 13, box[2], box[1] + 14, PirateUi.PARCHMENT_DARK);
+        // 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): her hull, and mending it whole at once for its planks
+        int hullPercent = Math.round(Math.max(0.0F, Math.min(1.0F, s.health)) * 100.0F);
+        if (s.mendCost.isEmpty()) {
+            c.text("Her hull is whole (" + hullPercent + "%).", x, box[1] + 19, PirateUi.INK_SOFT, false);
+        } else {
+            int[] m = mendButton(l);
+            String said = s.sinking ? "Hull " + hullPercent + "%: she is past mending" : "Hull " + hullPercent + "%: mend her for ";
+            c.text(c.fit(said, m[0] - x - 6), x, box[1] + 19, s.sinking ? PirateUi.RED : hullPercent < 35 ? PirateUi.RED : PirateUi.INK, false);
+            if (!s.sinking) {
+                costs(c, s.mendCost, x + c.width(said), box[1] + 19, m[0] - 6);
+            }
+            PirateUi.ropeButton(c, m[0], m[1], m[2], m[3], "Mend", "mend".equals(hover), !s.sinking && affordable(s, s.mendCost));
+        }
+        c.fill(box[0], box[1] + 13 + MEND_ROW, box[2], box[1] + 14 + MEND_ROW, PirateUi.PARCHMENT_DARK);
         boolean tall = tall(l);
+        int t = box[1] + MEND_ROW;
         if (s.next == null) {
-            c.text("She is the biggest hull of her line.", x, box[1] + 19, PirateUi.INK_SOFT, false);
+            c.text("She is the biggest hull of her line.", x, t + 19, PirateUi.INK_SOFT, false);
         } else {
             int[] b = upgradeButton(l);
-            c.text(c.fit("Trade up to the " + s.next, b[0] - x - 6), x, box[1] + 18, PirateUi.INK, false);
+            c.text(c.fit("Trade up to the " + s.next, b[0] - x - 6), x, t + 18, PirateUi.INK, false);
             // what it costs (or, on a small screen, why she cannot yet), and on a tall one what a trade keeps
             if (s.nextBlocked != null && !tall) {
-                c.text(c.fit(s.nextBlocked, b[0] - x - 6), x, box[1] + 29, PirateUi.RED, false);
+                c.text(c.fit(s.nextBlocked, b[0] - x - 6), x, t + 29, PirateUi.RED, false);
             } else {
-                costs(c, s.nextCost, x, box[1] + 29, b[0] - 6);
+                costs(c, s.nextCost, x, t + 29, b[0] - 6);
             }
             if (tall) {
                 c.text(c.fit(s.nextBlocked != null ? s.nextBlocked : "Her fittings move with her where the new hull has them; the rest come back to you in part.",
-                    box[2] - x - 4), x, box[1] + 41, s.nextBlocked != null ? PirateUi.RED : PirateUi.INK_SOFT, false);
+                    box[2] - x - 4), x, t + 41, s.nextBlocked != null ? PirateUi.RED : PirateUi.INK_SOFT, false);
             }
             boolean can = s.nextBlocked == null && affordable(s, s.nextCost);
             PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Trade up", "upgrade".equals(hover), can);

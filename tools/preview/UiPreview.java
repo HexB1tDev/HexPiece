@@ -618,6 +618,11 @@ public class UiPreview {
             {"shipyard-wyrm-look-scrolled", "vermilion_wyrm", java.util.Set.of(), "working", 2, 3, false, "down", 640, 360},
             {"shipyard-sloop-look", "cinderfin_sloop", java.util.Set.of(), "working", 2, 0, false, "option:0:0", 640, 360},
             {"shipyard-small-look", "g8_breakwater", java.util.Set.of(), "working", 2, 2, false, "option:2:1", 427, 240},
+            // 5.4.1: the Hull tab's mending row: worn (82%), badly holed (22%, more planks than in the bag), whole, on a small screen
+            {"shipyard-sloop-mend", "cinderfin_sloop", java.util.Set.of(), "working", 1, 0, false, "mend", 640, 360},
+            {"shipyard-wyrm-mend-low", "vermilion_wyrm", java.util.Set.of(), "working", 1, 0, false, "mend", 640, 360},
+            {"shipyard-cutter-mend-whole", "tern_patrol_cutter", java.util.Set.of(), "working", 1, 0, false, null, 640, 360},
+            {"shipyard-small-mend-low", "pirate_brig", java.util.Set.of(), "working", 1, 0, false, "mend", 427, 240},
         };
         // 5.0.5: the Paint and Flag tabs (docked left; the world behind them stands in as a dark sea here), and the Hull tab renaming
         Object[][] looks = {
@@ -701,7 +706,8 @@ public class UiPreview {
             }
             state.livery = 1;
             state.sails = 1;
-            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, 0.82F, (Boolean) shot[6], false, false, have);
+            float health = ((String) shot[0]).endsWith("-low") ? 0.22F : ((String) shot[0]).endsWith("-whole") ? 1.0F : 0.82F;
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, health, (Boolean) shot[6], false, false, have);
             state.tab = (Integer) shot[4];
             state.scroll = (Integer) shot[5];
             state.lookScroll = (Integer) shot[5];

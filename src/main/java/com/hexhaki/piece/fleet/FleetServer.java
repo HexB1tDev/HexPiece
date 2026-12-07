@@ -41,9 +41,6 @@ public final class FleetServer {
     /** How near a bed she must be to lie in it, and how far from it she may wake on her feet (blocks). */
     static final double SLEEP_REACH = 4.5;
     static final double WAKE_REACH = 3.0;
-    /** What one wooden plank mends (a quarter of a shot's damage) and how often a plank can be put in (ticks). */
-    static final float REPAIR_PER_PLANK = 10.0F;
-    static final int REPAIR_TICKS = 5;
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> PLANKS =
         net.minecraft.tags.ItemTags.create(new net.minecraft.resources.ResourceLocation("minecraft", "planks"));
     /** An explosion's hit on a hull, a block of its radius (TNT, radius 4, hits as a gun's shot). */
@@ -341,11 +338,12 @@ public final class FleetServer {
     }
 
     /**
-     * A plank in hand mends her hull ({@link #REPAIR_PER_PLANK}), aboard her and afloat, a plank every {@link #REPAIR_TICKS} ticks; spent
-     * unless in creative.
+     * A plank in hand mends her hull, aboard her and afloat (fleet/Mending: {@link Mending#PER_PLANK} a plank at a carpenter's pace; 5.4.1:
+     * under fire half that, at her whole crew's pace of a plank a second); spent unless in creative. One of the sea's own ships is no one's
+     * to mend.
      */
     static void repair(ServerPlayer p, FleetShip ship) {
-        if (ship == null || !ship.solid() || p.m_20159_() || ship.health >= ship.maxHealth) {
+        if (ship == null || !ship.solid() || ship.natural || p.m_20159_() || ship.health >= ship.maxHealth) {
             return;
         }
         DeckState st = Decks.state(p);
@@ -353,7 +351,8 @@ public final class FleetServer {
             return;
         }
         long now = p.m_9236_().m_46467_();
-        if (now - st.repairAt < REPAIR_TICKS) {
+        boolean fire = Mending.underFire(ship.hitAt, now);
+        if (!Mending.ready(st.repairAt, ship.mendAt, now, fire)) {
             return;
         }
         ItemStack held = p.m_21205_();
@@ -361,13 +360,14 @@ public final class FleetServer {
             return;
         }
         st.repairAt = now;
-        ship.health = Math.min(ship.maxHealth, ship.health + REPAIR_PER_PLANK);
+        ship.mendAt = now;
+        ship.health = Math.min(ship.maxHealth, ship.health + Mending.perPlank(fire));
         if (!p.m_150110_().f_35937_) {
             held.m_41774_(1);
         }
         FleetSounds.repair(ship, p);
-        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(String.format(java.util.Locale.ROOT, "Hull %d%%",
-            Math.round(100.0F * ship.health / ship.maxHealth))), true);
+        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(String.format(java.util.Locale.ROOT, "Hull %d%%%s",
+            Math.round(100.0F * ship.health / ship.maxHealth), fire ? "   Under fire: slow work" : "")), true);
     }
 
     /**

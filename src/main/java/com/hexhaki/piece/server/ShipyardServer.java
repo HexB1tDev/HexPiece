@@ -97,6 +97,7 @@ public final class ShipyardServer {
             case Shipwright.RIG -> rig(player, ship, arg);
             case Shipwright.OPTION -> option(player, ship, arg);
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
+            case Shipwright.MEND -> mend(player, level, ship);
             case Shipwright.FURNISH -> furnish(player, ship, arg);
             case Shipwright.FIGUREHEAD -> figurehead(player, ship, Figureheads.get(arg), b);
             case Shipwright.LIVERY -> {
@@ -290,6 +291,26 @@ public final class ShipyardServer {
      * rest given back as their refund, their chests emptied at one's feet), her fitting choices it has, a whole hull; everyone aboard is
      * set on her new deck at her helm; the old hull is gone. Refused without room for the bigger hull there (paid nothing).
      */
+    /**
+     * 5.4.1 (the sea exploration's item 6): her whole hull mended at once for the planks mending her by hand takes (fleet/Mending.cost);
+     * never under fire (then it is a plank at a time by hand), never while she sinks.
+     */
+    static void mend(ServerPlayer player, ServerLevel level, FleetShip ship) {
+        boolean fire = com.hexhaki.piece.fleet.Mending.underFire(ship.hitAt, level.m_46467_());
+        String why = com.hexhaki.piece.fleet.Mending.blocked(ship.natural, ship.sinkTicks > 0 || ship.wreck, ship.health >= ship.maxHealth, fire);
+        if (why != null) {
+            tell(player, why);
+            return;
+        }
+        if (!pay(player, com.hexhaki.piece.fleet.Mending.cost(ship.health, ship.maxHealth))) {
+            return;
+        }
+        ship.health = ship.maxHealth;
+        ship.mendAt = level.m_46467_();
+        com.hexhaki.piece.fleet.FleetSounds.repair(ship, player);
+        tell(player, "Her hull is whole again");
+    }
+
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
         String why = ShipwrightServer.commissionBlocked(player, ship); // 5.1.2: her line, her state, one's standing
         if (why != null) {

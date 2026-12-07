@@ -165,7 +165,7 @@ public final class ShipyardScreen extends Screen {
             || at.startsWith("carving:")
             || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
             || at.startsWith("group:") || at.startsWith("pal:") || at.equals("close") || at.equals("apply") || at.equals("revert")
-            || at.equals("upgrade") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
+            || at.equals("upgrade") || at.equals("mend") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
             Minecraft.m_91087_().m_91106_().m_120367_(net.minecraft.client.resources.sounds.SimpleSoundInstance.m_263171_(
                 net.minecraft.sounds.SoundEvents.f_12490_, 1.0F));
         }
@@ -209,6 +209,8 @@ public final class ShipyardScreen extends Screen {
             }
         } else if (at.startsWith("rig:")) {
             send(ship, Shipwright.RIG, Integer.parseInt(at.substring(4)), 0);
+        } else if (at.equals("mend")) {
+            send(ship, Shipwright.MEND, 0, 0); // 5.4.1: her whole hull at once (the server checks it: never under fire)
         } else if (at.equals("upgrade")) {
             send(ship, Shipwright.UPGRADE, 0, 0);
             Minecraft.m_91087_().m_91152_(null);

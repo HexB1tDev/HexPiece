@@ -179,6 +179,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private float[] spreadPitch = new float[0];
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
+    /** 5.4.1: when a blow or a ball last struck her, and when a plank last went into her (game ticks; fleet/Mending: under fire). */
+    public long hitAt = Long.MIN_VALUE;
+    public long mendAt = Long.MIN_VALUE;
     /** 5.4.0, the server: each user's last blow on her (server/ShipStrikes: fleet/ShipBlows.GAP), by her age. Never saved. */
     private final java.util.Map<java.util.UUID, Long> struckAt = new java.util.HashMap<>();
     /** The client: her age when her hull was last hit (the damage clip's start). */
@@ -896,6 +899,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         this.health = Math.max(0.0F, this.health - amount);
         this.hits++;
+        this.hitAt = this.m_9236_().m_46467_();
         if (loud) {
             FleetSounds.hit(this);
         }

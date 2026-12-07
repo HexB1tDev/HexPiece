@@ -51,7 +51,7 @@ public final class HullAlerts {
 
     public static String subtitle(int level) {
         return switch (level) {
-            case REPAIRS -> "Sneak with planks to patch her hull";
+            case REPAIRS -> "Sneak + use planks, or mend her with the hammer"; // 5.4.1: both ways
             case WATER -> "Patch her now, or she goes down";
             case SINKING -> "Abandon ship!";
             default -> null;

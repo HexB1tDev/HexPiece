@@ -58,6 +58,8 @@ public final class Shipwright {
      * given back; TAKE_OFF: hers back into one's pack; UPGRADE: hers carved up into the colossal one in place).
      */
     public static final int FIGUREHEAD = 8;
+    /** 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): the Hull tab's Mend: her whole hull mended at once (fleet/Mending). */
+    public static final int MEND = 9;
 
     private Shipwright() {
     }
