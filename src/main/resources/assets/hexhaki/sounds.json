@@ -3478,5 +3478,335 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "piece.sea_cow.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.elder_guardian.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.death": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.cow.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.ravager.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.roar": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.snap": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.bite": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.splash": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_cow.spooked": {
+    "subtitle": "subtitles.hexhaki.piece.sea_cow.spooked",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.stunned",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.death": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.roar": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.warning",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.snap": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.bite": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.splash": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_lion.spooked": {
+    "subtitle": "subtitles.hexhaki.piece.sea_lion.spooked",
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.death": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.death",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.roar": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.angry",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.snap": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.bite": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.splash": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.splash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.65,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.sea_zebra.spooked": {
+    "subtitle": "subtitles.hexhaki.piece.sea_zebra.spooked",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.angry",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

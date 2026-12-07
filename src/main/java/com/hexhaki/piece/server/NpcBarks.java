@@ -119,8 +119,8 @@ public final class NpcBarks {
     /** A comrade fallen: the nearest of its side near it cries out. 4.7.4: a player fallen: the nearest of the sea's people near it. */
     @SubscribeEvent
     public static void died(LivingDeathEvent event) {
-        if (event.getEntity() instanceof com.hexhaki.piece.npc.LordOfTheCoast lord && lord.m_9236_() instanceof ServerLevel sea) {
-            // 4.7.9: the Sea King slain: up to three of the sea's people who saw it (within 48) cheer
+        if (event.getEntity() instanceof com.hexhaki.piece.npc.SeaBeast lord && lord.m_9236_() instanceof ServerLevel sea) {
+            // 4.7.9: the Sea King slain (5.4.6: any of the giant sea beasts): up to three of the sea's people who saw it (within 48) cheer
             List<LivingEntity> saw = new java.util.ArrayList<>(sea.m_6443_(LivingEntity.class, lord.m_20191_().m_82400_(SEA_KING_SEEN),
                 e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian || e instanceof com.hexhaki.piece.npc.Child)
                     && !(e instanceof com.hexhaki.piece.npc.Shanks)));

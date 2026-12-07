@@ -799,3 +799,6 @@ F net/minecraft/world/entity/Entity$RemovalReason KILLED Lnet/minecraft/world/en
 F net/minecraft/world/entity/Entity$RemovalReason DISCARDED Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c "b DISCARDED 146952"; intermediary FIELD bfj$c b field_26999 (yarn Entity.RemovalReason.DISCARDED)
 M net/minecraft/server/MinecraftServer m_129783_ ()Lnet/minecraft/server/level/ServerLevel;   # [srg] overworld: joined.tsrg MinecraftServer "D ()Laif; m_129783_ 129783"; intermediary METHOD MinecraftServer ()Laif; D method_30002 (yarn MinecraftServer.getOverworld): the world's ledger kept with the overworld's data
 M net/minecraft/world/level/saveddata/SavedData <init> ()V   # [srg] joined.tsrg dyj (C_2764_, SavedData) "<init> ()V <init> 164758"; intermediary class_18 (yarn PersistentState()): the ledger's saved data
+
+# --- 5.4.6: the giant sea beasts (npc/SeaBeast) ---------------------------------------------------------------------------------------
+M net/minecraft/world/entity/LivingEntity m_6153_ ()V   # [srg] tickDeath: joined.tsrg bfz (LivingEntity, C_524_) "dX ()V m_6153_ 6153"; intermediary METHOD bfz ()V dX method_6108 (yarn updatePostDeath): a sea beast plays its death clip out

@@ -30,6 +30,7 @@ public abstract class LivingEntity extends Entity {
     /** getMaxHealth */ public float m_21233_() { throw new UnsupportedOperationException(); }
     /** getAbsorptionAmount (5.2.8: the soul bar over the absorption hearts' rows too) */ public float m_6103_() { throw new UnsupportedOperationException(); }
     /** pushEntities (yarn tickCramming; 1.3.15) */ protected void m_6138_() { throw new UnsupportedOperationException(); }
+    /** tickDeath (yarn updatePostDeath; 5.4.6: a sea beast plays its death clip out and sinks) */ protected void m_6153_() { throw new UnsupportedOperationException(); }
     /** setHealth */ public void m_21153_(float health) { throw new UnsupportedOperationException(); }
     /** die (5.2.8: Soul Pocus's last resort, when something cancelled the blow) */ public void m_6667_(net.minecraft.world.damagesource.DamageSource source) { throw new UnsupportedOperationException(); }
     /** getHurtSound(source) (5.3.7) */ protected net.minecraft.sounds.SoundEvent m_7975_(net.minecraft.world.damagesource.DamageSource source) { throw new UnsupportedOperationException(); }

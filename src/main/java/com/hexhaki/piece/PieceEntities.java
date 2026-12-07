@@ -36,14 +36,21 @@ public final class PieceEntities {
         EntityType.Builder.<com.hexhaki.piece.npc.Child>m_20704_(com.hexhaki.piece.npc.Child::new, MobCategory.CREATURE)
             .m_20699_(0.6F, 1.5F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("child").toString()));
     /**
-     * 4.2.4 (the owner: "Add this new mob into our oceans ... name is hexhaki:lordofthecoast"): the Lord of the Coast (npc/LordOfTheCoast),
-     * its box round the body's middle (the model, 63 to 90 blocks long since 4.4.7, is drawn round it: client/npc/LordRenderer), a water creature
-     * the world never spawns by itself (server/LordServer brings one, one at a time).
+     * 5.4.6 (the owner: "Delete entirely the old Lord of the coast and add this one", then "heres a bunch of new sea beasts"): the giant
+     * sea beasts (npc/SeaBeast, beast/BeastKind): the Lord of the Coast (keeping the owner's id hexhaki:lordofthecoast), the Sea Cow, the
+     * Sea Lion and the Sea Zebra, the owner's GeckoLib models drawn round their chests' boxes (their bodies are their parts:
+     * npc/SeaBeastPart); water creatures the world never spawns by itself (server/SeaBeastServer brings them).
      */
-    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.LordOfTheCoast>> LORD = ENTITIES.register("lordofthecoast", () ->
-        EntityType.Builder.<com.hexhaki.piece.npc.LordOfTheCoast>m_20704_(com.hexhaki.piece.npc.LordOfTheCoast::new, MobCategory.WATER_CREATURE)
-            .m_20699_(com.hexhaki.piece.lord.LordRules.WIDTH, com.hexhaki.piece.lord.LordRules.HEIGHT).m_20702_(16).m_20717_(1)
-            .m_20712_(HexHaki.id("lordofthecoast").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> LORD = beast(com.hexhaki.piece.beast.BeastKind.LORD);
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_COW = beast(com.hexhaki.piece.beast.BeastKind.SEA_COW);
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_LION = beast(com.hexhaki.piece.beast.BeastKind.SEA_LION);
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_ZEBRA = beast(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA);
+
+    static RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> beast(com.hexhaki.piece.beast.BeastKind kind) {
+        return ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.npc.SeaBeast>m_20704_(
+            (type, level) -> new com.hexhaki.piece.npc.SeaBeast(type, level, kind), MobCategory.WATER_CREATURE)
+            .m_20699_(kind.boxWidth(), kind.boxHeight()).m_20702_(16).m_20717_(1).m_20712_(HexHaki.id(kind.id).toString()));
+    }
     /** 3.4.2: the Ito fruit's Black Knight, a clone woven of string (ito/StringKnight): a player's size, never spawned by the world. */
     public static final RegistryObject<EntityType<StringKnight>> KNIGHT = ENTITIES.register("black_knight", () -> EntityType.Builder.<StringKnight>m_20704_(
         StringKnight::new, MobCategory.CREATURE).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("black_knight").toString()));
@@ -110,7 +117,10 @@ public final class PieceEntities {
             event.put(KNIGHT.get(), StringKnight.attributes().m_22265_());
             event.put(BLOCK_HOMIE.get(), com.hexhaki.piece.soru.BlockHomie.attributes().m_22265_());
             event.put(ASTRAL_BODY.get(), com.hexhaki.piece.horo.AstralBody.attributes().m_22265_());
-            event.put(LORD.get(), com.hexhaki.piece.npc.LordOfTheCoast.attributes().m_22265_());
+            event.put(LORD.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.LORD).m_22265_());
+            event.put(SEA_COW.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_COW).m_22265_());
+            event.put(SEA_LION.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_LION).m_22265_());
+            event.put(SEA_ZEBRA.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA).m_22265_());
         }
     }
 }

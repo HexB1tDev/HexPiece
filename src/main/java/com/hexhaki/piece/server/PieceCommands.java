@@ -51,8 +51,12 @@ public final class PieceCommands {
                 .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian))
                 // 5.1.2: a shipwright who stays where they are put: their yard (the pack's prompt: "a placement mechanism for server operators")
                 .then(Commands.m_82127_("shipwright").executes(PieceCommands::shipwright))
-                // 4.2.4: the Lord of the Coast in the water before the player (one at a time: it takes the place of any about)
-                .then(Commands.m_82127_("lordofthecoast").executes(PieceCommands::lord)))
+                // 4.2.4: the Lord of the Coast in the water before the player (one at a time: it takes the place of any about); 5.4.6:
+                // the Sea Cow, the Sea Lion, the Sea Zebra likewise
+                .then(Commands.m_82127_("lordofthecoast").executes(context -> beast(context, com.hexhaki.piece.beast.BeastKind.LORD)))
+                .then(Commands.m_82127_("sea_cow").executes(context -> beast(context, com.hexhaki.piece.beast.BeastKind.SEA_COW)))
+                .then(Commands.m_82127_("sea_lion").executes(context -> beast(context, com.hexhaki.piece.beast.BeastKind.SEA_LION)))
+                .then(Commands.m_82127_("sea_zebra").executes(context -> beast(context, com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA))))
             // 5.3.8: one of the sea's own ships out ahead of the player (her side, and her size or a random one by the sea's odds)
             .then(Commands.m_82127_("seaship")
                 .then(Commands.m_82127_("pirate").executes(context -> seaShip(context, true, 0))
@@ -365,12 +369,14 @@ public final class PieceCommands {
         return made != null ? 1 : 0;
     }
 
-    /** 4.2.4: the Lord of the Coast in deep water before the player. */
-    static int lord(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    /** 4.2.4: the Lord of the Coast in deep water before the player; 5.4.6: any of the giant sea beasts. */
+    static int beast(CommandContext<CommandSourceStack> context, com.hexhaki.piece.beast.BeastKind kind) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
-        com.hexhaki.piece.npc.LordOfTheCoast made = LordServer.summon(player);
-        player.m_5661_(Component.m_237113_(made != null ? "The Lord of the Coast rises in the water before you." : "No deep water ahead (14 blocks or "
-            + "more under the surface, 30 to 90 blocks before you)."), false);
+        com.hexhaki.piece.npc.SeaBeast made = SeaBeastServer.summon(player, kind);
+        String name = kind == com.hexhaki.piece.beast.BeastKind.LORD ? "The Lord of the Coast" : kind == com.hexhaki.piece.beast.BeastKind.SEA_COW
+            ? "A Sea Cow" : kind == com.hexhaki.piece.beast.BeastKind.SEA_LION ? "A Sea Lion" : "A Sea Zebra";
+        player.m_5661_(Component.m_237113_(made != null ? name + " stirs in the water before you." : "No deep water ahead (12 blocks or "
+            + "more under the surface, up to 100 blocks before you)."), false);
         return made != null ? 1 : 0;
     }
 

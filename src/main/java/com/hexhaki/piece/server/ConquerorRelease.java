@@ -334,10 +334,10 @@ public final class ConquerorRelease {
         // 5.4.0 (the owner: "Conqueror's Haki should also deal some damage to the ship"): every ship in its radius but her own takes a
         // blow, harder the longer it was held (a full charge's as an ultimate's: fleet/ShipBlows)
         ShipStrikes.ring(player, radius, r.full ? RELEASE_FULL_BLOW : RELEASE_BLOW + RELEASE_BLOW_MORE * Math.max(0.0F, Math.min(1.0F, power)));
-        // 4.2.4: a Lord of the Coast in the release's reach: spooked by a strong one, never stunned
-        for (com.hexhaki.piece.npc.LordOfTheCoast lord : level.m_6443_(com.hexhaki.piece.npc.LordOfTheCoast.class,
+        // 4.2.4: a sea beast in the release's reach: spooked by a strong one, never stunned
+        for (com.hexhaki.piece.npc.SeaBeast lord : level.m_6443_(com.hexhaki.piece.npc.SeaBeast.class,
             player.m_20191_().m_82400_(radius + 8.0), lord -> lord.m_6084_())) {
-            LordServer.awed(player, lord);
+            SeaBeastServer.awed(player, lord);
         }
         boolean evil = com.hexhaki.piece.Alignment.evil(r.alignment);
         Vec3 at = player.m_20182_();
@@ -482,8 +482,8 @@ public final class ConquerorRelease {
      * it only stays down longer).
      */
     static void hold(ServerLevel level, LivingEntity body, int ticks) {
-        if (!body.m_6084_() || LordServer.immune(body)) {
-            return; // 4.2.4: the Lord of the Coast is never stunned (a strong Haki spooks it instead: LordServer.awed)
+        if (!body.m_6084_() || SeaBeastServer.immune(body)) {
+            return; // 4.2.4: a sea beast is never stunned (a strong Haki spooks it instead: SeaBeastServer.awed)
         }
         body.m_21195_(MobEffects.f_19597_);
         body.m_21195_(MobEffects.f_19613_);
@@ -504,8 +504,8 @@ public final class ConquerorRelease {
         if (body instanceof com.hexhaki.piece.npc.Shanks) {
             return false; // 4.6.5: an Emperor's Haki: a release never fells Shanks; only a clash beats him (server/ShanksHaki)
         }
-        if (LordServer.immune(body)) {
-            LordServer.awed(source, body); // 4.2.4: the original's release never stuns it; a strong one spooks it
+        if (SeaBeastServer.immune(body)) {
+            SeaBeastServer.awed(source, body); // 4.2.4: the original's release never stuns a sea beast; a strong one spooks it
             return false;
         }
         Release r = active(source);

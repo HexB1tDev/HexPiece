@@ -49,8 +49,8 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 4.2.4: the Lord of the Coast's (Minecraft's sounds, tools/vanilla_sounds.py LORD)
-        for (String name : com.hexhaki.piece.lord.LordRules.SOUNDS) {
+        // 5.4.6: the giant sea beasts' (Minecraft's sounds, tools/vanilla_sounds.py BEASTS)
+        for (String name : com.hexhaki.piece.beast.BeastRules.sounds()) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // 4.6.7: the full forms' cries when hurt (Minecraft's sounds, tools/vanilla_sounds.py FORMS; client/FormPainSounds)

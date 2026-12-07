@@ -67,8 +67,8 @@ public final class HakiFalls {
      * there stunned. Called again while it is down, it only stays down longer.
      */
     public static void knockDown(ServerLevel level, LivingEntity body, int ticks, boolean lastStand) {
-        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || LordServer.immune(body)) {
-            return; // 4.2.4: the Lord of the Coast is never knocked down ("they never get stunned")
+        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || SeaBeastServer.immune(body)) {
+            return; // 4.2.4: a sea beast is never knocked down ("they never get stunned")
         }
         long now = level.m_46467_();
         int down = StunFall.down(ticks);

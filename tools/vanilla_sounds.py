@@ -160,7 +160,7 @@ MACE = {
 
 
 # 3.9.6: the Itsumade's bones cracking as it changes (it borrowed the Gura's crack: that is breaking glass now)
-# 4.2.4: the Lord of the Coast (npc/LordOfTheCoast): a sea king's voice from the game's own deep ones, pitched down
+# 4.2.4: the Lord of the Coast (5.4.6: npc/SeaBeast): a sea king's voice from the game's own deep ones, pitched down
 LORD = {
     "piece.lord.ambient": [("entity.elder_guardian.ambient", 1.0, 0.55), ("entity.elder_guardian.ambient_land", 1.0, 0.5)],
     "piece.lord.hurt": [("entity.elder_guardian.hurt", 1.0, 0.6), ("entity.ravager.hurt", 1.0, 0.55)],
@@ -170,6 +170,31 @@ LORD = {
     "piece.lord.bite": [("entity.ravager.attack", 1.0, 0.55), ("entity.evoker_fangs.attack", 1.0, 0.45)],
     "piece.lord.splash": [("entity.generic.splash", 1.0, 0.5), ("entity.player.splash.high_speed", 1.0, 0.6)],
     "piece.lord.spooked": [("entity.ravager.stunned", 1.0, 0.6)],
+    # 5.4.6: the other giant sea beasts (npc/SeaBeast, beast/BeastKind): each its own animal's voice, pitched down to its size
+    "piece.sea_cow.ambient": [("entity.cow.ambient", 1.0, 0.45), ("entity.elder_guardian.ambient", 1.0, 0.65)],
+    "piece.sea_cow.hurt": [("entity.cow.hurt", 1.0, 0.5)],
+    "piece.sea_cow.death": [("entity.cow.death", 1.0, 0.45), ("entity.ravager.death", 1.0, 0.6)],
+    "piece.sea_cow.roar": [("entity.ravager.roar", 1.0, 0.7)],
+    "piece.sea_cow.snap": [("entity.evoker_fangs.attack", 1.0, 0.6)],
+    "piece.sea_cow.bite": [("entity.ravager.attack", 1.0, 0.65)],
+    "piece.sea_cow.splash": [("entity.generic.splash", 1.0, 0.55), ("entity.player.splash.high_speed", 1.0, 0.65)],
+    "piece.sea_cow.spooked": [("entity.ravager.stunned", 1.0, 0.75)],
+    "piece.sea_lion.ambient": [("entity.polar_bear.ambient", 1.0, 0.5)],
+    "piece.sea_lion.hurt": [("entity.polar_bear.hurt", 1.0, 0.55)],
+    "piece.sea_lion.death": [("entity.polar_bear.death", 1.0, 0.5)],
+    "piece.sea_lion.roar": [("entity.polar_bear.warning", 1.0, 0.5), ("entity.ravager.roar", 1.0, 0.75)],
+    "piece.sea_lion.snap": [("entity.evoker_fangs.attack", 1.0, 0.55)],
+    "piece.sea_lion.bite": [("entity.ravager.attack", 1.0, 0.7)],
+    "piece.sea_lion.splash": [("entity.generic.splash", 1.0, 0.55), ("entity.player.splash.high_speed", 1.0, 0.65)],
+    "piece.sea_lion.spooked": [("entity.polar_bear.hurt", 1.0, 0.7)],
+    "piece.sea_zebra.ambient": [("entity.horse.ambient", 1.0, 0.5)],
+    "piece.sea_zebra.hurt": [("entity.horse.hurt", 1.0, 0.5)],
+    "piece.sea_zebra.death": [("entity.horse.death", 1.0, 0.5)],
+    "piece.sea_zebra.roar": [("entity.horse.angry", 1.0, 0.5)],
+    "piece.sea_zebra.snap": [("entity.evoker_fangs.attack", 1.0, 0.65)],
+    "piece.sea_zebra.bite": [("entity.ravager.attack", 1.0, 0.75)],
+    "piece.sea_zebra.splash": [("entity.generic.splash", 1.0, 0.55), ("entity.player.splash.high_speed", 1.0, 0.65)],
+    "piece.sea_zebra.spooked": [("entity.horse.angry", 1.0, 0.7)],
 }
 
 # 4.2.6: the Love Kibble fed (server/KibbleServer): a munch and a happy chime

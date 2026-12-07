@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.4.5"
+VERSION = "5.4.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -167,8 +167,6 @@ NEW_PREFIXES = (
     # 3.6.8: the owner's phoenix (tools/phoenix_bake.py: input/marco_phoenix.zip baked)
     "assets/hexhaki/phoenix/",
     "assets/hexhaki/itsumade/",
-    # 4.2.4: the owner's Lord of the Coast (tools/lord_bake.py: input/lordofthecoast/Lord_of_the_Coast.bbmodel baked)
-    "assets/hexhaki/lord/",
     # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
     # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
     "assets/hexpiece/",
@@ -484,6 +482,12 @@ def dragon_assets():
 
 
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
+# 5.4.6: the owner's giant sea beasts (the Lord of the Coast, the Sea Cow, the Sea Lion, the Sea Zebra): GeckoLib 4 models, textures and
+# clips under assets/hexpiece/, packed as they came (beast_assets()); the old Lord of the Coast is gone for good (check_old_lord())
+BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
+BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
+OLD_LORD = re.compile(rb"LordOfTheCoast|LordServer|LordRules|LordPart|LordRenderer|LordTrail|LordPose|LordAnims|LordModel|LordLook"
+                      rb"|hexhaki/lord/|piece/lord/|lord_anims|lordofthecoast/Lord_of_the_Coast")
 EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
 # 5.1.4: the owner's two shipyard collections (input/fleet/addon: their Shipyard_Addon_Prompt.md is the brief): the cabin collection's
 # overrides/ are their corrected hulls and starter rigs (the room partitions, the sloop's flag and mainsail turned right, the built-in
@@ -619,6 +623,46 @@ def fleet_ships(pack):
                 raise RuntimeError(f"Fleet ship id {ship!r}: only a-z, 0-9 and _ (it names her entity and her deed)")
             found.append(ship)
     return sorted(found, key=lambda s: (FLEET_FIRST.index(s) if s in FLEET_FIRST else len(FLEET_FIRST), s))
+
+
+def beast_assets():
+    """5.4.6: {jar entry: bytes} for the owner's giant sea beasts (input/seabeasts/HexPiece_Giant_Sea_Beasts.zip, as they are): each one's
+    GeckoLib model, texture and clips under assets/hexpiece/ (the pack's own resource ids: Integration.txt "Keep the existing resource
+    IDs"), every one of the fourteen clips the game plays (beast/BeastPose) there."""
+    out = {}
+    with zipfile.ZipFile(BEASTS_ZIP) as pack:
+        names = set(pack.namelist())
+        for beast in BEASTS:
+            files = [f"assets/hexpiece/geo/{beast}.geo.json", f"assets/hexpiece/animations/{beast}.animation.json",
+                     f"assets/hexpiece/textures/entity/{beast}.png"]
+            for name in files:
+                if name not in names:
+                    raise RuntimeError(f"The sea beasts' pack lacks {name}")
+                out[name] = pack.read(name)
+            clips = json.loads(out[files[1]])["animations"]
+            need = ["idle_underwater", "swim", "chase", "surface", "surface_idle", "dive", "bite", "lunge", "breach", "hurt", "death",
+                    "turn_left", "turn_right"]
+            missing = [c for c in need if f"animation.{beast}.{c}" not in clips]
+            if missing:
+                raise RuntimeError(f"The sea beast {beast} lacks the clips {missing}")
+    return out
+
+
+def check_old_lord():
+    """5.4.6 (the owner: "Delete entirely the old Lord of the coast and add this one"): nothing of the old Lord of the Coast (its
+    classes, its baked model and clips, its textures, its tools) is in the jar again."""
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if OLD_LORD.search(name.encode("utf-8")):
+                found.append(f"{name} (its name)")
+            if name.endswith((".png", ".ogg", ".hkm", ".sry", ".bin")):
+                continue  # binary
+            hit = OLD_LORD.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    if found:
+        raise RuntimeError(f"The old Lord of the Coast is still in the jar ({len(found)}): {found[:20]}")
 
 
 def fleet_assets():
@@ -1164,6 +1208,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A dragon asset would overwrite an entry: {name}")
         entries[name] = data
+    for name, data in beast_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A sea beast asset would overwrite an entry: {name}")
+        entries[name] = data
     fleet = fleet_assets()
     for name, data in fleet.items():
         if name in entries:
@@ -1582,6 +1630,7 @@ def main():
     check_imu()
     check_leopard()
     check_old_ships()
+    check_old_lord()
     check_animations()
     check_sword_poses()
     check_blade_tips()
