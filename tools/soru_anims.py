@@ -14,6 +14,8 @@ the body only by its turn, side tilt and waist bend):
   thrust out at the face, then the Gura ultimate's release pose (the arm dropping to -80 and its elbow giving) tugging, held while the
   soul comes out (ten seconds at most, a player's), cleared the tick it ends;
 - soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies;
+- soru_blitz (5.3.1): N, Heavenly Feuer Blitz (the owner: "Extend both arms forward"): both arms thrust out at the storm and held,
+  straining, as long as it rages (server/SoruMoves clears it the tick it ends);
 - soru_ride (5.3.0): B, Thundercloud Rider (the owner: "Simple standing or riding pose"): standing on Zeus, the arms a little out from
   the sides for balance and the body leaning a touch into the flight, a slow sway, looped as long as the ride lasts (cleared the tick
   the rider gets off; the legs are the player's own, their stride stilled by client/soru/SoruFx).
@@ -103,6 +105,22 @@ def heaven():
     write_parts("soru_heaven", 60, beats, "Soru Soru: Heavenly Fire: the arm raised as Prometheus swells, then thrown forward, pointing.", RIGHT)
 
 
+def blitz():
+    thrust = p(rightArm=arm(-88, 10, 4, -6), leftArm=arm(-88, -10, -4, -6), body={"bend": 7})
+    wound = p(rightArm=arm(-70, 14, 10, -40), leftArm=arm(-70, -14, -10, -40), body={"bend": 2})
+    beats = [(0, "linear", REST), (4, "insine", wound), (8, "outexpo", thrust)]
+    # held at the storm the whole time (soru/SoruRules.blitzLength: 152 ticks), straining against it
+    t = 8
+    sign = 1
+    while t < 150:
+        t += 10
+        beats.append((t, "inoutsine", p(thrust, rightArm={"pitch": -88 - 3 * sign}, leftArm={"pitch": -88 + 3 * sign},
+                                        body={"bend": 7 + sign})))
+        sign = -sign
+    write_parts("soru_blitz", 156, beats + [(156, "inoutsine", REST)],
+                "Soru Soru: Heavenly Feuer Blitz: both arms thrust at the storm and held, straining, as long as it rages.", ARMS)
+
+
 def ride():
     stance = p(rightArm=arm(-10, 4, 20, -16), leftArm=arm(-10, -4, -20, -16), body={"bend": 4})
     sway_r = p(stance, rightArm={"roll": 23, "pitch": -12}, leftArm={"roll": -17, "pitch": -8}, body={"roll": 2, "bend": 5})
@@ -129,6 +147,7 @@ def main():
     pocus()
     heaven()
     ride()
+    blitz()
     names = sorted(n for n in WRITTEN if n.startswith("soru_"))
     print(f"wrote {len(names)} Soru animations: {', '.join(names)}")
 

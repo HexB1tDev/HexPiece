@@ -68,6 +68,12 @@ public final class SoruMoves {
     public static final int HEAVEN_THROW = 1;
     public static final int HEAVEN_BOOM = 2;
     public static final int HEAVEN_STOP = 3;
+    /** 5.3.1, Heavenly Feuer Blitz: user; bx BLITZ_START (x, y, z the storm's foot, ticks the whole move), BLITZ_BOLT (x, y, z where it
+     * strikes, id the foe or -1), BLITZ_END (both homies home, calm). */
+    public static final int BLITZ = 525;
+    public static final int BLITZ_START = 0;
+    public static final int BLITZ_BOLT = 1;
+    public static final int BLITZ_END = 2;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
@@ -201,6 +207,8 @@ public final class SoruMoves {
             heavenly(player);
         } else if (ability == SoruKit.RIDER.slot()) {
             ride(player);
+        } else if (ability == SoruKit.BLITZ.slot()) {
+            blitz(player);
         }
     }
 
@@ -750,6 +758,126 @@ public final class SoruMoves {
         });
     }
 
+    // ------------------------------------------------------------------------------------------------------ N: Heavenly Feuer Blitz
+
+    /**
+     * 5.3.1, N (the owner: "Prometheus and Zeus fly towards the targeted location. Both Homies simultaneously switch to their provided
+     * attack models ... a devastating elemental storm consisting of swirling flames, repeated deep-purple lightning strikes and powerful
+     * wind ... Consumes two stored souls ... Player animation: Extend both arms forward. When the storm ends, both Homies immediately
+     * switch back to their normal models and return to the player"): two souls paid, both homies enraged and flown to the aim; then
+     * the storm (soru/SoruRules.BLITZ_*): everyone inside burnt now and then and dragged round by its wind, and Zeus's bolts down
+     * through the fire onto them (each stunning, each throwing the Conqueror's lightning out of where it lands, POINT ONE); the arms
+     * held out the whole time, cleared the tick it ends.
+     */
+    static final class Blitz {
+        final long born;
+        final Vec3 at;
+
+        Blitz(long born, Vec3 at) {
+            this.born = born;
+            this.at = at;
+        }
+    }
+
+    static void blitz(ServerPlayer player) {
+        State s = state(player);
+        if (!free(player, s) || s.ride != null || !ItoMoves.ready(player, SoruKit.BLITZ)) { // Zeus is under the feet: get off first
+            return;
+        }
+        if (!SoruRules.affords(souls(player), SoruRules.BLITZ_SOULS)) {
+            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Heavenly Feuer Blitz needs " + SoruRules.BLITZ_SOULS
+                + " souls (you have " + souls(player) + ")"), true);
+            return;
+        }
+        if (!FruitEnergy.afford(player, SoruKit.BLITZ) || !pay(player, SoruRules.BLITZ_SOULS)) {
+            return;
+        }
+        Vec3 at = ground(player.m_9236_(), UoMoves.aimed(player, SoruRules.BLITZ_RANGE));
+        Blitz blitz = new Blitz(now(player), at);
+        begin(player, s, blitz);
+        ItoMoves.cool(player, SoruKit.BLITZ, SoruRules.BLITZ_COOL);
+        rage(player, s, true, true);
+        rage(player, s, false, true);
+        ItoMoves.animate(player, "soru_blitz");
+        fx(player, BLITZ, 0, at, Vec3.f_82478_, BLITZ_START, 0, SoruRules.blitzLength());
+        ItoMoves.sound(player, at, SoruSounds.BLITZ, 3.0F, 0.8F);
+    }
+
+    /** The ground under {@code at} (within a few blocks down), or {@code at} itself over a drop: where the storm stands. */
+    static Vec3 ground(net.minecraft.world.level.Level level, Vec3 at) {
+        BlockHitResult hit = level.m_45547_(new ClipContext(at.m_82520_(0.0, 1.0, 0.0), at.m_82520_(0.0, -12.0, 0.0), ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.ANY, null));
+        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : at;
+    }
+
+    static void blitzTick(ServerPlayer player, State s, Blitz blitz, long now) {
+        long t = now - blitz.born;
+        if (!out(player) || t >= SoruRules.blitzLength()) {
+            stopBlitz(player, s);
+            return;
+        }
+        long storm = t - SoruRules.BLITZ_FLY;
+        if (storm < 0) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        double strength = SoruRules.blitzStrength(storm);
+        Vec3 at = blitz.at;
+        List<LivingEntity> inside = new ArrayList<>();
+        for (LivingEntity body : PikaMoves.foes(player, at, SoruRules.BLITZ_RADIUS)) {
+            double dx = body.m_20185_() - at.f_82479_;
+            double dz = body.m_20189_() - at.f_82481_;
+            double dy = body.m_20186_() - at.f_82480_;
+            if (dx * dx + dz * dz <= SoruRules.BLITZ_RADIUS * SoruRules.BLITZ_RADIUS && dy > -3.0 && dy < SoruRules.BLITZ_TALL + 2.0) {
+                inside.add(body);
+            }
+        }
+        // the wind: everyone in it dragged round, drawn in, lifted a little
+        double[] wind = new double[3];
+        for (LivingEntity body : inside) {
+            SoruRules.blitzWind(body.m_20185_() - at.f_82479_, body.m_20189_() - at.f_82481_, strength, wind);
+            Vec3 v = body.m_20184_();
+            body.m_20334_(v.f_82479_ * 0.5 + wind[0], Math.max(v.f_82480_, wind[1]), v.f_82481_ * 0.5 + wind[2]);
+            body.f_19864_ = true;
+            body.f_19789_ = 0.0F;
+        }
+        // the fire: a burn now and then
+        if (storm % SoruRules.BLITZ_EVERY == 0 && strength > 0.2) {
+            for (LivingEntity body : inside) {
+                if (MaguMoves.hurt(player, body, SoruRules.BLITZ_HURT)) {
+                    body.m_20254_(SoruRules.BLITZ_FIRE);
+                }
+            }
+        }
+        // the bolts: down through the fire onto someone in it, else onto the ground inside it
+        if (storm % SoruRules.BLITZ_BOLT_EVERY == 3 && strength > 0.3) {
+            LivingEntity foe = inside.isEmpty() ? null : inside.get(player.m_217043_().m_188503_(inside.size()));
+            Vec3 hit;
+            if (foe != null) {
+                hit = StyleCombat.middle(foe);
+                if (MaguMoves.hurt(player, foe, SoruRules.BLITZ_BOLT_HURT)) {
+                    PhoenixMoves.stun(foe, SoruRules.BLITZ_STUN);
+                }
+            } else {
+                double a = player.m_217043_().m_188500_() * Math.PI * 2.0;
+                double r = Math.sqrt(player.m_217043_().m_188500_()) * SoruRules.BLITZ_RADIUS * 0.85;
+                hit = ground(level, at.m_82520_(Math.cos(a) * r, 3.0, Math.sin(a) * r));
+            }
+            fx(player, BLITZ, foe == null ? -1 : foe.m_19879_(), hit, Vec3.f_82478_, BLITZ_BOLT, 0, 0);
+            ItoMoves.sound(player, hit, SoruSounds.BOLT, 1.4F, 0.9F + 0.2F * player.m_217043_().m_188501_());
+            ItoMoves.lightning(player, hit); // POINT ONE
+        }
+    }
+
+    /** The storm over (or broken off): both homies calm at once and home, the arms let down. */
+    static void stopBlitz(ServerPlayer player, State s) {
+        fx(player, BLITZ, 0, player.m_20182_(), Vec3.f_82478_, BLITZ_END, 0, 0);
+        rage(player, s, true, false);
+        rage(player, s, false, false);
+        s.homeUntil = now(player) + SoruRules.HEAVEN_HOME;
+        end(player, s);
+    }
+
     // ------------------------------------------------------------------------------------------------------ B: Thundercloud Rider
 
     /**
@@ -950,6 +1078,8 @@ public final class SoruMoves {
             pocusTick(player, s, pocus, now);
         } else if (s.move instanceof Heavenly heaven) {
             heavenTick(player, s, heaven, now);
+        } else if (s.move instanceof Blitz blitz) {
+            blitzTick(player, s, blitz, now);
         }
         if (s.ride != null) {
             rideTick(player, s, s.ride, now);
@@ -992,6 +1122,8 @@ public final class SoruMoves {
             FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_SNAPPED);
         } else if (s.move instanceof Heavenly) {
             fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_STOP, 0, 0);
+        } else if (s.move instanceof Blitz) {
+            fx(player, BLITZ, 0, player.m_20182_(), Vec3.f_82478_, BLITZ_END, 0, 0);
         }
         if (s.move != null) {
             FruitUtil.animate(player, "__clear__", 1);

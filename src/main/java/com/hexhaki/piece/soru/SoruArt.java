@@ -681,6 +681,118 @@ public final class SoruArt {
         FireMesh.palette(FireMesh.BAND);
     }
 
+    /**
+     * 5.3.1, Heavenly Feuer Blitz (the owner: "a devastating elemental storm consisting of swirling flames, repeated deep-purple lightning
+     * strikes and powerful wind ... Fire and lightning must interact visually rather than appearing as unrelated particle effects"): the
+     * storm on the ground at ({@code x}, {@code y}, {@code z}), {@code radius} blocks round, its funnel {@code tall} high (Zeus's cloud
+     * over its top), {@code age} ticks old, {@code strength} 0 to 1: the Dragon's fire whirled up a funnel from the ground into the
+     * thundercloud (its flames rising and turning, hot gold at the foot, deep red under the cloud, lit purple there by the lightning
+     * living in it), a faint core of heat, white wind streaks whipping round the whole storm low over the ground, dust and embers carried
+     * round, a ring of dust and fire thrown round its foot, and the purple light of the cloud over it all. Zeus's bolts (drawn as his
+     * own, client/soru/SoruFx) strike down through it and burst into fire where they land.
+     */
+    public static void firestorm(FireMesh.Sink sink, double x, double y, double z, double radius, double tall, double age, double strength,
+                                 int seed) {
+        double st = clamp01(strength);
+        if (st <= 0.01) {
+            return;
+        }
+        double foot = radius * 0.15;
+        double top = radius * 0.5;
+        double h0 = (tall + 0.6) * (0.5 + 0.5 * st); // up into the underside of Zeus's cloud
+        // the light: warm at the foot, purple under the cloud
+        com.hexhaki.piece.dragon.UoFire.glow(sink, x, y + 1.0, z, radius * 1.3, 0xFF9A3A, 0.3 * st);
+        com.hexhaki.piece.dragon.UoFire.glow(sink, x, y + h0, z, radius * 1.0, 0x7A1CE8, 0.24 * st);
+        // the core of heat up the middle
+        FireMesh.tube(sink, x, y, z, x, y + h0, z, foot * 0.6 * st, top * 0.45 * st, 0xFFC860, 0xFF7A2A, 0xFFE8B0, 0.3, 0.18 * st, 0.2, age, seed);
+        // the funnel's shape: four ribbons of fire wound up it (as Wind Force's tornado's wind, in the Dragon's fire), turning
+        int arms = 3;
+        for (int k = 0; k < arms; k++) {
+            int steps = 24;
+            double pix = 0;
+            double piy = 0;
+            double piz = 0;
+            double pox = 0;
+            double poy = 0;
+            double poz = 0;
+            for (int i = 0; i <= steps; i++) {
+                double u = i / (double) steps;
+                double h = h0 * u;
+                double a = age * 0.24 + k * Math.PI * 2.0 / arms + u * 5.0;
+                double rad = (foot + (top - foot) * u * u) * st * (1.0 + 0.07 * Math.sin(age * 0.3 + k));
+                double band = 0.7 + 1.3 * u;
+                double ix = x + Math.cos(a) * rad;
+                double iy = y + h;
+                double iz = z + Math.sin(a) * rad;
+                double ox = x + Math.cos(a - 0.4) * rad * 1.05;
+                double oy = y + h + band;
+                double oz = z + Math.sin(a - 0.4) * rad * 1.05;
+                if (i > 0) {
+                    double fade = Math.sin(Math.PI * Math.min(1.0, u * 1.08));
+                    int hot = u < 0.5 ? 0xFFD060 : u < 0.8 ? 0xFF8A2A : 0xE0402A; // gold at the foot, red under the cloud
+                    int edge = FireMesh.argb(0.12 * st * fade, 0xFFE8A0);
+                    int mid = FireMesh.argb(0.85 * st * fade, hot);
+                    FireMesh.quad(sink, pix, piy, piz, mid, pox, poy, poz, edge, ox, oy, oz, edge, ix, iy, iz, mid);
+                }
+                pix = ix;
+                piy = iy;
+                piz = iz;
+                pox = ox;
+                poy = oy;
+                poz = oz;
+            }
+        }
+        // flames streaming up each ribbon in a chain, born small at the foot, swelling as they climb, licked into the cloud: the funnel's
+        // spiral read at once
+        int chain = 20;
+        for (int k = 0; k < arms; k++) {
+            for (int j = 0; j < chain; j++) {
+                double u = ((j + age * 0.4) / chain) % 1.0;
+                double h = h0 * u;
+                double a = age * 0.24 + k * Math.PI * 2.0 / arms + u * 5.0;
+                double rad = (foot + (top - foot) * u * u) * st;
+                double px = x + Math.cos(a) * rad;
+                double py = y + h + 0.3;
+                double pz = z + Math.sin(a) * rad;
+                // along its way: round the funnel and up it
+                double dx = -Math.sin(a) * rad * 5.0 * 0.04 + Math.cos(a) * (top - foot) * 2.0 * u * 0.04;
+                double dy = h0 * 0.04;
+                double dz = Math.cos(a) * rad * 5.0 * 0.04 + Math.sin(a) * (top - foot) * 2.0 * u * 0.04;
+                double size = (0.34 + 0.62 * u) * Math.sin(Math.PI * Math.min(1.0, u * 1.06 + 0.05)) * st;
+                FireMesh.puff(sink, px, py, pz, size, dx, dy, dz, 2.2, 0.5, 0.96 - 0.56 * u, 0.68, u > 0.6, 1.0, age * 1.7 + j,
+                    seed * 7 + k * 31 + j);
+            }
+        }
+        // the wind: white streaks whipping round the whole storm, low over the ground, and the dust it carries
+        int streaks = 16;
+        for (int k = 0; k < streaks; k++) {
+            double h = 0.3 + 3.2 * FireMesh.rand(seed + 5, k);
+            double rad = radius * (0.35 + 0.6 * FireMesh.rand(seed + 6, k)) * st;
+            double a = age * (0.32 + 0.12 * FireMesh.rand(seed + 7, k)) + k * 1.7;
+            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, -Math.sin(a), 0.08, Math.cos(a), 2.4 + 1.6 * st, 0.05,
+                0xFFFFFF, 0.7 * st);
+        }
+        FireMesh.palette(FireMesh.SMOKE);
+        for (int k = 0; k < 10; k++) {
+            double h = 0.4 + 1.6 * FireMesh.rand(seed + 8, k);
+            double rad = radius * (0.5 + 0.45 * FireMesh.rand(seed + 9, k)) * st;
+            double a = age * 0.28 + k * 0.63;
+            FireMesh.puff(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, 0.6 + 0.4 * FireMesh.rand(seed + 10, k), -Math.sin(a), 0.1,
+                Math.cos(a), 2.2, 0.1, 0.92, 0.3, false, 0.35 * st, age * 1.3 + k, seed * 9 + k);
+        }
+        FireMesh.palette(FireMesh.BAND);
+        // embers carried round and up
+        for (int k = 0; k < 14; k++) {
+            double u = ((age * 0.03 + FireMesh.rand(seed + 11, k)) % 1.0);
+            double a = age * 0.3 + k * 0.9 + u * 5.0;
+            double rad = (foot + (top - foot) * u) * 1.15 * st;
+            FireMesh.streak(sink, x + Math.cos(a) * rad, y + h0 * u, z + Math.sin(a) * rad, -Math.sin(a), 0.5, Math.cos(a), 0.5, 0.06,
+                0xFFC040, 0.95 * st);
+        }
+        // a ring of dust and fire thrown round its foot
+        FireMesh.ring(sink, x, y + 0.15, z, 0.0, 1.0, 0.0, radius * (0.85 + 0.05 * Math.sin(age * 0.4)) * st, 1.3, 0.5, 0xFFB060, 0.35 * st);
+    }
+
     /** 5.2.9: how many fires burn on the ground Heavenly Fire leaves (see {@link #groundFlame}). */
     public static final int GROUND_FLAMES = 18;
 
@@ -705,10 +817,16 @@ public final class SoruArt {
      */
     public static void burningGround(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed,
                                      double[] floor) {
+        burningGround(sink, x, y, z, radius, age, life, seed, floor, 1.0);
+    }
+
+    /** As the other, all of it {@code fade} (0 to 1) of its strength (5.3.1: under the Heavenly Feuer Blitz, as the storm rises and dies). */
+    public static void burningGround(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed,
+                                     double[] floor, double fade) {
         if (age < 3.0 || age > life) {
             return;
         }
-        double env = Math.min(1.0, (age - 3.0) / 9.0) * Math.min(1.0, (life - age) / 30.0);
+        double env = Math.min(1.0, (age - 3.0) / 9.0) * Math.min(1.0, (life - age) / 30.0) * clamp01(fade);
         if (env <= 0.01) {
             return;
         }

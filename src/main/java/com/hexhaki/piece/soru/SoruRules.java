@@ -354,6 +354,89 @@ public final class SoruRules {
         return Math.max(rising, want);
     }
 
+    // ------------------------------------------------------------------------------------------------------ N: Heavenly Feuer Blitz
+
+    /**
+     * 5.3.1, N Heavenly Feuer Blitz (the owner: "Prometheus and Zeus fly towards the targeted location ... Together, they create a
+     * devastating elemental storm consisting of swirling flames, repeated deep-purple lightning strikes and powerful wind ... Large
+     * persistent area of effect ... Repeatedly damages enemies inside the storm. Consumes two stored souls"): how far it can be cast,
+     * the souls it costs, the ticks the homies fly there, how long the storm rages, its radius and the height of its fire funnel (Zeus
+     * over its top, Prometheus in it), its burn (every so many ticks, the blow, seconds alight), its bolts (every so many ticks, the
+     * blow, the stun), its wind (round, in, up: blocks a tick), how much bigger the homies grow in it, how far round they circle and
+     * how fast, and the cooldown.
+     */
+    public static final double BLITZ_RANGE = 40.0;
+    public static final int BLITZ_SOULS = 2;
+    public static final int BLITZ_FLY = 12;
+    public static final int BLITZ_STORM = 140;
+    public static final double BLITZ_RADIUS = 8.0;
+    public static final double BLITZ_TALL = 8.0;
+    public static final int BLITZ_EVERY = 10;
+    public static final float BLITZ_HURT = 3.0F;
+    public static final int BLITZ_FIRE = 3;
+    public static final int BLITZ_BOLT_EVERY = 7;
+    public static final float BLITZ_BOLT_HURT = 5.0F;
+    public static final int BLITZ_STUN = 10;
+    public static final double BLITZ_SPIN = 0.32;
+    public static final double BLITZ_PULL = 0.12;
+    public static final double BLITZ_UP = 0.05;
+    public static final double BLITZ_GROW = 1.45;
+    public static final double BLITZ_ORBIT = 2.4;
+    public static final double BLITZ_TURN = 0.1;
+    public static final int BLITZ_COOL = 360;
+
+    /** The whole move (ticks): the flight there and the storm. */
+    public static int blitzLength() {
+        return BLITZ_FLY + BLITZ_STORM;
+    }
+
+    /**
+     * Where a homie is {@code t} ticks into the storm over its foot at ({@code x}, {@code y}, {@code z}) (into {@code out}): Zeus high over
+     * the fire funnel's top (the fire rises into his cloud, his bolts come down through it), Prometheus circling it halfway up, just
+     * outside its flames (so his angry face is seen), feeding it.
+     */
+    public static void blitzSeat(double x, double y, double z, double t, boolean prometheus, double[] out) {
+        double a = t * BLITZ_TURN + (prometheus ? 0.0 : Math.PI);
+        double r = prometheus ? BLITZ_RADIUS * 0.62 : BLITZ_ORBIT * 0.5;
+        out[0] = x + Math.cos(a) * r;
+        out[1] = y + (prometheus ? BLITZ_TALL * 0.45 : BLITZ_TALL + 1.4) + 0.35 * Math.sin(t * 0.17 + (prometheus ? 0.0 : 1.7));
+        out[2] = z + Math.sin(a) * r;
+    }
+
+    /** How far along their flight to the storm the homies are {@code t} ticks in (0 to 1: off fast, settling in over it). */
+    public static double blitzFlight(double t) {
+        double u = Math.max(0.0, Math.min(1.0, t / BLITZ_FLY));
+        return 1.0 - Math.pow(1.0 - u, 3.0);
+    }
+
+    /** How strong the storm is {@code t} ticks after it starts (0 to 1): roaring up within a second, raging, dying down at its end. */
+    public static double blitzStrength(double t) {
+        if (t <= 0.0 || t >= BLITZ_STORM) {
+            return 0.0;
+        }
+        return Math.min(1.0, t / 16.0) * Math.min(1.0, (BLITZ_STORM - t) / 12.0);
+    }
+
+    /**
+     * The storm's wind on a body ({@code dx}, {@code dz}) from its middle (into {@code out}: x, y, z blocks a tick): round it
+     * (counter-clockwise from above), drawn in to a ring at half its radius, lifted a little; nothing outside it.
+     */
+    public static void blitzWind(double dx, double dz, double strength, double[] out) {
+        double r = Math.sqrt(dx * dx + dz * dz);
+        if (r > BLITZ_RADIUS || strength <= 0.0) {
+            out[0] = 0.0;
+            out[1] = 0.0;
+            out[2] = 0.0;
+            return;
+        }
+        double ux = r < 1.0E-3 ? 1.0 : dx / r;
+        double uz = r < 1.0E-3 ? 0.0 : dz / r;
+        double pull = Math.max(-1.0, Math.min(1.0, (BLITZ_RADIUS * 0.5 - r) / (BLITZ_RADIUS * 0.5))) * BLITZ_PULL;
+        out[0] = (-uz * BLITZ_SPIN + ux * pull) * strength;
+        out[1] = BLITZ_UP * strength;
+        out[2] = (ux * BLITZ_SPIN + uz * pull) * strength;
+    }
+
     // ------------------------------------------------------------------------------------------------------ the homies' state (synced)
 
     /** A homie's state, as its owner's clients are told it (server/SoruMoves, S2CUoFx HOMIES): calm, or its attack model. */

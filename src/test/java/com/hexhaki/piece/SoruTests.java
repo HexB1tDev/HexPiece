@@ -25,6 +25,7 @@ public final class SoruTests {
         moves();
         heaven();
         ride();
+        blitz();
         files();
         Check.done("SoruTests");
     }
@@ -143,8 +144,8 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 6,
-            "kit: fire, barrage, Soul Pocus, Heavenly Fire, Thundercloud Rider and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 7,
+            "kit: fire, barrage, Soul Pocus, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz and the companions");
     }
 
     /**
@@ -257,6 +258,53 @@ public final class SoruTests {
         Check.that(SoruRules.RIDE_SWOOP > 0 && SoruRules.RIDE_SWOOP <= 20, "ride: under the feet within a second");
     }
 
+    /**
+     * 5.3.1, N Heavenly Feuer Blitz: two souls; the homies get there before the storm, circle it on opposite sides (Zeus over the
+     * funnel's top, Prometheus outside its flames, both clear of the ground); the storm rises, rages and dies within the move; its wind
+     * swirls everyone round inside it and nothing outside; burns and bolts come within it; the clip outlasts the move (cleared at its end).
+     */
+    static void blitz() {
+        Check.that(SoruRules.BLITZ_SOULS == 2, "Blitz: two souls (the owner's)");
+        Check.that(SoruRules.affords(2, SoruRules.BLITZ_SOULS) && !SoruRules.affords(1, SoruRules.BLITZ_SOULS), "Blitz: paid only with two");
+        Check.near(SoruRules.blitzFlight(0), 0.0, 1e-9, "Blitz: off from where they were");
+        Check.near(SoruRules.blitzFlight(SoruRules.BLITZ_FLY), 1.0, 1e-9, "Blitz: there as the storm starts");
+        Check.that(SoruRules.blitzStrength(0) == 0.0 && SoruRules.blitzStrength(SoruRules.BLITZ_STORM) == 0.0, "Blitz: no storm before or after");
+        Check.that(SoruRules.blitzStrength(SoruRules.BLITZ_STORM / 2.0) == 1.0, "Blitz: raging in the middle");
+        double prev = 0.0;
+        for (int t = 0; t <= 16; t++) {
+            double st = SoruRules.blitzStrength(t);
+            Check.that(st >= prev - 1e-9, "Blitz: it roars up without a dip");
+            prev = st;
+        }
+        double[] a = new double[3];
+        double[] b = new double[3];
+        for (double t = 0; t < SoruRules.BLITZ_STORM; t += 3) {
+            SoruRules.blitzSeat(0, 64, 0, t, true, a);
+            SoruRules.blitzSeat(0, 64, 0, t, false, b);
+            Check.that(b[1] > a[1] + 3.0, "Blitz: Zeus over the funnel, Prometheus below in it");
+            Check.that(b[1] - 64 > SoruRules.BLITZ_TALL, "Blitz: Zeus over the funnel's top (the fire rises into his cloud)");
+            Check.that(a[1] - 64 > 2.0, "Blitz: Prometheus clear of the ground");
+            double rp = Math.hypot(a[0], a[2]);
+            Check.that(rp > SoruRules.BLITZ_RADIUS * 0.5 && rp < SoruRules.BLITZ_RADIUS, "Blitz: Prometheus round the funnel, inside the storm");
+            Check.that(a[0] * b[0] + a[2] * b[2] <= 1e-9, "Blitz: on opposite sides");
+        }
+        double[] w = new double[3];
+        SoruRules.blitzWind(SoruRules.BLITZ_RADIUS + 0.5, 0, 1.0, w);
+        Check.that(w[0] == 0 && w[1] == 0 && w[2] == 0, "Blitz: no wind outside the storm");
+        SoruRules.blitzWind(4, 0, 1.0, w);
+        Check.that(w[2] > 0.2 && w[1] > 0.0, "Blitz: round it and a little up");
+        SoruRules.blitzWind(7, 0, 1.0, w);
+        Check.that(w[0] < 0.0, "Blitz: drawn in from its edge");
+        SoruRules.blitzWind(1, 0, 1.0, w);
+        Check.that(w[0] > 0.0, "Blitz: pushed out from its eye to the ring");
+        SoruRules.blitzWind(4, 0, 0.0, w);
+        Check.that(w[0] == 0 && w[1] == 0 && w[2] == 0, "Blitz: no wind with no storm");
+        Check.that(SoruRules.BLITZ_EVERY > 0 && SoruRules.BLITZ_BOLT_EVERY > 0 && SoruRules.BLITZ_STORM / SoruRules.BLITZ_BOLT_EVERY >= 10,
+            "Blitz: repeated burns and many bolts");
+        Check.that(SoruRules.blitzLength() <= 156, "Blitz: the clip (156 ticks) outlasts the move, and is cleared when it ends");
+        Check.that(SoruRules.BLITZ_RANGE >= 30.0 && SoruRules.BLITZ_RADIUS >= 6.0, "Blitz: a large area, cast far");
+    }
+
     static void files() throws Exception {
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
@@ -266,7 +314,7 @@ public final class SoruTests {
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), "sounds: " + event[0] + " has a subtitle");
         }
         Check.that(lang.contains("\"item.hexhaki.soru_soru_no_mi\""), "lang: the fruit is named");
-        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride"}) {
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride", "soru_blitz"}) {
             String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"));
             Check.that(!json.contains("\"head\"") && !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\""),
                 "animations: " + clip + " keys no head and no leg");

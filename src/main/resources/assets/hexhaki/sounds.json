@@ -3324,5 +3324,17 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.soru.blitz": {
+    "subtitle": "subtitles.hexhaki.piece.soru.blitz",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

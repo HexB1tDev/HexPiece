@@ -305,6 +305,52 @@ public final class SoruShots {
                     }
                 }
             }
+            case "sblitz" -> {
+                // 5.3.1: Heavenly Feuer Blitz as client/soru/SoruFx draws it, its foot `dist` ahead of the owner (at the origin facing +z):
+                // sblitz:t[:dist[:burst]] t ticks into the move (the flight there, then the storm), a bolt's fire burst `burst` ticks old
+                double t = d(move, 1, 40);
+                double dist = d(move, 2, 16);
+                double age = 1000 + t;
+                HieShots.body(sink, -ex, -ey, -ez);
+                double[] foot = {0, 0, dist};
+                double storm = t - SoruRules.BLITZ_FLY;
+                double strength = SoruRules.blitzStrength(storm);
+                SoruArt.firestorm(sink, foot[0] - ex, foot[1] - ey, foot[2] - ez, SoruRules.BLITZ_RADIUS, SoruRules.BLITZ_TALL, storm, strength, 7);
+                double burst = d(move, 3, -1); // a bolt's fire burst `burst` ticks old, on the ground in the storm (the bolt itself is particles)
+                if (burst >= 0) {
+                    com.hexhaki.piece.dragon.UoFire.explosion(sink, 3.0 - ex, -ey, dist - 2.0 - ez, 1.3, burst, 3);
+                }
+                double[] home = new double[3];
+                for (int k = 0; k < 2; k++) {
+                    boolean prometheus = k == 0;
+                    double[] seat = new double[3];
+                    SoruRules.blitzSeat(foot[0], foot[1], foot[2], Math.max(0, storm), prometheus, seat);
+                    SoruRules.anchor(0, 0, 0, 0, prometheus, 0.0, home);
+                    double f = SoruRules.blitzFlight(t);
+                    double[] at = {home[0] + (seat[0] - home[0]) * f, home[1] + (seat[1] - home[1]) * f + Math.sin(Math.PI * f) * 2.0,
+                        home[2] + (seat[2] - home[2]) * f};
+                    SoruArt.Pose pose = new SoruArt.Pose();
+                    pose.x = at[0] - ex;
+                    pose.y = at[1] - ey;
+                    pose.z = at[2] - ez;
+                    pose.age = age;
+                    pose.seed = 5;
+                    SoruArt.idle(pose, prometheus, age);
+                    pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * SoruRules.ENRAGED_GROWTH
+                        * (1.0 + (SoruRules.BLITZ_GROW - 1.0) * f);
+                    // both look back at their owner (Zeus down from over the funnel)
+                    double tx = 0 - at[0];
+                    double tz = 0 - at[2];
+                    pose.yaw = Math.toDegrees(Math.atan2(-tx, tz));
+                    pose.pitch = prometheus ? 0.0 : 25.0;
+                    pose.fury = 1.0;
+                    pose.flare = 1.0;
+                    SoruArt.homie(sink, model().form(prometheus ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.ZEUS_ENRAGED), pose);
+                    if (prometheus) {
+                        SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * 1.9, 0.5 + 0.5 * strength, age, 5);
+                    }
+                }
+            }
             case "sride" -> {
                 // 5.3.0: Thundercloud Rider as client/soru/SoruFx draws it: the rider hovering soru/SoruRules.RIDE_HOVER over the ground at
                 // the origin facing +z, Zeus swollen under the feet: sride:grow[:speed:turn:up] (grow 0 to 1 into the ride; the flight
