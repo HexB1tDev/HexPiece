@@ -86,7 +86,7 @@ The existing first-person work of older fruits stays as it is.
 | 5.3.0 | B Thundercloud Rider | green |
 | 5.3.1 | N Heavenly Feuer Blitz (2 souls) | green |
 | 5.3.2 | X Napoleon | green |
-| 5.3.3 | the owner's Soul-Soul fixes (section 1) | pushed: check |
+| 5.3.3 | the owner's Soul-Soul fixes (section 1) | green |
 
 ## 1. 5.3.3 AS RELEASED
 

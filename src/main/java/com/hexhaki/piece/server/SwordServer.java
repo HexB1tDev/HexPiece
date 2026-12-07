@@ -145,6 +145,8 @@ public final class SwordServer {
         boolean releaseRyou;
         Vec3 aim = Vec3.f_82478_;
         int releaseColor;
+        /** 5.3.4: this release is Napoleon's Conquest of the Sea (server/ConquestServer), not Thunder Bagua's dash and slash. */
+        boolean conquest;
         final Set<Integer> releaseStruck = new HashSet<>();
         long quickStart = -1;
         boolean quickDrew;
@@ -333,7 +335,7 @@ public final class SwordServer {
             return state.quickDrew ? SwordAnims.QUICK_DRAW : SwordAnims.QUICK_CUT;
         }
         if (state.releaseStart >= 0) {
-            return SwordAnims.RELEASE;
+            return state.conquest ? SwordAnims.CONQUEST : SwordAnims.RELEASE;
         }
         if (state.chargeStart >= 0 && state.iai) {
             return state.chargeDrew ? SwordAnims.IAI : SwordAnims.IAI_DRAWN; // 4.8.8: from the saya, or with the blade out
@@ -646,6 +648,9 @@ public final class SwordServer {
         state.releaseHaki = haki;
         state.releaseRyou = haki && HakiData.flag(player, "acocOn");
         state.releaseColor = haki ? RyouServer.color(player) : 0;
+        // 5.3.4 (the owner: "the right click of Napoleon upon unlocking Conqueror's Haki and Rio should become Conquest of the Sea"):
+        // Napoleon let go with Armament Haki paid for, Ryou on and the Conqueror's Haki awakened
+        state.conquest = haki && state.katana == Katana.NAPOLEON && ConquerorAura.awakened(player);
         state.aim = player.m_20154_();
         state.releaseStruck.clear();
         if (OpMode.on(player)) {
@@ -1104,6 +1109,16 @@ public final class SwordServer {
 
     static void tickRelease(ServerPlayer player, State state, long now) {
         int tick = (int) (now - state.releaseStart);
+        if (state.conquest) {
+            if (tick >= com.hexhaki.piece.soru.ConquestRules.SWING) {
+                state.releaseStart = -1;
+                state.conquest = false;
+                state.idleSince = now;
+                return;
+            }
+            ConquestServer.swing(player, state, tick);
+            return;
+        }
         // 5.3.2: Napoleon's right click is always Kaido's dash (the owner: "do basically Kaido's thing ... still dash towards the entity")
         boolean bagua = mace(state) && (state.releaseHaki || state.katana == Katana.NAPOLEON);
         if (tick >= (bagua ? BAGUA_TICKS : 15)) {

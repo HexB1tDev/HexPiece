@@ -1,5 +1,7 @@
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.soru.ConquestMesh;
+import com.hexhaki.piece.soru.ConquestRules;
 import com.hexhaki.piece.soru.HomieModel;
 import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruArt;
@@ -28,6 +30,7 @@ public final class SoruTests {
         ride();
         blitz();
         napoleon();
+        conquest();
         files();
         Check.done("SoruTests");
     }
@@ -458,6 +461,75 @@ public final class SoruTests {
             out.put(m.group(1) + "." + m.group(2), Double.parseDouble(m.group(3)));
         }
         return out;
+    }
+
+    /**
+     * 5.3.4, Conquest of the Sea (the owner: "a horizontal tornado, like that pushes and drags everything along with it and explodes at
+     * the end ... a slow move that is a huge blast"): the swing lets it go before it ends, it rolls slowly for about 30 blocks and stops
+     * where a wall is, a longer hold makes it bigger and harder, the client draws the body the server drags along, its swing keys no head
+     * and no leg, the owner's let-go recording is played.
+     */
+    static void conquest() throws Exception {
+        Check.that(ConquestRules.LAUNCH > 0 && ConquestRules.LAUNCH < ConquestRules.SWING, "conquest: let go inside its swing");
+        double run = ConquestRules.SPEED * ConquestRules.LIFE;
+        Check.that(run >= 25.0 && run <= 35.0, "conquest: rolls 25 to 35 blocks (" + run + ")");
+        Check.that(ConquestRules.SPEED <= 0.4, "conquest: slow (the owner: \"It's a slow move\")");
+        Check.that(ConquestRules.travelled(40, 5.0) == 5.0 && ConquestRules.travelled(10, -1.0) == 10 * ConquestRules.SPEED
+            && ConquestRules.travelled(-3, -1.0) == 0.0, "conquest: stops where a wall stopped it, never runs backwards");
+        Check.that(ConquestRules.radius(1.0) > ConquestRules.radius(0.0) && ConquestRules.blast(1.0) > ConquestRules.blast(0.0)
+            && ConquestRules.blastHurt(1.0) > ConquestRules.blastHurt(0.0) && ConquestRules.hurt(1.0) > ConquestRules.hurt(0.0)
+            && ConquestRules.knock(1.0) > ConquestRules.knock(0.0), "conquest: a longer hold is bigger and harder");
+        Check.that(ConquestRules.radius(-5) == ConquestRules.radius(0) && ConquestRules.radius(9) == ConquestRules.radius(1),
+            "conquest: the hold is clamped");
+        Check.that(ConquestRules.blast(0.0) > ConquestRules.radius(1.0), "conquest: the burst is wider than the tornado (a huge blast)");
+        Check.that(ConquestRules.height(ConquestRules.radius(0.0)) - ConquestRules.radius(0.0) * 0.6 > 0.0,
+            "conquest: its middle above the chest, its lower rim near the ground");
+        Check.that(ConquestRules.HURT_EVERY >= 10, "conquest: the drag hurts no faster than the damage immunity resets");
+        // the body drawn is the body dragged: the mesh's length the rules', wide at the head, narrowing to the tail
+        Check.that(ConquestMesh.envelope(0.12) > 0.9 && ConquestMesh.envelope(0.12) > ConquestMesh.envelope(0.5)
+            && ConquestMesh.envelope(0.5) > ConquestMesh.envelope(1.0) && ConquestMesh.envelope(1.0) < 0.4
+            && ConquestMesh.envelope(0.0) < 0.05, "conquest: a round head, a long taper");
+        double[] box = {1e9, -1e9};
+        int[] quads = {0};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            quads[0]++;
+            for (int k = 0; k < 4; k++) {
+                box[0] = Math.min(box[0], xyz[k * 3 + 2]);
+                box[1] = Math.max(box[1], xyz[k * 3 + 2]);
+            }
+        };
+        double r = ConquestRules.radius(0.5);
+        ConquestMesh.vortex(sink, 0, 0, 0, 0, 0, 1, r, 20.0, 1.0, 7);
+        Check.that(quads[0] > 500 && quads[0] < 6000, "conquest: the tornado is a full mesh, not too heavy (" + quads[0] + " quads)");
+        Check.that(box[1] < r * 0.6 && box[0] > -ConquestRules.LENGTH * r * 1.15 && box[0] < -ConquestRules.LENGTH * r * 0.8,
+            "conquest: drawn from its head back along its length (" + box[0] + " to " + box[1] + ")");
+        quads[0] = 0;
+        ConquestMesh.vortex(sink, 0, 0, 0, 0, 0, 1, r, 20.0, 0.0, 7);
+        Check.that(quads[0] == 0, "conquest: faded out, nothing drawn");
+        quads[0] = 0;
+        ConquestMesh.blast(sink, 0, 0, 0, ConquestRules.blast(0.5), 6.0, 7);
+        Check.that(quads[0] > 50, "conquest: the burst is drawn");
+        quads[0] = 0;
+        ConquestMesh.blast(sink, 0, 0, 0, ConquestRules.blast(0.5), ConquestMesh.BLAST_LIFE + 1.0, 7);
+        Check.that(quads[0] == 0, "conquest: the burst ends");
+        // the swing
+        Check.that("sword_conquest".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CONQUEST,
+            com.hexhaki.piece.sword.Katana.NAPOLEON)), "conquest: Napoleon plays sword_conquest");
+        Check.that(com.hexhaki.piece.sword.SwordAnims.duration(com.hexhaki.piece.sword.SwordAnims.CONQUEST) == ConquestRules.SWING,
+            "conquest: the swing lasts as the server holds it");
+        Check.that(com.hexhaki.piece.sword.SwordAnims.CONQUEST > com.hexhaki.piece.sword.SwordAnims.MOVES
+            + com.hexhaki.piece.sword.SwordMove.values().length, "conquest: its number past every move's");
+        String clip = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/sword_conquest.json"));
+        Check.that(!clip.contains("\"head\"") && !clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\""),
+            "conquest: its swing keys no head and no leg");
+        java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(clip);
+        Check.that(end.find() && Integer.parseInt(end.group(1)) == ConquestRules.SWING, "conquest: the clip is as long as the swing");
+        // the owner's let-go recording
+        String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        Check.that(sounds.contains("\"" + OwnerSounds.CONQUEST + "\"") && sounds.contains("\"hexhaki:piece/owner/conquest_release\"")
+            && Files.exists(Path.of("src/main/resources/assets/hexhaki/sounds/piece/owner/conquest_release.ogg")),
+            "conquest: the owner's let-go recording is played");
+        Check.that(java.util.Arrays.asList(OwnerSounds.ALL).contains(OwnerSounds.CONQUEST), "conquest: its sound is registered");
     }
 
     static void files() throws Exception {

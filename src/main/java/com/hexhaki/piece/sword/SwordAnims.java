@@ -28,6 +28,11 @@ public final class SwordAnims {
     public static final int IAI = 10;
     public static final int IAI_DRAWN = 11;
     public static final int MOVES = 12;
+    /**
+     * 5.3.4: Napoleon's Conquest of the Sea (his right click let go with the Conqueror's Haki and Ryou on: server/ConquestServer): the
+     * great planted swing that lets the tornado go ({@code sword_conquest}). Past every {@link SwordMove}'s number.
+     */
+    public static final int CONQUEST = 900;
     /** 2.3.6: how long the clash's recoil lasts (ticks): the stagger. */
     public static final int CLASH_TICKS = 12;
     private static final String[] NAMES = {null, "sword_guard", "sword_sheathe", "sword_charge", "sword_charge_draw", "sword_release",
@@ -42,6 +47,9 @@ public final class SwordAnims {
 
     /** The animation's name, or null (sheathed: nothing plays). */
     public static String name(int anim) {
+        if (anim == CONQUEST) {
+            return "sword_conquest";
+        }
         if (anim >= MOVES) {
             SwordMove move = SwordMove.byOrdinal(anim - MOVES);
             return move == null ? null : move.animation();
@@ -173,6 +181,9 @@ public final class SwordAnims {
 
     /** How long it lasts (ticks; a loop: its whole length, looping from {@link #loopFrom}). */
     public static int duration(int anim) {
+        if (anim == CONQUEST) {
+            return com.hexhaki.piece.soru.ConquestRules.SWING;
+        }
         if (anim >= MOVES) {
             SwordMove move = SwordMove.byOrdinal(anim - MOVES);
             return move == null ? 0 : move.duration();

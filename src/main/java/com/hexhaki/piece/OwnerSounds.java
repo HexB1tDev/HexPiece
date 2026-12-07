@@ -26,6 +26,8 @@ public final class OwnerSounds {
     public static final String ARMAMENT_OFF = "piece.haki.armament_off";
     /** Thunder Bagua's blow landing (the mace's M2 with Armament Haki). */
     public static final String THUNDER_BAGUA = "piece.mace.thunder_bagua";
+    /** 5.3.4: Conquest of the Sea let go (Napoleon's right click with the Conqueror's Haki and Ryou: input/soru/conquest-release.mp3). */
+    public static final String CONQUEST = "piece.napoleon.conquest";
     /** Overheat's charge (once, as the rope winds; it fades out when the key is let go) and the Birdcage's (a loop while it pours). */
     public static final String ITO_CHARGE = "piece.ito.charge";
     public static final String ITO_CAGE_CHARGE = "piece.ito.cage_charge";
@@ -34,7 +36,7 @@ public final class OwnerSounds {
     public static final String TORI_DETRANSFORM = "piece.tori.detransform";
 
     public static final String[] ALL = {FIST_HIT, FIST_HAKI_HIT, FIST_MISS, SWORD_HIT, MACE_HIT, SWORD_ARMAMENT, ARMAMENT_ON, ARMAMENT_OFF,
-        THUNDER_BAGUA, ITO_CHARGE, ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
+        THUNDER_BAGUA, CONQUEST, ITO_CHARGE, ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
 
     private OwnerSounds() {
     }

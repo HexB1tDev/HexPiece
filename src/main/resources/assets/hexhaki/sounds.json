@@ -3408,5 +3408,15 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "piece.napoleon.conquest": {
+    "subtitle": "subtitles.hexhaki.piece.napoleon.conquest",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/owner/conquest_release",
+        "volume": 0.25,
+        "attenuation_distance": 96
+      }
+    ]
   }
 }

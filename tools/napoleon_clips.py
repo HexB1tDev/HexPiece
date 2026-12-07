@@ -233,7 +233,9 @@ def rebuilt(data, source_anim, offsets):
     return out
 
 
-def make(guard, name):
+def make(guard, name, out=None, note=None):
+    """{name}'s clip fitted for him, written as {out} (default: its "_napoleon" name; tools/conquest_clip.py fits its own in place)."""
+    out = out or target(name)
     path = os.path.join(CLIPS, name + ".json")
     with open(path, encoding="utf-8") as handle:
         data = json.load(handle)
@@ -284,10 +286,10 @@ def make(guard, name):
         offsets[at] = solve(guard, source.pose(at), offsets[near])
         result = rebuilt(data, source, offsets)
     worst = max(max(guard.into(anim.Anim(result).pose(t * 0.25))) for t in range(int(end * 4) + 1))
-    result["name"] = target(name)
-    result["description"] = ("(5.3.3, Napoleon's: the Kanabo's, his sword arm eased out so his great guard clears the head and the body, "
-                             "tools/napoleon_clips.py) " + data.get("description", ""))
-    with open(os.path.join(CLIPS, target(name) + ".json"), "w", encoding="utf-8") as handle:
+    result["name"] = out
+    result["description"] = (note or ("(5.3.3, Napoleon's: the Kanabo's, his sword arm eased out so his great guard clears the head and "
+                                      "the body, tools/napoleon_clips.py) " + data.get("description", "")))
+    with open(os.path.join(CLIPS, out + ".json"), "w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=1)
         handle.write("\n")
     most = max(float(np.max(np.abs(v))) for v in offsets.values()) if offsets else 0.0

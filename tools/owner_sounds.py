@@ -34,6 +34,10 @@ LOOSE = {
     "clash_start_owner.mp3": "104256a69f29a3ea505cbfa332214f1dd3ea036e3c08932e00c8ea1bfe65c924",
     "conqueror_charge_owner.mp3": "d28183e6572ee336524c3fff63e1c54d2df50b14779dbc309b4e160320786a4b",
 }
+# 5.3.4: the owner's recordings kept elsewhere under input/ (the path from input/; used by their file name): Conquest of the Sea's let-go
+ELSEWHERE = {
+    "soru/conquest-release.mp3": "9a2112bf9802cbe4d58339af5af9a6bbc526e0030ab5627e2b8bbe70d054af8d",
+}
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki")
 SOUNDS = os.path.join(ASSETS, "sounds.json")
 LANG = os.path.join(ASSETS, "lang", "en_us.json")
@@ -83,6 +87,8 @@ CLIPS = {
     # explosions
     "explosion": dict(src="New_Explosion_1.mp3", kind="cut", start=0.0, end=7.0, fin=0.005, fout=3.0, level=BLAST),
     "thunder_bagua": dict(src="New_Thunder_Bagua_Sound.mp3", kind="cut", start=0.08, end=8.0, fin=0.005, fout=3.0, level=BLAST),
+    # 5.3.4 (the owner: "and heres the sound for the let go of conquest of the sea"): the whole of it, its swell dying by 5.5 s
+    "conquest_release": dict(src="conquest-release.mp3", kind="cut", start=0.0, end=5.6, fin=0.005, fout=1.6, level=BLAST),
     "glint_explosion": dict(src="Glint_Explosions.mp3", kind="cut", start=0.0, end=2.9, fin=0.005, fout=0.9, level=BLAST),
     "quake_unleash": dict(src="Quake_Unleash.mp3", kind="cut", start=0.0, end=3.7, fin=0.005, fout=0.9, level=BLAST),
     # Haki
@@ -147,6 +153,7 @@ EVENTS = {
     "piece.sword.armament": ([owner("sword_armament")], 16, "Blade coated with Haki", False),
     "piece.mace.hit": ([owner("mace_hit")], 24, "Kanabo crashes", False),
     "piece.mace.thunder_bagua": ([owner("thunder_bagua", 0.25)], 96, "Thunder Bagua strikes", False),
+    "piece.napoleon.conquest": ([owner("conquest_release", 0.25)], 96, "Conquest of the Sea is let go", False),
     "piece.ito.charge": ([owner("ito_charge")], 24, "Strings wind tight", False),
     "piece.ito.cage_charge": ([owner("ito_cage_charge")], 32, "Strings pour skyward", True),
     "piece.tori.transform": ([owner("tori_transform")], 32, "Phoenix bursts into flame", False),
@@ -257,6 +264,13 @@ def unpack(tmp):
         if hashlib.sha256(data).hexdigest() != digest:
             raise SystemExit(f"input/sounds/{name} is not the owner's recording this was made for")
         with open(os.path.join(tmp, name), "wb") as h:
+            h.write(data)
+    for name, digest in ELSEWHERE.items():
+        with open(os.path.join(ROOT, "input", name), "rb") as h:
+            data = h.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(f"input/{name} is not the owner's recording this was made for")
+        with open(os.path.join(tmp, os.path.basename(name)), "wb") as h:
             h.write(data)
 
 

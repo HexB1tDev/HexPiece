@@ -227,6 +227,7 @@ public final class SoruFx {
             case SoruMoves.POCUS -> pocus(m);
             case SoruMoves.HEAVENLY -> heaven(m);
             case SoruMoves.BLITZ -> blitz(m);
+            case SoruMoves.CONQUEST -> ConquestFx.accept(m); // 5.3.4: Napoleon's Conquest of the Sea
             case SoruMoves.STRIKE -> {
                 Pair p = pair(m.user());
                 boolean prometheus = Math.round(m.bx()) == SoruMoves.STRIKE_PROMETHEUS;

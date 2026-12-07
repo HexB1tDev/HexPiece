@@ -76,6 +76,14 @@ public final class SoruMoves {
     public static final int BLITZ_END = 2;
     /** 5.3.3, Zeus's storm while ridden (BARRAGE's kind): a bolt from Zeus under the rider (where he is drawn) to x, y, z; id the foe or -1. */
     public static final int BARRAGE_RIDE_BOLT = 3;
+    /** 5.3.4, Conquest of the Sea (Napoleon's, server/ConquestServer): id the tornado; bx CONQUEST_GO (x, y, z its head, a its way, size its
+     * radius, ticks its life), CONQUEST_STOP (x, y, z where a wall stopped it, ticks it grinds there), CONQUEST_BLAST (x, y, z, size the
+     * burst's radius), CONQUEST_END (gone without a burst: its owner gone). */
+    public static final int CONQUEST = 526;
+    public static final int CONQUEST_GO = 0;
+    public static final int CONQUEST_STOP = 1;
+    public static final int CONQUEST_BLAST = 2;
+    public static final int CONQUEST_END = 3;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
