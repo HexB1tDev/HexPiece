@@ -32,6 +32,8 @@ public final class ChestArt {
     /** Where its lid starts (pixels above its middle) and how far its bands, caps, rim and latch stand proud of it (pixels). */
     static final double LID_FOOT = 3.0;
     static final double PROUD = 0.3;
+    /** How far its lid swings open (degrees). */
+    public static final double OPEN_MOST = 105.0;
     /** Its two bands: how far either side of its middle, and their half width (pixels). */
     static final double BAND_AT = 3.5;
     static final double BAND_HALF = 0.8;
@@ -66,11 +68,36 @@ public final class ChestArt {
     }
 
     /**
+     * 5.4.4: a lid's swing at {@code s} of the way (0 to 1) as {@link #chest}'s open: fast out of the latch, slowing to its stop with a
+     * small settle past it (never past 1.06), shut before, open after.
+     */
+    public static double swing(double s) {
+        if (s <= 0.0) {
+            return 0.0;
+        }
+        if (s >= 1.0) {
+            return 1.0;
+        }
+        double u = 1.0 - s;
+        return 1.0 - u * u * u + Math.sin(s * Math.PI) * 0.06 * s;
+    }
+
+    /**
      * The chest of rank {@code rank} into {@code sink}: its middle at (cx, cy, cz), turned by {@code r}, lit by {@code light} (0 to 1)
      * and glinting at {@code time} (ticks) if its rank glints.
      */
     public static void chest(FireMesh.Sink sink, int rank, double[] r, double cx, double cy, double cz, double light, double time) {
+        chest(sink, rank, r, cx, cy, cz, light, time, 0.0);
+    }
+
+    /**
+     * 5.4.4: the same, its lid swung open by {@code open} (0 shut to 1 thrown back, {@link #OPEN_MOST} degrees about its hinge along its
+     * back): its lid's planks, its bands' upper halves and its top caps go with it, and its dark hold shows within.
+     */
+    public static void chest(FireMesh.Sink sink, int rank, double[] r, double cx, double cy, double cz, double light, double time,
+                             double open) {
         int k = Math.max(COMMON, Math.min(MYTHICAL, rank));
+        double lid = Math.toRadians(OPEN_MOST) * Math.max(0.0, Math.min(1.1, open)); // a little past: the swing's settle (swing)
         int[] c = PALETTE[k];
         Mesh m = new Mesh(sink, r, cx, cy, cz, light, GLINT[k], time / GLINT_PERIOD[k]);
         double h = 7.0;
@@ -83,41 +110,88 @@ public final class ChestArt {
             m.box(-h, y0, -h, h, y1, h, col, true);
         }
         m.box(-h, -h, -h, h, -h + 0.01, h, c[1], false);
-        // its lid, in planks across its top
+        // its hold, seen only with its lid open: dark walls and a darker floor inside its planks, open at the top
+        if (lid > 0.0) {
+            int hold = FireMesh.mix(c[2], 0x000000, 0.45);
+            m.dull = true; // no glint in its shadows
+            m.box(-h + 0.5, -h + 0.5, -h + 0.5, h - 0.5, LID_FOOT, h - 0.5, hold, true);
+            m.box(-h + 0.5, -h + 0.5, -h + 0.5, h - 0.5, -h + 0.55, h - 0.5, FireMesh.mix(hold, 0x000000, 0.35), false);
+            m.dull = false;
+        }
+        // its lid, in planks across its top (on its hinge from here)
+        m.lid = lid;
         for (int i = 0; i < 2; i++) {
             double x0 = -h + h * i;
             double x1 = x0 + h;
             m.box(x0, LID_FOOT, -h, x1, h, h, facet(c, k, i, 1), false);
         }
-        // the lid's rim: a dark (or metal) line where it shuts
-        m.box(-h - PROUD * 0.6, LID_FOOT - 0.4, -h - PROUD * 0.6, h + PROUD * 0.6, LID_FOOT + 0.35, h + PROUD * 0.6, c[2], false);
-        // two bands round it, over its lid and under its body
+        m.lid = 0.0;
+        // the lid's rim: a dark (or metal) line where it shuts, a frame round the hold's mouth (nothing over it)
+        double out = h + PROUD * 0.6;
+        double in = h - 0.5;
+        double y0 = LID_FOOT - 0.4;
+        double y1 = LID_FOOT + 0.35;
+        m.box(-out, y0, -out, out, y1, -in, c[2], false);
+        m.box(-out, y0, in, out, y1, out, c[2], false);
+        m.box(-out, y0, -in, -in, y1, in, c[2], false);
+        m.box(in, y0, -in, out, y1, in, c[2], false);
+        // two bands round it, over its lid and under its body: straps (front, under, back; front, over, back on the lid), clear of its
+        // mouth and of its planks' faces (each strap's inner face a little within the planks, unseen)
+        double inset = 0.05;
         for (double bx : new double[] {-BAND_AT, BAND_AT}) {
-            m.box(bx - BAND_HALF, -h - PROUD, -h - PROUD, bx + BAND_HALF, h + PROUD, h + PROUD, c[3], false);
+            double b0 = bx - BAND_HALF;
+            double b1 = bx + BAND_HALF;
+            m.box(b0, -h - PROUD, -h - PROUD, b1, LID_FOOT, -h + inset, c[3], false);
+            m.box(b0, -h - PROUD, -h + inset, b1, -h + inset, h - inset, c[3], false);
+            m.box(b0, -h - PROUD, h - inset, b1, LID_FOOT, h + PROUD, c[3], false);
+            m.box(bx - BAND_HALF * 0.45, -h + 0.5, -h - PROUD - 0.12, bx + BAND_HALF * 0.45, LID_FOOT, -h - PROUD, c[4], false);
+            m.lid = lid;
+            m.box(b0, LID_FOOT + inset, -h - PROUD, b1, h + PROUD, -h + inset, c[3], false);
+            m.box(b0, h - inset, -h + inset, b1, h + PROUD, h - inset, c[3], false);
+            m.box(b0, LID_FOOT + inset, h - inset, b1, h + PROUD, h + PROUD, c[3], false);
             // its light: a raised strip along its top and down its front, where the sun catches it
             m.box(bx - BAND_HALF * 0.45, h + PROUD, -h - PROUD + 0.3, bx + BAND_HALF * 0.45, h + PROUD + 0.12, h + PROUD - 0.3, c[4], false);
-            m.box(bx - BAND_HALF * 0.45, -h + 0.5, -h - PROUD - 0.12, bx + BAND_HALF * 0.45, h + PROUD - 0.3, -h - PROUD, c[4], false);
+            m.box(bx - BAND_HALF * 0.45, LID_FOOT + inset, -h - PROUD - 0.12, bx + BAND_HALF * 0.45, h + PROUD - 0.3, -h - PROUD, c[4], false);
+            m.lid = 0.0;
         }
-        // the higher ranks' corner caps
+        // the higher ranks' corner caps: each three plates over its corner's three faces (2 pixels each way, proud of them), nothing of
+        // them inside (an open hold shows none)
         if (k >= RARE) {
+            int cap = k == RARE ? c[5] : c[3];
+            double in2 = h - 2.0 - PROUD;
+            double skin = h - 0.45;
+            double rim2 = h + PROUD;
             for (double sx : new double[] {-1.0, 1.0}) {
                 for (double sy : new double[] {-1.0, 1.0}) {
                     for (double sz : new double[] {-1.0, 1.0}) {
-                        double ax = sx * h;
-                        double ay = sy * h;
-                        double az = sz * h;
-                        m.box(Math.min(ax, ax - sx * 2.0) - PROUD, Math.min(ay, ay - sy * 2.0) - PROUD, Math.min(az, az - sz * 2.0) - PROUD,
-                            Math.max(ax, ax - sx * 2.0) + PROUD, Math.max(ay, ay - sy * 2.0) + PROUD, Math.max(az, az - sz * 2.0) + PROUD,
-                            k == RARE ? c[5] : c[3], false);
+                        m.lid = sy > 0.0 ? lid : 0.0;
+                        m.box(lo(sx, skin, rim2), lo(sy, in2, rim2), lo(sz, in2, rim2), hi(sx, skin, rim2), hi(sy, in2, rim2), hi(sz, in2, rim2), cap,
+                            false);
+                        m.box(lo(sx, in2, rim2), lo(sy, skin, rim2), lo(sz, in2, rim2), hi(sx, in2, rim2), hi(sy, skin, rim2), hi(sz, in2, rim2), cap,
+                            false);
+                        m.box(lo(sx, in2, rim2), lo(sy, in2, rim2), lo(sz, skin, rim2), hi(sx, in2, rim2), hi(sy, in2, rim2), hi(sz, skin, rim2), cap,
+                            false);
+                        m.lid = 0.0;
                     }
                 }
             }
         }
-        // its latch, in front (-z), and the gem on it
+        // its latch, in front (-z), on its lid as Minecraft's is (it goes up with it), and the gem on it
+        m.lid = lid;
         m.box(-1.0, LID_FOOT - 2.5, -h - 1.0, 1.0, LID_FOOT + 1.5, -h, c[5], false);
         if (c[6] >= 0) {
             m.box(-0.55, LID_FOOT - 1.3, -h - 1.45, 0.55, LID_FOOT - 0.2, -h - 1.0, c[6], false);
         }
+        m.lid = 0.0;
+    }
+
+    /** The lower and upper bounds, on the side {@code sign} of an axis, of the span from {@code from} out to {@code to} (both positive). */
+    static double lo(double sign, double from, double to) {
+        return sign > 0.0 ? from : -to;
+    }
+
+    static double hi(double sign, double from, double to) {
+        return sign > 0.0 ? to : -from;
     }
 
     /** A plank's (or facet's) colour: the ranks' planks in turn light and dark; the diamond's facets three ways. */
@@ -170,6 +244,10 @@ public final class ChestArt {
         final int[] col = new int[4];
         final double[] v = new double[24];
         final double[] local = new double[24];
+        /** The lid's swing (radians) for the boxes drawn now: 0 for the body's. */
+        double lid;
+        /** The boxes drawn now take no glint (the open hold's shadows). */
+        boolean dull;
 
         Mesh(FireMesh.Sink sink, double[] r, double cx, double cy, double cz, double light, double glint, double phase) {
             this.sink = sink;
@@ -192,6 +270,13 @@ public final class ChestArt {
                 double x = xs[i & 1];
                 double y = ys[(i >> 1) & 1];
                 double z = zs[(i >> 2) & 1];
+                if (this.lid != 0.0) {
+                    // about its hinge: along its back (z = 7) where its lid meets its body
+                    double dy = y - LID_FOOT;
+                    double dz = z - 7.0;
+                    y = LID_FOOT + dy * Math.cos(this.lid) - dz * Math.sin(this.lid);
+                    z = 7.0 + dy * Math.sin(this.lid) + dz * Math.cos(this.lid);
+                }
                 this.local[i * 3] = x;
                 this.local[i * 3 + 1] = y;
                 this.local[i * 3 + 2] = z;
@@ -217,13 +302,20 @@ public final class ChestArt {
          * One face (its corners a, b, c, d in turn), shaded by its normal (turned with it) and the world's light; on a glinting chest cut
          * in cells about {@link #CELL} pixels across, so the glint's band shows as it passes over the middle of a wide face.
          */
-        void face(int a, int b, int c, int d, double nx, double ny, double nz, int rgb) {
+        void face(int a, int b, int c, int d, double nx, double ny, double nz0, int rgb) {
+            double nz = nz0;
+            if (this.lid != 0.0) {
+                double ty = ny * Math.cos(this.lid) - nz * Math.sin(this.lid);
+                nz = ny * Math.sin(this.lid) + nz * Math.cos(this.lid);
+                ny = ty;
+            }
             double wx = this.r[0] * nx + this.r[1] * ny + this.r[2] * nz;
             double wy = this.r[3] * nx + this.r[4] * ny + this.r[5] * nz;
             double wz = this.r[6] * nx + this.r[7] * ny + this.r[8] * nz;
             int shaded = SpearArt.lit(rgb, wx, wy, wz, this.light);
-            int su = this.glint > 0.0 ? this.cells(a, b) : 1;
-            int sv = this.glint > 0.0 ? this.cells(a, d) : 1;
+            boolean glints = this.glint > 0.0 && !this.dull;
+            int su = glints ? this.cells(a, b) : 1;
+            int sv = glints ? this.cells(a, d) : 1;
             for (int i = 0; i < su; i++) {
                 for (int j = 0; j < sv; j++) {
                     this.corner(0, a, b, c, d, i / (double) su, j / (double) sv, shaded);
@@ -255,7 +347,7 @@ public final class ChestArt {
                 along += this.local[a * 3 + e] * wa + this.local[b * 3 + e] * wb + this.local[c * 3 + e] * wc + this.local[d * 3 + e] * wd;
             }
             int col = shaded;
-            if (this.glint > 0.0) {
+            if (this.glint > 0.0 && !this.dull) {
                 // the glint's band runs over it corner to corner: where this point lies along its diagonal (-1 to 1), from the band
                 double off = along / 21.0 - this.sweep;
                 col = FireMesh.mix(shaded, 0xFFFFFF, this.glint * Math.exp(-off * off / GLINT_WIDTH));

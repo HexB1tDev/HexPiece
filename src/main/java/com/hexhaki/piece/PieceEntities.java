@@ -83,6 +83,11 @@ public final class PieceEntities {
         "fleet_crate_hook", () -> EntityType.Builder.<com.hexhaki.piece.fleet.CrateHook>m_20704_(com.hexhaki.piece.fleet.CrateHook::new,
             MobCategory.MISC).m_20699_(0.25F, 0.25F).m_20702_(8).m_20717_(1).m_20719_().m_20712_(HexHaki.id("fleet_crate_hook").toString()));
 
+    /** 5.4.4: the chest under a treasure map's X, holding the world's one of a devil fruit (treasure/BuriedChest). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.treasure.BuriedChest>> BURIED_CHEST = ENTITIES.register("buried_chest",
+        () -> EntityType.Builder.<com.hexhaki.piece.treasure.BuriedChest>m_20704_(com.hexhaki.piece.treasure.BuriedChest::new, MobCategory.MISC)
+            .m_20699_(0.875F, 0.875F).m_20702_(6).m_20717_(20).m_20719_().m_20712_(HexHaki.id("buried_chest").toString()));
+
     private PieceEntities() {
     }
 

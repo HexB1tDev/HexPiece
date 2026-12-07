@@ -103,6 +103,8 @@ public final class PieceCommands {
             // 4.2.9: the wanted stars on the island the player is on (0 clears every island)
             .then(Commands.m_82127_("wanted").then(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS))
                 .executes(context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))))
+            // 5.4.4: one of each devil fruit in the world: where each is (treasure/FruitLedger), and one freed by hand if ever stuck
+            .then(fruits())
             // 4.2.6: the Love Kibble (family/KibbleRules: admin only, never dropped anywhere)
             .then(Commands.m_82127_("kibble").executes(context -> kibble(context, 1))
                 .then(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK))
@@ -201,6 +203,52 @@ public final class PieceCommands {
         boolean staged = IslandEventServer.stage(level, player, kind, level.m_46467_());
         player.m_5661_(Component.m_237113_(staged ? kind.what + ", ahead of you." : "No room for it there: try on open ground."), false);
         return staged ? 1 : 0;
+    }
+
+    /** 5.4.4: {@code /hexpiece fruits} (the world's fruits, where each is) and {@code /hexpiece fruits free <fruit>}. */
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> fruits() {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> free = Commands.m_82127_("free");
+        for (String key : com.hexhaki.piece.treasure.FruitLedger.keys()) {
+            free.then(Commands.m_82127_(key.toLowerCase(java.util.Locale.ROOT)).executes(context -> fruitFree(context, key)));
+        }
+        return Commands.m_82127_("fruits").executes(PieceCommands::fruitList).then(free);
+    }
+
+    static int fruitList(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        com.hexhaki.piece.treasure.FruitLedger ledger = TreasureServer.ledger(level);
+        int out = 0;
+        for (String key : com.hexhaki.piece.treasure.FruitLedger.keys()) {
+            com.hexhaki.piece.treasure.FruitLedger.Entry e = ledger.entry(key);
+            String where = switch (e.state()) {
+                case com.hexhaki.piece.treasure.FruitLedger.MAPPED -> "§eburied§7 at " + e.x() + ", " + e.z() + (e.placed() ? "" : " (its chest not yet put in)");
+                case com.hexhaki.piece.treasure.FruitLedger.ITEM -> "§6dug up§7: an item, somewhere";
+                case com.hexhaki.piece.treasure.FruitLedger.EATEN -> "§ceaten§7 by " + eaterName(level, e.eater());
+                default -> "§afree";
+            };
+            player.m_5661_(Component.m_237113_("§7" + key.toLowerCase(java.util.Locale.ROOT) + ": " + where), false);
+            out++;
+        }
+        return out;
+    }
+
+    static String eaterName(ServerLevel level, java.util.UUID id) {
+        net.minecraft.world.entity.player.Player p = id == null ? null : level.m_46003_(id);
+        return p != null ? p.m_36316_().getName() : "a player not here (" + id + ")";
+    }
+
+    static int fruitFree(CommandContext<CommandSourceStack> context, String key) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        boolean freed = TreasureServer.ledger(level).forget(key);
+        player.m_5661_(Component.m_237113_(freed ? "§7" + key.toLowerCase(java.util.Locale.ROOT) + " is free again: a new map may lead to it."
+            : "§7" + key.toLowerCase(java.util.Locale.ROOT) + " was already free."), false);
+        return freed ? 1 : 0;
     }
 
     /** 4.2.9: {@code /hexpiece wanted <0..5>}: the player's wanted stars on the island they are on (0: every island cleared). */

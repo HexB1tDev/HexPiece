@@ -9,7 +9,10 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 3.2.0: a fruit's rank (FruitRanks) on the line under its name in its tooltip: its stars and its name, in the rank's colour. */
+/**
+ * 3.2.0: a fruit's rank (FruitRanks) on the line under its name in its tooltip: its stars and its name, in the rank's colour. 5.4.4:
+ * whether it is the world's one (the ledger's, treasure/FruitLedger.SEEN) or a hollow copy.
+ */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FruitTooltip {
     private FruitTooltip() {
@@ -38,6 +41,14 @@ public final class FruitTooltip {
                 for (String line : FruitLore.lines(lore)) {
                     tip.add(at++, Component.m_237113_("§7§o" + line));
                 }
+            }
+            // 5.4.4: one of each in the world (treasure/FruitLedger, the server's as this client last heard it)
+            int verdict = com.hexhaki.piece.treasure.FruitLedger.SEEN.mayEat(key,
+                com.hexhaki.piece.server.TreasureServer.token(event.getItemStack()));
+            if (verdict == com.hexhaki.piece.treasure.FruitLedger.ONE) {
+                tip.add(Component.m_237113_("§6The world's one: there is no other."));
+            } else if (verdict == com.hexhaki.piece.treasure.FruitLedger.REFUSE) {
+                tip.add(Component.m_237113_("§8Hollow: the world's one is elsewhere."));
             }
         }
     }

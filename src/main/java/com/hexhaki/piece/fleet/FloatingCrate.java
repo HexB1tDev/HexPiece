@@ -108,6 +108,12 @@ public class FloatingCrate extends Entity {
             return;
         }
         if (!level.f_46443_ && ++this.life > LIFE) {
+            // the sea takes it, and what it held (5.4.4: a treasure map with it frees its fruit)
+            if (level instanceof ServerLevel server) {
+                for (ItemStack stack : this.provisions()) {
+                    com.hexhaki.piece.server.TreasureServer.lost(server, stack);
+                }
+            }
             this.m_146870_();
             return;
         }

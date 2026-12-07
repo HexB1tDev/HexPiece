@@ -1000,6 +1000,10 @@ public class UiPreview {
             }
             return;
         }
+        if (args.length > 1 && args[1].equals("treasure")) {
+            treasure(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("tooltips")) {
             tooltips(dir);
             return;
@@ -1271,5 +1275,40 @@ public class UiPreview {
                     com.hexhaki.piece.ui.EnergyBarView.COLOUR, (Double) souls[i][4], 0.0);
             }
         });
+    }
+
+    /**
+     * 5.4.4: a treasure map read (ui/TreasureMapView): the five ranks far from the island (the reader off the chart, the arrow at its
+     * edge), a reader on the island on their way, one close to the X (the chart closed in), and one on it; and a small screen.
+     */
+    static void treasure(String dir) throws Exception {
+        long seed = 1234567L;
+        java.util.List<double[]> near = com.hexhaki.piece.treasure.TreasureRules.islands(1400.0, 1400.0, seed);
+        double[] island = near.get(0);
+        int[] x = com.hexhaki.piece.treasure.TreasureRules.spot(island, seed, new java.util.Random(7)::nextInt);
+        com.hexhaki.piece.ui.TreasureMapView.Data data = new com.hexhaki.piece.ui.TreasureMapView.Data(3, island, x[0], x[1]);
+        Object[][] shots = {
+            {"treasure-far", 640, 360, 3, island[0] - 2400.0, island[1] + 900.0, 210F},
+            {"treasure-common", 640, 360, 0, island[0] + 2000.0, island[1] - 2000.0, 45F},
+            {"treasure-uncommon", 640, 360, 1, island[0] + 2000.0, island[1] - 2000.0, 45F},
+            {"treasure-rare", 640, 360, 2, island[0] + 2000.0, island[1] - 2000.0, 45F},
+            {"treasure-mythical", 640, 360, 4, island[0] + 2000.0, island[1] - 2000.0, 45F},
+            {"treasure-ashore", 640, 360, 3, (island[0] + x[0]) / 2.0 + 150.0, (island[1] + x[1]) / 2.0, 90F},
+            {"treasure-near", 640, 360, 3, x[0] + 30.0, x[1] - 18.0, 120F},
+            {"treasure-on", 640, 360, 3, x[0] + 0.5, x[1] + 0.5, 0F},
+            {"treasure-small", 427, 240, 3, island[0] - 2400.0, island[1] + 900.0, 210F}};
+        for (Object[] shot : shots) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.TreasureMapView.Data d = new com.hexhaki.piece.ui.TreasureMapView.Data((Integer) shot[3], data.island(),
+                data.x(), data.z());
+            com.hexhaki.piece.ui.TreasureMapView.Reader r = new com.hexhaki.piece.ui.TreasureMapView.Reader((Double) shot[4], (Double) shot[5],
+                (Float) shot[6]);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF101418);
+                c.fill(0, 0, w, h, 0xA0000000);
+                com.hexhaki.piece.ui.TreasureMapView.draw(c, com.hexhaki.piece.ui.TreasureMapView.Layout.of(w, h), d, r);
+            });
+        }
     }
 }

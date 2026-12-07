@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.4.3"
+VERSION = "5.4.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -184,6 +184,9 @@ NEW_PREFIXES = (
     # 5.1.8: the fleet's cannonball (fleet/CannonballItem, hexhaki:fleet_cannonball: never the old ships' hexhaki:cannonball, OLD_SHIPS;
     # its icon tools/kit_icons.py, its recipe data/hexhaki/recipes/fleet_cannonball.json)
     "assets/hexhaki/models/item/fleet_cannonball.json",
+    # 5.4.4: the treasure maps (treasure/TreasureMapItem; their icons tools/treasure_icons.py)
+    "assets/hexhaki/models/item/treasure_map_",
+    "assets/hexhaki/textures/item/treasure/",
     # 5.0.7: the lesser fruits' item models and the owner's logos for them (build.py NEW_LOGOS)
     "assets/hexhaki/models/item/kiro_kiro_no_mi.json", "assets/hexhaki/models/item/sube_sube_no_mi.json",
     "assets/hexhaki/models/item/bane_bane_no_mi.json", "assets/hexhaki/models/item/bomu_bomu_no_mi.json",

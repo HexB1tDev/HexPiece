@@ -53,6 +53,16 @@ public final class PieceItems {
         com.hexhaki.piece.fleet.ShipCrateItem::new);
     public static final RegistryObject<Item> CRATE_SPEAR = ITEMS.register(com.hexhaki.piece.fleet.CrateSpearItem.ID,
         com.hexhaki.piece.fleet.CrateSpearItem::new);
+    /** 5.4.4: the treasure maps, one a rank (treasure/TreasureMapItem; hexhaki:treasure_map_&lt;rank&gt;, common to mythical). */
+    public static final java.util.List<RegistryObject<Item>> TREASURE_MAPS = new java.util.ArrayList<>();
+
+    static {
+        for (int rank = 0; rank < com.hexhaki.piece.treasure.TreasureMapItem.IDS.length; rank++) {
+            int r = rank;
+            TREASURE_MAPS.add(ITEMS.register(com.hexhaki.piece.treasure.TreasureMapItem.IDS[r],
+                () -> new com.hexhaki.piece.treasure.TreasureMapItem(r)));
+        }
+    }
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -175,6 +185,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
             output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
             output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1)); // 5.4.3
+            for (RegistryObject<Item> map : TREASURE_MAPS) {
+                output.m_246342_(new ItemStack(map.get(), 1)); // 5.4.4: blank, inked when first read
+            }
             for (Map.Entry<String, RegistryObject<Item>> kit : KIT_ITEMS.entrySet()) {
                 if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit.getKey())) {
                     output.m_246342_(new ItemStack(kit.getValue().get(), 1));

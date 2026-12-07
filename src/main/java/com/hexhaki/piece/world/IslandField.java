@@ -74,6 +74,11 @@ public final class IslandField {
             + LOBES[2] * Math.sin(5.0 * angle + is[5]));
     }
 
+    /** 5.4.4: an island's coast's distance from its middle in the direction {@code angle} (radians from +x toward +z; treasure maps). */
+    public static double coast(double[] is, double angle) {
+        return radius(is, angle);
+    }
+
     /** The field at the column (x, z): SEA far out, COAST on a coast, up to PEAK inland. */
     public static double field(double x, double z, long seed) {
         int ci = (int) Math.floor(x / CELL);

@@ -27,6 +27,9 @@ public abstract class Entity {
     /** xo */ public double f_19790_;
     /** yo */ public double f_19791_;
     /** zo */ public double f_19792_;
+    /** getRemovalReason (5.4.4: a fruit's item gone for good frees it) */ public RemovalReason m_146911_() { throw new UnsupportedOperationException(); }
+    /** 5.4.4: why an entity left its level (the names are Mojang's: an enum's constants keep them) */
+    public enum RemovalReason { KILLED, DISCARDED, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER, CHANGED_DIMENSION }
     /** getUUID */ public java.util.UUID m_20148_() { throw new UnsupportedOperationException(); }
     /** shouldBeSaved (EntityAccess; 5.3.8: the sea's own ships and their crews, never saved with no player near) */ public boolean m_142391_() { throw new UnsupportedOperationException(); }
     /** refreshDimensions */ public void m_6210_() { throw new UnsupportedOperationException(); }

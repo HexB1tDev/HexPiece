@@ -61,16 +61,16 @@ public class CrateHookRenderer extends EntityRenderer<CrateHook> {
     }
 
     /** The world's light where it is (0 to 1), from the game's packed light: the brighter of the block's and the sky's. */
-    static double brightness(int light) {
+    public static double brightness(int light) {
         int block = light >> 4 & 15;
         int sky = light >> 20 & 15;
         return Math.max(0.25, Math.max(block, sky) / 15.0);
     }
 
-    /** SpearArt's quads into a buffer through the pose's matrix. */
-    static final class Writer implements FireMesh.Sink {
-        VertexConsumer buffer;
-        Matrix4f matrix;
+    /** SpearArt's quads (5.4.4: and the buried chests' ChestArt) into a buffer through the pose's matrix. */
+    public static final class Writer implements FireMesh.Sink {
+        public VertexConsumer buffer;
+        public Matrix4f matrix;
 
         @Override
         public void quad(double[] xyz, int[] argb) {

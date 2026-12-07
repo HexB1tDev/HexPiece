@@ -113,6 +113,20 @@ public final class ShipCrateItem extends BlockItem {
         return Math.min(26, (k * 27) / count + (27 / count) / 2);
     }
 
+    /** 5.4.4: the stacks a chest item holds (its BlockEntityTag's), copies. */
+    public static List<ItemStack> contents(ItemStack chest) {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        CompoundTag tag = chest.m_41783_();
+        if (tag == null || !tag.m_128441_("BlockEntityTag")) {
+            return out;
+        }
+        ListTag items = tag.m_128469_("BlockEntityTag").m_128437_("Items", 10);
+        for (int i = 0; i < items.size(); i++) {
+            out.add(ItemStack.m_41712_(items.m_128728_(i)));
+        }
+        return out;
+    }
+
     /** One chest of {@code rank} (fleet/ChestArt's) holding {@code contents} (a BlockEntityTag). */
     public static ItemStack stack(CompoundTag contents, int rank) {
         Item item = com.hexhaki.piece.PieceItems.SHIP_CRATE.get();
