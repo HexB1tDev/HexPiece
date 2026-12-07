@@ -2,6 +2,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.fleet.CrewPosts;
 import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.Figureheads;
@@ -73,8 +74,10 @@ public final class SeaShipsServer {
                 continue;
             }
             NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY);
-            if (random.m_188500_() < SeaShips.CHANCE) {
-                near(level, p, random);
+            // 5.4.2: only near an island, and the likelier the more stars they have there
+            int stars = WantedServer.stars(p);
+            if (random.m_188500_() < SeaShips.chance(stars) && nearLand(level, p.m_20185_(), p.m_20189_())) {
+                near(level, p, random, stars);
             }
         }
     }
@@ -91,8 +94,11 @@ public final class SeaShipsServer {
         }
     }
 
-    /** A ship for the sea round {@code p}, if they are out at sea and the sea round them has room for one; the ship, or null. */
-    public static FleetShip near(ServerLevel level, ServerPlayer p, RandomSource random) {
+    /**
+     * A ship for the sea round {@code p}, if they are out at sea and the sea round them has room for one; the ship, or null. 5.4.2: a
+     * Marine one the likelier the more wanted {@code stars} they have (SeaShips.marine).
+     */
+    public static FleetShip near(ServerLevel level, ServerPlayer p, RandomSource random, int stars) {
         if (!atSea(level, p.m_20185_(), p.m_20189_()) && Decks.aboard(p) == null) {
             return null;
         }
@@ -113,7 +119,7 @@ public final class SeaShipsServer {
         if (all >= SeaShips.MOST || around >= SeaShips.MOST_AROUND) {
             return null;
         }
-        boolean pirate = SeaShips.pirate(random.m_188500_());
+        boolean pirate = SeaShips.pirate(random.m_188500_(), stars);
         int tier = SeaShips.tier(random.m_188500_());
         String id = hull(pirate, tier);
         if (id == null) {
@@ -184,6 +190,29 @@ public final class SeaShipsServer {
             }
         }
         return null;
+    }
+
+    /**
+     * 5.4.2 (the owner: "only if you're close to the island. Like, to an island"): whether an island lies near (x, z): of the columns
+     * looked at round it (16 bearings, every 24 blocks out to SeaShips.ISLAND_NEAR, only where the world is loaded), at least
+     * SeaShips.LAND_SEEN stand on dry ground (their floor at the sea's surface or above it).
+     */
+    static boolean nearLand(ServerLevel level, double x, double z) {
+        int sea = level.m_5736_();
+        int seen = 0;
+        for (double d = 24.0; d <= SeaShips.ISLAND_NEAR + 1e-6; d += 24.0) {
+            for (int b = 0; b < 16; b++) {
+                double a = b * Math.PI / 8.0;
+                BlockPos column = BlockPos.m_274561_(x + Math.cos(a) * d, sea, z + Math.sin(a) * d);
+                if (!level.m_46749_(column)) {
+                    continue; // never loads the world to look
+                }
+                if (level.m_6924_(Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_()) > sea && ++seen >= SeaShips.LAND_SEEN) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Whether (x, z) is out at sea: at least {@link SeaShips#SEA_UNDER} blocks of water under the sea's surface there. */
@@ -279,8 +308,9 @@ public final class SeaShipsServer {
     }
 
     /**
-     * Her crew, her side's ({@link FleetShip#crewWanted} of them, her officers first), about her main deck: true once they are aboard
-     * (false: her walking graph is not ready yet, try again).
+     * Her crew, her side's ({@link FleetShip#crewWanted} of them), about her main deck: true once they are aboard (false: her walking
+     * graph is not ready yet, try again). 5.4.2 (fleet/CrewPosts): the first is her helmsman, put at her helm (she sails only while he is
+     * there); her officers next; the rest her deckhands, who man her guns when she has a foe.
      */
     public static boolean crew(ServerLevel level, FleetShip s) {
         DeckNav nav = DeckNav.of(s.type);
@@ -303,21 +333,35 @@ public final class SeaShipsServer {
         Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
         FightingStyle[] styles = SeaRules.styles(side);
         double[] w = new double[3];
+        ShipType.Point helm = s.stationPoint(0);
         for (int i = 0; i < s.crewWanted; i++) {
+            int role = CrewPosts.role(i, officers);
             int node = deck.get(random.m_188503_(deck.size()));
-            s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+            if (role == CrewPosts.HELMSMAN && helm != null) {
+                s.frame.toWorld(helm.x(), helm.y() + 0.01, helm.z(), w);
+            } else {
+                s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+            }
             SeaFighter fighter = (pirate ? PieceEntities.PIRATE : PieceEntities.MARINE).get().m_20615_(level);
             if (fighter == null) {
                 continue;
             }
             fighter.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
-            int rank = i < officers ? (s.type.tier >= 3 ? 2 : 1) : 0;
+            int rank = role == CrewPosts.OFFICER ? (s.type.tier >= 3 ? 2 : 1) : 0;
             fighter.setup(SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
             fighter.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
             level.m_7967_(fighter);
             s.crew.add(fighter.m_20148_());
+            if (role == CrewPosts.HELMSMAN) {
+                s.helmsman = fighter.m_20148_();
+                s.posts.put(fighter.m_20148_(), 0);
+                s.takePost(fighter, 0);
+            } else if (role == CrewPosts.OFFICER) {
+                s.officers.add(fighter.m_20148_());
+            }
         }
         s.crewWanted = 0;
+        s.mustered = !s.crew.isEmpty();
         return true;
     }
 

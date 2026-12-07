@@ -104,6 +104,13 @@ public class FleetModel extends GeoModel<FleetShip> {
                 }
             }
         }
+        // 5.4.2: the starters' jib never drawn (ShipPose.GONE: the owner's "weird sail in between the sails")
+        for (String name : com.hexhaki.piece.fleet.ShipPose.GONE) {
+            GeoBone gone = this.getBone(name).orElse(null);
+            if (gone != null) {
+                gone.setHidden(true);
+            }
+        }
         // 5.2.6: her own figurehead (its bone's cubes and the look's choices under it) hidden while she wears a carving
         // (client/fleet/Carving draws it in its place); hidden, a bone hides its children too (GeckoLib's GeoBone.setHidden)
         GeoBone head = this.getBone(FIGUREHEAD).orElse(null);

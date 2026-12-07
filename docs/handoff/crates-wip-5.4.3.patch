@@ -1,0 +1,115 @@
+diff --git a/src/main/java/com/hexhaki/piece/fleet/CrateLoot.java b/src/main/java/com/hexhaki/piece/fleet/CrateLoot.java
+new file mode 100644
+index 0000000..79361ca
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/fleet/CrateLoot.java
+@@ -0,0 +1,109 @@
++package com.hexhaki.piece.fleet;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.function.IntUnaryOperator;
++
++/**
++ * 5.4.2 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in the
++ * water ... they can have food, ores, like nothing too valuable. Depending on the size, the better the rewards, obviously. But you do have
++ * to sink the ship to get the rewards"): what a sunk ship of the sea's own leaves floating, pure.
++ * <ul>
++ *   <li>Her crates ({@link #crates}): a starter (tier 1) 2, a medium hull 3, a flagship 4 or 5.</li>
++ *   <li>Each crate's stacks ({@link #roll}): drawn from her side's stores (food, ores and metal, her ship's own stores), more stacks and
++ *       bigger ones the bigger she is; a flagship's crates may hold a little gold or, seldom, an emerald. Never anything precious
++ *       (no diamonds, nothing of the Nether's or the End's, no gear): "nothing too valuable".</li>
++ * </ul>
++ * Random draws come from {@code rand} (bound: a value in 0..bound-1), so a test can drive it.
++ */
++public final class CrateLoot {
++    /** One store: an item id, its draw weight for pirates and for Marines, the least and most of it (a starter's), the least tier. */
++    public record Store(String item, int pirate, int marine, int least, int most, int tier) {
++    }
++
++    /** The stores a crate is drawn from. */
++    public static final List<Store> STORES = List.of(
++        // food
++        new Store("minecraft:bread", 10, 12, 3, 8, 1),
++        new Store("minecraft:cooked_cod", 8, 8, 3, 8, 1),
++        new Store("minecraft:cooked_salmon", 6, 6, 2, 6, 1),
++        new Store("minecraft:apple", 8, 8, 3, 8, 1),
++        new Store("minecraft:baked_potato", 6, 8, 3, 8, 1),
++        new Store("minecraft:carrot", 6, 6, 4, 10, 1),
++        new Store("minecraft:dried_kelp", 6, 4, 6, 16, 1),
++        new Store("minecraft:cooked_beef", 4, 6, 2, 5, 2),
++        new Store("minecraft:pumpkin_pie", 3, 3, 1, 3, 2),
++        // ores and metal
++        new Store("minecraft:coal", 8, 8, 6, 16, 1),
++        new Store("minecraft:raw_iron", 6, 6, 3, 8, 1),
++        new Store("minecraft:iron_ingot", 4, 7, 2, 6, 1),
++        new Store("minecraft:raw_copper", 6, 5, 4, 12, 1),
++        new Store("minecraft:copper_ingot", 4, 4, 3, 8, 1),
++        new Store("minecraft:gold_nugget", 9, 4, 6, 18, 1),
++        new Store("minecraft:redstone", 3, 4, 4, 10, 2),
++        new Store("minecraft:lapis_lazuli", 3, 3, 3, 9, 2),
++        new Store("minecraft:gold_ingot", 4, 2, 1, 3, 2),
++        new Store("minecraft:emerald", 2, 1, 1, 2, 3),
++        // her stores
++        new Store("minecraft:oak_planks", 6, 6, 8, 24, 1),
++        new Store("minecraft:string", 5, 5, 3, 9, 1),
++        new Store("minecraft:gunpowder", 5, 6, 2, 6, 1),
++        new Store("hexhaki:fleet_cannonball", 4, 6, 3, 8, 1),
++        new Store("minecraft:paper", 3, 4, 3, 9, 1));
++
++    /** The most stacks one crate holds (a Minecraft chest holds 27). */
++    public static final int MOST_STACKS = 7;
++
++    private CrateLoot() {
++    }
++
++    /** How many crates a sunk ship of {@code tier} (1 starter, 2 medium, 3 flagship) leaves. */
++    public static int crates(int tier, IntUnaryOperator rand) {
++        return switch (Math.max(1, Math.min(3, tier))) {
++            case 1 -> 2;
++            case 2 -> 3;
++            default -> 4 + rand.applyAsInt(2);
++        };
++    }
++
++    /** One crate's stacks (item id and count) for a ship of {@code tier} of {@code side} ("pirate" or "marine"). */
++    public static List<String[]> roll(int tier, String side, IntUnaryOperator rand) {
++        int t = Math.max(1, Math.min(3, tier));
++        boolean marine = "marine".equals(side);
++        List<Store> open = new ArrayList<>();
++        int total = 0;
++        for (Store s : STORES) {
++            int w = marine ? s.marine() : s.pirate();
++            if (s.tier() <= t && w > 0) {
++                open.add(s);
++                total += w;
++            }
++        }
++        int stacks = Math.min(MOST_STACKS, 2 + t + rand.applyAsInt(2));
++        List<String[]> out = new ArrayList<>();
++        List<String> taken = new ArrayList<>();
++        for (int k = 0; k < stacks && total > 0; k++) {
++            int pick = rand.applyAsInt(total);
++            Store chosen = null;
++            for (Store s : open) {
++                pick -= marine ? s.marine() : s.pirate();
++                if (pick < 0) {
++                    chosen = s;
++                    break;
++                }
++            }
++            if (chosen == null || taken.contains(chosen.item())) {
++                continue; // one stack of each store a crate (a repeat draw is a crate a little lighter)
++            }
++            taken.add(chosen.item());
++            out.add(new String[] {chosen.item(), Integer.toString(count(chosen, t, rand))});
++        }
++        return out;
++    }
++
++    /** How many of a store a crate of a ship of {@code tier} holds: a quarter more a tier above a starter's, never past a stack. */
++    public static int count(Store s, int tier, IntUnaryOperator rand) {
++        int n = s.least() + rand.applyAsInt(s.most() - s.least() + 1);
++        return Math.max(1, Math.min(64, Math.round(n * (1.0F + 0.25F * (Math.max(1, Math.min(3, tier)) - 1)))));
++    }
++}

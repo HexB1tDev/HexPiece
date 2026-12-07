@@ -27,6 +27,9 @@ public final class FleetDump {
             }
         }
         StringBuilder hidden = new StringBuilder();
+        for (String b : ShipPose.GONE) {
+            hidden.append("H ").append(b).append('\n'); // 5.4.2: never drawn
+        }
         for (ShipType.Slot slot : t.slots) {
             if (!t.installed.contains(slot.socket())) {
                 for (String b : slot.bones()) {

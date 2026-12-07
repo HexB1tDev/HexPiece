@@ -76,6 +76,7 @@ public final class FleetTests {
         }
         seaCombatSites();
         mending();
+        seaCrews();
         Check.done("FleetTests");
     }
 
@@ -1693,10 +1694,10 @@ public final class FleetTests {
             && Math.abs(com.hexhaki.piece.fleet.SeaBattle.course(0.0, Math.toRadians(80.0), tooNear, room, false)
                 - Math.toRadians(80.0 - com.hexhaki.piece.fleet.SeaBattle.BOW_AWAY)) < 1e-9,
             "sea battle: a bow gun's run: her bow on her, then away when too near");
-        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, far, room, true) == ShipMotion.SAILS_MAX
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, far, room, true) == com.hexhaki.piece.fleet.SeaBattle.CLOSING_SAILS
             && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 1.0, near, room, true) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
             "sea battle: her sails, broadside");
-        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run + 1.0, room, false) == ShipMotion.SAILS_MAX
+        Check.that(com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run + 1.0, room, false) == com.hexhaki.piece.fleet.SeaBattle.CLOSING_SAILS
             && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, run - 1.0, room, false) == 0
             && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, Math.toRadians(40.0), run - 1.0, room, false) == 1
             && com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.0, tooNear, room, false) == com.hexhaki.piece.fleet.SeaBattle.FIGHT_SAILS,
@@ -2652,5 +2653,172 @@ public final class FleetTests {
             "mending: the Hull tab shows her mending's cost (" + s.mendCost + ")");
         ShipyardView.fill(s, ShipTypes.get("cinderfin_sloop"), "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 0);
         Check.that(s.mendCost.isEmpty(), "mending: nothing to mend on a whole hull");
+    }
+
+    /**
+     * 5.4.2 (the owner: "they need someone constantly driving it ... if you kill the driver, the ship should stop ... if you kill the
+     * entire crew, I think the ship should go down"; "if they're gonna use a cannon, they have to physically go to the cannon, mount it,
+     * and use it to shoot and reload"; "they're too fast by default"; "spawning too often ... The more stars you got, the more chance
+     * ... only if you're close to the island"; the starters' "weird sail in between the sails"): fleet/CrewPosts, the sea's own ships'
+     * speeds and odds, and the jib gone.
+     */
+    static void seaCrews() throws Exception {
+        // her sailors: her helmsman first, her officers next, the rest her deckhands
+        Check.that(com.hexhaki.piece.fleet.CrewPosts.role(0, 0) == com.hexhaki.piece.fleet.CrewPosts.HELMSMAN
+            && com.hexhaki.piece.fleet.CrewPosts.role(0, 1) == com.hexhaki.piece.fleet.CrewPosts.HELMSMAN
+            && com.hexhaki.piece.fleet.CrewPosts.role(1, 1) == com.hexhaki.piece.fleet.CrewPosts.OFFICER
+            && com.hexhaki.piece.fleet.CrewPosts.role(1, 0) == com.hexhaki.piece.fleet.CrewPosts.HAND
+            && com.hexhaki.piece.fleet.CrewPosts.role(2, 1) == com.hexhaki.piece.fleet.CrewPosts.HAND, "sea crews: helmsman, officers, deckhands");
+        // enough deckhands for a whole broadside (her guns bearing one way) on every hull of the sea's own
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            java.util.Set<String> all = new java.util.TreeSet<>();
+            for (ShipType.Slot slot : bare.slots) {
+                all.add(slot.socket());
+            }
+            ShipType t = ShipTypes.fitted(bare, all);
+            int port = 0;
+            int starboard = 0;
+            int ahead = 0;
+            for (ShipType.Gun g : t.guns) {
+                port += com.hexhaki.piece.fleet.SeaBattle.bears(g, -1.0, 0.0) ? 1 : 0;
+                starboard += com.hexhaki.piece.fleet.SeaBattle.bears(g, 1.0, 0.0) ? 1 : 0;
+                ahead += com.hexhaki.piece.fleet.SeaBattle.bears(g, 0.0, -1.0) ? 1 : 0;
+            }
+            int hands = SeaShips.crew(t.tier) - 1; // (her officers are besides)
+            Check.that(hands >= Math.max(ahead, Math.max(port, starboard)) && hands >= 1, "sea crews: " + id + "'s " + hands
+                + " deckhands man a whole broadside (" + port + " port, " + starboard + " starboard, " + ahead + " ahead)");
+            Check.that(t.points.get("helm_control") != null, "sea crews: " + id + " has a helm for her helmsman");
+        }
+        // her guns dealt: the guns that bear first, never one gun to two, a gunner at a bearing gun keeps it
+        int[] dealt = com.hexhaki.piece.fleet.CrewPosts.deal(new boolean[] {true, true, false}, new int[] {-1, -1},
+            new double[][] {{1.0, 5.0, 2.0}, {2.0, 6.0, 1.0}});
+        Check.that(dealt[0] >= 0 && dealt[1] >= 0 && dealt[0] != dealt[1] && dealt[0] <= 1 && dealt[1] <= 1,
+            "sea crews: two free deckhands to the two guns that bear (" + dealt[0] + ", " + dealt[1] + ")");
+        dealt = com.hexhaki.piece.fleet.CrewPosts.deal(new boolean[] {true, false}, new int[] {1}, new double[][] {{4.0, 0.0}});
+        Check.that(dealt[0] == 0, "sea crews: a gunner leaves a gun that does not bear for one that does (" + dealt[0] + ")");
+        dealt = com.hexhaki.piece.fleet.CrewPosts.deal(new boolean[] {true, true}, new int[] {1, -1}, new double[][] {{0.0, 3.0}, {0.5, 9.0}});
+        Check.that(dealt[0] == 1 && dealt[1] == 0, "sea crews: a gunner at a bearing gun keeps it (" + dealt[0] + ", " + dealt[1] + ")");
+        dealt = com.hexhaki.piece.fleet.CrewPosts.deal(new boolean[] {false}, new int[] {-1, -1, 0}, new double[][] {{1.0}, {2.0}, {3.0}});
+        Check.that(dealt[2] == 0 && dealt[0] == com.hexhaki.piece.fleet.CrewPosts.NONE && dealt[1] == com.hexhaki.piece.fleet.CrewPosts.NONE,
+            "sea crews: more deckhands than guns, the rest have none; a gunner keeps a gun no one else needs");
+        java.util.Random random = new java.util.Random(542L);
+        for (int trial = 0; trial < 4000; trial++) {
+            int guns = 1 + random.nextInt(16);
+            int hands = random.nextInt(9);
+            boolean[] bears = new boolean[guns];
+            int bearing = 0;
+            for (int g = 0; g < guns; g++) {
+                bears[g] = random.nextInt(3) == 0;
+                bearing += bears[g] ? 1 : 0;
+            }
+            int[] holding = new int[hands];
+            boolean[] held = new boolean[guns];
+            double[][] way = new double[hands][guns];
+            for (int k = 0; k < hands; k++) {
+                int g = random.nextInt(guns + 3) - 3;
+                holding[k] = g >= 0 && !held[g] ? g : -1;
+                if (holding[k] >= 0) {
+                    held[holding[k]] = true;
+                }
+                for (int j = 0; j < guns; j++) {
+                    way[k][j] = random.nextDouble() * 20.0;
+                }
+            }
+            int[] out = com.hexhaki.piece.fleet.CrewPosts.deal(bears, holding, way);
+            boolean[] taken = new boolean[guns];
+            int manned = 0;
+            int mannedBearing = 0;
+            boolean ok = out.length == hands;
+            for (int k = 0; k < hands && ok; k++) {
+                int g = out[k];
+                if (g == com.hexhaki.piece.fleet.CrewPosts.NONE) {
+                    continue;
+                }
+                ok = g >= 0 && g < guns && !taken[g];
+                if (ok) {
+                    taken[g] = true;
+                    manned++;
+                    mannedBearing += bears[g] ? 1 : 0;
+                }
+                ok &= holding[k] < 0 || !bears[holding[k]] || g == holding[k];
+            }
+            Check.that(ok, "sea crews: deal " + trial + ": every gun to one at most, a gunner at a bearing gun keeps it");
+            Check.that(manned == Math.min(hands, guns), "sea crews: deal " + trial + ": every deckhand at a gun while there are guns ("
+                + manned + " of " + hands + " for " + guns + ")");
+            Check.that(mannedBearing == Math.min(hands, bearing), "sea crews: deal " + trial + ": the guns that bear manned first ("
+                + mannedBearing + " of " + bearing + ")");
+        }
+        // she goes down with no one left; she stands to her guns while her foe is in sight and a while after
+        Check.that(com.hexhaki.piece.fleet.CrewPosts.founders(true, 0) && !com.hexhaki.piece.fleet.CrewPosts.founders(true, 1)
+            && !com.hexhaki.piece.fleet.CrewPosts.founders(false, 0), "sea crews: her whole crew dead, she founders (not before she had one)");
+        Check.that(com.hexhaki.piece.fleet.CrewPosts.atQuarters(0) && com.hexhaki.piece.fleet.CrewPosts.atQuarters(
+            com.hexhaki.piece.fleet.CrewPosts.STAND_DOWN - 1) && !com.hexhaki.piece.fleet.CrewPosts.atQuarters(com.hexhaki.piece.fleet.CrewPosts.STAND_DOWN)
+            && !com.hexhaki.piece.fleet.CrewPosts.atQuarters(-5), "sea crews: at quarters while her foe is in sight and 20 seconds after");
+        // a gunner's arm works the reload, its strokes within it
+        int strokes = 0;
+        for (int left = 0; left <= com.hexhaki.piece.fleet.SeaBattle.RELOAD; left++) {
+            strokes += com.hexhaki.piece.fleet.CrewPosts.stroke(left) ? 1 : 0;
+        }
+        Check.that(strokes == com.hexhaki.piece.fleet.CrewPosts.STROKES.length && !com.hexhaki.piece.fleet.CrewPosts.stroke(0)
+            && !com.hexhaki.piece.fleet.CrewPosts.stroke(com.hexhaki.piece.fleet.SeaBattle.RELOAD), "sea crews: the reload's strokes inside it");
+        // the ship's own wiring (no server here): she sails only with her helmsman at her helm, her guns fire only by her gunners at them
+        String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
+        Check.that(ship.contains("if (!this.helmManned(level)) {") && ship.contains("this.headed && this.helmManned(level) ? SeaShips.rudder"),
+            "sea crews: no helmsman at her helm, her sails come in and her rudder goes amidships");
+        Check.that(ship.contains("continue; // no one at it: silent") && ship.contains("this.layOn(level, g, f, l, aim, gunner)")
+            && ship.contains("private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner)"),
+            "sea crews: a gun no one mans is silent; the sea's own guns are laid only by their gunners");
+        Check.that(ship.contains("CrewPosts.founders(this.mustered, alive.size())") && ship.contains("this.founder();"),
+            "sea crews: her whole crew dead, she goes down");
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/SeaShipsServer.java"));
+        Check.that(server.contains("s.takePost(fighter, 0)") && server.contains("s.mustered = !s.crew.isEmpty()"),
+            "sea crews: her helmsman mustered at her helm");
+        Check.that(server.contains("SeaShips.chance(stars) && nearLand(level"), "sea ships: only near an island, by the player's stars");
+        // a ship whose sails come in drifts to a stop within a couple of seconds
+        ShipMotion m = new ShipMotion();
+        m.anchored = false;
+        m.setSails(SeaShips.CRUISE);
+        for (int tick = 0; tick < 400; tick++) {
+            m.step(0);
+        }
+        Check.that(m.speed > 0.05, "sea crews: under way at her cruise (" + m.speed + ")");
+        m.setSails(-m.sails);
+        int stopped = -1;
+        for (int tick = 0; tick < 200 && stopped < 0; tick++) {
+            m.step(0);
+            stopped = Math.abs(m.speed) < 1e-6 ? tick : -1;
+        }
+        Check.that(stopped >= 0 && stopped <= 60, "sea crews: her helmsman dead, she drifts to a stop (" + stopped + " ticks)");
+        // slower: her cruise a slow walk's way, never every sail in a fight
+        double cruise = ShipMotion.SAIL_SPEED[SeaShips.CRUISE - ShipMotion.SAILS_MIN] * 20.0;
+        Check.that(cruise <= 2.5, "sea ships: her cruise " + cruise + " blocks a second (the owner: \"way too fast\")");
+        for (double d = 0.0; d <= 200.0; d += 5.0) {
+            for (boolean broadside : new boolean[] {true, false}) {
+                int sails = com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.3, d, 18.0, broadside);
+                Check.that(sails < ShipMotion.SAILS_MAX && sails <= com.hexhaki.piece.fleet.SeaBattle.CLOSING_SAILS,
+                    "sea battle: never every sail (" + sails + " at " + d + ")");
+            }
+        }
+        // the odds: a ship now and then near an island, likelier with stars, Marines likelier with stars
+        Check.that(SeaShips.TRY_EVERY >= 1200 && SeaShips.chance(0) <= 0.15, "sea ships: no more than one look a minute, seldom with no stars");
+        for (int stars = 1; stars <= 5; stars++) {
+            Check.that(SeaShips.chance(stars) > SeaShips.chance(stars - 1) && SeaShips.chance(stars) <= SeaShips.MOST_CHANCE,
+                "sea ships: the more stars, the likelier (" + SeaShips.chance(stars) + ")");
+            Check.that(SeaShips.marine(stars) > SeaShips.marine(stars - 1) && SeaShips.marine(stars) <= 0.9, "sea ships: the more stars, the more Marines");
+        }
+        Check.that(Math.abs(SeaShips.marine(0) - 0.5) < 1e-9 && SeaShips.pirate(0.6, 0) && !SeaShips.pirate(0.4, 0) && !SeaShips.pirate(0.6, 5),
+            "sea ships: half pirates with no stars, nearly all Marines at five");
+        // the starters' jib never drawn (and only theirs: the brigs and flagships have none)
+        Check.that(ShipPose.GONE.contains("sail_jib"), "the jib: gone");
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            boolean starter = t.tier == 1;
+            for (String bone : ShipPose.GONE) {
+                Check.that(t.pivots.containsKey(bone) == starter, "the jib: " + id + (starter ? " had it" : " never had it"));
+            }
+        }
+        String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetModel.java"));
+        Check.that(model.contains("ShipPose.GONE") && model.contains("gone.setHidden(true)"), "the jib: hidden in every rig");
     }
 }

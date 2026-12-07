@@ -423,6 +423,7 @@ m_246342_ (Lcfz;)V
 m_246945_ (Lacp;)Lhg;
 m_247087_ ()Z
 m_247651_ (Lhf;Lqr;)Ldcb;
+m_24946_ (DDD)V
 m_24960_ (Lbfj;FF)V
 m_252775_ ()Lorg/joml/Vector3f;
 m_252781_ (Lorg/joml/Quaternionf;)V

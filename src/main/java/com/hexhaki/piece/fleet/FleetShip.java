@@ -175,6 +175,17 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public int foe = -1;
     private int provokedBy = -1;
+    /**
+     * 5.4.2 (fleet/CrewPosts: "if you kill the driver, the ship should stop ... if you kill the entire crew, I think the ship should go
+     * down"; "they have to physically go to the cannon, mount it, and use it to shoot and reload"): the sea's own ship's crew at their
+     * posts, the server's, never saved: each sailor's post (a station: 0 her helm, a gun's; none: absent), her helmsman, her officers,
+     * whether her crew has come aboard, and when she last had a foe (her age).
+     */
+    public final java.util.Map<java.util.UUID, Integer> posts = new java.util.HashMap<>();
+    public java.util.UUID helmsman;
+    public final java.util.Set<java.util.UUID> officers = new java.util.HashSet<>();
+    public boolean mustered;
+    private int foeSeenAt = Integer.MIN_VALUE / 2;
     private float[] spreadYaw = new float[0];
     private float[] spreadPitch = new float[0];
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
@@ -1174,6 +1185,16 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.frame.toWorld(p.x(), p.y(), p.z(), w);
         move.m_20372_(passenger, w[0], w[1], w[2]);
         this.faceSeat(passenger, station);
+        if (station == 0 && this.natural && !this.m_9236_().f_46443_ && passenger instanceof Mob helmsman
+            && !(helmsman instanceof com.hexhaki.piece.npc.SeaFighter f && f.foeNow() != null
+                && f.foeNow().m_20280_(f) < CrewPosts.BOARDER * CrewPosts.BOARDER)) {
+            // 5.4.2: the sea's own helmsman looks over her bow as he steers her (her heading, Minecraft's yaw); one at his elbow, he
+            // turns on him (his own brain's) and strikes from the wheel. The server's: his turn reaches every client with his rotation
+            float yaw = this.yawDegrees();
+            helmsman.m_146922_(yaw);
+            helmsman.m_5616_(yaw);
+            helmsman.f_20883_ = yaw;
+        }
     }
 
     /** 5.1.9: a sitter turned by the mouse: kept looking within Seats.LOOK of the seat's way, as in a boat. */
@@ -1531,7 +1552,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (e instanceof ServerPlayer p) {
             return p.f_20900_ > 0.3F ? -1 : p.f_20900_ < -0.3F ? 1 : 0;
         }
-        return this.natural && this.headed ? SeaShips.rudder(this.frame.yaw, this.course) : 0;
+        return this.natural && this.headed && this.helmManned(level) ? SeaShips.rudder(this.frame.yaw, this.course) : 0; // 5.4.2
     }
 
     /**
@@ -1555,9 +1576,162 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.age % SeaBattle.LOOK_EVERY == 0) {
                 this.lookForFoe(level);
             }
+            if (this.foe >= 0) {
+                this.foeSeenAt = this.age;
+            }
+            if (this.crewTick(level)) {
+                return false; // 5.4.2: her whole crew dead, she goes down
+            }
             this.autopilot(level);
         }
         return false;
+    }
+
+    /** 5.4.2: her helmsman alive and at her helm (the sea's own ship sails only so: fleet/CrewPosts). */
+    public boolean helmManned(ServerLevel level) {
+        if (this.helmsman == null || this.stationRider.length == 0 || this.stationRider[0] < 0) {
+            return false;
+        }
+        Entity e = level.m_6815_(this.stationRider[0]);
+        return e != null && e.m_6084_() && this.helmsman.equals(e.m_20148_());
+    }
+
+    /**
+     * 5.4.2: her crew at their posts, each second (fleet/CrewPosts): her whole crew dead, she goes down (true); else her guns dealt to
+     * her deckhands while she is at quarters (a foe in sight, and a while after), her gunners stood down after it. Her helmsman's post
+     * is her helm for good: knocked off it, he walks back to it (her deck's steering: {@link #toPost}).
+     */
+    private boolean crewTick(ServerLevel level) {
+        if (!this.mustered) {
+            return false;
+        }
+        List<Mob> alive = new ArrayList<>();
+        for (java.util.UUID id : this.crew) {
+            if (level.m_8791_(id) instanceof Mob m && m.m_6084_()) {
+                alive.add(m);
+            }
+        }
+        if (CrewPosts.founders(this.mustered, alive.size())) {
+            this.founder();
+            return true;
+        }
+        boolean quarters = CrewPosts.atQuarters(this.age - this.foeSeenAt);
+        if (!quarters || this.age % CrewPosts.DEAL_EVERY == 0) {
+            this.dealGuns(level, alive, quarters);
+        }
+        return false;
+    }
+
+    /**
+     * 5.4.2: her guns dealt to her deckhands (fleet/CrewPosts.deal): those that bear on her foe first, each deckhand sent to his (he walks
+     * there and mans it: {@link #toPost}), one at a gun dealt to another leaving it; a deckhand with a boarder at his elbow leaves his
+     * gun to fight him; one overboard has no post. Not at quarters: every gunner leaves his gun.
+     */
+    private void dealGuns(ServerLevel level, List<Mob> alive, boolean quarters) {
+        int guns = this.type.guns.size();
+        List<Mob> hands = new ArrayList<>();
+        for (Mob m : alive) {
+            java.util.UUID id = m.m_20148_();
+            if (id.equals(this.helmsman) || this.officers.contains(id)) {
+                continue;
+            }
+            boolean riding = m.m_20202_() == this;
+            if (this.boarderNear(m) != null || !riding && Decks.aboard(m) != this) {
+                this.leavePost(m); // fighting a boarder, or overboard
+                continue;
+            }
+            hands.add(m);
+        }
+        if (!quarters || guns == 0) {
+            for (Mob m : hands) {
+                this.leavePost(m);
+            }
+            return;
+        }
+        boolean[] bears = new boolean[guns];
+        FleetShip f = this.foeShip(level);
+        double[] l = new double[3];
+        if (f != null) {
+            this.frame.toLocal(f.frame.x, f.frame.y, f.frame.z, l);
+            for (int g = 0; g < guns; g++) {
+                ShipType.Point at = this.stationPoint(g + 1);
+                bears[g] = at != null && SeaBattle.bears(this.type.guns.get(g), l[0] - at.x(), l[2] - at.z());
+            }
+        }
+        int[] holding = new int[hands.size()];
+        double[][] way = new double[hands.size()][guns];
+        for (int k = 0; k < hands.size(); k++) {
+            Mob m = hands.get(k);
+            Integer post = this.posts.get(m.m_20148_());
+            holding[k] = post != null && this.isGun(post) ? post - 1 : CrewPosts.NONE;
+            this.frame.toLocal(m.m_20185_(), m.m_20186_(), m.m_20189_(), l);
+            for (int g = 0; g < guns; g++) {
+                ShipType.Point at = this.stationPoint(g + 1);
+                way[k][g] = at == null ? Double.MAX_VALUE : Math.hypot(at.x() - l[0], at.z() - l[2]);
+            }
+        }
+        int[] dealt = CrewPosts.deal(bears, holding, way);
+        for (int k = 0; k < hands.size(); k++) {
+            Mob m = hands.get(k);
+            if (dealt[k] == holding[k]) {
+                continue;
+            }
+            this.leavePost(m);
+            if (dealt[k] >= 0) {
+                this.posts.put(m.m_20148_(), dealt[k] + 1);
+            }
+        }
+    }
+
+    /** 5.4.2: one of her crew off his post (off the gun he mans, if he does), with none. */
+    private void leavePost(Mob m) {
+        this.posts.remove(m.m_20148_());
+        if (m.m_20202_() == this) {
+            m.m_8127_();
+        }
+    }
+
+    /** 5.4.2: the foe one of her crew fights, if it is aboard her and at his elbow (fleet/CrewPosts.BOARDER), else null. */
+    private LivingEntity boarderNear(Mob m) {
+        LivingEntity foe = m instanceof com.hexhaki.piece.npc.SeaFighter fighter ? fighter.foeNow() : m.m_5448_();
+        if (foe == null || !foe.m_6084_() || foe.m_20280_(m) > CrewPosts.BOARDER * CrewPosts.BOARDER) {
+            return null;
+        }
+        boolean aboard = Decks.aboard(foe) == this || foe instanceof Player && Decks.state(foe).saidShip == this.m_19879_();
+        return aboard ? foe : null;
+    }
+
+    /** 5.4.2: one of her own crew mans his post (her helm, a gun): rides her there as a player at it does; false if he cannot now. */
+    public boolean takePost(Mob mob, int station) {
+        if (!this.natural || station < 0 || station >= this.stationRider.length || this.isSeat(station) || this.stationRider[station] >= 0
+            || mob.m_20159_() || this.sinkTicks > 0) {
+            return false;
+        }
+        this.stationRider[station] = mob.m_19879_();
+        if (!mob.m_7998_(this, true)) {
+            this.stationRider[station] = -1;
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 5.4.2: her whole crew dead (fleet/CrewPosts.founders: "if you kill the entire crew, I think the ship should go down"): with no
+     * one to work her pumps or sail her, she founders: she sinks as a ship whose hull is gone does.
+     */
+    void founder() {
+        if (this.m_9236_().f_46443_ || this.sinkTicks > 0) {
+            return;
+        }
+        this.health = 0.0F;
+        this.sinkTicks = 1;
+        this.blownUp = false;
+        this.sinkFromY = this.frame.y;
+        this.m_20153_();
+        this.motion.sails = 0;
+        this.motion.anchored = false;
+        java.util.Arrays.fill(this.stationRider, -1);
+        FleetSounds.sinking(this);
     }
 
     /**
@@ -1673,7 +1847,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * is clear (and heaves to if none is). No player ever at her helm.
      */
     private void autopilot(ServerLevel level) {
-        if (this.stationRider[0] >= 0) {
+        if (!this.helmManned(level)) {
+            // 5.4.2: no one at her helm (her helmsman dead, or knocked off it): her sails come in, she drifts to a stop
+            if (this.motion.sails != 0) {
+                this.motion.setSails(-this.motion.sails); // (quietly: his fall is the moment's sound, THE SOUND RULE)
+            }
             return;
         }
         java.util.Random r = new java.util.Random(this.m_20148_().getLeastSignificantBits() ^ this.age);
@@ -1851,12 +2029,24 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         DeckState st = Decks.state(mob);
         long now = level.m_46467_();
         LivingEntity target = mob.m_5448_();
+        if (target == null && mob instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+            target = fighter.foeNow(); // 5.4.2: a sea fighter's foe is its own (its brain's), not the target goals keep
+        }
         boolean chasing = target != null && target.m_6084_() && (target instanceof Player
             ? Decks.state(target).saidShip == this.m_19879_() || Decks.aboard(target) == this
             : Decks.aboard(target) == this);
         DeckNav nav = DeckNav.of(this.type);
         double[] l = new double[3];
         this.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
+        if (this.natural && this.helmsman != null && this.helmsman.equals(mob.m_20148_())) {
+            // 5.4.2: her helmsman knocked off her helm makes back for it, whoever is aboard (he never leaves it to fight)
+            st.navChasing = false;
+            if (this.toPost(mob, st, nav, l, 0, now)) {
+                return;
+            }
+            chasing = false;
+            target = null;
+        }
         if (chasing) {
             double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
             mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
@@ -1880,8 +2070,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 st.navPath = null;
                 st.navChasing = false;
             }
+            Integer post = this.natural ? this.posts.get(mob.m_20148_()) : null;
+            if (post != null && this.toPost(mob, st, nav, l, post, now)) {
+                return; // 5.4.2: at his post, or making straight for it
+            }
             boolean sitting = mob instanceof TamableAnimal pet && pet.m_21827_();
-            if (nav != null && st.navPath == null && !sitting && now >= st.strollAt) {
+            if (nav != null && st.navPath == null && !sitting && post == null && now >= st.strollAt) {
                 st.strollAt = now + STROLL_LEAST + level.m_213780_().m_188503_(STROLL_MORE);
                 if (level.m_213780_().m_188501_() < STROLL_CHANCE) {
                     int from = nav.nearest(l[0], l[1], l[2], 1.0);
@@ -1918,6 +2112,47 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] w = new double[3];
         this.frame.toWorld(nav.nx[aim], nav.ny[aim], nav.nz[aim], w);
         mob.m_21566_().m_6849_(w[0], w[1], w[2], st.navSpeed);
+    }
+
+    /** 5.4.2: how fast her crew make for their posts. */
+    static final double POST_SPEED = 0.9;
+    /** 5.4.2: within this of his post's point (blocks, across her deck) a sailor walks straight to it, off her graph. */
+    static final double POST_NEAR = 2.5;
+
+    /**
+     * 5.4.2: one of her crew on his way to his post ({@code post}: her helm, a gun): at it, he mans it (true); near it, he walks straight
+     * to it (true); else his way over her graph planned (false: it is followed as any walk is).
+     */
+    private boolean toPost(Mob mob, DeckState st, DeckNav nav, double[] l, int post, long now) {
+        ShipType.Point p = this.stationPoint(post);
+        if (p == null) {
+            this.posts.remove(mob.m_20148_());
+            return false;
+        }
+        double dx = p.x() - l[0];
+        double dz = p.z() - l[2];
+        double across = Math.sqrt(dx * dx + dz * dz);
+        if (across <= CrewPosts.TAKE && Math.abs(p.y() - l[1]) < 1.6) {
+            st.navPath = null;
+            this.takePost(mob, post); // (one at it already: he waits by it)
+            return true;
+        }
+        if (nav == null || across <= POST_NEAR) {
+            st.navPath = null;
+            double[] w = new double[3];
+            this.frame.toWorld(p.x(), p.y(), p.z(), w);
+            mob.m_21566_().m_6849_(w[0], w[1], w[2], POST_SPEED);
+            return true;
+        }
+        int goal = nav.nearest(p.x(), p.y(), p.z(), 2.0);
+        if (goal < 0) {
+            return false;
+        }
+        if (st.navPath == null || st.navGoal != goal || now - st.navPlanned >= 60) {
+            this.plan(nav, st, mob, l, goal, false, now);
+            st.navSpeed = POST_SPEED;
+        }
+        return false;
     }
 
     /** A path over her graph for a mob from where it stands (her frame) to a node, or none. */
@@ -1987,7 +2222,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         p.m_146922_(st.saidYaw + this.yawDegrees());
     }
 
-    /** The guns: each manned one slews to where its gunner looks; reloads count down. */
+    /**
+     * The guns: each manned one slews to where its gunner looks; reloads count down. 5.4.2: the sea's own ship's guns are laid and fired
+     * only by her gunners at them (fleet/CrewPosts: "They shouldn't be firing by themselves"), her gunner's arm working the reload.
+     */
     private void guns(ServerLevel level) {
         double[] l = new double[3];
         double[] aim = new double[2];
@@ -1998,8 +2236,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
             Entity e = this.stationRider[g + 1] < 0 ? null : level.m_6815_(this.stationRider[g + 1]);
             if (e == null) {
+                continue; // no one at it: silent
+            }
+            if (this.natural && e instanceof Mob gunner) {
                 if (f != null) {
-                    this.layOn(level, g, f, l, aim); // 5.3.9
+                    this.layOn(level, g, f, l, aim, gunner); // 5.3.9, 5.4.2: by her gunner at it
+                }
+                if (CrewPosts.stroke(this.gunReload[g])) {
+                    gunner.m_21011_(net.minecraft.world.InteractionHand.MAIN_HAND, false); // sponge, ram (no sound: the gun's clip has it)
                 }
                 continue;
             }
@@ -2081,9 +2325,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /**
      * 5.3.9: gun {@code g} of the sea's own ship laid on her foe by its crew (fleet/SeaBattle): her foe within reach of it and of its
      * swing, aimed where her foe will be when the ball comes (the ball's own flight; her foe's way and hers), each shot with its own
-     * spread; fired once laid and its reload done, every barrel, never short of balls.
+     * spread; fired once laid and its reload done, every barrel, never short of balls. 5.4.2: only by {@code gunner}, her sailor at it,
+     * who looks down it at her foe.
      */
-    private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim) {
+    private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner) {
         if (this.spreadYaw.length != this.gunYaw.length) {
             this.spreadYaw = new float[this.gunYaw.length];
             this.spreadPitch = new float[this.gunYaw.length];
@@ -2120,6 +2365,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (!SeaBattle.bears(gun, l[0], l[2])) {
             return;
         }
+        // 5.4.2: her gunner squares up behind his gun and looks down it at her foe
+        float facing = (float) Math.toDegrees(Math.atan2(-(tx - gunner.m_20185_()), tz - gunner.m_20189_()));
+        gunner.m_146922_(facing);
+        gunner.f_20883_ = facing;
+        gunner.m_21563_().m_24946_(tx, ty, tz);
         GunAim.aim(gun, l[0], l[1], l[2], aim);
         if (Math.abs(aim[1] - el) > 0.5) {
             return; // it cannot be raised or lowered that far

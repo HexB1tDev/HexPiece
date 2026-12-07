@@ -40,6 +40,13 @@ public final class ShipPose {
      * and her furniture goes with it ({@link #swayed}).
      */
     public static final String HULL = "visual";
+    /**
+     * 5.4.2 (the owner, of the smallest ships: "they have a weird fucking sail, like, in between the sails. I don't understand, like, we
+     * already have the models completely done. Why is this here?", the jib crossed out on a Marine cutter): bones never drawn (hidden,
+     * with all under them: client/fleet/FleetModel): the starters' jib, the Tern Patrol Cutter's and the Cinderfin Sloop's, in every
+     * rig; their square sails alone.
+     */
+    public static final java.util.Set<String> GONE = java.util.Set.of("sail_jib");
 
     public ShipPose(ShipType type, Map<String, ShipClips.Clip> clips) {
         this.type = type;

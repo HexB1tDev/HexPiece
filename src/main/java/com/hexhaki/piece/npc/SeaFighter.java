@@ -690,6 +690,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return this.foe != null;
     }
 
+    /** 5.4.2: whom it fights now (null: no one): a ship's crew chase a boarder over her deck (fleet/FleetShip.steer). */
+    public LivingEntity foeNow() {
+        return this.foe;
+    }
+
     /** The player it sails with, if it can see them (in this world, within reach). */
     ServerPlayer leaderSeen(ServerLevel level, long now) {
         if (this.leader.isEmpty()) {

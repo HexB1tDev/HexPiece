@@ -16,11 +16,17 @@ public final class SeaBattle {
     public static final double LOSE = 160.0;
     /**
      * Her distances in a fight, past {@code room} (her reach and her foe's, from their middles: two hulls that size touch at it): further
-     * than {@link #CLOSE} past it she closes under every sail she has; nearer, she lays her broadside on her foe at {@link #FIGHT_SAILS};
+     * than {@link #CLOSE} past it she closes under {@link #CLOSING_SAILS}; nearer, she lays her broadside on her foe at {@link #FIGHT_SAILS};
      * nearer than {@link #KEEP_OFF} past it she bears away a little as she fights (never a ram). Her guns fire within {@link #RANGE} past
      * it, each again after {@link #RELOAD} ticks (slower than a player's gun crew, fleet/FleetShip.RELOAD).
      */
     public static final double CLOSE = 26.0;
+    /**
+     * 5.4.2 (the owner: "they're too fast by default"): her sails closing on her foe ({@link #CLOSING_SAILS}: two, never every sail
+     * as before: a player's ship under every sail outruns her) and fighting near ({@link #FIGHT_SAILS}: two, as before: on one a bow
+     * gun's runs no longer keep her bow on a broadside ship that circles her, FleetTests' two ships meeting).
+     */
+    public static final int CLOSING_SAILS = 2;
     public static final int FIGHT_SAILS = 2;
     public static final double KEEP_OFF = 8.0;
     /**
@@ -69,7 +75,7 @@ public final class SeaBattle {
     }
 
     /**
-     * Her sails in a fight at {@code distance} ({@code room} and {@code broadside} as {@link #course}): every sail far off,
+     * Her sails in a fight at {@code distance} ({@code room} and {@code broadside} as {@link #course}): {@link #CLOSING_SAILS} far off,
      * {@link #FIGHT_SAILS} near; with only a bow gun, between {@link #KEEP_OFF} and {@link #BOW_OFF} past {@code room} hove to with
      * her bow on her foe (heading {@code yaw}, her foe bearing {@code bearing}), a little sail set to come round faster while her foe is
      * more than {@link #BOW_ON} degrees off her bow.
@@ -78,7 +84,7 @@ public final class SeaBattle {
         if (!broadside && distance >= room + KEEP_OFF && distance <= room + BOW_OFF) {
             return Math.abs(Math.toDegrees(SeaShips.wrap(bearing - yaw))) > BOW_ON ? 1 : 0;
         }
-        return distance > room + CLOSE ? ShipMotion.SAILS_MAX : FIGHT_SAILS;
+        return distance > room + CLOSE ? CLOSING_SAILS : FIGHT_SAILS;
     }
 
     /** Whether any of her guns bears on her beam (port or starboard): she fights broadside on, else bow on. */

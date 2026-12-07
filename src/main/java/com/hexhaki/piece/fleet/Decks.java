@@ -407,7 +407,9 @@ public final class Decks {
 
     /** Whether a mob walks a ship's decks by her own graph (the server, aboard her): Minecraft's pathfinder is kept off it. */
     public static boolean walksDeck(Entity mob) {
-        return mob != null && !mob.m_9236_().f_46443_ && !ships(mob.m_9236_()).isEmpty() && aboard(mob) != null;
+        // (5.4.2: one at a station of hers too: her helmsman and her gunners stand there, no path of their own)
+        return mob != null && !mob.m_9236_().f_46443_ && !ships(mob.m_9236_()).isEmpty() && (mob.m_20202_() instanceof FleetShip
+            || aboard(mob) != null);
     }
 
     /** Whether a player stands on or is aboard a ship (the server's "floating" check leaves her be). */

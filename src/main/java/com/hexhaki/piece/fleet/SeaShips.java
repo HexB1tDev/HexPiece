@@ -14,9 +14,30 @@ public final class SeaShips {
 
     // ------------------------------------------------------------------------------------------------------------ where and how often
 
-    /** Each player at sea is looked round for a new ship this often (ticks), with this chance. */
-    public static final int TRY_EVERY = 600;
-    public static final double CHANCE = 0.4;
+    /**
+     * 5.4.2 (the owner: "they're spawning too often. Like, this is not what I meant. It's way too often ... The more stars you got, the
+     * more chance it is to spawning. But that's only if you're close to the island. Like, to an island"): each player at sea is looked
+     * round for a new ship once a minute, and only near an island (land within {@link #ISLAND_NEAR} of them, at least {@link #LAND_SEEN}
+     * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the stars they have there (wanted/the
+     * stars), Marines the likelier the more they have ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
+     */
+    public static final int TRY_EVERY = 1200;
+    public static final double ISLAND_NEAR = 160.0;
+    public static final int LAND_SEEN = 3;
+    /** The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. */
+    public static final double BASE_CHANCE = 0.10;
+    public static final double STAR_CHANCE = 0.12;
+    public static final double MOST_CHANCE = 0.75;
+
+    /** The chance of a ship a try for a player with {@code stars} wanted stars where they are (0 to 5). */
+    public static double chance(int stars) {
+        return Math.min(MOST_CHANCE, BASE_CHANCE + STAR_CHANCE * Math.max(0, Math.min(5, stars)));
+    }
+
+    /** The share of Marine ships for a player with {@code stars} wanted stars: half with none, 0.08 more a star (0.9 at five). */
+    public static double marine(int stars) {
+        return 0.5 + 0.08 * Math.max(0, Math.min(5, stars));
+    }
     /** A new ship comes up this far from the player (blocks, level): far enough to be seen coming, near enough to be met. */
     public static final double NEAR = 72.0;
     public static final double FAR = 112.0;
@@ -69,9 +90,17 @@ public final class SeaShips {
         return roll < 0.5;
     }
 
-    /** Her crew by her tier (besides her captain at the helm's side). */
+    /** 5.4.2: whether the side is the pirates' (a roll 0 to 1) for a player with {@code stars} wanted stars ({@link #marine}). */
+    public static boolean pirate(double roll, int stars) {
+        return roll >= marine(stars);
+    }
+
+    /**
+     * Her crew by her tier (her helmsman and her deckhands; 5.4.2: fleet/CrewPosts), besides her officers: enough deckhands to man a
+     * whole broadside (a flagship's 9 guns bearing one way: 10, not 8 as before).
+     */
     public static int crew(int tier) {
-        return tier <= 1 ? 3 : tier == 2 ? 5 : 8;
+        return tier <= 1 ? 3 : tier == 2 ? 5 : 10;
     }
 
     /** Her crew's captain: one in the biggest, an officer in the middling, none in the smallest. */
@@ -81,8 +110,11 @@ public final class SeaShips {
 
     // ------------------------------------------------------------------------------------------------------------ how she sails
 
-    /** Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). */
-    public static final int CRUISE = 2;
+    /**
+     * Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). 5.4.2 (the owner: "they're too fast by default ... seriously, they
+     * are way too fast"): one sail (2.4 blocks a second, a slow walk's way), not two; in a fight SeaBattle's.
+     */
+    public static final int CRUISE = 1;
     /** She keeps her heading this long (ticks) before she picks a new one, within {@link #VEER} degrees of it. */
     public static final int HOLD_MIN = 400;
     public static final int HOLD_MAX = 900;

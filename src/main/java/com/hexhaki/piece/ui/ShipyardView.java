@@ -205,8 +205,9 @@ public final class ShipyardView {
                 // when plain cloth takes their banner away)
                 boolean sails = g.id().equals("sails");
                 // 5.1.8: the brigs' and flagships' other square sails are her flag too once one is drawn (ShipType.flagTiles); the
-                // starters' plain cloth is their jib alone
-                String sailsName = bare.flagTiles.size() > 1 ? "Sails (until a flag is drawn)" : "Jib";
+                // starters' plain cloth was their jib alone; 5.4.2: their jib is gone (fleet/ShipPose.GONE), so the group paints their
+                // square sail once plain cloth takes its banner away
+                String sailsName = bare.flagTiles.size() > 1 ? "Sails (until a flag is drawn)" : "Sails (plain cloth)";
                 s.groupNames.add(sails && bare.emblemTile != null ? sailsName : g.where().isEmpty() || sails ? g.name() : g.name() + " - " + g.where());
                 s.groupBase[i] = atlas == null ? 0x808080 : com.hexhaki.piece.fleet.ShipLook.meanColour(atlas, atlasW, atlasH,
                     com.hexhaki.piece.fleet.ShipLook.outside(g.rects(), sails ? bare.emblemTile : null));
