@@ -182,6 +182,7 @@ public final class NapoleonServer {
         if (worn) {
             ItoMoves.sound(player, player.m_146892_(), SoruSounds.NAPOLEON_ON, 1.0F, 1.0F);
         }
+        HomieTalkServer.moment(player, com.hexhaki.piece.soru.HomieTalk.Moment.BORN); // 5.4.5
     }
 
     /** The eight steps: him into the right hand, the clip, his form DEPLOY from now. */
@@ -210,6 +211,7 @@ public final class NapoleonServer {
         TURNS.put(player.m_20148_(), new Turn(NapoleonRules.DEPLOY, now));
         ItoMoves.animate(player, "soru_napoleon");
         SwordServer.refresh(player);
+        HomieTalkServer.moment(player, com.hexhaki.piece.soru.HomieTalk.Moment.NAPOLEON); // 5.4.5
     }
 
     /** X with his blade in the hand: back into his crown and onto the head. */

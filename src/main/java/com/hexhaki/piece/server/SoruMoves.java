@@ -4,6 +4,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.soru.HomieTalk;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
 import java.util.ArrayList;
@@ -291,6 +292,14 @@ public final class SoruMoves {
             rage(player, s, strike.prometheus, false);
         }
         s.move = move;
+        // 5.4.5: now and then a homie answers ("Yes mama!": server/HomieTalkServer)
+        HomieTalk.Moment said = move instanceof Beam ? HomieTalk.Moment.BEAM : move instanceof Barrage ? HomieTalk.Moment.BARRAGE
+            : move instanceof Pocus ? HomieTalk.Moment.POCUS : move instanceof Heavenly ? HomieTalk.Moment.HEAVENLY
+            : move instanceof Blitz ? HomieTalk.Moment.BLITZ : move instanceof IkokuServer.Ikoku ? HomieTalk.Moment.IKOKU
+            : move instanceof MaserServer.Maser ? HomieTalk.Moment.MASER : null;
+        if (said != null) {
+            HomieTalkServer.moment(player, said);
+        }
     }
 
     static void end(ServerPlayer player, State s) {
@@ -410,6 +419,9 @@ public final class SoruMoves {
         if (weaponFirst(player)) {
             return; // 5.3.2 / 5.3.3: the weapon's right click, never Zeus's
         }
+        if (homieGesture(player)) {
+            return; // 5.4.5: sneaking at a block is the Block Homies' gesture (server/BlockHomieServer.gesture), never Zeus's
+        }
         if (s.ride != null) {
             rideStorm(player, s); // 5.3.3: Zeus is under the feet: his storm instead
             return;
@@ -458,6 +470,7 @@ public final class SoruMoves {
         FruitEnergy.spend(player, SoruKit.RIDE_STORM, SoruRules.STORM_COOL);
         rage(player, s, false, true);
         ItoMoves.sound(player, player.m_20182_(), SoruSounds.STORM_ON, 1.0F, 1.0F);
+        HomieTalkServer.moment(player, HomieTalk.Moment.STORM);
     }
 
     static void stormTick(ServerPlayer player, State s, Ride ride, long now) {
@@ -519,6 +532,17 @@ public final class SoruMoves {
         Barrage(long born) {
             this.born = born;
         }
+    }
+
+    /** Whether the right click is a Block Homie's infusion: sneaking, the gesture's hand, a block within reach in sight. */
+    static boolean homieGesture(ServerPlayer player) {
+        if (!BlockHomieServer.gesture(player)) {
+            return false;
+        }
+        Vec3 eye = player.m_146892_();
+        Vec3 to = eye.m_82549_(player.m_20154_().m_82490_(5.0));
+        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return hit.m_6662_() == HitResult.Type.BLOCK;
     }
 
     /** Where Zeus is held out (soru/SoruRules.HELD_*): ahead of the eyes, out to the left. */
@@ -743,6 +767,7 @@ public final class SoruMoves {
         MaguMoves.hurt(player, target, 1.0F);
         kill(target);
         ItoMoves.lightning(player, from); // POINT ONE
+        HomieTalkServer.moment(player, HomieTalk.Moment.SOUL);
         ItoMoves.later(player, SoruRules.POCUS_FLIGHT, () -> {
             if (FruitData.owns(player, Fruit.SORU)) {
                 gain(player);
@@ -1091,6 +1116,7 @@ public final class SoruMoves {
         settle(player, s);
         ItoMoves.animate(player, "soru_ride");
         ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_ON, 1.0F, 1.0F);
+        HomieTalkServer.moment(player, HomieTalk.Moment.RIDE);
     }
 
     /** Off Zeus (B again, out of energy, the homies gone): the flight given back, Zeus back to his size and his place, a soft landing. */
@@ -1226,6 +1252,7 @@ public final class SoruMoves {
         s.lastPrometheus = prometheus;
         s.strike = new Strike(best, prometheus, now);
         rage(player, s, prometheus, true);
+        HomieTalkServer.moment(player, HomieTalk.Moment.GUARD, prometheus ? HomieTalk.Homie.PROMETHEUS : HomieTalk.Homie.ZEUS);
         fx(player, STRIKE, best.m_19879_(), StyleCombat.middle(best), Vec3.f_82478_, prometheus ? STRIKE_PROMETHEUS : STRIKE_ZEUS, 0,
             SoruRules.STRIKE_LENGTH);
     }
@@ -1311,10 +1338,12 @@ public final class SoruMoves {
         }
         weigh(player, s, now);
         settle(player, s);
+        HomieTalkServer.tick(player, out(player), s.move != null || s.ride != null || s.strike != null);
     }
 
     /** Everything stopped at once (death, a new dimension, logging out, the powers off, the fruit lost): calm homies, no pose left. */
     static void forget(ServerPlayer player) {
+        HomieTalkServer.forget(player);
         State s = STATES.remove(player.m_20148_());
         if (s == null) {
             if (player.getPersistentData().m_128471_(RIDE_MARK)) {
@@ -1362,5 +1391,6 @@ public final class SoruMoves {
     static void clear() {
         STATES.clear();
         SOFT.clear();
+        HomieTalkServer.clear();
     }
 }

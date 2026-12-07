@@ -10,7 +10,6 @@ import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.soru.BlockHomie;
 import com.hexhaki.piece.soru.BlockHomieRules;
 import com.hexhaki.piece.soru.SoruSounds;
-import com.hexhaki.piece.sword.NapoleonItem;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +48,8 @@ import net.minecraftforge.fml.common.Mod;
  * soul ... Exclude containers, bedrock and protected blocks. Respect existing protection systems. Consume one soul only upon successful
  * creation").
  * <ul>
- *   <li><b>The infusion</b> ({@link #infuse}): a Soul-Soul eater holding Napoleon (the Soul Sword, in any form) sneaks and right-clicks a
- *       block. Checked first, nothing taken: the block may live ({@link BlockHomieRules#eligible}: a whole block, no container, nothing
+ *   <li><b>The infusion</b> ({@link #infuse}): a Soul-Soul eater in fruit mode sneaks and right-clicks a block (5.4.5: with anything in
+ *       the hand but a block; until 5.4.4 it took Napoleon in the hand: {@link #gesture}). Checked first, nothing taken: the block may live ({@link BlockHomieRules#eligible}: a whole block, no container, nothing
  *       unbreakable, not one a move put there for a while), the player may break it here (spawn protection, game mode, and any
  *       protection mod: {@link BlockEvent.BreakEvent} posted as the player), a soul to give, fewer than {@link BlockHomieRules#MOST}
  *       homies. Then the block leaves the world, the homie stands in its place (facing the player, its block kept as it would face
@@ -76,11 +75,10 @@ public final class BlockHomieServer {
 
     @SubscribeEvent
     public static void infuse(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND || !player.m_6144_()
-            || !NapoleonItem.is(player.m_21205_()) || !FruitData.owns(player, Fruit.SORU)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND || !gesture(player)) {
             return;
         }
-        // the click is the infusion's, whatever comes of it (Napoleon has no use on a block of his own)
+        // the click is the infusion's, whatever comes of it
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         ServerLevel level = player.m_284548_();
@@ -98,6 +96,16 @@ public final class BlockHomieServer {
             return;
         }
         player.m_21011_(InteractionHand.MAIN_HAND, true);
+    }
+
+    /**
+     * 5.4.5 (the owner: "It should just be shift right click on a block, any block, to turn them into a homie. Napoleon shouldn't be even
+     * mentioned here ... while in fruit mode, shift right click on a block and it turns them into a homie"): the gesture is a Soul-Soul
+     * eater's sneaking right click on a block in fruit mode (server/SoruMoves.out), whatever is in the hand but a block (a block in the
+     * hand is placed as ever: building while sneaking stays as it was).
+     */
+    public static boolean gesture(ServerPlayer player) {
+        return player.m_6144_() && !(player.m_21205_().m_41720_() instanceof net.minecraft.world.item.BlockItem) && SoruMoves.out(player);
     }
 
     /** Why {@code player} cannot infuse the block at {@code pos} ("" for a silent no), or null: done, the homie stands. */
@@ -147,6 +155,7 @@ public final class BlockHomieServer {
         ItoMoves.fx(player, SoruMoves.INFUSE, homie.m_19879_(), middle.m_82520_(0.0, 0.5, 0.0), from, SoruMoves.INFUSE_GIVE, 0, 0,
             BlockHomieRules.INFUSE);
         ItoMoves.sound(player, middle, SoruSounds.TAKEN, 1.0F, 1.25F);
+        HomieTalkServer.moment(player, com.hexhaki.piece.soru.HomieTalk.Moment.BLOCK); // 5.4.5
         return null;
     }
 
