@@ -41,6 +41,10 @@ public final class SoruArt {
         public double light = 1.0;
         /** Napoleon's dye (RGB; -1 the owner's pink). */
         public int dye = -1;
+        /** 5.3.2: how far Napoleon's blade is out of his crown (0 in, 1 out, a little past while it snaps out: NapoleonRules.shoot), and
+         * how far the Armament coat has run up it (0 none, 1 all: sword/BladeCoat, from the crown to the point). */
+        public double blade = 1.0;
+        public double coat;
         /** Its pop when it changes form (0 none, 1 just changed): it swells and settles. */
         public double pop;
         /** Its acting ({@link #idle}, {@link #act}): squashed (-) or stretched (+), the fire flaring (Prometheus), the cloud jiggling
@@ -65,6 +69,10 @@ public final class SoruArt {
     /** Zeus's lightning, deep saturated purple: its body and its hot core (never white, never pink). */
     public static final int STORM = 0x6A12D8;
     public static final int STORM_CORE = 0x9B3BFF;
+    /** 5.3.2: the Armament coat on Napoleon's steel: the katanas' very dark purple (client/sword/KatanaRenderer COAT_R/G/B). */
+    static final int COAT_R = 62;
+    static final int COAT_G = 34;
+    static final int COAT_B = 88;
     /** The soul: pale pink-white, glowing (Big Mom's, the owner's reference). */
     public static final int[] SOUL = {0xB98AC4, 0xCE9FD3, 0xDDB3DF, 0xE9C6E8, 0xF2D7EF, 0xF8E5F4, 0xFCF0F9, 0xFFF8FD};
 
@@ -207,6 +215,14 @@ public final class SoruArt {
                     continue;
                 }
             }
+            // 5.3.2: Napoleon's blade out of his crown as far as it is (a switchblade's: from its foot, thin until it is out)
+            double bladeOut = 1.0;
+            if (motion == HomieModel.BLADE) {
+                bladeOut = pose.blade;
+                if (bladeOut < 0.02) {
+                    continue;
+                }
+            }
             double pr = Math.sqrt(p.cx * p.cx + p.cy * p.cy + p.cz * p.cz);
             double dux = pr > 1e-6 ? p.cx / pr : 0;
             double duy = pr > 1e-6 ? p.cy / pr : 1;
@@ -296,6 +312,14 @@ public final class SoruArt {
                         y += capLift + jy;
                         x += jx + capTilt * (y - cap.cy) * 0.5;
                     }
+                    case HomieModel.BLADE -> {
+                        if (bladeOut != 1.0) {
+                            double thin = 0.55 + 0.45 * Math.min(1.0, bladeOut);
+                            y = NapoleonRules.BLADE_FOOT + (y - NapoleonRules.BLADE_FOOT) * bladeOut;
+                            x *= thin;
+                            z *= thin;
+                        }
+                    }
                     default -> {
                     }
                 }
@@ -356,6 +380,15 @@ public final class SoruArt {
             double lum = ((rgb >> 16 & 255) * 0.3 + (rgb >> 8 & 255) * 0.59 + (rgb & 255) * 0.11) / 255.0;
             double k = Math.min(1.3, lum / 0.42);
             rgb = scale(pose.dye, k);
+        }
+        if (p.motion == HomieModel.BLADE && pose.coat > 0.0) {
+            // 5.3.2 (the owner: "blade gets also coated with haki"): the steel multiplied toward the katanas' very dark purple
+            // (client/sword/KatanaRenderer's coat), the black running up from his crown to the point as every blade's does
+            float along = (float) ((p.pos[v * 3 + 1] - NapoleonRules.BLADE_FOOT) / (NapoleonRules.BLADE_POINT - NapoleonRules.BLADE_FOOT));
+            double b = com.hexhaki.piece.sword.BladeCoat.at(along, v, (float) pose.coat);
+            rgb = (int) Math.round((rgb >> 16 & 255) * (1.0 - (1.0 - COAT_R / 255.0) * b)) << 16
+                | (int) Math.round((rgb >> 8 & 255) * (1.0 - (1.0 - COAT_G / 255.0) * b)) << 8
+                | (int) Math.round((rgb & 255) * (1.0 - (1.0 - COAT_B / 255.0) * b));
         }
         if (p.light == HomieModel.FLAT) {
             return rgb;

@@ -1,6 +1,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
@@ -26,6 +27,7 @@ public final class SoruTests {
         heaven();
         ride();
         blitz();
+        napoleon();
         files();
         Check.done("SoruTests");
     }
@@ -144,8 +146,8 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 7,
-            "kit: fire, barrage, Soul Pocus, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 8,
+            "kit: fire, barrage, Soul Pocus, Napoleon, Heavenly Fire, Thundercloud Rider, Heavenly Feuer Blitz and the companions");
     }
 
     /**
@@ -305,6 +307,123 @@ public final class SoruTests {
         Check.that(SoruRules.BLITZ_RANGE >= 30.0 && SoruRules.BLITZ_RADIUS >= 6.0, "Blitz: a large area, cast far");
     }
 
+    /**
+     * 5.3.2, X, Napoleon (the owner's spec, section 5 and X): his clock and his clips agree, he never jumps between the head and the hand
+     * nor between his brim and his handle, his blade comes out with the snap and goes back in, and the X ends exactly on the
+     * Kanabo's stance (the owner: "Transition directly into the existing Kanabo heavy weapon combat stance").
+     */
+    static void napoleon() throws Exception {
+        String deploy = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon.json"));
+        String back = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon_back.json"));
+        Check.that(deploy.contains("\"endTick\": " + NapoleonRules.DEPLOY_TICKS + ","), "Napoleon: the X's clip lasts the X");
+        Check.that(back.contains("\"endTick\": " + NapoleonRules.RETRACT_TICKS + ","), "Napoleon: the X again's clip lasts it");
+        Check.that(NapoleonRules.GRAB < NapoleonRules.ANGRY && NapoleonRules.ANGRY < NapoleonRules.SNAP && NapoleonRules.SNAP < NapoleonRules.GRIP
+            && NapoleonRules.GRIP < NapoleonRules.STANCE && NapoleonRules.STANCE < NapoleonRules.DEPLOY_TICKS, "Napoleon: the eight steps in order");
+        Check.that(NapoleonRules.SHEATHE < NapoleonRules.CALM && NapoleonRules.CALM < NapoleonRules.SET && NapoleonRules.SET < NapoleonRules.RETRACT_TICKS,
+            "Napoleon: the X again in order");
+        // the clip ends on the Kanabo's idle's first frame
+        String idle = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/sword_idle_mace.json"));
+        java.util.Map<String, Double> end = frame(deploy, NapoleonRules.DEPLOY_TICKS);
+        java.util.Map<String, Double> stance = frame(idle, 0);
+        for (String key : new String[] {"rightArm.pitch", "rightArm.yaw", "rightArm.roll", "rightArm.bend", "leftArm.pitch", "leftArm.yaw",
+            "leftArm.roll", "leftArm.bend", "body.yaw", "body.bend", "rightItem.pitch", "rightItem.yaw", "rightItem.roll"}) {
+            Check.that(end.containsKey(key) && stance.containsKey(key) && Math.abs(end.get(key) - stance.get(key)) < 0.01,
+                "Napoleon: the X ends on the Kanabo's stance (" + key + " " + end.get(key) + " / " + stance.get(key) + ")");
+        }
+        // his blade: in until the snap, out with a switchblade's overshoot, all out by the stance; back in after the sheathe
+        Check.near(NapoleonRules.blade(NapoleonRules.DEPLOY, NapoleonRules.SNAP - 0.5), 0.0, 1e-9, "Napoleon: no blade before the snap");
+        double most = 0.0;
+        for (double t = NapoleonRules.SNAP; t < NapoleonRules.DEPLOY_TICKS; t += 0.25) {
+            most = Math.max(most, NapoleonRules.blade(NapoleonRules.DEPLOY, t));
+        }
+        Check.that(most > 1.0 && most < 1.1, "Napoleon: his blade overshoots a little as it snaps out");
+        Check.near(NapoleonRules.blade(NapoleonRules.DEPLOY, NapoleonRules.GRIP), 1.0, 1e-9, "Napoleon: his blade all out by the grip");
+        Check.near(NapoleonRules.blade(NapoleonRules.RETRACT, NapoleonRules.CALM), 0.0, 1e-9, "Napoleon: his blade in by the calm");
+        Check.that(!NapoleonRules.angry(NapoleonRules.DEPLOY, NapoleonRules.ANGRY - 0.5) && NapoleonRules.angry(NapoleonRules.DEPLOY, NapoleonRules.ANGRY)
+            && NapoleonRules.angry(NapoleonRules.RETRACT, 0) && !NapoleonRules.angry(NapoleonRules.RETRACT, NapoleonRules.CALM),
+            "Napoleon: angry from step 4, calm again in the X again");
+        // the head to the hand: never back, never a jump
+        double last = 0.0;
+        for (double t = 0; t <= NapoleonRules.DEPLOY_TICKS; t += 0.25) {
+            double u = NapoleonRules.inHand(NapoleonRules.DEPLOY, t);
+            Check.that(u >= last && u - last < 0.2, "Napoleon: lifted off the head smoothly (t" + t + ")");
+            last = u;
+        }
+        Check.that(NapoleonRules.inHand(NapoleonRules.DEPLOY, NapoleonRules.GRAB) == 0.0 && NapoleonRules.inHand(NapoleonRules.DEPLOY,
+            NapoleonRules.GRAB + NapoleonRules.LIFT) == 1.0, "Napoleon: taken at the grab, in the hand once lifted");
+        last = 1.0;
+        for (double t = 0; t <= NapoleonRules.RETRACT_TICKS; t += 0.25) {
+            double u = NapoleonRules.inHand(NapoleonRules.RETRACT, t);
+            Check.that(u <= last && last - u < 0.2, "Napoleon: set back on the head smoothly (t" + t + ")");
+            last = u;
+        }
+        Check.that(NapoleonRules.inHand(NapoleonRules.RETRACT, NapoleonRules.SET) == 0.0, "Napoleon: on the head when he is set there");
+        // the grip: by his brim while a hat, by his handle once his blade is out, the hand moving between before he is lifted again
+        Check.that(NapoleonRules.hold(NapoleonRules.DEPLOY, NapoleonRules.SNAP + NapoleonRules.SHOOT) == 1.0
+            && NapoleonRules.hold(NapoleonRules.DEPLOY, NapoleonRules.STANCE) == 0.0, "Napoleon: the grip taken on his handle at step 8");
+        Check.that(NapoleonRules.hold(NapoleonRules.RETRACT, NapoleonRules.SHEATHE - NapoleonRules.REGRIP_BACK) == 0.0
+            && NapoleonRules.hold(NapoleonRules.RETRACT, NapoleonRules.SET - NapoleonRules.LIFT) == 1.0,
+            "Napoleon: the X again takes him by the brim before he is lifted to the head");
+        Check.that(NapoleonRules.blade(NapoleonRules.RETRACT, NapoleonRules.SHEATHE) == 1.0
+            && NapoleonRules.hold(NapoleonRules.RETRACT, NapoleonRules.SHEATHE) == 1.0,
+            "Napoleon: the hand has his brim before his blade starts going in");
+        // his size: the worn hat's until his blade shoots out, his guard's once it is out, grown back as it goes in
+        Check.near(NapoleonRules.size(NapoleonRules.DEPLOY, NapoleonRules.SNAP), NapoleonRules.WORN_SCALE, 1e-9,
+            "Napoleon: held up at the worn hat's size until the snap");
+        Check.near(NapoleonRules.size(NapoleonRules.DEPLOY, NapoleonRules.SNAP + NapoleonRules.SHOOT), NapoleonRules.HAT_SCALE, 1e-9,
+            "Napoleon: at his fighting size once his blade is out");
+        Check.near(NapoleonRules.size(NapoleonRules.RETRACT, NapoleonRules.SHEATHE), NapoleonRules.HAT_SCALE, 1e-9,
+            "Napoleon: at his fighting size until his blade goes in");
+        Check.near(NapoleonRules.size(NapoleonRules.RETRACT, NapoleonRules.SET - NapoleonRules.LIFT), NapoleonRules.WORN_SCALE, 1e-9,
+            "Napoleon: at the worn hat's size before he is set on the head");
+        for (double t = 0; t < NapoleonRules.DEPLOY_TICKS; t += 0.25) {
+            Check.that(NapoleonRules.size(NapoleonRules.DEPLOY, t + 0.25) <= NapoleonRules.size(NapoleonRules.DEPLOY, t),
+                "Napoleon: never grows in the X (t" + t + ")");
+            Check.that(NapoleonRules.hold(NapoleonRules.DEPLOY, t) == 1.0 || NapoleonRules.size(NapoleonRules.DEPLOY, t) == NapoleonRules.HAT_SCALE,
+                "Napoleon: at his fighting size before the hand leaves his brim (t" + t + ")");
+        }
+        // held: his handle's frame and his brim's at the ends, one turn and one size between
+        double[] a = new double[8];
+        double[] b = new double[8];
+        NapoleonRules.held(0.0, NapoleonRules.HAT_SCALE, a);
+        Check.near(a[7], NapoleonRules.PX, 1e-6, "Napoleon: held by his handle at his own size");
+        NapoleonRules.held(1.0, NapoleonRules.WORN_SCALE, b);
+        Check.near(b[7], NapoleonRules.WORN_SCALE * 16.0 / NapoleonRules.GUARD, 1e-6, "Napoleon: held by his brim at the worn hat's size");
+        NapoleonRules.held(1.0, NapoleonRules.HAT_SCALE, b);
+        Check.near(b[7], NapoleonRules.PX, 1e-6, "Napoleon: by his brim at his fighting size, he is the size he is by his handle");
+        double[] m = new double[8];
+        for (double h = 0.0; h <= 1.0; h += 0.05) {
+            NapoleonRules.held(h, NapoleonRules.HAT_SCALE, m);
+            Check.near(m[7], NapoleonRules.PX, 1e-6, "Napoleon: the regrip never changes his size");
+        }
+        // between(): its ends are its frames
+        double[] ra = {1, 0, 0, 2, 0, 1, 0, 3, 0, 0, 1, 4};
+        double[] rb = {0, 0, 2, 5, 0, 2, 0, 6, -2, 0, 0, 7};
+        double[] o = new double[8];
+        NapoleonRules.between(ra, rb, 0.0, o);
+        Check.that(Math.abs(o[0] - 2) < 1e-9 && Math.abs(o[3]) < 1e-6 && Math.abs(o[7] - 1) < 1e-9, "between(): u 0 is the first frame");
+        NapoleonRules.between(ra, rb, 1.0, o);
+        Check.that(Math.abs(o[0] - 5) < 1e-9 && Math.abs(o[3] - Math.PI / 2) < 1e-6 && Math.abs(o[5] - 1) < 1e-6 && Math.abs(o[7] - 2) < 1e-9,
+            "between(): u 1 is the second (a quarter turn about y, twice the size)");
+        // sizes: the worn hat Big Mom's great bicorne, his blade a Kanabo's length
+        Check.that(NapoleonRules.WORN_SCALE * 5.08 > 1.1 && NapoleonRules.WORN_SCALE * 5.08 < 1.4, "Napoleon: worn about 1.25 blocks wide");
+        Check.that(NapoleonRules.TIP > 29.65F && NapoleonRules.TIP < 32.2F, "Napoleon: his point past the club's, short of Yoru's");
+        Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/models/item/napoleon.json")), "Napoleon: his item model");
+        String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon\""), "Napoleon: named");
+    }
+
+    /** A clip's keyed values at {@code tick} ("part.channel"), read from its JSON as tools/soru_anims.py writes it. */
+    static java.util.Map<String, Double> frame(String json, int tick) {
+        java.util.Map<String, Double> out = new java.util.HashMap<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "\"tick\":\\s*" + tick + ",\\s*\"easing\":\\s*\"\\w+\",\\s*\"(\\w+)\":\\s*\\{\\s*\"(\\w+)\":\\s*(-?[0-9.]+)").matcher(json);
+        while (m.find()) {
+            out.put(m.group(1) + "." + m.group(2), Double.parseDouble(m.group(3)));
+        }
+        return out;
+    }
+
     static void files() throws Exception {
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
@@ -314,7 +433,8 @@ public final class SoruTests {
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), "sounds: " + event[0] + " has a subtitle");
         }
         Check.that(lang.contains("\"item.hexhaki.soru_soru_no_mi\""), "lang: the fruit is named");
-        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride", "soru_blitz"}) {
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_ride", "soru_blitz",
+            "soru_napoleon", "soru_napoleon_back"}) {
             String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"));
             Check.that(!json.contains("\"head\"") && !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\""),
                 "animations: " + clip + " keys no head and no leg");

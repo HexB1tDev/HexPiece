@@ -66,6 +66,7 @@ public final class SwordFx {
             case S2CSwordFx.RELEASE -> release(at, dir, message.dy());
             case S2CSwordFx.QUICK -> quick(at, dir, message.dy() > 0.0 ? message.dy() : 5.0, message.color() == 1);
             case S2CSwordFx.DUST -> com.hexhaki.piece.client.mochi.MochiFx.dust(at);
+            case S2CSwordFx.SLASH -> slash(at, dir, message.color());
             default -> {
             }
         }
@@ -108,6 +109,37 @@ public final class SwordFx {
      * {@code cut}: 4.8.8, the iai's cut at the sheathing's click: the line that was run flashes again, thin and bright, the air itself
      * cut along it.
      */
+    /**
+     * 5.3.2 (the owner, of Napoleon's right click: "it should cause like a slash"): one great crescent cut across the one struck, from
+     * high on the swing's side down through their middle to low on the other, its streaks running along the cut (white steel, or
+     * {@code color} when Haki tints it), and a scatter of sparks off its middle.
+     */
+    static void slash(Vec3 mid, Vec3 dir, int color) {
+        Vec3 side = new Vec3(-dir.f_82481_, 0.0, dir.f_82479_);
+        int body = color == 0 ? 0xF4FFFFFF : 0xF0000000 | color & 0xFFFFFF;
+        int fade = color == 0 ? 0x00D8ECFF : color & 0xFFFFFF;
+        int count = PieceFx.count(34);
+        for (int i = 0; i < count; i++) {
+            double u = (i + RANDOM.nextDouble() * 0.6) / count;
+            double a = Math.toRadians(-70.0 + 140.0 * u);
+            // the crescent: round the middle, leaning across the body (high on one side, low on the other), bowed toward the swing
+            double cx = Math.sin(a) * 1.25;
+            double cy = Math.sin(a) * -0.85 + 0.05;
+            double bow = Math.cos(a) * 0.55;
+            Vec3 at = mid.m_82549_(side.m_82490_(cx)).m_82520_(0.0, cy, 0.0).m_82549_(dir.m_82490_(bow - 0.35));
+            Vec3 along = side.m_82490_(Math.cos(a) * 1.25).m_82520_(0.0, Math.cos(a) * -0.85, 0.0).m_82549_(dir.m_82490_(-Math.sin(a) * 0.55));
+            double n = Math.max(1.0E-6, along.m_82553_());
+            PieceFx.at(PieceFx.STREAK, false, 7 + RANDOM.nextInt(4), at).velocity(along.m_82490_(0.32 / n)).colors(body, fade)
+                .size(1.1, 0.07).drag(0.55).bloom(1).spawn();
+        }
+        int sparks = PieceFx.count(12);
+        for (int i = 0; i < sparks; i++) {
+            Vec3 v = dir.m_82490_(0.25 + RANDOM.nextDouble() * 0.3).m_82520_(r(0.25), r(0.25), r(0.25));
+            PieceFx.at(PieceFx.STREAK, false, 5 + RANDOM.nextInt(4), mid).velocity(v).colors(0xF0FFF4D0, 0x00FFB060).size(0.35, 0.04)
+                .drag(0.75).bloom(1).spawn();
+        }
+    }
+
     static void quick(Vec3 feet, Vec3 dir, double length, boolean cut) {
         int count = PieceFx.count((int) Math.round(14 * Math.max(1.0, length / 5.0) * (cut ? 1.4 : 1.0)));
         for (int i = 0; i < count; i++) {

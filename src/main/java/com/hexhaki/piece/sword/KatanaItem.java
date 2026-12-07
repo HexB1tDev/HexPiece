@@ -25,13 +25,17 @@ import net.minecraftforge.fml.DistExecutor;
  * on the ground and in item frames, the inventory icon in the inventory, and nothing in the hand (the player's own sword layer draws it,
  * sheathed at the hip or drawn in the hand, so it is never seen twice).
  */
-public final class KatanaItem extends Item {
+public class KatanaItem extends Item {
     /** The words a line of the tooltip's description holds. */
     static final int WRAP = 38;
     private final Katana katana;
 
     public KatanaItem(Katana katana) {
-        super(new Item.Properties().m_41487_(1).m_41497_(rarity(katana.grade())));
+        this(katana, new Item.Properties().m_41487_(1).m_41497_(rarity(katana.grade())));
+    }
+
+    protected KatanaItem(Katana katana, Item.Properties properties) {
+        super(properties);
         this.katana = katana;
     }
 
@@ -41,7 +45,12 @@ public final class KatanaItem extends Item {
 
     /** The katana a stack holds, or null if it is not one. */
     public static Katana of(ItemStack stack) {
-        return stack != null && !stack.m_41619_() && stack.m_41720_() instanceof KatanaItem item ? item.katana : null;
+        return stack != null && !stack.m_41619_() && stack.m_41720_() instanceof KatanaItem item ? item.blade(stack) : null;
+    }
+
+    /** 5.3.2: the blade {@code stack} is now (every katana always its own; Napoleon only while his blade is out: sword/NapoleonItem). */
+    protected Katana blade(ItemStack stack) {
+        return this.katana;
     }
 
     static Rarity rarity(Grade grade) {

@@ -178,7 +178,7 @@ public final class SoruFx {
     private SoruFx() {
     }
 
-    static HomieModel model() {
+    public static HomieModel model() {
         if (model == null && !modelFailed) {
             try (InputStream in = SoruFx.class.getResourceAsStream("/assets/hexhaki/soru/homies.hom")) {
                 model = in == null ? null : HomieModel.read(in);

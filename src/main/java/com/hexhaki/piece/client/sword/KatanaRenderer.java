@@ -105,6 +105,18 @@ public final class KatanaRenderer {
      */
     public static void draw(PoseStack pose, MultiBufferSource buffers, Katana katana, boolean blade, boolean saya, int light, float shine,
                             float coat) {
+        if (katana == Katana.NAPOLEON) {
+            // 5.3.2: Napoleon is the owner's homie model (soru/homies.hom), not a katana mesh: his blade form in this same frame, his
+            // dye and form as NapoleonDraw.use set them, the coat running up his steel; he has no saya
+            if (blade) {
+                pose.m_85836_();
+                float px = px(katana);
+                pose.m_85841_(px, px, px);
+                NapoleonDraw.inKatanaFrame(pose, buffers, light, coat);
+                pose.m_85849_();
+            }
+            return;
+        }
         pose.m_85836_();
         float px = px(katana);
         pose.m_85841_(px, px, px);

@@ -91,6 +91,12 @@ public final class PieceItems {
 
     static {
         for (Katana katana : Katana.values()) {
+            if (katana == Katana.NAPOLEON) {
+                // 5.3.2: Napoleon is no blade of the poster's: the one living hat (sword/NapoleonItem), hexhaki:napoleon, never in the
+                // creative tab (he is the Soru Soru no Mi's own: X calls him)
+                KATANAS.put(katana, ITEMS.register("napoleon", com.hexhaki.piece.sword.NapoleonItem::new));
+                continue;
+            }
             KATANAS.put(katana, ITEMS.register("katana_" + katana.key(), () -> new KatanaItem(katana)));
         }
         for (PieceArmor piece : PieceArmor.values()) {

@@ -64,10 +64,15 @@ public final class StyleInput {
      */
     static boolean maceInHand(Minecraft minecraft) {
         LocalPlayer player = minecraft.f_91074_;
-        if (player == null || minecraft.f_91080_ != null || GearClientState.devilFruitMode()) {
+        if (player == null || minecraft.f_91080_ != null) {
             return false;
         }
         com.hexhaki.piece.sword.Katana held = KatanaItem.of(player.m_21205_());
+        // 5.3.2 (the owner's spec: "When Napoleon is actively held in weapon form, his M1 and M2 attacks take priority over Prometheus
+        // and Zeus"): Napoleon's blade swings in Devil Fruit mode too; any other mace there leaves the buttons to the fruit
+        if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
+            return false;
+        }
         return held != null && held.category() == com.hexhaki.piece.sword.Katana.Category.MACE;
     }
 

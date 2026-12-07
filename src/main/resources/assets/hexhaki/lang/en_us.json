@@ -324,6 +324,11 @@
   "subtitles.hexhaki.piece.soru.ride_on": "Zeus puffs up to be ridden",
   "subtitles.hexhaki.piece.soru.ride_off": "Zeus puffs back down",
   "subtitles.hexhaki.piece.soru.blitz": "A storm of fire and lightning breaks",
+  "subtitles.hexhaki.piece.soru.napoleon_born": "A soul fills Napoleon",
+  "subtitles.hexhaki.piece.soru.napoleon_on": "Napoleon is put on",
+  "subtitles.hexhaki.piece.soru.napoleon_growl": "Napoleon growls",
+  "subtitles.hexhaki.piece.soru.napoleon_snap": "Napoleon's blade snaps out",
+  "subtitles.hexhaki.piece.soru.napoleon_sheathe": "Napoleon's blade goes back in",
   "item.hexhaki.fuku_fuku_no_mi": "§2§lFuku Fuku §r§7no Mi",
   "item.hexhaki.soru_soru_no_mi": "§5§lSoru Soru §r§7no Mi",
   "item.hexhaki.deck_cannon_kit": "Deck Cannon Kit",
@@ -337,5 +342,6 @@
   "subtitles.hexhaki.piece.fleet.lamp_on": "Lamp lit",
   "subtitles.hexhaki.piece.fleet.lamp_out": "Lamp put out",
   "item.hexhaki.fleet_cannonball": "Cannonball",
-  "subtitles.hexhaki.piece.conqueror.clash_open": "Conqueror's Haki wills collide"
+  "subtitles.hexhaki.piece.conqueror.clash_open": "Conqueror's Haki wills collide",
+  "item.hexhaki.napoleon": "Napoleon"
 }

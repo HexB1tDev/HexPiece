@@ -73,7 +73,15 @@ public enum Katana {
     IRON_MACE("iron_mace", "Kanabo", "Kanabo", Grade.SAIJO_O_WAZAMONO,
         "An oni's great club of blued black iron, as long as a man is tall, its head ringed with six rows of spikes and a ring at its pommel. It "
             + "comes off the back slowly and rests on the shoulder; drawn back, it falls like a landslide and throws whatever it meets.",
-        Carry.BACK, 1.65F, 0.6);
+        Carry.BACK, 1.65F, 0.6),
+    // 5.3.2: Big Mom's living hat Napoleon in his blade form (the Soru Soru no Mi's X; the owner's spec: "Although Napoleon visually
+    // resembles a sword, he must belong to the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's Kanabo"):
+    // a Kanabo in everything (its clips, its timing, its charge) a little harder than the iron club, never as hard as Yoru (the standing
+    // rule: Yoru uncontested). He is no blade of the poster's: he is the one sword/NapoleonItem, a hat until X draws his blade out,
+    // and his steel takes the Armament coat as every blade's does (the owner: "blade gets also coated with haki, remember that").
+    NAPOLEON("napoleon", "Napoleon", "Living blade", Grade.SAIJO_O_WAZAMONO,
+        "Big Mom's living bicorne, a skull grinning on its crest. Worn, he is a hat; at a word his longsword shoots out of his crown and he "
+            + "fights as heavy as Kaido's club, angrier than any blade alive.", Carry.BACK, 1.70F, 0.6);
 
     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
     public enum Carry {
@@ -132,14 +140,15 @@ public enum Katana {
         return switch (this) {
             case GRYPHON -> Category.SABER;
             case YORU -> Category.YORU;
-            case IRON_MACE -> Category.MACE;
+            case IRON_MACE, NAPOLEON -> Category.MACE;
             default -> Category.KATANA;
         };
     }
 
     /** 2.2.7: one of the owner's legendary blades (above every graded katana, never carried by a sea patrol, always drawn in a fight). */
     public boolean legend() {
-        return this == GRYPHON || this == YORU || this == IRON_MACE; // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
+        return this == GRYPHON || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
+            || this == NAPOLEON; // 5.3.2: and Napoleon (always out while his blade is)
     }
 
     /** 2.2.7: what it multiplies a Swordsman cut by (its grade's, or a legendary blade's own). */
@@ -201,12 +210,14 @@ public enum Katana {
             case GRYPHON -> 22.44F;
             case YORU -> 32.20F;
             case IRON_MACE -> 29.65F;
+            case NAPOLEON -> com.hexhaki.piece.soru.NapoleonRules.TIP;
         };
     }
 
     /** 2.2.7: whether Armament Haki blackens it (Yoru is black already: only its lightning shows). */
     public boolean blackens() {
-        return this != YORU && this != IRON_MACE; // 3.8.7: the mace is black iron already
+        // 3.8.7: the mace is black iron already. 5.3.2: Napoleon's steel takes the coat (the owner: "blade gets also coated with haki")
+        return this != YORU && this != IRON_MACE;
     }
 
     /** 2.2.7: the tooltip's second line ("Hamon: ..." for a katana). */
@@ -216,6 +227,7 @@ public enum Katana {
             case GRYPHON -> "Saber  ·  the second strongest blade";
             case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
             case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
+            case NAPOLEON -> "Kanabo  ·  Big Mom's living hat  ·  slashes and stuns";
             default -> "Katana  ·  Hamon: " + this.hamon;
         };
     }

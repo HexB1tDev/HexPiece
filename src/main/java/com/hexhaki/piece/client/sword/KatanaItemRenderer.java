@@ -90,15 +90,7 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
     /** The game's own first-person hand holding the katana sheathed, upright and a little forward, as a sword is held there. */
     static void held(PoseStack pose, MultiBufferSource buffers, Katana katana, int light, boolean left) {
         pose.m_85836_();
-        pose.m_252880_(0.5F, 0.5F, 0.5F);
-        pose.m_252781_(Axis.f_252436_.m_252977_(left ? 90.0F : -90.0F));
-        pose.m_252781_(Axis.f_252403_.m_252977_(25.0F));
-        pose.m_252880_(1.13F / 16.0F, 3.2F / 16.0F, 1.13F / 16.0F);
-        pose.m_85841_(0.68F, 0.68F, 0.68F);
-        // the sprite's diagonal: the handle in the fist at the lower corner, the saya up and away
-        pose.m_252781_(Axis.f_252403_.m_252977_(-45.0F));
-        pose.m_252880_(0.0F, -0.36F, 0.0F);
-        pose.m_252880_(0.0F, -KatanaRenderer.GRIP * KatanaRenderer.px(katana), 0.0F);
+        frame(pose, katana, left);
         // 2.2.6 (the owner: "the sheath of the blade is never to be black when haki is on, it's just the sword itself"): the original
         // blackens whatever an Armament user holds by handing this renderer black buffers (its ItemInHandRendererMixin); the sword takes
         // them, the saya is drawn into the game's own buffers (the ones the first-person hand is drawn with), in its own colours
@@ -122,6 +114,22 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
             KatanaRenderer.draw(pose, own, katana, false, true, light, 0.0F);
         }
         pose.m_85849_();
+    }
+
+    /**
+     * The first-person hand's katana frame (blocks; the guard at the origin, the blade up +y): upright and a little forward, the handle
+     * in the fist at the item's lower corner, as a sword is held there. 5.3.2: Napoleon's X is drawn in it too (NapoleonItemRenderer).
+     */
+    static void frame(PoseStack pose, Katana katana, boolean left) {
+        pose.m_252880_(0.5F, 0.5F, 0.5F);
+        pose.m_252781_(Axis.f_252436_.m_252977_(left ? 90.0F : -90.0F));
+        pose.m_252781_(Axis.f_252403_.m_252977_(25.0F));
+        pose.m_252880_(1.13F / 16.0F, 3.2F / 16.0F, 1.13F / 16.0F);
+        pose.m_85841_(0.68F, 0.68F, 0.68F);
+        // the sprite's diagonal: the handle in the fist at the lower corner, the saya up and away
+        pose.m_252781_(Axis.f_252403_.m_252977_(-45.0F));
+        pose.m_252880_(0.0F, -0.36F, 0.0F);
+        pose.m_252880_(0.0F, -KatanaRenderer.GRIP * KatanaRenderer.px(katana), 0.0F);
     }
 
     /**

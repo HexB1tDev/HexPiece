@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
  * 5.2.8 (the owner's input/soru spec, "Soru Soru no Mi — Soul-Soul Fruit"): Big Mom's fruit, a Legendary Paramecia. Prometheus the sun
  * floats at the right shoulder and Zeus the thundercloud at the left (in fruit mode), each in its normal model until it attacks; the
  * souls taken fill the soul bar (seven). 5.2.8: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
- * own strikes; 5.2.9: V Heavenly Fire; 5.3.0: B Thundercloud Rider; 5.3.1: N Heavenly Feuer Blitz; the rest of the spec (Napoleon,
- * Ikoku Sovereignty, Maser Cannon, the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
+ * own strikes; 5.2.9: V Heavenly Fire; 5.3.0: B Thundercloud Rider; 5.3.1: N Heavenly Feuer Blitz; 5.3.2: X Napoleon
+ * (server/NapoleonServer); the rest of the spec (Ikoku Sovereignty, Maser Cannon, the Block Homies) comes next. The moves are server/SoruMoves, the homies soru/SoruArt (drawn by client/soru/SoruFx).
  */
 public final class SoruKit extends FruitKit {
     public static final FruitMove BEAM = new FruitMove("Prometheus: Fire Breath", "[LMB] hold", 0, "soru_beam",
@@ -39,10 +39,16 @@ public final class SoruKit extends FruitKit {
             + " (sprint to go faster, jump to climb, sneak to sink; he hovers you clear of the ground). It drains your fruit energy as you"
             + " fly. Press B again to get off; you get off on your own when your energy runs out, and land without harm. Prometheus keeps"
             + " following you.");
+    public static final FruitMove NAPOLEON = new FruitMove("Napoleon", "[X]", 0, "soru_napoleon",
+        "Big Mom's living bicorne, worn on your head (dye him with any dye: only his pink takes it). Press X with no Napoleon about you and"
+            + " a new one is born on your head. Press X wearing him: you take him off, look at him, his face turns angry and his longsword"
+            + " shoots out of his crown with a snap, and you fall into the Kanabo's stance with him: he swings, cocks and slams as heavy as"
+            + " Kaido's club (with Armament his blade is coated black too), and his right click dashes in and cuts whoever it meets, leaving"
+            + " them limp where they stand. Press X again and his blade goes back into his crown and he goes back on your head.");
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
-    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, HEAVENLY, RIDER, BLITZ, COMPANIONS);
+    public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, HEAVENLY, RIDER, BLITZ, COMPANIONS);
 
     @Override
     public Fruit fruit() {
@@ -82,6 +88,7 @@ public final class SoruKit extends FruitKit {
     @Override
     public void cancel(ServerPlayer player) {
         SoruMoves.forget(player);
+        NapoleonServer.forget(player);
     }
 
     /** The fruit lost: the moves stopped and the souls gone with it. */
@@ -89,10 +96,12 @@ public final class SoruKit extends FruitKit {
     public void removed(ServerPlayer player) {
         SoruMoves.forget(player);
         SoruMoves.clearSouls(player);
+        NapoleonServer.removed(player);
     }
 
     @Override
     public void reset() {
         SoruMoves.clear();
+        NapoleonServer.clear();
     }
 }

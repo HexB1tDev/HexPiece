@@ -209,6 +209,8 @@ public final class SoruMoves {
             ride(player);
         } else if (ability == SoruKit.BLITZ.slot()) {
             blitz(player);
+        } else if (ability == SoruKit.NAPOLEON.slot()) {
+            NapoleonServer.x(player);
         }
     }
 
@@ -342,6 +344,9 @@ public final class SoruMoves {
         State s = state(player);
         if (!free(player, s) || s.ride != null || !ItoMoves.ready(player, SoruKit.BARRAGE)) { // Zeus is under the feet, not in the hand
             return;
+        }
+        if (NapoleonServer.inHand(player)) {
+            return; // 5.3.2: the owner's spec: "When Napoleon is actively held in weapon form, his M1 and M2 attacks take priority"
         }
         Barrage barrage = new Barrage(now(player));
         begin(player, s, barrage);

@@ -16,6 +16,8 @@ the body only by its turn, side tilt and waist bend):
 - soru_heaven (5.2.9): V, Heavenly Fire: the arm raised as Prometheus swells over the head, then thrown forward, pointing while he flies;
 - soru_blitz (5.3.1): N, Heavenly Feuer Blitz (the owner: "Extend both arms forward"): both arms thrust out at the storm and held,
   straining, as long as it rages (server/SoruMoves clears it the tick it ends);
+- soru_napoleon, soru_napoleon_back (5.3.2): X, Napoleon: the spec's eight steps (hat off the head, looked at, his blade snapping out,
+  a start back, the grip, the Kanabo's stance) and back again, the right wrist keyed (rightItem) as the swords' clips key it;
 - soru_ride (5.3.0): B, Thundercloud Rider (the owner: "Simple standing or riding pose"): standing on Zeus, the arms a little out from
   the sides for balance and the body leaning a touch into the flight, a slow sway, looped as long as the ride lasts (cleared the tick
   the rider gets off; the legs are the player's own, their stride stilled by client/soru/SoruFx).
@@ -141,7 +143,89 @@ def ride():
         handle.write("\n")
 
 
+ITEM = ("pitch", "yaw", "roll", "y")
+# 5.3.2: the Kanabo's idle, first frame (sword_idle_mace.json, tick 0): Napoleon's X ends exactly on it, where the Kanabo's own
+# animations take over (the owner's spec: "Transition directly into the existing Kanabo heavy weapon combat stance")
+MACE_IDLE = p(rightArm=arm(-49.06, 7.94, 14.5, -105.03), leftArm=arm(9, 0, -6, -8), body={"yaw": -4, "bend": 1},
+              rightItem={"pitch": 10, "yaw": 16, "roll": 9.03, "y": 0})
+
+
+def write_held(name, duration, beats, description, parts):
+    """write_parts with the right wrist keyed too (client/sword/SwordLayer.hand turns what the hand holds by rightItem): Napoleon in the
+    hand through his X. No beat on tick 0: every part eases out of whatever the player was doing (tools/style_anims.py's EASE_IN)."""
+    write_parts(name, duration, beats, description, parts)
+    data = WRITTEN[name]
+    moves = data["emote"]["moves"]
+    for tick, easing, q in beats:
+        item = q.get("rightItem", {})
+        for channel in ITEM:
+            moves.append({"tick": tick, "easing": easing, "rightItem": {channel: round(float(item.get(channel, 0.0)), 3)}})
+    moves.sort(key=lambda m: m["tick"])
+    import json
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "hexhaki", "player_animation",
+                        name + ".json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=1)
+        handle.write("\n")
+
+
+# 5.3.2: Napoleon in the hand through his X (solved with tools/napoleon_preview.py's chains, the fist holding his brim over the
+# right ear as soru/NapoleonRules.BRIM and HOLD_TURN lay it): N_GRAB takes him on the head (the arm straight up beside it, the wrist
+# straight: the worn hat as it lies in the fist, 1.5 cm off); N_LIFT has him off the head, out to the right; N_LOOK holds him up
+# before the face, his skull to the eyes; N_SETTLE holds him by the brim at his fighting size, his blade up, his skull out to the
+# right as the Kanabo's stance has it; N_HANDLE has the fist on his handle with him about where N_SETTLE held him (his guard 3 cm
+# off), so the regrip slides the hand and leaves him nearly still
+N_GRAB = p(rightArm=arm(-180.3, -35.5, 8.1, 0.4), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": 0},
+           rightItem={"pitch": 0.0, "yaw": 0.0, "roll": 0.0})
+N_LIFT = p(N_GRAB, rightArm=arm(-176.9, -31.2, -12.3, -1.0), rightItem={"pitch": 1.6, "yaw": -2.9, "roll": 1.1})
+N_LOOK = p(rightArm=arm(-124.6, 4.3, 101.9, -9.9), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": 3},
+           rightItem={"pitch": 1.6, "yaw": -71.6, "roll": 62.0})
+N_SETTLE = p(rightArm=arm(-28.7, -22.0, 3.0, -67.7), leftArm=arm(-8, 4, -8, -14), body={"yaw": 2, "bend": -2},
+             rightItem={"pitch": -73.2, "yaw": -21.7, "roll": 74.8})
+N_HANDLE = p(N_SETTLE, rightArm=arm(-54.8, -22.9, 5.8, -0.6), leftArm=arm(4, 2, -6, -10),
+             rightItem={"pitch": 0.8, "yaw": 14.4, "roll": 18.0})
+
+
+def napoleon():
+    """5.3.2, X, the hat into the blade (the owner's spec, eight steps; soru/NapoleonRules's clock, 54 ticks): (1) the right hand up to
+    the head; (2) it takes him by his brim over the right ear at 9 and lifts him off over 4; (3) he is held up before the face and
+    looked at; (4) a tremble as his face turns angry (22 to 27); (5, 6) a jolt as his blade shoots out with the snap (27); (7) a start backwards, the
+    upper body pulled back, him turned out (to 34); (8) the hand slides from his brim to his handle (34 to 40); (9) into the Kanabo's
+    stance, ending exactly on its idle's first frame (54)."""
+    reach = p(rightArm=arm(-150, -30, 4, -30), leftArm=arm(0, 0, -4, -4), body={"yaw": 0, "bend": -1},
+              rightItem={"pitch": 0, "yaw": 0, "roll": 0})
+    beats = [(5, "insine", reach), (9, "outsine", N_GRAB), (13, "inoutsine", N_LIFT), (18, "inoutsine", N_LOOK),
+             (20, "inoutsine", p(N_LOOK, rightItem={"pitch": 4.6}, rightArm={"pitch": -123.1})), (22, "inoutsine", N_LOOK)]
+    # (4) his face turning angry: the hand shudders with him
+    sign = 1
+    for t in (23, 24, 25, 26):
+        beats.append((t, "inoutsine", p(N_LOOK, rightItem={"roll": 62.0 + 4 * sign, "pitch": 1.6 - 2 * sign},
+                                        rightArm={"pitch": -124.6 + 1.5 * sign})))
+        sign = -sign
+    # (5, 6) the blade shoots out: the arm kicked down by it; (7) the start backwards, him turned out
+    jolt = p(N_LOOK, rightArm={"pitch": -116.6, "bend": -14}, body={"bend": -2})
+    start = p(rightArm=arm(-76.7, -8.9, 52.5, -38.8), leftArm=arm(-24, 10, -14, -34), body={"yaw": 4, "bend": -8},
+              rightItem={"pitch": -35.8, "yaw": -46.7, "roll": 68.4})
+    beats += [(27, "outexpo", jolt), (30, "outback", start), (34, "inoutsine", N_SETTLE), (40, "inoutsine", N_HANDLE),
+              (44, "inoutsine", p(MACE_IDLE, rightArm={"pitch": -50, "bend": -80}, body={"bend": 1})), (54, "inoutsine", MACE_IDLE)]
+    write_held("soru_napoleon", 54, beats, "Soru Soru: Napoleon's X: the hat taken off the head by the brim, looked at, his blade "
+               "snapping out, a start back, the grip taken on his handle, into the Kanabo's stance.", ARMS)
+
+
+def napoleon_back():
+    """5.3.2, X again, the blade into the hat (soru/NapoleonRules: 28 ticks): from the Kanabo's stance he is brought up before him by
+    his handle (4), the hand slides to his brim (4 to 7), his blade goes back into his crown (7 to 10) as he grows back to the worn
+    size and is turned to the face, calm at 11; the hand lifts him over the head (17) and sets him on it, letting go at 21; the arm
+    comes down by 28."""
+    beats = [(4, "inoutsine", N_HANDLE), (7, "inoutsine", N_SETTLE), (11, "inoutsine", N_LOOK), (14, "inoutsine", N_LOOK),
+             (17, "inoutsine", N_LIFT), (21, "inoutsine", N_GRAB), (28, "inoutsine", REST)]
+    write_held("soru_napoleon_back", 28, beats, "Soru Soru: Napoleon's X again: taken by the brim, his blade back into his crown, "
+               "turned to the face, set back on the head by the brim, the arm down.", ARMS)
+
+
 def main():
+    napoleon()
+    napoleon_back()
     beam()
     point()
     pocus()

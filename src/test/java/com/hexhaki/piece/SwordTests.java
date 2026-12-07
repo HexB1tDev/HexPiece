@@ -187,7 +187,18 @@ public final class SwordTests {
     }
 
     static void katanas() {
-        Check.that(Katana.values().length == 28, "the owner's 25 katanas, 2.2.7's two legendary blades and 3.8.7's mace");
+        Check.that(Katana.values().length == 29, "the owner's 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace and 5.3.2's Napoleon");
+        // 5.3.2: Napoleon's blade (the owner's spec: "the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's
+        // Kanabo"), never above Yoru, coated with Haki (the owner: "blade gets also coated with haki, remember that")
+        Check.that(Katana.NAPOLEON.category() == Katana.Category.MACE && Katana.NAPOLEON.edge() > Katana.IRON_MACE.edge()
+            && Katana.NAPOLEON.edge() < Katana.YORU.edge() && Katana.NAPOLEON.reach() < Katana.YORU.reach(),
+            "Napoleon: a Kanabo, harder than Kaido's club, never Yoru's equal");
+        Check.that(Katana.NAPOLEON.tip() > Katana.IRON_MACE.tip() && Katana.NAPOLEON.tip() < Katana.YORU.tip(),
+            "Napoleon: longer than the club, shorter than Yoru");
+        Check.that(Katana.NAPOLEON.blackens() && Katana.NAPOLEON.legend() && Katana.NAPOLEON.carry() == Katana.Carry.BACK,
+            "Napoleon: his steel takes the Armament coat; a legend (no patrol carries him, always out while he is a blade)");
+        Check.that("sword_idle_mace".equals(com.hexhaki.piece.sword.SwordAnims.idle(Katana.NAPOLEON)),
+            "Napoleon stands in the Kanabo's stance");
         // 3.8.7: the Iron Mace (category Mace): on the back like Yoru, off it with Yoru's slow draw, idle on the right shoulder; never
         // above Yoru (the owner: "Yoru ... is uncontested the strongest blade that will ever be added")
         Check.that(Katana.IRON_MACE.edge() < Katana.YORU.edge() && Katana.IRON_MACE.reach() < Katana.YORU.reach(), "Yoru stays uncontested");
@@ -1444,6 +1455,8 @@ public final class SwordTests {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.SABER, "Gryphon is a Saber");
             } else if (k == com.hexhaki.piece.sword.Katana.YORU) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.YORU, "Yoru is the Yoru");
+            } else if (k == com.hexhaki.piece.sword.Katana.NAPOLEON) {
+                Check.that(c == com.hexhaki.piece.sword.Katana.Category.MACE, "Napoleon's blade is a Kanabo");
             } else if (k == com.hexhaki.piece.sword.Katana.IRON_MACE) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.MACE && k.carry() == com.hexhaki.piece.sword.Katana.Carry.BACK,
                     "the Iron Mace is a Mace, worn on the back");

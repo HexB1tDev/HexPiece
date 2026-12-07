@@ -296,6 +296,19 @@ public final class SwordServer {
         return held != null && held == state.katana;
     }
 
+    /** 5.3.2: the active blade looked for again at once and told (server/NapoleonServer: his form just changed in the hand). */
+    static void refresh(ServerPlayer player) {
+        State state = state(player);
+        scan(player, state);
+        sync(player, state);
+    }
+
+    /** 5.3.2: whether {@code player}'s blade is mid-blow (a cut, a hold, a release, a quick draw): Napoleon is not put away then. */
+    static boolean fighting(ServerPlayer player) {
+        State state = STATES.get(player.m_20148_());
+        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0);
+    }
+
     static boolean ready(ServerPlayer player, State state) {
         return state.katana != null && (swordsman(player) || maceInHand(player, state)) && free(player, state);
     }
@@ -578,7 +591,7 @@ public final class SwordServer {
         long ready = haki && !cooling ? state.slashReady : state.cutReady;
         if (now < ready && !op) {
             player.m_5661_(Component.m_237113_((haki && !cooling ? (mace(state) ? "Haki slam" : "Haki slash")
-                : mace(state) ? "Slam" : "Charged cut") + ": "
+                : mace(state) ? (state.katana == Katana.NAPOLEON ? "Napoleon's slash" : "Slam") : "Charged cut") + ": "
                 + String.format(java.util.Locale.ROOT, "%.1f", (ready - now) / 20.0) + "s"), true);
             return;
         }
@@ -855,6 +868,17 @@ public final class SwordServer {
      * (another slot), the fruit takes the keys or the fight is otherwise over.
      */
     static void legend(ServerPlayer player, State state, long now) {
+        if (state.katana == Katana.NAPOLEON) {
+            // 5.3.2: Napoleon's blade came out of his crown in the hand (the X's own transformation, server/NapoleonServer): there is
+            // nothing to draw him from and nothing to put him back on, so he is simply out while he fights (put away, the tick drops it)
+            if (ready(player, state) && !state.drawn && state.drawStart < 0) {
+                state.drawn = true;
+                state.stowing = false;
+                state.sheathingUntil = -1;
+                state.idleSince = now;
+            }
+            return;
+        }
         if (ready(player, state)) {
             if (state.stowing) {
                 state.stowing = false;
@@ -1070,7 +1094,8 @@ public final class SwordServer {
 
     static void tickRelease(ServerPlayer player, State state, long now) {
         int tick = (int) (now - state.releaseStart);
-        boolean bagua = mace(state) && state.releaseHaki;
+        // 5.3.2: Napoleon's right click is always Kaido's dash (the owner: "do basically Kaido's thing ... still dash towards the entity")
+        boolean bagua = mace(state) && (state.releaseHaki || state.katana == Katana.NAPOLEON);
         if (tick >= (bagua ? BAGUA_TICKS : 15)) {
             state.releaseStart = -1;
             state.idleSince = now;
@@ -1405,7 +1430,8 @@ public final class SwordServer {
         Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
         Vec3 feet = player.m_20182_();
-        if (tick == 0) {
+        boolean napoleon = state.katana == Katana.NAPOLEON;
+        if (tick == 0 && (state.releaseHaki || !napoleon)) {
             Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
             ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
             // 5.0.3: let go, its lightning silent (the owner's Thunder Bagua is the blow's one sound)
@@ -1424,7 +1450,9 @@ public final class SwordServer {
             return;
         }
         Vec3 ahead = feet.m_82549_(flat.m_82490_(1.8)).m_82520_(0.0, 1.0, 0.0);
-        float damage = (float) ((BAGUA_MIN + (BAGUA_MAX - BAGUA_MIN) * Math.pow(charge, 1.3)) * edge(state)
+        float least = napoleon && !state.releaseHaki ? NAPOLEON_MIN : BAGUA_MIN;
+        float most = napoleon && !state.releaseHaki ? NAPOLEON_MAX : BAGUA_MAX;
+        float damage = (float) ((least + (most - least) * Math.pow(charge, 1.3)) * edge(state)
             * PieceRules.masteryDamage(mastery(player)));
         double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED
             * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * Math.pow(charge, BAGUA_THROW_CURVE));
@@ -1446,6 +1474,10 @@ public final class SwordServer {
             landed++;
             Vec3 at = StyleCombat.middle(body);
             final double hold = charge;
+            if (napoleon) {
+                napoleonSlash(player, level, state, body, at, flat, charge);
+                continue;
+            }
             ConquerorClash.hurl(level, body, player, flat.f_82479_ * throwSpeed, flat.f_82481_ * throwSpeed, BAGUA_DOWN,
                 where -> baguaBlast(player, level, where, hold));
             ConquerorAura.bolts(player, at, 2.5 + 2.0 * charge, 6 + (int) (6 * charge), -1.0, 1.3);
@@ -1461,6 +1493,41 @@ public final class SwordServer {
             gain(player, Hit.Weight.FINISHER, landed);
         }
     }
+
+    /**
+     * 5.3.2 (the owner, of Napoleon's right click: "instead of knockback, it should cause like a slash ... still dash towards the entity,
+     * and like slam it like Kaido's mace does ... But instead of knocking the person out, it just like stuns them like on the ragdoll, and
+     * like a slash"): the one Napoleon's dash meets is cut through where it stands, never thrown: a great crescent of steel across it
+     * (S2CSwordFx.SLASH; black and the Haki's colour with Armament), and it drops limp where it is for {@link #NAPOLEON_DOWN} ticks
+     * (HakiFalls, the Kanabo's ragdoll fall, no throw), not again until the Kanabo's grace after it is up (no stun locks). With Armament
+     * the Conqueror's lightning off the cut as Thunder Bagua's (its own rules: only with the Conqueror's Haki awakened).
+     */
+    static void napoleonSlash(ServerPlayer player, ServerLevel level, State state, LivingEntity body, Vec3 at, Vec3 flat, double charge) {
+        body.m_20256_(new Vec3(0.0, Math.min(0.0, body.m_20184_().f_82480_), 0.0));
+        body.f_19864_ = true;
+        long now = level.m_46467_();
+        Long grace = GRACE.get(body.m_20148_());
+        if (grace == null || now >= grace) {
+            HakiFalls.knockDown(level, body, NAPOLEON_DOWN, false);
+            GRACE.put(body.m_20148_(), now + NAPOLEON_DOWN + MACE_GRACE);
+        }
+        int tint = state.releaseHaki ? (state.releaseColor == 0 ? 0x2A1040 : state.releaseColor & 0xFFFFFF) : 0;
+        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.SLASH, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_, 0.0, flat.f_82481_, tint));
+        PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
+            Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
+        if (state.releaseHaki) {
+            ConquerorAura.bolts(player, at, 2.0 + 1.5 * charge, 4 + (int) (5 * charge), -1.0, 1.1);
+        }
+        // one sound: the owner's own heavy cut landing (5.0.2's), louder with the hold
+        com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.OwnerSounds.SWORD_HIT,
+            1.6F + 0.8F * (float) charge, 0.8F);
+        Impact.quake(level, at, 8.0 + 6.0 * charge, 0.3F + 0.25F * (float) charge, 5);
+    }
+
+    /** 5.3.2: Napoleon's slash without Haki, from the shortest hold to the longest (times his edge), and how long it leaves one limp. */
+    static final float NAPOLEON_MIN = 10.0F;
+    static final float NAPOLEON_MAX = 34.0F;
+    static final int NAPOLEON_DOWN = 40;
 
     /** After 4.8.2: Thunder Bagua's end: where the one hurled comes down it bursts into the Conqueror's lightning (its release's own bolts). */
     static void baguaBlast(ServerPlayer player, ServerLevel level, Vec3 at, double charge) {

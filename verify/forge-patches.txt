@@ -242,6 +242,9 @@ scanned net/minecraft/world/entity/ai/goal/GoalSelector none
 scanned net/minecraft/world/entity/ai/navigation/PathNavigation d82bf70148606c45eefa5e2f1d2f8293b1c9ea03f9d9cdc04c77c1c57a86fe6d
 scanned net/minecraft/world/entity/animal/Animal 9363f2995b67ab54504879538a9cb51565a9d2d0f92aa7c64d4bc95550b6ad04
 scanned net/minecraft/world/entity/decoration/HangingEntity fe8d27d2b8d3562f905709cd7a59954fbc7d35d2311693a2de2bbbfd393a12e3
+scanned net/minecraft/world/entity/item/ItemEntity 86aade10de5ba97b10ef98d16467770574e729dd05ab7eb4e975b64e55e9ebb2
+removed net/minecraft/world/entity/item/ItemEntity m_5489_ Entity m_5489_(ServerLevel)
+added net/minecraft/world/entity/item/ItemEntity changeDimension Entity changeDimension(ServerLevel,net.minecraftforge.common.util.ITeleporter)
 scanned net/minecraft/world/entity/player/Abilities none
 scanned net/minecraft/world/entity/player/Inventory 832036d2409d4a2729e29dd12b106adb092cdd5d678bdd73c9e63b84d1f4c169
 scanned net/minecraft/world/entity/player/Player 33ab9dc747314283617ca3f68c36a543144f5788acc7556a0e531a98bfd27cb5
@@ -259,8 +262,13 @@ added net/minecraft/world/food/FoodData eat void eat(Item,ItemStack,.jetbrains.a
 scanned net/minecraft/world/inventory/AbstractContainerMenu 836f29ad0602a7c3da94e1752f9c4291d17a5182091d38c48c4d70f810d0d096
 scanned net/minecraft/world/inventory/ChestMenu none
 scanned net/minecraft/world/inventory/ContainerLevelAccess none
+scanned net/minecraft/world/inventory/InventoryMenu 76ce14ca6b67df8a5d8d885650266fbda0ae9d0259e860db0f17c31dbd4a0512
 scanned net/minecraft/world/inventory/MenuType 73d5575808baafaae13737e3a6ea3d7760de1145dd22ae8f93ec90939d4f7866
 added net/minecraft/world/inventory/MenuType create T create(int,Inventory,net.minecraft.network.FriendlyByteBuf)
+scanned net/minecraft/world/inventory/Slot 35bf49c10d09fbd59d3a809dddef4f2bdd9735f7db5c608030d469f6e33848fd
+added net/minecraft/world/inventory/Slot getSlotIndex int getSlotIndex()
+added net/minecraft/world/inventory/Slot isSameInventory boolean isSameInventory(Slot)
+added net/minecraft/world/inventory/Slot setBackground Slot setBackground(ResourceLocation,ResourceLocation)
 scanned net/minecraft/world/item/ArmorItem cdb48725fbacf6113c25b6777328e7c54bc53ec5342507a411e4bea692b4bcb8
 scanned net/minecraft/world/item/ArmorMaterial none
 scanned net/minecraft/world/item/ArmorMaterials none

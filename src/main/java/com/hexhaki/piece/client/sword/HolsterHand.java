@@ -89,6 +89,9 @@ public final class HolsterHand {
             if (katana == null || held != null && held != katana) {
                 return;
             }
+            if (katana == Katana.NAPOLEON && com.hexhaki.piece.sword.NapoleonItem.is(stack0)) {
+                NapoleonDraw.use(stack0, event.getPartialTick()); // 5.3.2: his dye
+            }
             int anim = SwordClient.anim(id);
             if (SwordClient.swing(anim)) {
                 return;
@@ -202,6 +205,8 @@ public final class HolsterHand {
             failures++;
             // (2.6.9: no logging here: on the owner's setup logging an error from the render thread itself failed)
             restUntil = System.nanoTime() + 10_000_000_000L; // 2.6.5: never strobing between this and the game's hand
+        } finally {
+            NapoleonDraw.reset();
         }
     }
 

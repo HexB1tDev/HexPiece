@@ -20,4 +20,9 @@ public class PlayerInteractEvent extends PlayerEvent {
     public static class EntityInteract extends PlayerInteractEvent {
         public net.minecraft.world.entity.Entity getTarget() { throw new UnsupportedOperationException(); }
     }
+
+    /** 5.3.2: an entity used at a point of it (an armour stand takes what it is given here). */
+    public static class EntityInteractSpecific extends PlayerInteractEvent {
+        public net.minecraft.world.entity.Entity getTarget() { throw new UnsupportedOperationException(); }
+    }
 }

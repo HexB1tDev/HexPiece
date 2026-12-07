@@ -145,9 +145,12 @@ public final class SwordClient {
         boolean stance = anim == SwordAnims.GUARD;
         ModifierLayer<IAnimation> layer = layer(player, stance);
         String name = SwordAnims.name(anim, katana(id));
-        if (name != null && (SwordAnims.slowed(name) || name.equals("sword_charge_mace") || name.equals("sword_release_mace"))
-            && HakiDraw.haki(player) > 0
+        boolean baguaClip = name != null && (name.equals("sword_charge_mace") || name.equals("sword_release_mace"));
+        if (name != null && (SwordAnims.slowed(name) || baguaClip)
+            && (HakiDraw.haki(player) > 0 || baguaClip && katana(id) == com.hexhaki.piece.sword.Katana.NAPOLEON)
             && PlayerAnimationRegistry.getAnimation(HexHaki.id(name + "_haki")) != null) {
+            // 5.3.2 (the owner: Napoleon's right click without Haki "do basically Kaido's thing ... still dash towards the entity"):
+            // Napoleon's charge and release are always Thunder Bagua's (server/SwordServer.thunderBagua), his cuts the Kanabo's own
             // after 4.8.2 (the owner: "With Haki: M1, way faster M1s"): the mace's cut at a blade's pace (tools/mace_haki_clips.py), as
             // the server reads it with Armament on (server/SwordServer hakiMace); its charge and release Thunder Bagua's
             // (tools/sword_anims.py thunder_bagua; server/SwordServer.thunderBagua)

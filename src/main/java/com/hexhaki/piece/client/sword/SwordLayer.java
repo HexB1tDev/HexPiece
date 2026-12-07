@@ -68,11 +68,32 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             return; // the clash's cut-in picture shows no weapons (the owner, after 4.8.2)
         }
         try {
+            // 5.3.2: Napoleon through the X's transformation (and back): off the head, into the hand, his blade out (NapoleonDraw)
+            net.minecraft.world.item.ItemStack held = player.m_21205_();
+            int napoleon = com.hexhaki.piece.sword.NapoleonItem.is(held) ? com.hexhaki.piece.sword.NapoleonItem.form(held) : -1;
+            if (napoleon == com.hexhaki.piece.soru.NapoleonRules.DEPLOY || napoleon == com.hexhaki.piece.soru.NapoleonRules.RETRACT) {
+                if (!FirstPersonMode.isFirstPersonPass() && !player.m_20145_()) {
+                    NapoleonDraw.use(held, partialTick);
+                    try {
+                        NapoleonDraw.transforming(pose, buffers, light, player, this.m_117386_(), partialTick);
+                    } finally {
+                        NapoleonDraw.reset();
+                    }
+                }
+                return;
+            }
             Katana katana = SwordClient.katana(player.m_19879_());
             if (katana == null || player.m_20145_()) {
                 return;
             }
-            draw(pose, buffers, light, player, katana, partialTick);
+            if (katana == Katana.NAPOLEON && napoleon >= 0) {
+                NapoleonDraw.use(held, partialTick); // his dye
+            }
+            try {
+                draw(pose, buffers, light, player, katana, partialTick);
+            } finally {
+                NapoleonDraw.reset();
+            }
         } catch (RuntimeException failure) {
             // a sword that cannot be drawn never stops the player from being drawn
         }
@@ -173,7 +194,13 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         float lift = backLift(name, ticks);
         boolean lifting = !Float.isNaN(lift);
         float[] glide = lifting ? null : backGlide(name, ticks);
-        if (!firstPerson) {
+        if (katana == Katana.NAPOLEON) {
+            // 5.3.2: Napoleon is never worn on the back: while he is the blade he is in the hand (his hat is on the head)
+            drawn = true;
+            lifting = false;
+            glide = null;
+        }
+        if (!firstPerson && katana != Katana.NAPOLEON) {
             pose.m_85836_();
             // the upper body's own bend and turn carry it (unlike the saya at the hips)
             model.f_102810_.m_104299_(pose);

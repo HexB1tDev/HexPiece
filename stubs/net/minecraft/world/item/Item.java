@@ -14,6 +14,19 @@ public class Item implements net.minecraft.world.level.ItemLike {
     public String getArmorTexture(ItemStack stack, net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.EquipmentSlot slot, String type) {
         return null;
     }
+    /** 5.3.2: Forge's IForgeItem.getEquipmentSlot (its own name; LivingEntity.getEquipmentSlotForItem asks it first): Napoleon's hat is worn */
+    public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot(ItemStack stack) {
+        return null;
+    }
+    /** 5.3.2: Forge's IForgeItem.onDroppedByPlayer (its own name; ServerPlayer.drop asks it before Q throws the selected stack) */
+    public boolean onDroppedByPlayer(ItemStack item, net.minecraft.world.entity.player.Player player) {
+        return true;
+    }
+    /** 5.3.2: Forge's IForgeItem.shouldCauseReequipAnimation (its own name; the first-person hand's dip when the held stack changes) */
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return true;
+    }
+    /** canFitInsideContainerItems (5.3.2: a shulker box's slots and a bundle ask it) */ public boolean m_142095_() { return true; }
     /** getUseAnimation (1.3.40) */ public UseAnim m_6164_(ItemStack stack) { throw new UnsupportedOperationException(); }
     /** getUseDuration (1.3.40) */ public int m_8105_(ItemStack stack) { throw new UnsupportedOperationException(); }
     /** appendHoverText (2.1.4; the original's FruitItem overrides it) */

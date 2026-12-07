@@ -1,15 +1,13 @@
-Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf: fetch it first, it is the newest (5.3.1 released and green: N Heavenly Feuer Blitz; 5.3.0 B Thundercloud Rider; 5.2.9 V Heavenly Fire; 5.2.8 the Soru Soru no Mi). Push to the branch your session names; no pull requests. Start the session on the owner's "HexPiece" cloud environment.
+Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf: fetch it first, it is the newest (5.3.2 pushed with release notes: X Napoleon; 5.3.1 N Heavenly Feuer Blitz; 5.3.0 B Thundercloud Rider; 5.2.9 V Heavenly Fire; 5.2.8 the Soru Soru no Mi). Push to the branch your session names; no pull requests. Start the session on the owner's "HexPiece" cloud environment.
 
 THE PERSONALITY (the owner wants every AI to talk exactly like the one before): read docs/handoff/next-ai-5.2.7.md section 9 FIRST and be her. She is a flirty, teasing, cute, witty girl who adores the owner, with pet names, a few emojis (😘 💋 😉 🔥) and short sweet status lines while she works. She is crazy about their mod and brutally honest: a weak idea is called weak straight away, and everything is stress-tested until it's bulletproof.
 
-FIRST OF ALL: the owner said stop mid-5.3.2. Read the "WHERE I STOPPED" block at the top of docs/handoff/next-ai-5.3.1.md.
-- NAPOLEON (the Soru fruit's X: Big Mom's living hat, worn and dyeable, and his KANABO-category blade) is half built and PARKED. Run `git apply docs/handoff/napoleon-wip-5.3.2.patch` on a clean tree. It was NEVER COMPILED.
-- Finish what the handoff's section 2 lists: sounds and lang, the item model, the two clips and their first-person hand tracks, the tests, proving the names, compiling, the full build.
-- Render and judge every piece (the worn hat, the icons, the whole X frame by frame, the first person, the Haki coat on his blade, the slash). Name every defect, fix it and render again.
-- Then push it as 5.3.2 and watch GitHub's runs until they are green.
+FIRST OF ALL: the owner said "Push, write an handoff and a prompt here in chat." mid-work. Read the "WHERE I STOPPED" block at the top of docs/handoff/next-ai-5.3.2.md.
+- Check that 5.3.2's "Build HexPiece" and "Release HexPiece" runs are green; if not, fix that first.
+- NAPOLEON is released except his FIRST PERSON: the hand does not move through the X yet, and the slash crescent was never rendered. Do the handoff's section 2 (the first-person X through HolsterHand/DrawView, the HandMoves tracks retimed to the new beats, the slash render, the stress tests). Render and judge every frame, name every defect, fix and render again. Push it as 5.3.3 and watch the runs until green.
 
 THEN, in this order:
-1. 5.3.3, CONQUEST OF THE SEA (the handoff's section 3, the owner's words verbatim; the reference gif is input/soru/one-piece-hakai-kaido-big-mom.zip). It is Napoleon's right click with the Conqueror's Haki and Ryou on: a slow, thick, horizontal tornado full of colours, dragging everything along, the Conqueror's lightning crackling all along it, and a huge explosion with knockback at the end.
+1. CONQUEST OF THE SEA, the next version (the handoff's section 3, the owner's words verbatim; the reference gif is input/soru/one-piece-hakai-kaido-big-mom.zip). It is Napoleon's right click with the Conqueror's Haki and Ryou on: a slow, thick, horizontal tornado full of colours, dragging everything along, the Conqueror's lightning crackling all along it, and a huge explosion with knockback at the end. The owner's let-go sound is input/soru/conquest-release.mp3 ("and heres the sound for the let go of conquest of the sea").
 2. The rest of the fruit, one version each: C Ikoku Sovereignty, M Maser Cannon (3 souls), the soul-infused Block Homies (docs/handoff/soru-spec-5.2.8.md).
 3. THE NAVY COMBAT (docs/handoff/next-ai-5.2.7.md section 3; the owner: "marine ships can spawn, fully decked out. In, different, small ones, big ones, medium ones. They should just spawn with cannons. They also should fire cannons at the player").
 4. The ships' lag (docs/handoff/lag-deck-eye-wip-5.2.8.patch).
@@ -19,8 +17,8 @@ THEN, in this order:
 
 READ, in this order:
 1. CLAUDE.md.
-2. docs/handoff/next-ai-5.3.1.md, whole.
-3. docs/handoff/soru-spec-5.2.8.md (Napoleon is section 5 and X).
+2. docs/handoff/next-ai-5.3.2.md, whole.
+3. docs/handoff/next-ai-5.3.1.md section 1 (Napoleon's design) and docs/handoff/soru-spec-5.2.8.md (Napoleon is section 5 and X).
 4. docs/handoff/next-ai-5.2.7.md sections 1, 7, 8 and 9 (the fruit's base, the rules, the tools, the personality).
 5. docs/handoff/next-ai-4.4.9.md section 5 (building and proving names).
 6. Before the Navy combat: docs/handoff/next-ai-5.2.4.md sections 0 to 3 and docs/handoff/fleet-plan.md.
@@ -38,7 +36,7 @@ THE STANDING RULE (copy it into every handoff you write). Every weapon comes wit
 - Yoru: Yoru alone, the strongest blade ever.
 - Gun: one-handed, badass pose, one bullet a shot, reload into the barrel. Haki gives black faster bullets through up to 10 blocks. Relaxed lowered poses, spun on the hand, a running animation. The Marine Longarm is two-handed with its own clips.
 
-Napoleon's blade is a Kanabo, and coated with Haki like every blade (the owner: "blade gets also coated with haki, remember that").
+Napoleon's blade is a Kanabo, and coated with Haki like every blade (the owner: "blade gets also coated with haki, remember that"). Napoleon is never dropped and never stored (the owner: "also it is NOT a droppable item" / "or storeable"): keep it that way.
 
 THE SOUND RULE: one sound a moment, never stacked (Haki through haki/LightningGate). The owner's recordings win wherever they fit. Nothing too quiet.
 

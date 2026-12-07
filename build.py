@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.3.1"
+VERSION = "5.3.2"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -36,6 +36,9 @@ EXPECTED_LEGENDS_SHA256 = "03669b1bb759458fe873a3ebe225e403a67db2c86aefdb8fab0ba
 LEGEND_KEYS = ["gryphon", "yoru"]
 # 3.8.7: the owner's maces (art/mace, baked by tools/mace_bake.py)
 MACE_KEYS = ["iron_mace"]
+# 5.3.2: Napoleon's blade (sword/Katana.NAPOLEON): no katana model of his own, the Soru Soru no Mi's living hat (sword/NapoleonItem,
+# hexhaki:napoleon, its model under src/main/resources, drawn by client/sword/NapoleonItemRenderer from soru/homies.hom)
+SORU_KEYS = ["napoleon"]
 # 4.8.3: the owner's wardrobe (input/wardrobe/OnePiece_Fitted_Wardrobe.zip, baked by tools/wardrobe_bake.py into art/clothes and the
 # icons) replaces every clothing piece before it (the old pack, input/OnePiece_Armor_1.20.1.zip, and Clothes_Replacements.blend: unused)
 ARMOR_KEYS = ["marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat", "doflamingo_coat",
@@ -332,7 +335,7 @@ def katana_keys():
     from katana_names import KATANAS
     java = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
     keys = re.findall(r'^    [A-Z_]+\("([a-z_]+)", "', java, re.M)
-    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS:
+    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS:
         raise RuntimeError(f"sword/Katana.java lists other blades than tools/katana_names.py, the legendary two and the maces: {keys}")
     return keys[:len(KATANAS)]
 
