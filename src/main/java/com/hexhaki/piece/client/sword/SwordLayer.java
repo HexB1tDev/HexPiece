@@ -69,7 +69,8 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             return; // the clash's cut-in picture shows no weapons (the owner, after 4.8.2)
         }
         try {
-            // 5.3.5: Ikoku Sovereignty: Napoleon drawn in the hand through the move wherever the item is (client/soru/IkokuFx), and the
+            // 5.3.5: Ikoku Sovereignty (5.3.6: and Maser Cannon): Napoleon drawn in the hand through the move wherever the item is
+            // (client/soru/IkokuFx), and the
             // blade the sword system would draw there left out (a katana at the hip or on the back is still drawn where it is)
             double ikoku = com.hexhaki.piece.client.soru.IkokuFx.ghost(player.m_19879_(), partialTick);
             if (ikoku >= 0.0) {
@@ -77,7 +78,8 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                     float coat = Katana.NAPOLEON.blackens() ? BladeCoatClient.progress(player) : 0.0F;
                     NapoleonDraw.ikoku(pose, buffers, light, player, this.m_117386_(), partialTick,
                         com.hexhaki.piece.client.soru.IkokuFx.from(player.m_19879_()), ikoku,
-                        com.hexhaki.piece.client.soru.IkokuFx.dye(player.m_19879_()), coat);
+                        com.hexhaki.piece.client.soru.IkokuFx.dye(player.m_19879_()), coat,
+                        com.hexhaki.piece.client.soru.IkokuFx.maser(player.m_19879_()));
                 }
                 Katana other = SwordClient.katana(player.m_19879_());
                 if (other == null || other == Katana.NAPOLEON || player.m_20145_()

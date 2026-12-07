@@ -120,6 +120,8 @@ public final class SoruFx {
         final double[] blitzFrom = new double[6];
         long backAt = -1;
         final double[] backFrom = new double[6];
+        /** 5.3.6, Maser Cannon: gathered by Napoleon's blade since when (-1 not). */
+        long maserAt = -1;
     }
 
     /** A homie's own lunge: Prometheus or Zeus, at whom (and where they were), since when, how long. */
@@ -229,6 +231,7 @@ public final class SoruFx {
             case SoruMoves.BLITZ -> blitz(m);
             case SoruMoves.CONQUEST -> ConquestFx.accept(m); // 5.3.4: Napoleon's Conquest of the Sea
             case SoruMoves.IKOKU -> IkokuFx.accept(m); // 5.3.5: Ikoku Sovereignty
+            case SoruMoves.MASER -> MaserFx.accept(m); // 5.3.6: Maser Cannon
             case SoruMoves.STRIKE -> {
                 Pair p = pair(m.user());
                 boolean prometheus = Math.round(m.bx()) == SoruMoves.STRIKE_PROMETHEUS;
@@ -329,6 +332,23 @@ public final class SoruFx {
                 p.zeusAt = clock;
                 STORMS.removeIf(t -> t.user == m.user());
             }
+        }
+    }
+
+    /**
+     * 5.3.6, Maser Cannon (client/soru/MaserFx): {@code user}'s homies gather by Napoleon's blade ({@code on}), or are home at once (the
+     * owner: "After execution, Prometheus and Zeus immediately return to their normal models and positions").
+     */
+    static void maser(int user, boolean on) {
+        Pair p = PAIRS.get(user);
+        if (p == null) {
+            return;
+        }
+        if (on) {
+            p.maserAt = clock;
+        } else if (p.maserAt >= 0) {
+            p.maserAt = -1;
+            p.placed = false; // home at once, not floated back
         }
     }
 
@@ -584,6 +604,17 @@ public final class SoruFx {
         }
         lunge(level, strike, false, at);
         System.arraycopy(at, 0, want, 3, 3);
+        // 5.3.6, Maser Cannon: both by Napoleon's blade held forward, Prometheus on its right, Zeus on its left
+        boolean massing = p.maserAt >= 0 && clock - p.maserAt <= com.hexhaki.piece.soru.MaserRules.END + 20;
+        if (!massing) {
+            p.maserAt = -1;
+        } else {
+            Vec3 eye = owner.m_146892_();
+            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, owner.f_20883_, true, clock - p.maserAt, at);
+            System.arraycopy(at, 0, want, 0, 3);
+            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, owner.f_20883_, false, clock - p.maserAt, at);
+            System.arraycopy(at, 0, want, 3, 3);
+        }
         // 5.3.1, Heavenly Feuer Blitz: both off to the storm on an arc and circling in it; after it, both straight home on an arc
         if (p.backAt >= 0 && clock - p.backAt > SoruRules.HEAVEN_HOME) {
             p.backAt = -1;
@@ -646,8 +677,8 @@ public final class SoruFx {
             }
             // a spring, near critically damped: stiff while held in the hand, lunging or swooping under the rider, soft as they float
             // after their owner
-            boolean quick = k < 3 ? beaming || rising || strike != null && strike.prometheus
-                : holding || riding || strike != null && !strike.prometheus;
+            boolean quick = massing || (k < 3 ? beaming || rising || strike != null && strike.prometheus
+                : holding || riding || strike != null && !strike.prometheus);
             double stiff = quick ? 0.34 : 0.11;
             double damp = quick ? 0.62 : 0.4;
             p.vel[k] += (want[k] - p.pos[k]) * stiff - p.vel[k] * damp;

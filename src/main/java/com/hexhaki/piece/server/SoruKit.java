@@ -55,11 +55,18 @@ public final class SoruKit extends FruitKit {
             + " great horizontal slash lets go an enormous crescent of pressure that flies 33 blocks ahead, cutting through everyone in its"
             + " way and throwing them along, its wind shoving aside everyone beside it, the ground shaking under the swing. Then his blade"
             + " goes back into his crown and he hops back where he was (if he was your blade already, he stays it).");
+    public static final FruitMove MASER = new FruitMove("Maser Cannon", "[M]", 0, "soru_maser",
+        "The three homies' ultimate, for three souls (Prometheus and Zeus out with you): Napoleon leaps into your hands as his blade, and you"
+            + " hold him forward in both. Prometheus, enraged, wraps his blade in fire and Zeus, his black thundercloud, in deep-purple"
+            + " lightning, while their power gathers at his point; then an enormous beam pours from it for two seconds, fire spiralling"
+            + " round it and Zeus's lightning coiling round it and branching off it. It pierces everyone along it, sets them alight, and"
+            + " blows up where it strikes. Its aim follows your look, slowly. Then the homies are home at once and Napoleon goes back where"
+            + " he was. Long cooldown.");
     public static final FruitMove COMPANIONS = new FruitMove("Living Companions", "passive", 0, null,
         "Prometheus and Zeus look after you: now and then one of them lunges at a hostile creature nearby, Prometheus spitting fire, Zeus a"
             + " bolt of purple lightning, and floats back to your shoulder.");
     public static final List<FruitMove> MOVES = List.of(BEAM, BARRAGE, POCUS, NAPOLEON, IKOKU, HEAVENLY, RIDER, RIDE_STORM, BLITZ,
-        COMPANIONS);
+        MASER, COMPANIONS);
     /** 5.3.3: the ability numbers N and M reach the server as (HexPiece's own keys, client/FruitKeyN.ABILITY and ABILITY_M): the
      * original's nine quick slots (G K L H B Z C V X) have neither, so a move on "[N]" or "[M]" has no slot() (-1). */
     public static final int N_SLOT = 40;

@@ -41,8 +41,9 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class IkokuFx {
-    /** Napoleon in someone's hand through the move: since when (the world's clock), from where, his dye, the move's length. */
-    record Ghost(long start, int from, int dye, int ticks) {
+    /** Napoleon in someone's hand through the move: since when (the world's clock), from where, his dye, the move's length, and whether
+     * the move is 5.3.6's Maser Cannon (soru/MaserRules' timeline) rather than Ikoku Sovereignty. */
+    record Ghost(long start, int from, int dye, int ticks, boolean maser) {
     }
 
     /** One shockwave: whose, its id, where it left and its way, its width, life, since when (this class's clock); broken (blocks along, -1
@@ -96,8 +97,8 @@ public final class IkokuFx {
         int phase = Math.round(m.bx());
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         switch (phase) {
-            case SoruMoves.IKOKU_START -> GHOSTS.put(m.user(), new Ghost(level.m_46467_(), Math.round(m.size()), Math.round(m.ax()),
-                Math.max(1, m.ticks())));
+            case SoruMoves.IKOKU_START -> start(m.user(), level.m_46467_(), Math.round(m.size()), Math.round(m.ax()), Math.max(1, m.ticks()),
+                false);
             case SoruMoves.IKOKU_WAVE -> {
                 if (WAVES.size() < MOST) {
                     Vec3 dir = new Vec3(m.ax(), 0.0, m.az());
@@ -135,6 +136,16 @@ public final class IkokuFx {
         }
     }
 
+    /** Napoleon drawn in {@code user}'s hand from {@code start} (the world's clock) for {@code ticks} (5.3.6: Maser Cannon's too). */
+    static void start(int user, long start, int from, int dye, int ticks, boolean maser) {
+        GHOSTS.put(user, new Ghost(start, from, dye, ticks, maser));
+    }
+
+    /** Broken off: Napoleon back where he is at once. */
+    static void stop(int user) {
+        GHOSTS.remove(user);
+    }
+
     static Wave find(int user, int id) {
         for (Wave w : WAVES) {
             if (w.user == user && w.id == id) {
@@ -162,6 +173,13 @@ public final class IkokuFx {
     public static int from(int entity) {
         Ghost g = GHOSTS.get(entity);
         return g == null ? IkokuRules.FROM_BLADE : g.from();
+    }
+
+    /** Whether entity {@code entity}'s Napoleon is drawn on 5.3.6's Maser Cannon's timeline (soru/MaserRules), while {@link #ghost} is not
+     * -1. */
+    public static boolean maser(int entity) {
+        Ghost g = GHOSTS.get(entity);
+        return g != null && g.maser();
     }
 
     /** Entity {@code entity}'s Napoleon's dye, while {@link #ghost} is not -1. */

@@ -5,6 +5,8 @@ import com.hexhaki.piece.soru.ConquestRules;
 import com.hexhaki.piece.soru.HomieModel;
 import com.hexhaki.piece.soru.IkokuMesh;
 import com.hexhaki.piece.soru.IkokuRules;
+import com.hexhaki.piece.soru.MaserMesh;
+import com.hexhaki.piece.soru.MaserRules;
 import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
@@ -34,6 +36,7 @@ public final class SoruTests {
         napoleon();
         conquest();
         ikoku();
+        maser();
         files();
         Check.done("SoruTests");
     }
@@ -152,9 +155,9 @@ public final class SoruTests {
             "Soul Pocus: a soul slipped back cools longer");
         Check.near(SoruRules.STRIKE_CHANCE, 0.1, 1e-9, "companions: one chance in ten");
         Check.that(SoruRules.STRIKE_EVERY == 100, "companions: every five seconds");
-        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 10,
-            "kit: fire, barrage, Soul Pocus, Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz"
-                + " and the companions");
+        Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 11,
+            "kit: fire, barrage, Soul Pocus, Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz,"
+                + " Maser Cannon and the companions");
         // 5.3.3 (the owner: "a tap right click turns him into the dark variant ... not repeatedly, just occasionally ... it lasts about 15
         // seconds and goes on cooldown")
         Check.that(SoruRules.STORM_LENGTH == 300, "ride storm: fifteen seconds");
@@ -174,7 +177,8 @@ public final class SoruTests {
         Check.that(com.hexhaki.piece.server.SoruKit.BLITZ.key().startsWith("[N]"), "kit: Heavenly Feuer Blitz is on N");
         Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == com.hexhaki.piece.server.SoruKit.BLITZ,
             "kit: N (ability 40) starts Heavenly Feuer Blitz");
-        Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == null, "kit: nothing on M yet");
+        Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == com.hexhaki.piece.server.SoruKit.MASER,
+            "kit: M (ability 41) starts Maser Cannon");
         Check.that(com.hexhaki.piece.server.SoruKit.N_SLOT == 40 && com.hexhaki.piece.server.SoruKit.M_SLOT == 41,
             "kit: N and M as client/FruitKeyN sends them");
     }
@@ -604,6 +608,84 @@ public final class SoruTests {
         java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(clip);
         Check.that(end.find() && Integer.parseInt(end.group(1)) == IkokuRules.SWING, "ikoku: the clip is as long as the swing");
         Check.that(clip.contains("\"rightItem\""), "ikoku: the clip turns the wrist that holds him");
+    }
+
+    static void maser() throws Exception {
+        com.hexhaki.fruit.FruitMove m = com.hexhaki.piece.server.SoruKit.MASER;
+        Check.that("[M]".equals(m.key()) && com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == m,
+            "maser: on M");
+        Check.that(MaserRules.SOULS == 3 && SoruRules.affords(3, MaserRules.SOULS) && !SoruRules.affords(2, MaserRules.SOULS),
+            "maser: three souls");
+        Check.that(MaserRules.COOL >= 600, "maser: a long cooldown");
+        Check.that(MaserRules.GATHER < MaserRules.CHARGE && MaserRules.CHARGE >= 20 && MaserRules.CHARGE <= 40,
+            "maser: a brief charge after the homies gather");
+        Check.that(MaserRules.BACK > MaserRules.CHARGE + MaserRules.FIRE && MaserRules.END > MaserRules.BACK
+            && MaserRules.end(IkokuRules.FROM_BLADE) == MaserRules.STANCE_END && MaserRules.end(IkokuRules.FROM_HEAD) == MaserRules.END,
+            "maser: Napoleon goes back only after the beam");
+        for (int from = IkokuRules.FROM_HEAD; from <= IkokuRules.FROM_BLADE; from++) {
+            for (double t = IkokuRules.OUT; t < MaserRules.BACK; t += 0.25) {
+                Check.that(MaserRules.inHand(from, t) == 1.0 && MaserRules.appear(from, t) == 1.0
+                    && MaserRules.turn(from, t) == NapoleonRules.BLADE, "maser: his blade in the hands through the charge and the beam");
+                Check.that(NapoleonRules.blade(MaserRules.turn(from, t), MaserRules.turnAge(from, t)) == 1.0,
+                    "maser: his blade out all the while");
+            }
+        }
+        double inAt = MaserRules.BACK + IkokuRules.SHEATHE - 0.01;
+        Check.that(NapoleonRules.blade(MaserRules.turn(IkokuRules.FROM_HEAD, inAt), MaserRules.turnAge(IkokuRules.FROM_HEAD, inAt)) < 0.01,
+            "maser: his blade in before he leaves the hand");
+        Check.that(MaserRules.inHand(IkokuRules.FROM_HEAD, 0.0) == 0.0 && MaserRules.inHand(IkokuRules.FROM_HEAD, MaserRules.END) == 0.0,
+            "maser: from the head and back on it");
+        Check.that(MaserRules.appear(IkokuRules.FROM_PACK, MaserRules.END) == 0.0, "maser: back into the pack");
+        // the beam
+        Check.that(MaserRules.charge(MaserRules.GATHER) == 0.0 && MaserRules.charge(MaserRules.CHARGE) == 1.0, "maser: charged at the let-go");
+        Check.that(MaserRules.strength(MaserRules.CHARGE - 1) == 0.0 && MaserRules.strength(MaserRules.CHARGE + 10) == 1.0
+            && MaserRules.strength(MaserRules.CHARGE + MaserRules.FIRE + 1) == 0.0, "maser: pours only after the charge, for its time");
+        Check.that(MaserRules.RANGE >= 48.0, "maser: a long range");
+        Check.that(MaserRules.front(2.0, 100.0) == 2.0 * MaserRules.RUN && MaserRules.front(50.0, 12.0) == 12.0
+            && MaserRules.front(-1.0, 12.0) == 0.0, "maser: its front runs out to where it strikes, no further");
+        Check.that(MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 >= 40.0 && MaserRules.IMPACT_HURT >= 40.0F,
+            "maser: extremely high damage (" + MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 + " a second)");
+        Check.near(MaserRules.follow(0.0, 90.0), MaserRules.TURN, 1e-9, "maser: its aim follows slowly");
+        Check.near(MaserRules.follow(179.0, -179.0), 181.0, 1e-9, "maser: the short way round");
+        double[] hilt = new double[3];
+        double[] tip = new double[3];
+        MaserRules.blade(0, 0, 0, 0.0, 0.0, hilt);
+        MaserRules.blade(0, 0, 0, 0.0, 1.0, tip);
+        Check.that(tip[2] > hilt[2] + 2.5 && Math.abs(tip[0]) < 0.3 && tip[1] < 0.0 && hilt[1] < tip[1],
+            "maser: held forward along the facing, under the eye, his point a hair up");
+        Check.near(Math.sqrt(Math.pow(tip[0] - hilt[0], 2) + Math.pow(tip[1] - hilt[1], 2) + Math.pow(tip[2] - hilt[2], 2)),
+            (NapoleonRules.BLADE_POINT - NapoleonRules.GUARD_Y) * NapoleonRules.PX / 16.0 * 0.9375, 0.05,
+            "maser: as long as his blade (the player drawn at 15/16)");
+        Check.that(hilt[0] < 0.0, "maser: his guard by the right fist (facing +z, the right is -x)");
+        double[] pr = new double[3];
+        double[] ze = new double[3];
+        MaserRules.homie(0, 0, 0, 0.0, true, 0.0, pr);
+        MaserRules.homie(0, 0, 0, 0.0, false, 0.0, ze);
+        // facing +z (yaw 0) the right is -x
+        Check.that(pr[0] < -0.8 && ze[0] > 0.8 && pr[2] > hilt[2] && ze[2] > hilt[2] && pr[1] > hilt[1] && ze[1] > hilt[1],
+            "maser: Prometheus by the blade's right, Zeus by its left, over it");
+        int[] quads = {0};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> quads[0]++;
+        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 40.0, 40.0, 1.0, 10.0, 3);
+        Check.that(quads[0] > 500 && quads[0] < 30000, "maser: the beam is a full mesh, not too heavy (" + quads[0] + " quads)");
+        quads[0] = 0;
+        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 40.0, 40.0, 0.0, 10.0, 3);
+        Check.that(quads[0] == 0, "maser: no strength, nothing drawn");
+        MaserMesh.charge(sink, 0, -0.6, 0.6, 0, -0.4, 3.7, 0.7, 20.0, 1.0, 3);
+        Check.that(quads[0] > 100, "maser: the charge round the blade is drawn (" + quads[0] + " quads)");
+        double[] c0 = new double[3];
+        double[] c1 = new double[3];
+        MaserMesh.coil(0, 0, 1, 5.0, 0.0, 1.0, 1.5, 2.0, 0, c0);
+        MaserMesh.coil(0, 0, 1, 5.0, 0.0, 1.0, 1.5, 2.0, 1, c1);
+        Check.near(Math.hypot(c0[0], c0[1]), 2.0, 1e-9, "maser: its lightning coils round it");
+        Check.near(c1[2] - c0[2], 1.5, 1e-9, "maser: and runs out along it");
+        // the hold
+        String clip = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_maser.json"));
+        Check.that(!clip.contains("\"head\"") && !clip.contains("\"rightLeg\"") && !clip.contains("\"leftLeg\""),
+            "maser: its hold keys no head and no leg");
+        java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(clip);
+        Check.that(end.find() && Integer.parseInt(end.group(1)) == MaserRules.STANCE_END, "maser: the clip lasts to the stance");
+        Check.that(clip.contains("\"leftArm\"") && clip.contains("\"rightItem\""), "maser: both hands on him");
     }
 
     static void files() throws Exception {

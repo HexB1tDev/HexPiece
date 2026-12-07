@@ -94,6 +94,16 @@ public final class SoruMoves {
     public static final int IKOKU_HIT = 2;
     public static final int IKOKU_STOP = 3;
     public static final int IKOKU_END = 4;
+    /** 5.3.6, Maser Cannon (server/MaserServer): id the move; bx MASER_START (a.x Napoleon's dye, size where he was: soru/IkokuRules
+     * FROM_*, ticks the move's), MASER_BEAM (x, y, z his point, a the beam's way, size how far it strikes, ticks since it left: every other
+     * tick while it pours), MASER_IMPACT (x, y, z where it struck, size the blast's radius), MASER_DONE (it stopped pouring: the homies
+     * home at once), MASER_END (the move broken off: Napoleon back where he was, the homies home, the beam gone at once). */
+    public static final int MASER = 528;
+    public static final int MASER_START = 0;
+    public static final int MASER_BEAM = 1;
+    public static final int MASER_IMPACT = 2;
+    public static final int MASER_DONE = 3;
+    public static final int MASER_END = 4;
 
     /** Where the souls are kept (ProfileServer.root: Forge's persisted player data, copied over on respawn). */
     static final String SOULS = "SoruSouls";
@@ -159,10 +169,11 @@ public final class SoruMoves {
         return s != null && s.move != null;
     }
 
-    /** 5.3.5: whether Ikoku Sovereignty is under way for the player (Napoleon's blade fights with nothing else meanwhile). */
+    /** 5.3.5: whether Ikoku Sovereignty (5.3.6: or Maser Cannon) is under way for the player (Napoleon's blade fights with nothing else
+     * meanwhile). */
     static boolean ikoku(ServerPlayer player) {
         State s = STATES.get(player.m_20148_());
-        return s != null && s.move instanceof IkokuServer.Ikoku;
+        return s != null && (s.move instanceof IkokuServer.Ikoku || s.move instanceof MaserServer.Maser);
     }
 
     static void fx(ServerPlayer player, int kind, int id, Vec3 at, Vec3 a, double bx, double size, int ticks) {
@@ -259,6 +270,8 @@ public final class SoruMoves {
             NapoleonServer.x(player);
         } else if (move == SoruKit.IKOKU) {
             IkokuServer.press(player);
+        } else if (move == SoruKit.MASER) {
+            MaserServer.press(player);
         }
     }
 
@@ -1278,6 +1291,8 @@ public final class SoruMoves {
             blitzTick(player, s, blitz, now);
         } else if (s.move instanceof IkokuServer.Ikoku ikoku) {
             IkokuServer.tick(player, s, ikoku, now);
+        } else if (s.move instanceof MaserServer.Maser maser) {
+            MaserServer.tick(player, s, maser, now);
         }
         if (s.ride != null) {
             rideTick(player, s, s.ride, now);
@@ -1327,6 +1342,8 @@ public final class SoruMoves {
             fx(player, BLITZ, 0, player.m_20182_(), Vec3.f_82478_, BLITZ_END, 0, 0);
         } else if (s.move instanceof IkokuServer.Ikoku ikoku) {
             IkokuServer.forgotten(player, ikoku);
+        } else if (s.move instanceof MaserServer.Maser maser) {
+            MaserServer.forgotten(player, maser);
         }
         if (s.move != null) {
             FruitUtil.animate(player, "__clear__", 1);

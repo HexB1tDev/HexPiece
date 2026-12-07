@@ -16,6 +16,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import com.hexhaki.piece.soru.IkokuRules;
+import com.hexhaki.piece.soru.MaserRules;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -245,16 +246,17 @@ public final class NapoleonDraw {
      * 5.3.5, Ikoku Sovereignty (client/soru/IkokuFx; the item itself never moves): Napoleon {@code age} ticks into the move as every
      * client draws him, from where he was ({@code from}, soru/IkokuRules FROM_*): off the head into the hand, or grown out of the fist
      * (from the pack), his blade snapping out of his crown as the X's own steps do it sped up, the slash, then his blade back in and him
-     * back on the head (or shrunk back into the fist); already the blade, the blade throughout. {@code dyed}: his dye.
+     * back on the head (or shrunk back into the fist); already the blade, the blade throughout. {@code dyed}: his dye. 5.3.6: {@code maser},
+     * Maser Cannon's (soru/MaserRules: the same steps, his blade held out until the beam is over).
      */
     public static void ikoku(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
-                             PlayerModel<AbstractClientPlayer> model, float partial, int from, double age, int dyed, float coat) {
-        form = IkokuRules.turn(from, age);
-        NapoleonDraw.age = IkokuRules.turnAge(from, age);
+                             PlayerModel<AbstractClientPlayer> model, float partial, int from, double age, int dyed, float coat, boolean maser) {
+        form = maser ? MaserRules.turn(from, age) : IkokuRules.turn(from, age);
+        NapoleonDraw.age = maser ? MaserRules.turnAge(from, age) : IkokuRules.turnAge(from, age);
         dye = dyed;
         try {
-            double u = from == IkokuRules.FROM_HEAD ? IkokuRules.inHand(from, age) : 1.0;
-            between(pose, buffers, light, player, model, partial, u, coat, IkokuRules.appear(from, age));
+            double u = from != IkokuRules.FROM_HEAD ? 1.0 : maser ? MaserRules.inHand(from, age) : IkokuRules.inHand(from, age);
+            between(pose, buffers, light, player, model, partial, u, coat, maser ? MaserRules.appear(from, age) : IkokuRules.appear(from, age));
         } finally {
             reset();
         }
