@@ -139,6 +139,9 @@ public final class ShipyardServer {
 
     /** Why {@code player} may not work on {@code ship} now (null: they may). */
     static String refused(ServerPlayer player, FleetShip ship) {
+        if (ship.natural) {
+            return "She sails under her own flag: she is no one's to take"; // 5.3.8: the sea's own ship
+        }
         if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2)) {
             return "She is not your ship";
         }

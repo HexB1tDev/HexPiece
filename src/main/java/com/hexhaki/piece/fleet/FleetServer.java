@@ -203,6 +203,15 @@ public final class FleetServer {
         if (!p.m_6084_() || p.m_5833_()) {
             return;
         }
+        // 5.3.8: the sea's own ship (FleetShip.natural): no chest, bed, gun to load, mending, helm or gun for a player; a seat is a seat
+        FleetShip asked = Decks.ship(p.m_9236_(), m.ship());
+        if (asked != null && asked.natural && (m.action() != C2SFleet.STATION || !asked.isSeat(m.index()))) {
+            if (m.action() == C2SFleet.SLEEP || m.action() == C2SFleet.CHEST || m.action() == C2SFleet.STATION
+                || m.action() == C2SFleet.LOAD || m.action() == C2SFleet.REPAIR) {
+                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("She sails under her own flag: she is no one's to take"), true);
+                return;
+            }
+        }
         if (m.action() == C2SFleet.SLEEP) {
             sleep(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
             return;

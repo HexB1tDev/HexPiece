@@ -679,21 +679,37 @@ public final class FleetClient {
         if (p.m_20159_() || Decks.ships(level).isEmpty() || FurnitureAim.aiming()) {
             return; // 5.1.6: her furniture tells its own (client/fleet/FurnitureAim)
         }
-        if (holdsCannonballs(p) && lookedGun(p, level) != null) {
-            p.m_5661_(Component.m_237113_("[Right-click] Load a cannonball into the gun"), true); // 5.1.8
+        int[] gun = holdsCannonballs(p) ? lookedGun(p, level) : null;
+        if (gun != null) {
+            if (!seaOwn(level, gun)) {
+                p.m_5661_(Component.m_237113_("[Right-click] Load a cannonball into the gun"), true); // 5.1.8
+            }
             return;
         }
         int[] looked = lookedStation(p, level);
         if (looked != null) {
             FleetShip at = Decks.ship(level, looked[0]);
-            String what = looked[1] == 0 ? "[Right-click] Take the helm" : at != null && at.isSeat(looked[1]) ? "[Right-click] Sit down"
-                : "[Right-click] Man the gun";
+            boolean seat = at != null && at.isSeat(looked[1]);
+            if (seaOwn(level, looked) && !seat) {
+                return; // 5.3.8: the sea's own ship's helm and guns are never a player's (server/SeaShipsServer)
+            }
+            String what = looked[1] == 0 ? "[Right-click] Take the helm" : seat ? "[Right-click] Sit down" : "[Right-click] Man the gun";
             p.m_5661_(Component.m_237113_(what), true);
-        } else if (lookedChest(p, level) != null) {
+            return;
+        }
+        int[] chest = lookedChest(p, level);
+        int[] bed = chest == null && !p.m_5803_() ? lookedBed(p, level) : null;
+        if (chest != null && !seaOwn(level, chest)) {
             p.m_5661_(Component.m_237113_("[Right-click] Open the chest"), true);
-        } else if (lookedBed(p, level) != null && !p.m_5803_()) {
+        } else if (bed != null && !seaOwn(level, bed)) {
             p.m_5661_(Component.m_237113_("[Right-click] Sleep"), true);
         }
+    }
+
+    /** 5.3.8: whether the ship of a looked-at place ({ship id, index}) is one of the sea's own (FleetShip.natural): no player's. */
+    static boolean seaOwn(ClientLevel level, int[] looked) {
+        FleetShip at = Decks.ship(level, looked[0]);
+        return at != null && at.natural;
     }
 
     /**

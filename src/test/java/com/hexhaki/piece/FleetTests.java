@@ -3,6 +3,9 @@ package com.hexhaki.piece;
 import com.hexhaki.piece.fleet.DeckSolver;
 import com.hexhaki.piece.fleet.FleetPlayback;
 import com.hexhaki.piece.fleet.Frame;
+import com.hexhaki.piece.fleet.SeaFlags;
+import com.hexhaki.piece.fleet.SeaShips;
+import com.hexhaki.piece.fleet.ShipLook;
 import com.hexhaki.piece.fleet.GunAim;
 import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.fleet.ShipMotion;
@@ -64,6 +67,7 @@ public final class FleetTests {
         chartTables();
         hullSway();
         figureheads();
+        seaShips();
         Check.done("FleetTests");
     }
 
@@ -1528,6 +1532,123 @@ public final class FleetTests {
 
     static String read(ZipFile zip, String entry) throws Exception {
         return new String(zip.getInputStream(zip.getEntry("HexPiece_Fleet/" + entry)).readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 5.3.8 (the owner's sea exploration list): the sea's own ships. The biggest the rarest (the tiers' weights fall and sum to one, and
+     * rolls land on them in those shares); half pirates, half Marines; each side has a hull of each tier; a bigger hull a bigger crew;
+     * her rudder takes the short way round and holds amidships on course; at her helm the autopilot brings her round to a new course and
+     * holds it without hunting, the short way across north; her flags are valid canvases for every hull, a pirate's with its skull's
+     * white or yellow (each crew its own: hundreds of different ones), a Marine's the Navy's one emblem, blue and white; her names fit a name plate; she goes only after GONE_AFTER
+     * ticks alone, and her ring of coming lies well inside her going.
+     */
+    static void seaShips() throws Exception {
+        double sum = 0.0;
+        for (int i = 0; i < SeaShips.TIER_WEIGHT.length; i++) {
+            sum += SeaShips.TIER_WEIGHT[i];
+            Check.that(i == 0 || SeaShips.TIER_WEIGHT[i] < SeaShips.TIER_WEIGHT[i - 1], "sea ships: tier " + (i + 1) + " rarer than the one below");
+        }
+        Check.that(Math.abs(sum - 1.0) < 1e-9, "sea ships: the tiers' weights sum to one (" + sum + ")");
+        Check.that(SeaShips.tier(0.0) == 1 && SeaShips.tier(0.61) == 1 && SeaShips.tier(0.63) == 2 && SeaShips.tier(0.91) == 2
+            && SeaShips.tier(0.93) == 3 && SeaShips.tier(0.99999) == 3, "sea ships: the rolls' tiers at the edges");
+        java.util.Random r = new java.util.Random(538L);
+        int[] count = new int[4];
+        int pirates = 0;
+        int n = 200000;
+        for (int i = 0; i < n; i++) {
+            count[SeaShips.tier(r.nextDouble())]++;
+            pirates += SeaShips.pirate(r.nextDouble()) ? 1 : 0;
+        }
+        for (int t = 1; t <= 3; t++) {
+            Check.that(Math.abs(count[t] / (double) n - SeaShips.TIER_WEIGHT[t - 1]) < 0.005, "sea ships: tier " + t + " comes "
+                + count[t] + " times in " + n);
+        }
+        Check.that(count[3] < count[2] && count[2] < count[1], "sea ships: the biggest the rarest");
+        Check.that(Math.abs(pirates / (double) n - 0.5) < 0.005, "sea ships: half pirates, half Marines (" + pirates + ")");
+        for (String side : new String[] {"pirate", "marine"}) {
+            for (int tier = 1; tier <= 3; tier++) {
+                int found = 0;
+                for (String id : ShipTypes.IDS) {
+                    ShipType t = load(id);
+                    found += side.equals(t.side) && t.tier == tier ? 1 : 0;
+                }
+                Check.that(found == 1, "sea ships: the " + side + "s' tier " + tier + " hull (" + found + ")");
+            }
+        }
+        for (int tier = 1; tier <= 3; tier++) {
+            Check.that(SeaShips.crew(tier) >= 3 && (tier == 1 || SeaShips.crew(tier) > SeaShips.crew(tier - 1)), "sea ships: tier " + tier
+                + "'s crew " + SeaShips.crew(tier));
+            Check.that(SeaShips.officers(tier) == (tier == 1 ? 0 : 1), "sea ships: tier " + tier + "'s officers");
+        }
+        // her rudder
+        Check.that(SeaShips.rudder(0.0, Math.toRadians(10)) == 1 && SeaShips.rudder(0.0, Math.toRadians(-10)) == -1
+            && SeaShips.rudder(0.0, Math.toRadians(3)) == 0 && SeaShips.rudder(Math.toRadians(720), Math.toRadians(-2)) == 0,
+            "sea ships: starboard to a bigger yaw, port to a smaller, amidships on course (whole turns aside)");
+        Check.that(SeaShips.rudder(Math.toRadians(170), Math.toRadians(-170)) == 1 && SeaShips.rudder(Math.toRadians(-170), Math.toRadians(170)) == -1,
+            "sea ships: the short way round across north");
+        for (double a = -20.0; a <= 20.0; a += 0.37) {
+            double w = SeaShips.wrap(a);
+            Check.that(w >= -Math.PI && w <= Math.PI && Math.abs(Math.sin(w) - Math.sin(a)) < 1e-9 && Math.abs(Math.cos(w) - Math.cos(a)) < 1e-9,
+                "sea ships: wrap(" + a + ")");
+        }
+        // at her helm: round to a new course and held there, the short way
+        double[][] turns = {{0.0, 90.0}, {0.0, -120.0}, {170.0, -170.0}, {-150.0, 160.0}, {45.0, 45.0 + SeaShips.VEER}};
+        for (double[] turn : turns) {
+            ShipMotion m = new ShipMotion();
+            m.anchored = false;
+            m.setSails(SeaShips.CRUISE);
+            Frame f = new Frame(0.0, 0.0, 0.0, Math.toRadians(turn[0]));
+            Frame next = new Frame();
+            double want = Math.toRadians(turn[1]);
+            double shortWay = Math.abs(SeaShips.wrap(want - f.yaw));
+            double worst = 0.0;
+            double late = 0.0;
+            for (int tick = 0; tick < 1200; tick++) {
+                m.step(SeaShips.rudder(f.yaw, want));
+                m.advance(f, next);
+                f.set(next);
+                worst = Math.max(worst, Math.abs(SeaShips.wrap(want - f.yaw)));
+                if (tick >= 900) {
+                    late = Math.max(late, Math.abs(Math.toDegrees(SeaShips.wrap(want - f.yaw))));
+                }
+            }
+            Check.that(worst <= shortWay + Math.toRadians(8.0), "sea ships: from " + turn[0] + " to " + turn[1] + " the short way ("
+                + Math.toDegrees(worst) + " degrees off at worst)");
+            Check.that(late <= SeaShips.ON_COURSE + 4.0, "sea ships: from " + turn[0] + " to " + turn[1] + " she holds her course (" + late
+                + " degrees off at most, late on)");
+        }
+        // her flags and names
+        ShipType hull = load(ShipTypes.IDS[0]);
+        java.util.Set<String> designs = new java.util.HashSet<>();
+        for (long seed = 0; seed < 300; seed++) {
+            for (boolean pirate : new boolean[] {true, false}) {
+                byte[] flag = SeaFlags.of(pirate, seed * 7919L + 13L);
+                Check.that(ShipLook.valid(hull, ShipLook.originalPaint(hull), flag), "sea ships: flag " + seed + (pirate ? " (pirate)" : " (marine)")
+                    + " a valid canvas");
+                boolean[] has = new boolean[17];
+                int drawn = 0;
+                for (byte b : flag) {
+                    has[b] = true;
+                    drawn += b != 0 ? 1 : 0;
+                }
+                Check.that(drawn == flag.length, "sea ships: flag " + seed + " drawn all over (" + drawn + ")");
+                Check.that(pirate ? has[1] || has[8] : has[13] && has[1], "sea ships: flag " + seed + (pirate ? "'s skull white or yellow"
+                    : " Marine blue and white"));
+                designs.add(pirate + java.util.Arrays.toString(flag));
+                String name = SeaShips.name(pirate, seed * 31L + 5L);
+                Check.that(!name.isEmpty() && name.length() <= 24 && ShipLook.cleanName(name).equals(name), "sea ships: the name " + name
+                    + " fits her name plate");
+            }
+        }
+        long pirateDesigns = designs.stream().filter(d -> d.startsWith("true")).count();
+        Check.that(pirateDesigns >= 150, "sea ships: 300 pirate crews' flags, " + pirateDesigns + " different ones (each crew its own)");
+        Check.that(designs.size() - pirateDesigns == 2, "sea ships: the Marines' one emblem, blue on white or white on blue ("
+            + (designs.size() - pirateDesigns) + ")");
+        Check.that(!SeaShips.gone(SeaShips.GONE_AFTER - 1) && SeaShips.gone(SeaShips.GONE_AFTER), "sea ships: she goes after GONE_AFTER ticks alone");
+        Check.that(SeaShips.FAR + 64.0 <= SeaShips.GONE && SeaShips.NEAR < SeaShips.FAR && SeaShips.GONE_AFTER >= 600,
+            "sea ships: she comes up well inside her going, and goes only after half a minute alone");
+        Check.that(SeaShips.MOST_AROUND >= 1 && SeaShips.MOST >= SeaShips.MOST_AROUND && SeaShips.HOME > SeaShips.FAR,
+            "sea ships: her caps and the harbour's room");
     }
 
     static ShipType load(String id) throws Exception {

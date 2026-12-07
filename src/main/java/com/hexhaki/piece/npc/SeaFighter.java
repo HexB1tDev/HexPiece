@@ -487,6 +487,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (now % 20 == 0) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
         }
+        if (now % 100 == 37) {
+            com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
+        }
         if (this.paused(level, now)) {
             return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
         }
@@ -1091,9 +1094,18 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return hurt;
     }
 
-    /** Patrols go when no one is near (as monsters do); one named by hand or spawned by command stays. */
+    /**
+     * Patrols go when no one is near (as monsters do); one named by hand or spawned by command stays. 5.3.8: one of a sea's own ship's
+     * crew goes only with its ship (server/SeaShipsServer).
+     */
     @Override
     public boolean m_6785_(double distanceSqr) {
-        return !this.getPersistentData().m_128471_("HexPieceStays");
+        return !this.getPersistentData().m_128471_("HexPieceStays") && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW);
+    }
+
+    /** 5.3.8: one of a sea's own ship's crew is never saved (as its ship is not: they go together). */
+    @Override
+    public boolean m_142391_() {
+        return !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW) && super.m_142391_();
     }
 }

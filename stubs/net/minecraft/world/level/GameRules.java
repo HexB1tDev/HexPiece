@@ -4,6 +4,7 @@ package net.minecraft.world.level;
 /** 2.1.4: the world's rules (the original's SupremeHakiDestruction reads mobGriefing). */
 public class GameRules {
     /** RULE_MOBGRIEFING */ public static final Key<BooleanValue> f_46132_ = null;
+    /** RULE_DOMOBSPAWNING (5.3.8: the sea's own ships come only where mobs do) */ public static final Key<BooleanValue> f_46134_ = null;
 
     /** getBoolean */ public boolean m_46207_(Key<BooleanValue> key) { throw new UnsupportedOperationException(); }
 

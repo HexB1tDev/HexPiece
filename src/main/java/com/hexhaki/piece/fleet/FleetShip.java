@@ -152,6 +152,22 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public boolean wreck;
     /** Her last blow was a really destructive one: she blows up as she goes. */
     public boolean blownUp;
+    /**
+     * 5.3.8 (the owner's sea exploration list: "the ships that naturally spawn are not rideable by the player ... No matter what, they
+     * cannot fucking ride it, because they're just gonna steal it"): one of the sea's own ships (server/SeaShipsServer). No player ever
+     * takes her helm or her guns, opens her chests, sleeps in her beds, mends her or fits her out; she sails herself
+     * ({@link #autopilot}); she goes with her crew once no player has been near her a while ({@link #naturalTick}), and is never saved
+     * ({@link #m_142391_}: the world letting go of her waters, she is gone). Saved and synced with her outfit.
+     */
+    public boolean natural;
+    /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
+    public int crewWanted;
+    public final List<java.util.UUID> crew = new ArrayList<>();
+    /** 5.3.8: ticks with no player within SeaShips.GONE of her; her course (Minecraft's yaw, radians; NaN: none yet) and until when. */
+    private int alone;
+    private double course = Double.NaN;
+    private int courseUntil;
+    private boolean headed;
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
     /** The client: her age when her hull was last hit (the damage clip's start). */
@@ -677,6 +693,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128359_("lit", String.join(",", this.lit));
         tag.m_128359_("dark", String.join(",", this.dark)); // 5.2.0
         tag.m_128359_("figurehead", this.figurehead); // 5.2.6
+        tag.m_128379_("natural", this.natural); // 5.3.8
         return tag;
     }
 
@@ -786,6 +803,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         // 5.2.6: her carving, if it is one of the catalogue's (one written before it, or one no longer there: her own)
         String carving = tag.m_128461_("figurehead");
         this.figurehead = Figureheads.get(carving) != null ? carving : "";
+        this.natural = tag.m_128471_("natural"); // 5.3.8
         this.lit.clear();
         for (String socket : tag.m_128461_("lit").split(",")) {
             if (this.furniture.containsKey(socket)) {
@@ -1085,6 +1103,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (station < 0 || station >= this.stationRider.length || this.stationRider[station] >= 0 || player.m_20159_() || this.sinkTicks > 0) {
             return false;
         }
+        if (this.natural && !this.isSeat(station)) {
+            return false; // 5.3.8: never a player's helm or gun on the sea's own ship (a seat is only a seat)
+        }
         this.stationRider[station] = player.m_19879_();
         DeckState st = Decks.state(player);
         st.saidShip = -1;
@@ -1227,6 +1248,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         ServerLevel level = (ServerLevel) this.m_9236_();
+        if (this.natural && this.naturalTick(level)) {
+            return; // 5.3.8: gone (afloat, sinking or a wreck)
+        }
         if (this.sinkTicks > 0) {
             this.sink(level);
             return;
@@ -1476,13 +1500,103 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             + "   [W/S sails, A/D steer, Space anchor, Shift leave]");
     }
 
-    /** The rudder from the helmsman's side keys (A to port, D to starboard). */
+    /** The rudder from the helmsman's side keys (A to port, D to starboard); 5.3.8: the sea's own ship's to her course. */
     private int steer(ServerLevel level) {
         Entity e = this.stationRider[0] < 0 ? null : level.m_6815_(this.stationRider[0]);
         if (e instanceof ServerPlayer p) {
             return p.f_20900_ > 0.3F ? -1 : p.f_20900_ < -0.3F ? 1 : 0;
         }
-        return 0;
+        return this.natural && this.headed ? SeaShips.rudder(this.frame.yaw, this.course) : 0;
+    }
+
+    /**
+     * 5.3.8: the sea's own ship, each tick on the server: her crew aboard once her walking graph is ready; every second, whether a
+     * player is near her (none for SeaShips.GONE_AFTER ticks: she goes, and her crew with her) and her course ({@link #autopilot}).
+     * True when she is gone.
+     */
+    private boolean naturalTick(ServerLevel level) {
+        if (this.crewWanted > 0 && this.age % 20 == 7 && this.solid()) {
+            com.hexhaki.piece.server.SeaShipsServer.crew(level, this);
+        }
+        if (this.age % 20 != 0) {
+            return false;
+        }
+        this.alone = com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
+        if (SeaShips.gone(this.alone)) {
+            this.vanish(level);
+            return true;
+        }
+        if (this.solid()) {
+            this.autopilot(level);
+        }
+        return false;
+    }
+
+    /** 5.3.8: the sea's own ship gone from the world, with every one of her crew still in it. */
+    public void vanish(ServerLevel level) {
+        for (java.util.UUID id : this.crew) {
+            Entity e = level.m_8791_(id);
+            if (e != null) {
+                e.m_146870_();
+            }
+        }
+        this.crew.clear();
+        this.m_146870_();
+    }
+
+    /**
+     * 5.3.8: the sea's own ship sails herself: her sails at SeaShips.CRUISE, her course held a while, then a new one within SeaShips.VEER
+     * of it; land, shallows, the world's edge or another hull SeaShips.LOOK ahead of her bow on it, she turns to the nearest course that
+     * is clear (and heaves to if none is). No player ever at her helm.
+     */
+    private void autopilot(ServerLevel level) {
+        if (this.stationRider[0] >= 0) {
+            return;
+        }
+        java.util.Random r = new java.util.Random(this.m_20148_().getLeastSignificantBits() ^ this.age);
+        if (!this.headed || this.age >= this.courseUntil) {
+            this.course = this.headed ? this.course + Math.toRadians((r.nextDouble() * 2.0 - 1.0) * SeaShips.VEER) : this.frame.yaw;
+            this.courseUntil = this.age + SeaShips.HOLD_MIN + r.nextInt(SeaShips.HOLD_MAX - SeaShips.HOLD_MIN + 1);
+            this.headed = true;
+        }
+        boolean clear = this.clearAhead(level, this.course);
+        if (!clear) {
+            for (double turn : SeaShips.TURNS) {
+                double c = this.frame.yaw + Math.toRadians(turn);
+                if (this.clearAhead(level, c)) {
+                    this.course = c;
+                    this.courseUntil = this.age + SeaShips.HOLD_MIN;
+                    clear = true;
+                    break;
+                }
+            }
+        }
+        int want = clear ? SeaShips.CRUISE : 0;
+        if (this.motion.sails != want) {
+            this.motion.setSails(want - this.motion.sails);
+            this.motion.anchored = false;
+        }
+    }
+
+    /** 5.3.8: whether the sea is clear for her SeaShips.LOOK blocks along {@code heading}, and half of it. */
+    private boolean clearAhead(ServerLevel level, double heading) {
+        Frame ahead = new Frame();
+        for (double d : new double[] {SeaShips.LOOK * 0.5, SeaShips.LOOK}) {
+            ahead.set(this.frame.x - Math.sin(heading) * d, this.frame.y, this.frame.z + Math.cos(heading) * d, heading);
+            if (this.blocked(level, ahead) > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 5.3.8: the sea's own ship is never saved: when the world lets go of her waters (every player far beyond them, or gone from the
+     * game) she goes with them (the owner: "they despawn, but the player's ships, player-owned ships, never despawn").
+     */
+    @Override
+    public boolean m_142391_() {
+        return !this.natural && super.m_142391_();
     }
 
     /** The anchor let go or weighed (the helmsman's jump key, network/C2SFleet). */
@@ -2017,6 +2131,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128347_("fleet_sink_from", this.sinkFromY);
         tag.m_128379_("fleet_wreck", this.wreck);
         tag.m_128365_("fleet_outfit", this.outfitTag());
+        if (this.natural) {
+            // 5.3.8: the sea's own ship's crew (to come, and aboard)
+            tag.m_128405_("fleet_crew_wanted", this.crewWanted);
+            StringBuilder ids = new StringBuilder();
+            for (java.util.UUID id : this.crew) {
+                ids.append(ids.length() == 0 ? "" : ",").append(id);
+            }
+            tag.m_128359_("fleet_crew", ids.toString());
+        }
         CompoundTag boxes = new CompoundTag();
         for (java.util.Map.Entry<String, Locker> e : this.chests.entrySet()) {
             boxes.m_128365_(e.getKey(), saveBox(e.getValue()));
@@ -2103,6 +2226,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         CompoundTag outfit = tag.m_128469_("fleet_outfit");
         if (tag.m_128441_("fleet_outfit")) {
             this.outfit(outfit);
+        }
+        // 5.3.8: the sea's own ship's crew
+        this.crewWanted = Math.max(0, Math.min(32, tag.m_128451_("fleet_crew_wanted")));
+        this.crew.clear();
+        for (String id : tag.m_128461_("fleet_crew").split(",")) {
+            try {
+                if (!id.isEmpty()) {
+                    this.crew.add(java.util.UUID.fromString(id));
+                }
+            } catch (IllegalArgumentException bad) {
+                // not one
+            }
         }
         this.chests.clear();
         CompoundTag boxes = tag.m_128469_("fleet_chests");

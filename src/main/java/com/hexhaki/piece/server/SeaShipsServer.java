@@ -1,0 +1,364 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.fleet.DeckNav;
+import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.Figureheads;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.SeaFlags;
+import com.hexhaki.piece.fleet.SeaShips;
+import com.hexhaki.piece.fleet.ShipLook;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.npc.SeaRules;
+import com.hexhaki.piece.style.FightingStyle;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 5.3.8, the sea's own ships, the server's half (fleet/SeaShips: the numbers): now and then, round each player out at sea, a pirate crew
+ * or a Marine ship comes up over the horizon. Her hull is one of her side's three (the smallest most often, the biggest the rarest),
+ * fitted with every gun and fitting she takes, her rig, livery, sail cloth and figurehead picked at random, her flag her crew's own
+ * (fleet/SeaFlags), her name too; her crew (npc/SeaFighter, her side's) stands about her decks. She sails on her own (FleetShip.natural:
+ * she cruises, turning away from land and other hulls), and no player may ever take her helm, her guns, her chests, her beds or her
+ * fittings. She goes with her crew once no player has been near her a while, and neither she nor they are ever saved: the world
+ * letting go of her waters, they are gone.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class SeaShipsServer {
+    private static final Map<UUID, Long> NEXT = new HashMap<>();
+
+    private SeaShipsServer() {
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
+            return;
+        }
+        long now = level.m_46467_();
+        if (now % 20L != 0L || !level.m_46469_().m_46207_(GameRules.f_46134_)) {
+            return;
+        }
+        RandomSource random = level.m_213780_();
+        for (ServerPlayer p : level.m_6907_()) {
+            if (p.m_5833_()) {
+                continue;
+            }
+            Long next = NEXT.get(p.m_20148_());
+            if (next == null || now >= next + SeaShips.TRY_EVERY * 2L) {
+                NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY);
+                continue;
+            }
+            if (now < next) {
+                continue;
+            }
+            NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY);
+            if (random.m_188500_() < SeaShips.CHANCE) {
+                near(level, p, random);
+            }
+        }
+    }
+
+    /**
+     * A player leaving: their timer forgotten; sitting aboard one of the sea's own ships, stood up first (the game would otherwise keep the
+     * ship a player leaves riding in their own save, and she would come back with them: she is never saved).
+     */
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        NEXT.remove(event.getEntity().m_20148_());
+        if (event.getEntity().m_20202_() instanceof FleetShip s && s.natural) {
+            event.getEntity().m_8127_();
+        }
+    }
+
+    /** A ship for the sea round {@code p}, if they are out at sea and the sea round them has room for one; the ship, or null. */
+    public static FleetShip near(ServerLevel level, ServerPlayer p, RandomSource random) {
+        if (!atSea(level, p.m_20185_(), p.m_20189_()) && Decks.aboard(p) == null) {
+            return null;
+        }
+        BlockPos home = level.m_220360_();
+        if (Math.hypot(p.m_20185_() - home.m_123341_(), p.m_20189_() - home.m_123343_()) < SeaShips.HOME) {
+            return null;
+        }
+        int all = 0;
+        int around = 0;
+        for (FleetShip s : Decks.ships(level)) {
+            if (s.natural && s.m_6084_()) {
+                all++;
+                if (Math.hypot(s.frame.x - p.m_20185_(), s.frame.z - p.m_20189_()) < SeaShips.AROUND) {
+                    around++;
+                }
+            }
+        }
+        if (all >= SeaShips.MOST || around >= SeaShips.MOST_AROUND) {
+            return null;
+        }
+        boolean pirate = SeaShips.pirate(random.m_188500_());
+        int tier = SeaShips.tier(random.m_188500_());
+        String id = hull(pirate, tier);
+        if (id == null) {
+            return null;
+        }
+        ShipType bare = ShipTypes.get(id);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = random.m_188500_() * Math.PI * 2.0;
+            double d = SeaShips.NEAR + random.m_188500_() * (SeaShips.FAR - SeaShips.NEAR);
+            double x = p.m_20185_() + Math.cos(angle) * d;
+            double z = p.m_20189_() + Math.sin(angle) * d;
+            if (seen(level, x, z) || !open(level, bare, x, z)) {
+                continue;
+            }
+            double y = surface(level, x, z);
+            if (Double.isNaN(y)) {
+                continue;
+            }
+            FleetShip ship = launch(level, id, x, y, z, random.m_188500_() * Math.PI * 2.0, pirate, random);
+            if (ship != null) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The operators' command (/hexpiece seaship): one of the sea's own ships out ahead of {@code p} along their look, 28 to 76 blocks off
+     * on open water, whatever the odds, timers and caps (tier 0: by the sea's odds); the ship, or null where no sea there takes her.
+     */
+    public static FleetShip ahead(ServerLevel level, ServerPlayer p, boolean pirate, int tier) {
+        RandomSource random = level.m_213780_();
+        String id = hull(pirate, tier >= 1 ? tier : SeaShips.tier(random.m_188500_()));
+        if (id == null) {
+            return null;
+        }
+        ShipType bare = ShipTypes.get(id);
+        double look = Math.toRadians(p.m_146908_());
+        for (double d = 28.0; d <= 76.0; d += 8.0) {
+            for (double aside : new double[] {0.0, 20.0, -20.0}) {
+                double a = look + Math.toRadians(aside);
+                double x = p.m_20185_() - Math.sin(a) * d;
+                double z = p.m_20189_() + Math.cos(a) * d;
+                if (!open(level, bare, x, z)) {
+                    continue;
+                }
+                double y = surface(level, x, z);
+                if (Double.isNaN(y)) {
+                    continue;
+                }
+                // broadside on to the player, so she is seen whole
+                FleetShip ship = launch(level, id, x, y, z, a + Math.PI * 0.5, pirate, random);
+                if (ship != null) {
+                    return ship;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Her side's hull of that tier (the catalog's line), or null. */
+    static String hull(boolean pirate, int tier) {
+        String side = pirate ? "pirate" : "marine";
+        for (String id : ShipTypes.IDS) {
+            ShipType t = ShipTypes.get(id);
+            if (t != null && side.equals(t.side) && t.tier == tier) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /** Whether (x, z) is out at sea: at least {@link SeaShips#SEA_UNDER} blocks of water under the sea's surface there. */
+    static boolean atSea(ServerLevel level, double x, double z) {
+        return depth(level, x, z) >= SeaShips.SEA_UNDER;
+    }
+
+    /** The water's depth under the sea's surface at (x, z) (0: land, or not loaded). */
+    static int depth(ServerLevel level, double x, double z) {
+        BlockPos column = BlockPos.m_274561_(x, level.m_5736_() - 1, z);
+        if (!level.m_46749_(column)) {
+            return 0;
+        }
+        if (!level.m_6425_(column).m_205070_(FluidTags.f_13131_)) {
+            return 0;
+        }
+        int floor = level.m_6924_(Heightmap.Types.OCEAN_FLOOR, column.m_123341_(), column.m_123343_());
+        return Math.max(0, level.m_5736_() - floor);
+    }
+
+    /** The sea's surface at (x, z) (the water's own height, as a deed launches her), or NaN. */
+    static double surface(ServerLevel level, double x, double z) {
+        BlockPos column = BlockPos.m_274561_(x, level.m_5736_() - 1, z);
+        FluidState fluid = level.m_6425_(column);
+        return fluid.m_205070_(FluidTags.f_13131_) ? column.m_123342_() + fluid.m_76182_() : Double.NaN;
+    }
+
+    /** Whether a player stands within {@link SeaShips#NEAR} less a margin of (x, z) (she never comes up under anyone's nose). */
+    static boolean seen(ServerLevel level, double x, double z) {
+        for (ServerPlayer p : level.m_6907_()) {
+            if (Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < SeaShips.NEAR - 16.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether open sea at least {@link SeaShips#DEPTH} deep lies under her whole length and beam round (x, z), with room round her. */
+    static boolean open(ServerLevel level, ShipType t, double x, double z) {
+        double half = Math.max(Math.abs(t.minZ), Math.abs(t.maxZ)) + SeaShips.ROOM;
+        for (double dz = -half; dz <= half; dz += 4.0) {
+            for (double dx = -half; dx <= half; dx += 4.0) {
+                if (depth(level, x + dx, z + dz) < SeaShips.DEPTH) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** She is put to sea at (x, y, z) heading {@code yaw}: fitted, looked, named and crewed; null where she does not fit after all. */
+    static FleetShip launch(ServerLevel level, String id, double x, double y, double z, double yaw, boolean pirate, RandomSource random) {
+        EntityType<FleetShip> type = PieceEntities.FLEET.get(id).get();
+        FleetShip s = type.m_20615_(level);
+        if (s == null) {
+            return null;
+        }
+        s.place(x, y, z, yaw);
+        ShipType bare = ShipTypes.get(id);
+        // fully decked out: every outfit slot she has
+        for (ShipType.Slot slot : bare.slots) {
+            s.installed.add(slot.socket());
+        }
+        if (!bare.rigs.isEmpty()) {
+            s.rig = bare.rigs.get(random.m_188503_(bare.rigs.size())).id();
+        }
+        s.livery = random.m_188503_(Math.max(1, bare.liveries.size()));
+        // her crew's flag on her sails seven times in ten; plain canvas otherwise, where her hull has the plain cloth
+        s.sails = random.m_188501_() < 0.3F && ShipLook.validCloth(bare, s.livery, ShipLook.PLAIN) ? ShipLook.PLAIN : ShipLook.HERALDIC;
+        long seed = random.m_188505_();
+        s.flag = SeaFlags.of(pirate, seed);
+        s.name = SeaShips.name(pirate, seed);
+        // a carving on her bow, one time in two (every carving fits every hull); a colossal one only on the biggest
+        List<String> carvings = new ArrayList<>();
+        for (Figureheads.Carving c : Figureheads.all()) {
+            if (!c.colossal() || bare.tier >= 3) {
+                carvings.add(c.id());
+            }
+        }
+        if (!carvings.isEmpty() && random.m_188501_() < 0.5F) {
+            s.figurehead = carvings.get(random.m_188503_(carvings.size()));
+        }
+        s.paint = ShipLook.originalPaint(bare);
+        s.owner = null;
+        s.natural = true;
+        s.refit();
+        if (s.blocked(level, s.frame) > 0) {
+            return null;
+        }
+        s.crewWanted = SeaShips.crew(bare.tier) + SeaShips.officers(bare.tier);
+        level.m_7967_(s);
+        return s; // her crew comes aboard once her walking graph is ready (FleetShip.naturalTick: crew)
+    }
+
+    /**
+     * Her crew, her side's ({@link FleetShip#crewWanted} of them, her officers first), about her main deck: true once they are aboard
+     * (false: her walking graph is not ready yet, try again).
+     */
+    public static boolean crew(ServerLevel level, FleetShip s) {
+        DeckNav nav = DeckNav.of(s.type);
+        if (nav == null) {
+            return false;
+        }
+        boolean pirate = "pirate".equals(s.type.side);
+        int officers = SeaShips.officers(s.type.tier);
+        RandomSource random = level.m_213780_();
+        List<Integer> deck = new ArrayList<>();
+        for (int i = 0; i < nav.nx.length; i++) {
+            if (Math.abs(nav.ny[i] - s.type.deckY) < 0.6 && nav.firm[i]) {
+                deck.add(i);
+            }
+        }
+        if (deck.isEmpty()) {
+            s.crewWanted = 0;
+            return true;
+        }
+        Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
+        FightingStyle[] styles = SeaRules.styles(side);
+        double[] w = new double[3];
+        for (int i = 0; i < s.crewWanted; i++) {
+            int node = deck.get(random.m_188503_(deck.size()));
+            s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+            SeaFighter fighter = (pirate ? PieceEntities.PIRATE : PieceEntities.MARINE).get().m_20615_(level);
+            if (fighter == null) {
+                continue;
+            }
+            fighter.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
+            int rank = i < officers ? (s.type.tier >= 3 ? 2 : 1) : 0;
+            fighter.setup(SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)]);
+            fighter.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
+            level.m_7967_(fighter);
+            s.crew.add(fighter.m_20148_());
+        }
+        s.crewWanted = 0;
+        return true;
+    }
+
+    /** A crew member's mark: the ship it sails with (her UUID). */
+    public static final String CREW = "HexPieceCrewOf";
+    static final String CREW_MISSED = "HexPieceCrewMissed";
+
+    /**
+     * One of a ship's crew, every five seconds: its ship still in the world, it stays hers; missed twice running (left behind ashore, or
+     * its ship gone and it not with her), it is its own again (it goes as any patrol does).
+     */
+    public static void crewCheck(SeaFighter fighter, ServerLevel level) {
+        net.minecraft.nbt.CompoundTag data = fighter.getPersistentData();
+        String of = data.m_128461_(CREW);
+        if (of.isEmpty()) {
+            return;
+        }
+        for (FleetShip s : Decks.ships(level)) {
+            if (s.m_6084_() && of.equals(s.m_20148_().toString())) {
+                data.m_128473_(CREW_MISSED);
+                return;
+            }
+        }
+        if (data.m_128471_(CREW_MISSED)) {
+            data.m_128473_(CREW);
+            data.m_128473_(CREW_MISSED);
+        } else {
+            data.m_128379_(CREW_MISSED, true);
+        }
+    }
+
+    /** Whether no player is within {@link SeaShips#GONE} of (x, z) (horizontally). */
+    public static boolean unwatched(Level level, double x, double z) {
+        if (!(level instanceof ServerLevel server)) {
+            return false;
+        }
+        for (ServerPlayer p : server.m_6907_()) {
+            if (!p.m_5833_() && Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < SeaShips.GONE) {
+                return false;
+            }
+        }
+        return true;
+    }
+}

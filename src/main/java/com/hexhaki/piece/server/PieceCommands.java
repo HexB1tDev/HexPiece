@@ -53,6 +53,14 @@ public final class PieceCommands {
                 .then(Commands.m_82127_("shipwright").executes(PieceCommands::shipwright))
                 // 4.2.4: the Lord of the Coast in the water before the player (one at a time: it takes the place of any about)
                 .then(Commands.m_82127_("lordofthecoast").executes(PieceCommands::lord)))
+            // 5.3.8: one of the sea's own ships out ahead of the player (her side, and her size or a random one by the sea's odds)
+            .then(Commands.m_82127_("seaship")
+                .then(Commands.m_82127_("pirate").executes(context -> seaShip(context, true, 0))
+                    .then(Commands.m_82129_("tier", IntegerArgumentType.integer(1, 3))
+                        .executes(context -> seaShip(context, true, IntegerArgumentType.getInteger(context, "tier")))))
+                .then(Commands.m_82127_("marine").executes(context -> seaShip(context, false, 0))
+                    .then(Commands.m_82129_("tier", IntegerArgumentType.integer(1, 3))
+                        .executes(context -> seaShip(context, false, IntegerArgumentType.getInteger(context, "tier"))))))
             // 4.2.0: testing a family: a pregnancy brought to its last seconds, children a day older, a player free again
             .then(Commands.m_82127_("family")
                 .then(Commands.m_82127_("hurry").executes(PieceCommands::familyHurry))
@@ -341,6 +349,18 @@ public final class PieceCommands {
         FamilyServer.reset(player);
         player.m_5661_(Component.m_237113_("Your family ties are cleared."), false);
         return 1;
+    }
+
+    /** 5.3.8: one of the sea's own ships (server/SeaShipsServer) out on open water ahead of the player, tier 0 by the sea's odds. */
+    static int seaShip(CommandContext<CommandSourceStack> context, boolean pirate, int tier) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        com.hexhaki.piece.fleet.FleetShip ship = SeaShipsServer.ahead(level, player, pirate, tier);
+        player.m_5661_(Component.m_237113_(ship == null ? "No open sea ahead deep and wide enough for her: look out over open water."
+            : "The " + ship.name + " (" + ship.type.name + ") is out ahead, " + Math.round(Math.hypot(ship.frame.x - player.m_20185_(), ship.frame.z - player.m_20189_())) + " blocks off."), false);
+        return ship == null ? 0 : 1;
     }
 
     static int patrol(CommandContext<CommandSourceStack> context, Faction side) throws CommandSyntaxException {

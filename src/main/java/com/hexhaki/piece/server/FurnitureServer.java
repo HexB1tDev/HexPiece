@@ -49,6 +49,10 @@ public final class FurnitureServer {
         if (rooms == null || Dockyard.kind(id) == 0) {
             return;
         }
+        if (ship.natural) {
+            ShipyardServer.tell(p, "She sails under her own flag: she is no one's to take"); // 5.3.8: the sea's own ship
+            return;
+        }
         String piece = action == C2SFurniture.PLACE ? heldPiece(p) : ship.furniture.get(id);
         Dockyard.Socket socket = piece == null ? null : rooms.socket(ship.furniture, id, piece);
         if (socket == null || !reaches(p, ship, socket, piece)) {

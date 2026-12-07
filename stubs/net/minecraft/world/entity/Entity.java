@@ -28,6 +28,7 @@ public abstract class Entity {
     /** yo */ public double f_19791_;
     /** zo */ public double f_19792_;
     /** getUUID */ public java.util.UUID m_20148_() { throw new UnsupportedOperationException(); }
+    /** shouldBeSaved (EntityAccess; 5.3.8: the sea's own ships and their crews, never saved with no player near) */ public boolean m_142391_() { throw new UnsupportedOperationException(); }
     /** refreshDimensions */ public void m_6210_() { throw new UnsupportedOperationException(); }
     /** setId (4.9.2) */ public void m_20234_(int id) { throw new UnsupportedOperationException(); }
     /** isPickable (4.9.2) */ public boolean m_6087_() { throw new UnsupportedOperationException(); }
