@@ -64,7 +64,7 @@ public final class SoruKit extends FruitKit {
             + " fires, your aim is locked where you held it. Then the homies are home at once and Napoleon goes back where he was. Long"
             + " cooldown.");
     public static final FruitMove BLOCK_HOMIES = new FruitMove("Block Homies", "[Sneak+RMB]", 0, null,
-        "In fruit mode, sneak and right-click a block (with anything in your hand but a block) to give it one of your souls: it stands up"
+        "In fruit mode, sneak and right-click a block (an empty hand, or anything in it but a block) to give it one of your souls: it stands up"
             + " on little legs of its own, grins at"
             + " you and follows you for a minute, punching whatever hostile creature comes near and whoever strikes you. Then it squares up"
             + " and sits back down into its block (dropped as an item if its place is taken). Never a chest or anything that holds things,"

@@ -912,7 +912,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * (server/ShipStrikes) is quiet: the move's own sound is the moment's one (THE SOUND RULE), her shudder shows it.
      */
     public void damage(float amount, Entity by, boolean loud) {
-        if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || amount <= 0.0F) {
+        if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || amount <= 0.0F || immortal()) {
             return;
         }
         this.health = Math.max(0.0F, this.health - amount);
@@ -933,6 +933,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             java.util.Arrays.fill(this.stationRider, -1);
             FleetSounds.sinking(this);
         }
+    }
+
+    /**
+     * 5.4.8 (the owner: "if the player that owns the ship is offline, their ship should be completely permanently immortal until they join
+     * back ... this is going to be like the player's base at all times"): a player's ship whose owner is not on the server takes no harm
+     * of any kind (no ball, blow, beast or foundering), so it is never lost while they are away.
+     */
+    public boolean immortal() {
+        if (this.owner == null || !(this.m_9236_() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return false;
+        }
+        return level.m_7654_().m_6846_().m_11259_(this.owner) == null;
     }
 
     public DeckMover.Hull hull() {
@@ -1305,8 +1317,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return; // 5.3.8: gone (afloat, sinking or a wreck)
         }
         if (this.sinkTicks > 0) {
+            if (this.sinkTicks == 1 && this.owner != null) {
+                com.hexhaki.piece.server.ShipBerths.forget(this, level); // 5.4.8: gone down: no one is brought back to her
+            }
             this.sink(level);
             return;
+        }
+        if (this.owner != null && this.age % com.hexhaki.piece.server.ShipBerths.NOTE_EVERY == 0) {
+            com.hexhaki.piece.server.ShipBerths.note(this, level); // 5.4.8: where she is, for her crew logging back in
         }
         for (int i = 0; i < this.stationRider.length; i++) {
             Entity rider = this.stationRider[i] < 0 ? null : level.m_6815_(this.stationRider[i]);
@@ -1768,7 +1786,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * one to work her pumps or sail her, she founders: she sinks as a ship whose hull is gone does.
      */
     void founder() {
-        if (this.m_9236_().f_46443_ || this.sinkTicks > 0) {
+        if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || immortal()) {
             return;
         }
         this.health = 0.0F;

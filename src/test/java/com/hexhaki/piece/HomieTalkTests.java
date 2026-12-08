@@ -49,6 +49,34 @@ public final class HomieTalkTests {
             }
             Check.that(who.size() >= 2, "an exchange is two homies talking: " + k);
         }
+        // 5.4.8: the Conqueror's talk and the talk after their moves together: two homies or more, Napoleon-less ones always there
+        java.util.List<java.util.List<HomieTalk.Line>> more = new java.util.ArrayList<>();
+        for (int k = 0; k < HomieTalk.hakis(); k++) {
+            more.add(HomieTalk.haki(k, true));
+        }
+        int afters = 0;
+        for (HomieTalk.Moment m : HomieTalk.Moment.values()) {
+            for (int k = 0; k < HomieTalk.afters(m); k++) {
+                more.add(HomieTalk.after(m, k, true));
+                afters++;
+            }
+        }
+        Check.that(HomieTalk.hakis() >= 6 && afters >= 15, "talk of Haki (" + HomieTalk.hakis() + ") and after their moves (" + afters + ")");
+        for (HomieTalk.Moment m : List.of(HomieTalk.Moment.MASER, HomieTalk.Moment.HEAVENLY, HomieTalk.Moment.BLITZ)) {
+            Check.that(HomieTalk.afters(m) >= 3, "they talk over " + m);
+            // (the Maser Cannon fires through Napoleon: its talk is always the three of them)
+            Check.that(m == HomieTalk.Moment.MASER || HomieTalk.after(m, 0, false) != null, "without Napoleon too: " + m);
+        }
+        Check.that(HomieTalk.haki(0, false) != null, "the Haki talk without Napoleon too");
+        for (java.util.List<HomieTalk.Line> ex : more) {
+            Check.that(ex != null && ex.size() >= 2, "an exchange is two lines or more");
+            Set<HomieTalk.Homie> who = new HashSet<>();
+            for (HomieTalk.Line l : ex) {
+                who.add(l.who());
+                Check.that(l.who() != HomieTalk.Homie.BLOCK, "the Block Homies keep out of the big three's talk");
+            }
+            Check.that(who.size() >= 2, "an exchange is two homies talking: " + ex.get(0).text());
+        }
         // the speakers fit the moves
         for (HomieTalk.Line l : HomieTalk.lines(HomieTalk.Moment.BEAM)) {
             Check.that(l.who() == HomieTalk.Homie.PROMETHEUS, "Prometheus breathes the fire");
@@ -199,7 +227,11 @@ public final class HomieTalkTests {
         String kit = read("src/main/java/com/hexhaki/piece/server/SoruKit.java");
         Check.that(!block.contains("NapoleonItem") && block.contains("player.m_6144_()") && block.contains("SoruMoves.out(player)")
             && block.contains("instanceof net.minecraft.world.item.BlockItem)"), "Block Homies: sneak and right-click a block in fruit mode, no Napoleon");
-        Check.that(moves.contains("if (homieGesture(player)) {"), "Zeus's barrage never fires on the Block Homies' gesture");
+        Check.that(moves.contains("BlockHitResult aimed = homieGesture(player);") && moves.contains("if (aimed != null) {"),
+            "Zeus's barrage never fires on the Block Homies' gesture");
+        // 5.4.8 (the owner: "You can do it without anything in your hand"): the empty hand's right click (the fruit's use) gives the soul
+        Check.that(moves.contains("BlockHomieServer.infuse(player, aimed.m_82425_());") && block.contains("static void infuse(ServerPlayer player, BlockPos pos)"),
+            "an empty hand's sneaking right click at a block gives it a soul");
         Check.that(!kit.contains("Holding Napoleon, sneak") && kit.contains("In fruit mode, sneak and right-click a block"),
             "the move's text says so");
         Check.that(server.contains("m_5661_(") && server.contains(", false)"), "in the chat, to the eater alone");

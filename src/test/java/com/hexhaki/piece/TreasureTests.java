@@ -329,6 +329,19 @@ public final class TreasureTests {
         Check.that(far.length >= 3 && near.length >= 3, "a frame: its middle and its span");
         Check.that(near[2] < far[2], "near the X the chart closes in (" + Math.round(near[2]) + " < " + Math.round(far[2]) + " blocks)");
         Check.that(near[2] >= TreasureMapView.LEAST_SPAN, "never closer than its least span");
+        // 5.4.8: from afar the chart holds the reader and the island both, up to its farthest
+        TreasureMapView.Reader west = new TreasureMapView.Reader(1450.0 - 2738.0, 1380.0, 90.0F);
+        double[] both = TreasureMapView.frame(data, west);
+        Check.that(both[2] <= TreasureMapView.FARTHEST && Math.abs(west.x() - both[0]) < both[2] / 2.0
+            && Math.abs(1400.0 - both[0]) + 260.0 < both[2] / 2.0 + 40.0, "2,738 blocks off, the reader and the island are both on the chart");
+        Check.that(far[2] == TreasureMapView.FARTHEST, "past its farthest the chart stops opening");
+        Check.that(TreasureMapView.side(west, 1450.5, 1380.5).equals("behind you"), "facing west, an X to the east is behind you");
+        Check.that(TreasureMapView.side(new TreasureMapView.Reader(0.0, 0.0, -90.0F), 100.0, 0.0).equals("straight ahead of you"),
+            "facing east, an X to the east is straight ahead");
+        Check.that(TreasureMapView.side(new TreasureMapView.Reader(0.0, 0.0, 0.0F), 100.0, 0.0).equals("on your left"),
+            "facing south, an X to the east is on your left");
+        Check.that(TreasureMapView.side(new TreasureMapView.Reader(0.0, 0.0, 180.0F), 100.0, 0.0).equals("on your right"),
+            "facing north, an X to the east is on your right");
         for (int[] wh : new int[][] {{320, 240}, {427, 240}, {854, 480}, {1920, 1080}}) {
             TreasureMapView.Layout lay = TreasureMapView.Layout.of(wh[0], wh[1]);
             Check.that(lay.x() >= 0 && lay.y() >= 0 && lay.x() + lay.w() <= wh[0] && lay.y() + lay.h() <= wh[1],

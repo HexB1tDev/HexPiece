@@ -419,8 +419,12 @@ public final class SoruMoves {
         if (weaponFirst(player)) {
             return; // 5.3.2 / 5.3.3: the weapon's right click, never Zeus's
         }
-        if (homieGesture(player)) {
-            return; // 5.4.5: sneaking at a block is the Block Homies' gesture (server/BlockHomieServer.gesture), never Zeus's
+        BlockHitResult aimed = homieGesture(player);
+        if (aimed != null) {
+            // 5.4.5: sneaking at a block is the Block Homies' gesture (server/BlockHomieServer.gesture), never Zeus's; 5.4.8: with an
+            // empty hand this click is the only word of it (the original's fruit keys keep it from Minecraft), so it gives the soul here
+            BlockHomieServer.infuse(player, aimed.m_82425_());
+            return;
         }
         if (s.ride != null) {
             rideStorm(player, s); // 5.3.3: Zeus is under the feet: his storm instead
@@ -534,15 +538,18 @@ public final class SoruMoves {
         }
     }
 
-    /** Whether the right click is a Block Homie's infusion: sneaking, the gesture's hand, a block within reach in sight. */
-    static boolean homieGesture(ServerPlayer player) {
+    /**
+     * The block a right click gives a soul to, or null when it is no Block Homie's infusion: sneaking, the gesture's hand, a block within
+     * reach in sight (Minecraft's own reach: 4.5 blocks, 5 in creative).
+     */
+    static BlockHitResult homieGesture(ServerPlayer player) {
         if (!BlockHomieServer.gesture(player)) {
-            return false;
+            return null;
         }
         Vec3 eye = player.m_146892_();
-        Vec3 to = eye.m_82549_(player.m_20154_().m_82490_(5.0));
+        Vec3 to = eye.m_82549_(player.m_20154_().m_82490_(player.m_7500_() ? 5.0 : 4.5));
         BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        return hit.m_6662_() == HitResult.Type.BLOCK;
+        return hit.m_6662_() == HitResult.Type.BLOCK ? hit : null;
     }
 
     /** Where Zeus is held out (soru/SoruRules.HELD_*): ahead of the eyes, out to the left. */

@@ -97,6 +97,9 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     private Vec3 fleeFrom;
     private long fleeUntil = -1;
     private long lonelySince = -1;
+    /** 5.4.8: since when its prey has stood aboard a ship (-1: not aboard), and until when it leaves those aboard ships be. */
+    private long campSince = -1;
+    private long shipsAloofUntil = -1;
     private long strandedSince = -1;
     private long nextSound;
     private Vec3 cruise = Vec3.f_82478_;
@@ -122,7 +125,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         this.partAt = new double[this.body.bones.length][3];
         this.parts = new SeaBeastPart[this.body.bones.length];
         for (int i = 0; i < this.parts.length; i++) {
-            this.parts[i] = new SeaBeastPart(this, this.body.width[i], this.body.height[i]);
+            this.parts[i] = new SeaBeastPart(this, (float) (this.body.width[i] * BeastKind.SIZE), (float) (this.body.height[i] * BeastKind.SIZE));
         }
     }
 
@@ -217,12 +220,12 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         double pitch = this.m_146909_();
         for (int i = 0; i < this.parts.length; i++) {
             double[] c = this.partAt[i];
-            BeastBody.world(c[0], c[1], c[2], yaw, pitch, this.scratch);
+            BeastBody.world(c[0] * BeastKind.SIZE, c[1] * BeastKind.SIZE, c[2] * BeastKind.SIZE, yaw, pitch, this.scratch);
             SeaBeastPart part = this.parts[i];
             part.f_19854_ = part.m_20185_();
             part.f_19855_ = part.m_20186_();
             part.f_19856_ = part.m_20189_();
-            part.m_6034_(this.m_20185_() + this.scratch[0], this.m_20186_() + this.scratch[1] - this.body.height[i] * 0.5,
+            part.m_6034_(this.m_20185_() + this.scratch[0], this.m_20186_() + this.scratch[1] - this.body.height[i] * BeastKind.SIZE * 0.5,
                 this.m_20189_() + this.scratch[2]);
         }
     }
@@ -249,7 +252,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     /** A point of its model frame in the world (about its feet, turned to its heading, tilted by its pitch). */
     Vec3 world(double x, double y, double z) {
         double[] out = new double[3];
-        BeastBody.world(x, y, z, this.m_146908_(), this.m_146909_(), out);
+        BeastBody.world(x * BeastKind.SIZE, y * BeastKind.SIZE, z * BeastKind.SIZE, this.m_146908_(), this.m_146909_(), out);
         return new Vec3(this.m_20185_() + out[0], this.m_20186_() + out[1], this.m_20189_() + out[2]);
     }
 
@@ -287,6 +290,33 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     @Override
     public boolean m_6785_(double distanceSqr) {
         return false; // never despawned by distance: server/SeaBeastServer and its own loneliness let it go
+    }
+
+    /**
+     * 5.4.8 (the owner: "they should drop like some kind of like I don't know, like some of our food, like fish or like something they
+     * ate. Something from our menu"): dead, what it ate comes up to the surface over it: fish of The Catch, and a few of the cookbook's
+     * dishes (npc/BeastSpoils picks them; the Lord gives twice as much).
+     */
+    @Override
+    protected void m_7472_(DamageSource source, int looting, boolean recentlyHit) {
+        super.m_7472_(source, looting, recentlyHit);
+        if (!(this.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        int top = surface(level, this.m_20185_(), this.m_20189_());
+        double y = Math.max(this.m_20186_(), top + 0.3);
+        for (String id : BeastSpoils.pick(this.kind == BeastKind.LORD, looting, this.m_217043_()::m_188503_)) {
+            net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> food = com.hexhaki.piece.PieceItems.SEAFOOD.get(id);
+            if (food == null) {
+                continue;
+            }
+            net.minecraft.world.entity.item.ItemEntity item = this.m_19983_(new net.minecraft.world.item.ItemStack(food.get()));
+            if (item != null) {
+                double a = this.m_217043_().m_188500_() * Math.PI * 2.0;
+                double r = 1.0 + this.m_217043_().m_188500_() * this.kind.boxWidth() * 0.5;
+                item.m_6034_(this.m_20185_() + Math.cos(a) * r, y, this.m_20189_() + Math.sin(a) * r);
+            }
+        }
     }
 
     /** Dead, it plays its death clip out and sinks, then is gone (Minecraft's own takes a second and puffs smoke). */
@@ -390,6 +420,9 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
                 this.target = found;
             }
         }
+        if (this.target != null && camped(level, now)) {
+            return;
+        }
         if (this.target != null) {
             hunt(level, now);
             paceNow = BeastRules.CHASE;
@@ -466,9 +499,40 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     }
 
     /** Whether it may go after {@code body}: alive, a player (not creative, not a spectator) or one of the sea's people, near, wet. */
+    /**
+     * 5.4.8 (the owner: "they're going through the ship and like attacking the player, even if he's like hiding in the ship. That's okay
+     * ... It's just they're staying on the ship, like they're camping the player"): its prey aboard a ship for
+     * {@link BeastRules#CAMP_TICKS}, it gives up: it lets go, dives if it lies at the surface, swims off the other way and leaves
+     * everyone aboard a ship be for {@link BeastRules#ALOOF_TICKS}. True when it gave up this tick.
+     */
+    boolean camped(ServerLevel level, long now) {
+        if (!com.hexhaki.piece.fleet.Decks.onShip(this.target)) {
+            this.campSince = -1;
+            return false;
+        }
+        if (this.campSince < 0) {
+            this.campSince = now;
+        }
+        if (now - this.campSince < BeastRules.CAMP_TICKS || this.action >= 0) {
+            return false;
+        }
+        this.campSince = -1;
+        this.shipsAloofUntil = now + BeastRules.ALOOF_TICKS;
+        this.target = null;
+        if (this.script == RISING || this.script == LYING) {
+            dive(now);
+        }
+        this.roamTo = place(level, this.m_20182_(), true);
+        this.roamUntil = now + 400;
+        return true;
+    }
+
     boolean wanted(LivingEntity body) {
         if (body == null || body == this || !body.m_6084_() || body.m_5833_() || body.m_9236_() != this.m_9236_()) {
             return false;
+        }
+        if (this.shipsAloofUntil >= 0 && this.m_9236_().m_46467_() < this.shipsAloofUntil && com.hexhaki.piece.fleet.Decks.onShip(body)) {
+            return false; // 5.4.8: it gave up on those aboard ships a while (camped)
         }
         if (body instanceof Player player) {
             if (player.m_7500_()) {

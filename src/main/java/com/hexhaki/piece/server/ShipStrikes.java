@@ -102,6 +102,7 @@ public final class ShipStrikes {
         boolean looked = false;
         double best = Double.MAX_VALUE;
         for (FleetShip ship : Decks.ships(user.m_9236_())) {
+            // (another player's ship still stops it, as a wall; its blow then spares her: Blow.may)
             if (!ship.solid() || !ship.m_6084_() || !ship.near(box, 0.0) || user.m_20148_().equals(ship.owner)) {
                 continue;
             }
@@ -174,9 +175,13 @@ public final class ShipStrikes {
             this.damage = damage;
         }
 
-        /** Whether the ship may be struck by her at all (afloat, near the blow's box, not hers). */
+        /**
+         * Whether the ship may be struck by her at all: afloat, near the blow's box, and the sea's own (5.4.8, the owner: "make sure that
+         * fruit damage affects ships, just not player-owned ships. But damage is reduced": no player's ship, hers or anyone's, takes a
+         * fruit's blow; the sea's take ShipBlows.share of it).
+         */
         boolean may(FleetShip ship, AABB box) {
-            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && !this.user.m_20148_().equals(ship.owner);
+            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && ship.owner == null;
         }
 
         /** The ship she stands on (looked up once), or null. */

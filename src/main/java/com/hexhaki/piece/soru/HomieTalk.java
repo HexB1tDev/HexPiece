@@ -275,7 +275,89 @@ public final class HomieTalk {
         {"Z:Do you think {P} loves us?", "P:Of course! Look who we are!", "Z:Hehe. Yeah."},
         {"P:Zeus, you're dripping on me.", "Z:I'm not dripping, I'm sweating! You're so HOT!", "P:Thank you."},
         {"Z:I'm sleepy...", "P:Clouds don't sleep.", "Z:Then why am I so tired?!", "N:Silence, both of you. {P} is thinking."},
+        // 5.4.8 (the owner: "add more interactions with the Prometheus, Napoleon, and Zeus ... them talking back and forth with each other
+        // ... about ... the dad's or mom's strength, how strong they are, like the progress they make along the way as they have the
+        // fruit. Like whenever they combine into different moves"): their parent's strength, the way they have come, the moves they share
+        {"P:Have you noticed how strong {p} is getting?", "Z:Duh! {P} is the strongest in the whole sea!", "N:Not yet. But soon.", "P:See? Even the hat agrees!"},
+        {"Z:Prometheus, who's stronger, {p} or a Yonko?", "P:{P}, obviously.", "N:Careful. Pride sinks more ships than cannons.", "Z:...So {p}, right?", "N:...So {p}."},
+        {"P:Remember when {p} could barely hold me?", "Z:And now look! Souls everywhere!", "N:Every soul a step, {P}. You climb well."},
+        {"Z:I'm getting bigger, Prometheus! Look!", "P:That's because {p} is getting stronger, fluffball.", "Z:So {P} makes me grow? I love {p}!"},
+        {"N:{P}, your stance has improved.", "P:Hey, I've been telling {p} that for weeks!", "N:You have been telling {p} to burn things for weeks.", "P:Same thing!"},
+        {"P:Zeus, our Maser Cannon last time... did you see it?", "Z:I was IN it! It was the best!", "N:You were both in it. I was the barrel.", "P:Best barrel ever, hat."},
+        {"Z:Let's do Heavenly Fire again, {p}! Please?", "P:Yeah, {P}! Throw me! I've been practising my landing!", "N:Your landing is an explosion.", "P:Exactly!"},
+        {"P:Blitz is my favourite. All that fire falling down...", "Z:It's MY favourite because I make the clouds!", "N:It is everyone's favourite but the enemy's."},
+        {"N:I have counted, {P}. You have taken a great many souls.", "Z:Did you count mine too?", "N:You are not a soul, Zeus. You are a cloud with opinions."},
+        {"Z:Napoleon, are you scared of anything?", "N:A sovereign fears nothing.", "P:He's scared of rain on his feather.", "N:...That is a reasonable fear."},
+        {"P:{P}, if you ever lose a fight, it's because I wasn't hot enough.", "Z:And because I wasn't loud enough!", "N:And because I was not drawn. Draw me sooner."},
+        {"Z:{P} is so cool when the lightning comes out.", "P:That's MY fire making it look cool.", "Z:It's MY lightning!", "N:It is {p}'s soul. Both of you hush."},
+        {"P:One day {p} will rule the sea, and I'll be the sun over it.", "Z:And I'll be the clouds over the sun!", "P:You will NOT cover me!", "N:And I shall be the crown."},
+        {"N:{P}. When you first made me, I was a plain hat.", "N:Now I am a sovereign. That is your doing.", "P:Aww, the hat has feelings!", "N:Silence, candle."},
+        {"Z:Prometheus, do you think {p} likes me more than you?", "P:No.", "Z:...", "P:...Maybe the same. Don't tell anyone."},
+        {"P:How many souls do you think we have now, Zeus?", "Z:A billion!", "N:Fewer.", "Z:A million?", "N:Fewer.", "Z:...Lots?", "N:Lots."},
+        {"Z:When {p} fights, I feel all tingly.", "P:That's called being a thundercloud.", "Z:No, it's called being proud!"},
+        {"N:{P}, a word of counsel: strike first, apologise never.", "P:Finally, the hat says something smart!", "N:I always say something smart. You burn through it."},
+        {"P:Ikoku Sovereignty is all hat and no fire.", "N:It is ALL blade.", "Z:It's very shiny though!", "N:...Thank you, Zeus."},
+        {"Z:{P}, when you're the strongest, can I be the Admiral of clouds?", "P:There's no such thing!", "N:{P} decides what there is."},
     };
+
+    /**
+     * 5.4.8 (the owner: "I would love if they commented about [Haki], the like dad's or mom's strength"): said in the idle talk only once the
+     * eater's Conqueror's Haki has awakened (server/HomieTalkServer: ConquerorAura.conqueror).
+     */
+    static final String[][] HAKI = {
+        {"Z:{P}... when your Haki came out just now, my fluff stood straight up!", "P:That's the Conqueror's Haki, Zeus. Kings have it.", "Z:{P} is a KING?!", "N:{P} is more than that."},
+        {"P:Did you feel {p}'s Haki? Even my flames bent!", "N:A sovereign's will. The weak fall where they stand.", "Z:I didn't fall! ...I wobbled."},
+        {"N:Your will has a colour now, {P}. I can feel it.", "P:It's the best colour. Obviously.", "Z:Is it my colour? Please say it's my colour!"},
+        {"Z:When {p}'s Haki and my lightning go together... BZZZT!", "P:With my fire on top! Nothing is hotter!", "N:And my edge beneath. The perfect cut."},
+        {"P:Everyone fainted when {p} glared at them!", "Z:I almost fainted too and I'm on {p}'s side!", "N:That is the weight of a Conqueror. Bear it with pride, {P}."},
+        {"N:{P}. Coat my blade with your Haki next time.", "P:Coat ME! I'll be black fire!", "Z:Black clouds already exist, so coat me and I'll be... blacker?"},
+        {"Z:{P}, your Haki is so scary. I love it.", "P:The scarier the better. Let them shake.", "N:Kings need not shout. {P} simply is."},
+        {"P:{P}, the sea kings will run from you now.", "Z:Run? They'll swim backwards!", "N:Even the beasts know a Conqueror when they meet one."},
+        {"Z:Prometheus, why does the air go all heavy when {p} gets mad?", "P:That's Haki, Zeus. {P}'s will, pressing on everyone.", "Z:Can I have Haki?", "P:You have fluff. Be grateful."},
+        {"P:Zeus! Did you see them drop when {p} let the Haki out?", "Z:Like flies! Bzzt, bzzt, down!", "P:That's our {p}. A real Conqueror!"},
+    };
+
+    /**
+     * 5.4.8: now and then, after a move the homies make together (or a soul taken), they talk it over instead of one line: the move's
+     * own exchanges (server/HomieTalkServer.moment, at {@link #AFTER_CHANCE}).
+     */
+    static final Map<Moment, String[][]> AFTER = new EnumMap<>(Moment.class);
+    public static final double AFTER_CHANCE = 0.4;
+
+    static {
+        AFTER.put(Moment.MASER, new String[][] {
+            {"P:MASER CANNON! Did you see that, Zeus?!", "Z:I WAS that! I was the zappy part!", "N:And I was the cannon. Let us not forget the cannon."},
+            {"Z:My fluff is all frizzy from the Maser Cannon...", "P:Worth it! Did you see the hole it left?", "N:A fine shot, {P}. You held us steady."},
+            {"N:Fire, thunder and steel in one blow.", "P:With {p}'s soul behind it!", "Z:Can we do it again? Can we can we can we?"},
+            {"P:{P}, we're getting stronger every time we do that one!", "Z:It was way bigger than last time!", "N:Because {p} is. We only follow."},
+        });
+        AFTER.put(Moment.HEAVENLY, new String[][] {
+            {"P:Did you see me fly, {p}?! I was a falling sun!", "Z:You were a falling meatball.", "P:A FLAMING meatball!"},
+            {"Z:Prometheus went BOOM! Big boom!", "P:Heavenly Fire, Zeus. Say it right.", "Z:Heavenly... boom."},
+            {"N:A fine throw, {P}. Your arm grows stronger.", "P:It's my aerodynamics.", "Z:What's aero-dina-mix?", "P:Being round and on fire."},
+            {"P:{P} threw me so far that time!", "N:{P} has grown. Once you landed at {p}'s feet.", "P:We don't talk about that."},
+        });
+        AFTER.put(Moment.BLITZ, new String[][] {
+            {"Z:I made the clouds and Prometheus made them burn!", "P:Heavenly Feuer Blitz! Fire raining from the sky!", "N:And {p} called it down. Remember whose storm it is."},
+            {"P:Look at it all burning, Zeus!", "Z:I'm a little bit scared of us right now.", "N:Good. So are they."},
+            {"Z:That Blitz was so big, {p}!", "P:Because {p} is so strong now!", "N:Each storm bigger than the last. {P} climbs."},
+            {"P:Fire from the heavens! Hahaha!", "Z:My clouds are crispy now...", "P:Crispy clouds are the best clouds."},
+        });
+        AFTER.put(Moment.IKOKU, new String[][] {
+            {"N:Ikoku Sovereignty. Did you see the crescent, gentlemen?", "Z:It was so shiny!", "P:It was alright. Needs more fire."},
+            {"P:Hey hat, that was actually pretty good.", "N:Pretty good? It split the horizon.", "Z:It split my cloud too! Ow!"},
+            {"N:{P}, your swing was true.", "P:And next time put me on the blade!", "N:Next time, perhaps. If you are polite."},
+        });
+        AFTER.put(Moment.SOUL, new String[][] {
+            {"Z:{P} took another soul!", "P:That's how {p} gets stronger, fluffball.", "N:Every soul a step, {P}. Climb."},
+            {"P:Feel it, {p}? Their strength is yours now!", "Z:Ooh, can I have some of it?", "N:You are made of some of it, Zeus."},
+            {"N:Another for the ledger, {P}.", "Z:Napoleon keeps a LEDGER?", "N:A sovereign keeps count. {P} is counting toward greatness."},
+        });
+        AFTER.put(Moment.STORM, new String[][] {
+            {"Z:Did you see my storm from up here, {p}?!", "P:I saw it. It was okay.", "Z:OKAY?!", "N:It was magnificent, Zeus. Ignore the candle."},
+            {"P:Zeus, you're showing off.", "Z:{P} is riding me! I HAVE to show off!"},
+        });
+    }
 
     // ------------------------------------------------------------------------------------------------------ the rules
 
@@ -414,6 +496,43 @@ public final class HomieTalk {
         return null;
     }
 
+    /** 5.4.8: a Conqueror's exchange (see {@link #HAKI}), the first from {@code start} whose speakers are all there; null for none. */
+    public static List<Line> haki(int start, boolean napoleon) {
+        return first(HAKI, start, napoleon);
+    }
+
+    /** 5.4.8: one of a move's after-exchanges (see {@link #AFTER}), the first from {@code start} whose speakers are there; null for none. */
+    public static List<Line> after(Moment moment, int start, boolean napoleon) {
+        String[][] set = AFTER.get(moment);
+        return set == null ? null : first(set, start, napoleon);
+    }
+
+    /** How many after-exchanges {@code moment} has (0: none). */
+    public static int afters(Moment moment) {
+        String[][] set = AFTER.get(moment);
+        return set == null ? 0 : set.length;
+    }
+
+    public static int hakis() {
+        return HAKI.length;
+    }
+
+    static List<Line> first(String[][] set, int start, boolean napoleon) {
+        for (int i = 0; i < set.length; i++) {
+            List<Line> ex = new ArrayList<>();
+            boolean ok = true;
+            for (String c : set[Math.floorMod(start + i, set.length)]) {
+                Line l = line(c);
+                ok &= present(l.who(), napoleon, false);
+                ex.add(l);
+            }
+            if (ok) {
+                return ex;
+            }
+        }
+        return null;
+    }
+
     /** The next idle word's gap (ticks), from a die in [0, 1). */
     public static int gap(double roll) {
         return IDLE_LEAST + (int) (roll * (IDLE_MOST - IDLE_LEAST));
@@ -424,6 +543,14 @@ public final class HomieTalk {
         int n = YES_LINES.length;
         for (String[] l : LINES.values()) {
             n += l.length;
+        }
+        for (String[] e : HAKI) {
+            n += e.length;
+        }
+        for (String[][] set : AFTER.values()) {
+            for (String[] e : set) {
+                n += e.length;
+            }
         }
         for (String[] e : EXCHANGES) {
             n += e.length;

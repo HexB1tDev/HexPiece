@@ -1,6 +1,7 @@
 package com.hexhaki.piece.client.npc;
 
 import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.beast.BeastKind;
 import com.hexhaki.piece.npc.SeaBeast;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -48,6 +49,8 @@ public class SeaBeastRenderer extends EntityRenderer<SeaBeast> {
         if (pitch != 0.0F) {
             pose.m_252781_(Axis.f_252529_.m_252977_(-pitch));
         }
+        float size = (float) BeastKind.SIZE; // 5.4.8: bigger than the pack's size, about its feet
+        pose.m_85841_(size, size, size);
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, beast, buffers, null, null, light);
         pose.m_85849_();

@@ -48,8 +48,8 @@ import net.minecraftforge.fml.common.Mod;
  * soul ... Exclude containers, bedrock and protected blocks. Respect existing protection systems. Consume one soul only upon successful
  * creation").
  * <ul>
- *   <li><b>The infusion</b> ({@link #infuse}): a Soul-Soul eater in fruit mode sneaks and right-clicks a block (5.4.5: with anything in
- *       the hand but a block; until 5.4.4 it took Napoleon in the hand: {@link #gesture}). Checked first, nothing taken: the block may live ({@link BlockHomieRules#eligible}: a whole block, no container, nothing
+ *   <li><b>The infusion</b> ({@link #infuse}): a Soul-Soul eater in fruit mode sneaks and right-clicks a block (5.4.8: an empty hand
+ *       too, and anything in the hand but a block; until 5.4.4 it took Napoleon in the hand: {@link #gesture}). Checked first, nothing taken: the block may live ({@link BlockHomieRules#eligible}: a whole block, no container, nothing
  *       unbreakable, not one a move put there for a while), the player may break it here (spawn protection, game mode, and any
  *       protection mod: {@link BlockEvent.BreakEvent} posted as the player), a soul to give, fewer than {@link BlockHomieRules#MOST}
  *       homies. Then the block leaves the world, the homie stands in its place (facing the player, its block kept as it would face
@@ -81,6 +81,17 @@ public final class BlockHomieServer {
         // the click is the infusion's, whatever comes of it
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+        infuse(player, event.getPos());
+    }
+
+    /**
+     * 5.4.8 (the owner: "You can do it without anything in your hand ... just shift right click on any block, it'll give it a soul"):
+     * the infusion of the block at {@code pos}. With an empty hand in fruit mode the original's fruit keys take the right click before
+     * Minecraft sees it (com.hexhaki.fruit.client.FruitKeys: no block click is ever sent), so that click comes as the fruit's own use
+     * (server/SoruMoves.barrage), which hands the block in sight here; with anything else in the hand it comes as the block click
+     * above. Either way the same checks, the same homie.
+     */
+    static void infuse(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.m_284548_();
         long now = level.m_46467_();
         Long next = NEXT.get(player.m_20148_());
@@ -88,7 +99,7 @@ public final class BlockHomieServer {
             return;
         }
         NEXT.put(player.m_20148_(), now + GAP);
-        String no = refusal(player, level, event.getPos(), now);
+        String no = refusal(player, level, pos, now);
         if (no != null) {
             if (!no.isEmpty()) {
                 player.m_5661_(Component.m_237113_(no), true);
@@ -101,8 +112,8 @@ public final class BlockHomieServer {
     /**
      * 5.4.5 (the owner: "It should just be shift right click on a block, any block, to turn them into a homie. Napoleon shouldn't be even
      * mentioned here ... while in fruit mode, shift right click on a block and it turns them into a homie"): the gesture is a Soul-Soul
-     * eater's sneaking right click on a block in fruit mode (server/SoruMoves.out), whatever is in the hand but a block (a block in the
-     * hand is placed as ever: building while sneaking stays as it was).
+     * eater's sneaking right click on a block in fruit mode (server/SoruMoves.out), with an empty hand (5.4.8: the fruit's use,
+     * server/SoruMoves.barrage) or anything in it but a block (a block in the hand is placed as ever: building while sneaking stays).
      */
     public static boolean gesture(ServerPlayer player) {
         return player.m_6144_() && !(player.m_21205_().m_41720_() instanceof net.minecraft.world.item.BlockItem) && SoruMoves.out(player);

@@ -16,6 +16,9 @@ public final class BeastRules {
     public static final int REST = 24;
     /** Spooked, it flees this long (ticks) before it is gone, sooner when no player is within GONE blocks. */
     public static final int FLEE_TICKS = 300;
+    /** 5.4.8: how long it hunts prey that stays aboard a ship before it gives up (ticks), and how long it then leaves ships be. */
+    public static final int CAMP_TICKS = 240;
+    public static final int ALOOF_TICKS = 2400;
     public static final double GONE = 64.0;
     /** Every other mob within this share of its length (AVOID_MOST blocks at most) swims away from it ("all mobs openly avoid it"). */
     public static final double AVOID = 1.6;

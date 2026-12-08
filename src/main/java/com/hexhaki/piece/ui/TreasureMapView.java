@@ -11,10 +11,12 @@ import com.hexhaki.piece.world.IslandField;
  * <ul>
  *   <li>A sheet of parchment, its title and its rank (the fruits' ranks' colours and stars).</li>
  *   <li>The chart, north up: the island's own coast (world/IslandField's shape), its shelf of shallows, the grid, the X in red where the
- *       chest is buried, the reader as an arrow the way they face (at the chart's edge, pointing to them, when they are off it).</li>
+ *       chest is buried, the reader as an arrow the way they face, marked "You" (at the chart's edge, pointing to them, when they are
+ *       off it). 5.4.8: from afar the chart opens to hold the reader and the island both, the island ringed in red when it is small,
+ *       a dotted way from the reader to the X.</li>
  *   <li>A compass rose with north, east, south and west, and a scale bar.</li>
- *   <li>Under the chart, the way to the X from the reader and how far ("612 blocks north-east"); near it, the chart closes in on the X so
- *       it is exact to the block.</li>
+ *   <li>Under the chart, which way to go and how far ("Go north-east: 612 blocks"), and where the X lies from the way the reader faces
+ *       ("The X is on your left."); near it, the chart closes in on the X so it is exact to the block.</li>
  * </ul>
  */
 public final class TreasureMapView {
@@ -65,18 +67,82 @@ public final class TreasureMapView {
     private TreasureMapView() {
     }
 
-    /** The chart's middle (x, z) and its span (blocks across) for a reader at {@code r}. */
-    public static double[] frame(Data data, Reader r) {
+    /**
+     * 5.4.8 (the owner: "I can never tell like where the island that it's talking about is. It should be more zoomed out"): the widest
+     * the chart opens (blocks across) to show the reader and the island together; farther off, it reaches from the island toward them
+     * and their arrow waits at its edge.
+     */
+    public static final double FARTHEST = 4000.0;
+    /** Below this many pixels across, the island is ringed in red so it is found at a glance. */
+    static final double RINGED = 30.0;
+
+    /** How far the island's coast reaches from its middle at most (blocks). */
+    static double reach(Data data) {
         double far = 0.0;
         for (int k = 0; k < 72; k++) {
             far = Math.max(far, IslandField.coast(data.island(), k / 72.0 * Math.PI * 2.0));
         }
-        double island = (far + IslandField.SHELF * 0.5) * 2.0;
+        return far;
+    }
+
+    /**
+     * The chart's middle (x, z) and its span (blocks across) for a reader at {@code r}: near the X it closes in on it; farther, it
+     * opens to hold the island and the reader both (5.4.8), up to {@link #FARTHEST}; past that the island sits by the edge away
+     * from the reader and the chart reaches toward them.
+     */
+    public static double[] frame(Data data, Reader r) {
+        double[] is = data.island();
+        double island = (reach(data) + IslandField.SHELF * 0.5) * 2.0;
         double d = r == null ? Double.MAX_VALUE : Math.hypot(r.x() - data.x(), r.z() - data.z());
         if (d < NEAR) {
             return new double[] {data.x(), data.z(), Math.max(LEAST_SPAN, d * CLOSE)};
         }
-        return new double[] {data.island()[0], data.island()[1], island};
+        if (r == null) {
+            return new double[] {is[0], is[1], island};
+        }
+        double half = island / 2.0;
+        double x0 = Math.min(is[0] - half, r.x());
+        double x1 = Math.max(is[0] + half, r.x());
+        double z0 = Math.min(is[1] - half, r.z());
+        double z1 = Math.max(is[1] + half, r.z());
+        double span = Math.max(island, Math.max(x1 - x0, z1 - z0) * 1.16 + 24.0);
+        if (span <= FARTHEST) {
+            return new double[] {(x0 + x1) / 2.0, (z0 + z1) / 2.0, span};
+        }
+        double dx = r.x() - is[0];
+        double dz = r.z() - is[1];
+        double len = Math.max(1.0, Math.hypot(dx, dz));
+        double off = Math.max(0.0, FARTHEST / 2.0 - half - FARTHEST * 0.06);
+        return new double[] {is[0] + dx / len * off, is[1] + dz / len * off, FARTHEST};
+    }
+
+    /**
+     * 5.4.8 (the owner: "it should tell them like kind of like go east, go north"): where the X lies from the way the reader faces:
+     * ahead, on their left or right, or behind them (Minecraft's yaw: 0 faces south, +z; x east, z south).
+     */
+    public static String side(Reader r, double tx, double tz) {
+        double a = Math.toRadians(r.yaw());
+        double fx = -Math.sin(a);
+        double fz = Math.cos(a);
+        double dx = tx - r.x();
+        double dz = tz - r.z();
+        // seen from above, north up: a turn to the left is a negative cross
+        double turn = Math.toDegrees(Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz));
+        double off = Math.abs(turn);
+        String hand = turn < 0.0 ? "left" : "right";
+        if (off <= 25.0) {
+            return "straight ahead of you";
+        }
+        if (off <= 70.0) {
+            return "ahead, on your " + hand;
+        }
+        if (off <= 115.0) {
+            return "on your " + hand;
+        }
+        if (off <= 155.0) {
+            return "behind you, on your " + hand;
+        }
+        return "behind you";
     }
 
     /** The sheet. */
@@ -100,21 +166,34 @@ public final class TreasureMapView {
         double[] frame = frame(data, reader);
         chart(c, l, data, reader, frame);
 
-        // under it: the way to the X
+        // under it: the way to the X (5.4.8: which way to go, in the reader's blue, and where it lies from the way they face)
         int under = l.chartY() + l.chart() + 6;
-        String way;
+        int mid = l.x() + l.w() / 2;
+        int room = l.w() - 8;
         if (reader == null) {
-            way = "Dig where the X is.";
+            c.centered("Dig where the X is.", mid, under, INK, false);
+            c.centered("Buried a few blocks deep.", mid, under + 12, INK_LIGHT, false);
         } else {
             double d = Math.hypot(reader.x() - data.x(), reader.z() - data.z());
             if (d < 1.5) {
-                way = "You stand on the X: dig down.";
+                c.centered("You stand on the X: dig down.", mid, under, INK, false);
+                c.centered("Buried a few blocks deep.", mid, under + 12, INK_LIGHT, false);
             } else {
-                way = "The X: " + blocks(d) + " blocks " + TreasureRules.way(reader.x(), reader.z(), data.x(), data.z());
+                String way = TreasureRules.way(reader.x(), reader.z(), data.x(), data.z());
+                String go = "Go " + way + ": " + blocks(d) + " blocks";
+                if (c.width(go) > room) {
+                    go = Character.toUpperCase(way.charAt(0)) + way.substring(1) + ": " + blocks(d);
+                }
+                c.centered(go, mid, under, READER, false);
+                String lies = "The X is " + side(reader, data.x() + 0.5, data.z() + 0.5) + ".";
+                if (c.width(lies) > room) {
+                    lies = side(reader, data.x() + 0.5, data.z() + 0.5);
+                    lies = Character.toUpperCase(lies.charAt(0)) + lies.substring(1);
+                }
+                c.centered(c.fit(lies, room), mid, under + 12, INK, false);
+                c.centered("Buried a few blocks deep.", mid, under + 24, INK_LIGHT, false);
             }
         }
-        c.centered(way, l.x() + l.w() / 2, under, INK, false);
-        c.centered("Buried a few blocks deep.", l.x() + l.w() / 2, under + 12, INK_LIGHT, false);
         seal(c, l.x() + l.w() - 14, l.y() + 14, rank);
     }
 
@@ -146,29 +225,94 @@ public final class TreasureMapView {
         // the X
         float xx = (float) (x0 + (data.x() + 0.5 - left) / per);
         float xz = (float) (y0 + (data.z() + 0.5 - top) / per);
+        // 5.4.8: far out, the island is small: ringed in red so it is found at a glance
+        double across = reach(data) * 2.0 / per;
+        if (across < RINGED) {
+            float ix = (float) (x0 + (is[0] - left) / per);
+            float iz = (float) (y0 + (is[1] - top) / per);
+            ring(c, ix, iz, (float) Math.max(9.0, across / 2.0 + 5.0), x0, y0, n, X_RED);
+        }
+        // the reader's dotted way to the X when they are far from it (it starts at their arrow, on the chart or at its edge)
+        float[] at = reader == null ? null : readerAt(reader, x0, y0, n, left, top, per);
+        if (at != null && Math.hypot(reader.x() - data.x(), reader.z() - data.z()) >= NEAR) {
+            dotted(c, at[0], at[1], xx, xz, 8.0F, READER & 0xB0FFFFFF);
+        }
         cross(c, xx, xz, 5.0F, 1.6F, X_DARK);
         cross(c, xx, xz, 4.4F, 1.0F, X_RED);
         rose(c, x0 + n - 25, y0 + 25, 14);
         scale(c, x0 + 6, y0 + n - 7, per);
-        // the reader, over all of it
-        if (reader != null) {
-            float rx = (float) (x0 + (reader.x() - left) / per);
-            float rz = (float) (y0 + (reader.z() - top) / per);
-            boolean on = rx >= x0 + 3 && rx <= x0 + n - 3 && rz >= y0 + 3 && rz <= y0 + n - 3;
-            if (on) {
+        // the reader, over all of it: an arrow the way they face, or at the edge pointing out toward them; "You" by it (5.4.8)
+        if (at != null) {
+            if (at[2] > 0.0F) {
                 // facing: yaw 0 is south (+z, down the chart), 90 west (-x)
                 double a = Math.toRadians(reader.yaw());
-                arrow(c, rx, rz, (float) -Math.sin(a), (float) Math.cos(a), 7.0F, READER);
+                arrow(c, at[0], at[1], (float) -Math.sin(a), (float) Math.cos(a), 7.0F, READER);
             } else {
-                // at the edge, pointing out toward them
-                float dx = rx - (x0 + n / 2.0F);
-                float dz = rz - (y0 + n / 2.0F);
-                float k = (n / 2.0F - 5.0F) / Math.max(Math.abs(dx), Math.abs(dz));
-                float ex = x0 + n / 2.0F + dx * k;
-                float ez = y0 + n / 2.0F + dz * k;
-                float len = (float) Math.hypot(dx, dz);
-                arrow(c, ex, ez, dx / len, dz / len, 6.5F, READER);
+                arrow(c, at[0], at[1], at[3], at[4], 6.5F, READER);
             }
+            label(c, "You", at[0], at[1], x0, y0, n);
+        }
+    }
+
+    /**
+     * Where the reader's arrow stands on the chart: {x, y, 1 on the chart or 0 at its edge, the way out toward them (dx, dy)}.
+     */
+    static float[] readerAt(Reader reader, int x0, int y0, int n, double left, double top, double per) {
+        float rx = (float) (x0 + (reader.x() - left) / per);
+        float rz = (float) (y0 + (reader.z() - top) / per);
+        if (rx >= x0 + 3 && rx <= x0 + n - 3 && rz >= y0 + 3 && rz <= y0 + n - 3) {
+            return new float[] {rx, rz, 1.0F, 0.0F, 0.0F};
+        }
+        float dx = rx - (x0 + n / 2.0F);
+        float dz = rz - (y0 + n / 2.0F);
+        float k = (n / 2.0F - 5.0F) / Math.max(Math.abs(dx), Math.abs(dz));
+        float len = (float) Math.hypot(dx, dz);
+        return new float[] {x0 + n / 2.0F + dx * k, y0 + n / 2.0F + dz * k, 0.0F, dx / len, dz / len};
+    }
+
+    /** A small word on a paper tab over a mark at (x, y) (under it at the chart's top), kept inside the chart. */
+    static void label(UiCanvas c, String text, float x, float y, int x0, int y0, int n) {
+        int w = c.width(text) + 4;
+        int lx = Math.max(x0 + 2, Math.min(x0 + n - 2 - w, Math.round(x) - w / 2));
+        int ly = Math.round(y) - 21;
+        if (ly < y0 + 2) {
+            ly = Math.round(y) + 10;
+        }
+        ly = Math.max(y0 + 2, Math.min(y0 + n - 12, ly));
+        c.fill(lx - 1, ly - 1, lx + w + 1, ly + 11, READER);
+        c.fill(lx, ly, lx + w, ly + 10, PAPER_LIGHT);
+        c.text(text, lx + 2, ly + 1, READER, false);
+    }
+
+    /** A dashed ring of radius {@code r} round (x, y), clipped to the chart. */
+    static void ring(UiCanvas c, float x, float y, float r, int x0, int y0, int n, int argb) {
+        int parts = 28;
+        for (int i = 0; i < parts; i += 2) {
+            double a0 = i * Math.PI * 2.0 / parts;
+            double a1 = (i + 1) * Math.PI * 2.0 / parts;
+            float ax = x + (float) Math.cos(a0) * r;
+            float ay = y + (float) Math.sin(a0) * r;
+            float bx = x + (float) Math.cos(a1) * r;
+            float by = y + (float) Math.sin(a1) * r;
+            if (Math.min(ax, bx) < x0 + 1 || Math.max(ax, bx) > x0 + n - 1 || Math.min(ay, by) < y0 + 1 || Math.max(ay, by) > y0 + n - 1) {
+                continue;
+            }
+            stroke(c, ax, ay, bx, by, 0.9F, argb);
+        }
+    }
+
+    /** A dotted line from (ax, ay) to (bx, by), its dots {@code gap} apart, stopping short of both ends. */
+    static void dotted(UiCanvas c, float ax, float ay, float bx, float by, float gap, int argb) {
+        float len = (float) Math.hypot(bx - ax, by - ay);
+        if (len < gap * 2.0F) {
+            return;
+        }
+        float ux = (bx - ax) / len;
+        float uy = (by - ay) / len;
+        for (float t = gap; t < len - gap; t += gap) {
+            float px = ax + ux * t;
+            float py = ay + uy * t;
+            c.fill(Math.round(px) - 1, Math.round(py) - 1, Math.round(px) + 1, Math.round(py) + 1, argb);
         }
     }
 

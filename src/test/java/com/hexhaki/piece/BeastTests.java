@@ -41,10 +41,27 @@ public final class BeastTests {
         Check.near(lord.bite, 30.0, 1e-9, "the Lord's bite: 15 hearts");
         Check.that(lord.spooks(600) && !lord.spooks(599), "a strong Conqueror's Haki (600) spooks the Lord, a weaker one does not");
         // Integration.txt: sizes and contacts
-        Check.near(lord.length, 34.7, 1e-9, "the Lord is 34.7 blocks");
-        Check.near(BeastKind.SEA_COW.length, 23.4, 1e-9, "the Sea Cow is 23.4 blocks");
-        Check.near(BeastKind.SEA_LION.length, 23.4, 1e-9, "the Sea Lion is 23.4 blocks");
-        Check.near(BeastKind.SEA_ZEBRA.length, 24.6, 1e-9, "the Sea Zebra is 24.6 blocks");
+        // 5.4.8 (the owner: "I want [sea beasts] to be bigger"): the pack's sizes, times BeastKind.SIZE; and slower ("way slower")
+        Check.that(BeastKind.SIZE >= 1.3 && BeastKind.PACE <= 0.6, "bigger (" + BeastKind.SIZE + ") and slower (" + BeastKind.PACE + ")");
+        Check.near(lord.length, 34.7 * BeastKind.SIZE, 1e-9, "the Lord is 34.7 blocks, grown");
+        Check.near(BeastKind.SEA_COW.length, 23.4 * BeastKind.SIZE, 1e-9, "the Sea Cow is 23.4 blocks, grown");
+        Check.near(BeastKind.SEA_LION.length, 23.4 * BeastKind.SIZE, 1e-9, "the Sea Lion is 23.4 blocks, grown");
+        Check.near(BeastKind.SEA_ZEBRA.length, 24.6 * BeastKind.SIZE, 1e-9, "the Sea Zebra is 24.6 blocks, grown");
+        Check.that(lord.hunt <= 0.5, "the Lord hunts at half a block a tick or less (" + lord.hunt + ")");
+        for (BeastKind kind : BeastKind.values()) {
+            Check.that(kind.under() > kind.boxHeight() + 2.0, kind + " roams with its back under the surface");
+        }
+        // 5.4.8: what it gives up when it dies: the owner's foods, fish and dishes, the Lord's twice as many
+        java.util.Random dice = new java.util.Random(5);
+        java.util.List<String> spoils = com.hexhaki.piece.npc.BeastSpoils.pick(false, 0, dice::nextInt);
+        java.util.List<String> lords = com.hexhaki.piece.npc.BeastSpoils.pick(true, 0, n -> n - 1);
+        Check.that(spoils.size() >= com.hexhaki.piece.npc.BeastSpoils.FISH + com.hexhaki.piece.npc.BeastSpoils.DISHES,
+            "a beast gives up a catch: " + spoils);
+        Check.that(lords.size() == 2 * (com.hexhaki.piece.npc.BeastSpoils.FISH + com.hexhaki.piece.npc.BeastSpoils.FISH_MORE
+            + com.hexhaki.piece.npc.BeastSpoils.DISHES + com.hexhaki.piece.npc.BeastSpoils.DISHES_MORE), "the Lord twice: " + lords.size());
+        for (String id : spoils) {
+            Check.that(com.hexhaki.piece.cooking.Seafood.of(id) != null, "a food of the owner's: " + id);
+        }
         Check.near(lord.biteAt, 0.83, 1e-9, "the Lord's bite lands at 0.83 s");
         Check.near(lord.lungeAt, 1.15, 1e-9, "the Lord's lunge lands at 1.15 s");
         Check.near(BeastKind.SEA_COW.specialAt, 1.33, 1e-9, "the Sea Cow's horn ram lands at 1.33 s");
@@ -72,9 +89,9 @@ public final class BeastTests {
                 Check.that(rig.parent[i] < i, kind + " " + rig.names[i] + ": its parent comes first");
             }
             double[] b = rig.bounds();
-            Check.near(b[5] - b[2], kind.length, 0.25, kind + " as long as Integration.txt measures it (" + (b[5] - b[2]) + ")");
+            Check.near(b[5] - b[2], kind.length / BeastKind.SIZE, 0.25, kind + " as long as Integration.txt measures it (" + (b[5] - b[2]) + ")");
             double[] mouth = rig.mouth();
-            Check.that(mouth[2] < b[2] + kind.length * 0.25, kind + " its mouth at the front (toward -Z): " + mouth[2]);
+            Check.that(mouth[2] < b[2] + kind.length / BeastKind.SIZE * 0.25, kind + " its mouth at the front (toward -Z): " + mouth[2]);
             // at rest (no pose) every bone stays where the geo puts it
             double[][] pose = new double[rig.size()][9];
             for (double[] p : pose) {
@@ -232,7 +249,7 @@ public final class BeastTests {
             rig.solve(pose.compute(s), mats);
             double[] mouth = new double[3];
             body.mouth(mats, mouth);
-            Check.that(mouth[2] < b[2] + kind.length * 0.3, kind + " bites with its front: " + mouth[2]);
+            Check.that(mouth[2] < b[2] + kind.length / BeastKind.SIZE * 0.3, kind + " bites with its front: " + mouth[2]);
         }
     }
 

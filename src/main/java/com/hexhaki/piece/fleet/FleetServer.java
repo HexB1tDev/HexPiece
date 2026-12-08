@@ -34,6 +34,8 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class FleetServer {
+    /** 5.4.8: within this many blocks of their place on deck a returning player is left to their client (else brought to it). */
+    static final double BROUGHT_NEAR = 6.0;
     /** A player's place aboard kept over a logout (her persistent data). */
     static final String SAVED = "hexpiece_fleet";
     /** How far from the station a player may take it (blocks, her feet to its point: she may click the gun from beyond it). */
@@ -613,8 +615,38 @@ public final class FleetServer {
         if (!tag.m_128441_("ship")) {
             return;
         }
+        broughtBack(p, tag.m_128342_("ship"), tag.m_128459_("x"), tag.m_128459_("y"), tag.m_128459_("z"));
         PieceNetwork.sendTo(p, new S2CFleetPlace(tag.m_128342_("ship"), tag.m_128459_("x"), tag.m_128459_("y"), tag.m_128459_("z"),
             tag.m_128457_("yaw")));
+    }
+
+    /**
+     * 5.4.8 (the owner: "if the player disconnects on the ship and leaves the server, when he comes back, even if the ship was moved, that
+     * the ship does not disappear or the player spawns on it"): logging back in where their ship no longer is, the player is brought to
+     * her place on deck as she lies now (loaded: her frame; else where she was last noted, server/ShipBerths), so her chunk loads round
+     * them and their client sets them on deck (client/fleet/FleetClient.place). A ship that sank is not followed: they wake where they were.
+     */
+    static void broughtBack(ServerPlayer p, java.util.UUID id, double lx, double ly, double lz) {
+        net.minecraft.server.level.ServerLevel level = p.m_284548_();
+        double[] w = new double[3];
+        if (level.m_8791_(id) instanceof FleetShip ship) {
+            if (!ship.solid()) {
+                return;
+            }
+            ship.frame.toWorld(lx, ly, lz, w);
+        } else {
+            com.hexhaki.piece.server.ShipBerths.Berth berth = com.hexhaki.piece.server.ShipBerths.where(level, id);
+            if (berth == null) {
+                return;
+            }
+            new Frame(berth.x(), berth.y(), berth.z(), berth.yaw()).toWorld(lx, ly, lz, w);
+        }
+        double dx = w[0] - p.m_20185_();
+        double dz = w[2] - p.m_20189_();
+        if (dx * dx + dz * dz < BROUGHT_NEAR * BROUGHT_NEAR && Math.abs(w[1] - p.m_20186_()) < BROUGHT_NEAR) {
+            return; // where she is: the client sets them on deck as ever
+        }
+        p.m_6021_(w[0], w[1] + 0.5, w[2]);
     }
 
     /**

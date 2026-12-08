@@ -68,8 +68,14 @@ public final class HomieTalkServer {
         if (!t.queue.isEmpty() || !HomieTalk.quiet(now, t.last) || random.m_188500_() >= HomieTalk.chance(moment)) {
             return;
         }
-        HomieTalk.Line line = HomieTalk.word(moment, random.m_188500_(), random::m_188503_, moment == HomieTalk.Moment.BORN
-            || napoleon(player), moment == HomieTalk.Moment.BLOCK, t.lastText, only);
+        boolean napoleon = moment == HomieTalk.Moment.BORN || napoleon(player);
+        // 5.4.8: after a move they make together (or a soul taken), now and then they talk it over
+        if (only == null && HomieTalk.afters(moment) > 0 && random.m_188500_() < HomieTalk.AFTER_CHANCE
+            && queue(t, HomieTalk.after(moment, random.m_188503_(HomieTalk.afters(moment)), napoleon), now)) {
+            return;
+        }
+        HomieTalk.Line line = HomieTalk.word(moment, random.m_188500_(), random::m_188503_, napoleon, moment == HomieTalk.Moment.BLOCK,
+            t.lastText, only);
         if (line != null) {
             say(player, t, line, now);
         }
@@ -115,11 +121,13 @@ public final class HomieTalkServer {
         HomieTalk.Moment moment = HomieTalk.idle(player.m_20069_(), low, level.m_46758_(at.m_7918_(0, 1, 0)),
             level instanceof ServerLevel server && !server.m_46461_(), random.m_188500_());
         if (moment == HomieTalk.Moment.IDLE && random.m_188500_() < HomieTalk.EXCHANGE) {
-            List<HomieTalk.Line> exchange = HomieTalk.talk(random.m_188503_(HomieTalk.exchanges()), napoleon);
-            if (exchange != null) {
-                for (int i = 0; i < exchange.size(); i++) {
-                    t.queue.addLast(new Object[] {now + (long) i * HomieTalk.BEAT, exchange.get(i)});
-                }
+            // 5.4.8: a Conqueror's homies talk of their parent's Haki now and then
+            List<HomieTalk.Line> exchange = random.m_188500_() < 0.3 && ConquerorAura.conqueror(player)
+                ? HomieTalk.haki(random.m_188503_(HomieTalk.hakis()), napoleon) : null;
+            if (exchange == null) {
+                exchange = HomieTalk.talk(random.m_188503_(HomieTalk.exchanges()), napoleon);
+            }
+            if (queue(t, exchange, now)) {
                 return;
             }
         }
@@ -127,6 +135,17 @@ public final class HomieTalkServer {
         if (line != null) {
             say(player, t, line, now);
         }
+    }
+
+    /** An exchange queued, a line every {@link HomieTalk#BEAT} ticks from now (false: none to queue). */
+    static boolean queue(Talk t, List<HomieTalk.Line> exchange, long now) {
+        if (exchange == null || exchange.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < exchange.size(); i++) {
+            t.queue.addLast(new Object[] {now + (long) i * HomieTalk.BEAT, exchange.get(i)});
+        }
+        return true;
     }
 
     /** The fruit's moves stopped (death, logging out, the fruit lost): what was about to be said is dropped. */

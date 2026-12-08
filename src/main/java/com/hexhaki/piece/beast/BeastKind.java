@@ -58,12 +58,24 @@ public enum BeastKind {
     public final int most;
     public final int weight;
 
+    /**
+     * 5.4.8 (the owner: "I want [sea beasts] to be bigger. They feel a bit too small as it is"): every beast is drawn and stands this many
+     * times the pack's size: its model (client/npc/SeaBeastRenderer), its body's boxes (npc/SeaBeast.placeParts), its length, its
+     * waterline and its box all alike.
+     */
+    public static final double SIZE = 1.4;
+    /**
+     * 5.4.8 (the owner: "the sea beasts are like a bit too fast swimming. Since they're gonna be even bigger than they are now, they should
+     * swim way slower"): the speeds below, roaming, hunting and fleeing, are taken at this share.
+     */
+    public static final double PACE = 0.55;
+
     BeastKind(String id, String model, double length, double health, float bite, String special, double specialAt, float specialHit,
               double biteAt, double lungeAt, double surface, boolean roarer, int spook, int deep, boolean ram, String head, double roam,
               double hunt, double flee, int most, int weight) {
         this.id = id;
         this.model = model;
-        this.length = length;
+        this.length = length * SIZE;
         this.health = health;
         this.bite = bite;
         this.special = special;
@@ -77,9 +89,9 @@ public enum BeastKind {
         this.deep = deep;
         this.ram = ram;
         this.head = head;
-        this.roam = roam;
-        this.hunt = hunt;
-        this.flee = flee;
+        this.roam = roam * PACE;
+        this.hunt = hunt * PACE;
+        this.flee = flee * PACE;
         this.most = most;
         this.weight = weight;
     }
@@ -89,21 +101,24 @@ public enum BeastKind {
      * out, its head up; the others' heads and shoulders out, their flippers under (judged in tools/beast_view.py --water).
      */
     public double waterline() {
-        return this == LORD ? 3.8 : 3.4;
+        return (this == LORD ? 3.8 : 3.4) * SIZE;
     }
 
-    /** How deep its whole body keeps under the surface as it roams (blocks from the surface to its feet): its back never shows. */
+    /**
+     * How deep its whole body keeps under the surface as it roams (blocks from the surface to its feet): its back never shows (5.4.8: as
+     * much deeper as it grew taller).
+     */
     public double under() {
-        return this == LORD ? 8.0 : 12.0;
+        return (this == LORD ? 8.0 : 12.0) + (SIZE - 1.0) * (this == LORD ? 5.8 : 6.5);
     }
 
     /** The world's box round its chest (blocks): what it stands in and swims with (npc/SeaBeastPart's boxes are its body). */
     public float boxWidth() {
-        return this == LORD ? 4.2F : this == SEA_COW ? 6.0F : this == SEA_LION ? 5.0F : 4.0F;
+        return (float) ((this == LORD ? 4.2 : this == SEA_COW ? 6.0 : this == SEA_LION ? 5.0 : 4.0) * SIZE);
     }
 
     public float boxHeight() {
-        return this == LORD ? 5.8F : this == SEA_COW ? 6.5F : 6.0F;
+        return (float) ((this == LORD ? 5.8 : this == SEA_COW ? 6.5 : 6.0) * SIZE);
     }
 
     /** Its sounds' prefix (piece.&lt;prefix&gt;.ambient, hurt, death, roar, snap, bite, splash, spooked: tools/vanilla_sounds.py BEASTS). */

@@ -172,6 +172,7 @@ added net/minecraft/server/level/ServerPlayer setTabListHeader void setTabListHe
 added net/minecraft/server/level/ServerPlayer setTabListHeaderFooter void setTabListHeaderFooter(Component,Component)
 scanned net/minecraft/server/network/ServerGamePacketListenerImpl e86c8cce34a8dac11922340fd5ddbddcb365d8f0c46b5f7e233c3b1bef3b223f
 added net/minecraft/server/network/ServerGamePacketListenerImpl testPlayerCanReach boolean testPlayerCanReach(BlockPos)
+scanned net/minecraft/server/players/PlayerList 6dccb12513f52659ed08b12176bda8ed4fbe5782cb521e9326f11ac9cc48ce6c
 scanned net/minecraft/sounds/SoundEvent none
 scanned net/minecraft/sounds/SoundEvents none
 scanned net/minecraft/sounds/SoundSource none

@@ -1417,7 +1417,11 @@ public class UiPreview {
             {"treasure-ashore", 640, 360, 3, (island[0] + x[0]) / 2.0 + 150.0, (island[1] + x[1]) / 2.0, 90F},
             {"treasure-near", 640, 360, 3, x[0] + 30.0, x[1] - 18.0, 120F},
             {"treasure-on", 640, 360, 3, x[0] + 0.5, x[1] + 0.5, 0F},
-            {"treasure-small", 427, 240, 3, island[0] - 2400.0, island[1] + 900.0, 210F}};
+            {"treasure-small", 427, 240, 3, island[0] - 2400.0, island[1] + 900.0, 210F},
+            // 5.4.8: the owner's own case (their screenshot): the X 2,738 blocks east, the reader facing west; and one past FARTHEST
+            {"treasure-owner", 640, 360, 3, x[0] - 2738.0, (double) x[1], 90F},
+            {"treasure-owner-small", 427, 240, 3, x[0] - 2738.0, (double) x[1], 90F},
+            {"treasure-farthest", 640, 360, 3, island[0] + 6000.0, island[1] + 2500.0, 180F}};
         for (Object[] shot : shots) {
             int w = (Integer) shot[1];
             int h = (Integer) shot[2];
