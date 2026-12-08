@@ -6,7 +6,9 @@ package com.hexhaki.piece.npc;
  */
 public final class CivilianRules {
     /** Each look: {trade (SeaTalk.Trade ordinal), female (1) or not (0)}. */
-    public static final int[][] LOOKS = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1}};
+    public static final int[][] LOOKS = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1},
+        // 5.4.7: the cooks, a man and a woman (looks past the first twelve: a townsperson's look is kept, so none already met changes)
+        {8, 0}, {8, 1}};
     public static final double HEALTH = 20.0;
     public static final double SPEED = 0.28;
     /** Townsfolk come by around players: one try per player every EVERY ticks with CHANCE, never past CROWD within CROWD_RANGE. */

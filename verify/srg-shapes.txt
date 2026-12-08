@@ -59,7 +59,9 @@ f_19605_
 f_19606_
 f_19609_
 f_19610_
+f_19612_
 f_19613_
+f_19614_
 f_19619_
 f_19789_
 f_19790_
@@ -480,6 +482,7 @@ m_280091_ ()Lfjx$a;
 m_280168_ ()Leij;
 m_280262_ ()V
 m_280411_ (Lacq;IIIIFFIIII)V
+m_280480_ (Lcfz;II)V
 m_280509_ (IIIII)V
 m_280588_ (IIII)V
 m_280618_ ()V
@@ -497,10 +500,16 @@ m_36324_ ()Lcbb;
 m_36326_ ()Z
 m_36384_ (Z)V
 m_38707_ (IF)V
+m_38758_ (F)Lcbc$a;
+m_38760_ (I)Lcbc$a;
+m_38762_ (Lbfa;F)Lcbc$a;
+m_38766_ ()Lcbc$a;
+m_38767_ ()Lcbc;
 m_38946_ ()V
 m_39237_ (ILbyn;Lbdq;)Lcbm;
 m_39289_ (Lcmm;Lgu;)Lcbq;
 m_41487_ (I)Lcfu$a;
+m_41489_ (Lcbc;)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;
 m_41503_ (I)Lcfu$a;
 m_41613_ ()I
@@ -665,6 +674,7 @@ m_5852_ (Lcfz;)V
 m_5874_ (Lbdq;Lhs;)Lcfz;
 m_5874_ (Lcbt;Lhs;)Lcfz;
 m_5893_ (Lbea;)Ljava/util/OptionalInt;
+m_5922_ (Lcfz;Lcmm;Lbfz;)Lcfz;
 m_5954_ (FFFFFFFFFIIFFF)V
 m_6021_ (DDD)V
 m_6034_ (DDD)V

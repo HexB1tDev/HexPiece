@@ -91,7 +91,9 @@ public final class SeaTalk {
         US_DANGER("What if I were in danger?"),
         US_SWEET("Tell me something sweet."),
         // 5.1.2 (the pack's prompt: the shipwright as "the survival entry point to sailing"): a shipwright's counter
-        SHIPYARD("Let's talk ships.");
+        SHIPYARD("Let's talk ships."),
+        // 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu
+        GALLEY("What's cooking?");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -134,7 +136,9 @@ public final class SeaTalk {
         /** 4.7.3: the romance page; talking about the two of them; a kiss; a hug (the NPC comes to them: server/RomanceActs). */
         ROMANCE, ABOUT_US, KISS, HUG,
         /** 5.1.2: the shipwright's counter opens (server/ShipwrightServer). */
-        SHIPYARD
+        SHIPYARD,
+        /** 5.4.7: the cook's menu opens (server/GalleyServer). */
+        GALLEY
     }
 
     /**
@@ -211,7 +215,9 @@ public final class SeaTalk {
     /** A civilian's trade (its title on the talk, what it tells of its work). */
     public enum Trade {
         FISHER("Fisher"), MERCHANT("Merchant"), SAILOR("Sailor"), SHIPWRIGHT("Shipwright"), INNKEEPER("Innkeeper"), FARMER("Farmer"),
-        DOCKHAND("Dockhand"), DOCTOR("Doctor");
+        DOCKHAND("Dockhand"), DOCTOR("Doctor"),
+        /** 5.4.7: the cook, who sells a day's menu of the owner's seafood and the cookbook (cooking/Galley). */
+        COOK("Cook");
 
         public final String title;
 
@@ -349,6 +355,9 @@ public final class SeaTalk {
         if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.SHIPWRIGHT) {
             out.add(Choice.SHIPYARD); // 5.1.2: first: what one comes to a shipwright for
         }
+        if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.COOK) {
+            out.add(Choice.GALLEY); // 5.4.7: first: what one comes to a cook for
+        }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
         out.add(Choice.NEWS);
@@ -466,6 +475,8 @@ public final class SeaTalk {
             case LEAVE -> new Reply("", 0, Effect.CLOSE);
             case SHIPYARD -> c.trade() == Trade.SHIPWRIGHT ? new Reply(pick(SHIPYARD_OPENED, c.seed() + c.regard()), 0, Effect.SHIPYARD)
                 : new Reply("I'm no shipwright.", 0, Effect.NONE);
+            case GALLEY -> c.trade() == Trade.COOK ? new Reply(pick(GALLEY_OPENED, c.seed() + c.regard()), 0, Effect.GALLEY)
+                : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
             default -> new Reply("", 0, Effect.CLOSE);
         };
     }
@@ -756,6 +767,8 @@ public final class SeaTalk {
             case INNKEEPER -> "I run the inn by the docks. Pirates, Marines, merchants, all drink at the same tables. Mostly peacefully.";
             case FARMER -> "Oranges, mostly. Salt air makes them sweeter, my grandmother used to say.";
             case DOCKHAND -> "Loading and unloading. My back's been broken twice and I still carry more than anyone.";
+            case COOK -> t == Temper.GRUFF ? "I cook what the boats bring in. Fry it, grill it, roll it in rice. Nobody leaves my kitchen hungry."
+                : "I cook! Whatever the fishers haul in, I make it sing. Sushi, chowder, fish and chips... ask me what's on today.";
             default -> pick(new String[] {"I patch up whoever comes through the door. Pirate or Marine, blood's the same colour.",
                 "I'm the only doctor for three islands. Try not to need me."}, roll);
         };
@@ -1023,6 +1036,9 @@ public final class SeaTalk {
     /** 5.1.2: a shipwright opening the counter. */
     static final String[] SHIPYARD_OPENED = {"Looking for a ship? Come, let me show you what's in the yard.",
         "Every captain starts somewhere. Let's find you a hull.", "Wood, iron and a little gold, and the sea is yours. Have a look."};
+    /** 5.4.7: a cook opening the day's menu. */
+    static final String[] GALLEY_OPENED = {"Hungry? Here's what's cooking today.", "Fresh off the boats this morning. Have a look.",
+        "Sit, eat! Or take it with you, I won't tell.", "Today's menu. Everything caught this morning, I promise."};
     /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
     static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",
         "Ha. Alright, what is it?"};

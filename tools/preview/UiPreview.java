@@ -168,6 +168,19 @@ public class UiPreview {
             }
         }
 
+        /** 5.4.7: an item's icon: ours from its texture (the cooking's from build/cooking, tools/cooking_data.py), Minecraft's own (whose
+         * textures are not here) as a coloured stand-in of its colour. */
+        public void item(String id, int x, int y, int size) {
+            BufferedImage icon = ICONS.computeIfAbsent(id, UiPreview::icon);
+            java.awt.RenderingHints.Key key = java.awt.RenderingHints.KEY_INTERPOLATION;
+            Object was = this.g.getRenderingHint(key);
+            this.g.setRenderingHint(key, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            this.g.drawImage(icon, x, y, x + size, y + size, 0, 0, icon.getWidth(), icon.getHeight(), null);
+            if (was != null) {
+                this.g.setRenderingHint(key, was);
+            }
+        }
+
         public void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
             int colon = id.indexOf(':');
             File file = new File("src/main/resources/assets/" + id.substring(0, colon) + "/" + id.substring(colon + 1));
@@ -420,6 +433,55 @@ public class UiPreview {
 
     static void save(String dir, String name, int w, int h, java.util.function.Consumer<UiCanvas> draw) throws Exception {
         save(dir, name, w, h, 2, draw);
+    }
+
+    static final java.util.Map<String, BufferedImage> ICONS = new java.util.HashMap<>();
+    /** Minecraft's own items' colours (their textures are not in the repository): a stand-in blob of each. */
+    static final java.util.Map<String, Integer> VANILLA = java.util.Map.ofEntries(
+        java.util.Map.entry("wheat_seeds", 0xFF9FC46A), java.util.Map.entry("dried_kelp", 0xFF2F4A2A), java.util.Map.entry("kelp", 0xFF4F9A3A),
+        java.util.Map.entry("seagrass", 0xFF5FAE45), java.util.Map.entry("apple", 0xFFD8312C), java.util.Map.entry("melon_slice", 0xFFE0503C),
+        java.util.Map.entry("glow_berries", 0xFFF2A23A), java.util.Map.entry("beetroot", 0xFF8E1E2E),
+        java.util.Map.entry("brown_mushroom", 0xFF9A6E4A), java.util.Map.entry("red_mushroom", 0xFFC8302A),
+        java.util.Map.entry("honey_bottle", 0xFFE9A22A), java.util.Map.entry("milk_bucket", 0xFFE8E8E8), java.util.Map.entry("wheat", 0xFFD9B44A),
+        java.util.Map.entry("sea_pickle", 0xFF9AB43A), java.util.Map.entry("sweet_berries", 0xFFB8243A), java.util.Map.entry("sugar", 0xFFF4F4F4),
+        java.util.Map.entry("pumpkin_seeds", 0xFFE8DCA8), java.util.Map.entry("cocoa_beans", 0xFF6E4024),
+        java.util.Map.entry("iron_nugget", 0xFFC8C8C8), java.util.Map.entry("glass_bottle", 0xFFBFE0F0), java.util.Map.entry("sunflower", 0xFFF2CE2A),
+        java.util.Map.entry("stick", 0xFF8A6438), java.util.Map.entry("bowl", 0xFF7A5232), java.util.Map.entry("egg", 0xFFF0E2C0),
+        java.util.Map.entry("carrot", 0xFFF08A24), java.util.Map.entry("potato", 0xFFD8B064), java.util.Map.entry("baked_potato", 0xFFC88A3A),
+        java.util.Map.entry("book", 0xFF8A4A2A), java.util.Map.entry("fishing_rod", 0xFF8A6438), java.util.Map.entry("oak_leaves", 0xFF4A8A2A),
+        java.util.Map.entry("emerald", 0xFF3AD06A), java.util.Map.entry("cod", 0xFFC8A878), java.util.Map.entry("salmon", 0xFFC85A4A),
+        java.util.Map.entry("cooked_cod", 0xFFD8B888), java.util.Map.entry("cooked_salmon", 0xFFD8846A),
+        java.util.Map.entry("beetroot_seeds", 0xFFC8B87A), java.util.Map.entry("melon_seeds", 0xFF3A2A1A),
+        java.util.Map.entry("book_and_quill", 0xFF8A4A2A));
+
+    static BufferedImage icon(String id) {
+        int colon = id.indexOf(':');
+        String ns = id.substring(0, colon);
+        String path = id.substring(colon + 1);
+        try {
+            if (ns.equals("hexhaki")) {
+                for (String f : new String[] {"build/cooking/assets/hexhaki/textures/item/seafood/" + path + ".png",
+                    "src/main/resources/assets/hexhaki/textures/item/" + path + ".png"}) {
+                    if (new File(f).isFile()) {
+                        return ImageIO.read(new File(f));
+                    }
+                }
+            }
+        } catch (Exception missing) {
+            // a stand-in
+        }
+        int colour = VANILLA.getOrDefault(path, 0xFFFF00FF);
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        int dark = 0xFF000000 | ((colour >> 1) & 0x7F7F7F);
+        for (int py = 0; py < 16; py++) {
+            for (int px = 0; px < 16; px++) {
+                double d = Math.hypot(px - 7.5, py - 7.5);
+                if (d < 6.0) {
+                    img.setRGB(px, py, d > 5.0 ? dark : colour);
+                }
+            }
+        }
+        return img;
     }
 
     /** {@code up}: the image's pixels made {@code up} x {@code up} blocks (1 when the drawing scales itself). */
@@ -1000,6 +1062,11 @@ public class UiPreview {
             }
             return;
         }
+        if (args.length > 1 && args[1].equals("cookbook")) {
+            cookbook(dir);
+            galley(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("treasure")) {
             treasure(dir);
             return;
@@ -1275,6 +1342,60 @@ public class UiPreview {
                     com.hexhaki.piece.ui.EnergyBarView.COLOUR, (Double) souls[i][4], 0.0);
             }
         });
+    }
+
+    /**
+     * 5.4.7: the cookbook (ui/CookbookView): the catch with a fish picked, sushi on its second page, a dish of five ingredients (a group
+     * among them), a cooked dish, a bowl, a poisonous fish, the mouse on a ribbon and on an ingredient; and a small screen.
+     */
+    static void cookbook(String dir) throws Exception {
+        Object[][] shots = {
+            {"cookbook-catch", 480, 270, "pufferfish", null},
+            {"cookbook-sushi", 480, 270, "salmon_avocado_roll", "dish:3"},
+            {"cookbook-fried", 480, 270, "fish_and_chips_with_tartar_sauce", "ingredient:0"},
+            {"cookbook-grilled", 480, 270, "grilled_fish", "chapter:6"},
+            {"cookbook-bowl", 480, 270, "mixed_fish_and_avocado_poke", null},
+            {"cookbook-cut", 480, 270, "salmon_steak", "next"},
+            {"cookbook-small", 427, 240, "spicy_naruto_ramen", null},
+            {"cookbook-tiny", 320, 200, "tempura_don", null}};
+        for (Object[] shot : shots) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.CookbookView.Layout layout = com.hexhaki.piece.ui.CookbookView.Layout.of(w, h);
+            com.hexhaki.piece.ui.CookbookView.State state = new com.hexhaki.piece.ui.CookbookView.State();
+            state.open((String) shot[3], layout);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.CookbookView.draw(c, layout, state, (String) shot[4], 1.2);
+            });
+        }
+    }
+
+    /**
+     * 5.4.7: a cook's menu (ui/GalleyView): a day's menu with a dish picked and the mouse on "Buy 5", the cookbook picked, one too poor
+     * for the dish picked, a creative player; and the small screens.
+     */
+    static void galley(String dir) throws Exception {
+        java.util.List<String> menu = com.hexhaki.piece.cooking.Galley.menu(1234567, 12);
+        Object[][] shots = {
+            {"galley-menu", 480, 270, 5, 14, "buy:5"},
+            {"galley-cookbook", 480, 270, 0, 14, "buy:1"},
+            {"galley-poor", 480, 270, 8, 0, "dish:3"},
+            {"galley-creative", 480, 270, 12, -1, null},
+            {"galley-small", 427, 240, 3, 2, "buy:1"},
+            {"galley-tiny", 320, 200, 15, 6, null}};
+        for (Object[] shot : shots) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.GalleyView.Layout layout = com.hexhaki.piece.ui.GalleyView.Layout.of(w, h);
+            com.hexhaki.piece.ui.GalleyView.State state = new com.hexhaki.piece.ui.GalleyView.State();
+            state.picked = (Integer) shot[3];
+            state.fill("Marta the Cook", menu, (Integer) shot[4]);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.GalleyView.draw(c, layout, state, (String) shot[5], 1.2);
+            });
+        }
     }
 
     /**

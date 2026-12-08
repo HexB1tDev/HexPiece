@@ -51,6 +51,8 @@ public final class PieceCommands {
                 .then(Commands.m_82127_("civilian").executes(PieceCommands::civilian))
                 // 5.1.2: a shipwright who stays where they are put: their yard (the pack's prompt: "a placement mechanism for server operators")
                 .then(Commands.m_82127_("shipwright").executes(PieceCommands::shipwright))
+                // 5.4.7: a cook who stays where they are put: the day's menu of the owner's seafood and the cookbook
+                .then(Commands.m_82127_("cook").executes(PieceCommands::cook))
                 // 4.2.4: the Lord of the Coast in the water before the player (one at a time: it takes the place of any about); 5.4.6:
                 // the Sea Cow, the Sea Lion, the Sea Zebra likewise
                 .then(Commands.m_82127_("lordofthecoast").executes(context -> beast(context, com.hexhaki.piece.beast.BeastKind.LORD)))
@@ -366,6 +368,22 @@ public final class PieceCommands {
             true);
         player.m_5661_(Component.m_237113_(made != null ? "A shipwright stands before you: talk to them about ships. Their berth is the nearest"
             + " open water within " + com.hexhaki.piece.fleet.Shipyard.BERTH_RANGE + " blocks." : "No room to stand one there."), false);
+        return made != null ? 1 : 0;
+    }
+
+    /** 5.4.7: a cook before the player (they stay): their menu sells the day's seafood and the cookbook for emeralds. */
+    static int cook(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        if (!(player.m_9236_() instanceof ServerLevel level)) {
+            return 0;
+        }
+        double yaw = Math.toRadians(player.m_146908_());
+        com.hexhaki.piece.npc.Civilian made = CivilianSpawner.place(level, player.m_20185_() - Math.sin(yaw) * 3.0,
+            player.m_20189_() + Math.cos(yaw) * 3.0, com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.COOK)
+                + level.m_213780_().m_188503_(2),
+            true);
+        player.m_5661_(Component.m_237113_(made != null ? "A cook stands before you: ask them what's cooking." : "No room to stand one there."),
+            false);
         return made != null ? 1 : 0;
     }
 

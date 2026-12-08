@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.4.6"
+VERSION = "5.4.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -648,6 +648,29 @@ def beast_assets():
     return out
 
 
+# 5.4.7: Cooking in the World Living: the owner's seafood pack (input/food/Hex_Seafood_500_Named_Textures.zip, read by
+# tools/cooking_data.py): its 500 foods' icons and item models, their recipes and tags, the fish table they bite on, the cookbook's table
+SEAFOOD_PREFIXES = ("assets/hexhaki/textures/item/seafood/", "assets/hexhaki/cooking/",
+                    "data/minecraft/loot_tables/gameplay/fishing/fish.json",
+                    "assets/hexhaki/models/item/cookbook.json", "assets/hexhaki/textures/item/cookbook.png")
+
+
+def seafood_tool():
+    sys.path.insert(0, str(ROOT / "tools"))
+    import cooking_data
+    return cooking_data
+
+
+def seafood_assets():
+    """5.4.7: {jar entry: bytes} for the owner's 500 seafood foods (tools/cooking_data.py generate())."""
+    return seafood_tool().generate()
+
+
+def seafood_models():
+    """5.4.7: the 500 foods' item models (assets/hexhaki/models/item/<id>.json), the only new entries they make there."""
+    return tuple(f"assets/hexhaki/models/item/{dish}.json" for dish, _, _, _ in seafood_tool().manifest())
+
+
 def check_old_lord():
     """5.4.6 (the owner: "Delete entirely the old Lord of the coast and add this one"): nothing of the old Lord of the Coast (its
     classes, its baked model and clips, its textures, its tools) is in the jar again."""
@@ -1212,6 +1235,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A sea beast asset would overwrite an entry: {name}")
         entries[name] = data
+    for name, data in seafood_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A seafood asset would overwrite an entry: {name}")
+        entries[name] = data
     fleet = fleet_assets()
     for name, data in fleet.items():
         if name in entries:
@@ -1221,6 +1248,10 @@ def assemble():
     for key, value in list(fleet_names(fleet).items()) + list(DOCKYARD_LANG.items()) + list(FIGUREHEAD_LANG.items()):
         if key in lang:
             raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
+        lang[key] = value
+    for key, value in seafood_tool().names().items():
+        if key in lang:
+            raise RuntimeError(f"The seafood's name {key} is already in the language file")
         lang[key] = value
     entries[LANG] = json.dumps(lang, indent=2, ensure_ascii=False).encode("utf-8")
     for name, data in owner_logos().items():
@@ -1283,7 +1314,7 @@ def check_archive_scope():
             "data/hexpiece/dockyard/", "assets/hexhaki/textures/item/furniture/",
             # 5.2.6: the figureheads' catalogue and icons (their models are under assets/hexpiece/, their recipes data/hexhaki/)
             "data/hexpiece/figureheads.json", "assets/hexhaki/textures/item/figurehead/")
-        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture))
+        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture + SEAFOOD_PREFIXES + seafood_models()))
         if stray:
             raise RuntimeError(f"Unexpected new entries (stubs must never be packaged): {stray}")
         return len(added), len([n for n in changed if n.startswith(ANIMATIONS)])

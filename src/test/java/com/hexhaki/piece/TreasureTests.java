@@ -374,7 +374,8 @@ public final class TreasureTests {
         String crate = read("fleet/FloatingCrate.java");
         Check.that(crate.contains("TreasureServer.lost(server, stack)"), "a chest the sea takes frees its map's fruit");
         String net = read("network/PieceNetwork.java");
-        Check.that(net.contains("S2CLedger.class") && net.contains("PROTOCOL = \"50\""), "the ledger is sent to clients (protocol 50)");
+        Check.that(net.contains("registerMessage(59, S2CLedger.class") && net.contains("50 (5.4.4): the world's ledger"),
+            "the ledger is sent to clients (message 59, from protocol 50)");
         String chest = read("treasure/BuriedChest.java");
         Check.that(chest.contains("ledger.dug(this.key, this.token)") && chest.contains("block.chest.open"),
             "a buried chest gives its fruit once, with Minecraft's chest's sound");

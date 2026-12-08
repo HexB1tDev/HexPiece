@@ -13,6 +13,8 @@ public class FoodProperties {
         /** saturationMod */ public Builder m_38758_(float saturation) { throw new UnsupportedOperationException(); }
         /** meat */ public Builder m_38757_() { throw new UnsupportedOperationException(); }
         /** alwaysEat */ public Builder m_38765_() { throw new UnsupportedOperationException(); }
+        /** effect (5.4.7: a raw pufferfish's poison) */ public Builder m_38762_(net.minecraft.world.effect.MobEffectInstance effect, float chance) { throw new UnsupportedOperationException(); }
+        /** fast (5.4.7: sushi eaten quickly) */ public Builder m_38766_() { throw new UnsupportedOperationException(); }
         /** build */ public FoodProperties m_38767_() { throw new UnsupportedOperationException(); }
     }
 }

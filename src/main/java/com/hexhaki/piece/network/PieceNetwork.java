@@ -40,8 +40,9 @@ public final class PieceNetwork {
      * (C2SFleet CHEST) and her outfit (synced entity data). 43 (5.0.5): her look (C2SShipLook, 54; her paint, flag and name in her
      * outfit). 44 (5.0.9): the Fuku Fuku no Mi's Quick Change (S2CFukuForm, 55). 45 (5.1.2): the shipwright's counter (S2CShipwright,
      * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). 47 (5.2.1): her chart (synced entity data
-     * CHART after OUTFIT: a 5.2.0 client would read her data wrong). 50 (5.4.4): the world's ledger of its devil fruits (S2CLedger, 59). */
-    private static final String PROTOCOL = "50";
+     * CHART after OUTFIT: a 5.2.0 client would read her data wrong). 50 (5.4.4): the world's ledger of its devil fruits (S2CLedger, 59). 51 (5.4.7): a cook's menu (S2CGalley, 60;
+     * C2SGalley, 61). */
+    private static final String PROTOCOL = "51";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -128,6 +129,9 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(58, C2SFurniture.class, C2SFurniture::encode, C2SFurniture::decode, C2SFurniture::handle);
         // 5.4.4: one of each devil fruit in the world (server/TreasureServer, treasure/FruitLedger.SEEN)
         CHANNEL.registerMessage(59, S2CLedger.class, S2CLedger::encode, S2CLedger::decode, S2CLedger::handle);
+        // 5.4.7: a cook's menu (server/GalleyServer, client/cooking/GalleyScreen)
+        CHANNEL.registerMessage(60, S2CGalley.class, S2CGalley::encode, S2CGalley::decode, S2CGalley::handle);
+        CHANNEL.registerMessage(61, C2SGalley.class, C2SGalley::encode, C2SGalley::decode, C2SGalley::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

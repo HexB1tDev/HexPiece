@@ -288,6 +288,9 @@ scanned net/minecraft/world/entity/projectile/AbstractHurtingProjectile 01a69153
 scanned net/minecraft/world/entity/projectile/Projectile 27bf0ed45922f4a0979012ef20b19cf49fbef40c049ba3b3dc65ee064cbab85b
 scanned net/minecraft/world/food/FoodData 24e385adbfdb32524eb863e013d6d331e0901636a99f4e4477a4fa1922b07141
 added net/minecraft/world/food/FoodData eat void eat(Item,ItemStack,.jetbrains.annotations.Nullable)
+scanned net/minecraft/world/food/FoodProperties 05ac567a33124ccb87b3e89cb8c553e8f6546934bcbaa630ecb245d0fa28c8fa
+added net/minecraft/world/food/FoodProperties FoodProperties private FoodProperties(FoodProperties.Builder)
+added net/minecraft/world/food/FoodProperties effect FoodProperties.Builder effect(java.util.function.Supplier,float)
 scanned net/minecraft/world/inventory/AbstractContainerMenu 836f29ad0602a7c3da94e1752f9c4291d17a5182091d38c48c4d70f810d0d096
 scanned net/minecraft/world/inventory/AnvilMenu 78c3781d83c13a239fb94d2c81c57b55f9aed84490fd5f614dc14b14ade5c019
 added net/minecraft/world/inventory/AnvilMenu setMaximumCost void setMaximumCost(int)

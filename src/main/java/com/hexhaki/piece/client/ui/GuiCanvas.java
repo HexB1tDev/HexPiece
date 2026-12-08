@@ -112,4 +112,24 @@ public final class GuiCanvas implements UiCanvas {
                 texW, texH);
         }
     }
+
+    /** 5.4.7: the item's own icon, as the inventory draws it, scaled to {@code size}. */
+    @Override
+    public void item(String id, int x, int y, int size) {
+        int colon = id.indexOf(':');
+        if (colon <= 0 || size <= 0) {
+            return;
+        }
+        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+            ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1)));
+        if (item == null) {
+            return;
+        }
+        PoseStack pose = this.graphics.m_280168_();
+        pose.m_85836_();
+        pose.m_85837_(x, y, 0.0);
+        pose.m_85841_(size / 16.0F, size / 16.0F, 1.0F);
+        this.graphics.m_280480_(new net.minecraft.world.item.ItemStack(item, 1), 0, 0);
+        pose.m_85849_();
+    }
 }

@@ -32,6 +32,8 @@ public class Item implements net.minecraft.world.level.ItemLike {
     /** appendHoverText (2.1.4; the original's FruitItem overrides it) */
     public void m_7373_(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<net.minecraft.network.chat.Component> lines,
                         TooltipFlag flag) { }
+    /** finishUsingItem(stack, level, eater) (5.4.7: a bowl food's bowl back) */ public ItemStack m_5922_(ItemStack stack,
+        net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity eater) { throw new UnsupportedOperationException(); }
     /** use(level, player, hand) (4.9.5) */ public net.minecraft.world.InteractionResultHolder<ItemStack> m_7203_(net.minecraft.world.level.Level level,
         net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
     public static class Properties {

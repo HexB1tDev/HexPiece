@@ -171,6 +171,14 @@ public final class SeaTalkServer {
             ShipwrightServer.open(player, shipwright);
             return;
         }
+        if (reply.effect() == SeaTalk.Effect.GALLEY && npc instanceof Civilian cook) {
+            // 5.4.7: the cook's menu opens in place of the talk; its words over the cook's head
+            Bubbles.say(npc, reply.line());
+            close(player, npc);
+            cook.talking(player, now + GalleyServer.HOLD);
+            GalleyServer.open(player, cook);
+            return;
+        }
         switch (reply.effect()) {
             case CLOSE, ANGER, FLEE -> {
                 if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {

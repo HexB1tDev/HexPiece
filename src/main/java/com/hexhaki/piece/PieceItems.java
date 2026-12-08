@@ -32,6 +32,20 @@ public final class PieceItems {
     /** 4.5.2: a pirate's wanted poster, brought by a seagull (server/BountyPosters): in no creative tab. */
     public static final RegistryObject<Item> WANTED_POSTER = ITEMS.register(com.hexhaki.piece.wanted.WantedPosterItem.ITEM,
         com.hexhaki.piece.wanted.WantedPosterItem::new);
+    /**
+     * 5.4.7 (Cooking in the World Living): the owner's 500 seafood foods ({@code hexhaki:<id>}, cooking/SeafoodItem; the fish among them
+     * bite on a fishing line) in the cookbook's order, and the cookbook (cooking/CookbookItem).
+     */
+    public static final Map<String, RegistryObject<Item>> SEAFOOD = new java.util.LinkedHashMap<>();
+
+    static {
+        for (com.hexhaki.piece.cooking.Seafood.Food food : com.hexhaki.piece.cooking.Seafood.all()) {
+            SEAFOOD.put(food.id(), ITEMS.register(food.id(), () -> new com.hexhaki.piece.cooking.SeafoodItem(food)));
+        }
+    }
+
+    public static final RegistryObject<Item> COOKBOOK = ITEMS.register(com.hexhaki.piece.cooking.CookbookItem.ID,
+        com.hexhaki.piece.cooking.CookbookItem::new);
     /** 4.9.5: the owner's fleet: each ship's deed ({@code hexhaki:fleet_<ship>}, fleet/FleetItem), launched on open water. */
     public static final Map<String, RegistryObject<Item>> FLEET_DEEDS = new java.util.LinkedHashMap<>();
 
@@ -198,6 +212,18 @@ public final class PieceItems {
             }
             for (RegistryObject<Item> carving : FIGUREHEADS.values()) {
                 output.m_246342_(new ItemStack(carving.get(), 1)); // 5.2.6
+            }
+        })
+        .m_257652_());
+
+    /** 5.4.7: the owner's seafood, the cookbook first, then chapter by chapter as the cookbook has them. */
+    public static final RegistryObject<CreativeModeTab> SEAFOOD_TAB = TABS.register("seafood", () -> CreativeModeTab.builder()
+        .m_257941_(Component.m_237113_("HexPiece Seafood"))
+        .m_257737_(() -> new ItemStack(SEAFOOD.getOrDefault("salmon_onigiri", SEAFOOD.values().iterator().next()).get(), 1))
+        .m_257501_((parameters, output) -> {
+            output.m_246342_(new ItemStack(COOKBOOK.get(), 1));
+            for (RegistryObject<Item> food : SEAFOOD.values()) {
+                output.m_246342_(new ItemStack(food.get(), 1));
             }
         })
         .m_257652_());

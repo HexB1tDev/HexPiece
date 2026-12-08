@@ -60,9 +60,11 @@ HEADS = {
     # the civilians (CivilianRules.LOOKS: trade, female): fisher m f, merchant m f, sailor m f, shipwright m, innkeeper f, farmer m f,
     # dockhand m, doctor f
     "civilian": ["human_17", ("human_02", 60), "human_24", ("human_13", 200), ("human_19", 160), ("human_15", 250), ("human_22", 100),
-                 ("human_10", 300), ("human_05", 40), ("human_16", 30), ("human_25", 280), ("human_12", 190)],
+                 ("human_10", 300), ("human_05", 40), ("human_16", 30), ("human_25", 280), ("human_12", 190),
+                 # 5.4.7: the cooks, a man and a woman
+                 "human_23", ("human_14", 330)],
 }
-CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1)]
+CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1)]
 
 
 def rgb(hexcode):
@@ -584,6 +586,60 @@ def overalls(s, c, buckle):
     s.hline(BODY["front"], 6, mul(c, 0.8), thick=1)
 
 
+def toque(s, c):
+    """5.4.7: a cook's toque: white over the top of the head and down the hat layer's sides, pleated, a band at its foot."""
+    s.cloth(HAT["top"], mul(c, 1.04), top=1.06, bottom=0.96, noise=0.02)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 4))
+        s.cloth(HAT[side], c, rows=(0, 3.5), top=1.06, bottom=0.92, noise=0.02)
+        x0, y0, x1, _ = HAT[side]
+        for x in range(x0 * K + 1, x1 * K, 3):
+            for y in range(y0 * K, int((y0 + 2.5) * K)):
+                s.put(x, y, mul(c, 0.86))
+        s.hline(HAT[side], 2.75, mul(c, 0.8), thick=int(0.75 * K) + 1)
+
+
+def checks(s, rect, rows, c2, every=2):
+    """5.4.7: a cook's checked trousers: every other square in the second colour, shaded as the cloth under it."""
+    x0, y0, x1, y1 = rect
+    for y in range(int((y0 + rows[0]) * K), int((y0 + rows[1]) * K)):
+        for x in range(x0 * K, x1 * K):
+            if ((x // every) + (y // every)) % 2 == 0:
+                r, g, b, a = s.get(x, y)
+                lum = (r + g + b) / (3 * 255)
+                s.put(x, y, mul(c2, 0.75 + 0.6 * lum))
+
+
+def chef(s, tone, female):
+    """5.4.7: a cook: a white double-breasted chef's jacket (its stand collar, two rows of buttons, long sleeves with cuffs), a waist
+    apron, checked trousers (his) or dark ones (hers), black shoes, a white toque; his a red neckerchief."""
+    white = rgb("f2f0ea")
+    torso_shirt(s, white, collar=rgb("b8262b") if not female else rgb("dedad0"))
+    # the jacket's front crossed over: its edge down the right of the front, the two rows of buttons
+    s.vline(BODY["front"], 5.5, mul(white, 0.82), rows=(0.5, 12), thick=1)
+    x0, y0, _, _ = BODY["front"]
+    for row in (2, 4.5, 7):
+        s.dot(x0 + 1.75, y0 + row, rgb("2a2a2a") if not female else rgb("8a2430"))
+        s.dot(x0 + 6.25, y0 + row, rgb("2a2a2a") if not female else rgb("8a2430"))
+    if female:
+        # her jacket's piping: a thin red line down the crossed edge
+        s.vline(BODY["front"], 5.25, rgb("9a2a34"), rows=(0.5, 8), thick=1)
+    for arm in (R_ARM, L_ARM):
+        sleeve(s, arm, white, (0, 10), cuff=mul(white, 0.86))
+        bare_arm(s, arm, tone, (10, 12))
+    if female:
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("26262c"), rgb("141416"), 10)
+        apron(s, rgb("7a2430"), rows=(8, 12), legs=7)
+    else:
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("2c2c30"), rgb("141416"), 10)
+            for side in SIDES:
+                checks(s, leg[side], (0, 10), rgb("8a8a90"))
+        apron(s, rgb("2e3e5a"), rows=(8, 12), legs=7)
+    toque(s, rgb("f6f4ee"))
+
+
 def civilian(s, look, tone):
     trade, female = CIV_LOOKS[look]
     if look == 0:
@@ -703,6 +759,8 @@ def civilian(s, look, tone):
         for leg in (R_LEG, L_LEG):
             trousers(s, leg, rgb("5a5c62"), rgb("2a1e16"), 8)
         bandana(s, rgb("a8262b"), knot_tails=True)
+    elif look in (12, 13):
+        chef(s, tone, look == 13)
     else:
         # a doctor: a long white coat over a blue shirt, grey trousers, black shoes
         torso_shirt(s, rgb("6a8ac0"), collar=rgb("f2f2ee"))
