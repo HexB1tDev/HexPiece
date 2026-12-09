@@ -60,6 +60,14 @@ public final class Shipwright {
     public static final int FIGUREHEAD = 8;
     /** 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): the Hull tab's Mend: her whole hull mended at once (fleet/Mending). */
     public static final int MEND = 9;
+    /**
+     * 5.5.4 (the owner's list: "the hull collection"): SHELL a: her hull refitted to her {@code a}-th shape (ShipType.shells), paid in
+     * materials ({@link #shell}), only at a shipwright's dock, her way off her, nobody at her helm or guns, room for that hull where she
+     * lies and for her furniture on its squares (server/ShipyardServer.shellBlocked).
+     */
+    public static final int SHELL = 10;
+    /** blocks a tick: at most this way on her for her hull to be refitted (she lies still at the dock). */
+    public static final double SHELL_STILL = 0.02;
 
     private Shipwright() {
     }
@@ -131,6 +139,50 @@ public final class Shipwright {
             return List.of();
         }
         return List.of(new Part(WOOL, Math.max(4, rig.price() / 45)), new Part(PLANKS, Math.max(4, rig.price() / 60)));
+    }
+
+    /**
+     * 5.5.4 (the hull collection): her hull refitted to {@code shell}: the shipwright's labour in planks, iron for its fastenings, by her
+     * size (her line's tier); an armoured icebreaker's plates twice the iron and some blocks of it; back to her standard hull half the
+     * planks and no iron.
+     */
+    public static List<Part> shell(ShipType type, ShipType.Shell shell) {
+        int tier = Math.max(1, Math.min(3, type.tier));
+        if (shell == null || ShipType.STANDARD_SHELL.equals(shell.id())) {
+            return List.of(new Part(PLANKS, 8 + 8 * tier));
+        }
+        List<Part> out = new ArrayList<>();
+        out.add(new Part(PLANKS, 16 + 16 * tier));
+        out.add(new Part(IRON, (shell.ice() ? 8 : 4) * tier));
+        if (shell.ice()) {
+            out.add(new Part(IRON_BLOCK, 2 * tier));
+        }
+        return out;
+    }
+
+    /** 5.5.4: blocks of iron (the icebreaker's armour). */
+    public static final String IRON_BLOCK = "minecraft:iron_block";
+
+    /**
+     * 5.5.4: how {@code shell} sails as a line for the menu: its way under sail, its turning and its hull's strength against her standard
+     * hull's ("+10% speed, -5% turning, +25% hull"), and an icebreaker's bow; "as built" for the standard.
+     */
+    public static String traits(ShipType.Shell shell) {
+        List<String> parts = new ArrayList<>();
+        percent(parts, shell.speed(), "speed");
+        percent(parts, shell.turn(), "turning");
+        percent(parts, shell.hull(), "hull");
+        if (shell.ice()) {
+            parts.add("breaks ice");
+        }
+        return parts.isEmpty() ? "As built: her own lines" : String.join(", ", parts);
+    }
+
+    static void percent(List<String> parts, double factor, String what) {
+        long p = Math.round((factor - 1.0) * 100.0);
+        if (p != 0) {
+            parts.add((p > 0 ? "+" : "") + p + "% " + what);
+        }
     }
 
     /** Trading up to {@code next} (her next hull): its catalog price in materials. */

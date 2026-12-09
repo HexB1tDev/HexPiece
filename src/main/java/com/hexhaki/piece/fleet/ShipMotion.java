@@ -54,6 +54,15 @@ public final class ShipMotion {
         this.turnFactor = turn;
     }
 
+    /**
+     * 5.2.3: her hull shell's handling over her rig's (fleet/ShipType.Shell: her way under sail and her turn as factors, between a half
+     * and twice), set after {@link #rig}.
+     */
+    public void shell(double speed, double turn) {
+        this.speedFactor *= Math.max(0.5, Math.min(2.0, speed));
+        this.turnFactor *= Math.max(0.5, Math.min(2.0, turn));
+    }
+
     /** Sails a step up (more sail) or down; false if already at the end. */
     public boolean setSails(int step) {
         int next = Math.max(SAILS_MIN, Math.min(SAILS_MAX, this.sails + step));

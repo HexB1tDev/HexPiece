@@ -51,6 +51,11 @@ public final class ShipyardServer {
                 return;
             }
             arg = bare.slots.get(a).socket();
+        } else if (action == Shipwright.SHELL) {
+            if (a < 0 || a >= bare.shells.size()) {
+                return;
+            }
+            arg = bare.shells.get(a).id();
         } else if (action == Shipwright.RIG) {
             if (a < 0 || a >= bare.rigs.size()) {
                 return;
@@ -98,6 +103,7 @@ public final class ShipyardServer {
             case Shipwright.OPTION -> option(player, ship, arg);
             case Shipwright.UPGRADE -> upgrade(player, level, ship);
             case Shipwright.MEND -> mend(player, level, ship);
+            case Shipwright.SHELL -> shell(player, level, ship, arg);
             case Shipwright.FURNISH -> furnish(player, ship, arg);
             case Shipwright.FIGUREHEAD -> figurehead(player, ship, Figureheads.get(arg), b);
             case Shipwright.LIVERY -> {
@@ -266,6 +272,62 @@ public final class ShipyardServer {
         tell(player, "Rig set: " + Shipwright.choiceName(rig.id()));
     }
 
+    /**
+     * 5.5.4 (the owner's list: "the hull collection"): her hull refitted to the shape {@code id}, paid in materials
+     * (Shipwright.shell), when {@link #shellBlocked} has nothing against it; her damage kept as a share of the new hull's strength.
+     */
+    static void shell(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
+        com.hexhaki.piece.fleet.ShipType.Shell shell = ship.type.bare.shell(id);
+        if (shell == null || id.equals(ship.shell)) {
+            return;
+        }
+        String why = shellBlocked(player, level, ship, id);
+        if (why != null) {
+            tell(player, why);
+            return;
+        }
+        if (!pay(player, Shipwright.shell(ship.type.bare, shell))) {
+            return;
+        }
+        ship.shell = id;
+        ship.refit();
+        FleetSounds.repair(ship, player);
+        tell(player, "Her hull refitted: " + shell.name());
+    }
+
+    /**
+     * 5.5.4: why her hull cannot be refitted to {@code id} now, or null: only at a shipwright's dock (stood by its shipwright), her way
+     * off her ({@link Shipwright#SHELL_STILL}), nobody at her helm or guns, room for that hull where she lies, and every piece of her
+     * furniture with room on that hull's own squares (fleet/Dockyard.rooms(ship, shell)).
+     */
+    static String shellBlocked(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
+        if (!ShipwrightServer.atDock(player, ship)) {
+            return "Bring her to a shipwright's dock: a hull is refitted only there";
+        }
+        if (Math.abs(ship.motion.speed) > Shipwright.SHELL_STILL) {
+            return "Take her way off her first";
+        }
+        for (int rider : ship.stationRider) {
+            if (rider >= 0) {
+                return "Clear her helm and her guns first";
+            }
+        }
+        ShipType next = com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
+            ship.furniture);
+        if (ship.blocked(level, ship.frame, next) > ship.blocked(level, ship.frame)) {
+            return "That hull has no room where she lies";
+        }
+        com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(ship.type.bare.id, id);
+        if (rooms != null) {
+            for (java.util.Map.Entry<String, String> e : ship.furniture.entrySet()) {
+                if (com.hexhaki.piece.fleet.Dockyard.refused(rooms, ship.furniture, e.getKey(), e.getValue(), e.getKey()) != null) {
+                    return "Her " + com.hexhaki.piece.fleet.Dockyard.name(e.getValue()) + " has no room in that hull: take it up first";
+                }
+            }
+        }
+        return null;
+    }
+
     static void option(ServerPlayer player, FleetShip ship, String pair) {
         int eq = pair.indexOf('=');
         if (eq <= 0) {
@@ -323,6 +385,11 @@ public final class ShipyardServer {
         FleetShip grown = kind == null ? null : kind.get().m_20615_(level);
         if (grown == null) {
             return;
+        }
+        // 5.5.4: her hull's shape goes with her where the bigger hull is made in it too (the hull collection has the same four for each)
+        if (!ShipType.STANDARD_SHELL.equals(ship.shell) && next.shell(ship.shell) != null) {
+            grown.shell = ship.shell;
+            grown.refit();
         }
         grown.place(ship.m_20185_(), ship.m_20186_(), ship.m_20189_(), ship.frame.yaw);
         if (grown.blocked(level, grown.frame) > 0) {

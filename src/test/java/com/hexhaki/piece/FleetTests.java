@@ -72,6 +72,7 @@ public final class FleetTests {
         seaShips();
         seaBattle();
         detail();
+        shellsMenu();
         for (String id : ShipTypes.IDS) {
             seaCombat(load(id));
         }
@@ -3315,5 +3316,28 @@ public final class FleetTests {
             "her lanterns' glow within 56");
         Check.that(com.hexhaki.piece.fleet.ShipDetail.LIGHTS > com.hexhaki.piece.fleet.ShipDetail.FURNITURE,
             "the glow reaches farther than the furniture (it shows on her outside)");
+    }
+
+    /** 5.5.4 (the hull collection): each hull shape's line in the menu and what refitting to it takes. */
+    static void shellsMenu() {
+        ShipType.Shell standard = new ShipType.Shell(ShipType.STANDARD_SHELL, "Standard hull", java.util.List.of(), java.util.Set.of(),
+            java.util.List.of(), 1, 1, 1, false);
+        ShipType.Shell clipper = new ShipType.Shell("deep_v", "Copperfin clipper", java.util.List.of(), java.util.Set.of(), java.util.List.of(),
+            1.10, 0.95, 1.0, false);
+        ShipType.Shell ice = new ShipType.Shell("icebreaker", "Armored icebreaker", java.util.List.of(), java.util.Set.of(), java.util.List.of(),
+            0.92, 0.95, 1.25, true);
+        Check.that(com.hexhaki.piece.fleet.Shipwright.traits(standard).startsWith("As built"), "the standard: as built");
+        Check.that(com.hexhaki.piece.fleet.Shipwright.traits(clipper).equals("+10% speed, -5% turning"), "a clipper: " + com.hexhaki.piece.fleet.Shipwright.traits(clipper));
+        Check.that(com.hexhaki.piece.fleet.Shipwright.traits(ice).equals("-8% speed, -5% turning, +25% hull, breaks ice"), "an icebreaker: " + com.hexhaki.piece.fleet.Shipwright.traits(ice));
+        ShipType big = com.hexhaki.piece.fleet.ShipTypes.get("vermilion_wyrm");
+        ShipType small = com.hexhaki.piece.fleet.ShipTypes.get("cinderfin_sloop");
+        Check.that(big.tier == 3 && small.tier == 1, "a flagship and a starter");
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> iceBig = com.hexhaki.piece.fleet.Shipwright.shell(big, ice);
+        Check.that(iceBig.stream().anyMatch(p -> p.material().equals(com.hexhaki.piece.fleet.Shipwright.IRON_BLOCK) && p.count() == 6), "an icebreaker's armour: blocks of iron");
+        Check.that(com.hexhaki.piece.fleet.Shipwright.shell(small, standard).size() == 1 && com.hexhaki.piece.fleet.Shipwright.shell(small, standard).get(0).material().equals(com.hexhaki.piece.fleet.Shipwright.PLANKS),
+            "back to her standard hull: planks alone");
+        int planksSmall = com.hexhaki.piece.fleet.Shipwright.shell(small, clipper).get(0).count();
+        int planksBig = com.hexhaki.piece.fleet.Shipwright.shell(big, clipper).get(0).count();
+        Check.that(planksBig > planksSmall, "a bigger hull takes more to refit");
     }
 }

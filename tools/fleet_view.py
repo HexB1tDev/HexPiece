@@ -8,6 +8,7 @@ red lines their bores; cyan dots the stations and the helm; the blue plane is th
 
 Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder gunYaw gunPitch sinceFired [sinceHurt sinking]]
        [--views=a,b,..] [--zoom=GUN] [--sea=1] (the sea a translucent sheet at the waterline) [--figurehead=ID] (5.2.6: a carving worn)
+       [--shell=ID] (5.5.4: a hull shape of the hull collection's: standard, deep_v, round_bilge, icebreaker, twin_keel)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
        [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
@@ -56,6 +57,22 @@ def pack(ship, rig="working"):
         geo = json.loads(z.read(f"HexPiece_Fleet/assets/hexpiece/geo/{ship}.geo.json"))
         tex = Image.open(io.BytesIO(z.read(f"HexPiece_Fleet/assets/hexpiece/textures/entity/ship/{ship}.png"))).convert("RGBA")
     return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
+
+
+def shell_hidden(ship, hidden, shell):
+    """5.5.4 (the hull collection): every hull shape's bones but {@code shell}'s hidden, as client/fleet/FleetModel hides them (her
+    definition's "shells" and "shell_bones", from the built jar)."""
+    built = jar()
+    if not built:
+        return hidden
+    with zipfile.ZipFile(built) as z:
+        definition = json.loads(z.read(f"data/hexpiece/ships/{ship}.json"))
+    shells = {s["id"]: s for s in definition.get("shells", [])}
+    if not shells:
+        return hidden
+    if shell not in shells:
+        raise SystemExit(f"{ship} has no hull shape {shell}: {sorted(shells)}")
+    return set(hidden) | (set(definition.get("shell_bones", [])) - set(shells[shell]["bones"]))
 
 
 def carved(geo, hidden, ship, carving):
@@ -475,6 +492,7 @@ def main():
         if a[0] == "ghost":
             print("aim:", a[1], a[3], a[4])
     geo, hidden = carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
+    hidden = shell_hidden(ship, hidden, opts.get("shell", "standard"))  # 5.5.4: her hull's shape
     faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")))
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:

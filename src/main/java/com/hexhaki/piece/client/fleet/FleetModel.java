@@ -111,6 +111,16 @@ public class FleetModel extends GeoModel<FleetShip> {
                 gone.setHidden(true);
             }
         }
+        // 5.5.4: her hull shell's bones shown, every other shell's hidden (her model holds them all: tools/hull_shells.py)
+        if (!ship.type.shellBones.isEmpty()) {
+            java.util.List<String> worn = ship.drawnShellBones(); // (the shipwright's menu may be trying one on her)
+            for (String name : ship.type.shellBones) {
+                GeoBone bone = this.getBone(name).orElse(null);
+                if (bone != null) {
+                    bone.setHidden(!worn.contains(name));
+                }
+            }
+        }
         // 5.2.6: her own figurehead (its bone's cubes and the look's choices under it) hidden while she wears a carving
         // (client/fleet/Carving draws it in its place); hidden, a bone hides its children too (GeckoLib's GeoBone.setHidden)
         GeoBone head = this.getBone(FIGUREHEAD).orElse(null);

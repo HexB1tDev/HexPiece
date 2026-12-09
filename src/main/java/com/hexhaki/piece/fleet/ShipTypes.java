@@ -42,6 +42,9 @@ public final class ShipTypes {
         return new String[] {"cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater"};
     }
     private static final Map<String, ShipType> LOADED = new LinkedHashMap<>();
+    /** 5.2.3: each loaded ship's definition as written, and her types in each hull shell (ship@shell). */
+    private static final Map<String, String> TEXTS = new java.util.HashMap<>();
+    private static final Map<String, ShipType> SHELLED = new java.util.HashMap<>();
 
     private ShipTypes() {
     }
@@ -63,7 +66,9 @@ public final class ShipTypes {
             if (in == null) {
                 throw new IllegalStateException("the jar has no data/hexpiece/ships/" + id + ".json");
             }
-            t = parse(id, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            t = parse(id, json);
+            TEXTS.put(id, json);
         } catch (IOException failure) {
             throw new IllegalStateException("cannot read ship " + id, failure);
         }
@@ -84,6 +89,50 @@ public final class ShipTypes {
         }
         LOADED.put(id, t);
         return t;
+    }
+
+    /**
+     * 5.5.4 (5.2.3's parked work): her bare type in the hull shell {@code shell} (ShipTypes.parse with the shell: her solids, outline, walking and hull's
+     * strength as it makes them); her standard type for "standard", a shell she has not, or one the jar has no definition text for
+     * (the tests' own types). Kept: the same shell is the same type.
+     */
+    public static synchronized ShipType shelled(ShipType any, String shell) {
+        ShipType standard = get(any.id);
+        if (standard == null) {
+            return any.bare;
+        }
+        if (shell == null || ShipType.STANDARD_SHELL.equals(shell) || standard.shell(shell) == null || !TEXTS.containsKey(any.id)) {
+            return standard;
+        }
+        String key = any.id + "@" + shell;
+        ShipType t = SHELLED.get(key);
+        if (t == null) {
+            t = parse(any.id, TEXTS.get(any.id), shell);
+            t.key = key;
+            // (her points are her definition's, the same in every hull; her extras as her standard type's, and her model's bones: a
+            // shell changes her hull's planks, not her points)
+            try (InputStream in = ShipTypes.class.getResourceAsStream("/data/hexpiece/ships/extra/" + any.id + ".json")) {
+                if (in != null) {
+                    extra(t, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            } catch (IOException failure) {
+                throw new IllegalStateException("cannot read ship " + any.id + "'s extras", failure);
+            }
+            copyModel(standard, t);
+            SHELLED.put(key, t);
+        }
+        return t;
+    }
+
+    /** What her model gives her type (ShipTypes.bones), from one type of hers to another. */
+    static void copyModel(ShipType from, ShipType t) {
+        System.arraycopy(from.modelBox, 0, t.modelBox, 0, 6);
+        t.sheets.putAll(from.sheets);
+        t.fittingCubes.putAll(from.fittingCubes);
+        t.lanterns.clear();
+        t.lanterns.addAll(from.lanterns);
+        t.pivots.putAll(from.pivots);
+        t.parents.putAll(from.parents);
     }
 
     /**
@@ -232,6 +281,56 @@ public final class ShipTypes {
         }
     }
 
+    /** One solid of her definition's (its half extents positive and not huge), a rail where its bone is one of her rails. */
+    static Prism solid(Map<String, Object> m, List<String> railBones) {
+        String sid = str(m.get("id"), "solid id");
+        double[] half = vec(m.get("half"), sid);
+        if (half[0] <= 0 || half[1] <= 0 || half[2] <= 0 || half[0] > 64 || half[1] > 64 || half[2] > 64) {
+            throw new IllegalArgumentException(sid + ": half extents not positive or too large");
+        }
+        Prism p = Prism.of(sid, vec(m.get("center"), sid), half, vec(m.get("rotation_xyz"), sid));
+        return railBones.contains(p.bone()) ? p.asRail() : p;
+    }
+
+    /**
+     * 5.2.3: her definition's hull shells (the standard first, then the collection's; none where it has none for her): each one's
+     * name, bones shown, solids taken away and added, traits (factors between a half and twice).
+     */
+    static List<ShipType.Shell> shells(String id, Map<String, Object> root, List<String> railBones) {
+        List<ShipType.Shell> out = new ArrayList<>();
+        if (!(root.get("shells") instanceof List<?> list)) {
+            return out;
+        }
+        for (Object o : list) {
+            Map<String, Object> m = obj(o, id + ".shell");
+            String sid = str(m.get("id"), id + " shell id");
+            List<String> bones = new ArrayList<>();
+            for (Object b : list(m.get("bones"), sid + ".bones")) {
+                bones.add(str(b, sid + " bone"));
+            }
+            java.util.Set<String> remove = new java.util.HashSet<>();
+            for (Object r : list(m.get("remove"), sid + ".remove")) {
+                remove.add(str(r, sid + " removed solid"));
+            }
+            List<Prism> add = new ArrayList<>();
+            for (Object a : list(m.get("add"), sid + ".add")) {
+                add.add(solid(obj(a, sid + ".add"), railBones));
+            }
+            double speed = num(m.get("speed"), sid + ".speed");
+            double turn = num(m.get("turn"), sid + ".turn");
+            double hull = num(m.get("hull"), sid + ".hull");
+            if (speed < 0.5 || speed > 2 || turn < 0.5 || turn > 2 || hull < 0.5 || hull > 2) {
+                throw new IllegalArgumentException(sid + ": a trait out of a half to twice");
+            }
+            out.add(new ShipType.Shell(sid, str(m.get("name"), sid + ".name"), List.copyOf(bones), java.util.Set.copyOf(remove), List.copyOf(add),
+                speed, turn, hull, Boolean.TRUE.equals(m.get("ice"))));
+        }
+        if (!out.isEmpty() && !out.get(0).id().equals(ShipType.STANDARD_SHELL)) {
+            throw new IllegalArgumentException(id + ": her shells do not start with the standard");
+        }
+        return out;
+    }
+
     /** 5.1.4: four numbers (x0, y0, x1, y1) as a rectangle, or null when not given. */
     static int[] rect(Object o, String what) {
         if (!(o instanceof List<?> q)) {
@@ -244,6 +343,15 @@ public final class ShipTypes {
     }
 
     public static ShipType parse(String id, String json) {
+        return parse(id, json, ShipType.STANDARD_SHELL);
+    }
+
+    /**
+     * 5.2.3: her definition read for the hull shell {@code shell} (her "shells", tools/hull_shells.py): her standard solids less the
+     * ones the shell takes away, and the shell's own (the collection's: "Build the collision set from the base definition, subtract
+     * remove_solid_ids and add add_solids"); her hull's strength by the shell's. An unknown shell is the standard.
+     */
+    public static ShipType parse(String id, String json, String shell) {
         Map<String, Object> root = obj(MiniJson.parse(json), id);
         if (!Double.valueOf(1.0).equals(root.get("schema"))) {
             throw new IllegalArgumentException(id + ": schema is not 1");
@@ -312,16 +420,25 @@ public final class ShipTypes {
         } else {
             railBones.add("railings");
         }
+        List<ShipType.Shell> shells = shells(id, root, railBones);
+        ShipType.Shell worn = null;
+        for (ShipType.Shell sh : shells) {
+            if (sh.id().equals(shell)) {
+                worn = sh;
+            }
+        }
+        if (worn == null && !shells.isEmpty()) {
+            worn = shells.get(0);
+        }
         List<Prism> solids = new ArrayList<>();
         for (Object s : list(root.get("solids"), id + ".solids")) {
-            Map<String, Object> m = obj(s, id + ".solid");
-            String sid = str(m.get("id"), "solid id");
-            double[] half = vec(m.get("half"), sid);
-            if (half[0] <= 0 || half[1] <= 0 || half[2] <= 0 || half[0] > 64 || half[1] > 64 || half[2] > 64) {
-                throw new IllegalArgumentException(sid + ": half extents not positive or too large");
+            Prism p = solid(obj(s, id + ".solid"), railBones);
+            if (worn == null || !worn.remove().contains(p.id)) {
+                solids.add(p);
             }
-            Prism p = Prism.of(sid, vec(m.get("center"), sid), half, vec(m.get("rotation_xyz"), sid));
-            solids.add(railBones.contains(p.bone()) ? p.asRail() : p);
+        }
+        if (worn != null) {
+            solids.addAll(worn.add());
         }
         if (solids.isEmpty()) {
             throw new IllegalArgumentException(id + ": no solids");
@@ -346,6 +463,17 @@ public final class ShipTypes {
         t.baseStorage = root.get("base_storage_slots") instanceof Double b && b >= 0 ? b.intValue() : 0;
         t.hullLength = root.get("hull_length") instanceof Double l && l > 0 && l < 1000 ? l : 0.0;
         t.beam = root.get("beam_blocks") instanceof Double b && b > 0 && b < 1000 ? b : 0.0;
+        // 5.2.3: her hull shells, every shell bone of her model, the one worn (her hull's strength by its)
+        t.shells.addAll(shells);
+        if (root.get("shell_bones") instanceof List<?> sb) {
+            for (Object b : sb) {
+                t.shellBones.add(str(b, id + ".shell_bones"));
+            }
+        }
+        if (worn != null) {
+            t.shell = worn.id();
+            t.hullStrength = (float) (t.hullStrength * worn.hull());
+        }
         // 5.0.4: her outfit slots (their own solids: solid only when installed), her bones for each (build.py's merge), rigs, fittings
         Map<String, Object> outfitBones = root.get("outfit_bones") instanceof Map<?, ?> ob ? obj(ob, id + ".outfit_bones") : Map.of();
         if (root.get("outfit_slots") instanceof List<?> slots) {
@@ -489,7 +617,7 @@ public final class ShipTypes {
                 sockets.add(socket);
             }
         }
-        Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id);
+        Dockyard.Rooms rooms = furniture.isEmpty() ? null : Dockyard.rooms(bare.id, bare.shell); // 5.5.4: on her hull shell's grid
         Map<String, String> pieces = Dockyard.valid(rooms, furniture);
         if (sockets.isEmpty() && pieces.isEmpty()) {
             return bare;
@@ -498,7 +626,7 @@ public final class ShipTypes {
         for (Map.Entry<String, String> e : pieces.entrySet()) {
             placed.append(placed.length() == 0 ? "" : ",").append(e.getKey()).append('=').append(e.getValue());
         }
-        String key = bare.id + "|" + String.join(",", sockets) + "|" + placed;
+        String key = (bare.key != null ? bare.key : bare.id) + "|" + String.join(",", sockets) + "|" + placed;
         ShipType t = FITTED.get(key);
         if (t != null) {
             return t;
@@ -562,6 +690,9 @@ public final class ShipTypes {
         t.namePlate = bare.namePlate;
         t.slots.addAll(bare.slots);
         t.rigs.addAll(bare.rigs);
+        t.shells.addAll(bare.shells);
+        t.shellBones.addAll(bare.shellBones);
+        t.shell = bare.shell;
         t.optionBones.putAll(bare.optionBones);
         t.paintGroups.addAll(bare.paintGroups);
         t.pivots.putAll(bare.pivots);

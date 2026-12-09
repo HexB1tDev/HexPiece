@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.5.3"
+VERSION = "5.5.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -707,6 +707,150 @@ def check_old_lord():
         raise RuntimeError(f"The old Lord of the Coast is still in the jar ({len(found)}): {found[:20]}")
 
 
+HULL_SHELL_CACHE = BUILD / "hull-shells"
+
+
+def ship_model(job):
+    """5.5.4: one model of one ship through every step her own takes ({@code job}: ship, her rig's model with her rail lanterns out, her
+    outfit patches, her fitting choices): her fittings merged in (tools/fleet_merge.py), her sheets' faces, her middle floor
+    (tools/middle_deck.py), her walls (tools/cabin_walls.py), her banners, her mending (tools/ship_fixes.py): {mended, painted,
+    outfit_bones, option_bones, walls, extra}. A module function so the hull shells' models are made side by side (hull_shell_assets)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import cabin_walls
+    import fleet_merge
+    import middle_deck
+    import ship_fixes
+    ship, base, outfits, options = job
+    merged, ob, pb = fleet_merge.merged(base, outfits, options)
+    merged = sheet_faces(merged)
+    painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
+    # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of upgradable
+    # storage"): her middle floor's seat rows out and the flagships' fore cabin's wall in (tools/middle_deck.py)
+    merged = middle_deck.unseated(ship, merged)
+    # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's figurehead's
+    # struts crossed her fore cabin)
+    merged = middle_deck.unpierced(ship, merged)
+    # 5.2.7 (the owner, of the sloop's lower deck: "there's still holes in the wall ... random like boards that are just sticking out of
+    # a wall ... a random sign here that does nothing ... all the fucking walls in this place are not attached to anything or finish
+    # anywhere ... there's one wall at the very front of the stairs that is not needed"): her picture rails and her hold's slanted boards
+    # out of every hull, the sloop's wall at the foot of her stairs out, and every wall of her rooms run out to her side and up into her
+    # deck (tools/cabin_walls.py)
+    merged = cabin_walls.trimmed(ship, merged)
+    walls = []
+    merged = middle_deck.partitioned(ship, merged, walls)
+    merged = cabin_walls.finished(ship, merged, walls)
+    merged = banner_rows(merged)
+    # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
+    # (tools/ship_fixes.py; the owner's files as they are)
+    mends, extra = [], []
+    merged = ship_fixes.mended(ship, merged, mends, extra)
+    return {"mended": merged, "painted": painted, "outfit_bones": ob, "option_bones": pb, "walls": walls, "extra": extra}
+
+
+def shell_model(job):
+    """5.5.4: a hull shell's model of her working rig (ship_model on her model with the hull bone's cubes swapped for the shell's), kept
+    under build/hull-shells by a hash of all it is made from (the tools, this file's steps): a rebuild need not mend her again."""
+    import inspect
+    sys.path.insert(0, str(ROOT / "tools"))
+    import hull_shells
+    ship, base, outfits, options, cubes = job
+    tools = b"".join(f.read_bytes() for f in sorted((ROOT / "tools").glob("*.py")))
+    key = hull_shells.key(ship, base, tools, inspect.getsource(sheet_faces), inspect.getsource(banner_rows), inspect.getsource(ship_model),
+                          json.dumps(cubes), *[p for o in outfits for p in o], *[p for o in options for p in o])
+    cache = HULL_SHELL_CACHE / (key + ".json")
+    if cache.exists():
+        made = json.loads(cache.read_text(encoding="utf-8"))
+        made["mended"] = made["mended"].encode()
+        return made
+    made = ship_model((ship, hull_shells.swapped(base, "hull", cubes), outfits, options))
+    # (its solids as JSON gives them back: one made now and one read from the cache compare the same)
+    kept = json.loads(json.dumps({"walls": made["walls"], "extra": made["extra"]}))
+    HULL_SHELL_CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp%d" % os.getpid())
+    tmp.write_text(json.dumps(dict(kept, mended=made["mended"].decode())), encoding="utf-8")
+    tmp.replace(cache)
+    kept["mended"] = made["mended"]
+    return kept
+
+
+def hull_shell_assets(out, definitions, ship_rigs, shell_inputs, geos):
+    """5.5.4 (the owner's list: "the hull collection", input/fleet/addon/HexPiece_Hull_Collection.zip: four hulls a ship): each ship the
+    collection has hulls for gets them all in each of her rig's models (tools/hull_shells.compose: the bones a shell changes as leaf
+    bones, one for each), her definition its "shells" (id, name, the bones it shows, the solids it takes away and adds, how she sails in
+    it: fleet/ShipTypes) and "shell_bones"; returns each shell's grid of squares (data/hexpiece/dockyard/grid/<ship>__<shell>.json, read
+    off the shell's own model and solids). The shells' models are made side by side and kept (shell_model)."""
+    import multiprocessing
+    sys.path.insert(0, str(ROOT / "tools"))
+    import hull_shells
+    grids = {}
+    with zipfile.ZipFile(HULL_ZIP) as hulls:
+        rows = hull_shells.catalog(hulls)
+        jobs = []
+        for ship, ship_rows in rows.items():
+            if ship not in definitions:
+                raise RuntimeError(f"hull collection: no ship {ship} in the fleet")
+            base, outfits, options, _ = shell_inputs[ship]
+            for row in ship_rows:
+                jobs.append((ship, base, outfits, options, hull_shells.shell_cubes(hulls, row)))
+    with multiprocessing.get_context("fork").Pool(min(4, os.cpu_count() or 1)) as pool:
+        made = pool.map(shell_model, jobs, chunksize=1)
+    by_ship = {}
+    for job, m in zip(jobs, made):
+        by_ship.setdefault(job[0], []).append(m)
+    for ship, ship_rows in rows.items():
+        definition = definitions[ship]
+        standard_work = geos[ship]
+        variants_work = {row["option"]: m["mended"] for row, m in zip(ship_rows, by_ship[ship])}
+        pairs = hull_shells.differing(standard_work, variants_work)
+        work_bones = {b["name"]: b for b in json.loads(standard_work)["minecraft:geometry"][0]["bones"]}
+        shown = every = None
+        for rig_id, (entry, model) in ship_rigs[ship].items():
+            # every rig wears the same hull: a shell's bones in her other rigs are her working rig's (checked: those bones the same)
+            variants = {}
+            rig_bones = {b["name"]: b for b in json.loads(model)["minecraft:geometry"][0]["bones"]}
+            for option, shell_work in variants_work.items():
+                if rig_id == "working":
+                    variants[option] = shell_work
+                    continue
+                shell_bones = {b["name"]: b for b in json.loads(shell_work)["minecraft:geometry"][0]["bones"]}
+                data = json.loads(model)
+                for bone in data["minecraft:geometry"][0]["bones"]:
+                    if option in pairs.get(bone["name"], []):
+                        if rig_bones[bone["name"]].get("cubes", []) != work_bones[bone["name"]].get("cubes", []):
+                            raise RuntimeError(f"hull collection: {ship} rig {rig_id}: bone {bone['name']} is not her working rig's")
+                        bone["cubes"] = shell_bones[bone["name"]].get("cubes", [])
+                variants[option] = json.dumps(data, separators=(",", ":")).encode()
+            composed, rig_shown, rig_every = hull_shells.compose(model, variants, pairs)
+            if shown is not None and (rig_shown != shown or rig_every != every):
+                raise RuntimeError(f"hull collection: {ship} rig {rig_id}: her shell bones differ from her other rigs'")
+            shown, every = rig_shown, rig_every
+            out[entry] = composed
+        standard_solids = shell_inputs[ship][3]
+        shells = [dict(id=hull_shells.STANDARD, bones=shown[hull_shells.STANDARD], remove=[], add=[],
+                       **hull_shells.SHELL_TRAITS[hull_shells.STANDARD])]
+        for row, m in zip(ship_rows, by_ship[ship]):
+            removed, added = hull_shells.solid_delta(standard_solids, m["extra"] + m["walls"])
+            remove = sorted(set(row.get("remove_solid_ids", [])) | set(removed))
+            add = list(row.get("add_solids", [])) + added
+            traits = dict(hull_shells.SHELL_TRAITS[row["option"]])
+            traits.setdefault("name", row["label"])
+            shells.append(dict(id=row["option"], bones=shown[row["option"]], remove=remove, add=add, **traits))
+            # her grid of squares in this hull: its own model, her solids as this hull makes them
+            shelled = json.loads(json.dumps(definition))
+            shelled["solids"] = [sd for sd in shelled["solids"] if sd["id"] not in set(remove)] + add
+            grids[f"data/hexpiece/dockyard/grid/{ship}__{row['option']}.json"] = deck_grid(
+                ship, m["mended"], json.dumps(shelled, indent=1).encode(), name=f"{ship}__{row['option']}")
+        known = {sd["id"] for sd in definition["solids"]}
+        for sh in shells:
+            missing = [i for i in sh["remove"] if i not in known]
+            if missing:
+                raise RuntimeError(f"hull collection: {ship} {sh['id']}: takes away solids she has not: {missing[:5]}")
+        definition["shells"] = shells
+        definition["shell_bones"] = every
+        out[f"data/hexpiece/ships/{ship}.json"] = json.dumps(definition, indent=1).encode()
+    return grids
+
+
 def fleet_assets():
     """4.9.5: {jar entry: bytes} for the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, the owner's models as they are): each
     ship's GeckoLib model, clips and atlas under assets/hexpiece/ (GeckoLib's own paths), and its definition (the models' contract:
@@ -714,14 +858,14 @@ def fleet_assets():
     deed's model and simple icon (tools/fleet_icon.py: her own colours), and the fleet's index (data/hexpiece/ships/index.json: her id
     and name, what fleet/ShipTypes.IDS registers). Her names: fleet_names()."""
     sys.path.insert(0, str(ROOT / "tools"))
+    import cabin_walls
     import deck_lantern
     import fleet_icon
-    import cabin_walls
-    import fleet_merge
     import middle_deck
-    import ship_fixes
     out = {}
     geos = {}
+    ship_rigs = {}
+    shell_inputs = {}
     index = []
     pack = open_fleet_pack()
     definitions = {}
@@ -762,38 +906,21 @@ def fleet_assets():
                 if rig["id"] != "working":
                     rigs.append(rig)
             outfit_bones = option_bones = None
+            rig_models = {}
+            ship_rigs[ship] = rig_models
             for rig in rigs:
                 geo_entry = asset(rig["geo"])
                 # 5.2.5 (the owner, testing 5.2.2: "these ship lights ... they should not all appear at once. They are a thing that
                 # also needs to be crafted and placed ... this is a requirement"): her own rail lanterns out of her model; the deck
                 # lantern made of them is crafted and set on her squares (tools/deck_lantern.py, tools/dockyard_assets.py)
                 base, _ = deck_lantern.unlit(pack.read(geo_entry))
-                merged, ob, pb = fleet_merge.merged(base, outfits, options)
-                merged = sheet_faces(merged)
-                painted = merged  # (her paint groups as the pack's faces count them: a saved paint keeps its parts)
-                # 5.1.9 (the owner: "the seats in the middle floor are super pointless, should be decorations, a room and lots of
-                # upgradable storage"): her middle floor's seat rows out and the flagships' fore cabin's wall in (tools/middle_deck.py)
-                merged = middle_deck.unseated(ship, merged)
-                # (and her fittings' long parts that ran through her into her rooms cut where they go into her: the Breakwater's
-                # figurehead's struts crossed her fore cabin)
-                merged = middle_deck.unpierced(ship, merged)
-                # 5.2.7 (the owner, of the sloop's lower deck: "there's still holes in the wall ... random like boards that are just
-                # sticking out of a wall ... a random sign here that does nothing ... all the fucking walls in this place are not attached
-                # to anything or finish anywhere ... there's one wall at the very front of the stairs that is not needed"): her picture
-                # rails and her hold's slanted boards out of every hull, the sloop's wall at the foot of her stairs out, and every wall of
-                # her rooms run out to her side and up into her deck (tools/cabin_walls.py)
-                merged = cabin_walls.trimmed(ship, merged)
-                walls = []
-                merged = middle_deck.partitioned(ship, merged, walls)
-                merged = cabin_walls.finished(ship, merged, walls)
-                merged = banner_rows(merged)
-                # 5.1.8 (the owner, of 5.1.7: "there can't be any glitches"): her faces that fight mended, her floating knees taken out
-                # (tools/ship_fixes.py; the owner's files as they are)
-                mends, extra = [], []
-                merged = ship_fixes.mended(ship, merged, mends, extra)
+                made = ship_model((ship, base, outfits, options))
+                merged, ob, pb, painted = made["mended"], made["outfit_bones"], made["option_bones"], made["painted"]
+                rig_models[rig["id"]] = (geo_entry[len("HexPiece_Fleet/"):], merged)
                 if rig["id"] == "working":
                     geos[ship] = merged
-                    mended_solids = extra + walls
+                    mended_solids = made["extra"] + made["walls"]
+                    shell_inputs[ship] = (base, outfits, options, mended_solids)
                 if outfit_bones is not None and (ob != outfit_bones or pb != option_bones):
                     raise RuntimeError(f"Fleet ship {ship}: rig {rig['id']} lacks bones its fittings need")
                 outfit_bones, option_bones = ob, pb
@@ -843,6 +970,9 @@ def fleet_assets():
                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"hexhaki:item/fleet/{ship}"}}, indent=2).encode()
             geo, tex = art[ship]
             out[f"assets/hexhaki/textures/item/fleet/{ship}.png"] = fleet_icon.icon_png(geo, tex)
+        # 5.5.4 (the owner's list: "the hull collection"): each hull of the collection built into her models, her definition told
+        # (tools/hull_shells.py); her grid of squares for each
+        shell_grids = hull_shell_assets(out, definitions, ship_rigs, shell_inputs, geos)
         # 5.1.5: the cabin collection's furniture (tools/dockyard_assets.py)
         import dockyard_assets
         # 5.2.5: her deck lantern made of the Vermilion Wyrm's own rail lantern, as the pack gives it
@@ -875,24 +1005,25 @@ def fleet_assets():
         # 5.2.4 (the owner: "distribute the entire layout of the ship into squares ... No more determined spots where everything
         # goes"): every floor of every ship as the game places furniture on it, read off her model and solids (tools/deck_grid.py)
         for ship in definitions:
-            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, out[f"assets/hexpiece/geo/{ship}.geo.json"],
-                                                                         out[f"data/hexpiece/ships/{ship}.json"])
+            out[f"data/hexpiece/dockyard/grid/{ship}.json"] = deck_grid(ship, geos[ship], out[f"data/hexpiece/ships/{ship}.json"])
+        out.update(shell_grids)
     finally:
         pack.close()
     out["data/hexpiece/ships/index.json"] = json.dumps({"ships": index}, indent=2).encode()
     return out
 
 
-def deck_grid(ship, geo, definition):
+def deck_grid(ship, geo, definition, name=None):
     """5.2.4: her grid (tools/deck_grid.py) as data/hexpiece/dockyard/grid/<ship>.json, cached under build/ by what it is read from
-    (her model, her definition, the tool itself): a few seconds a ship."""
+    (her model, her definition, the tool itself): a few seconds a ship. 5.5.4: {@code name} her hull shell's grid's ("<ship>__<shell>")."""
     import deck_grid as tool
+    name = name or ship
     key = hashlib.sha256(geo + b"\0" + definition + b"\0" + (ROOT / "tools" / "deck_grid.py").read_bytes()).hexdigest()[:24]
-    cache = BUILD / "deck-grid-cache" / f"{ship}-{key}.json"
+    cache = BUILD / "deck-grid-cache" / f"{name}-{key}.json"
     if not cache.exists():
         data, _, _ = tool.grid(ship, geo, json.loads(definition))
         cache.parent.mkdir(parents=True, exist_ok=True)
-        for old in cache.parent.glob(f"{ship}-*.json"):
+        for old in cache.parent.glob(f"{name}-*.json"):
             old.unlink()
         cache.write_bytes(data)
     return cache.read_bytes()

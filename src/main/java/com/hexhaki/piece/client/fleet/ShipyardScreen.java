@@ -126,6 +126,17 @@ public final class ShipyardScreen extends Screen {
         }, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
         // (the carving tried on her shown while the tab is open)
         ship.previewFigurehead = this.state.tab == ShipyardView.FIGUREHEAD ? this.state.trial : null;
+        // 5.5.4: her hull shapes (the Shape tab), and the one tried on her shown while the tab is open
+        java.util.List<com.hexhaki.piece.fleet.ShipType.Shell> shells = ship.type.bare.shells;
+        this.state.shapes.clear();
+        for (com.hexhaki.piece.fleet.ShipType.Shell shell : shells) {
+            this.state.shapes.add(new ShipyardView.Shape(shell.name(), Shipwright.traits(shell), shell.id().equals(ship.shell),
+                ShipyardView.costs(Shipwright.shell(ship.type.bare, shell), material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material))));
+        }
+        if (this.state.shapeTrial >= shells.size()) {
+            this.state.shapeTrial = -1;
+        }
+        ship.previewShell = this.state.tab == ShipyardView.SHAPE && this.state.shapeTrial >= 0 ? shells.get(this.state.shapeTrial).id() : null;
         // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
         ship.previewPaint = this.state.changed ? this.state.paint : null;
         ship.previewFlag = this.state.changed ? this.state.flag : null;
@@ -162,7 +173,7 @@ public final class ShipyardScreen extends Screen {
         }
         // 5.1.8 (the owner: "I want the menu more interactive"): every press of a button heard
         if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("fit:") || at.startsWith("carve:")
-            || at.startsWith("carving:")
+            || at.startsWith("carving:") || at.startsWith("shape:") || at.startsWith("reshape:")
             || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
             || at.startsWith("group:") || at.startsWith("pal:") || at.equals("close") || at.equals("apply") || at.equals("revert")
             || at.equals("upgrade") || at.equals("mend") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
@@ -207,6 +218,11 @@ public final class ShipyardScreen extends Screen {
                     send(ship, Shipwright.FIGUREHEAD, index, c.press());
                 }
             }
+        } else if (at.startsWith("reshape:")) {
+            // 5.5.4: her hull refitted to this shape (the server checks the dock, her way, her helm and guns, her furniture, the cost)
+            int i = Integer.parseInt(at.substring(8));
+            this.state.shapeTrial = -1;
+            send(ship, Shipwright.SHELL, i, 0);
         } else if (at.startsWith("rig:")) {
             send(ship, Shipwright.RIG, Integer.parseInt(at.substring(4)), 0);
         } else if (at.equals("mend")) {
@@ -287,6 +303,7 @@ public final class ShipyardScreen extends Screen {
             ship.previewPaint = null;
             ship.previewFlag = null;
             ship.previewFigurehead = null; // 5.2.6
+            ship.previewShell = null; // 5.5.4
         }
     }
 

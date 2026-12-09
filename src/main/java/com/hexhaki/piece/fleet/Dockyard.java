@@ -354,6 +354,25 @@ public final class Dockyard {
         return r;
     }
 
+    /**
+     * 5.5.4 (the hull collection): her rooms on the hull shell {@code shell} (its own grid of squares, read off that hull's model and
+     * solids at build time: data/hexpiece/dockyard/grid/&lt;ship&gt;__&lt;shell&gt;.json); the standard's for "standard", none given, or a
+     * shell with no grid of its own.
+     */
+    public static synchronized Rooms rooms(String ship, String shell) {
+        if (shell == null || shell.isEmpty() || ShipType.STANDARD_SHELL.equals(shell)) {
+            return rooms(ship);
+        }
+        String key = ship + "__" + shell;
+        if (ROOMS.containsKey(key)) {
+            return ROOMS.get(key);
+        }
+        String json = resource("/data/hexpiece/dockyard/grid/" + key + ".json");
+        Rooms r = json == null ? rooms(ship) : new Rooms(ship, DeckGrid.parse(json));
+        ROOMS.put(key, r);
+        return r;
+    }
+
     static String resource(String path) {
         try (InputStream in = Dockyard.class.getResourceAsStream(path)) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);

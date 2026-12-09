@@ -84,6 +84,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * synced to every client as one tag (OUTFIT), saved with her.
      */
     public String rig = "working";
+    /** 5.5.4: the hull shell she wears (ShipType.Shell: the standard, or one of the hull collection's, set at a shipwright's dock). */
+    public String shell = ShipType.STANDARD_SHELL;
     public final java.util.Set<String> installed = new java.util.TreeSet<>();
     public final java.util.Map<String, String> options = new java.util.TreeMap<>();
     public java.util.UUID owner;
@@ -150,7 +152,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public int age;
     /** Her hull's strength left and its whole. */
     public float health;
-    public final float maxHealth;
+    /** 5.5.4: her hull shell's (an armoured icebreaker is stronger; her damage kept as a share when it changes). */
+    public float maxHealth;
     /** Ticks she has been sinking (0 afloat). From the first, no one stands on her or is dry in her: she floods. */
     public int sinkTicks;
     /** Where her waterline was when she began to go down (her dive's start). */
@@ -329,7 +332,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     public Dockyard.Rooms rooms() {
-        return Dockyard.rooms(this.type.bare.id);
+        return Dockyard.rooms(this.type.bare.id, this.shell); // 5.5.4: on her hull shell's grid
     }
 
     /**
@@ -711,6 +714,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public CompoundTag outfitTag() {
         CompoundTag tag = new CompoundTag();
         tag.m_128359_("rig", this.rig);
+        tag.m_128359_("shell", this.shell); // 5.5.4
         tag.m_128359_("installed", String.join(",", this.installed));
         StringBuilder chosen = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : this.options.entrySet()) {
@@ -779,6 +783,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return this.name.isEmpty() ? this.type.bare.name : this.name;
     }
 
+    /** 5.5.4: the hull shape the shipwright's menu tries on her (the client's, while its Shape tab is open; null: her own). */
+    public String previewShell;
+
+    /** 5.5.4: the bones of the hull shape drawn now: the menu's trial while it is open, else the one she wears. */
+    public java.util.List<String> drawnShellBones() {
+        ShipType.Shell trial = this.previewShell == null ? null : this.type.bare.shell(this.previewShell);
+        return trial != null ? trial.bones() : this.type.worn().bones();
+    }
+
     /** Her paint and flag as drawn now: the menu's trial on the client while it is open, else her own. */
     public int[] drawnPaint() {
         return this.previewPaint != null ? this.previewPaint : this.paint;
@@ -797,6 +810,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public void outfit(CompoundTag tag) {
         String rigId = tag.m_128461_("rig");
         this.rig = this.type.bare.rig(rigId) != null ? rigId : "working";
+        // 5.5.4: her hull shell (not one of hers: the standard)
+        String shellId = tag.m_128461_("shell");
+        ShipType standard = ShipTypes.get(this.typeId);
+        this.shell = standard != null && standard.shell(shellId) != null ? shellId : ShipType.STANDARD_SHELL;
         this.installed.clear();
         for (String socket : tag.m_128461_("installed").split(",")) {
             if (!socket.isEmpty() && this.type.bare.slot(socket) != null) {
@@ -868,7 +885,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public void refit() {
         ShipType was = this.type;
-        ShipType now = ShipTypes.fitted(this.type.bare, this.installed, this.furniture);
+        // 5.5.4: in her hull shell (its solids, its hull's strength: her damage kept as a share of it)
+        ShipType now = ShipTypes.fitted(ShipTypes.shelled(this.type, this.shell), this.installed, this.furniture);
+        if (now.hullStrength != this.maxHealth && now.hullStrength > 0) {
+            float share = this.maxHealth > 0 ? this.health / this.maxHealth : 1.0F;
+            this.maxHealth = now.hullStrength;
+            this.health = Math.max(0.0F, Math.min(this.maxHealth, share * this.maxHealth));
+        }
         if (now != was) {
             if (!this.m_9236_().f_46443_) {
                 for (int i = 1; i < this.stationRider.length; i++) {
@@ -890,6 +913,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         // 5.0.4: her rig's handling (the topsail: more sail, a heavier mast, a little slower to turn)
         ShipType.Rig rig = this.type.rig(this.rig);
         this.motion.rig(rig == null ? null : rig.factors());
+        ShipType.Shell worn = this.type.worn(); // 5.5.4: and her hull shell's (a clipper quicker, an icebreaker slower, ...)
+        this.motion.shell(worn.speed(), worn.turn());
         if (!this.m_9236_().f_46443_) {
             this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
         }
@@ -1347,6 +1372,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
         boolean moving = next.x != this.frame.x || next.z != this.frame.z || next.yaw != this.frame.yaw;
+        if (moving && this.type.worn().ice()) {
+            this.breakIce(level, next); // 5.5.4: an armoured icebreaker's bow breaks the ice before her
+        }
         if (moving && this.blocked(level, next) > 0 && this.blocked(level, next) >= this.blocked(level, this.frame)) {
             // aground, or into a dock or another ship: she stops where she is
             this.motion.speed = 0.0;
@@ -2004,9 +2032,48 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         FleetSounds.anchor(this);
     }
 
+    /**
+     * 5.5.4 (the hull collection's "Armored icebreaker"): the ice (ice, packed, blue and frosted ice) where her hull's probes are at
+     * {@code f}, and a little ahead of her, broken into the sea (Minecraft's own breaking: its sound and shards).
+     */
+    void breakIce(ServerLevel level, Frame f) {
+        double[] probes = this.type.probes();
+        double[] w = new double[3];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        double ahead = Math.signum(this.motion.speed) * ICE_AHEAD;
+        for (int i = 0; i < probes.length; i += 3) {
+            for (double reach : new double[] {0.0, ahead}) {
+                f.toWorld(probes[i], probes[i + 1], probes[i + 2] - reach, w);
+                pos.m_122169_(w[0], w[1], w[2]);
+                if (!level.m_46749_(pos)) {
+                    continue;
+                }
+                BlockState state = level.m_8055_(pos);
+                if (isIce(state.m_60734_())) {
+                    level.m_46796_(2001, pos, net.minecraft.world.level.block.Block.m_49956_(state));
+                    level.m_7731_(pos, net.minecraft.world.level.block.Blocks.f_49990_.m_49966_(), 3);
+                }
+            }
+        }
+    }
+
+    /** blocks: how far before her bow an icebreaker breaks the ice (her probes moved forward by it). */
+    static final double ICE_AHEAD = 1.0;
+
+    /** Ice, packed ice, blue ice, frosted ice. */
+    static boolean isIce(net.minecraft.world.level.block.Block block) {
+        return block == net.minecraft.world.level.block.Blocks.f_50126_ || block == net.minecraft.world.level.block.Blocks.f_50354_
+            || block == net.minecraft.world.level.block.Blocks.f_50568_ || block == net.minecraft.world.level.block.Blocks.f_50449_;
+    }
+
     /** How many of her hull's probes are in the world's solid blocks (or unloaded ground) at a frame. */
     public int blocked(Level level, Frame f) {
-        double[] probes = this.type.probes();
+        return this.blocked(level, f, this.type);
+    }
+
+    /** 5.5.4: how many of {@code type}'s hull probes (her in another hull shape) are in the world's solid blocks at a frame. */
+    public int blocked(Level level, Frame f, ShipType type) {
+        double[] probes = type.probes();
         double[] w = new double[3];
         int hits = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -2769,6 +2836,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         CompoundTag outfit = tag.m_128469_("fleet_outfit");
         if (tag.m_128441_("fleet_outfit")) {
             this.outfit(outfit);
+            // 5.5.4: her damage as saved, against her hull shell's strength
+            if (tag.m_128441_("fleet_health")) {
+                this.health = Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health")));
+            }
         }
         // 5.3.8: the sea's own ship's crew
         this.crewWanted = Math.max(0, Math.min(32, tag.m_128451_("fleet_crew_wanted")));

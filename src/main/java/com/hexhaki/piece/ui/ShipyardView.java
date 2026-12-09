@@ -43,6 +43,10 @@ public final class ShipyardView {
     public record Furnish(String id, String name, String category, List<Cost> cost, int held, String where) {
     }
 
+    /** 5.5.4: one hull shape she may wear: its name, how it sails ("+10% speed, ..."), whether she wears it, what refitting to it takes. */
+    public record Shape(String name, String traits, boolean worn, List<Cost> cost) {
+    }
+
     public record Rig(String name, boolean current, List<Cost> cost) {
     }
 
@@ -50,7 +54,7 @@ public final class ShipyardView {
     public record Option(String name, List<String> choices, int chosen) {
     }
 
-    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag", "Furniture", "Figurehead"};
+    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag", "Furniture", "Figurehead", "Shape"};
     /** 5.0.5: the tabs drawn docked to the left of the screen, her ship (and her colours tried on her) seen beside them. */
     public static final int PAINT = 3;
     public static final int FLAG = 4;
@@ -66,6 +70,8 @@ public final class ShipyardView {
      * fitted to her bow, taken off, or carved up into its colossal one; a carving clicked is tried on her (docked left: she shows beside).
      */
     public static final int FIGUREHEAD = 6;
+    /** 5.5.4 (the hull collection): her hull's shape (fleet/ShipType.Shell), docked beside her as she tries each on. */
+    public static final int SHAPE = 7;
     /** The flag's tools. */
     public static final int BRUSH = 0;
     public static final int BIG = 1;
@@ -150,6 +156,10 @@ public final class ShipyardView {
         public String fitted = "";
         /** The carving tried on her (null: none). */
         public String trial;
+        /** 5.5.4: her hull shapes, the one tried on her in the Shape tab (-1 none), its scroll. */
+        public final List<Shape> shapes = new ArrayList<>();
+        public int shapeTrial = -1;
+        public int shapeScroll;
         /** The row last pressed and until when it shines (the menu's seconds): the press answered at once, before the server's word. */
         public String pressed;
         public double pressedUntil;
@@ -316,8 +326,10 @@ public final class ShipyardView {
      * 5.2.6 (seven tabs: equal buttons left "Fur" and "Fig" in Minecraft's font): the tabs' labels, the first set whose buttons, each as
      * wide as its label, fit across her menu: in full, then the Furniture tab's shortened, then the longest three.
      */
-    static final String[][] TAB_LABELS = {TABS, {"Fittings", "Hull", "Look", "Paint", "Flag", "Furn.", "Figurehead"},
-        {"Fit.", "Hull", "Look", "Paint", "Flag", "Furn.", "Fig."}};
+    static final String[][] TAB_LABELS = {TABS, {"Fittings", "Hull", "Look", "Paint", "Flag", "Furn.", "Figurehead", "Shape"},
+        {"Fit.", "Hull", "Look", "Paint", "Flag", "Furn.", "Fig.", "Shape"},
+        // 5.5.4: eight tabs on a small screen's docked menu (GUI scale 3 at 720p)
+        {"Fit", "Hull", "Look", "Pnt", "Flag", "Fur", "Fig", "Shp"}};
     static final int TAB_GAP = 3;
     static final int TAB_PAD = 8;
 
@@ -379,6 +391,9 @@ public final class ShipyardView {
         }
         if (s.tab == FIGUREHEAD) {
             return Math.max(0, shownCarvings(s).size() - carvingRows(l, s));
+        }
+        if (s.tab == SHAPE) {
+            return Math.max(0, s.shapes.size() - shapeRows(l));
         }
         return Math.max(0, (s.tab == 2 ? s.options.size() : s.slots.size()) - rows(l));
     }
@@ -449,6 +464,9 @@ public final class ShipyardView {
         }
         if (s.tab == FIGUREHEAD) {
             return atFigurehead(l, s, x, y);
+        }
+        if (s.tab == SHAPE) {
+            return atShape(l, s, x, y);
         }
         if (s.tab == 1) {
             if (CreationView.inside(renameButton(l), x, y)) {
@@ -948,6 +966,12 @@ public final class ShipyardView {
             }
             return true;
         }
+        if (what.startsWith("shape:")) {
+            // 5.5.4: a hull shape clicked is tried on her (clicked again: her own again)
+            int i = Integer.parseInt(what.substring(6));
+            s.shapeTrial = s.shapeTrial == i ? -1 : i;
+            return true;
+        }
         if (what.startsWith("carving:")) {
             // 5.2.6: a carving clicked is tried on her (clicked again: no longer)
             int i = Integer.parseInt(what.substring(8));
@@ -958,6 +982,10 @@ public final class ShipyardView {
             return true;
         }
         if (what.equals("up")) {
+            if (s.tab == SHAPE) {
+                s.shapeScroll = Math.max(0, s.shapeScroll - 1);
+                return true;
+            }
             if (s.tab == FURNITURE) {
                 s.furnitureScroll = Math.max(0, s.furnitureScroll - 1);
                 return true;
@@ -974,6 +1002,10 @@ public final class ShipyardView {
             return true;
         }
         if (what.equals("down")) {
+            if (s.tab == SHAPE) {
+                s.shapeScroll = Math.min(maxScroll(l, s), s.shapeScroll + 1);
+                return true;
+            }
             if (s.tab == FURNITURE) {
                 s.furnitureScroll = Math.min(maxScroll(l, s), s.furnitureScroll + 1);
                 return true;
@@ -1028,6 +1060,8 @@ public final class ShipyardView {
             furniture(c, l, s, hover);
         } else if (s.tab == FIGUREHEAD) {
             figureheads(c, l, s, hover);
+        } else if (s.tab == SHAPE) {
+            shapes(c, l, s, hover);
         } else {
             flag(c, l, s, hover);
         }
@@ -1042,6 +1076,7 @@ public final class ShipyardView {
         } else {
             String foot = s.tab == FURNITURE ? furnitureFoot(s, hover)
                 : s.tab == FIGUREHEAD ? figureheadFoot(s, hover)
+                : s.tab == SHAPE ? "Click a hull to try it on her"
                 : s.tab >= PAINT ? "Try colours on her: Apply keeps them"
                 : s.tab == 0 ? "Make a kit, then hold it aboard her: right-click the slot that glows"
                 : s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
@@ -1864,5 +1899,93 @@ public final class ShipyardView {
         }
         com.hexhaki.piece.fleet.Figureheads.Carving on = com.hexhaki.piece.fleet.Figureheads.get(s.fitted);
         return (on == null ? "Her own figurehead" : "On her bow: the " + on.name()) + ". Click a carving to try it on her";
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ 5.5.4: her shape
+
+    /** The Shape tab's rows' height (three lines: the name, how it sails, what it takes) and how many fit under its note. */
+    static final int SHAPE_ROW = 36;
+
+    static int shapeRows(CreationView.Layout l) {
+        int[] box = content(l);
+        return Math.max(1, (box[3] - box[1] - 26) / SHAPE_ROW);
+    }
+
+    static int[] shapeRow(CreationView.Layout l, int r, boolean scrolls) {
+        int[] box = content(l);
+        int top = box[1] + 26 + r * SHAPE_ROW;
+        return new int[] {box[0], top, box[2] - (scrolls ? 12 : 0), top + SHAPE_ROW - 3};
+    }
+
+    static int[] shapeButton(int[] row) {
+        int mid = (row[1] + row[3]) / 2;
+        return new int[] {row[2] - 64, mid - 8, row[2] - 6, mid + 8};
+    }
+
+    static String atShape(CreationView.Layout l, State s, double x, double y) {
+        int rows = shapeRows(l);
+        boolean scrolls = s.shapes.size() > rows;
+        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
+        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
+            int i = s.shapeScroll + r;
+            int[] row = shapeRow(l, r, scrolls);
+            if (!s.shapes.get(i).worn() && CreationView.inside(shapeButton(row), x, y)) {
+                return "reshape:" + i;
+            }
+            if (CreationView.inside(row, x, y)) {
+                return "shape:" + i;
+            }
+        }
+        int[] box = content(l);
+        if (scrolls && x >= box[2] - 10 && x < box[2] && y >= box[1] + 26) {
+            return y < (box[1] + 26 + box[3]) / 2.0 ? "up" : "down";
+        }
+        return null;
+    }
+
+    /**
+     * 5.5.4 (the owner's list: "the hull collection"): her hull's shapes, each a card: its name (worn now, or tried on her), how it
+     * sails against her standard hull, what refitting her to it takes, and Refit; above them when it can be done. Her ship shows beside
+     * the docked menu in the shape tried on her.
+     */
+    static void shapes(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = content(l);
+        int x = box[0] + 4;
+        if (s.shapes.size() <= 1) {
+            c.text(c.fit("Her hull comes in one shape.", box[2] - x - 4), x, box[1] + 2, PirateUi.INK_SOFT, false);
+            return;
+        }
+        c.text(c.fit("Refit only at a shipwright's dock, stopped,", box[2] - x - 4), x, box[1] + 1, PirateUi.INK_SOFT, false);
+        c.text(c.fit("helm and guns clear, furniture with room.", box[2] - x - 4), x, box[1] + 11, PirateUi.INK_SOFT, false);
+        int rows = shapeRows(l);
+        boolean scrolls = s.shapes.size() > rows;
+        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
+        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
+            int i = s.shapeScroll + r;
+            Shape sh = s.shapes.get(i);
+            int[] row = shapeRow(l, r, scrolls);
+            boolean tried = s.shapeTrial == i;
+            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("shape:") || hover.startsWith("reshape:"));
+            rowCard(c, row, tried, over, sh.worn() ? PirateUi.GOLD : PirateUi.WOOD);
+            int[] b = shapeButton(row);
+            int end = (sh.worn() ? row[2] : b[0]) - 6;
+            int width = end - row[0] - 8;
+            c.text(c.fit(sh.name() + (sh.worn() ? "  - her hull now" : tried ? "  - trying on" : ""), width), row[0] + 7, row[1] + 4,
+                sh.worn() ? 0xFF7A5232 : PirateUi.INK, false);
+            c.text(c.fit(sh.traits(), width), row[0] + 7, row[1] + 14, PirateUi.INK_SOFT, false);
+            if (!sh.worn()) {
+                costs(c, sh.cost(), row[0] + 7, row[1] + 24, end);
+                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Refit", ("reshape:" + i).equals(hover), affordable(s, sh.cost()));
+            }
+        }
+        if (scrolls) {
+            int top = box[1] + 26;
+            int x0 = box[2] - 8;
+            int h = rows * SHAPE_ROW - 3;
+            int thumb = Math.max(12, h * rows / s.shapes.size());
+            int at = top + (h - thumb) * s.shapeScroll / Math.max(1, s.shapes.size() - rows);
+            c.fill(x0, top, x0 + 4, top + h, PirateUi.PARCHMENT_DARK);
+            c.fill(x0, at, x0 + 4, at + thumb, PirateUi.WOOD);
+        }
     }
 }

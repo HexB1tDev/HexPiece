@@ -893,6 +893,40 @@ public final class DeckTests {
                 mobs(t);
             }
         }
+        // 5.5.4 (the owner's list: "the hull collection"): every hull shape of every ship (and fully fitted in it): she stands, is walked,
+        // climbed, jumped on, landed on, left overboard and relogged on as in her own hull, and mobs keep off her
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            Check.that(bare.shells.size() == 5 && bare.shells.get(0).id().equals(ShipType.STANDARD_SHELL),
+                id + ": her standard hull and the collection's four (" + bare.shells.size() + ")");
+            for (ShipType.Shell shell : bare.shells) {
+                Check.that(shell.speed() >= 0.5 && shell.speed() <= 2 && shell.turn() >= 0.5 && shell.turn() <= 2 && shell.hull() >= 0.5
+                    && shell.hull() <= 2, id + " " + shell.id() + ": its ways within a half and twice");
+                if (shell.id().equals(ShipType.STANDARD_SHELL)) {
+                    Check.that(ShipTypes.shelled(bare, shell.id()) == bare.bare || ShipTypes.shelled(bare, shell.id()).shell.equals(shell.id()),
+                        id + ": the standard shape is her own hull");
+                    continue;
+                }
+                ShipType in = ShipTypes.shelled(bare, shell.id());
+                Check.that(in.shell.equals(shell.id()) && in != bare && ShipTypes.shelled(bare, shell.id()) == in,
+                    id + " " + shell.id() + ": her type in that hull, made once");
+                Check.near(in.hullStrength, bare.hullStrength * shell.hull(), 0.01, id + " " + shell.id() + ": her hull's strength by its");
+                Check.that(!shell.remove().isEmpty() && !shell.add().isEmpty(), id + " " + shell.id() + ": its planks in place of her own");
+                for (ShipType t : new ShipType[] {in, fitted(in)}) {
+                    standing(t);
+                    walking(t);
+                    if (t.deckY > 5.0) {
+                        stairs(t);
+                    }
+                    flights(t);
+                    jumping(t);
+                    landing(t);
+                    overboard(t);
+                    relog(t);
+                    mobs(t);
+                }
+            }
+        }
         twoShips(wyrm, breakwater);
         twoShips(fitted(load("pirate_brig")), fitted(load("marine_patrol_brig")));
         twoShips(load("cinderfin_sloop"), fitted(load("tern_patrol_cutter")));

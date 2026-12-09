@@ -49,6 +49,21 @@ public final class ShipType {
     public record Rig(String id, String geo, String animation, int price, double[] factors) {
     }
 
+    /**
+     * 5.2.3 (the owner's list: "the hull collection", input/fleet/addon/HexPiece_Hull_Collection.zip): a hull shell she may wear (her
+     * definition's "shells", tools/hull_shells.py): its id ("standard", "deep_v", "round_bilge", "icebreaker", "twin_keel"), its name
+     * (the collection's label), the bones of her model it shows (every other shell bone hidden: client/fleet/FleetModel), the solids it
+     * takes away (ids of her standard ones) and adds (ShipTypes.shelled), how she sails in it (speed and turn as factors of her rig's,
+     * her hull's strength as a factor of her own), whether her bow breaks the ice before her. 5.5.4: built fresh on 5.2.3's parked
+     * work; her furniture stands on the shell's own grid of squares (fleet/Dockyard.rooms(ship, shell)).
+     */
+    public record Shell(String id, String name, List<String> bones, java.util.Set<String> remove, List<Prism> add, double speed, double turn,
+                        double hull, boolean ice) {
+    }
+
+    /** 5.2.3: the standard shell's id (the hull she was built with). */
+    public static final String STANDARD_SHELL = "standard";
+
     /** Bucket size of the solids' grid (blocks). */
     static final double CELL = 2.0;
     /** The outline's steps along the length and the height (blocks). */
@@ -118,6 +133,13 @@ public final class ShipType {
     }
     public final List<Slot> slots = new java.util.ArrayList<>();
     public final List<Rig> rigs = new java.util.ArrayList<>();
+    /**
+     * 5.2.3: the hull shells she may wear (the standard first; only it where the collection has none for her), every shell bone of
+     * her model, and the one this type wears (its solids are the shell's: ShipTypes.shelled).
+     */
+    public final List<Shell> shells = new java.util.ArrayList<>();
+    public final List<String> shellBones = new java.util.ArrayList<>();
+    public String shell = STANDARD_SHELL;
     public final Map<String, Map<String, List<String>>> optionBones = new LinkedHashMap<>();
     /** 5.0.5: the parts of her atlas a captain can paint (fleet/ShipLook), as the build found them on her model. */
     public final List<PaintGroup> paintGroups = new java.util.ArrayList<>();
@@ -192,6 +214,22 @@ public final class ShipType {
             }
         }
         return null;
+    }
+
+    /** 5.2.3: a shell by id, or null. */
+    public Shell shell(String id) {
+        for (Shell sh : this.shells) {
+            if (sh.id().equals(id)) {
+                return sh;
+            }
+        }
+        return null;
+    }
+
+    /** 5.2.3: the shell this type wears (the standard's traits where she has none listed). */
+    public Shell worn() {
+        Shell sh = this.shell(this.shell);
+        return sh != null ? sh : new Shell(STANDARD_SHELL, "Standard hull", List.of(), java.util.Set.of(), List.of(), 1, 1, 1, false);
     }
 
     /** 5.0.4: a rig by id, or null. */

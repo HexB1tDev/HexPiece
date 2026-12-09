@@ -1140,8 +1140,46 @@ public class UiPreview {
         }
     }
 
+    /**
+     * 5.5.4 (the hull collection): the shipwright's menu's Shape tab (filled as client/fleet/ShipyardScreen fills it): her hull shapes,
+     * one tried on her, a Refit hovered; a flagship and a starter, a big screen and a small one.
+     */
+    static void shapes(String dir) throws Exception {
+        java.util.Map<String, Integer> bag = java.util.Map.of(com.hexhaki.piece.fleet.Shipwright.PLANKS, 64, com.hexhaki.piece.fleet.Shipwright.IRON, 10);
+        java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
+        Object[][] shots = {
+            {"shipyard-shape-wyrm", "vermilion_wyrm", "icebreaker", 3, "reshape:3", 640, 360},
+            {"shipyard-shape-sloop", "cinderfin_sloop", "standard", 1, "shape:1", 640, 360},
+            {"shipyard-shape-small", "pirate_brig", "deep_v", 4, "reshape:4", 427, 240},
+        };
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get((String) shot[1]);
+            com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 0.8F, false, false, false, have,
+                com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), com.hexhaki.piece.fleet.ShipLook.blankFlag(), "Black Pearl", atlas(bare.id),
+                ATLAS_W, ATLAS_H);
+            for (com.hexhaki.piece.fleet.ShipType.Shell shell : bare.shells) {
+                state.shapes.add(new com.hexhaki.piece.ui.ShipyardView.Shape(shell.name(), com.hexhaki.piece.fleet.Shipwright.traits(shell),
+                    shell.id().equals(shot[2]), com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Shipwright.shell(bare, shell), have)));
+            }
+            state.tab = com.hexhaki.piece.ui.ShipyardView.SHAPE;
+            state.shapeTrial = (Integer) shot[3];
+            int w = (Integer) shot[5];
+            int h = (Integer) shot[6];
+            CreationView.Layout layout = CreationView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF1F3A55); // (the world, her ship in the shape tried, shows beside the docked menu)
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[4], 6.5);
+            });
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
+        if (args.length > 1 && args[1].equals("shapes")) {
+            shapes(dir); // 5.5.4: the Shape tab alone
+            return;
+        }
         if (args.length > 1 && args[1].equals("hud")) {
             huds(dir); // 5.5.2: the abilities panel alone
             return;
