@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
  * lines in a speech bubble over his head while threatened). When the
  * player lets go after two seconds or more, their release meets his charge: the clash (server/ConquerorClash takes him as a party).
  * When they let go sooner, stop charging or go, he lets his charge go with it, quietly. A player's release or stare never fells him
- * (ConquerorRelease.target, ConquerorStare.takes): only a clash beats him.
+ * (ConquerorRelease.target, ConquerorGust: a will as strong stands in its wind): only a clash beats him.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ShanksHaki {

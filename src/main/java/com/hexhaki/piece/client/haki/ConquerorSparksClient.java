@@ -20,9 +20,6 @@ public final class ConquerorSparksClient {
     private ConquerorSparksClient() {
     }
 
-    /** 4.2.3: how much further out one's own stare's bolt starts in first person (blocks). */
-    public static final double STARE_FIRST_PERSON = 4.0;
-
     public static void accept(S2CUoFx m) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         if (level == null) {
@@ -96,31 +93,8 @@ public final class ConquerorSparksClient {
                     }
                     HakiBolts.sparks(level, user, m.x(), m.y(), m.z(), bolts, 0.0, 0.0F);
                 }
-                case ConquerorAura.STARE -> {
-                    // 4.2.3: the Conqueror's stare (G tapped): the release's very bolt from the releaser's eyes (a) to where it lands
-                    // (x, y, z), its crackle heard there; the explosion's burst of bolts comes as its own MIXED (server/ConquerorStare)
-                    if (user == null) {
-                        return;
-                    }
-                    long seed = ((long) m.ticks() << 31) ^ m.id();
-                    double[] from = {m.ax(), m.ay(), m.az()};
-                    double[] to = {m.x() - from[0], m.y() - from[1], m.z() - from[2]};
-                    Minecraft minecraft = Minecraft.m_91087_();
-                    double length = Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]);
-                    if (user == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON
-                        && length > 2.0 * STARE_FIRST_PERSON) {
-                        // one's own stare seen from the eyes: the bolt's kinks are as big as its length, and its first ones a block or
-                        // two from the eye fill the view; it starts further out instead
-                        double k = STARE_FIRST_PERSON / length;
-                        for (int i = 0; i < 3; i++) {
-                            from[i] += to[i] * k;
-                            to[i] -= to[i] * k;
-                        }
-                    }
-                    HakiBolts.sparks(level, user, from[0], from[1], from[2], com.hexhaki.piece.haki.ConquerorStorm.between(new double[3], to,
-                        Math.max(0.5, m.size()), 0.0F, seed), 0.0, 0.0F);
-                    HakiBolts.zap(level, m.x(), m.y(), m.z(), 1.0F);
-                }
+                case ConquerorAura.GUST -> GustFx.add(m); // 5.5.3: the Conqueror's gust (G tapped): wind, no lightning
+                case ConquerorAura.DUST -> GustFx.dust(m); // 5.5.3: a held release's dust
                 default -> {
                 }
             }

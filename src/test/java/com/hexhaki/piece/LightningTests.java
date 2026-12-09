@@ -378,8 +378,9 @@ public final class LightningTests {
                 Check.that(far > reach * 0.65 && far < reach * 1.1, "the storm spreads out to its reach (" + far + " of " + reach + ")");
                 int most = ConquerorStorm.count(mastery) + (supreme ? 1 : 0);
                 Check.that(roots >= 7 && roots <= most, "seven to " + most + " huge bolts out of the flash, over the whole sphere (" + roots + ")");
-                Check.that(restrikes >= roots && restrikes <= roots * 1.2 + 2, "4.5.0: and they strike again, twice, fewer each time ("
-                    + restrikes + ")");
+                // 5.5.3 (the owner: "less lag"): the later waves' fresh bolts 0.4 and 0.3 of the first's (were 0.55 and 0.45)
+                Check.that(restrikes >= 4 && restrikes >= roots * 0.55 - 2 && restrikes <= roots * 0.8 + 4,
+                    "4.5.0: and they strike again, twice, fewer each time (" + restrikes + " after " + roots + ")");
                 float last = 0F;
                 for (ConquerorStorm.Strand strand : strands) {
                     last = Math.max(last, strand.delay() + strand.duration());
@@ -438,11 +439,13 @@ public final class LightningTests {
             }
         }
         Check.that(spread.size() > 40, "sections close at their own moments, spread over the span (" + spread.size() + " of 64)");
+        // 5.5.3 (the owner: "less lag"): at most 18 enormous bolts (was 25), seven at the least
+        Check.that(ConquerorStorm.count(0) == 7 && ConquerorStorm.count(1000) == 18, "7 to 18 bolts by mastery");
         // 3.8.1: the full release's Photon bursts thinned to about a third; small ones whole
         Check.that(ConquerorStorm.thinned(12) == 12 && ConquerorStorm.thinned(24) == 24,
             "a small burst is left whole");
-        Check.that(ConquerorStorm.thinned(420) == 147 && ConquerorStorm.thinned(40) == 24,
-            "a big burst keeps about a third, never under the small ones' size");
+        Check.that(ConquerorStorm.thinned(420) == 84 && ConquerorStorm.thinned(40) == 24,
+            "5.5.3: a big burst keeps a fifth (was a third: less lag), never under the small ones' size");
         Check.that(BoltMesh.heavy(false, 12000) && BoltMesh.heavy(true, 7000) && !BoltMesh.heavy(true, 3000) && !BoltMesh.heavy(false, 7000),
             "a frame over the budget makes the next heavy, light again only well under it (no flicker between)");
         heavyStorm();
@@ -594,7 +597,9 @@ public final class LightningTests {
                 b += heavy[i];
                 Check.that(light[i] == 0 || heavy[i] > 0, "a heavy frame still draws every bolt");
             }
-            Check.that(a > 15000 && b < a * 0.67, "drawn heavy, the storm's peak takes under two thirds of its quads (" + a + " -> " + b + ")");
+            // 5.5.3 (the owner: "less lag"): fewer bolts (7 to 18, ConquerorStorm.count below), fewer re-strikes and branches
+            Check.that(a > 8000 && b < a * 0.67,
+                "drawn heavy, the storm's peak takes under two thirds of its quads (" + a + " -> " + b + ")");
         }
         int[] keep = new int[bolts.get(0).count()];
         int n = BoltMesh.coarse(bolts.get(0), BoltMesh.Frame.at(5, -4.5, 9), 2.0 * Math.tan(Math.toRadians(35.0)) / 1080.0, keep);
@@ -1029,10 +1034,6 @@ public final class LightningTests {
             Check.that(last < 0 || stun - last <= 3, "the stun grows evenly (" + ticks + " ticks: " + last + " -> " + stun + ")");
             last = stun;
         }
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.fellsAll(evil, true), "an evil full charge fells everything in its radius");
-        Check.that(!com.hexhaki.piece.haki.ConquerorStun.fellsAll(evil, false), "an evil partial one does not");
-        Check.that(!com.hexhaki.piece.haki.ConquerorStun.fellsAll(good, true) && !com.hexhaki.piece.haki.ConquerorStun.fellsAll(neutral, true),
-            "good and neutral fell hostile mobs and players only");
         // 2.5.1: each alignment's charge and releases: every name it can play is a file (tools/conqueror_anims.py), upper body only
         for (int alignment : new int[] {good, evil, neutral}) {
             for (String name : new String[] {"conqueror_gear5_charge", "supreme_conqueror_release", "conqueror_gear5_release"}) {
@@ -1071,26 +1072,52 @@ public final class LightningTests {
         } catch (java.io.IOException failure) {
             Check.that(false, "conqueror_tap_stare unreadable");
         }
-        // its timing and reach: the lightning at the clip's jolt, further than the original's 10 blocks, a longer cooldown than the
-        // original tap's (200 to 262 ticks); every other release's cooldown the original's own formula
-        Check.that(com.hexhaki.piece.server.ConquerorStare.AT == 8, "the lightning at the stare's jolt (tools/conqueror_anims.py TAP_AT)");
-        Check.that(com.hexhaki.piece.server.ConquerorStare.RANGE >= 30.0, "the stare reaches far further than the original tap's 10");
-        Check.that(com.hexhaki.piece.server.ConquerorStare.COOLDOWN > 262L * 2, "the tap's cooldown much longer than it was");
-        Check.that(com.hexhaki.piece.server.ConquerorRelease.cooldown(4) == 200L && com.hexhaki.piece.server.ConquerorRelease.cooldown(100) == 1200L
-            && com.hexhaki.piece.server.ConquerorRelease.cooldown(52) == 700L, "a held release's cooldown is the original's");
-        Check.that(!com.hexhaki.piece.haki.ConquerorStun.hurts(good), "a good release hurts no one");
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.hurts(evil) && com.hexhaki.piece.haki.ConquerorStun.hurts(neutral),
-            "evil and neutral releases hurt");
-        // the owner: "half the current HP of the mob or person hit. Always half, but even if the player or entity has half a heart, then
-        // it doesn't deal any damage. It's not meant to kill."
-        Check.near(com.hexhaki.piece.haki.ConquerorStun.evilDamage(20F), 10F, 1e-6, "half of a full player's health");
-        Check.near(com.hexhaki.piece.haki.ConquerorStun.evilDamage(7F), 3.5F, 1e-6, "half of what is left");
-        Check.near(com.hexhaki.piece.haki.ConquerorStun.evilDamage(1F), 0F, 1e-6, "nothing at half a heart");
-        Check.near(com.hexhaki.piece.haki.ConquerorStun.evilDamage(0.5F), 0F, 1e-6, "nothing under it");
-        float health = 20F;
-        for (int release = 0; release < 50; release++) {
-            health -= com.hexhaki.piece.haki.ConquerorStun.evilDamage(health);
-            Check.that(health > 0F, "it never kills (release " + release + ", " + health + " left)");
+        // 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player, mobs/npcs/players with
+        // weaker conqueror than the player are stunned for 2 seconds and pushed back"; "reduced cooldowns"; "bigger mastery = bigger
+        // range"; "no damage ... that includes the itsumade"): the gust's numbers, the shorter cooldowns, and nothing hurt anywhere
+        Check.that(com.hexhaki.piece.haki.GustRules.AT == 8, "the wind at the lean's jolt (tools/conqueror_anims.py TAP_AT)");
+        Check.that(com.hexhaki.piece.haki.GustRules.STUN == 40, "the weaker felled for 2 seconds");
+        Check.that(com.hexhaki.piece.haki.GustRules.range(0) == com.hexhaki.piece.haki.GustRules.RANGE_LEAST
+            && com.hexhaki.piece.haki.GustRules.range(1000) == com.hexhaki.piece.haki.GustRules.RANGE_MOST
+            && com.hexhaki.piece.haki.GustRules.range(2000) == com.hexhaki.piece.haki.GustRules.RANGE_MOST, "its reach by mastery, capped");
+        for (int m = 0; m < 1000; m += 50) {
+            Check.that(com.hexhaki.piece.haki.GustRules.range(m + 50) > com.hexhaki.piece.haki.GustRules.range(m)
+                && com.hexhaki.piece.haki.GustRules.push(m + 50) > com.hexhaki.piece.haki.GustRules.push(m), "more mastery, more reach and push");
+        }
+        Check.that(com.hexhaki.piece.haki.GustRules.inside(0, 0, 8, 0, 0, 1, 10, 0.3), "straight ahead: in");
+        Check.that(!com.hexhaki.piece.haki.GustRules.inside(0, 0, -3, 0, 0, 1, 10, 0.3), "behind: out");
+        Check.that(!com.hexhaki.piece.haki.GustRules.inside(0, 0, 12, 0, 0, 1, 10, 0.3), "past its reach: out");
+        double edge = Math.toRadians(com.hexhaki.piece.haki.GustRules.HALF + 6.0);
+        Check.that(!com.hexhaki.piece.haki.GustRules.inside(Math.sin(edge) * 9, 0, Math.cos(edge) * 9, 0, 0, 1, 10, 0.3),
+            "a slim body far off, past the cone's edge: out");
+        Check.that(com.hexhaki.piece.haki.GustRules.inside(Math.sin(edge) * 2, 0, Math.cos(edge) * 2, 0, 0, 1, 10, 0.6),
+            "a wide body near, at the cone's edge: caught (better hits)");
+        Check.that(com.hexhaki.piece.haki.GustRules.COOLDOWN == 160L && com.hexhaki.piece.server.ConquerorGust.COOLDOWN == 160L,
+            "the tap's cooldown: 8 seconds (the stare's was 30)");
+        Check.that(com.hexhaki.piece.server.ConquerorRelease.cooldown(4) == 80L && com.hexhaki.piece.server.ConquerorRelease.cooldown(100) == 480L
+            && com.hexhaki.piece.server.ConquerorRelease.cooldown(52) == 280L, "a held release's cooldown: 4 to 24 seconds (was 10 to 60)");
+        Check.near(com.hexhaki.piece.haki.GustArt.front(0.0), 0.0, 1e-9, "the wind's front starts at the face");
+        Check.near(com.hexhaki.piece.haki.GustArt.front(1.0), 1.0, 1e-9, "and ends at its reach");
+        Check.that(com.hexhaki.piece.haki.GustArt.front(0.3) > 0.5, "fast out, slowing");
+        try {
+            String release = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"));
+            String clash = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorClash.java"));
+            String gust = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorGust.java"));
+            for (String[] file : new String[][] {{"ConquerorRelease", release}, {"ConquerorClash", clash}, {"ConquerorGust", gust}}) {
+                Check.that(!file[1].contains("m_6469_("), file[0] + ": the Conqueror's Haki hurts no one (no LivingEntity.hurt)");
+                Check.that(!file[1].contains("ShipStrikes."), file[0] + ": nor any ship");
+            }
+            Check.that(release.contains("public static boolean hurt(LivingEntity body, DamageSource source, float amount) {\n        return false;"),
+                "the original's release damage (applyConqueror's hurt) answered with nothing");
+            Check.that(!release.contains("itsumade("), "the Itsumade's release kills no more");
+            Check.that(clash.contains("public static void fell(LivingFallEvent event)") && gust.contains("ConquerorClash.spare("),
+                "falls after its throws and pushes spared");
+            Check.that(!gust.contains("S2CUoFx(ConquerorAura.SKY") && !gust.contains("ConquerorAura.bolts(") && !gust.contains("HakiBolts"),
+                "the gust throws no lightning");
+            Check.that(!java.nio.file.Files.exists(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorStare.java")),
+                "the stare is gone (the gust in its place)");
+        } catch (java.io.IOException failure) {
+            Check.that(false, "the Conqueror's sources unreadable");
         }
         // the storm's strikes: a strand along the ground strikes a body on it, not one beside it nor one under it in the air
         java.util.List<com.hexhaki.piece.haki.ConquerorStorm.Strand> line = java.util.List.of(new com.hexhaki.piece.haki.ConquerorStorm.Strand(

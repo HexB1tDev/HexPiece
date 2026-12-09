@@ -1,0 +1,137 @@
+package com.hexhaki.piece.client.haki;
+
+import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.haki.GustArt;
+import com.hexhaki.piece.network.S2CUoFx;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+/**
+ * 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player"): every client near draws the
+ * Conqueror's gust (server/ConquerorGust sends it: ConquerorAura.GUST) as haki/GustArt makes it, after the particles, for its
+ * {@code GustRules.LIFE} ticks; and a held release's dust ({@link #dust}). Nothing is drawn far off ({@link #FAR}).
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class GustFx {
+    /** Gusts further than this (blocks) are not drawn. */
+    static final double FAR = 96.0;
+    private static final List<Gust> GUSTS = new ArrayList<>();
+    private static long clock;
+
+    private record Gust(Vec3 at, Vec3 dir, double range, double half, double ground, double strength, int life, int seed, long born) {
+    }
+
+    /** 5.5.3: a held release's dust (ConquerorAura.DUST). */
+    private record Dust(Vec3 at, double radius, double power, int life, int seed, long born) {
+    }
+
+    private static final List<Dust> DUSTS = new ArrayList<>();
+
+    /** A held release's dust from the server (ConquerorAura.DUST). */
+    public static void dust(S2CUoFx m) {
+        DUSTS.add(new Dust(new Vec3(m.x(), m.y(), m.z()), m.bx(), m.by(), Math.max(1, m.ticks()), m.id(), clock));
+    }
+
+    private GustFx() {
+    }
+
+    /** A gust from the server (ConquerorAura.GUST). */
+    public static void add(S2CUoFx m) {
+        Vec3 dir = new Vec3(m.ax(), m.ay(), m.az());
+        if (dir.m_82556_() < 1.0E-6) {
+            return;
+        }
+        GUSTS.add(new Gust(new Vec3(m.x(), m.y(), m.z()), dir.m_82541_(), m.bx(), m.by(), m.bz(), m.size(), Math.max(1, m.ticks()), m.id(), clock));
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        clock++;
+        GUSTS.removeIf(g -> clock - g.born() > g.life());
+        DUSTS.removeIf(d -> clock - d.born() > d.life());
+    }
+
+    /** Writes FireMesh's quads straight into the game's buffer, through the view. */
+    static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    static final Writer SINK = new Writer();
+
+    @SubscribeEvent
+    public static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || GUSTS.isEmpty() && DUSTS.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        if (level == null) {
+            return;
+        }
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        SINK.buffer = buffers.m_6299_(type);
+        SINK.matrix = pose.m_85850_().m_252922_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        Vec3 cam = event.getCamera().m_90583_();
+        float partial = event.getPartialTick();
+        try {
+            for (Gust g : GUSTS) {
+                if (g.at().m_82557_(cam) > FAR * FAR) {
+                    continue;
+                }
+                double age = clock - g.born() + partial;
+                GustArt.gust(SINK, g.at().f_82479_ - cam.f_82479_, g.at().f_82480_ - cam.f_82480_, g.at().f_82481_ - cam.f_82481_,
+                    g.dir().f_82479_, g.dir().f_82480_, g.dir().f_82481_, g.range(), g.half(), g.ground(), age, g.strength(), g.seed());
+            }
+            for (Dust d : DUSTS) {
+                if (d.at().m_82557_(cam) > FAR * FAR) {
+                    continue;
+                }
+                GustArt.releaseDust(SINK, d.at().f_82479_ - cam.f_82479_, d.at().f_82480_ - cam.f_82480_, d.at().f_82481_ - cam.f_82481_,
+                    d.radius(), d.power(), clock - d.born() + partial, d.seed());
+            }
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Conqueror's gust could not be drawn", failure);
+            GUSTS.clear(); // a look never stops the game
+            DUSTS.clear();
+        }
+        buffers.m_109912_(type);
+        SINK.buffer = null;
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        GUSTS.clear();
+        DUSTS.clear();
+    }
+}

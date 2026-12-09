@@ -2750,12 +2750,16 @@ public final class FleetTests {
     static void seaCombatSites() throws Exception {
         String[] files = {"UoMoves", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
             "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "ItsuMoves", "ItsuSaint", "IronFist", "NikaWhip", "BaneKit", "BeriKit",
-            "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "ConquerorRelease", "IkokuServer",
+            "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "IkokuServer",
             "ConquestServer", "MaserServer", "AirServer", "GunShots", "ConquerorAura"};
         for (String f : files) {
             String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + f + ".java"));
             Check.that(src.contains("ShipStrikes."), "sea combat: " + f + " lands its blows on ships");
         }
+        // 5.5.3 (the owner: "G Hold- No longer kills, none of it ... no damage ... this applies for all of it"): the Conqueror's release
+        // no longer strikes ships
+        Check.that(!java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"))
+            .contains("ShipStrikes."), "sea combat: the Conqueror's release no longer strikes ships (5.5.3)");
         String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
         Check.that(strikes.contains("ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");

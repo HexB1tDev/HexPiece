@@ -335,7 +335,7 @@ public final class BeastTests {
         for (String file : new String[] {"server/HakiFalls.java", "server/ConquerorRelease.java"}) {
             Check.that(src(main + file).contains("SeaBeastServer.immune(body)"), file + " never stuns a sea beast");
         }
-        Check.that(src(main + "server/ConquerorStare.java").contains("SeaBeastServer.awed(player, body)"), "a strong stare spooks it");
+        Check.that(src(main + "server/ConquerorGust.java").contains("SeaBeastServer.awed(player, body)"), "a strong gust spooks it");
         Check.that(src(main + "server/SeaTalkServer.java").contains("SeaBeastServer.about(npc)"), "the sea's talk is afraid near one");
         Check.that(src(main + "PieceSounds.java").contains("BeastRules.sounds()"), "its sounds registered");
         String sounds = src("src/main/resources/assets/hexhaki/sounds.json");

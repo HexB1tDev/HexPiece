@@ -3808,5 +3808,29 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "piece.conqueror.gust": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.gust",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.swoop",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.conqueror.gust_body": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.gust",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

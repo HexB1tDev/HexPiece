@@ -83,14 +83,16 @@ public final class ConquerorStorm {
      * in under five ticks), burning shorter (16 to 20 ticks, was 24 to 30) because they strike again and again ({@link #WAVES}), and
      * branching more. The same tubes and needle tips: the one Haki lightning.
      */
-    static final Shape RAGING = new Shape(3.0, 40.0, 70.0, 0.45, 26.0, 13, 4, 1.0);
+    static final Shape RAGING = new Shape(3.0, 22.0, 48.0, 0.38, 26.0, 13, 4, 0.7);
+    // 5.5.3 (the owner: "better angled more realistic lightning ... less lag"): the release's runs turn 22 to 48 degrees off their way
+    // (were 40 to 70: real lightning jags in many small turns, not a saw), kinked a little less hard inside, branching less
     /**
      * 4.5.0: the release's waves: the bolts strike out of the flash, and while they burn, fresh ones strike again along new ways (at
      * these ticks, this share of the first wave's number, this much of its reach and width): the storm rages for over a second and a
      * half instead of striking once. The waves after the first stay in the air (the ground is torn once, by the first).
      */
     public static final float[] WAVE_AT = {0.0F, 10.0F, 20.0F};
-    static final double[] WAVE_SHARE = {1.0, 0.55, 0.45};
+    static final double[] WAVE_SHARE = {1.0, 0.4, 0.3}; // 5.5.3: fewer fresh bolts in the later waves (were 0.55, 0.45): less lag
     static final double[] WAVE_REACH = {1.0, 0.75, 0.65};
     static final double[] WAVE_SIZE = {1.0, 0.85, 0.75};
 
@@ -113,7 +115,7 @@ public final class ConquerorStorm {
      * 3.8.1: of each burst of the original's soft particles in a full release ({@code client/haki/HakiStorm.thin}) only {@link #THIN}
      * are kept; a burst of {@link #THIN_FROM} or fewer is left whole, so every part of it still shows, only sparser.
      */
-    public static final float THIN = 0.35F;
+    public static final float THIN = 0.2F; // 5.5.3 (the owner: "less lag"): was 0.35
     public static final int THIN_FROM = 24;
 
     /** How many particles of a burst of {@code count} a full release keeps. */
@@ -126,10 +128,10 @@ public final class ConquerorStorm {
         return 60.0 + 60.0 * Math.max(0.0, Math.min(1.0, mastery / 1000.0));
     }
 
-    /** 2.9.1: how many enormous bolts tear out of a full-power release at {@code mastery} (0 to 1000): 7 to 25. */
+    /** 2.9.1: how many enormous bolts tear out of a full-power release at {@code mastery} (0 to 1000): 7 to 18 (5.5.3: was 25, less lag). */
     public static int count(int mastery) {
         double m = Math.max(0.0, Math.min(1.0, mastery / 1000.0));
-        return 7 + (int) Math.round(2 * m + 16 * m * m * m);
+        return 7 + (int) Math.round(2 * m + 9 * m * m * m);
     }
 
     /**

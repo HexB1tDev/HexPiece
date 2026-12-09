@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.Mod;
  * each kind at most {@link BeastKind#most} in the world at once (the Lord one), another joining past that (an old one in a chunk loaded
  * again) turned away; now and then near a player at sea one comes up, in deep water, {@link #NEAR} to {@link #FAR} blocks off, never
  * while another is already about that player. Also the Haki's hold on them: a strong Conqueror's Haki spooks one ({@link #awed}),
- * nothing stuns one (server/HakiFalls, ConquerorRelease, ConquerorStare ask {@link #immune}).
+ * nothing stuns one (server/HakiFalls, ConquerorRelease, ConquerorGust ask {@link #immune}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaBeastServer {

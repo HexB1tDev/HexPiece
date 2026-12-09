@@ -24,6 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -368,10 +369,43 @@ public final class ConquerorClash {
             try {
                 if (fly(blast)) {
                     blasts.remove();
+                    spare(blast.body, SPARE_AFTER); // 5.5.3: its landing never hurts
                 }
             } catch (RuntimeException failure) {
                 blasts.remove();
             }
+        }
+    }
+
+    /** 5.5.3: ticks after a Conqueror's throw lands, or its gust's push, that a fall never hurts its body. */
+    public static final int SPARE_AFTER = 100;
+    /** 5.5.3: bodies whose falls do not hurt, by entity id: until which game tick. */
+    static final Map<Integer, Long> SPARED = new HashMap<>();
+
+    /**
+     * 5.5.3 (the owner: "no damage ... this applies for all of it"): {@code body}, thrown or pushed by a Conqueror's Haki, takes no fall
+     * damage for {@code ticks} (a throw let down off a ledge, a gust that pushed it off a cliff).
+     */
+    public static void spare(Entity body, int ticks) {
+        if (body != null && !body.m_9236_().f_46443_) {
+            long now = body.m_9236_().m_46467_();
+            if (SPARED.size() > 256) {
+                SPARED.values().removeIf(until -> until < now); // the long gone (one world's clock is enough to tell)
+            }
+            SPARED.merge(body.m_19879_(), now + ticks, Math::max);
+        }
+    }
+
+    /** 5.5.3: a spared body's fall hurts nothing. */
+    @SubscribeEvent
+    public static void fell(LivingFallEvent event) {
+        LivingEntity body = event.getEntity();
+        if (body == null || body.m_9236_().f_46443_) {
+            return;
+        }
+        Long until = SPARED.get(body.m_19879_());
+        if (until != null && body.m_9236_().m_46467_() <= until || BLASTS.containsKey(body.m_19879_())) {
+            event.setCanceled(true);
         }
     }
 
@@ -444,18 +478,8 @@ public final class ConquerorClash {
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
         int stun = ConquerorClashRules.loserStun(alignment(winner));
-        // 4.6.9 (the owner: "plus make it deal damage as well"): the winner's blow hurts the loser (before it flies: a body flying is
-        // spared every hurt, attacked() below), never to death. 4.7.1 (the owner: "Upon winning the clash, the entities go flying ...
-        // up into the sky like a fucking rocket"): a hurt with no attacker (Minecraft's magic): an attack set off every on-hit launch
-        // (vanilla's knockback lift, the original's Haki and fruit hits: a delayed launch up after the level flight)
-        try {
-            float blow = ConquerorClashRules.loserDamage(loser.m_21233_(), loser.m_21223_());
-            if (blow > 0.0F) {
-                loser.m_6469_(loser.m_269291_().m_269425_(), blow);
-            }
-        } catch (RuntimeException failure) {
-            // the blow never stops the clash's end
-        }
+        // 5.5.3 (the owner, the Conqueror's Haki rework: "No longer kills, none of it ... no damage ... this applies for all of it"): the
+        // winner's blow no longer hurts the loser (4.6.9 had it hurt, never to death); the loser is thrown, felled and spared as before
         BY_PLAYER.remove(loser.m_20148_(), clash);
         // 4.8.1 (the owner, item 28): ploughing through the blocks in its way until its momentum is spent, down in its crater
         throwThrough(clash.level, loser, winner, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED, stun);
@@ -718,5 +742,6 @@ public final class ConquerorClash {
         BLASTS.clear();
         DUSTS.clear();
         CHARGING_SINCE.clear();
+        SPARED.clear();
     }
 }

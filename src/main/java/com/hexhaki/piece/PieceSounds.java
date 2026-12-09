@@ -44,6 +44,10 @@ public final class PieceSounds {
         for (String name : com.hexhaki.piece.haki.ConquerorMix.CLASH) { // 4.4.6: the clash's own
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 5.5.3: the Conqueror's gust (G tapped: server/ConquerorGust), Minecraft's own sounds
+        for (String name : new String[] {com.hexhaki.piece.haki.GustRules.SOUND, com.hexhaki.piece.haki.GustRules.SOUND_BODY}) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // the Observation rework: the dodge's swish (a CC0 recording, tools/observation_sounds.py)
         BY_NAME.put(DODGE, SOUNDS.register(DODGE, () -> SoundEvent.m_262824_(HexHaki.id(DODGE))));
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {

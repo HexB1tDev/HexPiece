@@ -3,8 +3,10 @@ package com.hexhaki.piece.haki;
 import com.hexhaki.piece.Alignment;
 
 /**
- * 2.4.9: who the Conqueror's release fells, for how long, and whom it hurts, by the releaser's alignment (pure, tested in
- * {@code LightningTests}). The owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled", then,
+ * 2.4.9: who the Conqueror's release fells and for how long, by the releaser's alignment (pure, tested in {@code LightningTests}).
+ * 5.5.3 (the owner: "G Hold- No longer kills, none of it, better hit registering, no damage ... NO DAMAGE that includes the itsumade"):
+ * no release hurts anyone any more, and every release fells every mob and player in its radius whatever the alignment
+ * (server/ConquerorRelease); the alignment still sets how long. What the owner asked before, kept for the record: The owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled", then,
  * asked:
  * <ul>
  *   <li>"Good Aligments = Stuns to hostiles and players only ... (in the radius of the release)": a good player's release hurts no
@@ -17,7 +19,7 @@ import com.hexhaki.piece.Alignment;
  *   <li>Then: "I do think that the evil one should actually deal damage, but never kill. It should always, deal, make it deal, half the
  *       current HP of the mob or person hit. Always half, but even if the player or entity has half a heart, then it doesn't deal any
  *       damage. It's not meant to kill.": an evil release takes half the health left of every body it hits (all it fells in its
- *       radius and all its lightning strikes), never killing ({@link #evilDamage}).</li>
+ *       radius and all its lightning strikes), never killing (5.5.3: gone).</li>
  * </ul>
  * 2.6.0, how long (the owner: "The Conqueror release stun increased tap G = 5 seconds stun, hold G (min) = 10 seconds, max hold G = 20
  * seconds, Max hold G good alignment = 30 seconds"): a tap fells what it hits for {@link #TAP} ticks; a held release (any charge) for
@@ -66,16 +68,6 @@ public final class ConquerorStun {
         return (int) Math.round(HOLD_MIN + (most(alignment) - HOLD_MIN) * progress(power, heldAtFull));
     }
 
-    /** True if this release fells every mob and player in its radius (an evil full charge), not only hostile ones and players. */
-    public static boolean fellsAll(int alignment, boolean full) {
-        return full && Alignment.evil(alignment);
-    }
-
-    /** True if this release may hurt what it hits: a good player's never (an evil one's by {@link #evilDamage}, a neutral one's as the original's). */
-    public static boolean hurts(int alignment) {
-        return !Alignment.good(alignment);
-    }
-
     /**
      * 2.5.1 (the owner: "evil gets one animation (EVIL/Disturbing) and good gets another (Peaceful/in pain) like a hand on the face and
      * then a stare"): the Conqueror's charge's and releases' animation for this alignment (tools/conqueror_anims.py writes them all):
@@ -101,11 +93,4 @@ public final class ConquerorStun {
     public static final String TAP_POINT = "conqueror_tap_point";
     public static final String TAP_STARE = "conqueror_tap_stare";
 
-    /** Half a heart (health points): a body this low is not hurt by an evil release. */
-    public static final float SPARED = 1.0F;
-
-    /** What an evil release takes from a body with {@code health} left: half of it, nothing at {@link #SPARED} or under. Never all. */
-    public static float evilDamage(float health) {
-        return health <= SPARED ? 0.0F : health / 2.0F;
-    }
 }

@@ -44,10 +44,17 @@ public final class ConquerorAura {
     /** 3.1.2: the Conqueror's lightning mixed into a Gura quake (x, y, z the point, size its radius, bx the ground under it, ticks the seed). */
     public static final int MIXED = 84;
     /**
-     * 4.2.3: the Conqueror's stare (G tapped, server/ConquerorStare): the release's lightning from the releaser's eyes (a) to where it
-     * lands (x, y, z); size how thick (the release's 1); id and ticks its seed.
+     * 5.5.3: the Conqueror's gust (G tapped, server/ConquerorGust; 4.2.3's stare before it): from (x, y, z) along (a) (unit), b.x its
+     * reach, b.y its half angle (degrees), b.z the ground's height under its start (0 or more: none near), size its strength (the
+     * releaser's mastery, 0 to 1), ticks how long it is drawn, id its seed (client/haki/GustFx, haki/GustArt).
      */
-    public static final int STARE = 85;
+    public static final int GUST = 85;
+    /**
+     * 5.5.3 (the owner, of G held: "more dust"): a held release's dust rolled out over the ground round the releaser: (x, y, z) the ground
+     * under them, b.x the release's radius, b.y its charge (0 to 1), ticks how long it is drawn, id its seed (client/haki/GustFx,
+     * haki/GustArt.releaseDust).
+     */
+    public static final int DUST = 87;
     /**
      * 4.8.6 (the owner, of Thunder Bagua's crash: "more lightning, like up, like going up into the sky, like it should be a big thing if
      * the Conqueror is available"): the release's own bolts shot from a point (x, y, z) up into the sky; size how thick, id how many,

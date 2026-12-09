@@ -781,7 +781,9 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.FormPain.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.fleet.FleetSounds.ALL).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.OwnerSounds.ALL).contains(event.group(1))
-                || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE),
+                || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE)
+                || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND) // 5.5.3: the Conqueror's gust
+                || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND_BODY),
                 event.group(1) + ": registered");
         }
         Set<String> used = new HashSet<>();

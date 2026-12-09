@@ -10,13 +10,13 @@ import com.hexhaki.network.HakiNetwork;
 import com.hexhaki.network.msg.S2CHakiVisual;
 import com.hexhaki.piece.haki.ConquerorStorm;
 import com.hexhaki.piece.haki.ConquerorStun;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerLevel;
@@ -87,11 +87,8 @@ public final class ConquerorRelease {
         /** 2.5.2: a tap (the cone): it fells every mob in its cone (the owner: "tap G isnt stunning entities (tested on wild horse)"). */
         final boolean tap;
         final int stun;
-        /** The bodies its lightning strikes (found as the release's damage is dealt), and (2.4.9) the bodies it has hurt. */
+        /** The bodies its lightning strikes (found before the original's push: 5.5.3, felled, never hurt). */
         List<LivingEntity> struck = List.of();
-        final Set<Integer> hurt = new HashSet<>();
-        /** 2.6.0: a tap's bodies (the original's tap hurts each it hits, then stuns it: {@link #hurt} keeps them). */
-        final List<LivingEntity> tapped = new ArrayList<>();
 
         Release(ServerPlayer player, long seed, float power, boolean tap) {
             this.tap = tap;
@@ -145,15 +142,15 @@ public final class ConquerorRelease {
             AlignmentSounds.released(player, power); // 2.4.6: an evil player's full release roars
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE) {
-            // 4.2.3 (the owner: "the tap G, I don't like the circle that it forms ... like a stare ... Maybe an explosion sound when
-            // it hits. The lightning goes further ... a pure stun"): the stare (server/ConquerorStare). The original's tap is never let
-            // out: not its look (the ring, the flash, the smoke, the cone's bolts), not its sound, not its cone's damage (apply)
+            // The original's tap is never let out: not its look (the ring, the flash, the smoke, the cone's bolts), not its sound, not
+            // its cone's damage (apply). 4.2.3 made it a stare; 5.5.3 (the owner: "G tap- from now on theres no lightning nothing it's a strong gust of wind (3d wind) that blows in a cone
+            // infront of the player"): the gust (server/ConquerorGust), in place of the stare
             try {
                 current = new Release(player, seed, power, true);
             } catch (RuntimeException failure) {
                 current = null;
             }
-            ConquerorStare.begin(player, seed);
+            ConquerorGust.begin(player, seed);
             return;
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
@@ -170,16 +167,22 @@ public final class ConquerorRelease {
 
     /**
      * 4.2.3: the original's {@code conquerorReleaseCooldownTicks(charge)} (200 ticks plus up to 1000 by the charge), asked at the end
-     * of the release: a tap's (the stare's) is {@link ConquerorStare#COOLDOWN} (the owner: "have a longer cooldown as well").
+     * of the release. 5.5.3 (the owner: "reduced cooldowns, this applies for all of it"): a tap's (the gust's) is
+     * {@link ConquerorGust#COOLDOWN}; a held release's {@link #HELD_LEAST} plus up to {@link #HELD_MORE} by its charge (was 200 plus up
+     * to 1000).
      */
     public static long cooldown(int charge) {
         if (tapping) {
             tapping = false;
-            return ConquerorStare.COOLDOWN;
+            return ConquerorGust.COOLDOWN;
         }
         double t = Math.max(0.0, Math.min(1.0, (charge - 4) / 96.0));
-        return 200L + Math.round(1000.0 * t);
+        return HELD_LEAST + Math.round(HELD_MORE * t);
     }
+
+    /** 5.5.3: a held release's cooldown (ticks): 4 seconds plus up to 20 by its charge. */
+    public static final long HELD_LEAST = 80L;
+    public static final long HELD_MORE = 400L;
 
     /** In place of the supreme release's permanent destruction: fissures under the storm, that heal. */
     public static void fissures(ServerPlayer player, double radius) {
@@ -197,7 +200,7 @@ public final class ConquerorRelease {
         Release was = current;
         current = null; // the release is done (its sounds come last)
         if (was != null && was.tap && was.player == player) {
-            return; // 4.2.3: the stare is heard where its lightning lands (server/ConquerorStare)
+            return; // 5.5.3: the gust is heard as it blows (server/ConquerorGust)
         }
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash, which is heard instead
@@ -307,7 +310,7 @@ public final class ConquerorRelease {
         }
         NpcBarks.haki(player, radius); // 4.7.6: the sea's people just past it felt it
         if (tapped) {
-            return; // 4.2.3: a tap is the stare (server/ConquerorStare): no cone, no damage, its stun where its lightning lands
+            return; // 5.5.3: a tap is the gust (server/ConquerorGust): the original's cone never let out
         }
         Release r = active(player);
         if (r != null && r.tap != tapped) {
@@ -325,43 +328,24 @@ public final class ConquerorRelease {
             return;
         }
         if (r.tap) {
-            for (LivingEntity body : r.tapped) {
-                throwBack(player, level, body, THROW_TAP, r.stun);
-                hold(level, body, r.stun);
-            }
-            return;
+            return; // never: a tap returned above
         }
-        // 5.4.0 (the owner: "Conqueror's Haki should also deal some damage to the ship"): every ship in its radius but her own takes a
-        // blow, harder the longer it was held (a full charge's as an ultimate's: fleet/ShipBlows)
-        ShipStrikes.ring(player, radius, r.full ? RELEASE_FULL_BLOW : RELEASE_BLOW + RELEASE_BLOW_MORE * Math.max(0.0F, Math.min(1.0F, power)));
+        dust(player, level, radius, power, r.seed);
+        // 5.5.3 (the owner: "G Hold- No longer kills, none of it, better hit registering, no damage ... NO DAMAGE that includes the
+        // itsumade"): nothing is hurt (hurt below, and no more blows on ships, halving by an evil release or the Itsumade's kills);
+        // every mob and player in its radius is felled for its stun, and whatever its lightning struck beyond it
         // 4.2.4: a sea beast in the release's reach: spooked by a strong one, never stunned
         for (com.hexhaki.piece.npc.SeaBeast lord : level.m_6443_(com.hexhaki.piece.npc.SeaBeast.class,
             player.m_20191_().m_82400_(radius + 8.0), lord -> lord.m_6084_())) {
             SeaBeastServer.awed(player, lord);
         }
-        boolean evil = com.hexhaki.piece.Alignment.evil(r.alignment);
-        Vec3 at = player.m_20182_();
         if (!r.full) {
-            // 2.6.0: a held release fells for its hold's stun what it takes in its radius (the original only what its push overwhelmed,
-            // for 3 to 4 seconds); a full charge does it in forceMax
             for (LivingEntity body : taken(player, level, radius)) {
                 hold(level, body, r.stun);
             }
         }
         for (LivingEntity body : r.struck) {
-            if (!body.m_6084_()) {
-                continue;
-            }
-            // an evil release's lightning takes half of what each body it strikes has left (once: not again for one hurt in the radius);
-            // 3.9.7: an Itsumade's kills (hurt's own rule)
-            if (RyouServer.itsumade(player) && r.hurt.add(body.m_19879_())) {
-                body.m_6469_(player.m_269291_().m_269075_(player), (r.full ? 1.0F : ITSU_SHARE) * body.m_21223_() + ITSU_BLOW);
-            } else if (evil && r.hurt.add(body.m_19879_())) {
-                halve(body, player.m_269291_().m_269075_(player));
-            }
-            if (!r.full) {
-                hold(level, body, r.stun);
-            } else if (evil && body.m_20182_().m_82554_(at) > radius) {
+            if (body.m_6084_() && target(player, body)) {
                 hold(level, body, r.stun);
             }
         }
@@ -375,14 +359,6 @@ public final class ConquerorRelease {
                 r.stun);
         }
     }
-
-    /**
-     * 5.4.0: the release's blow on a ship in its radius (a body's damage: fleet/ShipBlows takes the ship's share of it), the least held to
-     * the most, and a full charge's.
-     */
-    static final float RELEASE_BLOW = 16.0F;
-    static final float RELEASE_BLOW_MORE = 30.0F;
-    static final float RELEASE_FULL_BLOW = 60.0F;
 
     /** 2.9.4: how hard the release throws what is in its radius (Blast Breath's biggest blast: 7): a tap, the least held, a full charge. */
     static final double THROW_TAP = 2.0;
@@ -431,23 +407,22 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 2.4.9 (the owner: "half the current HP of the mob or person hit. Always half, but even if the player or entity has half a heart,
-     * then it doesn't deal any damage. It's not meant to kill."): {@code body} hurt by {@code source} for half its health left, and
-     * brought to exactly that half if its armour took some of the blow; nothing at half a heart or under; never killed. A body the game
-     * keeps from harm (a creative player, one just hurt) is not hurt.
+     * 5.5.3 (the owner, of G held: "more dust"): the release's dust rolled out over the ground round the releaser (the ground under
+     * them, up to {@link com.hexhaki.piece.haki.GustRules#GROUND_DEPTH} blocks down; none in the air over nothing), drawn by every client
+     * near.
      */
-    static boolean halve(LivingEntity body, DamageSource source) {
-        float health = body.m_21223_();
-        float amount = ConquerorStun.evilDamage(health);
-        if (amount <= 0.0F) {
-            return false;
+    static void dust(ServerPlayer player, ServerLevel level, double radius, float power, long seed) {
+        Vec3 feet = player.m_20182_().m_82520_(0.0, 0.2, 0.0);
+        net.minecraft.world.phys.BlockHitResult down = level.m_45547_(new net.minecraft.world.level.ClipContext(feet,
+            feet.m_82520_(0.0, -com.hexhaki.piece.haki.GustRules.GROUND_DEPTH, 0.0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+        if (down.m_6662_() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            return;
         }
-        float left = health - amount;
-        boolean hit = body.m_6469_(source, amount);
-        if (hit && body.m_6084_() && body.m_21223_() > left) {
-            body.m_21153_(left);
-        }
-        return hit;
+        Vec3 ground = down.m_82450_();
+        PieceNetwork.around(player, new S2CUoFx(ConquerorAura.DUST, (int) (seed & 0x7FFFFFFF), player.m_19879_(), ground.f_82479_,
+            ground.f_82480_, ground.f_82481_, 0.0F, 0.0F, 0.0F, (float) radius, Math.max(0.0F, Math.min(1.0F, power)), 0.0F, 1.0F,
+            com.hexhaki.piece.haki.GustArt.DUST_LIFE));
     }
 
     /**
@@ -472,8 +447,20 @@ public final class ConquerorRelease {
 
     /** The bodies a release by {@code player} takes in its radius ({@link #target}), as the original's {@code forceMaxConquerorStun} finds them. */
     static List<LivingEntity> taken(ServerPlayer player, ServerLevel level, double radius) {
-        return level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(radius),
-            e -> e != player && e.m_6084_() && e.m_20280_(player) <= radius * radius && target(player, e));
+        Vec3 at = player.m_20182_().m_82520_(0.0, player.m_20206_() * 0.5, 0.0);
+        return level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(radius + 2.0),
+            e -> e != player && e.m_6084_() && reach(e.m_20191_(), at) <= radius && target(player, e));
+    }
+
+    /**
+     * 5.5.3 (the owner: "better hit registering"): how far {@code box} is from {@code at} (0 inside it): a body is in a release's radius
+     * as soon as any part of it is, not only its feet (a tall mob's, a jumping player's, one on a step).
+     */
+    static double reach(net.minecraft.world.phys.AABB box, Vec3 at) {
+        double dx = Math.max(0.0, Math.max(box.f_82288_ - at.f_82479_, at.f_82479_ - box.f_82291_));
+        double dy = Math.max(0.0, Math.max(box.f_82289_ - at.f_82480_, at.f_82480_ - box.f_82292_));
+        double dz = Math.max(0.0, Math.max(box.f_82290_ - at.f_82481_, at.f_82481_ - box.f_82293_));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /**
@@ -508,11 +495,9 @@ public final class ConquerorRelease {
             SeaBeastServer.awed(source, body); // 4.2.4: the original's release never stuns a sea beast; a strong one spooks it
             return false;
         }
-        Release r = active(source);
-        if (r != null && (r.tap || ConquerorStun.fellsAll(r.alignment, r.full))) {
-            return felled(source, body);
-        }
-        return HakiServerController.isConquerorCombatTarget(source, body);
+        // 5.5.3 (the owner: "better hit registering"): every release takes every mob and player in it, whatever the releaser's
+        // alignment (the original's own choice took only players, hostile mobs, bosses and a mob after the releaser; it hurts no one now)
+        return felled(source, body);
     }
 
     /** A body any release may fell: a mob or a player, not the releaser, nor what they ride, nor what rides them. */
@@ -521,36 +506,11 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 2.4.9: the release's damage ({@code LivingEntity.hurt} in the original's {@code applyConqueror}): a good player's hurts no one,
-     * an evil player's takes half of what is left ({@link #halve}), a neutral one's as the original's.
+     * 2.4.9: the release's damage ({@code LivingEntity.hurt} in the original's {@code applyConqueror}). 5.5.3 (the owner: "G Hold- No
+     * longer kills, none of it ... no damage ... NO DAMAGE that includes the itsumade"): it hurts nothing, whoever lets it out.
      */
-    /** 3.9.7: an Itsumade's release takes this share of what is left (a full one all of it), and this much on top. */
-    static final float ITSU_SHARE = 0.6F;
-    static final float ITSU_BLOW = 6.0F;
-
     public static boolean hurt(LivingEntity body, DamageSource source, float amount) {
-        Release r = current;
-        if (r != null && r.tick == body.m_9236_().m_46467_()) {
-            if (r.tap && !r.tapped.contains(body)) {
-                r.tapped.add(body); // 2.6.0: the tap stuns it after (apply)
-            }
-            if (RyouServer.itsumade(r.player)) {
-                // 3.9.7 (the owner's Itsumade: "The user's conqueror's haki (G) can now kill"): never spared, whatever the alignment: more
-                // than half of what is left and a blow on top (a full release kills, two of any kind do)
-                if (!r.hurt.add(body.m_19879_())) {
-                    return false;
-                }
-                float health = body.m_21223_();
-                return body.m_6469_(source, Math.max(amount, (r.full ? 1.0F : ITSU_SHARE) * health + ITSU_BLOW));
-            }
-            if (!ConquerorStun.hurts(r.alignment)) {
-                return false;
-            }
-            if (com.hexhaki.piece.Alignment.evil(r.alignment)) {
-                return r.hurt.add(body.m_19879_()) && halve(body, source);
-            }
-        }
-        return body.m_6469_(source, amount);
+        return false;
     }
 
     /**

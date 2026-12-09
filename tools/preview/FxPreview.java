@@ -362,6 +362,30 @@ public final class FxPreview {
                 UoFire.airShot(sink, mx + look[0] * d, my + look[1] * d, mz + look[2] * d, look[0] * 4.2, look[1] * 4.2, look[2] * 4.2, 1.3, age, d, 3);
             }
             case "airburst" -> UoFire.airBurst(sink, -eye[0], 1.5 - eye[1], 16.0 - eye[2], 0, 0, -1, 2.0, Double.parseDouble(move[1]), 3);
+            // 5.5.3: gust:age:range:strength (the Conqueror's gust, haki/GustArt): the player at the origin facing +z, the wind from under
+            // the eyes, the ground at 0, two figures in it for scale
+            case "gust" -> {
+                double age = Double.parseDouble(move[1]);
+                double range = move.length > 2 ? Double.parseDouble(move[2]) : 14.0;
+                double st = move.length > 3 ? Double.parseDouble(move[3]) : 0.5;
+                double fromY = 1.62 - com.hexhaki.piece.haki.GustRules.DROP;
+                double fromZ = com.hexhaki.piece.haki.GustRules.AHEAD;
+                r.ground(0); // the dragon scene's own ground is lower: the gust's at the figures' feet
+                r.figure(0, 0, 0);
+                r.figure(-1.8, 0, 7.0);
+                r.figure(2.4, 0, 11.0);
+                com.hexhaki.piece.haki.GustArt.gust(sink, -eye[0], fromY - eye[1], fromZ - eye[2], 0, 0, 1, range,
+                    com.hexhaki.piece.haki.GustRules.HALF, -fromY, age, st, 11);
+            }
+            // 5.5.3: rdust:age:radius:power (a held Conqueror's release's dust, haki/GustArt.releaseDust): the releaser at the origin
+            case "rdust" -> {
+                r.ground(0);
+                r.figure(0, 0, 0);
+                r.figure(-5.0, 0, 6.0);
+                r.figure(7.0, 0, 3.0);
+                com.hexhaki.piece.haki.GustArt.releaseDust(sink, -eye[0], -eye[1], -eye[2], Double.parseDouble(move[2]),
+                    Double.parseDouble(move[3]), Double.parseDouble(move[1]), 5);
+            }
             case "tornado" -> UoFire.tornado(sink, -eye[0], -eye[1], 14.0 - eye[2], Double.parseDouble(move[1]),
                 move.length > 2 ? Double.parseDouble(move[2]) : 1.0, 9);
             case "bite" -> UoFire.bite(sink, aim, Double.parseDouble(move[1]), 4);
