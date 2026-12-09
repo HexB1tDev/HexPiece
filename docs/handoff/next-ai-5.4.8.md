@@ -34,8 +34,12 @@ done"):
 5. **VILLAGE 2.0** (item 14; next-ai-5.4.4.md section 3b, the research below in section 3d).
 6. **More ships at sea:** pirates more often and some just passing by, civilian passenger ships, sea beasts that attack ships (items 1,
    3, 4; the owner: "after you're done with the villages, try to incorporate civilian ships"). Section 3e.
-7. Then the Navy combat, the ships' lag, the hull collection, crews, the waiting questions (section 6), and finally the full review, as
-   next-ai-5.4.4.md says.
+7. Then the Navy combat, the ships' lag, the hull collection, crews, the waiting questions (section 6), as next-ai-5.4.4.md says.
+8. **THE OWNER'S NEXT LIST (2026-12-09), after all the above:** the Progression, Masteries & Quest Overhaul (the P menu's Masteries
+   and Quests tabs, eight attributes, progression/daily/event/faction/long-term quests), then the one /hp command (/hp and /hexpiece
+   erased). Verbatim in **docs/handoff/owner-requests-progression.md**, with notes. The owner: "this is a to-do list for after the
+   current one".
+9. Finally the full review, as next-ai-5.4.4.md says (last, so it reviews everything once).
 
 ## 0. Where things stand
 
