@@ -3,6 +3,9 @@ package com.mojang.brigadier.builder;
 
 public abstract class ArgumentBuilder<S, T extends ArgumentBuilder<S, T>> {
     public T then(ArgumentBuilder<S, ?> argument) { throw new UnsupportedOperationException(); }
+    public T then(com.mojang.brigadier.tree.CommandNode<S> argument) { throw new UnsupportedOperationException(); }
+    public java.util.Collection<com.mojang.brigadier.tree.CommandNode<S>> getArguments() { throw new UnsupportedOperationException(); }
+    public com.mojang.brigadier.Command<S> getCommand() { throw new UnsupportedOperationException(); }
     public T executes(com.mojang.brigadier.Command<S> command) { throw new UnsupportedOperationException(); }
     public T requires(java.util.function.Predicate<S> requirement) { throw new UnsupportedOperationException(); }
 }

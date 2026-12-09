@@ -56,7 +56,12 @@ public final class SeaTalkServer {
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
-    record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
+    /** 5.4.9: the talk with {@code npc} left on its last page (only the way out), as an insult's last words leave it. */
+    static void lastPage(ServerPlayer player, LivingEntity npc) {
+        TALKING.put(player.m_20148_(), new Talking(npc.m_19879_(), List.of(), Mode.MAIN));
+    }
+
+        record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
     }
 
     private static final Map<UUID, Talking> TALKING = new HashMap<>();
@@ -116,6 +121,15 @@ public final class SeaTalkServer {
         }
         if (talking.mode() == Mode.LESSONS && choice.topic() >= 0 && npc instanceof Child child) {
             teach(player, child, c, choice.topic());
+            return;
+        }
+        if (choice == SeaTalk.Choice.ROB) {
+            // 5.4.9: a pirate's robbery of a townsperson is the world's to decide (server/RobberyServer)
+            if (npc instanceof com.hexhaki.piece.npc.Civilian civilian) {
+                RobberyServer.rob(player, civilian, c);
+            } else {
+                close(player, npc);
+            }
             return;
         }
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);

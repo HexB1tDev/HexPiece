@@ -93,7 +93,9 @@ public final class SeaTalk {
         // 5.1.2 (the pack's prompt: the shipwright as "the survival entry point to sailing"): a shipwright's counter
         SHIPYARD("Let's talk ships."),
         // 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu
-        GALLEY("What's cooking?");
+        GALLEY("What's cooking?"),
+        // 5.4.9 (the owner: "better rob mechanics on NPCs"): a pirate robs a townsperson (npc/Robbery, server/RobberyServer)
+        ROB("Hand over your valuables.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -392,6 +394,9 @@ public final class SeaTalk {
         }
         out.add(Choice.MORE);
         if (!c.ally() && !f.partner()) {
+            if (c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
+                out.add(Choice.ROB); // 5.4.9: its own choice (it was the insult's words for a pirate before a townsperson)
+            }
             out.add(Choice.INSULT);
         }
         out.add(Choice.LEAVE);
@@ -417,8 +422,6 @@ public final class SeaTalk {
                 out.add("I'm proud of you.");
             } else if (c.speaker() == Speaker.CHILD && choice == Choice.NEWS) {
                 out.add("What did you do today?");
-            } else if (choice == Choice.INSULT && c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
-                out.add("Hand over your valuables.");
             } else if (choice == Choice.SWEET) {
                 out.add("Be sweet to " + c.given() + ". (romance)"); // 4.7.3: HexGhoul's words
             } else if (choice == Choice.KISS) {
@@ -477,6 +480,8 @@ public final class SeaTalk {
                 : new Reply("I'm no shipwright.", 0, Effect.NONE);
             case GALLEY -> c.trade() == Trade.COOK ? new Reply(pick(GALLEY_OPENED, c.seed() + c.regard()), 0, Effect.GALLEY)
                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
+            // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
+            case ROB -> new Reply("", 0, Effect.CLOSE);
             default -> new Reply("", 0, Effect.CLOSE);
         };
     }

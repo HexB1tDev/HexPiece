@@ -333,26 +333,29 @@ public final class ShipyardServer {
             return;
         }
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
+        // 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely"): one plan,
+        // the one FleetTests.upgradeKeepsAll proves keeps everything (fleet/Shipwright.carry)
+        grown.furniture.clear();
+        Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.rooms());
         List<Shipwright.Part> back = new ArrayList<>();
-        for (String socket : ship.installed) {
-            if (next.slot(socket) != null && next.slot(socket).kind().equals(ship.type.bare.slot(socket).kind())) {
-                grown.installed.add(socket);
-                grown.takeChest(socket, ship);
-            } else {
-                ship.dropChest(socket, player);
-                giveKit(player, ship.type.bare.slot(socket).kind()); // 5.1.1: its kit back, to fit again
-                com.hexhaki.piece.fleet.FleetServer.giveCannonballs(player, ship.unload(socket)); // 5.1.8: and its balls
+        for (String socket : plan.kept()) {
+            grown.installed.add(socket);
+            grown.takeChest(socket, ship);
+        }
+        for (String socket : plan.returned()) {
+            ship.dropChest(socket, player);
+            ShipType.Slot slot = ship.type.bare.slot(socket);
+            if (slot != null) {
+                giveKit(player, slot.kind()); // 5.1.1: its kit back, to fit again
             }
+            com.hexhaki.piece.fleet.FleetServer.giveCannonballs(player, ship.unload(socket)); // 5.1.8: and its balls
         }
         // 5.1.6: her furniture goes with her, piece by piece, with what it holds; 5.2.4: each to the nearest place of the new hull's
         // grid that fits it, on her floor of the same name; what finds no place comes back to the player with its contents
-        grown.furniture.clear();
-        java.util.Map<String, String> into = new java.util.TreeMap<>();
-        java.util.Map<String, String> moves = com.hexhaki.piece.fleet.Dockyard.moved(ship.rooms(), ship.furniture, grown.rooms(), into);
-        grown.furniture.putAll(into);
+        grown.furniture.putAll(plan.into());
         int left = 0;
         for (java.util.Map.Entry<String, String> e : ship.furniture.entrySet()) {
-            String to = moves.get(e.getKey());
+            String to = plan.moves().get(e.getKey());
             if (to != null) {
                 grown.takeFurniture(to, ship, e.getKey());
                 continue;
@@ -393,20 +396,25 @@ public final class ShipyardServer {
             }
         }
         grown.motion.anchored = ship.motion.anchored;
+        grown.recovered.addAll(ship.recovered); // 5.4.9: what she still kept for her owner (furniture that found no place) goes too
+        ship.recovered.clear();
         grown.refit();
         grown.loadsFrom(ship); // 5.1.8: her guns go across with what is loaded in them
         List<Entity> aboard = new ArrayList<>(ship.aboard);
         level.m_7967_(grown);
+        com.hexhaki.piece.server.ShipBerths.succeed(level, ship, grown); // 5.4.9: a crewmate away comes back aboard the new hull
         ship.m_146870_();
-        ShipType.Point helm = grown.type.points.get("helm_control");
+        // everyone and everything aboard set on her new deck by her helm; a player's client told where on her, as one back aboard is
+        double[] spot = com.hexhaki.piece.fleet.FleetServer.deckSpot(grown.type);
         double[] w = new double[3];
+        grown.frame.toWorld(spot[0], spot[1], spot[2], w);
         for (Entity e : aboard) {
-            if (helm != null) {
-                grown.frame.toWorld(helm.x(), helm.y() + 0.05, helm.z() + 1.0, w);
-            } else {
-                grown.frame.toWorld(0.0, grown.type.deckY + 0.05, 0.0, w);
-            }
             e.m_6021_(w[0], w[1], w[2]);
+            if (e instanceof ServerPlayer p) {
+                com.hexhaki.piece.fleet.Decks.state(p).saidShip = -1;
+                com.hexhaki.piece.network.PieceNetwork.sendTo(p, new com.hexhaki.piece.network.S2CFleetPlace(grown.m_20148_(), spot[0],
+                    spot[1], spot[2], 0.0F));
+            }
         }
         give(player, back);
         FleetSounds.launch(grown);

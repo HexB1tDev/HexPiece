@@ -39,6 +39,13 @@ public class Civilian extends PathfinderMob {
     private LivingEntity runFrom;
     private long talkUntil = -1;
     private LivingEntity talkWith;
+    /** 5.4.9 (a robbery: npc/Robbery): the robber it has put its fists up to, and until when; the Marine it runs to fetch, for whom. */
+    private LivingEntity brawlWith;
+    private long brawlUntil = -1;
+    private long nextPunch;
+    private SeaFighter fetchMarine;
+    private net.minecraft.server.level.ServerPlayer fetchFor;
+    private long fetchUntil = -1;
 
     public Civilian(EntityType<? extends Civilian> type, Level level) {
         super(type, level);
@@ -129,6 +136,77 @@ public class Civilian extends PathfinderMob {
         this.runUntil = -1;
     }
 
+    /** 5.4.9: it puts up its fists to {@code robber} (npc/Robbery.FIGHT) for a while. */
+    public void brawl(LivingEntity robber, long now) {
+        this.brawlWith = robber;
+        this.brawlUntil = now + CivilianRules.BRAWL_TICKS;
+        this.talkWith = null;
+        this.runFrom = null;
+        this.runUntil = -1;
+    }
+
+    /** 5.4.9: it runs to {@code marine} to report {@code robber} (npc/Robbery.FETCH). */
+    public void fetch(SeaFighter marine, net.minecraft.server.level.ServerPlayer robber, long now) {
+        this.fetchMarine = marine;
+        this.fetchFor = robber;
+        this.fetchUntil = now + CivilianRules.FETCH_TICKS;
+        this.talkWith = null;
+        this.runFrom = null;
+        this.runUntil = -1;
+    }
+
+    /**
+     * 5.4.9: its brawl or its run for a Marine this tick (true: it is busy with it). Brawling, it goes at the robber and punches within
+     * reach; it stops when the time is up, the robber is gone or far, and runs once hurt badly. Fetching, it runs to the Marine; there it
+     * reports the robber over its head, the Marine answers and goes after them, and it runs from the robber.
+     */
+    private boolean busy(ServerLevel level, long now) {
+        if (this.brawlWith != null) {
+            LivingEntity foe = this.brawlWith;
+            if (now >= this.brawlUntil || !foe.m_6084_() || foe.m_9236_() != level || this.m_20280_(foe) > 24.0 * 24.0) {
+                this.brawlWith = null;
+                this.run(foe, now);
+                return false;
+            }
+            this.m_21563_().m_24960_(foe, 30.0F, 30.0F);
+            if (now % 10 == 0) {
+                this.m_21573_().m_5624_(foe, CivilianRules.RUN_SPEED * 0.85);
+            }
+            if (now >= this.nextPunch && this.m_20280_(foe) <= CivilianRules.PUNCH_REACH * CivilianRules.PUNCH_REACH) {
+                this.nextPunch = now + CivilianRules.PUNCH_EVERY;
+                this.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);
+                foe.m_6469_(this.m_269291_().m_269333_(this), CivilianRules.PUNCH);
+            }
+            return true;
+        }
+        if (this.fetchMarine != null) {
+            SeaFighter marine = this.fetchMarine;
+            net.minecraft.server.level.ServerPlayer robber = this.fetchFor;
+            if (now >= this.fetchUntil || !marine.m_6084_() || marine.m_9236_() != level || robber == null || !robber.m_6084_()) {
+                this.fetchMarine = null;
+                this.fetchFor = null;
+                if (robber != null && robber.m_6084_()) {
+                    this.run(robber, now);
+                }
+                return false;
+            }
+            if (this.m_20280_(marine) <= CivilianRules.FETCH_REACH * CivilianRules.FETCH_REACH) {
+                this.fetchMarine = null;
+                this.fetchFor = null;
+                com.hexhaki.piece.server.Bubbles.say(this, Robbery.report(this.seed() + (int) now));
+                com.hexhaki.piece.server.Bubbles.say(marine, Robbery.marineAnswer(this.seed() + (int) (now / 7)));
+                marine.grudge(robber, now + CivilianRules.MARINE_GRUDGE);
+                this.run(robber, now);
+                return false;
+            }
+            if (now % 10 == 0) {
+                this.m_21573_().m_5624_(marine, CivilianRules.RUN_SPEED);
+            }
+            return true;
+        }
+        return false;
+    }
+
     /** Runs from {@code from} for a while (an insult it was scared by, a blow, a fight near it). */
     public void run(LivingEntity from, long now) {
         this.runFrom = from;
@@ -147,6 +225,9 @@ public class Civilian extends PathfinderMob {
         long now = level.m_46467_();
         if (now % 20 == 0) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+        }
+        if (this.busy(level, now)) {
+            return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
         if (now % 20 == 0 && now >= this.runUntil) {
             // a fight near it: it runs from the one fighting
@@ -203,6 +284,10 @@ public class Civilian extends PathfinderMob {
     public boolean m_6469_(DamageSource source, float amount) {
         boolean hurt = super.m_6469_(source, amount);
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
+            if (attacker == this.brawlWith && this.m_21223_() > this.m_21233_() * CivilianRules.BRAWL_HURT) {
+                return hurt; // 5.4.9: its fists up, it takes a blow and fights on
+            }
+            this.brawlWith = null;
             this.run(attacker, this.m_9236_().m_46467_());
             if (this.m_6084_()) {
                 com.hexhaki.piece.server.NpcBarks.event(this, "hurt", 0.7); // 4.7.2: struck

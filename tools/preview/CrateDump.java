@@ -1,12 +1,14 @@
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.fleet.ChestArt;
+import com.hexhaki.piece.fleet.HookArt;
 import com.hexhaki.piece.fleet.SpearArt;
 import java.util.Locale;
 
 /**
  * 5.4.3: the very quads client/fleet/CrateRenderer, ChestItemRenderer and CrateHookRenderer draw (fleet/ChestArt, fleet/SpearArt), for
  * tools/crate_preview.py. Each argument one piece:
- * {@code chest:rank:time:yaw:roll:pitch:x:y:z:light[:open]} (its middle at x, y, z) or {@code spear:yaw:pitch:x:y:z:light} (its point there).
+ * {@code chest:rank:time:yaw:roll:pitch:x:y:z:light[:open]} (its middle at x, y, z) or {@code spear:yaw:pitch:x:y:z:light} (its point there);
+ * 5.4.9: {@code hook:yaw:pitch:roll:x:y:z:light} (fleet/HookArt, client/fleet/BoardingHookRenderer: its crown there).
  * Each quad one line: its 12 coordinates, then its 4 colours (argb, hex), then the piece's index.
  */
 public final class CrateDump {
@@ -31,6 +33,11 @@ public final class CrateDump {
             if (v[0].equals("chest")) {
                 ChestArt.chest(sink, Integer.parseInt(v[1]), ChestArt.rotation(d(v[3]), d(v[4]), d(v[5])), d(v[6]), d(v[7]), d(v[8]), d(v[9]),
                     d(v[2]), v.length > 10 ? d(v[10]) : 0.0);
+            } else if (v[0].equals("hook")) {
+                at[0] = d(v[4]);
+                at[1] = d(v[5]);
+                at[2] = d(v[6]);
+                HookArt.hook(sink, d(v[1]), d(v[2]), d(v[3]), d(v[7]), 1.0);
             } else {
                 at[0] = d(v[3]);
                 at[1] = d(v[4]);

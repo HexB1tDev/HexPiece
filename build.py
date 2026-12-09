@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.4.8"
+VERSION = "5.4.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -566,6 +566,13 @@ OWNER_LOGOS = {
 }
 
 
+# 5.4.9 (the owner: "New gura gura 2d logo", input/gura/GuraGura2d.zip): the owner's logos brought to an icon by a tool (tools/gura_icon.py,
+# the zip's sha256 pinned there), committed under src/main/logos/, each in place of the original's icon it names (as OWNER_LOGOS are)
+OWNER_LOGO_FILES = {
+    "src/main/logos/gura_gura_no_mi.png": "assets/hexhaki/textures/item/gura_gura_no_mi.png",
+}
+
+
 # 5.0.7: the owner's logos for the lesser fruits (new textures, not replacing any: each fruit's item model names it)
 NEW_LOGOS = {
     "kiro_kiro_no_mi.png": "assets/hexhaki/textures/item/kiro_kiro_no_mi.png",
@@ -595,6 +602,12 @@ def owner_logos():
             if w != h or w < 16:
                 raise RuntimeError(f"REWORK.zip's {logo} is not a square icon ({w} x {h})")
             out[entry] = png
+    for path, entry in OWNER_LOGO_FILES.items():
+        png = (ROOT / path).read_bytes()
+        w, h = struct.unpack(">II", png[16:24])
+        if png[:8] != b"\x89PNG\r\n\x1a\n" or w != h or w < 16:
+            raise RuntimeError(f"{path} is not a square PNG icon (run its tool)")
+        out[entry] = png
     return out
 # the owner's first two ships first (their deeds' order), then any other ship of the pack by id
 FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", "vermilion_wyrm", "g8_breakwater")
@@ -1303,7 +1316,7 @@ def check_archive_scope():
         if missing:
             raise RuntimeError(f"Original entries were removed: {sorted(missing)}")
         changed = {n for n in old if before.read(n) != after.read(n)}
-        allowed = PATCHED | {LANG, SOUNDS} | set(OWNER_LOGOS.values())
+        allowed = PATCHED | {LANG, SOUNDS} | set(OWNER_LOGOS.values()) | set(OWNER_LOGO_FILES.values())
         unexpected = sorted(n for n in changed if n not in allowed and not n.startswith(ANIMATIONS))
         if unexpected:
             raise RuntimeError(f"Unexpected changes to original entries: {unexpected}")

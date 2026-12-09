@@ -22,6 +22,19 @@ public final class CivilianRules {
     public static final double FIGHT_NEAR = 12.0;
     public static final int RUN_TICKS = 120;
     public static final double RUN_SPEED = 1.35;
+    /**
+     * 5.4.9 (a robbery, npc/Robbery): a townsperson that puts up its fists punches this hard this often (ticks) for at most BRAWL_TICKS,
+     * and gives up and runs once hurt below BRAWL_HURT of its health; one running for a Marine looks for it at most FETCH_TICKS, and the
+     * Marine it brings goes after the robber for MARINE_GRUDGE.
+     */
+    public static final float PUNCH = 2.0F;
+    public static final int PUNCH_EVERY = 16;
+    public static final double PUNCH_REACH = 2.4;
+    public static final int BRAWL_TICKS = 200;
+    public static final float BRAWL_HURT = 0.4F;
+    public static final int FETCH_TICKS = 400;
+    public static final double FETCH_REACH = 3.5;
+    public static final int MARINE_GRUDGE = 2400;
 
     private CivilianRules() {
     }

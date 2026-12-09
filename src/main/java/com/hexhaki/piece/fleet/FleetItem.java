@@ -52,6 +52,11 @@ public final class FleetItem extends Item {
         if (level.f_46443_) {
             return InteractionResultHolder.m_19090_(stack);
         }
+        String oneShip = com.hexhaki.piece.server.ShipBoard.oneShipBlocked((net.minecraft.server.level.ServerPlayer) player); // 5.4.9
+        if (oneShip != null) {
+            player.m_5661_(Component.m_237113_(oneShip), true);
+            return InteractionResultHolder.m_19100_(stack);
+        }
         ShipType t = ShipTypes.get(this.ship);
         double h = Math.toRadians(player.m_146908_());
         double fx = -Math.sin(h);

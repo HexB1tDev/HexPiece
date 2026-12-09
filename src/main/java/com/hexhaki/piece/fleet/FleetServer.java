@@ -615,10 +615,54 @@ public final class FleetServer {
         if (!tag.m_128441_("ship")) {
             return;
         }
-        broughtBack(p, tag.m_128342_("ship"), tag.m_128459_("x"), tag.m_128459_("y"), tag.m_128459_("z"));
-        PieceNetwork.sendTo(p, new S2CFleetPlace(tag.m_128342_("ship"), tag.m_128459_("x"), tag.m_128459_("y"), tag.m_128459_("z"),
-            tag.m_128457_("yaw")));
+        java.util.UUID was = tag.m_128342_("ship");
+        double x = tag.m_128459_("x");
+        double y = tag.m_128459_("y");
+        double z = tag.m_128459_("z");
+        float yaw = tag.m_128457_("yaw");
+        // 5.4.9: she was traded up for her next hull while they were away: aboard the new one, by her helm (the old deck's place is not hers)
+        java.util.UUID id = com.hexhaki.piece.server.ShipBerths.now(p.m_284548_().m_7654_(), was);
+        if (!id.equals(was)) {
+            ShipType hull = null;
+            if (p.m_284548_().m_8791_(id) instanceof FleetShip ship) {
+                hull = ship.type;
+            } else {
+                com.hexhaki.piece.server.ShipBerths.Berth berth = com.hexhaki.piece.server.ShipBerths.where(p.m_284548_(), id);
+                hull = berth == null ? null : ShipTypes.get(berth.hull());
+            }
+            if (hull == null) {
+                return; // her new hull not found here: they stay where they are
+            }
+            double[] spot = deckSpot(hull);
+            x = spot[0];
+            y = spot[1];
+            z = spot[2];
+            yaw = 0.0F;
+        }
+        broughtBack(p, id, x, y, z);
+        PieceNetwork.sendTo(p, new S2CFleetPlace(id, x, y, z, yaw));
     }
+
+    /**
+     * 5.4.9: where one is set on a ship's deck by her helm (her frame): the floor of her walking graph nearest her helm (her helmsman's
+     * footing), else just aft of her helm on her deck while her graph is still being built. Used for {@code /hp board} (server/ShipBoard),
+     * a crewmate back aboard a hull traded up while away, and everyone aboard a ship when she is traded up.
+     */
+    public static double[] deckSpot(ShipType type) {
+        ShipType.Point helm = type.points.get("helm_control");
+        double hx = helm == null ? 0.0 : helm.x();
+        double hy = helm == null ? type.deckY : helm.y();
+        double hz = helm == null ? 0.0 : helm.z();
+        DeckNav nav = DeckNav.of(type);
+        int node = nav == null ? -1 : nav.nearest(hx, hy - 1.0, hz, HELM_REACH);
+        if (node >= 0) {
+            return new double[] {nav.nx[node], nav.ny[node] + 0.001, nav.nz[node]};
+        }
+        return helm == null ? new double[] {0.0, type.deckY + 0.05, 0.0} : new double[] {hx, hy + 0.05, hz + 1.0};
+    }
+
+    /** 5.4.9: how far from her helm her nearest walkable floor may be for {@link #deckSpot} (blocks). */
+    static final double HELM_REACH = 4.0;
 
     /**
      * 5.4.8 (the owner: "if the player disconnects on the ship and leaves the server, when he comes back, even if the ship was moved, that

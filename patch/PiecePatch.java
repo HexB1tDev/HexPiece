@@ -401,6 +401,12 @@ public final class PiecePatch implements Opcodes {
      * ({@code ConquerorRelease.hurt}: a good player's hurts no one, an evil player's only what its lightning struck).
      */
     static final Object[][] VIRTUAL_REDIRECTS = {
+        // 5.4.9 (the owner: "check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer
+        // will give a speed boost"): the original re-adds its Haki effects every tick (Ryou: speed, resistance, jump, fire resistance;
+        // Armament: speed, resistance), each re-add re-applying its attribute and sending its packet; through RyouServer.hakiEffect,
+        // each is given again only as it runs out, and Ryou gives no speed
+        {CONTROLLER, "applyHakiMovement", "net/minecraft/server/level/ServerPlayer", "m_7292_", "(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
+            RYOU_SERVER, "hakiEffect", 6},
         {CONTROLLER, "applyConqueror", "net/minecraft/world/entity/LivingEntity", "m_6469_", "(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
             CONQUEROR, "hurt", 3},
         // 2.5.3 (the owner: "sometimes the player's skin vanishes when starting a world"): Gear 5's white skin reads the player's skin
@@ -417,7 +423,7 @@ public final class PiecePatch implements Opcodes {
             "com/hexhaki/piece/server/PikaMoves", "inWater", 1},
     };
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
-    static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply"}, {IMPACT, "drawFlash"},
+    static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
             "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"},
         {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}};
@@ -439,6 +445,9 @@ public final class PiecePatch implements Opcodes {
         {CONTROLLER, "toggleAcoc", "(Lnet/minecraft/server/level/ServerPlayer;)V", RYOU_SERVER, "acocKey"},
         // 2.2.5: "/hp joyboy on|off" is not a thing any more: it says so (every full-charge release is the JoyBoy one)
         {COMMANDS, "setJoyBoy", "(Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/server/level/ServerPlayer;Z)I", CONQUEROR, "joyBoyCommand"},
+        // 5.4.9 (the owner: "/hp board (teleports the player to their ship"): the original registers /hexpiece alone; /hp is HexPiece's,
+        // open to every player for its board and closed to all but operators for everything else (server/PieceCommands.hp)
+        {COMMANDS, "register", "(Lnet/minecraftforge/event/RegisterCommandsEvent;)V", "com/hexhaki/piece/server/PieceCommands", "original"},
         // 2.4.4 (the owner: "whenever haki stun lands on the entity or player, no matter if it's modded or not, I want that entity to
         // ragdoll and like fall ... instead of the current animation, that makes them like just like look up weird"): every stun's
         // knockdown (the release, the tap, the full charge, a charging user, the last stand) is a fall (HakiFalls), not the swimming pose

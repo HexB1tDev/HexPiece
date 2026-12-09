@@ -64,6 +64,48 @@ public final class Shipwright {
     private Shipwright() {
     }
 
+    /**
+     * 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely ... losing the ship
+     * means that all their items are going to be lost ... We need to be very careful"): what goes where when she trades up to her next
+     * hull (pure: server/ShipyardServer.upgrade does exactly this, FleetTests.upgradeKeepsAll proves nothing is lost on every line).
+     * {@code kept}: her installed slots the new hull has by the same name and kind (their chests and loaded balls go across);
+     * {@code returned}: the rest (their kit, contents and balls given back); {@code moves}: each piece of her furniture to its place on
+     * the new hull's grid (Dockyard.moved: on her floor of the same name, never two on one place), {@code into} the new hull's furniture;
+     * {@code back}: the pieces that found no place (given back with what they hold).
+     */
+    public record Carry(java.util.List<String> kept, java.util.List<String> returned, java.util.Map<String, String> moves,
+        java.util.Map<String, String> into, java.util.List<String> back) {
+    }
+
+    public static Carry carry(ShipType bare, ShipType next, java.util.Collection<String> installed, Dockyard.Rooms rooms,
+        java.util.Map<String, String> furniture, Dockyard.Rooms nextRooms) {
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        java.util.List<String> returned = new java.util.ArrayList<>();
+        for (String socket : installed) {
+            ShipType.Slot was = bare.slot(socket);
+            ShipType.Slot to = next.slot(socket);
+            if (was != null && to != null && to.kind().equals(was.kind())) {
+                kept.add(socket);
+            } else {
+                returned.add(socket);
+            }
+        }
+        java.util.Map<String, String> into = new java.util.TreeMap<>();
+        java.util.Map<String, String> moves = Dockyard.moved(rooms, furniture, nextRooms, into);
+        java.util.List<String> back = new java.util.ArrayList<>();
+        for (String id : furniture.keySet()) {
+            if (!moves.containsKey(id)) {
+                back.add(id);
+            }
+        }
+        return new Carry(kept, returned, moves, into, back);
+    }
+
+    /** 5.4.9 (the owner: "the player will be capped at one ship per player"): why a captain may have no other ship now. */
+    public static String oneShip(String hers) {
+        return "One ship per captain: your " + hers + " is still afloat";
+    }
+
     /** 5.1.1: the kit item of a slot kind (its registry name: hexhaki:&lt;kind&gt;), and the kinds there are. */
     public static final java.util.List<String> KITS = java.util.List.of("deck_cannon_kit", "triple_turret_kit", "berth_kit", "cargo_chest_kit");
     /**

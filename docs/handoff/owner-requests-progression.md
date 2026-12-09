@@ -236,6 +236,18 @@ The owner, verbatim:
 >
 > this is a to-do list for after the current one
 
+## The owner's addition, 2026-12-09 (verbatim): "also for last"
+
+> Another thing for the to-do list (also for last) :
+>
+> Fruits / Movement is only disabled if the player is FULLY submerged in water not just touching it (current).
+
+So: today a devil fruit user loses their fruit's moves and movement (the original's sea check: com.hexhaki.fruit.FruitServer.inSea,
+already redirected once through server/PikaMoves.inWater by patch/PiecePatch for the Light fruit's body) as soon as they touch water. It
+must be only when they are FULLY under water (the eyes under: Entity.isEyeInFluid(WATER) / isUnderWater, not isInWater). Find every
+place the sea's weakness is checked (FruitServer.inSea and our own fruits' checks), change them all to fully submerged, and prove it.
+On this last list, with the Progression overhaul and the one /hp.
+
 ## Notes for whoever builds it (the AI's, not the owner's: check them against the code first)
 
 - **The daily reset and sleeping:** "every Minecraft day" and "sleeping or manipulating world time must not allow players to farm

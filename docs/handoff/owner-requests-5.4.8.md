@@ -85,3 +85,29 @@ The owner, verbatim:
 13. More talk between Prometheus, Napoleon and Zeus: back and forth, about Haki, their mama's or papa's strength, the player's progress
     with the fruit, the combined moves (Maser Cannon, Heavenly Fire, Blitz...).
 14. Village 2.0 (from before): real fishing villages from the internet on islands, never on water, NPCs living in them, bars, booming.
+
+## The owner's change, 2026-12-09 (verbatim)
+
+> Also respawn point idea is removed and will be instead a command /hp board (teleports the player to their ship whereever the ship is.
+
+So item 7's spawn point is CANCELLED: a player's respawn stays Minecraft's own. In its place, `/hp board` takes the player to their
+ship wherever she is. One ship per player stays (it keeps "their ship" one ship; ask the owner if they want it dropped).
+
+## The owner, 2026-12-09 (verbatim)
+
+> Also for the to-do list, check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer
+> will give a speed boost.
+
+15. Armament Haki with Ryou unlocked (Ryou alone, as the owner tested it): a ton of lag whenever it is switched on. Find WHY and fix it.
+16. Ryou no longer gives a speed boost: take it out.
+
+## The owner, 2026-12-09 (verbatim)
+
+> [GuraGura2d.zip] New gura gura 2d logo.
+>
+> Plus at the end of each to-do list article I insist I get a picture of whatever render is possible (for new things, not bug fixes or
+> whatever, i mean like the grappling hook 3d model and etc.)
+
+17. The Gura Gura fruit's new 2D logo (the owner's zip, kept as input/gura/GuraGura2d.zip): put it in where the old one is shown.
+18. STANDING RULE: at the end of every item of a to-do list that makes something new (a model, an effect, a menu; not a bug fix), send
+    the owner a picture of every render that can be made of it (SendUserFile), as well as judging it yourself.

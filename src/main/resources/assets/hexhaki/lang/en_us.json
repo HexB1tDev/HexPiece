@@ -373,6 +373,8 @@
   "item.hexhaki.fleet_cannonball": "Cannonball",
   "item.hexhaki.fleet_crate": "Ship's Provisions",
   "item.hexhaki.fleet_crate_spear": "Crate Spear",
+  "item.hexhaki.fleet_boarding_hook": "Boarding Hook",
+  "entity.hexhaki.fleet_boarding_hook": "Boarding Hook",
   "entity.hexhaki.fleet_crate": "Ship's Provisions",
   "entity.hexhaki.fleet_crate_hook": "Crate Spear",
   "item.hexhaki.treasure_map_common": "Common Treasure Map",

@@ -255,6 +255,7 @@ m_128473_ (Ljava/lang/String;)V
 m_128728_ (I)Lqr;
 m_129202_ (Ldcb;)Lqr;
 m_129783_ ()Laif;
+m_129785_ ()Ljava/lang/Iterable;
 m_130077_ (Ljava/util/UUID;)Lsf;
 m_130103_ (J)Lsf;
 m_130130_ (I)Lsf;
@@ -326,6 +327,9 @@ m_19090_ (Ljava/lang/Object;)Lbdy;
 m_19092_ (Ljava/lang/Object;Z)Lbdy;
 m_19100_ (Ljava/lang/Object;)Lbdy;
 m_19385_ ()Ljava/lang/String;
+m_19544_ ()Lbey;
+m_19557_ ()I
+m_19564_ ()I
 m_19749_ ()Lbfj;
 m_19749_ ()Lbfz;
 m_19749_ ()Lbgb;
@@ -393,6 +397,7 @@ m_21008_ (Lbdw;Lcfz;)V
 m_21011_ (Lbdw;Z)V
 m_21023_ (Lbey;)Z
 m_21120_ (Lbdw;)Lcfz;
+m_21124_ (Lbey;)Lbfa;
 m_21153_ (F)V
 m_21188_ ()Lbfz;
 m_21190_ (Lbdw;)V
@@ -1029,6 +1034,8 @@ m_91290_ ()Lfow;
 m_91296_ ()F
 m_91298_ ()Leoo;
 m_91385_ ()Legv;
+m_91466_ ()Lec;
+m_91474_ (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Laig;
 m_92157_ (Lena;)V
 m_92169_ ()V
 m_92176_ ()Lena;

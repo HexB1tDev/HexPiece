@@ -59,8 +59,9 @@ public final class ShipwrightServer {
         }
         List<String> starters = Shipyard.starters();
         List<String> why = new ArrayList<>();
+        String oneShip = ShipBoard.oneShipBlocked(player); // 5.4.9: one ship each
         for (String id : starters) {
-            String reason = ready(id);
+            String reason = oneShip != null ? oneShip : ready(id);
             if (reason == null && berth(level, npc, id) == null) {
                 reason = "No open water near this yard where she fits";
             }
@@ -194,6 +195,11 @@ public final class ShipwrightServer {
         }
         String id = starters.get(index);
         ShipType t = ShipTypes.get(id);
+        String oneShip = ShipBoard.oneShipBlocked(player); // 5.4.9 (the owner: "capped at one ship per player"): before anything is paid
+        if (oneShip != null) {
+            ShipyardServer.tell(player, oneShip);
+            return;
+        }
         if (ready(id) != null) {
             ShipyardServer.tell(player, ready(id));
             return;

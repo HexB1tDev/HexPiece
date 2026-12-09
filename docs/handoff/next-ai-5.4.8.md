@@ -30,6 +30,8 @@ done"):
 2. **The ship as the player's one base** (items 6, 7, 8; the owner: "we have to be careful with this ... We need to be very careful how
    we're going to approach this"). See section 3a.
 3. **The boarding rope** (item 9). Section 3b.
+3a. **Armament/Ryou lag and Ryou's speed boost** (items 15, 16, the owner 2026-12-09: "check WHY armament haki (tested with only ryou)
+   causes a ton of lag whenever it's turned on + Ryou no longer will give a speed boost"): find the cause, fix it, remove the boost.
 4. **Robbing townsfolk** (item 10). Section 3c.
 5. **VILLAGE 2.0** (item 14; next-ai-5.4.4.md section 3b, the research below in section 3d).
 6. **More ships at sea:** pirates more often and some just passing by, civilian passenger ships, sea beasts that attack ships (items 1,

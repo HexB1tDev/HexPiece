@@ -118,6 +118,7 @@ added net/minecraft/client/resources/sounds/SoundInstance getStream java.util.co
 scanned net/minecraft/client/sounds/SoundManager none
 scanned net/minecraft/commands/CommandSourceStack c19caeec1d6ee79b6202d4b65587c8787767e5d6295585f95e9904e6d5621482
 scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643cc1f5315bcc6039f35b95814a
+scanned net/minecraft/commands/arguments/EntityArgument d37e6477e38c55933b6375e53cd0a5901d222e6ba7df88c3a2625a3aba0f94c9
 scanned net/minecraft/core/BlockPos none
 scanned net/minecraft/core/Direction none
 scanned net/minecraft/core/Holder f067f1bda285effa40da5814e8fc82d0b9f845d3c66add8acde1d4e9c9b67ba8
@@ -198,6 +199,10 @@ added net/minecraft/world/effect/MobEffect getEffectRendererInternal Object getE
 added net/minecraft/world/effect/MobEffect initClient void initClient()
 added net/minecraft/world/effect/MobEffect initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/effect/MobEffectCategory none
+scanned net/minecraft/world/effect/MobEffectInstance 02635bcb123ddc19157e60573fdaecb6c6e3d59d71df496c7c8e3952e1452d71
+added net/minecraft/world/effect/MobEffectInstance getCurativeItems java.util.List getCurativeItems()
+added net/minecraft/world/effect/MobEffectInstance readCurativeItems MobEffectInstance readCurativeItems(MobEffectInstance,CompoundTag)
+added net/minecraft/world/effect/MobEffectInstance setCurativeItems void setCurativeItems(java.util.List)
 scanned net/minecraft/world/effect/MobEffects none
 scanned net/minecraft/world/entity/Entity b3c47ee667bba947aa8f37068a0e47706747aa4015467a3bf6f5f39b09cafb4d
 removed net/minecraft/world/entity/Entity m_276961_ void m_276961_(BlockState,BlockState)

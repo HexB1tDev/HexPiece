@@ -14,6 +14,9 @@ import net.minecraftforge.network.NetworkEvent;
  * {@code bed}: she lies there asleep (her client keeps her there till she wakes).
  */
 public record S2CFleetPlace(UUID ship, double x, double y, double z, float yaw, boolean bed) {
+    /** 5.4.9: no ship: a place still waited for is let go (server/ShipBoard brings the player back when their ship never came). */
+    public static final UUID NONE = new UUID(0L, 0L);
+
     public S2CFleetPlace(UUID ship, double x, double y, double z, float yaw) {
         this(ship, x, y, z, yaw, false);
     }

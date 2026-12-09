@@ -84,6 +84,11 @@ public class CrateHookRenderer extends EntityRenderer<CrateHook> {
 
     /** Where {@code owner} holds the spear (world): their spear hand, at their waist's height, a little before them. */
     static double[] hand(Entity owner, float partial) {
+        return hand(owner, partial, CrateSpearItem.class);
+    }
+
+    /** 5.4.9: the same for whatever {@code held} is (the boarding hook: client/fleet/BoardingHookRenderer). */
+    static double[] hand(Entity owner, float partial, Class<?> held) {
         double x = lerp(partial, owner.f_19854_, owner.m_20185_());
         double y = lerp(partial, owner.f_19855_, owner.m_20186_());
         double z = lerp(partial, owner.f_19856_, owner.m_20189_());
@@ -91,7 +96,7 @@ public class CrateHookRenderer extends EntityRenderer<CrateHook> {
         int side = 1;
         if (owner instanceof LivingEntity living) {
             body = lerp(partial, living.f_20884_, living.f_20883_);
-            boolean main = living.m_21120_(InteractionHand.MAIN_HAND).m_41720_() instanceof CrateSpearItem;
+            boolean main = held.isInstance(living.m_21120_(InteractionHand.MAIN_HAND).m_41720_());
             boolean right = living.m_5737_() == HumanoidArm.RIGHT;
             side = main == right ? 1 : -1;
         }

@@ -35,6 +35,64 @@ public final class PieceCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         register(event.getDispatcher());
+        hp(event.getDispatcher());
+    }
+
+    /**
+     * 5.4.9: the original's own registration (com.hexhaki.command.HakiCommands.register, trampolined here by patch/PiecePatch): its
+     * /hexpiece as ever (operators); its /hp is built into HexPiece's ({@link #hp}).
+     */
+    public static void original(RegisterCommandsEvent event) {
+        event.getDispatcher().register(com.hexhaki.command.HakiCommands.root("hexpiece"));
+    }
+
+    /** Operators (permission level 2), as the original's whole /hp was. */
+    static final java.util.function.Predicate<CommandSourceStack> OPERATOR = source -> source.m_6761_(2);
+
+    /**
+     * 5.4.9 (the owner: "/hp board (teleports the player to their ship whereever the ship is"): /hp, open to every player for
+     * {@code board} (server/ShipBoard); every one of the original's /hp commands under it as before, each closed to all but operators
+     * ({@link #gated}: the original closed its whole /hp); {@code ship forget <player>} (operators: a ship stuck in a player's name
+     * struck off, server/ShipBerths). /hp alone: the original's list of commands for an operator, the board for anyone else.
+     */
+    static void hp(CommandDispatcher<CommandSourceStack> dispatcher) {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> original = com.hexhaki.command.HakiCommands.root("hp");
+        com.mojang.brigadier.Command<CommandSourceStack> list = original.getCommand();
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> board = Commands.m_82127_("board")
+            .executes(context -> ShipBoard.board(context.getSource().m_81375_()));
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> hp = Commands.m_82127_("hp").executes(context -> {
+            if (list != null && context.getSource().m_6761_(2)) {
+                return list.run(context);
+            }
+            context.getSource().m_81375_().m_5661_(Component.m_237113_("/hp board: to your ship, wherever she is"), false);
+            return 1;
+        });
+        for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node : original.getArguments()) {
+            if ("board".equals(node.getName())) {
+                for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : node.getChildren()) {
+                    board.then(gated(child)); // the original's "board on|off" (its HUD board) for operators
+                }
+                continue;
+            }
+            hp.then(gated(node));
+        }
+        hp.then(board);
+        hp.then(Commands.m_82127_("ship").requires(OPERATOR).then(Commands.m_82127_("forget")
+            .then(Commands.m_82129_("player", net.minecraft.commands.arguments.EntityArgument.m_91466_())
+                .executes(context -> ShipBoard.forget(net.minecraft.commands.arguments.EntityArgument.m_91474_(context, "player"),
+                    context.getSource().m_81375_())))));
+        dispatcher.register(hp);
+    }
+
+    /** A copy of {@code node} (its command, its children) closed to all but operators, as well as to whom it was closed before. */
+    static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> gated(com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node) {
+        com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> copy = node.createBuilder();
+        java.util.function.Predicate<CommandSourceStack> own = node.getRequirement();
+        copy.requires(own == null ? OPERATOR : OPERATOR.and(own));
+        for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : node.getChildren()) {
+            copy.then(child);
+        }
+        return copy;
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {

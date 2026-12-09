@@ -11,6 +11,10 @@ sea, a figure at her port rail with the spear, chests afloat off her side. The p
   - the spear's point: hooked, on the chest's lid at its foot + 0.72, pitched -55; in flight, CrateHook's ballistics;
   - its line from where it is tied (SpearArt.TIED back along it) to the thrower's spear hand (CrateHookRenderer.hand), straight while
     taut, else a lead's hang (CrateHookRenderer.point).
+--hook=OUT.png (5.4.9): the boarding hook (fleet/BoardingHook, fleet/HookArt, client/fleet/BoardingHookRenderer): bitten over her port
+rail, its thrower drawn up out of the water on its taut rope; the hook close on her rail; thrown, tumbling in flight; the grapnel alone
+from three sides. Its orientation as the renderer has it: in flight along its flight, rolled by its tumble; bitten, its crown away from
+its thrower's hand along the rope and lying 0.3 in over her rail, rolled 90 (two prongs hooked down over her rail toward them, one up).
 --ranks=OUT.png: the five ranks side by side (as a slot shows them, a three-quarter look afloat, the gold's and the diamond's glint as
 it passes, and slot-sized).
 
@@ -92,6 +96,76 @@ def spear(point, yaw, rise, light=1.0):
     return f"spear:{yaw}:{rise}:{point[0]}:{point[1]}:{point[2]}:{light}"
 
 
+HOOK_TIED = 0.72  # HookArt.TIED (SHANK 0.6 + 2 x EYE 0.06)
+
+
+def hook_spec(crown, yaw, rise, roll, light=1.0):
+    """BoardingHookRenderer's spec for the grapnel, its crown at crown."""
+    return f"hook:{yaw}:{rise}:{roll}:{crown[0]}:{crown[1]}:{crown[2]}:{light}"
+
+
+def aim(frm, to):
+    """The yaw and pitch (an arrow's, degrees) of the way from frm to to."""
+    d = np.asarray(to, float) - np.asarray(frm, float)
+    return math.degrees(math.atan2(d[0], d[2])), math.degrees(math.atan2(d[1], math.hypot(d[0], d[2])))
+
+
+def hook_sheet(out, faces, deck, ship):
+    """--hook: the boarding hook's scenes and close-ups (see the module's notes)."""
+    tiles = []
+    # C: bitten on her port rail amidships, its thrower halfway up out of the water on the taut rope
+    # it bit low on her side (a block under her deck): held at her rail's height (BoardingHook.RAIL_SIT 0.55 over her deck)
+    bit = np.array([-2.35, max(deck - 1.0, deck + 0.55), -0.6])
+    me = np.array([-6.2, 1.4, -0.7])
+    yaw_me = body_yaw_to(me, bit)
+    scene = list(faces)
+    figure(*me, yaw_me, scene)
+    hd = hand(*me, yaw_me)
+    yaw, rise = aim(hd, bit)
+    # BoardingHookRenderer: caught, its crown INBOARD (0.3) in over her rail along the rope, rolled CAUGHT_ROLL (90)
+    flat = np.array([bit[0] - hd[0], 0.0, bit[2] - hd[2]])
+    crown = bit + flat / max(1e-6, np.linalg.norm(flat)) * 0.3
+    scene += dump([hook_spec(crown, yaw, rise, 90.0)])
+    tie = crown - forward(yaw, rise) * HOOK_TIED
+    scene += thicken(rope(tie, hd, taut=True))
+    fv.VIEWS.update({"hookquarter": (-118, 20), "hookrail": (-70, 25), "hookfly": (-150, 12), "hkside": (-90, 0),
+                     "hkthree": (-130, 30), "hkcrown": (0, 10)})
+    tiles.append(("C: bitten on her port rail, its thrower drawn up on the taut rope", fv.render(scene, [], "hookquarter", size=(900, 520),
+                                                                                                sea=True)))
+    tiles.append(("C: the grapnel close on her rail (prongs over it, toward the rope)",
+                  fv.render(scene, [], "hookrail", size=(900, 520), sea=True, centre=crown, span=2.2)))
+    # E: thrown from the water 12 blocks off, five ticks out, tumbling
+    me_e = np.array([-12.0, 0.2, 2.0])
+    target = np.array([0.0, deck - 1.0, 0.0])
+    eye = me_e + np.array([0.0, 1.62, 0.0])
+    look = (target - eye) / np.linalg.norm(target - eye)
+    p = eye - np.array([0.0, 0.12, 0.0]) + look * 0.6
+    v = look * 1.6 + np.array([0.0, 0.1, 0.0])  # Boarding.SPEED, the cast's lift
+    for _ in range(5):
+        p = p + v
+        v = np.array([v[0] * 0.99, v[1] * 0.99 - 0.05, v[2] * 0.99])
+    fy, fr = math.degrees(math.atan2(v[0], v[2])), math.degrees(math.atan2(v[1], math.hypot(v[0], v[2])))
+    scene_e = list(faces)
+    figure(*me_e, body_yaw_to(me_e, target), scene_e)
+    scene_e += dump([hook_spec(p, fy, fr, 5 * 28.0)])
+    scene_e += thicken(rope(p - forward(fy, fr) * HOOK_TIED, hand(*me_e, body_yaw_to(me_e, target)), taut=True))
+    tiles.append(("E: thrown, tumbling in flight, its rope taut", fv.render(scene_e, [], "hookfly", size=(900, 520), sea=True,
+                                                                          centre=(p + me_e) / 2.0, span=9.0)))
+    # F: the grapnel alone, flying along +Z
+    alone = dump([hook_spec(np.zeros(3), 0.0, 0.0, 0.0)])
+    row = Image.new("RGB", (900, 520), (255, 255, 255))
+    for i, view in enumerate(("hkside", "hkthree", "hkcrown")):
+        img = fv.render(alone, [], view, size=(300, 520), sea=False, centre=np.array([0.0, 0.0, -0.33]), span=0.95)
+        row.paste(img, (i * 300, 0))
+    tiles.append(("F: the grapnel alone: side, three-quarter, crown on", row))
+    sheet = Image.new("RGB", (1800, 1040), (255, 255, 255))
+    for i, (label, img) in enumerate(tiles):
+        ImageDraw.Draw(img).text((8, 6), f"{ship}: {label}", fill=(0, 0, 0))
+        sheet.paste(img, ((i % 2) * 900, (i // 2) * 520))
+    sheet.save(out)
+    print(out)
+
+
 def forward(yaw, rise):
     t, r = math.radians(yaw), math.radians(rise)
     return np.array([math.sin(t) * math.cos(r), math.sin(r), math.cos(t) * math.cos(r)])
@@ -161,6 +235,9 @@ def main():
     faces = fv.triangles(geo, tex, bones, hidden, 4.0)
     deck = 2.2 if ship == "cinderfin_sloop" else float(opts.get("deck", "2.2"))
     t = 37.0  # ticks into the chests' rocking
+    if "hook" in opts:
+        hook_sheet(opts["hook"], faces, deck, ship)
+        return
 
     # scene A: a figure at her port rail, its spear hooked into a chest 9 blocks off her port bow quarter; two more chests afloat
     me = np.array([-2.0, deck, -1.0])

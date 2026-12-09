@@ -2,7 +2,7 @@
 """5.1.1: the fittings' kit icons (fleet/FittingKitItem), 16 x 16 pixel art drawn here by hand, one row of pixels a string: a deck cannon
 on its carriage, a triple turret's three barrels on their ring, a berth's rolled blanket and pillow, a cargo crate bound in iron; 5.1.8 the
 cannonball (three iron balls stacked); 5.4.3 the crate spear (a barbed harpoon,
-lashed with hemp).
+lashed with hemp); 5.4.9 the boarding hook (an iron grapnel on its rope).
 Written to src/main/resources/assets/hexhaki/textures/item/fleet/<kind>.png (in the item atlas).
 
 Usage: python3 tools/kit_icons.py [--preview OUT.png]
@@ -25,6 +25,26 @@ PALETTE = {
 }
 
 ICONS = {
+    # 5.4.9: the boarding hook (fleet/BoardingHookItem): a forged iron grapnel, its eye at the top with its hemp rope run through it,
+    # three prongs curling up from its crown (the middle one toward the eye), points worn bright
+    "boarding_hook": [
+        ".......kk.....eh",
+        "......kllk..eh..",
+        ".....kmkkdkh....",
+        ".....hmhede.....",
+        "....e.kmdk......",
+        "...kh.kmlk..k...",
+        "..kwk.kmlk.kwk..",
+        ".kwlk.kmlk.kmwk.",
+        "kmlk..kmlk..kmdk",
+        "kmlk..kmlk..kmdk",
+        "kmlk..kmlk..kmdk",
+        ".kmlkkkmlkkkmdk.",
+        "..kdmmmllmmddk..",
+        "...kkkddddkkk...",
+        "......klwk......",
+        ".......kk.......",
+    ],
     # 5.4.3: the crate spear (fleet/CrateSpearItem): a barbed iron harpoon head on an ash shaft, hemp lashed round its butt, its line's end
     "crate_spear": [
         "................",

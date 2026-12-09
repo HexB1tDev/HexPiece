@@ -67,6 +67,9 @@ public final class PieceItems {
         com.hexhaki.piece.fleet.ShipCrateItem::new);
     public static final RegistryObject<Item> CRATE_SPEAR = ITEMS.register(com.hexhaki.piece.fleet.CrateSpearItem.ID,
         com.hexhaki.piece.fleet.CrateSpearItem::new);
+    /** 5.4.9: the boarding hook (fleet/BoardingHookItem): thrown at a ship, it draws one up over her rail onto her deck. */
+    public static final RegistryObject<Item> BOARDING_HOOK = ITEMS.register(com.hexhaki.piece.fleet.BoardingHookItem.ID,
+        com.hexhaki.piece.fleet.BoardingHookItem::new);
     /** 5.4.4: the treasure maps, one a rank (treasure/TreasureMapItem; hexhaki:treasure_map_&lt;rank&gt;, common to mythical). */
     public static final java.util.List<RegistryObject<Item>> TREASURE_MAPS = new java.util.ArrayList<>();
 
@@ -199,6 +202,7 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
             output.m_246342_(new ItemStack(CANNONBALL.get(), 1));
             output.m_246342_(new ItemStack(CRATE_SPEAR.get(), 1)); // 5.4.3
+            output.m_246342_(new ItemStack(BOARDING_HOOK.get(), 1)); // 5.4.9
             for (RegistryObject<Item> map : TREASURE_MAPS) {
                 output.m_246342_(new ItemStack(map.get(), 1)); // 5.4.4: blank, inked when first read
             }

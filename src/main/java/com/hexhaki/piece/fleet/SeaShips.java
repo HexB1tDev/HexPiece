@@ -86,6 +86,21 @@ public final class SeaShips {
     }
 
     /** Whether the side is the pirates' (a roll 0 to 1): half and half. */
+    /**
+     * 5.4.9 (the owner: "As a marine ... you should be able to gain ... ores by sinking pirate ships"): what the Navy pays a Marine for a
+     * pirate ship of the sea's they sank, by her size (her hull's tier: 1 the starters' size, 2 a brig, 3 and over a flagship): {iron
+     * ingots, gold ingots, diamonds}; {@code roll} gives 0 to n-1 (server/NavyPay pays it).
+     */
+    public static int[] navyPay(int tier, java.util.function.IntUnaryOperator roll) {
+        if (tier <= 1) {
+            return new int[] {6 + roll.applyAsInt(5), 1 + roll.applyAsInt(3), roll.applyAsInt(4) == 0 ? 1 : 0};
+        }
+        if (tier == 2) {
+            return new int[] {10 + roll.applyAsInt(7), 4 + roll.applyAsInt(4), 1 + roll.applyAsInt(2)};
+        }
+        return new int[] {16 + roll.applyAsInt(9), 8 + roll.applyAsInt(5), 2 + roll.applyAsInt(3)};
+    }
+
     public static boolean pirate(double roll) {
         return roll < 0.5;
     }

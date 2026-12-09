@@ -79,7 +79,151 @@ public final class FleetTests {
         seaCrews();
         crates();
         chestRanks();
+        upgradeKeepsAll();
+        boarding();
         Check.done("FleetTests");
+    }
+
+    /**
+     * 5.4.9 (the owner's item 9: "a ladder or something to climb into the ship ... if he's a fruit user, like getting into the ship is going
+     * to be really frustrating ... a rope that it serves as the grappling hook only for the ship"): the boarding hook on every hull. Thrown
+     * from the water's edge (a fruit user on a dock or in a dinghy) 12 blocks off either side amidships, off her quarter and off either
+     * end, it bites her (fleet/Boarding.hit); its thrower, drawn tick by tick by Boarding.pull through her own collision (DeckSolver, as
+     * one walking is moved), lands on her deck by where it bit within Boarding.PULL_TICKS: never inside her, never below the sea's
+     * surface (her waterline, y 0), rising first and only then coming in over her deck. A throw over her (past her rails' band) and one
+     * at open water beside her miss her.
+     */
+    static void boarding() throws Exception {
+        com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
+        com.hexhaki.piece.fleet.DeckSolver.Result r = new com.hexhaki.piece.fleet.DeckSolver.Result();
+        double w = com.hexhaki.piece.fleet.DeckNav.W;
+        double h = com.hexhaki.piece.fleet.DeckNav.H;
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(t);
+            double half = t.halfWidth(0.0, t.deckY - 1.0);
+            double quarter = t.maxZ * 0.55;
+            double halfQ = Math.max(0.5, t.halfWidth(quarter, t.deckY - 1.0));
+            // {start x, start z, aim x, aim z}: aimed at her middle line a block under her deck
+            double[][] throwsFrom = {
+                {half + 12.0, 0.0, 0.0, 0.0}, {-half - 12.0, 0.0, 0.0, 0.0}, {halfQ + 10.0, quarter, 0.0, quarter},
+                {0.0, t.maxZ + 12.0, 0.0, t.maxZ - 1.5}, {0.0, t.minZ - 12.0, 0.0, t.minZ + 1.5}};
+            for (double[] from : throwsFrom) {
+                String where = String.format(java.util.Locale.ROOT, "%s from (%.1f, %.1f)", id, from[0], from[1]);
+                double[] eye = {from[0], 0.2 + 1.62, from[1]};
+                double[] aim = {from[2], t.deckY - 1.0, from[3]};
+                double[] far = {eye[0] + (aim[0] - eye[0]) * 2.0, eye[1] + (aim[1] - eye[1]) * 2.0, eye[2] + (aim[2] - eye[2]) * 2.0};
+                double[] bit = com.hexhaki.piece.fleet.Boarding.hit(t, eye, far, 0.2);
+                Check.that(bit != null, where + ": the hook bites her");
+                double[] land = com.hexhaki.piece.fleet.Boarding.landing(t, nav, solver, bit);
+                double[] over = com.hexhaki.piece.fleet.Boarding.over(t, bit, land);
+                Check.that(land[1] >= t.deckY - 0.6 && Math.hypot(land[0] - bit[0], land[2] - bit[2]) <= com.hexhaki.piece.fleet.Boarding.REACH,
+                    where + ": its thrower lands on her deck or one raised over it, by where it bit (" + land[1] + " by " + t.deckY + ")");
+                double x = from[0];
+                double y = 0.2;
+                double z = from[1];
+                boolean ground = true;
+                int phase = com.hexhaki.piece.fleet.Boarding.RISING;
+                double[] v = new double[3];
+                double lowest = y;
+                double risen = y;
+                boolean cameDown = false;
+                int tick = 0;
+                for (; tick < com.hexhaki.piece.fleet.Boarding.PULL_TICKS && phase != com.hexhaki.piece.fleet.Boarding.THERE; tick++) {
+                    phase = com.hexhaki.piece.fleet.Boarding.pull(new double[] {x, y, z}, over, land, phase, v);
+                    if (phase == com.hexhaki.piece.fleet.Boarding.THERE) {
+                        break;
+                    }
+                    solver.move(t, x, y, z, w, h, v[0], v[1], v[2], ground, com.hexhaki.piece.fleet.DeckNav.STEP, r);
+                    x += r.dx;
+                    y += r.dy;
+                    z += r.dz;
+                    ground = r.landed;
+                    lowest = Math.min(lowest, y);
+                    if (phase == com.hexhaki.piece.fleet.Boarding.RISING) {
+                        Check.that(y >= risen - 1e-6, where + ": it only rises toward her rail (" + y + " after " + risen + ")");
+                        risen = y;
+                    } else {
+                        cameDown = true;
+                    }
+                    Check.that(solver.penetration(t, x, y, z, w, h) < 0.02, where + ": never inside her (tick " + tick + ")");
+                }
+                Check.that(phase == com.hexhaki.piece.fleet.Boarding.THERE, where + String.format(java.util.Locale.ROOT,
+                    ": drawn onto her deck in time (at %.2f %.2f %.2f after %d ticks, phase %d, to %.2f %.2f %.2f)", x, y, z, tick, phase, land[0], land[1], land[2]));
+                Check.that(cameDown && lowest >= 0.0, where + ": never into the sea (lowest " + lowest + ")");
+                // let go: her deck takes them
+                double vy = 0.0;
+                for (int k = 0; k < 20; k++) {
+                    vy = (vy - 0.08) * 0.98;
+                    solver.move(t, x, y, z, w, h, 0.0, vy, 0.0, ground, com.hexhaki.piece.fleet.DeckNav.STEP, r);
+                    x += r.dx;
+                    y += r.dy;
+                    z += r.dz;
+                    ground = r.landed;
+                    if (r.landed) {
+                        vy = 0.0;
+                    }
+                }
+                Check.that(ground && Math.abs(y - land[1]) < 0.35, where + ": standing on her deck (" + y + ", her floor " + land[1] + ")");
+            }
+            // misses: over her (above her rails' band) and open water beside her
+            Check.that(com.hexhaki.piece.fleet.Boarding.hit(t, new double[] {half + 12.0, t.deckY + 6.0, 0.0},
+                new double[] {-half - 12.0, t.deckY + 6.0, 0.0}, 0.2) == null, id + ": a throw over her misses her");
+            Check.that(com.hexhaki.piece.fleet.Boarding.hit(t, new double[] {half + 12.0, 1.0, 0.0},
+                new double[] {half + 2.0, 0.5, t.maxZ + 6.0}, 0.2) == null, id + ": a throw at open water misses her");
+        }
+    }
+
+    /**
+     * 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely ... losing the ship
+     * means that all their items are going to be lost"): every hull's trade up to her next (fleet/Shipwright.carry, the plan
+     * server/ShipyardServer.upgrade follows), fitted in every slot she has and furnished as the showroom. Every slot is kept on the new
+     * hull (the same kind) or given back, never both nor neither; every piece is moved to a place of its own or given back (two on one
+     * place would bury a chest's contents under another's); no piece's place is the name of a kept slot (their chests are kept by name);
+     * the bigger hull takes all her furniture.
+     */
+    static void upgradeKeepsAll() throws Exception {
+        int lines = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            if (t.bare.upgradeTo == null) {
+                continue;
+            }
+            ShipType next = load(t.bare.upgradeTo);
+            String line = id + " -> " + next.id;
+            java.util.List<String> installed = new java.util.ArrayList<>();
+            for (ShipType.Slot slot : t.bare.slots) {
+                installed.add(slot.socket());
+            }
+            Map<String, String> show = com.hexhaki.piece.fleet.Dockyard.showroom(id, null);
+            com.hexhaki.piece.fleet.Shipwright.Carry plan = com.hexhaki.piece.fleet.Shipwright.carry(t.bare, next, installed,
+                com.hexhaki.piece.fleet.Dockyard.rooms(id), show, com.hexhaki.piece.fleet.Dockyard.rooms(next.id));
+            java.util.Set<String> slots = new java.util.HashSet<>(plan.kept());
+            java.util.Set<String> all = new java.util.HashSet<>(plan.kept());
+            all.addAll(plan.returned());
+            Check.that(all.size() == installed.size() && plan.kept().size() + plan.returned().size() == installed.size()
+                && all.containsAll(installed), line + ": every slot of hers kept or given back, once: " + plan.kept() + " / " + plan.returned());
+            for (String socket : plan.kept()) {
+                Check.that(next.slot(socket) != null && next.slot(socket).kind().equals(t.bare.slot(socket).kind()),
+                    line + ": " + socket + " kept as the same kind");
+            }
+            java.util.Set<String> pieces = new java.util.HashSet<>(plan.moves().keySet());
+            pieces.addAll(plan.back());
+            Check.that(pieces.equals(show.keySet()) && plan.moves().size() + plan.back().size() == show.size(),
+                line + ": every piece of her furniture moved or given back, once (" + plan.moves().size() + " moved, " + plan.back().size()
+                    + " back of " + show.size() + ")");
+            java.util.Set<String> places = new java.util.HashSet<>(plan.moves().values());
+            Check.that(places.size() == plan.moves().size() && plan.into().size() == plan.moves().size(),
+                line + ": no two pieces on one place");
+            for (Map.Entry<String, String> e : plan.moves().entrySet()) {
+                Check.that(show.get(e.getKey()).equals(plan.into().get(e.getValue())), line + ": the " + show.get(e.getKey()) + " is itself at "
+                    + e.getValue());
+                Check.that(!slots.contains(e.getValue()), line + ": the " + show.get(e.getKey()) + "'s place is no kept slot's name");
+            }
+            Check.that(plan.back().isEmpty(), line + ": her bigger hull takes all her furniture; given back: " + plan.back());
+            lines++;
+        }
+        Check.that(lines >= 4, "every line's trade-ups checked: " + lines);
     }
 
     /**

@@ -85,6 +85,13 @@ public final class FleetClient {
         if (p == null) {
             return;
         }
+        if (S2CFleetPlace.NONE.equals(message.ship())) {
+            if (pending != null) {
+                p.m_20242_(heldGravity); // 5.4.9: the wait let go (the server is taking them back)
+                pending = null;
+            }
+            return;
+        }
         if (pending == null) {
             heldX = p.m_20185_();
             heldY = p.m_20186_();

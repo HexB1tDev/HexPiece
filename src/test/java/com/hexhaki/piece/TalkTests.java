@@ -27,6 +27,7 @@ public final class TalkTests {
         civilians();
         standing();
         romance();
+        robbery();
         Check.done("TalkTests");
     }
 
@@ -34,6 +35,86 @@ public final class TalkTests {
         return new SeaTalk.Context(speaker, temper, seed % 3, seed % 2 == 0, SeaNames.given(seed, seed % 2 == 0), seed,
             speaker == SeaTalk.Speaker.CIVILIAN ? SeaTalk.Trade.of(seed) : null, player, regard, ally, ally && seed % 2 == 0, seed % 3 == 0,
             seed % 4 == 0, seed % 64, seed % 5 == 0, seed % 7 == 0, seed % 2 == 1);
+    }
+
+    /**
+     * 5.4.9 (the owner: "better rob mechanics on NPCs ... After robbing an NPC once ... you shouldn't be able to rob them again ...
+     * chances of the NPC running away to call a marine if anyone is nearby, or them fighting back if the player isn't, like, a big pirate
+     * ... if the pirate is like an emperor ... then they shouldn't ... As a marine, you shouldn't be able to rob people, but ... gain ...
+     * ores by sinking pirate ships"): npc/Robbery's rules. A pirate is offered it before a townsperson, nobody else; tried once, it is
+     * ALREADY whatever the roll; an Emperor's bounty is handed everything, shaking; no Marine near, no running for one; the timid never
+     * fight; the bigger the bounty, the fewer fight; every trade hands over something real (the owner's seafood by its id); the Navy pays
+     * more for a bigger pirate.
+     */
+    static void robbery() {
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            if (temper.speaker != SeaTalk.Speaker.CIVILIAN) {
+                continue;
+            }
+            SeaTalk.Context pirate = context(SeaTalk.Speaker.CIVILIAN, temper, Faction.PIRATE, 0, false, 1);
+            SeaTalk.Context marine = context(SeaTalk.Speaker.CIVILIAN, temper, Faction.MARINE, 0, false, 1);
+            Check.that(SeaTalk.open(pirate).choices().contains(SeaTalk.Choice.ROB) && !SeaTalk.open(marine).choices().contains(SeaTalk.Choice.ROB),
+                temper + ": a pirate may rob it, a Marine never");
+            for (int level = 0; level <= 5; level++) {
+                int fights = 0;
+                int fetches = 0;
+                int fightsAlone = 0;
+                for (int i = 0; i < 100; i++) {
+                    double roll = i / 100.0;
+                    Check.that(com.hexhaki.piece.npc.Robbery.outcome(true, level, temper, true, roll) == com.hexhaki.piece.npc.Robbery.ALREADY,
+                        temper + ": never twice");
+                    int near = com.hexhaki.piece.npc.Robbery.outcome(false, level, temper, true, roll);
+                    int alone = com.hexhaki.piece.npc.Robbery.outcome(false, level, temper, false, roll);
+                    Check.that(alone != com.hexhaki.piece.npc.Robbery.FETCH, temper + ": no Marine near, none fetched");
+                    if (level >= com.hexhaki.piece.npc.Robbery.DARE_NOT) {
+                        Check.that(near == com.hexhaki.piece.npc.Robbery.SHAKING, temper + ": an Emperor is handed it all, shaking");
+                    }
+                    fights += near == com.hexhaki.piece.npc.Robbery.FIGHT ? 1 : 0;
+                    fetches += near == com.hexhaki.piece.npc.Robbery.FETCH ? 1 : 0;
+                    fightsAlone += alone == com.hexhaki.piece.npc.Robbery.FIGHT ? 1 : 0;
+                }
+                if (temper == SeaTalk.Temper.TIMID) {
+                    Check.that(fights == 0, "the timid never fight");
+                }
+                if (level == 0 && temper != SeaTalk.Temper.GRUFF) {
+                    Check.that(fetches > 0, temper + ": with a Marine near, some run for one");
+                }
+                if (level == 0 && temper == SeaTalk.Temper.GRUFF) {
+                    Check.that(fightsAlone >= 40, "the gruff fight a small pirate often (" + fightsAlone + " in 100)");
+                }
+                if (level == 3 && temper == SeaTalk.Temper.GRUFF) {
+                    Check.that(fightsAlone < 25, "a big bounty: few dare (" + fightsAlone + " in 100)");
+                }
+            }
+        }
+        java.util.Set<String> foods = new java.util.HashSet<>();
+        for (com.hexhaki.piece.cooking.Seafood.Food f : com.hexhaki.piece.cooking.Seafood.all()) {
+            foods.add("hexhaki:" + f.id());
+        }
+        for (SeaTalk.Trade trade : SeaTalk.Trade.values()) {
+            for (int seed = 0; seed < 20; seed++) {
+                java.util.Random r = new java.util.Random(seed);
+                List<com.hexhaki.piece.npc.Robbery.Take> loot = com.hexhaki.piece.npc.Robbery.loot(trade, false, r::nextInt);
+                List<com.hexhaki.piece.npc.Robbery.Take> shaking = com.hexhaki.piece.npc.Robbery.loot(trade, true, new java.util.Random(seed)::nextInt);
+                Check.that(!loot.isEmpty(), trade + ": hands over something");
+                int n = 0;
+                int m = 0;
+                for (com.hexhaki.piece.npc.Robbery.Take t : loot) {
+                    Check.that(t.count() > 0 && t.count() <= 64, trade + ": " + t);
+                    Check.that(t.item().startsWith("minecraft:") || foods.contains(t.item()), trade + ": a real thing: " + t.item());
+                    n += t.count();
+                }
+                for (com.hexhaki.piece.npc.Robbery.Take t : shaking) {
+                    m += t.count();
+                }
+                Check.that(m > n, trade + ": shaking, more of it (" + m + " > " + n + ")");
+            }
+        }
+        java.util.Random r = new java.util.Random(3);
+        int[] small = com.hexhaki.piece.fleet.SeaShips.navyPay(1, x -> 0);
+        int[] big = com.hexhaki.piece.fleet.SeaShips.navyPay(3, x -> 0);
+        Check.that(big[0] > small[0] && big[1] > small[1] && big[2] > small[2], "the Navy pays more for a bigger pirate");
+        Check.that(com.hexhaki.piece.fleet.SeaShips.navyPay(2, r::nextInt)[0] > 0, "a brig pays iron");
     }
 
     /** Every speaker, temper, flag and trust says something on every page and to every answer it offers, and no ghoul is left in it. */
@@ -51,7 +132,14 @@ public final class TalkTests {
                             Check.that(open.choices().size() <= com.hexhaki.piece.network.S2CSeaTalk.MOST, "a page fits");
                             for (SeaTalk.Choice choice : open.choices()) {
                                 SeaTalk.Reply reply = SeaTalk.answer(c, choice);
-                                if (choice != SeaTalk.Choice.LEAVE) {
+                                if (choice == SeaTalk.Choice.ROB) {
+                                    // 5.4.9: the server's (server/RobberyServer): every answer it can give, in this temper's words
+                                    Check.that(player == Faction.PIRATE && temper.speaker == SeaTalk.Speaker.CIVILIAN,
+                                        "only a pirate robs, and only a townsperson");
+                                    for (int o = com.hexhaki.piece.npc.Robbery.HAND_OVER; o <= com.hexhaki.piece.npc.Robbery.ALREADY; o++) {
+                                        line(com.hexhaki.piece.npc.Robbery.line(o, temper, seed), temper + " robbed " + o);
+                                    }
+                                } else if (choice != SeaTalk.Choice.LEAVE) {
                                     line(reply.line(), temper + " " + choice);
                                 }
                                 checked++;

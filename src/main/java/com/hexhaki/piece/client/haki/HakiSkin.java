@@ -87,9 +87,11 @@ public final class HakiSkin {
     /**
      * 2.5.3: when a copy is read again after it is made (nanoseconds after the last check): the skin's texture may be uploaded again
      * after the first read (the downloaded skin arriving over the default one at world start), and the copy's own upload may not have
-     * taken; then every minute.
+     * taken; then every minute, the skin's texture compared only (5.4.9: no readback past the first {@link #READ_CHECKS}).
      */
     static final long[] CHECKS = {1_000_000_000L, 2_000_000_000L, 5_000_000_000L, 12_000_000_000L, 60_000_000_000L};
+    /** 5.4.9: how many of the checks read the skin back (1, 2, 5 and 12 s after the copy is made); later ones compare the texture only. */
+    static final int READ_CHECKS = 4;
     private static Object world;
 
     private HakiSkin() {
@@ -271,6 +273,12 @@ public final class HakiSkin {
         }
         if (source != entry.origin) {
             return false;
+        }
+        if (entry.checks > READ_CHECKS) {
+            // 5.4.9 (the owner: "armament haki (tested with only ryou) causes a ton of lag whenever it's turned on"): past its first
+            // checks (12 s, when a downloaded skin has long arrived) only whether the skin's texture is another object: reading a texture
+            // back stalls the graphics card (worst on a phone's GLES), and this ran every minute and every time the Haki came on again
+            return true;
         }
         NativeImage fresh = read(source);
         if (fresh != null) {

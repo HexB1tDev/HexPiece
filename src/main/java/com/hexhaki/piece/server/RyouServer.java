@@ -134,6 +134,30 @@ public final class RyouServer {
     }
 
     /** J (the original's toggleAcoc): empty for now. */
+    /**
+     * 5.4.9 (the owner: "check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer will
+     * give a speed boost"): every Haki effect the original gives (its applyHakiMovement, every tick: Ryou's speed, resistance, jump and fire
+     * resistance, Armament's speed and resistance, each for 8 ticks) comes through here (patch/PiecePatch VIRTUAL_REDIRECTS). The original
+     * gave each again EVERY tick: each re-add re-applies the effect's attribute modifiers, marks the player's attributes for sending,
+     * sends the effect's packet and runs the effects advancement trigger, four effects twenty times a second for every Ryou user, on
+     * the server and their client. Now one is given again only when the one they have runs out within {@link #EFFECT_REFRESH} ticks (once
+     * in six, with no gap), and Ryou (its switch on) gives no speed at all.
+     */
+    public static boolean hakiEffect(ServerPlayer player, net.minecraft.world.effect.MobEffectInstance effect) {
+        net.minecraft.world.effect.MobEffect kind = effect.m_19544_();
+        if (kind == net.minecraft.world.effect.MobEffects.f_19596_ && com.hexhaki.data.HakiData.flag(player, "acocOn")) {
+            return false;
+        }
+        net.minecraft.world.effect.MobEffectInstance had = player.m_21124_(kind);
+        if (had != null && had.m_19564_() == effect.m_19564_() && had.m_19557_() > EFFECT_REFRESH) {
+            return false;
+        }
+        return player.m_7292_(effect);
+    }
+
+    /** 5.4.9: a Haki effect is given again when the one held has this many ticks left or fewer (the original's last 8). */
+    static final int EFFECT_REFRESH = 2;
+
     public static void acocKey(ServerPlayer player) {
     }
 

@@ -399,6 +399,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 for (int i = 0; i < Math.min(box.m_6643_(), made.m_6643_()); i++) {
                     made.m_6836_(i, box.m_8020_(i));
                 }
+                // 5.4.9: never lost: what no longer fits a smaller one is kept for her owner, handed to them aboard (recovered)
+                for (int i = made.m_6643_(); i < box.m_6643_(); i++) {
+                    if (!box.m_8020_(i).m_41619_()) {
+                        this.recovered.add(box.m_8020_(i));
+                    }
+                }
             }
             box = made;
             this.chests.put(socket, box);
@@ -923,6 +929,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         com.hexhaki.piece.server.WillDeeds.shipBroken(by, 2); // the Itsumade's "destroying ships"
         if (this.health <= 0.0F) {
+            com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
             this.sinkTicks = 1;
             // a really destructive blow (a dragon's, the Itsumade's, the Gura fruit's): she blows up as she goes
             this.blownUp = amount >= BLOWN_UP;
