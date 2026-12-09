@@ -73,3 +73,9 @@ The owner, verbatim:
 freely". No compatibility with saves from earlier versions is needed: no migration code, no keeping old data's shapes, no "ships doubled
 in old worlds kept" (the full review may remove such code: ProfileServer.migrate, old berths without owners, FURNITURE_VERSION readers,
 the old kits' turning into pieces...).
+
+## The owner, 2026-12-09, while the HUD was made (verbatim)
+
+> they dont have to be customized to each fruit bro, useless effort
+
+(One Fruit card for every fruit and one Style card for every style: never per-fruit or per-style HUD art. Done so in 5.5.2.)

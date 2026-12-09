@@ -43,8 +43,23 @@ public final class PieceCommands {
      * /hexpiece as ever (operators); its /hp is built into HexPiece's ({@link #hp}).
      */
     public static void original(RegisterCommandsEvent event) {
-        event.getDispatcher().register(com.hexhaki.command.HakiCommands.root("hexpiece"));
+        // 5.5.2 (the owner: "/hp haki on (REMOVED)"): its "haki on|off" gone (Haki is on once a player has set sail: ProfileServer)
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> original = com.hexhaki.command.HakiCommands.root("hexpiece");
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> hexpiece = Commands.m_82127_("hexpiece").requires(OPERATOR);
+        com.mojang.brigadier.Command<CommandSourceStack> list = original.getCommand();
+        if (list != null) {
+            hexpiece.executes(list);
+        }
+        for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node : original.getArguments()) {
+            if (!emptied(node)) {
+                hexpiece.then(gated(node));
+            }
+        }
+        event.getDispatcher().register(hexpiece);
     }
+
+    /** 5.5.2: the original's commands left out of /hp and /hexpiece (child names under a command): Haki's switch. */
+    static final java.util.Map<String, java.util.Set<String>> DROPPED = java.util.Map.of("haki", java.util.Set.of("on", "off"));
 
     /** Operators (permission level 2), as the original's whole /hp was. */
     static final java.util.function.Predicate<CommandSourceStack> OPERATOR = source -> source.m_6761_(2);
@@ -74,7 +89,9 @@ public final class PieceCommands {
                 }
                 continue;
             }
-            hp.then(gated(node));
+            if (!emptied(node)) {
+                hp.then(gated(node));
+            }
         }
         hp.then(board);
         hp.then(Commands.m_82127_("ship").requires(OPERATOR).then(Commands.m_82127_("forget")
@@ -85,12 +102,29 @@ public final class PieceCommands {
     }
 
     /** A copy of {@code node} (its command, its children) closed to all but operators, as well as to whom it was closed before. */
+    /** 5.5.2: a command with nothing left once its dropped children go (the original's "haki", all on|off): left out whole. */
+    static boolean emptied(com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node) {
+        java.util.Set<String> dropped = DROPPED.get(node.getName());
+        if (dropped == null || node.getCommand() != null) {
+            return false;
+        }
+        for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : node.getChildren()) {
+            if (!dropped.contains(child.getName())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> gated(com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node) {
         com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> copy = node.createBuilder();
         java.util.function.Predicate<CommandSourceStack> own = node.getRequirement();
         copy.requires(own == null ? OPERATOR : OPERATOR.and(own));
+        java.util.Set<String> dropped = DROPPED.getOrDefault(node.getName(), java.util.Set.of());
         for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : node.getChildren()) {
-            copy.then(child);
+            if (!dropped.contains(child.getName())) {
+                copy.then(child);
+            }
         }
         return copy;
     }

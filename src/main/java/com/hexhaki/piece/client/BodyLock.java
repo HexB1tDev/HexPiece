@@ -109,7 +109,7 @@ public final class BodyLock {
             com.hexhaki.client.HakiKeys.MASTERY, com.hexhaki.client.HakiKeys.LOADOUT, com.hexhaki.client.HakiKeys.STAR_GUN,
             com.hexhaki.client.HakiKeys.SLOT_6, com.hexhaki.client.HakiKeys.SLOT_7, com.hexhaki.client.HakiKeys.SLOT_8,
             PieceKeys.SPECIAL_A, PieceKeys.SPECIAL_B, PieceKeys.EXTRA_C, PieceKeys.EXTRA_V, PieceKeys.EXTRA_B, PieceKeys.FRUIT_N,
-            PieceKeys.FRUIT_M};
+            PieceKeys.FRUIT_M, PieceKeys.ARMAMENT};
     }
 
     /** No attacking, using or picking while locked (in a clash an attack that still comes is a tap). */

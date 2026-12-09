@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.5.1"
+VERSION = "5.5.2"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -104,6 +104,8 @@ PATCHED = {
     "com/hexhaki/fruit/client/FruitHud.class",
     "com/hexhaki/client/devilfruit/GearHud.class",  # 2.1.3: R swaps the kit and the style (PiecePatch CALL_REDIRECTS)
     "com/hexhaki/patch/HudSkin.class",  # 2.4.7: the original's reskinned board gives way to the abilities panel too
+    # 5.5.2: the Observation letterbox and its FUTURE SIGHT words give way to the panel's Visual Haki key (PiecePatch HUDS_REPLACED)
+    "com/hexhaki/client/render/PerceptionRenderer.class",
     # 2.1.3 Ryou (PiecePatch: CALL_REDIRECTS, WIDENED, TRAMPOLINES, AFTER_ARMAMENT, FLOATS, TEXTS)
     "com/hexhaki/client/render/HakiHandLayer.class",
     "com/hexhaki/client/render/HakiRenderHooks$ForgeBus.class",
@@ -141,6 +143,8 @@ PATCHED = {
     "com/hexhaki/mixin/CameraMixin.class",
     # 2.7.1: the owner's key layout (PiecePatch.keyDefaults, slotLetters, QuickKeys' fruit abilities in fruit mode, Pika's M move on H)
     "com/hexhaki/client/HakiKeys.class",
+    # 5.5.2: only the owner's keys in Controls (PiecePatch.hiddenKeys: the original's spare keys no longer registered)
+    "com/hexhaki/client/HakiKeys$ModBus.class",
     "com/hexhaki/binds/Binds.class",
     "com/hexhaki/binds/client/QuickKeys.class",
     "com/hexhaki/fruit/pika/LightMoves.class",
@@ -256,6 +260,8 @@ NEW_PREFIXES = (
 ) + tuple(f"assets/hexhaki/models/item/{key}.json" for key in ARMOR_KEYS)
 # Original lang keys the expansion may change (renamed controls).
 RENAMED = {LANG: {"key.categories.hexhaki", "key.hexhaki.mastery", "key.hexhaki.armament", "key.hexhaki.acoc",
+                  # 5.5.2 (the owner: "Haki: g- Conqueror h- Visual j- Armement / Ryou"): the Haki keys as Controls names them now
+                  "key.hexhaki.conqueror", "key.hexhaki.observation",
                   # 3.2.0 (the owner: the fruits' rarity "in the name and everything"): the fruits' names in their rank's colour
                   "item.hexhaki.pika_pika_no_mi", "item.hexhaki.magu_magu_no_mi", "item.hexhaki.gura_gura_no_mi",
                   "item.hexhaki.nika_fruit",

@@ -73,7 +73,11 @@ public final class PiecePatch implements Opcodes {
         // 2.4.7 (the owner, with a screenshot of the original's energy and mastery panel in the bottom left: "Why the fuck is the mastery
         // hud menu back?"): the original's fourth HUD, its reskinned board (com.hexhaki.patch.HudSkin), drawn whenever its "board"
         // setting is on; it was never asked, so it came back the moment that setting was switched on
-        {"com/hexhaki/patch/HudSkin", "render", "(Lnet/minecraftforge/client/event/RenderGuiEvent$Post;)V"}};
+        {"com/hexhaki/patch/HudSkin", "render", "(Lnet/minecraftforge/client/event/RenderGuiEvent$Post;)V"},
+        // 5.5.2 (the owner: "sometimes a hud appears with nothing on it but a bit of text"): the original's Observation letterbox, two
+        // dark bands over the top and bottom of the screen while Observation is on, thickening with the words FUTURE SIGHT on them
+        // while Future Sight lasts; the abilities panel's Visual Haki key says "Future Sight" instead (client/haki/FutureSight)
+        {"com/hexhaki/client/render/PerceptionRenderer", "overlay", "(Lnet/minecraftforge/client/event/RenderGuiOverlayEvent$Post;)V"}};
     static final String[][] PLAY_HOOKS = {
         {"play", "(Lnet/minecraft/world/entity/Entity;Lcom/lowdragmc/photon/client/fx/FX;)V", "played",
             "(Lcom/lowdragmc/photon/client/fx/FX;Lnet/minecraft/world/entity/Entity;)Z"},
@@ -131,8 +135,19 @@ public final class PiecePatch implements Opcodes {
     /** 2.7.1: the original's keys and quick slots, and the new default key codes (GLFW: J 74, H 72, X 88, O 79, V 86; -1 unbound). */
     static final String HAKI_KEYS = "com/hexhaki/client/HakiKeys";
     static final String BINDS = "com/hexhaki/binds/Binds";
-    static final Map<String, Integer> KEY_CODES = Map.of("key.hexhaki.observation", 74, "key.hexhaki.acoc", -1,
-        "key.hexhaki.convergence", 72, "key.hexhaki.mode", 88, "key.hexhaki.loadout", 79, "key.hexhaki.slot8", 86);
+    /**
+     * 5.5.2 (the owner: "Haki: g- Conqueror h- Visual j- Armement / Ryou"): Observation (Visual Haki) on H; the Conqueror's old quick
+     * slots K, L and H and the Ability Book's O unbound (no longer in Controls: {@link #HIDDEN_KEYS}).
+     */
+    static final Map<String, Integer> KEY_CODES = Map.of("key.hexhaki.observation", 72, "key.hexhaki.acoc", -1,
+        "key.hexhaki.convergence", -1, "key.hexhaki.dominion", -1, "key.hexhaki.strike", -1, "key.hexhaki.mode", 88,
+        "key.hexhaki.loadout", -1, "key.hexhaki.slot8", 86);
+    /**
+     * 5.5.2 (the owner: "All keys for the options menu ONLY these"): the original's keys no longer registered (so not in Controls):
+     * the fruit's slots on X, B, Z, C and V follow HexPiece's move keys (client/KeyLayout); the rest are unbound (KEY_CODES).
+     */
+    static final java.util.Set<String> HIDDEN_KEYS = java.util.Set.of("MODE", "ACOC", "DOMINION", "STRIKE", "CONVERGENCE", "LOADOUT",
+        "STAR_GUN", "SLOT_6", "SLOT_7", "SLOT_8");
     static final String CLIENT_KITS = "com/hexhaki/fruit/client/ClientKits";
     static final String[] UO = {"uo", "Uo Uo no Mi", "Dragon", "4FB7E8",
         "A Mythical Zoan that makes its eater an Azure Dragon: Seiryu, a serpent of the sky as long as an island, who flies on clouds of"
@@ -407,6 +422,9 @@ public final class PiecePatch implements Opcodes {
         // each is given again only as it runs out, and Ryou gives no speed
         {CONTROLLER, "applyHakiMovement", "net/minecraft/server/level/ServerPlayer", "m_7292_", "(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
             RYOU_SERVER, "hakiEffect", 6},
+        // 5.5.2: the Future Sight the server reports (its letterbox gone) noted by HexPiece for the abilities panel
+        {"com/hexhaki/client/render/PerceptionRenderer", "update", "com/hexhaki/network/msg/S2CPerception", "futureSightActive", "()Z",
+            "com/hexhaki/piece/client/haki/FutureSight", "active", 1},
         {CONTROLLER, "applyConqueror", "net/minecraft/world/entity/LivingEntity", "m_6469_", "(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
             CONQUEROR, "hurt", 3},
         // 2.5.3 (the owner: "sometimes the player's skin vanishes when starting a world"): Gear 5's white skin reads the player's skin
@@ -610,6 +628,7 @@ public final class PiecePatch implements Opcodes {
         }
         entries.put(FRUIT + ".class", transform(entries.get(FRUIT + ".class"), PiecePatch::uoFruit));
         entries.put(HAKI_KEYS + ".class", transform(entries.get(HAKI_KEYS + ".class"), PiecePatch::keyDefaults));
+        entries.put(HAKI_KEYS + "$ModBus.class", transform(entries.get(HAKI_KEYS + "$ModBus.class"), PiecePatch::hiddenKeys));
         entries.put(BINDS + ".class", transform(entries.get(BINDS + ".class"), PiecePatch::slotLetters));
         entries.put(BINDS + ".class", transform(entries.get(BINDS + ".class"), PiecePatch::tidySlots));
         entries.put(GEAR_SERVER + ".class", transform(entries.get(GEAR_SERVER + ".class"), PiecePatch::gomuPowersOff));
@@ -1082,6 +1101,38 @@ public final class PiecePatch implements Opcodes {
         }
         if (!left.isEmpty()) {
             throw new AssertionError("HakiKeys has no default for " + left.keySet());
+        }
+    }
+
+    /**
+     * 5.5.2: the original's key registration ({@code HakiKeys$ModBus}: {@code event.register(HakiKeys.X)} each) without the keys of
+     * {@link #HIDDEN_KEYS}: each {@code aload; getstatic HakiKeys.X; invokevirtual register} goes. Exactly those ten, or the build fails.
+     */
+    static void hiddenKeys(ClassNode node) {
+        java.util.Set<String> left = new java.util.HashSet<>(HIDDEN_KEYS);
+        for (MethodNode method : node.methods) {
+            for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof FieldInsnNode field && field.getOpcode() == GETSTATIC && field.owner.equals(HAKI_KEYS)
+                    && left.contains(field.name) && nextReal(field) instanceof MethodInsnNode call && call.name.equals("register")
+                    && call.owner.equals("net/minecraftforge/client/event/RegisterKeyMappingsEvent")) {
+                    AbstractInsnNode load = field.getPrevious();
+                    while (load.getOpcode() < 0) {
+                        load = load.getPrevious();
+                    }
+                    if (!(load instanceof VarInsnNode var && var.getOpcode() == ALOAD)) {
+                        throw new AssertionError("HakiKeys$ModBus registers " + field.name + " in an unexpected shape");
+                    }
+                    AbstractInsnNode after = call.getNext();
+                    method.instructions.remove(load);
+                    method.instructions.remove(field);
+                    method.instructions.remove(call);
+                    left.remove(field.name);
+                    insn = after == null ? method.instructions.getLast() : after.getPrevious();
+                }
+            }
+        }
+        if (!left.isEmpty()) {
+            throw new AssertionError("HakiKeys$ModBus does not register " + left);
         }
     }
 

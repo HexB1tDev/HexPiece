@@ -731,15 +731,15 @@ public final class LogbookView {
         styleHaki.add(new Section("Armament Haki", "Adept 640/1000", 0xFF1D3F66, 0.64F, List.of("Rank Adept. Next: Supreme Armament at 700.",
             "Coated hits, guarding and Haki techniques train it."), List.of(
             Entry.of("Physical Conditioning", "-", "passive", "Fight living targets to build the body before coating awakens.", true, ""),
-            Entry.of("Reinforcement", "Ctrl+R", "permanent key", "Armament coating. Coated hits, guarding and Haki techniques train Armament mastery.", true, ""),
+            Entry.of("Reinforcement", "J", "permanent key", "Armament coating. Coated hits, guarding and Haki techniques train Armament mastery.", true, ""),
             Entry.of("Haki Blade Cut", "Swing", "permanent key", "With Armament active, sword swings launch Haki crescents.", true, ""),
             Entry.of("Haki Leap", "Shift+Space", "permanent key", "Charge a forward Haki launch.", true, ""),
             Entry.of("Ryou", "J", "permanent key", "Late-game multiplier.", false, "Needs Armament 850 and Conqueror's 850"))));
         styleHaki.add(new Section("Observation Haki", "Novice 310/1000", 0xFF2C6BB5, 0.31F, List.of("Rank Novice."), List.of(
-            Entry.of("Presence", "V", "permanent key", "Sense every presence around you.", true, ""),
+            Entry.of("Presence", "H", "permanent key", "Sense every presence around you.", true, ""),
             Entry.of("Precognition", "-", "passive", "See the next blow before it comes.", false, "Needs Observation 500"))));
         styleHaki.add(new Section("Conqueror's Haki", "Awakened 120/1000", 0xFF8A2030, 0.12F, List.of("Rank Awakened."), List.of(
-            Entry.of("King's Awakening", nika ? "G" : "B", "tap or hold", "Release the will of a king.", true, "").bindable(100))));
+            Entry.of("King's Awakening", "G", "tap or hold", "Release the will of a king.", true, "").bindable(100))));
         List<Section> fruitPage = new ArrayList<>();
         int points = -1;
         if (nika) {
@@ -747,7 +747,7 @@ public final class LogbookView {
             fruitPage.add(new Section("Hito Hito no Mi, Model Nika", "Level 12", 0xFFE8C26A, 0.4F, List.of("Level 12, 3 points to spend.",
                 "Devil Fruit mode (R) puts the fruit on your keys."), List.of(
                 Entry.of("Gum-Gum Pistol", "LMB", "tap", "A stretching punch.", true, ""),
-                Entry.of("Gear 5", "Ctrl+R", "toggle", "The drums of liberation.", false, "Needs mastery 600"))));
+                Entry.of("Gear 5", "Z", "toggle", "The drums of liberation.", false, "Needs mastery 600"))));
             fruitPage.add(new Section("Upgrades", "3 points free", 0xFFE8C26A, 0.3F, List.of("Spend points on the fruit's techniques."), List.of(
                 Entry.upgrade("Elastic Reach", "Pistol and Whip reach further.", 0, 2, 5, 2),
                 Entry.upgrade("Rubber Body", "Blunt blows hurt less.", 1, 5, 5, 0))));

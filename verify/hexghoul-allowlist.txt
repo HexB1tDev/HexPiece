@@ -383,6 +383,9 @@ M net/minecraft/world/entity/Entity m_6021_ (DDD)V                              
 # --- 3.1.0: the abilities panel above the chat (the player's own keys) --------------------------------
 M net/minecraft/client/KeyMapping m_90865_ ()Ljava/lang/String;                    # [srg] saveString: joined.tsrg enl.m (enl = C_3387_ KeyMapping), intermediary method_1428, yarn getBoundKeyTranslationKey ("key.keyboard.r")
 M net/minecraft/client/KeyMapping getKeyModifier ()Lnet/minecraftforge/client/settings/KeyModifier;  # [forge] patches/minecraft/net/minecraft/client/KeyMapping.java.patch (IForgeKeyMapping.getKeyModifier, the modifier bound in Controls)
+M net/minecraft/client/KeyMapping getKey ()Lcom/mojang/blaze3d/platform/InputConstants$Key;  # [forge] patches/minecraft/net/minecraft/client/KeyMapping.java.patch (IForgeKeyMapping.getKey: returns this.f_90816_, the key bound)
+M net/minecraft/client/KeyMapping setKeyModifierAndCode (Lnet/minecraftforge/client/settings/KeyModifier;Lcom/mojang/blaze3d/platform/InputConstants$Key;)V  # [forge] patches/minecraft/net/minecraft/client/KeyMapping.java.patch (sets f_90816_ and the modifier, f_90810_ map updated)
+M net/minecraft/client/KeyMapping getDefaultKeyModifier ()Lnet/minecraftforge/client/settings/KeyModifier;  # [forge] patches/minecraft/net/minecraft/client/KeyMapping.java.patch (IForgeKeyMapping.getDefaultKeyModifier, NONE unless made with one)
 C net/minecraftforge/client/settings/KeyModifier                                     # [forge] client/settings/KeyModifier.java (CONTROL, SHIFT, ALT, NONE)
 F net/minecraft/client/Options f_92096_ Lnet/minecraft/client/KeyMapping;            # [srg] keyAttack: joined.tsrg enr.I (enr = C_3401_ Options), intermediary field_1886, yarn attackKey
 F net/minecraft/client/Minecraft f_91065_ Lnet/minecraft/client/gui/Gui;             # [srg] gui: joined.tsrg enn.l (enn = C_3391_ Minecraft), intermediary field_1705, yarn inGameHud

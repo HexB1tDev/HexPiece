@@ -55,8 +55,11 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         if (ship.sinkTicks == 0) {
             this.mask(ship.type, pose, buffers); // sinking, the sea comes in
         }
+        // 5.5.2 (the owner: "optimize the ships to make sure they don't lag"): how far off her hull the viewer is: her lights and her
+        // furniture only drawn near enough to be made out (fleet/ShipDetail)
+        double off = off(ship);
         // 5.2.0: her lanterns, lamps and stoves alight light her model and her furniture, vertex by vertex (client/fleet/ShipLights)
-        ShipLight lights = ShipLights.field(ship);
+        ShipLight lights = com.hexhaki.piece.fleet.ShipDetail.lights(off) ? ShipLights.field(ship) : null;
         Matrix4f frame = new Matrix4f(pose.m_85850_().m_252922_()); // (copied: the pose is moved on below)
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
@@ -70,10 +73,24 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         // 5.1.6: her furniture, in her frame; 5.2.4: after her model, rocking with her hull as her model does (its bone as just drawn)
         pose.m_85836_();
         hull(pose, ship.hullShown);
-        Furnishing.draw(ship, pose, buffers, light, lights, frame);
+        if (com.hexhaki.piece.fleet.ShipDetail.furniture(off)) {
+            Furnishing.draw(ship, pose, buffers, light, lights, frame);
+        }
         Carving.draw(ship, pose, buffers, light, lights, frame, ShipTextures.of(ship, this.texture)); // 5.2.6: her figurehead carving
         pose.m_85849_();
         pose.m_85849_();
+    }
+
+    /** 5.5.2: how far the viewer (this client's player) is off her hull (blocks: from her origin, less her reach; 0 aboard). */
+    static double off(FleetShip ship) {
+        net.minecraft.client.player.LocalPlayer p = net.minecraft.client.Minecraft.m_91087_().f_91074_;
+        if (p == null) {
+            return 0.0;
+        }
+        double dx = p.m_20185_() - ship.frame.x;
+        double dy = p.m_20186_() - ship.frame.y;
+        double dz = p.m_20189_() - ship.frame.z;
+        return Math.max(0.0, Math.sqrt(dx * dx + dy * dy + dz * dz) - ship.radius());
     }
 
     /**

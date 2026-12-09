@@ -415,6 +415,16 @@ public final class SwordServer {
             }
             return;
         }
+        if (action == C2SSword.WIFI_RELEASE) {
+            HakiQuick.wifiRelease(player);
+            return;
+        }
+        if (action == C2SSword.WIFI) {
+            if (!Clashes.staggered(player, now) && !SoruMoves.ikoku(player)) {
+                HakiQuick.wifi(player); // 5.5.2: the Swordsman's N, WiFi Haki (no quick slot: K, L and H have no key any more)
+            }
+            return;
+        }
         if (action != C2SSword.RELEASE && Clashes.staggered(player, now)) {
             return; // 2.3.6: knocked back by a clash, nothing new until it has passed
         }

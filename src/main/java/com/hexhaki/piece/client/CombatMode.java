@@ -6,7 +6,6 @@ import com.hexhaki.client.devilfruit.GearClientState;
 import com.hexhaki.client.devilfruit.GearKeys;
 import com.hexhaki.fruit.client.FruitClient;
 import com.hexhaki.network.HakiAction;
-import com.hexhaki.network.HakiNetwork;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.network.C2SCombat;
 import com.hexhaki.piece.network.C2SPowers;
@@ -15,7 +14,6 @@ import com.hexhaki.piece.style.FightingStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.event.TickEvent;
@@ -44,6 +42,11 @@ import net.minecraftforge.fml.common.Mod;
  * (a higher priority on the same tick, both use consumeClick), so it never sees the ones that were R's here. While combat mode is on,
  * the fighting style throws its moves ({@link StyleInput}), a relaxed stance may be held ({@link StanceLayer}) and a badge sits over
  * the hotbar.
+ * <p>5.5.2 (the owner: "Change Preset key: R Toggle powers: hold R", "j- Armement / Ryou"; the bug: "When eating a fruit sometimes, you
+ * cant use abilities till you disable your powers and reenable them or switch tabs multiple times"): R is every player's (a tap changes
+ * the preset, Fruit or Style; held it turns the powers off or on), Armament and Ryou are J ({@link PieceKeys#ARMAMENT}; Ctrl + R is gone),
+ * and a fruit that arrives (eaten, or its state come in at login) takes the keys at once ({@link #handOver}): before, combat mode stayed
+ * on, so the fruit's keys stayed silent ({@link PieceHooks#fruitKeysActive}) until the preset was changed by hand.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class CombatMode {
@@ -54,10 +57,19 @@ public final class CombatMode {
      * turns every power off, or back on; a shorter press is the tap it always was, acted on when R is let go.
      */
     public static final int HOLD = 12;
+    /**
+     * 5.5.2: the powers bar shows only once R has been held this long (ticks): a tap to change the preset never flashes it (the owner's
+     * "sometimes a hud appears with nothing on it but a bit of text").
+     */
+    public static final int TAP = 4;
+    /** 5.5.2: the Gomu fruit's state arriving this soon after joining is a login, not a fruit eaten: its mode stays as it was. */
+    static final int JOINED = 100;
     private static boolean on;
+    /** 5.5.2: whether a fruit was had last tick, and whether that has been read at all since joining. */
+    private static boolean hadFruit;
+    private static boolean fruitKnown;
     private static long switchingUntil;
     private static long pressedAt = -1;
-    private static boolean pressCtrl;
     private static boolean fired;
 
     private CombatMode() {
@@ -79,6 +91,8 @@ public final class CombatMode {
         switchingUntil = 0;
         pressedAt = -1;
         fired = false;
+        hadFruit = false;
+        fruitKnown = false;
     }
 
     /**
@@ -100,7 +114,11 @@ public final class CombatMode {
         if (pressedAt < 0 || fired || minecraft.f_91073_ == null) {
             return -1.0;
         }
-        return Math.min(1.0, (now(minecraft) - pressedAt + partial) / HOLD);
+        double held = now(minecraft) - pressedAt + partial;
+        if (held < TAP) {
+            return -1.0; // still a tap (5.5.2)
+        }
+        return Math.min(1.0, (held - TAP) / (HOLD - TAP));
     }
 
     /** The player has set sail with a fighting style that has moves (3.5.7: Iron Fist has none yet): R is HexPiece's. */
@@ -127,31 +145,34 @@ public final class CombatMode {
         if (minecraft.f_91074_ == null) {
             return;
         }
+        handOver(minecraft);
         if (!styled()) {
             if (on) {
-                set(false); // no style any more (a reset): R is the original's again
+                set(false); // no style any more (a reset): only the fruit's preset
             }
-            return;
+        } else {
+            if (on && GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {
+                set(false); // Devil Fruit mode came on another way: the fruit has the keys
+            }
+            if (on && powersOff()) {
+                set(false); // 3.5.9: every power off: no combat mode either
+            }
+            if (on && zoan()) {
+                set(false); // 3.7.7: transformed: only the fruit
+            }
+            // 4.2.2: never "combat mode off": on again by itself whenever the fruit does not have the keys and the powers are on
+            if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil
+                && (!FruitClient.owned() || GearClientState.hasFruit)) {
+                set(true);
+            }
         }
-        if (on && GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {
-            set(false); // Devil Fruit mode came on another way (the X key): the fruit has the keys
-        }
-        if (on && powersOff()) {
-            set(false); // 3.5.9: every power off: no combat mode either
-        }
-        if (on && zoan()) {
-            set(false); // 3.7.7: transformed: only the fruit
-        }
-        // 4.2.2: never "combat mode off": on again by itself whenever the fruit does not have the keys and the powers are on
-        if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil
-            && (!FruitClient.owned() || GearClientState.hasFruit)) {
-            set(true);
-        }
+        armament(minecraft);
         if (minecraft.f_91080_ != null) {
             pressedAt = -1; // the original drains R under a screen
             return;
         }
-        // 3.5.9: a tap of R (or Ctrl + R) acts when it is let go; held HOLD ticks it switches every power off or on instead
+        // 3.5.9: a tap of R acts when it is let go; held HOLD ticks it switches every power off or on instead (5.5.2: for every player:
+        // the original's R, Armament, is J now)
         boolean down = HakiKeys.ARMAMENT.m_90857_();
         int clicks = 0;
         while (HakiKeys.ARMAMENT.m_90859_()) {
@@ -160,7 +181,6 @@ public final class CombatMode {
         long now = now(minecraft);
         if (down && pressedAt < 0) {
             pressedAt = now;
-            pressCtrl = Screen.m_96637_();
             fired = false;
         }
         if (down && !fired && now - pressedAt >= HOLD) {
@@ -173,22 +193,60 @@ public final class CombatMode {
         }
         if (!down && pressedAt >= 0) {
             if (!fired) {
-                tap(minecraft, pressCtrl);
+                tap(minecraft);
             }
             pressedAt = -1;
         } else if (!down && clicks > 0) {
-            tap(minecraft, Screen.m_96637_()); // pressed and let go within one tick
+            tap(minecraft); // pressed and let go within one tick
         }
     }
 
-    /** R tapped (Ctrl: Armament), as R always was; nothing but a reminder while every power is off. */
-    static void tap(Minecraft minecraft, boolean ctrl) {
-        if (com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
-            return; // 2.7.3: the dragon keeps fruit mode and has no Haki (R and Ctrl + R do nothing)
+    /**
+     * 5.5.2: a fruit that arrives (FruitClient.owned or the Gomu fruit, false then true) takes the keys at once: the Fruit preset. The
+     * Gomu fruit's Devil Fruit mode is the server's: switched on only when it was eaten in play ({@link #JOINED} ticks after joining),
+     * so a login keeps the mode it had.
+     */
+    static void handOver(Minecraft minecraft) {
+        boolean has = FruitClient.owned() || GearClientState.hasFruit;
+        if (fruitKnown && has && !hadFruit) {
+            if (on) {
+                set(false);
+            }
+            if (GearClientState.hasFruit && !GearClientState.devilFruitMode() && minecraft.f_91074_.f_19797_ > JOINED) {
+                GearKeys.switchMode();
+                switchingUntil = now(minecraft) + SWITCH_GRACE;
+            }
         }
-        if (!ctrl && zoan()) {
+        fruitKnown = true;
+        hadFruit = has;
+    }
+
+    /**
+     * 5.5.2 (the owner: "j- Armement / Ryou"): J toggles Armament Haki (Ryou comes with it once learnt), in either preset; nothing while a
+     * screen is open, as a dragon (no Haki) or with every power off (a reminder instead).
+     */
+    static void armament(Minecraft minecraft) {
+        while (PieceKeys.ARMAMENT.m_90859_()) {
+            if (minecraft.f_91080_ != null || com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
+                continue;
+            }
+            if (powersOff()) {
+                minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_("Powers off: hold "
+                    + AbilityHud.name(HakiKeys.ARMAMENT) + " to turn them on"), true);
+            } else if (HakiClientState.enabled) {
+                HakiKeys.send(HakiAction.ARMAMENT_TOGGLE);
+            }
+        }
+    }
+
+    /** R tapped: the preset changes (Fruit or Style); nothing but a reminder while every power is off. */
+    static void tap(Minecraft minecraft) {
+        if (com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
+            return; // 2.7.3: the dragon keeps the fruit's preset
+        }
+        if (zoan()) {
             // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit"): R does not
-            // leave the fruit while transformed (Ctrl + R, Armament Haki, is not a mode: it stays)
+            // leave the fruit while transformed
             minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_(com.hexhaki.piece.server.Transformed.FRUIT_ONLY), true);
             return;
         }
@@ -197,20 +255,8 @@ public final class CombatMode {
                 + AbilityHud.name(HakiKeys.ARMAMENT) + " to turn them on"), true);
             return;
         }
-        if (ctrl) {
-            power();
-        } else {
+        if (styled()) {
             swap(minecraft);
-        }
-    }
-
-    /**
-     * Ctrl + R: Armament Haki. (Until 3.2.2 it was Gear 5 in the Gomu fruit's Devil Fruit mode; 3.2.3 put Gear 5 on Z with the fruit's
-     * other moves, client/gear/NikaKeys, so Ctrl + R is Armament there too: the Haki that turns its moves into their Dawn versions.)
-     */
-    static void power() {
-        if (HakiClientState.enabled) {
-            HakiKeys.send(HakiAction.ARMAMENT_TOGGLE);
         }
     }
 

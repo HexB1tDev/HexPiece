@@ -70,9 +70,21 @@ public final class ProfileServer {
         root.m_128405_("Style", style.code());
         root.m_128379_("Chosen", true);
         RyouServer.ensure(player);
+        hakiOn(player); // 5.5.2 (the owner: "/hp haki on (REMOVED) Haki is on the moment the player finishes the welcome screen")
         sync(player);
         String side = faction == Faction.PIRATE ? "a pirate" : "a marine";
         player.m_5661_(Component.m_237113_("You set sail as " + side + ", fighting with " + style.display() + "."), false);
+    }
+
+    /**
+     * 5.5.2 (the owner: "/hp haki on (REMOVED) Haki is on the moment the player finishes the welcome screen"): the original's Haki switch
+     * (HakiData "enabled", once only /hp haki on) set on, and told to their client, if it was off.
+     */
+    static void hakiOn(ServerPlayer player) {
+        if (!com.hexhaki.data.HakiData.enabled(player)) {
+            com.hexhaki.data.HakiData.enabled(player, true);
+            com.hexhaki.gameplay.HakiServerController.sync(player);
+        }
     }
 
     public static void reset(ServerPlayer player) {

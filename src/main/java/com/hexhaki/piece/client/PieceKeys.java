@@ -9,9 +9,13 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * 2.1.1: the fighting style's special keys. 2.7.1 (the owner: "All keys of the mod (but haki) will now be the following Z, X, C, V, B,
- * N, M. R For switching modes / Haki"): Z and X (were Y and U), the specials in combat mode; in fruit mode the same keys are the fruit's
- * quick slots (PiecePatch.keyDefaults), which only answer in fruit mode (PieceHooks.fruitKeysActive), so one press is never both.
- * M1 and the right click with an empty hand are the string and the signature ({@link StyleInput}).
+ * N, M. R For switching modes / Haki"). 5.5.2 (the owner: "All keys for the options menu ONLY these: General Fruit/Style usable keys:
+ * z,x,c,v,b,n,m (ONLY) Haki: g- Conqueror h- Visual j- Armement / Ryou ... Change Preset key: R Toggle powers: hold R"): Controls lists
+ * these seven move keys (one set for the Fruit and the Style preset), the Conqueror's Haki (G, the original's), Visual Haki (H, the
+ * original's), Armament and Ryou (J, {@link #ARMAMENT}), the preset key (R, the original's) and the Captain's Log (P). The original's other
+ * keys are not registered any more (PiecePatch.hiddenKeys): those its fruit slots read follow these (client/KeyLayout), the rest are
+ * unbound. In the Fruit preset the move keys are the fruit's quick slots, which only answer there (PieceHooks.fruitKeysActive), so one
+ * press is never both.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PieceKeys {
@@ -30,6 +34,9 @@ public final class PieceKeys {
     /** 3.2.3 (the owner, on the Nika fruit's keys: "X, C, V, B, N, M"): M, the last fruit move key (client/gear/NikaKeys: Rubber World). */
     public static final KeyMapping FRUIT_M = new KeyMapping("key.hexpiece.fruit_m", InputConstants.Type.KEYSYM, 77, CATEGORY);
 
+    /** 5.5.2: J, Armament Haki (and Ryou with it), in the Haki keys' category (the original's {@code key.categories.hexhaki}). */
+    public static final KeyMapping ARMAMENT = new KeyMapping("key.hexpiece.armament", InputConstants.Type.KEYSYM, 74, "key.categories.hexhaki");
+
     private PieceKeys() {
     }
 
@@ -42,5 +49,6 @@ public final class PieceKeys {
         event.register(EXTRA_B);
         event.register(FRUIT_N);
         event.register(FRUIT_M);
+        event.register(ARMAMENT);
     }
 }

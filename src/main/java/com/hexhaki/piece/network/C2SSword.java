@@ -16,6 +16,9 @@ public record C2SSword(int action) {
     public static final int RELEASE = 2;
     public static final int CANCEL = 3;
     public static final int QUICK_DRAW = 4;
+    /** 5.5.2: WiFi Haki (the Swordsman's N in the Style preset), pressed and let go. */
+    public static final int WIFI = 5;
+    public static final int WIFI_RELEASE = 6;
 
     public static void encode(C2SSword message, FriendlyByteBuf buffer) {
         buffer.writeByte(message.action);

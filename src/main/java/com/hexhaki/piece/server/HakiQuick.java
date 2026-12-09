@@ -30,7 +30,7 @@ public final class HakiQuick {
     public static void gone(ServerPlayer player) {
     }
 
-    /** WiFi Haki's key pressed: a Swordsman's alone. */
+    /** WiFi Haki's key pressed (5.5.2: the Swordsman's N in the Style preset, C2SSword.WIFI): a Swordsman's alone. */
     public static void wifi(ServerPlayer player) {
         if (!swordsman(player)) {
             player.m_5661_(Component.m_237113_("WiFi Haki is a Swordsman's"), true);
@@ -73,7 +73,7 @@ public final class HakiQuick {
         tidying = true;
         try {
             int[] now = Binds.get(player);
-            int[] want = QuickSlots.clean(now, swordsman(player));
+            int[] want = QuickSlots.clean(now);
             for (int i = 0; i < want.length; i++) {
                 if (want[i] < 0 && now[i] >= 0) {
                     Binds.set(player, i, -1);

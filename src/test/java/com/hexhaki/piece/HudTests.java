@@ -9,8 +9,9 @@ import java.util.Map;
 
 /** 2.2.2: the one abilities panel on the left (HexGhoul's): what it lists in each mode, and its card's size. */
 public final class HudTests {
-    static final Map<String, String> KEYS = Map.of("attack", "LMB", "use", "RMB", "special_a", "Y", "special_b", "U", "toggle", "R", "armament",
-        "Ctrl+R", "observation", "V", "menu", "P");
+    static final Map<String, String> KEYS = Map.ofEntries(Map.entry("attack", "LMB"), Map.entry("use", "RMB"), Map.entry("special_a", "Z"),
+        Map.entry("special_b", "X"), Map.entry("extra_n", "N"), Map.entry("toggle", "R"), Map.entry("armament", "J"),
+        Map.entry("observation", "H"), Map.entry("conqueror", "G"), Map.entry("menu", "P"));
 
     public static void main(String[] args) throws Exception {
         energy();
@@ -28,6 +29,15 @@ public final class HudTests {
         return new AbilityPanel.Input(KEYS, style, 0xFF6F8BAE, combat, List.of("Combo", "Heavy Kick", "Flame Kick", "Sky Walk"), sword, fruit,
             0xFFFFE070, fruitMode, List.of(new AbilityPanel.Move("G", "Light Beam", "", 30, 60), new AbilityPanel.Move("K", "Yata Mirror", "400", 0, 0)),
             true, armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100);
+    }
+
+    static boolean chip(AbilityPanel.Panel panel, String key, String name, boolean on) {
+        for (AbilityPanel.Chip chip : panel.haki()) {
+            if (chip.key().equals(key) && chip.name().equals(name) && chip.on() == on) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean has(AbilityPanel.Panel panel, String keys, String name) {
@@ -53,17 +63,21 @@ public final class HudTests {
             "4.8.8: a katana's or a saber's held right click is the iai");
         AbilityPanel.Panel drawn = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
-        Check.that(has(drawn, "Ctrl+R", "Armament: on"), "Armament on Ctrl + R, lit");
+        Check.that(chip(drawn, "J", "Armament", true), "5.5.2: Armament on J, lit");
+        Check.that(has(drawn, "N hold", "WiFi Haki"), "5.5.2: WiFi Haki the Swordsman's N, off the quick slots");
+        Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Style preset's red card");
         Check.near(drawn.energy(), 0.6, 1e-9, "the Haki energy under the title");
     }
 
     static void style() {
         AbilityPanel.Panel panel = AbilityPanel.of(input("Black Leg", true, null, "Pika Pika", false, false));
-        Check.that(has(panel, "LMB", "Combo") && has(panel, "RMB", "Heavy Kick") && has(panel, "Y", "Flame Kick") && has(panel, "U", "Sky Walk"),
+        Check.that(has(panel, "LMB", "Combo") && has(panel, "RMB", "Heavy Kick") && has(panel, "Z", "Flame Kick") && has(panel, "X", "Sky Walk"),
             "a style's string, heavy and two specials on their keys");
-        Check.that(has(panel, "R", "Swap to Pika Pika"), "R swaps to the fruit");
-        Check.that(has(panel, "G", "King's Awakening (tap / hold)"), "the Conqueror's quick slots");
-        Check.that(has(panel, "P", "Captain's Log"), "the Captain's Log key");
+        Check.that(chip(panel, "G", "Conqueror", false) && chip(panel, "H", "Visual", false) && chip(panel, "J", "Armament", false),
+            "5.5.2: the Haki strip: G the Conqueror's Haki, H Visual, J Armament");
+        Check.that(panel.footer().equals("R Fruit preset  \u00b7  hold R powers  \u00b7  P log"),
+            "the small grey line: R to the fruit, R held for the powers, P the log: " + panel.footer());
+        Check.that(!has(panel, "P", "Captain's Log") && !has(panel, "R", "Swap to Pika Pika"), "no rows for the preset keys: the grey line has them");
     }
 
     static void fruit() {
@@ -73,15 +87,27 @@ public final class HudTests {
         Check.that(beam.name().equals("Light Beam") && !beam.locked() && Math.abs(beam.ready() - 0.5) < 1e-9, "a recharging move, half way");
         AbilityPanel.Row mirror = panel.rows().get(1);
         Check.that(mirror.locked() && mirror.needs().equals("400") && mirror.colour() == AbilityPanel.DIM, "a move not reached yet: dim, with what it needs");
-        Check.that(has(panel, "R", "Back to Black Leg and Haki"), "R back to the style and Haki");
-        Check.that(!has(panel, "Ctrl+R", "Armament"), "the fruit's panel is the fruit's alone: Haki is with the style");
+        Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the Fruit preset's green and pink card");
+        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys in the Fruit preset too");
+        Check.that(panel.footer().startsWith("R Style preset"), "R back to the style: " + panel.footer());
+        AbilityPanel.Input in = input("Black Leg", false, null, "Pika Pika", true, false);
+        AbilityPanel.Panel sight = AbilityPanel.of(new AbilityPanel.Input(in.keys(), in.style(), in.styleColour(), in.combat(), in.styleMoves(),
+            in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
+            in.hakiSlots(), in.energy(), in.maxEnergy(), false, true));
+        Check.that(chip(sight, "H", "Future Sight", true), "5.5.2: Future Sight lights the Visual key (the letterbox gone)");
+        java.util.Map<String, String> dragon = new java.util.HashMap<>(KEYS);
+        dragon.remove("toggle");
+        AbilityPanel.Panel locked = AbilityPanel.of(new AbilityPanel.Input(dragon, in.style(), in.styleColour(), in.combat(), in.styleMoves(),
+            in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
+            in.hakiSlots(), in.energy(), in.maxEnergy()));
+        Check.that(locked.footer().equals("P log"), "R locked (a dragon): only the log on the grey line");
     }
 
     static void off() {
         AbilityPanel.Panel panel = AbilityPanel.of(input("Six Powers", false, null, null, false, false));
         Check.that(panel.title().equals("SIX POWERS") && !has(panel, "R", "Combat mode") && !panel.subtitle().contains("combat mode off"),
             "4.2.2: no combat mode to turn on, never \"combat mode off\"");
-        Check.that(has(panel, "Ctrl+R", "Armament") && has(panel, "G", "King's Awakening (tap / hold)"), "Haki's keys listed with the style, in any form");
+        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "G", "Conqueror", false), "Haki's keys on the strip, in any form");
         Check.that(AbilityPanel.seconds(30).equals("1.5s") && AbilityPanel.seconds(400).equals("20s"), "recharges in seconds");
     }
 
@@ -117,7 +143,20 @@ public final class HudTests {
         };
         AbilityPanel.Panel panel = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
         AbilityHudView.Layout layout = AbilityHudView.layout(measure, panel);
-        Check.that(layout.height() == 3 + 9 + 4 + panel.rows().size() * 10 + 3 - 1, "one line a move under the title and the gauge");
+        Check.that(layout.height() == 4 + 22 + 5 + panel.rows().size() * 10 + 3 + 10 + 2 + 8 + 4 - 2,
+            "one line a move under the title and the gauge, then the Haki strip and the grey line: " + layout.height());
+        Check.that(layout.width() >= AbilityHudView.FOOT_SCALE * measure.width(panel.footer()) && layout.footTop() > layout.chipsTop()
+            && layout.chipsTop() > layout.rowsTop(), "the strip under the moves, the grey line under the strip, and wide enough for it");
+        float[] box = layout.rule().bounds();
+        Check.that(layout.emblem().fills() > 0 && layout.rule().fills() > 0 && layout.emblem().fills() < 600 && layout.rule().fills() < 400,
+            "the art is a few hundred fills at most: " + layout.emblem().fills() + ", " + layout.rule().fills());
+        Check.that(box[2] <= layout.width() - 4 && box[0] >= -2, "the sword rule stays inside the card: " + java.util.Arrays.toString(box));
+        AbilityPanel.Panel green = AbilityPanel.of(input("Black Leg", false, null, "Pika Pika", true, false));
+        AbilityHudView.Layout leafy = AbilityHudView.layout(measure, green);
+        float[] vine = leafy.decor().bounds();
+        Check.that(leafy.decor().fills() > 0 && leafy.decor().fills() < 1500 && vine[0] >= -1 && vine[1] >= -6
+            && vine[2] <= leafy.width() + 5 && vine[3] <= leafy.height() + 2,
+            "the vine keeps to the card's edges: " + java.util.Arrays.toString(vine) + " fills " + leafy.decor().fills() + " card " + leafy.width() + "x" + leafy.height());
         int longest = 0;
         for (AbilityPanel.Row row : panel.rows()) {
             longest = Math.max(longest, measure.width(row.name()));

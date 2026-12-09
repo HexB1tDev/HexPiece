@@ -165,6 +165,7 @@ M com/mojang/blaze3d/platform/NativeImage m_85058_ (Ljava/io/InputStream;)Lcom/m
 # 2.7.1: the owner's key layout, moved once in a player's options (client/KeyLayout)
 M net/minecraft/client/KeyMapping m_90848_ (Lcom/mojang/blaze3d/platform/InputConstants$Key;)V   # [srg] setKey: joined.tsrg enl b (Lehe$a;)V m_90848_ (enl = KeyMapping: g ()Z m_90859_ consumeClick, m ()Ljava/lang/String; m_90865_ saveString as used)
 M net/minecraft/client/KeyMapping m_90854_ ()V                                       # [srg] resetMapping (static, the key map rebuilt): joined.tsrg enl d ()V m_90854_
+M net/minecraft/client/KeyMapping m_90861_ ()Lcom/mojang/blaze3d/platform/InputConstants$Key;  # [srg] getDefaultKey: joined.tsrg enl i ()Lehe$a; m_90861_ = intermediary method_1429 = yarn KeyBinding.getDefaultKey
 M net/minecraft/client/Options m_92169_ ()V                                          # [srg] save: joined.tsrg enr aq ()V m_92169_ (enr = Options: m_92176_ getCameraType as used)
 M com/mojang/blaze3d/platform/InputConstants$Type m_84895_ (I)Lcom/mojang/blaze3d/platform/InputConstants$Key;   # [srg] getOrCreate: joined.tsrg ehe$b a (I)Lehe$a; m_84895_ (ehe$b = InputConstants.Type, KEYSYM as used)
 C com/mojang/blaze3d/platform/InputConstants$Key                                    # [srg] joined.tsrg ehe$a (InputConstants.Key: b ()I m_84873_ getValue)
@@ -811,6 +812,7 @@ M com/mojang/brigadier/tree/CommandNode getChildren ()Ljava/util/Collection;    
 M com/mojang/brigadier/tree/CommandNode getRequirement ()Ljava/util/function/Predicate;  # [lib] Brigadier 1.1.8 CommandNode.getRequirement
 M com/mojang/brigadier/tree/CommandNode getName ()Ljava/lang/String;           # [lib] Brigadier 1.1.8 CommandNode.getName (abstract; LiteralCommandNode's literal)
 M com/mojang/brigadier/tree/CommandNode createBuilder ()Lcom/mojang/brigadier/builder/ArgumentBuilder;  # [lib] Brigadier 1.1.8 CommandNode.createBuilder (abstract; LiteralCommandNode copies requirement, redirect, command)
+M com/mojang/brigadier/tree/CommandNode getCommand ()Lcom/mojang/brigadier/Command;  # [lib] Brigadier 1.1.8 CommandNode.getCommand (5.5.2: a command left with nothing, PieceCommands.emptied)
 M com/mojang/brigadier/builder/ArgumentBuilder then (Lcom/mojang/brigadier/tree/CommandNode;)Lcom/mojang/brigadier/builder/ArgumentBuilder;  # [lib] Brigadier 1.1.8 ArgumentBuilder.then(CommandNode)
 M com/mojang/brigadier/builder/ArgumentBuilder getArguments ()Ljava/util/Collection;  # [lib] Brigadier 1.1.8 ArgumentBuilder.getArguments (its children)
 M com/mojang/brigadier/builder/ArgumentBuilder getCommand ()Lcom/mojang/brigadier/Command;  # [lib] Brigadier 1.1.8 ArgumentBuilder.getCommand

@@ -153,10 +153,10 @@ final class LogbookData {
         return -1;
     }
 
-    /** The techniques on keys of their own (null: passive). Armament is Ctrl + R for a player with a style (R is combat mode); Ryou
-     *  comes with Armament once unlocked (2.1.3). */
+    /** The techniques on keys of their own (null: passive). 5.5.2: Armament is J for everyone (R the preset); Ryou comes with Armament
+     *  once unlocked (2.1.3). */
     static String permanent(HakiTechnique t) {
-        String armament = (CombatMode.styled() ? "Ctrl+" : "") + AbilityHud.name(HakiKeys.ARMAMENT);
+        String armament = AbilityHud.name(PieceKeys.ARMAMENT);
         if (t == HakiTechnique.ARM_REINFORCEMENT || t == HakiTechnique.CONQ_ACOC) {
             return armament;
         } else if (t == HakiTechnique.OBS_PRESENCE) {
@@ -196,7 +196,7 @@ final class LogbookData {
         if (text == null) {
             return "";
         }
-        String armament = (CombatMode.styled() ? "Ctrl+" : "") + AbilityHud.name(HakiKeys.ARMAMENT);
+        String armament = AbilityHud.name(PieceKeys.ARMAMENT);
         return BindsClient.live(text.replace("[R]", "[" + armament + "]"), false);
     }
 
@@ -299,8 +299,9 @@ final class LogbookData {
         long cost = Math.max(1, GearMastery.nextLevelCost(GearClientState.xp));
         return new Section(NIKA, "Mastery " + GearClientState.mastery, AbilityHud.NIKA_WHITE, Math.min(1F, into / (float) cost), List.of(
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
-            "R swaps between your fighting style and Devil Fruit mode, where the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
-            "Ctrl + R is Armament: with it (or Ryou) on in Gear 5 the moves become their Haki versions. Levels earn points for the upgrades below.",
+            "R changes the preset, Style or Fruit; in the Fruit preset the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
+            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament: with it (or Ryou) on in Gear 5 the moves become their Haki versions. Levels earn"
+                + " points for the upgrades below.",
             "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber under you, and lands without fall damage."),
             entries);
     }

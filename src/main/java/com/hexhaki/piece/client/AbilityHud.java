@@ -99,14 +99,10 @@ public final class AbilityHud {
         int chatTop = height - 40 - (int)Math.ceil(chat.m_93814_() * chat.m_93815_());
         int bottom = chatTop - 4;
         AbilityHudView.draw(canvas, layout, 2, bottom, SCALE);
-        // A fruit's own gauge (its kit's HUD, as the original's fruit HUD drew it) just under the panel's top... beside it.
-        if (input.fruitMode() && FruitClient.owned() && FruitClient.fruit() != null && FruitClient.fruit() != Fruit.NONE) {
-            try {
-                ClientKits.get(FruitClient.fruit()).hud(graphics, 2 + Math.round(layout.width() * SCALE) + 4, bottom - 24, 128, FruitClient.local());
-            } catch (RuntimeException ignored) {
-                // a kit's gauge is extra
-            }
-        }
+        // 5.5.2 (the owner: "sometimes a hud appears with nothing on it but a bit of text"): the kits' own gauges are no longer drawn
+        // beside the panel. The only one was the original Light fruit's (LightClient.hud): the word YATA over three empty pips, its Yata
+        // charges, which the rebuilt Light fruit (server/PikaKit: Yata no Kagami on a recharge, on the panel like every move) never
+        // sets, so it stood there empty whenever the Light fruit's preset was on.
     }
 
     /** What the panel shows for {@code player} now. */
@@ -174,7 +170,7 @@ public final class AbilityHud {
         }
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
             HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
-            HakiClientState.maxEnergy, iai);
+            HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on());
     }
 
     /** The Conqueror's quick-slot powers, as the Ability Book names them. */
@@ -259,8 +255,10 @@ public final class AbilityHud {
         out.put("extra_b", name(PieceKeys.EXTRA_B));
         out.put("extra_n", name(PieceKeys.FRUIT_N));
         out.put("toggle", name(HakiKeys.ARMAMENT));
-        out.put("armament", "Ctrl+" + name(HakiKeys.ARMAMENT));
+        // 5.5.2 (the owner: "g- Conqueror h- Visual j- Armement / Ryou")
+        out.put("armament", name(PieceKeys.ARMAMENT));
         out.put("observation", name(HakiKeys.OBSERVATION));
+        out.put("conqueror", name(HakiKeys.CONQUEROR));
         out.put("menu", name(HakiKeys.MASTERY));
         return out;
     }
@@ -328,5 +326,6 @@ public final class AbilityHud {
         layout = null;
         keysAt = Long.MIN_VALUE;
         LONGEST.clear();
+        com.hexhaki.piece.client.haki.FutureSight.reset();
     }
 }

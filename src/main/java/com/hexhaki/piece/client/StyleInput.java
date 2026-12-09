@@ -29,6 +29,9 @@ public final class StyleInput {
     private StyleInput() {
     }
 
+    /** 5.5.2: the Swordsman's N (WiFi Haki) is held: its press sent, its release not yet. */
+    private static boolean wifiN;
+
     /** 2.1.4: the Swordsman's right button is held (a charge asked for, its release not yet sent). */
     private static boolean charging;
 
@@ -162,6 +165,18 @@ public final class StyleInput {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }
         ironN = nHeld;
+        // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
+        // and H keys are gone (the owner: "All keys for the options menu ONLY these")
+        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && CombatMode.on()
+            && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
+        if (wifiHeld != wifiN) {
+            if (wifiHeld) {
+                PieceNetwork.toServer(new C2SSword(C2SSword.WIFI));
+            } else if (minecraft.f_91074_ != null) {
+                PieceNetwork.toServer(new C2SSword(C2SSword.WIFI_RELEASE));
+            }
+            wifiN = wifiHeld;
+        }
         while (PieceKeys.SPECIAL_A.m_90859_()) {
             if (ready && !iron) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));

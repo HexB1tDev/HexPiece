@@ -3,33 +3,70 @@ package com.hexhaki.piece.ui;
 import java.util.List;
 
 /**
- * 2.2.2: the abilities panel drawn on any {@link UiCanvas} (the game's GUI or the preview's image), HexGhoul's {@code AbilityHudView}:
- * a small dark card with the mode's colour down its left edge, its title and subtitle on one line, the Haki energy as a thin gauge
- * under them, and one line a move: the player's keys in little key caps (the move's colour as their underline, filling back up while
- * it recharges), the move's name in its colour; a move not reached yet dim, with the mastery it needs; one recharging dim, with the
- * seconds left. Laid out once per panel ({@link Layout}), so a frame only fills and writes.
+ * 2.2.2: the abilities panel drawn on any {@link UiCanvas} (the game's GUI or the preview's image), HexGhoul's {@code AbilityHudView}.
+ * 5.5.2 (the owner: "On screen hud overhaul and useability. Colors and themes: Fruit Tab - green/pink with plants Style/Combat - fists and
+ * swords, red ... Small text at the bottom of every hud (very small and grey)"): each preset its own card. The Style card: dark crimson,
+ * a red edge, the emblem of two crossed swords behind a wrapped fist by the red title, two faint swords in its lower corner. The Fruit
+ * card: dark green, a pink edge, a sprig in flower by the pink title, a vine in leaf and flower along its top and down its side, a sprig
+ * at its lower corner. Then, on either: the Haki energy as a thin gauge under the title, one line a move (the player's keys in little key
+ * caps, the move's name; a move not reached yet dim, with the mastery it needs; one recharging dim, with the seconds left, its cap's
+ * underline filling back up), the strip of Haki keys (G, H, J; lit while on), and the small grey line of the preset keys. Laid out once
+ * per panel ({@link Layout}, the art with it), so a frame only fills and writes.
  */
 public final class AbilityHudView {
-    static final int PAD = 3;
+    static final int PAD = 4;
     static final int LINE = 10;
     static final int CHIP_PAD = 2;
     static final int GAP = 3;
     static final int TITLE_GAP = 4;
-    static final int BACK = 0xC0100C13;
-    static final int EDGE = 0x30FFFFFF;
-    static final int CHIP = 0xFF2A2430;
-    static final int CHIP_SHADE = 0xFF17131B;
+    /** The emblems' size (of their boxes in HudArt): large enough to read at the game's GUI scales. */
+    static final float EMBLEM = 1.45F;
+    /** The header's height (the emblems' boxes, {@link #EMBLEM} times, are this tall). */
+    static final int HEADER = 22;
+    /** The Haki strip's gap between chips. */
+    static final int CHIP_GAP = 7;
+    /** The grey line's text size (of the panel's): "very small". */
+    public static final float FOOT_SCALE = 0.8F;
+    static final int FOOT_LINE = 8;
     /** The widest recharge a line shows. */
     static final String WIDEST = "00.0s";
 
-    /** Where everything goes, worked out once per panel: its size, the keys' and the names' widths, room kept after names for a recharge. */
-    public record Layout(AbilityPanel.Panel panel, int width, int height, int keyWidth, int nameWidth, int tail) {
+    /** A card's colours. */
+    record Look(int top, int bottom, int border, int edge, int bar, int chip, int chipShade, int subtitle, int rule) {
+    }
+
+    static final Look STYLE = new Look(0xE41C0B0E, 0xDA0E0507, 0xFF4E1519, 0xFFB8323A, 0xFFE0464E, 0xFF3B1518, 0xFF22090B, 0xFFB48E8C,
+        0x70E0464E);
+    static final Look FRUIT = new Look(0xE20E1C12, 0xD8060F09, 0xFF1F4A2A, 0xFF3F9A4A, 0xFFF27BB0, 0xFF173A21, 0xFF0B1E10, 0xFF86B08F,
+        0x705DBF62);
+
+    /** Where everything goes, worked out once per panel: its size, the columns, room kept for a recharge; the art. */
+    public record Layout(AbilityPanel.Panel panel, int width, int height, int keyWidth, int nameWidth, int tail, int rowsTop, int chipsTop,
+                         int footTop, HudArt.Sprite emblem, HudArt.Sprite decor, HudArt.Sprite rule) {
     }
 
     private AbilityHudView() {
     }
 
-    /** The panel's layout on {@code canvas} (text widths measured once). */
+    static Look look(AbilityPanel.Panel panel) {
+        return panel.theme() == AbilityPanel.Theme.FRUIT ? FRUIT : STYLE;
+    }
+
+    static int emblemWidth(AbilityPanel.Panel panel) {
+        return Math.round((panel.theme() == AbilityPanel.Theme.FRUIT ? HudArt.FRUIT_W : HudArt.STYLE_W) * EMBLEM);
+    }
+
+    /** The Haki strip's width on {@code canvas}. */
+    static int chipsWidth(UiCanvas canvas, List<AbilityPanel.Chip> chips) {
+        int w = 0;
+        for (int i = 0; i < chips.size(); i++) {
+            AbilityPanel.Chip chip = chips.get(i);
+            w += canvas.width(chip.key()) + 2 * CHIP_PAD + GAP - 1 + canvas.width(chip.name()) + (i > 0 ? CHIP_GAP : 0);
+        }
+        return w;
+    }
+
+    /** The panel's layout on {@code canvas} (text widths measured once, the art drawn up once). */
     public static Layout layout(UiCanvas canvas, AbilityPanel.Panel panel) {
         int keyWidth = 0;
         int nameWidth = 0;
@@ -40,55 +77,84 @@ public final class AbilityHudView {
             waits |= row.of() > 0;
         }
         int tail = waits ? canvas.width(WIDEST) : 0;
-        int body = keyWidth + GAP + nameWidth + (tail > 0 ? GAP + tail : 0);
-        int header = canvas.width(panel.title()) + 1 + (panel.subtitle().isEmpty() ? 0 : TITLE_GAP + canvas.width(panel.subtitle()));
-        int width = 2 + PAD + Math.max(body, header) + PAD + 2;
-        int height = PAD + 9 + 4 + panel.rows().size() * LINE + PAD - 1;
-        return new Layout(panel, width, height, keyWidth, nameWidth, tail);
+        int body = panel.rows().isEmpty() ? 0 : keyWidth + GAP + nameWidth + (tail > 0 ? GAP + tail : 0);
+        int header = emblemWidth(panel) + 3 + canvas.width(panel.title()) + 1
+            + (panel.subtitle().isEmpty() ? 0 : TITLE_GAP + canvas.width(panel.subtitle()));
+        int chips = chipsWidth(canvas, panel.haki());
+        int foot = panel.footer().isEmpty() ? 0 : (int) Math.ceil(canvas.width(panel.footer()) * FOOT_SCALE);
+        int width = 2 + PAD + Math.max(Math.max(body, header), Math.max(chips, foot)) + PAD + 2;
+        int rowsTop = PAD + HEADER + 5;
+        int y = rowsTop + panel.rows().size() * LINE;
+        int chipsTop = -1;
+        if (!panel.haki().isEmpty()) {
+            chipsTop = y + 3;
+            y = chipsTop + LINE;
+        }
+        int footTop = -1;
+        if (!panel.footer().isEmpty()) {
+            footTop = y + 2;
+            y = footTop + FOOT_LINE;
+        }
+        boolean fruit = panel.theme() == AbilityPanel.Theme.FRUIT;
+        int height = y + PAD - 2 + (fruit ? 2 : 0); // the Fruit card: room for the sprig at its lower corner under the grey line
+        HudArt.Sprite emblem = fruit ? HudArt.fruitEmblem() : HudArt.styleEmblem();
+        HudArt.Sprite decor = fruit ? HudArt.vine(width, height) : new HudArt.Sprite();
+        float ruleLength = width - (2 + PAD) - PAD - 1;
+        HudArt.Sprite rule = fruit ? HudArt.stemRule(ruleLength) : HudArt.swordRule(ruleLength);
+        return new Layout(panel, width, height, keyWidth, nameWidth, tail, rowsTop, chipsTop, footTop, emblem, decor, rule);
     }
 
     /** Draws the panel with its bottom-left corner at ({@code left}, {@code bottom}), {@code scale} times its size. */
     public static void draw(UiCanvas c, Layout layout, int left, int bottom, float scale) {
         AbilityPanel.Panel panel = layout.panel();
+        Look look = look(panel);
+        boolean fruit = panel.theme() == AbilityPanel.Theme.FRUIT;
         int w = layout.width();
         int h = layout.height();
         c.push();
         c.translate(left, bottom - h * scale);
         c.scale(scale);
-        // The card, its corners cut, and the mode's colour down the left.
-        c.fill(1, 0, w - 1, h, BACK);
-        c.fill(0, 1, 1, h - 1, BACK);
-        c.fill(w - 1, 1, w, h - 1, BACK);
-        c.fill(1, 0, w - 1, 1, EDGE);
-        c.fill(0, 1, 2, h - 1, panel.accent());
+        c.batch(() -> {
+            // the card, its corners cut, its border, its lit top edge and its preset's colour down the left
+            c.gradient(1, 1, w - 1, h - 1, look.top(), look.bottom());
+            c.fill(1, 0, w - 1, 1, look.edge());
+            c.fill(0, 1, 1, h - 1, look.border());
+            c.fill(w - 1, 1, w, h - 1, look.border());
+            c.fill(1, h - 1, w - 1, h, look.border());
+            c.fill(1, 1, 3, h - 1, look.bar());
+            layout.emblem().draw(c, 2 + PAD - 1, PAD - 1, 1.0F, EMBLEM);
+            layout.decor().draw(c, 0, 0, 1.0F, 1.0F); // the Fruit card's vine over its edge
+        });
         int x = 2 + PAD;
-        int y = PAD;
-        c.text(panel.title(), x, y, panel.accent(), true);
+        int titleX = x + emblemWidth(panel) + 2;
+        int titleY = PAD + (HEADER - 8) / 2;
+        c.text(panel.title(), titleX, titleY, panel.accent(), true);
         if (!panel.subtitle().isEmpty()) {
-            c.text(panel.subtitle(), x + c.width(panel.title()) + 1 + TITLE_GAP, y, AbilityPanel.DIM, false);
+            c.text(panel.subtitle(), titleX + c.width(panel.title()) + 1 + TITLE_GAP, titleY, look.subtitle(), false);
         }
-        y += 9 + 1;
-        // Under the title: the Haki energy, a thin gauge (or the plain rule when there is none).
-        int right = w - PAD;
-        c.fill(x, y, right, y + 2, (panel.accent() & 0x00FFFFFF) | 0x40000000);
+        // under the title: the preset's rule (the Style card's sword, the Fruit card's stem), the Haki energy filling it
+        int ruleY = PAD + HEADER + 1;
+        int right = w - PAD - 1;
+        int from = fruit ? x : x + Math.round(HudArt.BLADE_FROM);
         if (panel.energy() >= 0.0) {
-            c.fill(x, y, x + (int)Math.round((right - x) * panel.energy()), y + 2, AbilityPanel.ENERGY);
+            int to = from + (int) Math.round((right - 3 - from) * panel.energy());
+            c.fill(from, ruleY, to, ruleY + 2, AbilityPanel.ENERGY);
         }
-        y += 4;
+        c.batch(() -> layout.rule().draw(c, x, ruleY, 1.0F, 1.0F));
         List<AbilityPanel.Row> rows = panel.rows();
         for (int i = 0; i < rows.size(); i++) {
             AbilityPanel.Row row = rows.get(i);
-            int top = y + i * LINE;
+            int top = layout.rowsTop() + i * LINE;
             int chip = c.width(row.keys()) + 2 * CHIP_PAD;
             double share = row.ready();
             boolean waiting = share < 1.0;
             boolean dim = row.locked() || waiting;
-            // The key cap, right-aligned in the keys' column so the names line up; the move's colour as its underline.
+            // the key cap, right-aligned in the keys' column so the names line up; the move's colour as its underline
             int chipLeft = x + layout.keyWidth() - chip;
-            c.fill(chipLeft, top - 1, chipLeft + chip, top + 8, row.locked() ? CHIP_SHADE : CHIP);
-            c.fill(chipLeft, top + 8, chipLeft + chip, top + 9, dim ? CHIP_SHADE : (row.colour() & 0x00FFFFFF) | 0xA0000000);
+            c.fill(chipLeft, top - 1, chipLeft + chip, top + 8, row.locked() ? look.chipShade() : look.chip());
+            c.fill(chipLeft, top + 8, chipLeft + chip, top + 9, dim ? look.chipShade() : (row.colour() & 0x00FFFFFF) | 0xA0000000);
             if (waiting && !row.locked()) {
-                c.fill(chipLeft, top + 8, chipLeft + (int)Math.round(chip * share), top + 9, (row.colour() & 0x00FFFFFF) | 0x70000000);
+                c.fill(chipLeft, top + 8, chipLeft + (int) Math.round(chip * share), top + 9, (row.colour() & 0x00FFFFFF) | 0x70000000);
             }
             c.text(row.keys(), chipLeft + CHIP_PAD, top, dim ? AbilityPanel.DIM : AbilityPanel.TEXT, false);
             int nameX = x + layout.keyWidth() + GAP;
@@ -100,6 +166,27 @@ public final class AbilityHudView {
                 String tail = AbilityPanel.seconds(row.left());
                 c.text(tail, nameX + layout.nameWidth() + GAP + layout.tail() - c.width(tail), top, AbilityPanel.DIM, false);
             }
+        }
+        if (layout.chipsTop() >= 0) {
+            int top = layout.chipsTop();
+            c.fill(x, top - 3, right, top - 2, (look.rule() & 0x00FFFFFF) | 0x38000000);
+            int cx = x;
+            for (AbilityPanel.Chip chip : panel.haki()) {
+                int cap = c.width(chip.key()) + 2 * CHIP_PAD;
+                c.fill(cx, top - 1, cx + cap, top + 8, look.chip());
+                c.fill(cx, top + 8, cx + cap, top + 9, chip.on() ? chip.colour() : (chip.colour() & 0x00FFFFFF) | 0x50000000);
+                c.text(chip.key(), cx + CHIP_PAD, top, AbilityPanel.TEXT, false);
+                int nameX = cx + cap + GAP - 1;
+                c.text(chip.name(), nameX, top, chip.on() ? chip.colour() : 0xFFB4ACB6, chip.on());
+                cx = nameX + c.width(chip.name()) + CHIP_GAP;
+            }
+        }
+        if (layout.footTop() >= 0) {
+            c.push();
+            c.translate(x, layout.footTop());
+            c.scale(FOOT_SCALE);
+            c.text(panel.footer(), 0, 0, AbilityPanel.FOOT, false);
+            c.pop();
         }
         c.pop();
     }

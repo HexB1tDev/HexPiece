@@ -71,6 +71,7 @@ public final class FleetTests {
         figureheads();
         seaShips();
         seaBattle();
+        detail();
         for (String id : ShipTypes.IDS) {
             seaCombat(load(id));
         }
@@ -3298,5 +3299,17 @@ public final class FleetTests {
             && ship.contains("stacks, rank);"), "chest ranks: a sunk ship's chest ranked by its stores (and its map)");
         String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/models/item/fleet_crate.json"));
         Check.that(model.contains("minecraft:item/chest"), "chest ranks: the chest item's model is Minecraft's chest's (its builtin renderer)");
+    }
+
+    /** 5.5.2 (the owner: "optimize the ships to make sure they don't lag"): her furniture and her lights' glow only up close. */
+    static void detail() {
+        Check.that(com.hexhaki.piece.fleet.ShipDetail.furniture(0.0) && com.hexhaki.piece.fleet.ShipDetail.lights(0.0),
+            "aboard or alongside: everything drawn");
+        Check.that(com.hexhaki.piece.fleet.ShipDetail.furniture(40.0) && !com.hexhaki.piece.fleet.ShipDetail.furniture(40.5),
+            "her furniture within 40 blocks of her hull");
+        Check.that(com.hexhaki.piece.fleet.ShipDetail.lights(56.0) && !com.hexhaki.piece.fleet.ShipDetail.lights(56.5),
+            "her lanterns' glow within 56");
+        Check.that(com.hexhaki.piece.fleet.ShipDetail.LIGHTS > com.hexhaki.piece.fleet.ShipDetail.FURNITURE,
+            "the glow reaches farther than the furniture (it shows on her outside)");
     }
 }

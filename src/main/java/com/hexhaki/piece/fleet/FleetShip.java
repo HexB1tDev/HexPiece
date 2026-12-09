@@ -961,7 +961,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** Her reach from her origin across (blocks): her widest corner. */
-    double radius() {
+    public double radius() {
         double x = Math.max(Math.abs(this.type.minX), Math.abs(this.type.maxX));
         double z = Math.max(Math.abs(this.type.minZ), Math.abs(this.type.maxZ));
         return Math.sqrt(x * x + z * z);

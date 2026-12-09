@@ -1033,8 +1033,119 @@ public class UiPreview {
         }
     }
 
+    /** 2.2.2: the one abilities panel on the left (HexGhoul's), in each preset, at the game's scale over a scene and a chat. */
+    static void huds(String dir) throws Exception {
+        // 2.2.2: the one abilities panel on the left (HexGhoul's), in each mode, at the game's scale over a scene and a chat
+        // 5.5.2: the owner's keys (Z X C V B N M; G, H, J; R; P)
+        java.util.Map<String, String> keys = java.util.Map.ofEntries(java.util.Map.entry("attack", "LMB"), java.util.Map.entry("use", "RMB"),
+            java.util.Map.entry("special_a", "Z"), java.util.Map.entry("special_b", "X"), java.util.Map.entry("extra_c", "C"),
+            java.util.Map.entry("extra_v", "V"), java.util.Map.entry("extra_b", "B"), java.util.Map.entry("extra_n", "N"),
+            java.util.Map.entry("toggle", "R"), java.util.Map.entry("armament", "J"), java.util.Map.entry("observation", "H"),
+            java.util.Map.entry("conqueror", "G"), java.util.Map.entry("menu", "P"));
+        java.util.Map<String, String> locked = new java.util.HashMap<>(keys);
+        locked.remove("toggle");
+        java.util.List<com.hexhaki.piece.ui.AbilityPanel.Move> haki = java.util.List.of(
+            new com.hexhaki.piece.ui.AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)); // 5.5.2: WiFi Haki the Swordsman's N
+        java.util.List<com.hexhaki.piece.ui.AbilityPanel.Move> pika = java.util.List.of(
+            new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Yata no Kagami", "", 0, 0), new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Light Beam", "", 34, 60),
+            new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Light Speed Kick", "", 0, 0), new com.hexhaki.piece.ui.AbilityPanel.Move("V", "Yasakani", "", 0, 0),
+            new com.hexhaki.piece.ui.AbilityPanel.Move("B", "Amaterasu", "650", 0, 0));
+        Object[][] huds = {
+            {"Swordsman, katana sheathed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
+                java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
+            // 4.2.2: the katana fights only selected in the hotbar: unselected its rows are dim, and no "combat mode off" ever
+            {"Swordsman, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), false,
+                java.util.List.of("Combo", "", "", ""), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
+            {"Swordsman, drawn, Armament + Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
+                java.util.List.of("Combo", "", "", ""), "drawn", "Pika Pika", 0xFFFFE070, false, java.util.List.of(), true, true, true, true, haki, 41, 100)},
+            // 4.8.8: a katana's or a saber's right click is the iai (Yoru's the charged cut, above)
+            {"Swordsman, katana, the iai", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
+                java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, true, false, false, haki, 82, 100, true)},
+            {"Black Leg", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
+                java.util.List.of("Combo", "Collier Shoot", "Diable Jambe", "Sky Walk", "Party Table Kick", "Mouton Shot", "Concasse"), null,
+                "Pika Pika no Mi", 0xFFFFE070, false, java.util.List.of(), true, false, true, false, haki, 100, 100)},
+            // 5.5.2: Future Sight lights the Visual key (the original's letterbox gone)
+            {"Six Powers, Future Sight", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), true,
+                java.util.List.of("Combo", "Shigan", "Rankyaku", "Soru", "Tekkai"), null, null, 0, false, java.util.List.of(), true, true, false,
+                true, haki, 70, 100, false, true)},
+            {"Pika Pika, its own mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100)},
+            // 2.7.5: the Uo moves on their keys (each by its ability, AbilityHud.kit via LogbookData.moveKey), human and dragon
+            {"Uo Uo, human form", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Uo Uo no Mi", 0xFF4FB7E8, true, java.util.List.of(
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Dragon Form", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Air Pressure", "", 20, 60),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Blast Breath", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("V", "Wind Force", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("B", "Dragon Embers", "", 0, 0)), true, false, false, false, haki, 64, 100)},
+            {"Uo Uo, dragon form", new com.hexhaki.piece.ui.AbilityPanel.Input(locked, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Uo Uo no Mi", 0xFF4FB7E8, true, java.util.List.of(
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Dragon Form", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dragon: Fire Breath", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Dragon: Blast Breath", "", 40, 100),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Dragon: Gigantic Bite", "", 0, 0)), false, false, false, false,
+                java.util.List.of(), 64, 100)},
+            // 3.2.3: the Nika fruit on Z X C V B N M (client/AbilityHud.gearKeys), white; untransformed, then Gear 5 with Haki on
+            {"Gomu Gomu, untransformed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Gomu Gomu", 0xFFF2F0E6, true, java.util.List.of(
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Gum-Gum Pistol", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("X hold", "Gum-Gum Rocket", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("C hold", "Goof Ball", "Gear 5", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("V hold", "Gum-Gum Gatling", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("B hold", "Gum-Gum Gigante", "Gear 5", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Gum-Gum Coil Spring", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "Gear 5", 0, 0)), true, false, false, false,
+                java.util.List.of(), 64, 100)},
+            {"Gear 5, Armament on", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Gear 5", 0xFFF2F0E6, true, java.util.List.of(
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5 (end)", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dawn Pistol", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Gum-Gum Star Gun", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Dawn Whip", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("V hold", "Gum-Gum Gatling", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("B hold", "Bajrang Gun", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Lightning Lance", "", 0, 0),
+                    new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "", 0, 0)), true, true, false, false,
+                java.util.List.of(), 64, 100)},
+            // 3.3.4: the Noro Noro no Mi, its rows from NoroKit.MOVES as client/AbilityHud.kit makes them (the key in its brackets, a
+            // passive "-"), the Mirror recharging
+            {"Noro Noro no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Noro Noro no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.NORO.colour, true, kitRows(
+                    com.hexhaki.piece.server.NoroKit.MOVES, "noro_mirror"), true, false, false, false, haki, 64, 100)},
+            // 3.3.6: the Horo Horo no Mi, its rows from HoroKit.MOVES, the Toku Hollow recharging
+            {"Horo Horo no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Horo Horo no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.HORO.colour, true, kitRows(
+                    com.hexhaki.piece.server.HoroKit.MOVES, "horo_toku"), true, false, false, false, haki, 64, 100)},
+            // 3.3.7: the Ito Ito no Mi, its rows from ItoKit.MOVES (M the Awakening, two passives), the Birdcage recharging
+            {"Ito Ito no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
+                java.util.List.of(), null, "Ito Ito no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.ITO.colour, true, kitRows(
+                    com.hexhaki.piece.server.ItoKit.MOVES, "ito_cage"), true, false, false, false, haki, 64, 100)}};
+        for (int i = 0; i < huds.length; i++) {
+            com.hexhaki.piece.ui.AbilityPanel.Input input = (com.hexhaki.piece.ui.AbilityPanel.Input)huds[i][1];
+            String label = (String)huds[i][0];
+            // drawn at the GUI scale 2 most screens use, so the text reads as it does in game
+            save(dir, "hud-" + i, 427 * 2, 240 * 2, c -> {
+                c.scale(2.0F);
+                c.gradient(0, 0, 427, 150, 0xFF7FA8D8, 0xFFB9D3EE);
+                c.gradient(0, 150, 427, 240, 0xFF5E8A48, 0xFF3F6A2E);
+                c.fill(0, 158, 200, 180, 0x80000000);
+                c.text("<Shanks> where did he go", 2, 160, 0xFFFFFFFF, true);
+                c.text("<Buggy> behind you", 2, 170, 0xFFFFFFFF, true);
+                c.fill(123, 218, 305, 240, 0xFF3A3A3A);
+                c.text(label, 4, 4, 0xFF101010, false);
+                com.hexhaki.piece.ui.AbilityHudView.Layout l = com.hexhaki.piece.ui.AbilityHudView.layout(c, com.hexhaki.piece.ui.AbilityPanel.of(input));
+                com.hexhaki.piece.ui.AbilityHudView.draw(c, l, 2, 240 - 40 - 90 - 4, 0.6F);
+            });
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
+        if (args.length > 1 && args[1].equals("hud")) {
+            huds(dir); // 5.5.2: the abilities panel alone
+            return;
+        }
         new File(dir).mkdirs();
         if (args.length > 1 && args[1].equals("souls")) {
             souls(dir);
@@ -1189,101 +1300,7 @@ public class UiPreview {
             base.slotKeys(), base.slotNames(), base.slotAbilities(), -1);
         LogbookView.State ironState = new LogbookView.State(LogbookView.STYLE_HAKI);
         save(dir, "logbook-iron-fist", 640, 360, c -> LogbookView.draw(c, swordLayout, ironLog, ironState, "", 7.0));
-        // 2.2.2: the one abilities panel on the left (HexGhoul's), in each mode, at the game's scale over a scene and a chat
-        java.util.Map<String, String> keys = java.util.Map.of("attack", "LMB", "use", "RMB", "special_a", "Y", "special_b", "U", "toggle", "R",
-            "armament", "Ctrl+R", "observation", "V", "menu", "P");
-        java.util.Map<String, String> locked = new java.util.HashMap<>(keys);
-        locked.remove("toggle");
-        java.util.List<com.hexhaki.piece.ui.AbilityPanel.Move> haki = java.util.List.of(
-            new com.hexhaki.piece.ui.AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0),
-            new com.hexhaki.piece.ui.AbilityPanel.Move("K", "WiFi Haki", "", 0, 0)); // 3.5.9: a Swordsman's, on K; the Haki Grip gone
-        java.util.List<com.hexhaki.piece.ui.AbilityPanel.Move> pika = java.util.List.of(
-            new com.hexhaki.piece.ui.AbilityPanel.Move("G", "Light Beam", "", 34, 60), new com.hexhaki.piece.ui.AbilityPanel.Move("K", "Light Speed Kick", "", 0, 0),
-            new com.hexhaki.piece.ui.AbilityPanel.Move("L", "Yata Mirror", "", 0, 0), new com.hexhaki.piece.ui.AbilityPanel.Move("M", "Amaterasu", "650", 0, 0));
-        Object[][] huds = {
-            {"Swordsman, katana sheathed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
-                java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            // 4.2.2: the katana fights only selected in the hotbar: unselected its rows are dim, and no "combat mode off" ever
-            {"Swordsman, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), false,
-                java.util.List.of("Combo", "", "", ""), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            {"Swordsman, drawn, Armament + Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
-                java.util.List.of("Combo", "", "", ""), "drawn", "Pika Pika", 0xFFFFE070, false, java.util.List.of(), true, true, true, true, haki, 41, 100)},
-            // 4.8.8: a katana's or a saber's right click is the iai (Yoru's the charged cut, above)
-            {"Swordsman, katana, the iai", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Swordsman", FightingStyle.SWORDSMAN.colour(), true,
-                java.util.List.of("Combo", "", "", ""), "sheathed", null, 0, false, java.util.List.of(), true, true, false, false, haki, 82, 100, true)},
-            {"Black Leg", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
-                java.util.List.of("Combo", "Collier Shoot", "Diable Jambe", "Sky Walk"), null, null, 0, false, java.util.List.of(), true, false, true, false,
-                java.util.List.of(), 100, 100)},
-            {"Pika Pika, its own mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100)},
-            // 2.7.5: the Uo moves on their keys (each by its ability, AbilityHud.kit via LogbookData.moveKey), human and dragon
-            {"Uo Uo, human form", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Uo Uo no Mi", 0xFF4FB7E8, true, java.util.List.of(
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Dragon Form", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Air Pressure", "", 20, 60),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Blast Breath", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("V", "Wind Force", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("B", "Dragon Embers", "", 0, 0)), true, false, false, false, haki, 64, 100)},
-            {"Uo Uo, dragon form", new com.hexhaki.piece.ui.AbilityPanel.Input(locked, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Uo Uo no Mi", 0xFF4FB7E8, true, java.util.List.of(
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Dragon Form", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dragon: Fire Breath", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Dragon: Blast Breath", "", 40, 100),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Dragon: Gigantic Bite", "", 0, 0)), false, false, false, false,
-                java.util.List.of(), 64, 100)},
-            // 3.2.3: the Nika fruit on Z X C V B N M (client/AbilityHud.gearKeys), white; untransformed, then Gear 5 with Haki on
-            {"Gomu Gomu, untransformed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Gomu Gomu", 0xFFF2F0E6, true, java.util.List.of(
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Gum-Gum Pistol", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("X hold", "Gum-Gum Rocket", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("C hold", "Goof Ball", "Gear 5", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("V hold", "Gum-Gum Gatling", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("B hold", "Gum-Gum Gigante", "Gear 5", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Gum-Gum Coil Spring", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "Gear 5", 0, 0)), true, false, false, false,
-                java.util.List.of(), 64, 100)},
-            {"Gear 5, Armament on", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Gear 5", 0xFFF2F0E6, true, java.util.List.of(
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5 (end)", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dawn Pistol", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Gum-Gum Star Gun", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Dawn Whip", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("V hold", "Gum-Gum Gatling", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("B hold", "Bajrang Gun", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Lightning Lance", "", 0, 0),
-                    new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "", 0, 0)), true, true, false, false,
-                java.util.List.of(), 64, 100)},
-            // 3.3.4: the Noro Noro no Mi, its rows from NoroKit.MOVES as client/AbilityHud.kit makes them (the key in its brackets, a
-            // passive "-"), the Mirror recharging
-            {"Noro Noro no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Noro Noro no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.NORO.colour, true, kitRows(
-                    com.hexhaki.piece.server.NoroKit.MOVES, "noro_mirror"), true, false, false, false, haki, 64, 100)},
-            // 3.3.6: the Horo Horo no Mi, its rows from HoroKit.MOVES, the Toku Hollow recharging
-            {"Horo Horo no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Horo Horo no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.HORO.colour, true, kitRows(
-                    com.hexhaki.piece.server.HoroKit.MOVES, "horo_toku"), true, false, false, false, haki, 64, 100)},
-            // 3.3.7: the Ito Ito no Mi, its rows from ItoKit.MOVES (M the Awakening, two passives), the Birdcage recharging
-            {"Ito Ito no Mi", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), false,
-                java.util.List.of(), null, "Ito Ito no Mi", 0xFF000000 | com.hexhaki.fruit.Fruit.ITO.colour, true, kitRows(
-                    com.hexhaki.piece.server.ItoKit.MOVES, "ito_cage"), true, false, false, false, haki, 64, 100)}};
-        for (int i = 0; i < huds.length; i++) {
-            com.hexhaki.piece.ui.AbilityPanel.Input input = (com.hexhaki.piece.ui.AbilityPanel.Input)huds[i][1];
-            String label = (String)huds[i][0];
-            // drawn at the GUI scale 2 most screens use, so the text reads as it does in game
-            save(dir, "hud-" + i, 427 * 2, 240 * 2, c -> {
-                c.scale(2.0F);
-                c.gradient(0, 0, 427, 150, 0xFF7FA8D8, 0xFFB9D3EE);
-                c.gradient(0, 150, 427, 240, 0xFF5E8A48, 0xFF3F6A2E);
-                c.fill(0, 158, 200, 180, 0x80000000);
-                c.text("<Shanks> where did he go", 2, 160, 0xFFFFFFFF, true);
-                c.text("<Buggy> behind you", 2, 170, 0xFFFFFFFF, true);
-                c.fill(123, 218, 305, 240, 0xFF3A3A3A);
-                c.text(label, 4, 4, 0xFF101010, false);
-                com.hexhaki.piece.ui.AbilityHudView.Layout l = com.hexhaki.piece.ui.AbilityHudView.layout(c, com.hexhaki.piece.ui.AbilityPanel.of(input));
-                com.hexhaki.piece.ui.AbilityHudView.draw(c, l, 2, 240 - 40 - 90 - 4, 0.6F);
-            });
-        }
+        huds(dir);
         // 3.2.0: the fruit energy bar over the food bar (ui/EnergyBarView), at GUI scale 3, in four states
         // 3.2.1: one colour whatever the fruit (the owner: "the energy bars should be universal")
         int one = com.hexhaki.piece.ui.EnergyBarView.COLOUR;

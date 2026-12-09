@@ -1,7 +1,6 @@
 package com.hexhaki.piece.client;
 
 import com.hexhaki.client.HakiKeys;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,58 +12,81 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.7.1 (the owner: "All keys of the mod (but haki) will now be the following Z, X, C, V, B, N, M. R For switching modes / Haki", then:
- * Observation V -> J, the Conqueror's quick abilities K, L, H (M -> H), the Ability Book X -> O, the style's specials Y/U -> Z/X): the
- * new defaults are PiecePatch's (keyDefaults) and PieceKeys', but the game keeps every key a player has in options.txt, so an install
- * that already ran the mod keeps the old ones. Once (a mark in the game folder), each key still on its OLD default moves to its new
- * one; a key the player chose stays theirs.
+ * 5.5.2 (the owner: "All keys for the options menu ONLY these: General Fruit/Style usable keys: z,x,c,v,b,n,m (ONLY) Haki: g- Conqueror
+ * h- Visual j- Armement / Ryou ... Change Preset key: R Toggle powers: hold R"; and "you dont have to worry about old worlds"): the keys
+ * as one layout. Controls lists {@link #SHOWN}; the original's fruit slots that are no longer listed (PiecePatch.hiddenKeys) follow the
+ * move key on the same letter ({@link #TWINS}), so a move key rebound in Controls moves the fruit's slot with it. Once per game folder
+ * (a mark), every listed key is set to its default, whatever an older version left in options.txt.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class KeyLayout {
-    static final String MARK = "hexpiece-keys-2.7.1.txt";
-    private static boolean done;
+    static final String MARK = "hexpiece-keys-5.5.2.txt";
+    private static boolean reset;
 
     private KeyLayout() {
     }
 
+    /** The keys Controls lists, each set to its default once: the seven move keys, G, H, J, R and P. */
+    static KeyMapping[] shown() {
+        return new KeyMapping[] {PieceKeys.SPECIAL_A, PieceKeys.SPECIAL_B, PieceKeys.EXTRA_C, PieceKeys.EXTRA_V, PieceKeys.EXTRA_B,
+            PieceKeys.FRUIT_N, PieceKeys.FRUIT_M, HakiKeys.CONQUEROR, HakiKeys.OBSERVATION, PieceKeys.ARMAMENT, HakiKeys.ARMAMENT,
+            HakiKeys.MASTERY};
+    }
+
+    /** {hidden, shown}: the original's fruit slots on Z, X, C, V and B, each following the move key on its letter. */
+    static KeyMapping[][] twins() {
+        return new KeyMapping[][] {{HakiKeys.SLOT_6, PieceKeys.SPECIAL_A}, {HakiKeys.MODE, PieceKeys.SPECIAL_B},
+            {HakiKeys.SLOT_7, PieceKeys.EXTRA_C}, {HakiKeys.SLOT_8, PieceKeys.EXTRA_V}, {HakiKeys.STAR_GUN, PieceKeys.EXTRA_B}};
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
-        if (done || event.phase != TickEvent.Phase.END) {
+        if (event.phase != TickEvent.Phase.START) {
             return;
         }
-        done = true;
         Minecraft minecraft = Minecraft.m_91087_();
+        if (!reset) {
+            reset = true;
+            once(minecraft);
+        }
+        follow();
+    }
+
+    /** Every listed key to its default, once per game folder. */
+    static void once(Minecraft minecraft) {
         try {
             File mark = new File(minecraft.f_91069_, MARK);
             if (mark.exists()) {
                 return;
             }
-            boolean moved = false;
-            moved |= move(HakiKeys.OBSERVATION, "key.keyboard.v", 74);
-            moved |= move(HakiKeys.ACOC, "key.keyboard.j", -1);
-            moved |= move(HakiKeys.CONVERGENCE, "key.keyboard.m", 72);
-            moved |= move(HakiKeys.MODE, "key.keyboard.h", 88);
-            moved |= move(HakiKeys.LOADOUT, "key.keyboard.x", 79);
-            moved |= move(HakiKeys.SLOT_8, "key.keyboard.n", 86);
-            moved |= move(PieceKeys.SPECIAL_A, "key.keyboard.y", 90);
-            moved |= move(PieceKeys.SPECIAL_B, "key.keyboard.u", 88);
-            if (moved) {
-                KeyMapping.m_90854_();
-                minecraft.f_91066_.m_92169_();
+            for (KeyMapping key : shown()) {
+                key.setKeyModifierAndCode(key.getDefaultKeyModifier(), key.m_90861_());
             }
-            Files.writeString(mark.toPath(), "HexPiece 2.7.1 moved the keys still on their old defaults to the new layout once.\n",
+            KeyMapping.m_90854_();
+            minecraft.f_91066_.m_92169_();
+            Files.writeString(mark.toPath(), "HexPiece 5.5.2 set its keys to the new layout once: Z X C V B N M, G, H, J, R and P.\n",
                 StandardCharsets.UTF_8);
         } catch (Exception e) {
-            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the key layout could not be updated", e);
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the key layout could not be set", e);
         }
     }
 
-    /** {@code key} to {@code code} (-1: none) if it is still on {@code old}. */
-    static boolean move(KeyMapping key, String old, int code) {
-        if (key == null || !old.equals(key.m_90865_())) {
-            return false;
+    /** The hidden fruit slots onto their move keys (the key and its modifier), the key map rebuilt only when one moved. */
+    static void follow() {
+        boolean moved = false;
+        for (KeyMapping[] twin : twins()) {
+            KeyMapping hidden = twin[0];
+            KeyMapping shown = twin[1];
+            if (hidden == null || shown == null) {
+                continue;
+            }
+            if (!hidden.m_90865_().equals(shown.m_90865_()) || hidden.getKeyModifier() != shown.getKeyModifier()) {
+                hidden.setKeyModifierAndCode(shown.getKeyModifier(), shown.getKey());
+                moved = true;
+            }
         }
-        key.m_90848_(InputConstants.Type.KEYSYM.m_84895_(code));
-        return true;
+        if (moved) {
+            KeyMapping.m_90854_();
+        }
     }
 }
