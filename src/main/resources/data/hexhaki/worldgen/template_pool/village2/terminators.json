@@ -1,0 +1,42 @@
+{
+  "name": "hexhaki:village2/terminators",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village2/terminators/terminator_01",
+        "processors": "hexhaki:village2/path_randomizer",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village2/terminators/terminator_02",
+        "processors": "hexhaki:village2/path_randomizer",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village2/terminators/terminator_03",
+        "processors": "hexhaki:village2/path_randomizer",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village2/terminators/terminator_04",
+        "processors": "hexhaki:village2/path_randomizer",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

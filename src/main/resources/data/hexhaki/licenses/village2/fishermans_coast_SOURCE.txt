@@ -1,0 +1,2 @@
+3178defc56d76d15dc02d013df606f9079a54b85 Mon Dec 7 13:57:14 2026 +0100
+https://github.com/MeherBenSalem/the-fisherman-house, 1.20.1/common/src/main/resources/data/fisherman_house/structures. Fisherman's Coast, Copyright 2026 NightBeam Studio, Apache-2.0 (LICENSE, NOTICE).

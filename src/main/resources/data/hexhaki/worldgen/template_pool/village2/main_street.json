@@ -1,0 +1,15 @@
+{
+  "name": "hexhaki:village2/main_street",
+  "fallback": "hexhaki:village2/streets",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "hexhaki:village2/streets/main_street",
+        "processors": "hexhaki:village2/path_randomizer",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

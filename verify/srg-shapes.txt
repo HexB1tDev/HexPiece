@@ -96,6 +96,9 @@ f_22277_
 f_22278_
 f_22279_
 f_22284_
+f_226621_
+f_226627_
+f_226669_
 f_233553_
 f_233554_
 f_233555_
@@ -104,6 +107,7 @@ f_252436_
 f_252529_
 f_256746_
 f_256747_
+f_256944_
 f_26494_
 f_267362_
 f_268419_
@@ -312,6 +316,7 @@ m_171576_ ()Lfen;
 m_171599_ (Ljava/lang/String;Lfej;Lfeg;)Lfen;
 m_173410_ ()Lfuv;
 m_174023_ (Lfec;)Lfee;
+m_175515_ (Lacp;)Lhr;
 m_178520_ (I)Lts;
 m_179683_ ()Z
 m_179684_ ()Z
@@ -459,6 +464,7 @@ m_257652_ ()Lcef;
 m_257737_ (Ljava/util/function/Supplier;)Lcef$a;
 m_257941_ (Lsw;)Lcef$a;
 m_262824_ (Lacq;)Lamg;
+m_262864_ (Ldsa$a;)Ljava/util/Optional;
 m_263171_ (Lhe;F)Lfxt;
 m_26519_ (DDDD)Z
 m_26571_ ()Z
@@ -950,6 +956,7 @@ m_7966_ (Lbyo;Lgu;)Z
 m_7967_ (Lbfj;)Z
 m_7975_ (Lben;)Lamg;
 m_7979_ (DDIDD)Z
+m_7981_ (Ljava/lang/Object;)Lacq;
 m_7993_ ()Lcfz;
 m_7998_ (Lbfj;Z)Z
 m_8020_ (I)Lcfz;

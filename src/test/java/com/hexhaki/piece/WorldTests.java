@@ -246,45 +246,124 @@ public final class WorldTests {
     }
 
     /**
-     * 4.3.1 (the owner: "small like different villages ... placed on islands with certain chances and where humans can spawn and pirates
-     * alike, with like bars"): our own villages (tools/village_build.py: no free-to-use schematic could be found): the structure, its
-     * pool, its set and its biomes name one another and every village's file, each file a structure as the game saves one, with people in
-     * it, pirates among them, and a bar.
+     * 5.5.0, Village 2.0 (the owner: "get a proper fishing village, multiple of them from the internet, and place them on the islands.
+     * Never on the water, always on islands. Doesn't matter the biome ... NPCs will inhabit these villages. There should be bars ... They
+     * should be booming"): tools/village2_build.py's villages. The structure is a jigsaw of our town centres, deep enough to grow (6), on
+     * every overworld biome (the ground, not the biome, keeps it off the sea: world/VillageGround); every pool names pieces and processors
+     * that are there; every piece is a structure as the game saves one, naming no other mod; every town centre has its shipwright and
+     * its main street; the main street has its tavern and its kitchen; the tavern has its bar and its innkeeper and pirates; the kitchen
+     * its range and its cook; people are only ours, and stay; the packs' licences ship with them. VillageGround: open sea, a coast and a
+     * river's valley are refused; an island's heart is taken.
      */
     static void villages() {
         String data = "src/main/resources/data/hexhaki/";
         try {
             String structure = read(data + "worldgen/structure/sea_village.json");
-            Check.that(structure.contains("\"minecraft:jigsaw\"") && structure.contains("\"hexhaki:village/start\"")
-                && structure.contains("\"#hexhaki:has_structure/sea_village\"") && structure.contains("\"absolute\": -1"),
-                "the village structure: one jigsaw piece from our pool, on our biomes, its ground the island's");
+            Check.that(structure.contains("\"minecraft:jigsaw\"") && structure.contains("\"hexhaki:village2/town_centers\"")
+                && structure.contains("\"#hexhaki:has_structure/sea_village\"") && structure.contains("\"size\": 6"),
+                "the village structure: our town centres, grown six deep, on our biomes");
+            Check.that(read(data + "tags/worldgen/biome/has_structure/sea_village.json").contains("#minecraft:is_overworld"),
+                "any biome of the overworld (the ground decides)");
             String set = read(data + "worldgen/structure_set/sea_villages.json");
             Check.that(set.contains("\"hexhaki:sea_village\"") && set.contains("minecraft:random_spread"), "placed by chance");
-            Check.that(new java.io.File(data + "tags/worldgen/biome/has_structure/sea_village.json").isFile(), "its biomes");
-            String pool = read(data + "worldgen/template_pool/village/start.json");
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"hexhaki:village/([a-z_]+)\"").matcher(pool);
-            int kinds = 0;
-            boolean pirates = false;
-            while (m.find()) {
-                kinds++;
-                java.io.File file = new java.io.File(data + "structures/village/" + m.group(1) + ".nbt");
-                Check.that(file.isFile(), "the pool's village has its file: " + m.group(1));
-                byte[] raw = java.nio.file.Files.readAllBytes(file.toPath());
-                Check.that(raw.length > 2 && (raw[0] & 0xFF) == 0x1F && (raw[1] & 0xFF) == 0x8B, "gzipped as the game saves it");
-                String inside;
-                try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(raw))) {
-                    inside = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
-                }
-                Check.that(inside.contains("DataVersion") && inside.contains("palette") && inside.contains("blocks"), "a structure file");
-                Check.that(inside.contains("hexhaki:civilian") || inside.contains("hexhaki:pirate"), m.group(1) + ": people live there");
-                Check.that(inside.contains("HexPieceStays"), m.group(1) + ": and stay");
-                Check.that(inside.contains("minecraft:barrel") && inside.contains("minecraft:brewing_stand"), m.group(1) + ": a bar");
-                pirates |= inside.contains("hexhaki:pirate");
+            java.io.File pools = new java.io.File(data + "worldgen/template_pool/village2");
+            java.util.Set<String> poolNames = new java.util.HashSet<>();
+            for (java.io.File f : java.util.Objects.requireNonNull(pools.listFiles())) {
+                poolNames.add("hexhaki:village2/" + f.getName().replace(".json", ""));
             }
-            Check.that(kinds >= 5, "five kinds of village at least (" + kinds + ")");
-            Check.that(pirates, "pirates live in some");
+            for (String need : new String[] {"town_centers", "streets", "houses", "terminators", "decor", "people", "shipwright",
+                "main_street", "tavern", "kitchen"}) {
+                Check.that(poolNames.contains("hexhaki:village2/" + need), "the pool " + need + " is there");
+            }
+            java.util.regex.Pattern ref = java.util.regex.Pattern.compile("\"(hexhaki:village2/[a-z0-9_/]+)\"");
+            int pieces = 0;
+            for (java.io.File f : java.util.Objects.requireNonNull(pools.listFiles())) {
+                String text = read(f.getPath());
+                Check.that(!text.contains("repurposed_structures") && !text.contains("fisherman_house"), f.getName() + ": no other mod named");
+                java.util.regex.Matcher m = ref.matcher(text);
+                while (m.find()) {
+                    String name = m.group(1).substring("hexhaki:village2/".length());
+                    boolean piece = new java.io.File(data + "structures/village2/" + name + ".nbt").isFile();
+                    boolean processor = new java.io.File(data + "worldgen/processor_list/village2/" + name + ".json").isFile();
+                    Check.that(piece || processor || poolNames.contains(m.group(1)), f.getName() + " names what is there: " + m.group(1));
+                    pieces += piece ? 1 : 0;
+                }
+            }
+            Check.that(pieces >= 60, "the villages' pieces (" + pieces + ")");
+            java.io.File root = new java.io.File(data + "structures/village2");
+            int townCentres = 0;
+            java.util.List<java.io.File> files = new java.util.ArrayList<>();
+            java.util.ArrayDeque<java.io.File> walk = new java.util.ArrayDeque<>(java.util.List.of(root));
+            while (!walk.isEmpty()) {
+                for (java.io.File f : java.util.Objects.requireNonNull(walk.pop().listFiles())) {
+                    if (f.isDirectory()) {
+                        walk.push(f);
+                    } else {
+                        files.add(f);
+                    }
+                }
+            }
+            for (java.io.File f : files) {
+                String inside = gunzip(f);
+                String rel = root.toPath().relativize(f.toPath()).toString();
+                Check.that(inside.contains("DataVersion") && inside.contains("palette") && inside.contains("blocks"), rel + ": a structure file");
+                Check.that(!inside.contains("repurposed_structures") && !inside.contains("fisherman_house"), rel + ": no other mod named");
+                Check.that(!inside.contains("minecraft:villager") && !inside.contains("minecraft:item_frame"), rel + ": no villagers, no frames");
+                java.util.regex.Matcher pools2 = java.util.regex.Pattern.compile("hexhaki:village2/[a-z0-9_]+").matcher(inside);
+                while (pools2.find()) {
+                    Check.that(poolNames.contains(pools2.group()) || new java.io.File(data + "structures/village2/"
+                        + pools2.group().substring("hexhaki:village2/".length()) + ".nbt").isFile(), rel + "'s jigsaw names a pool: " + pools2.group());
+                }
+                if (rel.startsWith("town_centers")) {
+                    townCentres++;
+                    Check.that(inside.contains("hexhaki:village2/shipwright") && inside.contains("hexhaki:village2/main_street"),
+                        rel + ": its shipwright and its main street");
+                }
+                if (inside.contains("hexhaki:civilian") || inside.contains("hexhaki:pirate")) {
+                    Check.that(inside.contains("HexPieceStays"), rel + ": its people stay");
+                }
+            }
+            Check.that(townCentres >= 3, "town centres (" + townCentres + ")");
+            String main = gunzip(new java.io.File(data + "structures/village2/streets/main_street.nbt"));
+            Check.that(main.contains("hexhaki:village2/tavern") && main.contains("hexhaki:village2/kitchen"), "the main street: a tavern, a kitchen");
+            String tavern = gunzip(new java.io.File(data + "structures/village2/houses/tavern.nbt"));
+            Check.that(tavern.contains("minecraft:barrel") && tavern.contains("minecraft:brewing_stand") && tavern.contains("hexhaki:pirate")
+                && tavern.contains("hexhaki:civilian") && tavern.contains("minecraft:building_entrance"), "the tavern: its bar, its innkeeper, pirates");
+            String kitchen = gunzip(new java.io.File(data + "structures/village2/houses/kitchen.nbt"));
+            Check.that(kitchen.contains("minecraft:smoker") && kitchen.contains("minecraft:furnace") && kitchen.contains("hexhaki:civilian")
+                && kitchen.contains("minecraft:building_entrance"), "the kitchen: its range, its cook");
+            for (String l : new String[] {"repurposed_structures_LICENSE.txt", "fishermans_coast_LICENSE.txt", "fishermans_coast_NOTICE.txt",
+                "CHANGES.txt"}) {
+                Check.that(new java.io.File(data + "licenses/village2/" + l).isFile(), "the packs' licences ship: " + l);
+            }
         } catch (java.io.IOException failure) {
             Check.that(false, "the villages' files read: " + failure);
+        }
+        // the ground: open sea, a coast and a river's valley refused; an island's heart taken (a world of seed 1)
+        long seed = 1L;
+        int taken = 0;
+        int sea = 0;
+        for (int i = 0; i < 400; i++) {
+            double x = (i % 20) * 431.0 - 4000.0;
+            double z = (i / 20) * 433.0 - 4000.0;
+            boolean dry = com.hexhaki.piece.world.VillageGround.dry(x, z, seed);
+            if (dry) {
+                taken++;
+                for (double r : com.hexhaki.piece.world.VillageGround.RINGS) {
+                    Check.that(com.hexhaki.piece.treasure.TreasureRules.ground(x + r, z, seed), "a village's heart is dry out to its rings");
+                }
+            }
+            if (com.hexhaki.piece.world.IslandField.field(x, z, seed) < com.hexhaki.piece.world.IslandField.COAST) {
+                sea++;
+                Check.that(!dry, "never on the sea");
+            }
+        }
+        Check.that(taken > 5 && sea > 100, "villages on the islands, none at sea (" + taken + " taken, " + sea + " at sea)");
+    }
+
+    static String gunzip(java.io.File f) throws java.io.IOException {
+        try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(new java.io.FileInputStream(f))) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
         }
     }
 

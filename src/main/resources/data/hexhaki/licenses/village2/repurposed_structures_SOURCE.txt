@@ -1,0 +1,2 @@
+f69204434b297e3f5e15978a914e6ad0cee594c4 Wed Aug 19 21:01:34 2026 -0400
+https://github.com/TelepathicGrunt/RepurposedStructures branch 1.20.1-MDG, files under common/src/main/resources/data/repurposed_structures/{structures/villages/oak, worldgen/template_pool/villages/oak, worldgen/processor_list/villages/oak}. License: LGPL-3.0 (LICENSE.txt).

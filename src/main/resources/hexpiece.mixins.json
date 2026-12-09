@@ -10,7 +10,8 @@
     "PathNavigationMixin",
     "PlayerAccessor",
     "PlayerMixin",
-    "ServerPacketMixin"
+    "ServerPacketMixin",
+    "StructureMixin"
   ],
   "client": [
     "client.CameraDryMixin",

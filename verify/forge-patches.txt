@@ -127,6 +127,8 @@ added net/minecraft/core/Holder get T get()
 added net/minecraft/core/Holder getTagKeys Stream getTagKeys()
 added net/minecraft/core/Holder getType Type getType()
 scanned net/minecraft/core/NonNullList none
+scanned net/minecraft/core/Registry none
+scanned net/minecraft/core/RegistryAccess none
 scanned net/minecraft/core/Vec3i none
 scanned net/minecraft/core/particles/ParticleTypes none
 scanned net/minecraft/core/registries/Registries none
@@ -396,6 +398,9 @@ scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d28671
 scanned net/minecraft/world/level/block/state/properties/BlockStateProperties none
 scanned net/minecraft/world/level/levelgen/DensityFunction none
 scanned net/minecraft/world/level/levelgen/Heightmap none
+scanned net/minecraft/world/level/levelgen/structure/Structure 23ebe956943821420e5255f7aa13f2e1030f5aa9ab9565686539dfb17a87f83c
+added net/minecraft/world/level/levelgen/structure/Structure getModifiedStructureSettings StructureSettings getModifiedStructureSettings()
+added net/minecraft/world/level/levelgen/structure/Structure modifiableStructureInfo net.minecraftforge.common.world.ModifiableStructureInfo modifiableStructureInfo()
 scanned net/minecraft/world/level/material/Fluid 5ebc222043b146e88df9db11e44c42a2e3b28abdea17f5d0d12dadc9b8edb1c8
 added net/minecraft/world/level/material/Fluid getFluidType net.minecraftforge.fluids.FluidType getFluidType()
 scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df337b5718e7ec9e73787a8f88b7b28cf8cc80903

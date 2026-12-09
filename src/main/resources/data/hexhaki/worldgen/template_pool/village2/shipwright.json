@@ -1,0 +1,15 @@
+{
+  "name": "hexhaki:village2/shipwright",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "hexhaki:village2/people/shipwright",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

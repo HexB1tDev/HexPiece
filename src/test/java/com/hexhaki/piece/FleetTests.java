@@ -286,7 +286,7 @@ public final class FleetTests {
         Check.near(-Math.sin(h), 1.0, 1e-9, "a berth east of the shipwright: her bow east (x)");
         Check.near(Math.cos(h), 0.0, 1e-9, "a berth east of the shipwright: her bow east (z)");
         Check.that(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT) == 6,
-            "the shipwright's look is 6 (tools/village_build.py SHIPWRIGHT_LOOK)");
+            "the shipwright's look is 6 (tools/village2_build.py SHIPWRIGHT_LOOK)");
         Check.that(com.hexhaki.piece.npc.CivilianRules.trade(6) == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT, "look 6 is a shipwright");
         for (com.hexhaki.piece.npc.SeaTalk.Trade trade0 : com.hexhaki.piece.npc.SeaTalk.Trade.values()) {
             com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN,

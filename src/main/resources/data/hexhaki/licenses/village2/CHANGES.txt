@@ -1,0 +1,14 @@
+HexPiece's villages (data/hexhaki/structures/village2/, worldgen/template_pool/village2/, worldgen/processor_list/village2/)
+are made by tools/village2_build.py from:
+
+Repurposed Structures' oak village (TelepathicGrunt, LGPL-3.0; repurposed_structures_LICENSE.txt, repurposed_structures_SOURCE.txt):
+its town centres, streets, houses, decor, terminators, pools and processors. Changed: every name moved into hexhaki:village2/; its
+villagers' pool replaced by HexPiece's people (each town centre's first villager spot a shipwright, its first street the main street with
+a tavern and a kitchen); the iron golem pool emptied; entities removed; its pillar processor, its lily feature and its zombie village
+left out; its houses' chest loot vanilla's plains village house loot. The structure files stay as open as they came (LGPL-3.0).
+
+Fisherman's Coast's lighthouse (NightBeam Studio 2026, Apache-2.0; fishermans_coast_LICENSE.txt, fishermans_coast_NOTICE.txt,
+fishermans_coast_SOURCE.txt). Changed: its villager and item frames removed, its chest's loot vanilla's fisher cottage loot, an
+entrance added (a jigsaw block at the foot of the ledge before its north door, the ledge made walkable to it).
+
+The tavern, the kitchen and the people pieces are HexPiece's own.
