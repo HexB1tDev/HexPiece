@@ -2920,7 +2920,8 @@ public final class FleetTests {
         String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/SeaShipsServer.java"));
         Check.that(server.contains("s.takePost(fighter, 0)") && server.contains("s.mustered = !s.crew.isEmpty()"),
             "sea crews: her helmsman mustered at her helm");
-        Check.that(server.contains("SeaShips.chance(stars) && nearLand(level"), "sea ships: only near an island, by the player's stars");
+        Check.that(server.contains("random.m_188500_() < chance && (random.m_188500_() < SeaShips.OPEN_SEA || nearLand(level"),
+            "sea ships: by the player's stars, near an island or (less often) on the open sea");
         // a ship whose sails come in drifts to a stop within a couple of seconds
         ShipMotion m = new ShipMotion();
         m.anchored = false;
@@ -2947,7 +2948,28 @@ public final class FleetTests {
             }
         }
         // the odds: a ship now and then near an island, likelier with stars, Marines likelier with stars
-        Check.that(SeaShips.TRY_EVERY >= 1200 && SeaShips.chance(0) <= 0.15, "sea ships: no more than one look a minute, seldom with no stars");
+        // 5.5.1 (the owner: "pirate ships should be more common. I'm not saying that there should be one every 5 minutes"): one look a
+        // minute, a ship every four to five minutes by an island with no stars, fewer on the open sea
+        Check.that(SeaShips.TRY_EVERY >= 1200 && SeaShips.chance(0) >= 0.18 && SeaShips.chance(0) <= 0.25 && SeaShips.OPEN_SEA < 1.0,
+            "sea ships: more of a thing, not one every minute (" + SeaShips.chance(0) + " a minute)");
+        // 5.5.1: what they are: civilians common with no stars and rare when hunted, warships often passing by; passengers by size
+        int civilians = 0;
+        int passing = 0;
+        int hunted = 0;
+        java.util.Random kinds = new java.util.Random(5);
+        for (int i = 0; i < 4000; i++) {
+            int k = SeaShips.kind(kinds.nextDouble(), kinds.nextDouble(), 0);
+            civilians += k == SeaShips.CIVILIAN ? 1 : 0;
+            passing += k == SeaShips.PASSING ? 1 : 0;
+            hunted += SeaShips.kind(kinds.nextDouble(), kinds.nextDouble(), 5) == SeaShips.CIVILIAN ? 1 : 0;
+        }
+        Check.that(civilians > 1100 && civilians < 1700 && passing > 1000 && hunted < civilians / 4,
+            "sea ships: civilians common, warships passing by, civilians few for the hunted (" + civilians + ", " + passing + ", " + hunted + ")");
+        Check.that(SeaShips.passengers(1) >= 3 && SeaShips.passengers(2) > SeaShips.passengers(1), "a passenger ship's passengers by her size");
+        Check.that(server.contains("return false; // 5.5.1: a passenger ship is no one's foe, and fights no one")
+            && server.contains("return false; // 5.5.1: a warship passing by: only a ship that fires on her"),
+            "sea ships: no one hunts a passenger ship; a passing warship fights only who fires on her");
+        Check.that(!SeaShips.civilianName(1).isEmpty() && !SeaShips.civilianName(-7).isEmpty(), "a passenger ship's name");
         for (int stars = 1; stars <= 5; stars++) {
             Check.that(SeaShips.chance(stars) > SeaShips.chance(stars - 1) && SeaShips.chance(stars) <= SeaShips.MOST_CHANCE,
                 "sea ships: the more stars, the likelier (" + SeaShips.chance(stars) + ")");

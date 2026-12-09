@@ -267,6 +267,18 @@ public final class BeastTests {
 
     static void strikes() {
         BeastKind lord = BeastKind.LORD;
+        // 5.5.1 (the owner: "They should attack ships"): its strikes bite a ship's hull at its jaws, the ram and toss harder; through
+        // FleetShip.damage only (an offline owner's ship is untouched there)
+        for (BeastKind k : BeastKind.values()) {
+            Check.that(BeastRules.hullBite(k, false) > 0.0F && (k.specialHit == 0.0F || BeastRules.hullBite(k, true) > 0.0F),
+                k + ": its bite (and its ram or toss, if it has one: a roar is no blow) hurts a hull");
+        }
+        try {
+            String beast = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/npc/SeaBeast.java"));
+            Check.that(beast.contains("ship.damage(BeastRules.hullBite(this.kind, special), this, false)"), "a hull bitten through FleetShip.damage");
+        } catch (java.io.IOException failure) {
+            Check.that(false, "SeaBeast read: " + failure);
+        }
         Check.that(BeastRules.strike(lord, 3.0, true, false, 0.0, 1.0, 0.5) == 0, "jaws on its prey: a bite");
         Check.that(BeastRules.strike(lord, 10.0, true, true, 3.0, 9.0, 0.5) == 2, "prey over the water: a breach");
         Check.that(BeastRules.strike(lord, 10.0, true, false, 0.0, 9.0, 0.5) == 1, "prey ahead within reach: a lunge");

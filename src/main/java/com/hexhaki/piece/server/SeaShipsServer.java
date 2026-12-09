@@ -74,9 +74,10 @@ public final class SeaShipsServer {
                 continue;
             }
             NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY);
-            // 5.4.2: only near an island, and the likelier the more stars they have there
+            // 5.4.2: the likelier the more stars they have there; 5.5.1: the open sea too, less often than by an island
             int stars = WantedServer.stars(p);
-            if (random.m_188500_() < SeaShips.chance(stars) && nearLand(level, p.m_20185_(), p.m_20189_())) {
+            double chance = SeaShips.chance(stars);
+            if (random.m_188500_() < chance && (random.m_188500_() < SeaShips.OPEN_SEA || nearLand(level, p.m_20185_(), p.m_20189_()))) {
                 near(level, p, random, stars);
             }
         }
@@ -120,7 +121,11 @@ public final class SeaShipsServer {
             return null;
         }
         boolean pirate = SeaShips.pirate(random.m_188500_(), stars);
+        int kind = SeaShips.kind(random.m_188500_(), random.m_188500_(), stars);
         int tier = SeaShips.tier(random.m_188500_());
+        if (kind == SeaShips.CIVILIAN) {
+            tier = Math.min(tier, 2); // 5.5.1: a passenger ship is a sloop or a brig, never a flagship
+        }
         String id = hull(pirate, tier);
         if (id == null) {
             return null;
@@ -138,7 +143,7 @@ public final class SeaShipsServer {
             if (Double.isNaN(y)) {
                 continue;
             }
-            FleetShip ship = launch(level, id, x, y, z, random.m_188500_() * Math.PI * 2.0, pirate, random);
+            FleetShip ship = launch(level, id, x, y, z, random.m_188500_() * Math.PI * 2.0, pirate, kind, random);
             if (ship != null) {
                 return ship;
             }
@@ -265,6 +270,15 @@ public final class SeaShipsServer {
 
     /** She is put to sea at (x, y, z) heading {@code yaw}: fitted, looked, named and crewed; null where she does not fit after all. */
     static FleetShip launch(ServerLevel level, String id, double x, double y, double z, double yaw, boolean pirate, RandomSource random) {
+        return launch(level, id, x, y, z, yaw, pirate, SeaShips.HUNTING, random);
+    }
+
+    /**
+     * As above, a ship of {@code kind} (SeaShips.HUNTING, PASSING, CIVILIAN). 5.5.1: a passenger ship has every slot of hers but her guns,
+     * plain canvas where her hull has it, a merchant's flag (SeaFlags.civilian), a merchant's name, and her passengers for a crew ({@link #crew}: townsfolk on her deck).
+     */
+    static FleetShip launch(ServerLevel level, String id, double x, double y, double z, double yaw, boolean pirate, int kind,
+        RandomSource random) {
         EntityType<FleetShip> type = PieceEntities.FLEET.get(id).get();
         FleetShip s = type.m_20615_(level);
         if (s == null) {
@@ -272,9 +286,11 @@ public final class SeaShipsServer {
         }
         s.place(x, y, z, yaw);
         ShipType bare = ShipTypes.get(id);
-        // fully decked out: every outfit slot she has
+        // fully decked out: every outfit slot she has (a passenger ship: but her guns)
         for (ShipType.Slot slot : bare.slots) {
-            s.installed.add(slot.socket());
+            if (kind != SeaShips.CIVILIAN || !(slot.kind().contains("cannon") || slot.kind().contains("turret"))) {
+                s.installed.add(slot.socket());
+            }
         }
         if (!bare.rigs.isEmpty()) {
             s.rig = bare.rigs.get(random.m_188503_(bare.rigs.size())).id();
@@ -285,6 +301,14 @@ public final class SeaShipsServer {
         long seed = random.m_188505_();
         s.flag = SeaFlags.of(pirate, seed);
         s.name = SeaShips.name(pirate, seed);
+        s.seaKind = kind;
+        if (kind == SeaShips.CIVILIAN) {
+            s.flag = SeaFlags.civilian(seed); // a merchant's flag, on her ensign and her sails: no crew's colours
+            s.name = SeaShips.civilianName(seed);
+            if (ShipLook.validCloth(bare, s.livery, ShipLook.PLAIN)) {
+                s.sails = ShipLook.PLAIN;
+            }
+        }
         // a carving on her bow, one time in two (every carving fits every hull); a colossal one only on the biggest
         List<String> carvings = new ArrayList<>();
         for (Figureheads.Carving c : Figureheads.all()) {
@@ -302,7 +326,7 @@ public final class SeaShipsServer {
         if (s.blocked(level, s.frame) > 0) {
             return null;
         }
-        s.crewWanted = SeaShips.crew(bare.tier) + SeaShips.officers(bare.tier);
+        s.crewWanted = kind == SeaShips.CIVILIAN ? SeaShips.passengers(bare.tier) : SeaShips.crew(bare.tier) + SeaShips.officers(bare.tier);
         level.m_7967_(s);
         return s; // her crew comes aboard once her walking graph is ready (FleetShip.naturalTick: crew)
     }
@@ -333,6 +357,25 @@ public final class SeaShipsServer {
         Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
         FightingStyle[] styles = SeaRules.styles(side);
         double[] w = new double[3];
+        if (s.seaKind == SeaShips.CIVILIAN) {
+            // 5.5.1: her passengers, townsfolk of every trade about her deck (no posts: she sails on); they go with her (her crew list)
+            for (int i = 0; i < s.crewWanted; i++) {
+                int node = deck.get(random.m_188503_(deck.size()));
+                s.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+                com.hexhaki.piece.npc.Civilian passenger = PieceEntities.CIVILIAN.get().m_20615_(level);
+                if (passenger == null) {
+                    continue;
+                }
+                passenger.m_7678_(w[0], w[1], w[2], (float) (random.m_188500_() * 360.0), 0.0F);
+                passenger.setup(PASSENGER_LOOKS[random.m_188503_(PASSENGER_LOOKS.length)]);
+                passenger.getPersistentData().m_128359_(CREW, s.m_20148_().toString());
+                level.m_7967_(passenger);
+                s.crew.add(passenger.m_20148_());
+            }
+            s.crewWanted = 0;
+            s.mustered = !s.crew.isEmpty();
+            return true;
+        }
         ShipType.Point helm = s.stationPoint(0);
         for (int i = 0; i < s.crewWanted; i++) {
             int role = CrewPosts.role(i, officers);
@@ -364,6 +407,9 @@ public final class SeaShipsServer {
         s.mustered = !s.crew.isEmpty();
         return true;
     }
+
+    /** 5.5.1: a passenger's looks (npc/CivilianRules.LOOKS: every trade's but the shipwright's and the cooks'). */
+    static final int[] PASSENGER_LOOKS = {0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11};
 
     /** A crew member's mark: the ship it sails with (her UUID). */
     public static final String CREW = "HexPieceCrewOf";
@@ -403,9 +449,15 @@ public final class SeaShipsServer {
         if (!ship.natural || other == ship || other.type == null || ship.type == null) {
             return false;
         }
+        if (ship.seaKind == SeaShips.CIVILIAN || other.natural && other.seaKind == SeaShips.CIVILIAN) {
+            return false; // 5.5.1: a passenger ship is no one's foe, and fights no one
+        }
         boolean pirate = "pirate".equals(ship.type.side);
         if (other.natural) {
             return pirate != "pirate".equals(other.type.side);
+        }
+        if (ship.seaKind == SeaShips.PASSING) {
+            return false; // 5.5.1: a warship passing by: only a ship that fires on her (FleetShip.provokedBy) is her foe
         }
         if (other.owner == null || !(ship.m_9236_().m_46003_(other.owner) instanceof ServerPlayer owner) || owner.m_5833_()
             || owner.m_7500_() || Math.hypot(owner.m_20185_() - other.frame.x, owner.m_20189_() - other.frame.z) > 32.0) {

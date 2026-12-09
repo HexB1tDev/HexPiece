@@ -24,10 +24,45 @@ public final class SeaShips {
     public static final int TRY_EVERY = 1200;
     public static final double ISLAND_NEAR = 160.0;
     public static final int LAND_SEEN = 3;
-    /** The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. */
-    public static final double BASE_CHANCE = 0.10;
+    /**
+     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. 5.5.1 (the owner: "pirate
+     * ships should be more common. I'm not saying that there should be one every 5 minutes, just there should be more of a thing"): one
+     * every four or five minutes by an island with no stars (it was one in ten minutes), and out on the open sea too, at
+     * {@link #OPEN_SEA} of it (there were none: "I've been traveling for a while and I don't see any ships").
+     */
+    public static final double BASE_CHANCE = 0.22;
     public static final double STAR_CHANCE = 0.12;
     public static final double MOST_CHANCE = 0.75;
+    /** 5.5.1: out of sight of land, the chance is this share of it. */
+    public static final double OPEN_SEA = 0.6;
+
+    /**
+     * 5.5.1 (the owner: "They should, like, not always target the player, but they could just be passing by or whatever, like, or just a
+     * passenger ship with, like, normal people in it, like civilians, and you could just, like, rob them and shit, or sink the ship"): what
+     * a ship of the sea's is. HUNTING: she takes the players her side hunts for foes (as before); PASSING: a warship on her way, who fights
+     * only a ship that fires on her (and her side's own war with the other's ships); CIVILIAN: a passenger ship, unarmed, townsfolk aboard
+     * (robbed as any townsperson is: npc/Robbery), no one's foe, who sails on with no helmsman of the sea's crews.
+     */
+    public static final int HUNTING = 0;
+    public static final int PASSING = 1;
+    public static final int CIVILIAN = 2;
+    /** Of the ships that come with no stars: civilians' share (fewer the more stars: a hunted player meets warships); warships passing. */
+    public static final double CIVILIAN_SHARE = 0.35;
+    public static final double PASSING_SHARE = 0.5;
+
+    /** What a new ship of the sea's is, by two rolls in [0, 1) and the player's {@code stars}. */
+    public static int kind(double roll, double roll2, int stars) {
+        double civilians = CIVILIAN_SHARE * Math.max(0.0, 1.0 - 0.18 * Math.max(0, Math.min(5, stars)));
+        if (roll < civilians) {
+            return CIVILIAN;
+        }
+        return roll2 < PASSING_SHARE * Math.max(0.0, 1.0 - 0.2 * Math.max(0, Math.min(5, stars))) ? PASSING : HUNTING;
+    }
+
+    /** 5.5.1: a passenger ship's passengers by her size (her hull's tier). */
+    public static int passengers(int tier) {
+        return 3 + 2 * Math.max(0, tier - 1);
+    }
 
     /** The chance of a ship a try for a player with {@code stars} wanted stars where they are (0 to 5). */
     public static double chance(int stars) {
@@ -43,7 +78,7 @@ public final class SeaShips {
     public static final double FAR = 112.0;
     /** The sea's ships within {@link #AROUND} of a player: at most {@link #MOST_AROUND}; in a whole level at most {@link #MOST}. */
     public static final double AROUND = 192.0;
-    public static final int MOST_AROUND = 2;
+    public static final int MOST_AROUND = 3;
     public static final int MOST = 16;
     /** Never within this of the world's spawn (its harbour is for the players' own ships). */
     public static final double HOME = 320.0;
@@ -162,6 +197,16 @@ public final class SeaShips {
     // ------------------------------------------------------------------------------------------------------------ her look
 
     /** Her name: a pirate crew's ship or a Marine one's, for {@code seed}. */
+    /** 5.5.1: a passenger ship's name. */
+    public static String civilianName(long seed) {
+        int a = (int) Math.floorMod(seed, (long) CIVILIAN_NAMES.length);
+        return CIVILIAN_NAMES[a];
+    }
+
+    static final String[] CIVILIAN_NAMES = {"Sea Lily", "Merry Gull", "Saltwind", "Morning Star", "Lucky Herring", "Harbour Belle",
+        "Old Barnacle", "Calm Waters", "Golden Mackerel", "Wandering Tern", "Fair Wind", "Island Rose", "Silver Sprat", "Dawn Trader",
+        "Patient Oyster", "Blue Heron"};
+
     public static String name(boolean pirate, long seed) {
         java.util.Random r = new java.util.Random(seed * 31L + 7L);
         if (pirate) {

@@ -90,6 +90,16 @@ public final class BeastRules {
         return Math.max(-1.0, Math.min(1.0, degrees / most));
     }
 
+    /**
+     * 5.5.1 (the owner: "They should attack ships"): what a strike does to a ship's hull at its jaws: its bite's (or its ram's, toss's)
+     * damage times HULL_SHARE (a sloop's hull takes about ten bites, a flagship's several times that).
+     */
+    public static float hullBite(BeastKind kind, boolean special) {
+        return (special ? kind.specialHit : kind.bite) * HULL_SHARE;
+    }
+
+    public static final float HULL_SHARE = 1.0F;
+
     public static double biteReach(BeastKind kind) {
         return BITE_REACH * kind.length;
     }

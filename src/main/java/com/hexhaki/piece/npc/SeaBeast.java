@@ -839,6 +839,20 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
             }
             bit = true;
         }
+        // 5.5.1 (the owner: "They should attack ships"): a ship's hull at its jaws takes the strike (FleetShip.damage: an offline owner's
+        // ship is untouched), once a strike, quietly (its bite is the moment's one sound)
+        double[] l = new double[3];
+        for (com.hexhaki.piece.fleet.FleetShip ship : com.hexhaki.piece.fleet.Decks.ships(level)) {
+            if (!ship.solid()) {
+                continue;
+            }
+            ship.frame.toLocal(mouth.f_82479_, mouth.f_82480_, mouth.f_82481_, l);
+            if (l[1] <= ship.type.deckY + 1.0 && ship.type.inside(l[0], l[1], l[2], reach)) {
+                ship.damage(BeastRules.hullBite(this.kind, special), this, false);
+                bit = true;
+                break;
+            }
+        }
         PieceSounds.playAt(this, mouth.f_82479_, mouth.f_82480_, mouth.f_82481_, BeastRules.sound(this.kind, bit ? "bite" : "snap"), 3.0F, 1.0F);
     }
 

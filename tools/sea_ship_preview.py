@@ -3,7 +3,9 @@
 original paint, heraldic sails and her crew's random flag (fleet/SeaFlags, through tools/preview/SeaShipDump.java and the game's own
 fleet/ShipLook.compose), drawn by tools/fleet_view.py from the port bow, her name under her, side by side on one sheet.
 
-Usage: python3 tools/sea_ship_preview.py OUT.png [seed ...]   (default seeds 1 2 3; one row per seed, the six hulls across)
+5.5.1: --civilian: the passenger ships instead (the sloops and brigs of both lines: no guns, a merchant's flag on her ensign and sails, a merchant's name).
+
+Usage: python3 tools/sea_ship_preview.py OUT.png [seed ...] [--civilian]   (default seeds 1 2 3; one row per seed, the hulls across)
 Run python3 build.py first (build/classes and the built jar).
 """
 import glob
@@ -21,8 +23,11 @@ TILE_H = 280
 
 
 def main():
-    out = sys.argv[1]
-    seeds = [int(s) for s in sys.argv[2:]] or [1, 2, 3]
+    civilian = "--civilian" in sys.argv
+    argv = [a for a in sys.argv[1:] if not a.startswith("--")]
+    out = argv[0]
+    seeds = [int(s) for s in argv[1:]] or [1, 2, 3]
+    hulls = [(h, "civilian") for h, side in HULLS if h not in ("vermilion_wyrm", "g8_breakwater")] if civilian else HULLS
     classes = os.path.join(ROOT, "build", "classes")
     jars = sorted(glob.glob(os.path.join(ROOT, "build", "hexpiece-*.jar")), key=os.path.getmtime)
     cp = classes + os.pathsep + jars[-1]
@@ -30,18 +35,21 @@ def main():
     subprocess.run(["javac", "-proc:none", "-cp", cp, "-d", work, os.path.join(ROOT, "tools", "preview", "SeaShipDump.java")],
                    check=True, capture_output=True)
     names = {}
-    args = [f"{hull}:{side}:{seed}" for seed in seeds for hull, side in HULLS]
+    fits = {}
+    args = [f"{hull}:{side}:{seed}" for seed in seeds for hull, side in hulls]
     text = subprocess.run(["java", "-cp", work + os.pathsep + cp, "SeaShipDump", work] + args, check=True, capture_output=True,
                           text=True).stdout
     for line in text.splitlines():
-        key, name = line.split("\t")
+        key, name, fit = line.split("\t")
         names[key] = name
+        fits[key] = fit
     tiles = []
     for seed in seeds:
         row = []
-        for hull, side in HULLS:
+        for hull, side in hulls:
             shot = os.path.join(work, f"{hull}-{seed}-view.png")
-            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "fleet_view.py"), shot, hull, "--views=three", "--fit=all",
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "fleet_view.py"), shot, hull, "--views=three",
+                            "--fit=" + (fits[f"{hull}-{seed}"] if civilian else "all"),
                             "--fine=4", "--sea=1", f"--atlas={os.path.join(work, f'{hull}-{seed}.png')}"], check=True,
                            capture_output=True)
             img = Image.open(shot).convert("RGB")
@@ -51,7 +59,7 @@ def main():
             ImageDraw.Draw(tile).text((10, TILE_H - 20), f"{names[f'{hull}-{seed}']}  ({hull}, seed {seed})", fill=(235, 235, 235))
             row.append(tile)
         tiles.append(row)
-    sheet = Image.new("RGB", (420 * len(HULLS), TILE_H * len(seeds)), (0, 0, 0))
+    sheet = Image.new("RGB", (420 * len(hulls), TILE_H * len(seeds)), (0, 0, 0))
     for r, row in enumerate(tiles):
         for c, tile in enumerate(row):
             sheet.paste(tile, (c * 420, r * TILE_H))

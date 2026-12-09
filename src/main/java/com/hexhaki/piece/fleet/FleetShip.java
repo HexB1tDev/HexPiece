@@ -167,6 +167,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * ({@link #m_142391_}: the world letting go of her waters, she is gone). Saved and synced with her outfit.
      */
     public boolean natural;
+    /** 5.5.1: what she is if she is the sea's own (SeaShips.HUNTING, PASSING, CIVILIAN; never saved, as she is not). */
+    public int seaKind = SeaShips.HUNTING;
     /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
     public int crewWanted;
     public final List<java.util.UUID> crew = new ArrayList<>();
@@ -1662,6 +1664,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** 5.4.2: her helmsman alive and at her helm (the sea's own ship sails only so: fleet/CrewPosts). */
     public boolean helmManned(ServerLevel level) {
+        if (this.seaKind == SeaShips.CIVILIAN) {
+            return true; // 5.5.1: a passenger ship sails on: her townsfolk are no crew of the sea's (fleet/CrewPosts)
+        }
         if (this.helmsman == null || this.stationRider.length == 0 || this.stationRider[0] < 0) {
             return false;
         }
@@ -1675,7 +1680,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * is her helm for good: knocked off it, he walks back to it (her deck's steering: {@link #toPost}).
      */
     private boolean crewTick(ServerLevel level) {
-        if (!this.mustered) {
+        if (!this.mustered || this.seaKind == SeaShips.CIVILIAN) {
             return false;
         }
         List<Mob> alive = new ArrayList<>();
@@ -1812,6 +1817,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * her); else the nearest such ship within SeaBattle.SIGHT, or none.
      */
     private void lookForFoe(ServerLevel level) {
+        if (this.seaKind == SeaShips.CIVILIAN) {
+            this.foe = -1; // 5.5.1: a passenger ship flees no one and fights no one
+            return;
+        }
         FleetShip f = this.foeShip(level);
         if (f != null && (Math.hypot(f.frame.x - this.frame.x, f.frame.z - this.frame.z) > SeaBattle.LOSE
             || f.m_19879_() != this.provokedBy && !com.hexhaki.piece.server.SeaShipsServer.hostile(this, f))) {

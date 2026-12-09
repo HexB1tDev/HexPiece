@@ -84,6 +84,37 @@ public final class SeaFlags {
         return f;
     }
 
+    /**
+     * 5.5.1: a passenger ship's flag for {@code seed}: a merchant's: a white field, a band of one colour top and bottom, an anchor in the
+     * middle in the band's colour (never red or black: no crew's colours). Every cell drawn, so it is all of her ensign and her sails'
+     * emblem (ShipLook.compose: a blank flag would leave her hull's own skull or MARINE showing).
+     */
+    public static byte[] civilian(long seed) {
+        java.util.Random r = new java.util.Random(seed * 0x5DEECE66DL + 47L);
+        byte[] f = ShipLook.blankFlag();
+        byte[] inks = {BLUE, GREEN, ORANGE, YELLOW, PURPLE};
+        byte ink = inks[r.nextInt(inks.length)];
+        fillAll(f, WHITE);
+        block(f, 0, 0, W, 2, ink);
+        block(f, 0, H - 2, W, 2, ink);
+        stamp(f, ANCHOR, (W - ANCHOR[0].length()) / 2, 3, WHITE, ink, ink, false);
+        return f;
+    }
+
+    /** The merchants' anchor, 11 x 10. */
+    static final String[] ANCHOR = {
+        "....XXX....",
+        "....X.X....",
+        "....XXX....",
+        "..XXXXXXX..",
+        ".....X.....",
+        ".....X.....",
+        "X....X....X",
+        "XX...X...XX",
+        ".XX..X..XX.",
+        "..XXXXXXX..",
+    };
+
     /** The flag of a ship of the sea's own, {@code pirate} or a marine, for {@code seed}. */
     public static byte[] of(boolean pirate, long seed) {
         return pirate ? pirate(seed) : marine(seed);
