@@ -347,9 +347,9 @@ public final class BeastTests {
         for (BeastKind kind : BeastKind.values()) {
             Check.that(lang.contains("\"entity.hexhaki." + kind.id + "\""), kind + " has its name");
         }
+        // 5.6.6 (the owner's one /hp): the test spawns went with /hexpiece; the sea beasts come by the sea alone
         String commands = src(main + "server/PieceCommands.java");
-        for (BeastKind kind : BeastKind.values()) {
-            Check.that(commands.contains("Commands.m_82127_(\"" + kind.id + "\")"), "/hexpiece spawn " + kind.id);
-        }
+        Check.that(!commands.contains("Commands.m_82127_(\"spawn\")") && !commands.contains("SeaBeastServer.summon"),
+            "no sea beast summoned by a command");
     }
 }

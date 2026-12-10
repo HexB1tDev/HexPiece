@@ -4,7 +4,7 @@ The last two items of your Progression list.
 
 **Not tested in game yet.** The build and every test suite pass. Only you can launch it.
 
-(Re-published: the first build stopped on one unlisted Minecraft name, the check FruitSea uses; it is now listed.)
+(Re-published: the first build stopped on one unlisted Minecraft name, the check FruitSea uses, and one old test still looked for the removed /hexpiece spawn; both fixed.)
 
 ## /hp is the only command
 
