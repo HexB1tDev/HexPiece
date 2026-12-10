@@ -77,9 +77,11 @@ public final class BossRules {
 
     /** The dragon: health, its bite, its breath (a cone: length, half-angle in degrees, a blow every few ticks, the fire it leaves). */
     public static final double DRAGON_HEALTH = 6000.0;
-    /** 5.6.7: its bite reaches down for whoever is this far before it (blocks from its middle: its neck is long), and lands this near. */
-    public static final double BITE_NEAR = 4.0;
-    public static final double BITE_REACH = 13.0;
+    /**
+     * 5.6.8: it bites whoever stands within {@link #BITE_SLACK} of where its bite clip closes its jaws (npc/RedDragon.biteAhead: its neck
+     * is long), and its jaws take whoever is within {@link #BITE_HIT} of them across, under them.
+     */
+    public static final double BITE_SLACK = 3.0;
     public static final double BITE_HIT = 3.4;
     public static final float BITE_DAMAGE = 22.0F;
     public static final double BREATH_LENGTH = 22.0;

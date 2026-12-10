@@ -10,12 +10,14 @@ import java.util.Map;
  * should react more ... these 2 bossses are meant to be intimidating, rn they look like 2 hunks of rock"): the life laid over the owner's
  * clips (boss/BossPose), the same on the server (where a blow lands) and on every client.
  * <ul>
- * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep, Pyrrhax's roar.</li>
- * <li>Its life: the tentacles writhe (a wave running up each arm), the Kraken's mantle breathes and its arms curl, Pyrrhax breathes and
- * swings its tail; each flinches when hurt.</li>
- * <li>Pyrrhax's neck reaches for its mark: its four neck bones turned (cyclic coordinate descent in its own side plane, each within a
- * body's limits) so its jaws come down on whoever it bites, its fire socket points at whoever it burns, its head follows its foe.</li>
+ * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep.</li>
+ * <li>Its life: the tentacles writhe (a wave running up each arm), the Kraken's mantle breathes and its arms curl; each flinches when
+ * hurt.</li>
  * </ul>
+ * 5.6.8 (the owner, on 5.6.7's Pyrrhax: "You fucked the entire positioning. Look, there's spikes floating. Like, look at the wings"):
+ * nothing here moves Pyrrhax any more. Its chest, belly and pelvis are separate bones off its root, so a turn or a scale of one alone
+ * pulls its body apart; turns laid on its folded wings fan them into strips; a neck bent past its own clips' bends opens its plates.
+ * It moves by the owner's clips alone (boss/BossPose).
  * Model frame: blocks, baked as GeckoLib bakes (+Y up, the head toward -Z, x mirrored); turns in radians as BeastRig lays them (x then y
  * then z inside: a bone's +x lifts what lies ahead of it, +y turns it toward baked -x). Pure.
  */
@@ -55,7 +57,6 @@ public final class BossMotion {
         MADE.put("kraken:bubble_volley", new Made("exposed_idle", 2.6));
         MADE.put("kraken:roar", new Made("exposed_idle", 2.8));
         MADE.put("kraken_tentacle:sweep", new Made("idle", 2.1));
-        MADE.put("red_dragon:roar", new Made("ground_idle", 2.9));
     }
 
     /** The Kraken's ink beam pours from its open beak from {@link #INK_FROM} to {@link #INK_TO} seconds. */
@@ -69,13 +70,6 @@ public final class BossMotion {
     public static final double SWEEP_HIT = 0.8;
     public static final double SWEEP_FROM = -1.15;
     public static final double SWEEP_TO = 1.35;
-
-    /** Pyrrhax's neck chain (base first) and how far each may bend down and up (radians), and how its turn toward its mark is shared. */
-    static final String[] NECK = {"neck_01", "neck_02", "neck_03", "head"};
-    static final double[] NECK_DOWN = {-1.15, -0.8, -0.75, -0.55};
-    static final double[] NECK_UP = {0.45, 0.5, 0.5, 0.6};
-    static final double[] NECK_YAW = {0.35, 0.3, 0.2, 0.15};
-    static final double MOST_YAW = Math.toRadians(75.0);
 
     private BossMotion() {
     }
@@ -102,7 +96,6 @@ public final class BossMotion {
             case "kraken:roar" -> krakenRoar(t, rig, pose);
             case "kraken_tentacle:sweep" -> sweep(t, rig, pose);
             case "kraken_tentacle:slam" -> slamWhip(t, rig, pose);
-            case "red_dragon:roar" -> dragonRoar(t, rig, pose);
             default -> {
             }
         }
@@ -180,25 +173,6 @@ public final class BossMotion {
         }
     }
 
-    static void dragonRoar(double t, BeastRig rig, double[][] pose) {
-        double up = smooth(t / 0.6) * (1.0 - smooth((t - 2.3) / 0.6));
-        double shudder = t > 0.55 && t < 2.3 ? Math.sin(t * 43.0) * 0.025 : 0.0;
-        add(rig, pose, "chest", 0.1 * up, 0.0, 0.0);
-        add(rig, pose, "neck_01", 0.32 * up, shudder, 0.0);
-        add(rig, pose, "neck_02", 0.12 * up, 0.0, 0.0);
-        add(rig, pose, "neck_03", -0.05 * up, 0.0, 0.0);
-        add(rig, pose, "head", -0.12 * up, 0.0, shudder);
-        add(rig, pose, "jaw", -0.6 * up, 0.0, 0.0);
-        // its wings raised and spread like sails
-        add(rig, pose, "wing_l", 0.0, 0.35 * up, 0.55 * up);
-        add(rig, pose, "wing_r", 0.0, -0.35 * up, -0.55 * up);
-        add(rig, pose, "wing_l_mid", 0.0, 0.0, 0.3 * up);
-        add(rig, pose, "wing_r_mid", 0.0, 0.0, -0.3 * up);
-        for (int k = 1; k <= 7; k++) {
-            add(rig, pose, "tail_0" + k, 0.04 * up, 0.0, 0.0);
-        }
-    }
-
     // ------------------------------------------------------------------------------------------------------------ its life
 
     /** Its life laid over {@code clip}'s pose: writhing and breathing ({@code life.age}), its flinch, its neck reaching for its mark. */
@@ -206,7 +180,6 @@ public final class BossMotion {
         switch (model) {
             case "kraken_tentacle" -> tentacleLife(clip, life, rig, pose);
             case "kraken" -> krakenLife(clip, life, rig, pose);
-            case "red_dragon" -> dragonLife(clip, life, rig, pose);
             default -> {
             }
         }
@@ -271,105 +244,6 @@ public final class BossMotion {
         }
     }
 
-    static void dragonLife(String clip, Life life, BeastRig rig, double[][] pose) {
-        if (life.age >= 0.0) {
-            double a = life.age;
-            double breathe = Math.sin(a * 1.6);
-            add(rig, pose, "chest", 0.025 * breathe, 0.0, 0.0);
-            scale(rig, pose, "belly", 1.0 + 0.025 * breathe);
-            double sway = 1.0 + 1.5 * life.moving;
-            for (int k = 1; k <= 7; k++) {
-                add(rig, pose, "tail_0" + k, 0.012 * Math.sin(a * 1.1 - k * 0.5), (0.03 + 0.011 * k) * sway * Math.sin(a * (1.3 + life.moving) - k * 0.6),
-                    0.0);
-            }
-            if (!"bite".equals(clip) && !"fire_breath".equals(clip) && !"roar".equals(clip)) {
-                add(rig, pose, "jaw", -0.05 * Math.max(0.0, Math.sin(a * 0.7)), 0.0, 0.0); // a snarl now and then
-            }
-            add(rig, pose, "wing_l", 0.0, 0.0, 0.03 * breathe);
-            add(rig, pose, "wing_r", 0.0, 0.0, -0.03 * breathe);
-        }
-        if (life.reach > 0.0) {
-            reachNeck(life, rig, pose, "bite".equals(clip) ? "jaw" : "fire_socket");
-        }
-        if (life.hurt > 0.0) {
-            double h = life.hurt;
-            add(rig, pose, "chest", 0.14 * h, 0.0, 0.0);
-            add(rig, pose, "neck_01", 0.18 * h, 0.08 * h, 0.0);
-            add(rig, pose, "neck_02", 0.08 * h, 0.0, 0.0);
-            add(rig, pose, "head", 0.22 * h, -0.1 * h, 0.06 * h);
-            add(rig, pose, "jaw", -0.3 * h, 0.0, 0.0);
-            add(rig, pose, "wing_l", 0.0, 0.0, 0.3 * h);
-            add(rig, pose, "wing_r", 0.0, 0.0, -0.3 * h);
-            add(rig, pose, "tail_01", 0.0, 0.15 * h, 0.0);
-        }
-    }
-
-    /**
-     * Pyrrhax's neck reaching for its mark ({@code life.mark}, {@code life.reach}): first turned toward it (its turn shared down the neck),
-     * then bent in its own side plane so {@code tip} comes as near the mark as the neck lets it (cyclic coordinate descent: each joint
-     * from the head down turned to bring the tip in line, within its limits; five rounds).
-     */
-    static void reachNeck(Life life, BeastRig rig, double[][] pose, String tip) {
-        int[] chain = new int[NECK.length];
-        for (int i = 0; i < NECK.length; i++) {
-            chain[i] = rig.index(NECK[i]);
-            if (chain[i] < 0) {
-                return;
-            }
-        }
-        int tipBone = rig.index(tip);
-        if (tipBone < 0) {
-            return;
-        }
-        double[][] mats = new double[rig.size()][12];
-        rig.solve(pose, mats);
-        double[] p = new double[3];
-        double[][] at = new double[NECK.length + 1][2]; // (y, z) of each joint's pivot, then the tip
-        for (int i = 0; i < NECK.length; i++) {
-            BeastRig.apply(mats[chain[i]], rig.pivot[chain[i]][0], rig.pivot[chain[i]][1], rig.pivot[chain[i]][2], p);
-            at[i][0] = p[1];
-            at[i][1] = p[2];
-        }
-        double[] c = rig.centre(tipBone);
-        BeastRig.apply(mats[tipBone], c[0], c[1], c[2], p);
-        at[NECK.length][0] = p[1];
-        at[NECK.length][1] = p[2];
-        double[] base = new double[3];
-        BeastRig.apply(mats[chain[0]], rig.pivot[chain[0]][0], rig.pivot[chain[0]][1], rig.pivot[chain[0]][2], base);
-        // its turn toward the mark, from the neck's root
-        double dx = life.markX - base[0];
-        double dz = life.markZ - base[2];
-        double yaw = Math.max(-MOST_YAW, Math.min(MOST_YAW, Math.atan2(-dx, -dz)));
-        double ahead = Math.hypot(dx, dz);
-        // the mark in the side plane: as far ahead of the neck's root as it lies, at its height
-        double ty = life.markY;
-        double tz = base[2] - ahead;
-        double[] turn = new double[NECK.length];
-        for (int round = 0; round < 5; round++) {
-            for (int j = NECK.length - 1; j >= 0; j--) {
-                double[] o = at[j];
-                double now = Math.atan2(at[NECK.length][1] - o[1], at[NECK.length][0] - o[0]);
-                double want = Math.atan2(tz - o[1], ty - o[0]);
-                double d = wrap(want - now);
-                double next = Math.max(NECK_DOWN[j], Math.min(NECK_UP[j], turn[j] + d));
-                d = next - turn[j];
-                turn[j] = next;
-                double cs = Math.cos(d);
-                double sn = Math.sin(d);
-                for (int k = j + 1; k <= NECK.length; k++) {
-                    double u = at[k][0] - o[0];
-                    double w = at[k][1] - o[1];
-                    at[k][0] = o[0] + u * cs - w * sn;
-                    at[k][1] = o[1] + u * sn + w * cs;
-                }
-            }
-        }
-        for (int i = 0; i < NECK.length; i++) {
-            pose[chain[i]][0] += turn[i] * life.reach;
-            pose[chain[i]][1] += yaw * NECK_YAW[i] * life.reach;
-        }
-    }
-
     // ------------------------------------------------------------------------------------------------------------ helpers
 
     interface ArmCurl {
@@ -430,16 +304,6 @@ public final class BossMotion {
             pose[b][7] *= s;
             pose[b][8] *= s;
         }
-    }
-
-    static double wrap(double a) {
-        while (a > Math.PI) {
-            a -= Math.PI * 2.0;
-        }
-        while (a < -Math.PI) {
-            a += Math.PI * 2.0;
-        }
-        return a;
     }
 
     public static double smooth(double t) {

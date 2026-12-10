@@ -108,6 +108,20 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         this.f_19804_.m_135381_(REACH, (int) Math.round(this.mark[3] * 1000.0));
     }
 
+    /** 5.6.8: its mark in the world ({@code partial}: a frame's share of a tick on a client). */
+    public net.minecraft.world.phys.Vec3 markWorld(float partial) {
+        com.hexhaki.piece.boss.BossMotion.Life life = new com.hexhaki.piece.boss.BossMotion.Life();
+        this.lifeNow(partial, life);
+        boolean client = this.m_9236_().f_46443_;
+        double yaw = client ? this.f_19859_ + com.hexhaki.piece.npc.RedDragon.wrap(this.m_146908_() - this.f_19859_) * partial : this.m_146908_();
+        double[] w = new double[3];
+        com.hexhaki.piece.beast.BeastBody.world(life.markX, life.markY, life.markZ, yaw, 0.0, w);
+        double x = client ? this.f_19790_ + (this.m_20185_() - this.f_19790_) * partial : this.m_20185_();
+        double y = client ? this.f_19791_ + (this.m_20186_() - this.f_19791_) * partial : this.m_20186_();
+        double z = client ? this.f_19792_ + (this.m_20189_() - this.f_19792_) * partial : this.m_20189_();
+        return new net.minecraft.world.phys.Vec3(x + w[0], y + w[1], z + w[2]);
+    }
+
     /** Its reach now (0 to 1). */
     public double reach() {
         return this.f_19804_.m_135370_(REACH) / 1000.0;

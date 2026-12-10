@@ -871,8 +871,13 @@ public final class UoFx {
             this.now[0] = x + at[0];
             this.now[1] = y + at[1];
             this.now[2] = z + at[2];
-            // 5.6.7: on the ground its neck aims its jaws at its foe (boss/BossMotion), so its fire goes where its head points
+            // 5.6.8: on the ground its flame goes from its fire socket toward its foe (npc/RedDragon's mark: the server burns the same
+            // line); its head stays where the owner's clip holds it
             double[] aim = air ? new double[] {way[0] * 0.45, -0.9 + Math.min(0.0, way[1]) * 0.3, way[2] * 0.45} : new double[] {way[0], way[1], way[2]};
+            if (!air && dragon.reach() > 0.0) {
+                net.minecraft.world.phys.Vec3 to = dragon.markWorld(partial);
+                aim = new double[] {to.f_82479_ - this.now[0], to.f_82480_ - this.now[1], to.f_82481_ - this.now[2]};
+            }
             Aimer.normal(aim, 0);
             System.arraycopy(aim, 0, this.now, 3, 3);
             System.arraycopy(way, 0, this.now, 6, 3);
