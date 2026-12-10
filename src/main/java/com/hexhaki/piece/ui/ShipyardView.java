@@ -112,6 +112,13 @@ public final class ShipyardView {
         public String lookType;
         public int[] paint = new int[0];
         public byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
+        /**
+         * 5.5.5: the crew's banner (null: none set, or no crew), whether one is in a crew, and whether one may set its banner (its
+         * captain or an officer): the Flag tab's crew row.
+         */
+        public byte[] crewBanner;
+        public boolean crewIn;
+        public boolean crewSets;
         /** Whether the draft differs from her look as applied. */
         public boolean changed;
         public final List<String> groupNames = new ArrayList<>();
@@ -642,7 +649,28 @@ public final class ShipyardView {
         return new int[] {x, sw[3] + 4, x + w, sw[3] + 18};
     }
 
+    /** 5.5.5: the Flag tab's crew row (under the tools): Fly the crew's banner, Make it the crew's banner. */
+    static int[] crewButton(CreationView.Layout l, int i) {
+        int[] box = content(l);
+        int[] tb = toolButton(l, 0);
+        int half = (box[0] + box[2]) / 2;
+        return i == 0 ? new int[] {box[0], tb[3] + 4, half - 2, tb[3] + 18} : new int[] {half + 2, tb[3] + 4, box[2], tb[3] + 18};
+    }
+
+    /** Whether the crew row is shown (in a crew, with room above Apply). */
+    static boolean crewRow(CreationView.Layout l, State s) {
+        return s.crewIn && crewButton(l, 0)[3] + 2 <= applyButton(l)[1];
+    }
+
     static String atFlag(CreationView.Layout l, State s, double x, double y) {
+        if (crewRow(l, s)) {
+            if (s.crewBanner != null && CreationView.inside(crewButton(l, 0), x, y)) {
+                return "crew:fly";
+            }
+            if (s.crewSets && CreationView.inside(crewButton(l, 1), x, y)) {
+                return "crew:set";
+            }
+        }
         int[] cv = canvas(l);
         if (CreationView.inside(cv, x, y)) {
             int c = cell(l);
@@ -772,6 +800,11 @@ public final class ShipyardView {
         }
         if (what.startsWith("pal:")) {
             s.colour = (byte) Integer.parseInt(what.substring(4));
+            return true;
+        }
+        if (what.equals("crew:fly") && s.crewBanner != null) {
+            remember(s); // 5.5.5: the crew's banner as her draft (Apply flies it)
+            s.flag = s.crewBanner.clone();
             return true;
         }
         if (what.startsWith("tool:")) {
@@ -1214,11 +1247,22 @@ public final class ShipyardView {
             String label = id.equals("clear") && s.clearArmed >= 0 && s.time <= s.clearArmed ? "Sure?" : TOOL_NAMES[i];
             PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], c.fit(label, b[2] - b[0] - 2), active || ("tool:" + id).equals(hover), enabled);
         }
-        // 5.1.7: where it flies (the owner: "It's like the entire fucking sail is the flag")
+        // 5.5.5: the crew's banner: flown from here, set from here by the captain or an officer
         int[] tb = toolButton(l, 0);
         int[] box = content(l);
-        if (tb[3] + 14 <= applyButton(l)[1]) {
-            c.centered(c.fit("Flies on her ensign and fills her sails", box[2] - box[0]), (box[0] + box[2]) / 2, tb[3] + 5,
+        int under = tb[3];
+        if (crewRow(l, s)) {
+            int[] fly = crewButton(l, 0);
+            int[] set = crewButton(l, 1);
+            PirateUi.ropeButton(c, fly[0], fly[1], fly[2], fly[3], c.fit(s.crewBanner == null ? "No crew banner yet" : "Fly the crew's banner",
+                fly[2] - fly[0] - 2), "crew:fly".equals(hover), s.crewBanner != null);
+            PirateUi.ropeButton(c, set[0], set[1], set[2], set[3], c.fit("Make this the crew's", set[2] - set[0] - 2), "crew:set".equals(hover),
+                s.crewSets);
+            under = fly[3];
+        }
+        // 5.1.7: where it flies (the owner: "It's like the entire fucking sail is the flag")
+        if (under + 14 <= applyButton(l)[1]) {
+            c.centered(c.fit("Flies on her ensign and fills her sails", box[2] - box[0]), (box[0] + box[2]) / 2, under + 5,
                 PirateUi.INK_SOFT, false);
         }
     }

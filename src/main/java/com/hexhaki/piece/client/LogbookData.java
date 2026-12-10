@@ -92,8 +92,11 @@ final class LogbookData {
             slotNames[slot] = ability < 0 ? "" : abilityName(ability, kitFruit ? kit : null);
         }
         String name = player == null ? "Captain" : player.m_36316_().getName();
+        // 5.5.5: the crew as the server last sent it (network/S2CCrew); the side always the profile's own
+        com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest.withSide(profile.faction().ordinal());
+        double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
         return new LogbookView.Data(name, profile, haki, ranks, fruit, fruitMastery, styleHaki, fruitPage, slotKeys, slotNames, slotAbilities,
-            points);
+            points, crew, crewAge);
     }
 
     /** A quick slot's key as a short cap ("G", "Ctrl+B"). */

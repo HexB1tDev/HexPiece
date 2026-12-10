@@ -725,6 +725,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128385_("paint", this.paint);
         tag.m_128385_("flag", packFlag(this.flag));
         tag.m_128359_("name", this.name);
+        tag.m_128359_("crew", this.crewName); // 5.5.5: her owner's crew's name (server/CrewServer), shown over her hull bar
         tag.m_128405_("livery", this.livery);
         tag.m_128405_("sails", this.sails);
         // 5.1.5: her furniture and her stoves alight
@@ -760,7 +761,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** Her flag's cells (0..16) four to an int, for her tag. */
-    static int[] packFlag(byte[] flag) {
+    public static int[] packFlag(byte[] flag) {
         int[] out = new int[(flag.length + 3) / 4];
         for (int i = 0; i < flag.length; i++) {
             out[i / 4] |= (flag[i] & 0xFF) << (8 * (i % 4));
@@ -768,7 +769,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return out;
     }
 
-    static byte[] unpackFlag(int[] packed) {
+    public static byte[] unpackFlag(int[] packed) {
         byte[] flag = ShipLook.blankFlag();
         if (packed.length * 4 >= flag.length) {
             for (int i = 0; i < flag.length; i++) {
@@ -781,6 +782,25 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** Her name as shown: the one her captain gave her, or her hull's. */
     public String shownName() {
         return this.name.isEmpty() ? this.type.bare.name : this.name;
+    }
+
+    /** 5.5.5: her owner's crew's name ("" for none: no owner, or one in no crew), stamped by the server and synced in her outfit. */
+    public String crewName = "";
+    /** How often the server looks again at her owner's crew (ticks; server/CrewServer also stamps her at once on a change). */
+    static final int CREW_EVERY = 40;
+
+    /** 5.5.5, the server: her owner's crew's name as {@code name}, sent to every client if it changed. */
+    public void crewStamp(String name) {
+        String clean = name == null ? "" : name;
+        if (!clean.equals(this.crewName)) {
+            this.crewName = clean;
+            this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
+        }
+    }
+
+    /** 5.5.5: her name as her hull bar shows it: with her owner's crew's after it. */
+    public String barName() {
+        return this.crewName.isEmpty() ? this.shownName() : this.shownName() + " - " + this.crewName;
     }
 
     /** 5.5.4: the hull shape the shipwright's menu tries on her (the client's, while its Shape tab is open; null: her own). */
@@ -839,6 +859,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.paint = paint.length == bare.paintGroups.size() && ShipLook.valid(bare, paint, ShipLook.blankFlag()) ? paint : ShipLook.originalPaint(bare);
         this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
         this.name = ShipLook.cleanName(tag.m_128461_("name"));
+        this.crewName = com.hexhaki.piece.crew.CrewRules.cleanName(tag.m_128461_("crew"));
         // 5.1.3: her livery and sail cloth, as built where not hers to have
         int livery = tag.m_128451_("livery");
         int sails = tag.m_128451_("sails");
@@ -947,6 +968,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public void damage(float amount, Entity by, boolean loud) {
         if (this.m_9236_().f_46443_ || this.sinkTicks > 0 || amount <= 0.0F || immortal()) {
             return;
+        }
+        if (com.hexhaki.piece.server.CrewServer.spares(this, by)) {
+            return; // 5.5.5: a crewmate's ball or blow never harms her
         }
         this.health = Math.max(0.0F, this.health - amount);
         this.hits++;
@@ -1359,6 +1383,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         if (this.owner != null && this.age % com.hexhaki.piece.server.ShipBerths.NOTE_EVERY == 0) {
             com.hexhaki.piece.server.ShipBerths.note(this, level); // 5.4.8: where she is, for her crew logging back in
+        }
+        if (this.age % CREW_EVERY == 3) {
+            this.crewStamp(com.hexhaki.piece.server.CrewServer.crewName(level, this.owner)); // 5.5.5: her owner's crew, as it is now
         }
         for (int i = 0; i < this.stationRider.length; i++) {
             Entity rider = this.stationRider[i] < 0 ? null : level.m_6815_(this.stationRider[i]);

@@ -149,8 +149,8 @@ public final class ShipyardServer {
         if (ship.natural) {
             return "She sails under her own flag: she is no one's to take"; // 5.3.8: the sea's own ship
         }
-        if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2)) {
-            return "She is not your ship";
+        if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2) && !CrewServer.mayWork(player, ship.owner)) {
+            return "She is not your ship"; // 5.5.5: a crewmate's is, for the crew's captain and officers (server/CrewServer.mayWork)
         }
         if (ship.sinkTicks > 0 || ship.wreck) {
             return "She is past mending";

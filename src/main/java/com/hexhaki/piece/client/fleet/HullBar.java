@@ -119,7 +119,7 @@ public final class HullBar {
         double alpha = alert == null || age > ALERT ? 0.0 : age < 5 ? age / 5.0 : age > ALERT - 15 ? (ALERT - age) / 15.0 : 1.0;
         LocalPlayer player = mc.f_91074_;
         GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, player == null ? null : player.m_108560_());
-        HullBarView.draw(canvas, width, height, top, ship.shownName(), ship.health, ship.maxHealth, alpha > 0 ? alert : null, line, alpha);
+        HullBarView.draw(canvas, width, height, top, ship.barName(), ship.health, ship.maxHealth, alpha > 0 ? alert : null, line, alpha);
     }
 
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)

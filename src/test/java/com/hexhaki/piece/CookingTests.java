@@ -464,7 +464,8 @@ public final class CookingTests {
         Check.that(server.contains("Galley.menu(npc.seed(), Galley.day(level.m_46467_()))") && server.contains("ShipyardServer.pay(")
             && server.contains("c.trade() == SeaTalk.Trade.COOK") && server.contains("Galley.REACH"),
             "the server finds the menu again, checks the cook and takes the emeralds itself");
-        Check.that(src(main + "network/PieceNetwork.java").contains("PROTOCOL = \"51\""), "the protocol moved on for the menu's messages");
+        java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(src(main + "network/PieceNetwork.java"));
+        Check.that(protocol.find() && Integer.parseInt(protocol.group(1)) >= 51, "the protocol moved on for the menu's messages (51 or later)");
         Check.that(src(main + "cooking/CookbookItem.java").contains("DistExecutor.unsafeRunWhenOn(Dist.CLIENT"), "the book opens on the client only");
     }
 }

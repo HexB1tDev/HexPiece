@@ -502,7 +502,8 @@ public final class ConquerorRelease {
 
     /** A body any release may fell: a mob or a player, not the releaser, nor what they ride, nor what rides them. */
     static boolean felled(ServerPlayer source, LivingEntity body) {
-        return body != source && (body instanceof Mob || body instanceof Player) && body != source.m_20202_() && body.m_20202_() != source;
+        return body != source && (body instanceof Mob || body instanceof Player) && body != source.m_20202_() && body.m_20202_() != source
+            && !CrewServer.mates(source, body); // 5.5.5: the Conqueror's Haki passes one's crewmates by (its gust too)
     }
 
     /**

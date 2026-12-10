@@ -209,6 +209,7 @@ m_110910_ (Ldcb;)Lfwr;
 m_110912_ (Ldcb;Leij;Lfjx;II)V
 m_111304_ ()Z
 m_11259_ (Ljava/util/UUID;)Laig;
+m_11314_ ()Ljava/util/List;
 m_114382_ (Lbfj;)Lfox;
 m_115326_ (Lftg;)Z
 m_117770_ (Leij;Lfjx;ILfiv;)V

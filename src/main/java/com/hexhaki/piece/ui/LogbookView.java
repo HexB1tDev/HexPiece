@@ -29,13 +29,15 @@ import java.util.List;
  *       its points buy (with a respec).</li>
  * </ul>
  * Each list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
- * (click one, or press its key, to put the picked ability there).
+ * (click one, or press its key, to put the picked ability there). 5.5.5: a fourth page, the Crew ({@link CrewView}).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Overview", "Style & Haki", "Devil Fruit"};
+    public static final String[] TABS = {"Overview", "Style & Haki", "Devil Fruit", "Crew"};
     public static final int OVERVIEW = 0;
     public static final int STYLE_HAKI = 1;
     public static final int FRUIT = 2;
+    /** 5.5.5: the crew ({@link CrewView}). */
+    public static final int CREW = 3;
     static final String[] HAKI = {"Armament", "Observation", "Conqueror's"};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
@@ -81,7 +83,7 @@ public final class LogbookView {
      */
     public record Data(String name, PieceProfile profile, int[] haki, String[] hakiRanks, String fruit, int fruitMastery,
                        List<Section> styleHaki, List<Section> fruitPage, String[] slotKeys, String[] slotNames, int[] slotAbilities,
-                       int points) {
+                       int points, CrewView.Data crew, double crewAge) {
         public List<Section> page(int tab) {
             return tab == STYLE_HAKI ? this.styleHaki : tab == FRUIT ? this.fruitPage : List.of();
         }
@@ -94,6 +96,15 @@ public final class LogbookView {
         public int picked;
         public int flashed = -1;
         public double flashedAt = -10;
+        // 5.5.5: the Crew page's: the name being typed (founding, or the captain renaming), the line picked ("m:" a member's UUID,
+        // "c:" a player to invite), the press standing armed ("Sure?") and since when, the menu's seconds, whether a key was its own
+        public String typed = "";
+        public boolean renaming;
+        public String crewPick = "";
+        public String armed = "";
+        public double armedAt = -10;
+        public double time;
+        public boolean keyTaken;
 
         public State(int tab) {
             this.tab = tab;
@@ -247,6 +258,9 @@ public final class LogbookView {
     static String[][] buttons(Data data, int tab) {
         List<String[]> out = new ArrayList<>();
         out.add(new String[] {"close", "Close"});
+        if (tab == CREW) {
+            out.addAll(CrewView.buttons(data.crew()));
+        }
         if (tab != OVERVIEW && slotted(data.page(tab))) {
             out.add(new String[] {"reset", "Reset Slots"});
         }
@@ -297,6 +311,9 @@ public final class LogbookView {
         }
         if (state.tab == OVERVIEW) {
             return null;
+        }
+        if (state.tab == CREW) {
+            return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
         }
         List<Section> page = data.page(state.tab);
         List<Row> rows = rows(page);
@@ -365,8 +382,11 @@ public final class LogbookView {
             PirateUi.border(c, b[0], b[1], b[2], b[3], open ? PirateUi.BLUE_INK : 0xFF9CB6D6);
             c.centered(TABS[i], (b[0] + b[2]) / 2, b[1] + 3, open ? 0xFFFFFFFF : PirateUi.BLUE_INK, false);
         }
+        state.time = time;
         if (state.tab == OVERVIEW) {
             overview(c, l, data, l.top(), time);
+        } else if (state.tab == CREW) {
+            CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
         } else {
             page(c, l, data, state, hover, time);
         }
@@ -375,9 +395,10 @@ public final class LogbookView {
         for (int i = 0; i < buttons.length; i++) {
             int[] b = button(c, l, buttons, i);
             boolean over = buttons[i][0].equals(hover);
-            c.fill(b[0], b[1], b[2], b[3], over ? PirateUi.BLUE : PirateUi.BLUE_INK);
+            boolean sure = CrewView.armed(state, buttons[i][0]);
+            c.fill(b[0], b[1], b[2], b[3], sure ? CrewView.WARN : over ? PirateUi.BLUE : PirateUi.BLUE_INK);
             c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-            c.centered(buttons[i][1], (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFFFFF, false);
+            c.centered(sure ? "Sure?" : buttons[i][1], (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFFFFF, false);
             leftmost = b[0];
         }
         String hint = hint(data, state);
@@ -390,6 +411,9 @@ public final class LogbookView {
     static String hint(Data data, State state) {
         if (state.tab == OVERVIEW) {
             return "Tab or the arrow keys turn the pages.";
+        }
+        if (state.tab == CREW) {
+            return CrewView.hint(data.crew(), state);
         }
         if (bindable(data, state) >= 0) {
             return "Click a quick slot or press its key to bind it.";
@@ -764,6 +788,7 @@ public final class LogbookView {
             : new String[] {"Light Beam", "Light Speed Kick", "", "", "King's Awakening", "", "", "", ""};
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};
         return new Data("HexB1t", profile, new int[] {640, 310, 120}, new String[] {"Adept", "Novice", "Awakened"},
-            nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", 420, styleHaki, fruitPage, keys, names, abilities, points);
+            nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", 420, styleHaki, fruitPage, keys, names, abilities, points,
+            CrewView.sample(0, true), 0.0);
     }
 }

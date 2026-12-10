@@ -1174,8 +1174,70 @@ public class UiPreview {
         }
     }
 
+    /** 5.5.5: the log's Crew page (a captain, an officer, a deckhand, out of a crew, renaming) and the hammer's Flag tab's crew row. */
+    static void crews(String dir) throws Exception {
+        new File(dir).mkdirs();
+        com.hexhaki.piece.ui.CrewView.Data captain = com.hexhaki.piece.ui.CrewView.sample(0, true);
+        Object[][] shots = {
+            // name, crew (0 captain, 1 officer, 2 deckhand, 3 none), pick, hover, renaming, typed, armed, w, h
+            {"crew-captain", 0, "m:o2", "crew:captaincy:o2", false, "", "", 640, 360},
+            {"crew-captain-sure", 0, "m:h1", "crew:kick:h1", false, "", "crew:kick:h1", 640, 360},
+            {"crew-invite", 1, "c:p1", "crew:invite:p1", false, "", "", 640, 360},
+            {"crew-deckhand", 2, "", "", false, "", "", 640, 360},
+            {"crew-free", 3, "", "crew:join:c1", false, "Straw Hat Pir", "", 640, 360},
+            {"crew-free-short", 3, "", "", false, "St", "", 640, 360},
+            {"crew-rename", 0, "", "crew:save", true, "Red Tide Raiders", "", 640, 360},
+            {"crew-small", 0, "m:o2", "", false, "", "", 427, 240},
+            {"crew-free-small", 3, "", "", false, "Gulls", "", 427, 240},
+        };
+        for (Object[] shot : shots) {
+            int who = (Integer) shot[1];
+            com.hexhaki.piece.ui.CrewView.Data crew = who == 3 ? com.hexhaki.piece.ui.CrewView.sample(0, false)
+                : com.hexhaki.piece.ui.CrewView.sample(who, true);
+            LogbookView.Data base = LogbookView.sample(0, false);
+            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
+                base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
+                crew, 21.0);
+            LogbookView.State state = new LogbookView.State(LogbookView.CREW);
+            state.crewPick = (String) shot[2];
+            state.renaming = (Boolean) shot[4];
+            state.typed = (String) shot[5];
+            state.armed = (String) shot[6];
+            state.armedAt = 7.0;
+            int w = (Integer) shot[7];
+            int h = (Integer) shot[8];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
+        }
+        // the hammer's Flag tab with the crew's row (a captain: both buttons; a deckhand of a crew with no banner)
+        Object[][] flags = {{"crew-flag", true, true, "crew:fly", 640, 360}, {"crew-flag-small", false, false, "", 427, 240}};
+        for (Object[] shot : flags) {
+            com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get("vermilion_wyrm");
+            com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
+            java.util.function.ToIntFunction<String> have = m -> 64;
+            com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
+                com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), com.hexhaki.piece.fleet.ShipLook.blankFlag(), "", atlas(bare.id), ATLAS_W, ATLAS_H);
+            state.tab = FLAG_TAB;
+            state.crewIn = true;
+            state.crewBanner = (Boolean) shot[1] ? captain.banner() : null;
+            state.crewSets = (Boolean) shot[2];
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            CreationView.Layout layout = CreationView.Layout.of(w, h);
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "crew:fly", 0, 0);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF1F3A55);
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[3], 6.5);
+            });
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
+        if (args.length > 1 && args[1].equals("crews")) {
+            crews(dir); // 5.5.5: the Crew page and the Flag tab's crew row
+            return;
+        }
         if (args.length > 1 && args[1].equals("shapes")) {
             shapes(dir); // 5.5.4: the Shape tab alone
             return;
@@ -1323,7 +1385,7 @@ public class UiPreview {
         java.util.List<LogbookView.Section> swordPage = new java.util.ArrayList<>(base.styleHaki());
         swordPage.set(0, LogbookView.style(swordsman));
         LogbookView.Data swordLog = new LogbookView.Data("HexB1t", swordsman, base.haki(), base.hakiRanks(), "", 0, swordPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1);
+            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0);
         LogbookView.State swordState = new LogbookView.State(LogbookView.STYLE_HAKI);
         swordState.picked = 4;
         LogbookView.Layout swordLayout = LogbookView.Layout.of(640, 360);
@@ -1335,7 +1397,7 @@ public class UiPreview {
         java.util.List<LogbookView.Section> ironPage = new java.util.ArrayList<>(base.styleHaki());
         ironPage.set(0, LogbookView.style(iron));
         LogbookView.Data ironLog = new LogbookView.Data("HexB1t", iron, base.haki(), base.hakiRanks(), "", 0, ironPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1);
+            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0);
         LogbookView.State ironState = new LogbookView.State(LogbookView.STYLE_HAKI);
         save(dir, "logbook-iron-fist", 640, 360, c -> LogbookView.draw(c, swordLayout, ironLog, ironState, "", 7.0));
         huds(dir);

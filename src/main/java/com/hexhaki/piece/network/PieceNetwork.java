@@ -41,8 +41,8 @@ public final class PieceNetwork {
      * outfit). 44 (5.0.9): the Fuku Fuku no Mi's Quick Change (S2CFukuForm, 55). 45 (5.1.2): the shipwright's counter (S2CShipwright,
      * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). 47 (5.2.1): her chart (synced entity data
      * CHART after OUTFIT: a 5.2.0 client would read her data wrong). 50 (5.4.4): the world's ledger of its devil fruits (S2CLedger, 59). 51 (5.4.7): a cook's menu (S2CGalley, 60;
-     * C2SGalley, 61). */
-    private static final String PROTOCOL = "51";
+     * C2SGalley, 61). 52 (5.5.5): the crews (S2CCrew, 62; C2SCrew, 63; a ship's outfit carries her owner's crew's name). */
+    private static final String PROTOCOL = "52";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -132,6 +132,9 @@ public final class PieceNetwork {
         // 5.4.7: a cook's menu (server/GalleyServer, client/cooking/GalleyScreen)
         CHANNEL.registerMessage(60, S2CGalley.class, S2CGalley::encode, S2CGalley::decode, S2CGalley::handle);
         CHANNEL.registerMessage(61, C2SGalley.class, C2SGalley::encode, C2SGalley::decode, C2SGalley::handle);
+        // 5.5.5: the crews (server/CrewServer, the log's Crew page ui/CrewView, the hammer's Flag tab)
+        CHANNEL.registerMessage(62, S2CCrew.class, S2CCrew::encode, S2CCrew::decode, S2CCrew::handle);
+        CHANNEL.registerMessage(63, C2SCrew.class, C2SCrew::encode, C2SCrew::decode, C2SCrew::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

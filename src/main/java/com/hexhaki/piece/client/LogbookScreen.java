@@ -5,6 +5,10 @@ import com.hexhaki.client.HakiKeys;
 import com.hexhaki.network.HakiNetwork;
 import com.hexhaki.network.msg.C2SGearUpgrade;
 import com.hexhaki.piece.client.ui.GuiCanvas;
+import com.hexhaki.piece.crew.CrewRules;
+import com.hexhaki.piece.network.C2SCrew;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.ui.CrewView;
 import com.hexhaki.piece.ui.LogbookView;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -29,6 +33,8 @@ public final class LogbookScreen extends Screen {
     private final LogbookView.State state;
     private LogbookView.Data data;
     private long dataAt;
+    /** 5.5.5: when the Crew page last asked the server for a fresh copy (its candidates' distances, who is on). */
+    private long crewAskedAt;
 
     public LogbookScreen() {
         this(LogbookView.OVERVIEW);
@@ -69,6 +75,9 @@ public final class LogbookScreen extends Screen {
 
     @Override
     public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.state.tab == LogbookView.CREW && System.currentTimeMillis() - this.crewAskedAt > CREW_EVERY_MS) {
+            this.askCrew();
+        }
         GuiCanvas canvas = this.canvas(graphics);
         LogbookView.Layout layout = this.layout();
         LogbookView.Data data = this.data();
@@ -83,6 +92,28 @@ public final class LogbookScreen extends Screen {
         this.state.tab = (tab + LogbookView.TABS.length) % LogbookView.TABS.length;
         this.state.scroll = 0;
         this.state.picked = 0;
+        this.state.renaming = false;
+        this.state.armed = "";
+        if (this.state.tab == LogbookView.CREW) {
+            this.askCrew();
+        }
+    }
+
+    /** How often the open Crew page asks for a fresh copy (ms). */
+    static final long CREW_EVERY_MS = 2000L;
+
+    private void askCrew() {
+        this.crewAskedAt = System.currentTimeMillis();
+        PieceNetwork.toServer(C2SCrew.of(CrewRules.Op.REFRESH, ""));
+    }
+
+    /** 5.5.5: a press of the Crew page sent to the server (server/CrewServer.act). */
+    private void send(CrewView.Send send) {
+        if (send != null) {
+            PieceNetwork.toServer(C2SCrew.of(send.op(), send.text()));
+            this.crewAskedAt = System.currentTimeMillis() - CREW_EVERY_MS + 400L; // its answer comes back; look again soon
+        }
+        this.stale();
     }
 
     private void bind(int slot) {
@@ -108,7 +139,9 @@ public final class LogbookScreen extends Screen {
         if (at == null) {
             return false;
         }
-        if (at.startsWith("tab:")) {
+        if (at.startsWith("crew:")) {
+            this.send(CrewView.click(data.crew(), this.state, at));
+        } else if (at.startsWith("tab:")) {
             this.tab(Integer.parseInt(at.substring(4)));
         } else if (at.startsWith("row:")) {
             this.state.picked = Integer.parseInt(at.substring(4));
@@ -140,6 +173,11 @@ public final class LogbookScreen extends Screen {
         if (this.state.tab == LogbookView.OVERVIEW || delta == 0) {
             return false;
         }
+        if (this.state.tab == LogbookView.CREW) {
+            int max = CrewView.maxScroll(this.layout(), CrewView.rows(this.data().crew()));
+            this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
+            return true;
+        }
         List<LogbookView.Row> rows = LogbookView.rows(this.data().page(this.state.tab));
         int max = LogbookView.maxScroll(this.layout(), rows);
         this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
@@ -147,7 +185,31 @@ public final class LogbookScreen extends Screen {
     }
 
     @Override
+    public boolean m_5534_(char codePoint, int modifiers) {
+        // 5.5.5: a crew's name typed on the Crew page
+        if (this.state.tab == LogbookView.CREW && CrewView.typed(this.data().crew(), this.state, codePoint)) {
+            return true;
+        }
+        return false;
+    }
+
+    @Override
     public boolean m_7933_(int keyCode, int scanCode, int modifiers) {
+        if (this.state.tab == LogbookView.CREW) {
+            CrewView.Data crew = this.data().crew();
+            CrewView.Send send = CrewView.key(crew, this.state, keyCode);
+            if (this.state.keyTaken) {
+                this.send(send);
+                return true;
+            }
+            if (CrewView.typing(crew, this.state) && keyCode != 256 && keyCode != 258) {
+                return true; // a letter's key (it comes as a typed letter): never the log's own keys while a name is typed
+            }
+            if (keyCode == 264 || keyCode == 265) {
+                CrewView.step(this.layout(), crew, this.state, keyCode == 264 ? 1 : -1);
+                return true;
+            }
+        }
         // a quick power picked: a quick slot's own key puts it there (as the Ability Book did)
         if (LogbookView.bindable(this.data(), this.state) >= 0) {
             KeyMapping[] keys = BindsClient.keys();

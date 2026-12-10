@@ -95,6 +95,11 @@ public final class ShipyardScreen extends Screen {
             material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
+        // 5.5.5: the crew's banner for the Flag tab (network/S2CCrew)
+        com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest;
+        this.state.crewIn = crew.in();
+        this.state.crewBanner = crew.in() && crew.banner() != null ? crew.banner().clone() : null;
+        this.state.crewSets = crew.may(com.hexhaki.piece.crew.CrewRules.Act.BANNER, null);
         // 5.1.8, 5.2.4: her furniture (the Furniture tab): what each piece is made of, where it goes, how many one carries
         List<String[]> pieces = new ArrayList<>();
         for (Dockyard.Piece piece : Dockyard.pieces()) {
@@ -175,7 +180,7 @@ public final class ShipyardScreen extends Screen {
         if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("fit:") || at.startsWith("carve:")
             || at.startsWith("carving:") || at.startsWith("shape:") || at.startsWith("reshape:")
             || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
-            || at.startsWith("group:") || at.startsWith("pal:") || at.equals("close") || at.equals("apply") || at.equals("revert")
+            || at.startsWith("group:") || at.startsWith("pal:") || at.startsWith("crew:") || at.equals("close") || at.equals("apply") || at.equals("revert")
             || at.equals("upgrade") || at.equals("mend") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
             Minecraft.m_91087_().m_91106_().m_120367_(net.minecraft.client.resources.sounds.SimpleSoundInstance.m_263171_(
                 net.minecraft.sounds.SoundEvents.f_12490_, 1.0F));
@@ -183,7 +188,10 @@ public final class ShipyardScreen extends Screen {
         if (ShipyardView.click(layout, this.state, at, mouseX, mouseY)) {
             return true;
         }
-        if (at.equals("apply")) {
+        if (at.equals("crew:set")) {
+            // 5.5.5: the flag drawn here as the crew's banner (server/CrewServer checks the press)
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SCrew(com.hexhaki.piece.crew.CrewRules.Op.BANNER, "", this.state.flag.clone()));
+        } else if (at.equals("apply")) {
             PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.paint.clone(), this.state.flag.clone(), this.state.shipName));
         } else if (at.equals("name-save")) {
             this.saveName(ship);
