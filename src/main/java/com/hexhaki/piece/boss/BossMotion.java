@@ -11,8 +11,7 @@ import java.util.Map;
  * clips (boss/BossPose), the same on the server (where a blow lands) and on every client.
  * <ul>
  * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep.</li>
- * <li>Its life: the tentacles writhe (a wave running up each arm), the Kraken's mantle breathes and its arms curl; each flinches when
- * hurt.</li>
+ * <li>Its life: the tentacles writhe (a wave running up each arm), the Kraken's arms curl; each flinches when hurt.</li>
  * </ul>
  * 5.6.8 (the owner, on 5.6.7's Pyrrhax: "You fucked the entire positioning. Look, there's spikes floating. Like, look at the wings"):
  * nothing here moves Pyrrhax any more. Its chest, belly and pelvis are separate bones off its root, so a turn or a scale of one alone
@@ -62,6 +61,14 @@ public final class BossMotion {
     /** The Kraken's ink beam pours from its open beak from {@link #INK_FROM} to {@link #INK_TO} seconds. */
     public static final double INK_FROM = 0.75;
     public static final double INK_TO = 3.0;
+    /**
+     * 5.6.9 (the owner, on 5.6.7: "spikes floating ... look at the wings"): the Kraken's mantle and eyes are never moved here (its mantle
+     * and its arms are separate bones off its root: a turn or a swell of the mantle alone pulls it off its arms; its clips alone move
+     * them), and its beak opens no wider than its own clips open it (beak_lunge: the upper 25 degrees, the lower 40), its arms bend no
+     * more at a joint than its clips bend them.
+     */
+    static final double BEAK_UP = Math.toRadians(24.0);
+    static final double BEAK_DOWN = -Math.toRadians(38.0);
     /** The bubble volley's shots (seconds). */
     public static final double[] VOLLEY = {1.0, 1.4, 1.8};
     /** A tentacle's sweep: it coils aside, then whips across ({@link #SWEEP_HIT}: where it is across). */
@@ -108,10 +115,8 @@ public final class BossMotion {
 
     static void inkBeam(double t, BeastRig rig, double[][] pose) {
         double open = inkOpen(t);
-        double rear = smooth(t / 0.5) - smooth((t - 0.55) / 0.3) * 1.45 + smooth((t - INK_TO) / 0.5) * 0.45;
-        add(rig, pose, "mantle", 0.2 * rear, 0.0, t > INK_FROM && t < INK_TO ? 0.025 * Math.sin(t * 41.0) : 0.0);
-        add(rig, pose, "beak_upper", 0.6 * open, 0.0, 0.0);
-        add(rig, pose, "beak_lower", -0.75 * open, 0.0, 0.0);
+        add(rig, pose, "beak_upper", BEAK_UP * open, 0.0, 0.0);
+        add(rig, pose, "beak_lower", BEAK_DOWN * open, 0.0, 0.0);
         // its arms tense: each lifts near the body, its tip curling
         arms(rig, pose, (n, k) -> k <= 3 ? -0.09 * open : 0.05 * open, 0.0);
     }
@@ -125,19 +130,17 @@ public final class BossMotion {
                 puff = Math.max(puff, Math.sin(u * Math.PI));
             }
         }
-        scale(rig, pose, "mantle", 1.0 + 0.1 * puff);
-        add(rig, pose, "mantle", 0.1 * open - 0.08 * puff, 0.0, 0.0);
-        add(rig, pose, "beak_upper", 0.45 * open + 0.15 * puff, 0.0, 0.0);
-        add(rig, pose, "beak_lower", -0.55 * open - 0.2 * puff, 0.0, 0.0);
+        double gape = Math.min(1.0, 0.7 * open + 0.3 * puff);
+        add(rig, pose, "beak_upper", BEAK_UP * gape, 0.0, 0.0);
+        add(rig, pose, "beak_lower", BEAK_DOWN * gape, 0.0, 0.0);
     }
 
     static void krakenRoar(double t, BeastRig rig, double[][] pose) {
         double up = smooth(t / 0.55) * (1.0 - smooth((t - 2.2) / 0.6));
-        double shudder = t > 0.5 && t < 2.2 ? Math.sin(t * 47.0) * 0.03 : 0.0;
-        add(rig, pose, "mantle", 0.3 * up, 0.0, shudder);
-        add(rig, pose, "beak_upper", 0.75 * up, 0.0, 0.0);
-        add(rig, pose, "beak_lower", -0.9 * up, 0.0, 0.0);
-        arms(rig, pose, (n, k) -> k <= 4 ? -0.16 * up : -0.05 * up, shudder);
+        double shudder = t > 0.5 && t < 2.2 ? Math.sin(t * 47.0) * 0.02 : 0.0;
+        add(rig, pose, "beak_upper", BEAK_UP * up, 0.0, 0.0);
+        add(rig, pose, "beak_lower", BEAK_DOWN * up, 0.0, 0.0);
+        arms(rig, pose, (n, k) -> k <= 4 ? -0.12 * up : -0.04 * up, shudder);
     }
 
     /** A tentacle's sweep at {@code t}: its turn about its root (radians) as it coils aside and whips across. */
@@ -154,10 +157,10 @@ public final class BossMotion {
     static void sweep(double t, BeastRig rig, double[][] pose) {
         double lean = smooth(t / 0.45) * (1.0 - smooth((t - 1.2) / 0.8));
         add(rig, pose, "root", 0.0, sweepTurn(t), 0.0);
-        double[] bend = {-0.32, -0.2, -0.16, -0.12, -0.08, 0.04, 0.1, 0.14};
+        double[] bend = {-0.24, -0.16, -0.13, -0.1, -0.07, 0.03, 0.08, 0.1};
         for (int k = 0; k < 8; k++) {
             // it leans out over the water; its tip trails the whip
-            double trail = t > SWEEP_COIL && t < SWEEP_WHIP + 0.4 ? -0.06 * k * Math.sin((t - SWEEP_COIL) / 0.8 * Math.PI) : 0.0;
+            double trail = t > SWEEP_COIL && t < SWEEP_WHIP + 0.4 ? -0.03 * k * Math.sin((t - SWEEP_COIL) / 0.8 * Math.PI) : 0.0;
             add(rig, pose, String.format("arm_%02d", k + 1), bend[k] * lean, 0.0, trail);
         }
     }
@@ -168,8 +171,8 @@ public final class BossMotion {
         double coil = smooth(t / 0.6) * (1.0 - smooth((t - 0.85) / 0.3));
         for (int k = 0; k < 8; k++) {
             double after = t - impact;
-            double ripple = after > 0.0 ? 0.07 * Math.sin(after * 15.0 - k * 0.9) * Math.exp(-after * 3.2) * (0.4 + k * 0.1) : 0.0;
-            add(rig, pose, String.format("arm_%02d", k + 1), 0.05 * coil * (k + 1) / 4.0 + ripple, 0.0, 0.0);
+            double ripple = after > 0.0 ? 0.05 * Math.sin(after * 15.0 - k * 0.9) * Math.exp(-after * 3.2) * (0.4 + k * 0.1) : 0.0;
+            add(rig, pose, String.format("arm_%02d", k + 1), 0.035 * coil * (k + 1) / 4.0 + ripple, 0.0, 0.0);
         }
     }
 
@@ -203,9 +206,9 @@ public final class BossMotion {
             double w = writhe(clip);
             for (int k = 0; k < 8; k++) {
                 // a wave running up the arm, stronger toward its tip, and a second one across it
-                double amp = (0.03 + 0.016 * k) * w;
-                add(rig, pose, String.format("arm_%02d", k + 1), amp * Math.sin(a * 2.3 - k * 0.62),
-                    0.05 * w * Math.sin(a * 0.9 + k * 0.4), amp * 0.85 * Math.sin(a * 1.7 - k * 0.5 + 1.3));
+                double amp = (0.02 + 0.01 * k) * w;
+                add(rig, pose, String.format("arm_%02d", k + 1), amp * Math.sin(a * 2.3 - k * 0.62), 0.0,
+                    amp * 0.85 * Math.sin(a * 1.7 - k * 0.5 + 1.3));
             }
             add(rig, pose, "root", 0.0, 0.18 * w * Math.sin(a * 0.45), 0.0);
         }
@@ -220,8 +223,6 @@ public final class BossMotion {
         if (life.age >= 0.0) {
             double a = life.age;
             double w = "dive".equals(clip) || "defeat".equals(clip) ? 0.3 : 1.0;
-            scale(rig, pose, "mantle", 1.0 + 0.025 * Math.sin(a * 1.25));
-            add(rig, pose, "mantle", 0.03 * Math.sin(a * 0.6), 0.0, 0.02 * Math.sin(a * 0.43));
             arms(rig, pose, (n, k) -> w * (0.02 + 0.009 * k) * Math.sin(a * 1.7 - k * 0.55 + n * 0.79), 0.0);
             for (int n = 1; n <= 8; n++) {
                 for (int k = 2; k <= 8; k++) {
@@ -231,15 +232,7 @@ public final class BossMotion {
             }
             add(rig, pose, "beak_lower", -0.06 * Math.max(0.0, Math.sin(a * 2.1)) * w, 0.0, 0.0);
         }
-        // its eyes on its mark
-        if (life.reach > 0.0) {
-            double yaw = Math.atan2(-life.markX, -life.markZ);
-            yaw = Math.max(-0.6, Math.min(0.6, yaw)) * life.reach;
-            add(rig, pose, "eye_l", 0.0, yaw, 0.0);
-            add(rig, pose, "eye_r", 0.0, yaw, 0.0);
-        }
         if (life.hurt > 0.0) {
-            add(rig, pose, "mantle", 0.12 * life.hurt, 0.0, 0.05 * life.hurt);
             arms(rig, pose, (n, k) -> k <= 2 ? -0.06 * life.hurt : 0.0, 0.0);
         }
     }
@@ -294,15 +287,6 @@ public final class BossMotion {
             pose[b][0] += x;
             pose[b][1] += y;
             pose[b][2] += z;
-        }
-    }
-
-    static void scale(BeastRig rig, double[][] pose, String bone, double s) {
-        int b = rig.index(bone);
-        if (b >= 0) {
-            pose[b][6] *= s;
-            pose[b][7] *= s;
-            pose[b][8] *= s;
         }
     }
 
