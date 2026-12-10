@@ -53,3 +53,21 @@ code already has for it. Every phase is its own version, built, tested, rendered
 8. **The sea weakness only FULLY under water** (the owner: "Fruits / Movement is only disabled if the player is FULLY submerged").
 
 Then the full review (next-ai-5.4.4.md).
+
+## Phase 2's hooks (found at 5.5.7: where each deed happens, for server/Quests.post)
+
+- Trust with a civilian: server/SeaTalkServer.remember (the bond's "Regard" before and after: FRIENDLY 20, FRIEND 40, ROMANCE 55,
+  MARRY 75, npc/SeaBonds); befriending = crossing FRIEND, a "different civilian" = the NPC's UUID.
+- Dating and marriage: server/FamilyServer.join(player, npc, stage) (PARTNER, MARRIED: the stage); a child: FamilyServer.birth (line
+  ~242, the child's parents); romance acts: server/RomanceActs.start.
+- Kills: ProgressServer.died already sees every kill (the victim's class: npc/SeaFighter (its side), npc/Civilian, npc/SeaBeast (its
+  BeastKind), Shanks, players); Observation dodges: server/ObservationServer.attacked (a dodge rolled).
+- Naval: a ship bought server/ShipwrightServer.buy (ship.owner set, line ~220); a fitting installed ShipyardServer.install, a look
+  applied ShipyardServer.look, a hull refit ShipyardServer.shell; a ship sunk ProgressServer.sunk; a plank laid ProgressServer.repaired;
+  a crate reeled in fleet/CrateHook.bite (line ~230).
+- Professions: cooking ProgressServer.cooked (the Foods list), fishing ProgressServer.fished, a cook's dish bought server/GalleyServer.buy.
+- Exploration: a treasure ProgressServer.treasure (BuriedChest), the world's fruit ledger (treasure/FruitLedger) for "a fruit found by a
+  map"; islands: world/IslandField (the islands' cells) for "islands explored".
+- Faction and law: bounty and honor ProgressServer-side via ProfileServer (renown), a crime server/WantedServer.crime, stars set
+  WantedServer.set, a robbery ProgressServer.robbery.
+- Trades: the civilians' trades (npc/Civilian trade(), server/SeaTalkServer) and vanilla's TradeWithVillagerEvent (already proven).
