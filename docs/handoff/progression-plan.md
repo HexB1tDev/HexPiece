@@ -71,3 +71,17 @@ Then the full review (next-ai-5.4.4.md).
 - Faction and law: bounty and honor ProgressServer-side via ProfileServer (renown), a crime server/WantedServer.crime, stars set
   WantedServer.set, a robbery ProgressServer.robbery.
 - Trades: the civilians' trades (npc/Civilian trade(), server/SeaTalkServer) and vanilla's TradeWithVillagerEvent (already proven).
+
+## Phase 4's gates (found at 5.5.8: where each Haki is switched on, for its unlock quest to close it until done)
+
+- Armament (level 25): the original's HakiServerController.toggleArmament (PiecePatch already runs RyouServer.afterArmament at its end:
+  AFTER_ARMAMENT); a gate at its start (a new PiecePatch hook, or a CALL_REDIRECT on its first check) refuses it until the quest is done.
+- Visual/Observation (level 50): server/ObservationServer.can (J held) and the original's toggleObservation (already trampolined to
+  legacyToggle).
+- Conqueror's (level 100): server/ConquerorGust.begin (G tap) and the release's start (ConquerorRelease.apply / forceMax); the Conqueror's
+  will questions (WillServer) come after its quest.
+- Ryou (level 175): server/RyouServer (afterArmament brings Ryou with Armament when unlocked; its unlock rule there).
+- Advanced Visual (level 250): Future Sight (client/haki/FutureSight, the original's PerceptionRenderer) and its server side.
+- Advanced Conqueror's (level 350): the Conqueror's infusion (the original's acoc flag; ConquerorAura).
+- The original's action dispatcher: HakiServerController.onAction (its Binds.off check already redirected to RyouServer.hakiOff): one
+  place to refuse a locked power's key with a line saying which quest opens it.
