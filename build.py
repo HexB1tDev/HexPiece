@@ -98,6 +98,7 @@ PATCHED = {
     "com/hexhaki/command/HakiCommands.class",
     "com/hexhaki/fruit/client/FruitKeys.class",
     "com/hexhaki/fruit/FruitServer.class",  # 3.0.9: its sea check asks the Light fruit (no sea while the body is light: PikaMoves.inWater)
+    "com/hexhaki/fruit/FruitData.class",  # 5.5.7: its moves' lock is the player's Fruit points (progress/FruitUnlocks)
     "com/hexhaki/client/HakiKeys$ForgeBus.class",  # 2.2.4: Haki's keys ignore the fruit's "powers off" (PiecePatch CALL_REDIRECTS)
     # 2.2.2: the original's HUDs give way to the one abilities panel (PiecePatch HUDS_REPLACED)
     "com/hexhaki/client/HakiHud.class",
