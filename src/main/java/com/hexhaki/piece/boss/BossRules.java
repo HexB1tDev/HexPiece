@@ -32,8 +32,22 @@ public final class BossRules {
     public static final float SLAM_DAMAGE = 14.0F;
     /** A slam on a ship: this share of her hull (the owner: "it requires a lot of like slaps"). */
     public static final double SLAM_HULL = 0.025;
-    /** Cannon fire on a tentacle (the owner: "it takes more damage from cannon fire"). */
-    public static final float CANNON = 3.0F;
+    /**
+     * 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses/entities each tentacle on the first phase should
+     * require 3 Canon balls to take down each. Less damage to the main body but still relevant"): a ship's cannonball on a boss is its
+     * own blow (fleet/FleetShot, npc/LegendBoss.cannon; the game's blast reaches only a body's feet, never a tall tentacle hit high):
+     * {@link #TENTACLE_BALLS} fell a tentacle; the Kraken's body (and any other boss: Pyrrhax) loses {@link #BODY_BALL} of its health
+     * to one; a sea beast hit {@link #BEAST_BALL} of its own. A ball bursting within {@link #CANNON_REACH} of a boss's box hits it.
+     */
+    public static final int TENTACLE_BALLS = 3;
+    public static final double BODY_BALL = 0.04;
+    public static final double BEAST_BALL = 0.06;
+    public static final double CANNON_REACH = 2.5;
+
+    /** What one cannonball takes off a boss whose health is {@code most} in all (a tentacle: a third and a little, so three fell it). */
+    public static float cannonDamage(double most, boolean tentacle) {
+        return (float) (tentacle ? most / TENTACLE_BALLS + 1.0 : most * BODY_BALL);
+    }
     /** How far a tentacle looks for someone to slam, and the least time between its slams (ticks), at most two slamming at once. */
     public static final double TENTACLE_SIGHT = 18.0;
     public static final int SLAM_EVERY = 70;
@@ -93,10 +107,20 @@ public final class BossRules {
     public static final double SLAP_REACH = 6.5;
     public static final float SLAP_DAMAGE = 12.0F;
     public static final double TOO_CLOSE = 3.5;
-    /** Its flight: how high above the ground, round its foe how wide (blocks), how long (ticks). */
+    /**
+     * Its flight: how high above the ground, round its foe how wide (blocks), how long (ticks). 5.7.0 (the owner: "comes down, lowers
+     * its head and bites the player, not flying over and over"): shorter, ended by a dive to the ground in front of its foe and a bite;
+     * it takes off only when its foe is far, on the water or out of its reach, or now and then ({@link #TAKE_OFF}) after
+     * {@link #GROUNDED} ticks on its feet.
+     */
     public static final double FLY_HEIGHT = 12.0;
     public static final double FLY_RADIUS = 14.0;
-    public static final int FLY_TIME = 220;
+    public static final int FLY_TIME = 150;
+    public static final int GROUNDED = 400;
+    public static final double TAKE_OFF = 0.04;
+    /** Its dive: how fast it comes down (blocks a tick), and how long it may take before it lets itself fall. */
+    public static final double DIVE_SPEED = 0.95;
+    public static final int DIVE_TIME = 90;
 
     /** How rare (the owner: "a bit rare, just a little bit"): a chance each look, a look every so often (ticks), never two at once. */
     public static final double KRAKEN_CHANCE = 0.012;
@@ -120,11 +144,6 @@ public final class BossRules {
     /** Its toughness for {@code players} near: half again for each beyond the first, at most four times. */
     public static double toughness(int players) {
         return Math.min(4.0, 1.0 + 0.5 * Math.max(0, players - 1));
-    }
-
-    /** A tentacle's blow taken: cannon fire {@link #CANNON} times, everything else as dealt. */
-    public static float taken(float amount, boolean cannon) {
-        return cannon ? amount * CANNON : amount;
     }
 
     /** Whether (dx, dz) lies within the breath's cone ahead along yaw {@code yawDeg} (Minecraft's yaw), within {@code length}. */

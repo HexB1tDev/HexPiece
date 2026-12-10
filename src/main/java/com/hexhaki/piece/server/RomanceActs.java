@@ -100,7 +100,6 @@ public final class RomanceActs {
                     act.since = now;
                     act.held = 0;
                     gesture(npc, Gesture.KISS, now);
-                    player.m_5661_(Component.m_237113_("Tap sneak for a kiss, or hold it to make it last."), true);
                     return true;
                 }
                 case WAIT, BLUSH -> {

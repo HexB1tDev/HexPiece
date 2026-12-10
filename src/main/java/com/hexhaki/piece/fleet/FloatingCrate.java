@@ -225,8 +225,6 @@ public class FloatingCrate extends Entity {
             return InteractionResult.m_19078_(false);
         }
         if (hand == InteractionHand.MAIN_HAND) {
-            player.m_5661_(Component.m_237113_("§7Too heavy to lift out of the sea by hand: spear it, or hook it with a crate spear and reel it in."),
-                true);
         }
         return InteractionResult.m_19078_(false);
     }

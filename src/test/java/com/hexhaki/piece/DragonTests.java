@@ -1544,6 +1544,75 @@ public final class DragonTests {
      * beside the phoenix and its own fire (the ram's trail, comet and spray at once; the rush's streaks, comet, whirl; Talon Slam's leg,
      * wind and blast), finite; the forms' lists in the panel.
      */
+    /**
+     * 5.7.0 (the owner: "the Phoenix eyes have to be redone. And I asked it to just change the model's eyes, and it just decided to paint
+     * over them"): the full phoenix's own eyes reworked on its model (phoenix/PhoenixEye): every piece of the owner's eye found (its
+     * inner corners in the bill's part too) and recoloured (no pale white, no teal iris left), the eye cut into a scowl toward the beak
+     * (its back as tall as before), shut by its blink into a line, and the painted overlay of 5.6.7 gone.
+     */
+    static void phoenixEyes(com.hexhaki.piece.dragon.DragonModel m) throws Exception {
+        com.hexhaki.piece.phoenix.PhoenixForm.Shape shape = new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m);
+        Check.that(shape.eyePart >= 0 && shape.beakPart >= 0 && shape.eye != null, "the full phoenix's eye found");
+        Check.that(shape.eye.slot(shape.eyePart) >= 0 && shape.eye.slot(shape.beakPart) >= 0, "its eye in the eye part and the bill's");
+        Check.that(new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m).eye == shape.eye, "reworked once (its colours painted once)");
+        int[] parts = {shape.eyePart, shape.beakPart};
+        for (int index : parts) {
+            com.hexhaki.piece.dragon.DragonModel.Part part = m.parts[index];
+            for (int v = 0; v < part.vertices(); v++) {
+                float r = part.col[v * 3];
+                float g = part.col[v * 3 + 1];
+                float b = part.col[v * 3 + 2];
+                Check.that(!(Math.abs(r - 0.86F) < 0.02F && Math.abs(g - 0.98F) < 0.02F) && !(Math.abs(r - 0.31F) < 0.02F && Math.abs(g - 0.75F) < 0.02F)
+                    && !(Math.abs(r - 0.28F) < 0.02F && Math.abs(g - 0.44F) < 0.02F), "no piece of the drowsy eye left: " + m.parts[index].name + " " + v);
+            }
+        }
+        // open: its back as tall as before, its inner corner narrower; shut: a line (every piece pressed within a sliver)
+        com.hexhaki.piece.dragon.DragonModel.Part eye = m.parts[shape.eyePart];
+        float[] open = new float[eye.vertices() * 3];
+        float[] shut = new float[eye.vertices() * 3];
+        com.hexhaki.piece.phoenix.PhoenixEye.shape(shape.eye, shape.eye.slot(shape.eyePart), eye, 0.0F, open);
+        com.hexhaki.piece.phoenix.PhoenixEye.shape(shape.eye, shape.eye.slot(shape.eyePart), eye, 1.0F, shut);
+        // its thickness: the most it spans up and down at any one depth (z, in slices), each side
+        float[] tall = new float[2];
+        float[] line = new float[2];
+        float[] was = new float[2];
+        for (int side = 0; side < 2; side++) {
+            tall[side] = thickness(eye, open, side);
+            line[side] = thickness(eye, shut, side);
+            was[side] = thickness(eye, eye.pos, side);
+        }
+        Check.that(tall[0] > 0.8F * was[0] && tall[1] > 0.8F * was[1], "open, its eye as big as the owner's");
+        Check.that(line[0] < 0.35F * was[0] && line[1] < 0.35F * was[1], "shut, a line: " + line[0] + " of " + was[0]);
+        Check.near(tall[0], tall[1], 0.02, "both eyes alike");
+        Check.that(com.hexhaki.piece.phoenix.PhoenixEye.blink(0.0, 7) >= 0.0F && com.hexhaki.piece.phoenix.PhoenixEye.blink(100.0, 7) <= 1.0F, "its blink");
+        int shutFor = 0;
+        for (int k = 0; k < 2000; k++) {
+            shutFor += com.hexhaki.piece.phoenix.PhoenixEye.blink(k * 0.01, 3) > 0.5F ? 1 : 0;
+        }
+        Check.that(shutFor > 0 && shutFor < 200, "it blinks now and then, never long: " + shutFor);
+        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/phoenix/PhoenixFx.java"));
+        Check.that(!fx.contains("EYE_TRIS") && !java.nio.file.Files.exists(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/phoenix/PhoenixEyes.java")),
+            "5.6.7's painted eyes gone");
+    }
+
+    /** The most the eye's pieces on {@code side} span up and down within any slice of depth (0.03 model units). */
+    static float thickness(com.hexhaki.piece.dragon.DragonModel.Part eye, float[] pos, int side) {
+        java.util.Map<Integer, float[]> slices = new java.util.HashMap<>();
+        for (int v = 0; v < eye.vertices(); v++) {
+            if ((eye.pos[v * 3] < 0.0F) != (side == 0) || Math.abs(eye.pos[v * 3]) < 0.27F) {
+                continue;
+            }
+            float[] r = slices.computeIfAbsent((int) Math.floor(eye.pos[v * 3 + 2] / 0.03F), k -> new float[] {Float.MAX_VALUE, -Float.MAX_VALUE});
+            r[0] = Math.min(r[0], pos[v * 3 + 1]);
+            r[1] = Math.max(r[1], pos[v * 3 + 1]);
+        }
+        float most = 0.0F;
+        for (float[] r : slices.values()) {
+            most = Math.max(most, r[1] - r[0]);
+        }
+        return most;
+    }
+
     static void phoenixMoves(int faces, int n, float[] sizes, double[] points) {
         int[] count = {0};
         boolean[] finite = {true};
@@ -1909,6 +1978,9 @@ public final class DragonTests {
                 && zip.getEntry("assets/hexhaki/textures/piece/phoenix/marco.png") != null, "the Phoenix fruit's icon, model and atlas");
             try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/phoenix/marco.sry"))) {
                 phoenix(com.hexhaki.piece.dragon.DragonModel.read(in));
+            }
+            try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/phoenix/marco_full.sry"))) {
+                phoenixEyes(com.hexhaki.piece.dragon.DragonModel.read(in));
             }
             // 3.9.4: the owner's Itsumade (tools/itsumade_bake.py), its icon and model
             Check.that(zip.getEntry("assets/hexhaki/textures/item/itsu_itsu_no_mi.png") != null

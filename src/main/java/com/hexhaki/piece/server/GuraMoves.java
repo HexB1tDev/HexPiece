@@ -715,7 +715,6 @@ public final class GuraMoves {
             return;
         }
         if (!nearWater(player)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Tsunami: no sea or lake near enough to raise a wave from"), true);
             return;
         }
         cool(player, GuraKit.TSUNAMI, 240);

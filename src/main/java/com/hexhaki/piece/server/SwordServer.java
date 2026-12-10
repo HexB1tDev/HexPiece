@@ -433,7 +433,6 @@ public final class SwordServer {
         }
         if (!ready(player, state)) {
             if (state.katana == null && swordsman(player) && action != C2SSword.RELEASE) {
-                player.m_5661_(Component.m_237113_("No katana: a Swordsman needs one in the inventory"), true);
             }
             return;
         }
@@ -607,23 +606,14 @@ public final class SwordServer {
         // 2.5.4: the Haki slash cools for 30 seconds; meanwhile the charge is a steel cut (on its own cooldown), the slash's wait shown
         boolean op = OpMode.on(player); // 3.6.2: no cooldowns in op mode
         if (haki && mace(state) && now < state.slashReady && !op) {
-            // after 4.8.2: with Armament Haki the mace's M2 IS Thunder Bagua (never a plain slam meanwhile: the client plays its clips)
-            player.m_5661_(Component.m_237113_("Thunder Bagua: " + String.format(java.util.Locale.ROOT, "%.1f", (state.slashReady - now) / 20.0)
-                + "s"), true);
             return;
         }
         boolean cooling = haki && now < state.slashReady && !op;
         long ready = haki && !cooling ? state.slashReady : state.cutReady;
         if (now < ready && !op) {
-            player.m_5661_(Component.m_237113_((haki && !cooling ? (mace(state) ? "Haki slam" : "Haki slash")
-                : mace(state) ? (state.katana == Katana.NAPOLEON ? "Napoleon's slash" : "Slam") : "Charged cut") + ": "
-                + String.format(java.util.Locale.ROOT, "%.1f", (ready - now) / 20.0) + "s"), true);
             return;
         }
         if (cooling) {
-            player.m_5661_(Component.m_237113_((mace(state) ? "Haki slam: " : "Haki slash: ")
-                + String.format(java.util.Locale.ROOT, "%.1f", (state.slashReady - now) / 20.0)
-                + (mace(state) ? "s, the slam is iron alone" : "s, the cut is steel alone")), true);
         }
         state.chargeDrew = sheathed(state, now);
         state.chargeStart = now;
@@ -651,7 +641,6 @@ public final class SwordServer {
                 haki = false; // 2.5.4: still cooling (told as the charge began): a steel cut
             } else if (!HakiData.consume(player, (float) cost)) {
                 haki = false;
-                player.m_5661_(Component.m_237113_("Not enough Haki: the cut is steel alone"), true);
             } else {
                 HakiServerController.sync(player);
             }
@@ -689,8 +678,6 @@ public final class SwordServer {
             return; // 2.3.2: a legendary blade is never drawn mid-fight: the quick draw waits for its own draw to finish
         }
         if (now < state.quickReady && !OpMode.on(player)) {
-            player.m_5661_(Component.m_237113_("Quick draw: " + String.format(java.util.Locale.ROOT, "%.1f", (state.quickReady - now) / 20.0)
-                + "s"), true);
             return;
         }
         // the quick draw never waits: from the saya (or half drawn), straight down the line
@@ -739,8 +726,6 @@ public final class SwordServer {
             return;
         }
         if (now < state.iaiReady && !OpMode.on(player)) {
-            player.m_5661_(Component.m_237113_("Iai: " + String.format(java.util.Locale.ROOT, "%.1f", (state.iaiReady - now) / 20.0) + "s"),
-                true);
             return;
         }
         boolean fromSaya = sheathed(state, now);

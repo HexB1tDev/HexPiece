@@ -43,10 +43,11 @@ public final class ProfileServer {
 
     public static PieceProfile of(ServerPlayer player) {
         CompoundTag root = root(player);
+        // 5.7.0, the one power system: every style's mastery is the player's Combat points (server/OnePower), never trained
+        int combat = com.hexhaki.piece.progress.ProgressRules.mastery(com.hexhaki.piece.progress.Attribute.COMBAT,
+            ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT));
         int[] mastery = new int[FightingStyle.values().length];
-        for (FightingStyle style : FightingStyle.values()) {
-            mastery[style.ordinal()] = PieceRules.clampMastery(root.m_128451_("Mastery_" + style.id()));
-        }
+        java.util.Arrays.fill(mastery, PieceRules.clampMastery(combat));
         Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));
         // 4.5.2: a pirate's bounty as the world knows it: their last poster's (server/BountyPosters)
         long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
@@ -95,50 +96,8 @@ public final class ProfileServer {
         PieceNetwork.sendTo(player, new S2COpenCreation(true));
     }
 
-    /** Style mastery for landing blows; the player is told when it opens a special. */
+    /** Style mastery for landing blows: nothing (5.7.0, the one power system: a style's mastery is the player's Combat points). */
     public static void addMastery(ServerPlayer player, FightingStyle style, int amount) {
-        if (!style.choice() || amount <= 0) {
-            return;
-        }
-        CompoundTag root = root(player);
-        String key = "Mastery_" + style.id();
-        int before = PieceRules.clampMastery(root.m_128451_(key));
-        int after = PieceRules.clampMastery(before + amount);
-        if (after == before) {
-            return;
-        }
-        root.m_128405_(key, after);
-        for (com.hexhaki.piece.style.StyleMove move : com.hexhaki.piece.style.StyleMove.values()) {
-            if (move.style() == style && move.mastery() > before && move.mastery() <= after) {
-                player.m_5661_(Component.m_237113_(style.display() + ": " + move.display() + " learned!"), true);
-            }
-        }
-        if (before < PieceRules.MAX_MASTERY && after >= PieceRules.MAX_MASTERY) {
-            Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "style:" + style.name(), 1); // the owner's Progression list
-        }
-        if (after / 50 != before / 50) {
-            sync(player);
-        }
-    }
-
-    /**
-     * 3.4.8 (the owner: "we need a mastery command for the styles so I can test the moves ... hex piece space style space mastery space
-     * then the number"): {@code style}'s mastery set to {@code value} (0 to PieceRules.MAX_MASTERY), every special it opens on the way up
-     * announced as when it is earned; returns the value set.
-     */
-    public static int setMastery(ServerPlayer player, FightingStyle style, int value) {
-        CompoundTag root = root(player);
-        String key = "Mastery_" + style.id();
-        int before = PieceRules.clampMastery(root.m_128451_(key));
-        int after = PieceRules.clampMastery(value);
-        root.m_128405_(key, after);
-        for (com.hexhaki.piece.style.StyleMove move : com.hexhaki.piece.style.StyleMove.values()) {
-            if (move.style() == style && move.mastery() > before && move.mastery() <= after) {
-                player.m_5661_(Component.m_237113_(style.display() + ": " + move.display() + " learned!"), false);
-            }
-        }
-        sync(player);
-        return after;
     }
 
     /** Renown for beating someone of the other side; a new title or rank is announced. */
@@ -154,7 +113,6 @@ public final class ProfileServer {
             // 4.5.2: a pirate's bounty is published with their next poster (server/BountyPosters): what they earn waits for it
             CompoundTag root = root(player);
             root.m_128356_("Renown", root.m_128454_("Renown") + amount);
-            player.m_5661_(Component.m_237113_("+" + PieceRules.berries(amount) + " berries on your next wanted poster"), true);
             return;
         }
         long after = profile.renown() + amount;
@@ -162,9 +120,7 @@ public final class ProfileServer {
         String before = profile.title();
         String now = PieceRules.title(profile.faction(), after);
         if (profile.faction() == Faction.PIRATE) {
-            player.m_5661_(Component.m_237113_("Bounty: " + PieceRules.berries(after) + " berries"), true);
         } else {
-            player.m_5661_(Component.m_237113_("Honor: " + PieceRules.berries(after)), true);
         }
         if (!now.equals(before)) {
             player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "The world now calls you: " + now : "Promoted to " + now + "!"),

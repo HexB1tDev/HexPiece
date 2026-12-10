@@ -2,7 +2,6 @@ package com.hexhaki.piece.ui;
 
 import com.hexhaki.piece.Alignment;
 import com.hexhaki.piece.Faction;
-import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.progress.Attribute;
@@ -15,15 +14,32 @@ import java.util.List;
  * The owner's Progression list, phase 1 (the owner: "Completely overhaul the existing P menu ... Masteries ... Every level rewards +1
  * Skill Point, which can be invested into eight attributes"): the log's first page (pure, drawn inside {@link LogbookView}, previewed
  * by tools/preview/UiPreview). On the left the player's level, their XP to the next and the points still to spend, then the eight
- * attributes, each with its points and a + while any is free; on the right the attribute picked: what it does, what its points give
- * now and with one more, +1 and +5; for Fruit, the ladder of the fruit's keys and the points each needs (ProgressConfig). Nothing picked:
- * the player at a glance (their flag, title, fruit, style and Haki masteries and alignment: the old overview's lines).
+ * attributes; on the right the attribute picked, or the player at a glance.
+ * <p>5.7.0 (the owner: "ONE power system ... you cannot level up a Haki until it's unlocked ... chains around the ones that are locked",
+ * "these level requirements ... are ridiculous ... It has to be redone", "a more interactive menu with better lettering"): every row
+ * its points out of its own cap and a bar filling to it; a Haki whose quests are not done yet (ProgressRules.lock) in chains, a padlock
+ * where its points would be, no seal to press; picked, the quest that opens it. Points go in by +1, +10, +100, +1000 or all that fit
+ * ("Max"); on a row's seal Shift puts in ten, Ctrl a hundred, both a thousand. The glance no longer shows the old masteries (style, Haki ranks): the three Haki, open or in chains.
  */
 public final class MasteriesView {
-    /** The player's progress as the page shows it: level, XP into it and to the next, each attribute's points, the points free. */
-    public record Progress(int level, long xp, long toNext, int[] spent, int free) {
+    /** The player's progress as the page shows it: level, XP into it and to the next, each attribute's points, the points free, locks. */
+    public record Progress(int level, long xp, long toNext, int[] spent, int free, boolean[] locked) {
+        public Progress(int level, long xp, long toNext, int[] spent, int free) {
+            this(level, xp, toNext, spent, free, new boolean[Attribute.values().length]);
+        }
+
         public int points(Attribute a) {
             return a.ordinal() < this.spent.length ? this.spent[a.ordinal()] : 0;
+        }
+
+        /** 5.7.0: {@code a}'s points still shut (a Haki before its quests: ProgressRules.lock). */
+        public boolean locked(Attribute a) {
+            return a.ordinal() < this.locked.length && this.locked[a.ordinal()];
+        }
+
+        /** 5.7.0: points {@code a} can still take now: none while locked, else what is free up to its cap. */
+        public int room(Attribute a) {
+            return this.locked(a) ? 0 : Math.max(0, Math.min(this.free, ProgressRules.cap(a) - this.points(a)));
         }
     }
 
@@ -33,6 +49,14 @@ public final class MasteriesView {
 
     static final int ROW_H = 17;
     static final int HEAD_H = 40;
+    /**
+     * 5.7.0: the spend buttons, in order ({@code spend:N}; "Max" spends all that fit: {@link #MAX}); the owner: "more point times
+     * multipliers not just 10, add 100 and 1000".
+     */
+    static final int[] STEPS = {1, 10, 100, 1000};
+    public static final int MAX = 5000;
+    static final int CHAIN = 0xFF6E6A66;
+    static final int CHAIN_DARK = 0xFF3C3936;
 
     private MasteriesView() {
     }
@@ -56,10 +80,24 @@ public final class MasteriesView {
         return new int[] {b[2] - 15, b[1] + 1, b[2] - 1, b[3] - 1};
     }
 
-    static int[] spend(LogbookView.Layout l, int n) {
+    /** 5.7.0: the {@code k}th spend button (0 to 4: +1, +10, +100, +1000, Max). */
+    static int[] spendButton(LogbookView.Layout l, int k) {
         int[] d = l.detail();
-        int y = l.top() + 86;
-        return n == 1 ? new int[] {d[0], y, d[0] + 38, y + 15} : new int[] {d[0] + 42, y, d[0] + 80, y + 15};
+        int y = l.top() + 88;
+        int n = STEPS.length + 1;
+        int w = Math.min(44, (d[1] - d[0] - 3 * (n - 1)) / n);
+        int x = d[0] + k * (w + 3);
+        return new int[] {x, y, x + w, y + 15};
+    }
+
+    /** The button that spends {@code n} (1, 10, 100 or {@link #MAX}), or null. */
+    static int[] spend(LogbookView.Layout l, int n) {
+        for (int k = 0; k < STEPS.length; k++) {
+            if (STEPS[k] == n) {
+                return spendButton(l, k);
+            }
+        }
+        return n == MAX ? spendButton(l, STEPS.length) : null;
     }
 
     /** Phase 5: the glance's "Change" button for the title worn (when any is earned). */
@@ -69,7 +107,7 @@ public final class MasteriesView {
         return new int[] {d[1] - 44, y - 2, d[1], y + 9};
     }
 
-    /** "attr:N" (an attribute's row), "plus:N" (its +), "spend:1", "spend:5", "title" (the next title worn), or null. */
+    /** "attr:N" (an attribute's row), "plus:N" (its seal), "spend:1/10/100/5000", "title" (the next title worn), or null. */
     public static String at(LogbookView.Layout l, Progress p, LogbookView.State s, double x, double y) {
         if ((s.picked < 0 || s.picked >= Attribute.values().length) && !QuestsView.titles.isEmpty()
             && LogbookView.inside(titleButton(l), x, y)) {
@@ -77,19 +115,18 @@ public final class MasteriesView {
         }
         Attribute[] all = Attribute.values();
         for (int i = 0; i < all.length; i++) {
-            if (p.free() > 0 && LogbookView.inside(plus(l, i), x, y)) {
+            if (p.room(all[i]) > 0 && LogbookView.inside(plus(l, i), x, y)) {
                 return "plus:" + i;
             }
             if (LogbookView.inside(row(l, i), x, y)) {
                 return "attr:" + i;
             }
         }
-        if (s.picked >= 0 && s.picked < all.length && p.free() > 0) {
-            if (LogbookView.inside(spend(l, 1), x, y)) {
-                return "spend:1";
-            }
-            if (p.free() >= 2 && LogbookView.inside(spend(l, 5), x, y)) {
-                return "spend:5";
+        if (s.picked >= 0 && s.picked < all.length && p.room(all[s.picked]) > 0) {
+            for (int k = 0; k <= STEPS.length; k++) {
+                if (LogbookView.inside(spendButton(l, k), x, y)) {
+                    return "spend:" + (k < STEPS.length ? STEPS[k] : MAX);
+                }
             }
         }
         return null;
@@ -107,25 +144,47 @@ public final class MasteriesView {
         c.text(c.fit(xp, list[1] - list[0] - 4), list[1] - 4 - c.width(c.fit(xp, list[1] - list[0] - 4)), top + 3, 0xFF7A5A44, false);
         float share = p.toNext() <= 0 ? 1.0F : Math.min(1.0F, p.xp() / (float) p.toNext());
         PirateUi.bar(c, list[0], top + 15, list[1] - 4, top + 20, share, 0xFFE3B341, 0xFFEBD9B8);
-        String free = p.free() == 0 ? "No skill points to spend" : p.free() + (p.free() == 1 ? " skill point" : " skill points") + " to spend";
-        c.text(free, list[0], top + 25, p.free() > 0 ? 0xFFB07A10 : 0xFF7A5A44, false);
+        String free = p.free() == 0 ? "No skill points to spend" : PieceRules.berries(p.free()) + (p.free() == 1 ? " skill point" : " skill points")
+            + " to spend";
+        if (p.free() > 0) {
+            // 5.7.0: the points to spend glint (a slow pulse), so they are seen
+            float pulse = (float) (0.5 + 0.5 * Math.sin(time * 3.0));
+            c.fill(list[0] - 2, top + 23, list[0] + c.width(free) + 2, top + 34, ((int) (0x30 + 0x30 * pulse) << 24) | 0xE3B341);
+        }
+        c.text(free, list[0], top + 25, p.free() > 0 ? 0xFF8A5A08 : 0xFF7A5A44, false);
         // the eight attributes
         Attribute[] all = Attribute.values();
         for (int i = 0; i < all.length; i++) {
             Attribute a = all[i];
             int[] b = row(l, i);
             boolean picked = s.picked == i;
-            boolean over = ("attr:" + i).equals(hover);
+            boolean over = ("attr:" + i).equals(hover) || ("plus:" + i).equals(hover);
+            boolean locked = p.locked(a);
             if (picked || over) {
                 c.fill(b[0], b[1], b[2], b[3], picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
             }
-            c.fill(b[0] + 1, b[1] + 2, b[0] + 5, b[3] - 2, a.colour);
-            int ty = b[1] + (b[3] - b[1] - 8) / 2 + 1;
-            c.text(a.display, b[0] + 9, ty, PirateUi.LOG_INK, false);
-            String pts = String.valueOf(p.points(a));
-            int right = p.free() > 0 ? plus(l, i)[0] - 4 : b[2] - 3;
-            c.text(pts, right - c.width(pts), ty, p.points(a) > 0 ? PirateUi.LOG_RED : 0xFFB09A80, false);
-            if (p.free() > 0) {
+            c.fill(b[0] + 1, b[1] + 2, b[0] + 5, b[3] - 2, locked ? 0xFF9A8E80 : a.colour);
+            int h = b[3] - b[1];
+            int ty = b[1] + Math.max(0, (h - 11) / 2);
+            if (locked) {
+                // the chains under a small plate with its name on it: in chains, still read
+                chains(c, b[0] + 6, b[1] + 1, b[2] - 14, b[3] - 1);
+                c.fill(b[0] + 7, ty - 1, b[0] + 11 + c.width(a.display), ty + 9, 0xF0EADBBB);
+                PirateUi.border(c, b[0] + 7, ty - 1, b[0] + 11 + c.width(a.display), ty + 9, 0x709A8E80);
+            }
+            c.text(a.display, b[0] + 9, ty, locked ? 0xFF6A5A4A : PirateUi.LOG_INK, false);
+            // its points out of its cap, and a thin bar filling to it under the name
+            int room = p.room(a);
+            int right = room > 0 ? plus(l, i)[0] - 4 : b[2] - 3;
+            int cap = ProgressRules.cap(a);
+            int n = p.points(a);
+            if (!locked) {
+                String pts = n + "/" + cap;
+                c.text(pts, right - c.width(pts), ty, n > 0 ? PirateUi.LOG_RED : 0xFFB09A80, false);
+                int barY = Math.min(b[3] - 2, ty + 10);
+                PirateUi.bar(c, b[0] + 9, barY, right, barY + 2, n / (float) cap, a.colour | 0xFF000000, 0xFFE2CFAE);
+            }
+            if (room > 0) {
                 int[] q = plus(l, i);
                 boolean hot = ("plus:" + i).equals(hover);
                 // 5.6.7: a red wax seal to press, swelling under the pointer
@@ -133,6 +192,9 @@ public final class MasteriesView {
                 PirateUi.seal(c, (q[0] + q[2]) / 2.0F, (q[1] + q[3]) / 2.0F, r, hot, true);
                 c.fill(q[0] + 3, (q[1] + q[3]) / 2, q[2] - 3, (q[1] + q[3]) / 2 + 1, 0xFFFFF3DC);
                 c.fill((q[0] + q[2]) / 2, q[1] + 3, (q[0] + q[2]) / 2 + 1, q[3] - 3, 0xFFFFF3DC);
+            }
+            if (locked) {
+                padlock(c, b[2] - 8, (b[1] + b[3]) / 2.0F, over);
             }
         }
         // the right: the attribute picked, or the player at a glance
@@ -143,32 +205,99 @@ public final class MasteriesView {
         }
     }
 
+    /** 5.7.0: two iron chains crossing a locked row (small links, a dark outline, a grey body, a glint), under its name's plate. */
+    static void chains(UiCanvas c, int x0, int y0, int x1, int y1) {
+        float h = y1 - y0;
+        for (int k = 0; k < 2; k++) {
+            float ya = k == 0 ? y0 + h * 0.25F : y1 - h * 0.25F;
+            float yb = k == 0 ? y1 - h * 0.25F : y0 + h * 0.25F;
+            int links = Math.max(4, (x1 - x0) / 5);
+            for (int j = 0; j < links; j++) {
+                float t = (j + 0.5F) / links;
+                float cx = x0 + (x1 - x0) * t;
+                float cy = ya + (yb - ya) * t;
+                boolean flat = (j + k) % 2 == 0;
+                int rx = flat ? 2 : 1;
+                int ry = 1;
+                int x = Math.round(cx);
+                int y = Math.round(cy);
+                c.fill(x - rx - 1, y - ry - 1, x + rx + 1, y + ry + 1, 0xB03C3936);
+                c.fill(x - rx, y - ry, x + rx, y + ry, flat ? 0xD08E8A84 : 0xD06E6A66);
+                c.fill(x - rx, y - ry, x + rx, y - ry + 1, 0xC0C8C2BA);
+            }
+        }
+    }
+
+    /** 5.7.0: a padlock (its shackle, its brass body, its keyhole), at ({@code cx}, {@code cy}); brighter under the pointer. */
+    static void padlock(UiCanvas c, float cx, float cy, boolean hover) {
+        int x = Math.round(cx);
+        int y = Math.round(cy);
+        int body = hover ? 0xFFE8B84A : 0xFFC9962E;
+        c.fill(x - 3, y - 6, x + 3, y - 5, CHAIN_DARK);
+        c.fill(x - 3, y - 6, x - 2, y - 1, CHAIN_DARK);
+        c.fill(x + 2, y - 6, x + 3, y - 1, CHAIN_DARK);
+        c.fill(x - 5, y - 2, x + 5, y + 6, 0xFF5A3A10);
+        c.fill(x - 4, y - 1, x + 4, y + 5, body);
+        c.fill(x - 4, y - 1, x + 4, y, 0xFFF4DC8A);
+        c.fill(x - 1, y + 1, x + 1, y + 4, 0xFF3A2208);
+    }
+
+    /** 5.7.0: the quest that opens {@code a} ("" none), as QuestBook names it. */
+    static String opener(Attribute a) {
+        String power = ProgressRules.lock(a);
+        com.hexhaki.piece.quest.QuestDef q = power == null ? null : com.hexhaki.piece.quest.QuestBook.first(power);
+        com.hexhaki.piece.quest.QuestDef last = power == null ? null : com.hexhaki.piece.quest.QuestBook.unlocking(power);
+        if (q == null || last == null) {
+            return "";
+        }
+        return "\"" + q.title() + "\" (from level " + q.level() + ") and the quests after it, to \"" + last.title() + "\"";
+    }
+
     static void detail(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, Attribute a, LogbookView.State s, String hover) {
         Progress p = data.progress();
         int[] d = l.detail();
         int top = l.top();
         int w = d[1] - d[0];
-        c.fill(d[0], top + 2, d[0] + 4, top + 14, a.colour);
+        boolean locked = p.locked(a);
+        c.fill(d[0], top + 2, d[0] + 4, top + 14, locked ? 0xFF9A8E80 : a.colour);
         c.bigText(a.display, d[0] + 8, top, PirateUi.LOG_INK, false, 1.5F);
-        c.wrap(a.blurb, d[0], top + 18, w, 0xFF5A3A28, 10, 2);
         int n = p.points(a);
-        c.wrap("Now (" + n + "): " + ProgressRules.effect(a, n), d[0], top + 40, w, PirateUi.LOG_RED, 10, 2);
-        c.wrap("One more: " + ProgressRules.effect(a, n + 1), d[0], top + 62, w, 0xFF7A5A44, 10, 2);
-        if (p.free() > 0) {
-            for (int k : new int[] {1, 5}) {
-                if (k == 5 && p.free() < 2) {
-                    continue;
-                }
-                int[] b = spend(l, k);
-                boolean over = ("spend:" + k).equals(hover);
-                c.fill(b[0] + 1, b[1] + 1, b[2] + 1, b[3] + 1, 0x50000000);
-                c.fill(b[0], b[1], b[2], b[3], over ? 0xFFB02A22 : PirateUi.LOG_RED);
-                c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-                PirateUi.border(c, b[0], b[1], b[2], b[3], over ? 0xFFE3B341 : PirateUi.LOG_RED_DARK);
-                c.centered("+" + Math.min(k, p.free()), (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFF3DC, false);
-            }
+        int cap = ProgressRules.cap(a);
+        String of = n + " / " + cap;
+        c.text(of, d[1] - c.width(of), top + 3, locked ? 0xFF8A7A6A : PirateUi.LOG_RED, false);
+        PirateUi.bar(c, d[0], top + 14, d[1], top + 17, n / (float) cap, a.colour | 0xFF000000, 0xFFE2CFAE);
+        c.wrap(a.blurb, d[0], top + 21, w, 0xFF5A3A28, 10, 2);
+        if (locked) {
+            int y = top + 44;
+            c.fill(d[0], y - 2, d[1], y + 62, 0xFFE4D6BC);
+            chains(c, d[0] + 2, y - 3, d[1] - 2, y + 5);
+            padlock(c, d[0] + 8, y + 16, false);
+            c.text("Locked", d[0] + 18, y + 10, PirateUi.LOG_RED, false);
+            c.wrap("Finish " + opener(a) + " (the Quests page). Until then it takes no points.", d[0] + 18, y + 21, w - 20,
+                0xFF5A3A28, 10, 4);
+            return;
         }
-        int y = top + 106;
+        c.wrap("Now: " + ProgressRules.effect(a, n), d[0], top + 44, w, PirateUi.LOG_RED, 10, 2);
+        if (n < cap) {
+            int next = Math.min(cap, n + Math.max(1, Math.min(p.free(), 10)));
+            c.wrap("At " + next + ": " + ProgressRules.effect(a, next), d[0], top + 66, w, 0xFF7A5A44, 10, 2);
+        } else {
+            c.text("At its cap.", d[0], top + 66, 0xFF3FA34D, false);
+        }
+        int room = p.room(a);
+        for (int k = 0; k <= STEPS.length && room > 0; k++) {
+            int step = k < STEPS.length ? STEPS[k] : MAX;
+            int[] b = spendButton(l, k);
+            boolean on = k == STEPS.length || step <= room;
+            boolean over = on && ("spend:" + step).equals(hover);
+            c.fill(b[0] + 1, b[1] + 1, b[2] + 1, b[3] + 1, 0x50000000);
+            c.fill(b[0], b[1], b[2], b[3], !on ? 0xFFB9A48A : over ? 0xFFB02A22 : PirateUi.LOG_RED);
+            c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
+            PirateUi.border(c, b[0], b[1], b[2], b[3], over ? 0xFFE3B341 : !on ? 0xFF8A7A6A : PirateUi.LOG_RED_DARK);
+            String label = k < STEPS.length ? "+" + step : "Max";
+            c.centered(label, (b[0] + b[2]) / 2, b[1] + 4, on ? 0xFFFFF3DC : 0xFFE8DCC8, false);
+        }
+        int y = top + 108;
         if (a == Attribute.FRUIT) {
             c.text("THE FRUIT'S KEYS", d[0], y, PirateUi.LOG_RED, false);
             c.fill(d[0], y + 10, d[1], y + 11, PirateUi.LOG_RED_LIGHT);
@@ -249,19 +378,23 @@ public final class MasteriesView {
             PirateUi.border(c, b[0], b[1], b[2], b[3], "title".equals(hover) ? 0xFFE3B341 : PirateUi.LOG_RED_DARK);
             c.centered("Change", (b[0] + b[2]) / 2, b[1] + 2, 0xFFFFF3DC, false);
         }
-        y += 4;
-        FightingStyle style = p.style();
-        LogbookView.label(c, style.choice() ? style.display() : "Style", left, y);
-        String sm = p.styleMastery() + "/" + PieceRules.MAX_MASTERY;
-        c.text(sm, right - c.width(sm), y, PirateUi.LOG_INK, false);
-        PirateUi.bar(c, left, y + 10, right, y + 14, p.styleMastery() / (float) PieceRules.MAX_MASTERY,
-            style.choice() ? style.colour() | 0xFF000000 : PirateUi.LOG_RED, 0xFFEBD9B8);
-        y += 18;
-        for (int i = 0; i < 3; i++) {
-            LogbookView.label(c, LogbookView.HAKI[i], left, y);
-            String rank = data.hakiRanks()[i];
-            c.text(c.fit(rank, 70), right - c.width(c.fit(rank, 70)), y, PirateUi.LOG_INK, false);
-            PirateUi.bar(c, left, y + 10, right, y + 14, data.haki()[i] / 1000F, i == 2 ? 0xFF8A2030 : 0xFF5A1A12, 0xFFEBD9B8);
+        y += 6;
+        // 5.7.0: the three Haki, open (their points) or in chains (the old masteries and their ranks are gone: one power system)
+        Progress prog = data.progress();
+        Attribute[] hakis = {Attribute.ARMAMENT, Attribute.VISUAL, Attribute.CONQUEROR};
+        String[] names = {"Armament Haki", "Observation Haki", "Conqueror's Haki"};
+        for (int i = 0; i < hakis.length; i++) {
+            Attribute a = hakis[i];
+            boolean locked = prog.locked(a);
+            LogbookView.label(c, names[i], left, y);
+            String state = locked ? "Locked" : prog.points(a) + " / " + ProgressRules.cap(a);
+            c.text(state, right - c.width(state) - (locked ? 12 : 0), y, locked ? 0xFF8A7A6A : PirateUi.LOG_INK, false);
+            if (locked) {
+                padlock(c, right - 5, y + 3, false);
+                chains(c, left, y + 9, right, y + 15);
+            } else {
+                PirateUi.bar(c, left, y + 10, right, y + 14, prog.points(a) / (float) ProgressRules.cap(a), a.colour | 0xFF000000, 0xFFEBD9B8);
+            }
             y += 18;
         }
         if (y + 14 <= l.bottom()) {
@@ -280,9 +413,12 @@ public final class MasteriesView {
         }
     }
 
-    /** A sample: level 23, part way to 24, 4 points free, the rest spent. */
+    /** A sample: level 23, part way to 24, 4 points free, the rest spent; Visual and Conqueror still in chains. */
     public static Progress sample() {
         int[] spent = {6, 2, 4, 1, 0, 0, 5, 0};
-        return new Progress(23, 312, ProgressRules.toNext(23), spent, ProgressRules.points(23) - 18);
+        boolean[] locked = new boolean[Attribute.values().length];
+        locked[Attribute.VISUAL.ordinal()] = true; // 5.7.0: the Observation and Conqueror's quests not done yet
+        locked[Attribute.CONQUEROR.ordinal()] = true;
+        return new Progress(23, 312, ProgressRules.toNext(23), spent, ProgressRules.points(23) - 18, locked);
     }
 }

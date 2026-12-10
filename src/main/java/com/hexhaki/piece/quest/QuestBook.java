@@ -210,22 +210,22 @@ public final class QuestBook {
             {"Trial: The King of the Deep", "Beat a sea beast. Something in you that was asleep wakes.",
                 List.of(Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten")), Reward.of(25000, 32).titled("Born King")}});
         chain(RYOU, 175, "Ryou", new Object[][] {
-            {"Master of the Coat", "Bring Armament to 600 mastery.",
-                List.of(Objective.reach(Deed.MASTERY, "haki:ARMAMENT", 600, "Armament mastery")), Reward.of(20000, 24)},
+            {"Master of the Coat", "Put 80 points into Armament (your log, P: Masteries).",
+                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 80, "Armament points")), Reward.of(20000, 24)},
             {"Coated Fists", "Beat fifty enemy fighters with Armament on.",
                 List.of(Objective.of(Deed.KILL_COATED, "npc:", 50, "Beaten with Armament on")), Reward.of(28000, 32)},
             {"Trial: Through the Hide", "Beat a sea beast with Armament on. Your Haki flows past the skin.",
                 List.of(Objective.of(Deed.KILL_COATED, "beast:", 1, "Sea beasts beaten coated")), Reward.of(40000, 48).titled("Flowing Haki")}});
         chain(FUTURE_SIGHT, 250, "Advanced Visual", new Object[][] {
-            {"Deep Listening", "Bring Observation to 700 mastery.",
-                List.of(Objective.reach(Deed.MASTERY, "haki:OBSERVATION", 700, "Observation mastery")), Reward.of(35000, 32)},
+            {"Deep Listening", "Put 60 points into Visual (your log, P: Masteries).",
+                List.of(Objective.reach(Deed.MASTERY, "attr:VISUAL", 60, "Visual points")), Reward.of(35000, 32)},
             {"Untouched", "Dodge three hundred blows with Observation.",
                 List.of(Objective.of(Deed.DODGE, 300, "Blows dodged")), Reward.of(45000, 40)},
             {"Trial: A Step Ahead", "Beat ten captains of the other side. You see what comes before it does.",
                 List.of(Objective.of(Deed.KILL, "*:captain", 10, "Captains beaten")), Reward.of(60000, 64).titled("Seer")}});
         chain(ADVANCED_CONQUEROR, 350, "Advanced Conqueror's Haki", new Object[][] {
-            {"An Emperor's Will", "Bring Conqueror's Haki to 800 mastery.",
-                List.of(Objective.reach(Deed.MASTERY, "haki:CONQUEROR", 800, "Conqueror's mastery")), Reward.of(60000, 48)},
+            {"An Emperor's Will", "Put 150 points into Conqueror (your log, P: Masteries).",
+                List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 150, "Conqueror points")), Reward.of(60000, 48)},
             {"Lord of the Seas", "Beat five sea beasts.",
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 64)},
             {"Trial: The Red Hair", "Beat Shanks. Only then is the Supreme King's Haki yours to coat with.",

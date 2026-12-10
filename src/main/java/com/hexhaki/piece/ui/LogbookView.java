@@ -32,15 +32,18 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there). 5.5.5: a fourth page, the Crew ({@link CrewView}).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Quests", "Style & Haki", "Devil Fruit", "Crew"};
+    /**
+     * 5.7.0 (the owner: "I didn't want the style in Haki. The devil fruit can stay"): no Style &amp; Haki page any more (one power system:
+     * the Masteries page holds the Haki, open or in chains).
+     */
+    public static final String[] TABS = {"Masteries", "Quests", "Devil Fruit", "Crew"};
     /** The first page: 5.5.7 the Masteries (the owner's Progression list: {@link MasteriesView}), once the overview. */
     public static final int OVERVIEW = 0;
     /** 5.5.8: the quests ({@link QuestsView}; the owner: "The P menu should contain two main tabs: Masteries and Quests"). */
     public static final int QUESTS = 1;
-    public static final int STYLE_HAKI = 2;
-    public static final int FRUIT = 3;
+    public static final int FRUIT = 2;
     /** 5.5.5: the crew ({@link CrewView}). */
-    public static final int CREW = 4;
+    public static final int CREW = 3;
     static final String[] HAKI = {"Armament", "Observation", "Conqueror's"};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
@@ -88,7 +91,7 @@ public final class LogbookView {
                        List<Section> styleHaki, List<Section> fruitPage, String[] slotKeys, String[] slotNames, int[] slotAbilities,
                        int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress, List<QuestsView.Line> quests) {
         public List<Section> page(int tab) {
-            return tab == STYLE_HAKI ? this.styleHaki : tab == FRUIT ? this.fruitPage : List.of();
+            return tab == FRUIT ? this.fruitPage : List.of();
         }
     }
 
@@ -450,7 +453,7 @@ public final class LogbookView {
     /** The line along the bottom: what a click or a key does on this page now. */
     static String hint(Data data, State state) {
         if (state.tab == OVERVIEW) {
-            return data.progress().free() > 0 ? "Pick an attribute; + spends a point (Shift: five)." : "Pick an attribute to read it.";
+            return data.progress().free() > 0 ? "A seal spends 1: Shift x10, Ctrl x100, both x1000." : "Pick an attribute to read it.";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);

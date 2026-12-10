@@ -1135,7 +1135,7 @@ public class UiPreview {
                 c.fill(123, 218, 305, 240, 0xFF3A3A3A);
                 c.text(label, 4, 4, 0xFF101010, false);
                 com.hexhaki.piece.ui.AbilityHudView.Layout l = com.hexhaki.piece.ui.AbilityHudView.layout(c, com.hexhaki.piece.ui.AbilityPanel.of(input));
-                com.hexhaki.piece.ui.AbilityHudView.draw(c, l, 2, 240 - 40 - 90 - 4, 0.6F);
+                com.hexhaki.piece.ui.AbilityHudView.draw(c, l, 2, 240 - 40 - 90 - 4, com.hexhaki.piece.ui.AbilityHudView.SCALE);
             });
         }
     }
@@ -1219,6 +1219,9 @@ public class UiPreview {
             {"masteries-vitality", 0, "plus:0", -1, 640, 360},
             {"masteries-glance", -1, "attr:2", 0, 640, 360},
             {"masteries-small", 4, "", -1, 427, 240},
+            // 5.7.0: a Haki in chains picked (its quest named), and Combat with every spend button
+            {"masteries-locked", 5, "attr:5", -1, 640, 360},
+            {"masteries-spend", 2, "spend:10", -1, 640, 360},
         };
         for (Object[] shot : shots) {
             LogbookView.Data base = LogbookView.sample(0, false);
@@ -1226,7 +1229,7 @@ public class UiPreview {
             if ((Integer) shot[3] >= 0) {
                 int[] spent = p.spent().clone();
                 spent[0] += p.free();
-                p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0);
+                p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0, p.locked());
             }
             LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
                 base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
@@ -1506,7 +1509,7 @@ public class UiPreview {
             c.scale(3.0F);
             CreationView.draw(c, small, genders, "pick:1", 12.0);
         });
-        // 2.2.4: the one menu: the overview, Style & Haki, the Devil Fruit (a kit fruit and the Nika fruit), at GUI scale 2 and on a
+        // 2.2.4: the one menu: the overview, the Devil Fruit (5.7.0: no Style & Haki page) (a kit fruit and the Nika fruit), at GUI scale 2 and on a
         // small screen (427 x 240, GUI scale 3 at 720p)
         int[][] sizes = {{640, 360}, {427, 240}};
         String[] tags = {"", "-small"};
@@ -1516,11 +1519,10 @@ public class UiPreview {
             LogbookView.Layout log = LogbookView.Layout.of(lw, lh);
             Object[][] pages = {
                 {"logbook-overview", 0, false, 0, "tab:1"}, {"logbook-marine", 1, false, 0, "close"},
-                {"logbook-style-haki", LogbookView.STYLE_HAKI, false, 6, "row:4"}, {"logbook-haki-bind", LogbookView.STYLE_HAKI, false, 13, "slot:2"},
                 {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"}};
             for (Object[] page : pages) {
                 int tab = (Integer) page[1];
-                LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : tab == LogbookView.STYLE_HAKI ? 0 : 2, (Boolean) page[2]);
+                LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : 2, (Boolean) page[2]);
                 LogbookView.State state = new LogbookView.State(page[0].equals("logbook-marine") ? 0 : tab);
                 state.picked = (Integer) page[3];
                 java.util.List<LogbookView.Row> rows = LogbookView.rows(data.page(state.tab));
@@ -1535,30 +1537,6 @@ public class UiPreview {
                 save(dir, page[0] + tags[z], lw, lh, c -> LogbookView.draw(c, log, data, state, hover, 7.2));
             }
         }
-        // the Swordsman's moves on the Style & Haki page
-        int[] swordMastery = new int[FightingStyle.values().length];
-        swordMastery[FightingStyle.SWORDSMAN.ordinal()] = 380;
-        com.hexhaki.piece.PieceProfile swordsman = new com.hexhaki.piece.PieceProfile(Gender.MALE, Faction.PIRATE, FightingStyle.SWORDSMAN, true,
-            swordMastery, 48_000_000L, 0);
-        LogbookView.Data base = LogbookView.sample(0, false);
-        java.util.List<LogbookView.Section> swordPage = new java.util.ArrayList<>(base.styleHaki());
-        swordPage.set(0, LogbookView.style(swordsman));
-        LogbookView.Data swordLog = new LogbookView.Data("HexB1t", swordsman, base.haki(), base.hakiRanks(), "", 0, swordPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress(), base.quests());
-        LogbookView.State swordState = new LogbookView.State(LogbookView.STYLE_HAKI);
-        swordState.picked = 4;
-        LogbookView.Layout swordLayout = LogbookView.Layout.of(640, 360);
-        save(dir, "logbook-swordsman", 640, 360, c -> LogbookView.draw(c, swordLayout, swordLog, swordState, "row:2", 7.0));
-        // 3.5.7: Iron Fist's page while it is remade (no moves; the Galaxy Fist gone with them)
-        int[] ironMastery = new int[FightingStyle.values().length];
-        com.hexhaki.piece.PieceProfile iron = new com.hexhaki.piece.PieceProfile(Gender.MALE, Faction.PIRATE, FightingStyle.BRAWLER, true,
-            ironMastery, 300_000_000L, 100);
-        java.util.List<LogbookView.Section> ironPage = new java.util.ArrayList<>(base.styleHaki());
-        ironPage.set(0, LogbookView.style(iron));
-        LogbookView.Data ironLog = new LogbookView.Data("HexB1t", iron, base.haki(), base.hakiRanks(), "", 0, ironPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress(), base.quests());
-        LogbookView.State ironState = new LogbookView.State(LogbookView.STYLE_HAKI);
-        save(dir, "logbook-iron-fist", 640, 360, c -> LogbookView.draw(c, swordLayout, ironLog, ironState, "", 7.0));
         huds(dir);
         // 3.2.0: the fruit energy bar over the food bar (ui/EnergyBarView), at GUI scale 3, in four states
         // 3.2.1: one colour whatever the fruit (the owner: "the energy bars should be universal")

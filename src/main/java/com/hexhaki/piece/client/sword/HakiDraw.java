@@ -68,7 +68,7 @@ public final class HakiDraw {
     /** In the blade's frame while it slides along the saya, {@code out} model px out of it. */
     static void sliding(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, int anim, float ticks, float out, float partial) {
         int haki = haki(player);
-        if (haki == 0) {
+        if (haki < 2) { // 5.7.0: plain Armament never lightning on the blade, only Ryou
             return;
         }
         double bared = out * KatanaRenderer.px(SwordClient.katana(player.m_19879_()));
@@ -91,7 +91,7 @@ public final class HakiDraw {
     /** In the blade's frame in the hand. */
     static void held(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, int anim, float ticks, float partial) {
         int haki = haki(player);
-        if (haki == 0) {
+        if (haki < 2) { // 5.7.0: plain Armament never lightning on the blade, only Ryou
             return;
         }
         double strength = 0.0;

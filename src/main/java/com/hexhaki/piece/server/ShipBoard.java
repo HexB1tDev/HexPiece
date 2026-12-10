@@ -217,7 +217,7 @@ public final class ShipBoard {
     }
 
     static void tell(ServerPlayer player, String text) {
-        player.m_5661_(Component.m_237113_(text), true);
+        player.m_5661_(Component.m_237113_(text), false); // a command's answer, in the chat (5.7.0: no hotbar messages)
     }
 
     /** {@code /hp ship forget <player>} (operators): every berth of theirs struck off (a ship stuck in their name). */

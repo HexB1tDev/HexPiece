@@ -108,7 +108,6 @@ public final class KitAim {
                 String text = state == KitPick.FITS ? "[Right-click] Install " + Shipwright.kindName(kind).toLowerCase(java.util.Locale.ROOT) + " (" + where + ")"
                     : state == KitPick.TAKEN ? "Taken: a " + what + " is fitted there (" + where + ")"
                     : "That is a " + what + " slot: this kit fits a " + Shipwright.kindName(kind).toLowerCase(java.util.Locale.ROOT) + " slot";
-                p.m_5661_(Component.m_237113_(text), true);
             }
         }
     }

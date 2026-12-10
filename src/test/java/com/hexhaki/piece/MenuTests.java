@@ -92,19 +92,10 @@ public final class MenuTests {
 
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        List<LogbookView.Row> rows = LogbookView.rows(data.page(LogbookView.STYLE_HAKI));
-        int headings = 0;
-        for (LogbookView.Row row : rows) {
-            headings += row.heading() ? 1 : 0;
-        }
-        Check.that(headings == 4, "Style & Haki: the style and the three Haki paths, each a heading");
-        Check.that(rows.get(0).heading() && data.styleHaki().get(0).title().equals("Six Powers"), "the style comes first, above the Haki");
+        // 5.7.0 (the owner: "I didn't want the style in Haki"): no Style & Haki page
+        Check.that(LogbookView.TABS.length == 4 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
+            && LogbookView.TABS[LogbookView.FRUIT].equals("Devil Fruit"), "the log's pages: Masteries, Quests, Devil Fruit, Crew");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
-        int entries = 0;
-        for (LogbookView.Section s : data.styleHaki()) {
-            entries += s.entries().size();
-        }
-        Check.that(rows.size() == headings + entries, "every entry is one row under its heading");
         LogbookView.Section style = LogbookView.style(data.profile());
         Check.that(style.entries().size() == 10, "Six Powers lists its four string hits, the signature, both specials and its three extras (2.8.4)");
         Check.that(style.entries().get(7).key().equals("C") && style.entries().get(9).key().equals("B"), "the extras on C, V and B");
@@ -116,10 +107,10 @@ public final class MenuTests {
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
             Check.that(l.x0() >= 0 && l.x1() <= size[0] && l.y0() >= 0 && l.y1() <= size[1], "the panel fits a " + size[0] + "x" + size[1] + " screen");
-            List<LogbookView.Row> rows = LogbookView.rows(data.page(LogbookView.STYLE_HAKI));
+            List<LogbookView.Row> rows = LogbookView.rows(data.styleHaki());
             int max = LogbookView.maxScroll(l, rows);
             Check.that(max >= 0 && max < rows.size(), "scrolling stops with the last rows filling the list");
-            LogbookView.State state = new LogbookView.State(LogbookView.STYLE_HAKI);
+            LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
             state.picked = rows.size() - 1;
             LogbookView.reveal(l, rows, state);
             Check.that(state.scroll == max, "picking the last row scrolls to the end");
@@ -131,21 +122,7 @@ public final class MenuTests {
 
     static void binding() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        List<LogbookView.Row> rows = LogbookView.rows(data.page(LogbookView.STYLE_HAKI));
-        LogbookView.State state = new LogbookView.State(LogbookView.STYLE_HAKI);
-        int open = -1;
-        int locked = -1;
-        for (int i = 0; i < rows.size(); i++) {
-            LogbookView.Entry e = LogbookView.entry(data.page(state.tab), rows.get(i));
-            if (e != null && e.ability() >= 0 && e.open() && open < 0) {
-                open = i;
-            }
-            if (e != null && e.ability() >= 0 && !e.open()) {
-                locked = i;
-            }
-        }
-        state.picked = open;
-        Check.that(LogbookView.bindable(data, state) == 100, "a quick power picked can go on a slot (King's Awakening, 100)");
+        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
         // 2.3.7: the Galaxy Fist (the original's Haki Projection, 103) is no longer Armament's; 3.5.7: nor Iron Fist's (its moves are
         // gone until it is remade): no page offers it
         for (LogbookView.Section section : data.styleHaki()) {
@@ -159,20 +136,19 @@ public final class MenuTests {
         LogbookView.Section ironPage = LogbookView.style(iron);
         Check.that(ironPage.entries().size() == 8 && "Galaxy Impact".equals(ironPage.entries().get(7).name()),
             "Iron Fist's page: Garp's eight, Galaxy Impact last (3.5.8)");
-        state.picked = locked;
-        Check.that(LogbookView.bindable(data, state) == -1, "a locked one cannot");
-        state.picked = 0;
-        Check.that(LogbookView.bindable(data, state) == -1, "nor a heading");
+        data = LogbookView.sample(2, false);
         state.tab = LogbookView.FRUIT;
+        state.picked = 0;
+        Check.that(LogbookView.bindable(data, state) == -1, "not a heading");
         state.picked = 1;
         Check.that(LogbookView.bindable(data, state) == 0, "a kit fruit's quick move can (its slot number)");
     }
 
     static void hits() {
         Measure c = new Measure();
-        LogbookView.Data data = LogbookView.sample(0, false);
+        LogbookView.Data data = LogbookView.sample(2, false);
         LogbookView.Layout l = LogbookView.Layout.of(640, 360);
-        LogbookView.State state = new LogbookView.State(LogbookView.STYLE_HAKI);
+        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
         int listX = l.x0() + 20;
         Check.that(("row:0").equals(LogbookView.at(c, l, data, state, listX, l.y0() + 46)), "the list's first row is under the pointer at its top");
         state.scroll = 3;

@@ -63,11 +63,9 @@ public final class KibbleServer {
             return;
         }
         if (!player.m_20310_(KibbleRules.ADMIN)) {
-            player.m_5661_(Component.m_237113_("§cOnly an admin can feed the " + KibbleRules.NAME + "."), true);
             return;
         }
         if (npc instanceof Child child && !child.parent().equals(player.m_20148_().toString())) {
-            player.m_5661_(Component.m_237113_("§cThat is someone else's child."), true);
             return;
         }
         if (!feed(player, npc)) {

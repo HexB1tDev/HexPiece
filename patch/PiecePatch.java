@@ -283,6 +283,12 @@ public final class PiecePatch implements Opcodes {
         {HAND, "renderFirstPerson", HAND, "renderArmAura", AURA, RYOU_HANDS, "armAura", 1},
         {"com/hexhaki/client/render/HakiRenderHooks$ForgeBus", "tick", VFX, "armamentAmbient", AMBIENT, RYOU_FX, "ambient", 1},
         {"com/hexhaki/client/render/HakiRenderHooks$ForgeBus", "tick", VFX, "armamentGroundStorm", GROUND_STORM, RYOU_FX, "groundStorm", 1},
+        // 5.7.0 (the owner: "normal Haki ... should not have lightning on it, and I mean none"): a plain Armament punch's impact without
+        // its lightning (RyouFx builds the original's only for Ryou and plays none for a plain one)
+        {VFX, "acceptArmamentImpact0", VFX, "armamentImpactWorld", "(Lnet/minecraft/world/phys/Vec3;FZJ)Lcom/lowdragmc/photon/client/fx/FX;",
+            RYOU_FX, "impactWorld", 1},
+        {VFX, "acceptArmamentImpact0", VFX, "playAtWorld", "(Lnet/minecraft/world/entity/Entity;DDDLcom/lowdragmc/photon/client/fx/FX;)V",
+            RYOU_FX, "playImpact", 1},
         // 3.5.9 (the owner: "HOLDING R will now fully disable all powers and abilities (but fruit passives)"): the original's powers
         // switch (its "powers on/off" key, the Gomu fruit's) is server/Powers' (the kit cancelled, never removed: its passives stay); the
         // fruit's passive protections ask whether it is owned, not whether its powers are on; a Gomu fruit eater's Haki no longer
@@ -444,7 +450,7 @@ public final class PiecePatch implements Opcodes {
     static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root", "giveFruit", "setHasFruit"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
             "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"},
-        {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}};
+        {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}, {VFX, "armamentImpactWorld", "playAtWorld"}};
     /**
      * 2.2.5: int constants: class, method, from, to, how many. The Conqueror's supreme (JoyBoy) release asked for mastery 1000: any
      * mastery now ({@link #CALL_REDIRECTS}: no JoyBoy switch either). 2.3.7: the Galaxy Fist's Armament 520.
@@ -674,6 +680,23 @@ public final class PiecePatch implements Opcodes {
         entries.put(THUNDERSTORM + ".class", transform(entries.get(THUNDERSTORM + ".class"), PiecePatch::thunderstormBolts));
         entries.put(STORM_LANCE + ".class", transform(entries.get(STORM_LANCE + ".class"), PiecePatch::lanceBolts));
         entries.put(FRUIT_ANIMATIONS + ".class", transform(entries.get(FRUIT_ANIMATIONS + ".class"), PiecePatch::fruitClips));
+        // 5.7.0, the one power system (the owner: "There's 2 different power systems at play ... Haki is meant to be unlocked through
+        // quests"): the original's Haki training, its fruit's and the Nika fruit's do nothing; its own gates (the Conqueror's 240
+        // Armament + 240 Observation, Ryou's 850 + 850, WiFi Haki's 450/450/500) read the quests; the masteries read the attributes
+        // (server/OnePower)
+        entries.put(PROGRESSION + ".class", transform(entries.get(PROGRESSION + ".class"), node -> {
+            String sp = "(Lnet/minecraft/server/level/ServerPlayer;)Z";
+            trampoline(method(node, "award", "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/data/HakiType;ILjava/lang/String;I)Z"),
+                ONE_POWER, "award");
+            trampoline(method(node, "tickPassive", PLAYER_VOID), ONE_POWER, "passive");
+            trampoline(method(node, "conquerorAwakened", sp), ONE_POWER, "awakened");
+            trampoline(method(node, "wifiHakiUnlocked", sp), ONE_POWER, "awakened");
+            trampoline(method(node, "advancedHakiUnlocked", sp), ONE_POWER, "ryou");
+        }));
+        entries.put("com/hexhaki/fruit/FruitData.class", transform(entries.get("com/hexhaki/fruit/FruitData.class"),
+            node -> trampoline(method(node, "award", "(Lnet/minecraft/world/entity/Entity;I)V"), ONE_POWER, "fruitAward")));
+        entries.put("com/hexhaki/devilfruit/data/GearData.class", transform(entries.get("com/hexhaki/devilfruit/data/GearData.class"),
+            node -> trampoline(method(node, "addXp", "(Lnet/minecraft/world/entity/player/Player;J)V"), ONE_POWER, "gearAward")));
         entries.put(CLIENT_KITS + ".class", transform(entries.get(CLIENT_KITS + ".class"), node -> {
             for (FieldNode field : node.fields) {
                 if (field.name.equals("KITS")) {
@@ -683,6 +706,22 @@ public final class PiecePatch implements Opcodes {
             }
             throw new AssertionError("missing ClientKits.KITS");
         }));
+        // 5.7.0 (the owner: "why the fuck are hotbar messages a thing?"): every message the original put on the action bar is dropped
+        int quieted = 0;
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            String name = entry.getKey();
+            if (name.startsWith("com/hexhaki/") && name.endsWith(".class") && new String(entry.getValue(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("m_5661_")) {
+                int[] n = new int[1];
+                byte[] out = transform(entry.getValue(), node -> n[0] = quietBar(node));
+                if (n[0] > 0) {
+                    entry.setValue(out);
+                    quieted += n[0];
+                }
+            }
+        }
+        if (quieted < 40) {
+            throw new AssertionError("only " + quieted + " action bar messages found in the original");
+        }
         entries.put("META-INF/mods.toml", modsToml(entries.get("META-INF/mods.toml"), version));
         entries.put("META-INF/MANIFEST.MF", manifest(entries.get("META-INF/MANIFEST.MF"), version));
         Files.createDirectories(output.toAbsolutePath().getParent());
@@ -1981,6 +2020,9 @@ public final class PiecePatch implements Opcodes {
 
     /** 5.5.9: server/HakiGates, called first in each, the methods it shuts (true: return at once). */
     static final String GATES = "com/hexhaki/piece/server/HakiGates";
+    /** 5.7.0: the one power system (server/OnePower) and the original's class it answers for. */
+    static final String ONE_POWER = "com/hexhaki/piece/server/OnePower";
+    static final String PROGRESSION = "com/hexhaki/gameplay/HakiProgression";
     static final String[][] GATED = {{"toggleArmament", "armamentLocked"}, {"beginConqueror", "conquerorLocked"}};
 
     /**
@@ -2130,6 +2172,31 @@ public final class PiecePatch implements Opcodes {
 
     static void lightningPaths(ClassNode node) {
         trampoline(method(node, "generate", GENERATE), PATHS, "generate");
+    }
+
+    /**
+     * 5.7.0: every {@code displayClientMessage(component, true)} (an action bar message, SRG m_5661_) in {@code node} dropped: its
+     * literal {@code true} and the call become two pops (the player and the message). Returns how many.
+     */
+    static int quietBar(ClassNode node) {
+        int n = 0;
+        for (MethodNode method : node.methods) {
+            for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode call && call.name.equals("m_5661_") && call.desc.equals("(Lnet/minecraft/network/chat/Component;Z)V")
+                    && call.getOpcode() == INVOKEVIRTUAL) {
+                    AbstractInsnNode before = call.getPrevious();
+                    if (before != null && before.getOpcode() == ICONST_1) {
+                        InsnNode first = new InsnNode(POP);
+                        method.instructions.set(before, first);
+                        InsnNode second = new InsnNode(POP);
+                        method.instructions.set(call, second);
+                        insn = second;
+                        n++;
+                    }
+                }
+            }
+        }
+        return n;
     }
 
     /** Replaces a static method's body with a straight call to {@code owner.name} with the same descriptor. */

@@ -105,7 +105,6 @@ public final class StyleServer {
         // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit"): not while
         // transformed (server/Transformed.zoan)
         if (on && Transformed.zoan(player)) {
-            player.m_5661_(Component.m_237113_(Transformed.FRUIT_ONLY), true);
             return;
         }
         State state = state(player);
@@ -183,15 +182,13 @@ public final class StyleServer {
         if (move == null) {
             return;
         }
-        if (profile.mastery(style) < move.mastery() && !OpMode.on(player)) { // 3.6.2: op mode opens every move
-            player.m_5661_(Component.m_237113_(move.display() + " opens at " + style.display() + " mastery " + move.mastery() + " (now "
-                + profile.mastery(style) + ")"), true);
+        // 5.7.0, the one power system: a style's moves open by Combat points on their key, as a fruit's by Fruit points (Z 0, X 5, C 10,
+        // V 20, B 30; the string and the heavy blow always); 3.6.2: op mode opens every move
+        if (ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT) < points(move) && !OpMode.on(player)) {
             return;
         }
         Long ready = state.ready.get(move);
         if (ready != null && now < ready && !OpMode.on(player)) {
-            player.m_5661_(Component.m_237113_(move.display() + ": " + String.format(java.util.Locale.ROOT, "%.1f", (ready - now) / 20.0)
-                + "s"), true);
             return;
         }
         if (state.move != null && !(state.move.slot().string() && now >= state.start + state.move.cancel())) {
@@ -269,11 +266,21 @@ public final class StyleServer {
                     // 2.4.1 (the owner: "finger pistol with haki shoots projectiles"): a bullet of hardened air off the finger
                     AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
                 }
-                if (landed > 0) {
-                    ProfileServer.addMastery(player, move.style(), PieceRules.masteryGain(mastery, 1 + hit.weight().ordinal()));
-                }
             }
         }
+    }
+
+    /** 5.7.0: the Combat points {@code move} needs: its key's, as the fruits' moves by Fruit points (progress/ProgressConfig.keys). */
+    public static int points(StyleMove move) {
+        String key = switch (move.slot()) {
+            case SPECIAL_A -> "Z";
+            case SPECIAL_B -> "X";
+            case EXTRA_C -> "C";
+            case EXTRA_V -> "V";
+            case EXTRA_B -> "B";
+            default -> null;
+        };
+        return key == null ? 0 : Math.max(0, com.hexhaki.piece.progress.ProgressConfig.get().keys.getOrDefault(key, 0));
     }
 
     /** 2.3.6: the style blow {@code player} has on its way {@code now} ({@code ClashBlows.style}), as a clash sees it; or null. */

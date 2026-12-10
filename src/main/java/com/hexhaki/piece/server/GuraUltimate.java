@@ -77,7 +77,6 @@ public final class GuraUltimate {
         s.ultSince = -1;
         GuraMoves.fx(player, GuraMoves.BUBBLE_OFF, BUBBLE);
         GuraMoves.animate(player, "gura_ult_drop");
-        player.m_5661_(Component.m_237113_("§7Charge it fully to let it go"), true);
     }
 
     /** Every tick while it charges: the player held back, the ground trembling more as the bubble grows, lightning round the fist. */

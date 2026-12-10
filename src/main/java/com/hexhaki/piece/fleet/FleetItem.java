@@ -45,7 +45,6 @@ public final class FleetItem extends Item {
         Vec3 water = water(level, player);
         if (water == null) {
             if (!level.f_46443_) {
-                player.m_5661_(Component.m_237113_("Look at open water to launch her."), true);
             }
             return InteractionResultHolder.m_19100_(stack);
         }
@@ -54,7 +53,6 @@ public final class FleetItem extends Item {
         }
         String oneShip = com.hexhaki.piece.server.ShipBoard.oneShipBlocked((net.minecraft.server.level.ServerPlayer) player); // 5.4.9
         if (oneShip != null) {
-            player.m_5661_(Component.m_237113_(oneShip), true);
             return InteractionResultHolder.m_19100_(stack);
         }
         ShipType t = ShipTypes.get(this.ship);
@@ -68,7 +66,6 @@ public final class FleetItem extends Item {
         }
         s.place(water.f_82479_ + fx * back, water.f_82480_, water.f_82481_ + fz * back, h);
         if (s.blocked(level, s.frame) > 0) {
-            player.m_5661_(Component.m_237113_("Not enough open water for her here."), true);
             return InteractionResultHolder.m_19100_(stack);
         }
         s.owner = player.m_20148_(); // 5.0.4: hers who launched her (the shipwright's hammer refits her for them)

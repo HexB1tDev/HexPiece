@@ -133,7 +133,7 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
      * The muzzle flash ({@code age} 0 to 1 over its two ticks): a star of flame out of the muzzle, a white core, fading; {@code size}
      * times the pistol's (4.9.4: the Longarm's bigger).
      */
-    static void flash(PoseStack pose, MultiBufferSource buffers, float age, float[] muzzle, float size) {
+    public static void flash(PoseStack pose, MultiBufferSource buffers, float age, float[] muzzle, float size) {
         pose.m_85836_();
         pose.m_85841_(Gun.SCALE, Gun.SCALE, Gun.SCALE);
         pose.m_252880_(muzzle[0], muzzle[1], muzzle[2]);

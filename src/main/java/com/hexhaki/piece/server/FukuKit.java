@@ -99,7 +99,6 @@ public final class FukuKit extends FruitKit {
         Lesser.animate(player, "hie_partisan_raise"); // one arm raised
         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.3F);
         smoke(player);
-        player.m_5661_(Component.m_237113_("In plain clothes: ordinary pirates and Marines take no notice of you"), true);
         Lesser.cool(player, DISGUISE, 900);
     }
 
@@ -114,7 +113,6 @@ public final class FukuKit extends FruitKit {
         }
         String form = looked(player);
         if (form == null) {
-            player.m_5661_(Component.m_237113_("Look at a creature, a person or a block to become it"), true);
             return;
         }
         become(player, s, form);

@@ -179,17 +179,19 @@ public final class QuestTests {
             Check.that(last.title().startsWith("Trial"), power + ": its last stage is a trial");
         }
         QuestDef ryou1 = QuestBook.get("pq_ryou_1");
-        Check.that(ryou1.objectives().get(0).deed() == Deed.MASTERY && ryou1.objectives().get(0).reach(), "Ryou: Armament mastery reached");
+        Check.that(ryou1.objectives().get(0).deed() == Deed.MASTERY && ryou1.objectives().get(0).reach(), "Ryou: Armament points reached");
         Check.that(QuestBook.get("pq_ryou_2").objectives().get(0).deed() == Deed.KILL_COATED, "Ryou: foes beaten with Armament");
         int[] c = new int[1];
         List<Set<String>> s = seen(ryou1);
-        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 420);
-        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 300);
-        Check.that(c[0] == 420, "a value reached keeps its highest, never adds: " + c[0]);
-        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:OBSERVATION", 900);
-        Check.that(c[0] == 420, "another Haki's mastery does not count");
-        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 750);
-        Check.that(c[0] == 600 && QuestProgress.complete(ryou1, c), "reached");
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "attr:ARMAMENT", 42);
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "attr:ARMAMENT", 30);
+        Check.that(c[0] == 42, "a value reached keeps its highest, never adds: " + c[0]);
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "attr:VISUAL", 90);
+        Check.that(c[0] == 42, "another attribute's points do not count");
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "attr:ARMAMENT", 75);
+        Check.that(c[0] == 75 && !QuestProgress.complete(ryou1, c), "not yet");
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "attr:ARMAMENT", 120);
+        Check.that(c[0] == 80 && QuestProgress.complete(ryou1, c), "reached");
         QuestDef grit = QuestBook.get("pq_armament_2");
         c = new int[1];
         s = seen(grit);

@@ -446,7 +446,6 @@ public final class SeaTalkServer {
         int day = (int) day(player);
         String name = partner ? FamilyServer.name(npc) : ((Child) npc).given();
         if (bond.m_128451_("Gift") == day && bond.m_128441_("Gift")) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_(name + " has had a gift from you today."), true);
             return true;
         }
         bond.m_128405_("Gift", day);
@@ -456,7 +455,6 @@ public final class SeaTalkServer {
             held.m_41774_(1);
         }
         com.hexhaki.piece.PieceSounds.play(npc, "piece.kibble.love", 0.8F, 1.1F);
-        player.m_5661_(net.minecraft.network.chat.Component.m_237113_("\u00a7d\u2764 " + name + (kind.equals("meal") ? " eats it with you, happy." : " loves it.")), true);
         Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_GIFT, (partner ? "partner:" : "child:") + kind, 1);
         if (partner && bond.m_128451_("Regard") >= SeaBonds.MOST) {
             Quests.post(player, com.hexhaki.piece.quest.Deed.DEVOTED, npc.m_20148_().toString(), 1); // True Love

@@ -297,8 +297,37 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
 
     // ------------------------------------------------------------------------------------------------------ never drowned, never stunned
 
+    /** 5.7.0: true while a cannonball's own blow is dealt ({@link #cannon}); its blast's own damage is refused. */
+    private boolean cannonHit;
+
+    /**
+     * 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses ... each tentacle ... 3 Canon balls"): a ship's
+     * cannonball bursting on (or by) it, fired by {@code gunner} (null: no one): BossRules.cannonDamage of its health, wherever on its
+     * body it bursts, through its armour, each ball of a broadside counted (no moment unhurt between them). True if it took it.
+     */
+    public boolean cannon(ServerPlayer gunner) {
+        if (!this.m_6084_() || this.quiet()) {
+            return false;
+        }
+        float amount = com.hexhaki.piece.boss.BossRules.cannonDamage(this.healthMost(), this instanceof KrakenTentacle);
+        this.cannonHit = true;
+        try {
+            this.f_19802_ = 0;
+            boolean hurt = this.m_6469_(this.m_269291_().m_287172_(), amount);
+            if (hurt && gunner != null) {
+                this.hurtBy.add(gunner.m_20148_());
+            }
+            return hurt;
+        } finally {
+            this.cannonHit = false;
+        }
+    }
+
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
+        if (!this.cannonHit && source.m_7640_() instanceof com.hexhaki.piece.fleet.FleetShot) {
+            return false; // 5.7.0: a cannonball's blast: its own blow is cannon's
+        }
         String id = source.m_19385_();
         if ("drown".equals(id) || "inWall".equals(id) || "cramming".equals(id) || "fall".equals(id) || "inFire".equals(id)
             || "onFire".equals(id) || "lava".equals(id) || this.quiet()) {

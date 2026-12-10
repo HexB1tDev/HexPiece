@@ -231,8 +231,6 @@ public final class CombatMode {
                 continue;
             }
             if (powersOff()) {
-                minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_("Powers off: hold "
-                    + AbilityHud.name(HakiKeys.ARMAMENT) + " to turn them on"), true);
             } else if (HakiClientState.enabled) {
                 HakiKeys.send(HakiAction.ARMAMENT_TOGGLE);
             }
@@ -245,14 +243,9 @@ public final class CombatMode {
             return; // 2.7.3: the dragon keeps the fruit's preset
         }
         if (zoan()) {
-            // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit"): R does not
-            // leave the fruit while transformed
-            minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_(com.hexhaki.piece.server.Transformed.FRUIT_ONLY), true);
             return;
         }
         if (powersOff()) {
-            minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_("Powers off: hold "
-                + AbilityHud.name(HakiKeys.ARMAMENT) + " to turn them on"), true);
             return;
         }
         if (styled()) {
@@ -267,7 +260,6 @@ public final class CombatMode {
             return;
         }
         String said = on ? "Combat stance dropped" : "Combat stance: " + PieceClient.self().style().display();
-        minecraft.f_91074_.m_5661_(net.minecraft.network.chat.Component.m_237113_(said), true);
         if (on) {
             set(false);
             if (gear && !GearClientState.devilFruitMode()) {

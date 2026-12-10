@@ -71,7 +71,12 @@ public final class ProgressTests {
         }
         Check.that(ProgressRules.combat(0) == 1.0 && ProgressRules.fruit(0) == 1.0 && ProgressRules.reduction(0) == 0.0
             && ProgressRules.health(0) == 0.0, "no points, no change");
-        Check.near(ProgressRules.health(10), 10 * c.vitalityHealth, 1e-9, "Vitality: health a point");
+        Check.near(ProgressRules.health(1), c.vitalityHealth, 0.01 * c.vitalityHealth, "Vitality: the first point its health");
+        Check.that(ProgressRules.health(10) > 9.5 * c.vitalityHealth, "Vitality: early points nearly their full health each");
+        for (int p = 0; p <= c.maxLevel; p += 50) {
+            Check.that(20.0 + ProgressRules.health(p) <= 1024.0, "Vitality never past Minecraft's most health, 1024 (" + p + " points)");
+        }
+        Check.that(ProgressRules.health(ProgressRules.points(c.maxLevel)) > 0.99 * c.vitalityMost, "Vitality reaches its most by the top");
         for (Attribute a : Attribute.values()) {
             Check.that(!ProgressRules.effect(a, 0).isEmpty() && !ProgressRules.effect(a, 50).equals(ProgressRules.effect(a, 0)),
                 a + ": its effect said, and it changes with points");
@@ -85,8 +90,12 @@ public final class ProgressTests {
         ProgressConfig d = new ProgressConfig();
         ProgressConfig back = ProgressConfig.read(MiniJson.parse(d.write()));
         Check.that(back.write().equals(d.write()), "the defaults written and read back are the same");
-        String text = "{\"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
-            + " \"endurance_reduction_most\": 7}, \"fruit_unlocks\": {\"keys\": {\"X\": 3, \"Q\": 9}, \"awakening\": 60,"
+        Check.that(d.maxLevel == 5000, "the owner's highest level, 5,000");
+        ProgressConfig old = ProgressConfig.read(MiniJson.parse("{\"levels\": {\"xp_base\": 80, \"max_level\": 500}}"));
+        Check.that(old.stale && old.maxLevel == 5000 && old.xpBase == 80, "an older file: its 500 levels raised to 5,000, its own values kept");
+        Check.that(!ProgressConfig.read(MiniJson.parse(old.write())).stale && !back.stale, "written again, it is current");
+        String text = "{\"version\": 2, \"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
+            + " \"endurance_reduction_at_top\": 7}, \"fruit_unlocks\": {\"keys\": {\"X\": 3, \"Q\": 9}, \"awakening\": 60,"
             + " \"moves\": {\"pika\": {\"Amaterasu\": 12}}}, \"xp\": {\"fish\": 9, \"nonsense\": 4}}";
         ProgressConfig c = ProgressConfig.read(MiniJson.parse(text));
         Check.that(c.xpBase == 80 && c.maxLevel == 400 && c.vitalityHealth == 3, "values set are taken");
@@ -174,7 +183,9 @@ public final class ProgressTests {
                 int[] row = rowBox(l, i);
                 Check.that(row[3] <= l.y1() - 27, "row " + a + " above the bottom at " + size[0] + "x" + size[1]);
                 Check.that(("attr:" + i).equals(MasteriesView.at(l, p, s, row[0] + 3, (row[1] + row[3]) / 2.0)), a + "'s row picks it");
-                Check.that(("plus:" + i).equals(MasteriesView.at(l, p, s, row[2] - 6, (row[1] + row[3]) / 2.0)), a + "'s + spends");
+                // 5.7.0: a Haki in chains (the sample's Visual and Conqueror) has no seal: its row only
+                Check.that((p.locked(a) ? "attr:" : "plus:").concat(String.valueOf(i)).equals(MasteriesView.at(l, p, s, row[2] - 6,
+                    (row[1] + row[3]) / 2.0)), a + (p.locked(a) ? " in chains takes no points" : "'s + spends"));
             }
             s.picked = Attribute.FRUIT.ordinal();
             Check.that(LogbookView.at(new Measure(), l, data, s, l.x0() + 1, l.y0() + 1) == null, "nothing in the corner");

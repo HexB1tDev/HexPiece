@@ -102,7 +102,6 @@ public final class BlockHomieServer {
         String no = refusal(player, level, pos, now);
         if (no != null) {
             if (!no.isEmpty()) {
-                player.m_5661_(Component.m_237113_(no), true);
             }
             return;
         }

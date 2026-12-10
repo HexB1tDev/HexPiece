@@ -67,7 +67,8 @@ public final class HakiFalls {
      * there stunned. Called again while it is down, it only stays down longer.
      */
     public static void knockDown(ServerLevel level, LivingEntity body, int ticks, boolean lastStand) {
-        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || SeaBeastServer.immune(body)) {
+        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || SeaBeastServer.immune(body)
+            || body instanceof com.hexhaki.piece.npc.LegendBoss) { // 5.7.0: a boss never falls
             return; // 4.2.4: a sea beast is never knocked down ("they never get stunned")
         }
         long now = level.m_46467_();

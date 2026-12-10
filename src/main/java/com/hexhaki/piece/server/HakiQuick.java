@@ -33,7 +33,6 @@ public final class HakiQuick {
     /** WiFi Haki's key pressed (5.5.2: the Swordsman's N in the Style preset, C2SSword.WIFI): a Swordsman's alone. */
     public static void wifi(ServerPlayer player) {
         if (!swordsman(player)) {
-            player.m_5661_(Component.m_237113_("WiFi Haki is a Swordsman's"), true);
             return;
         }
         HakiServerController.sovereignStrike(player);

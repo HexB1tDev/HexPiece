@@ -88,20 +88,23 @@ public final class ObservationServer {
         return !HELD.isEmpty() && player != null && HELD.contains(player.m_20148_());
     }
 
-    /** The holder's chance (0 to 1) of dodging a blow or catching a shot: mastery / 1000. */
+    /**
+     * The holder's chance (0 to 1) of dodging a blow: 5.7.0, the one power system (the owner: "100 points for visual being the maximum
+     * ... each one equals like 1% ... 100% chance of it dodging when it's active"): Visual's points alone (progress/ProgressRules.dodge),
+     * Future Sight's sharpening on top once its quest is done.
+     */
     public static float chance(ServerPlayer player) {
-        // the owner's Progression list: Visual points add to the dodge (progress/ProgressRules.dodge); never past 95%
         double visual = com.hexhaki.piece.progress.ProgressRules.dodge(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
         if (HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT)) {
             visual += FUTURE_SIGHT; // 5.5.9: Advanced Visual's quest done: Future Sight sharpens every dodge
         }
-        return (float) Math.max(0.0, Math.min(0.95, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0 + visual));
+        return (float) Math.max(0.0, Math.min(1.0, visual));
     }
 
     /** The owner's Progression list: the chance an arrow is caught (the dodge's, or Visual's own catch if it is better). */
     static float catching(ServerPlayer player) {
         double own = com.hexhaki.piece.progress.ProgressRules.catchArrow(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
-        return (float) Math.max(chance(player), Math.min(0.95, own));
+        return (float) Math.max(chance(player), Math.min(1.0, own));
     }
 
     /** C2SObservation: J pressed ({@code held}) or let go. */
@@ -118,7 +121,6 @@ public final class ObservationServer {
         }
         HELD.add(player.m_20148_());
         sound(player, ModSounds.OBSERVATION_ON.get(), 0.45F, 1.2F);
-        HakiProgression.award(player, HakiType.OBSERVATION, 1, "activate", 200);
         sense(player);
     }
 

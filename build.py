@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.6.9"
+VERSION = "5.7.0"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -90,6 +90,14 @@ ANIMATIONS = "assets/hexhaki/player_animation/"
 # Original entries the patch changes on purpose (besides the merged JSON and the reworked animations).
 PATCHED = {
     "com/hexhaki/HexHaki.class",
+    # 5.7.0 (the owner: "ONE power system"; "why the fuck are hotbar messages a thing?"): the original's mastery gains trampolined to
+    # server/OnePower (HakiProgression's award, its passive gain and its unlocks; Gear 5's XP), and the action-bar lines it still wrote
+    # (PiecePatch.quietBar) quieted
+    "com/hexhaki/gameplay/HakiProgression.class",
+    "com/hexhaki/devilfruit/data/GearData.class",
+    "com/hexhaki/dongun/DonGunServer.class",
+    "com/hexhaki/fruit/pika/LightKit.class",
+    "com/hexhaki/patch/HakiProjection.class",
     "com/hexhaki/client/vfx/HakiVfx.class",
     "com/hexhaki/client/vfx/HakiFx.class",  # 2.3.3: its bolt painter handed to HakiLightning.fxBolt (the 3D lightning)
     "com/hexhaki/fx/client/ImpactClient.class",  # 2.5.5: its flash drawn through ImpactReset (a stale one from another world: the white screen)

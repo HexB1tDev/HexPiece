@@ -19,10 +19,15 @@ public final class AbilityHudView {
     static final int CHIP_PAD = 2;
     static final int GAP = 3;
     static final int TITLE_GAP = 4;
-    /** The emblems' size (of their boxes in HudArt): large enough to read at the game's GUI scales. */
-    static final float EMBLEM = 1.45F;
+    /**
+     * 5.7.0 (the owner: "The menus also on the HUD on the left ... too fucking big. I like the style"): the cards' size on the screen, of
+     * their laid-out size (was 0.6; under 0.45 the font loses its pixels at GUI scale 2).
+     */
+    public static final float SCALE = 0.45F;
+    /** The emblems' size (of their boxes in HudArt); 5.7.0: 1.45 to 1.05, the header with them. */
+    static final float EMBLEM = 1.05F;
     /** The header's height (the emblems' boxes, {@link #EMBLEM} times, are this tall). */
-    static final int HEADER = 22;
+    static final int HEADER = 16;
     /** The Haki strip's gap between chips. */
     static final int CHIP_GAP = 7;
     /** The grey line's text size (of the panel's): "very small". */

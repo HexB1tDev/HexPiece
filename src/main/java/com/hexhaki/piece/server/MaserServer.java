@@ -84,8 +84,6 @@ final class MaserServer {
             from = slot == 39 && form == NapoleonRules.HAT ? IkokuRules.FROM_HEAD : IkokuRules.FROM_PACK;
         }
         if (!SoruRules.affords(SoruMoves.souls(player), MaserRules.SOULS)) {
-            player.m_5661_(Component.m_237113_("Maser Cannon needs " + MaserRules.SOULS + " souls (you have " + SoruMoves.souls(player) + ")"),
-                true);
             return;
         }
         if (!FruitEnergy.afford(player, SoruKit.MASER) || !SoruMoves.pay(player, MaserRules.SOULS)) {

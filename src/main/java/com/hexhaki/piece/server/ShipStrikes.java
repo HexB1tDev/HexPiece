@@ -206,8 +206,6 @@ public final class ShipStrikes {
             if (this.aboard != null && this.aboard != ship) {
                 ship.provoke(this.aboard);
             }
-            this.user.m_5661_(Component.m_237113_(String.format(java.util.Locale.ROOT, "%s   Hull %d%%",
-                ship.name.isEmpty() ? "Ship" : ship.name, Math.round(100.0F * ship.health / ship.maxHealth))), true);
             return true;
         }
     }

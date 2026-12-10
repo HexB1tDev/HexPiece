@@ -12,11 +12,11 @@ import net.minecraftforge.network.NetworkEvent;
 public record C2SProgress(int attribute, int count) {
     public static void encode(C2SProgress m, FriendlyByteBuf buf) {
         buf.writeByte(m.attribute);
-        buf.writeShort(Math.max(0, Math.min(1000, m.count)));
+        buf.writeShort(Math.max(0, Math.min(5000, m.count))); // 5.7.0: up to a cap (Max)
     }
 
     public static C2SProgress decode(FriendlyByteBuf buf) {
-        return new C2SProgress(buf.readByte(), Math.max(0, Math.min(1000, buf.readShort())));
+        return new C2SProgress(buf.readByte(), Math.max(0, Math.min(5000, buf.readShort())));
     }
 
     public static void handle(C2SProgress m, Supplier<NetworkEvent.Context> supplier) {

@@ -493,8 +493,8 @@ public final class ConquerorRelease {
      * it only stays down longer).
      */
     static void hold(ServerLevel level, LivingEntity body, int ticks) {
-        if (!body.m_6084_() || SeaBeastServer.immune(body)) {
-            return; // 4.2.4: a sea beast is never stunned (a strong Haki spooks it instead: SeaBeastServer.awed)
+        if (!body.m_6084_() || SeaBeastServer.immune(body) || body instanceof com.hexhaki.piece.npc.LegendBoss) {
+            return; // 5.7.0: never a boss; 4.2.4: a sea beast is never stunned (a strong Haki spooks it instead: SeaBeastServer.awed)
         }
         body.m_21195_(MobEffects.f_19597_);
         body.m_21195_(MobEffects.f_19613_);
@@ -526,6 +526,10 @@ public final class ConquerorRelease {
 
     /** A body any release may fell: a mob or a player, not the releaser, nor what they ride, nor what rides them. */
     static boolean felled(ServerPlayer source, LivingEntity body) {
+        if (body instanceof com.hexhaki.piece.npc.LegendBoss) {
+            return false; // 5.7.0 (the owner: "Why can you hit the fucking tentacles with Conqueror's Haki and push them back?"): a boss
+            // (the Kraken, its tentacles, Pyrrhax) is never pushed, thrown, felled or stunned by any Conqueror's Haki
+        }
         return body != source && (body instanceof Mob || body instanceof Player) && body != source.m_20202_() && body.m_20202_() != source
             && !CrewServer.mates(source, body); // 5.5.5: the Conqueror's Haki passes one's crewmates by (its gust too)
     }

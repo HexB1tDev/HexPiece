@@ -63,7 +63,6 @@ public final class RobberyServer {
                 WantedServer.crime(player, WantedRules.Crime.ROBBED_TOWNSFOLK);
                 ProgressServer.robbery(player); // the owner's Progression list: XP for a robbery (once a civilian: Robbery.ALREADY)
                 Quests.post(player, com.hexhaki.piece.quest.Deed.ROB, npc.m_20148_().toString(), 1);
-                player.m_5661_(Component.m_237113_("§6Taken from " + npc.title() + ": §f" + n + (n == 1 ? " thing" : " things")), true);
                 npc.run(player, now);
                 lastWords(player, npc, c, line);
             }
@@ -71,12 +70,10 @@ public final class RobberyServer {
                 WantedServer.crime(player, WantedRules.Crime.ROBBED_TOWNSFOLK);
                 SeaTalkServer.close(player, npc);
                 npc.fetch(marine, player, now);
-                player.m_5661_(Component.m_237113_("§c" + npc.title() + " runs for the Marines!"), true);
             }
             case Robbery.FIGHT -> {
                 SeaTalkServer.close(player, npc);
                 npc.brawl(player, now);
-                player.m_5661_(Component.m_237113_("§c" + npc.title() + " puts up a fight!"), true);
             }
             default -> lastWords(player, npc, c, line);
         }

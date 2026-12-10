@@ -156,7 +156,6 @@ public final class ItsuGates {
                 gates[slot] = new Gate(true, g.set() ? g.name() : fallbackName(slot), at.m_123341_(), at.m_123342_(), at.m_123343_(),
                     world(player));
                 keep(player, gates);
-                player.m_5661_(Component.m_237113_(gates[slot].name() + " is bound here."), true);
                 ItoMoves.sound(player, player.m_20182_(), ItsuServer.GATE_BIND, 0.9F, 1.0F);
             }
             case C2SGate.CLEAR -> {
@@ -201,18 +200,15 @@ public final class ItsuGates {
             return;
         }
         if (!g.world().equals(world(player))) {
-            player.m_5661_(Component.m_237113_(g.name() + " lies in another world."), true);
             return;
         }
         if (!ItsuSaint.ready(player, ItsuKit.TELEPORT)) {
             long left = FruitData.cooldownLeft(player, ItsuKit.TELEPORT.cooldown());
-            player.m_5661_(Component.m_237113_("The gates are still closed (" + Math.max(1, (left + 19) / 20) + " s)."), true);
             return;
         }
         Vec3 from = new Vec3(Math.floor(player.m_20185_()) + 0.5, player.m_20186_(), Math.floor(player.m_20189_()) + 0.5);
         Vec3 to = new Vec3(g.x() + 0.5, g.y(), g.z() + 0.5);
         if (from.m_82554_(to) < ItsuArt.GATE_RADIUS * 2.0 + 2.0) {
-            player.m_5661_(Component.m_237113_("You already stand at " + g.name() + "."), true);
             return;
         }
         ItsuSaint.cool(player, ItsuKit.TELEPORT, COOL);

@@ -303,9 +303,9 @@ public final class RedDragon extends LegendBoss {
         }
         double d = Math.sqrt(foe.m_20280_(this));
         this.face(foe.m_20182_(), 9.0F);
-        // too close: it leaps away (or sweeps them off with its wings)
-        if (d < BossRules.TOO_CLOSE + 3.0 && this.f_19797_ >= this.nextLeap) {
-            if (this.m_217043_().m_188501_() < 0.5F && this.f_19797_ >= this.nextSlap) {
+        // too close for its jaws (5.7.0: under its neck): it sweeps them off with its wings, or leaps back, then bites
+        if (d < Math.max(BossRules.TOO_CLOSE + 3.0, this.biteAhead() - BossRules.BITE_SLACK) && this.f_19797_ >= this.nextLeap) {
+            if (this.m_217043_().m_188501_() < 0.65F && this.f_19797_ >= this.nextSlap) {
                 this.slap();
                 this.slapAt = this.f_19797_;
                 this.sound(BossSounds.WINGS, 3.0F, 0.9F);
@@ -319,7 +319,8 @@ public final class RedDragon extends LegendBoss {
                 this.mode = LEAP;
                 this.modeAt = this.f_19797_;
             }
-            this.nextLeap = this.f_19797_ + 50;
+            this.nextLeap = this.f_19797_ + 70;
+            this.nextMove = Math.min(this.nextMove, this.f_19797_ + 20);
             return;
         }
         if (this.f_19797_ >= this.nextRoar && this.f_19797_ >= this.nextMove && this.m_217043_().m_188501_() < 0.02F) {
@@ -343,9 +344,12 @@ public final class RedDragon extends LegendBoss {
                 this.nextMove = this.f_19797_ + 90;
                 return;
             }
+            // 5.7.0: it keeps to its feet (the owner: "not flying over and over"): up only for a foe far off, on the water or out of its
+            // reach, or now and then after a while on the ground
             boolean sea = !this.dryUnder(level, foe.m_20185_(), foe.m_20189_());
-            if (d > BossRules.BREATH_LENGTH + 10.0 || this.m_217043_().m_188501_() < 0.15F || this.stuck > 100
-                || sea && d > this.biteAhead() + BossRules.BITE_SLACK) {
+            boolean rested = this.f_19797_ - this.modeAt > BossRules.GROUNDED;
+            if (d > BossRules.BREATH_LENGTH + 10.0 || this.stuck > 100 || sea && d > this.biteAhead() + BossRules.BITE_SLACK
+                || rested && this.m_217043_().m_188501_() < BossRules.TAKE_OFF) {
                 this.takeOff(foe);
                 return;
             }
@@ -411,6 +415,9 @@ public final class RedDragon extends LegendBoss {
             this.land = null;
             this.modeAt = this.f_19797_ - BossRules.FLY_TIME - 1; // over it: down it glides
         }
+        if (foe != null && t > BossRules.FLY_TIME && t < BossRules.FLY_TIME + BossRules.DIVE_TIME && this.dive(level, foe)) {
+            return;
+        }
         if (foe == null || t > BossRules.FLY_TIME) {
             if (!"glide".equals(this.clip())) {
                 this.play("glide");
@@ -419,6 +426,7 @@ public final class RedDragon extends LegendBoss {
             this.m_20256_(new Vec3(this.m_20184_().f_82479_ * 0.9, this.m_20184_().f_82480_ - 0.02, this.m_20184_().f_82481_ * 0.9));
             if (this.m_20096_()) {
                 this.mode = GROUND;
+                this.modeAt = this.f_19797_;
                 this.play("ground_idle");
                 this.shake(0.8, 12, 40.0);
                 this.nextMove = this.f_19797_ + 20;
@@ -442,6 +450,52 @@ public final class RedDragon extends LegendBoss {
             this.f_19804_.m_135381_(FLAME_START, this.f_19797_);
             this.sound(BossSounds.BREATH, 4.0F, 0.6F);
         }
+    }
+
+    /**
+     * 5.7.0: its flight's end (the owner: "comes down, lowers its head and bites the player"): it dives at the ground in front of its foe,
+     * its jaws' reach from them, lands with a quake facing them and bites at once. False when there is no dry ground there (it glides
+     * down where it is).
+     */
+    boolean dive(ServerLevel level, ServerPlayer foe) {
+        double ax = this.m_20185_() - foe.m_20185_();
+        double az = this.m_20189_() - foe.m_20189_();
+        double far = Math.hypot(ax, az);
+        double ux = far < 1.0E-3 ? 1.0 : ax / far;
+        double uz = far < 1.0E-3 ? 0.0 : az / far;
+        double lx = foe.m_20185_() + ux * this.biteAhead();
+        double lz = foe.m_20189_() + uz * this.biteAhead();
+        if (!this.dryUnder(level, lx, lz)) {
+            return false;
+        }
+        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(lx), (int) Math.floor(lz));
+        if (this.m_20096_() || this.m_20186_() - ground < 0.6 && Math.hypot(lx - this.m_20185_(), lz - this.m_20189_()) < 3.0) {
+            this.mode = GROUND;
+            this.modeAt = this.f_19797_;
+            this.m_20242_(false);
+            this.m_20256_(Vec3.f_82478_);
+            this.play("ground_idle");
+            this.face(foe.m_20182_(), 180.0F);
+            this.shake(1.2, 14, 48.0);
+            this.sound(BossSounds.WINGS, 4.0F, 0.6F);
+            if (this.m_217043_().m_188501_() < 0.5F) {
+                this.sound(BossSounds.DRAGON_ROAR, 4.0F, 0.9F);
+            }
+            level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, this.m_20185_(), ground + 0.2, this.m_20189_(), 60, 4.0, 0.3, 4.0,
+                0.08);
+            this.nextMove = this.f_19797_; // and it bites at once
+            return true;
+        }
+        if (!"glide".equals(this.clip())) {
+            this.play("glide");
+        }
+        this.m_20242_(true);
+        Vec3 want = new Vec3(lx - this.m_20185_(), ground - this.m_20186_(), lz - this.m_20189_());
+        Vec3 v = this.m_20184_().m_82490_(0.6).m_82549_(want.m_82541_().m_82490_(0.4));
+        double speed = v.m_82553_();
+        this.m_20256_(speed > BossRules.DIVE_SPEED ? v.m_82490_(BossRules.DIVE_SPEED / speed) : v);
+        this.face(foe.m_20182_(), 10.0F);
+        return true;
     }
 
     /** Its flame: whoever is in its cone burns. */

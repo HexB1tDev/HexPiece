@@ -27,8 +27,11 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>coming on: the rim flares and settles ({@link #flare}), a burst of sparks off both fists and a ring of light round each;</li>
  *   <li>held: now and then a glint off a knuckle; moving fast, a short streak of light trailing each fist.</li>
  * </ul>
- * The original's ambient Armament effects (black arcs, its embers) are kept for Armament without Ryou: {@link #ambient} and
- * {@link #groundStorm} are where its client tick asked for them (through {@code patch/PiecePatch.java}).
+ * 5.7.0 (the owner: "normal Haki ... should not have lightning on it, and I mean none ... Normal Haki without ... Ryou does not shoot
+ * lightning out of nowhere ... The tiny red streaks ... is to get rid of"): the original's ambient Armament effects (its arcs round the
+ * body and face, its ground storm's bolts at the feet) are gone, and a plain Armament punch's impact is drawn without its lightning
+ * ({@link #impactWorld}, {@link #playImpact}); {@link #ambient} and {@link #groundStorm} are where the original's client tick asked
+ * for them (through {@code patch/PiecePatch.java}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class RyouFx {
@@ -41,19 +44,29 @@ public final class RyouFx {
     private RyouFx() {
     }
 
-    /** The original's ambient Armament effect, or Ryou's for a player with Ryou up. */
+    /** Ryou's glints for a player with Ryou up; nothing for plain Armament (no lightning, 5.7.0). */
     public static void ambient(Entity entity, float mastery, boolean acoc, long seed, boolean slim) {
-        if (!acoc) {
-            HakiVfx.armamentAmbient(entity, mastery, acoc, seed, slim);
-        } else {
+        if (acoc) {
             glints(entity);
         }
     }
 
-    /** The original's ground storm under Armament; nothing for Ryou (its embers were fire). */
+    /** Nothing: the original's ground storm (bolts at the feet) is gone, under Armament and Ryou alike (5.7.0). */
     public static void groundStorm(Entity entity, float mastery, boolean acoc, long seed) {
-        if (!acoc) {
-            HakiVfx.armamentGroundStorm(entity, mastery, acoc, seed);
+    }
+
+    /**
+     * The original's Armament impact effect, built only for a Ryou punch: a plain Armament punch's effect was its lightning (null here,
+     * so {@link #playImpact} plays nothing; its screen jolt and its burst of air stay).
+     */
+    public static com.lowdragmc.photon.client.fx.FX impactWorld(Vec3 direction, float power, boolean acoc, long seed) {
+        return acoc ? HakiVfx.armamentImpactWorld(direction, power, acoc, seed) : null;
+    }
+
+    /** The original's play of an impact effect, skipped for none. */
+    public static void playImpact(Entity at, double x, double y, double z, com.lowdragmc.photon.client.fx.FX fx) {
+        if (fx != null) {
+            HakiVfx.playAtWorld(at, x, y, z, fx);
         }
     }
 

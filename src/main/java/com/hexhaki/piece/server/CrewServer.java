@@ -112,7 +112,6 @@ public final class CrewServer {
     }
 
     static void say(ServerPlayer player, String text) {
-        player.m_5661_(Component.m_237113_(text), true);
     }
 
     static void chat(ServerPlayer player, String text) {

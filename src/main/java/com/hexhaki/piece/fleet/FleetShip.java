@@ -1686,7 +1686,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 FleetSounds.sails(this);
             }
             if (this.age % 10 == 0 || ahead != this.wasAhead || astern != this.wasAstern) {
-                p.m_5661_(status(), true);
             }
         }
         this.wasAhead = ahead;
@@ -2470,8 +2469,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** 5.1.8: the gunner's line over the hotbar (fleet/Gunnery.status): the gun's state and load, her hull, the keys. */
     public void tellGunner(ServerPlayer gunner, int g) {
-        gunner.m_5661_(Component.m_237113_(Gunnery.status(this.gunReload[g], this.gunLoad[g], Gunnery.capacity(this.type.guns.get(g)),
-            gunner.m_150110_().f_35937_, Math.round(100.0F * this.health / this.maxHealth))), true);
     }
 
     /** 5.1.8: her gun at {@code socket} (its Gunnery.key: an outfit socket), or -1. */
@@ -2524,7 +2521,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             double[] c = new double[3];
             this.frame.toWorld(at.x(), at.y() + 1.0, at.z(), c);
             FleetSounds.at(level, c[0], c[1], c[2], FleetSounds.DRY, 1.0F, 1.0F);
-            gunner.m_5661_(Component.m_237113_(Gunnery.NOT_LOADED), true);
             this.gunReload[g] = Gunnery.LOAD_TICKS * 2; // one click, not a rattle while the attack key is held
             return;
         }

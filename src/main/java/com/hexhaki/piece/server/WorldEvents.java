@@ -767,7 +767,6 @@ public final class WorldEvents {
             if (player(p) && "PIRATE".equals(side(p)) && s.leftA > 0 && blocked(p, s.event(), s).isEmpty() && ashore(level, s, p)
                 && s.once.add(p.m_20148_())) {
                 give(level, s, p, 40.0);
-                p.m_5661_(Component.m_237113_("§6⚑ You slipped past the blockade! §7+40 points"), true);
             }
         }
     }

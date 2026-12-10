@@ -125,7 +125,6 @@ public final class BuriedChest extends Entity {
         ItemStack fruit = this.token != null && ledger.dug(this.key, this.token)
             ? com.hexhaki.piece.server.TreasureServer.fruit(this.key, this.token) : ItemStack.f_41583_;
         if (fruit.m_41619_()) {
-            finder.m_5661_(Component.m_237113_("§7The chest is empty: what it held is long gone."), true);
             return InteractionResult.m_19078_(false);
         }
         Component name = fruit.m_41786_();

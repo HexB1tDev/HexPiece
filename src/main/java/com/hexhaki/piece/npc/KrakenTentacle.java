@@ -264,8 +264,7 @@ public final class KrakenTentacle extends LegendBoss {
 
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
-        boolean cannon = source.m_7640_() instanceof com.hexhaki.piece.fleet.FleetShot;
-        boolean hurt = super.m_6469_(source, BossRules.taken(amount, cannon));
+        boolean hurt = super.m_6469_(source, amount); // 5.7.0: a cannonball's is LegendBoss.cannon's (three fell it)
         if (hurt && this.m_6084_() && "idle".equals(this.clip())) {
             this.play("hurt");
         }

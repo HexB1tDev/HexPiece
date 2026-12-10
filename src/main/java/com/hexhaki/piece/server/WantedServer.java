@@ -100,7 +100,6 @@ public final class WantedServer {
         int after = WantedRules.stars(heat.heat);
         record.stars = Math.max(record.stars, after);
         if (after > before) {
-            player.m_5661_(Component.m_237113_("§c" + "★".repeat(after) + "§8" + "★".repeat(WantedRules.STARS - after) + " §cWanted"), true);
             if (before == 0 && player.m_9236_() != null) {
                 record.nextSquad = player.m_9236_().m_46467_() + 100; // the first squad soon after the first crime
                 Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED, String.valueOf(island), 1); // the Progression list

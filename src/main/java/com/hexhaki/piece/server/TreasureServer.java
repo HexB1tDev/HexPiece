@@ -190,7 +190,6 @@ public final class TreasureServer {
         }
         event.setCanceled(true);
         if (player instanceof ServerPlayer eater) {
-            eater.m_5661_(Component.m_237113_(hollow(ledger.state(key))), true);
         }
     }
 

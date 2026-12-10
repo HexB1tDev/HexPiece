@@ -689,7 +689,6 @@ public final class FleetClient {
         int[] gun = holdsCannonballs(p) ? lookedGun(p, level) : null;
         if (gun != null) {
             if (!seaOwn(level, gun)) {
-                p.m_5661_(Component.m_237113_("[Right-click] Load a cannonball into the gun"), true); // 5.1.8
             }
             return;
         }
@@ -701,15 +700,12 @@ public final class FleetClient {
                 return; // 5.3.8: the sea's own ship's helm and guns are never a player's (server/SeaShipsServer)
             }
             String what = looked[1] == 0 ? "[Right-click] Take the helm" : seat ? "[Right-click] Sit down" : "[Right-click] Man the gun";
-            p.m_5661_(Component.m_237113_(what), true);
             return;
         }
         int[] chest = lookedChest(p, level);
         int[] bed = chest == null && !p.m_5803_() ? lookedBed(p, level) : null;
         if (chest != null && !seaOwn(level, chest)) {
-            p.m_5661_(Component.m_237113_("[Right-click] Open the chest"), true);
         } else if (bed != null && !seaOwn(level, bed)) {
-            p.m_5661_(Component.m_237113_("[Right-click] Sleep"), true);
         }
     }
 

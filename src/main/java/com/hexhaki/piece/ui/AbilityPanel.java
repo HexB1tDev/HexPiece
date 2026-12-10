@@ -125,7 +125,8 @@ public final class AbilityPanel {
             for (Move move : in.fruitMoves()) {
                 rows.add(move(move, FRUIT_NAME));
             }
-            return new Panel(in.fruit().toUpperCase(java.util.Locale.ROOT), "devil fruit", FRUIT_PINK, energy, rows, Theme.FRUIT,
+            // 5.7.0 (the owner: "it does not have to say the fucking fruit name"): the card never names the fruit
+            return new Panel("DEVIL FRUIT", "", FRUIT_PINK, energy, rows, Theme.FRUIT,
                 haki(in), footer(in, in.style().equals("Bare Hands") ? null : "Style preset"));
         }
         // 4.2.2 (the owner: "why is there a mode? ... I don't need this"): no "combat mode off"; a style whose moves cannot come out now

@@ -22,34 +22,51 @@ public final class ProgressConfig {
     public double xpBase = 50.0;
     public double xpLinear = 12.0;
     public double xpSquare = 0.35;
-    public int maxLevel = 500;
+    /** The highest level (the owner, 5.6.9: "the max level should be like ... 5,000"). */
+    public int maxLevel = 5000;
 
-    /** Each attribute's effect: what a point gives, and how it levels off (the "scale" of 1 - e^(-points / scale)). */
+    /**
+     * The file's version: a file older than this has the defaults that changed since in place of its own (version 2, 5.7.0: the
+     * highest level 500 to 5000, Vitality levelling off at {@link #vitalityMost}) and is written again.
+     */
+    public static final int VERSION = 2;
+    /** Whether the file read was older than {@link #VERSION} (server/ProgressServer writes it again). */
+    public boolean stale;
+
+    /**
+     * 5.7.0, the one power system (the owner: "it should be different for each one of the things ... 100 points for visual being the
+     * maximum ... each one equals like 1% ... Conquer can go up to 5,000 ... Fruit ... up to 5,000, also making it ridiculous at 5,000
+     * ... Same for all the others ... a long time grinding thing"): each attribute takes at most {@link #caps} points (Visual 100, the
+     * rest 5,000) and its effect grows in a straight line to its "at the top" value at the cap. Vitality: the first points give
+     * {@code vitalityHealth} health each up to {@code vitalityMost} (Minecraft's own most health is 1024); every point past that makes
+     * the player tougher (damage taken divided by up to {@code 1 + vitalityToughness} at the cap), the health bar showing the health so
+     * gained.
+     */
+    public final int[] caps = {5000, 5000, 5000, 5000, 100, 5000, 5000, 5000};
     public double vitalityHealth = 2.0;
-    public double enduranceReduction = 0.5;
-    public double enduranceScale = 100.0;
-    public double enduranceKnockback = 0.005;
-    public double enduranceKnockbackMax = 0.6;
-    public double combatBonus = 1.0;
-    public double combatScale = 120.0;
-    public double armamentBonus = 0.8;
-    public double armamentGuard = 0.3;
-    public double armamentDurability = 0.5;
-    public double armamentScale = 120.0;
-    public double visualDodge = 0.25;
-    public double visualCatch = 0.5;
+    public double vitalityMost = 1000.0;
+    public double vitalityToughness = 9.0;
+    public double enduranceReduction = 0.6;
+    public double enduranceKnockbackMax = 1.0;
+    public double combatBonus = 4.0;
+    public double armamentBonus = 4.0;
+    public double armamentGuard = 0.4;
+    public double armamentDurability = 3.0;
+    public double visualDodge = 1.0;
+    public double visualCatch = 1.0;
     public double visualRange = 32.0;
-    public double visualScale = 100.0;
-    public double conquerorRange = 0.6;
-    public double conquerorStun = 0.8;
-    public double conquerorPressure = 0.5;
-    public double conquerorScale = 100.0;
-    public double fruitBonus = 0.8;
-    public double fruitScale = 120.0;
-    public double expertiseSpeed = 1.0;
-    public double expertiseRepair = 0.5;
-    public double expertiseLuck = 3.0;
-    public double expertiseScale = 100.0;
+    public double conquerorRange = 2.0;
+    public double conquerorStun = 4.0;
+    public double conquerorPressure = 4.0;
+    public double fruitBonus = 9.0;
+    public double expertiseSpeed = 3.0;
+    public double expertiseRepair = 1.5;
+    public double expertiseLuck = 5.0;
+
+    /** The most points {@code a} takes. */
+    public int cap(Attribute a) {
+        return Math.max(1, this.caps[a.ordinal()]);
+    }
 
     /** Fruit points a move needs by its key (Z X C V B N M; M is a fruit's Awakening), and by a fruit's move's own name. */
     public final Map<String, Integer> keys = new LinkedHashMap<>(Map.of("Z", 0, "X", 5, "C", 10, "V", 20, "B", 30, "N", 40, "M", 50));
@@ -146,40 +163,41 @@ public final class ProgressConfig {
             return c;
         }
         Map<String, Object> m = (Map<String, Object>) root;
+        int version = (int) num(m.get("version"), 1, 1, 1_000);
+        c.stale = version < VERSION;
         Object levels = m.get("levels");
         if (levels instanceof Map<?, ?> l) {
             c.xpBase = num(l.get("xp_base"), c.xpBase, 1, 1e7);
             c.xpLinear = num(l.get("xp_linear"), c.xpLinear, 0, 1e6);
             c.xpSquare = num(l.get("xp_square"), c.xpSquare, 0, 1e5);
-            c.maxLevel = (int) num(l.get("max_level"), c.maxLevel, 2, 10_000);
+            if (version >= 2) {
+                c.maxLevel = (int) num(l.get("max_level"), c.maxLevel, 2, 10_000);
+            }
         }
         Object attributes = m.get("attributes");
-        if (attributes instanceof Map<?, ?> a) {
+        if (attributes instanceof Map<?, ?> a && version >= 2) { // an older file's attributes meant other things: the new defaults
+            for (Attribute at : Attribute.values()) {
+                c.caps[at.ordinal()] = (int) num(a.get(capKey(at)), c.caps[at.ordinal()], 1, 100_000);
+            }
             c.vitalityHealth = num(a.get("vitality_health_per_point"), c.vitalityHealth, 0, 100);
-            c.enduranceReduction = num(a.get("endurance_reduction_most"), c.enduranceReduction, 0, 0.95);
-            c.enduranceScale = num(a.get("endurance_scale"), c.enduranceScale, 1, 1e5);
-            c.enduranceKnockback = num(a.get("endurance_knockback_per_point"), c.enduranceKnockback, 0, 1);
-            c.enduranceKnockbackMax = num(a.get("endurance_knockback_most"), c.enduranceKnockbackMax, 0, 1);
-            c.combatBonus = num(a.get("combat_bonus_most"), c.combatBonus, 0, 10);
-            c.combatScale = num(a.get("combat_scale"), c.combatScale, 1, 1e5);
-            c.armamentBonus = num(a.get("armament_bonus_most"), c.armamentBonus, 0, 10);
-            c.armamentGuard = num(a.get("armament_guard_most"), c.armamentGuard, 0, 0.95);
-            c.armamentDurability = num(a.get("armament_durability_most"), c.armamentDurability, 0, 10);
-            c.armamentScale = num(a.get("armament_scale"), c.armamentScale, 1, 1e5);
-            c.visualDodge = num(a.get("visual_dodge_most"), c.visualDodge, 0, 0.9);
-            c.visualCatch = num(a.get("visual_catch_most"), c.visualCatch, 0, 1);
-            c.visualRange = num(a.get("visual_range_most"), c.visualRange, 0, 256);
-            c.visualScale = num(a.get("visual_scale"), c.visualScale, 1, 1e5);
-            c.conquerorRange = num(a.get("conqueror_range_most"), c.conquerorRange, 0, 10);
-            c.conquerorStun = num(a.get("conqueror_stun_most"), c.conquerorStun, 0, 10);
-            c.conquerorPressure = num(a.get("conqueror_pressure_most"), c.conquerorPressure, 0, 10);
-            c.conquerorScale = num(a.get("conqueror_scale"), c.conquerorScale, 1, 1e5);
-            c.fruitBonus = num(a.get("fruit_bonus_most"), c.fruitBonus, 0, 10);
-            c.fruitScale = num(a.get("fruit_scale"), c.fruitScale, 1, 1e5);
-            c.expertiseSpeed = num(a.get("expertise_speed_most"), c.expertiseSpeed, 0, 10);
-            c.expertiseRepair = num(a.get("expertise_repair_most"), c.expertiseRepair, 0, 10);
-            c.expertiseLuck = num(a.get("expertise_luck_most"), c.expertiseLuck, 0, 10);
-            c.expertiseScale = num(a.get("expertise_scale"), c.expertiseScale, 1, 1e5);
+            c.vitalityMost = num(a.get("vitality_health_most"), c.vitalityMost, 0, 1004);
+            c.vitalityToughness = num(a.get("vitality_toughness_at_top"), c.vitalityToughness, 0, 1000);
+            c.enduranceReduction = num(a.get("endurance_reduction_at_top"), c.enduranceReduction, 0, 0.95);
+            c.enduranceKnockbackMax = num(a.get("endurance_knockback_at_top"), c.enduranceKnockbackMax, 0, 1);
+            c.combatBonus = num(a.get("combat_bonus_at_top"), c.combatBonus, 0, 1000);
+            c.armamentBonus = num(a.get("armament_bonus_at_top"), c.armamentBonus, 0, 1000);
+            c.armamentGuard = num(a.get("armament_guard_at_top"), c.armamentGuard, 0, 0.95);
+            c.armamentDurability = num(a.get("armament_durability_at_top"), c.armamentDurability, 0, 1000);
+            c.visualDodge = num(a.get("visual_dodge_at_top"), c.visualDodge, 0, 1);
+            c.visualCatch = num(a.get("visual_catch_at_top"), c.visualCatch, 0, 1);
+            c.visualRange = num(a.get("visual_range_at_top"), c.visualRange, 0, 256);
+            c.conquerorRange = num(a.get("conqueror_range_at_top"), c.conquerorRange, 0, 100);
+            c.conquerorStun = num(a.get("conqueror_stun_at_top"), c.conquerorStun, 0, 100);
+            c.conquerorPressure = num(a.get("conqueror_pressure_at_top"), c.conquerorPressure, 0, 100);
+            c.fruitBonus = num(a.get("fruit_bonus_at_top"), c.fruitBonus, 0, 1000);
+            c.expertiseSpeed = num(a.get("expertise_speed_at_top"), c.expertiseSpeed, 0, 100);
+            c.expertiseRepair = num(a.get("expertise_repair_at_top"), c.expertiseRepair, 0, 100);
+            c.expertiseLuck = num(a.get("expertise_luck_at_top"), c.expertiseLuck, 0, 100);
         }
         Object unlocks = m.get("fruit_unlocks");
         if (unlocks instanceof Map<?, ?> u) {
@@ -227,6 +245,10 @@ public final class ProgressConfig {
         return c;
     }
 
+    static String capKey(Attribute a) {
+        return a.name().toLowerCase(Locale.ROOT) + "_max_points";
+    }
+
     static double num(Object v, double fallback, double least, double most) {
         if (!(v instanceof Number n) || Double.isNaN(n.doubleValue()) || Double.isInfinite(n.doubleValue())) {
             return fallback;
@@ -238,21 +260,28 @@ public final class ProgressConfig {
     public String write() {
         StringBuilder s = new StringBuilder();
         s.append("{\n");
-        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. An attribute's effect grows as most * (1 - e^(-points / scale)).\",\n");
+        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. Each attribute takes at most its max_points; its effect grows in a straight line to its at_top value there. Vitality: health_per_point each up to vitality_health_most (Minecraft's own most is 1024), then tougher (damage divided by up to 1 + vitality_toughness_at_top).\",\n");
+        s.append("  \"version\": ").append(VERSION).append(",\n");
         s.append("  \"levels\": {\"xp_base\": ").append(n(this.xpBase)).append(", \"xp_linear\": ").append(n(this.xpLinear))
             .append(", \"xp_square\": ").append(n(this.xpSquare)).append(", \"max_level\": ").append(this.maxLevel).append("},\n");
         s.append("  \"attributes\": {\n");
-        Object[][] a = {
-            {"vitality_health_per_point", this.vitalityHealth}, {"endurance_reduction_most", this.enduranceReduction},
-            {"endurance_scale", this.enduranceScale}, {"endurance_knockback_per_point", this.enduranceKnockback},
-            {"endurance_knockback_most", this.enduranceKnockbackMax}, {"combat_bonus_most", this.combatBonus}, {"combat_scale", this.combatScale},
-            {"armament_bonus_most", this.armamentBonus}, {"armament_guard_most", this.armamentGuard},
-            {"armament_durability_most", this.armamentDurability}, {"armament_scale", this.armamentScale},
-            {"visual_dodge_most", this.visualDodge}, {"visual_catch_most", this.visualCatch}, {"visual_range_most", this.visualRange},
-            {"visual_scale", this.visualScale}, {"conqueror_range_most", this.conquerorRange}, {"conqueror_stun_most", this.conquerorStun},
-            {"conqueror_pressure_most", this.conquerorPressure}, {"conqueror_scale", this.conquerorScale}, {"fruit_bonus_most", this.fruitBonus},
-            {"fruit_scale", this.fruitScale}, {"expertise_speed_most", this.expertiseSpeed}, {"expertise_repair_most", this.expertiseRepair},
-            {"expertise_luck_most", this.expertiseLuck}, {"expertise_scale", this.expertiseScale}};
+        java.util.List<Object[]> rows = new java.util.ArrayList<>();
+        for (Attribute at : Attribute.values()) {
+            rows.add(new Object[] {capKey(at), (double) this.caps[at.ordinal()]});
+        }
+        Object[][] more = {
+            {"vitality_health_per_point", this.vitalityHealth}, {"vitality_health_most", this.vitalityMost},
+            {"vitality_toughness_at_top", this.vitalityToughness}, {"endurance_reduction_at_top", this.enduranceReduction},
+            {"endurance_knockback_at_top", this.enduranceKnockbackMax}, {"combat_bonus_at_top", this.combatBonus},
+            {"armament_bonus_at_top", this.armamentBonus}, {"armament_guard_at_top", this.armamentGuard},
+            {"armament_durability_at_top", this.armamentDurability}, {"visual_dodge_at_top", this.visualDodge},
+            {"visual_catch_at_top", this.visualCatch}, {"visual_range_at_top", this.visualRange},
+            {"conqueror_range_at_top", this.conquerorRange}, {"conqueror_stun_at_top", this.conquerorStun},
+            {"conqueror_pressure_at_top", this.conquerorPressure}, {"fruit_bonus_at_top", this.fruitBonus},
+            {"expertise_speed_at_top", this.expertiseSpeed}, {"expertise_repair_at_top", this.expertiseRepair},
+            {"expertise_luck_at_top", this.expertiseLuck}};
+        rows.addAll(java.util.Arrays.asList(more));
+        Object[][] a = rows.toArray(new Object[0][]);
         for (int i = 0; i < a.length; i++) {
             s.append("    \"").append(a[i][0]).append("\": ").append(n((Double) a[i][1])).append(i + 1 < a.length ? ",\n" : "\n");
         }

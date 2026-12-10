@@ -987,8 +987,6 @@ public final class SoruMoves {
             return;
         }
         if (!SoruRules.affords(souls(player), SoruRules.BLITZ_SOULS)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Heavenly Feuer Blitz needs " + SoruRules.BLITZ_SOULS
-                + " souls (you have " + souls(player) + ")"), true);
             return;
         }
         if (!FruitEnergy.afford(player, SoruKit.BLITZ) || !pay(player, SoruRules.BLITZ_SOULS)) {

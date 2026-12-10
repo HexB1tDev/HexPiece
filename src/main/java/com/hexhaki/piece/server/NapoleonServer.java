@@ -126,7 +126,6 @@ public final class NapoleonServer {
     }
 
     static void say(ServerPlayer player, String line) {
-        player.m_5661_(Component.m_237113_(line), true);
     }
 
     // ------------------------------------------------------------------------------------------------------ X

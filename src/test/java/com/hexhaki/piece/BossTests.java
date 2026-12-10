@@ -94,6 +94,69 @@ public final class BossTests {
         double[] socket = at("red_dragon", "fire_breath", 2.0, "fire_socket");
         double[] head = at("red_dragon", "fire_breath", 2.0, "head");
         Check.that(socket[2] < head[2], "its flame pours forward from its head");
+        lunge();
+    }
+
+    /**
+     * 5.7.0 (the owner: "comes down, lowers its head and bites the player"): Pyrrhax's bite lunges down to its foe (its jaws close under
+     * 3 blocks up, they closed at 4.7 by its clip alone; never into the ground), its feet stay where they stood, and no bone turns past
+     * the deepest any of the owner's clips turns it.
+     */
+    static void lunge() {
+        double rt = com.hexhaki.piece.npc.RedDragon.BITE_AT;
+        double[] jaw = at("red_dragon", "bite", rt, "jaw");
+        Check.that(jaw[1] < 3.0 && jaw[1] > 1.5, "its jaws close on its foe, not over its head: " + jaw[1]);
+        // and never into the ground: its jaw's and head's lowest corners over it all through the bite
+        BossPose bp = new BossPose("red_dragon");
+        BeastRig br = bp.rig();
+        for (double t = 0.0; t <= 1.65; t += 0.02) {
+            double[][] mats = new double[br.size()][12];
+            br.solve(bp.compute("bite", t, null, 0.0, -1.0), mats);
+            for (String bone : new String[] {"jaw", "head"}) {
+                int i = br.index(bone);
+                for (int k = 0; k < 8; k++) {
+                    double[] m = new double[3];
+                    BeastRig.apply(mats[i], (k & 1) == 0 ? br.lo[i][0] : br.hi[i][0], (k & 2) == 0 ? br.lo[i][1] : br.hi[i][1],
+                        (k & 4) == 0 ? br.lo[i][2] : br.hi[i][2], m);
+                    Check.that(m[1] > 0.0, "its " + bone + " never goes into the ground at " + t + ": " + m[1]);
+                }
+            }
+        }
+        Check.that(at("red_dragon", "bite", 0.5, "jaw")[1] > 7.0, "it rears back first (its clip's own wind-up)");
+        Check.that(com.hexhaki.piece.boss.BossMotion.lungeAt(0.0) == 0.0 && com.hexhaki.piece.boss.BossMotion.lungeAt(1.65) == 0.0,
+            "it starts and ends as its clip does");
+        for (String foot : new String[] {"foot_front_l", "foot_front_r", "foot_hind_l", "foot_hind_r"}) {
+            double[] still = at("red_dragon", "bite", 0.1, foot);
+            for (double t = 0.1; t < 1.65; t += 0.05) {
+                double[] now = at("red_dragon", "bite", t, foot);
+                Check.that(Math.abs(now[0] - still[0]) + Math.abs(now[1] - still[1]) + Math.abs(now[2] - still[2]) < 0.02,
+                    foot + " stays where it stood at " + t);
+            }
+        }
+        // the deepest each bone is turned about x in any of the owner's clips
+        java.util.Map<String, double[]> range = new java.util.HashMap<>();
+        double[] v = new double[3];
+        for (com.hexhaki.piece.fleet.ShipClips.Clip c : com.hexhaki.piece.fleet.ShipClips.get("red_dragon").values()) {
+            for (com.hexhaki.piece.fleet.ShipClips.Track track : c.tracks()) {
+                double[] r = range.computeIfAbsent(track.bone() + (track.rotation() != null ? "" : "?"), b -> new double[] {0.0, 0.0});
+                for (double t = 0.0; t <= c.length() && track.rotation() != null; t += 0.01) {
+                    track.rotation().sample(t, v);
+                    r[0] = Math.min(r[0], v[0]);
+                    r[1] = Math.max(r[1], v[0]);
+                }
+            }
+        }
+        BossPose d = new BossPose("red_dragon");
+        BeastRig rig = d.rig();
+        for (double t = 0.0; t <= 1.65; t += 0.025) {
+            double[][] p = d.compute("bite", t, null, 0.0, -1.0);
+            for (int i = 0; i < rig.size(); i++) {
+                double[] r = range.getOrDefault(rig.names[i], new double[] {0.0, 0.0});
+                double g = -Math.toDegrees(p[i][0]);
+                Check.that(g >= r[0] - 0.05 && g <= r[1] + 0.05, rig.names[i] + " within the owner's clips at " + t + ": " + g + " in " + r[0]
+                    + ".." + r[1]);
+            }
+        }
     }
 
     static double[] at(String model, String clip, double seconds, String bone) {
@@ -116,7 +179,15 @@ public final class BossTests {
         Check.near(BossRules.scale(1700) * BossRules.REAL_MOST, 1700, 1e-9, "a tentacle's whole health fought through");
         Check.near(BossRules.scale(500), 1.0, 1e-9, "under the cap: no divisor");
         Check.that(BossRules.toughness(1) == 1.0 && BossRules.toughness(3) == 2.0 && BossRules.toughness(50) == 4.0, "toughness by hands");
-        Check.that(BossRules.taken(10F, true) == 10F * BossRules.CANNON && BossRules.taken(10F, false) == 10F, "cannon fire hits a tentacle harder");
+        // 5.7.0 (the owner: "each tentacle on the first phase should require 3 Canon balls ... Less damage to the main body but still
+        // relevant"): three balls fell a tentacle, two never; the body loses a share of its health to each, less, still felt
+        for (double most : new double[] {BossRules.TENTACLE_HEALTH, BossRules.TENTACLE_HEALTH * BossRules.toughness(4)}) {
+            float ball = BossRules.cannonDamage(most, true);
+            Check.that(3 * ball >= most && 2 * ball < most, "three cannonballs fell a tentacle of " + most + ", two do not");
+        }
+        float body = BossRules.cannonDamage(BossRules.KRAKEN_HEALTH, false);
+        Check.that(body < BossRules.cannonDamage(BossRules.KRAKEN_HEALTH, true) && body >= BossRules.KRAKEN_HEALTH / 40.0
+            && body <= BossRules.KRAKEN_HEALTH / 10.0, "a ball on the Kraken's body: less than on a tentacle, still felt (" + body + ")");
         Check.that(BossRules.inCone(0, 10, 0, 15, 32) && !BossRules.inCone(10, 0, 0, 15, 32) && !BossRules.inCone(0, -10, 0, 15, 32)
             && !BossRules.inCone(0, 20, 0, 15, 32), "the breath's cone: ahead, near");
         Check.that(BossRules.CHEST.size() <= 6, "the chest's stores and its scroll fit one crate");

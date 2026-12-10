@@ -162,7 +162,6 @@ public final class NikaWhip {
             dawn.seed = seed;
             dawn.heading = Math.atan2(dawn.wz, dawn.wx);
             DAWNS.put(id, dawn);
-            player.m_5661_(Component.m_237113_("§6Dawn Whip"), true);
             HakiServerController.animate(player, "gear5_dawn_whip", 2);
             PieceNetwork.around(player, new S2CUoFx(DAWN, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
                 (float) dawn.wx, 0, (float) dawn.wz, 0, 0, 0, (float) NikaDawn.REACH, seed));

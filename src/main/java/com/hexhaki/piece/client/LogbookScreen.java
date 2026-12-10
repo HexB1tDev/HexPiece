@@ -158,7 +158,8 @@ public final class LogbookScreen extends Screen {
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
             // 5.5.7: points spent (Shift on a +: five); the server spends only what is free
             int attribute = at.startsWith("plus:") ? Integer.parseInt(at.substring(5)) : this.state.picked;
-            int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 5 : 1) : Integer.parseInt(at.substring(6));
+            // 5.7.0 (the owner: "more point times multipliers not just 10, add 100 and 1000"): on a seal Shift ten, Ctrl a hundred, both a thousand
+            int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 10 : 1) * (Screen.m_96637_() ? 100 : 1) : Integer.parseInt(at.substring(6));
             if (at.startsWith("plus:")) {
                 this.state.picked = attribute;
             }

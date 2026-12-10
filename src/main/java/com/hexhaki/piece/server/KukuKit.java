@@ -87,7 +87,6 @@ public final class KukuKit extends FruitKit {
         }
         ItemStack held = player.m_21205_();
         if (!convertible(held)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Hold a block or a plain material to cook it into food"), true);
             return;
         }
         Item bread = item("minecraft:bread");

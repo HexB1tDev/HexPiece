@@ -82,7 +82,6 @@ public final class Powers {
             IronFist.forget(player);
             FruitUtil.animate(player, "__clear__", 4);
         }
-        player.m_5661_(Component.m_237113_(off ? "Powers off (hold R to turn them on)" : "Powers on"), true);
         HakiServerController.sync(player);
         FruitServer.sync(player);
         ProfileServer.sync(player);

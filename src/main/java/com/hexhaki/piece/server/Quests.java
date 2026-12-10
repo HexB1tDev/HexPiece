@@ -197,7 +197,7 @@ public final class Quests {
     }
 
     /**
-     * /hp haki unlock: every stage of {@code power}'s quest chain (quest/QuestBook.chain: "pq_&lt;power&gt;_1" on) marked done, unpaid
+     * /hp unlock: every stage of {@code power}'s quest chain (quest/QuestBook.chain: "pq_&lt;power&gt;_1" on) marked done, unpaid
      * (an operator's cheat: the power open, no rewards, no titles); how many were not done before.
      */
     static int grant(ServerPlayer player, String power) {
@@ -220,6 +220,8 @@ public final class Quests {
             list(t, "Done", done);
             list(t, "Track", track);
             sync(player);
+            ProgressServer.apply(player); // 5.7.0: the Haki opened reads its attribute's points
+            ProgressServer.sync(player);
         }
         return out;
     }
@@ -250,6 +252,10 @@ public final class Quests {
             Set<String> titles = list(t, "Titles");
             titles.add(r.title().replace(",", ""));
             list(t, "Titles", titles);
+        }
+        if (!q.unlocks().isEmpty()) {
+            ProgressServer.apply(player); // 5.7.0: a Haki opened: its mastery reads its attribute's points from now
+            ProgressServer.sync(player);
         }
         long xp = q.kind() == QuestDef.Kind.DAILY ? com.hexhaki.piece.quest.Dailies.xp(q, ProgressServer.level(player)) : r.xp();
         if (xp > 0) {
@@ -285,7 +291,6 @@ public final class Quests {
         CompoundTag t = tag(player);
         if (name.isEmpty() || list(t, "Titles").contains(name)) {
             t.m_128359_("Title", name);
-            player.m_5661_(Component.m_237113_(name.isEmpty() ? "No title worn." : "You are known as " + name + " now."), true);
         }
         sync(player);
     }
@@ -302,11 +307,9 @@ public final class Quests {
         if (q == null || !on) {
             track.remove(id);
         } else if (!open(player, q)) {
-            player.m_5661_(Component.m_237113_("That quest is not open to you yet."), true);
         } else if (!done(player).contains(id) && track.size() < QuestsView.TRACKED) {
             track.add(id);
         } else if (track.size() >= QuestsView.TRACKED) {
-            player.m_5661_(Component.m_237113_("You track " + QuestsView.TRACKED + " quests already: untrack one first."), true);
         }
         list(t, "Track", track);
         sync(player);
@@ -352,7 +355,6 @@ public final class Quests {
         explore(player);
         if (!t.m_128441_("Day") || t.m_128454_("Day") != com.hexhaki.piece.quest.Dailies.rotation(now(player))) {
             sync(player);
-            player.m_5661_(Component.m_237113_("\u00a7eNew daily quests in your log (P), Quests."), true);
         }
     }
 

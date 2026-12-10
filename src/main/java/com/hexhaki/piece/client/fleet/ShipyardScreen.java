@@ -56,7 +56,6 @@ public final class ShipyardScreen extends Screen {
             }
         }
         if (ship == null) {
-            p.m_5661_(Component.m_237113_("Stand on or near your ship to work on her"), true);
             return;
         }
         mc.m_91152_(new ShipyardScreen(ship.m_19879_()));

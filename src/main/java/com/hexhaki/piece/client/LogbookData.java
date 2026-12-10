@@ -103,9 +103,16 @@ final class LogbookData {
     static com.hexhaki.piece.ui.MasteriesView.Progress progress() {
         int level = com.hexhaki.piece.progress.Mine.level;
         boolean top = level >= com.hexhaki.piece.progress.ProgressConfig.get().maxLevel;
+        // 5.7.0: a Haki's points in chains until its quests are done (as the server last said: QuestsView.unlocked)
+        com.hexhaki.piece.progress.Attribute[] all = com.hexhaki.piece.progress.Attribute.values();
+        boolean[] locked = new boolean[all.length];
+        for (com.hexhaki.piece.progress.Attribute a : all) {
+            String power = com.hexhaki.piece.progress.ProgressRules.lock(a);
+            locked[a.ordinal()] = power != null && !com.hexhaki.piece.ui.QuestsView.unlocked(power);
+        }
         return new com.hexhaki.piece.ui.MasteriesView.Progress(level, com.hexhaki.piece.progress.Mine.xp,
             top ? 0L : com.hexhaki.piece.progress.ProgressRules.toNext(level), com.hexhaki.piece.progress.Mine.spent.clone(),
-            com.hexhaki.piece.progress.Mine.free());
+            com.hexhaki.piece.progress.Mine.free(), locked);
     }
 
     /** A quick slot's key as a short cap ("G", "Ctrl+B"). */

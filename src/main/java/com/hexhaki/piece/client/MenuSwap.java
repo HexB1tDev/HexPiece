@@ -27,7 +27,7 @@ public final class MenuSwap {
         if (next instanceof AbilityBook) {
             event.setNewScreen(new LogbookScreen(LogbookView.OVERVIEW));
         } else if (next instanceof HakiMasteryScreen) {
-            event.setNewScreen(new LogbookScreen(LogbookView.STYLE_HAKI));
+            event.setNewScreen(new LogbookScreen(LogbookView.OVERVIEW)); // 5.7.0: no Style & Haki page: the Masteries
         } else if (next instanceof GearMasteryScreen) {
             event.setNewScreen(new LogbookScreen(LogbookView.FRUIT));
         }

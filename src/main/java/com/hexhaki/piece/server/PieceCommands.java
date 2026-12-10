@@ -54,12 +54,12 @@ public final class PieceCommands {
     }
 
     /**
-     * The original's commands kept under /hp, by name, each with the children left out of it: Haki mastery (5.5.2: not its "on|off",
-     * Haki is on once a player has set sail), the fruit's mastery, respec and removal (its "give" and the Nika fruit's "on|off" are
-     * HexPiece's {@link #fruitGive}, which keeps to the ledger), op mode.
+     * The original's commands kept under /hp, by name, each with the children left out of it: the fruit's removal (its "give" is
+     * HexPiece's {@link #fruitGive}, which keeps to the ledger; 5.7.0, the one power system: no mastery, no respec, no "haki" at all, the
+     * owner: "/HP haki ... does not exist anymore. /HP haki set, to set the mastery does not exist anymore"), op mode.
      */
-    static final java.util.Map<String, java.util.Set<String>> KEPT = java.util.Map.of("haki", java.util.Set.of("on", "off"), "fruit",
-        java.util.Set.of("on", "off", "give"), "op", java.util.Set.of());
+    static final java.util.Map<String, java.util.Set<String>> KEPT = java.util.Map.of("fruit",
+        java.util.Set.of("on", "off", "give", "mastery", "respec", "status"), "op", java.util.Set.of());
 
     /** Operators (permission level 2), as the original's whole /hp was. */
     static final java.util.function.Predicate<CommandSourceStack> OPERATOR = source -> source.m_6761_(2);
@@ -94,19 +94,28 @@ public final class PieceCommands {
             player.m_5661_(Component.m_237113_("Every skill point given back: " + ProgressServer.free(player) + " to spend."), false);
             return 1;
         }));
-        // Haki: the original's mastery, and a power's quest chain done (phase 4)
-        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> unlock = Commands.m_82127_("unlock")
+        // 5.7.0 (the owner: "There will be a command to replace the stats, which is /HP stats space, and then like the number ... from 0
+        // to 5,000"): every attribute's points at once, or one's (each within its own cap)
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> stats = Commands.m_82127_("stats").requires(OPERATOR)
+            .executes(PieceCommands::statsSay);
+        stats.then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000))
+            .executes(context -> stats(context, null, IntegerArgumentType.getInteger(context, "value"))));
+        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
+            stats.then(Commands.m_82127_(a.name().toLowerCase(java.util.Locale.ROOT))
+                .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000))
+                    .executes(context -> stats(context, a, IntegerArgumentType.getInteger(context, "value")))));
+        }
+        hp.then(stats);
+        // a Haki power's quest chain done (phase 4): the one way to open one without its quests
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> unlock = Commands.m_82127_("unlock").requires(OPERATOR)
             .executes(context -> hakiUnlock(context, null));
         for (String power : HAKI_POWERS) {
             unlock.then(Commands.m_82127_(power).executes(context -> hakiUnlock(context, power)));
         }
-        hp.then(kept.getOrDefault("haki", Commands.m_82127_("haki").requires(OPERATOR)).then(unlock));
+        hp.then(unlock);
         if (kept.containsKey("op")) {
             hp.then(kept.get("op"));
         }
-        hp.then(Commands.m_82127_("style").requires(OPERATOR).executes(PieceCommands::mastery)
-            .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.PieceRules.MAX_MASTERY))
-                .executes(context -> mastery(context, IntegerArgumentType.getInteger(context, "value")))));
         hp.then(Commands.m_82127_("alignment").requires(OPERATOR).executes(PieceCommands::alignment)
             .then(Commands.m_82129_("value", IntegerArgumentType.integer(Alignment.MIN, Alignment.MAX))
                 .executes(context -> alignment(context, IntegerArgumentType.getInteger(context, "value")))));
@@ -176,11 +185,11 @@ public final class PieceCommands {
     /** The lines /hp alone shows: the board for every player, every command for an operator. */
     static final String[] HELP = {
         "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: your level, XP, every skill point back",
-        "§f/hp haki <all|armament|observation|conqueror> <0-1000>§7: Haki mastery",
-        "§f/hp haki unlock [power]§7: a Haki power's quests done (every one without a name)",
+        "§f/hp stats <0-5000>§7: every attribute's points (each within its own cap: Visual 100), §f/hp stats <attribute> <n>§7: one",
+        "§f/hp unlock [power]§7: a Haki power's quests done (every one without a name)",
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
-        "§f/hp style [0-1000]§7, §f/hp alignment [-100..100]§7: your style's mastery, good or evil",
-        "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §fmastery <0-1000>§7, §frespec§7, §flist§7, §ffree <fruit>",
+        "§f/hp alignment [-100..100]§7: good or evil",
+        "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §flist§7, §ffree <fruit>",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp reset§7 (the start menu)",
         "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
@@ -196,12 +205,32 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The Haki powers whose quest chains /hp haki unlock completes (quest/QuestBook: phase 4). */
+    /** {@code /hp stats}: the player's points in each attribute, out of its cap. */
+    static int statsSay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        StringBuilder line = new StringBuilder("§eStats§7 (level " + ProgressServer.level(player) + "):");
+        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
+            line.append(' ').append(a.display).append(' ').append(ProgressServer.points(player, a)).append('/')
+                .append(com.hexhaki.piece.progress.ProgressRules.cap(a)).append(a.ordinal() < 7 ? "," : "");
+        }
+        player.m_5661_(Component.m_237113_(line.toString()), false);
+        return 1;
+    }
+
+    /** {@code /hp stats [attribute] <n>}: those points set (each within its cap), whatever the level. */
+    static int stats(CommandContext<CommandSourceStack> context, com.hexhaki.piece.progress.Attribute a, int value) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        ProgressServer.setStats(player, a, value);
+        statsSay(context);
+        return 1;
+    }
+
+    /** The Haki powers whose quest chains /hp unlock completes (quest/QuestBook: phase 4). */
     static final String[] HAKI_POWERS = {com.hexhaki.piece.quest.QuestBook.ARMAMENT, com.hexhaki.piece.quest.QuestBook.OBSERVATION,
         com.hexhaki.piece.quest.QuestBook.CONQUEROR, com.hexhaki.piece.quest.QuestBook.RYOU, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT,
         com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR};
 
-    /** {@code /hp haki unlock [power]}: that power's quest chain done (each one's without a name), unpaid: the power is open. */
+    /** {@code /hp unlock [power]}: that power's quest chain done (each one's without a name), unpaid: the power is open. */
     static int hakiUnlock(CommandContext<CommandSourceStack> context, String power) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         int done = 0;
@@ -288,7 +317,7 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** 4.2.6: {@code /hp max}: the top of the player's side (King of the Pirates, Fleet Admiral) and their own style mastered. */
+    /** 4.2.6: {@code /hp max}: the top of the player's side (King of the Pirates, Fleet Admiral). */
     static int max(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
@@ -297,10 +326,6 @@ public final class PieceCommands {
             return 0;
         }
         ProfileServer.setRenown(player, com.hexhaki.piece.PieceRules.top(profile.faction()));
-        if (profile.style().choice()) {
-            ProfileServer.setMastery(player, profile.style(), com.hexhaki.piece.PieceRules.MAX_MASTERY);
-            player.m_5661_(Component.m_237113_(profile.style().display() + " mastered."), false);
-        }
         return 1;
     }
 
@@ -396,32 +421,6 @@ public final class PieceCommands {
         String sound = Alignment.evil(set) ? " Your full-charge Conqueror's Haki now has the evil voice and roar."
             : Alignment.good(set) ? " (Good's own Conqueror sounds are to come.)" : "";
         player.m_5661_(Component.m_237113_("Alignment set: " + Alignment.label(set) + " (" + set + ")." + sound), false);
-        return 1;
-    }
-
-    /** 3.4.8: {@code /hp style}: says the player's style and its mastery. */
-    static int mastery(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        ServerPlayer player = context.getSource().m_81375_();
-        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
-        if (!profile.style().choice()) {
-            player.m_5661_(Component.m_237113_("No fighting style chosen yet."), false);
-            return 0;
-        }
-        player.m_5661_(Component.m_237113_(profile.style().display() + " mastery: " + profile.mastery(profile.style()) + " / "
-            + com.hexhaki.piece.PieceRules.MAX_MASTERY), false);
-        return 1;
-    }
-
-    /** 3.4.8: {@code /hp style <0..1000>}: sets the player's own style's mastery (every move it opens announced). */
-    static int mastery(CommandContext<CommandSourceStack> context, int value) throws CommandSyntaxException {
-        ServerPlayer player = context.getSource().m_81375_();
-        FightingStyle style = ProfileServer.of(player).style();
-        if (!style.choice()) {
-            player.m_5661_(Component.m_237113_("No fighting style chosen yet: choose one first (/hp reset)."), false);
-            return 0;
-        }
-        int set = ProfileServer.setMastery(player, style, value);
-        player.m_5661_(Component.m_237113_(style.display() + " mastery set to " + set + "."), false);
         return 1;
     }
 

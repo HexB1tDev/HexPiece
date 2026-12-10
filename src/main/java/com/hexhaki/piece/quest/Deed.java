@@ -51,11 +51,14 @@ public enum Deed {
     FURNISH,
     /** A level reached (count: 1 each; detail the level). */
     LEVEL,
-    /** A mastery brought to its top; detail "style:&lt;style&gt;" or "haki:&lt;kind&gt;". */
+    /**
+     * A mastery brought to its top (5.7.0: an attribute at 1000 points, Visual's at 100); detail "style:&lt;style&gt;" (Combat) or
+     * "haki:&lt;attribute&gt;" (Armament, Visual or Conqueror, once its quests are done).
+     */
     MASTERED,
     /** A talk a civilian warmed to (its trust up; detail their UUID). */
     CHAT,
-    /** Where a mastery stands now (count: its value; detail "haki:&lt;kind&gt;" or "style:&lt;style&gt;"), posted as it grows. */
+    /** Where an attribute stands now (count: its points; detail "attr:&lt;attribute&gt;"), posted now and then (5.7.0). */
     MASTERY,
     /** A foe beaten with Armament on (the detail as KILL's). */
     KILL_COATED,

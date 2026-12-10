@@ -47,7 +47,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class AbilityHud {
     /** The panel's size on screen (GUI pixels per panel pixel): HexGhoul's (its owner found larger ones too big). */
-    public static final float SCALE = 0.6F;
+    public static final float SCALE = AbilityHudView.SCALE;
     private static final long KEY_NANOS = 500_000_000L;
     private static Map<String, String> keys = Map.of();
     /** 2.7.5: the same keys without the mode switch, for a transformed dragon (R is locked: DragonClient's dragon locks). */
@@ -109,6 +109,9 @@ public final class AbilityHud {
     static AbilityPanel.Input input(LocalPlayer player) {
         FightingStyle style = PieceClient.self().style();
         boolean combat = CombatMode.on();
+        // 5.7.0 (the owner: "when I press R to switch ... the fruit menu stays until I hold a sword"): the preset is R's alone; the
+        // katana not selected only dims the Style card's lines, it never keeps the Fruit card up
+        boolean stylePreset = combat;
         List<String> moves = new ArrayList<>();
         if (style == FightingStyle.BRAWLER) {
             for (com.hexhaki.piece.ironfist.IronMove move : com.hexhaki.piece.ironfist.IronMove.PANEL) {
@@ -152,7 +155,7 @@ public final class AbilityHud {
             Fruit f = FruitClient.fruit();
             fruit = f.display;
             fruitColour = 0xFF000000 | f.colour;
-            fruitMode = FruitClient.active() && !combat;
+            fruitMode = FruitClient.active() && !stylePreset;
             if (fruitMode) {
                 kit(f, fruitMoves);
             }

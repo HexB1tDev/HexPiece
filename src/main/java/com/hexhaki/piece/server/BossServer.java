@@ -161,7 +161,6 @@ public final class BossServer {
     static void tellNear(ServerLevel level, double x, double z, String text) {
         for (ServerPlayer p : level.m_6907_()) {
             if (Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < 160.0) {
-                p.m_5661_(Component.m_237113_("§8§o" + text.replace("§7", "§8§o")), true); // a hint on the action bar, not the chat
             }
         }
     }

@@ -65,6 +65,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
         this.m_115326_(new KatanaLayer(this));
+        this.m_115326_(new GunInHand(this)); // 5.7.0: a Marine's gun in its hand
         // 2.3.1: what it wears (a Marine's uniform: the owner's armor, drawn by its own model through Forge's armor-model hook)
         this.m_115326_(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.m_174023_(ModelLayers.f_171164_)),
             new HumanoidModel<>(context.m_174023_(ModelLayers.f_171165_)), context.m_266367_()));
@@ -238,8 +239,12 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         /** The pose of the fighter drawn now (the render thread's alone), or null. */
         static float[][] pose;
 
+        /** 5.7.0: the slim-armed model (its fist half a pixel further in: the gun's grip, {@link GunInHand}). */
+        final boolean slim;
+
         Model(ModelPart root, boolean slim) {
             super(root, slim);
+            this.slim = slim;
         }
 
         /** The part posed by the animation, blended over the fighter's own pose by the part's weight (2.1.3). */
@@ -277,28 +282,151 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         }
 
         /**
-         * 5.6.7: a Marine shouldering its gun (npc/SeaFighter.aimedAt): its right arm raised along its look (a long gun's left hand on
-         * its fore-end), eased up over a few ticks; lowered, it carries the gun at its side as anyone holds what is in their hand.
+         * 5.6.7: a Marine shouldering its gun (npc/SeaFighter.aimedAt): its right arm raised along its look, eased up over a few ticks.
+         * 5.7.0 (the owner: the Marines "aren't holding the guns" while they fire): the gun is drawn in its hand now ({@link GunInHand});
+         * lowered, the arm carries it a little forward as anyone holds what is in their hand (the game's own held-item arm), the muzzle
+         * at the floor ahead. A long gun is held as the game's crossbow is (a straight arm cannot reach a rifle's fore-end): the right arm
+         * turned in, the left arm across to just under the right fist ({@link #reach}, the preview's numbers: tools/marine_gun.py).
          */
         void aim(SeaFighter fighter, float netHeadYaw, float headPitch) {
             com.hexhaki.piece.gun.Gun gun = fighter.gun();
+            if (gun == null) {
+                return;
+            }
             int at = fighter.aimedAt();
-            if (gun == null || at < 0) {
+            if (at < 0) {
+                this.f_102811_.f_104203_ = this.f_102811_.f_104203_ * 0.5F - (float) (Math.PI / 10.0);
+                this.f_102811_.f_104204_ = 0.0F;
+                this.f_103375_.m_104315_(this.f_102811_);
                 return;
             }
             float up = Math.min(1.0F, (((int) (fighter.m_9236_().m_46467_() & 0x3FFFFFFF) - at) & 0x3FFFFFFF) / 5.0F);
             float rad = (float) (Math.PI / 180.0);
-            float pitch = -(float) (Math.PI / 2.0) + headPitch * rad;
-            float yaw = netHeadYaw * rad;
+            float hp = headPitch * rad;
+            float hy = netHeadYaw * rad;
+            boolean two = gun.twoHanded();
+            float pitch = -(float) (Math.PI / 2.0) + hp + (two ? 0.1F : 0.0F);
+            float yaw = hy + (two ? -0.3F : -0.1F);
             this.f_102811_.f_104203_ += (pitch - this.f_102811_.f_104203_) * up;
-            this.f_102811_.f_104204_ += (yaw - 0.1F - this.f_102811_.f_104204_) * up;
+            this.f_102811_.f_104204_ += (yaw - this.f_102811_.f_104204_) * up;
             this.f_102811_.f_104205_ += (0.0F - this.f_102811_.f_104205_) * up;
-            if (gun.twoHanded()) {
-                this.f_102812_.f_104203_ += (pitch + 0.1F - this.f_102812_.f_104203_) * up;
-                this.f_102812_.f_104204_ += (yaw + 0.55F - this.f_102812_.f_104204_) * up;
+            if (two) {
+                float[] left = reach(this.slim, pitch, yaw, hp, hy);
+                this.f_102812_.f_104203_ += (left[0] - this.f_102812_.f_104203_) * up;
+                this.f_102812_.f_104204_ += (left[1] - this.f_102812_.f_104204_) * up;
+                this.f_102812_.f_104205_ += (0.0F - this.f_102812_.f_104205_) * up;
                 this.f_103374_.m_104315_(this.f_102812_);
             }
             this.f_103375_.m_104315_(this.f_102811_);
+        }
+
+        /**
+         * 5.7.0: the left arm's pitch and yaw (radians) for a long gun: pointed from its shoulder at a point 1.2 px under the right fist
+         * (the right arm at {@code pitch}, {@code yaw}), "under" by the look ({@code hp}, {@code hy}); model px, y down, the front -z.
+         */
+        static float[] reach(boolean slim, float pitch, float yaw, float hp, float hy) {
+            double fx = slim ? -0.5 : -1.0;
+            double fy = 8.5;
+            // the right fist: the shoulder (-5, 2, 0) plus Ry(yaw) Rx(pitch) of the fist's place on the arm
+            double ry = fy * Math.cos(pitch);
+            double rz = fy * Math.sin(pitch);
+            double x = -5.0 + fx * Math.cos(yaw) + rz * Math.sin(yaw);
+            double y = 2.0 + ry;
+            double z = -fx * Math.sin(yaw) + rz * Math.cos(yaw);
+            // under the barrel: Ry(hy) Rx(hp) of model down (0, 1, 0)
+            x += 1.2 * Math.sin(hp) * Math.sin(hy);
+            y += 1.2 * Math.cos(hp);
+            z += 1.2 * Math.sin(hp) * Math.cos(hy);
+            double dx = x - 5.0;
+            double dy = y - 2.0;
+            double dz = z;
+            double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (l < 1.0E-6) {
+                return new float[] {pitch, yaw};
+            }
+            double a = -Math.acos(Math.max(-1.0, Math.min(1.0, dy / l)));
+            double s = Math.sin(a);
+            return new float[] {(float) a, (float) Math.atan2(dx / l / s, dz / l / s)};
+        }
+    }
+
+    /**
+     * 5.7.0 (the owner: "the Marines ... need to be holding the guns in their hands when they fire"): a Marine's gun in its right
+     * hand (the gun item draws nothing in a hand; client/gun/GunLayer draws the players'). Shouldered ({@link SeaFighter#aimedAt}): at
+     * the fist, the barrel on the look (the head's turn), its top up, whatever the arm does on its way up; lowered: in the grip the
+     * players' clips use (the barrel along the fist, its top to the back of the hand) tipped {@link #LOWERED_TILT} forward, the muzzle
+     * at the floor ahead. The shot's muzzle flash as a player's (GunLayer.flash), the two ticks after it was let go.
+     */
+    static final class GunInHand extends RenderLayer<SeaFighter, PlayerModel<SeaFighter>> {
+        static final float PX = 1.0F / 16.0F;
+        /** Degrees the lowered gun's barrel is tipped forward of along the arm (tools/marine_gun.py: muzzle down, a little ahead). */
+        static final float LOWERED_TILT = -55.0F;
+        /** Fighters seen shouldering a gun (entity id -> its aimedAt), and when their shot was seen let go (entity id -> game tick). */
+        private static final java.util.Map<Integer, Integer> AIMING = new java.util.HashMap<>();
+        private static final java.util.Map<Integer, Long> FIRED = new java.util.HashMap<>();
+
+        GunInHand(RenderLayerParent<SeaFighter, PlayerModel<SeaFighter>> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
+                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            try {
+                com.hexhaki.piece.gun.Gun gun = fighter.gun();
+                if (gun == null || fighter.m_20145_() || com.hexhaki.piece.client.haki.ClashPortrait.hiding()) {
+                    return;
+                }
+                PlayerModel<SeaFighter> model = this.m_117386_();
+                boolean slim = model instanceof Model m && m.slim;
+                float[] trigger = gun.trigger();
+                int at = fighter.aimedAt();
+                long now = fighter.m_9236_().m_46467_();
+                int id = fighter.m_19879_();
+                Integer was = AIMING.get(id);
+                if (at >= 0) {
+                    AIMING.put(id, at);
+                } else if (was != null) {
+                    AIMING.remove(id);
+                    if ((((int) (now & 0x3FFFFFFF) - was) & 0x3FFFFFFF) >= com.hexhaki.piece.npc.MarineGuns.AIM - 1) {
+                        FIRED.put(id, now); // lowered after a full aim: the shot
+                    }
+                }
+                pose.m_85836_();
+                model.f_102811_.m_104299_(pose);
+                pose.m_252880_((slim ? -0.5F : -1.0F) * PX, 8.5F * PX, 0.0F);
+                if (at >= 0) {
+                    // back to the body's axes (the arm's turn undone: its Rz Ry Rx in reverse), then the head's look, the top up
+                    pose.m_252781_(Axis.f_252529_.m_252977_((float) Math.toDegrees(-model.f_102811_.f_104203_)));
+                    pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(-model.f_102811_.f_104204_)));
+                    pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.toDegrees(-model.f_102811_.f_104205_)));
+                    pose.m_252781_(Axis.f_252436_.m_252977_(netHeadYaw));
+                    pose.m_252781_(Axis.f_252529_.m_252977_(headPitch));
+                    pose.m_252781_(Axis.f_252403_.m_252977_(180.0F));
+                } else {
+                    float[] finger = gun.finger(); // the finger on the trigger, the gun's pivot at the fist's centre (GunLayer's)
+                    pose.m_252880_(finger[0] * PX, finger[1] * PX, finger[2] * PX);
+                    pose.m_252781_(Axis.f_252529_.m_252977_(LOWERED_TILT));
+                    // the grip: the barrel (model -z) along the fist (+y), the gun's top (+y) to the back of the hand (-z): Ry(180) Rx(90)
+                    pose.m_252781_(Axis.f_252436_.m_252977_(180.0F));
+                    pose.m_252781_(Axis.f_252529_.m_252977_(90.0F));
+                }
+                pose.m_252880_(-trigger[0] * com.hexhaki.piece.gun.Gun.SCALE, -trigger[1] * com.hexhaki.piece.gun.Gun.SCALE,
+                    -trigger[2] * com.hexhaki.piece.gun.Gun.SCALE);
+                com.hexhaki.piece.client.gun.GunRenderer.draw(pose, buffers, gun, light);
+                Long shot = FIRED.get(id);
+                if (shot != null) {
+                    float age = (now - shot + partialTick) / 2.0F;
+                    if (age >= 0.0F && age < 1.0F) {
+                        com.hexhaki.piece.client.gun.GunLayer.flash(pose, buffers, age, gun.muzzle(), gun.twoHanded() ? 1.4F : 1.0F);
+                    } else if (age >= 1.0F || age < 0.0F) {
+                        FIRED.remove(id);
+                    }
+                }
+                pose.m_85849_();
+            } catch (RuntimeException failure) {
+                // a broken layer never stops the fighter from being drawn
+            }
         }
     }
 

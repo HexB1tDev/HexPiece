@@ -174,10 +174,7 @@ public final class IronFist {
 
     static boolean cooled(ServerPlayer player, State s, IronMove move, long now) {
         Long ready = s.ready.get(move);
-        if (ready != null && now < ready && !OpMode.on(player)) { // 3.6.2: no cooldowns in op mode
-            player.m_5661_(Component.m_237113_(move.display() + ": " + String.format(java.util.Locale.ROOT, "%.1f", (ready - now) / 20.0) + "s"),
-                true);
-            return false;
+        if (ready != null && now < ready && !OpMode.on(player)) {            return false;
         }
         return true;
     }
@@ -190,7 +187,6 @@ public final class IronFist {
             case CONQUEROR_RYOU -> ConquerorAura.ryou(player) && ConquerorAura.conqueror(player);
         };
         if (!ok) {
-            player.m_5661_(Component.m_237113_(move.display() + ": needs " + move.need().text + " on"), true);
         }
         return ok;
     }
@@ -871,14 +867,11 @@ public final class IronFist {
             return;
         }
         if (!player.m_20096_()) {
-            player.m_5661_(Component.m_237113_("Galaxy Impact: from the ground"), true);
             return;
         }
         float cost = (float) (HakiData.maxEnergy(player) * IronMove.IMPACT_ENERGY);
         if (!HakiData.unlimitedEnergy(player)) {
-            if (HakiData.energy(player) < cost && !OpMode.on(player)) { // 3.6.2: op mode spends no energy (HakiData.consume's own)
-                player.m_5661_(Component.m_237113_("Galaxy Impact: not enough Haki"), true);
-                return;
+            if (HakiData.energy(player) < cost && !OpMode.on(player)) {                return;
             }
             HakiData.consume(player, cost);
         }

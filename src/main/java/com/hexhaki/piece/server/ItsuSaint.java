@@ -464,8 +464,6 @@ public final class ItsuSaint {
         // and is refused, the sky is refused, a wall only with ground at its foot); refused, nothing is spent
         Vec3 centre = deathSpot(player);
         if (centre == null) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Thy Death must be aimed at the ground, not too far and never at water."),
-                true);
             return;
         }
         cool(player, ItsuKit.DEATH, DEATH_COOL);

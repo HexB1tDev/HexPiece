@@ -116,7 +116,6 @@ public final class FruitEnergy {
         long now = player.m_9236_().m_46467_();
         if (now - pool.deniedAt >= 10) {
             pool.deniedAt = now;
-            player.m_5661_(Component.m_237113_("§bNot enough fruit energy"), true);
             PieceNetwork.sendTo(player, new S2CEnergy((int) Math.round(pool.energy * 10.0), true));
         }
         return false;

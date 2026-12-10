@@ -129,13 +129,9 @@ public final class TreasureMapItem extends Item {
             ItemStack inked = com.hexhaki.piece.server.TreasureServer.draw(server, player.m_20185_(), player.m_20189_(), this.rank,
                 server.m_213780_());
             if (inked == null) {
-                player.m_5661_(Component.m_237113_(level.m_46472_() == Level.f_46428_
-                    ? "§7The ink will not come up: no fruit of its rank is left free, or no island near has ground to bury one in."
-                    : "§7The ink will not come up here: read it in the world of islands."), true);
                 return InteractionResultHolder.m_19092_(stack, false);
             }
             player.m_21008_(hand, inked);
-            player.m_5661_(Component.m_237113_("§7Ink comes up on the map: an island, and an X. Read it again."), true);
             return InteractionResultHolder.m_19092_(inked, false);
         }
         return InteractionResultHolder.m_19092_(stack, false);

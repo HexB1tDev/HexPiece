@@ -33,6 +33,5 @@ public final class Say {
 
     /** A passing word to {@code p}: the action bar, never the chat. */
     public static void brief(ServerPlayer p, String text) {
-        p.m_5661_(Component.m_237113_(text), true);
     }
 }

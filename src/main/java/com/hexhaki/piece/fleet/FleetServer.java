@@ -207,7 +207,6 @@ public final class FleetServer {
         if (asked != null && asked.natural && (m.action() != C2SFleet.STATION || !asked.isSeat(m.index()))) {
             if (m.action() == C2SFleet.SLEEP || m.action() == C2SFleet.CHEST || m.action() == C2SFleet.STATION
                 || m.action() == C2SFleet.LOAD || m.action() == C2SFleet.REPAIR) {
-                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("She sails under her own flag: she is no one's to take"), true);
                 return;
             }
         }
@@ -238,7 +237,6 @@ public final class FleetServer {
             }
             if (ship.takeStation(p, m.index())) {
                 if (m.index() == 0) {
-                    p.m_5661_(ship.status(), true);
                 }
             }
             return;
@@ -259,7 +257,6 @@ public final class FleetServer {
             ship.fire(p, station - 1);
         } else if (m.action() == C2SFleet.ANCHOR && station == 0) {
             ship.toggleAnchor();
-            p.m_5661_(ship.status(), true);
         }
     }
 
@@ -298,12 +295,10 @@ public final class FleetServer {
         int capacity = Gunnery.capacity(ship.type.guns.get(g));
         ItemStack held = cannonballs(p);
         if (held == null) {
-            p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.EMPTY_HANDS), true);
             return;
         }
         st.loadAt = now;
         if (ship.gunLoad[g] >= capacity) {
-            p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.full(capacity)), true);
             return;
         }
         ship.gunLoad[g]++;
@@ -314,7 +309,6 @@ public final class FleetServer {
         double[] w = new double[3];
         ship.frame.toWorld(at.x(), at.y() + 1.0, at.z(), w);
         FleetSounds.at(p.m_9236_(), w[0], w[1], w[2], FleetSounds.LOAD, 1.0F, 0.9F + p.m_9236_().m_213780_().m_188501_() * 0.2F);
-        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(Gunnery.loaded(ship.gunLoad[g], capacity)), true);
     }
 
     /** 5.1.8: the cannonballs in {@code p}'s hands (the main hand's, else the off hand's), or null. */
@@ -374,8 +368,6 @@ public final class FleetServer {
             held.m_41774_(1);
         }
         FleetSounds.repair(ship, p);
-        p.m_5661_(net.minecraft.network.chat.Component.m_237113_(String.format(java.util.Locale.ROOT, "Hull %d%%%s",
-            Math.round(100.0F * ship.health / ship.maxHealth), fire ? "   Under fire: slow work" : "")), true);
     }
 
     /**
@@ -404,19 +396,16 @@ public final class FleetServer {
         }
         ServerLevel level = (ServerLevel) p.m_9236_();
         if (level.m_46461_() && !level.m_46470_()) {
-            p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.no_sleep"), true);
             return;
         }
         net.minecraft.world.phys.AABB around = new net.minecraft.world.phys.AABB(w[0] - 8.0, w[1] - 5.0, w[2] - 8.0, w[0] + 8.0, w[1] + 5.0,
             w[2] + 8.0);
         if (!level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy).isEmpty()) {
-            p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.not_safe"), true);
             return;
         }
         for (ServerPlayer other : level.m_6443_(ServerPlayer.class, around, o -> o != p && o.m_5803_())) {
             DeckState os = Decks.state(other);
             if (os.bedShip == ship.m_19879_() && os.bedIndex == bed) {
-                p.m_5661_(net.minecraft.network.chat.Component.m_237115_("block.minecraft.bed.occupied"), true);
                 return;
             }
         }

@@ -140,7 +140,6 @@ public final class FurnitureAim {
             String hint = item != null && on != null ? (Dockyard.hangs(Dockyard.piece(item.piece)) ? "Aim at a wall of hers to hang the "
                 : "Aim at her floor to set the ") + Dockyard.name(item.piece) + "  ·  [Shift + left-click] Turn it" : null;
             if (hint != null && clock >= quietUntil && (clock % 20 == 0 || !hint.equals(said))) {
-                p.m_5661_(Component.m_237113_(hint), true);
             }
             said = hint;
             return;
@@ -152,7 +151,6 @@ public final class FurnitureAim {
         // held: kept up every few ticks (it follows the aim); a hint: said once a place, and again before it fades
         boolean changed = !was.equals(ship + "|" + socket) || text == null || !text.equals(said);
         if (text != null && (item != null ? clock % 5 == 0 || changed : changed || clock % 50 == 0)) {
-            p.m_5661_(Component.m_237113_(text), true);
         }
         said = text;
     }

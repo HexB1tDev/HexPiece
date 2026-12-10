@@ -17,6 +17,11 @@ import java.util.Map;
  * nothing here moves Pyrrhax any more. Its chest, belly and pelvis are separate bones off its root, so a turn or a scale of one alone
  * pulls its body apart; turns laid on its folded wings fan them into strips; a neck bent past its own clips' bends opens its plates.
  * It moves by the owner's clips alone (boss/BossPose).
+ * <p>5.7.0 (the owner: "Pyrrhax ... comes down, lowers its head and bites the player, not flying over and over ... intimidating"): its
+ * bite lunges (see {@link #lunge}): its clip closed its jaws some 4.7 blocks over the ground, over its foe's head. Its whole body leans
+ * into the strike and its neck curls down, each bone no further than the owner's own clips ever turn it, its legs bending so its feet
+ * stay where they stood: its jaws close about 2.6 blocks up (the jaw alone over two blocks tall: round its foe's chest and head), never
+ * into the ground.
  * Model frame: blocks, baked as GeckoLib bakes (+Y up, the head toward -Z, x mirrored); turns in radians as BeastRig lays them (x then y
  * then z inside: a bone's +x lifts what lies ahead of it, +y turns it toward baked -x). Pure.
  */
@@ -103,6 +108,7 @@ public final class BossMotion {
             case "kraken:roar" -> krakenRoar(t, rig, pose);
             case "kraken_tentacle:sweep" -> sweep(t, rig, pose);
             case "kraken_tentacle:slam" -> slamWhip(t, rig, pose);
+            case "red_dragon:bite" -> lunge(rig, pose, lungeAt(t));
             default -> {
             }
         }
@@ -174,6 +180,146 @@ public final class BossMotion {
             double ripple = after > 0.0 ? 0.05 * Math.sin(after * 15.0 - k * 0.9) * Math.exp(-after * 3.2) * (0.4 + k * 0.1) : 0.0;
             add(rig, pose, String.format("arm_%02d", k + 1), 0.035 * coil * (k + 1) / 4.0 + ripple, 0.0, 0.0);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ Pyrrhax's lunge
+
+    /**
+     * The deepest each bone of Pyrrhax's is turned forward and down in any of the owner's clips (GeckoLib degrees about x; its root's
+     * height in pixels): its chest and head in its bite, its neck and its body's lean in its flight. Its lunge never goes past them.
+     */
+    static final String[] LUNGE_BONES = {"chest", "neck_01", "neck_02", "neck_03", "head", "root"};
+    static final double[] LUNGE_DEEPEST = {5.8, 12.86, 9.88, 4.25, 0.95, 6.0};
+    static final double LUNGE_SINK = -2.84;
+    static final String[] LEGS = {"front_l", "front_r", "hind_l", "hind_r"};
+
+    /** How far into its lunge its bite is at {@code t} (0 to 1): it rears back by its clip, then strikes down at its jaws' close. */
+    public static double lungeAt(double t) {
+        return LUNGE_DEPTH * smooth((t - 0.45) / 0.3) * (1.0 - smooth((t - 1.0) / 0.5));
+    }
+
+    /**
+     * How deep its lunge goes (a share of the deepest its clips allow): its jaws stop just over the ground (their lowest corner about 0.15
+     * blocks up), closing about 2.6 blocks up, round a man's chest and head.
+     */
+    public static final double LUNGE_DEPTH = 0.65;
+
+    /**
+     * Pyrrhax's lunge, {@code c} of the way (0 to 1): its body leans (its root, about its middle) and sinks, its chest, neck and head
+     * curl down, each toward the deepest the owner's clips turn it; each leg then bends so its foot stays where it stood (the front at
+     * the shoulder and elbow, the hind at the hip and hock, its knee held; the paw kept as it was to the ground).
+     */
+    public static void lunge(BeastRig rig, double[][] pose, double c) {
+        int root = rig.index("root");
+        if (c <= 0.0 || root < 0) {
+            return;
+        }
+        double th0 = pose[root][0];
+        double[][] stood = new double[LEGS.length][];
+        for (int i = 0; i < LEGS.length; i++) {
+            stood[i] = legEnd(rig, pose, LEGS[i], th0, pose[root][4] / 16.0, pose[root][5] / 16.0);
+        }
+        for (int i = 0; i < LUNGE_BONES.length; i++) {
+            int b = rig.index(LUNGE_BONES[i]);
+            if (b >= 0) {
+                pose[b][0] += (Math.toRadians(-LUNGE_DEEPEST[i]) - pose[b][0]) * c;
+            }
+        }
+        pose[root][4] += (LUNGE_SINK - pose[root][4]) * c;
+        for (int i = 0; i < LEGS.length; i++) {
+            if (stood[i] != null) {
+                plant(rig, pose, LEGS[i], stood[i], pose[root][0], pose[root][4] / 16.0, pose[root][5] / 16.0);
+            }
+        }
+    }
+
+    /** A leg's bones, shoulder (hip) to paw. */
+    static int[] leg(BeastRig rig, String leg) {
+        int[] b = {rig.index("leg_" + leg + "_1"), rig.index("leg_" + leg + "_2"), rig.index("leg_" + leg + "_3"), rig.index("foot_" + leg)};
+        for (int i : b) {
+            if (i < 0) {
+                return null;
+            }
+        }
+        return b;
+    }
+
+    /** Its second bending joint (the front leg's elbow, the hind leg's hock). */
+    static int bend(String leg) {
+        return leg.startsWith("front") ? 1 : 2;
+    }
+
+    /**
+     * Where a leg's end (the pivot of the bone after its second bending joint) is (y, z: blocks, its body turned {@code th} and moved
+     * {@code ty}, {@code tz}) and that bone's turn to the ground, or null when the model has no such leg. A leg turns about x alone.
+     */
+    static double[] legEnd(BeastRig rig, double[][] pose, String name, double th, double ty, double tz) {
+        int[] b = leg(rig, name);
+        if (b == null) {
+            return null;
+        }
+        int end = bend(name) + 1;
+        double y = rig.pivot[b[0]][1];
+        double z = rig.pivot[b[0]][2];
+        double turn = 0.0;
+        for (int i = 1; i <= end; i++) {
+            turn += pose[b[i - 1]][0];
+            double[] r = turn(rig.pivot[b[i]][1] - rig.pivot[b[i - 1]][1], rig.pivot[b[i]][2] - rig.pivot[b[i - 1]][2], turn);
+            y += r[0];
+            z += r[1];
+        }
+        double[] w = turn(y, z, th);
+        return new double[] {w[0] + ty, w[1] + tz, th + turn + pose[b[end]][0]};
+    }
+
+    /** A leg bent (two joints, the bend kept to its side) so its end is back at {@code stood}, its paw turned as it was. */
+    static void plant(BeastRig rig, double[][] pose, String name, double[] stood, double th, double ty, double tz) {
+        int[] b = leg(rig, name);
+        int k = bend(name);
+        int end = k + 1;
+        double[] t = turn(stood[0] - ty, stood[1] - tz, -th);
+        double uy = 0.0;
+        double uz = 0.0;
+        double held = 0.0;
+        for (int i = 1; i <= k; i++) {
+            if (i > 1) {
+                held += pose[b[i - 1]][0];
+            }
+            double[] r = turn(rig.pivot[b[i]][1] - rig.pivot[b[i - 1]][1], rig.pivot[b[i]][2] - rig.pivot[b[i - 1]][2], held);
+            uy += r[0];
+            uz += r[1];
+        }
+        double[] v = turn(rig.pivot[b[end]][1] - rig.pivot[b[k]][1], rig.pivot[b[end]][2] - rig.pivot[b[k]][2], held);
+        double l1 = Math.hypot(uy, uz);
+        double l2 = Math.hypot(v[0], v[1]);
+        double dy = t[0] - rig.pivot[b[0]][1];
+        double dz = t[1] - rig.pivot[b[0]][2];
+        double d = Math.max(Math.abs(l1 - l2) + 1.0E-4, Math.min(l1 + l2 - 1.0E-4, Math.hypot(dy, dz)));
+        double rest = Math.atan2(v[1], v[0]) - Math.atan2(uz, uy);
+        double side = wrap(rest + pose[b[k]][0]) < 0.0 ? -1.0 : 1.0;
+        double cos = (d * d - l1 * l1 - l2 * l2) / (2.0 * l1 * l2);
+        double second = wrap(side * Math.acos(Math.max(-1.0, Math.min(1.0, cos))) - rest);
+        double[] vv = turn(v[0], v[1], second);
+        double first = wrap(Math.atan2(dz, dy) - Math.atan2(uz + vv[1], uy + vv[0]));
+        pose[b[0]][0] = first;
+        pose[b[k]][0] = second;
+        double sum = 0.0;
+        for (int i = 0; i < end; i++) {
+            sum += pose[b[i]][0];
+        }
+        pose[b[end]][0] = stood[2] - th - sum;
+    }
+
+    /** (y, z) turned by {@code a} about x, as BeastRig turns a bone. */
+    static double[] turn(double y, double z, double a) {
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        return new double[] {y * c - z * s, y * s + z * c};
+    }
+
+    /** {@code a} brought within -pi to pi. */
+    static double wrap(double a) {
+        return Math.IEEEremainder(a, Math.PI * 2.0);
     }
 
     // ------------------------------------------------------------------------------------------------------------ its life

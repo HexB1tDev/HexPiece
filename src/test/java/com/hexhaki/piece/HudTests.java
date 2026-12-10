@@ -82,7 +82,7 @@ public final class HudTests {
 
     static void fruit() {
         AbilityPanel.Panel panel = AbilityPanel.of(input("Black Leg", false, null, "Pika Pika", true, false));
-        Check.that(panel.title().equals("PIKA PIKA"), "the fruit's own mode: its name");
+        Check.that(panel.title().equals("DEVIL FRUIT") && !panel.title().contains("PIKA"), "the fruit's own mode: never the fruit's name (5.7.0)");
         AbilityPanel.Row beam = panel.rows().get(0);
         Check.that(beam.name().equals("Light Beam") && !beam.locked() && Math.abs(beam.ready() - 0.5) < 1e-9, "a recharging move, half way");
         AbilityPanel.Row mirror = panel.rows().get(1);
@@ -143,7 +143,8 @@ public final class HudTests {
         };
         AbilityPanel.Panel panel = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
         AbilityHudView.Layout layout = AbilityHudView.layout(measure, panel);
-        Check.that(layout.height() == 4 + 22 + 5 + panel.rows().size() * 10 + 3 + 10 + 2 + 8 + 4 - 2,
+        Check.that(layout.height() == 4 + 16 + 5 + panel.rows().size() * 10 // 5.7.0: the header 22 to 16 with the smaller emblems
+            + 3 + 10 + 2 + 8 + 4 - 2,
             "one line a move under the title and the gauge, then the Haki strip and the grey line: " + layout.height());
         Check.that(layout.width() >= AbilityHudView.FOOT_SCALE * measure.width(panel.footer()) && layout.footTop() > layout.chipsTop()
             && layout.chipsTop() > layout.rowsTop(), "the strip under the moves, the grey line under the strip, and wide enough for it");

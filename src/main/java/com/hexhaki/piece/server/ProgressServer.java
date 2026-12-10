@@ -89,7 +89,12 @@ public final class ProgressServer {
                 Files.writeString(file, new ProgressConfig().write(), StandardCharsets.UTF_8);
                 return new ProgressConfig();
             }
-            return ProgressConfig.read(MiniJson.parse(Files.readString(file, StandardCharsets.UTF_8)));
+            ProgressConfig read = ProgressConfig.read(MiniJson.parse(Files.readString(file, StandardCharsets.UTF_8)));
+            if (read.stale) {
+                read.stale = false;
+                Files.writeString(file, read.write(), StandardCharsets.UTF_8); // an older file: the new defaults in, written again
+            }
+            return read;
         } catch (Exception bad) {
             return new ProgressConfig(); // an unreadable file: the defaults (it is left as it is, for its owner to mend)
         }
@@ -160,11 +165,14 @@ public final class ProgressServer {
         }
     }
 
-    /** C2SProgress: {@code count} points into {@code attribute}, as many as are free. */
+    /**
+     * C2SProgress: {@code count} points into {@code attribute}, as many as are free and as its cap takes; none into a Haki its quests have
+     * not opened (5.7.0: "you should not be able to level it up until you unlocked it").
+     */
     public static void spend(ServerPlayer player, int attribute, int count) {
         Attribute a = Attribute.byOrdinal(attribute);
-        int n = Math.min(Math.max(0, count), free(player));
-        if (a == null || n <= 0) {
+        int n = a == null ? 0 : Math.min(Math.min(Math.max(0, count), free(player)), ProgressRules.cap(a) - points(player, a));
+        if (a == null || n <= 0 || !OnePower.open(player, a)) {
             sync(player);
             return;
         }
@@ -200,6 +208,27 @@ public final class ProgressServer {
         sync(player);
     }
 
+    /**
+     * /hp stats (the owner, 5.7.0: "There will be a command to replace the stats, which is /HP stats ... from 0 to 5,000"): {@code a}'s
+     * points set to {@code value} (or every attribute's, {@code a} null), each within its own cap, whatever the level; returns how many
+     * attributes changed.
+     */
+    public static int setStats(ServerPlayer player, Attribute a, int value) {
+        int[] s = spent(player);
+        int changed = 0;
+        for (Attribute at : Attribute.values()) {
+            if (a == null || a == at) {
+                int v = Math.max(0, Math.min(ProgressRules.cap(at), value));
+                changed += s[at.ordinal()] != v ? 1 : 0;
+                s[at.ordinal()] = v;
+            }
+        }
+        tag(player).m_128385_("Spent", s);
+        apply(player);
+        sync(player);
+        return changed;
+    }
+
     /** Every point given back to spend again (/hp). */
     public static void respec(ServerPlayer player) {
         tag(player).m_128385_("Spent", new int[Attribute.values().length]);
@@ -228,6 +257,7 @@ public final class ProgressServer {
         if (player.m_21223_() > player.m_21233_()) {
             player.m_21153_(player.m_21233_());
         }
+        OnePower.sync(player); // 5.7.0: the original's masteries read these points
     }
 
     static void modifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name, double amount) {
@@ -263,6 +293,7 @@ public final class ProgressServer {
         }
         if (event.getEntity() instanceof ServerPlayer target) {
             int[] s = spent(target);
+            amount /= (float) ProgressRules.toughness(s[Attribute.VITALITY.ordinal()]); // 5.7.0: Vitality past its health
             amount *= (float) (1.0 - ProgressRules.reduction(s[Attribute.ENDURANCE.ordinal()]));
             if (com.hexhaki.data.HakiData.flag(target, "armamentOn")) {
                 amount *= (float) (1.0 - ProgressRules.guard(s[Attribute.ARMAMENT.ordinal()]));
@@ -284,13 +315,21 @@ public final class ProgressServer {
             return;
         }
         if (player.f_19797_ % 100 == 37) {
-            // the owner's Progression list: a Haki brought to its full mastery (Haki Without Equal); the quest counts it once
-            for (com.hexhaki.data.HakiType type : com.hexhaki.data.HakiType.values()) {
-                int mastery = com.hexhaki.data.HakiData.mastery(player, type);
-                if (mastery >= 1000) {
-                    Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "haki:" + type.name(), 1);
+            OnePower.sync(player); // 5.7.0: an operator's op mode or a quest done changes what the points open
+            // the owner's Progression list: a Haki or the style brought to its full mastery (Haki Without Equal, a style mastered: 1000
+            // points, Visual's 100); phase 4's stages ask for points in an attribute (5.7.0: the attributes are the one power)
+            int[] s = spent(player);
+            for (Attribute a : Attribute.values()) {
+                int p = s[a.ordinal()];
+                Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERY, "attr:" + a.name(), p);
+                if (ProgressRules.mastery(a, p) >= 1000) {
+                    String lock = OnePower.lock(a);
+                    if (lock != null && HakiGates.open(player, lock)) {
+                        Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "haki:" + a.name(), 1);
+                    } else if (a == Attribute.COMBAT) {
+                        Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "style:" + ProfileServer.of(player).style().name(), 1);
+                    }
                 }
-                Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERY, "haki:" + type.name(), mastery); // phase 4: where it stands
             }
         }
         if (!com.hexhaki.data.HakiData.flag(player, "armamentOn") || com.hexhaki.data.HakiData.unlimitedEnergy(player)) {

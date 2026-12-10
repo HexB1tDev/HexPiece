@@ -55,7 +55,6 @@ public final class Transformed {
      */
     public static void switchMode(ServerPlayer player) {
         if (zoan(player)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_(FRUIT_ONLY), true);
             return;
         }
         com.hexhaki.devilfruit.gameplay.GearServerController.switchMode(player);

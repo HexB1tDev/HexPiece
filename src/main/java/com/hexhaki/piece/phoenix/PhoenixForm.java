@@ -239,8 +239,12 @@ public final class PhoenixForm {
         public final int jawBone;
         public final int beakPart;
         public final int beakTip;
-        /** 5.6.7: the new phoenix's eye part ("Eye |", -1 none): drawn anew by PhoenixEyes, never as modelled. */
+        /**
+         * 5.6.7: the new phoenix's eye part ("Eye |", -1 none). 5.7.0 (the owner: "I asked it to just change the model's eyes"): the
+         * owner's own eye, reworked on the model ({@link PhoenixEye}: its colours, its scowl, its blink), drawn with the rest of it.
+         */
         public final int eyePart;
+        public final PhoenixEye.Rig eye;
         /**
          * 5.6.5: whether the model is posed by the owner's clips ({@link PhoenixClips}: the new full bird, its legs, toes and tail all in
          * its clips, skinned as they are), and where its wings' roots are in the human's shape (model units: held at the shoulders).
@@ -284,6 +288,7 @@ public final class PhoenixForm {
                 eye = eye < 0 && m.parts[i].name.startsWith("Eye |") && this.jawBone >= 0 ? i : eye;
             }
             this.eyePart = eye;
+            this.eye = eye >= 0 ? PhoenixEye.of(m, eye, beak) : null;
             this.parent = m.parent;
             DragonPose rest = new DragonPose(m);
             rest.solve();
@@ -1053,6 +1058,8 @@ public final class PhoenixForm {
     static final float[][] TAIL_GROUND = {{0.32F, -0.5F, 1.0F}, {0.0F, -0.5F, 1.0F}, {-0.32F, -0.5F, 1.0F}};
 
     private static float[] restPos = new float[0];
+    /** 5.7.0: the eye's rest reworked (PhoenixEye.shape), each frame. */
+    private static float[] eyeRest = new float[0];
     private static float[] restNrm = new float[0];
 
     /**
@@ -1065,6 +1072,16 @@ public final class PhoenixForm {
     public static void skin(Shape sh, DragonPose pose, int index, DragonModel.Part part, float[] pos, float[] nrm, Motion mo, float seconds) {
         if (sh.clips) {
             // 5.6.5: the owner's clips move every bone of it (the toes and the tail's ribbons too): skinned as they are
+            int slot = sh.eye == null ? -1 : sh.eye.slot(index);
+            if (slot >= 0) {
+                // 5.7.0: its own eyes reworked (PhoenixEye: the scowl and the blink; their inner corners lie in the bill's part)
+                if (eyeRest.length < part.vertices() * 3) {
+                    eyeRest = new float[part.vertices() * 3];
+                }
+                PhoenixEye.shape(sh.eye, slot, part, mo.blink, eyeRest);
+                pose.skin(part, eyeRest, part.nrm, pos, nrm);
+                return;
+            }
             pose.skin(part, pos, nrm);
             return;
         }
@@ -1968,6 +1985,8 @@ public final class PhoenixForm {
         public float beak;
         public float breath;
         public float aim;
+        /** 5.7.0: how shut its eyes are (0 open, 1 shut: PhoenixEye.blink, its own rhythm). */
+        public float blink;
         /**
          * 3.7.4, worked out by {@link #pose} for {@link #skin}: how flat the feet are laid (0 the flight's curled toes, 1 flat on the
          * ground), each foot's turn about its ankle keeping it level (degrees), how high it is lifted (model units), how far its toes

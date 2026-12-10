@@ -38,6 +38,8 @@ public class FleetShot extends Entity {
     public int age;
     /** The ship its flight met this tick, if a hull was what it met. */
     private FleetShip hitShip;
+    /** 5.7.0: the body its flight met, if a body was what it met. */
+    private Entity hitBody;
 
     public FleetShot(EntityType<? extends FleetShot> type, Level level) {
         super(type, level);
@@ -138,6 +140,7 @@ public class FleetShot extends Entity {
                 }
             }
         }
+        this.hitBody = best;
         return best == null ? null : from.m_82549_(d.m_82490_(Math.sqrt(bestD) / Math.max(1e-6, length)));
     }
 
@@ -148,6 +151,19 @@ public class FleetShot extends Entity {
         if (this.hitShip != null) {
             this.hitShip.damage(HULL_DAMAGE, gunner);
             this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
+        }
+        // 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses/entities"): a boss by the burst takes the ball
+        // by its own rule (three fell a tentacle; the body less, still felt), wherever on its body; a sea beast hit, a share of its own
+        double reach = com.hexhaki.piece.boss.BossRules.CANNON_REACH;
+        for (com.hexhaki.piece.npc.LegendBoss boss : level.m_6443_(com.hexhaki.piece.npc.LegendBoss.class,
+            new AABB(at.f_82479_ - 32.0, at.f_82480_ - 32.0, at.f_82481_ - 32.0, at.f_82479_ + 32.0, at.f_82480_ + 32.0, at.f_82481_ + 32.0),
+            b -> b.m_20191_().m_82400_(reach).m_82390_(at))) {
+            boss.cannon(gunner);
+        }
+        if (this.hitBody instanceof com.hexhaki.piece.npc.SeaBeast beast && beast.m_6084_()) {
+            beast.f_19802_ = 0;
+            beast.m_6469_(gunner != null ? beast.m_269291_().m_269333_(gunner) : beast.m_269291_().m_287172_(),
+                (float) (beast.m_21233_() * com.hexhaki.piece.boss.BossRules.BEAST_BALL));
         }
         if (gunner != null) {
             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);

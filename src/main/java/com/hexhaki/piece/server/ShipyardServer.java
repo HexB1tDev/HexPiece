@@ -690,6 +690,5 @@ public final class ShipyardServer {
     }
 
     static void tell(ServerPlayer player, String text) {
-        player.m_5661_(Component.m_237113_(text), true);
     }
 }
