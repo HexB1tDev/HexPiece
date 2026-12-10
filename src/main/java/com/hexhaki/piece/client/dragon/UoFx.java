@@ -556,8 +556,9 @@ public final class UoFx {
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SHOTS.isEmpty() && BANGS.isEmpty() && TORNADOES.isEmpty()
             && LINES.isEmpty() && BEAMS.isEmpty()
-            && EMBERS.isEmpty() && BREATHS.isEmpty() && CHARGES.isEmpty() && BITES.isEmpty()) {
-            return;
+            && EMBERS.isEmpty() && BREATHS.isEmpty() && CHARGES.isEmpty() && BITES.isEmpty()
+            && System.currentTimeMillis() - com.hexhaki.piece.npc.RedDragon.clientBreathAt > 400L) {
+            return; // 5.6.7 (the owner: "I cannot see his fire breath"): Pyrrhax's fire is drawn here too, whatever the players do
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
@@ -870,7 +871,8 @@ public final class UoFx {
             this.now[0] = x + at[0];
             this.now[1] = y + at[1];
             this.now[2] = z + at[2];
-            double[] aim = air ? new double[] {way[0] * 0.45, -0.9, way[2] * 0.45} : new double[] {way[0], Math.min(way[1], -0.08), way[2]};
+            // 5.6.7: on the ground its neck aims its jaws at its foe (boss/BossMotion), so its fire goes where its head points
+            double[] aim = air ? new double[] {way[0] * 0.45, -0.9 + Math.min(0.0, way[1]) * 0.3, way[2] * 0.45} : new double[] {way[0], way[1], way[2]};
             Aimer.normal(aim, 0);
             System.arraycopy(aim, 0, this.now, 3, 3);
             System.arraycopy(way, 0, this.now, 6, 3);

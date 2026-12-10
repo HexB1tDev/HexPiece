@@ -16,6 +16,9 @@ public final class Bubbles {
 
     /** {@code speaker} says {@code text} (nothing for an empty line). */
     public static void say(LivingEntity speaker, String text) {
+        if (Wreck.wrecked(speaker)) {
+            return; // 5.6.7: a sunk ship's crew says nothing to anyone
+        }
         if (speaker == null || text == null || text.isBlank()) {
             return;
         }

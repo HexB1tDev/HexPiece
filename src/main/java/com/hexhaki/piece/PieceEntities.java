@@ -56,6 +56,10 @@ public final class PieceEntities {
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.KrakenTentacle>> KRAKEN_TENTACLE = ENTITIES.register("kraken_tentacle",
         () -> EntityType.Builder.<com.hexhaki.piece.npc.KrakenTentacle>m_20704_(com.hexhaki.piece.npc.KrakenTentacle::new, MobCategory.MISC)
             .m_20699_(2.6F, 12.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("kraken_tentacle").toString()));
+    /** 5.6.7: the Kraken's bubbles (npc/KrakenBubble). */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.KrakenBubble>> KRAKEN_BUBBLE = ENTITIES.register("kraken_bubble",
+        () -> EntityType.Builder.<com.hexhaki.piece.npc.KrakenBubble>m_20704_(com.hexhaki.piece.npc.KrakenBubble::new, MobCategory.MISC)
+            .m_20699_(2.0F, 2.0F).m_20702_(10).m_20717_(2).m_20719_().m_20712_(HexHaki.id("kraken_bubble").toString()));
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.RedDragon>> RED_DRAGON = ENTITIES.register("red_dragon",
         () -> EntityType.Builder.<com.hexhaki.piece.npc.RedDragon>m_20704_(com.hexhaki.piece.npc.RedDragon::new, MobCategory.MISC)
             .m_20699_(8.0F, 7.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("red_dragon").toString()));

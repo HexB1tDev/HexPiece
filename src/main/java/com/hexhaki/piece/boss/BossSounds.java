@@ -15,6 +15,12 @@ public final class BossSounds {
     public static final String BREATH = "piece.dragon.breath";
     public static final String WINGS = "piece.dragon.wings";
     public static final String INTRO = "piece.boss.intro";
+    /** 5.6.7: the Kraken's bubbles bursting and blown, its ink, a tentacle's sweep; Pyrrhax thrashing out of the sea. */
+    public static final String BUBBLE = "piece.kraken.bubble";
+    public static final String VOLLEY = "piece.kraken.volley";
+    public static final String INK = "piece.kraken.ink";
+    public static final String SWEEP = "piece.kraken.sweep";
+    public static final String WATER = "piece.dragon.water";
 
     public static final String[][] EVENTS = {
         {KRAKEN_ROAR, "", "4.0", "1.0", "The Kraken roars"},
@@ -26,6 +32,11 @@ public final class BossSounds {
         {BREATH, "entity.blaze.shoot", "3.0", "0.5", "Pyrrhax breathes fire"},
         {WINGS, "entity.ender_dragon.flap", "3.0", "0.8", "Great wings beat"},
         {INTRO, "ui.toast.challenge_complete", "1.0", "0.6", "A legend appears"},
+        {BUBBLE, "block.bubble_column.bubble_pop", "3.0", "0.45", "A great bubble bursts"},
+        {VOLLEY, "block.bubble_column.upwards_inside", "3.0", "0.5", "The Kraken blows bubbles"},
+        {INK, "entity.squid.squirt", "4.0", "0.45", "The Kraken spews ink"},
+        {SWEEP, "entity.player.attack.sweep", "3.0", "0.4", "A tentacle sweeps"},
+        {WATER, "entity.generic.splash", "3.0", "0.5", "Pyrrhax thrashes out of the water"},
     };
 
     private BossSounds() {

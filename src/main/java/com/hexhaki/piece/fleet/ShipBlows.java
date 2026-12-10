@@ -42,6 +42,31 @@ public final class ShipBlows {
         return Math.min(most, damage * SHARE * (haki ? HAKI : 1.0F));
     }
 
+    /**
+     * 5.6.7 (the owner: "OP end game attacks should 1 shot NPC ships, damage should be proportional to NPC owned ships its only massively
+     * reduced against player owned ships"): the sea's own ship (no one's) takes a blow in proportion to it, {@link #SEA_SCALE} times its
+     * damage on a body (half again with Haki), no cap; an end-game blow ({@link #ULTIMATE} or more on a body) sinks her at once. A
+     * player's ship takes the capped share ({@link #share}, {@link #onHull}) cut to {@link #PLAYER_SHARE} of it.
+     */
+    public static final float SEA_SCALE = 6.0F;
+    public static final float PLAYER_SHARE = 0.15F;
+
+    /** What a blow of {@code damage} on a body takes off the sea's own ship of {@code hull}. */
+    public static float onSea(float damage, boolean haki, float hull) {
+        if (!(damage > 0.0F)) {
+            return 0.0F;
+        }
+        if (damage >= ULTIMATE) {
+            return hull; // an end-game blow: she goes down
+        }
+        return damage * SEA_SCALE * (haki ? HAKI : 1.0F);
+    }
+
+    /** What a blow of {@code damage} on a body takes off a player's ship of {@code hull}: massively cut. */
+    public static float onPlayers(float damage, boolean haki, float hull) {
+        return onHull(share(damage, haki), hull) * PLAYER_SHARE;
+    }
+
     /** A blow's share ({@link #share}) on a hull of {@code hull} (her whole): never more than {@link #MOST_OF_HULL} of it. */
     public static float onHull(float share, float hull) {
         return hull > 0.0F ? Math.min(share, hull * MOST_OF_HULL) : share;

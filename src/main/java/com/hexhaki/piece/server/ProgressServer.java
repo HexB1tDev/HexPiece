@@ -150,8 +150,8 @@ public final class ProgressServer {
         t.m_128356_("Xp", after[1]);
         if (after[0] > before) {
             int got = (int) after[0] - before;
-            player.m_5661_(Component.m_237113_("§6Level " + after[0] + "!§r " + got + (got == 1 ? " skill point" : " skill points")
-                + " to spend in your log (P), Masteries" + (why == null || why.isEmpty() ? "" : " (" + why + ")")), false);
+            Say.to(player, Say.LEVEL, "Level " + after[0], "+" + got + (got == 1 ? " skill point" : " skill points")
+                + " §7to spend: log P › Masteries" + (why == null || why.isEmpty() ? "" : " (" + why + ")"));
             com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 1.0F);
         }
         sync(player);
@@ -341,6 +341,9 @@ public final class ProgressServer {
     static String killed(LivingEntity victim) {
         if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
             return "beast:" + beast.kind.name();
+        }
+        if (victim instanceof com.hexhaki.piece.npc.KrakenTentacle) {
+            return "tentacle"; // 5.6.7 (the owner: "when killing a tentacle ... the quest completed as if he killed him"): never "boss:kraken..."
         }
         if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
             return "boss:" + boss.bossId(); // the owner's legendary bosses (their one-time quests)

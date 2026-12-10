@@ -111,6 +111,8 @@ public final class BossFx {
                 out.add(new BossBarView.Bar("Tentacle", b.healthShown(), b.healthMost(), t.index()));
             } else if (b instanceof Kraken k && k.risen()) {
                 out.add(new BossBarView.Bar("KRAKEN", b.healthShown(), b.healthMost(), -1));
+            } else if (b instanceof Kraken k) {
+                out.add(new BossBarView.Bar("KRAKEN", k.tentaclesDown(), 8, BossBarView.HIDDEN)); // 5.6.7: its tentacles, one at a time
             } else if (b instanceof RedDragon) {
                 out.add(new BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", b.healthShown(), b.healthMost(), -1));
             }

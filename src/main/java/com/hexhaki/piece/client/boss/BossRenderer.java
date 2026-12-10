@@ -38,6 +38,9 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
 
     @Override
     public void m_7392_(LegendBoss boss, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (boss instanceof com.hexhaki.piece.npc.Kraken kraken && !kraken.risen()) {
+            return; // 5.6.7 (the owner: "IS NOT MEANT TO BE SEEN AT ALL until the 8 tentacles are incapacitated")
+        }
         boss.renderPartial = partial;
         com.hexhaki.piece.client.FormHurt.of(boss);
         float heading = boss.f_19859_ + (float) wrap(boss.m_146908_() - boss.f_19859_) * partial;
@@ -90,6 +93,18 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
         }
     }
 
+    /** 5.6.7: the Kraken's bubble draws nothing itself: client/boss/KrakenFx draws every bubble in one pass. */
+    static final class Unseen extends EntityRenderer<com.hexhaki.piece.npc.KrakenBubble> {
+        Unseen(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public ResourceLocation m_5478_(com.hexhaki.piece.npc.KrakenBubble bubble) {
+            return new ResourceLocation("hexpiece", "textures/entity/kraken.png");
+        }
+    }
+
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Registration {
         private Registration() {
@@ -100,6 +115,7 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
             event.registerEntityRenderer(PieceEntities.KRAKEN.get(), c -> new BossRenderer(c, "kraken", "kraken"));
             event.registerEntityRenderer(PieceEntities.KRAKEN_TENTACLE.get(), c -> new BossRenderer(c, "kraken_tentacle", "kraken"));
             event.registerEntityRenderer(PieceEntities.RED_DRAGON.get(), c -> new BossRenderer(c, "red_dragon", "red_dragon"));
+            event.registerEntityRenderer(PieceEntities.KRAKEN_BUBBLE.get(), Unseen::new);
         }
     }
 }

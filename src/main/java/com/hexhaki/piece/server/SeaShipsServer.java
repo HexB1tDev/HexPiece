@@ -192,7 +192,7 @@ public final class SeaShipsServer {
     }
 
     /** The water's depth under the sea's surface at (x, z) (0: land, or not loaded). */
-    static int depth(ServerLevel level, double x, double z) {
+    public static int depth(ServerLevel level, double x, double z) {
         BlockPos column = BlockPos.m_274561_(x, level.m_5736_() - 1, z);
         if (!level.m_46749_(column)) {
             return 0;

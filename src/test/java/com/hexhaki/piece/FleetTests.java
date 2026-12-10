@@ -2846,8 +2846,22 @@ public final class FleetTests {
         Check.that(!java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"))
             .contains("ShipStrikes."), "sea combat: the Conqueror's release no longer strikes ships (5.5.3)");
         String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
-        Check.that(strikes.contains("ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
+        Check.that(strikes.contains("ship.damage(ship.owner == null ? ShipBlows.onSea(this.damage, haki, ship.maxHealth) : ShipBlows.onPlayers(")
+            && strikes.contains("ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
+        // 5.6.7 (the owner: "OP end game attacks should 1 shot NPC ships, damage should be proportional to NPC owned ships its only
+        // massively reduced against player owned ships")
+        Check.that(ShipBlows.onSea(ShipBlows.ULTIMATE, false, 720.0F) == 720.0F && ShipBlows.onSea(1000.0F, true, 200.0F) == 200.0F,
+            "sea combat: an end-game blow sinks the sea's own ship at once");
+        Check.that(ShipBlows.onSea(10.0F, false, 720.0F) == 10.0F * ShipBlows.SEA_SCALE && ShipBlows.onSea(20.0F, false, 720.0F)
+            == 2.0F * ShipBlows.onSea(10.0F, false, 720.0F) && ShipBlows.onSea(10.0F, true, 720.0F) > ShipBlows.onSea(10.0F, false, 720.0F)
+            && ShipBlows.onSea(0.0F, true, 720.0F) == 0.0F && ShipBlows.onSea(Float.NaN, true, 720.0F) == 0.0F,
+            "sea combat: on the sea's own ship a blow in proportion to it");
+        Check.that(ShipBlows.onPlayers(1000.0F, true, 480.0F) <= ShipBlows.onHull(ShipBlows.share(1000.0F, true), 480.0F) * 0.2F
+            && ShipBlows.onPlayers(30.0F, false, 480.0F) < ShipBlows.onSea(30.0F, false, 480.0F) / 20.0F,
+            "sea combat: a player's ship takes it massively cut");
+        Check.that(strikes.contains("ship.owner == null || !ship.owner.equals(this.user.m_20148_())"),
+            "sea combat: never the striker's own ship (a crewmate's spared in FleetShip.damage)");
         Check.that(strikes.contains("ship == this.aboard() && !ship.natural"), "sea combat: never the ship she stands on but the sea's own");
     }
 

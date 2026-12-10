@@ -38,6 +38,11 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
     static final EntityDataAccessor<Integer> SLAP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     /** Its health's share over what Minecraft keeps, in hundredths (BossRules.scale: its bar shows the whole). */
     static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
+    /** 5.6.7: its mark in its own frame (hundredths of a block, baked: boss/BossMotion) and how far it reaches for it (thousandths). */
+    static final EntityDataAccessor<Integer> MARK_X = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> MARK_Y = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> MARK_Z = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> REACH = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
 
     protected final BossPose pose;
     private AnimatableInstanceCache cache;
@@ -47,6 +52,10 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
     protected int introUntil;
     /** Everyone who hurt it. */
     protected final Set<UUID> hurtBy = new HashSet<>();
+    /** 5.6.7: its mark as it eases (the server's, in its own frame: x, y, z, reach), and on a client the tick before (drawn between). */
+    protected final double[] mark = new double[4];
+    private final double[] markBefore = new double[4];
+    private final double[] markNow = new double[4];
 
     protected LegendBoss(EntityType<? extends LegendBoss> type, Level level, String model) {
         super(type, level);
@@ -69,6 +78,66 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         this.f_19804_.m_135372_(BEFORE_START, 0);
         this.f_19804_.m_135372_(SLAP_START, -1000);
         this.f_19804_.m_135372_(SCALE, 100);
+        this.f_19804_.m_135372_(MARK_X, 0);
+        this.f_19804_.m_135372_(MARK_Y, 0);
+        this.f_19804_.m_135372_(MARK_Z, -1000);
+        this.f_19804_.m_135372_(REACH, 0);
+    }
+
+    /**
+     * 5.6.7: its mark eased toward {@code at} (the world; null: its reach let go) and its reach toward {@code reach} (0 to 1), told to
+     * every client: its eyes and neck follow it (boss/BossMotion), and its blows land where its reaching body puts them.
+     */
+    protected void aimAt(net.minecraft.world.phys.Vec3 at, double reach, double ease) {
+        if (at != null) {
+            double a = Math.toRadians(180.0 - this.m_146908_());
+            double dx = at.f_82479_ - this.m_20185_();
+            double dy = at.f_82480_ - this.m_20186_();
+            double dz = at.f_82481_ - this.m_20189_();
+            double mx = dx * Math.cos(a) - dz * Math.sin(a);
+            double mz = dx * Math.sin(a) + dz * Math.cos(a);
+            this.mark[0] += (mx - this.mark[0]) * ease;
+            this.mark[1] += (dy - this.mark[1]) * ease;
+            this.mark[2] += (mz - this.mark[2]) * ease;
+        }
+        double want = at == null ? 0.0 : reach;
+        this.mark[3] += Math.max(-0.12, Math.min(0.12, want - this.mark[3]));
+        this.f_19804_.m_135381_(MARK_X, (int) Math.round(this.mark[0] * 100.0));
+        this.f_19804_.m_135381_(MARK_Y, (int) Math.round(this.mark[1] * 100.0));
+        this.f_19804_.m_135381_(MARK_Z, (int) Math.round(this.mark[2] * 100.0));
+        this.f_19804_.m_135381_(REACH, (int) Math.round(this.mark[3] * 1000.0));
+    }
+
+    /** Its reach now (0 to 1). */
+    public double reach() {
+        return this.f_19804_.m_135370_(REACH) / 1000.0;
+    }
+
+    /** How fast it goes, 0 to 1 (its tail swings harder). */
+    protected double moving(float partial) {
+        return 0.0;
+    }
+
+    /** Its life for a pose drawn now ({@code partial}: the frame's share of a tick): its age, flinch, stride and mark. */
+    void lifeNow(float partial, com.hexhaki.piece.boss.BossMotion.Life life) {
+        life.age = (this.f_19797_ + partial) / 20.0;
+        double left = this.f_20916_ - partial; // its hurt time: 10 when struck, down to 0
+        double s = Math.max(0.0, Math.min(1.0, left / 10.0));
+        life.hurt = s <= 0.0 ? 0.0 : Math.min(1.0, Math.sin(Math.PI * Math.pow(1.0 - s, 0.6)) * 1.15);
+        life.moving = this.moving(partial);
+        double[] m = this.m_9236_().f_46443_ ? this.markLerp(partial) : this.mark;
+        life.markX = m[0];
+        life.markY = m[1];
+        life.markZ = m[2];
+        life.reach = m[3];
+    }
+
+    private double[] markLerp(float partial) {
+        double[] out = new double[4];
+        for (int i = 0; i < 4; i++) {
+            out[i] = this.markBefore[i] + (this.markNow[i] - this.markBefore[i]) * partial;
+        }
+        return out;
     }
 
     /** Its health set to {@code health} in all (held at most BossRules.REAL_MOST, every blow divided by the rest), full. */
@@ -136,6 +205,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         double since = this.clipSeconds(partial);
         double beforeSeconds = (this.f_19804_.m_135370_(CLIP_START) - this.f_19804_.m_135370_(BEFORE_START)) / 20.0;
         double slap = (this.f_19797_ - this.f_19804_.m_135370_(SLAP_START) + partial) / 20.0;
+        this.lifeNow(partial, this.pose.life);
         return this.pose.compute(this.clip(), since, before >= 0 && before < names.length ? names[before] : null, beforeSeconds, slap);
     }
 
@@ -147,6 +217,9 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
             return this.m_20182_();
         }
         double[][] mats = new double[rig.size()][12];
+        this.lifeNow(0.0F, this.pose.life);
+        this.pose.life.age = -1.0; // where a blow lands: its clip and its reach, not its writhing
+        this.pose.life.hurt = 0.0;
         rig.solve(this.pose.compute(clip, seconds, null, 0.0, -1.0), mats);
         double[] c = rig.centre(i);
         double[] m = new double[3];
@@ -232,6 +305,16 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
     @Override
     public void m_8119_() {
         super.m_8119_();
+        if (this.m_9236_().f_46443_) {
+            System.arraycopy(this.markNow, 0, this.markBefore, 0, 4);
+            this.markNow[0] = this.f_19804_.m_135370_(MARK_X) / 100.0;
+            this.markNow[1] = this.f_19804_.m_135370_(MARK_Y) / 100.0;
+            this.markNow[2] = this.f_19804_.m_135370_(MARK_Z) / 100.0;
+            this.markNow[3] = this.reach();
+            if (this.f_19797_ < 2) {
+                System.arraycopy(this.markNow, 0, this.markBefore, 0, 4);
+            }
+        }
         this.m_20095_(); // never on fire (its own breath)
         if (!this.m_9236_().f_46443_ && this.f_19797_ % 20 == 0) {
             this.m_21195_(MobEffects.f_19597_);

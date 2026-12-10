@@ -58,7 +58,8 @@ public final class GunShots {
     static final class Ball {
         int id;
         ServerLevel level;
-        ServerPlayer owner;
+        /** Its shooter: a player, or (5.6.7) a Marine with a gun. */
+        LivingEntity owner;
         Gun gun;
         Vec3 start;
         Vec3 velocity;
@@ -73,7 +74,7 @@ public final class GunShots {
     private GunShots() {
     }
 
-    static void fire(ServerPlayer owner, Gun gun, Vec3 from, Vec3 dir, boolean haki) {
+    public static void fire(LivingEntity owner, Gun gun, Vec3 from, Vec3 dir, boolean haki) {
         Ball ball = new Ball();
         ball.id = nextId++;
         ball.level = (ServerLevel) owner.m_9236_();
@@ -86,7 +87,9 @@ public final class GunShots {
         PieceNetwork.around(owner, new S2CGunShot(S2CGunShot.FLY, ball.id, owner.m_19879_(), from.f_82479_, from.f_82480_, from.f_82481_,
             ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, haki, gun.ordinal()));
         // POINT ONE: with Ryou and the Conqueror's Haki, the shot throws the Conqueror's lightning out of the muzzle (visual only)
-        ConquerorAura.mixed(owner, from, 1.1, 4, 1.0);
+        if (owner instanceof ServerPlayer player) {
+            ConquerorAura.mixed(player, from, 1.1, 4, 1.0);
+        }
     }
 
     static Vec3 at(Ball ball, double ticks) {
@@ -230,7 +233,9 @@ public final class GunShots {
         other.f_19802_ = 0;
         Vec3 dir = ball.velocity.m_82541_();
         boolean heavy = ball.gun.twoHanded();
-        if (other.m_6469_(StyleCombat.of(ball.owner), GunRules.damage(ball.gun, ball.haki))) {
+        net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.of(player)
+            : ball.owner.m_269291_().m_269333_(ball.owner);
+        if (other.m_6469_(source, GunRules.damage(ball.gun, ball.haki))) {
             Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,
                 dir.m_82490_((ball.haki ? 0.5 : 0.25) * (heavy ? 1.5 : 1.0)).m_82520_(0.0, 0.1, 0.0)));
         }
@@ -243,7 +248,9 @@ public final class GunShots {
             PieceSounds.playAt(ball.owner, at.f_82479_, at.f_82480_, at.f_82481_, GunSounds.HIT, ball.haki ? 1.1F : 0.8F, ball.haki ? 0.8F : 1.2F);
             if (ball.haki) {
                 // POINT ONE: a Haki ball's impact is its blast: the Conqueror's lightning out of it (with Ryou and the Conqueror's Haki)
-                ConquerorAura.mixed(ball.owner, at, 1.6, 5, 1.5);
+                if (ball.owner instanceof ServerPlayer player) {
+                    ConquerorAura.mixed(player, at, 1.6, 5, 1.5);
+                }
             }
         }
     }

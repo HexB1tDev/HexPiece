@@ -120,7 +120,7 @@ public final class BossServer {
                 k.setup(BossRules.toughness(near(level, x, z, 96.0)));
                 level.m_7967_(k);
                 LIVE.put("kraken", k.m_20148_());
-                tellNear(level, x, z, "§3The sea churns... §7something vast stirs beneath the waves.");
+                tellNear(level, x, z, "The sea churns... §7something vast stirs beneath the waves.");
                 return k;
             }
         }
@@ -151,7 +151,7 @@ public final class BossServer {
                 dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
                 level.m_7967_(dragon);
                 LIVE.put("dragon", dragon.m_20148_());
-                tellNear(level, x, z, "§cA shadow passes over the island... §7wings like sails, and the smell of smoke.");
+                tellNear(level, x, z, "A shadow passes over the island... §7wings like sails, and the smell of smoke.");
                 return dragon;
             }
         }
@@ -161,7 +161,7 @@ public final class BossServer {
     static void tellNear(ServerLevel level, double x, double z, String text) {
         for (ServerPlayer p : level.m_6907_()) {
             if (Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < 160.0) {
-                p.m_5661_(Component.m_237113_(text), false);
+                p.m_5661_(Component.m_237113_("§8§o" + text.replace("§7", "§8§o")), true); // a hint on the action bar, not the chat
             }
         }
     }
@@ -214,8 +214,11 @@ public final class BossServer {
         double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
         com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), 0.0, 0.35, 0.0, stacks, BossRules.CHEST_RANK);
         String name = "kraken".equals(kind) ? "The Kraken" : "Pyrrhax, the Crimson Tyrant,";
-        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-            p.m_5661_(Component.m_237113_("§6⚑ " + name + " has fallen! §7A mythical chest lies where it fell."), false);
+        for (ServerPlayer p : level.m_6907_()) {
+            // 5.6.7: only to those who fought it or saw it fall, never the whole server
+            if (boss.hurtBy().contains(p.m_20148_()) || p.m_20280_(boss) < 128.0 * 128.0) {
+                Say.to(p, Say.BOSS, "kraken".equals(kind) ? "Kraken" : "Pyrrhax", name + " has fallen! §7A mythical chest lies where it fell.");
+            }
         }
         for (UUID id : boss.hurtBy()) {
             ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);

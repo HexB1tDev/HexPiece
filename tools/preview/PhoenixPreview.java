@@ -26,6 +26,8 @@ import javax.imageio.ImageIO;
 public final class PhoenixPreview {
     /** After 4.8.2: --oldarms: the arms' wings from the atlas itself, untinted (as they were before 4.8.2: to compare). */
     static boolean OLD_ARMS;
+    /** 5.6.7: how shut the eyes are (0 open, 1 shut). */
+    static float BLINK;
     static int W = 480;
     static int H = 360;
     static final int SS = 2;
@@ -51,6 +53,10 @@ public final class PhoenixPreview {
         armTexture = arms.exists() ? ImageIO.read(arms) : texture;
         List<String> shots = new ArrayList<>();
         for (int i = 3; i < args.length; i++) {
+            if (args[i].startsWith("--blink=")) {
+                BLINK = Float.parseFloat(args[i].substring(8)); // 5.6.7: the eyes' lids (0 open, 1 shut)
+                continue;
+            }
             if (args[i].equals("--nogold")) {
                 NO_GOLD = true;
                 continue;
@@ -894,6 +900,8 @@ public final class PhoenixPreview {
         double[] hi = {-1e9, -1e9, -1e9};
         List<float[]> skinned = new ArrayList<>();
         float[] beakAt = null;
+        float[] eyeAt = null;
+        float[] eyeNrm = null;
         float[] light = PhoenixLook.LIGHT;
         for (DragonModel.Part part : model.parts) {
             float[] pos = new float[part.vertices() * 3];
@@ -912,6 +920,10 @@ public final class PhoenixPreview {
             int index = skinned.size() / 3;
             if (index == shape.beakPart) {
                 beakAt = pos.clone();
+            }
+            if (index == shape.eyePart) {
+                eyeAt = pos.clone(); // 5.6.7: its eyes made anew (phoenix/PhoenixEyes), from the eye part in its own frame
+                eyeNrm = nrm.clone();
             }
             float[] heat = new float[part.vertices()];
             if (shape.fire[index] && !state.equals("rest") && !state.startsWith("t")) {
@@ -993,6 +1005,27 @@ public final class PhoenixPreview {
             float[] wp = skinned.get(i * 3);
             float[] wn = skinned.get(i * 3 + 1);
             float[] heat = skinned.get(i * 3 + 2);
+            if (i == shape.eyePart && eyeAt != null && beakAt != null && shape.beakTip >= 0) {
+                // 5.6.7 as the game (client/phoenix/PhoenixFx.eyes): the new eyes in place of the model's, blinking at --blink= (0 open)
+                float[] tip = {beakAt[shape.beakTip * 3], beakAt[shape.beakTip * 3 + 1], beakAt[shape.beakTip * 3 + 2]};
+                float[] tris = new float[com.hexhaki.piece.phoenix.PhoenixEyes.MOST * 9];
+                float[] cols = new float[com.hexhaki.piece.phoenix.PhoenixEyes.MOST * 9];
+                int n = com.hexhaki.piece.phoenix.PhoenixEyes.build(eyeAt, eyeNrm, part.vertices(), tip, BLINK, tris, cols);
+                for (int k = 0; k < n; k++) {
+                    double[][] p3 = new double[3][];
+                    double[][] uvc = new double[3][];
+                    for (int c = 0; c < 3; c++) {
+                        int o = k * 9 + c * 3;
+                        p3[c] = new double[3];
+                        for (int r = 0; r < 3; r++) {
+                            p3[c][r] = place[r * 4] * tris[o] + place[r * 4 + 1] * tris[o + 1] + place[r * 4 + 2] * tris[o + 2] + place[r * 4 + 3];
+                        }
+                        uvc[c] = new double[] {0.5, 0.5, cols[o], cols[o + 1], cols[o + 2], 0.0};
+                    }
+                    ra.tri(p3[0], p3[1], p3[2], uvc, part, 0);
+                }
+                continue;
+            }
             float[] col = new float[part.vertices() * 4];
             // 3.7.0 as the game: the fire parts at the ramp's lit end (no shadow), their heat flowing toward white; the rest by the ramp
             for (int v = 0; v < part.vertices(); v++) {

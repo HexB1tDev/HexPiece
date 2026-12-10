@@ -237,7 +237,7 @@ public final class Quests {
             list(t, "Track", track);
         }
         QuestDef.Reward r = q.reward();
-        player.m_5661_(Component.m_237113_("§6Quest done: " + q.title() + "§r  " + r.line()), false);
+        Say.to(player, Say.QUEST, "Quest done", q.title() + " §7" + r.line());
         com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
         if (r.emeralds() > 0) {
             give(player, "minecraft:emerald", r.emeralds());

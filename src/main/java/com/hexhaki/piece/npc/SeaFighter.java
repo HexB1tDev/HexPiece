@@ -65,6 +65,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     /** 2.1.4: a swordsman's katana (ordinal + 1; 0 none), what its sword is doing (SwordAnims) and since when (mod 2^30). */
     static final EntityDataAccessor<Integer> KATANA = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SWORD = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    /** 5.6.7: a Marine's gun (ordinal + 1; 0 none: npc/MarineGuns) and when it shouldered it (game ticks mod 2^30; -1 lowered). */
+    static final EntityDataAccessor<Integer> GUN = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> AIM_AT = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SWORD_START = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** 2.3.3: what it is doing with its body while idle ({@link Gesture} ordinal) and since when (game ticks mod 2^30). */
     static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
@@ -149,6 +152,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         this.f_19804_.m_135372_(KATANA, 0);
         this.f_19804_.m_135372_(SWORD, 0);
         this.f_19804_.m_135372_(SWORD_START, 0);
+        this.f_19804_.m_135372_(GUN, 0);
+        this.f_19804_.m_135372_(AIM_AT, -1);
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
     }
@@ -320,6 +325,17 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         saved.m_128405_("Rank", this.seaRank);
         saved.m_128405_("Style", style.code());
         saved.m_128405_("Katana", katana == null ? -1 : katana.ordinal());
+        // 5.6.7: a bare-handed Marine may carry a gun (npc/MarineGuns): in its hand, where everyone sees it
+        CompoundTag before = this.getPersistentData().m_128469_(SAVED);
+        com.hexhaki.piece.gun.Gun gun = this.faction() != Faction.MARINE || style.sword() ? null
+            : before.m_128441_("Gun") ? (before.m_128451_("Gun") < 0 ? null : com.hexhaki.piece.gun.Gun.values()[Math.min(before.m_128451_("Gun"),
+                com.hexhaki.piece.gun.Gun.values().length - 1)])
+            : MarineGuns.gun(rank, this.m_217043_().m_188500_(), this.m_217043_().m_188500_());
+        saved.m_128405_("Gun", gun == null ? -1 : gun.ordinal());
+        this.f_19804_.m_135381_(GUN, gun == null ? 0 : gun.ordinal() + 1);
+        if (gun != null && this.m_6844_(EquipmentSlot.MAINHAND).m_41619_()) {
+            this.m_8061_(EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(PieceItems.GUNS.get(gun).get()));
+        }
         this.getPersistentData().m_128365_(SAVED, saved);
         // 2.3.1 (the owner: "NPCS for now only spawn with the Marine Armor"): a Marine in the Marine outfit, head to feet (not again
         // after a load: it keeps what it wears)
@@ -467,6 +483,66 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return this.foe != null || this.move != null || this.runFrom != null;
     }
 
+    /** 5.6.7: its gun (null: none). */
+    public com.hexhaki.piece.gun.Gun gun() {
+        int g = this.f_19804_.m_135370_(GUN);
+        return g <= 0 || g > com.hexhaki.piece.gun.Gun.values().length ? null : com.hexhaki.piece.gun.Gun.values()[g - 1];
+    }
+
+    /** When it shouldered its gun (game ticks mod 2^30), or -1 while it is lowered. */
+    public int aimedAt() {
+        return this.f_19804_.m_135370_(AIM_AT);
+    }
+
+    private long gunLoaded;
+
+    /**
+     * 5.6.7: a Marine's gun at its foe {@code distance} blocks off: in reach and in sight, it holds off (aboard its ship: its post),
+     * shoulders the gun, fires one ball at the foe's body a little off true (npc/MarineGuns.spread) and loads again; true while it does.
+     * Too near, too far or out of sight: false (its fists, or it closes in).
+     */
+    boolean gunner(ServerLevel level, long now, double distance) {
+        com.hexhaki.piece.gun.Gun gun = this.gun();
+        if (distance < MarineGuns.CLOSE || distance > MarineGuns.RANGE || !this.m_142582_(this.foe)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return false;
+        }
+        boolean aboard = this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW);
+        if (aboard || distance < MarineGuns.HOLD) {
+            this.m_21573_().m_26573_();
+        } else if (now % 5 == 0) {
+            this.m_21573_().m_5624_(this.foe, 1.0);
+        }
+        this.face(this.foe);
+        if (now < this.gunLoaded) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return true;
+        }
+        int at = this.aimedAt();
+        int tick = (int) (now & 0x3FFFFFFF);
+        if (at < 0) {
+            this.f_19804_.m_135381_(AIM_AT, tick);
+            com.hexhaki.piece.PieceSounds.play(this, com.hexhaki.piece.gun.GunSounds.COCK, 0.8F, 1.0F);
+            return true;
+        }
+        if (((tick - at) & 0x3FFFFFFF) < MarineGuns.AIM) {
+            return true;
+        }
+        Vec3 body = this.foe.m_20182_().m_82520_(0.0, this.foe.m_20206_() * 0.55, 0.0); // its body, never its head
+        Vec3 eye = this.m_146892_();
+        Vec3 way = body.m_82546_(eye).m_82541_();
+        Vec3 muzzle = eye.m_82549_(way.m_82490_(0.8)).m_82520_(0.0, -0.25, 0.0);
+        double off = Math.toRadians(MarineGuns.spread(distance));
+        double yaw = Math.atan2(way.f_82481_, way.f_82479_) + (this.m_217043_().m_188500_() - this.m_217043_().m_188500_()) * off;
+        double pitch = Math.asin(Math.max(-1.0, Math.min(1.0, way.f_82480_))) + (this.m_217043_().m_188500_() - this.m_217043_().m_188500_()) * off * 0.7;
+        Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+        com.hexhaki.piece.server.GunShots.fire(this, gun, muzzle, dir, false);
+        com.hexhaki.piece.PieceSounds.play(this, com.hexhaki.piece.gun.GunSounds.SHOT, 1.6F, 1.0F);
+        this.f_19804_.m_135381_(AIM_AT, -1);
+        this.gunLoaded = now + MarineGuns.reload(gun);
+        return true;
+    }
+
     void face(LivingEntity target) {
         double dx = target.m_20185_() - this.m_20185_();
         double dz = target.m_20189_() - this.m_20189_();
@@ -552,6 +628,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         }
         this.m_21563_().m_24960_(this.foe, 30.0F, 30.0F);
         double distance = Math.sqrt(this.foe.m_20280_(this));
+        if (this.gun() != null && this.gunner(level, now, distance)) {
+            return; // 5.6.7: a Marine with a gun shoots from where it stands
+        }
         if (distance > SeaRules.STRIKE) {
             if (now % 5 == 0) {
                 this.m_21573_().m_5624_(this.foe, this.rank() == 0 ? 1.15 : 1.25);

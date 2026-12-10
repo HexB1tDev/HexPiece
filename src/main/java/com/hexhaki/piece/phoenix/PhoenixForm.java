@@ -239,6 +239,8 @@ public final class PhoenixForm {
         public final int jawBone;
         public final int beakPart;
         public final int beakTip;
+        /** 5.6.7: the new phoenix's eye part ("Eye |", -1 none): drawn anew by PhoenixEyes, never as modelled. */
+        public final int eyePart;
         /**
          * 5.6.5: whether the model is posed by the owner's clips ({@link PhoenixClips}: the new full bird, its legs, toes and tail all in
          * its clips, skinned as they are), and where its wings' roots are in the human's shape (model units: held at the shoulders).
@@ -277,6 +279,11 @@ public final class PhoenixForm {
                 }
             }
             this.beakTip = tip;
+            int eye = -1;
+            for (int i = 0; i < m.parts.length; i++) {
+                eye = eye < 0 && m.parts[i].name.startsWith("Eye |") && this.jawBone >= 0 ? i : eye;
+            }
+            this.eyePart = eye;
             this.parent = m.parent;
             DragonPose rest = new DragonPose(m);
             rest.solve();

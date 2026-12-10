@@ -166,7 +166,6 @@ public final class ShipStrikes {
     private static final class Blow {
         final ServerPlayer user;
         final float damage;
-        float amount = -1.0F;
         boolean looked;
         FleetShip aboard;
 
@@ -181,7 +180,9 @@ public final class ShipStrikes {
          * fruit's blow; the sea's take ShipBlows.share of it).
          */
         boolean may(FleetShip ship, AABB box) {
-            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && ship.owner == null;
+            // 5.6.7 (the owner: "its only massively reduced against player owned ships"): another player's ship takes it, cut hard
+            // (ShipBlows.onPlayers); never her own, and never a crewmate's (FleetShip.damage: CrewServer.spares)
+            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && (ship.owner == null || !ship.owner.equals(this.user.m_20148_()));
         }
 
         /** The ship she stands on (looked up once), or null. */
@@ -198,10 +199,10 @@ public final class ShipStrikes {
             if (ship == this.aboard() && !ship.natural || !ship.struckNow(this.user.m_20148_())) {
                 return false;
             }
-            if (this.amount < 0.0F) {
-                this.amount = ShipBlows.share(this.damage, com.hexhaki.data.HakiData.flag(this.user, "armamentOn"));
-            }
-            ship.damage(ShipBlows.onHull(this.amount, ship.maxHealth), this.user, false);
+            boolean haki = com.hexhaki.data.HakiData.flag(this.user, "armamentOn");
+            // 5.6.7: the sea's own ship in proportion to the blow (an end-game one sinks her); a player's massively cut
+            ship.damage(ship.owner == null ? ShipBlows.onSea(this.damage, haki, ship.maxHealth) : ShipBlows.onPlayers(this.damage, haki,
+                ship.maxHealth), this.user, false);
             if (this.aboard != null && this.aboard != ship) {
                 ship.provoke(this.aboard);
             }

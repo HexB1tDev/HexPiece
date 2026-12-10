@@ -45,11 +45,44 @@ public final class BossRules {
     public static final float ARMS_DAMAGE = 16.0F;
     public static final double ARMS_HULL = 0.04;
 
+    /**
+     * 5.6.7 (the owner: "spawn tentacles 1 by 1 not all at the same time in a circle"): one tentacle up at a time, the next rising this
+     * long after the last went down (ticks), out of the sea this far from whoever it rises for (blocks), never under a ship.
+     */
+    public static final int NEXT_TENTACLE = 50;
+    public static final double RISE_NEAR = 6.0;
+    public static final double RISE_FAR = 11.0;
+    /** A tentacle's sweep: its reach (blocks from its root), its blow, and how often it sweeps rather than slams. */
+    public static final double SWEEP_REACH = 15.0;
+    public static final float SWEEP_DAMAGE = 12.0F;
+    public static final double SWEEP_CHANCE = 0.4;
+    /** The Kraken's bubbles (npc/KrakenBubble): how long one drifts (ticks), its size and burst (blocks), its blow, a hull's share. */
+    public static final int BUBBLE_LIFE = 140;
+    public static final double BUBBLE_RADIUS = 1.1;
+    public static final double BUBBLE_BLAST = 3.4;
+    public static final float BUBBLE_DAMAGE = 10.0F;
+    public static final double BUBBLE_HULL = 0.015;
+    public static final double BUBBLE_SPEED = 0.42;
+    /** While it is hidden: bubbles up out of the deep at whoever fights its tentacles, this often (ticks, and a random share more). */
+    public static final int DEEP_BUBBLES = 200;
+    /** Its ink beam (the owner: "shooting a ink beam out of the beak"): its reach, width, a blow every few ticks, the blindness. */
+    public static final double INK_REACH = 46.0;
+    public static final double INK_WIDTH = 1.8;
+    public static final int INK_EVERY = 3;
+    public static final float INK_DAMAGE = 3.0F;
+    public static final int INK_BLIND = 60;
+    /** How far the risen Kraken looks for a foe for its beam and bubbles, and how fast it turns to face one (degrees a tick). */
+    public static final double KRAKEN_SIGHT = 52.0;
+    public static final float KRAKEN_TURN = 2.5F;
+
     /** The dragon: health, its bite, its breath (a cone: length, half-angle in degrees, a blow every few ticks, the fire it leaves). */
     public static final double DRAGON_HEALTH = 6000.0;
-    public static final double BITE_REACH = 5.5;
+    /** 5.6.7: its bite reaches down for whoever is this far before it (blocks from its middle: its neck is long), and lands this near. */
+    public static final double BITE_NEAR = 4.0;
+    public static final double BITE_REACH = 13.0;
+    public static final double BITE_HIT = 3.4;
     public static final float BITE_DAMAGE = 22.0F;
-    public static final double BREATH_LENGTH = 15.0;
+    public static final double BREATH_LENGTH = 22.0;
     public static final double BREATH_ANGLE = 32.0;
     public static final int BREATH_EVERY = 5;
     public static final float BREATH_DAMAGE = 4.0F;

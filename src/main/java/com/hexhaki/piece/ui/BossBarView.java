@@ -16,6 +16,8 @@ public final class BossBarView {
         }
     }
 
+    /** A bar's place for the hidden Kraken (its health: how many tentacles are beaten). */
+    public static final int HIDDEN = -2;
     static final int RED = 0xFFC8302A;
     static final int DARK_RED = 0xFF5A1410;
     static final int GOLD = 0xFFF4C64A;
@@ -29,14 +31,18 @@ public final class BossBarView {
         int cx = width / 2;
         Bar[] tentacles = new Bar[8];
         boolean any = false;
+        int down = -1;
         for (Bar b : bars) {
             if (b.tentacle() >= 0 && b.tentacle() < 8) {
                 tentacles[b.tentacle()] = b;
                 any = true;
+            } else if (b.tentacle() == HIDDEN) {
+                down = (int) Math.round(b.health());
+                any = true;
             }
         }
         if (any) {
-            c.centered("KRAKEN'S TENTACLES", cx, y, GOLD, true);
+            c.centered(down >= 0 ? "KRAKEN'S TENTACLES  " + down + " / 8" : "KRAKEN'S TENTACLES", cx, y, GOLD, true);
             y += 11;
             int w = Math.min(60, (width - 40) / 4 - 6);
             for (int i = 0; i < 8; i++) {
@@ -46,19 +52,22 @@ public final class BossBarView {
                 int y0 = y + row * 12;
                 Bar b = tentacles[i];
                 c.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + 6, 0xC0000000);
-                if (b == null || b.health() <= 0.0) {
-                    c.fill(x0, y0, x0 + w, y0 + 5, 0xFF2A2A2A);
-                    c.fill(x0 + 2, y0 + 2, x0 + w - 2, y0 + 3, 0xFF606060);
-                } else {
+                if (b != null && b.health() > 0.0) {
                     c.fill(x0, y0, x0 + w, y0 + 5, DARK_RED);
                     c.fill(x0, y0, x0 + (int) Math.round(w * b.share()), y0 + 5, RED);
                     c.fill(x0, y0, x0 + (int) Math.round(w * b.share()), y0 + 1, 0x60FFFFFF);
+                } else if (down >= 0 && i >= down) {
+                    c.fill(x0, y0, x0 + w, y0 + 5, 0xFF3A1A16); // still to rise
+                    c.fill(x0, y0, x0 + w, y0 + 1, 0x30FFFFFF);
+                } else {
+                    c.fill(x0, y0, x0 + w, y0 + 5, 0xFF2A2A2A);
+                    c.fill(x0 + 2, y0 + 2, x0 + w - 2, y0 + 3, 0xFF606060);
                 }
             }
             y += 26;
         }
         for (Bar b : bars) {
-            if (b.tentacle() >= 0) {
+            if (b.tentacle() != -1) {
                 continue;
             }
             int w = Math.min(240, width - 60);

@@ -256,6 +256,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             super.m_6973_(fighter, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             float[][] p = pose;
             if (p == null) {
+                this.aim(fighter, netHeadYaw, headPitch);
                 return;
             }
             float rad = (float) (Math.PI / 180.0);
@@ -272,6 +273,32 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             this.f_103374_.m_104315_(this.f_102812_);
             this.f_103377_.m_104315_(this.f_102813_);
             this.f_103376_.m_104315_(this.f_102814_);
+            this.aim(fighter, netHeadYaw, headPitch);
+        }
+
+        /**
+         * 5.6.7: a Marine shouldering its gun (npc/SeaFighter.aimedAt): its right arm raised along its look (a long gun's left hand on
+         * its fore-end), eased up over a few ticks; lowered, it carries the gun at its side as anyone holds what is in their hand.
+         */
+        void aim(SeaFighter fighter, float netHeadYaw, float headPitch) {
+            com.hexhaki.piece.gun.Gun gun = fighter.gun();
+            int at = fighter.aimedAt();
+            if (gun == null || at < 0) {
+                return;
+            }
+            float up = Math.min(1.0F, (((int) (fighter.m_9236_().m_46467_() & 0x3FFFFFFF) - at) & 0x3FFFFFFF) / 5.0F);
+            float rad = (float) (Math.PI / 180.0);
+            float pitch = -(float) (Math.PI / 2.0) + headPitch * rad;
+            float yaw = netHeadYaw * rad;
+            this.f_102811_.f_104203_ += (pitch - this.f_102811_.f_104203_) * up;
+            this.f_102811_.f_104204_ += (yaw - 0.1F - this.f_102811_.f_104204_) * up;
+            this.f_102811_.f_104205_ += (0.0F - this.f_102811_.f_104205_) * up;
+            if (gun.twoHanded()) {
+                this.f_102812_.f_104203_ += (pitch + 0.1F - this.f_102812_.f_104203_) * up;
+                this.f_102812_.f_104204_ += (yaw + 0.55F - this.f_102812_.f_104204_) * up;
+                this.f_103374_.m_104315_(this.f_102812_);
+            }
+            this.f_103375_.m_104315_(this.f_102811_);
         }
     }
 

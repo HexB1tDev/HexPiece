@@ -25,9 +25,14 @@ import net.minecraft.world.phys.Vec3;
  * flame, the owner's red_dragon_flame, from its jaws while they are open: {@link #BREATH_FROM} to {@link #BREATH_TO}), sweeps whoever
  * is at its side with its wings (a slap of its own: its pack has no clip for it), leaps back from anyone too close, and takes off to
  * circle and breathe fire from above before it glides down again. Beaten, it falls; server/BossServer drops its mythical chest.
+ * <p>5.6.7 (the owner: "the neck should angle down to bite the player, the body should react more ... I cannot see his fire breath
+ * ... if the dragon ever falls in water he is meant to fly to land instantly"): its neck reaches for its foe (boss/BossMotion: down to
+ * the ground to bite, its jaws closing where its foe is; its fire socket aimed at whoever it burns; its head following its foe all the
+ * while), it breathes, sways its tail, flinches when hurt and roars with its wings raised; its fire is drawn wherever it pours
+ * (client/dragon/UoFx), its blows land where its reaching body puts them; in the water it takes wing at once for the nearest dry land.
  */
 public final class RedDragon extends LegendBoss {
-    static final String[] CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath"};
+    static final String[] CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "roar"};
     public static final double BITE_AT = 0.75;
     public static final double BREATH_FROM = 1.1;
     public static final double BREATH_TO = 3.0;
@@ -52,6 +57,11 @@ public final class RedDragon extends LegendBoss {
     private int alone;
     private int stuck;
     private double lastDistance = Double.MAX_VALUE;
+    /** Dry land it makes for (out of the water), or null. */
+    private net.minecraft.core.BlockPos land;
+    private int nextRoar;
+    /** 5.6.7: when a client last saw one breathe fire (client/dragon/UoFx draws its fire then). */
+    public static volatile long clientBreathAt;
 
     public RedDragon(EntityType<? extends RedDragon> type, Level level) {
         super(type, level, "red_dragon");
@@ -80,6 +90,24 @@ public final class RedDragon extends LegendBoss {
     @Override
     public String bossId() {
         return "dragon";
+    }
+
+    @Override
+    protected double moving(float partial) {
+        return switch (this.clip()) {
+            case "walk" -> 0.8;
+            case "fly" -> 1.0;
+            case "glide" -> 0.5;
+            default -> 0.0;
+        };
+    }
+
+    @Override
+    public void m_8119_() {
+        super.m_8119_();
+        if (this.m_9236_().f_46443_ && this.breath(0.0F) != null) {
+            clientBreathAt = System.currentTimeMillis();
+        }
     }
 
     /** As tough as {@code toughness}, standing. */
@@ -132,10 +160,15 @@ public final class RedDragon extends LegendBoss {
             this.m_146870_();
             return;
         }
+        this.aim(foe);
         if (!this.met && foe != null) {
             this.met = true;
             this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE);
+            this.play("roar");
             this.roar();
+        }
+        if (this.m_20069_() && this.mode != AIR && !"bite".equals(this.clip())) {
+            this.outOfWater(level);
         }
         this.breathing(level);
         if (this.f_19797_ - this.slapAt == SLAP_HIT) {
@@ -156,6 +189,12 @@ public final class RedDragon extends LegendBoss {
             if (foe != null) {
                 this.face(foe.m_20182_(), 4.0F);
             }
+            if (this.clipDone()) {
+                this.play("ground_idle");
+            }
+            return;
+        }
+        if ("roar".equals(clip)) {
             if (this.clipDone()) {
                 this.play("ground_idle");
             }
@@ -188,6 +227,63 @@ public final class RedDragon extends LegendBoss {
             }
         }
         return best;
+    }
+
+    /** Its neck and eyes on its foe: down to it to bite, aimed at it to burn, its head following it the rest of the while. */
+    void aim(ServerPlayer foe) {
+        if (foe == null) {
+            this.aimAt(null, 0.0, 0.2);
+            return;
+        }
+        String clip = this.clip();
+        switch (clip) {
+            case "bite" -> this.aimAt(foe.m_20182_().m_82520_(0.0, 0.8, 0.0), this.clipSeconds(0.0F) < BITE_AT + 0.35 ? 1.0 : 0.0, 0.55);
+            case "fire_breath" -> this.aimAt(foe.m_20182_().m_82520_(0.0, 0.6, 0.0), 1.0, 0.22);
+            case "roar" -> this.aimAt(foe.m_146892_(), 0.0, 0.2);
+            default -> this.aimAt(foe.m_146892_(), this.mode == AIR ? 0.55 : 0.4, 0.3);
+        }
+    }
+
+    /** In the water: it thrashes up and takes wing at once for the nearest dry land. */
+    void outOfWater(ServerLevel level) {
+        this.land = this.dryLand(level);
+        this.mode = AIR;
+        this.modeAt = this.f_19797_;
+        this.play("fly");
+        this.m_20256_(new Vec3(this.m_20184_().f_82479_ * 0.5, 1.1, this.m_20184_().f_82481_ * 0.5));
+        this.f_19864_ = true;
+        this.sound(BossSounds.WATER, 4.0F, 0.6F);
+        this.sound(BossSounds.WINGS, 4.0F, 0.7F);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123769_, this.m_20185_(), this.m_20186_() + 1.0, this.m_20189_(), 260, 4.0, 1.0,
+            4.0, 0.8);
+        this.shake(0.8, 14, 48.0);
+    }
+
+    /** The nearest dry ground (the top of it) within 96 blocks, or null. */
+    net.minecraft.core.BlockPos dryLand(ServerLevel level) {
+        for (int r = 8; r <= 96; r += 8) {
+            for (int k = 0; k < 16; k++) {
+                double a = Math.PI * 2.0 * k / 16.0;
+                int x = (int) Math.floor(this.m_20185_() + Math.cos(a) * r);
+                int z = (int) Math.floor(this.m_20189_() + Math.sin(a) * r);
+                if (!level.m_46749_(net.minecraft.core.BlockPos.m_274561_(x, level.m_5736_(), z))) {
+                    continue;
+                }
+                int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (y > level.m_5736_() && level.m_6425_(net.minecraft.core.BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
+                    return net.minecraft.core.BlockPos.m_274561_(x, y, z);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether the ground under (x, z) is dry. */
+    boolean dryUnder(ServerLevel level, double x, double z) {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        return y > level.m_5736_() && level.m_6425_(net.minecraft.core.BlockPos.m_274561_(bx, y - 1, bz)).m_76178_();
     }
 
     public static double wrap(double degrees) {
@@ -235,31 +331,50 @@ public final class RedDragon extends LegendBoss {
             this.nextLeap = this.f_19797_ + 50;
             return;
         }
+        if (this.f_19797_ >= this.nextRoar && this.f_19797_ >= this.nextMove && this.m_217043_().m_188501_() < 0.02F) {
+            this.play("roar");
+            this.roar();
+            this.nextRoar = this.f_19797_ + 500 + this.m_217043_().m_188503_(300);
+            this.nextMove = this.f_19797_ + 60;
+            return;
+        }
+        double rel = Math.abs(wrap(Math.toDegrees(Math.atan2(-(foe.m_20185_() - this.m_20185_()), foe.m_20189_() - this.m_20189_()))
+            - this.m_146908_()));
         if (this.f_19797_ >= this.nextMove) {
-            if (d <= BossRules.BITE_REACH + 2.5) {
+            if (d >= BossRules.BITE_NEAR && d <= BossRules.BITE_REACH && rel < 40.0) {
                 this.struck = false;
                 this.play("bite");
                 this.sound(BossSounds.BITE, 3.0F, 0.7F);
                 this.nextMove = this.f_19797_ + 40;
                 return;
             }
-            if (d <= BossRules.BREATH_LENGTH && this.m_217043_().m_188501_() < 0.55F) {
+            if (d <= BossRules.BREATH_LENGTH && rel < 45.0 && this.m_217043_().m_188501_() < 0.55F) {
                 this.play("fire_breath");
                 this.nextMove = this.f_19797_ + 90;
                 return;
             }
-            if (d > BossRules.BREATH_LENGTH + 10.0 || this.m_217043_().m_188501_() < 0.15F || this.stuck > 100) {
+            boolean sea = !this.dryUnder(level, foe.m_20185_(), foe.m_20189_());
+            if (d > BossRules.BREATH_LENGTH + 10.0 || this.m_217043_().m_188501_() < 0.15F || this.stuck > 100 || sea && d > BossRules.BITE_REACH) {
                 this.takeOff(foe);
                 return;
             }
             this.nextMove = this.f_19797_ + 20;
         }
-        // it walks at its foe
-        if (d > BossRules.BITE_REACH + 1.5) {
+        // it walks at its foe (never into the sea)
+        if (d > BossRules.BITE_REACH - 2.0) {
+            double yaw = Math.toRadians(this.m_146908_());
+            double ax = this.m_20185_() - Math.sin(yaw) * 6.0;
+            double az = this.m_20189_() + Math.cos(yaw) * 6.0;
+            if (!this.dryUnder(level, ax, az)) {
+                if (!"ground_idle".equals(this.clip())) {
+                    this.play("ground_idle");
+                }
+                this.stuck += 2;
+                return;
+            }
             if (!"walk".equals(this.clip())) {
                 this.play("walk");
             }
-            double yaw = Math.toRadians(this.m_146908_());
             this.m_20256_(new Vec3(-Math.sin(yaw) * 0.22, this.m_20184_().f_82480_, Math.cos(yaw) * 0.22));
             this.stuck = d >= this.lastDistance - 0.02 ? this.stuck + 1 : 0;
             this.lastDistance = d;
@@ -281,10 +396,30 @@ public final class RedDragon extends LegendBoss {
         this.stuck = 0;
     }
 
-    /** In the air: it circles its foe high up, pouring fire down now and then, then glides back down. */
+    /** In the air: it circles its foe high up, pouring fire down now and then, then glides back down onto dry ground (or makes for it). */
     void air(ServerLevel level, ServerPlayer foe) {
         this.m_20242_(true);
         int t = this.f_19797_ - this.modeAt;
+        if (this.land == null && (foe == null || t > BossRules.FLY_TIME) && !this.dryUnder(level, this.m_20185_(), this.m_20189_())) {
+            this.land = this.dryLand(level); // over the sea when it would come down: it makes for land
+        }
+        if (this.land != null) {
+            Vec3 to = new Vec3(this.land.m_123341_() + 0.5, this.land.m_123342_() + 6.0, this.land.m_123343_() + 0.5);
+            double far = Math.hypot(to.f_82479_ - this.m_20185_(), to.f_82481_ - this.m_20189_());
+            if (far > 5.0) {
+                if (!"fly".equals(this.clip())) {
+                    this.play("fly");
+                }
+                Vec3 want = to.m_82546_(this.m_20182_());
+                Vec3 v = this.m_20184_().m_82490_(0.85).m_82549_(want.m_82541_().m_82490_(0.12));
+                double speed = v.m_82553_();
+                this.m_20256_(speed > 0.95 ? v.m_82490_(0.95 / speed) : v);
+                this.face(to, 8.0F);
+                return;
+            }
+            this.land = null;
+            this.modeAt = this.f_19797_ - BossRules.FLY_TIME - 1; // over it: down it glides
+        }
         if (foe == null || t > BossRules.FLY_TIME) {
             if (!"glide".equals(this.clip())) {
                 this.play("glide");
@@ -327,15 +462,22 @@ public final class RedDragon extends LegendBoss {
         if ("fire_breath".equals(this.clip()) && flame < 0.06) {
             this.sound(BossSounds.BREATH, 4.0F, 0.55F);
         }
-        Vec3 mouth = "fire_breath".equals(this.clip()) ? this.boneAt("fire_socket", "fire_breath", BREATH_FROM + flame) : this.boneAt("fire_socket", "fly", 0.0);
         boolean air = !"fire_breath".equals(this.clip());
+        String clip = air ? "fly" : "fire_breath";
+        double at = air ? 0.0 : BREATH_FROM + flame;
+        Vec3 mouth = this.boneAt("fire_socket", clip, at);
+        Vec3 way = mouth.m_82546_(this.boneAt("head", clip, at));
+        way = way.m_82556_() < 1.0E-6 ? new Vec3(-Math.sin(Math.toRadians(this.m_146908_())), 0.0, Math.cos(Math.toRadians(this.m_146908_())))
+            : way.m_82541_();
+        double cos = Math.cos(Math.toRadians(BossRules.BREATH_ANGLE * 0.75));
         for (ServerPlayer p : level.m_6907_()) {
             if (p.m_5833_() || p.m_7500_()) {
                 continue;
             }
-            Vec3 d = p.m_20182_().m_82546_(mouth);
+            Vec3 d = p.m_20182_().m_82520_(0.0, 0.9, 0.0).m_82546_(mouth);
+            double l = d.m_82553_();
             boolean hit = air ? Math.hypot(d.f_82479_, d.f_82481_) < 7.0 && d.f_82480_ < 2.0 && d.f_82480_ > -BossRules.FLY_HEIGHT - 6.0
-                : BossRules.inCone(d.f_82479_, d.f_82481_, this.m_146908_(), BossRules.BREATH_LENGTH, BossRules.BREATH_ANGLE) && Math.abs(d.f_82480_) < 6.0;
+                : l < 2.0 || l < BossRules.BREATH_LENGTH && d.m_82526_(way) / l >= cos;
             if (hit) {
                 p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BREATH_DAMAGE);
                 p.m_20254_(BossRules.BREATH_FIRE);
@@ -345,9 +487,10 @@ public final class RedDragon extends LegendBoss {
 
     void biteLands(ServerLevel level) {
         Vec3 jaw = this.boneAt("jaw", "bite", BITE_AT);
-        this.shake(0.7, 8, 32.0);
+        this.shake(1.0, 10, 32.0);
+        level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123796_, jaw.f_82479_, jaw.f_82480_, jaw.f_82481_, 18, 1.0, 0.6, 1.0, 0.05);
         for (ServerPlayer p : level.m_6907_()) {
-            if (!p.m_5833_() && !p.m_7500_() && p.m_20182_().m_82554_(jaw) < 4.0) {
+            if (!p.m_5833_() && !p.m_7500_() && p.m_20182_().m_82520_(0.0, 0.9, 0.0).m_82554_(jaw) < BossRules.BITE_HIT) {
                 p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BITE_DAMAGE);
             }
         }

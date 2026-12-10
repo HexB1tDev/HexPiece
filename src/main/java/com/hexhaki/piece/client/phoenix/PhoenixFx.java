@@ -629,6 +629,15 @@ public final class PhoenixFx {
             DragonModel.Part part = m.parts[i];
             PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
             PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
+            if (i == shape.eyePart && shape.beakPart >= 0 && shape.beakTip >= 0) {
+                // 5.6.7 (the owner: "fix the eyes so that they look more intimidating and blink"): its own fierce eyes, not the model's
+                float[] tip = {entry.pos[shape.beakPart][shape.beakTip * 3], entry.pos[shape.beakPart][shape.beakTip * 3 + 1],
+                    entry.pos[shape.beakPart][shape.beakTip * 3 + 2]};
+                int tris = com.hexhaki.piece.phoenix.PhoenixEyes.build(entry.pos[i], entry.nrm[i], part.vertices(), tip,
+                    com.hexhaki.piece.phoenix.PhoenixEyes.blink(seconds, id), EYE_TRIS, EYE_COLS);
+                eyes(out, EYE_TRIS, EYE_COLS, tris, mat, upX, upY, upZ);
+                continue;
+            }
             emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, upX, upY, upZ, seconds);
         }
         // the glow's points: the chest, the neck, along each wing, the tail's root
@@ -1083,6 +1092,25 @@ public final class PhoenixFx {
      * 3.7.0 the fire's heat flowing over its skin (PhoenixForm.heat) drawn through the game's own overlay, its white rows (as a
      * creeper's flash): the brighter bands running out along it to the tips.
      */
+    /** 5.6.7: the eyes' triangles (phoenix/PhoenixEyes), the render thread's alone. */
+    static final float[] EYE_TRIS = new float[com.hexhaki.piece.phoenix.PhoenixEyes.MOST * 9];
+    static final float[] EYE_COLS = new float[com.hexhaki.piece.phoenix.PhoenixEyes.MOST * 9];
+
+    /** The eyes' triangles through {@code m}, each as a quad (its last corner twice), unshaded, at full light, red when hurt. */
+    static void eyes(VertexConsumer out, float[] tris, float[] cols, int count, float[] m, float upX, float upY, float upZ) {
+        int overlay = com.hexhaki.piece.client.FormHurt.overlay();
+        for (int t = 0; t < count; t++) {
+            for (int k = 0; k < 4; k++) {
+                int c = t * 9 + Math.min(k, 2) * 3;
+                float x = tris[c];
+                float y = tris[c + 1];
+                float z = tris[c + 2];
+                out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
+                    cols[c], cols[c + 1], cols[c + 2], 1.0F, 0.5F, 0.5F, overlay, 0xF000F0, upX, upY, upZ);
+            }
+        }
+    }
+
     static void emit(VertexConsumer out, PhoenixForm.Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float upX,
                      float upY, float upZ, float seconds) {
         emit(out, sh, index, part, pos, nrm, m, upX, upY, upZ, seconds, 0, 0.0F, 0.0F, 1.0F, 2.0F);

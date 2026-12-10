@@ -27,9 +27,12 @@ import net.minecraft.world.phys.Vec3;
  * owner's kraken_tentacle model rooted in the sea round its Kraken, rising (emerge), swaying (idle), slamming down on whoever comes near
  * (slam: the blow lands where its tip comes down at {@link #IMPACT} seconds, on players and on ships' hulls a little each time), flinching
  * (hurt) and, beaten, sinking back (repelled). Cannon fire hits it {@link BossRules#CANNON} times as hard. Its own health bar on the HUD.
+ * 5.6.7 (the owner: "far too stiff ... more tentacle movement, more attacks ... beter tentacle slams"): it writhes all the while
+ * (boss/BossMotion), keeps turning to its mark, slams with a deeper coil and a ripple after (a ring of sea thrown up where it lands),
+ * and sweeps: coiled aside, it whips across the water at deck height, throwing everyone in its arc.
  */
 public final class KrakenTentacle extends LegendBoss {
-    static final String[] CLIPS = {"emerge", "idle", "slam", "hurt", "repelled"};
+    static final String[] CLIPS = {"emerge", "idle", "slam", "hurt", "repelled", "sweep"};
     /** Where its slam lands in the clip (seconds), and its tip's bone. */
     public static final double IMPACT = 1.15;
     static final String TIP = "arm_07";
@@ -113,6 +116,20 @@ public final class KrakenTentacle extends LegendBoss {
             }
             return;
         }
+        if ("sweep".equals(clip)) {
+            if (!this.landed && this.clipSeconds(0.0F) >= com.hexhaki.piece.boss.BossMotion.SWEEP_HIT) {
+                this.landed = true;
+                this.sweepLands(level);
+            }
+            if (this.clipDone()) {
+                this.play("idle");
+            }
+            return;
+        }
+        Vec3 target = this.target(level);
+        if (target != null && ("idle".equals(clip) || "hurt".equals(clip))) {
+            this.face(target, 3.0F); // it keeps its mark before it
+        }
         if (!"idle".equals(clip) || this.quiet() || this.f_19797_ < this.nextSlam) {
             return;
         }
@@ -121,19 +138,72 @@ public final class KrakenTentacle extends LegendBoss {
             this.nextSlam = this.f_19797_ + 10;
             return;
         }
-        Vec3 target = this.target(level);
         if (target == null) {
             this.nextSlam = this.f_19797_ + 20;
             return;
         }
-        // it turns to face its mark, then slams
-        double yaw = Math.toDegrees(Math.atan2(-(target.f_82479_ - this.m_20185_()), target.f_82481_ - this.m_20189_()));
-        this.m_146922_((float) yaw);
-        this.f_20883_ = (float) yaw;
-        this.f_20885_ = (float) yaw;
+        this.face(target, 360.0F);
         this.landed = false;
-        this.play("slam");
+        double d = Math.hypot(target.f_82479_ - this.m_20185_(), target.f_82481_ - this.m_20189_());
+        if (d > 3.0 && d < BossRules.SWEEP_REACH && this.m_217043_().m_188500_() < BossRules.SWEEP_CHANCE) {
+            this.play("sweep");
+            this.sound(BossSounds.SWEEP, 3.0F, 0.5F);
+        } else {
+            this.play("slam");
+        }
         this.nextSlam = this.f_19797_ + BossRules.SLAM_EVERY + this.m_217043_().m_188503_(40);
+    }
+
+    void face(Vec3 at, float most) {
+        float want = (float) Math.toDegrees(Math.atan2(-(at.f_82479_ - this.m_20185_()), at.f_82481_ - this.m_20189_()));
+        float now = this.m_146908_();
+        float yaw = now + Math.max(-most, Math.min(most, (float) RedDragon.wrap(want - now)));
+        this.m_146922_(yaw);
+        this.f_20883_ = yaw;
+        this.f_20885_ = yaw;
+    }
+
+    /**
+     * Its sweep lands: everyone in the arc it whips across (from its root out to {@link BossRules#SWEEP_REACH}, up to deck height) hurt
+     * and thrown aside, ships' hulls cracked a little, the sea thrown up along its way.
+     */
+    void sweepLands(ServerLevel level) {
+        double sea = level.m_5736_();
+        double heading = Math.toRadians(this.m_146908_());
+        this.shake(0.9, 12, 40.0);
+        for (int k = 0; k < 9; k++) {
+            double turn = com.hexhaki.piece.boss.BossMotion.SWEEP_FROM + (com.hexhaki.piece.boss.BossMotion.SWEEP_TO
+                - com.hexhaki.piece.boss.BossMotion.SWEEP_FROM) * k / 8.0;
+            double a = heading - turn;
+            double r = BossRules.SWEEP_REACH * 0.7;
+            level.m_8767_(ParticleTypes.f_123769_, this.m_20185_() - Math.sin(a) * r, sea + 0.4, this.m_20189_() + Math.cos(a) * r, 24, 1.4, 0.4,
+                1.4, 0.5);
+        }
+        for (ServerPlayer p : level.m_6907_()) {
+            if (p.m_5833_() || p.m_7500_()) {
+                continue;
+            }
+            double dx = p.m_20185_() - this.m_20185_();
+            double dz = p.m_20189_() - this.m_20189_();
+            double d = Math.hypot(dx, dz);
+            if (d < 1.5 || d > BossRules.SWEEP_REACH || p.m_20186_() > sea + 9.0) {
+                continue;
+            }
+            double rel = RedDragon.wrap(Math.toDegrees(Math.atan2(-dx, dz)) - this.m_146908_());
+            if (rel < -95.0 || rel > 80.0) {
+                continue;
+            }
+            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SWEEP_DAMAGE);
+            // thrown along the whip's way
+            double across = Math.toRadians(this.m_146908_() + 90.0);
+            p.m_20256_(p.m_20184_().m_82520_(-Math.sin(across) * 1.5, 0.7, Math.cos(across) * 1.5));
+            p.f_19864_ = true;
+        }
+        for (FleetShip ship : Decks.ships(level)) {
+            if (ship.m_6084_() && ship.owner != null && Math.hypot(ship.frame.x - this.m_20185_(), ship.frame.z - this.m_20189_()) < BossRules.SWEEP_REACH + ship.radius() * 0.5) {
+                ship.damage((float) (ship.maxHealth * BossRules.SLAM_HULL * 0.6), this, true);
+            }
+        }
     }
 
     /** The nearest player in reach (or the ship under one), or null. */
@@ -160,8 +230,14 @@ public final class KrakenTentacle extends LegendBoss {
         Vec3 hit = new Vec3(at.f_82479_, Math.min(at.f_82480_, sea + 1.0), at.f_82481_);
         this.sound(BossSounds.SLAM, 3.0F, 0.6F + this.m_217043_().m_188501_() * 0.15F);
         this.shake(1.0, 14, 40.0);
-        level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_, sea + 0.3, hit.f_82481_, 80, 2.2, 0.6, 2.2, 0.45);
+        level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_, sea + 0.3, hit.f_82481_, 140, 2.2, 0.8, 2.2, 0.7);
         level.m_8767_(ParticleTypes.f_123796_, hit.f_82479_, sea + 0.5, hit.f_82481_, 40, 1.8, 0.4, 1.8, 0.2);
+        for (int k = 0; k < 12; k++) {
+            // a ring of sea thrown up round where it lands
+            double a = Math.PI * 2.0 * k / 12.0;
+            level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_ + Math.cos(a) * BossRules.SLAM_RADIUS, sea + 0.4,
+                hit.f_82481_ + Math.sin(a) * BossRules.SLAM_RADIUS, 18, 0.6, 0.5, 0.6, 0.6);
+        }
         for (ServerPlayer p : level.m_6907_()) {
             if (p.m_5833_() || p.m_7500_() || p.m_20182_().m_82554_(hit) > BossRules.SLAM_RADIUS + 1.0) {
                 continue;

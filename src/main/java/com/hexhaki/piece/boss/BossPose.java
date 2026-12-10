@@ -18,17 +18,21 @@ public final class BossPose {
     /** The dragon's wing slap, seconds. */
     public static final double SLAP = 0.9;
 
+    private final String model;
     private final BeastRig rig;
     private final Map<String, ShipClips.Clip> clips;
+    /** 5.6.7: its life beyond its clip (boss/BossMotion): set before each pose. */
+    public final BossMotion.Life life = new BossMotion.Life();
     private final double[][] pose;
     private final double[][] other;
     private final double[] v = new double[3];
 
     public BossPose(String model) {
-        this(BeastRig.get(model), ShipClips.get(model));
+        this(model, BeastRig.get(model), ShipClips.get(model));
     }
 
-    public BossPose(BeastRig rig, Map<String, ShipClips.Clip> clips) {
+    public BossPose(String model, BeastRig rig, Map<String, ShipClips.Clip> clips) {
+        this.model = model;
         this.rig = rig;
         this.clips = clips;
         this.pose = new double[rig.size()][9];
@@ -41,12 +45,16 @@ public final class BossPose {
 
     /** A clip's length (seconds; 0 if the model has no such clip). */
     public double length(String clip) {
+        double made = BossMotion.length(this.model, clip);
+        if (made > 0.0) {
+            return made;
+        }
         ShipClips.Clip c = this.clips.get(clip);
         return c == null ? 0.0 : c.length();
     }
 
     public boolean has(String clip) {
-        return this.clips.containsKey(clip);
+        return this.clips.containsKey(clip) || BossMotion.length(this.model, clip) > 0.0;
     }
 
     /**
@@ -55,11 +63,11 @@ public final class BossPose {
      */
     public double[][] compute(String clip, double seconds, String before, double beforeSeconds, double slap) {
         clear(this.pose);
-        sample(clip, seconds, this.pose);
+        full(clip, seconds, this.pose);
         double fade = seconds / FADE;
-        if (before != null && fade < 1.0 && this.clips.containsKey(before)) {
+        if (before != null && fade < 1.0 && this.has(before)) {
             clear(this.other);
-            sample(before, beforeSeconds + seconds, this.other);
+            full(before, beforeSeconds + seconds, this.other);
             double w = smooth(Math.max(0.0, fade));
             for (int i = 0; i < this.pose.length; i++) {
                 for (int k = 0; k < 9; k++) {
@@ -70,7 +78,15 @@ public final class BossPose {
         if (slap >= 0.0 && slap < SLAP) {
             wingSlap(slap / SLAP);
         }
+        BossMotion.life(this.model, clip, this.life, this.rig, this.pose);
         return this.pose;
+    }
+
+    /** {@code clip} at {@code seconds}: the pack's own, or one made here over its base (boss/BossMotion). */
+    void full(String clip, double seconds, double[][] out) {
+        String base = BossMotion.base(this.model, clip);
+        sample(base == null ? clip : base, seconds, out);
+        BossMotion.clip(this.model, clip, seconds, this.rig, out);
     }
 
     /** {@code clip} at {@code seconds} into {@code out} (its own time: wrapped if it loops, held at its end if not). */

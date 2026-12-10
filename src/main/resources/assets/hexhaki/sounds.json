@@ -3924,6 +3924,66 @@
       }
     ]
   },
+  "piece.kraken.bubble": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.bubble",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.bubble_pop",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kraken.volley": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.volley",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_inside",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kraken.ink": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.ink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.squid.squirt",
+        "type": "event",
+        "volume": 4.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kraken.sweep": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.4,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.dragon.water": {
+    "subtitle": "subtitles.hexhaki.piece.dragon.water",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.splash",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "piece.boss.intro": {
     "subtitle": "subtitles.hexhaki.piece.boss.intro",
     "sounds": [

@@ -51,8 +51,12 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Phase 6 of the owner's Progression list: the timed world events (event/WorldEvent, event/EventRules). One at a time, server-wide:
- * drawn round an online player at random (a stretch of open sea, an island, the sea off an island's shore, or anywhere), announced
- * with a countdown, then on for its minutes. Its foes (sea beasts, the sea's own ships, fighters) come up only where a player is near
+ * drawn round an online player at random (a stretch of open sea, an island, the sea off an island's shore, or anywhere), then on for its
+ * minutes. 5.6.7 (the owner: "the events should not be broadcasted unless its relevant, like marine blockades should only be when
+ * entering an island dominated by the marines ... its meant to be random not announced ... we like the element of surprise"): never
+ * announced. A player learns of one only on coming upon it (within its reach: one line in the chat, its card on the HUD, the Quests
+ * tab's EVENTS), or for the cooking festival on cooking one of its dishes; its news and its end go only to those who came upon it. A
+ * Marine blockade closes round an island the Marines hold (world/IslandSide), a manhunt hides on a pirates' haunt. Its foes (sea beasts, the sea's own ships, fighters) come up only where a player is near
  * (the world loaded there), are marked with the event's number ({@link #TAG}) and are never saved: gone with no one about, they come
  * again when someone returns, the count of those still to beat kept. Every hand's points (hurt done to its foes, foes beaten, ships
  * sunk, a ship mended, the deeds it asks for: server/Quests.post hands each deed here) make their share of its rewards
@@ -118,6 +122,8 @@ public final class WorldEvents {
         final Map<UUID, Double> points = new LinkedHashMap<>();
         final Map<UUID, String> names = new HashMap<>();
         final Set<UUID> once = new HashSet<>();
+        /** 5.6.7: who has come upon it (its card, its news and its end are theirs alone). */
+        final Set<UUID> seen = new HashSet<>();
         final List<String> dishes = new ArrayList<>();
         CompoundTag map;
         boolean mapGiven;
@@ -164,6 +170,12 @@ public final class WorldEvents {
                     s.once.add(id);
                 }
             }
+            for (String k : t.m_128461_("Seen").split(",")) {
+                UUID id = uuid(k);
+                if (id != null) {
+                    s.seen.add(id);
+                }
+            }
             for (String d : t.m_128461_("Dishes").split(",")) {
                 if (!d.isEmpty()) {
                     s.dishes.add(d);
@@ -208,6 +220,9 @@ public final class WorldEvents {
             List<String> once = new ArrayList<>();
             this.once.forEach(id -> once.add(id.toString()));
             t.m_128359_("Once", String.join(",", once));
+            List<String> seen = new ArrayList<>();
+            this.seen.forEach(id -> seen.add(id.toString()));
+            t.m_128359_("Seen", String.join(",", seen));
             t.m_128359_("Dishes", String.join(",", this.dishes));
             if (this.map != null) {
                 t.m_128365_("Map", this.map);
@@ -367,7 +382,8 @@ public final class WorldEvents {
         s.serial++;
         s.kind = e.ordinal();
         s.phase = COMING;
-        s.start = now + Math.max(0, c.eventsCountdown) * EventRules.SECOND;
+        s.start = now + 3L * EventRules.SECOND; // 5.6.7: never announced, no countdown: it simply happens
+        s.seen.clear();
         s.points.clear();
         s.names.clear();
         s.once.clear();
@@ -383,9 +399,6 @@ public final class WorldEvents {
         s.health = -1.0;
         s.outcome = "";
         s.m_77762_();
-        String where = s.reach <= 0 ? "everywhere" : "at " + Math.round(s.x) + ", " + Math.round(s.z);
-        tellAll(level.m_7654_(), "§6⚑ " + e.title + " §7begins in " + EventRules.clock(Math.max(0, c.eventsCountdown)) + ", " + where
-            + ". §f" + e.about);
         return true;
     }
 
@@ -416,16 +429,20 @@ public final class WorldEvents {
                 return false;
             }
             default -> {
-                // the nearest island to the anchor (its own cell and those round it)
+                // the nearest island to the anchor (its own cell and those round it); 5.6.7: a blockade only round one the Marines
+                // hold, a manhunt only on a pirates' haunt (world/IslandSide), looked for a little farther
+                int want = e == WorldEvent.BLOCKADE ? com.hexhaki.piece.world.IslandSide.MARINE
+                    : e == WorldEvent.MANHUNT ? com.hexhaki.piece.world.IslandSide.PIRATE : -1;
+                int span = want < 0 ? 1 : 2;
                 double best = Double.MAX_VALUE;
                 double[] found = null;
                 long foundId = 0L;
                 int ci = (int) Math.floor(anchor.m_20185_() / IslandField.CELL);
                 int cj = (int) Math.floor(anchor.m_20189_() / IslandField.CELL);
-                for (int di = -1; di <= 1; di++) {
-                    for (int dj = -1; dj <= 1; dj++) {
+                for (int di = -span; di <= span; di++) {
+                    for (int dj = -span; dj <= span; dj++) {
                         double[] isl = IslandField.held(ci + di, cj + dj, seed);
-                        if (isl == null) {
+                        if (isl == null || want >= 0 && com.hexhaki.piece.world.IslandSide.of(WantedRules.island(isl[0], isl[1]), seed) != want) {
                             continue;
                         }
                         double d = Math.hypot(isl[0] - anchor.m_20185_(), isl[1] - anchor.m_20189_());
@@ -520,8 +537,7 @@ public final class WorldEvents {
         if (e == WorldEvent.FRUIT_EXPEDITION) {
             ItemStack map = TreasureServer.draw(level, s.x, s.z, MAP_RANK, random);
             if (map == null || map.m_41619_()) {
-                tellAll(level.m_7654_(), "§6⚑ " + e.title + " §7is called off: no devil fruit is left unfound.");
-                close(level, s, now);
+                close(level, s, now); // no devil fruit left unfound: it never happens
                 return true;
             }
             s.map = map.m_41739_(new CompoundTag());
@@ -529,8 +545,6 @@ public final class WorldEvents {
         s.phase = ON;
         s.end = now + Math.max(1, c.event(e).minutes()) * EventRules.MINUTE;
         s.m_77762_();
-        tellAll(level.m_7654_(), "§6⚑ " + e.title + " §fhas begun! §7" + EventRules.clock(Math.max(1, c.event(e).minutes()) * 60L)
-            + " to go. Open your log (P), Quests, for the details.");
         return true;
     }
 
@@ -538,6 +552,14 @@ public final class WorldEvents {
 
     /** A second of the event: its foes kept up near the players, its own work; true if the objective changed. */
     static boolean run(ServerLevel level, State s, long now) {
+        WorldEvent seenOf = s.event();
+        if (seenOf != null && seenOf.where != WorldEvent.Where.ANYWHERE) {
+            for (ServerPlayer p : level.m_6907_()) {
+                if (player(p) && !s.seen.contains(p.m_20148_()) && there(s, p)) {
+                    discover(level, s, p, now);
+                }
+            }
+        }
         WorldEvent e = s.event();
         if (e == null) {
             close(level, s, now);
@@ -597,7 +619,7 @@ public final class WorldEvents {
                 finish(level, s, now);
             } else if (e == WorldEvent.TREASURE_FLEET) {
                 s.end = Math.min(s.end, now + 2L * EventRules.MINUTE); // her crates afloat a little while: reel them in
-                tellAll(level.m_7654_(), "§6⚑ The treasure ship is sunk! §7Her crates are afloat: two minutes to reel them in.");
+                tellSeen(level.m_7654_(), s, "The treasure ship is sunk! §7Her crates are afloat: two minutes to reel them in.");
             }
             return true;
         }
@@ -821,7 +843,7 @@ public final class WorldEvents {
                     s.mapGiven = true;
                     s.m_77762_();
                     give(level, s, p, 50.0);
-                    tellAll(level.m_7654_(), "§6⚑ " + p.m_36316_().getName() + " §7has found the expedition's map! Its fruit is still to dig up.");
+                    tellSeen(level.m_7654_(), s, p.m_36316_().getName() + " §7has found the expedition's map! Its fruit is still to dig up.");
                 }
             }
         }
@@ -1001,6 +1023,9 @@ public final class WorldEvents {
         if (points == 0.0 || !blocked(p, s.event(), s).isEmpty()) {
             return;
         }
+        if (!s.seen.contains(p.m_20148_())) {
+            discover(level, s, p, level.m_46467_()); // 5.6.7: whoever has a hand in it has come upon it (the cooking festival so)
+        }
         s.points.merge(p.m_20148_(), points, (a, b) -> Math.max(0.0, a + b));
         s.names.put(p.m_20148_(), p.m_36316_().getName());
         s.m_77762_();
@@ -1146,7 +1171,7 @@ public final class WorldEvents {
         } else if (role == TARGET && e == WorldEvent.RESCUE) {
             s.health = 0.0;
             s.done = 0;
-            tellAll(level.m_7654_(), "§6⚑ The ship has gone down. §7The rescue failed.");
+            tellSeen(level.m_7654_(), s, "The ship has gone down. §7The rescue failed.");
             finish(level, s, level.m_46467_());
             return;
         }
@@ -1300,7 +1325,7 @@ public final class WorldEvents {
         }
         s.alive.clear();
         s.outcome = outcome(e, s, shares);
-        tellAll(server, "§6⚑ " + e.title + " §7is over. §f" + s.outcome);
+        tellSeen(server, s, "Over. §7" + s.outcome);
         s.lastKind = e.ordinal();
         close(level, s, now);
     }
@@ -1355,8 +1380,8 @@ public final class WorldEvents {
         if (!f[2].isEmpty() && count > 0) {
             Quests.give(hand, f[2], count);
         }
-        hand.m_5661_(Component.m_237113_("§6⚑ Your share of the " + e.title + ": §f" + xp + " XP, " + emeralds + " emeralds"
-            + (!f[2].isEmpty() && count > 0 ? " §6and the top hand's prize!" : "")), false);
+        Say.to(hand, Say.EVENT, e.title, "Your share: §e" + xp + " XP§f, §a" + emeralds + " emeralds"
+            + (!f[2].isEmpty() && count > 0 ? "§f and §6the top hand's prize!" : ""));
     }
 
     static long parse(String s) {
@@ -1386,9 +1411,26 @@ public final class WorldEvents {
 
     // ------------------------------------------------------------------------------------------------------------------ telling
 
-    static void tellAll(MinecraftServer server, String text) {
+    /** 5.6.7: {@code p} comes upon the event: one line, its card on the HUD from now. */
+    static void discover(ServerLevel level, State s, ServerPlayer p, long now) {
+        WorldEvent e = s.event();
+        if (e == null || !s.seen.add(p.m_20148_())) {
+            return;
+        }
+        s.m_77762_();
+        String why = blocked(p, e, s);
+        Say.to(p, Say.EVENT, e.title, e.about + (why.isEmpty() ? " §7(" + EventRules.clock(Math.max(0L, s.end - now) / EventRules.SECOND)
+            + " left: log P › Quests)" : " §7(" + why + ")"));
+        send(p, s, now);
+    }
+
+    /** News of the event to those who came upon it. */
+    static void tellSeen(MinecraftServer server, State s, String text) {
+        WorldEvent e = s.event();
         for (ServerPlayer p : server.m_6846_().m_11314_()) {
-            p.m_5661_(Component.m_237113_(text), false);
+            if (s.seen.contains(p.m_20148_())) {
+                Say.to(p, Say.EVENT, e == null ? "Event" : e.title, text);
+            }
         }
     }
 
@@ -1407,8 +1449,9 @@ public final class WorldEvents {
     /** The event as {@code p} sees it. */
     static EventInfo info(State s, ServerPlayer p, long now) {
         WorldEvent e = s.event();
-        if (e == null || s.phase == NONE) {
-            return new EventInfo(-1, NONE, 0L, 0, 0, 0, 0, 0, 0, 0, 0, "", List.of(), List.of(), s.outcome);
+        boolean seen = s.seen.contains(p.m_20148_());
+        if (e == null || s.phase == NONE || !seen) {
+            return new EventInfo(-1, NONE, 0L, 0, 0, 0, 0, 0, 0, 0, 0, "", List.of(), List.of(), seen ? s.outcome : "");
         }
         List<Map.Entry<UUID, Double>> best = new ArrayList<>(s.points.entrySet());
         best.removeIf(b -> b.getValue() <= 0.0);
@@ -1460,7 +1503,11 @@ public final class WorldEvents {
         s.outcome = "";
         s.met = false;
         s.winner = "";
+        s.seen.clear();
         boolean on = begin(level, s, ProgressConfig.get(), now);
+        if (s.phase == ON) {
+            discover(level, s, by, now); // the operator who started it knows of it at once
+        }
         sync(level.m_7654_(), s, now);
         return on && s.phase == ON;
     }
