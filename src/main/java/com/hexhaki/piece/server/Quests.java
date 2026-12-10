@@ -1,0 +1,281 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CQuests;
+import com.hexhaki.piece.quest.Deed;
+import com.hexhaki.piece.quest.QuestBook;
+import com.hexhaki.piece.quest.QuestDef;
+import com.hexhaki.piece.ui.QuestsView;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The owner's Progression list, phase 2 (the owner: "Use a centralized, event-driven quest framework ... Prevent exploits, repeated
+ * reward claims ... All quest requirements, rewards, durations ... persistent, server-authoritative and multiplayer-compatible"): every
+ * system posts its deeds here ({@link #post}); each open quest of the player's (quest/QuestBook) that counts the deed moves on; a quest
+ * whose every objective is met is done and pays, once, for good (its id kept in the player's done list, whatever happens after: a divorce
+ * and a new marriage never pays again). Kept with the player (ProfileServer.root's "Quests"), sent to them (network/S2CQuests) as they
+ * log in and as it changes; the quests they track (at most {@link QuestsView#TRACKED}) shown on their HUD.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class Quests {
+    static final String KEY = "Quests";
+
+    private Quests() {
+    }
+
+    static CompoundTag tag(ServerPlayer player) {
+        CompoundTag root = ProfileServer.root(player);
+        if (!root.m_128441_(KEY)) {
+            root.m_128365_(KEY, new CompoundTag());
+        }
+        return root.m_128469_(KEY);
+    }
+
+    static Set<String> list(CompoundTag t, String key) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String s : t.m_128461_(key).split(",")) {
+            if (!s.isEmpty()) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    static void list(CompoundTag t, String key, Set<String> values) {
+        t.m_128359_(key, String.join(",", values));
+    }
+
+    /** The ids of the quests {@code player} has done. */
+    public static Set<String> done(ServerPlayer player) {
+        return list(tag(player), "Done");
+    }
+
+    /** The ids of the quests {@code player} tracks on their HUD. */
+    public static Set<String> tracked(ServerPlayer player) {
+        return list(tag(player), "Track");
+    }
+
+    /** Objective {@code k} of quest {@code q}'s count for {@code player}. */
+    public static int count(ServerPlayer player, QuestDef q, int k) {
+        int[] c = tag(player).m_128465_("P_" + q.id());
+        return k < c.length ? c[k] : 0;
+    }
+
+    /** The server's game time (the overworld's: a bed or /time never moves it): the dailies' clock. */
+    static long now(ServerPlayer player) {
+        return CrewServer.server(player).m_129783_().m_46467_();
+    }
+
+    /**
+     * Phase 3: the dailies of the rotation now, drawn once a rotation for {@code player} (the same draw however often they log in);
+     * a new rotation clears the last one's: its progress and its done ones gone, done or not (the owner: "Uncompleted daily quests expire
+     * when the next rotation begins").
+     */
+    static Set<String> dailies(ServerPlayer player, CompoundTag t) {
+        long rotation = com.hexhaki.piece.quest.Dailies.rotation(now(player));
+        if (!t.m_128441_("Day") || t.m_128454_("Day") != rotation) {
+            Set<String> done = list(t, "Done");
+            for (QuestDef q : com.hexhaki.piece.quest.Dailies.all()) {
+                done.remove(q.id());
+                t.m_128473_("P_" + q.id());
+                for (int k = 0; k < q.objectives().size(); k++) {
+                    t.m_128473_("D_" + q.id() + "_" + k);
+                }
+            }
+            list(t, "Done", done);
+            Set<String> track = list(t, "Track");
+            track.removeIf(id -> id.startsWith(com.hexhaki.piece.quest.Dailies.PREFIX));
+            list(t, "Track", track);
+            t.m_128356_("Day", rotation);
+            list(t, "Daily", new LinkedHashSet<>(com.hexhaki.piece.quest.Dailies.pick(player.m_20148_().hashCode(), rotation, who(player, t))));
+        }
+        return list(t, "Daily");
+    }
+
+    /** Whom the dailies are drawn for: the player's level, side, ship, partner, child, Observation and fruit. */
+    static com.hexhaki.piece.quest.Dailies.Who who(ServerPlayer player, CompoundTag t) {
+        com.hexhaki.piece.Faction side = ProfileServer.of(player).faction();
+        boolean ship = !ShipBerths.owned(CrewServer.server(player), player.m_20148_()).isEmpty();
+        boolean partner = !FamilyServer.family(player).m_128461_("Partner").isEmpty();
+        boolean child = list(t, "Done").contains("rf_first_child") || t.m_128465_("P_rf_three_children").length > 0
+            && t.m_128465_("P_rf_three_children")[0] > 0;
+        boolean observation = com.hexhaki.data.HakiData.mastery(player, com.hexhaki.data.HakiType.OBSERVATION) > 0;
+        return new com.hexhaki.piece.quest.Dailies.Who(ProgressServer.level(player), side.choice() ? side.name() : "", ship, partner, child,
+            observation, com.hexhaki.fruit.FruitData.anyFruit(player));
+    }
+
+    /** Whether {@code q} is open to {@code player}: their level and side as it asks (a daily: drawn for them this rotation). */
+    public static boolean open(ServerPlayer player, QuestDef q) {
+        if (q.kind() == QuestDef.Kind.DAILY && !dailies(player, tag(player)).contains(q.id())) {
+            return false;
+        }
+        if (ProgressServer.level(player) < q.level()) {
+            return false;
+        }
+        return q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name());
+    }
+
+    /** {@code count} of {@code deed} (its {@code detail}) by {@code player}: every open quest counting it moves on. */
+    public static void post(ServerPlayer player, Deed deed, String detail, int count) {
+        if (player == null || count <= 0 || player.m_213877_()) {
+            return;
+        }
+        CompoundTag t = tag(player);
+        Set<String> done = list(t, "Done");
+        boolean changed = false;
+        for (QuestDef q : QuestBook.all()) {
+            if (done.contains(q.id()) || !open(player, q)) {
+                continue;
+            }
+            boolean counts = false;
+            for (QuestDef.Objective o : q.objectives()) {
+                counts |= o.counts(deed, detail);
+            }
+            if (!counts) {
+                continue;
+            }
+            int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
+            List<Set<String>> seen = new ArrayList<>();
+            for (int k = 0; k < q.objectives().size(); k++) {
+                seen.add(q.objectives().get(k).distinct() ? list(t, "D_" + q.id() + "_" + k) : new LinkedHashSet<>());
+            }
+            if (!com.hexhaki.piece.quest.QuestProgress.advance(q, c, seen, deed, detail, count)) {
+                continue;
+            }
+            changed = true;
+            t.m_128385_("P_" + q.id(), c);
+            for (int k = 0; k < q.objectives().size(); k++) {
+                if (q.objectives().get(k).distinct()) {
+                    list(t, "D_" + q.id() + "_" + k, seen.get(k));
+                }
+            }
+            if (com.hexhaki.piece.quest.QuestProgress.complete(q, c)) {
+                complete(player, t, q, done);
+            }
+        }
+        if (changed) {
+            sync(player);
+        }
+    }
+
+    /** {@code q} done: paid once, kept done for good, its progress and memory cleared, untracked. */
+    static void complete(ServerPlayer player, CompoundTag t, QuestDef q, Set<String> done) {
+        done.add(q.id());
+        list(t, "Done", done);
+        t.m_128473_("P_" + q.id());
+        for (int k = 0; k < q.objectives().size(); k++) {
+            t.m_128473_("D_" + q.id() + "_" + k);
+        }
+        Set<String> track = list(t, "Track");
+        if (track.remove(q.id())) {
+            list(t, "Track", track);
+        }
+        QuestDef.Reward r = q.reward();
+        player.m_5661_(Component.m_237113_("§6Quest done: " + q.title() + "§r  " + r.line()), false);
+        com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
+        if (r.emeralds() > 0) {
+            give(player, "minecraft:emerald", r.emeralds());
+        }
+        for (String item : r.items()) {
+            int cut = item.lastIndexOf(' ');
+            give(player, item.substring(0, cut), Integer.parseInt(item.substring(cut + 1)));
+        }
+        if (!r.title().isEmpty()) {
+            Set<String> titles = list(t, "Titles");
+            titles.add(r.title().replace(",", ""));
+            list(t, "Titles", titles);
+        }
+        long xp = q.kind() == QuestDef.Kind.DAILY ? com.hexhaki.piece.quest.Dailies.xp(q, ProgressServer.level(player)) : r.xp();
+        if (xp > 0) {
+            ProgressServer.award(player, xp, "the quest " + q.title());
+        }
+    }
+
+    static void give(ServerPlayer player, String id, int count) {
+        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(id));
+        if (item == null || count <= 0) {
+            return;
+        }
+        int left = count;
+        while (left > 0) {
+            int n = Math.min(left, 64);
+            left -= n;
+            ItemStack stack = new ItemStack(item, n);
+            if (!player.m_150109_().m_36054_(stack)) {
+                player.m_36176_(stack, false);
+            }
+        }
+    }
+
+    /** C2SQuest: a quest tracked on the HUD (or not), at most {@link QuestsView#TRACKED}. */
+    public static void track(ServerPlayer player, String id, boolean on) {
+        QuestDef q = QuestBook.get(id);
+        CompoundTag t = tag(player);
+        Set<String> track = list(t, "Track");
+        if (q == null || !on) {
+            track.remove(id);
+        } else if (!done(player).contains(id) && track.size() < QuestsView.TRACKED) {
+            track.add(id);
+        } else if (track.size() >= QuestsView.TRACKED) {
+            player.m_5661_(Component.m_237113_("You track " + QuestsView.TRACKED + " quests already: untrack one first."), true);
+        }
+        list(t, "Track", track);
+        sync(player);
+    }
+
+    /** The player's quests as their log and HUD show them. */
+    public static void sync(ServerPlayer player) {
+        CompoundTag t = tag(player);
+        Set<String> daily = dailies(player, t);
+        Set<String> done = list(t, "Done");
+        Set<String> track = list(t, "Track");
+        List<QuestsView.Line> lines = new ArrayList<>();
+        for (QuestDef q : QuestBook.all()) {
+            if (q.kind() == QuestDef.Kind.DAILY && !daily.contains(q.id())) {
+                continue; // a daily not drawn for them now: not listed
+            }
+            int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
+            boolean finished = done.contains(q.id());
+            if (finished) {
+                for (int k = 0; k < c.length; k++) {
+                    c[k] = q.objectives().get(k).count();
+                }
+            }
+            lines.add(new QuestsView.Line(q.id(), c, finished, open(player, q), track.contains(q.id())));
+        }
+        PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)), ProgressServer.level(player)));
+    }
+
+    /** Each player every five seconds: a new rotation of the dailies sent to them as it comes (theirs drawn afresh). */
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+            || player.f_19797_ % 100 != 61) {
+            return;
+        }
+        CompoundTag t = tag(player);
+        if (!t.m_128441_("Day") || t.m_128454_("Day") != com.hexhaki.piece.quest.Dailies.rotation(now(player))) {
+            sync(player);
+            player.m_5661_(Component.m_237113_("\u00a7eNew daily quests in your log (P), Quests."), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            sync(player);
+        }
+    }
+}

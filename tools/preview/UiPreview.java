@@ -1194,7 +1194,7 @@ public class UiPreview {
             }
             LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
                 base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
-                base.crew(), 0.0, p);
+                base.crew(), 0.0, p, base.quests());
             LogbookView.State state = new LogbookView.State(LogbookView.OVERVIEW);
             state.picked = (Integer) shot[1];
             int w = (Integer) shot[4];
@@ -1202,6 +1202,26 @@ public class UiPreview {
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[2], 7.2));
         }
+        // 5.5.8: the Quests page (all, a filter, a quest picked, a done one, a small screen)
+        Object[][] quests = {{"quests-all", -1, "lt_sink_100", "qtrack:lt_sink_100", 640, 360},
+            {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_marry", "", 640, 360},
+            {"quests-done", -1, "lt_first_ship", "", 640, 360}, {"quests-small", -1, "lt_foods_50", "", 427, 240}};
+        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 23, System.currentTimeMillis());
+        for (Object[] shot : quests) {
+            LogbookView.Data data = LogbookView.sample(0, false);
+            LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
+            state.questFilter = (Integer) shot[1];
+            state.questPick = (String) shot[2];
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
+        }
+        // 5.5.8: the tracked quests on the HUD, over a dusk sea
+        save(dir, "quest-hud", 427, 240, c -> {
+            c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
+            com.hexhaki.piece.ui.QuestHudView.draw(c, 427, 240, com.hexhaki.piece.ui.QuestsView.sample());
+        });
         // the health bar over a hotbar's width, in its states (GUI pixels, scaled up)
         Object[][] bars = {{"full", 40F, 40F, 0F, 23, 0, 0.0}, {"hurt", 31F, 60F, 0F, 23, 0, 0.8}, {"low", 8F, 44F, 0F, 12, 0, 0.0},
             {"poison", 22F, 40F, 0F, 9, 1, 0.0}, {"wither", 14F, 40F, 0F, 9, 2, 0.0}, {"absorb", 40F, 40F, 8F, 47, 0, 0.0},
@@ -1240,7 +1260,7 @@ public class UiPreview {
             LogbookView.Data base = LogbookView.sample(0, false);
             LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
                 base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
-                crew, 21.0, base.progress());
+                crew, 21.0, base.progress(), base.quests());
             LogbookView.State state = new LogbookView.State(LogbookView.CREW);
             state.crewPick = (String) shot[2];
             state.renaming = (Boolean) shot[4];
@@ -1404,11 +1424,11 @@ public class UiPreview {
             LogbookView.Layout log = LogbookView.Layout.of(lw, lh);
             Object[][] pages = {
                 {"logbook-overview", 0, false, 0, "tab:1"}, {"logbook-marine", 1, false, 0, "close"},
-                {"logbook-style-haki", 1, false, 6, "row:4"}, {"logbook-haki-bind", 1, false, 13, "slot:2"},
-                {"logbook-fruit-kit", 2, false, 1, "row:2"}, {"logbook-fruit-nika", 2, true, 4, "buy"}};
+                {"logbook-style-haki", LogbookView.STYLE_HAKI, false, 6, "row:4"}, {"logbook-haki-bind", LogbookView.STYLE_HAKI, false, 13, "slot:2"},
+                {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"}};
             for (Object[] page : pages) {
                 int tab = (Integer) page[1];
-                LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : tab == 1 ? 0 : 2, (Boolean) page[2]);
+                LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : tab == LogbookView.STYLE_HAKI ? 0 : 2, (Boolean) page[2]);
                 LogbookView.State state = new LogbookView.State(page[0].equals("logbook-marine") ? 0 : tab);
                 state.picked = (Integer) page[3];
                 java.util.List<LogbookView.Row> rows = LogbookView.rows(data.page(state.tab));
@@ -1432,7 +1452,7 @@ public class UiPreview {
         java.util.List<LogbookView.Section> swordPage = new java.util.ArrayList<>(base.styleHaki());
         swordPage.set(0, LogbookView.style(swordsman));
         LogbookView.Data swordLog = new LogbookView.Data("HexB1t", swordsman, base.haki(), base.hakiRanks(), "", 0, swordPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress());
+            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress(), base.quests());
         LogbookView.State swordState = new LogbookView.State(LogbookView.STYLE_HAKI);
         swordState.picked = 4;
         LogbookView.Layout swordLayout = LogbookView.Layout.of(640, 360);
@@ -1444,7 +1464,7 @@ public class UiPreview {
         java.util.List<LogbookView.Section> ironPage = new java.util.ArrayList<>(base.styleHaki());
         ironPage.set(0, LogbookView.style(iron));
         LogbookView.Data ironLog = new LogbookView.Data("HexB1t", iron, base.haki(), base.hakiRanks(), "", 0, ironPage, java.util.List.of(),
-            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress());
+            base.slotKeys(), base.slotNames(), base.slotAbilities(), -1, base.crew(), 0.0, base.progress(), base.quests());
         LogbookView.State ironState = new LogbookView.State(LogbookView.STYLE_HAKI);
         save(dir, "logbook-iron-fist", 640, 360, c -> LogbookView.draw(c, swordLayout, ironLog, ironState, "", 7.0));
         huds(dir);

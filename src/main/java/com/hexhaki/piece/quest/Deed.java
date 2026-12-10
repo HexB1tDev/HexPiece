@@ -1,0 +1,58 @@
+package com.hexhaki.piece.quest;
+
+/**
+ * The owner's Progression list, phase 2 (the owner: "a centralized, event-driven quest framework that detects ship destruction,
+ * repairs, cooking, civilian interactions, dating, marriage, childbirth, bounty changes, combat, treasure discoveries and other existing
+ * gameplay actions"): every deed a quest counts, posted by the system where it happens (server/Quests.post), with a detail that a quest's
+ * objective may filter on (a beast's kind, a civilian's UUID, a food's id). By name (saved so): never rename.
+ */
+public enum Deed {
+    /** A foe beaten; detail "npc:pirate", "npc:marine", "civilian", "player", "mob", "beast:&lt;kind&gt;", "shanks". */
+    KILL,
+    /** A ship sunk; detail "sea" (the sea's own) or "player" (another captain's), then ":&lt;side&gt;" (pirate, marine, civilian). */
+    SINK,
+    /** Health put back in a hull (count: the health). */
+    REPAIR,
+    /** A floating crate reeled in from a wreck. */
+    CRATE,
+    /** A dish made; detail its item's id; "new:" before it the first time this player made it. */
+    COOK,
+    /** A catch reeled in. */
+    FISH,
+    /** A buried treasure opened (detail "fruit" if it held the world's fruit). */
+    TREASURE,
+    /** A civilian robbed (detail their UUID). */
+    ROB,
+    /** A trade with a civilian or a cook (detail their UUID). */
+    TRADE,
+    /** A civilian come to count the player a friend (detail their UUID). */
+    BEFRIEND,
+    /** Courting a civilian (detail their UUID). */
+    DATE,
+    /** Married (detail the partner's UUID). */
+    MARRY,
+    /** A child born to the player (detail the child's UUID). */
+    CHILD,
+    /** A gift to the player's partner or child, or a meal for them (detail "partner" or "child"). */
+    FAMILY_GIFT,
+    /** A talk with one of the player's children (detail the child's UUID). */
+    FAMILY_TALK,
+    /** Bounty or honor gained (count: the amount, in thousands of berries). */
+    RENOWN,
+    /** A blow dodged with Observation. */
+    DODGE,
+    /** A ship bought. */
+    SHIP_BUY,
+    /** A fitting installed on a ship (detail its slot). */
+    SHIP_FIT,
+    /** A ship's look applied, or her hull refitted. */
+    SHIP_LOOK,
+    /** A piece of furniture set aboard (detail its id). */
+    FURNISH,
+    /** A level reached (count: 1 each; detail the level). */
+    LEVEL,
+    /** A mastery brought to its top; detail "style:&lt;style&gt;" or "haki:&lt;kind&gt;". */
+    MASTERED,
+    /** A talk a civilian warmed to (its trust up; detail their UUID). */
+    CHAT
+}

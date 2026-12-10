@@ -137,6 +137,7 @@ public final class FurnitureServer {
         }
         ship.furniture.put(socket.socket(), piece);
         ship.refit();
+        Quests.post(p, com.hexhaki.piece.quest.Deed.FURNISH, piece, 1); // the owner's Progression list: a living space aboard
         if (!p.m_150110_().f_35937_) {
             held.m_41774_(1);
         }

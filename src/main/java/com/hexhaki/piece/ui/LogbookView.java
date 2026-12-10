@@ -32,13 +32,15 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there). 5.5.5: a fourth page, the Crew ({@link CrewView}).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Style & Haki", "Devil Fruit", "Crew"};
+    public static final String[] TABS = {"Masteries", "Quests", "Style & Haki", "Devil Fruit", "Crew"};
     /** The first page: 5.5.7 the Masteries (the owner's Progression list: {@link MasteriesView}), once the overview. */
     public static final int OVERVIEW = 0;
-    public static final int STYLE_HAKI = 1;
-    public static final int FRUIT = 2;
+    /** 5.5.8: the quests ({@link QuestsView}; the owner: "The P menu should contain two main tabs: Masteries and Quests"). */
+    public static final int QUESTS = 1;
+    public static final int STYLE_HAKI = 2;
+    public static final int FRUIT = 3;
     /** 5.5.5: the crew ({@link CrewView}). */
-    public static final int CREW = 3;
+    public static final int CREW = 4;
     static final String[] HAKI = {"Armament", "Observation", "Conqueror's"};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
@@ -84,7 +86,7 @@ public final class LogbookView {
      */
     public record Data(String name, PieceProfile profile, int[] haki, String[] hakiRanks, String fruit, int fruitMastery,
                        List<Section> styleHaki, List<Section> fruitPage, String[] slotKeys, String[] slotNames, int[] slotAbilities,
-                       int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress) {
+                       int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress, List<QuestsView.Line> quests) {
         public List<Section> page(int tab) {
             return tab == STYLE_HAKI ? this.styleHaki : tab == FRUIT ? this.fruitPage : List.of();
         }
@@ -106,6 +108,9 @@ public final class LogbookView {
         public double armedAt = -10;
         public double time;
         public boolean keyTaken;
+        // 5.5.8: the Quests page's: the quest picked (its id) and the filter (-1 all, else a category's ordinal)
+        public String questPick = "";
+        public int questFilter = -1;
 
         public State(int tab) {
             this.tab = tab;
@@ -313,6 +318,9 @@ public final class LogbookView {
         if (state.tab == OVERVIEW) {
             return MasteriesView.at(l, data.progress(), state, x, y);
         }
+        if (state.tab == QUESTS) {
+            return QuestsView.at(c, l, data.quests(), state, x, y);
+        }
         if (state.tab == CREW) {
             return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
         }
@@ -386,6 +394,8 @@ public final class LogbookView {
         state.time = time;
         if (state.tab == OVERVIEW) {
             MasteriesView.draw(c, l, data, state, hover, time);
+        } else if (state.tab == QUESTS) {
+            QuestsView.draw(c, l, data.quests(), state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
         } else {
@@ -415,6 +425,9 @@ public final class LogbookView {
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
+        }
+        if (state.tab == QUESTS) {
+            return "Pick a quest; the filters sort them.";
         }
         if (bindable(data, state) >= 0) {
             return "Click a quick slot or press its key to bind it.";
@@ -790,6 +803,6 @@ public final class LogbookView {
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};
         return new Data("HexB1t", profile, new int[] {640, 310, 120}, new String[] {"Adept", "Novice", "Awakened"},
             nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", 420, styleHaki, fruitPage, keys, names, abilities, points,
-            CrewView.sample(0, true), 0.0, MasteriesView.sample());
+            CrewView.sample(0, true), 0.0, MasteriesView.sample(), QuestsView.sample());
     }
 }

@@ -220,6 +220,7 @@ public final class ShipwrightServer {
         ship.owner = player.m_20148_();
         ship.refit();
         level.m_7967_(ship);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_BUY, ship.type.id, 1); // the owner's Progression list: a ship bought
         FleetSounds.launch(ship);
         FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
         double dx = at[0] - npc.m_20185_();

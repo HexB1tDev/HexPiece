@@ -62,6 +62,7 @@ public final class RobberyServer {
                 }
                 WantedServer.crime(player, WantedRules.Crime.ROBBED_TOWNSFOLK);
                 ProgressServer.robbery(player); // the owner's Progression list: XP for a robbery (once a civilian: Robbery.ALREADY)
+                Quests.post(player, com.hexhaki.piece.quest.Deed.ROB, npc.m_20148_().toString(), 1);
                 player.m_5661_(Component.m_237113_("§6Taken from " + npc.title() + ": §f" + n + (n == 1 ? " thing" : " things")), true);
                 npc.run(player, now);
                 lastWords(player, npc, c, line);

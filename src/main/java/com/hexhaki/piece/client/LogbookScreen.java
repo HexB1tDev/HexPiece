@@ -141,6 +141,14 @@ public final class LogbookScreen extends Screen {
         }
         if (at.startsWith("crew:")) {
             this.send(CrewView.click(data.crew(), this.state, at));
+        } else if (at.startsWith("qfilter:")) {
+            this.state.questFilter = Integer.parseInt(at.substring(8)); // 5.5.8: the Quests page's filters
+            this.state.scroll = 0;
+        } else if (at.startsWith("quest:")) {
+            this.state.questPick = at.substring(6);
+        } else if (at.startsWith("qtrack:") || at.startsWith("quntrack:")) {
+            boolean on = at.startsWith("qtrack:");
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(at.substring(on ? 7 : 9), on));
         } else if (at.startsWith("attr:")) {
             this.state.picked = Integer.parseInt(at.substring(5)); // 5.5.7: an attribute picked on the Masteries page
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
@@ -183,6 +191,12 @@ public final class LogbookScreen extends Screen {
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
         if (this.state.tab == LogbookView.OVERVIEW || delta == 0) {
             return false; // the Masteries page holds its eight attributes whole
+        }
+        if (this.state.tab == LogbookView.QUESTS) {
+            int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),
+                com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state.questFilter));
+            this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
+            return true;
         }
         if (this.state.tab == LogbookView.CREW) {
             int max = CrewView.maxScroll(this.layout(), CrewView.rows(this.data().crew()));

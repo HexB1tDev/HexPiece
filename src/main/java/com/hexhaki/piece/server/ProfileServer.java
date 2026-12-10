@@ -113,6 +113,9 @@ public final class ProfileServer {
                 player.m_5661_(Component.m_237113_(style.display() + ": " + move.display() + " learned!"), true);
             }
         }
+        if (before < PieceRules.MAX_MASTERY && after >= PieceRules.MAX_MASTERY) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "style:" + style.name(), 1); // the owner's Progression list
+        }
         if (after / 50 != before / 50) {
             sync(player);
         }
@@ -144,6 +147,9 @@ public final class ProfileServer {
         if (!profile.faction().choice() || amount <= 0) {
             return;
         }
+        // the owner's Progression list: bounty or honor earned, in thousands (A Name on the Sea ... One Billion)
+        Quests.post(player, com.hexhaki.piece.quest.Deed.RENOWN, profile.faction().name().toLowerCase(java.util.Locale.ROOT),
+            (int) Math.min(Integer.MAX_VALUE, Math.max(1L, amount / 1000L)));
         if (profile.faction() == Faction.PIRATE) {
             // 4.5.2: a pirate's bounty is published with their next poster (server/BountyPosters): what they earn waits for it
             CompoundTag root = root(player);

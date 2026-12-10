@@ -95,6 +95,7 @@ public final class GalleyServer {
         if (!bought.m_41619_()) {
             player.m_36176_(bought, false); // what does not fit, at one's feet
         }
+        Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1); // the owner's Progression list: a trade
         player.m_5661_(Component.m_237113_("§6" + npc.title() + ": §f" + Galley.receipt(id, count, player.m_150110_().f_35937_ ? 0 : cost)),
             true);
     }

@@ -142,6 +142,7 @@ public final class ShipyardServer {
         ship.name = ShipLook.cleanName(name);
         ship.refit();
         tell(player, "Her new look is set");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_LOOK, "look", 1);
     }
 
     /** Why {@code player} may not work on {@code ship} now (null: they may). */
@@ -224,6 +225,7 @@ public final class ShipyardServer {
         ship.refit();
         FleetSounds.repair(ship, player);
         tell(player, Shipwright.kindName(slot.kind()) + " fitted (" + Shipwright.slotName(socket) + ")");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_FIT, slot.kind(), 1); // the owner's Progression list: a fitting
     }
 
     /** A kit given back (when a fitting comes off). */

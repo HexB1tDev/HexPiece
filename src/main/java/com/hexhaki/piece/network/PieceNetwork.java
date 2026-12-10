@@ -42,8 +42,9 @@ public final class PieceNetwork {
      * 56; C2SShipwright, 57). 46 (5.1.5): her furniture (C2SFurniture, 58; her pieces and lit stoves in her outfit). 47 (5.2.1): her chart (synced entity data
      * CHART after OUTFIT: a 5.2.0 client would read her data wrong). 50 (5.4.4): the world's ledger of its devil fruits (S2CLedger, 59). 51 (5.4.7): a cook's menu (S2CGalley, 60;
      * C2SGalley, 61). 52 (5.5.5): the crews (S2CCrew, 62; C2SCrew, 63; a ship's outfit carries her owner's crew's name). 53 (5.5.7): the
-     * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). */
-    private static final String PROTOCOL = "53";
+     * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
+     * (S2CQuests, 66; C2SQuest, 67). */
+    private static final String PROTOCOL = "54";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -139,6 +140,9 @@ public final class PieceNetwork {
         // 5.5.7: the owner's Progression list, the levels and the attributes (server/ProgressServer, the log's Masteries page)
         CHANNEL.registerMessage(64, S2CProgress.class, S2CProgress::encode, S2CProgress::decode, S2CProgress::handle);
         CHANNEL.registerMessage(65, C2SProgress.class, C2SProgress::encode, C2SProgress::decode, C2SProgress::handle);
+        // 5.5.8: the owner's Progression list, the quests (server/Quests, the log's Quests page, the HUD's tracked quests)
+        CHANNEL.registerMessage(66, S2CQuests.class, S2CQuests::encode, S2CQuests::decode, S2CQuests::handle);
+        CHANNEL.registerMessage(67, C2SQuest.class, C2SQuest::encode, C2SQuest::decode, C2SQuest::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -133,6 +133,7 @@ public final class WillDeeds {
     @SubscribeEvent
     public static void traded(TradeWithVillagerEvent event) {
         if (((PlayerEvent) event).getEntity() instanceof ServerPlayer player) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, "villager", 1); // the owner's Progression list: a trade
             ConquerorWill will = WillServer.will(player);
             if (will == ConquerorWill.GOOD || will == ConquerorWill.KING) {
                 award(player, 2, "will_trade", 40);

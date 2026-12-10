@@ -352,7 +352,16 @@ public final class SeaTalkServer {
     static void remember(ServerPlayer player, LivingEntity npc, SeaTalk.Context c, SeaTalk.Choice choice, SeaTalk.Reply reply) {
         CompoundTag bond = bond(npc, player, c.speaker(), c.player());
         int day = (int) day(player);
-        bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + reply.regard()));
+        int before = bond.m_128451_("Regard");
+        bond.m_128405_("Regard", SeaBonds.clamp(before + reply.regard()));
+        if (reply.regard() > 0 && npc instanceof com.hexhaki.piece.npc.Civilian) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.CHAT, npc.m_20148_().toString(), 1); // a civilian warmed (the dailies)
+        }
+        if (before < SeaBonds.FRIEND && bond.m_128451_("Regard") >= SeaBonds.FRIEND && npc instanceof com.hexhaki.piece.npc.Civilian) {
+            // the owner's Progression list: a civilian befriended (once a crossing: a friend lost and won again counts again, its
+            // "different civilians" quests count each civilian once)
+            Quests.post(player, com.hexhaki.piece.quest.Deed.BEFRIEND, npc.m_20148_().toString(), 1);
+        }
         switch (choice) {
             case WHO -> bond.m_128379_("Asked", true);
             case CHAT -> bond.m_128405_("Chat", day);

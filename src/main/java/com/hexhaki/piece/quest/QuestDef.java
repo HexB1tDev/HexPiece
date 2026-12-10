@@ -1,0 +1,112 @@
+package com.hexhaki.piece.quest;
+
+import java.util.List;
+
+/**
+ * The owner's Progression list, phase 2: one quest as data (pure): its id (saved: never change one), title, what it says, its kind and
+ * category (the Quests tab's sections and filters), what it asks ({@link Objective}s, all of them), what it needs to be open (a level, a
+ * side), and what it gives, once (the owner: "Major relationship and family milestones should only reward the player once").
+ */
+public record QuestDef(String id, String title, String about, Kind kind, Category category, List<Objective> objectives, int level,
+                       String side, Reward reward) {
+    /** Where a quest is listed. */
+    public enum Kind {
+        PROGRESSION("Progression"), DAILY("Daily"), EVENT("Events"), FACTION("Faction"), LONG_TERM("Long-term");
+
+        public final String display;
+
+        Kind(String display) {
+            this.display = display;
+        }
+    }
+
+    /** The owner's filters: "Combat, Haki, Naval, Exploration, Professions, Relationships and Family". */
+    public enum Category {
+        COMBAT("Combat", "Combat", 0xFFC8562E), HAKI("Haki", "Haki", 0xFF8A2030), NAVAL("Naval", "Naval", 0xFF2C6BB5),
+        EXPLORATION("Exploration", "Explore", 0xFF3FA34D), PROFESSIONS("Professions", "Jobs", 0xFFE3B341),
+        RELATIONSHIPS("Relationships", "Bonds", 0xFFD05A8A), FAMILY("Family", "Family", 0xFFB07AD0);
+
+        public final String display;
+        /** Its name on a narrow filter. */
+        public final String brief;
+        public final int colour;
+
+        Category(String display, String brief, int colour) {
+            this.display = display;
+            this.brief = brief;
+            this.colour = colour;
+        }
+    }
+
+    /**
+     * What a quest asks: {@code count} of {@code deed} (whose detail starts with {@code filter}; "" any), or of different details
+     * ({@code distinct}: ten different civilians, every beast's kind), in its words ({@code label}).
+     */
+    public record Objective(Deed deed, String filter, int count, boolean distinct, String label) {
+        public static Objective of(Deed deed, int count, String label) {
+            return new Objective(deed, "", count, false, label);
+        }
+
+        public static Objective of(Deed deed, String filter, int count, String label) {
+            return new Objective(deed, filter, count, false, label);
+        }
+
+        public static Objective distinct(Deed deed, String filter, int count, String label) {
+            return new Objective(deed, filter, count, true, label);
+        }
+
+        /** Whether a deed with {@code detail} counts for it. */
+        public boolean counts(Deed d, String detail) {
+            return d == this.deed && (this.filter.isEmpty() || detail != null && detail.startsWith(this.filter));
+        }
+    }
+
+    /** What a quest gives: XP, emeralds (the sea's money), items ("id count" each), a title. */
+    public record Reward(long xp, int emeralds, List<String> items, String title) {
+        public static Reward of(long xp, int emeralds) {
+            return new Reward(xp, emeralds, List.of(), "");
+        }
+
+        public Reward with(String item, int count) {
+            List<String> more = new java.util.ArrayList<>(this.items);
+            more.add(item + " " + count);
+            return new Reward(this.xp, this.emeralds, List.copyOf(more), this.title);
+        }
+
+        public Reward titled(String title) {
+            return new Reward(this.xp, this.emeralds, this.items, title);
+        }
+
+        /** In a line ("1,200 XP, 6 emeralds, a Treasure Map, the title Sea Wolf"). */
+        public String line() {
+            StringBuilder s = new StringBuilder();
+            if (this.xp > 0) {
+                s.append(String.format(java.util.Locale.ROOT, "%,d XP", this.xp));
+            }
+            if (this.emeralds > 0) {
+                s.append(s.length() == 0 ? "" : ", ").append(this.emeralds).append(this.emeralds == 1 ? " emerald" : " emeralds");
+            }
+            for (String item : this.items) {
+                int cut = item.lastIndexOf(' ');
+                String id = item.substring(0, cut);
+                String n = item.substring(cut + 1);
+                s.append(s.length() == 0 ? "" : ", ").append(n).append(' ').append(pretty(id));
+            }
+            if (!this.title.isEmpty()) {
+                s.append(s.length() == 0 ? "" : ", ").append("the title \"").append(this.title).append('"');
+            }
+            return s.toString();
+        }
+
+        static String pretty(String id) {
+            String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+            StringBuilder out = new StringBuilder();
+            for (String w : name.split("_")) {
+                if (!w.isEmpty()) {
+                    out.append(out.length() == 0 ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+                }
+            }
+            return out.toString();
+        }
+    }
+}

@@ -177,8 +177,8 @@ public final class MenuTests {
         Check.that(("row:0").equals(LogbookView.at(c, l, data, state, listX, l.y0() + 46)), "the list's first row is under the pointer at its top");
         state.scroll = 3;
         Check.that(("row:3").equals(LogbookView.at(c, l, data, state, listX, l.y0() + 46)), "scrolled, the top row is the first shown");
-        int[] tab = {l.x0() + 8 + (l.x1() - l.x0() - 16) / 3 * 2 + 10, l.y0() + 28};
-        Check.that(("tab:2").equals(LogbookView.at(c, l, data, state, tab[0], tab[1])), "the third tab is the Devil Fruit");
+        int[] tab = {l.x0() + 8 + (l.x1() - l.x0() - 16) / LogbookView.TABS.length * LogbookView.FRUIT + 10, l.y0() + 28};
+        Check.that(("tab:" + LogbookView.FRUIT).equals(LogbookView.at(c, l, data, state, tab[0], tab[1])), "the Devil Fruit's tab where it is drawn");
         Check.that(("close").equals(LogbookView.at(c, l, data, state, l.x1() - 14, l.y1() - 14)), "Close sits at the bottom right");
         Check.that(("reset").equals(LogbookView.at(c, l, data, state, l.x1() - 14 - 30 - 6 - 30, l.y1() - 14)),
             "Reset Slots beside it on a page with quick powers");

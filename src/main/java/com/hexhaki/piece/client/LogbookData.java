@@ -96,7 +96,7 @@ final class LogbookData {
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest.withSide(profile.faction().ordinal());
         double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
         return new LogbookView.Data(name, profile, haki, ranks, fruit, fruitMastery, styleHaki, fruitPage, slotKeys, slotNames, slotAbilities,
-            points, crew, crewAge, progress());
+            points, crew, crewAge, progress(), com.hexhaki.piece.ui.QuestsView.latest);
     }
 
     /** 5.5.7: the player's level, XP and points as the server last sent them (progress/Mine). */

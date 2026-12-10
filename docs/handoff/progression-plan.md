@@ -34,12 +34,12 @@ code already has for it. Every phase is its own version, built, tested, rendered
    "damage"); Fruit the fruit's damage and its moves' unlocking; Expertise cooking, fishing, repair speed and efficiency), a respec rule,
    the config file (data/hexpiece/progression.json: every number, per fruit and move), the P menu remade (Masteries, Quests, and the
    Crew page as a third tab: question 54), renders.
-2. **The quest framework and the Quests tab.** server/Quests: one event bus of HexPiece's own (every system above posts its deeds),
+2. **(DONE 5.5.8: next-ai-5.5.8.md section 1; the long-term quests that have hooks too) The quest framework and the Quests tab.** server/Quests: one event bus of HexPiece's own (every system above posts its deeds),
    quests as data (id, category, objectives with counts, requirements, rewards, repeatability), per-player progress saved, rewards
    once (by id, never again: a divorce and a new marriage never pays twice), anti-farming (crewmates' ships, a player's own, NPC ships
    spawned to farm, the same civilian twice), the Quests tab (the categories' filters: Combat, Haki, Naval, Exploration, Professions,
    Relationships, Family; locked quests shown with what they need; completed), the HUD tracker (tracked quests on screen).
-3. **Daily quests.** A rotation every 24,000 ticks of the server's game time (Level.getGameTime: a bed or /time never moves it), kept
+3. **(DONE 5.5.8: quest/Dailies) Daily quests.** A rotation every 24,000 ticks of the server's game time (Level.getGameTime: a bed or /time never moves it), kept
    in the overworld's saved data; picked by the player's level, side, relationships and powers; rewards XP, berries, now and then items;
    the reset countdown on the tab.
 4. **The progression quests** (the six powers): multi-stage (masteries reached, specific foes beaten with the power, a final trial),

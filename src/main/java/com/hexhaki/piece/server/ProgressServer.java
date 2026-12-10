@@ -155,6 +155,9 @@ public final class ProgressServer {
             com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 1.0F);
         }
         sync(player);
+        for (int l = before + 1; l <= after[0]; l++) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.LEVEL, String.valueOf(l), 1);
+        }
     }
 
     /** C2SProgress: {@code count} points into {@code attribute}, as many as are free. */
@@ -280,6 +283,14 @@ public final class ProgressServer {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        if (player.f_19797_ % 100 == 37) {
+            // the owner's Progression list: a Haki brought to its full mastery (Haki Without Equal); the quest counts it once
+            for (com.hexhaki.data.HakiType type : com.hexhaki.data.HakiType.values()) {
+                if (com.hexhaki.data.HakiData.mastery(player, type) >= 1000) {
+                    Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "haki:" + type.name(), 1);
+                }
+            }
+        }
         if (!com.hexhaki.data.HakiData.flag(player, "armamentOn") || com.hexhaki.data.HakiData.unlimitedEnergy(player)) {
             ENERGY.remove(player.m_20148_());
             return;
@@ -318,6 +329,24 @@ public final class ProgressServer {
             }
         }
         award(player, xp, "");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.KILL, killed(victim), 1); // the owner's Progression list, phase 2
+    }
+
+    /** A beaten foe as the quests count it (quest/Deed.KILL's detail). */
+    static String killed(LivingEntity victim) {
+        if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
+            return "beast:" + beast.kind.name();
+        }
+        if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+            return "npc:" + fighter.faction().name().toLowerCase(java.util.Locale.ROOT);
+        }
+        if (victim instanceof com.hexhaki.piece.npc.Shanks) {
+            return "shanks";
+        }
+        if (victim instanceof com.hexhaki.piece.npc.Civilian) {
+            return "civilian";
+        }
+        return victim instanceof Player ? "player" : "mob";
     }
 
     /** What beating {@code victim} is worth. */
@@ -355,16 +384,19 @@ public final class ProgressServer {
             VICTIMS.put(key, now);
         }
         award(player, ProgressConfig.get().xp("ship_sunk") * Math.max(1, ship.type.tier), "a ship sunk");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SINK, (ship.owner == null ? "sea:" : "player:") + ship.type.side, 1);
     }
 
     /** A plank laid in a hull (FleetServer.repair): XP by the hull mended. */
     public static void repaired(ServerPlayer player, float health) {
         award(player, ProgressConfig.get().xp("repair_per_100") * health / 100.0, "");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.REPAIR, "", Math.round(health));
     }
 
     /** A treasure found (TreasureServer). */
     public static void treasure(ServerPlayer player) {
         award(player, ProgressConfig.get().xp("treasure"), "a treasure found");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.TREASURE, "fruit", 1); // (a buried chest holds the world's fruit)
     }
 
     /** A robbery done (RobberyServer). */
@@ -414,6 +446,7 @@ public final class ProgressServer {
         }
         ProgressConfig c = ProgressConfig.get();
         award(player, c.xp("dish") * Math.max(1, stack.m_41613_()) + (first ? c.xp("new_dish") : 0.0), first ? "a new dish" : "");
+        Quests.post(player, com.hexhaki.piece.quest.Deed.COOK, (first ? "new:" : "") + id, Math.max(1, stack.m_41613_()));
     }
 
     /** A catch reeled in (Forge's fished event). */
@@ -421,6 +454,7 @@ public final class ProgressServer {
     public static void fished(net.minecraftforge.event.entity.player.ItemFishedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             award(player, ProgressConfig.get().xp("fish"), "");
+            Quests.post(player, com.hexhaki.piece.quest.Deed.FISH, "", 1);
         }
     }
 

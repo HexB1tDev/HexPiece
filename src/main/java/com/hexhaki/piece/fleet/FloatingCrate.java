@@ -167,6 +167,9 @@ public class FloatingCrate extends Entity {
      * (the spear broke on it: Minecraft's breaking is the moment's one sound).
      */
     void caught(Player taker, boolean quiet) {
+        if (taker instanceof net.minecraft.server.level.ServerPlayer player) {
+            com.hexhaki.piece.server.Quests.post(player, com.hexhaki.piece.quest.Deed.CRATE, "", 1); // the owner's Progression list
+        }
         ItemStack chest = ShipCrateItem.stack(this.loot, this.rank());
         if (!chest.m_41619_() && !taker.m_150109_().m_36054_(chest)) {
             taker.m_36176_(chest, false);

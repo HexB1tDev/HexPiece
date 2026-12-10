@@ -229,6 +229,7 @@ public final class ObservationServer {
         Entity from = direct != null ? direct : by;
         dodge(player, from.m_20182_(), direct instanceof Projectile);
         HakiProgression.award(player, HakiType.OBSERVATION, 2, "successful_dodge", 18);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1); // the owner's Progression list: a blow dodged
     }
 
     /**

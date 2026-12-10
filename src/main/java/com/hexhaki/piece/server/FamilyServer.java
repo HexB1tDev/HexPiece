@@ -116,6 +116,9 @@ public final class FamilyServer {
         theirs.m_128359_("PartnerName", player.m_36316_().getName());
         theirs.m_128405_("Stage", stage);
         npc.getPersistentData().m_128379_("HexPieceStays", true);
+        // the owner's Progression list: courting and marriage (each quest pays once, ever: a divorce and a new marriage never again)
+        Quests.post(player, stage == MARRIED ? com.hexhaki.piece.quest.Deed.MARRY : com.hexhaki.piece.quest.Deed.DATE,
+            npc.m_20148_().toString(), 1);
         if (stage == MARRIED) {
             player.m_5661_(Component.m_237113_("§6❤ You and " + name(npc) + " are married."), false);
         } else {
@@ -265,6 +268,8 @@ public final class FamilyServer {
             if (!player.m_20148_().toString().equals(parent)) {
                 continue;
             }
+            // the owner's Progression list: a child born (A New Beginning, Growing Family)
+            Quests.post(player, com.hexhaki.piece.quest.Deed.CHILD, child != null ? child.m_20148_().toString() : given + now, 1);
             if (!motherPlays) {
                 family(player).m_128356_("Expecting", -1L);
             }
