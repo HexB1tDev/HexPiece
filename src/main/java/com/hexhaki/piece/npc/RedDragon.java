@@ -302,7 +302,7 @@ public final class RedDragon extends LegendBoss {
         this.circle += 0.045;
         double cx = foe.m_20185_() + Math.cos(this.circle) * BossRules.FLY_RADIUS;
         double cz = foe.m_20189_() + Math.sin(this.circle) * BossRules.FLY_RADIUS;
-        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(cx), (int) Math.floor(cz));
+        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(cx), (int) Math.floor(cz));
         double cy = Math.max(ground, foe.m_20186_()) + BossRules.FLY_HEIGHT;
         Vec3 want = new Vec3(cx - this.m_20185_(), cy - this.m_20186_(), cz - this.m_20189_());
         Vec3 v = this.m_20184_().m_82490_(0.85).m_82549_(want.m_82490_(0.03));

@@ -64,6 +64,11 @@ mantle, eyes, beak and eight arms) and which build.py packs. The first packs sta
   poured down), its puffs from npc/RedDragon.breath(partial) ({ticks on, ticks since it stopped, air}). The pack's red_dragon_flame
   (client/boss/FlameJet) is gone from the code and the jar (build.py BOSS_PACKS).
 
+## 1b2. 5.6.4
+
+5.6.2 and 5.6.3 never published: npc/RedDragon's flight read Heightmap.Types.MOTION_BLOCKING (unproven; PieceVerify refused it).
+5.6.4 reads MOTION_BLOCKING_NO_LEAVES (proven) and carries both (release notes 5.6.4).
+
 ## 1c. THE NEW PHOENIX, IN PROGRESS (not in any jar yet)
 
 The owner's file: input/phoenix/Marco_-_Phoenix_Rebuilt.blend (zstd; 8 meshes coloured by a vertex "Pigment" with emission, no UVs,
