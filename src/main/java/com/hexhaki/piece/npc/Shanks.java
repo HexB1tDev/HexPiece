@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
  * have his left arm"): a swordsman of the sea's fighters (their sword and style AI, their Gryphon: npc/SeaFighter), an Emperor of the
  * Sea (client/npc/SeaFighterRenderer draws him: 4.6.5 a man of 2.0 blocks, the owner's choice, the wide arms, his own skin, no left arm). Calm:
  * he fights only whoever strikes him (never anyone on sight), and anyone fighting him meets his full strength. Spawned only by
- * /hexpiece shanks. 4.6.5: his Conqueror's Haki answers a player's charge and lets go with theirs: the clash (server/ShanksHaki).
+ * /hp shanks. 4.6.5: his Conqueror's Haki answers a player's charge and lets go with theirs: the clash (server/ShanksHaki).
  */
 public class Shanks extends SeaFighter {
     /** An Emperor of the Sea (PieceRules' rank 6: a special NPC's). */

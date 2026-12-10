@@ -196,6 +196,34 @@ public final class Quests {
         }
     }
 
+    /**
+     * /hp haki unlock: every stage of {@code power}'s quest chain (quest/QuestBook.chain: "pq_&lt;power&gt;_1" on) marked done, unpaid
+     * (an operator's cheat: the power open, no rewards, no titles); how many were not done before.
+     */
+    static int grant(ServerPlayer player, String power) {
+        CompoundTag t = tag(player);
+        Set<String> done = list(t, "Done");
+        Set<String> track = list(t, "Track");
+        int out = 0;
+        for (int k = 1; QuestBook.get("pq_" + power + "_" + k) != null; k++) {
+            QuestDef q = QuestBook.get("pq_" + power + "_" + k);
+            if (done.add(q.id())) {
+                out++;
+                t.m_128473_("P_" + q.id());
+                for (int o = 0; o < q.objectives().size(); o++) {
+                    t.m_128473_("D_" + q.id() + "_" + o);
+                }
+                track.remove(q.id());
+            }
+        }
+        if (out > 0) {
+            list(t, "Done", done);
+            list(t, "Track", track);
+            sync(player);
+        }
+        return out;
+    }
+
     /** {@code q} done: paid once, kept done for good, its progress and memory cleared, untracked. */
     static void complete(ServerPlayer player, CompoundTag t, QuestDef q, Set<String> done) {
         done.add(q.id());

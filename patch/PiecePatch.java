@@ -441,7 +441,7 @@ public final class PiecePatch implements Opcodes {
             "com/hexhaki/piece/server/PikaMoves", "inWater", 1},
     };
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
-    static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root"}, {IMPACT, "drawFlash"},
+    static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root", "giveFruit", "setHasFruit"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
             "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"},
         {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}};

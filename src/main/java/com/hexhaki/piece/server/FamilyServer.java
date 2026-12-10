@@ -9,7 +9,6 @@ import com.hexhaki.piece.npc.Child;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaNames;
-import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -44,9 +43,8 @@ public final class FamilyServer {
     /** Courting, married. */
     public static final int PARTNER = 1;
     public static final int MARRIED = 2;
-    /** How far a parent is shown the birth (blocks), and how far the commands reach. */
+    /** How far a parent is shown the birth (blocks). */
     static final double SHOWN = 96.0;
-    static final double NEAR = 64.0;
 
     private FamilyServer() {
     }
@@ -327,65 +325,5 @@ public final class FamilyServer {
                 player.m_5661_(Component.m_237113_("§7" + name(dead) + " is gone. You will miss them."), false);
             }
         }
-    }
-
-    // ------------------------------------------------------------------------------------------------------ for testing (commands)
-
-    /** Every pregnancy of {@code player}'s family brought to {@code left} ticks before the birth; how many. */
-    public static int hurry(ServerPlayer player, long left) {
-        long now = player.m_9236_().m_46467_();
-        long conceived = now - Pregnancy.TERM + left;
-        int hurried = 0;
-        CompoundTag mine = carrying(player);
-        if (mine != null) {
-            mine.m_128356_("Conceived", conceived);
-            PieceNetwork.around(player, new S2CBelly(player.m_20148_(), conceived));
-            hurried++;
-        }
-        CompoundTag family = family(player);
-        for (LivingEntity partner : near(player, family.m_128461_("Partner"))) {
-            CompoundTag theirs = carrying(partner);
-            if (theirs != null) {
-                theirs.m_128356_("Conceived", conceived);
-                family.m_128356_("Expecting", conceived);
-                PieceNetwork.around(partner, new S2CBelly(partner.m_20148_(), conceived));
-                hurried++;
-            }
-        }
-        return hurried;
-    }
-
-    /** {@code player}'s children near them made {@code days} older; how many. */
-    public static int grow(ServerPlayer player, double days) {
-        String uuid = player.m_20148_().toString();
-        List<Child> children = player.m_9236_().m_6443_(Child.class, player.m_20191_().m_82400_(NEAR), child -> uuid.equals(child.parent()));
-        for (Child child : children) {
-            child.older(days);
-        }
-        return children.size();
-    }
-
-    /** {@code player} free again: no partner, nothing carried (theirs, or their partner's near them). */
-    public static void reset(ServerPlayer player) {
-        CompoundTag family = family(player);
-        for (LivingEntity partner : near(player, family.m_128461_("Partner"))) {
-            partner.getPersistentData().m_128473_(COUPLE);
-            if (carrying(partner) != null) {
-                carried(partner, null);
-                PieceNetwork.around(partner, new S2CBelly(partner.m_20148_(), S2CBelly.NONE));
-            }
-        }
-        ProfileServer.root(player).m_128473_(FAMILY);
-        if (carrying(player) != null) {
-            carried(player, null);
-            PieceNetwork.around(player, new S2CBelly(player.m_20148_(), S2CBelly.NONE));
-        }
-    }
-
-    static List<LivingEntity> near(ServerPlayer player, String uuid) {
-        if (uuid == null || uuid.isEmpty()) {
-            return List.of();
-        }
-        return player.m_9236_().m_6443_(LivingEntity.class, player.m_20191_().m_82400_(NEAR), e -> uuid.equals(e.m_20148_().toString()));
     }
 }

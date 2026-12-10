@@ -227,15 +227,6 @@ public class Child extends PathfinderMob {
         }
     }
 
-    /** For a test of growing up: as if born {@code days} earlier. */
-    public void older(double days) {
-        CompoundTag s = this.saved();
-        s.m_128356_("Born", s.m_128454_("Born") - (long) (days * 24000.0));
-        if (this.m_9236_() != null) {
-            this.grow(this.m_9236_().m_46467_());
-        }
-    }
-
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;

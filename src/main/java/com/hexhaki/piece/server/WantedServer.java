@@ -109,7 +109,7 @@ public final class WantedServer {
         sync(player, record, player.m_9236_() == null ? 0L : player.m_9236_().m_46467_());
     }
 
-    /** {@code /hexpiece wanted <stars>}: the player's stars on the island they are on set (0: every island cleared). */
+    /** {@code /hp wanted <stars>}: the player's stars on the island they are on set (0: every island cleared). */
     public static void set(ServerPlayer player, int stars) {
         Record record = RECORDS.computeIfAbsent(player.m_20148_(), id -> new Record());
         long now = player.m_9236_().m_46467_();

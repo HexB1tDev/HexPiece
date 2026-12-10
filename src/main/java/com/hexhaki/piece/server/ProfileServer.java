@@ -58,7 +58,7 @@ public final class ProfileServer {
     public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
         CompoundTag root = root(player);
         if (root.m_128471_("Chosen")) {
-            player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hexpiece reset."), false);
+            player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hp reset."), false);
             return;
         }
         if (!gender.choice() || !faction.choice() || !style.choice()) {

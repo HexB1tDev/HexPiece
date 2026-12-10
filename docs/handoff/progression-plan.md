@@ -48,9 +48,9 @@ code already has for it. Every phase is its own version, built, tested, rendered
    shaping civilians' quests).
 6. **(DONE 5.6.1: server/WorldEvents, event/EventRules) Timed world events** (the eleven of the owner's list: countdowns, requirements, objectives, difficulty by who takes part,
    rewards by contribution, crews together).
-7. **The one /hp** (the owner: "Then (Last thing)"): /hp and /hexpiece erased, /hp only cheats for operators (level, points,
+7. **(DONE 5.6.6: server/PieceCommands) The one /hp** (the owner: "Then (Last thing)"): /hp and /hexpiece erased, /hp only cheats for operators (level, points,
    attributes, fruit, will, bounty/honor, quests), /hp board kept for everyone (the owner's own 5.4.9 command: question to ask).
-8. **The sea weakness only FULLY under water** (the owner: "Fruits / Movement is only disabled if the player is FULLY submerged").
+8. **(DONE 5.6.6: com.hexhaki.piece.FruitSea) The sea weakness only FULLY under water** (the owner: "Fruits / Movement is only disabled if the player is FULLY submerged").
 
 Then the full review (next-ai-5.4.4.md).
 

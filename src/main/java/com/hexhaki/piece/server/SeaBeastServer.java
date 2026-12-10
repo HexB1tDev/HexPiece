@@ -15,7 +15,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -38,8 +37,6 @@ public final class SeaBeastServer {
     static final double FAR = 160.0;
     /** No other beast within this far of the player: one at a time about each player. */
     static final double APART = 220.0;
-    /** /hexpiece spawn &lt;beast&gt; takes shallower water (blocks): an ordinary ocean will do for a test. */
-    static final int DEEP_SUMMONED = 12;
     private static final List<SeaBeast> ABOUT = new ArrayList<>();
 
     private SeaBeastServer() {
@@ -202,31 +199,6 @@ public final class SeaBeastServer {
         beast.m_7678_(bx + 0.5, y, bz + 0.5, (float) (level.m_213780_().m_188500_() * 360.0), 0.0F);
         level.m_7967_(beast);
         return about().contains(beast) ? beast : null;
-    }
-
-    /** {@code /hexpiece spawn <beast>}: one in the water before the player (it takes the place of one of its kind about, if need be). */
-    public static SeaBeast summon(ServerPlayer player, BeastKind kind) {
-        if (!(player.m_9236_() instanceof ServerLevel level)) {
-            return null;
-        }
-        if (count(kind) >= kind.most) {
-            for (SeaBeast b : new ArrayList<>(about())) {
-                if (b.kind == kind) {
-                    gone(b);
-                    b.m_146870_();
-                    break;
-                }
-            }
-        }
-        double yaw = Math.toRadians(player.m_146908_());
-        for (double d = kind.length * 0.6 + 10.0; d <= 100.0; d += 5.0) {
-            Vec3 at = player.m_20182_().m_82520_(-Math.sin(yaw) * d, 0.0, Math.cos(yaw) * d);
-            SeaBeast made = place(level, kind, at.f_82479_, at.f_82481_, DEEP_SUMMONED);
-            if (made != null) {
-                return made;
-            }
-        }
-        return null;
     }
 
     /** The server stopping: none kept (a world loaded again counts its own). */

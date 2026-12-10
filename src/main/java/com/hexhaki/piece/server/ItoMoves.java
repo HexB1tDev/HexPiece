@@ -1431,12 +1431,13 @@ public final class ItoMoves {
      * Sky Road (3.4.3): the jump pressed again in the air: the user is held up by strings to anchors in the sky and runs through it,
      * moved by their own client (client/ito/SkyRoad: momentum, arcs, the slingshot, the hover) as the Light fruit's glide is; here only
      * what the server must keep: the player may fly while it lasts (so no server kicks a floating runner; flying itself is kept off), no
-     * fall is counted, and it ends on the ground ({@link #SKY_GROUNDED} ticks), in water, or on riding or dying (3.8.0: never on a
+     * fall is counted, and it ends on the ground ({@link #SKY_GROUNDED} ticks), fully under water (5.6.6), or on riding or dying (3.8.0: never on a
      * timer). A second air jump while it runs is the runner going up (the client), never a toggle.
      */
     static void sky(ServerPlayer player, State s) {
         long now = now(player);
-        if (s.skyUntil >= 0 || now < s.skyNext || player.m_20096_() || player.m_150110_().f_35935_ || player.m_20069_() || player.m_20159_()) {
+        if (s.skyUntil >= 0 || now < s.skyNext || player.m_20096_() || player.m_150110_().f_35935_ || com.hexhaki.piece.FruitSea.under(player)
+            || player.m_20159_()) {
             return;
         }
         s.skyUntil = now + SKY_MOST;
@@ -1459,7 +1460,7 @@ public final class ItoMoves {
         }
         player.f_19789_ = 0.0F;
         s.skyGrounded = player.m_20096_() ? s.skyGrounded + 1 : 0;
-        if (s.skyGrounded >= SKY_GROUNDED || player.m_20159_() || !player.m_6084_() || player.m_20069_()) {
+        if (s.skyGrounded >= SKY_GROUNDED || player.m_20159_() || !player.m_6084_() || com.hexhaki.piece.FruitSea.under(player)) {
             skyEnd(player, s);
         }
     }

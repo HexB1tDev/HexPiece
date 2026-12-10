@@ -62,11 +62,12 @@ public final class NikaJumpClient {
     }
 
     /**
-     * Gear 5, and nothing holding the body: not transforming, not in the Bajrang Gun, not flying, riding or swimming. 3.4.9 (the owner:
+     * Gear 5, and nothing holding the body: not transforming, not in the Bajrang Gun, not flying, riding or under water (5.6.6: com.hexhaki.piece.FruitSea). 3.4.9 (the owner:
      * the giant's "jumping animations and all should remain the same as the one we got"): the giant jumps as the normal body does.
      */
     static boolean may(LocalPlayer player) {
-        if (!GearClientState.gearFive || GearClientState.transforming() || player.m_150110_().f_35935_ || player.m_20159_() || player.m_20069_()) {
+        if (!GearClientState.gearFive || GearClientState.transforming() || player.m_150110_().f_35935_ || player.m_20159_()
+            || com.hexhaki.piece.FruitSea.under(player)) {
             return false;
         }
         RemoteGearStates.State state = RemoteGearStates.get(player.m_19879_());

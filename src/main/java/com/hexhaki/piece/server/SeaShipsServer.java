@@ -151,40 +151,6 @@ public final class SeaShipsServer {
         return null;
     }
 
-    /**
-     * The operators' command (/hexpiece seaship): one of the sea's own ships out ahead of {@code p} along their look, 28 to 76 blocks off
-     * on open water, whatever the odds, timers and caps (tier 0: by the sea's odds); the ship, or null where no sea there takes her.
-     */
-    public static FleetShip ahead(ServerLevel level, ServerPlayer p, boolean pirate, int tier) {
-        RandomSource random = level.m_213780_();
-        String id = hull(pirate, tier >= 1 ? tier : SeaShips.tier(random.m_188500_()));
-        if (id == null) {
-            return null;
-        }
-        ShipType bare = ShipTypes.get(id);
-        double look = Math.toRadians(p.m_146908_());
-        for (double d = 28.0; d <= 76.0; d += 8.0) {
-            for (double aside : new double[] {0.0, 20.0, -20.0}) {
-                double a = look + Math.toRadians(aside);
-                double x = p.m_20185_() - Math.sin(a) * d;
-                double z = p.m_20189_() + Math.cos(a) * d;
-                if (!open(level, bare, x, z)) {
-                    continue;
-                }
-                double y = surface(level, x, z);
-                if (Double.isNaN(y)) {
-                    continue;
-                }
-                // broadside on to the player, so she is seen whole
-                FleetShip ship = launch(level, id, x, y, z, a + Math.PI * 0.5, pirate, random);
-                if (ship != null) {
-                    return ship;
-                }
-            }
-        }
-        return null;
-    }
-
     /** Her side's hull of that tier (the catalog's line), or null. */
     static String hull(boolean pirate, int tier) {
         String side = pirate ? "pirate" : "marine";

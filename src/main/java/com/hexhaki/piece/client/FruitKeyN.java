@@ -113,7 +113,7 @@ public final class FruitKeyN {
         clock++;
         if (twice && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive()
             && FruitClient.fruit(minecraft.f_91074_.m_19879_()) == com.hexhaki.fruit.Fruit.ITO && !minecraft.f_91074_.m_20096_()
-            && !minecraft.f_91074_.m_150110_().f_35935_ && !minecraft.f_91074_.m_20069_() && !minecraft.f_91074_.m_20159_()
+            && !minecraft.f_91074_.m_150110_().f_35935_ && !com.hexhaki.piece.FruitSea.under(minecraft.f_91074_) && !minecraft.f_91074_.m_20159_()
             && !com.hexhaki.piece.client.ito.SkyRoad.active(minecraft.f_91074_.m_19879_())) {
             FruitKeys.send(0, ABILITY_SKY, FruitKeys.flags(minecraft));
             com.hexhaki.piece.client.ito.SkyRoad.startLocal(minecraft.f_91074_);
@@ -121,7 +121,7 @@ public final class FruitKeyN {
         // 4.8.2: with the Phoenix fruit, jump twice takes wing (or lands: server/PhoenixMoves.flight), never in the whole phoenix
         if (twice && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive()
             && FruitClient.fruit(minecraft.f_91074_.m_19879_()) == com.hexhaki.fruit.Fruit.TORI && !minecraft.f_91074_.m_20159_()
-            && !minecraft.f_91074_.m_20069_() && !minecraft.f_91074_.m_150110_().f_35935_) {
+            && !com.hexhaki.piece.FruitSea.under(minecraft.f_91074_) && !minecraft.f_91074_.m_150110_().f_35935_) {
             // only taking wing: the game's own jump twice ends the flight (its abilities: server/PhoenixMoves.flightTick lets go)
             FruitKeys.send(0, ABILITY_SKY, FruitKeys.flags(minecraft));
         }

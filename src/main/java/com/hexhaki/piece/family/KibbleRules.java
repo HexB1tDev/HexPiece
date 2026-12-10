@@ -4,7 +4,7 @@ package com.hexhaki.piece.family;
  * 4.2.6 (the owner: "we need an item for like a custom item, like admin only, that does not drop anywhere, named like the love kibble
  * ... That when you give to an NPC, they're instantly full relationship, instantly married to you, and like everything maxed"): the Love
  * Kibble's rules (pure; FamilyTests). Never dropped, never in a loot table nor a creative tab: an operator gets it by command
- * ({@code /hexpiece kibble}, or {@code /give @s hexhaki:love_kibble}) and only an operator can feed it (server/KibbleServer).
+ * ({@code /hp kibble}, or {@code /give @s hexhaki:love_kibble}) and only an operator can feed it (server/KibbleServer).
  */
 public final class KibbleRules {
     /** Its id (hexhaki:love_kibble) and name. */

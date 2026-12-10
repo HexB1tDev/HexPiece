@@ -142,7 +142,7 @@ public final class WillServer {
         }
     }
 
-    /** /hexpiece will reset: no will; the questions come again at the next check (once the Conqueror's Haki has awakened). */
+    /** /hp will reset: no will; the questions come again at the next check (once the Conqueror's Haki has awakened). */
     static void reset(ServerPlayer player) {
         CompoundTag root = ProfileServer.root(player);
         root.m_128405_(WILL, 0);
@@ -153,7 +153,7 @@ public final class WillServer {
         RyouServer.retell(player);
     }
 
-    /** /hexpiece will: the will cleared and the questions asked now (awakened or not: an operator's test). */
+    /** /hp will: the will cleared and the questions asked now (awakened or not: an operator's test). */
     static boolean open(ServerPlayer player) {
         if (RyouServer.itsumade(player)) {
             return false;
@@ -164,7 +164,7 @@ public final class WillServer {
         return true;
     }
 
-    /** /hexpiece will set: {@code will} given without the questions. */
+    /** /hp will set: {@code will} given without the questions. */
     static void force(ServerPlayer player, ConquerorWill will) {
         set(player, will);
     }
