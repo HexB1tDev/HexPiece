@@ -22,21 +22,17 @@ import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
  * A legendary boss drawn: the owner's GeckoLib model (client/boss/BossModel) at the pack's own size, about its feet, turned to its
- * heading (GeckoLib's block-centring undone, as the sea beasts'), flashing red when hurt (client/FormHurt); Pyrrhax's flame (the owner's
- * red_dragon_flame, its spit clip) from its jaws while it breathes, aimed from its head through its fire socket, never dimmed by the
- * dark; a beaten dragon rolled over on its side as it falls.
+ * heading (GeckoLib's block-centring undone, as the sea beasts'), flashing red when hurt (client/FormHurt); a beaten dragon rolled
+ * over on its side as it falls. (Pyrrhax's fire is the dragon fruit's own breath: client/dragon/UoFx.)
  */
 public class BossRenderer extends EntityRenderer<LegendBoss> {
     private final Geo geo;
     private final ResourceLocation texture;
-    private final FlameJet.Geo flame;
-    private final FlameJet jet = new FlameJet();
 
-    public BossRenderer(EntityRendererProvider.Context context, String model, String texture, boolean flame) {
+    public BossRenderer(EntityRendererProvider.Context context, String model, String texture) {
         super(context);
         this.geo = new Geo(new BossModel(model, texture));
         this.texture = new ResourceLocation("hexpiece", "textures/entity/" + texture + ".png");
-        this.flame = flame ? new FlameJet.Geo() : null;
         this.f_114477_ = 0.0F;
     }
 
@@ -54,25 +50,6 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.render(pose, boss, buffers, null, null, light);
         pose.m_85849_();
-        if (this.flame != null && boss instanceof RedDragon dragon) {
-            double t = dragon.flameSeconds(partial);
-            if (t >= 0.0) {
-                double[] socket = dragon.boneNow("fire_socket", partial);
-                double[] head = dragon.boneNow("head", partial);
-                double dx = socket[0] - head[0];
-                double dy = socket[1] - head[1];
-                double dz = socket[2] - head[2];
-                pose.m_85836_();
-                pose.m_85837_(socket[0], socket[1], socket[2]);
-                pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(Math.atan2(-dx, -dz))));
-                pose.m_252781_(Axis.f_252529_.m_252977_((float) Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));
-                pose.m_85837_(-0.5, -0.51, -0.5);
-                this.jet.seconds = t;
-                this.jet.tick = boss.f_19797_ + partial;
-                this.flame.render(pose, this.jet, buffers, null, null, 0xF000F0);
-                pose.m_85849_();
-            }
-        }
         pose.m_85849_();
     }
 
@@ -120,9 +97,9 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
 
         @SubscribeEvent
         public static void bossRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(PieceEntities.KRAKEN.get(), c -> new BossRenderer(c, "kraken", "kraken", false));
-            event.registerEntityRenderer(PieceEntities.KRAKEN_TENTACLE.get(), c -> new BossRenderer(c, "kraken_tentacle", "kraken", false));
-            event.registerEntityRenderer(PieceEntities.RED_DRAGON.get(), c -> new BossRenderer(c, "red_dragon", "red_dragon", true));
+            event.registerEntityRenderer(PieceEntities.KRAKEN.get(), c -> new BossRenderer(c, "kraken", "kraken"));
+            event.registerEntityRenderer(PieceEntities.KRAKEN_TENTACLE.get(), c -> new BossRenderer(c, "kraken_tentacle", "kraken"));
+            event.registerEntityRenderer(PieceEntities.RED_DRAGON.get(), c -> new BossRenderer(c, "red_dragon", "red_dragon"));
         }
     }
 }

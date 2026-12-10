@@ -684,6 +684,18 @@ public final class UoFx {
             UoFire.fireball(SINK, now.f_82479_ - cx, now.f_82480_ - cy, now.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, 0.55, age,
                 Math.min(age * 1.2, 5.0), false, (int) e.born + e.delay);
         }
+        // 5.6.3 (the owner: "we're using our own (from the dragon fruit)"): Pyrrhax the Red Dragon breathes this same fire, from its
+        // fire socket: ahead of it on the ground, poured down from the air
+        for (com.hexhaki.piece.npc.RedDragon dragon : level.m_6443_(com.hexhaki.piece.npc.RedDragon.class,
+            new net.minecraft.world.phys.AABB(cx - FAR, cy - FAR, cz - FAR, cx + FAR, cy + FAR, cz + FAR), d -> d.m_6084_())) {
+            double[] b = dragon.breath(partial);
+            if (b == null) {
+                continue;
+            }
+            BOSS_AIM.set(dragon, cam, partial, b[2] > 0.0);
+            UoFire.breath(SINK, BOSS_AIM, b[0], b[1], b[2] > 0.0 ? com.hexhaki.piece.boss.BossRules.FLY_HEIGHT + 6.0
+                : com.hexhaki.piece.boss.BossRules.BREATH_LENGTH, dragon.m_19879_());
+        }
         for (Map.Entry<Integer, Breath> e : BREATHS.entrySet()) {
             if (!(level.m_6815_(e.getKey()) instanceof Player player) || far(player.m_20182_(), cam)) {
                 continue;
@@ -835,6 +847,48 @@ public final class UoFx {
     }
 
     static final Aimer AIM = new Aimer();
+
+    /** 5.6.3: Pyrrhax's breath's aim: out of its fire socket along its head's way (from the air, poured down at the ground). */
+    static final class BossAim implements UoFire.Aim {
+        final double[] now = new double[9];
+        double cx;
+        double cy;
+        double cz;
+
+        void set(com.hexhaki.piece.npc.RedDragon dragon, Vec3 cam, float partial, boolean air) {
+            double[] socket = dragon.boneNow("fire_socket", partial);
+            double[] head = dragon.boneNow("head", partial);
+            float yaw = dragon.f_19859_ + (float) com.hexhaki.piece.npc.RedDragon.wrap(dragon.m_146908_() - dragon.f_19859_) * partial;
+            double[] at = new double[3];
+            double[] way = new double[3];
+            com.hexhaki.piece.beast.BeastBody.world(socket[0], socket[1], socket[2], yaw, 0.0, at);
+            com.hexhaki.piece.beast.BeastBody.world(socket[0] - head[0], socket[1] - head[1], socket[2] - head[2], yaw, 0.0, way);
+            Aimer.normal(way, 0);
+            double x = dragon.f_19790_ + (dragon.m_20185_() - dragon.f_19790_) * partial;
+            double y = dragon.f_19791_ + (dragon.m_20186_() - dragon.f_19791_) * partial;
+            double z = dragon.f_19792_ + (dragon.m_20189_() - dragon.f_19792_) * partial;
+            this.now[0] = x + at[0];
+            this.now[1] = y + at[1];
+            this.now[2] = z + at[2];
+            double[] aim = air ? new double[] {way[0] * 0.45, -0.9, way[2] * 0.45} : new double[] {way[0], Math.min(way[1], -0.08), way[2]};
+            Aimer.normal(aim, 0);
+            System.arraycopy(aim, 0, this.now, 3, 3);
+            System.arraycopy(way, 0, this.now, 6, 3);
+            this.cx = cam.f_82479_;
+            this.cy = cam.f_82480_;
+            this.cz = cam.f_82481_;
+        }
+
+        @Override
+        public void at(double ago, double[] out) {
+            System.arraycopy(this.now, 0, out, 0, 9);
+            out[0] -= this.cx;
+            out[1] -= this.cy;
+            out[2] -= this.cz;
+        }
+    }
+
+    static final BossAim BOSS_AIM = new BossAim();
 
     // ------------------------------------------------------------------------------------------------------ Photon
 

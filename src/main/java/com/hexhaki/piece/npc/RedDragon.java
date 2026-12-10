@@ -2,7 +2,6 @@ package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -87,6 +86,27 @@ public final class RedDragon extends LegendBoss {
     public void setup(double toughness) {
         this.health(BossRules.DRAGON_HEALTH * toughness);
         this.play("ground_idle");
+    }
+
+    /**
+     * Its breath as the dragon fruit's fire draws it (dragon/UoFire.breath, client/dragon/UoFx): {ticks since it began pouring, ticks
+     * since it stopped (-1 while it pours), 1 from the air}, or null when none is pouring nor still flying out.
+     */
+    public double[] breath(float partial) {
+        double tail = com.hexhaki.piece.dragon.UoFire.BREATH_LIFE + 2.0;
+        if ("fire_breath".equals(this.clip())) {
+            double t = (this.clipSeconds(partial) - BREATH_FROM) * 20.0;
+            double length = (BREATH_TO - BREATH_FROM) * 20.0;
+            if (t >= 0.0 && t <= length + tail) {
+                return new double[] {t, t > length ? t - length : -1.0, 0.0};
+            }
+            return null;
+        }
+        double air = this.f_19797_ - this.f_19804_.m_135370_(FLAME_START) + partial;
+        if (air >= 0.0 && air <= AIR_BREATH + tail) {
+            return new double[] {air, air > AIR_BREATH ? air - AIR_BREATH : -1.0, 1.0};
+        }
+        return null;
     }
 
     /** Seconds its flame has poured: its fire breath's own time (on the ground), or from the air; negative: none. */
@@ -320,12 +340,6 @@ public final class RedDragon extends LegendBoss {
                 p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BREATH_DAMAGE);
                 p.m_20254_(BossRules.BREATH_FIRE);
             }
-        }
-        double yaw = Math.toRadians(this.m_146908_());
-        for (int k = 1; k <= 4; k++) {
-            double r = air ? 0.0 : k * 3.2;
-            level.m_8767_(ParticleTypes.f_123744_, mouth.f_82479_ - Math.sin(yaw) * r, mouth.f_82480_ - (air ? k * 3.0 : 0.3), mouth.f_82481_ + Math.cos(yaw) * r,
-                12, 0.6 + k * 0.4, 0.4, 0.6 + k * 0.4, 0.04);
         }
     }
 

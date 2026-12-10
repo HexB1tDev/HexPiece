@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.6.2"
+VERSION = "5.6.3"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -501,8 +501,8 @@ BOSS_PACKS = {
         "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
         "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
     ROOT / "input" / "dragon" / "HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip": {
-        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath"],
-        "red_dragon_flame": ["spit"]},
+        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath"]},
+    # (its flame, red_dragon_flame, was the pack's placeholder: Pyrrhax breathes the dragon fruit's own fire, client/dragon/UoFx)
 }
 BOSS_TEXTURES = ("kraken", "red_dragon")
 OLD_LORD = re.compile(rb"LordOfTheCoast|LordServer|LordRules|LordPart|LordRenderer|LordTrail|LordPose|LordAnims|LordModel|LordLook"

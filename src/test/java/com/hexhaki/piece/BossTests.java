@@ -32,8 +32,7 @@ public final class BossTests {
     static final String[][] PLAYED = {
         {"kraken", "dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"},
         {"kraken_tentacle", "emerge", "idle", "slam", "hurt", "repelled"},
-        {"red_dragon", "ground_idle", "walk", "fly", "glide", "bite", "fire_breath"},
-        {"red_dragon_flame", "spit"}};
+        {"red_dragon", "ground_idle", "walk", "fly", "glide", "bite", "fire_breath"}};
 
     /** Every clip each boss plays is in its pack; every bone it strikes from is in its geo. */
     static void clips() {
@@ -62,8 +61,7 @@ public final class BossTests {
             "the beak and the arms within theirs");
         Check.that(com.hexhaki.piece.npc.RedDragon.BITE_AT < d.length("bite") && com.hexhaki.piece.npc.RedDragon.BREATH_TO < d.length("fire_breath"),
             "the bite and the breath within theirs");
-        Check.near(new BossPose("red_dragon_flame").length("spit"), com.hexhaki.piece.npc.RedDragon.BREATH_TO - com.hexhaki.piece.npc.RedDragon.BREATH_FROM,
-            0.05, "the flame pours as long as the jaws are open");
+        Check.that(com.hexhaki.piece.npc.RedDragon.BREATH_FROM < com.hexhaki.piece.npc.RedDragon.BREATH_TO, "its jaws open, then the fire pours");
         // a fade from the clip before: at its start the old pose, at its end the new
         double[][] before = copy(d.compute("ground_idle", 1.0, null, 0.0, -1.0));
         double[][] now = copy(d.compute("bite", 0.0, "ground_idle", 1.0, -1.0));
@@ -154,6 +152,8 @@ public final class BossTests {
         String net = Files.readString(Path.of(src + "network/PieceNetwork.java"));
         Check.that(net.contains("registerMessage(69, S2CBossIntro.class") && net.contains("registerMessage(70, S2CBossShake.class"), "their packets");
         String build = Files.readString(Path.of("build.py"));
+        Check.that(!build.contains("\"red_dragon_flame\": [") && Files.readString(Path.of(src + "client/dragon/UoFx.java")).contains(
+            "UoFire.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
         Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip")
             && build.contains("boss_assets()"), "the owner's fixed packs packed");
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));

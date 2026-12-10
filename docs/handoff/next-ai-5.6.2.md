@@ -57,6 +57,13 @@ mantle, eyes, beak and eight arms) and which build.py packs. The first packs sta
 - Tests: BossTests (1,228 checks: every clip, each strike where the body is, the numbers, the intro's timing, the wiring).
 - Renders (judged, SENT): docs/images/bosses-5.6.2.png (models) and docs/images/boss-intro-5.6.2.png (the intro and the bars).
 
+## 1b. 5.6.3 (release notes 5.6.3)
+
+- The owner: "the fire from the dragon is a place holder, we're using our own (from the dragon fruit)". Pyrrhax's breath is drawn by
+  client/dragon/UoFx with the dragon fruit's own UoFire.breath, aimed by UoFx.BossAim from its fire socket along its head (from the air,
+  poured down), its puffs from npc/RedDragon.breath(partial) ({ticks on, ticks since it stopped, air}). The pack's red_dragon_flame
+  (client/boss/FlameJet) is gone from the code and the jar (build.py BOSS_PACKS).
+
 ## 2. Defects I named and left
 
 - Only the owner can see the bosses in game. The tentacles and the Kraken never move from where they rose; the dragon walks straight at
