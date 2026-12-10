@@ -72,6 +72,7 @@ public final class FleetTests {
         seaShips();
         seaBattle();
         detail();
+        lightCover();
         shellsMenu();
         for (String id : ShipTypes.IDS) {
             seaCombat(load(id));
@@ -84,6 +85,89 @@ public final class FleetTests {
         upgradeKeepsAll();
         boarding();
         Check.done("FleetTests");
+    }
+
+    /**
+     * 5.5.6: a lit face's squares in stretches (fleet/LightCover): together they cover the face exactly once, every grid point shown
+     * within TOL of its light, a slope of light is one stretch, a lantern's peak is cut finer; and LitGeo keeps each face's cut.
+     */
+    static void lightCover() throws Exception {
+        java.util.Random random = new java.util.Random(55);
+        int[] out = new int[4 * 48 * 48];
+        long squares = 0;
+        long stretches = 0;
+        for (int trial = 0; trial < 400; trial++) {
+            int ns = 1 + random.nextInt(trial < 200 ? 12 : 48);
+            int nt = 1 + random.nextInt(trial < 200 ? 12 : 48);
+            int w = ns + 1;
+            int[] v = new int[w * (nt + 1)];
+            int kind = trial % 4;
+            // a lantern somewhere near, light falling a level (16) a block, as her field lays it; a flat face; a slope; noise
+            double lx = random.nextDouble() * ns;
+            double ly = random.nextDouble() * nt;
+            for (int j = 0; j <= nt; j++) {
+                for (int i = 0; i <= ns; i++) {
+                    int light = switch (kind) {
+                        case 0 -> (int) Math.max(0, Math.round(240 - 16 * (Math.abs(i - lx) + Math.abs(j - ly))));
+                        case 1 -> 96;
+                        case 2 -> 3 * i + j; // (never past full light: a plain slope)
+                        default -> random.nextInt(241);
+                    };
+                    v[j * w + i] = light;
+                }
+            }
+            int n = com.hexhaki.piece.fleet.LightCover.cover(v, ns, nt, com.hexhaki.piece.fleet.LightCover.TOL, out);
+            int[] covered = new int[ns * nt];
+            for (int k = 0; k < n; k++) {
+                int i0 = out[k * 4];
+                int j0 = out[k * 4 + 1];
+                int i1 = out[k * 4 + 2];
+                int j1 = out[k * 4 + 3];
+                Check.that(i0 < i1 && j0 < j1 && i0 >= 0 && j0 >= 0 && i1 <= ns && j1 <= nt, "a stretch within the face");
+                for (int j = j0; j < j1; j++) {
+                    for (int i = i0; i < i1; i++) {
+                        covered[j * ns + i]++;
+                    }
+                }
+                double l0 = v[j0 * w + i0];
+                double l1 = v[j0 * w + i1];
+                double l2 = v[j1 * w + i1];
+                double l3 = v[j1 * w + i0];
+                boolean fine = true;
+                for (int j = j0; j <= j1 && fine; j++) {
+                    for (int i = i0; i <= i1 && fine; i++) {
+                        double shown = com.hexhaki.piece.fleet.LightCover.shown(l0, l1, l2, l3, (double) (i - i0) / (i1 - i0),
+                            (double) (j - j0) / (j1 - j0));
+                        fine = Math.abs(shown - v[j * w + i]) <= com.hexhaki.piece.fleet.LightCover.TOL
+                            || i1 - i0 == 1 && j1 - j0 == 1;
+                    }
+                }
+                Check.that(fine, "every grid point shown within TOL of its light (or a single square, drawn as before)");
+            }
+            boolean once = true;
+            for (int c : covered) {
+                once &= c == 1;
+            }
+            Check.that(once, "the stretches cover the face once, no gap, no overlap (" + ns + " x " + nt + ", kind " + kind + ")");
+            if (kind == 1 || kind == 2) {
+                Check.that(n == 1, "a flat face or a plain slope of light: one stretch (" + n + ")");
+            }
+            if (kind == 0) {
+                squares += (long) ns * nt;
+                stretches += n;
+            }
+        }
+        Check.that(stretches * 3 < squares, "a lantern's light: under a third of the squares drawn (" + stretches + " of " + squares + ")");
+        // a quad's corners blend as a card blends its two triangles
+        Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 1, 0), 16, 1e-9, "v1 at (1, 0)");
+        Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 1, 1), 32, 1e-9, "v2 at (1, 1)");
+        Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 0, 1), 16, 1e-9, "v3 at (0, 1)");
+        Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 0.5, 0.5), 16, 1e-9, "the middle, on the diagonal");
+        String geo = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/LitGeo.java"));
+        Check.that(geo.contains("LightCover.cover(") && geo.contains("this.kept(quad, at, block)"), "LitGeo draws stretches and keeps its cuts");
+        Check.that(!geo.contains("for (int j = 0; j < nt; j++) {\n            for (int i = 0; i < ns; i++) {"), "no square-by-square drawing left");
+        String eye = java.nio.file.Files.readString(java.nio.file.Path.of("tools/deck_eye.py"));
+        Check.that(eye.contains("def cover(") && eye.contains("def shown("), "deck_eye draws the stretches as the game does (--cover=1)");
     }
 
     /**

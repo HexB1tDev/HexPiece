@@ -11,7 +11,7 @@ Her frame (blocks): origin amidships at the waterline, +X starboard, +Y up, -Z b
 starboard, 180 aft, 270 to port; pitch up is positive.
 
 Usage: python3 tools/deck_eye.py OUT.png SHIP --eye=x,y,z --look=yaw,pitch [--fov=70] [--size=960x600] [--furniture=defaults|all|...]
-       [--fit=all] [--atlas=painted.png] [--sea=0]
+       [--fit=all] [--atlas=painted.png] [--sea=0] [--night[=SKYDARKEN] [--cover=1] (5.2.8: lit faces drawn as LitGeo draws them now)]
 Run python3 build.py first (it compiles build/classes and builds the jar this reads her model from).
 """
 import io
@@ -247,9 +247,48 @@ def light_colour(table, block, sky=15.0):
     return table[b0, k] * (1 - t) + table[b1, k] * t
 
 
-def lit_faces(faces, field, glow=lambda label: False, step=1.0, most=48):
+def shown(l0, l1, l2, l3, s, t):
+    """fleet/LightCover.shown: the light at (s, t) of a quad, blended over the triangle (v0, v1, v2) or (v2, v3, v0) it lies in."""
+    return np.where(s >= t, l0 + s * (l1 - l0) + t * (l2 - l1), l0 + t * (l3 - l0) + s * (l2 - l3))
+
+
+def cover(v, tol=4.0):
+    """fleet/LightCover.cover (5.2.8, 5.5.6): the grid of lights {@code v} ((nt + 1) x (ns + 1)) in as few stretches (i0, j0, i1, j1) as
+    show every grid point within {@code tol} (LightCover.TOL: a quarter of a level) of its light, halved along its longer side till it
+    does (or is one square)."""
+    nt, ns = v.shape[0] - 1, v.shape[1] - 1
+    out = []
+
+    def fits(i0, j0, i1, j1):
+        jj, ii = np.mgrid[j0:j1 + 1, i0:i1 + 1]
+        s = (ii - i0) / (i1 - i0)
+        t = (jj - j0) / (j1 - j0)
+        return bool(np.all(np.abs(shown(v[j0, i0], v[j0, i1], v[j1, i1], v[j1, i0], s, t) - v[j0:j1 + 1, i0:i1 + 1]) <= tol))
+
+    def split(i0, j0, i1, j1):
+        if i1 - i0 == 1 and j1 - j0 == 1 or fits(i0, j0, i1, j1):
+            out.append((i0, j0, i1, j1))
+        elif i1 - i0 >= j1 - j0:
+            mid = (i0 + i1) // 2
+            split(i0, j0, mid, j1)
+            split(mid, j0, i1, j1)
+        else:
+            mid = (j0 + j1) // 2
+            split(i0, j0, i1, mid)
+            split(i0, mid, i1, j1)
+
+    split(0, 0, ns, nt)
+    return out
+
+
+COUNTS = {"faces": 0, "squares": 0, "stretches": 0}
+
+
+def lit_faces(faces, field, glow=lambda label: False, step=1.0, most=48, covered=False):
     """client/fleet/LitGeo's cut: each face where her light reaches cut into squares about a block wide, each corner's light read off the
-    face (ShipLight.at with the face's normal), a glowing piece (a lamp alight) at the full: [(quad, uvs, normal, label, 4 lights 0..240)]."""
+    face (ShipLight.at with the face's normal), a glowing piece (a lamp alight) at the full: [(quad, uvs, normal, label, 4 lights 0..240)].
+    5.2.8 {@code covered}: its squares drawn as LitGeo draws them now, in as few stretches as show its light (fleet/LightCover), the
+    lights rounded as LitGeo rounds them."""
     out = []
     for quad, uvs, n, lab in faces:
         base = 240.0 if glow(lab) else 0.0
@@ -268,6 +307,16 @@ def lit_faces(faces, field, glow=lambda label: False, step=1.0, most=48):
         pts = bil(quad)
         uv = bil(uvs)
         lights = np.maximum(base, np.minimum(240.0, field.at((pts + n * LightField.OFF).reshape(-1, 3)))).reshape(nt + 1, ns + 1)
+        COUNTS["faces"] += 1
+        COUNTS["squares"] += ns * nt
+        if covered:
+            lights = np.round(lights)
+            for i0, j0, i1, j1 in cover(lights):
+                COUNTS["stretches"] += 1
+                corners = [(j0, i0), (j0, i1), (j1, i1), (j1, i0)]
+                out.append((np.array([pts[a, b] for a, b in corners]), np.array([uv[a, b] for a, b in corners]), n, lab,
+                            np.array([lights[a, b] for a, b in corners])))
+            continue
         for j in range(nt):
             for i in range(ns):
                 corners = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
@@ -486,7 +535,8 @@ def main():
     dark = set(opts.get("dark", "").split(","))
     glow = (lambda lab: lab.startswith("furniture:") and lab.split(":")[2] in LAMPS and lab.split(":")[1] not in dark)
     if night is not None:
-        faces = lit_faces(faces, field)
+        faces = lit_faces(faces, field, covered=opts.get("cover", "0") == "1")
+        print("lit faces: {faces}, squares: {squares}, drawn as {stretches} stretches (--cover=1)".format(**COUNTS))
     cam = Camera(eye, yaw, pitch, float(opts.get("fov", 70)), w, h)
     img, label = render(faces, cam, tex, sea=opts.get("sea", "1") != "0", night=night)
     pieces = getattr(fv.dump, "pieces", [])
