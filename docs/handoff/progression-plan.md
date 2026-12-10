@@ -44,7 +44,7 @@ code already has for it. Every phase is its own version, built, tested, rendered
    the reset countdown on the tab.
 4. **(DONE 5.5.9: quest/QuestBook.chain, server/HakiGates) The progression quests** (the six powers): multi-stage (masteries reached, specific foes beaten with the power, a final trial),
    gating each power (Armament off until its quest is done, and so on). The grind the owner wants.
-5. **Faction and island quests and the long-term quests** (every category of the owner's list, titles, the wanted status on the island
+5. **(DONE 5.6.0: next-ai-5.6.0.md section 1) Faction and island quests and the long-term quests** (every category of the owner's list, titles, the wanted status on the island
    shaping civilians' quests).
 6. **Timed world events** (the eleven of the owner's list: countdowns, requirements, objectives, difficulty by who takes part,
    rewards by contribution, crews together).

@@ -103,6 +103,7 @@ public final class WantedServer {
             player.m_5661_(Component.m_237113_("§c" + "★".repeat(after) + "§8" + "★".repeat(WantedRules.STARS - after) + " §cWanted"), true);
             if (before == 0 && player.m_9236_() != null) {
                 record.nextSquad = player.m_9236_().m_46467_() + 100; // the first squad soon after the first crime
+                Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED, String.valueOf(island), 1); // the Progression list
             }
         }
         sync(player, record, player.m_9236_() == null ? 0L : player.m_9236_().m_46467_());
@@ -203,6 +204,11 @@ public final class WantedServer {
             double c = WantedRules.cooled(now - heat.left);
             if (c >= 1.0) {
                 it.remove(); // away long enough: cleared
+                // the owner's Progression list: an island's stars gone (the escape quests, "Clear your wanted status")
+                Quests.post(player, com.hexhaki.piece.quest.Deed.WANTED_CLEAR, String.valueOf(entry.getKey()), 1);
+                if (entry.getKey().equals(FamilyServer.homeIsland(player))) {
+                    Quests.post(player, com.hexhaki.piece.quest.Deed.HOME_SAFE, String.valueOf(entry.getKey()), 1); // "Safe Haven"
+                }
                 continue;
             }
             int s = WantedRules.stars(heat.heat);

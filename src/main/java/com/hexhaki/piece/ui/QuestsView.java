@@ -42,14 +42,34 @@ public final class QuestsView {
     /** The client's copy, as the server last sent it (network/S2CQuests): the quests, the dailies' ticks left then, when, the level. */
     public static volatile List<Line> latest = List.of();
     public static volatile long dailyLeft;
+    public static volatile long weekLeft;
     public static volatile long receivedAt;
     public static volatile int level = 1;
 
-    public static void received(List<Line> lines, long left, int playerLevel, long at) {
+    public static void received(List<Line> lines, long left, long week, int playerLevel, long at) {
         latest = List.copyOf(lines);
         dailyLeft = left;
+        weekLeft = week;
         level = playerLevel;
         receivedAt = at;
+    }
+
+    /** Phase 5: the titles the player has earned, and the one they wear ("" none), as the server last said. */
+    public static volatile List<String> titles = List.of();
+    public static volatile String title = "";
+
+    public static void titles(List<String> earned, String worn) {
+        titles = List.copyOf(earned);
+        title = worn == null ? "" : worn;
+    }
+
+    /** The title after {@code worn} among {@code earned} ("" after the last: none worn). */
+    public static String nextTitle(List<String> earned, String worn) {
+        if (earned.isEmpty()) {
+            return "";
+        }
+        int at = earned.indexOf(worn);
+        return at + 1 >= earned.size() ? (at < 0 ? earned.get(0) : "") : earned.get(at + 1);
     }
 
     /** 5.5.9: whether the quest opening {@code power} (QuestBook's) is done, as the server last said (the client's locks). */
@@ -66,6 +86,16 @@ public final class QuestsView {
     /** Seconds until the dailies' next rotation, as of {@code now} (ms). */
     public static long secondsLeft(long now) {
         return Math.max(0L, dailyLeft / 20L - Math.max(0L, now - receivedAt) / 1000L);
+    }
+
+    /** Phase 5: real seconds until the faction quests' next week. */
+    public static long weekSecondsLeft(long now) {
+        return Math.max(0L, weekLeft / 20L - Math.max(0L, now - receivedAt) / 1000L);
+    }
+
+    /** A long countdown: "2h 14m" over an hour, else the clock. */
+    static String longClock(long seconds) {
+        return seconds >= 3600 ? seconds / 3600 + "h " + seconds % 3600 / 60 + "m" : clock(seconds);
     }
 
     static String clock(long seconds) {
@@ -239,8 +269,9 @@ public final class QuestsView {
             int x1 = list[1] - 4;
             if (r.line() == null) {
                 c.text(r.heading(), x0, y + 3, PirateUi.BLUE, false);
-                if (r.heading().equals("DAILY")) {
-                    String reset = "new in " + clock(secondsLeft(System.currentTimeMillis()));
+                if (r.heading().equals("DAILY") || r.heading().equals("FACTION")) {
+                    long now = System.currentTimeMillis();
+                    String reset = r.heading().equals("DAILY") ? "new in " + clock(secondsLeft(now)) : "new in " + longClock(weekSecondsLeft(now));
                     c.text(reset, x1 - c.width(reset), y + 3, 0xFF5A7090, false);
                 }
                 c.fill(x0, y + 13, x1, y + 14, PirateUi.BLUE_LIGHT);
@@ -299,7 +330,8 @@ public final class QuestsView {
         if (!p.open() && !p.done()) {
             QuestDef before = q.requires().isEmpty() ? null : QuestBook.get(q.requires());
             String why = level < q.level() ? "Opens at level " + q.level() + (q.side().isEmpty() ? "" : " for a "
-                + q.side().toLowerCase(java.util.Locale.ROOT)) : before != null ? "Opens after \"" + before.title() + "\"" : "Not open to you";
+                + q.side().toLowerCase(java.util.Locale.ROOT)) : before != null ? "Opens after \"" + before.title() + "\""
+                : q.kind() == QuestDef.Kind.FACTION ? "Closed while you are wanted on this island" : "Not open to you";
             c.text(c.fit(why, w), d[0], y2, 0xFFB8322A, false);
             y2 += 11;
         }
@@ -308,7 +340,8 @@ public final class QuestsView {
             QuestDef.Reward r = q.kind() == QuestDef.Kind.DAILY
                 ? new QuestDef.Reward(com.hexhaki.piece.quest.Dailies.xp(q, level), q.reward().emeralds(), q.reward().items(), q.reward().title())
                 : q.reward();
-            c.wrap(r.line() + (q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)" : ""), d[0], y2 + 12, w, 0xFF8A6410, 10,
+            c.wrap(r.line() + (q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)"
+                : q.kind() == QuestDef.Kind.FACTION ? " (new ones each week)" : ""), d[0], y2 + 12, w, 0xFF8A6410, 10,
                 Math.max(1, (l.bottom() - 18 - y2 - 12) / 10));
         }
         if (!p.done() && p.open()) {
@@ -331,6 +364,9 @@ public final class QuestsView {
             if (q.kind() == QuestDef.Kind.DAILY && dailies++ >= com.hexhaki.piece.quest.Dailies.PICKED) {
                 continue; // a player sees the rotation's few
             }
+            if (q.side().equals("MARINE")) {
+                continue; // a pirate's sample: the Marines' faction quests are not shown to them
+            }
             int[] c = new int[q.objectives().size()];
             boolean done = q.id().equals("lt_first_ship") || q.id().equals("rf_first_friend");
             for (int k = 0; k < c.length; k++) {
@@ -338,7 +374,8 @@ public final class QuestsView {
                 c[k] = done ? n : Math.abs(q.id().hashCode() % Math.max(1, n));
             }
             // a level-26 player: the Haki chains beyond Armament's first stages not open yet
-            boolean open = q.kind() != QuestDef.Kind.PROGRESSION || q.level() <= 26 && !q.id().endsWith("_3");
+            boolean open = (q.kind() != QuestDef.Kind.PROGRESSION || q.level() <= 26 && !q.id().endsWith("_3"))
+                && (q.requires().isEmpty() || q.requires().equals("lt_first_ship") || q.requires().equals("rf_first_friend"));
             if (!open) {
                 java.util.Arrays.fill(c, 0);
             }

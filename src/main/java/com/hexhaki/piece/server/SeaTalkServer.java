@@ -78,6 +78,11 @@ public final class SeaTalkServer {
         if (!(target instanceof SeaFighter) && !(target instanceof Civilian) && !(target instanceof Child)) {
             return;
         }
+        if (gift(player, (LivingEntity) target)) {
+            event.setCanceled(true); // 5.5.10: a gift for the player's partner or child, not a talk
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (open(player, (LivingEntity) target)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -91,6 +96,21 @@ public final class SeaTalkServer {
         }
         if (npc instanceof Child child && !child.parent().equals(player.m_20148_().toString())) {
             return false; // 4.2.0: only its parent talks with a child
+        }
+        if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0) {
+            // 5.5.10 (the owner's Progression list: "Civilian interactions and quest availability should react to the player's wanted
+            // status on the current island"): townsfolk shy from one the Marines hunt here (a partner never does)
+            Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
+            return true;
+        }
+        if (npc instanceof Child) {
+            // the owner's Progression list ("Interact with your children", "Family Bonds"): a talk with one's child, once a day a child
+            CompoundTag mine = talks(npc);
+            String key = "Talked_" + player.m_20148_();
+            if (mine.m_128451_(key) != (int) day(player)) {
+                mine.m_128405_(key, (int) day(player));
+                Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_TALK, npc.m_20148_().toString(), 1);
+            }
         }
         SeaTalk.Context c = context(player, npc);
         if (c == null || !SeaTalk.talks(c)) {
@@ -376,6 +396,65 @@ public final class SeaTalkServer {
             }
         }
         talks(npc).m_128365_(player.m_20148_().toString(), bond);
+    }
+
+    /** 5.5.10: what townsfolk say to one wanted on their island (and talk no more). */
+    static final String[] WANTED_LINES = {"Stay back! The Marines are looking for you!", "I don't want any trouble. Please, go.",
+        "You're the one on the posters! Leave me be!", "Not now. Not with the Marines out there.", "Don't drag me into this."};
+
+    /** The things a partner or a child is given: anything to eat (a meal), flowers, a gem. */
+    static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FLOWERS =
+        net.minecraft.tags.ItemTags.create(new net.minecraft.resources.ResourceLocation("minecraft", "flowers"));
+    /** The gems a partner or a child is given. */
+    static final java.util.Set<String> JEWELS = java.util.Set.of("minecraft:diamond", "minecraft:emerald", "minecraft:gold_ingot",
+        "minecraft:amethyst_shard");
+    /** What a gift does to the trust (once a day each). */
+    static final int GIFT_REGARD = 6;
+
+    /**
+     * 5.5.10 (the owner's Progression list: "Give your partner a gift", "Prepare a meal for your family", "Family Provider", "Romantic
+     * Dinner"): a right-click on one's partner or one's own child with something to give in hand: a meal (anything to eat), flowers or a
+     * gem. Once a day each: taken from the hand, their trust up a little, a word of thanks, the family's quests told (FAMILY_GIFT
+     * "partner:meal", "child:flowers", ...); true if it was a gift (the talk is not opened then).
+     */
+    static boolean gift(ServerPlayer player, LivingEntity npc) {
+        net.minecraft.world.item.ItemStack held = player.m_21205_();
+        if (held.m_41619_()) {
+            return false;
+        }
+        String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(held.m_41720_()));
+        String kind = held.m_41614_() ? "meal" : held.m_204117_(FLOWERS) ? "flowers" : JEWELS.contains(id) ? "jewel" : null;
+        if (kind == null) {
+            return false;
+        }
+        boolean partner = npc instanceof Civilian && FamilyServer.stage(player, npc) > 0;
+        boolean child = npc instanceof Child c && c.parent().equals(player.m_20148_().toString());
+        if (!partner && !child) {
+            return false;
+        }
+        CompoundTag bond = talks(npc).m_128441_(player.m_20148_().toString()) ? talks(npc).m_128469_(player.m_20148_().toString()) : null;
+        if (bond == null) {
+            return false; // never talked with yet: a talk first
+        }
+        int day = (int) day(player);
+        String name = partner ? FamilyServer.name(npc) : ((Child) npc).given();
+        if (bond.m_128451_("Gift") == day && bond.m_128441_("Gift")) {
+            player.m_5661_(net.minecraft.network.chat.Component.m_237113_(name + " has had a gift from you today."), true);
+            return true;
+        }
+        bond.m_128405_("Gift", day);
+        bond.m_128405_("Regard", SeaBonds.clamp(bond.m_128451_("Regard") + GIFT_REGARD));
+        talks(npc).m_128365_(player.m_20148_().toString(), bond);
+        if (!player.m_150110_().f_35937_) {
+            held.m_41774_(1);
+        }
+        com.hexhaki.piece.PieceSounds.play(npc, "piece.kibble.love", 0.8F, 1.1F);
+        player.m_5661_(net.minecraft.network.chat.Component.m_237113_("\u00a7d\u2764 " + name + (kind.equals("meal") ? " eats it with you, happy." : " loves it.")), true);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_GIFT, (partner ? "partner:" : "child:") + kind, 1);
+        if (partner && bond.m_128451_("Regard") >= SeaBonds.MOST) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.DEVOTED, npc.m_20148_().toString(), 1); // True Love
+        }
+        return true;
     }
 
     /** Its memory of {@code player} (a new one starts where its kind starts: npc/SeaBonds.start). */

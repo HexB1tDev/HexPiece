@@ -13,7 +13,7 @@ import net.minecraftforge.network.NetworkEvent;
  * level (a daily's XP grows with it). Kept as QuestsView.latest: plain data, no client class named; the handler runs on the client's
  * thread.
  */
-public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, int level) {
+public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, long weekLeft, int level, List<String> titles, String title) {
     /** The most quests sent, and objectives a quest. */
     static final int MOST = 1024;
     static final int OBJECTIVES = 16;
@@ -32,7 +32,14 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, int level) 
             buf.writeByte((l.done() ? 1 : 0) | (l.open() ? 2 : 0) | (l.tracked() ? 4 : 0));
         }
         buf.writeInt((int) Math.max(0, Math.min(Integer.MAX_VALUE, m.dailyLeft)));
+        buf.writeInt((int) Math.max(0, Math.min(Integer.MAX_VALUE, m.weekLeft)));
         buf.writeInt(m.level);
+        int t = Math.min(64, m.titles.size());
+        buf.writeByte(t);
+        for (int i = 0; i < t; i++) {
+            S2CSeaTalk.text(buf, m.titles.get(i));
+        }
+        S2CSeaTalk.text(buf, m.title);
     }
 
     public static S2CQuests decode(FriendlyByteBuf buf) {
@@ -48,12 +55,23 @@ public record S2CQuests(List<QuestsView.Line> lines, long dailyLeft, int level) 
             int flags = buf.readByte();
             lines.add(new QuestsView.Line(id, counts, (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0));
         }
-        return new S2CQuests(lines, buf.readInt(), buf.readInt());
+        long left = buf.readInt();
+        long week = buf.readInt();
+        int level = buf.readInt();
+        int t = Math.max(0, Math.min(64, buf.readByte()));
+        List<String> titles = new ArrayList<>(t);
+        for (int i = 0; i < t; i++) {
+            titles.add(S2CSeaTalk.text(buf));
+        }
+        return new S2CQuests(lines, left, week, level, titles, S2CSeaTalk.text(buf));
     }
 
     public static void handle(S2CQuests m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> QuestsView.received(m.lines(), m.dailyLeft(), m.level(), System.currentTimeMillis()));
+        context.enqueueWork(() -> {
+            QuestsView.received(m.lines(), m.dailyLeft(), m.weekLeft(), m.level(), System.currentTimeMillis());
+            QuestsView.titles(m.titles(), m.title());
+        });
         context.setPacketHandled(true);
     }
 }

@@ -30,6 +30,7 @@ public final class QuestTests {
         progress();
         dailies();
         chains();
+        phase5();
         page();
         hud();
         wiring();
@@ -208,6 +209,92 @@ public final class QuestTests {
             "Ryou shut");
         Check.that(Files.readString(Path.of(src + "server/ConquerorRelease.java")).contains("QuestBook.ADVANCED_CONQUEROR"), "the full release shut");
         Check.that(Files.readString(Path.of(src + "client/haki/FutureSight.java")).contains("QuestBook.FUTURE_SIGHT"), "Future Sight shown once open");
+    }
+
+    /**
+     * Phase 5: the rest of the owner's long-term list (islands, sailing, wanted and cleared, wealth, rare fish, romantic dinner, true
+     * love, a home, a provider, bonds, a safe haven), each side's faction quests and the neutral ones, titles worn in turn, and the
+     * hooks (the gift, the child's talk, the wanted townsfolk, the rare catch, the islands, the sailing).
+     */
+    static void phase5() throws Exception {
+        for (String id : new String[] {"lt_islands_5", "lt_islands_25", "lt_sail_10k", "lt_sail_100k", "lt_wanted_3", "lt_clear_3", "lt_wealth",
+            "lt_rare_fish", "rf_romantic_dinner", "rf_true_love", "rf_home", "rf_provider", "rf_bonds", "rf_safe_haven"}) {
+            Check.that(QuestBook.get(id) != null && QuestBook.get(id).kind() == QuestDef.Kind.LONG_TERM, "the owner's long-term quest " + id);
+        }
+        Check.that(QuestBook.get("rf_home").requires().equals("rf_marry") && QuestBook.get("rf_safe_haven").requires().equals("rf_marry"),
+            "a home and a safe haven come after the marriage");
+        int pirate = 0;
+        int marine = 0;
+        int neutral = 0;
+        for (QuestDef q : QuestBook.all()) {
+            if (q.kind() == QuestDef.Kind.FACTION) {
+                pirate += q.side().equals("PIRATE") ? 1 : 0;
+                marine += q.side().equals("MARINE") ? 1 : 0;
+                neutral += q.side().isEmpty() ? 1 : 0;
+            }
+        }
+        Check.that(pirate == 6 && marine == 6 && neutral == 7, "the owner's pirate, Marine and neutral quests: " + pirate + " " + marine + " " + neutral);
+        QuestDef wealth = QuestBook.get("lt_wealth");
+        int[] c = new int[1];
+        List<Set<String>> s = seen(wealth);
+        QuestProgress.advance(wealth, c, s, Deed.WEALTH, "", 100);
+        QuestProgress.advance(wealth, c, s, Deed.WEALTH, "", 40);
+        Check.that(c[0] == 100, "wealth: the most carried at once, never summed");
+        QuestDef home = QuestBook.get("rf_home");
+        c = new int[1];
+        s = seen(home);
+        QuestProgress.advance(home, c, s, Deed.FURNISH, "captains_single_bed", 1);
+        Check.that(c[0] == 1, "a bed (any bed piece) set aboard");
+        Check.that(QuestsView.nextTitle(List.of("A", "B"), "").equals("A") && QuestsView.nextTitle(List.of("A", "B"), "A").equals("B")
+            && QuestsView.nextTitle(List.of("A", "B"), "B").isEmpty() && QuestsView.nextTitle(List.of(), "").isEmpty(),
+            "titles worn in turn, then none");
+        String src = "src/main/java/com/hexhaki/piece/";
+        String talk = Files.readString(Path.of(src + "server/SeaTalkServer.java"));
+        Check.that(talk.contains("Deed.FAMILY_GIFT") && talk.contains("Deed.FAMILY_TALK") && talk.contains("Deed.DEVOTED")
+            && talk.contains("WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0"),
+            "gifts, a child's talk, true love, townsfolk shy of the wanted");
+        String quests = Files.readString(Path.of(src + "server/Quests.java"));
+        Check.that(quests.contains("Deed.ISLAND") && quests.contains("Deed.SAIL") && quests.contains("Deed.WEALTH")
+            && quests.contains("!\"PIRATE\".equals(q.side()) && WantedServer.stars(player) > 0"), "islands, sailing, wealth, the wanted rule");
+        Check.that(Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED_CLEAR")
+            && Files.readString(Path.of(src + "server/WantedServer.java")).contains("Deed.WANTED,"), "wanted and cleared");
+        Check.that(Files.readString(Path.of(src + "server/ProgressServer.java")).contains("rare ? \"rare\" : \"\""), "a rare catch");
+        // the faction quests' week: on the dailies' clock, its countdown the day's rest and the week's days after it
+        long day = com.hexhaki.piece.quest.Dailies.DAY;
+        Check.that(com.hexhaki.piece.quest.Dailies.week(0) == 0 && com.hexhaki.piece.quest.Dailies.week(7 * day - 1) == 0
+            && com.hexhaki.piece.quest.Dailies.week(7 * day) == 1, "a week is seven rotations");
+        Check.that(com.hexhaki.piece.quest.Dailies.weekLeft(0) == 7 * day && com.hexhaki.piece.quest.Dailies.weekLeft(6 * day + 100) == day - 100
+            && com.hexhaki.piece.quest.Dailies.weekLeft(7 * day + 1) == 7 * day - 1, "the week's countdown");
+        for (long t = 0; t < 30 * day; t += 977) {
+            long w = com.hexhaki.piece.quest.Dailies.week(t);
+            Check.that(com.hexhaki.piece.quest.Dailies.week(t + com.hexhaki.piece.quest.Dailies.weekLeft(t)) == w + 1
+                && com.hexhaki.piece.quest.Dailies.week(t + com.hexhaki.piece.quest.Dailies.weekLeft(t) - 1) == w, "the week turns when the countdown ends");
+        }
+        QuestDef escort = QuestBook.get("fq_escort");
+        c = new int[1];
+        s = seen(escort);
+        QuestProgress.advance(escort, c, s, Deed.SAIL, "", 500);
+        QuestProgress.advance(escort, c, s, Deed.SAIL, "escort", 300);
+        QuestDef sail = QuestBook.get("lt_sail_10k");
+        int[] c2 = new int[1];
+        QuestProgress.advance(sail, c2, seen(sail), Deed.SAIL, "escort", 300);
+        Check.that(c[0] == 300 && c2[0] == 300, "an escort's miles count only beside a passenger ship, and count as sailing too");
+        Check.that(quests.contains("s.seaKind == com.hexhaki.piece.fleet.SeaShips.CIVILIAN"), "escorting a passenger ship");
+        Check.that(QuestBook.get("rf_safe_haven").objectives().get(0).deed() == Deed.HOME_SAFE
+            && Files.readString(Path.of(src + "server/WantedServer.java")).contains("entry.getKey().equals(FamilyServer.homeIsland(player))")
+            && Files.readString(Path.of(src + "server/FamilyServer.java")).contains("mine.m_128356_(\"HomeIsland\""),
+            "a safe haven: the stars cooled on the island the family lives on");
+        // every deed a quest can ask for is posted by some system (none a quest could never finish)
+        StringBuilder all = new StringBuilder();
+        try (var files = Files.walk(Path.of(src))) {
+            for (Path f : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java") && !f.toString().contains("/quest/"))::iterator) {
+                all.append(Files.readString(f));
+            }
+        }
+        for (Deed d : Deed.values()) {
+            Check.that(all.indexOf("Deed." + d.name() + ",") >= 0 || all.indexOf("Deed." + d.name() + " ") >= 0
+                || all.indexOf("Deed." + d.name() + ":") >= 0, "posted somewhere: " + d);
+        }
     }
 
     /** The Quests page: its filters, its rows by kind (done last), what is under the pointer, all inside its panel. */

@@ -86,6 +86,81 @@ public final class QuestBook {
             List.of(Objective.of(Deed.CHILD, 1, "Children born")), Reward.of(4000, 12));
         lt("rf_three_children", "Growing Family", "Raise three children.", Category.FAMILY,
             List.of(Objective.of(Deed.CHILD, 3, "Children born")), Reward.of(9000, 24).titled("Head of the Family"));
+        // ------------------------------------------------------------------------------------------------- phase 5: the rest of section 6
+        lt("lt_islands_5", "Island Hopper", "Set foot on five different islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.ISLAND, "", 5, "Islands explored")), Reward.of(2000, 6));
+        lt("lt_islands_25", "Cartographer", "Set foot on twenty-five different islands.", Category.EXPLORATION,
+            List.of(Objective.distinct(Deed.ISLAND, "", 25, "Islands explored")), Reward.of(12000, 32).titled("Cartographer"));
+        lt("lt_sail_10k", "Sea Legs", "Sail 10,000 blocks.", Category.NAVAL,
+            List.of(Objective.of(Deed.SAIL, 10_000, "Blocks sailed")), Reward.of(3000, 8));
+        lt("lt_sail_100k", "Grand Voyager", "Sail 100,000 blocks.", Category.NAVAL,
+            List.of(Objective.of(Deed.SAIL, 100_000, "Blocks sailed")), Reward.of(20000, 48).titled("Grand Voyager"));
+        lt("lt_wanted_3", "Wanted Everywhere", "Be wanted on three different islands.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.WANTED, "", 3, "Islands wanted on")), Reward.of(2500, 6));
+        lt("lt_clear_3", "Clean Slate", "Let your wanted stars cool on three different islands.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 8));
+        lt("lt_wealth", "Treasure Hoard", "Carry 256 emeralds at once.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 256, "Emeralds carried")), Reward.of(5000, 0).with("minecraft:diamond", 4));
+        lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
+            List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 10));
+        lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",
+            Category.RELATIONSHIPS, List.of(Objective.of(Deed.FAMILY_GIFT, "partner:meal", 3, "Meals shared")), Reward.of(2500, 6));
+        lt("rf_true_love", "True Love", "Win your partner's whole heart.", Category.RELATIONSHIPS,
+            List.of(Objective.of(Deed.DEVOTED, 1, "Their whole heart")), Reward.of(6000, 16).titled("Beloved"));
+        add(new QuestDef("rf_home", "A Place to Call Home", "Married, set a bed aboard your ship: a home for your family at sea.",
+            Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.FURNISH, "*bed", 1, "Beds set aboard")), 1, "",
+            Reward.of(3500, 10), "rf_marry", ""));
+        lt("rf_provider", "Family Provider", "Give your family twenty gifts or meals.", Category.FAMILY,
+            List.of(Objective.of(Deed.FAMILY_GIFT, 20, "Gifts and meals")), Reward.of(5000, 16));
+        lt("rf_bonds", "Family Bonds", "Spend time with your children on thirty days.", Category.FAMILY,
+            List.of(Objective.of(Deed.FAMILY_TALK, 30, "Days with them")), Reward.of(6000, 16).titled("Devoted Parent"));
+        add(new QuestDef("rf_safe_haven", "Safe Haven", "Married, let your wanted stars cool on the island your family lives on.",
+            Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 8),
+            "rf_marry", ""));
+        // ------------------------------------------------------------------------------------------------- phase 5: faction quests
+        // (the owner's section 5: each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
+        faction("fq_raid", "PIRATE", "Raid the Marines", "Sink three Marine ships.", Category.NAVAL,
+            Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 10));
+        faction("fq_escape", "PIRATE", "Slip the Net", "Let your wanted stars on an island cool.", Category.COMBAT,
+            Objective.of(Deed.WANTED_CLEAR, 1, "Islands escaped"), Reward.of(900, 6));
+        faction("fq_rob", "PIRATE", "Light Purses", "Rob three civilians.", Category.COMBAT,
+            Objective.of(Deed.ROB, 3, "Civilians robbed"), Reward.of(900, 6));
+        faction("fq_bounty", "PIRATE", "A Bigger Poster", "Earn 500,000 bounty.", Category.COMBAT,
+            Objective.of(Deed.RENOWN, "pirate", 500, "Thousands earned"), Reward.of(1200, 8));
+        faction("fq_officers", "PIRATE", "Brass Buttons", "Beat five Marine officers.", Category.COMBAT,
+            Objective.of(Deed.KILL, "npc:marine:officer", 5, "Marine officers beaten"), Reward.of(1500, 8));
+        faction("fq_cargo", "PIRATE", "Sunken Cargo", "Reel in ten crates from wrecks.", Category.NAVAL,
+            Objective.of(Deed.CRATE, 10, "Crates"), Reward.of(1200, 8));
+        faction("fq_hunt", "MARINE", "Wanted Men", "Beat three pirate captains.", Category.COMBAT,
+            Objective.of(Deed.KILL, "npc:pirate:captain", 3, "Pirate captains beaten"), Reward.of(1800, 10));
+        faction("fq_defend", "MARINE", "Keep the Peace", "Beat fifteen pirates.", Category.COMBAT,
+            Objective.of(Deed.KILL, "npc:pirate", 15, "Pirates beaten"), Reward.of(1200, 8));
+        faction("fq_sink", "MARINE", "Scuttle Them", "Sink three pirate ships.", Category.NAVAL,
+            Objective.of(Deed.SINK, "sea:pirate", 3, "Pirate ships sunk"), Reward.of(1800, 10));
+        faction("fq_honor", "MARINE", "For Justice", "Earn 500,000 honor.", Category.COMBAT,
+            Objective.of(Deed.RENOWN, "marine", 500, "Thousands earned"), Reward.of(1200, 8));
+        faction("fq_beasts", "MARINE", "Guard the Coast", "Beat a sea beast threatening the islands.", Category.COMBAT,
+            Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"), Reward.of(2000, 12));
+        faction("fq_escort", "MARINE", "Escort Duty", "Sail 2,000 blocks within 64 of a passenger ship, guarding her.", Category.NAVAL,
+            Objective.of(Deed.SAIL, "escort", 2000, "Blocks sailed as escort"), Reward.of(1000, 6));
+        faction("fq_explore", "", "Charting", "Set foot on three different islands.", Category.EXPLORATION,
+            Objective.distinct(Deed.ISLAND, "", 3, "Islands"), Reward.of(800, 4));
+        faction("fq_friends", "", "Good Neighbours", "Warm five different civilians to you.", Category.RELATIONSHIPS,
+            Objective.distinct(Deed.CHAT, "", 5, "Civilians warmed"), Reward.of(700, 4));
+        faction("fq_trade", "", "Merchant's Week", "Trade ten times.", Category.PROFESSIONS,
+            Objective.of(Deed.TRADE, 10, "Trades"), Reward.of(800, 6));
+        faction("fq_meals", "", "Feed the Crew", "Cook ten dishes.", Category.PROFESSIONS,
+            Objective.of(Deed.COOK, 10, "Dishes"), Reward.of(700, 4));
+        faction("fq_treasure", "", "Buried Riches", "Dig up a buried treasure.", Category.EXPLORATION,
+            Objective.of(Deed.TREASURE, 1, "Treasures"), Reward.of(1500, 8));
+        faction("fq_maintain", "", "Shipshape", "Mend 1,000 of hull.", Category.NAVAL,
+            Objective.of(Deed.REPAIR, 1000, "Hull mended"), Reward.of(800, 6));
+        faction("fq_fruit", "", "A Devil's Bounty", "Find a Devil Fruit with a map.", Category.EXPLORATION,
+            Objective.of(Deed.TREASURE, "fruit", 1, "Fruits found"), Reward.of(3000, 12));
+    }
+
+    static void faction(String id, String side, String title, String about, Category category, Objective objective, Reward reward) {
+        add(new QuestDef(id, title, about, Kind.FACTION, category, List.of(objective), 1, side, reward));
     }
 
     static {

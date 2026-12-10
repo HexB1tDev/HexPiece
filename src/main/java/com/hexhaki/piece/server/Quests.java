@@ -85,6 +85,25 @@ public final class Quests {
      */
     static Set<String> dailies(ServerPlayer player, CompoundTag t) {
         long rotation = com.hexhaki.piece.quest.Dailies.rotation(now(player));
+        long week = com.hexhaki.piece.quest.Dailies.week(now(player));
+        if (!t.m_128441_("Week") || t.m_128454_("Week") != week) {
+            // phase 5: the faction quests done again every week (seven rotations): their progress and done ones cleared
+            Set<String> done = list(t, "Done");
+            Set<String> track = list(t, "Track");
+            for (QuestDef q : QuestBook.all()) {
+                if (q.kind() == QuestDef.Kind.FACTION) {
+                    done.remove(q.id());
+                    track.remove(q.id());
+                    t.m_128473_("P_" + q.id());
+                    for (int k = 0; k < q.objectives().size(); k++) {
+                        t.m_128473_("D_" + q.id() + "_" + k);
+                    }
+                }
+            }
+            list(t, "Done", done);
+            list(t, "Track", track);
+            t.m_128356_("Week", week);
+        }
         if (!t.m_128441_("Day") || t.m_128454_("Day") != rotation) {
             Set<String> done = list(t, "Done");
             for (QuestDef q : com.hexhaki.piece.quest.Dailies.all()) {
@@ -120,6 +139,9 @@ public final class Quests {
     public static boolean open(ServerPlayer player, QuestDef q) {
         if (q.kind() == QuestDef.Kind.DAILY && !dailies(player, tag(player)).contains(q.id())) {
             return false;
+        }
+        if (q.kind() == QuestDef.Kind.FACTION && !"PIRATE".equals(q.side()) && WantedServer.stars(player) > 0) {
+            return false; // phase 5 (the owner: "quest availability should react to the player's wanted status on the current island")
         }
         if (ProgressServer.level(player) < q.level()) {
             return false;
@@ -222,8 +244,29 @@ public final class Quests {
         }
     }
 
+    /** Phase 5: the title {@code player} wears (one they earned; "" none). */
+    public static String title(ServerPlayer player) {
+        CompoundTag t = tag(player);
+        String title = t.m_128461_("Title");
+        return list(t, "Titles").contains(title) ? title : "";
+    }
+
+    /** C2SQuest "title:NAME": the title worn ("" none), if earned. */
+    static void wear(ServerPlayer player, String name) {
+        CompoundTag t = tag(player);
+        if (name.isEmpty() || list(t, "Titles").contains(name)) {
+            t.m_128359_("Title", name);
+            player.m_5661_(Component.m_237113_(name.isEmpty() ? "No title worn." : "You are known as " + name + " now."), true);
+        }
+        sync(player);
+    }
+
     /** C2SQuest: a quest tracked on the HUD (or not), at most {@link QuestsView#TRACKED}. */
     public static void track(ServerPlayer player, String id, boolean on) {
+        if (id.startsWith("title:")) {
+            wear(player, id.substring(6)); // phase 5: a title worn
+            return;
+        }
         QuestDef q = QuestBook.get(id);
         CompoundTag t = tag(player);
         Set<String> track = list(t, "Track");
@@ -247,9 +290,13 @@ public final class Quests {
         Set<String> done = list(t, "Done");
         Set<String> track = list(t, "Track");
         List<QuestsView.Line> lines = new ArrayList<>();
+        String side = ProfileServer.of(player).faction().name();
         for (QuestDef q : QuestBook.all()) {
             if (q.kind() == QuestDef.Kind.DAILY && !daily.contains(q.id())) {
                 continue; // a daily not drawn for them now: not listed
+            }
+            if (q.kind() == QuestDef.Kind.FACTION && !q.side().isEmpty() && !q.side().equals(side)) {
+                continue; // phase 5: the other side's faction quests are not theirs to see
             }
             int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
             boolean finished = done.contains(q.id());
@@ -260,7 +307,9 @@ public final class Quests {
             }
             lines.add(new QuestsView.Line(q.id(), c, finished, open(player, q), track.contains(q.id())));
         }
-        PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)), ProgressServer.level(player)));
+        PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)),
+            com.hexhaki.piece.quest.Dailies.weekLeft(now(player)), ProgressServer.level(player),
+            new ArrayList<>(list(t, "Titles")), t.m_128461_("Title")));
     }
 
     /** Each player every five seconds: a new rotation of the dailies sent to them as it comes (theirs drawn afresh). */
@@ -271,10 +320,58 @@ public final class Quests {
             return;
         }
         CompoundTag t = tag(player);
+        explore(player);
         if (!t.m_128441_("Day") || t.m_128454_("Day") != com.hexhaki.piece.quest.Dailies.rotation(now(player))) {
             sync(player);
             player.m_5661_(Component.m_237113_("\u00a7eNew daily quests in your log (P), Quests."), true);
         }
+    }
+
+    /** Each player's ship and where she was at their last look (phase 5: blocks sailed). */
+    private static final java.util.Map<java.util.UUID, double[]> SAILING = new java.util.HashMap<>();
+
+    /**
+     * Phase 5, every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the emeralds carried
+     * (WEALTH), and the blocks the ship under them has sailed since the last look (SAIL; aboard the same ship, never a jump of a
+     * teleport's size).
+     */
+    /** How near a passenger ship a player's ship sails for her miles to count as an escort's. */
+    static final double ESCORT = 64.0;
+
+    static void explore(ServerPlayer player) {
+        if (player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && player.m_20096_() && !player.m_20069_()) {
+            long island = com.hexhaki.piece.wanted.WantedRules.island(player.m_20185_(), player.m_20189_());
+            double[] shape = WantedServer.shape(level, island);
+            if (shape != null && com.hexhaki.piece.wanted.WantedRules.on(player.m_20185_(), player.m_20189_(), island, shape)
+                && com.hexhaki.piece.fleet.Decks.aboard(player) == null) {
+                post(player, com.hexhaki.piece.quest.Deed.ISLAND, String.valueOf(island), 1);
+            }
+        }
+        post(player, com.hexhaki.piece.quest.Deed.WEALTH, "", ShipyardServer.count(player.m_150109_(), "minecraft:emerald"));
+        com.hexhaki.piece.fleet.FleetShip ship = com.hexhaki.piece.fleet.Decks.aboard(player);
+        if (ship == null && player.m_20202_() instanceof com.hexhaki.piece.fleet.FleetShip riding) {
+            ship = riding; // at her helm or a gun
+        }
+        if (ship == null) {
+            SAILING.remove(player.m_20148_());
+            return;
+        }
+        double[] last = SAILING.put(player.m_20148_(), new double[] {ship.m_19879_(), ship.m_20185_(), ship.m_20189_()});
+        if (last != null && last[0] == ship.m_19879_()) {
+            double moved = Math.hypot(ship.m_20185_() - last[1], ship.m_20189_() - last[2]);
+            if (moved >= 1.0 && moved < 400.0) {
+                // a passenger ship (5.5.1) sailing within ESCORT of her: the miles are an escort's too (the Marines' "Escort")
+                com.hexhaki.piece.fleet.FleetShip own = ship;
+                boolean escort = !own.m_9236_().m_6443_(com.hexhaki.piece.fleet.FleetShip.class, own.m_20191_().m_82400_(ESCORT),
+                    s -> s != own && s.m_6084_() && s.seaKind == com.hexhaki.piece.fleet.SeaShips.CIVILIAN).isEmpty();
+                post(player, com.hexhaki.piece.quest.Deed.SAIL, escort ? "escort" : "", (int) Math.round(moved));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        SAILING.remove(event.getEntity().m_20148_());
     }
 
     @SubscribeEvent

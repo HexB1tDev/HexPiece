@@ -62,8 +62,19 @@ public final class MasteriesView {
         return n == 1 ? new int[] {d[0], y, d[0] + 38, y + 15} : new int[] {d[0] + 42, y, d[0] + 80, y + 15};
     }
 
-    /** "attr:N" (an attribute's row), "plus:N" (its +), "spend:1", "spend:5", or null. */
+    /** Phase 5: the glance's "Change" button for the title worn (when any is earned). */
+    static int[] titleButton(LogbookView.Layout l) {
+        int[] d = l.detail();
+        int y = l.top() + 33;
+        return new int[] {d[1] - 44, y - 2, d[1], y + 9};
+    }
+
+    /** "attr:N" (an attribute's row), "plus:N" (its +), "spend:1", "spend:5", "title" (the next title worn), or null. */
     public static String at(LogbookView.Layout l, Progress p, LogbookView.State s, double x, double y) {
+        if ((s.picked < 0 || s.picked >= Attribute.values().length) && !QuestsView.titles.isEmpty()
+            && LogbookView.inside(titleButton(l), x, y)) {
+            return "title";
+        }
         Attribute[] all = Attribute.values();
         for (int i = 0; i < all.length; i++) {
             if (p.free() > 0 && LogbookView.inside(plus(l, i), x, y)) {
@@ -126,7 +137,7 @@ public final class MasteriesView {
         if (s.picked >= 0 && s.picked < all.length) {
             detail(c, l, data, all[s.picked], s, hover);
         } else {
-            glance(c, l, data);
+            glance(c, l, data, hover);
         }
     }
 
@@ -210,18 +221,28 @@ public final class MasteriesView {
     }
 
     /** Nothing picked: the player at a glance (their flag, title, fruit, style, Haki and alignment). */
-    static void glance(UiCanvas c, LogbookView.Layout l, LogbookView.Data data) {
+    static void glance(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, String hover) {
         PieceProfile p = data.profile();
         int[] d = l.detail();
         int left = d[0];
         int right = d[1];
         int y = l.top();
+        String worn = QuestsView.title;
+        String earned = QuestsView.titles.isEmpty() ? "None earned yet" : worn.isEmpty() ? "None worn (" + QuestsView.titles.size() + " earned)" : worn;
         String[][] facts = {{"Flag", p.faction().choice() ? p.faction().display() : "None yet"}, {"Title", p.title()},
-            {"Fruit", data.fruit() == null || data.fruit().isEmpty() ? "None" : data.fruit()}};
-        for (String[] fact : facts) {
+            {"Fruit", data.fruit() == null || data.fruit().isEmpty() ? "None" : data.fruit()}, {"Known as", earned}};
+        for (int i = 0; i < facts.length; i++) {
+            String[] fact = facts[i];
             LogbookView.label(c, fact[0], left, y);
-            c.text(c.fit(fact[1], right - left - 44), left + 40, y, PirateUi.BLUE_INK, false);
+            int room = right - left - 52 - (i == 3 && !QuestsView.titles.isEmpty() ? 48 : 0);
+            c.text(c.fit(fact[1], room), left + 52, y, i == 3 && !worn.isEmpty() ? 0xFF8A6410 : PirateUi.BLUE_INK, false);
             y += 11;
+        }
+        if (!QuestsView.titles.isEmpty()) {
+            int[] b = titleButton(l);
+            c.fill(b[0], b[1], b[2], b[3], "title".equals(hover) ? PirateUi.BLUE : PirateUi.BLUE_INK);
+            c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
+            c.centered("Change", (b[0] + b[2]) / 2, b[1] + 2, 0xFFFFFFFF, false);
         }
         y += 4;
         FightingStyle style = p.style();

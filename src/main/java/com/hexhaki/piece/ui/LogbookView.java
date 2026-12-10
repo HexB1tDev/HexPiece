@@ -370,6 +370,9 @@ public final class LogbookView {
             c.centered(data.name(), l.shipX, l.height / 2 + 34, 0xFFFFFFFF, true);
             c.centered(p.faction().choice() ? p.faction().display() + " - " + p.title() : "No flag yet", l.shipX, l.height / 2 + 45,
                 marine ? PirateUi.BLUE_LIGHT : PirateUi.GOLD, true);
+            if (!QuestsView.title.isEmpty()) {
+                c.centered("\"" + QuestsView.title + "\"", l.shipX, l.height / 2 + 56, 0xFFE8D7AE, true); // phase 5: the title worn
+            }
         }
         // the sailcloth panel
         c.fill(l.x0 + 4, l.y0 + 4, l.x1 + 4, l.y1 + 4, 0x70000000);

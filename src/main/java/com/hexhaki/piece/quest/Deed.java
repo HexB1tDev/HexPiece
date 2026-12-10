@@ -58,5 +58,19 @@ public enum Deed {
     /** Where a mastery stands now (count: its value; detail "haki:&lt;kind&gt;" or "style:&lt;style&gt;"), posted as it grows. */
     MASTERY,
     /** A foe beaten with Armament on (the detail as KILL's). */
-    KILL_COATED
+    KILL_COATED,
+    /** Phase 5: an island set foot on (detail its number, wanted/WantedRules.island). */
+    ISLAND,
+    /** Phase 5: blocks sailed aboard a ship under way (count: the blocks). */
+    SAIL,
+    /** Phase 5: wanted on an island (detail its number), the first star there. */
+    WANTED,
+    /** Phase 5: an island's stars gone cool (detail its number). */
+    WANTED_CLEAR,
+    /** Phase 5: the wanted stars cooled on the island the player's family lives on (FamilyServer.homeIsland); detail: the island. */
+    HOME_SAFE,
+    /** Phase 5: the player's partner's trust at its top (detail the partner's UUID). */
+    DEVOTED,
+    /** Phase 5: the emeralds the player carries (count: how many; a value reached). */
+    WEALTH
 }

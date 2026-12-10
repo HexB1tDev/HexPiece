@@ -1206,18 +1206,42 @@ public class UiPreview {
         Object[][] quests = {{"quests-all", -1, "lt_sink_100", "qtrack:lt_sink_100", 640, 360},
             {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_marry", "", 640, 360},
             {"quests-done", -1, "lt_first_ship", "", 640, 360}, {"quests-small", -1, "lt_foods_50", "", 427, 240},
-            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), "pq_ryou_1", "", 640, 360}};
-        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 26, System.currentTimeMillis());
+            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), "pq_ryou_1", "", 640, 360},
+            // 5.6.0: a pirate's faction quests (their weekly countdown) and the long-term list's new ones
+            {"quests-faction", -1, "fq_raid", "", 640, 360},
+            {"quests-explore", com.hexhaki.piece.quest.QuestDef.Category.EXPLORATION.ordinal(), "lt_islands_25", "", 640, 360},
+            {"quests-family2", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_home", "", 640, 360}};
+        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 86_760L, 26, System.currentTimeMillis());
         for (Object[] shot : quests) {
             LogbookView.Data data = LogbookView.sample(0, false);
             LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
             state.questFilter = (Integer) shot[1];
             state.questPick = (String) shot[2];
+            // the list scrolled to the picked quest's heading (5.6.0's faction and long-term shots)
+            java.util.List<com.hexhaki.piece.ui.QuestsView.Row> rows = com.hexhaki.piece.ui.QuestsView.rows(com.hexhaki.piece.ui.QuestsView.latest, state.questFilter);
+            for (int i = 0, head = 0; i < rows.size(); i++) {
+                head = rows.get(i).line() == null ? i : head;
+                if (rows.get(i).line() != null && rows.get(i).line().id().equals(state.questPick) && ((String) shot[0]).matches("quests-(faction|explore|family2)")) {
+                    state.scroll = head;
+                }
+            }
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
         }
+        // 5.6.0: titles earned, one worn, and the Change button under the pointer
+        com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of("the Wayfarer", "Sea King's Bane", "the Sea Cook"), "Sea King's Bane");
+        {
+            LogbookView.Data data = LogbookView.sample(0, false);
+            LogbookView.State state = new LogbookView.State(LogbookView.OVERVIEW);
+            state.picked = -1;
+            LogbookView.Layout layout = LogbookView.Layout.of(640, 360);
+            save(dir, "masteries-titles", 640, 360, c -> LogbookView.draw(c, layout, data, state, "title", 7.2));
+            LogbookView.Layout small = LogbookView.Layout.of(427, 240);
+            save(dir, "masteries-titles-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
+        }
+        com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of(), "");
         // 5.5.8: the tracked quests on the HUD, over a dusk sea
         save(dir, "quest-hud", 427, 240, c -> {
             c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);

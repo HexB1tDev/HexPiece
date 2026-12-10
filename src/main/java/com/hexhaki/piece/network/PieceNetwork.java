@@ -43,8 +43,8 @@ public final class PieceNetwork {
      * CHART after OUTFIT: a 5.2.0 client would read her data wrong). 50 (5.4.4): the world's ledger of its devil fruits (S2CLedger, 59). 51 (5.4.7): a cook's menu (S2CGalley, 60;
      * C2SGalley, 61). 52 (5.5.5): the crews (S2CCrew, 62; C2SCrew, 63; a ship's outfit carries her owner's crew's name). 53 (5.5.7): the
      * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
-     * (S2CQuests, 66; C2SQuest, 67). */
-    private static final String PROTOCOL = "54";
+     * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. */
+    private static final String PROTOCOL = "55";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

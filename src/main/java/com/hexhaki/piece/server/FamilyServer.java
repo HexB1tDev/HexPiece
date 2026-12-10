@@ -104,6 +104,12 @@ public final class FamilyServer {
         return !partner.isEmpty() && !partner.equals(npc.m_20148_().toString());
     }
 
+    /** The island {@code player}'s family lives on (where they wed), or null while they are not married. */
+    public static Long homeIsland(ServerPlayer player) {
+        CompoundTag mine = family(player);
+        return mine.m_128451_("Stage") == MARRIED && mine.m_128441_("HomeIsland") ? mine.m_128454_("HomeIsland") : null;
+    }
+
     /** {@code player} and {@code npc} now at {@code stage}; it stays in the world from now on. */
     public static void join(ServerPlayer player, LivingEntity npc, int stage) {
         CompoundTag mine = family(player);
@@ -116,6 +122,10 @@ public final class FamilyServer {
         theirs.m_128359_("PartnerName", player.m_36316_().getName());
         theirs.m_128405_("Stage", stage);
         npc.getPersistentData().m_128379_("HexPieceStays", true);
+        if (stage == MARRIED) {
+            // the family's island (where they wed): "Safe Haven" asks for the wanted stars there to cool
+            mine.m_128356_("HomeIsland", com.hexhaki.piece.wanted.WantedRules.island(npc.m_20185_(), npc.m_20189_()));
+        }
         // the owner's Progression list: courting and marriage (each quest pays once, ever: a divorce and a new marriage never again)
         Quests.post(player, stage == MARRIED ? com.hexhaki.piece.quest.Deed.MARRY : com.hexhaki.piece.quest.Deed.DATE,
             npc.m_20148_().toString(), 1);

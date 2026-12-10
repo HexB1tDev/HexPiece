@@ -149,6 +149,10 @@ public final class LogbookScreen extends Screen {
         } else if (at.startsWith("qtrack:") || at.startsWith("quntrack:")) {
             boolean on = at.startsWith("qtrack:");
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(at.substring(on ? 7 : 9), on));
+        } else if (at.equals("title")) {
+            // phase 5: the next earned title worn (after the last: none)
+            String next = com.hexhaki.piece.ui.QuestsView.nextTitle(com.hexhaki.piece.ui.QuestsView.titles, com.hexhaki.piece.ui.QuestsView.title);
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest("title:" + next, true));
         } else if (at.startsWith("attr:")) {
             this.state.picked = Integer.parseInt(at.substring(5)); // 5.5.7: an attribute picked on the Masteries page
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {

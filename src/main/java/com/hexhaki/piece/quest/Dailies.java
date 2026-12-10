@@ -97,6 +97,19 @@ public final class Dailies {
         return DAY - Math.floorMod(Math.max(0L, gameTime), DAY);
     }
 
+    /** Phase 5: the faction quests' turn, in rotations (a week of Minecraft days, on the same unmovable clock). */
+    public static final long WEEK = 7L;
+
+    /** The week (the faction quests' turn) at {@code gameTime}. */
+    public static long week(long gameTime) {
+        return Math.floorDiv(rotation(gameTime), WEEK);
+    }
+
+    /** Ticks until the next week: this rotation's rest and the week's days after it. */
+    public static long weekLeft(long gameTime) {
+        return left(gameTime) + (WEEK - 1 - Math.floorMod(rotation(gameTime), WEEK)) * DAY;
+    }
+
     /** The ids of {@code who}'s quests in {@code rotation} ({@code seed}: the player's own, their UUID's hash). */
     public static List<String> pick(long seed, long rotation, Who who) {
         List<QuestDef> suit = new ArrayList<>();
