@@ -102,13 +102,13 @@ public final class MasteriesView {
         int[] list = l.list();
         int top = l.top();
         // the level, its XP, the points free
-        c.bigText("Level " + p.level(), list[0], top, PirateUi.BLUE_INK, false, 1.5F);
+        c.bigText("Level " + p.level(), list[0], top, PirateUi.LOG_INK, false, 1.5F);
         String xp = p.toNext() <= 0 ? "the highest level" : PieceRules.berries(p.xp()) + " / " + PieceRules.berries(p.toNext()) + " XP";
-        c.text(c.fit(xp, list[1] - list[0] - 4), list[1] - 4 - c.width(c.fit(xp, list[1] - list[0] - 4)), top + 3, 0xFF5A7090, false);
+        c.text(c.fit(xp, list[1] - list[0] - 4), list[1] - 4 - c.width(c.fit(xp, list[1] - list[0] - 4)), top + 3, 0xFF7A5A44, false);
         float share = p.toNext() <= 0 ? 1.0F : Math.min(1.0F, p.xp() / (float) p.toNext());
-        PirateUi.bar(c, list[0], top + 15, list[1] - 4, top + 20, share, 0xFFE3B341, 0xFFD6E2F0);
+        PirateUi.bar(c, list[0], top + 15, list[1] - 4, top + 20, share, 0xFFE3B341, 0xFFEBD9B8);
         String free = p.free() == 0 ? "No skill points to spend" : p.free() + (p.free() == 1 ? " skill point" : " skill points") + " to spend";
-        c.text(free, list[0], top + 25, p.free() > 0 ? 0xFFB07A10 : 0xFF5A7090, false);
+        c.text(free, list[0], top + 25, p.free() > 0 ? 0xFFB07A10 : 0xFF7A5A44, false);
         // the eight attributes
         Attribute[] all = Attribute.values();
         for (int i = 0; i < all.length; i++) {
@@ -117,20 +117,22 @@ public final class MasteriesView {
             boolean picked = s.picked == i;
             boolean over = ("attr:" + i).equals(hover);
             if (picked || over) {
-                c.fill(b[0], b[1], b[2], b[3], picked ? PirateUi.BLUE_LIGHT : 0xFFE4ECF6);
+                c.fill(b[0], b[1], b[2], b[3], picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
             }
             c.fill(b[0] + 1, b[1] + 2, b[0] + 5, b[3] - 2, a.colour);
             int ty = b[1] + (b[3] - b[1] - 8) / 2 + 1;
-            c.text(a.display, b[0] + 9, ty, PirateUi.BLUE_INK, false);
+            c.text(a.display, b[0] + 9, ty, PirateUi.LOG_INK, false);
             String pts = String.valueOf(p.points(a));
             int right = p.free() > 0 ? plus(l, i)[0] - 4 : b[2] - 3;
-            c.text(pts, right - c.width(pts), ty, p.points(a) > 0 ? PirateUi.BLUE : 0xFF9AAAC0, false);
+            c.text(pts, right - c.width(pts), ty, p.points(a) > 0 ? PirateUi.LOG_RED : 0xFFB09A80, false);
             if (p.free() > 0) {
                 int[] q = plus(l, i);
                 boolean hot = ("plus:" + i).equals(hover);
-                c.fill(q[0], q[1], q[2], q[3], hot ? PirateUi.BLUE : PirateUi.BLUE_INK);
-                c.fill(q[0] + 3, (q[1] + q[3]) / 2, q[2] - 3, (q[1] + q[3]) / 2 + 1, 0xFFFFFFFF);
-                c.fill((q[0] + q[2]) / 2, q[1] + 3, (q[0] + q[2]) / 2 + 1, q[3] - 3, 0xFFFFFFFF);
+                // 5.6.7: a red wax seal to press, swelling under the pointer
+                float r = (q[2] - q[0]) / 2.0F + (hot ? 1.0F : 0.0F);
+                PirateUi.seal(c, (q[0] + q[2]) / 2.0F, (q[1] + q[3]) / 2.0F, r, hot, true);
+                c.fill(q[0] + 3, (q[1] + q[3]) / 2, q[2] - 3, (q[1] + q[3]) / 2 + 1, 0xFFFFF3DC);
+                c.fill((q[0] + q[2]) / 2, q[1] + 3, (q[0] + q[2]) / 2 + 1, q[3] - 3, 0xFFFFF3DC);
             }
         }
         // the right: the attribute picked, or the player at a glance
@@ -147,11 +149,11 @@ public final class MasteriesView {
         int top = l.top();
         int w = d[1] - d[0];
         c.fill(d[0], top + 2, d[0] + 4, top + 14, a.colour);
-        c.bigText(a.display, d[0] + 8, top, PirateUi.BLUE_INK, false, 1.5F);
-        c.wrap(a.blurb, d[0], top + 18, w, 0xFF3A5070, 10, 2);
+        c.bigText(a.display, d[0] + 8, top, PirateUi.LOG_INK, false, 1.5F);
+        c.wrap(a.blurb, d[0], top + 18, w, 0xFF5A3A28, 10, 2);
         int n = p.points(a);
-        c.wrap("Now (" + n + "): " + ProgressRules.effect(a, n), d[0], top + 40, w, PirateUi.BLUE, 10, 2);
-        c.wrap("One more: " + ProgressRules.effect(a, n + 1), d[0], top + 62, w, 0xFF5A7090, 10, 2);
+        c.wrap("Now (" + n + "): " + ProgressRules.effect(a, n), d[0], top + 40, w, PirateUi.LOG_RED, 10, 2);
+        c.wrap("One more: " + ProgressRules.effect(a, n + 1), d[0], top + 62, w, 0xFF7A5A44, 10, 2);
         if (p.free() > 0) {
             for (int k : new int[] {1, 5}) {
                 if (k == 5 && p.free() < 2) {
@@ -159,31 +161,33 @@ public final class MasteriesView {
                 }
                 int[] b = spend(l, k);
                 boolean over = ("spend:" + k).equals(hover);
-                c.fill(b[0], b[1], b[2], b[3], over ? PirateUi.BLUE : PirateUi.BLUE_INK);
+                c.fill(b[0] + 1, b[1] + 1, b[2] + 1, b[3] + 1, 0x50000000);
+                c.fill(b[0], b[1], b[2], b[3], over ? 0xFFB02A22 : PirateUi.LOG_RED);
                 c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-                c.centered("+" + Math.min(k, p.free()), (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFFFFF, false);
+                PirateUi.border(c, b[0], b[1], b[2], b[3], over ? 0xFFE3B341 : PirateUi.LOG_RED_DARK);
+                c.centered("+" + Math.min(k, p.free()), (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFF3DC, false);
             }
         }
         int y = top + 106;
         if (a == Attribute.FRUIT) {
-            c.text("THE FRUIT'S KEYS", d[0], y, PirateUi.BLUE, false);
-            c.fill(d[0], y + 10, d[1], y + 11, PirateUi.BLUE_LIGHT);
+            c.text("THE FRUIT'S KEYS", d[0], y, PirateUi.LOG_RED, false);
+            c.fill(d[0], y + 10, d[1], y + 11, PirateUi.LOG_RED_LIGHT);
             y += 14;
             for (Rung r : ladder(data)) {
                 if (y + 10 > l.bottom()) {
                     break;
                 }
                 boolean open = n >= r.needs();
-                c.fill(d[0], y, d[0] + 12, y + 10, open ? 0xFF3FA34D : 0xFFB8C4D4);
+                c.fill(d[0], y, d[0] + 12, y + 10, open ? 0xFF3FA34D : 0xFFC9B49A);
                 c.centered(r.key(), d[0] + 6, y + 1, 0xFFFFFFFF, false);
                 String needs = r.needs() == 0 ? "open" : r.needs() + " points";
-                c.text(needs, d[1] - c.width(needs), y + 1, open ? 0xFF3FA34D : 0xFF5A7090, false);
+                c.text(needs, d[1] - c.width(needs), y + 1, open ? 0xFF3FA34D : 0xFF7A5A44, false);
                 c.text(c.fit(r.move().isEmpty() ? "-" : r.move(), d[1] - d[0] - 22 - c.width(needs)), d[0] + 16, y + 1,
-                    open ? PirateUi.BLUE_INK : 0xFF7A8AA0, false);
+                    open ? PirateUi.LOG_INK : 0xFF8A7460, false);
                 y += 12;
             }
         } else {
-            c.wrap(note(a), d[0], y, w, 0xFF5A7090, 10, Math.max(1, (l.bottom() - y) / 10));
+            c.wrap(note(a), d[0], y, w, 0xFF7A5A44, 10, Math.max(1, (l.bottom() - y) / 10));
         }
     }
 
@@ -235,35 +239,36 @@ public final class MasteriesView {
             String[] fact = facts[i];
             LogbookView.label(c, fact[0], left, y);
             int room = right - left - 52 - (i == 3 && !QuestsView.titles.isEmpty() ? 48 : 0);
-            c.text(c.fit(fact[1], room), left + 52, y, i == 3 && !worn.isEmpty() ? 0xFF8A6410 : PirateUi.BLUE_INK, false);
+            c.text(c.fit(fact[1], room), left + 52, y, i == 3 && !worn.isEmpty() ? 0xFF8A6410 : PirateUi.LOG_INK, false);
             y += 11;
         }
         if (!QuestsView.titles.isEmpty()) {
             int[] b = titleButton(l);
-            c.fill(b[0], b[1], b[2], b[3], "title".equals(hover) ? PirateUi.BLUE : PirateUi.BLUE_INK);
+            c.fill(b[0], b[1], b[2], b[3], "title".equals(hover) ? 0xFFB02A22 : PirateUi.LOG_RED);
             c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-            c.centered("Change", (b[0] + b[2]) / 2, b[1] + 2, 0xFFFFFFFF, false);
+            PirateUi.border(c, b[0], b[1], b[2], b[3], "title".equals(hover) ? 0xFFE3B341 : PirateUi.LOG_RED_DARK);
+            c.centered("Change", (b[0] + b[2]) / 2, b[1] + 2, 0xFFFFF3DC, false);
         }
         y += 4;
         FightingStyle style = p.style();
         LogbookView.label(c, style.choice() ? style.display() : "Style", left, y);
         String sm = p.styleMastery() + "/" + PieceRules.MAX_MASTERY;
-        c.text(sm, right - c.width(sm), y, PirateUi.BLUE_INK, false);
+        c.text(sm, right - c.width(sm), y, PirateUi.LOG_INK, false);
         PirateUi.bar(c, left, y + 10, right, y + 14, p.styleMastery() / (float) PieceRules.MAX_MASTERY,
-            style.choice() ? style.colour() | 0xFF000000 : PirateUi.BLUE, 0xFFD6E2F0);
+            style.choice() ? style.colour() | 0xFF000000 : PirateUi.LOG_RED, 0xFFEBD9B8);
         y += 18;
         for (int i = 0; i < 3; i++) {
             LogbookView.label(c, LogbookView.HAKI[i], left, y);
             String rank = data.hakiRanks()[i];
-            c.text(c.fit(rank, 70), right - c.width(c.fit(rank, 70)), y, PirateUi.BLUE_INK, false);
-            PirateUi.bar(c, left, y + 10, right, y + 14, data.haki()[i] / 1000F, i == 2 ? 0xFF8A2030 : 0xFF1D3F66, 0xFFD6E2F0);
+            c.text(c.fit(rank, 70), right - c.width(c.fit(rank, 70)), y, PirateUi.LOG_INK, false);
+            PirateUi.bar(c, left, y + 10, right, y + 14, data.haki()[i] / 1000F, i == 2 ? 0xFF8A2030 : 0xFF5A1A12, 0xFFEBD9B8);
             y += 18;
         }
         if (y + 14 <= l.bottom()) {
             int a = p.alignment();
             LogbookView.label(c, "Alignment", left, y);
             String said = Alignment.label(a) + " " + (a > 0 ? "+" + a : String.valueOf(a));
-            c.text(said, right - c.width(said), y, Alignment.evil(a) ? PirateUi.EVIL : Alignment.good(a) ? 0xFF8A6410 : PirateUi.BLUE_INK, false);
+            c.text(said, right - c.width(said), y, Alignment.evil(a) ? PirateUi.EVIL : Alignment.good(a) ? 0xFF8A6410 : PirateUi.LOG_INK, false);
             PirateUi.alignment(c, left, y + 10, right, y + 14, a);
             y += 18;
         }
@@ -271,7 +276,7 @@ public final class MasteriesView {
         if (p.faction().choice() && next > 0 && y + 10 <= l.bottom()) {
             String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries"
                 : "Next rank at " + PieceRules.berries(next) + " honor";
-            c.text(c.fit(goal, right - left), left, y + 2, PirateUi.BLUE, false);
+            c.text(c.fit(goal, right - left), left, y + 2, PirateUi.LOG_RED, false);
         }
     }
 

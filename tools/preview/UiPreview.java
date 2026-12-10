@@ -1194,7 +1194,11 @@ public class UiPreview {
                 tentacles.add(new com.hexhaki.piece.ui.BossBarView.Bar("Tentacle", 1700 * left[k], 1700, k));
             }
         }
-        Object[][] bars = {{"bars-tentacles", tentacles},
+        // 5.6.7: the tentacles one at a time: three beaten, the fourth up, the rest to rise
+        java.util.List<com.hexhaki.piece.ui.BossBarView.Bar> oneByOne = java.util.List.of(
+            new com.hexhaki.piece.ui.BossBarView.Bar("KRAKEN", 3, 8, com.hexhaki.piece.ui.BossBarView.HIDDEN),
+            new com.hexhaki.piece.ui.BossBarView.Bar("Tentacle", 1700 * 0.62, 1700, 3));
+        Object[][] bars = {{"bars-tentacles", tentacles}, {"bars-one-by-one", oneByOne},
             {"bars-kraken", java.util.List.of(new com.hexhaki.piece.ui.BossBarView.Bar("KRAKEN", 4213, 6000, -1))},
             {"bars-dragon", java.util.List.of(new com.hexhaki.piece.ui.BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", 8902, 12000, -1))}};
         for (Object[] b : bars) {

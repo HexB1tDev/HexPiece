@@ -19,6 +19,17 @@ public final class PirateUi {
     public static final int INK = 0xFF35261A;
     public static final int INK_SOFT = 0xFF6A5640;
     public static final int RED = 0xFFB8322A;
+    // 5.6.7 (the owner: "white and blue is not it, make it simpler without animated backgrounds, red & cream with ropes, and pirate
+    // things"): the Captain's Log's palette: a deep red, cream parchment, brown ink, hemp rope.
+    public static final int LOG_RED = 0xFF8E1C1C;
+    public static final int LOG_RED_DARK = 0xFF55100E;
+    public static final int LOG_RED_LIGHT = 0xFFE9BFA6;
+    public static final int LOG_CREAM = 0xFFF4E8CC;
+    public static final int LOG_CREAM_SHADE = 0xFFE6D3AE;
+    public static final int LOG_INK = 0xFF3A1E12;
+    public static final int LOG_INK_SOFT = 0xFF7A5A44;
+    public static final int ROPE = 0xFFC99D5E;
+    public static final int ROPE_DARK = 0xFF7E5A2C;
     // The mastery log's palette: navy, white sailcloth, marine blue.
     public static final int NAVY = 0xFF0D2647;
     public static final int NAVY_LIGHT = 0xFF173C6B;
@@ -190,6 +201,54 @@ public final class PirateUi {
         c.fill(x, y + 2, x + w, y + 4, BLUE);
         gull(c, x + w / 2F, y + h * 0.42F + wave / 2, Math.min(w, h) * 0.3F, BLUE);
         c.centered("MARINE", x + w / 2, (int) (y + h * 0.66F + wave / 2), BLUE, false);
+    }
+
+    /** 5.6.7: a hemp rope along a straight run (horizontal or vertical), {@code thick} px, its strands twisting along it. */
+    public static void rope(UiCanvas c, int x0, int y0, int x1, int y1, int thick) {
+        boolean across = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+        if (across) {
+            int y = Math.min(y0, y1);
+            c.fill(Math.min(x0, x1), y, Math.max(x0, x1), y + thick, ROPE);
+            for (int x = Math.min(x0, x1); x < Math.max(x0, x1); x += 3) {
+                for (int k = 0; k < thick; k++) {
+                    c.fill(x + k, y + k, Math.min(Math.max(x0, x1), x + k + 1), y + k + 1, ROPE_DARK);
+                }
+            }
+            c.fill(Math.min(x0, x1), y, Math.max(x0, x1), y + 1, 0x40FFFFFF);
+        } else {
+            int x = Math.min(x0, x1);
+            c.fill(x, Math.min(y0, y1), x + thick, Math.max(y0, y1), ROPE);
+            for (int y = Math.min(y0, y1); y < Math.max(y0, y1); y += 3) {
+                for (int k = 0; k < thick; k++) {
+                    c.fill(x + k, y + k, x + k + 1, Math.min(Math.max(y0, y1), y + k + 1), ROPE_DARK);
+                }
+            }
+            c.fill(x, Math.min(y0, y1), x + 1, Math.max(y0, y1), 0x40FFFFFF);
+        }
+    }
+
+    /** 5.6.7: a rope round a box, knotted at its corners. */
+    public static void ropeFrame(UiCanvas c, int x0, int y0, int x1, int y1, int thick) {
+        rope(c, x0, y0, x1, y0, thick);
+        rope(c, x0, y1 - thick, x1, y1 - thick, thick);
+        rope(c, x0, y0, x0, y1, thick);
+        rope(c, x1 - thick, y0, x1 - thick, y1, thick);
+        for (int[] k : new int[][] {{x0, y0}, {x1 - thick, y0}, {x0, y1 - thick}, {x1 - thick, y1 - thick}}) {
+            float cx = k[0] + thick / 2F;
+            float cy = k[1] + thick / 2F;
+            circle(c, cx, cy, thick + 1.5F, ROPE_DARK);
+            circle(c, cx, cy, thick, ROPE);
+            circle(c, cx - 0.8F, cy - 0.8F, thick * 0.45F, 0x60FFFFFF);
+        }
+    }
+
+    /** 5.6.7: a red wax seal (a "+" or a mark on it), brighter while the pointer is on it. */
+    public static void seal(UiCanvas c, float cx, float cy, float r, boolean hover, boolean enabled) {
+        int wax = !enabled ? 0xFF8A7A6A : hover ? 0xFFB02A22 : LOG_RED;
+        circle(c, cx + 0.8F, cy + 1.0F, r, 0x50000000);
+        circle(c, cx, cy, r, enabled ? LOG_RED_DARK : 0xFF5A4E44);
+        circle(c, cx, cy, r - 1.0F, wax);
+        circle(c, cx - r * 0.3F, cy - r * 0.35F, r * 0.35F, 0x40FFFFFF);
     }
 
     /** A scroll of parchment: rolled ends, a darker edge, a few stains. */
