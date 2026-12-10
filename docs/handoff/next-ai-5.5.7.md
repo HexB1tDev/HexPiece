@@ -57,11 +57,12 @@ worlds, one Fruit card and one Style card).
   progress): level, XP bar, free points, the eight rows with + (Shift: five), the picked one's detail (now and one more, +1 +5, Fruit's
   key ladder with the fruit page's moves), nothing picked: the old overview's lines (glance). client/LogbookScreen: attr:/plus:/spend:,
   up and down. client/LogbookData.progress(); the fruit page and the HUD's locks by Fruit points ("Fruit 10").
-- **ui/HealthBarView + client/HealthBar**: VanillaGuiOverlay.PLAYER_HEALTH cancelled, one bar 81 x 9 at the hearts' place (a gold level
-  chip as wide as its digits, red/green/black, absorption band, the numbers in the game's font, a flash on a blow, a pulse at a quarter),
-  ForgeGui.leftHeight raised a row; client/soru/SoulBar seated on it. Not drawn in creative, spectator or with F1.
+- **ui/HealthBarView + client/HealthBar**: VanillaGuiOverlay.PLAYER_HEALTH cancelled in RenderGuiOverlayEvent.Pre, the left column's
+  height noted there (ForgeGui.leftHeight) and raised a row; the bar drawn by HexPiece's own overlay ("hexpiece_health", above all) at
+  that place: 81 x 9 (a gold level chip as wide as its digits, red/green/black, absorption band, the numbers in the game's font, a flash
+  on a blow, a pulse at a quarter); client/soru/SoulBar seated on it. Not drawn in creative, spectator or with F1.
 - /hp level, xp, respec (operators).
-- Proofs: PlayerList.m_11314_ (5.5.5), Attributes.f_22286_ LUCK, Options.f_92062_ hideGui, Screen.m_96638_ hasShiftDown,
+- Proofs: PlayerList.m_11314_ (5.5.5), Attributes.f_22286_ LUCK, Screen.m_96638_ hasShiftDown,
   VanillaGuiOverlay.PLAYER_HEALTH, ForgeGui.leftHeight, PlayerEvent$ItemSmeltedEvent(getSmelting), ItemFishedEvent.
 - Tests: ProgressTests (levels, effects, config, keys, the page's boxes at four sizes, the bar's bounds, the wiring).
 - Renders (judged, SENT): docs/images/masteries-5.5.7.png (the Fruit attribute picked, nothing picked, the health bar's states).
