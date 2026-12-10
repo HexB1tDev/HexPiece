@@ -54,7 +54,8 @@ Original animations may be replaced by reworked ones under `src/main/resources/a
 RULE: usage (the owner, 4.9.4: "If the [weekly] usage reaches 99%, you stop at that very second and put a handoff instantly. That's the
 first thing you do if and when it touches 99%"): never stop for the 5-hour usage; at 99% of the WEEKLY usage stop at once and write the
 handoff (`docs/handoff/next-ai-*.md`) and the next prompt (`docs/handoff/next-prompt.md`), unfinished work parked as a patch in
-docs/handoff/, commit, push. The same when the owner says to stop.
+docs/handoff/, commit, push. The same when the owner says to stop. ALWAYS paste the whole next prompt into the chat as well, in a code
+block (the owner, 2026-12-10: "how many fucking times do i need to ask for the prompt in chat").
 
 RULE: the ships (the owner, 4.9.4): the old block-built ships (`piece/ship`, `client/ship`, their items, blocks, commands, NPC ships) are
 to be replaced ENTIRELY by the owner's GeckoLib fleet (input/fleet/HexPiece_Modular_Fleet.zip, its brief inside): "No traces are to be
