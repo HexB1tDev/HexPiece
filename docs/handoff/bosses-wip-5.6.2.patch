@@ -1,0 +1,3059 @@
+diff --git a/build.py b/build.py
+index 6decf70..19caed2 100644
+--- a/build.py
++++ b/build.py
+@@ -493,6 +493,17 @@ FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
+ # clips under assets/hexpiece/, packed as they came (beast_assets()); the old Lord of the Coast is gone for good (check_old_lord())
+ BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
+ BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
++# 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
++# (boss_assets()): {zip: {model: [the clips the game plays]}}; a tentacle and the flame wear their master's texture
++BOSS_PACKS = {
++    ROOT / "input" / "kraken" / "HexPiece_-_Kraken_Runtime_Lite.zip": {
++        "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
++        "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
++    ROOT / "input" / "dragon" / "HexPiece_-_Red_Dragon_-_Long_Muzzle.zip": {
++        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath"],
++        "red_dragon_flame": ["spit"]},
++}
++BOSS_TEXTURES = ("kraken", "red_dragon")
+ OLD_LORD = re.compile(rb"LordOfTheCoast|LordServer|LordRules|LordPart|LordRenderer|LordTrail|LordPose|LordAnims|LordModel|LordLook"
+                       rb"|hexhaki/lord/|piece/lord/|lord_anims|lordofthecoast/Lord_of_the_Coast")
+ EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
+@@ -668,6 +679,28 @@ def beast_assets():
+     return out
+ 
+ 
++def boss_assets():
++    """5.6.2: {jar entry: bytes} for the owner's legendary bosses (BOSS_PACKS, as they are): each model's geo and clips and the two
++    textures under assets/hexpiece/, every clip the game plays (boss/BossPose) checked there."""
++    out = {}
++    for zip_path, models in BOSS_PACKS.items():
++        with zipfile.ZipFile(zip_path) as pack:
++            names = set(pack.namelist())
++            for model, need in models.items():
++                files = [f"assets/hexpiece/geo/{model}.geo.json", f"assets/hexpiece/animations/{model}.animation.json"]
++                if model in BOSS_TEXTURES:
++                    files.append(f"assets/hexpiece/textures/entity/{model}.png")
++                for name in files:
++                    if name not in names:
++                        raise RuntimeError(f"The boss pack {zip_path.name} lacks {name}")
++                    out[name] = pack.read(name)
++                clips = json.loads(out[files[1]])["animations"]
++                missing = [c for c in need if f"animation.{model}.{c}" not in clips]
++                if missing:
++                    raise RuntimeError(f"The boss {model} lacks the clips {missing}")
++    return out
++
++
+ # 5.4.7: Cooking in the World Living: the owner's seafood pack (input/food/Hex_Seafood_500_Named_Textures.zip, read by
+ # tools/cooking_data.py): its 500 foods' icons and item models, their recipes and tags, the fish table they bite on, the cookbook's table
+ SEAFOOD_PREFIXES = ("assets/hexhaki/textures/item/seafood/", "assets/hexhaki/cooking/",
+@@ -1386,6 +1419,10 @@ def assemble():
+         if name in entries:
+             raise RuntimeError(f"A sea beast asset would overwrite an entry: {name}")
+         entries[name] = data
++    for name, data in boss_assets().items():
++        if name in entries:
++            raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
++        entries[name] = data
+     for name, data in seafood_assets().items():
+         if name in entries:
+             raise RuntimeError(f"A seafood asset would overwrite an entry: {name}")
+diff --git a/docs/handoff/owner-requests-5.4.8.md b/docs/handoff/owner-requests-5.4.8.md
+index 3a5c5e6..16c8a6d 100644
+--- a/docs/handoff/owner-requests-5.4.8.md
++++ b/docs/handoff/owner-requests-5.4.8.md
+@@ -154,3 +154,27 @@ mythical chest (great ores and foods, a guaranteed mythical fruit scroll: the lo
+ THE OWNER ON SPEED (2026-12-10): "we're already at 67% usage ... we gotta speed things up now." Order: finish phase 6 (events), the
+ Kraken and the Red Dragon (legendary bosses, mythical chests and scrolls, /hp kraken and /hp dragon), the Phoenix model, then phases 7
+ and 8, then the full review.
++
++## The owner, 2026-12-10 (verbatim): the legendary bosses' introductions
++
++> I want cinematics, not cinematics, but when they show up, I want just like black bars, one at the top of the screen, one at the
++> bottom, like a movie. It's like the legendary, like the yellow legendary text, like saying literally legendary, and then at the
++> bottom Kraken, and then make up a cool name for the dragon. With them like appearing a little bit, like for the Kraken, like only
++> when they're full, like. I want a little introduction, I guess, just to what you're fighting first, without them actually attacking
++> you while the cutscene is playing for both players. Like multiple players equals like they play for everyone that is close to the
++> event. And also when they roar and whatsoever. I also want a sound for that. Like I want like a screen shake and all for that. Like
++> slams also want screen shakes. I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for
++> them, I guess, because I'm still making the sounds.
++
++Notes: when a legendary appears (the Kraken: when it rises in full form, after its tentacles), everyone near sees a short intro:
++letterbox bars top and bottom, "LEGENDARY" in gold, the creature's name under it (the Kraken; the dragon gets a made-up name); the
++boss does not attack while it plays. Roars and slams shake the screen. The roar sounds are the owner's, still being made: their sound
++events exist and play, with an empty (silent) placeholder until the owner's files come (never made up).
++
++## The owner, 2026-12-10 (verbatim): the bosses' health
++
++> their health has to be astronomical, like at least 1700 HP each
++
++Notes: each tentacle 1,700, the Kraken's body 6,000, Pyrrhax 6,000 (each times its toughness for the players near, up to four times).
++Minecraft holds a creature's health at most 1,024, so each keeps at most 1,000 of its own and takes every blow divided by the rest
++(BossRules.scale); its bar shows the whole.
+diff --git a/src/main/java/com/hexhaki/piece/PieceEntities.java b/src/main/java/com/hexhaki/piece/PieceEntities.java
+index 9a84b58..7b54efb 100644
+--- a/src/main/java/com/hexhaki/piece/PieceEntities.java
++++ b/src/main/java/com/hexhaki/piece/PieceEntities.java
+@@ -46,6 +46,20 @@ public final class PieceEntities {
+     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_LION = beast(com.hexhaki.piece.beast.BeastKind.SEA_LION);
+     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_ZEBRA = beast(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA);
+ 
++    /**
++     * The owner's legendary bosses (2026-12-10; server/BossServer brings them, never the world): the Kraken (its box its mantle's, its
++     * body the owner's model round it), its eight tentacles (each a tall column of the sea), Pyrrhax the Red Dragon.
++     */
++    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Kraken>> KRAKEN = ENTITIES.register("kraken",
++        () -> EntityType.Builder.<com.hexhaki.piece.npc.Kraken>m_20704_(com.hexhaki.piece.npc.Kraken::new, MobCategory.MISC)
++            .m_20699_(9.0F, 6.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("kraken").toString()));
++    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.KrakenTentacle>> KRAKEN_TENTACLE = ENTITIES.register("kraken_tentacle",
++        () -> EntityType.Builder.<com.hexhaki.piece.npc.KrakenTentacle>m_20704_(com.hexhaki.piece.npc.KrakenTentacle::new, MobCategory.MISC)
++            .m_20699_(2.6F, 12.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("kraken_tentacle").toString()));
++    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.RedDragon>> RED_DRAGON = ENTITIES.register("red_dragon",
++        () -> EntityType.Builder.<com.hexhaki.piece.npc.RedDragon>m_20704_(com.hexhaki.piece.npc.RedDragon::new, MobCategory.MISC)
++            .m_20699_(8.0F, 7.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("red_dragon").toString()));
++
+     static RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> beast(com.hexhaki.piece.beast.BeastKind kind) {
+         return ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.npc.SeaBeast>m_20704_(
+             (type, level) -> new com.hexhaki.piece.npc.SeaBeast(type, level, kind), MobCategory.WATER_CREATURE)
+@@ -126,6 +140,9 @@ public final class PieceEntities {
+             event.put(SEA_COW.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_COW).m_22265_());
+             event.put(SEA_LION.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_LION).m_22265_());
+             event.put(SEA_ZEBRA.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA).m_22265_());
++            event.put(KRAKEN.get(), com.hexhaki.piece.npc.Kraken.attributes().m_22265_());
++            event.put(KRAKEN_TENTACLE.get(), com.hexhaki.piece.npc.KrakenTentacle.attributes().m_22265_());
++            event.put(RED_DRAGON.get(), com.hexhaki.piece.npc.RedDragon.attributes().m_22265_());
+         }
+     }
+ }
+diff --git a/src/main/java/com/hexhaki/piece/PieceSounds.java b/src/main/java/com/hexhaki/piece/PieceSounds.java
+index ac1c674..773f63b 100644
+--- a/src/main/java/com/hexhaki/piece/PieceSounds.java
++++ b/src/main/java/com/hexhaki/piece/PieceSounds.java
+@@ -137,6 +137,11 @@ public final class PieceSounds {
+             String name = event[0];
+             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+         }
++        // 5.6.2: the legendary bosses' (boss/BossSounds: the roars the owner's, silent until their files come)
++        for (String[] event : com.hexhaki.piece.boss.BossSounds.EVENTS) {
++            String name = event[0];
++            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
++        }
+         // 5.2.8: the Soru Soru no Mi's (each one of Minecraft's own: soru/SoruSounds)
+         for (String[] event : com.hexhaki.piece.soru.SoruSounds.EVENTS) {
+             String name = event[0];
+diff --git a/src/main/java/com/hexhaki/piece/boss/BossPose.java b/src/main/java/com/hexhaki/piece/boss/BossPose.java
+new file mode 100644
+index 0000000..8055e4e
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/boss/BossPose.java
+@@ -0,0 +1,138 @@
++package com.hexhaki.piece.boss;
++
++import com.hexhaki.piece.beast.BeastRig;
++import com.hexhaki.piece.fleet.ShipClips;
++import java.util.Map;
++
++/**
++ * The owner's legendary bosses (the Kraken, its tentacles, the Red Dragon and its flame): a model's clips (the owner's GeckoLib packs,
++ * assets/hexpiece/animations/&lt;model&gt;.animation.json) laid on its bones (assets/hexpiece/geo/&lt;model&gt;.geo.json) by hand, as the sea
++ * beasts' are (beast/BeastPose): the clip playing now at its own time, faded in over {@link #FADE} seconds from the one before, and a
++ * wing slap of the dragon's own (its pack has no clip for it: its wings swept down and forward, then back). Rotations in GeckoLib's signs
++ * (x and y mirrored), positions in model pixels, scales as keyed. The same on the server (where its bite and its breath land) and on
++ * every client. Pure.
++ */
++public final class BossPose {
++    /** Seconds a clip fades in from the one before. */
++    public static final double FADE = 0.25;
++    /** The dragon's wing slap, seconds. */
++    public static final double SLAP = 0.9;
++
++    private final BeastRig rig;
++    private final Map<String, ShipClips.Clip> clips;
++    private final double[][] pose;
++    private final double[][] other;
++    private final double[] v = new double[3];
++
++    public BossPose(String model) {
++        this(BeastRig.get(model), ShipClips.get(model));
++    }
++
++    public BossPose(BeastRig rig, Map<String, ShipClips.Clip> clips) {
++        this.rig = rig;
++        this.clips = clips;
++        this.pose = new double[rig.size()][9];
++        this.other = new double[rig.size()][9];
++    }
++
++    public BeastRig rig() {
++        return this.rig;
++    }
++
++    /** A clip's length (seconds; 0 if the model has no such clip). */
++    public double length(String clip) {
++        ShipClips.Clip c = this.clips.get(clip);
++        return c == null ? 0.0 : c.length();
++    }
++
++    public boolean has(String clip) {
++        return this.clips.containsKey(clip);
++    }
++
++    /**
++     * The bones' pose with {@code clip} played {@code seconds}, faded in from {@code before} (played {@code beforeSeconds} when this one
++     * began; null none); {@code slap} seconds into the dragon's wing slap (negative: none). One 9-array a bone, in the rig's order.
++     */
++    public double[][] compute(String clip, double seconds, String before, double beforeSeconds, double slap) {
++        clear(this.pose);
++        sample(clip, seconds, this.pose);
++        double fade = seconds / FADE;
++        if (before != null && fade < 1.0 && this.clips.containsKey(before)) {
++            clear(this.other);
++            sample(before, beforeSeconds + seconds, this.other);
++            double w = smooth(Math.max(0.0, fade));
++            for (int i = 0; i < this.pose.length; i++) {
++                for (int k = 0; k < 9; k++) {
++                    this.pose[i][k] = this.other[i][k] + (this.pose[i][k] - this.other[i][k]) * w;
++                }
++            }
++        }
++        if (slap >= 0.0 && slap < SLAP) {
++            wingSlap(slap / SLAP);
++        }
++        return this.pose;
++    }
++
++    /** {@code clip} at {@code seconds} into {@code out} (its own time: wrapped if it loops, held at its end if not). */
++    void sample(String clip, double seconds, double[][] out) {
++        ShipClips.Clip c = this.clips.get(clip);
++        if (c == null) {
++            return;
++        }
++        double t = c.time(seconds);
++        for (ShipClips.Track track : c.tracks()) {
++            int b = this.rig.index(track.bone());
++            if (b < 0) {
++                continue;
++            }
++            double[] p = out[b];
++            if (track.rotation() != null) {
++                track.rotation().sample(t, this.v);
++                p[0] = Math.toRadians(-this.v[0]);
++                p[1] = Math.toRadians(-this.v[1]);
++                p[2] = Math.toRadians(this.v[2]);
++            }
++            if (track.position() != null) {
++                track.position().sample(t, this.v);
++                p[3] = this.v[0];
++                p[4] = this.v[1];
++                p[5] = this.v[2];
++            }
++            if (track.scale() != null) {
++                track.scale().sample(t, this.v);
++                p[6] = this.v[0];
++                p[7] = this.v[1];
++                p[8] = this.v[2];
++            }
++        }
++    }
++
++    /** The wing slap at {@code u} (0 to 1): both wings swept down and forward hard, then back. */
++    void wingSlap(double u) {
++        double swing = u < 0.35 ? -smooth(u / 0.35) * 0.4 : u < 0.55 ? -0.4 + smooth((u - 0.35) / 0.2) * 1.5 : 1.1 * (1.0 - smooth((u - 0.55) / 0.45));
++        String[][] wings = {{"wing_l", "1"}, {"wing_r", "-1"}, {"wing_l_mid", "1"}, {"wing_r_mid", "-1"}};
++        for (String[] w : wings) {
++            int b = this.rig.index(w[0]);
++            if (b >= 0) {
++                double side = Double.parseDouble(w[1]);
++                double share = w[0].endsWith("mid") ? 0.6 : 1.0;
++                this.pose[b][2] += side * swing * share;
++                this.pose[b][1] += side * swing * 0.5 * share;
++            }
++        }
++    }
++
++    static void clear(double[][] pose) {
++        for (double[] p : pose) {
++            java.util.Arrays.fill(p, 0.0);
++            p[6] = 1.0;
++            p[7] = 1.0;
++            p[8] = 1.0;
++        }
++    }
++
++    static double smooth(double t) {
++        double c = Math.max(0.0, Math.min(1.0, t));
++        return c * c * (3.0 - 2.0 * c);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/boss/BossRules.java b/src/main/java/com/hexhaki/piece/boss/BossRules.java
+new file mode 100644
+index 0000000..cbdf134
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/boss/BossRules.java
+@@ -0,0 +1,121 @@
++package com.hexhaki.piece.boss;
++
++import java.util.List;
++
++/**
++ * The owner's legendary bosses (2026-12-10): the Kraken ("each tentacle is gonna emerge first out of the water ... slap around, and can
++ * destroy ships. Although it requires a lot of like slaps ... it takes more damage from cannon fire ... the tentacles can be destroyed
++ * with devil fruit powers, like explosions, sword slashes, punches. Kicks ... once all 8 tentacles are destroyed, it emerges out of the
++ * water in its full form, and it has a final health bar") and the Red Dragon, Pyrrhax ("spawns on the islands. Only on islands ...
++ * Breath of fire, Bite, Flies and breaths fire, Wing slap, Jumps away if the enemy gets too close"); each, beaten, drops a mythical
++ * chest of great ores and foods with a mythical fruit scroll (a mythical treasure map). Their numbers, pure.
++ */
++public final class BossRules {
++    /** Their names on the intro's letterbox (the owner: "the yellow legendary text ... and then at the bottom Kraken"). */
++    public static final String LEGENDARY = "LEGENDARY";
++    public static final String KRAKEN = "KRAKEN";
++    public static final String KRAKEN_TITLE = "Terror of the Deep";
++    public static final String DRAGON = "PYRRHAX";
++    public static final String DRAGON_TITLE = "the Crimson Tyrant";
++    /** The intro: how long it plays (ticks), how near it reaches (blocks); no blow struck by its boss while it plays. */
++    public static final int INTRO = 110;
++    public static final double INTRO_REACH = 96.0;
++
++    /** The Kraken: tentacles, their ring round it (blocks), health (a tentacle's, its own, before difficulty). */
++    public static final int TENTACLES = 8;
++    public static final double RING = 10.0;
++    public static final double TENTACLE_HEALTH = 1700.0;
++    public static final double KRAKEN_HEALTH = 6000.0;
++    /** A tentacle's reach from its root to where its slam lands (blocks), the slam's blow, its radius. */
++    public static final double SLAM_REACH = 7.5;
++    public static final double SLAM_RADIUS = 4.5;
++    public static final float SLAM_DAMAGE = 14.0F;
++    /** A slam on a ship: this share of her hull (the owner: "it requires a lot of like slaps"). */
++    public static final double SLAM_HULL = 0.025;
++    /** Cannon fire on a tentacle (the owner: "it takes more damage from cannon fire"). */
++    public static final float CANNON = 3.0F;
++    /** How far a tentacle looks for someone to slam, and the least time between its slams (ticks), at most two slamming at once. */
++    public static final double TENTACLE_SIGHT = 18.0;
++    public static final int SLAM_EVERY = 70;
++    public static final int SLAMMING_AT_ONCE = 2;
++    /** The Kraken risen: its beak's reach and blow, its all-arm slam's radius and blow and share of a ship's hull. */
++    public static final double BEAK_REACH = 11.0;
++    public static final float BEAK_DAMAGE = 22.0F;
++    public static final double ARMS_RADIUS = 13.0;
++    public static final float ARMS_DAMAGE = 16.0F;
++    public static final double ARMS_HULL = 0.04;
++
++    /** The dragon: health, its bite, its breath (a cone: length, half-angle in degrees, a blow every few ticks, the fire it leaves). */
++    public static final double DRAGON_HEALTH = 6000.0;
++    public static final double BITE_REACH = 5.5;
++    public static final float BITE_DAMAGE = 22.0F;
++    public static final double BREATH_LENGTH = 15.0;
++    public static final double BREATH_ANGLE = 32.0;
++    public static final int BREATH_EVERY = 5;
++    public static final float BREATH_DAMAGE = 4.0F;
++    public static final int BREATH_FIRE = 5;
++    /** Its wing slap's reach and blow; who comes within {@link #TOO_CLOSE} sends it leaping away. */
++    public static final double SLAP_REACH = 6.5;
++    public static final float SLAP_DAMAGE = 12.0F;
++    public static final double TOO_CLOSE = 3.5;
++    /** Its flight: how high above the ground, round its foe how wide (blocks), how long (ticks). */
++    public static final double FLY_HEIGHT = 12.0;
++    public static final double FLY_RADIUS = 14.0;
++    public static final int FLY_TIME = 220;
++
++    /** How rare (the owner: "a bit rare, just a little bit"): a chance each look, a look every so often (ticks), never two at once. */
++    public static final double KRAKEN_CHANCE = 0.012;
++    public static final double DRAGON_CHANCE = 0.015;
++    public static final int LOOK_EVERY = 2400;
++    /** After one is beaten or gone, none again for this long (ticks). */
++    public static final long REST = 72_000L;
++
++    /**
++     * The owner: "their health has to be astronomical, like at least 1700 HP each". Minecraft holds a creature's health at most 1024, so
++     * a boss keeps at most {@link #REAL_MOST} of its own and takes every blow divided by its health's share over that ({@link #scale}):
++     * the health fought through is the whole of it, as its bar shows.
++     */
++    public static final double REAL_MOST = 1000.0;
++
++    /** How much a boss of {@code health} divides each blow by (1: none). */
++    public static double scale(double health) {
++        return Math.max(1.0, health / REAL_MOST);
++    }
++
++    /** Its toughness for {@code players} near: half again for each beyond the first, at most four times. */
++    public static double toughness(int players) {
++        return Math.min(4.0, 1.0 + 0.5 * Math.max(0, players - 1));
++    }
++
++    /** A tentacle's blow taken: cannon fire {@link #CANNON} times, everything else as dealt. */
++    public static float taken(float amount, boolean cannon) {
++        return cannon ? amount * CANNON : amount;
++    }
++
++    /** Whether (dx, dz) lies within the breath's cone ahead along yaw {@code yawDeg} (Minecraft's yaw), within {@code length}. */
++    public static boolean inCone(double dx, double dz, double yawDeg, double length, double halfAngle) {
++        double d = Math.hypot(dx, dz);
++        if (d > length || d < 0.5) {
++            return d < 0.5;
++        }
++        double fx = -Math.sin(Math.toRadians(yawDeg));
++        double fz = Math.cos(Math.toRadians(yawDeg));
++        double cos = (dx * fx + dz * fz) / d;
++        return cos >= Math.cos(Math.toRadians(halfAngle));
++    }
++
++    /** What the mythical chest holds beside its scroll: {item id, count}, at most six stacks (a crate holds seven). */
++    public static final List<String[]> CHEST = List.of(
++        new String[] {"minecraft:diamond", "8"},
++        new String[] {"minecraft:netherite_ingot", "2"},
++        new String[] {"minecraft:emerald", "32"},
++        new String[] {"minecraft:enchanted_golden_apple", "1"},
++        new String[] {"minecraft:golden_apple", "6"},
++        new String[] {"minecraft:gold_block", "4"});
++    /** The scroll's rank (treasure/TreasureMapItem: mythical) and the chest's (fleet/ChestArt.MYTHICAL). */
++    public static final int SCROLL_RANK = 4;
++    public static final int CHEST_RANK = 4;
++
++    private BossRules() {
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/boss/BossSounds.java b/src/main/java/com/hexhaki/piece/boss/BossSounds.java
+new file mode 100644
+index 0000000..a2e0528
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/boss/BossSounds.java
+@@ -0,0 +1,33 @@
++package com.hexhaki.piece.boss;
++
++/**
++ * The legendary bosses' sounds: {name, the Minecraft sound it plays ("" none yet), volume, pitch, subtitle}. The roars are the owner's
++ * (2026-12-10: "I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for them"): their events
++ * are registered and played, silent until the owner's files are put in (sounds.json: an empty list). The rest are Minecraft's own.
++ */
++public final class BossSounds {
++    public static final String KRAKEN_ROAR = "piece.kraken.roar";
++    public static final String DRAGON_ROAR = "piece.dragon.roar";
++    public static final String SLAM = "piece.kraken.slam";
++    public static final String EMERGE = "piece.kraken.emerge";
++    public static final String BEAK = "piece.kraken.beak";
++    public static final String BITE = "piece.dragon.bite";
++    public static final String BREATH = "piece.dragon.breath";
++    public static final String WINGS = "piece.dragon.wings";
++    public static final String INTRO = "piece.boss.intro";
++
++    public static final String[][] EVENTS = {
++        {KRAKEN_ROAR, "", "4.0", "1.0", "The Kraken roars"},
++        {DRAGON_ROAR, "", "4.0", "1.0", "Pyrrhax roars"},
++        {SLAM, "entity.generic.explode", "2.0", "0.6", "A tentacle slams down"},
++        {EMERGE, "entity.player.splash.high_speed", "3.0", "0.5", "Something rises from the deep"},
++        {BEAK, "entity.ravager.attack", "3.0", "0.5", "The Kraken's beak snaps"},
++        {BITE, "entity.ravager.attack", "3.0", "0.7", "Pyrrhax bites"},
++        {BREATH, "entity.blaze.shoot", "3.0", "0.5", "Pyrrhax breathes fire"},
++        {WINGS, "entity.ender_dragon.flap", "3.0", "0.8", "Great wings beat"},
++        {INTRO, "ui.toast.challenge_complete", "1.0", "0.6", "A legend appears"},
++    };
++
++    private BossSounds() {
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/boss/BossFx.java b/src/main/java/com/hexhaki/piece/client/boss/BossFx.java
+new file mode 100644
+index 0000000..96621e0
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/boss/BossFx.java
+@@ -0,0 +1,149 @@
++package com.hexhaki.piece.client.boss;
++
++import com.hexhaki.piece.client.ui.GuiCanvas;
++import com.hexhaki.piece.network.S2CBossIntro;
++import com.hexhaki.piece.network.S2CBossShake;
++import com.hexhaki.piece.npc.Kraken;
++import com.hexhaki.piece.npc.KrakenTentacle;
++import com.hexhaki.piece.npc.LegendBoss;
++import com.hexhaki.piece.npc.RedDragon;
++import com.hexhaki.piece.ui.BossBarView;
++import com.hexhaki.piece.ui.BossIntroView;
++import java.util.ArrayList;
++import java.util.Iterator;
++import java.util.List;
++import net.minecraft.client.Minecraft;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.phys.Vec3;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
++import net.minecraftforge.client.event.ViewportEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * The legendary bosses on this client: their introduction (network/S2CBossIntro: the letterbox, "LEGENDARY" and the name, ui/BossIntroView;
++ * the view turned toward the boss while it plays, eased in and out, the player's own aim untouched), the screen shaken at their roars and
++ * slams (network/S2CBossShake: the view rolled and pitched a little, the HUD never), and their health bars at the top of the screen
++ * (ui/BossBarView: the Kraken's eight tentacles, its own bar once it rises, Pyrrhax's), for the bosses within {@link #BARS_REACH}.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
++public final class BossFx {
++    static final double BARS_REACH = 96.0;
++    /** The intro playing (null: none), when it began (ms), and the shakes running: {strength, start ms, length ms}. */
++    static S2CBossIntro intro;
++    static long introAt;
++    static final List<double[]> SHAKES = new ArrayList<>();
++
++    private BossFx() {
++    }
++
++    public static void intro(S2CBossIntro m) {
++        intro = m;
++        introAt = System.currentTimeMillis();
++    }
++
++    public static void shake(S2CBossShake m) {
++        if (SHAKES.size() < 16) {
++            SHAKES.add(new double[] {m.strength(), System.currentTimeMillis(), m.ticks() * 50.0});
++        }
++    }
++
++    /** Seconds the intro has played (negative: none). */
++    static double introAge(long now) {
++        if (intro == null) {
++            return -1.0;
++        }
++        double age = (now - introAt) / 1000.0;
++        if (age > intro.ticks() / 20.0) {
++            intro = null;
++            return -1.0;
++        }
++        return age;
++    }
++
++    @SubscribeEvent
++    public static void camera(ViewportEvent.ComputeCameraAngles event) {
++        Minecraft mc = Minecraft.m_91087_();
++        if (mc.f_91074_ == null || mc.f_91073_ == null) {
++            return;
++        }
++        long now = System.currentTimeMillis();
++        // the intro: the view eased round to the boss and back
++        double age = introAge(now);
++        if (age >= 0.0 && intro != null) {
++            Entity boss = mc.f_91073_.m_6815_(intro.entity());
++            if (boss != null) {
++                Vec3 eye = mc.f_91074_.m_146892_();
++                Vec3 at = new Vec3(boss.m_20185_(), boss.m_20186_() + boss.m_20206_() * 0.6, boss.m_20189_());
++                Vec3 d = at.m_82546_(eye);
++                float yaw = (float) Math.toDegrees(Math.atan2(-d.f_82479_, d.f_82481_));
++                float pitch = (float) -Math.toDegrees(Math.atan2(d.f_82480_, Math.hypot(d.f_82479_, d.f_82481_)));
++                double w = BossIntroView.bars(age, intro.ticks() / 20.0);
++                float turn = (float) com.hexhaki.piece.npc.RedDragon.wrap(yaw - event.getYaw());
++                event.setYaw(event.getYaw() + (float) (turn * w));
++                event.setPitch(event.getPitch() + (float) ((Math.max(-60.0F, Math.min(60.0F, pitch)) - event.getPitch()) * w));
++            }
++        }
++        // the shakes: the strongest one running, dying away
++        double amp = 0.0;
++        for (Iterator<double[]> it = SHAKES.iterator(); it.hasNext(); ) {
++            double[] s = it.next();
++            double t = (now - s[1]) / Math.max(1.0, s[2]);
++            if (t >= 1.0) {
++                it.remove();
++                continue;
++            }
++            amp = Math.max(amp, s[0] * (1.0 - t) * (1.0 - t));
++        }
++        if (amp > 0.01) {
++            double t = now / 50.0;
++            event.setRoll(event.getRoll() + (float) (amp * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 6.7 + 1.1))));
++            event.setPitch(Math.max(-90.0F, Math.min(90.0F, event.getPitch() + (float) (amp * 0.6 * (Math.sin(t * 3.7 + 0.4) + 0.4 * Math.sin(t * 8.3))))));
++        }
++    }
++
++    /** The bars of the bosses near this player (a tentacle's own place; the places of the beaten ones drawn dark by the view). */
++    static List<BossBarView.Bar> bars(Minecraft mc) {
++        List<BossBarView.Bar> out = new ArrayList<>();
++        for (LegendBoss b : mc.f_91073_.m_6443_(LegendBoss.class, mc.f_91074_.m_20191_().m_82400_(BARS_REACH), e -> e.m_6084_())) {
++            if (b instanceof KrakenTentacle t) {
++                out.add(new BossBarView.Bar("Tentacle", b.healthShown(), b.healthMost(), t.index()));
++            } else if (b instanceof Kraken k && k.risen()) {
++                out.add(new BossBarView.Bar("KRAKEN", b.healthShown(), b.healthMost(), -1));
++            } else if (b instanceof RedDragon) {
++                out.add(new BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", b.healthShown(), b.healthMost(), -1));
++            }
++        }
++        return out;
++    }
++
++    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
++    public static final class Overlays {
++        private Overlays() {
++        }
++
++        @SubscribeEvent
++        public static void register(RegisterGuiOverlaysEvent event) {
++            event.registerAboveAll("hexpiece_boss_bars", (gui, graphics, partialTick, width, height) -> {
++                Minecraft mc = Minecraft.m_91087_();
++                if (mc.f_91074_ == null || mc.f_91073_ == null || intro != null) {
++                    return;
++                }
++                List<BossBarView.Bar> bars = bars(mc);
++                if (!bars.isEmpty()) {
++                    BossBarView.draw(new GuiCanvas(graphics, mc.f_91062_, null), width, 22, bars);
++                }
++            });
++            event.registerAboveAll("hexpiece_boss_intro", (gui, graphics, partialTick, width, height) -> {
++                Minecraft mc = Minecraft.m_91087_();
++                double age = introAge(System.currentTimeMillis());
++                if (age < 0.0 || intro == null) {
++                    return;
++                }
++                BossIntroView.draw(new GuiCanvas(graphics, mc.f_91062_, null), width, height, intro.name(), intro.title(), age,
++                    intro.ticks() / 20.0);
++            });
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/boss/BossModel.java b/src/main/java/com/hexhaki/piece/client/boss/BossModel.java
+new file mode 100644
+index 0000000..b0dac2a
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/boss/BossModel.java
+@@ -0,0 +1,72 @@
++package com.hexhaki.piece.client.boss;
++
++import com.hexhaki.piece.npc.LegendBoss;
++import net.minecraft.resources.ResourceLocation;
++import software.bernie.geckolib.cache.object.GeoBone;
++import software.bernie.geckolib.core.animation.AnimationState;
++import software.bernie.geckolib.model.GeoModel;
++
++/**
++ * A legendary boss as the owner's GeckoLib model (assets/hexpiece/geo/&lt;model&gt;.geo.json, its texture, its clips: the pack's own resource
++ * ids), its bones laid every frame from its clip playing now (npc/LegendBoss.posed: boss/BossPose, the same pose the server strikes by).
++ */
++public class BossModel extends GeoModel<LegendBoss> {
++    private final ResourceLocation model;
++    private final ResourceLocation texture;
++    private final ResourceLocation animations;
++    private GeoBone[] bones;
++
++    public BossModel(String model, String texture) {
++        this.model = new ResourceLocation("hexpiece", "geo/" + model + ".geo.json");
++        this.texture = new ResourceLocation("hexpiece", "textures/entity/" + texture + ".png");
++        this.animations = new ResourceLocation("hexpiece", "animations/" + model + ".animation.json");
++    }
++
++    @Override
++    public ResourceLocation getModelResource(LegendBoss boss) {
++        return this.model;
++    }
++
++    @Override
++    public ResourceLocation getTextureResource(LegendBoss boss) {
++        return this.texture;
++    }
++
++    @Override
++    public ResourceLocation getAnimationResource(LegendBoss boss) {
++        return this.animations;
++    }
++
++    @Override
++    public void setCustomAnimations(LegendBoss boss, long instanceId, AnimationState<LegendBoss> state) {
++        double[][] pose = boss.posed(boss.renderPartial);
++        String[] names = boss.rigNames();
++        if (this.bones == null || this.bones.length != names.length) {
++            this.bones = new GeoBone[names.length];
++            for (int i = 0; i < names.length; i++) {
++                this.bones[i] = this.getBone(names[i]).orElse(null);
++            }
++        }
++        lay(this.bones, pose);
++    }
++
++    /** A pose (one 9-array a bone: rotation radians, position pixels, scale) on {@code bones}. */
++    static void lay(GeoBone[] bones, double[][] pose) {
++        for (int i = 0; i < bones.length && i < pose.length; i++) {
++            GeoBone bone = bones[i];
++            if (bone == null) {
++                continue;
++            }
++            double[] p = pose[i];
++            bone.setRotX((float) p[0]);
++            bone.setRotY((float) p[1]);
++            bone.setRotZ((float) p[2]);
++            bone.setPosX((float) p[3]);
++            bone.setPosY((float) p[4]);
++            bone.setPosZ((float) p[5]);
++            bone.setScaleX((float) p[6]);
++            bone.setScaleY((float) p[7]);
++            bone.setScaleZ((float) p[8]);
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/boss/BossRenderer.java b/src/main/java/com/hexhaki/piece/client/boss/BossRenderer.java
+new file mode 100644
+index 0000000..403d548
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/boss/BossRenderer.java
+@@ -0,0 +1,128 @@
++package com.hexhaki.piece.client.boss;
++
++import com.hexhaki.piece.PieceEntities;
++import com.hexhaki.piece.npc.LegendBoss;
++import com.hexhaki.piece.npc.RedDragon;
++import com.mojang.blaze3d.vertex.PoseStack;
++import com.mojang.blaze3d.vertex.VertexConsumer;
++import com.mojang.math.Axis;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.client.renderer.entity.EntityRenderer;
++import net.minecraft.client.renderer.entity.EntityRendererProvider;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.client.event.EntityRenderersEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++import org.joml.Matrix4f;
++import org.joml.Vector3f;
++import software.bernie.geckolib.cache.object.GeoQuad;
++import software.bernie.geckolib.cache.object.GeoVertex;
++import software.bernie.geckolib.renderer.GeoObjectRenderer;
++
++/**
++ * A legendary boss drawn: the owner's GeckoLib model (client/boss/BossModel) at the pack's own size, about its feet, turned to its
++ * heading (GeckoLib's block-centring undone, as the sea beasts'), flashing red when hurt (client/FormHurt); Pyrrhax's flame (the owner's
++ * red_dragon_flame, its spit clip) from its jaws while it breathes, aimed from its head through its fire socket, never dimmed by the
++ * dark; a beaten dragon rolled over on its side as it falls.
++ */
++public class BossRenderer extends EntityRenderer<LegendBoss> {
++    private final Geo geo;
++    private final ResourceLocation texture;
++    private final FlameJet.Geo flame;
++    private final FlameJet jet = new FlameJet();
++
++    public BossRenderer(EntityRendererProvider.Context context, String model, String texture, boolean flame) {
++        super(context);
++        this.geo = new Geo(new BossModel(model, texture));
++        this.texture = new ResourceLocation("hexpiece", "textures/entity/" + texture + ".png");
++        this.flame = flame ? new FlameJet.Geo() : null;
++        this.f_114477_ = 0.0F;
++    }
++
++    @Override
++    public void m_7392_(LegendBoss boss, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
++        boss.renderPartial = partial;
++        com.hexhaki.piece.client.FormHurt.of(boss);
++        float heading = boss.f_19859_ + (float) wrap(boss.m_146908_() - boss.f_19859_) * partial;
++        pose.m_85836_();
++        pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - heading));
++        if (boss instanceof RedDragon && boss.f_20919_ > 0) {
++            pose.m_252781_(Axis.f_252403_.m_252977_(Math.min(80.0F, (boss.f_20919_ + partial) * 4.0F)));
++        }
++        pose.m_85836_();
++        pose.m_85837_(-0.5, -0.51, -0.5);
++        this.geo.render(pose, boss, buffers, null, null, light);
++        pose.m_85849_();
++        if (this.flame != null && boss instanceof RedDragon dragon) {
++            double t = dragon.flameSeconds(partial);
++            if (t >= 0.0) {
++                double[] socket = dragon.boneNow("fire_socket", partial);
++                double[] head = dragon.boneNow("head", partial);
++                double dx = socket[0] - head[0];
++                double dy = socket[1] - head[1];
++                double dz = socket[2] - head[2];
++                pose.m_85836_();
++                pose.m_85837_(socket[0], socket[1], socket[2]);
++                pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.toDegrees(Math.atan2(-dx, -dz))));
++                pose.m_252781_(Axis.f_252529_.m_252977_((float) Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));
++                pose.m_85837_(-0.5, -0.51, -0.5);
++                this.jet.seconds = t;
++                this.jet.tick = boss.f_19797_ + partial;
++                this.flame.render(pose, this.jet, buffers, null, null, 0xF000F0);
++                pose.m_85849_();
++            }
++        }
++        pose.m_85849_();
++    }
++
++    static double wrap(double degrees) {
++        double d = degrees % 360.0;
++        if (d >= 180.0) {
++            d -= 360.0;
++        }
++        if (d < -180.0) {
++            d += 360.0;
++        }
++        return d;
++    }
++
++    @Override
++    public ResourceLocation m_5478_(LegendBoss boss) {
++        return this.texture;
++    }
++
++    /** GeckoLib's object renderer with the body's red hurt flash on every vertex. */
++    static final class Geo extends GeoObjectRenderer<LegendBoss> {
++        private final Vector3f point = new Vector3f();
++
++        Geo(BossModel model) {
++            super(model);
++        }
++
++        @Override
++        public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
++                                         float red, float green, float blue, float alpha) {
++            int overlay = com.hexhaki.piece.client.FormHurt.overlay();
++            for (GeoVertex vertex : quad.vertices()) {
++                Vector3f v = vertex.position();
++                Vector3f q = pose.transformPosition(this.point.set(v.x, v.y, v.z));
++                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), overlay, packedLight, normal.x, normal.y,
++                    normal.z);
++            }
++        }
++    }
++
++    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
++    public static final class Registration {
++        private Registration() {
++        }
++
++        @SubscribeEvent
++        public static void bossRenderers(EntityRenderersEvent.RegisterRenderers event) {
++            event.registerEntityRenderer(PieceEntities.KRAKEN.get(), c -> new BossRenderer(c, "kraken", "kraken", false));
++            event.registerEntityRenderer(PieceEntities.KRAKEN_TENTACLE.get(), c -> new BossRenderer(c, "kraken_tentacle", "kraken", false));
++            event.registerEntityRenderer(PieceEntities.RED_DRAGON.get(), c -> new BossRenderer(c, "red_dragon", "red_dragon", true));
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/boss/FlameJet.java b/src/main/java/com/hexhaki/piece/client/boss/FlameJet.java
+new file mode 100644
+index 0000000..bb7b6a8
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/boss/FlameJet.java
+@@ -0,0 +1,103 @@
++package com.hexhaki.piece.client.boss;
++
++import com.hexhaki.piece.boss.BossPose;
++import com.mojang.blaze3d.vertex.VertexConsumer;
++import net.minecraft.resources.ResourceLocation;
++import org.joml.Matrix4f;
++import org.joml.Vector3f;
++import software.bernie.geckolib.cache.object.GeoBone;
++import software.bernie.geckolib.cache.object.GeoQuad;
++import software.bernie.geckolib.cache.object.GeoVertex;
++import software.bernie.geckolib.core.animatable.GeoAnimatable;
++import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
++import software.bernie.geckolib.core.animation.AnimatableManager;
++import software.bernie.geckolib.core.animation.AnimationState;
++import software.bernie.geckolib.model.GeoModel;
++import software.bernie.geckolib.util.GeckoLibUtil;
++
++/**
++ * Pyrrhax's flame: the owner's red_dragon_flame model, its jets laid by its spit clip at {@link #seconds} into the breath (boss/BossPose),
++ * drawn by client/boss/BossRenderer at the dragon's jaws, full bright.
++ */
++public final class FlameJet implements GeoAnimatable {
++    /** Seconds into the breath, and the tick it is drawn at. */
++    public double seconds;
++    public double tick;
++    private AnimatableInstanceCache cache;
++
++    @Override
++    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
++    }
++
++    @Override
++    public AnimatableInstanceCache getAnimatableInstanceCache() {
++        if (this.cache == null) {
++            this.cache = GeckoLibUtil.createInstanceCache(this);
++        }
++        return this.cache;
++    }
++
++    @Override
++    public double getTick(Object object) {
++        return this.tick;
++    }
++
++    /** Its model: the flame's geo, the dragon's texture, the spit clip laid by hand. */
++    static final class Model extends GeoModel<FlameJet> {
++        private final ResourceLocation model = new ResourceLocation("hexpiece", "geo/red_dragon_flame.geo.json");
++        private final ResourceLocation texture = new ResourceLocation("hexpiece", "textures/entity/red_dragon.png");
++        private final ResourceLocation animations = new ResourceLocation("hexpiece", "animations/red_dragon_flame.animation.json");
++        private BossPose pose;
++        private GeoBone[] bones;
++
++        @Override
++        public ResourceLocation getModelResource(FlameJet jet) {
++            return this.model;
++        }
++
++        @Override
++        public ResourceLocation getTextureResource(FlameJet jet) {
++            return this.texture;
++        }
++
++        @Override
++        public ResourceLocation getAnimationResource(FlameJet jet) {
++            return this.animations;
++        }
++
++        @Override
++        public void setCustomAnimations(FlameJet jet, long instanceId, AnimationState<FlameJet> state) {
++            if (this.pose == null) {
++                this.pose = new BossPose("red_dragon_flame");
++            }
++            String[] names = this.pose.rig().names;
++            if (this.bones == null) {
++                this.bones = new GeoBone[names.length];
++                for (int i = 0; i < names.length; i++) {
++                    this.bones[i] = this.getBone(names[i]).orElse(null);
++                }
++            }
++            BossModel.lay(this.bones, this.pose.compute("spit", jet.seconds, null, 0.0, -1.0));
++        }
++    }
++
++    /** Its renderer: full bright, no hurt flash. */
++    static final class Geo extends software.bernie.geckolib.renderer.GeoObjectRenderer<FlameJet> {
++        private final Vector3f point = new Vector3f();
++
++        Geo() {
++            super(new Model());
++        }
++
++        @Override
++        public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
++                                         float red, float green, float blue, float alpha) {
++            for (GeoVertex vertex : quad.vertices()) {
++                Vector3f v = vertex.position();
++                Vector3f q = pose.transformPosition(this.point.set(v.x, v.y, v.z));
++                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), 655360, 0xF000F0, normal.x, normal.y,
++                    normal.z);
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+index c5f1634..da4a656 100644
+--- a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
++++ b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+@@ -44,8 +44,8 @@ public final class PieceNetwork {
+      * C2SGalley, 61). 52 (5.5.5): the crews (S2CCrew, 62; C2SCrew, 63; a ship's outfit carries her owner's crew's name). 53 (5.5.7): the
+      * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
+      * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. 56 (5.6.1): the timed world
+-     * events (S2CEvent, 68). */
+-    private static final String PROTOCOL = "56";
++     * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). */
++    private static final String PROTOCOL = "57";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
+         PROTOCOL::equals);
+     private static boolean initialized;
+@@ -145,6 +145,8 @@ public final class PieceNetwork {
+         CHANNEL.registerMessage(66, S2CQuests.class, S2CQuests::encode, S2CQuests::decode, S2CQuests::handle);
+         CHANNEL.registerMessage(67, C2SQuest.class, C2SQuest::encode, C2SQuest::decode, C2SQuest::handle);
+         CHANNEL.registerMessage(68, S2CEvent.class, S2CEvent::encode, S2CEvent::decode, S2CEvent::handle);
++        CHANNEL.registerMessage(69, S2CBossIntro.class, S2CBossIntro::encode, S2CBossIntro::decode, S2CBossIntro::handle);
++        CHANNEL.registerMessage(70, S2CBossShake.class, S2CBossShake::encode, S2CBossShake::decode, S2CBossShake::handle);
+     }
+ 
+     public static void sendTo(ServerPlayer receiver, Object message) {
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CBossIntro.java b/src/main/java/com/hexhaki/piece/network/S2CBossIntro.java
+new file mode 100644
+index 0000000..7f2d36e
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/S2CBossIntro.java
+@@ -0,0 +1,31 @@
++package com.hexhaki.piece.network;
++
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraftforge.network.NetworkEvent;
++
++/**
++ * A legendary boss's introduction (the owner: "black bars, one at the top of the screen, one at the bottom, like a movie ... the yellow
++ * legendary text ... and then at the bottom Kraken"): to everyone near it as it appears (server/BossServer.intro); the client plays the
++ * letterbox and turns the view toward it (client/boss/BossFx). {@code entity} the boss's id, {@code name} and {@code title} its words,
++ * {@code ticks} how long.
++ */
++public record S2CBossIntro(int entity, String name, String title, int ticks) {
++    public static void encode(S2CBossIntro m, FriendlyByteBuf buf) {
++        buf.writeInt(m.entity);
++        S2CSeaTalk.text(buf, m.name);
++        S2CSeaTalk.text(buf, m.title);
++        buf.writeShort(Math.max(0, Math.min(Short.MAX_VALUE, m.ticks)));
++    }
++
++    public static S2CBossIntro decode(FriendlyByteBuf buf) {
++        return new S2CBossIntro(buf.readInt(), S2CSeaTalk.text(buf), S2CSeaTalk.text(buf), buf.readShort());
++    }
++
++    public static void handle(S2CBossIntro m, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
++            () -> () -> com.hexhaki.piece.client.boss.BossFx.intro(m)));
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CBossShake.java b/src/main/java/com/hexhaki/piece/network/S2CBossShake.java
+new file mode 100644
+index 0000000..f54a0ba
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/S2CBossShake.java
+@@ -0,0 +1,27 @@
++package com.hexhaki.piece.network;
++
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraftforge.network.NetworkEvent;
++
++/**
++ * The screen shaken (the owner: "when they roar ... I want like a screen shake and all for that. Like slams also want screen shakes"):
++ * {@code strength} degrees at its height (already faded by how far the player stands from it), for {@code ticks} (client/boss/BossFx).
++ */
++public record S2CBossShake(float strength, int ticks) {
++    public static void encode(S2CBossShake m, FriendlyByteBuf buf) {
++        buf.writeFloat(m.strength);
++        buf.writeShort(Math.max(0, Math.min(Short.MAX_VALUE, m.ticks)));
++    }
++
++    public static S2CBossShake decode(FriendlyByteBuf buf) {
++        return new S2CBossShake(buf.readFloat(), buf.readShort());
++    }
++
++    public static void handle(S2CBossShake m, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        context.enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
++            () -> () -> com.hexhaki.piece.client.boss.BossFx.shake(m)));
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/Kraken.java b/src/main/java/com/hexhaki/piece/npc/Kraken.java
+new file mode 100644
+index 0000000..bb1a964
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/npc/Kraken.java
+@@ -0,0 +1,346 @@
++package com.hexhaki.piece.npc;
++
++import com.hexhaki.piece.boss.BossRules;
++import com.hexhaki.piece.boss.BossSounds;
++import com.hexhaki.piece.fleet.Decks;
++import com.hexhaki.piece.fleet.FleetShip;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.UUID;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.syncher.EntityDataAccessor;
++import net.minecraft.network.syncher.EntityDataSerializers;
++import net.minecraft.network.syncher.SynchedEntityData;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.Mob;
++import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
++import net.minecraft.world.entity.ai.attributes.Attributes;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.phys.Vec3;
++
++/**
++ * The Kraken (the owner, 2026-12-10: "a rare creature that is considered legendary ... a boss fight ... a bunch of health bars. But
++ * first, like each tentacle is gonna emerge first out of the water ... once all 8 tentacles are destroyed, it emerges out of the water
++ * in its full form, and it has a final health bar. Upon being killed, this guy drops ... a mythical chest"): the owner's kraken model at
++ * the sea's surface. Hidden under it (its dive held), untouchable, while its eight tentacles (npc/KrakenTentacle) rise round it one by
++ * one and fight; all eight beaten, it surfaces in full (its intro for everyone near: the letterbox, "LEGENDARY", "KRAKEN"; it strikes
++ * nothing while it plays), roars, and fights: its beak lunging at whoever is before it, all its arms slamming the sea round it (ships'
++ * hulls cracked), screens shaken. Beaten, it plays its defeat and sinks; server/BossServer drops its mythical chest and pays everyone
++ * who hurt it.
++ */
++public final class Kraken extends LegendBoss {
++    static final String[] CLIPS = {"dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"};
++    /** Where its beak lands, and its arms slam (seconds into their clips). */
++    public static final double BEAK_AT = 1.0;
++    public static final double ARMS_AT = 1.5;
++    static final EntityDataAccessor<Integer> RISEN = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
++
++    /** Its tentacles (alive), how many are yet to rise, and the toughness it came up with. */
++    final List<UUID> tentacles = new ArrayList<>();
++    int toRise = BossRules.TENTACLES;
++    double toughness = 1.0;
++    private int nextAttack;
++    private int nextRoar;
++    private boolean struck;
++    private int alone;
++
++    public Kraken(EntityType<? extends Kraken> type, Level level) {
++        super(type, level, "kraken");
++        this.m_20242_(true);
++    }
++
++    public static AttributeSupplier.Builder attributes() {
++        return Mob.m_21552_()
++            .m_22268_(Attributes.f_22276_, BossRules.REAL_MOST)
++            .m_22268_(Attributes.f_22279_, 0.0)
++            .m_22268_(Attributes.f_22278_, 1.0)
++            .m_22268_(Attributes.f_22284_, 10.0);
++    }
++
++    @Override
++    protected void m_8097_() {
++        super.m_8097_();
++        this.f_19804_.m_135372_(RISEN, 0);
++    }
++
++    @Override
++    protected String[] clips() {
++        return CLIPS;
++    }
++
++    @Override
++    public String bossId() {
++        return "kraken";
++    }
++
++    /** Whether it has risen in full (its own bar on the HUD). */
++    public boolean risen() {
++        return this.f_19804_.m_135370_(RISEN) != 0;
++    }
++
++    /** Come up at the sea's surface, as tough as {@code toughness}; hidden, its tentacles to rise. */
++    public void setup(double toughness) {
++        this.toughness = toughness;
++        this.health(BossRules.KRAKEN_HEALTH * toughness);
++        this.holdEnd("dive");
++    }
++
++    @Override
++    public void m_8119_() {
++        super.m_8119_();
++        this.m_20256_(Vec3.f_82478_);
++    }
++
++    @Override
++    protected void m_8024_() {
++        super.m_8024_();
++        if (!(this.m_9236_() instanceof ServerLevel level) || !this.m_6084_()) {
++            return;
++        }
++        // no one near a long while (a minute): it sinks away (server/BossServer forgets it)
++        boolean someone = false;
++        for (ServerPlayer p : level.m_6907_()) {
++            someone |= !p.m_5833_() && p.m_20280_(this) < 160.0 * 160.0;
++        }
++        this.alone = someone ? 0 : this.alone + 1;
++        if (this.alone > 1200) {
++            this.leave(level);
++            return;
++        }
++        if (!this.risen()) {
++            this.hidden(level);
++            return;
++        }
++        String clip = this.clip();
++        if ("surface".equals(clip)) {
++            if (this.clipDone()) {
++                this.play("exposed_idle");
++                this.nextAttack = this.f_19797_ + 40;
++            }
++            return;
++        }
++        if ("beak_lunge".equals(clip) || "all_arm_slam".equals(clip)) {
++            double t = this.clipSeconds(0.0F);
++            if (!this.struck && t >= ("beak_lunge".equals(clip) ? BEAK_AT : ARMS_AT)) {
++                this.struck = true;
++                if ("beak_lunge".equals(clip)) {
++                    this.beak(level);
++                } else {
++                    this.arms(level);
++                }
++            }
++            if (this.clipDone()) {
++                this.play("exposed_idle");
++            }
++            return;
++        }
++        if (this.quiet()) {
++            return;
++        }
++        if (this.f_19797_ >= this.nextRoar) {
++            this.roar();
++            this.nextRoar = this.f_19797_ + 300 + this.m_217043_().m_188503_(200);
++        }
++        if (this.f_19797_ < this.nextAttack) {
++            return;
++        }
++        ServerPlayer near = this.nearest(level, BossRules.ARMS_RADIUS + 10.0);
++        if (near == null) {
++            this.nextAttack = this.f_19797_ + 20;
++            return;
++        }
++        double yaw = Math.toDegrees(Math.atan2(-(near.m_20185_() - this.m_20185_()), near.m_20189_() - this.m_20189_()));
++        this.m_146922_((float) yaw);
++        this.f_20883_ = (float) yaw;
++        this.f_20885_ = (float) yaw;
++        this.struck = false;
++        boolean close = near.m_20280_(this) < BossRules.BEAK_REACH * BossRules.BEAK_REACH * 2.5;
++        this.play(close && this.m_217043_().m_188501_() < 0.6F ? "beak_lunge" : "all_arm_slam");
++        if ("beak_lunge".equals(this.clip())) {
++            this.sound(BossSounds.BEAK, 3.0F, 0.6F);
++        }
++        this.nextAttack = this.f_19797_ + 70 + this.m_217043_().m_188503_(40);
++    }
++
++    /** Hidden: its tentacles rise one by one round it; all beaten (or gone), it surfaces. */
++    void hidden(ServerLevel level) {
++        if (this.toRise > 0 && this.f_19797_ % 8 == 0) {
++            int i = BossRules.TENTACLES - this.toRise;
++            double a = Math.PI * 2.0 * i / BossRules.TENTACLES + this.m_146908_() * Math.PI / 180.0;
++            double x = this.m_20185_() + Math.cos(a) * BossRules.RING;
++            double z = this.m_20189_() + Math.sin(a) * BossRules.RING;
++            KrakenTentacle t = com.hexhaki.piece.PieceEntities.KRAKEN_TENTACLE.get().m_20615_(level);
++            if (t != null) {
++                t.m_7678_(x, level.m_5736_() - 0.6, z, (float) Math.toDegrees(a) + 90.0F, 0.0F);
++                t.setup(this, i, this.toughness);
++                level.m_7967_(t);
++                this.tentacles.add(t.m_20148_());
++                this.sound(BossSounds.EMERGE, 3.0F, 0.6F + i * 0.03F);
++                this.shake(0.5, 10, 48.0);
++            }
++            this.toRise--;
++            return;
++        }
++        if (this.toRise == 0 && this.f_19797_ % 20 == 0) {
++            this.tentacles.removeIf(id -> !(level.m_8791_(id) instanceof KrakenTentacle t) || !t.m_6084_());
++            if (this.tentacles.isEmpty()) {
++                this.rise(level);
++            }
++        }
++    }
++
++    /** All eight beaten: it surfaces in full, its intro for everyone near, a roar. */
++    void rise(ServerLevel level) {
++        this.f_19804_.m_135381_(RISEN, 1);
++        this.play("surface");
++        this.intro(BossRules.KRAKEN, BossRules.KRAKEN_TITLE);
++        this.sound(BossSounds.EMERGE, 4.0F, 0.45F);
++        this.roar();
++        level.m_8767_(ParticleTypes.f_123769_, this.m_20185_(), level.m_5736_() + 0.5, this.m_20189_(), 300, 9.0, 1.0, 9.0, 0.5);
++    }
++
++    void roar() {
++        this.sound(BossSounds.KRAKEN_ROAR, 4.0F, 1.0F);
++        this.shake(1.6, 40, 96.0);
++    }
++
++    /** How many of its tentacles slam right now. */
++    int slamming() {
++        if (!(this.m_9236_() instanceof ServerLevel level)) {
++            return 0;
++        }
++        int n = 0;
++        for (UUID id : this.tentacles) {
++            if (level.m_8791_(id) instanceof KrakenTentacle t && t.slammingNow()) {
++                n++;
++            }
++        }
++        return n;
++    }
++
++    /** One of its tentacles beaten. */
++    void tentacleDown(KrakenTentacle t) {
++        this.tentacles.remove(t.m_20148_());
++        this.shake(0.8, 16, 64.0);
++    }
++
++    ServerPlayer nearest(ServerLevel level, double reach) {
++        ServerPlayer best = null;
++        double bestD = reach * reach;
++        for (ServerPlayer p : level.m_6907_()) {
++            double d = p.m_20280_(this);
++            if (!p.m_5833_() && !p.m_7500_() && d < bestD) {
++                bestD = d;
++                best = p;
++            }
++        }
++        return best;
++    }
++
++    /** Its beak lands: whoever is just before it. */
++    void beak(ServerLevel level) {
++        Vec3 at = this.boneAt("beak", "beak_lunge", BEAK_AT);
++        this.shake(1.0, 12, 40.0);
++        for (ServerPlayer p : level.m_6907_()) {
++            if (!p.m_5833_() && !p.m_7500_() && p.m_20182_().m_82554_(at) < 5.5) {
++                p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BEAK_DAMAGE);
++            }
++        }
++    }
++
++    /** All its arms slam the sea round it: everyone near hurt and thrown, ships' hulls cracked, screens shaken hard. */
++    void arms(ServerLevel level) {
++        this.sound(BossSounds.SLAM, 4.0F, 0.45F);
++        this.shake(2.0, 30, 96.0);
++        level.m_8767_(ParticleTypes.f_123769_, this.m_20185_(), level.m_5736_() + 0.4, this.m_20189_(), 400, BossRules.ARMS_RADIUS * 0.6, 0.8,
++            BossRules.ARMS_RADIUS * 0.6, 0.6);
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_5833_() || p.m_7500_() || p.m_20280_(this) > BossRules.ARMS_RADIUS * BossRules.ARMS_RADIUS) {
++                continue;
++            }
++            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.ARMS_DAMAGE);
++            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
++            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 1.6, 0.8, away.f_82481_ * 1.6));
++            p.f_19864_ = true;
++        }
++        for (FleetShip ship : Decks.ships(level)) {
++            if (ship.m_6084_() && ship.owner != null
++                && Math.hypot(ship.frame.x - this.m_20185_(), ship.frame.z - this.m_20189_()) < BossRules.ARMS_RADIUS + 8.0) {
++                ship.damage((float) (ship.maxHealth * BossRules.ARMS_HULL), this, true);
++            }
++        }
++    }
++
++    @Override
++    public boolean m_6469_(DamageSource source, float amount) {
++        if (!this.risen() || "surface".equals(this.clip())) {
++            return false; // under the sea while its tentacles fight; then the moment it rises
++        }
++        return super.m_6469_(source, amount);
++    }
++
++    @Override
++    public void m_6667_(DamageSource source) {
++        super.m_6667_(source);
++        this.play("defeat");
++        this.roar();
++        if (this.m_9236_() instanceof ServerLevel level) {
++            com.hexhaki.piece.server.BossServer.fallen(level, this);
++        }
++    }
++
++    /** Beaten, it plays its defeat out and sinks, then is gone. */
++    @Override
++    protected void m_6153_() {
++        this.f_20919_++;
++        if (!this.m_9236_().f_46443_ && this.f_20919_ >= (int) Math.ceil(this.pose.length("defeat") * 20.0) + 10 && !this.m_213877_()) {
++            this.m_146870_();
++        }
++    }
++
++    /** No one near a long while: it and its tentacles sink away. */
++    void leave(ServerLevel level) {
++        for (UUID id : this.tentacles) {
++            if (level.m_8791_(id) instanceof KrakenTentacle t) {
++                t.m_146870_();
++            }
++        }
++        com.hexhaki.piece.server.BossServer.gone(level, this);
++        this.m_146870_();
++    }
++
++    @Override
++    public void m_7380_(CompoundTag tag) {
++        super.m_7380_(tag);
++        tag.m_128379_("Risen", this.risen());
++        tag.m_128405_("ToRise", this.toRise);
++        tag.m_128347_("Toughness", this.toughness);
++        List<String> ids = new ArrayList<>();
++        this.tentacles.forEach(id -> ids.add(id.toString()));
++        tag.m_128359_("Tentacles", String.join(",", ids));
++    }
++
++    @Override
++    public void m_7378_(CompoundTag tag) {
++        super.m_7378_(tag);
++        this.f_19804_.m_135381_(RISEN, tag.m_128471_("Risen") ? 1 : 0);
++        this.toRise = tag.m_128451_("ToRise");
++        this.toughness = Math.max(1.0, tag.m_128459_("Toughness"));
++        this.tentacles.clear();
++        for (String s : tag.m_128461_("Tentacles").split(",")) {
++            UUID id = com.hexhaki.piece.server.WorldEvents.uuid(s);
++            if (id != null) {
++                this.tentacles.add(id);
++            }
++        }
++        if (this.risen()) {
++            this.play("exposed_idle");
++        } else {
++            this.holdEnd("dive");
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/KrakenTentacle.java b/src/main/java/com/hexhaki/piece/npc/KrakenTentacle.java
+new file mode 100644
+index 0000000..fa2b4ad
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/npc/KrakenTentacle.java
+@@ -0,0 +1,238 @@
++package com.hexhaki.piece.npc;
++
++import com.hexhaki.piece.boss.BossRules;
++import com.hexhaki.piece.boss.BossSounds;
++import com.hexhaki.piece.fleet.Decks;
++import com.hexhaki.piece.fleet.FleetShip;
++import java.util.UUID;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.syncher.EntityDataAccessor;
++import net.minecraft.network.syncher.EntityDataSerializers;
++import net.minecraft.network.syncher.SynchedEntityData;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.Mob;
++import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
++import net.minecraft.world.entity.ai.attributes.Attributes;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.phys.Vec3;
++
++/**
++ * One of the Kraken's eight tentacles (the owner: "each tentacle is gonna emerge first out of the water, and it's gonna like slap around,
++ * and can destroy ships. Although it requires a lot of like slaps ... it takes more damage from cannon fire ... the tentacles can be
++ * destroyed with devil fruit powers, like explosions, sword slashes, punches. Kicks ... each tentacle is gonna have an health bar"): the
++ * owner's kraken_tentacle model rooted in the sea round its Kraken, rising (emerge), swaying (idle), slamming down on whoever comes near
++ * (slam: the blow lands where its tip comes down at {@link #IMPACT} seconds, on players and on ships' hulls a little each time), flinching
++ * (hurt) and, beaten, sinking back (repelled). Cannon fire hits it {@link BossRules#CANNON} times as hard. Its own health bar on the HUD.
++ */
++public final class KrakenTentacle extends LegendBoss {
++    static final String[] CLIPS = {"emerge", "idle", "slam", "hurt", "repelled"};
++    /** Where its slam lands in the clip (seconds), and its tip's bone. */
++    public static final double IMPACT = 1.15;
++    static final String TIP = "arm_07";
++    static final EntityDataAccessor<Integer> INDEX = SynchedEntityData.m_135353_(KrakenTentacle.class, EntityDataSerializers.f_135028_);
++
++    /** Its Kraken. */
++    UUID kraken;
++    private int nextSlam;
++    private boolean landed;
++
++    public KrakenTentacle(EntityType<? extends KrakenTentacle> type, Level level) {
++        super(type, level, "kraken_tentacle");
++        this.m_20242_(true);
++    }
++
++    public static AttributeSupplier.Builder attributes() {
++        return Mob.m_21552_()
++            .m_22268_(Attributes.f_22276_, BossRules.REAL_MOST)
++            .m_22268_(Attributes.f_22279_, 0.0)
++            .m_22268_(Attributes.f_22278_, 1.0)
++            .m_22268_(Attributes.f_22284_, 4.0);
++    }
++
++    @Override
++    protected void m_8097_() {
++        super.m_8097_();
++        this.f_19804_.m_135372_(INDEX, 0);
++    }
++
++    @Override
++    protected String[] clips() {
++        return CLIPS;
++    }
++
++    @Override
++    public String bossId() {
++        return "kraken_tentacle";
++    }
++
++    /** Which of the eight it is (0 to 7: its bar's place). */
++    public int index() {
++        return this.f_19804_.m_135370_(INDEX);
++    }
++
++    /** Set up round {@code kraken}: its place in the ring, its health for {@code toughness}; it rises. */
++    public void setup(Kraken kraken, int index, double toughness) {
++        this.kraken = kraken.m_20148_();
++        this.f_19804_.m_135381_(INDEX, index);
++        this.health(BossRules.TENTACLE_HEALTH * toughness);
++        this.play("emerge");
++        this.nextSlam = this.f_19797_ + 60 + index * 9;
++    }
++
++    @Override
++    public void m_8119_() {
++        super.m_8119_();
++        this.m_20256_(Vec3.f_82478_); // rooted where it rose
++    }
++
++    @Override
++    protected void m_8024_() {
++        super.m_8024_();
++        if (!(this.m_9236_() instanceof ServerLevel level) || !this.m_6084_()) {
++            return;
++        }
++        String clip = this.clip();
++        if (("emerge".equals(clip) || "hurt".equals(clip)) && this.clipDone()) {
++            this.play("idle");
++        }
++        if ("emerge".equals(clip) && this.f_19797_ % 5 == 0 && this.clipSeconds(0.0F) < 1.2) {
++            level.m_8767_(ParticleTypes.f_123769_, this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_(), 30, 1.4, 0.4, 1.4, 0.3);
++        }
++        if ("slam".equals(clip)) {
++            double t = this.clipSeconds(0.0F);
++            if (!this.landed && t >= IMPACT) {
++                this.landed = true;
++                this.land(level);
++            }
++            if (this.clipDone()) {
++                this.play("idle");
++            }
++            return;
++        }
++        if (!"idle".equals(clip) || this.quiet() || this.f_19797_ < this.nextSlam) {
++            return;
++        }
++        Kraken boss = this.krakenOf(level);
++        if (boss != null && boss.slamming() >= BossRules.SLAMMING_AT_ONCE) {
++            this.nextSlam = this.f_19797_ + 10;
++            return;
++        }
++        Vec3 target = this.target(level);
++        if (target == null) {
++            this.nextSlam = this.f_19797_ + 20;
++            return;
++        }
++        // it turns to face its mark, then slams
++        double yaw = Math.toDegrees(Math.atan2(-(target.f_82479_ - this.m_20185_()), target.f_82481_ - this.m_20189_()));
++        this.m_146922_((float) yaw);
++        this.f_20883_ = (float) yaw;
++        this.f_20885_ = (float) yaw;
++        this.landed = false;
++        this.play("slam");
++        this.nextSlam = this.f_19797_ + BossRules.SLAM_EVERY + this.m_217043_().m_188503_(40);
++    }
++
++    /** The nearest player in reach (or the ship under one), or null. */
++    Vec3 target(ServerLevel level) {
++        ServerPlayer best = null;
++        double bestD = BossRules.TENTACLE_SIGHT;
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_5833_() || p.m_7500_()) {
++                continue;
++            }
++            double d = Math.hypot(p.m_20185_() - this.m_20185_(), p.m_20189_() - this.m_20189_());
++            if (d < bestD) {
++                bestD = d;
++                best = p;
++            }
++        }
++        return best == null ? null : best.m_20182_();
++    }
++
++    /** Its slam comes down where its tip is: players thrown and hurt, the sea splashed, ships' hulls cracked a little, screens shaken. */
++    void land(ServerLevel level) {
++        Vec3 at = this.boneAt(TIP, "slam", IMPACT);
++        double sea = level.m_5736_();
++        Vec3 hit = new Vec3(at.f_82479_, Math.min(at.f_82480_, sea + 1.0), at.f_82481_);
++        this.sound(BossSounds.SLAM, 3.0F, 0.6F + this.m_217043_().m_188501_() * 0.15F);
++        this.shake(1.0, 14, 40.0);
++        level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_, sea + 0.3, hit.f_82481_, 80, 2.2, 0.6, 2.2, 0.45);
++        level.m_8767_(ParticleTypes.f_123796_, hit.f_82479_, sea + 0.5, hit.f_82481_, 40, 1.8, 0.4, 1.8, 0.2);
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_5833_() || p.m_7500_() || p.m_20182_().m_82554_(hit) > BossRules.SLAM_RADIUS + 1.0) {
++                continue;
++            }
++            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SLAM_DAMAGE);
++            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
++            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 1.2, 0.6, away.f_82481_ * 1.2));
++            p.f_19864_ = true;
++        }
++        for (FleetShip ship : Decks.ships(level)) {
++            if (ship.m_6084_() && ship.owner != null && Math.hypot(ship.frame.x - hit.f_82479_, ship.frame.z - hit.f_82481_) < BossRules.SLAM_RADIUS + 6.0) {
++                ship.damage((float) (ship.maxHealth * BossRules.SLAM_HULL), this, true);
++            }
++        }
++    }
++
++    Kraken krakenOf(ServerLevel level) {
++        return this.kraken != null && level.m_8791_(this.kraken) instanceof Kraken k ? k : null;
++    }
++
++    public boolean slammingNow() {
++        return "slam".equals(this.clip()) && !this.clipDone();
++    }
++
++    @Override
++    public boolean m_6469_(DamageSource source, float amount) {
++        boolean cannon = source.m_7640_() instanceof com.hexhaki.piece.fleet.FleetShot;
++        boolean hurt = super.m_6469_(source, BossRules.taken(amount, cannon));
++        if (hurt && this.m_6084_() && "idle".equals(this.clip())) {
++            this.play("hurt");
++        }
++        return hurt;
++    }
++
++    @Override
++    public void m_6667_(DamageSource source) {
++        super.m_6667_(source);
++        this.play("repelled");
++        if (this.m_9236_() instanceof ServerLevel level) {
++            this.sound(BossSounds.EMERGE, 3.0F, 0.7F);
++            level.m_8767_(ParticleTypes.f_123769_, this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_(), 60, 1.6, 0.5, 1.6, 0.35);
++            Kraken boss = this.krakenOf(level);
++            if (boss != null) {
++                boss.tentacleDown(this);
++            }
++        }
++    }
++
++    /** Beaten, it sinks back out of sight (its repelled clip), then is gone. */
++    @Override
++    protected void m_6153_() {
++        this.f_20919_++;
++        if (!this.m_9236_().f_46443_ && this.f_20919_ >= (int) Math.ceil(this.pose.length("repelled") * 20.0) + 5 && !this.m_213877_()) {
++            this.m_146870_();
++        }
++    }
++
++    @Override
++    public void m_7380_(CompoundTag tag) {
++        super.m_7380_(tag);
++        if (this.kraken != null) {
++            tag.m_128359_("Kraken", this.kraken.toString());
++        }
++        tag.m_128405_("Index", this.index());
++    }
++
++    @Override
++    public void m_7378_(CompoundTag tag) {
++        super.m_7378_(tag);
++        this.kraken = com.hexhaki.piece.server.WorldEvents.uuid(tag.m_128461_("Kraken"));
++        this.f_19804_.m_135381_(INDEX, tag.m_128451_("Index"));
++        this.play("idle");
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/LegendBoss.java b/src/main/java/com/hexhaki/piece/npc/LegendBoss.java
+new file mode 100644
+index 0000000..2d07c62
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/npc/LegendBoss.java
+@@ -0,0 +1,281 @@
++package com.hexhaki.piece.npc;
++
++import com.hexhaki.piece.PieceSounds;
++import com.hexhaki.piece.boss.BossPose;
++import com.hexhaki.piece.boss.BossRules;
++import java.util.HashSet;
++import java.util.Set;
++import java.util.UUID;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.syncher.EntityDataAccessor;
++import net.minecraft.network.syncher.EntityDataSerializers;
++import net.minecraft.network.syncher.SynchedEntityData;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.effect.MobEffects;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.PathfinderMob;
++import net.minecraft.world.level.Level;
++import software.bernie.geckolib.core.animatable.GeoAnimatable;
++import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
++import software.bernie.geckolib.core.animation.AnimatableManager;
++import software.bernie.geckolib.util.GeckoLibUtil;
++
++/**
++ * The owner's legendary bosses' common body (npc/Kraken, npc/KrakenTentacle, npc/RedDragon): the owner's GeckoLib model, its clips
++ * played by name and synced to every client (the clip, when it began, the one before for the fade: boss/BossPose lays them on its bones
++ * on the server and on each client alike), its introduction (the owner: "black bars, one at the top of the screen, one at the bottom,
++ * like a movie ... without them actually attacking you while the cutscene is playing": network/S2CBossIntro to everyone near, no blow
++ * struck while it plays), the screen shaking at its roars and slams (network/S2CBossShake), never drowned, choked or stunned, never let
++ * go by distance, and everyone who hurt it remembered (each is paid its one-time quest when it falls: server/BossServer).
++ */
++public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable {
++    static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++    static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++    static final EntityDataAccessor<Integer> BEFORE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++    static final EntityDataAccessor<Integer> BEFORE_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++    static final EntityDataAccessor<Integer> SLAP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++    /** Its health's share over what Minecraft keeps, in hundredths (BossRules.scale: its bar shows the whole). */
++    static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
++
++    protected final BossPose pose;
++    private AnimatableInstanceCache cache;
++    /** The frame's share of a tick (its renderer sets it). */
++    public float renderPartial;
++    /** Its intro plays until this tick (its own age; nothing struck before it). */
++    protected int introUntil;
++    /** Everyone who hurt it. */
++    protected final Set<UUID> hurtBy = new HashSet<>();
++
++    protected LegendBoss(EntityType<? extends LegendBoss> type, Level level, String model) {
++        super(type, level);
++        this.pose = new BossPose(model);
++        this.f_19811_ = true; // drawn whatever its box shows: its body reaches far past it
++    }
++
++    /** Its clips' names (their order is what the clients are told). */
++    protected abstract String[] clips();
++
++    /** Its id for the quests ("kraken", "dragon"). */
++    public abstract String bossId();
++
++    @Override
++    protected void m_8097_() {
++        super.m_8097_();
++        this.f_19804_.m_135372_(CLIP, 0);
++        this.f_19804_.m_135372_(CLIP_START, 0);
++        this.f_19804_.m_135372_(BEFORE, -1);
++        this.f_19804_.m_135372_(BEFORE_START, 0);
++        this.f_19804_.m_135372_(SLAP_START, -1000);
++        this.f_19804_.m_135372_(SCALE, 100);
++    }
++
++    /** Its health set to {@code health} in all (held at most BossRules.REAL_MOST, every blow divided by the rest), full. */
++    public void health(double health) {
++        double scale = com.hexhaki.piece.boss.BossRules.scale(health);
++        this.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(health / scale);
++        this.m_21153_(this.m_21233_());
++        this.f_19804_.m_135381_(SCALE, (int) Math.round(scale * 100.0));
++    }
++
++    /** Each blow's divisor. */
++    public double scale() {
++        return Math.max(1.0, this.f_19804_.m_135370_(SCALE) / 100.0);
++    }
++
++    /** Its health and its most as fought through (its bar's numbers). */
++    public double healthShown() {
++        return this.m_21223_() * this.scale();
++    }
++
++    public double healthMost() {
++        return this.m_21233_() * this.scale();
++    }
++
++    /** {@code clip} played from now (the one playing faded out under it). */
++    protected void play(String clip) {
++        String[] names = this.clips();
++        for (int i = 0; i < names.length; i++) {
++            if (names[i].equals(clip)) {
++                this.f_19804_.m_135381_(BEFORE, this.f_19804_.m_135370_(CLIP));
++                this.f_19804_.m_135381_(BEFORE_START, this.f_19804_.m_135370_(CLIP_START));
++                this.f_19804_.m_135381_(CLIP, i);
++                this.f_19804_.m_135381_(CLIP_START, this.f_19797_);
++                return;
++            }
++        }
++    }
++
++    /** The clip playing now. */
++    public String clip() {
++        String[] names = this.clips();
++        int i = this.f_19804_.m_135370_(CLIP);
++        return names[Math.max(0, Math.min(names.length - 1, i))];
++    }
++
++    /** Seconds the clip playing now has played. */
++    public double clipSeconds(float partial) {
++        return (this.f_19797_ - this.f_19804_.m_135370_(CLIP_START) + partial) / 20.0;
++    }
++
++    /** Whether the clip playing now has played to its end (a clip that holds or ends). */
++    public boolean clipDone() {
++        return this.clipSeconds(0.0F) >= this.pose.length(this.clip());
++    }
++
++    /** The dragon's wing slap from now. */
++    protected void slap() {
++        this.f_19804_.m_135381_(SLAP_START, this.f_19797_);
++    }
++
++    /** Its bones' pose now (with the frame's share of a tick). */
++    public double[][] posed(float partial) {
++        String[] names = this.clips();
++        int before = this.f_19804_.m_135370_(BEFORE);
++        double since = this.clipSeconds(partial);
++        double beforeSeconds = (this.f_19804_.m_135370_(CLIP_START) - this.f_19804_.m_135370_(BEFORE_START)) / 20.0;
++        double slap = (this.f_19797_ - this.f_19804_.m_135370_(SLAP_START) + partial) / 20.0;
++        return this.pose.compute(this.clip(), since, before >= 0 && before < names.length ? names[before] : null, beforeSeconds, slap);
++    }
++
++    /** Where bone {@code bone}'s middle is in the world at {@code seconds} into {@code clip} (its body as drawn then, turned to its heading). */
++    public net.minecraft.world.phys.Vec3 boneAt(String bone, String clip, double seconds) {
++        com.hexhaki.piece.beast.BeastRig rig = this.pose.rig();
++        int i = rig.index(bone);
++        if (i < 0) {
++            return this.m_20182_();
++        }
++        double[][] mats = new double[rig.size()][12];
++        rig.solve(this.pose.compute(clip, seconds, null, 0.0, -1.0), mats);
++        double[] c = rig.centre(i);
++        double[] m = new double[3];
++        com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
++        double[] w = new double[3];
++        com.hexhaki.piece.beast.BeastBody.world(m[0], m[1], m[2], this.m_146908_(), 0.0, w);
++        return new net.minecraft.world.phys.Vec3(this.m_20185_() + w[0], this.m_20186_() + w[1], this.m_20189_() + w[2]);
++    }
++
++    /** Where bone {@code bone}'s middle is in its own frame (blocks, before its heading) as it is drawn now. */
++    public double[] boneNow(String bone, float partial) {
++        com.hexhaki.piece.beast.BeastRig rig = this.pose.rig();
++        int i = rig.index(bone);
++        if (i < 0) {
++            return new double[3];
++        }
++        double[][] mats = new double[rig.size()][12];
++        rig.solve(this.posed(partial), mats);
++        double[] c = rig.centre(i);
++        double[] m = new double[3];
++        com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
++        return m;
++    }
++
++    /** The clip {@code clip} held at its end (already played out: the Kraken hidden under the sea). */
++    protected void holdEnd(String clip) {
++        this.play(clip);
++        this.f_19804_.m_135381_(CLIP_START, this.f_19797_ - 10_000);
++        this.f_19804_.m_135381_(BEFORE, -1);
++    }
++
++    public String[] rigNames() {
++        return this.pose.rig().names;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the intro and the shake
++
++    /** Its intro for everyone near: the letterbox, "LEGENDARY", its name; nothing struck while it plays. */
++    protected void intro(String name, String title) {
++        this.introUntil = this.f_19797_ + BossRules.INTRO;
++        if (this.m_9236_() instanceof ServerLevel level) {
++            com.hexhaki.piece.server.BossServer.intro(level, this, name, title);
++        }
++    }
++
++    /** Whether its intro is playing (it strikes nothing, takes nothing). */
++    public boolean quiet() {
++        return this.f_19797_ < this.introUntil;
++    }
++
++    /** The screen of everyone within {@code reach} shaken by {@code strength} for {@code ticks}. */
++    protected void shake(double strength, int ticks, double reach) {
++        if (this.m_9236_() instanceof ServerLevel level) {
++            com.hexhaki.piece.server.BossServer.shake(level, this.m_20185_(), this.m_20186_(), this.m_20189_(), strength, ticks, reach);
++        }
++    }
++
++    protected void sound(String name, float volume, float pitch) {
++        PieceSounds.play(this, name, volume, pitch);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ never drowned, never stunned
++
++    @Override
++    public boolean m_6469_(DamageSource source, float amount) {
++        String id = source.m_19385_();
++        if ("drown".equals(id) || "inWall".equals(id) || "cramming".equals(id) || "fall".equals(id) || "inFire".equals(id)
++            || "onFire".equals(id) || "lava".equals(id) || this.quiet()) {
++            return false;
++        }
++        boolean hurt = super.m_6469_(source, (float) (amount / this.scale()));
++        if (hurt && source.m_7639_() instanceof ServerPlayer p) {
++            this.hurtBy.add(p.m_20148_());
++        }
++        return hurt;
++    }
++
++    @Override
++    public boolean m_6785_(double distanceSqr) {
++        return false; // never let go by distance (server/BossServer lets it go when no one has been near a long while)
++    }
++
++    @Override
++    public void m_8119_() {
++        super.m_8119_();
++        this.m_20095_(); // never on fire (its own breath)
++        if (!this.m_9236_().f_46443_ && this.f_19797_ % 20 == 0) {
++            this.m_21195_(MobEffects.f_19597_);
++            this.m_21195_(MobEffects.f_19613_);
++            this.getPersistentData().m_128473_("HexHakiForcedConquerorStunUntil");
++        }
++    }
++
++    /** Everyone who hurt it (server/BossServer pays them). */
++    public Set<UUID> hurtBy() {
++        return this.hurtBy;
++    }
++
++    @Override
++    public void m_7380_(CompoundTag tag) {
++        super.m_7380_(tag);
++        tag.m_128405_("BossIntro", Math.max(0, this.introUntil - this.f_19797_));
++        tag.m_128405_("BossScale", this.f_19804_.m_135370_(SCALE));
++    }
++
++    @Override
++    public void m_7378_(CompoundTag tag) {
++        super.m_7378_(tag);
++        this.introUntil = this.f_19797_ + tag.m_128451_("BossIntro");
++        this.f_19804_.m_135381_(SCALE, Math.max(100, tag.m_128451_("BossScale")));
++    }
++
++    // ------------------------------------------------------------------------------------------------------ GeckoLib
++
++    @Override
++    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
++        // none: its clips are laid on its bones by hand (client/boss/BossModel, boss/BossPose)
++    }
++
++    @Override
++    public AnimatableInstanceCache getAnimatableInstanceCache() {
++        if (this.cache == null) {
++            this.cache = GeckoLibUtil.createInstanceCache(this);
++        }
++        return this.cache;
++    }
++
++    @Override
++    public double getTick(Object object) {
++        return this.f_19797_ + this.renderPartial;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/RedDragon.java b/src/main/java/com/hexhaki/piece/npc/RedDragon.java
+new file mode 100644
+index 0000000..fb8ba0d
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/npc/RedDragon.java
+@@ -0,0 +1,401 @@
++package com.hexhaki.piece.npc;
++
++import com.hexhaki.piece.boss.BossRules;
++import com.hexhaki.piece.boss.BossSounds;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.syncher.EntityDataAccessor;
++import net.minecraft.network.syncher.EntityDataSerializers;
++import net.minecraft.network.syncher.SynchedEntityData;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.Mob;
++import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
++import net.minecraft.world.entity.ai.attributes.Attributes;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.phys.Vec3;
++
++/**
++ * Pyrrhax, the Crimson Tyrant: the Red Dragon (the owner, 2026-12-10: "another legendary creature that spawns on the islands. Only on
++ * islands ... Breath of fire, Bite, Flies and breaths fire, Bite, Wing slap, Jumps away if the enemy gets too close"): the owner's
++ * red_dragon model on an island's ground. Met, its intro for everyone near (the letterbox, "LEGENDARY", "PYRRHAX"; it strikes nothing
++ * while it plays) and a roar; then it walks at its foe and bites (its jaws close at {@link #BITE_AT}), breathes fire in a cone (its
++ * flame, the owner's red_dragon_flame, from its jaws while they are open: {@link #BREATH_FROM} to {@link #BREATH_TO}), sweeps whoever
++ * is at its side with its wings (a slap of its own: its pack has no clip for it), leaps back from anyone too close, and takes off to
++ * circle and breathe fire from above before it glides down again. Beaten, it falls; server/BossServer drops its mythical chest.
++ */
++public final class RedDragon extends LegendBoss {
++    static final String[] CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath"};
++    public static final double BITE_AT = 0.75;
++    public static final double BREATH_FROM = 1.1;
++    public static final double BREATH_TO = 3.0;
++    /** The breath from the air: how long its flame pours (ticks). */
++    public static final int AIR_BREATH = 38;
++    /** When its flame began pouring from the air (its own age; the renderer draws it), and the wing slap's blow (ticks in). */
++    static final EntityDataAccessor<Integer> FLAME_START = SynchedEntityData.m_135353_(RedDragon.class, EntityDataSerializers.f_135028_);
++    static final int SLAP_HIT = 9;
++
++    static final int GROUND = 0;
++    static final int AIR = 1;
++    static final int LEAP = 2;
++    private int mode = GROUND;
++    private int modeAt;
++    private boolean met;
++    private boolean struck;
++    private int nextMove;
++    private int nextSlap;
++    private int nextLeap;
++    private int slapAt = -1000;
++    private double circle;
++    private int alone;
++    private int stuck;
++    private double lastDistance = Double.MAX_VALUE;
++
++    public RedDragon(EntityType<? extends RedDragon> type, Level level) {
++        super(type, level, "red_dragon");
++    }
++
++    public static AttributeSupplier.Builder attributes() {
++        return Mob.m_21552_()
++            .m_22268_(Attributes.f_22276_, BossRules.REAL_MOST)
++            .m_22268_(Attributes.f_22279_, 0.25)
++            .m_22268_(Attributes.f_22278_, 1.0)
++            .m_22268_(Attributes.f_22277_, 64.0)
++            .m_22268_(Attributes.f_22284_, 12.0);
++    }
++
++    @Override
++    protected void m_8097_() {
++        super.m_8097_();
++        this.f_19804_.m_135372_(FLAME_START, -1000);
++    }
++
++    @Override
++    protected String[] clips() {
++        return CLIPS;
++    }
++
++    @Override
++    public String bossId() {
++        return "dragon";
++    }
++
++    /** As tough as {@code toughness}, standing. */
++    public void setup(double toughness) {
++        this.health(BossRules.DRAGON_HEALTH * toughness);
++        this.play("ground_idle");
++    }
++
++    /** Seconds its flame has poured: its fire breath's own time (on the ground), or from the air; negative: none. */
++    public double flameSeconds(float partial) {
++        if ("fire_breath".equals(this.clip())) {
++            double t = this.clipSeconds(partial);
++            return t >= BREATH_FROM && t <= BREATH_TO ? t - BREATH_FROM : -1.0;
++        }
++        double air = (this.f_19797_ - this.f_19804_.m_135370_(FLAME_START) + partial) / 20.0;
++        return air >= 0.0 && air <= AIR_BREATH / 20.0 ? air : -1.0;
++    }
++
++    @Override
++    protected void m_8024_() {
++        super.m_8024_();
++        if (!(this.m_9236_() instanceof ServerLevel level) || !this.m_6084_()) {
++            return;
++        }
++        ServerPlayer foe = this.foe(level);
++        this.alone = foe == null ? this.alone + 1 : 0;
++        if (this.alone > 2400) {
++            com.hexhaki.piece.server.BossServer.gone(level, this);
++            this.m_146870_();
++            return;
++        }
++        if (!this.met && foe != null) {
++            this.met = true;
++            this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE);
++            this.roar();
++        }
++        this.breathing(level);
++        if (this.f_19797_ - this.slapAt == SLAP_HIT) {
++            this.slapLands(level);
++        }
++        String clip = this.clip();
++        if ("bite".equals(clip)) {
++            if (!this.struck && this.clipSeconds(0.0F) >= BITE_AT) {
++                this.struck = true;
++                this.biteLands(level);
++            }
++            if (this.clipDone()) {
++                this.play("ground_idle");
++            }
++            return;
++        }
++        if ("fire_breath".equals(clip)) {
++            if (foe != null) {
++                this.face(foe.m_20182_(), 4.0F);
++            }
++            if (this.clipDone()) {
++                this.play("ground_idle");
++            }
++            return;
++        }
++        if (this.quiet()) {
++            this.m_20256_(new Vec3(0.0, this.m_20184_().f_82480_, 0.0));
++            return;
++        }
++        switch (this.mode) {
++            case AIR -> this.air(level, foe);
++            case LEAP -> {
++                if (this.f_19797_ - this.modeAt > 8 && this.m_20096_()) {
++                    this.mode = GROUND;
++                    this.play("ground_idle");
++                }
++            }
++            default -> this.ground(level, foe);
++        }
++    }
++
++    ServerPlayer foe(ServerLevel level) {
++        ServerPlayer best = null;
++        double bestD = 48.0 * 48.0;
++        for (ServerPlayer p : level.m_6907_()) {
++            double d = p.m_20280_(this);
++            if (!p.m_5833_() && !p.m_7500_() && d < bestD) {
++                bestD = d;
++                best = p;
++            }
++        }
++        return best;
++    }
++
++    public static double wrap(double degrees) {
++        double d = degrees % 360.0;
++        return d >= 180.0 ? d - 360.0 : d < -180.0 ? d + 360.0 : d;
++    }
++
++    void face(Vec3 at, float most) {
++        float want = (float) Math.toDegrees(Math.atan2(-(at.f_82479_ - this.m_20185_()), at.f_82481_ - this.m_20189_()));
++        float now = this.m_146908_();
++        float turn = (float) wrap(want - now);
++        float yaw = now + Math.max(-most, Math.min(most, turn));
++        this.m_146922_(yaw);
++        this.f_20883_ = yaw;
++        this.f_20885_ = yaw;
++    }
++
++    /** On the ground: walk at its foe; bite, breathe, slap or leap by how near it is; take off now and then. */
++    void ground(ServerLevel level, ServerPlayer foe) {
++        this.m_20242_(false);
++        if (foe == null) {
++            if (!"ground_idle".equals(this.clip())) {
++                this.play("ground_idle");
++            }
++            return;
++        }
++        double d = Math.sqrt(foe.m_20280_(this));
++        this.face(foe.m_20182_(), 9.0F);
++        // too close: it leaps away (or sweeps them off with its wings)
++        if (d < BossRules.TOO_CLOSE + 3.0 && this.f_19797_ >= this.nextLeap) {
++            if (this.m_217043_().m_188501_() < 0.5F && this.f_19797_ >= this.nextSlap) {
++                this.slap();
++                this.slapAt = this.f_19797_;
++                this.sound(BossSounds.WINGS, 3.0F, 0.9F);
++                this.nextSlap = this.f_19797_ + 60;
++            } else {
++                Vec3 back = this.m_20182_().m_82546_(foe.m_20182_()).m_82541_();
++                this.m_20256_(new Vec3(back.f_82479_ * 1.4, 0.9, back.f_82481_ * 1.4));
++                this.f_19864_ = true;
++                this.play("glide");
++                this.sound(BossSounds.WINGS, 3.0F, 1.0F);
++                this.mode = LEAP;
++                this.modeAt = this.f_19797_;
++            }
++            this.nextLeap = this.f_19797_ + 50;
++            return;
++        }
++        if (this.f_19797_ >= this.nextMove) {
++            if (d <= BossRules.BITE_REACH + 2.5) {
++                this.struck = false;
++                this.play("bite");
++                this.sound(BossSounds.BITE, 3.0F, 0.7F);
++                this.nextMove = this.f_19797_ + 40;
++                return;
++            }
++            if (d <= BossRules.BREATH_LENGTH && this.m_217043_().m_188501_() < 0.55F) {
++                this.play("fire_breath");
++                this.nextMove = this.f_19797_ + 90;
++                return;
++            }
++            if (d > BossRules.BREATH_LENGTH + 10.0 || this.m_217043_().m_188501_() < 0.15F || this.stuck > 100) {
++                this.takeOff(foe);
++                return;
++            }
++            this.nextMove = this.f_19797_ + 20;
++        }
++        // it walks at its foe
++        if (d > BossRules.BITE_REACH + 1.5) {
++            if (!"walk".equals(this.clip())) {
++                this.play("walk");
++            }
++            double yaw = Math.toRadians(this.m_146908_());
++            this.m_20256_(new Vec3(-Math.sin(yaw) * 0.22, this.m_20184_().f_82480_, Math.cos(yaw) * 0.22));
++            this.stuck = d >= this.lastDistance - 0.02 ? this.stuck + 1 : 0;
++            this.lastDistance = d;
++            if (this.f_19862_ && this.m_20096_()) {
++                this.m_20256_(this.m_20184_().m_82520_(0.0, 0.6, 0.0)); // a step up
++            }
++        } else if (!"ground_idle".equals(this.clip())) {
++            this.play("ground_idle");
++        }
++    }
++
++    void takeOff(ServerPlayer foe) {
++        this.mode = AIR;
++        this.modeAt = this.f_19797_;
++        this.circle = Math.atan2(this.m_20189_() - foe.m_20189_(), this.m_20185_() - foe.m_20185_());
++        this.play("fly");
++        this.sound(BossSounds.WINGS, 4.0F, 0.7F);
++        this.shake(0.6, 12, 40.0);
++        this.stuck = 0;
++    }
++
++    /** In the air: it circles its foe high up, pouring fire down now and then, then glides back down. */
++    void air(ServerLevel level, ServerPlayer foe) {
++        this.m_20242_(true);
++        int t = this.f_19797_ - this.modeAt;
++        if (foe == null || t > BossRules.FLY_TIME) {
++            if (!"glide".equals(this.clip())) {
++                this.play("glide");
++            }
++            this.m_20242_(false);
++            this.m_20256_(new Vec3(this.m_20184_().f_82479_ * 0.9, this.m_20184_().f_82480_ - 0.02, this.m_20184_().f_82481_ * 0.9));
++            if (this.m_20096_()) {
++                this.mode = GROUND;
++                this.play("ground_idle");
++                this.shake(0.8, 12, 40.0);
++                this.nextMove = this.f_19797_ + 20;
++            }
++            return;
++        }
++        this.circle += 0.045;
++        double cx = foe.m_20185_() + Math.cos(this.circle) * BossRules.FLY_RADIUS;
++        double cz = foe.m_20189_() + Math.sin(this.circle) * BossRules.FLY_RADIUS;
++        int ground = level.m_6924_(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(cx), (int) Math.floor(cz));
++        double cy = Math.max(ground, foe.m_20186_()) + BossRules.FLY_HEIGHT;
++        Vec3 want = new Vec3(cx - this.m_20185_(), cy - this.m_20186_(), cz - this.m_20189_());
++        Vec3 v = this.m_20184_().m_82490_(0.85).m_82549_(want.m_82490_(0.03));
++        double speed = v.m_82553_();
++        if (speed > 0.9) {
++            v = v.m_82490_(0.9 / speed);
++        }
++        this.m_20256_(v);
++        this.face(foe.m_20182_(), 6.0F);
++        if (t > 40 && t % 70 == 0) {
++            this.f_19804_.m_135381_(FLAME_START, this.f_19797_);
++            this.sound(BossSounds.BREATH, 4.0F, 0.6F);
++        }
++    }
++
++    /** Its flame: whoever is in its cone burns. */
++    void breathing(ServerLevel level) {
++        double flame = this.flameSeconds(0.0F);
++        if (flame < 0.0 || this.f_19797_ % BossRules.BREATH_EVERY != 0) {
++            return;
++        }
++        if ("fire_breath".equals(this.clip()) && flame < 0.06) {
++            this.sound(BossSounds.BREATH, 4.0F, 0.55F);
++        }
++        Vec3 mouth = "fire_breath".equals(this.clip()) ? this.boneAt("fire_socket", "fire_breath", BREATH_FROM + flame) : this.boneAt("fire_socket", "fly", 0.0);
++        boolean air = !"fire_breath".equals(this.clip());
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_5833_() || p.m_7500_()) {
++                continue;
++            }
++            Vec3 d = p.m_20182_().m_82546_(mouth);
++            boolean hit = air ? Math.hypot(d.f_82479_, d.f_82481_) < 7.0 && d.f_82480_ < 2.0 && d.f_82480_ > -BossRules.FLY_HEIGHT - 6.0
++                : BossRules.inCone(d.f_82479_, d.f_82481_, this.m_146908_(), BossRules.BREATH_LENGTH, BossRules.BREATH_ANGLE) && Math.abs(d.f_82480_) < 6.0;
++            if (hit) {
++                p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BREATH_DAMAGE);
++                p.m_20254_(BossRules.BREATH_FIRE);
++            }
++        }
++        double yaw = Math.toRadians(this.m_146908_());
++        for (int k = 1; k <= 4; k++) {
++            double r = air ? 0.0 : k * 3.2;
++            level.m_8767_(ParticleTypes.f_123744_, mouth.f_82479_ - Math.sin(yaw) * r, mouth.f_82480_ - (air ? k * 3.0 : 0.3), mouth.f_82481_ + Math.cos(yaw) * r,
++                12, 0.6 + k * 0.4, 0.4, 0.6 + k * 0.4, 0.04);
++        }
++    }
++
++    void biteLands(ServerLevel level) {
++        Vec3 jaw = this.boneAt("jaw", "bite", BITE_AT);
++        this.shake(0.7, 8, 32.0);
++        for (ServerPlayer p : level.m_6907_()) {
++            if (!p.m_5833_() && !p.m_7500_() && p.m_20182_().m_82554_(jaw) < 4.0) {
++                p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BITE_DAMAGE);
++            }
++        }
++    }
++
++    void slapLands(ServerLevel level) {
++        this.shake(1.0, 12, 32.0);
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_5833_() || p.m_7500_() || p.m_20280_(this) > (BossRules.SLAP_REACH + 3.0) * (BossRules.SLAP_REACH + 3.0)) {
++                continue;
++            }
++            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SLAP_DAMAGE);
++            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
++            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 2.0, 0.7, away.f_82481_ * 2.0));
++            p.f_19864_ = true;
++        }
++    }
++
++    void roar() {
++        this.sound(BossSounds.DRAGON_ROAR, 4.0F, 1.0F);
++        this.shake(1.4, 36, 96.0);
++    }
++
++    @Override
++    public boolean m_6469_(DamageSource source, float amount) {
++        boolean hurt = super.m_6469_(source, amount);
++        if (hurt && this.m_217043_().m_188501_() < 0.04F && this.mode == GROUND) {
++            this.roar();
++        }
++        return hurt;
++    }
++
++    @Override
++    public void m_6667_(DamageSource source) {
++        super.m_6667_(source);
++        this.m_20242_(false);
++        this.play("glide");
++        this.roar();
++        if (this.m_9236_() instanceof ServerLevel level) {
++            com.hexhaki.piece.server.BossServer.fallen(level, this);
++        }
++    }
++
++    /** Beaten, it falls on its side, then is gone. */
++    @Override
++    protected void m_6153_() {
++        this.f_20919_++;
++        if (!this.m_9236_().f_46443_ && this.f_20919_ >= 70 && !this.m_213877_()) {
++            this.m_146870_();
++        }
++    }
++
++    @Override
++    public void m_7380_(CompoundTag tag) {
++        super.m_7380_(tag);
++        tag.m_128379_("Met", this.met);
++    }
++
++    @Override
++    public void m_7378_(CompoundTag tag) {
++        super.m_7378_(tag);
++        this.met = tag.m_128471_("Met");
++        this.play("ground_idle");
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/progress/ProgressConfig.java b/src/main/java/com/hexhaki/piece/progress/ProgressConfig.java
+index 0c4b86c..4e02943 100644
+--- a/src/main/java/com/hexhaki/piece/progress/ProgressConfig.java
++++ b/src/main/java/com/hexhaki/piece/progress/ProgressConfig.java
+@@ -91,6 +91,7 @@ public final class ProgressConfig {
+         this.xp.put("treasure", 300.0);
+         this.xp.put("robbery", 60.0);
+         this.xp.put("kill_cap", 400.0);
++        this.xp.put("legend", 5000.0);
+     }
+ 
+     /** The one in use (the server's after it loads; the client's as the server sent it). */
+diff --git a/src/main/java/com/hexhaki/piece/quest/QuestBook.java b/src/main/java/com/hexhaki/piece/quest/QuestBook.java
+index 191eb11..07a9f1c 100644
+--- a/src/main/java/com/hexhaki/piece/quest/QuestBook.java
++++ b/src/main/java/com/hexhaki/piece/quest/QuestBook.java
+@@ -101,6 +101,11 @@ public final class QuestBook {
+             List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 8));
+         lt("lt_wealth", "Treasure Hoard", "Carry 256 emeralds at once.", Category.PROFESSIONS,
+             List.of(Objective.reach(Deed.WEALTH, "", 256, "Emeralds carried")), Reward.of(5000, 0).with("minecraft:diamond", 4));
++        // the owner's legendary bosses (2026-12-10: "a one-time quest"): each beaten once, for good
++        lt("lt_kraken", "Terror of the Deep", "Beat the Kraken: its eight tentacles, then the beast itself.", Category.COMBAT,
++            List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 64).titled("Kraken Slayer"));
++        lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon of the islands.", Category.COMBAT,
++            List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 64).titled("Dragonslayer"));
+         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
+             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 10));
+         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",
+diff --git a/src/main/java/com/hexhaki/piece/server/BossServer.java b/src/main/java/com/hexhaki/piece/server/BossServer.java
+new file mode 100644
+index 0000000..b8af6eb
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/BossServer.java
+@@ -0,0 +1,234 @@
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.PieceEntities;
++import com.hexhaki.piece.boss.BossRules;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CBossIntro;
++import com.hexhaki.piece.network.S2CBossShake;
++import com.hexhaki.piece.npc.Kraken;
++import com.hexhaki.piece.npc.LegendBoss;
++import com.hexhaki.piece.npc.RedDragon;
++import com.hexhaki.piece.wanted.WantedRules;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.core.BlockPos;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.util.RandomSource;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * The owner's legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): rare (the owner: "It's a bit
++ * rare, just a little bit. I'm not saying it's impossible to find"): now and then, near a player out at open sea, the Kraken may rise
++ * (never as a sea beast's spawn); near a player on an island's ground, Pyrrhax may land (the owner: "Only on islands"); never two of a
++ * kind at once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}). Operators call them with
++ * /hp kraken and /hp dragon. Their introductions and screen shakes go to everyone near; beaten, each leaves a mythical chest (great ores
++ * and foods, a mythical fruit scroll: a mythical treasure map) and pays everyone who hurt it (its one-time quest, a great deal of XP).
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class BossServer {
++    /** The live bosses by kind ("kraken", "dragon"), and when each kind may come again (game time). */
++    private static final Map<String, UUID> LIVE = new HashMap<>();
++    private static final Map<String, Long> REST_UNTIL = new HashMap<>();
++    private static final Map<UUID, Long> LOOKED = new HashMap<>();
++
++    private BossServer() {
++    }
++
++    // ------------------------------------------------------------------------------------------------------------------ at large
++
++    @SubscribeEvent
++    public static void tick(TickEvent.PlayerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !(p.m_9236_() instanceof ServerLevel level)
++            || level.m_46472_() != Level.f_46428_ || p.m_5833_()) {
++            return;
++        }
++        long now = level.m_46467_();
++        Long last = LOOKED.get(p.m_20148_());
++        if (last == null || now - last < 0) {
++            LOOKED.put(p.m_20148_(), now);
++            return;
++        }
++        if (now - last < BossRules.LOOK_EVERY) {
++            return;
++        }
++        LOOKED.put(p.m_20148_(), now);
++        RandomSource random = level.m_213780_();
++        if (SeaShipsServer.atSea(level, p.m_20185_(), p.m_20189_()) && WorldEvents.clearOfIslands(p.m_20185_(), p.m_20189_(), level.m_7328_())
++            && random.m_188500_() < BossRules.KRAKEN_CHANCE && free(level, "kraken", now)) {
++            kraken(level, p, false);
++        } else if (onIsland(level, p) && random.m_188500_() < BossRules.DRAGON_CHANCE && free(level, "dragon", now)) {
++            dragon(level, p, false);
++        }
++    }
++
++    static boolean onIsland(ServerLevel level, ServerPlayer p) {
++        if (!p.m_20096_() || p.m_20069_()) {
++            return false;
++        }
++        long island = WantedRules.island(p.m_20185_(), p.m_20189_());
++        double[] shape = WantedServer.shape(level, island);
++        return shape != null && WantedRules.on(p.m_20185_(), p.m_20189_(), island, shape);
++    }
++
++    /** Whether no {@code kind} is about and its rest is over. */
++    static boolean free(ServerLevel level, String kind, long now) {
++        UUID live = LIVE.get(kind);
++        if (live != null && level.m_8791_(live) instanceof LegendBoss b && b.m_6084_()) {
++            return false;
++        }
++        LIVE.remove(kind);
++        Long rest = REST_UNTIL.get(kind);
++        return rest == null || now >= rest || rest - now > BossRules.REST * 2;
++    }
++
++    static int near(ServerLevel level, double x, double z, double reach) {
++        int n = 0;
++        for (ServerPlayer p : level.m_6907_()) {
++            n += !p.m_5833_() && Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < reach ? 1 : 0;
++        }
++        return Math.max(1, n);
++    }
++
++    /** The Kraken out on deep water before {@code p} ({@code ordered}: an operator's, whatever the odds); null if no sea there takes it. */
++    public static Kraken kraken(ServerLevel level, ServerPlayer p, boolean ordered) {
++        double look = Math.toRadians(p.m_146908_());
++        for (double d = ordered ? 36.0 : 70.0; d <= 110.0; d += 8.0) {
++            for (double aside : new double[] {0.0, 30.0, -30.0, 60.0, -60.0}) {
++                double a = look + Math.toRadians(aside);
++                double x = p.m_20185_() - Math.sin(a) * d;
++                double z = p.m_20189_() + Math.cos(a) * d;
++                if (SeaShipsServer.depth(level, x, z) < 10 || SeaShipsServer.depth(level, x + BossRules.RING, z) < 6
++                    || SeaShipsServer.depth(level, x - BossRules.RING, z) < 6 || SeaShipsServer.depth(level, x, z + BossRules.RING) < 6
++                    || SeaShipsServer.depth(level, x, z - BossRules.RING) < 6) {
++                    continue;
++                }
++                Kraken k = PieceEntities.KRAKEN.get().m_20615_(level);
++                if (k == null) {
++                    return null;
++                }
++                k.m_7678_(x, level.m_5736_() - 0.5, z, (float) Math.toDegrees(a) + 180.0F, 0.0F);
++                k.setup(BossRules.toughness(near(level, x, z, 96.0)));
++                level.m_7967_(k);
++                LIVE.put("kraken", k.m_20148_());
++                tellNear(level, x, z, "§3The sea churns... §7something vast stirs beneath the waves.");
++                return k;
++            }
++        }
++        return null;
++    }
++
++    /** Pyrrhax landing on dry ground before {@code p}; null if no ground there takes it. */
++    public static RedDragon dragon(ServerLevel level, ServerPlayer p, boolean ordered) {
++        double look = Math.toRadians(p.m_146908_());
++        for (double d = ordered ? 22.0 : 34.0; d <= 60.0; d += 6.0) {
++            for (double aside : new double[] {0.0, 35.0, -35.0, 70.0, -70.0}) {
++                double a = look + Math.toRadians(aside);
++                int x = (int) Math.floor(p.m_20185_() - Math.sin(a) * d);
++                int z = (int) Math.floor(p.m_20189_() + Math.cos(a) * d);
++                BlockPos column = BlockPos.m_274561_(x, level.m_5736_(), z);
++                if (!level.m_46749_(column)) {
++                    continue;
++                }
++                int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
++                if (y <= level.m_5736_() || !level.m_6425_(BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
++                    continue; // dry ground only
++                }
++                RedDragon dragon = PieceEntities.RED_DRAGON.get().m_20615_(level);
++                if (dragon == null) {
++                    return null;
++                }
++                dragon.m_7678_(x + 0.5, y + 8.0, z + 0.5, (float) Math.toDegrees(a) + 180.0F, 0.0F);
++                dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
++                level.m_7967_(dragon);
++                LIVE.put("dragon", dragon.m_20148_());
++                tellNear(level, x, z, "§cA shadow passes over the island... §7wings like sails, and the smell of smoke.");
++                return dragon;
++            }
++        }
++        return null;
++    }
++
++    static void tellNear(ServerLevel level, double x, double z, String text) {
++        for (ServerPlayer p : level.m_6907_()) {
++            if (Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < 160.0) {
++                p.m_5661_(Component.m_237113_(text), false);
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------------ the show
++
++    /** Its introduction for everyone near it. */
++    public static void intro(ServerLevel level, LegendBoss boss, String name, String title) {
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_20280_(boss) < BossRules.INTRO_REACH * BossRules.INTRO_REACH) {
++                PieceNetwork.sendTo(p, new S2CBossIntro(boss.m_19879_(), name, title, BossRules.INTRO));
++            }
++        }
++        com.hexhaki.piece.PieceSounds.play(boss, com.hexhaki.piece.boss.BossSounds.INTRO, 4.0F, 0.6F);
++    }
++
++    /** The screen of everyone within {@code reach} of (x, y, z) shaken: {@code strength} at its heart, fading to a third at the edge. */
++    public static void shake(ServerLevel level, double x, double y, double z, double strength, int ticks, double reach) {
++        for (ServerPlayer p : level.m_6907_()) {
++            double d = Math.sqrt((p.m_20185_() - x) * (p.m_20185_() - x) + (p.m_20186_() - y) * (p.m_20186_() - y)
++                + (p.m_20189_() - z) * (p.m_20189_() - z));
++            if (d < reach) {
++                PieceNetwork.sendTo(p, new S2CBossShake((float) (strength * (1.0 - 0.66 * d / reach)), ticks));
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------------ the end
++
++    /** One beaten: its mythical chest where it fell, everyone who hurt it paid (its one-time quest, XP), its kind resting. */
++    public static void fallen(ServerLevel level, LegendBoss boss) {
++        String kind = boss.bossId();
++        if (!"kraken".equals(kind) && !"dragon".equals(kind)) {
++            return;
++        }
++        LIVE.remove(kind);
++        REST_UNTIL.put(kind, level.m_46467_() + BossRules.REST);
++        RandomSource r = level.m_213780_();
++        List<ItemStack> stacks = new ArrayList<>();
++        for (String[] item : BossRules.CHEST) {
++            net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(item[0]));
++            if (it != null) {
++                stacks.add(new ItemStack(it, Integer.parseInt(item[1])));
++            }
++        }
++        ItemStack scroll = TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);
++        if (scroll != null && !scroll.m_41619_()) {
++            stacks.add(r.m_188503_(stacks.size() + 1), scroll);
++        }
++        double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
++        com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), 0.0, 0.35, 0.0, stacks, BossRules.CHEST_RANK);
++        String name = "kraken".equals(kind) ? "The Kraken" : "Pyrrhax, the Crimson Tyrant,";
++        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++            p.m_5661_(Component.m_237113_("§6⚑ " + name + " has fallen! §7A mythical chest lies where it fell."), false);
++        }
++        for (UUID id : boss.hurtBy()) {
++            ServerPlayer p = level.m_7654_().m_6846_().m_11259_(id);
++            if (p != null) {
++                Quests.post(p, com.hexhaki.piece.quest.Deed.KILL, "boss:" + kind, 1);
++                ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend"), "a legend beaten");
++            }
++        }
++    }
++
++    /** One gone with no one near: its kind rests a little (a third of the while). */
++    public static void gone(ServerLevel level, LegendBoss boss) {
++        LIVE.remove(boss.bossId());
++        REST_UNTIL.put(boss.bossId(), level.m_46467_() + BossRules.REST / 3);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/PieceCommands.java b/src/main/java/com/hexhaki/piece/server/PieceCommands.java
+index 42b424a..a47250a 100644
+--- a/src/main/java/com/hexhaki/piece/server/PieceCommands.java
++++ b/src/main/java/com/hexhaki/piece/server/PieceCommands.java
+@@ -131,6 +131,19 @@ public final class PieceCommands {
+             return stopped ? 1 : 0;
+         }));
+         hp.then(events);
++        // the owner's legendary bosses ("it can be triggered with a special command ... /hp kraken"): operators call one up before them
++        hp.then(Commands.m_82127_("kraken").requires(OPERATOR).executes(context -> {
++            ServerPlayer player = context.getSource().m_81375_();
++            boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.kraken(level, player, true) != null;
++            player.m_5661_(Component.m_237113_(up ? "The Kraken rises." : "No deep water before you for it."), false);
++            return up ? 1 : 0;
++        }));
++        hp.then(Commands.m_82127_("dragon").requires(OPERATOR).executes(context -> {
++            ServerPlayer player = context.getSource().m_81375_();
++            boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.dragon(level, player, true) != null;
++            player.m_5661_(Component.m_237113_(up ? "Pyrrhax lands." : "No dry ground before you for it."), false);
++            return up ? 1 : 0;
++        }));
+         dispatcher.register(hp);
+     }
+ 
+diff --git a/src/main/java/com/hexhaki/piece/server/ProgressServer.java b/src/main/java/com/hexhaki/piece/server/ProgressServer.java
+index d4f3c84..8eb657f 100644
+--- a/src/main/java/com/hexhaki/piece/server/ProgressServer.java
++++ b/src/main/java/com/hexhaki/piece/server/ProgressServer.java
+@@ -342,6 +342,9 @@ public final class ProgressServer {
+         if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
+             return "beast:" + beast.kind.name();
+         }
++        if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
++            return "boss:" + boss.bossId(); // the owner's legendary bosses (their one-time quests)
++        }
+         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+             // its side and rank ("npc:pirate:captain"): the Haki quests' trials ask for captains
+             String[] ranks = {"grunt", "officer", "captain"};
+diff --git a/src/main/java/com/hexhaki/piece/server/WorldEvents.java b/src/main/java/com/hexhaki/piece/server/WorldEvents.java
+index 9fc577c..dab658c 100644
+--- a/src/main/java/com/hexhaki/piece/server/WorldEvents.java
++++ b/src/main/java/com/hexhaki/piece/server/WorldEvents.java
+@@ -250,7 +250,7 @@ public final class WorldEvents {
+         }
+     }
+ 
+-    static UUID uuid(String s) {
++    public static UUID uuid(String s) {
+         try {
+             return s == null || s.isEmpty() ? null : UUID.fromString(s);
+         } catch (IllegalArgumentException bad) {
+diff --git a/src/main/java/com/hexhaki/piece/ui/BossBarView.java b/src/main/java/com/hexhaki/piece/ui/BossBarView.java
+new file mode 100644
+index 0000000..6c523b6
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/BossBarView.java
+@@ -0,0 +1,78 @@
++package com.hexhaki.piece.ui;
++
++import java.util.List;
++
++/**
++ * The legendary bosses' health bars (the owner: "It's going to have like a bunch of health bars ... each tentacle is gonna have an
++ * health bar ... it has a final health bar"): at the top of the screen, under Minecraft's own boss bars' place. The Kraken's eight
++ * tentacles as eight small bars in two rows of four (a beaten one dark, crossed), under "KRAKEN'S TENTACLES"; a risen Kraken or Pyrrhax
++ * one wide bar with its name and its health as fought through ("4,213 / 6,000"). Pure; client/boss/BossFx draws it.
++ */
++public final class BossBarView {
++    /** One bar: its name, its health shown and most, and whether it is one of the Kraken's tentacles (its place 0 to 7). */
++    public record Bar(String name, double health, double most, int tentacle) {
++        public double share() {
++            return this.most <= 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, this.health / this.most));
++        }
++    }
++
++    static final int RED = 0xFFC8302A;
++    static final int DARK_RED = 0xFF5A1410;
++    static final int GOLD = 0xFFF4C64A;
++
++    private BossBarView() {
++    }
++
++    /** The bars at the top of a {@code width} wide screen, from {@code top}; their height. */
++    public static int draw(UiCanvas c, int width, int top, List<Bar> bars) {
++        int y = top;
++        int cx = width / 2;
++        Bar[] tentacles = new Bar[8];
++        boolean any = false;
++        for (Bar b : bars) {
++            if (b.tentacle() >= 0 && b.tentacle() < 8) {
++                tentacles[b.tentacle()] = b;
++                any = true;
++            }
++        }
++        if (any) {
++            c.centered("KRAKEN'S TENTACLES", cx, y, GOLD, true);
++            y += 11;
++            int w = Math.min(60, (width - 40) / 4 - 6);
++            for (int i = 0; i < 8; i++) {
++                int col = i % 4;
++                int row = i / 4;
++                int x0 = cx - 2 * (w + 6) + col * (w + 6) + 3;
++                int y0 = y + row * 12;
++                Bar b = tentacles[i];
++                c.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + 6, 0xC0000000);
++                if (b == null || b.health() <= 0.0) {
++                    c.fill(x0, y0, x0 + w, y0 + 5, 0xFF2A2A2A);
++                    c.fill(x0 + 2, y0 + 2, x0 + w - 2, y0 + 3, 0xFF606060);
++                } else {
++                    c.fill(x0, y0, x0 + w, y0 + 5, DARK_RED);
++                    c.fill(x0, y0, x0 + (int) Math.round(w * b.share()), y0 + 5, RED);
++                    c.fill(x0, y0, x0 + (int) Math.round(w * b.share()), y0 + 1, 0x60FFFFFF);
++                }
++            }
++            y += 26;
++        }
++        for (Bar b : bars) {
++            if (b.tentacle() >= 0) {
++                continue;
++            }
++            int w = Math.min(240, width - 60);
++            int x0 = cx - w / 2;
++            String nums = String.format(java.util.Locale.ROOT, "%,d / %,d", Math.round(Math.max(0.0, b.health())), Math.round(b.most()));
++            c.text(b.name(), x0, y, GOLD, true);
++            c.text(nums, x0 + w - c.width(nums), y, 0xFFE8E0C8, true);
++            y += 10;
++            c.fill(x0 - 1, y - 1, x0 + w + 1, y + 7, 0xC0000000);
++            c.fill(x0, y, x0 + w, y + 6, DARK_RED);
++            c.fill(x0, y, x0 + (int) Math.round(w * b.share()), y + 6, RED);
++            c.fill(x0, y, x0 + (int) Math.round(w * b.share()), y + 1, 0x60FFFFFF);
++            y += 11;
++        }
++        return y - top;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/ui/BossIntroView.java b/src/main/java/com/hexhaki/piece/ui/BossIntroView.java
+new file mode 100644
+index 0000000..409c9bd
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/BossIntroView.java
+@@ -0,0 +1,70 @@
++package com.hexhaki.piece.ui;
++
++/**
++ * A legendary boss's introduction on screen (the owner: "black bars, one at the top of the screen, one at the bottom, like a movie. It's
++ * like the legendary, like the yellow legendary text, like saying literally legendary, and then at the bottom Kraken"): two black bars
++ * sliding in from the edges, "LEGENDARY" in gold in the top one with thin gold rules either side, the boss's name large in white in the
++ * bottom one and its title under it, all faded in a little after the bars and out before them. Pure; client/boss/BossFx draws it.
++ */
++public final class BossIntroView {
++    /** Seconds the bars take to slide in and out, and the words to fade. */
++    public static final double SLIDE = 0.6;
++    public static final double FADE = 0.5;
++    static final int GOLD = 0xF4C64A;
++
++    private BossIntroView() {
++    }
++
++    /** How far in the bars are at {@code age} of {@code length} seconds (0 out, 1 in). */
++    public static double bars(double age, double length) {
++        if (age < 0.0 || age > length) {
++            return 0.0;
++        }
++        double in = Math.min(1.0, age / SLIDE);
++        double out = Math.min(1.0, (length - age) / SLIDE);
++        return smooth(Math.min(in, out));
++    }
++
++    /** How clear the words are at {@code age} (they come after the bars and go before them). */
++    public static double words(double age, double length) {
++        double in = (age - SLIDE * 0.6) / FADE;
++        double out = (length - SLIDE * 0.8 - age) / FADE;
++        return smooth(Math.max(0.0, Math.min(1.0, Math.min(in, out))));
++    }
++
++    public static void draw(UiCanvas c, int width, int height, String name, String title, double age, double length) {
++        double b = bars(age, length);
++        if (b <= 0.0) {
++            return;
++        }
++        int bar = (int) Math.round(height * 0.14 * b);
++        c.fill(0, 0, width, bar, 0xFF000000);
++        c.fill(0, height - bar, width, height, 0xFF000000);
++        double w = words(age, length);
++        if (w <= 0.02) {
++            return;
++        }
++        int alpha = (int) Math.round(255 * w) << 24;
++        int full = (int) Math.round(height * 0.14);
++        // "LEGENDARY" in the top bar, gold, ruled either side
++        float big = Math.max(1.0F, Math.min(2.2F, height / 160.0F));
++        String legend = "LEGENDARY";
++        int lw = Math.round(c.width(legend) * big);
++        int ly = Math.max(2, (full - Math.round(8 * big)) / 2) - (full - bar);
++        c.bigCentered(legend, width / 2, ly, alpha | GOLD, true, big);
++        int rule = Math.max(20, width / 6);
++        int ry = ly + Math.round(4 * big);
++        c.fill(width / 2 - lw / 2 - 8 - rule, ry, width / 2 - lw / 2 - 8, ry + 1, alpha | GOLD);
++        c.fill(width / 2 + lw / 2 + 8, ry, width / 2 + lw / 2 + 8 + rule, ry + 1, alpha | GOLD);
++        // its name in the bottom bar, its title under it
++        float huge = Math.max(1.5F, Math.min(3.2F, height / 110.0F));
++        int ny = height - bar + Math.max(2, (full - Math.round(8 * huge) - 11) / 2);
++        c.bigCentered(name, width / 2, ny, alpha | 0xFFFFFF, true, huge);
++        c.centered(title, width / 2, ny + Math.round(8 * huge) + 3, alpha | 0xB8B0A0, true);
++    }
++
++    static double smooth(double t) {
++        double x = Math.max(0.0, Math.min(1.0, t));
++        return x * x * (3.0 - 2.0 * x);
++    }
++}
+diff --git a/src/main/resources/assets/hexhaki/lang/en_us.json b/src/main/resources/assets/hexhaki/lang/en_us.json
+index 2228500..42ca924 100644
+--- a/src/main/resources/assets/hexhaki/lang/en_us.json
++++ b/src/main/resources/assets/hexhaki/lang/en_us.json
+@@ -395,5 +395,17 @@
+   "key.hexhaki.observation": "Visual Haki",
+   "key.hexpiece.armament": "Armament Haki / Ryou",
+   "subtitles.hexhaki.piece.conqueror.gust": "Conqueror's gust blows",
+-  "subtitles.hexhaki.piece.level_up": "Level gained"
++  "subtitles.hexhaki.piece.level_up": "Level gained",
++  "subtitles.hexhaki.piece.kraken.roar": "The Kraken roars",
++  "subtitles.hexhaki.piece.dragon.roar": "Pyrrhax roars",
++  "subtitles.hexhaki.piece.kraken.slam": "A tentacle slams down",
++  "subtitles.hexhaki.piece.kraken.emerge": "Something rises from the deep",
++  "subtitles.hexhaki.piece.kraken.beak": "The Kraken's beak snaps",
++  "subtitles.hexhaki.piece.dragon.bite": "Pyrrhax bites",
++  "subtitles.hexhaki.piece.dragon.breath": "Pyrrhax breathes fire",
++  "subtitles.hexhaki.piece.dragon.wings": "Great wings beat",
++  "subtitles.hexhaki.piece.boss.intro": "A legend appears",
++  "entity.hexhaki.kraken": "Kraken",
++  "entity.hexhaki.kraken_tentacle": "Kraken's Tentacle",
++  "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant"
+ }
+diff --git a/src/main/resources/assets/hexhaki/sounds.json b/src/main/resources/assets/hexhaki/sounds.json
+index b6d9b81..9a2fbf4 100644
+--- a/src/main/resources/assets/hexhaki/sounds.json
++++ b/src/main/resources/assets/hexhaki/sounds.json
+@@ -3843,5 +3843,97 @@
+         "pitch": 1.0
+       }
+     ]
++  },
++  "piece.kraken.roar": {
++    "subtitle": "subtitles.hexhaki.piece.kraken.roar",
++    "sounds": []
++  },
++  "piece.dragon.roar": {
++    "subtitle": "subtitles.hexhaki.piece.dragon.roar",
++    "sounds": []
++  },
++  "piece.kraken.slam": {
++    "subtitle": "subtitles.hexhaki.piece.kraken.slam",
++    "sounds": [
++      {
++        "name": "minecraft:entity.generic.explode",
++        "type": "event",
++        "volume": 2.0,
++        "pitch": 0.6,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.kraken.emerge": {
++    "subtitle": "subtitles.hexhaki.piece.kraken.emerge",
++    "sounds": [
++      {
++        "name": "minecraft:entity.player.splash.high_speed",
++        "type": "event",
++        "volume": 3.0,
++        "pitch": 0.5,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.kraken.beak": {
++    "subtitle": "subtitles.hexhaki.piece.kraken.beak",
++    "sounds": [
++      {
++        "name": "minecraft:entity.ravager.attack",
++        "type": "event",
++        "volume": 3.0,
++        "pitch": 0.5,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.dragon.bite": {
++    "subtitle": "subtitles.hexhaki.piece.dragon.bite",
++    "sounds": [
++      {
++        "name": "minecraft:entity.ravager.attack",
++        "type": "event",
++        "volume": 3.0,
++        "pitch": 0.7,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.dragon.breath": {
++    "subtitle": "subtitles.hexhaki.piece.dragon.breath",
++    "sounds": [
++      {
++        "name": "minecraft:entity.blaze.shoot",
++        "type": "event",
++        "volume": 3.0,
++        "pitch": 0.5,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.dragon.wings": {
++    "subtitle": "subtitles.hexhaki.piece.dragon.wings",
++    "sounds": [
++      {
++        "name": "minecraft:entity.ender_dragon.flap",
++        "type": "event",
++        "volume": 3.0,
++        "pitch": 0.8,
++        "attenuation_distance": 64
++      }
++    ]
++  },
++  "piece.boss.intro": {
++    "subtitle": "subtitles.hexhaki.piece.boss.intro",
++    "sounds": [
++      {
++        "name": "minecraft:ui.toast.challenge_complete",
++        "type": "event",
++        "volume": 1.0,
++        "pitch": 0.6,
++        "attenuation_distance": 64
++      }
++    ]
+   }
+ }
+diff --git a/tools/boss_view.py b/tools/boss_view.py
+new file mode 100644
+index 0000000..d4ee85b
+--- /dev/null
++++ b/tools/boss_view.py
+@@ -0,0 +1,97 @@
++#!/usr/bin/env python3
++"""5.6.2: a legendary boss drawn as the game draws it: the owner's GeckoLib geo and texture (input/kraken, input/dragon), its bones laid by
++the game's own boss/BossPose (run by tools/preview/BossDump.java), moved by GeckoLib's bone math (tools/beast_view.faces_of). Model
++frame: blocks, +Y up, the head toward -Z, its feet at the origin; the red dot is the mark bone (where a blow lands).
++
++Usage: python3 tools/boss_view.py OUT.png MODEL CLIP SECONDS [MARK] [SLAP] [--views=a,b] [--water=W] [--fine=2] [--classes=DIR]
++MODEL: kraken, kraken_tentacle, red_dragon, red_dragon_flame.
++"""
++import io
++import json
++import os
++import subprocess
++import sys
++import zipfile
++
++import numpy as np
++from PIL import Image, ImageDraw
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import beast_view  # noqa: E402
++import fleet_view  # noqa: E402
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++PACKS = {"kraken": ("kraken", "kraken"), "kraken_tentacle": ("kraken", "kraken"), "red_dragon": ("dragon", "red_dragon"),
++         "red_dragon_flame": ("dragon", "red_dragon")}
++
++
++def zip_of(model):
++    folder = os.path.join(ROOT, "input", PACKS[model][0])
++    return os.path.join(folder, [n for n in os.listdir(folder) if n.endswith(".zip")][0])
++
++
++def pack(model):
++    with zipfile.ZipFile(zip_of(model)) as z:
++        geo = json.loads(z.read(f"assets/hexpiece/geo/{model}.geo.json"))
++        tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/{PACKS[model][1]}.png"))).convert("RGBA")
++    return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
++
++
++def resources(model):
++    out = os.path.join(ROOT, "build", "preview", "boss-res")
++    with zipfile.ZipFile(zip_of(model)) as z:
++        for name in z.namelist():
++            if name.startswith("assets/hexpiece/") and name.endswith(".json"):
++                path = os.path.join(out, name)
++                os.makedirs(os.path.dirname(path), exist_ok=True)
++                with open(path, "wb") as h:
++                    h.write(z.read(name))
++    return out
++
++
++def dump(model, args, classes):
++    preview = os.path.join(ROOT, "build", "preview", "boss")
++    os.makedirs(preview, exist_ok=True)
++    if os.environ.get("BOSS_COMPILED") != "1":
++        subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, os.path.join(ROOT, "tools", "preview", "BossDump.java")],
++                       check=True, stderr=subprocess.DEVNULL)
++    out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources(model))), "BossDump", model] + args,
++                         check=True, capture_output=True, text=True, cwd=ROOT).stdout
++    bones, mark = {}, None
++    for line in out.splitlines():
++        p = line.split()
++        if p[0] == "B":
++            bones[p[1]] = [float(x) for x in p[2:]]
++        elif p[0] == "M":
++            mark = np.array([float(x) for x in p[1:4]])
++    return bones, mark
++
++
++def main():
++    args = [a for a in sys.argv[1:] if not a.startswith("--")]
++    opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
++    out, model = args[0], args[1]
++    classes = opts.get("classes", os.path.join(ROOT, "build", "classes"))
++    views = opts.get("views", "port,three").split(",")
++    geo, tex = pack(model)
++    bones, mark = dump(model, args[2:], classes)
++    faces = beast_view.faces_of(geo, tex, bones, float(opts.get("fine", "2")))
++    water = float(opts["water"]) if "water" in opts else None
++    if water is not None:
++        faces = [(q - np.array([0.0, water, 0.0]), c, n) for q, c, n in faces]
++    shift = np.array([0.0, water or 0.0, 0.0])
++    marks = [("muzzle", mark - shift, None)] if mark is not None else []
++    tiles = [fleet_view.render(faces, marks, v, sea=water is not None, sheets=[], lines=[]) for v in views]
++    cols = 2 if len(tiles) > 1 else 1
++    rows = (len(tiles) + cols - 1) // cols
++    tw, th = tiles[0].size
++    sheet = Image.new("RGB", (tw * cols, th * rows), (255, 255, 255))
++    for i, t in enumerate(tiles):
++        ImageDraw.Draw(t).text((8, 6), f"{model} {views[i]}  {' '.join(args[2:])}", fill=(0, 0, 0))
++        sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
++    sheet.save(out)
++    print(out)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/preview/BossDump.java b/tools/preview/BossDump.java
+new file mode 100644
+index 0000000..02f7d33
+--- /dev/null
++++ b/tools/preview/BossDump.java
+@@ -0,0 +1,31 @@
++import com.hexhaki.piece.beast.BeastRig;
++import com.hexhaki.piece.boss.BossPose;
++
++/**
++ * 5.6.2: a legendary boss's bones as the game lays them (boss/BossPose over beast/BeastRig) for tools/boss_view.py. Args: model clip
++ * seconds [mark-bone] [slap-seconds]. Prints "B name rx ry rz px py pz sx sy sz" and "M x y z" (the mark bone's middle, model frame).
++ */
++public final class BossDump {
++    public static void main(String[] args) {
++        BossPose pose = new BossPose(args[0]);
++        double slap = args.length > 4 ? Double.parseDouble(args[4]) : -1.0;
++        double[][] bones = pose.compute(args[1], Double.parseDouble(args[2]), null, 0.0, slap);
++        BeastRig rig = pose.rig();
++        for (int i = 0; i < rig.size(); i++) {
++            StringBuilder line = new StringBuilder("B ").append(rig.names[i]);
++            for (double v : bones[i]) {
++                line.append(' ').append(v);
++            }
++            System.out.println(line);
++        }
++        if (args.length > 3 && rig.index(args[3]) >= 0) {
++            double[][] mats = new double[rig.size()][12];
++            rig.solve(bones, mats);
++            int i = rig.index(args[3]);
++            double[] c = rig.centre(i);
++            double[] m = new double[3];
++            BeastRig.apply(mats[i], c[0], c[1], c[2], m);
++            System.out.println("M " + m[0] + " " + m[1] + " " + m[2]);
++        }
++    }
++}

@@ -154,3 +154,27 @@ mythical chest (great ores and foods, a guaranteed mythical fruit scroll: the lo
 THE OWNER ON SPEED (2026-12-10): "we're already at 67% usage ... we gotta speed things up now." Order: finish phase 6 (events), the
 Kraken and the Red Dragon (legendary bosses, mythical chests and scrolls, /hp kraken and /hp dragon), the Phoenix model, then phases 7
 and 8, then the full review.
+
+## The owner, 2026-12-10 (verbatim): the legendary bosses' introductions
+
+> I want cinematics, not cinematics, but when they show up, I want just like black bars, one at the top of the screen, one at the
+> bottom, like a movie. It's like the legendary, like the yellow legendary text, like saying literally legendary, and then at the
+> bottom Kraken, and then make up a cool name for the dragon. With them like appearing a little bit, like for the Kraken, like only
+> when they're full, like. I want a little introduction, I guess, just to what you're fighting first, without them actually attacking
+> you while the cutscene is playing for both players. Like multiple players equals like they play for everyone that is close to the
+> event. And also when they roar and whatsoever. I also want a sound for that. Like I want like a screen shake and all for that. Like
+> slams also want screen shakes. I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for
+> them, I guess, because I'm still making the sounds.
+
+Notes: when a legendary appears (the Kraken: when it rises in full form, after its tentacles), everyone near sees a short intro:
+letterbox bars top and bottom, "LEGENDARY" in gold, the creature's name under it (the Kraken; the dragon gets a made-up name); the
+boss does not attack while it plays. Roars and slams shake the screen. The roar sounds are the owner's, still being made: their sound
+events exist and play, with an empty (silent) placeholder until the owner's files come (never made up).
+
+## The owner, 2026-12-10 (verbatim): the bosses' health
+
+> their health has to be astronomical, like at least 1700 HP each
+
+Notes: each tentacle 1,700, the Kraken's body 6,000, Pyrrhax 6,000 (each times its toughness for the players near, up to four times).
+Minecraft holds a creature's health at most 1,024, so each keeps at most 1,000 of its own and takes every blow divided by the rest
+(BossRules.scale); its bar shows the whole.
