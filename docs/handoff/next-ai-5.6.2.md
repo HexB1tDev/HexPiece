@@ -64,6 +64,29 @@ mantle, eyes, beak and eight arms) and which build.py packs. The first packs sta
   poured down), its puffs from npc/RedDragon.breath(partial) ({ticks on, ticks since it stopped, air}). The pack's red_dragon_flame
   (client/boss/FlameJet) is gone from the code and the jar (build.py BOSS_PACKS).
 
+## 1c. THE NEW PHOENIX, IN PROGRESS (not in any jar yet)
+
+The owner's file: input/phoenix/Marco_-_Phoenix_Rebuilt.blend (zstd; 8 meshes coloured by a vertex "Pigment" with emission, no UVs,
+no textures; a 20-bone rig "POSE • Marco": Root, Torso, Neck, Head, Jaw, Crest, Tail.00-03, Wing/Wing.Mid/Wing.Tip .L/.R, Leg/Talon
+.L/.R; NO animation). The owner: replace the FULL form with it, the same animations, look and transformation; the HALF form untouched.
+
+Found: client/phoenix/PhoenixFx keeps ONE model and shape (assets/hexhaki/phoenix/marco.sry) for both the full bird (draw) and the half
+form's arm-wings (armWings, humanTail). So the plan:
+1. tools/phoenix_full_bake.py (WRITTEN, NOT RUN YET; needs `pip install bpy zstandard`, Python 3.13): bakes the new file into
+   assets/hexhaki/phoenix/marco_full.sry + textures/piece/phoenix/marco_full.png (a white atlas: each vertex's own colour is its look),
+   its bones under the old rig's names PhoenixForm drives (root, body, neck, neck_reach (a joint), head, jaw, crest, tail_root, tail.1-3,
+   wing_inner, wing_elbow (joint), wing_outer, wing_hand (joint), wing_tip, leg, talon), its meshes into parts named as PhoenixForm
+   classifies them ("Marco |", "Bill | beak", "Eye |", "Insignia |", "Wing L/R |", "Mane |", "Tail |", "Leg L/R |", "Embers |"), scaled
+   to the old bird's wingspan, and the OLD file's take "Marco | soaring wingbeat" retargeted (each mapped bone turned in the world as its
+   old counterpart).
+2. client/phoenix/PhoenixFx: a second model + shape (fullModel/fullShape, marco_full.sry, its own texture) for draw(); armWings and the
+   half form keep marco.sry. PhoenixForm: the beak opens by turning the new "jaw" bone when the model has one (split() finds no
+   "Bill |" mouth line in the new file: it returns no jaw, safely); check Shape's other old-only parts (toes, tail fan, links: none in
+   the new file) degrade safely.
+3. Judge with tools/preview/PhoenixPreview.java (java -cp ... PhoenixPreview <sry> <png> <out/> --size=480x360 state:seconds:yaw:pitch:dist
+   ...; states rest, soar, hover, fly, glide, dive, human, form, unform), against the owner's look (Blender renders of the file's own
+   cameras: Cycles, a script like tools/phoenix_full_bake.py's open_blend then bpy.ops.render.render), every state, until right.
+
 ## 2. Defects I named and left
 
 - Only the owner can see the bosses in game. The tentacles and the Kraken never move from where they rose; the dragon walks straight at
