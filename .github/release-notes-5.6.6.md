@@ -4,6 +4,8 @@ The last two items of your Progression list.
 
 **Not tested in game yet.** The build and every test suite pass. Only you can launch it.
 
+(Re-published: the first build stopped on one unlisted Minecraft name, the check FruitSea uses; it is now listed.)
+
 ## /hp is the only command
 
 `/hexpiece` is gone, and so is the original mod's own `/hp`. The new `/hp` holds only the basics. Type `/hp` alone to see the list.
