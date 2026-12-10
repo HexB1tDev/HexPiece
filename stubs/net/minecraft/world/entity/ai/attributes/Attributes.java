@@ -5,6 +5,7 @@ public class Attributes {
     /** MAX_HEALTH */ public static final Attribute f_22276_ = null;
     /** FOLLOW_RANGE */ public static final Attribute f_22277_ = null;
     /** KNOCKBACK_RESISTANCE */ public static final Attribute f_22278_ = null;
+    /** LUCK (5.5.7: Expertise's fishing luck) */ public static final Attribute f_22286_ = null;
     /** MOVEMENT_SPEED */ public static final Attribute f_22279_ = null;
     /** ATTACK_DAMAGE */ public static final Attribute f_22281_ = null;
     /** ATTACK_SPEED */ public static final Attribute f_22283_ = null;

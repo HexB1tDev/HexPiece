@@ -56,12 +56,8 @@ public final class SoulBar {
             || FruitClient.fruit(player.m_19879_()) != Fruit.SORU) {
             return;
         }
-        // the hearts' rows (the game's own sums: a row of ten per 20 health and absorption, closer together the more rows) and the
-        // armour over them
-        net.minecraft.world.entity.LivingEntity body = player;
-        int rows = Math.max(1, (int) Math.ceil((body.m_21233_() + body.m_6103_()) / 2.0F / 10.0F));
-        int rowHeight = Math.max(10 - (rows - 2), 3);
-        int top = height - 49 - (rows - 1) * rowHeight - (player.m_21230_() > 0 ? 10 : 0);
+        // 5.5.7: one health bar (client/HealthBar) where the hearts' rows were, whatever the health; the armour over it
+        int top = height - 49 - (player.m_21230_() > 0 ? 10 : 0);
         double time = clock + partial;
         double gained = Math.max(0.0, 1.0 - (time - gainedAt) / 14.0);
         SoulBarView.draw(new GuiCanvas(graphics, minecraft.f_91062_, null), width / 2 - 91 + SoulBarView.EMBLEM / 2, top, shown,

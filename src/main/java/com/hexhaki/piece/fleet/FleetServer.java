@@ -354,7 +354,9 @@ public final class FleetServer {
         }
         long now = p.m_9236_().m_46467_();
         boolean fire = Mending.underFire(ship.hitAt, now);
-        if (!Mending.ready(st.repairAt, ship.mendAt, now, fire)) {
+        // the owner's Progression list: Expertise's points quicken a hand and stretch its planks (progress/ProgressRules)
+        int expertise = com.hexhaki.piece.server.ProgressServer.points(p, com.hexhaki.piece.progress.Attribute.EXPERTISE);
+        if (!Mending.ready(st.repairAt, ship.mendAt, now, fire, com.hexhaki.piece.progress.ProgressRules.workSpeed(expertise))) {
             return;
         }
         ItemStack held = p.m_21205_();
@@ -363,7 +365,9 @@ public final class FleetServer {
         }
         st.repairAt = now;
         ship.mendAt = now;
-        ship.health = Math.min(ship.maxHealth, ship.health + Mending.perPlank(fire));
+        float before = ship.health;
+        ship.health = Math.min(ship.maxHealth, ship.health + Mending.perPlank(fire) * (float) com.hexhaki.piece.progress.ProgressRules.repairYield(expertise));
+        com.hexhaki.piece.server.ProgressServer.repaired(p, ship.health - before); // XP by the hull mended
         if (!p.m_150110_().f_35937_) {
             held.m_41774_(1);
         }

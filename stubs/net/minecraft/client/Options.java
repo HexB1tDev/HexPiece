@@ -2,6 +2,7 @@
 package net.minecraft.client;
 
 public class Options {
+    /** hideGui (5.5.7: the health bar hidden with the GUI, F1) */ public boolean f_92062_;
     /** keyUse */ public KeyMapping f_92095_;
     /** keyJump (1.0.20: the launcher is M1 with jump held) */ public KeyMapping f_92089_;
     /** keyAttack */ public KeyMapping f_92096_;

@@ -1,0 +1,459 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.MiniJson;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CProgress;
+import com.hexhaki.piece.progress.Attribute;
+import com.hexhaki.piece.progress.ProgressConfig;
+import com.hexhaki.piece.progress.ProgressRules;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The owner's Progression list, phase 1 (docs/handoff/progression-plan.md): a player's level, XP and skill points (one a level, the
+ * owner: "Every level rewards +1 Skill Point, which can be invested into eight attributes"), kept with the player (their persisted
+ * data, ProfileServer.root), sent to them (network/S2CProgress) as they log in and on every change. The server decides everything: XP
+ * from the deeds below, a point spent only if it is free (network/C2SProgress), what each attribute does (progress/ProgressRules) laid on
+ * here or where its power lives.
+ *
+ * <p>XP: a foe beaten (its health, a player or a sea fighter worth more, one player's same victim not again for ten minutes, never a
+ * crewmate's), a sea beast, a ship sunk, a plank laid in a hull, a treasure found, a robbery (the numbers progress/ProgressConfig's; the
+ * quests come in phase 2). The attributes laid on here: Vitality (maximum health), Endurance (damage and knockback taken), Combat,
+ * Armament and Fruit (the damage dealt, the coat's guard), Expertise's fishing luck (Minecraft's luck); Visual in ObservationServer,
+ * Conqueror's in ConquerorRelease and ConquerorGust, Expertise's repairs in fleet/FleetServer, the Fruit's unlocks in
+ * progress/FruitUnlocks.</p>
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class ProgressServer {
+    static final String KEY = "Progress";
+    /** The attribute modifiers' ids (one each, replaced as points change). */
+    static final UUID HEALTH_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a10");
+    static final UUID KNOCKBACK_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a11");
+    static final UUID LUCK_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a12");
+    /** How long one player's victim gives no XP again (ticks: ten minutes). */
+    static final long SAME_VICTIM = 12_000L;
+    private static final Map<String, Long> VICTIMS = new HashMap<>();
+
+    private ProgressServer() {
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the config
+
+    /** Whether this server has read its config (as its first player logs in; again for the next world, after it stops). */
+    private static boolean loaded;
+
+    /**
+     * The config read once a server runs: config/hexpiece-progression.json in the game's folder (the server's and the client's working
+     * folder, where Forge keeps its own config folder), written with the defaults if it is not there.
+     */
+    static void ensure() {
+        if (!loaded) {
+            loaded = true;
+            ProgressConfig.use(load(Path.of("config", "hexpiece-progression.json")));
+        }
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        loaded = false;
+        VICTIMS.clear();
+        ENERGY.clear();
+    }
+
+    static ProgressConfig load(Path file) {
+        try {
+            if (!Files.exists(file)) {
+                Files.createDirectories(file.toAbsolutePath().getParent());
+                Files.writeString(file, new ProgressConfig().write(), StandardCharsets.UTF_8);
+                return new ProgressConfig();
+            }
+            return ProgressConfig.read(MiniJson.parse(Files.readString(file, StandardCharsets.UTF_8)));
+        } catch (Exception bad) {
+            return new ProgressConfig(); // an unreadable file: the defaults (it is left as it is, for its owner to mend)
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the data
+
+    static CompoundTag tag(ServerPlayer player) {
+        CompoundTag root = ProfileServer.root(player);
+        if (!root.m_128441_(KEY)) {
+            CompoundTag t = new CompoundTag();
+            t.m_128405_("Level", 1);
+            root.m_128365_(KEY, t);
+        }
+        return root.m_128469_(KEY);
+    }
+
+    public static int level(ServerPlayer player) {
+        return Math.max(1, tag(player).m_128451_("Level"));
+    }
+
+    public static long xp(ServerPlayer player) {
+        return Math.max(0L, tag(player).m_128454_("Xp"));
+    }
+
+    public static int[] spent(ServerPlayer player) {
+        int[] saved = tag(player).m_128465_("Spent");
+        int[] out = new int[Attribute.values().length];
+        for (int i = 0; i < out.length && i < saved.length; i++) {
+            out[i] = Math.max(0, saved[i]);
+        }
+        return out;
+    }
+
+    public static int points(ServerPlayer player, Attribute a) {
+        return spent(player)[a.ordinal()];
+    }
+
+    /** The points still to spend. */
+    public static int free(ServerPlayer player) {
+        int used = 0;
+        for (int s : spent(player)) {
+            used += s;
+        }
+        return Math.max(0, ProgressRules.points(level(player)) - used);
+    }
+
+    /** {@code xp} more for {@code player} ({@code why}: shown with a level gained); the levels it reaches, told and sent. */
+    public static void award(ServerPlayer player, double xp, String why) {
+        long gain = Math.round(xp);
+        if (gain <= 0 || player.m_213877_()) {
+            return;
+        }
+        int before = level(player);
+        long[] after = ProgressRules.gain(before, xp(player), gain);
+        CompoundTag t = tag(player);
+        t.m_128405_("Level", (int) after[0]);
+        t.m_128356_("Xp", after[1]);
+        if (after[0] > before) {
+            int got = (int) after[0] - before;
+            player.m_5661_(Component.m_237113_("§6Level " + after[0] + "!§r " + got + (got == 1 ? " skill point" : " skill points")
+                + " to spend in your log (P), Masteries" + (why == null || why.isEmpty() ? "" : " (" + why + ")")), false);
+            com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 1.0F);
+        }
+        sync(player);
+    }
+
+    /** C2SProgress: {@code count} points into {@code attribute}, as many as are free. */
+    public static void spend(ServerPlayer player, int attribute, int count) {
+        Attribute a = Attribute.byOrdinal(attribute);
+        int n = Math.min(Math.max(0, count), free(player));
+        if (a == null || n <= 0) {
+            sync(player);
+            return;
+        }
+        int[] s = spent(player);
+        s[a.ordinal()] += n;
+        tag(player).m_128385_("Spent", s);
+        apply(player);
+        sync(player);
+    }
+
+    /** Set by /hp (the owner's cheats, operators only): a level, its XP into it at 0, the points kept where they fit. */
+    public static void setLevel(ServerPlayer player, int level) {
+        int l = Math.max(1, Math.min(ProgressConfig.get().maxLevel, level));
+        CompoundTag t = tag(player);
+        t.m_128405_("Level", l);
+        t.m_128356_("Xp", 0L);
+        int[] s = spent(player);
+        int room = ProgressRules.points(l);
+        for (int i = s.length - 1; i >= 0; i--) {
+            int over = 0;
+            for (int v : s) {
+                over += v;
+            }
+            over -= room;
+            if (over <= 0) {
+                break;
+            }
+            int take = Math.min(over, s[i]);
+            s[i] -= take;
+        }
+        t.m_128385_("Spent", s);
+        apply(player);
+        sync(player);
+    }
+
+    /** Every point given back to spend again (/hp). */
+    public static void respec(ServerPlayer player) {
+        tag(player).m_128385_("Spent", new int[Attribute.values().length]);
+        apply(player);
+        sync(player);
+    }
+
+    /** The player's level, XP and points sent to them. */
+    public static void sync(ServerPlayer player) {
+        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), ""));
+    }
+
+    /** The same with the server's config (as they log in: what the client shows and locks by). */
+    public static void syncAll(ServerPlayer player) {
+        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), ProgressConfig.get().write()));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the effects
+
+    /** Vitality's health, Endurance's knockback resistance and Expertise's luck laid on the player (again, after any change). */
+    public static void apply(ServerPlayer player) {
+        int[] s = spent(player);
+        modifier(player, Attributes.f_22276_, HEALTH_ID, "HexPiece Vitality", ProgressRules.health(s[Attribute.VITALITY.ordinal()]));
+        modifier(player, Attributes.f_22278_, KNOCKBACK_ID, "HexPiece Endurance", ProgressRules.knockback(s[Attribute.ENDURANCE.ordinal()]));
+        modifier(player, Attributes.f_22286_, LUCK_ID, "HexPiece Expertise", ProgressRules.luck(s[Attribute.EXPERTISE.ordinal()]));
+        if (player.m_21223_() > player.m_21233_()) {
+            player.m_21153_(player.m_21233_());
+        }
+    }
+
+    static void modifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name, double amount) {
+        AttributeInstance at = player.m_21051_(attribute);
+        if (at == null) {
+            return;
+        }
+        if (at.m_22111_(id) != null) {
+            at.m_22120_(id);
+        }
+        if (amount != 0.0) {
+            at.m_22118_(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    /** The damage a player deals and takes, by their attributes (after every other change to it). */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void hurt(LivingHurtEvent event) {
+        float amount = event.getAmount();
+        if (amount <= 0.0F) {
+            return;
+        }
+        if (event.getSource().m_7639_() instanceof ServerPlayer by && by != event.getEntity()) {
+            int[] s = spent(by);
+            if (com.hexhaki.fruit.FruitData.active(by)) {
+                amount *= (float) ProgressRules.fruit(s[Attribute.FRUIT.ordinal()]);
+            } else {
+                amount *= (float) ProgressRules.combat(s[Attribute.COMBAT.ordinal()]);
+                if (com.hexhaki.data.HakiData.flag(by, "armamentOn")) {
+                    amount *= (float) ProgressRules.armament(s[Attribute.ARMAMENT.ordinal()]);
+                }
+            }
+        }
+        if (event.getEntity() instanceof ServerPlayer target) {
+            int[] s = spent(target);
+            amount *= (float) (1.0 - ProgressRules.reduction(s[Attribute.ENDURANCE.ordinal()]));
+            if (com.hexhaki.data.HakiData.flag(target, "armamentOn")) {
+                amount *= (float) (1.0 - ProgressRules.guard(s[Attribute.ARMAMENT.ordinal()]));
+            }
+        }
+        event.setAmount(amount);
+    }
+
+    /** Each player's Haki energy at the end of their last tick (Armament's durability). */
+    private static final Map<UUID, Float> ENERGY = new HashMap<>();
+
+    /**
+     * Armament's durability (the owner: "Armament: Normal Armament and Ryou strength, protection and durability"): while the coat is on,
+     * part of each tick's spent Haki energy is given back, so the coat lasts {@code ProgressRules.durability} times as long.
+     */
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        if (!com.hexhaki.data.HakiData.flag(player, "armamentOn") || com.hexhaki.data.HakiData.unlimitedEnergy(player)) {
+            ENERGY.remove(player.m_20148_());
+            return;
+        }
+        int points = spent(player)[Attribute.ARMAMENT.ordinal()];
+        float now = com.hexhaki.data.HakiData.energy(player);
+        Float before = ENERGY.get(player.m_20148_());
+        if (points > 0 && before != null && now < before) {
+            double keep = 1.0 - 1.0 / ProgressRules.durability(points);
+            now = Math.min(com.hexhaki.data.HakiData.maxEnergy(player), now + (float) ((before - now) * keep));
+            com.hexhaki.data.HakiData.energy(player, now);
+        }
+        ENERGY.put(player.m_20148_(), now);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the XP
+
+    /** A foe beaten: XP to the player behind the blow. */
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(event.getSource().m_7639_() instanceof ServerPlayer player) || victim == player || CrewServer.mates(player, victim)) {
+            return;
+        }
+        double xp = kill(victim);
+        if (victim instanceof Player) {
+            String key = player.m_20148_() + ">" + victim.m_20148_();
+            long now = player.m_9236_().m_46467_();
+            Long last = VICTIMS.get(key);
+            if (last != null && now - last >= 0 && now - last < SAME_VICTIM) {
+                return; // the same player again so soon: no XP (no farming a friend)
+            }
+            VICTIMS.put(key, now);
+            if (VICTIMS.size() > 4096) {
+                VICTIMS.values().removeIf(t -> now - t >= SAME_VICTIM || now < t);
+            }
+        }
+        award(player, xp, "");
+    }
+
+    /** What beating {@code victim} is worth. */
+    static double kill(LivingEntity victim) {
+        ProgressConfig c = ProgressConfig.get();
+        if (victim instanceof com.hexhaki.piece.npc.SeaBeast) {
+            return c.xp("sea_beast");
+        }
+        double base = victim.m_21233_() * c.xp("kill_per_health");
+        double factor = victim instanceof Player ? c.xp("player_factor")
+            : victim instanceof com.hexhaki.piece.npc.SeaFighter || victim instanceof com.hexhaki.piece.npc.Shanks ? c.xp("npc_factor")
+            : victim instanceof Enemy ? 1.0 : 0.25;
+        return Math.min(c.xp("kill_cap"), base * factor);
+    }
+
+    /**
+     * A ship sunk by {@code by} (FleetShip.damage): XP to the player behind it, by her tier. Never for a ship of their own or their
+     * crew's; another player's ship once in {@link #SAME_VICTIM} by the same captain (no farming a friend's cheap hulls).
+     */
+    public static void sunk(FleetShip ship, Entity by) {
+        ServerPlayer player = CrewServer.player(by);
+        if (player == null || player.m_20148_().equals(ship.owner)) {
+            return;
+        }
+        if (ship.owner != null) {
+            if (CrewServer.store(CrewServer.server(player)).mates(player.m_20148_(), ship.owner)) {
+                return;
+            }
+            String key = player.m_20148_() + ">ship>" + ship.owner;
+            long now = player.m_9236_().m_46467_();
+            Long last = VICTIMS.get(key);
+            if (last != null && now - last >= 0 && now - last < SAME_VICTIM) {
+                return;
+            }
+            VICTIMS.put(key, now);
+        }
+        award(player, ProgressConfig.get().xp("ship_sunk") * Math.max(1, ship.type.tier), "a ship sunk");
+    }
+
+    /** A plank laid in a hull (FleetServer.repair): XP by the hull mended. */
+    public static void repaired(ServerPlayer player, float health) {
+        award(player, ProgressConfig.get().xp("repair_per_100") * health / 100.0, "");
+    }
+
+    /** A treasure found (TreasureServer). */
+    public static void treasure(ServerPlayer player) {
+        award(player, ProgressConfig.get().xp("treasure"), "a treasure found");
+    }
+
+    /** A robbery done (RobberyServer). */
+    public static void robbery(ServerPlayer player) {
+        award(player, ProgressConfig.get().xp("robbery"), "");
+    }
+
+    /** A dish taken from a furnace, a smoker or a campfire's... (Forge's smelted event): XP, more for a food never made before. */
+    @SubscribeEvent
+    public static void smelted(PlayerEvent.ItemSmeltedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cooked(player, event.getSmelting());
+        }
+    }
+
+    /** A dish put together at a crafting table (a sandwich, a stew). */
+    @SubscribeEvent
+    public static void crafted(PlayerEvent.ItemCraftedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cooked(player, event.getCrafting());
+        }
+    }
+
+    /** The foods {@code player} has made (their item ids), for the "new dish" XP and the cooking quests. */
+    public static java.util.Set<String> foods(ServerPlayer player) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (String id : tag(player).m_128461_("Foods").split(",")) {
+            if (!id.isEmpty()) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** The most foods remembered (the cookbook holds about 500). */
+    static final int FOODS_MOST = 2000;
+
+    static void cooked(ServerPlayer player, net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.m_41619_() || !stack.m_41614_()) {
+            return;
+        }
+        String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.m_41720_()));
+        java.util.Set<String> foods = foods(player);
+        boolean first = foods.size() < FOODS_MOST && foods.add(id);
+        if (first) {
+            tag(player).m_128359_("Foods", String.join(",", foods));
+        }
+        ProgressConfig c = ProgressConfig.get();
+        award(player, c.xp("dish") * Math.max(1, stack.m_41613_()) + (first ? c.xp("new_dish") : 0.0), first ? "a new dish" : "");
+    }
+
+    /** A catch reeled in (Forge's fished event). */
+    @SubscribeEvent
+    public static void fished(net.minecraftforge.event.entity.player.ItemFishedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            award(player, ProgressConfig.get().xp("fish"), "");
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the player's life
+
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ensure();
+            apply(player);
+            syncAll(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        ENERGY.remove(event.getEntity().m_20148_());
+    }
+
+    @SubscribeEvent
+    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            apply(player);
+            player.m_21153_(player.m_21233_()); // a new life at the full health of their Vitality
+            sync(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void changedWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            apply(player);
+            sync(player);
+        }
+    }
+}

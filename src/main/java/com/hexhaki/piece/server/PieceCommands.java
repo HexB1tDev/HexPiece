@@ -94,6 +94,27 @@ public final class PieceCommands {
             }
         }
         hp.then(board);
+        // 5.5.7 (the owner's Progression list; their /hp: "strictly basic things that are needed to cheat stats"): operators set a
+        // level (points kept where they fit), give XP, and give every point back to spend again
+        hp.then(Commands.m_82127_("level").requires(OPERATOR)
+            .then(Commands.m_82129_("value", IntegerArgumentType.integer(1, 10_000)).executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                ProgressServer.setLevel(player, IntegerArgumentType.getInteger(context, "value"));
+                player.m_5661_(Component.m_237113_("Level " + ProgressServer.level(player) + ", " + ProgressServer.free(player)
+                    + " skill points free."), false);
+                return 1;
+            })));
+        hp.then(Commands.m_82127_("xp").requires(OPERATOR)
+            .then(Commands.m_82129_("value", IntegerArgumentType.integer(1, 100_000_000)).executes(context -> {
+                ProgressServer.award(context.getSource().m_81375_(), IntegerArgumentType.getInteger(context, "value"), "/hp xp");
+                return 1;
+            })));
+        hp.then(Commands.m_82127_("respec").requires(OPERATOR).executes(context -> {
+            ServerPlayer player = context.getSource().m_81375_();
+            ProgressServer.respec(player);
+            player.m_5661_(Component.m_237113_("Every skill point given back: " + ProgressServer.free(player) + " to spend."), false);
+            return 1;
+        }));
         hp.then(Commands.m_82127_("ship").requires(OPERATOR).then(Commands.m_82127_("forget")
             .then(Commands.m_82129_("player", net.minecraft.commands.arguments.EntityArgument.m_91466_())
                 .executes(context -> ShipBoard.forget(net.minecraft.commands.arguments.EntityArgument.m_91474_(context, "player"),

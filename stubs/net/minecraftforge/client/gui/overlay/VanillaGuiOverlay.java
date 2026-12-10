@@ -2,6 +2,7 @@
 package net.minecraftforge.client.gui.overlay;
 
 public enum VanillaGuiOverlay {
+    PLAYER_HEALTH,
     FOOD_LEVEL,
     CHAT_PANEL,
     CROSSHAIR;

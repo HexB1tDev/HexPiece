@@ -141,6 +141,17 @@ public final class LogbookScreen extends Screen {
         }
         if (at.startsWith("crew:")) {
             this.send(CrewView.click(data.crew(), this.state, at));
+        } else if (at.startsWith("attr:")) {
+            this.state.picked = Integer.parseInt(at.substring(5)); // 5.5.7: an attribute picked on the Masteries page
+        } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
+            // 5.5.7: points spent (Shift on a +: five); the server spends only what is free
+            int attribute = at.startsWith("plus:") ? Integer.parseInt(at.substring(5)) : this.state.picked;
+            int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 5 : 1) : Integer.parseInt(at.substring(6));
+            if (at.startsWith("plus:")) {
+                this.state.picked = attribute;
+            }
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SProgress(attribute, count));
+            this.stale();
         } else if (at.startsWith("tab:")) {
             this.tab(Integer.parseInt(at.substring(4)));
         } else if (at.startsWith("row:")) {
@@ -171,7 +182,7 @@ public final class LogbookScreen extends Screen {
     @Override
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
         if (this.state.tab == LogbookView.OVERVIEW || delta == 0) {
-            return false;
+            return false; // the Masteries page holds its eight attributes whole
         }
         if (this.state.tab == LogbookView.CREW) {
             int max = CrewView.maxScroll(this.layout(), CrewView.rows(this.data().crew()));
@@ -228,6 +239,11 @@ public final class LogbookScreen extends Screen {
             case 258, 262 -> this.tab(this.state.tab + 1); // tab, right
             case 263 -> this.tab(this.state.tab - 1); // left
             case 264, 265 -> { // down, up
+                if (this.state.tab == LogbookView.OVERVIEW) {
+                    int n = com.hexhaki.piece.progress.Attribute.values().length;
+                    this.state.picked = this.state.picked < 0 ? 0 : (this.state.picked + (keyCode == 264 ? 1 : -1) + n) % n;
+                    return true;
+                }
                 List<LogbookView.Row> rows = LogbookView.rows(this.data().page(this.state.tab));
                 if (rows.isEmpty()) {
                     return true;

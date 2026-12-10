@@ -88,7 +88,15 @@ public final class ObservationServer {
 
     /** The holder's chance (0 to 1) of dodging a blow or catching a shot: mastery / 1000. */
     public static float chance(ServerPlayer player) {
-        return Math.max(0.0F, Math.min(1.0F, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0F));
+        // the owner's Progression list: Visual points add to the dodge (progress/ProgressRules.dodge); never past 95%
+        double visual = com.hexhaki.piece.progress.ProgressRules.dodge(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
+        return (float) Math.max(0.0, Math.min(0.95, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0 + visual));
+    }
+
+    /** The owner's Progression list: the chance an arrow is caught (the dodge's, or Visual's own catch if it is better). */
+    static float catching(ServerPlayer player) {
+        double own = com.hexhaki.piece.progress.ProgressRules.catchArrow(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
+        return (float) Math.max(chance(player), Math.min(0.95, own));
     }
 
     /** C2SObservation: J pressed ({@code held}) or let go. */
@@ -158,7 +166,8 @@ public final class ObservationServer {
 
     /** Everyone living within reach, the nearest {@link #MOST}: where their middle is and whether they are hostile. */
     static void sense(ServerPlayer player) {
-        double range = RANGE_MIN + (RANGE_MAX - RANGE_MIN) * chance(player);
+        double range = RANGE_MIN + (RANGE_MAX - RANGE_MIN) * Math.min(1.0F, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0F)
+            + com.hexhaki.piece.progress.ProgressRules.senseRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
         double r2 = range * range;
         List<LivingEntity> near = player.m_9236_().m_6443_(LivingEntity.class, player.m_20191_().m_82400_(range),
             e -> e != player && e.m_6084_() && !(e instanceof ArmorStand) && e.m_20280_(player) <= r2);
@@ -318,7 +327,7 @@ public final class ObservationServer {
             return;
         }
         int mastery = HakiData.mastery(player, HakiType.OBSERVATION);
-        if (player.m_217043_().m_188501_() < chance(player) && HakiEvents.catchAndReturnProjectile(player, shot, mastery)) {
+        if (player.m_217043_().m_188501_() < catching(player) && HakiEvents.catchAndReturnProjectile(player, shot, mastery)) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         }
     }

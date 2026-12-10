@@ -101,11 +101,19 @@ public final class ConquerorRelease {
             this.full = !tap && power >= 0.999F;
             Long since = FULL_SINCE.get(player.m_20148_());
             long heldAtFull = since == null ? 0L : Math.max(0L, this.tick - since);
-            this.stun = tap ? ConquerorStun.TAP : ConquerorStun.held(this.alignment, power, heldAtFull);
+            int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(this.alignment, power, heldAtFull);
+            // the owner's Progression list: Conqueror's points lengthen its stun (progress/ProgressRules.conquerorStun)
+            this.stun = (int) Math.round(stun * com.hexhaki.piece.progress.ProgressRules.conquerorStun(
+                ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR)));
         }
     }
 
     private ConquerorRelease() {
+    }
+
+    /** The owner's Progression list: how many times as wide {@code player}'s Conqueror's Haki reaches (their Conqueror's points). */
+    public static double range(ServerPlayer player) {
+        return com.hexhaki.piece.progress.ProgressRules.conquerorRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
     }
 
     /** The release's JoyBoy switch: always on. */
@@ -308,6 +316,7 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }
+        radius *= range(player); // the owner's Progression list: Conqueror's points widen it
         NpcBarks.haki(player, radius); // 4.7.6: the sea's people just past it felt it
         if (tapped) {
             return; // 5.5.3: a tap is the gust (server/ConquerorGust): the original's cone never let out
@@ -434,6 +443,7 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
         }
+        radius *= range(player);
         Release r = active(player);
         int stun = r != null ? r.stun : ticks;
         HakiServerController.forceMaxConquerorStun(player, radius, stun);

@@ -50,6 +50,9 @@ public final class PieceSounds {
         }
         // the Observation rework: the dodge's swish (a CC0 recording, tools/observation_sounds.py)
         BY_NAME.put(DODGE, SOUNDS.register(DODGE, () -> SoundEvent.m_262824_(HexHaki.id(DODGE))));
+        // the owner's Progression list: a level gained (progress/ProgressRules.SOUND)
+        String levelUp = com.hexhaki.piece.progress.ProgressRules.SOUND;
+        BY_NAME.put(levelUp, SOUNDS.register(levelUp, () -> SoundEvent.m_262824_(HexHaki.id(levelUp))));
         for (String name : com.hexhaki.piece.family.KibbleRules.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }

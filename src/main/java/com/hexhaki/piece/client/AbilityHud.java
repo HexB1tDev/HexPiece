@@ -186,9 +186,10 @@ public final class AbilityHud {
     static void kit(Fruit fruit, List<AbilityPanel.Move> out) {
         ClientKit kit = ClientKits.get(fruit);
         List<FruitMove> moves = kit.moves();
-        int mastery = FruitClient.mastery();
+        int points = com.hexhaki.piece.progress.Mine.points(com.hexhaki.piece.progress.Attribute.FRUIT);
         for (int i = 0; i < moves.size(); i++) {
             FruitMove move = moves.get(i);
+            int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move); // the owner's Progression list: by Fruit points
             // 2.7.5 (the owner: "the keys HUD a ton of them say No slot"): a move's ability is its default slot, not its place in the
             // list (BindsClient.keyFor(i) asked for ability i: the Uo moves, out of slot order, were all "no slot")
             String key = LogbookData.moveKey(move);
@@ -201,7 +202,7 @@ public final class AbilityHud {
             long wait = move.cooldown() == null || move.cooldown().isEmpty() ? 0 : Math.max(0, FruitClient.cooldown(move.cooldown()));
             long of = Math.max(wait, LONGEST.getOrDefault(move.name(), 0L));
             LONGEST.put(move.name(), wait > 0 ? of : 0L);
-            out.add(new AbilityPanel.Move(key == null ? "-" : key, move.name(), move.mastery() > mastery ? String.valueOf(move.mastery()) : "", wait, of));
+            out.add(new AbilityPanel.Move(key == null ? "-" : key, move.name(), needs > points ? "Fruit " + needs : "", wait, of));
         }
     }
 

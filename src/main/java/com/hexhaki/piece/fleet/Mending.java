@@ -45,8 +45,16 @@ public final class Mending {
      * since her last ({@code hers}); Long.MIN_VALUE: none yet (a clock gone back lets it).
      */
     public static boolean ready(long mine, long hers, long now, boolean underFire) {
+        return ready(mine, hers, now, underFire, 1.0);
+    }
+
+    /**
+     * The same for a hand {@code speed} times as quick (the owner's Progression list: Expertise's "ship repair speed",
+     * progress/ProgressRules.workSpeed): the gap between planks shortened by it, never under a tick.
+     */
+    public static boolean ready(long mine, long hers, long now, boolean underFire, double speed) {
         long last = underFire ? hers : mine;
-        int gap = underFire ? FIRE_TICKS : HAND_TICKS;
+        int gap = Math.max(1, (int) Math.ceil((underFire ? FIRE_TICKS : HAND_TICKS) / Math.max(1.0, speed)));
         return last == Long.MIN_VALUE || now < last || now - last >= gap;
     }
 

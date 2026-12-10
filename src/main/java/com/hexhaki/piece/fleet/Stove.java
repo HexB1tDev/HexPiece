@@ -20,6 +20,12 @@ public final class Stove {
     public int litTime;
     public int litDuration;
     public int cookingProgress;
+    /**
+     * 5.5.7 (the owner's Progression list: Expertise's "Cooking"): how many times as fast it cooks (her captain's Expertise, set by
+     * FleetShip each second while they are on the server; 1 otherwise), and the part of a tick's work carried over. Never saved.
+     */
+    public double speed = 1.0;
+    private double work;
     public int cookingTotalTime;
     /** The experience its cooking has earned and not yet given out, and how many results there were when it was last looked at. */
     public float experience;
@@ -154,7 +160,10 @@ public final class Stove {
                 }
             }
             if (this.lit() && this.canBurn(level, recipe)) {
-                this.cookingProgress++;
+                this.work += Math.max(1.0, this.speed);
+                int steps = (int) this.work;
+                this.work -= steps;
+                this.cookingProgress += steps;
                 if (this.cookingProgress >= this.cookingTotalTime) {
                     this.cookingProgress = 0;
                     this.burn(level, recipe);

@@ -96,7 +96,16 @@ final class LogbookData {
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest.withSide(profile.faction().ordinal());
         double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
         return new LogbookView.Data(name, profile, haki, ranks, fruit, fruitMastery, styleHaki, fruitPage, slotKeys, slotNames, slotAbilities,
-            points, crew, crewAge);
+            points, crew, crewAge, progress());
+    }
+
+    /** 5.5.7: the player's level, XP and points as the server last sent them (progress/Mine). */
+    static com.hexhaki.piece.ui.MasteriesView.Progress progress() {
+        int level = com.hexhaki.piece.progress.Mine.level;
+        boolean top = level >= com.hexhaki.piece.progress.ProgressConfig.get().maxLevel;
+        return new com.hexhaki.piece.ui.MasteriesView.Progress(level, com.hexhaki.piece.progress.Mine.xp,
+            top ? 0L : com.hexhaki.piece.progress.ProgressRules.toNext(level), com.hexhaki.piece.progress.Mine.spent.clone(),
+            com.hexhaki.piece.progress.Mine.free());
     }
 
     /** A quick slot's key as a short cap ("G", "Ctrl+B"). */
@@ -258,14 +267,17 @@ final class LogbookData {
         // 2.7.2 (the owner: "Add the moves to the Fruit ability hud and to the fruit progression menu"): the Uo Uo no Mi's log lists
         // every move, its human form's and its dragon's (the panel only the form's own)
         List<FruitMove> moves = fruit == Fruit.UO ? com.hexhaki.piece.server.UoKit.MOVES : ClientKits.get(fruit).moves();
+        int points = com.hexhaki.piece.progress.Mine.points(com.hexhaki.piece.progress.Attribute.FRUIT);
         for (FruitMove move : moves) {
-            boolean open = mastery >= move.mastery();
+            // the owner's Progression list: a fruit's moves open by Fruit points (progress/FruitUnlocks), not by its mastery
+            int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move);
+            boolean open = points >= needs;
             int slot = move.slot();
             boolean passive = "passive".equals(move.key());
             String key = moveKey(move);
             String info = slot >= 0 ? (move.hold() ? "hold" : "tap") + " its quick slot" + (move.cooldown() != null ? ", then it recharges" : "")
                 : passive ? "passive: always on" : "its own key";
-            Entry entry = Entry.of(move.name(), key, info, live(move.description()), open, "Needs fruit mastery " + move.mastery());
+            Entry entry = Entry.of(move.name(), key, info, live(move.description()), open, "Needs " + needs + " Fruit points (you have " + points + ")");
             entries.add(slot >= 0 ? entry.bindable(slot) : entry);
         }
         return new Section(fruit.display, "Mastery " + mastery, 0xFF000000 | fruit.colour, Math.min(1F, mastery / 1000F), List.of(

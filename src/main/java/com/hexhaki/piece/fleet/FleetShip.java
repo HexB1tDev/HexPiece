@@ -563,10 +563,19 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     void furnitureTick(ServerLevel level) {
         boolean changed = false;
+        if (this.age % 20 == 11) {
+            this.cookSpeed = 1.0; // 5.5.7: her captain's Expertise works her stoves faster (the owner's Progression list)
+            net.minecraft.server.level.ServerPlayer captain = this.owner == null ? null : level.m_7654_().m_6846_().m_11259_(this.owner);
+            if (captain != null) {
+                this.cookSpeed = com.hexhaki.piece.progress.ProgressRules.workSpeed(
+                    com.hexhaki.piece.server.ProgressServer.points(captain, com.hexhaki.piece.progress.Attribute.EXPERTISE));
+            }
+        }
         for (java.util.Map.Entry<String, String> e : this.furniture.entrySet()) {
             String socket = e.getKey();
             Stove st = this.stove(socket);
             if (st != null) {
+                st.speed = this.cookSpeed;
                 st.tick(level);
                 changed |= st.lit() ? this.lit.add(socket) : this.lit.remove(socket);
                 int xp = st.taken(this.furnitureRandom);
@@ -784,6 +793,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return this.name.isEmpty() ? this.type.bare.name : this.name;
     }
 
+    /** 5.5.7: how many times as fast her stoves cook (her captain's Expertise, looked at each second; never saved). */
+    double cookSpeed = 1.0;
+
     /** 5.5.5: her owner's crew's name ("" for none: no owner, or one in no crew), stamped by the server and synced in her outfit. */
     public String crewName = "";
     /** How often the server looks again at her owner's crew (ticks; server/CrewServer also stamps her at once on a change). */
@@ -981,6 +993,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         com.hexhaki.piece.server.WillDeeds.shipBroken(by, 2); // the Itsumade's "destroying ships"
         if (this.health <= 0.0F) {
             com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
+            com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the owner's Progression list: XP for a ship sunk
             this.sinkTicks = 1;
             // a really destructive blow (a dragon's, the Itsumade's, the Gura fruit's): she blows up as she goes
             this.blownUp = amount >= BLOWN_UP;

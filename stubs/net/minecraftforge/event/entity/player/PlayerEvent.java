@@ -29,6 +29,11 @@ public class PlayerEvent extends net.minecraftforge.event.entity.living.LivingEv
         public net.minecraft.world.Container getInventory() { throw new UnsupportedOperationException(); }
     }
 
+    /** The owner's Progression list (5.5.7): a smelting result taken (ForgeEventFactory.firePlayerSmeltedEvent): what was made. */
+    public static class ItemSmeltedEvent extends PlayerEvent {
+        public net.minecraft.world.item.ItemStack getSmelting() { throw new UnsupportedOperationException(); }
+    }
+
     public static class StartTracking extends PlayerEvent {
         public net.minecraft.world.entity.Entity getTarget() { throw new UnsupportedOperationException(); }
     }

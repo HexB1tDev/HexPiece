@@ -466,6 +466,10 @@ public final class PiecePatch implements Opcodes {
         // 5.4.9 (the owner: "/hp board (teleports the player to their ship"): the original registers /hexpiece alone; /hp is HexPiece's,
         // open to every player for its board and closed to all but operators for everything else (server/PieceCommands.hp)
         {COMMANDS, "register", "(Lnet/minecraftforge/event/RegisterCommandsEvent;)V", "com/hexhaki/piece/server/PieceCommands", "original"},
+        // the owner's Progression list (5.5.7: "Devil Fruit abilities unlock through Fruit attribute investment instead of player
+        // levels"): every fruit move's lock is the Fruit points it needs, not its fruit mastery (progress/FruitUnlocks)
+        {"com/hexhaki/fruit/FruitData", "unlocked", "(Lnet/minecraft/world/entity/Entity;Lcom/hexhaki/fruit/FruitMove;)Z",
+            "com/hexhaki/piece/progress/FruitUnlocks", "unlocked"},
         // 2.4.4 (the owner: "whenever haki stun lands on the entity or player, no matter if it's modded or not, I want that entity to
         // ragdoll and like fall ... instead of the current animation, that makes them like just like look up weird"): every stun's
         // knockdown (the release, the tap, the full charge, a charging user, the last stand) is a fall (HakiFalls), not the swimming pose

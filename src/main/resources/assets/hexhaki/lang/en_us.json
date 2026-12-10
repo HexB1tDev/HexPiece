@@ -394,5 +394,6 @@
   "key.hexhaki.conqueror": "Conqueror's Haki",
   "key.hexhaki.observation": "Visual Haki",
   "key.hexpiece.armament": "Armament Haki / Ryou",
-  "subtitles.hexhaki.piece.conqueror.gust": "Conqueror's gust blows"
+  "subtitles.hexhaki.piece.conqueror.gust": "Conqueror's gust blows",
+  "subtitles.hexhaki.piece.level_up": "Level gained"
 }

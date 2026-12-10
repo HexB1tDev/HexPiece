@@ -32,7 +32,8 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there). 5.5.5: a fourth page, the Crew ({@link CrewView}).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Overview", "Style & Haki", "Devil Fruit", "Crew"};
+    public static final String[] TABS = {"Masteries", "Style & Haki", "Devil Fruit", "Crew"};
+    /** The first page: 5.5.7 the Masteries (the owner's Progression list: {@link MasteriesView}), once the overview. */
     public static final int OVERVIEW = 0;
     public static final int STYLE_HAKI = 1;
     public static final int FRUIT = 2;
@@ -83,7 +84,7 @@ public final class LogbookView {
      */
     public record Data(String name, PieceProfile profile, int[] haki, String[] hakiRanks, String fruit, int fruitMastery,
                        List<Section> styleHaki, List<Section> fruitPage, String[] slotKeys, String[] slotNames, int[] slotAbilities,
-                       int points, CrewView.Data crew, double crewAge) {
+                       int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress) {
         public List<Section> page(int tab) {
             return tab == STYLE_HAKI ? this.styleHaki : tab == FRUIT ? this.fruitPage : List.of();
         }
@@ -310,7 +311,7 @@ public final class LogbookView {
             }
         }
         if (state.tab == OVERVIEW) {
-            return null;
+            return MasteriesView.at(l, data.progress(), state, x, y);
         }
         if (state.tab == CREW) {
             return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
@@ -384,7 +385,7 @@ public final class LogbookView {
         }
         state.time = time;
         if (state.tab == OVERVIEW) {
-            overview(c, l, data, l.top(), time);
+            MasteriesView.draw(c, l, data, state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
         } else {
@@ -410,7 +411,7 @@ public final class LogbookView {
     /** The line along the bottom: what a click or a key does on this page now. */
     static String hint(Data data, State state) {
         if (state.tab == OVERVIEW) {
-            return "Tab or the arrow keys turn the pages.";
+            return data.progress().free() > 0 ? "Pick an attribute; + spends a point (Shift: five)." : "Pick an attribute to read it.";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
@@ -778,9 +779,9 @@ public final class LogbookView {
         } else {
             fruitPage.add(new Section("Pika Pika no Mi", "Mastery 420", 0xFFFFE070, 0.42F, List.of("Mastery 420.",
                 "R swaps your hands between the style and the fruit; its quick powers keep their slots."), List.of(
-                Entry.of("Light Beam", "G", "tap", "A beam of light from the fingertips.", true, "").bindable(0),
-                Entry.of("Light Speed Kick", "K", "tap", "A kick at the speed of light.", true, "").bindable(1),
-                Entry.of("Amaterasu", "-", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
+                Entry.of("Light Beam", "Z", "tap", "A beam of light from the fingertips.", true, "").bindable(0),
+                Entry.of("Light Speed Kick", "X", "tap", "A kick at the speed of light.", true, "").bindable(1),
+                Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
         }
         String[] keys = {"G", "K", "L", "M", "B", "Z", "C", "N", "H"};
         // 3.5.9: the Haki Grip and the Galaxy Fist are gone; WiFi Haki is a Swordsman's (not this Six Powers sample's)
@@ -789,6 +790,6 @@ public final class LogbookView {
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};
         return new Data("HexB1t", profile, new int[] {640, 310, 120}, new String[] {"Adept", "Novice", "Awakened"},
             nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", 420, styleHaki, fruitPage, keys, names, abilities, points,
-            CrewView.sample(0, true), 0.0);
+            CrewView.sample(0, true), 0.0, MasteriesView.sample());
     }
 }

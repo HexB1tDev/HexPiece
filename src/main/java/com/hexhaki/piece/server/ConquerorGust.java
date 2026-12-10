@@ -45,7 +45,7 @@ public final class ConquerorGust {
     private record Gust(ServerPlayer player, long started, long seed) {
     }
 
-    private record Pushed(ServerLevel level, LivingEntity body, long at) {
+    private record Pushed(ServerLevel level, LivingEntity body, long at, int stun) {
     }
 
     private ConquerorGust() {
@@ -118,7 +118,7 @@ public final class ConquerorGust {
                 pushed.remove();
             } else if (p.level().m_46467_() >= p.at()) {
                 pushed.remove();
-                ConquerorRelease.hold(p.level(), p.body(), GustRules.STUN);
+                ConquerorRelease.hold(p.level(), p.body(), p.stun());
             }
         }
     }
@@ -126,7 +126,7 @@ public final class ConquerorGust {
     /** The wind let out: drawn and heard by every client near, every weaker body in its cone pushed back, then felled. */
     static void blow(ServerPlayer player, ServerLevel level, long seed) {
         int mastery = HakiData.mastery(player, HakiType.CONQUEROR);
-        double range = GustRules.range(mastery);
+        double range = GustRules.range(mastery) * ConquerorRelease.range(player); // the owner's Progression list: Conqueror's points
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 from = eye.m_82520_(0.0, -GustRules.DROP, 0.0).m_82549_(look.m_82490_(GustRules.AHEAD));
@@ -190,11 +190,13 @@ public final class ConquerorGust {
         away = new Vec3(away.f_82479_, 0.0, away.f_82481_);
         away = away.m_82556_() < 1.0E-6 ? new Vec3(player.m_20154_().f_82479_, 0.0, player.m_20154_().f_82481_) : away;
         away = away.m_82556_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : away.m_82541_();
-        double speed = GustRules.push(mastery);
+        int points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR);
+        double speed = GustRules.push(mastery) * com.hexhaki.piece.progress.ProgressRules.conquerorPressure(points);
         body.m_20256_(new Vec3(away.f_82479_ * speed, GustRules.LIFT, away.f_82481_ * speed));
         body.f_19864_ = true;
         ConquerorClash.spare(body, ConquerorClash.SPARE_AFTER);
-        PUSHED.add(new Pushed(level, body, level.m_46467_() + GustRules.STUN_AFTER));
+        int stun = (int) Math.round(GustRules.STUN * com.hexhaki.piece.progress.ProgressRules.conquerorStun(points));
+        PUSHED.add(new Pushed(level, body, level.m_46467_() + GustRules.STUN_AFTER, stun));
     }
 
     @SubscribeEvent

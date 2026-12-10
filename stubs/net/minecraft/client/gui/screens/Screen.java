@@ -2,6 +2,7 @@
 package net.minecraft.client.gui.screens;
 
 public abstract class Screen extends net.minecraft.client.gui.components.events.AbstractContainerEventHandler {
+    /** hasShiftDown (5.5.7: Shift on a Masteries + spends five) */ public static boolean m_96638_() { throw new UnsupportedOperationException(); }
     /** width */ public int f_96543_;
     /** height */ public int f_96544_;
 
