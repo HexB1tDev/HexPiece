@@ -35,6 +35,11 @@ public final class QuestProgress {
                     continue;
                 }
                 c[k] = Math.min(o.count(), s.size());
+            } else if (o.reach()) {
+                if (count <= c[k]) {
+                    continue; // where it stands now is no higher
+                }
+                c[k] = Math.min(o.count(), count);
             } else {
                 c[k] = (int) Math.min(o.count(), (long) c[k] + count);
             }

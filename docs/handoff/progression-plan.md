@@ -42,7 +42,7 @@ code already has for it. Every phase is its own version, built, tested, rendered
 3. **(DONE 5.5.8: quest/Dailies) Daily quests.** A rotation every 24,000 ticks of the server's game time (Level.getGameTime: a bed or /time never moves it), kept
    in the overworld's saved data; picked by the player's level, side, relationships and powers; rewards XP, berries, now and then items;
    the reset countdown on the tab.
-4. **The progression quests** (the six powers): multi-stage (masteries reached, specific foes beaten with the power, a final trial),
+4. **(DONE 5.5.9: quest/QuestBook.chain, server/HakiGates) The progression quests** (the six powers): multi-stage (masteries reached, specific foes beaten with the power, a final trial),
    gating each power (Armament off until its quest is done, and so on). The grind the owner wants.
 5. **Faction and island quests and the long-term quests** (every category of the owner's list, titles, the wanted status on the island
    shaping civilians' quests).

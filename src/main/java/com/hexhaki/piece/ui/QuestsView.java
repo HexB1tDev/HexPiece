@@ -52,6 +52,17 @@ public final class QuestsView {
         receivedAt = at;
     }
 
+    /** 5.5.9: whether the quest opening {@code power} (QuestBook's) is done, as the server last said (the client's locks). */
+    public static boolean unlocked(String power) {
+        for (Line l : latest) {
+            QuestDef q = l.quest();
+            if (q != null && power.equals(q.unlocks())) {
+                return l.done();
+            }
+        }
+        return true; // no word from the server yet: nothing shut on the client
+    }
+
     /** Seconds until the dailies' next rotation, as of {@code now} (ms). */
     public static long secondsLeft(long now) {
         return Math.max(0L, dailyLeft / 20L - Math.max(0L, now - receivedAt) / 1000L);
@@ -192,7 +203,7 @@ public final class QuestsView {
             y0 += r.height();
         }
         Line p = picked(lines, s);
-        if (p != null && !p.done() && LogbookView.inside(track(l), x, y)) {
+        if (p != null && !p.done() && p.open() && LogbookView.inside(track(l), x, y)) {
             return (p.tracked() ? "quntrack:" : "qtrack:") + p.id();
         }
         return null;
@@ -242,7 +253,9 @@ public final class QuestsView {
                     c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.BLUE_LIGHT : 0xFFE4ECF6);
                 }
                 c.fill(x0 + 1, y + 2, x0 + 4, y + ROW_H - 2, q.category().colour);
-                String right = ln.done() ? "done" : !ln.open() ? "Lv " + q.level() : Math.round(ln.share() * 100) + "%";
+                // locked: by its level, or (its level reached) by the stage before it in its chain
+                String right = ln.done() ? "done" : !ln.open() ? (level < q.level() ? "Lv " + q.level() : "next")
+                    : Math.round(ln.share() * 100) + "%";
                 int rw = c.width(right);
                 int tw = x1 - x0 - rw - 18;
                 int colour = ln.done() ? 0xFF7A8AA0 : ln.open() ? PirateUi.BLUE_INK : 0xFF9AAAC0;
@@ -284,8 +297,10 @@ public final class QuestsView {
             y2 += 17;
         }
         if (!p.open() && !p.done()) {
-            c.text(c.fit("Opens at level " + q.level() + (q.side().isEmpty() ? "" : " for a " + q.side().toLowerCase(java.util.Locale.ROOT)),
-                w), d[0], y2, 0xFFB8322A, false);
+            QuestDef before = q.requires().isEmpty() ? null : QuestBook.get(q.requires());
+            String why = level < q.level() ? "Opens at level " + q.level() + (q.side().isEmpty() ? "" : " for a "
+                + q.side().toLowerCase(java.util.Locale.ROOT)) : before != null ? "Opens after \"" + before.title() + "\"" : "Not open to you";
+            c.text(c.fit(why, w), d[0], y2, 0xFFB8322A, false);
             y2 += 11;
         }
         if (y2 + 20 <= l.bottom() - 18) {
@@ -296,14 +311,14 @@ public final class QuestsView {
             c.wrap(r.line() + (q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)" : ""), d[0], y2 + 12, w, 0xFF8A6410, 10,
                 Math.max(1, (l.bottom() - 18 - y2 - 12) / 10));
         }
-        if (!p.done()) {
+        if (!p.done() && p.open()) {
             int[] b = track(l);
             String id = (p.tracked() ? "quntrack:" : "qtrack:") + p.id();
             boolean over = id.equals(hover);
             c.fill(b[0], b[1], b[2], b[3], over ? PirateUi.BLUE : PirateUi.BLUE_INK);
             c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
             c.centered(p.tracked() ? "Untrack" : "Track on HUD", (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFFFFF, false);
-        } else {
+        } else if (p.done()) {
             c.text("Done: paid once, for good.", d[0], l.bottom() - 10, 0xFF3FA34D, false);
         }
     }
@@ -322,7 +337,12 @@ public final class QuestsView {
                 int n = q.objectives().get(k).count();
                 c[k] = done ? n : Math.abs(q.id().hashCode() % Math.max(1, n));
             }
-            out.add(new Line(q.id(), c, done, true, q.id().equals("lt_sink_100") || q.id().equals("lt_foods_50")));
+            // a level-26 player: the Haki chains beyond Armament's first stages not open yet
+            boolean open = q.kind() != QuestDef.Kind.PROGRESSION || q.level() <= 26 && !q.id().endsWith("_3");
+            if (!open) {
+                java.util.Arrays.fill(c, 0);
+            }
+            out.add(new Line(q.id(), c, done, open, q.id().equals("lt_sink_100") || q.id().equals("lt_foods_50")));
         }
         return out;
     }

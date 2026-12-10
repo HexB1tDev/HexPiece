@@ -599,6 +599,9 @@ public final class PiecePatch implements Opcodes {
             entries.put(t[0] + ".class", transform(entries.get(t[0] + ".class"), node -> trampoline(method(node, t[1], t[2]), t[3], t[4])));
         }
         entries.put(AFTER_ARMAMENT[0] + ".class", transform(entries.get(AFTER_ARMAMENT[0] + ".class"), PiecePatch::afterArmament));
+        // 5.5.9 (the owner's Progression list: "Reaching the required level does not automatically unlock the power"): Armament's
+        // switch and the Conqueror's charge shut until their quests are done (server/HakiGates)
+        entries.put(CONTROLLER + ".class", transform(entries.get(CONTROLLER + ".class"), PiecePatch::hakiGates));
         for (Object[] f : FLOATS) {
             String owner = (String) f[0];
             entries.put(owner + ".class", transform(entries.get(owner + ".class"), node -> replaceFloat(node, f)));
@@ -1974,6 +1977,29 @@ public final class PiecePatch implements Opcodes {
         head.add(on);
         head.add(new FrameNode(F_SAME, 0, null, 0, null));
         method.instructions.insert(head);
+    }
+
+    /** 5.5.9: server/HakiGates, called first in each, the methods it shuts (true: return at once). */
+    static final String GATES = "com/hexhaki/piece/server/HakiGates";
+    static final String[][] GATED = {{"toggleArmament", "armamentLocked"}, {"beginConqueror", "conquerorLocked"}};
+
+    /**
+     * 5.5.9: the heads of the original's {@code toggleArmament} and {@code beginConqueror} return at once while their power is shut to
+     * the player (server/HakiGates: its quest not done). One jump each, its frame after its label (as {@link #gomuPowersOff}).
+     */
+    static void hakiGates(ClassNode node) {
+        for (String[] g : GATED) {
+            MethodNode method = method(node, g[0], PLAYER_VOID);
+            InsnList head = new InsnList();
+            LabelNode on = new LabelNode();
+            head.add(new VarInsnNode(ALOAD, 0));
+            head.add(new MethodInsnNode(INVOKESTATIC, GATES, g[1], "(Lnet/minecraft/server/level/ServerPlayer;)Z", false));
+            head.add(new JumpInsnNode(IFEQ, on));
+            head.add(new InsnNode(RETURN));
+            head.add(on);
+            head.add(new FrameNode(F_SAME, 0, null, 0, null));
+            method.instructions.insert(head);
+        }
     }
 
     /** RyouServer.afterArmament(player) before every return of HakiServerController.toggleArmament. */

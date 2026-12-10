@@ -123,8 +123,9 @@ public final class RyouServer {
 
     /** End of the original's toggleArmament: Armament just came on and Ryou is unlocked, so Ryou comes on with it. */
     public static void afterArmament(ServerPlayer player) {
-        if (!HakiData.flag(player, "armamentOn") || HakiData.flag(player, "acocOn") || !HakiProgression.advancedHakiUnlocked(player)) {
-            return;
+        if (!HakiData.flag(player, "armamentOn") || HakiData.flag(player, "acocOn") || !HakiProgression.advancedHakiUnlocked(player)
+            || !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.RYOU)) {
+            return; // (5.5.9: and Ryou's own quest done, the owner's Progression list)
         }
         ensure(player);
         HakiData.flag(player, "acocOn", true);

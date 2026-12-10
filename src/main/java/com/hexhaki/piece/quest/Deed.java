@@ -54,5 +54,9 @@ public enum Deed {
     /** A mastery brought to its top; detail "style:&lt;style&gt;" or "haki:&lt;kind&gt;". */
     MASTERED,
     /** A talk a civilian warmed to (its trust up; detail their UUID). */
-    CHAT
+    CHAT,
+    /** Where a mastery stands now (count: its value; detail "haki:&lt;kind&gt;" or "style:&lt;style&gt;"), posted as it grows. */
+    MASTERY,
+    /** A foe beaten with Armament on (the detail as KILL's). */
+    KILL_COATED
 }

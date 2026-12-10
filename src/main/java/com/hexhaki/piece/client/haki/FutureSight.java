@@ -18,7 +18,8 @@ public final class FutureSight {
 
     /** The report's own answer, its end noted (in the level's ticks) for the panel. */
     public static boolean active(S2CPerception message) {
-        boolean on = message.futureSightActive();
+        // 5.5.9 (the owner: "Level 250 — Advanced Visual"): Future Sight shown only once its quest is done
+        boolean on = message.futureSightActive() && com.hexhaki.piece.ui.QuestsView.unlocked(com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT);
         Minecraft minecraft = Minecraft.m_91087_();
         if (minecraft.f_91073_ == null) {
             return on;

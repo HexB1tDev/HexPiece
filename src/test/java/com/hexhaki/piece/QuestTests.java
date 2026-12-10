@@ -29,6 +29,7 @@ public final class QuestTests {
         book();
         progress();
         dailies();
+        chains();
         page();
         hud();
         wiring();
@@ -153,6 +154,60 @@ public final class QuestTests {
         QuestDef fish = QuestBook.get("daily_fish_ten");
         Check.that(com.hexhaki.piece.quest.Dailies.xp(fish, 1) == fish.reward().xp()
             && com.hexhaki.piece.quest.Dailies.xp(fish, 101) == 2 * fish.reward().xp(), "a daily's XP doubles from level 1 to 101");
+    }
+
+    /**
+     * Phase 4: each power's chain at the owner's levels (Armament 25, Visual 50, Conqueror's 100, Ryou 175, Advanced Visual 250,
+     * Advanced Conqueror's 350), three stages each after the one before, the last unlocking the power; Ryou's asks what the owner's
+     * example asks (Armament mastery, foes beaten coated, a final trial); a value reached counts at its highest; "*" finds a rank.
+     */
+    static void chains() throws Exception {
+        Object[][] powers = {{QuestBook.ARMAMENT, 25}, {QuestBook.OBSERVATION, 50}, {QuestBook.CONQUEROR, 100}, {QuestBook.RYOU, 175},
+            {QuestBook.FUTURE_SIGHT, 250}, {QuestBook.ADVANCED_CONQUEROR, 350}};
+        for (Object[] p : powers) {
+            String power = (String) p[0];
+            QuestDef last = QuestBook.unlocking(power);
+            Check.that(last != null && last.id().equals("pq_" + power + "_3"), power + ": its third stage opens it");
+            for (int i = 1; i <= 3; i++) {
+                QuestDef q = QuestBook.get("pq_" + power + "_" + i);
+                Check.that(q != null && q.kind() == QuestDef.Kind.PROGRESSION && q.category() == QuestDef.Category.HAKI, power + " " + i);
+                Check.that(q.level() == (Integer) p[1], power + " opens at level " + p[1]);
+                Check.that(q.requires().equals(i == 1 ? "" : "pq_" + power + "_" + (i - 1)), power + " " + i + ": after the stage before");
+                Check.that(q.unlocks().equals(i == 3 ? power : ""), power + " " + i + ": only the last unlocks");
+            }
+            Check.that(last.title().startsWith("Trial"), power + ": its last stage is a trial");
+        }
+        QuestDef ryou1 = QuestBook.get("pq_ryou_1");
+        Check.that(ryou1.objectives().get(0).deed() == Deed.MASTERY && ryou1.objectives().get(0).reach(), "Ryou: Armament mastery reached");
+        Check.that(QuestBook.get("pq_ryou_2").objectives().get(0).deed() == Deed.KILL_COATED, "Ryou: foes beaten with Armament");
+        int[] c = new int[1];
+        List<Set<String>> s = seen(ryou1);
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 420);
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 300);
+        Check.that(c[0] == 420, "a value reached keeps its highest, never adds: " + c[0]);
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:OBSERVATION", 900);
+        Check.that(c[0] == 420, "another Haki's mastery does not count");
+        QuestProgress.advance(ryou1, c, s, Deed.MASTERY, "haki:ARMAMENT", 750);
+        Check.that(c[0] == 600 && QuestProgress.complete(ryou1, c), "reached");
+        QuestDef grit = QuestBook.get("pq_armament_2");
+        c = new int[1];
+        s = seen(grit);
+        QuestProgress.advance(grit, c, s, Deed.KILL, "npc:pirate:grunt", 1);
+        QuestProgress.advance(grit, c, s, Deed.KILL, "npc:marine:officer", 1);
+        QuestProgress.advance(grit, c, s, Deed.KILL, "npc:pirate:officer", 1);
+        Check.that(c[0] == 2, "\"*:officer\" counts an officer of either side, not a grunt");
+        String src = "src/main/java/com/hexhaki/piece/";
+        String patch = Files.readString(Path.of("patch/PiecePatch.java"));
+        Check.that(patch.contains("{\"toggleArmament\", \"armamentLocked\"}") && patch.contains("{\"beginConqueror\", \"conquerorLocked\"}")
+            && patch.contains("PiecePatch::hakiGates"), "Armament's switch and the Conqueror's charge shut at the original's own start");
+        Check.that(Files.readString(Path.of(src + "server/ObservationServer.java")).contains("HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.OBSERVATION)"),
+            "Visual Haki's hold shut");
+        Check.that(Files.readString(Path.of(src + "server/ConquerorGust.java")).contains("HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.CONQUEROR)"),
+            "the Conqueror's tap shut");
+        Check.that(Files.readString(Path.of(src + "server/RyouServer.java")).contains("HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.RYOU)"),
+            "Ryou shut");
+        Check.that(Files.readString(Path.of(src + "server/ConquerorRelease.java")).contains("QuestBook.ADVANCED_CONQUEROR"), "the full release shut");
+        Check.that(Files.readString(Path.of(src + "client/haki/FutureSight.java")).contains("QuestBook.FUTURE_SIGHT"), "Future Sight shown once open");
     }
 
     /** The Quests page: its filters, its rows by kind (done last), what is under the pointer, all inside its panel. */

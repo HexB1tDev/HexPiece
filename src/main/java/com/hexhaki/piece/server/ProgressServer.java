@@ -286,9 +286,11 @@ public final class ProgressServer {
         if (player.f_19797_ % 100 == 37) {
             // the owner's Progression list: a Haki brought to its full mastery (Haki Without Equal); the quest counts it once
             for (com.hexhaki.data.HakiType type : com.hexhaki.data.HakiType.values()) {
-                if (com.hexhaki.data.HakiData.mastery(player, type) >= 1000) {
+                int mastery = com.hexhaki.data.HakiData.mastery(player, type);
+                if (mastery >= 1000) {
                     Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "haki:" + type.name(), 1);
                 }
+                Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERY, "haki:" + type.name(), mastery); // phase 4: where it stands
             }
         }
         if (!com.hexhaki.data.HakiData.flag(player, "armamentOn") || com.hexhaki.data.HakiData.unlimitedEnergy(player)) {
@@ -330,6 +332,9 @@ public final class ProgressServer {
         }
         award(player, xp, "");
         Quests.post(player, com.hexhaki.piece.quest.Deed.KILL, killed(victim), 1); // the owner's Progression list, phase 2
+        if (com.hexhaki.data.HakiData.flag(player, "armamentOn")) {
+            Quests.post(player, com.hexhaki.piece.quest.Deed.KILL_COATED, killed(victim), 1); // phase 4: beaten with Armament on
+        }
     }
 
     /** A beaten foe as the quests count it (quest/Deed.KILL's detail). */
@@ -338,7 +343,9 @@ public final class ProgressServer {
             return "beast:" + beast.kind.name();
         }
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
-            return "npc:" + fighter.faction().name().toLowerCase(java.util.Locale.ROOT);
+            // its side and rank ("npc:pirate:captain"): the Haki quests' trials ask for captains
+            String[] ranks = {"grunt", "officer", "captain"};
+            return "npc:" + fighter.faction().name().toLowerCase(java.util.Locale.ROOT) + ":" + ranks[Math.max(0, Math.min(2, fighter.rank()))];
         }
         if (victim instanceof com.hexhaki.piece.npc.Shanks) {
             return "shanks";

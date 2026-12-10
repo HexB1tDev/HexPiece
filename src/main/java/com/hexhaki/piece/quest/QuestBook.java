@@ -92,6 +92,96 @@ public final class QuestBook {
         Dailies.all().forEach(QuestBook::add); // phase 3: the daily quests (open to a player only in the rotations drawn for them)
     }
 
+    /** Phase 4: the powers the progression quests open (their last stage's {@code unlocks}). */
+    public static final String ARMAMENT = "armament";
+    public static final String OBSERVATION = "observation";
+    public static final String CONQUEROR = "conqueror";
+    public static final String RYOU = "ryou";
+    public static final String FUTURE_SIGHT = "future_sight";
+    public static final String ADVANCED_CONQUEROR = "advanced_conqueror";
+
+    static {
+        // phase 4 (the owner: "Certain player levels unlock permanent progression quests. Reaching the required level does not
+        // automatically unlock the power ... challenging, multi-stage quests involving existing gameplay mechanics, specific opponents,
+        // training and mastery requirements ... obtaining Ryou could require reaching sufficient Armament mastery, defeating powerful
+        // enemies using Armament and completing a final trial. Progression should deliberately be grindy"): three stages a power, the
+        // last a trial; each opens at its level and after the stage before
+        chain(ARMAMENT, 25, "Normal Armament", new Object[][] {
+            {"Hard Lessons", "Toughen the body the hard way: fight and win, again and again.",
+                List.of(Objective.of(Deed.KILL, "npc:", 25, "Enemy fighters beaten"), Objective.of(Deed.KILL, "mob", 50, "Creatures beaten")),
+                Reward.of(2500, 6)},
+            {"Grit", "Stand against the officers of the other side.",
+                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(3500, 8)},
+            {"Trial: The Unbreakable", "Beat a captain of the other side. Your will hardens into Armament.",
+                List.of(Objective.of(Deed.KILL, "*:captain", 1, "Captains beaten")), Reward.of(6000, 16).titled("Iron Will")}});
+        chain(OBSERVATION, 50, "Visual Haki", new Object[][] {
+            {"Stillness", "Learn patience at the rail and among people.",
+                List.of(Objective.of(Deed.FISH, 30, "Catches"), Objective.distinct(Deed.CHAT, "", 10, "Civilians who warmed to you")),
+                Reward.of(5000, 8)},
+            {"Read the Fight", "Fight until you feel the blows before they come.",
+                List.of(Objective.of(Deed.KILL, "npc:", 60, "Enemy fighters beaten")), Reward.of(7000, 12)},
+            {"Trial: Ten Eyes", "Beat five officers of the other side. Their every move speaks to you now.",
+                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(10000, 20).titled("Far-Sighted")}});
+        chain(CONQUEROR, 100, "Conqueror's Haki", new Object[][] {
+            {"A Name to Fear", "Earn 1,000,000 in bounty or honor.",
+                List.of(Objective.of(Deed.RENOWN, 1000, "Thousands earned")), Reward.of(12000, 16)},
+            {"Command the Field", "Beat five captains of the other side.",
+                List.of(Objective.of(Deed.KILL, "*:captain", 5, "Captains beaten")), Reward.of(16000, 24)},
+            {"Trial: The King of the Deep", "Beat a sea beast. Something in you that was asleep wakes.",
+                List.of(Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten")), Reward.of(25000, 32).titled("Born King")}});
+        chain(RYOU, 175, "Ryou", new Object[][] {
+            {"Master of the Coat", "Bring Armament to 600 mastery.",
+                List.of(Objective.reach(Deed.MASTERY, "haki:ARMAMENT", 600, "Armament mastery")), Reward.of(20000, 24)},
+            {"Coated Fists", "Beat fifty enemy fighters with Armament on.",
+                List.of(Objective.of(Deed.KILL_COATED, "npc:", 50, "Beaten with Armament on")), Reward.of(28000, 32)},
+            {"Trial: Through the Hide", "Beat a sea beast with Armament on. Your Haki flows past the skin.",
+                List.of(Objective.of(Deed.KILL_COATED, "beast:", 1, "Sea beasts beaten coated")), Reward.of(40000, 48).titled("Flowing Haki")}});
+        chain(FUTURE_SIGHT, 250, "Advanced Visual", new Object[][] {
+            {"Deep Listening", "Bring Observation to 700 mastery.",
+                List.of(Objective.reach(Deed.MASTERY, "haki:OBSERVATION", 700, "Observation mastery")), Reward.of(35000, 32)},
+            {"Untouched", "Dodge three hundred blows with Observation.",
+                List.of(Objective.of(Deed.DODGE, 300, "Blows dodged")), Reward.of(45000, 40)},
+            {"Trial: A Step Ahead", "Beat ten captains of the other side. You see what comes before it does.",
+                List.of(Objective.of(Deed.KILL, "*:captain", 10, "Captains beaten")), Reward.of(60000, 64).titled("Seer")}});
+        chain(ADVANCED_CONQUEROR, 350, "Advanced Conqueror's Haki", new Object[][] {
+            {"An Emperor's Will", "Bring Conqueror's Haki to 800 mastery.",
+                List.of(Objective.reach(Deed.MASTERY, "haki:CONQUEROR", 800, "Conqueror's mastery")), Reward.of(60000, 48)},
+            {"Lord of the Seas", "Beat five sea beasts.",
+                List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 64)},
+            {"Trial: The Red Hair", "Beat Shanks. Only then is the Supreme King's Haki yours to coat with.",
+                List.of(Objective.of(Deed.KILL, "shanks", 1, "Shanks beaten")), Reward.of(120000, 64).titled("Supreme King")}});
+    }
+
+    /**
+     * A power's chain: its stages {title, about, objectives, reward} as "pq_&lt;power&gt;_1" to "_3", each open from {@code level} and
+     * after the one before, the last unlocking {@code power}.
+     */
+    @SuppressWarnings("unchecked")
+    static void chain(String power, int level, String name, Object[][] stages) {
+        for (int i = 0; i < stages.length; i++) {
+            Object[] s = stages[i];
+            String id = "pq_" + power + "_" + (i + 1);
+            String about = s[1] + " (" + name + ", stage " + (i + 1) + " of " + stages.length + ")";
+            add(new QuestDef(id, (String) s[0], about, Kind.PROGRESSION, Category.HAKI, (List<Objective>) s[2], level, "", (Reward) s[3],
+                i == 0 ? "" : "pq_" + power + "_" + i, i == stages.length - 1 ? power : ""));
+        }
+    }
+
+    /** The quest whose completion opens {@code power} (its chain's last stage). */
+    public static QuestDef unlocking(String power) {
+        for (QuestDef q : ALL.values()) {
+            if (power.equals(q.unlocks())) {
+                return q;
+            }
+        }
+        return null;
+    }
+
+    /** The first stage of {@code power}'s chain (its level, its title). */
+    public static QuestDef first(String power) {
+        return ALL.get("pq_" + power + "_1");
+    }
+
     private QuestBook() {
     }
 

@@ -66,6 +66,8 @@ public final class ObservationServer {
     static final int SENSE_EVERY = 4;
     /** How far they are felt (blocks): from the first mastery to the full. */
     static final double RANGE_MIN = 16.0;
+    /** 5.5.9: the dodge chance Advanced Visual (Future Sight, its quest done) adds. */
+    static final double FUTURE_SIGHT = 0.10;
     static final double RANGE_MAX = 64.0;
     /** At most this many felt at once (the nearest). */
     static final int MOST = 96;
@@ -90,6 +92,9 @@ public final class ObservationServer {
     public static float chance(ServerPlayer player) {
         // the owner's Progression list: Visual points add to the dodge (progress/ProgressRules.dodge); never past 95%
         double visual = com.hexhaki.piece.progress.ProgressRules.dodge(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
+        if (HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT)) {
+            visual += FUTURE_SIGHT; // 5.5.9: Advanced Visual's quest done: Future Sight sharpens every dodge
+        }
         return (float) Math.max(0.0, Math.min(0.95, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0 + visual));
     }
 
@@ -104,6 +109,9 @@ public final class ObservationServer {
         if (!held) {
             release(player);
             return;
+        }
+        if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.OBSERVATION)) {
+            return; // 5.5.9: Visual Haki opens with its quest (the owner's Progression list)
         }
         if (HELD.contains(player.m_20148_()) || !can(player) || !HakiData.unlimitedEnergy(player) && HakiData.energy(player) <= 1.0F) {
             return;

@@ -1205,8 +1205,9 @@ public class UiPreview {
         // 5.5.8: the Quests page (all, a filter, a quest picked, a done one, a small screen)
         Object[][] quests = {{"quests-all", -1, "lt_sink_100", "qtrack:lt_sink_100", 640, 360},
             {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_marry", "", 640, 360},
-            {"quests-done", -1, "lt_first_ship", "", 640, 360}, {"quests-small", -1, "lt_foods_50", "", 427, 240}};
-        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 23, System.currentTimeMillis());
+            {"quests-done", -1, "lt_first_ship", "", 640, 360}, {"quests-small", -1, "lt_foods_50", "", 427, 240},
+            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), "pq_ryou_1", "", 640, 360}};
+        com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 26, System.currentTimeMillis());
         for (Object[] shot : quests) {
             LogbookView.Data data = LogbookView.sample(0, false);
             LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);

@@ -183,18 +183,26 @@ public final class AbilityPanel {
         return new Row(move.keys(), move.name(), locked ? DIM : colour, move.needs(), locked ? 0 : move.left(), move.of());
     }
 
-    /** 5.5.2: the Haki strip (either preset): G the Conqueror's Haki once unlocked, H Visual, J Armament (Ryou once it is on). */
+    /**
+     * 5.5.2: the Haki strip (either preset): G the Conqueror's Haki once unlocked, H Visual, J Armament (Ryou once it is on); 5.5.9: each
+     * once its quest is done (the owner's Progression list).
+     */
     static List<Chip> haki(Input in) {
         List<Chip> chips = new ArrayList<>();
         if (!in.haki()) {
             return chips;
         }
-        if (in.conqueror()) {
+        // 5.5.9 (the owner's Progression list): a power shows once its quest is done (QuestsView.unlocked, as the server last said)
+        if (in.conqueror() && QuestsView.unlocked(com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
             chips.add(new Chip(key(in, "conqueror"), "Conqueror", CONQUEROR, false));
         }
-        chips.add(new Chip(key(in, "observation"), in.futureSight() ? "Future Sight" : "Visual", OBSERVATION,
-            in.observation() || in.futureSight()));
-        chips.add(new Chip(key(in, "armament"), in.armament() && in.ryou() ? "Ryou" : "Armament", HAKI, in.armament()));
+        if (QuestsView.unlocked(com.hexhaki.piece.quest.QuestBook.OBSERVATION)) {
+            chips.add(new Chip(key(in, "observation"), in.futureSight() ? "Future Sight" : "Visual", OBSERVATION,
+                in.observation() || in.futureSight()));
+        }
+        if (QuestsView.unlocked(com.hexhaki.piece.quest.QuestBook.ARMAMENT)) {
+            chips.add(new Chip(key(in, "armament"), in.armament() && in.ryou() ? "Ryou" : "Armament", HAKI, in.armament()));
+        }
         return chips;
     }
 

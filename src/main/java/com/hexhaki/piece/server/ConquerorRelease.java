@@ -83,7 +83,7 @@ public final class ConquerorRelease {
         final float power;
         final int mastery;
         final int alignment;
-        final boolean full;
+        boolean full; // (5.5.9: not final: no full storm before Advanced Conqueror's Haki)
         /** 2.5.2: a tap (the cone): it fells every mob in its cone (the owner: "tap G isnt stunning entities (tested on wild horse)"). */
         final boolean tap;
         final int stun;
@@ -317,6 +317,14 @@ public final class ConquerorRelease {
             return; // 3.8.2: swallowed by a clash
         }
         radius *= range(player); // the owner's Progression list: Conqueror's points widen it
+        boolean fullShut = !tapped && !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR);
+        if (fullShut) {
+            // 5.5.9 (the owner: "Level 350 — Advanced Conqueror's Haki"): the full-power release (its storm, its forced stun) opens with
+            // its quest; until then a full charge lets out an ordinary release
+            joy = false;
+            maxHold = false;
+            power = Math.min(power, 0.95F);
+        }
         NpcBarks.haki(player, radius); // 4.7.6: the sea's people just past it felt it
         if (tapped) {
             return; // 5.5.3: a tap is the gust (server/ConquerorGust): the original's cone never let out
@@ -324,6 +332,9 @@ public final class ConquerorRelease {
         Release r = active(player);
         if (r != null && r.tap != tapped) {
             r = null; // not the release this is (never: one release a tick)
+        }
+        if (r != null && fullShut) {
+            r.full = false; // 5.5.9: no full-power storm before Advanced Conqueror's Haki
         }
         if (r != null && !r.tap) {
             try {
@@ -442,6 +453,9 @@ public final class ConquerorRelease {
     public static void forceMax(ServerPlayer player, double radius, int ticks) {
         if (ConquerorClash.busy(player)) {
             return; // 3.8.2: swallowed by a clash
+        }
+        if (!HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR)) {
+            return; // 5.5.9: the full-power release's forced stun opens with Advanced Conqueror's Haki's quest
         }
         radius *= range(player);
         Release r = active(player);

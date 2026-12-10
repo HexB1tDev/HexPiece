@@ -8,7 +8,13 @@ import java.util.List;
  * side), and what it gives, once (the owner: "Major relationship and family milestones should only reward the player once").
  */
 public record QuestDef(String id, String title, String about, Kind kind, Category category, List<Objective> objectives, int level,
-                       String side, Reward reward) {
+                       String side, Reward reward, String requires, String unlocks) {
+    /** A quest open with no earlier stage, unlocking no power. */
+    public QuestDef(String id, String title, String about, Kind kind, Category category, List<Objective> objectives, int level, String side,
+                    Reward reward) {
+        this(id, title, about, kind, category, objectives, level, side, reward, "", "");
+    }
+
     /** Where a quest is listed. */
     public enum Kind {
         PROGRESSION("Progression"), DAILY("Daily"), EVENT("Events"), FACTION("Faction"), LONG_TERM("Long-term");
@@ -40,9 +46,14 @@ public record QuestDef(String id, String title, String about, Kind kind, Categor
 
     /**
      * What a quest asks: {@code count} of {@code deed} (whose detail starts with {@code filter}; "" any), or of different details
-     * ({@code distinct}: ten different civilians, every beast's kind), in its words ({@code label}).
+     * ({@code distinct}: ten different civilians, every beast's kind), or a value reached ({@code reach}: a deed's count read as where
+     * something stands now, a mastery: the highest kept), in its words ({@code label}).
      */
-    public record Objective(Deed deed, String filter, int count, boolean distinct, String label) {
+    public record Objective(Deed deed, String filter, int count, boolean distinct, String label, boolean reach) {
+        public Objective(Deed deed, String filter, int count, boolean distinct, String label) {
+            this(deed, filter, count, distinct, label, false);
+        }
+
         public static Objective of(Deed deed, int count, String label) {
             return new Objective(deed, "", count, false, label);
         }
@@ -55,9 +66,23 @@ public record QuestDef(String id, String title, String about, Kind kind, Categor
             return new Objective(deed, filter, count, true, label);
         }
 
-        /** Whether a deed with {@code detail} counts for it. */
+        /** A value to reach: {@code deed}'s count, for detail {@code filter}, at {@code count} or more. */
+        public static Objective reach(Deed deed, String filter, int count, String label) {
+            return new Objective(deed, filter, count, false, label, true);
+        }
+
+        /** Whether a deed with {@code detail} counts for it (a filter starting with "*" asks for that text anywhere in the detail). */
         public boolean counts(Deed d, String detail) {
-            return d == this.deed && (this.filter.isEmpty() || detail != null && detail.startsWith(this.filter));
+            if (d != this.deed) {
+                return false;
+            }
+            if (this.filter.isEmpty()) {
+                return true;
+            }
+            if (detail == null) {
+                return false;
+            }
+            return this.filter.startsWith("*") ? detail.contains(this.filter.substring(1)) : detail.startsWith(this.filter);
         }
     }
 

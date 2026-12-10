@@ -53,6 +53,9 @@ public final class ConquerorGust {
 
     /** G tapped (server/ConquerorRelease.visual): the lean begins; the wind blows {@link GustRules#AT} ticks on. */
     public static void begin(ServerPlayer player, long seed) {
+        if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
+            return; // 5.5.9: the Conqueror's Haki opens with its quest (the owner's Progression list)
+        }
         GUSTS.put(player.m_20148_(), new Gust(player, player.m_9236_().m_46467_(), seed));
     }
 

@@ -124,6 +124,9 @@ public final class Quests {
         if (ProgressServer.level(player) < q.level()) {
             return false;
         }
+        if (!q.requires().isEmpty() && !list(tag(player), "Done").contains(q.requires())) {
+            return false; // phase 4: a chain's stage opens after the one before
+        }
         return q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name());
     }
 
@@ -226,6 +229,8 @@ public final class Quests {
         Set<String> track = list(t, "Track");
         if (q == null || !on) {
             track.remove(id);
+        } else if (!open(player, q)) {
+            player.m_5661_(Component.m_237113_("That quest is not open to you yet."), true);
         } else if (!done(player).contains(id) && track.size() < QuestsView.TRACKED) {
             track.add(id);
         } else if (track.size() >= QuestsView.TRACKED) {
