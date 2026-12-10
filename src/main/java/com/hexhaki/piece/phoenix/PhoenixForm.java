@@ -231,6 +231,22 @@ public final class PhoenixForm {
          * jaw's (vertices of the bill), and the mouth's two corners (part, vertex: the back ends of the mouth lines).
          */
         public final int bill;
+        /**
+         * 5.6.4 (the owner's new phoenix, tools/phoenix_full_bake.py): its lower jaw is a bone of its own ("jaw", -1 none: the old model's
+         * jaw is cut from its bill, above), its beak's part ("Bill |", -1 none) and that beak's tip at rest (its most forward vertex: the
+         * head toward -Z): the beak opens by turning the jaw, the flame leaves between the hinge and the tip ({@link #mouth}).
+         */
+        public final int jawBone;
+        public final int beakPart;
+        public final int beakTip;
+        /**
+         * 5.6.5: whether the model is posed by the owner's clips ({@link PhoenixClips}: the new full bird, its legs, toes and tail all in
+         * its clips, skinned as they are), and where its wings' roots are in the human's shape (model units: held at the shoulders).
+         */
+        public final boolean clips;
+        public final float humanShoulder;
+        /** 5.6.5: its chest's height in flight (model units over its ground, the hover's: the turn's pivot, at the player's middle). */
+        public final float flightChest;
         public final boolean[] jaw;
         public final float hingeY;
         public final float hingeZ;
@@ -247,6 +263,20 @@ public final class PhoenixForm {
             this.billTip = cut.billTip;
             this.jawTip = cut.jawTip;
             this.corners = cut.corners;
+            this.jawBone = m.bone("jaw");
+            int beak = -1;
+            for (int i = 0; i < m.parts.length; i++) {
+                beak = beak < 0 && m.parts[i].name.startsWith("Bill |") ? i : beak;
+            }
+            this.beakPart = beak;
+            int tip = -1;
+            if (beak >= 0) {
+                DragonModel.Part bp = m.parts[beak];
+                for (int v = 0; v < bp.vertices(); v++) {
+                    tip = tip < 0 || bp.pos[v * 3 + 2] < bp.pos[tip * 3 + 2] ? v : tip;
+                }
+            }
+            this.beakTip = tip;
             this.parent = m.parent;
             DragonPose rest = new DragonPose(m);
             rest.solve();
@@ -413,6 +443,12 @@ public final class PhoenixForm {
             this.legSlant = feet[4];
             this.feetStand = feet[5];
             this.legLength = feet[6];
+            this.clips = PhoenixClips.drives(m);
+            if (this.clips) {
+                java.util.Arrays.fill(this.footSide, -1);
+            }
+            this.humanShoulder = this.clips ? PhoenixClips.humanShoulder(m, this) : this.shoulder;
+            this.flightChest = this.clips ? PhoenixClips.flightChest(m, this) : this.chest;
             this.straight = new float[np][];
             this.lying = new float[np][];
             this.along = new float[np];
@@ -1020,6 +1056,11 @@ public final class PhoenixForm {
      * step). One thread (the render thread; the previews and tests one each).
      */
     public static void skin(Shape sh, DragonPose pose, int index, DragonModel.Part part, float[] pos, float[] nrm, Motion mo, float seconds) {
+        if (sh.clips) {
+            // 5.6.5: the owner's clips move every bone of it (the toes and the tail's ribbons too): skinned as they are
+            pose.skin(part, pos, nrm);
+            return;
+        }
         if (index == sh.bill && mo.beak > 0.001F && sh.jaw.length == part.vertices()) {
             jaw(sh, pose, part, pos, nrm, mo.beak);
             return;
@@ -1929,6 +1970,29 @@ public final class PhoenixForm {
         public final float[] level = new float[2];
         public final float[] lift = new float[2];
         public final float[] curl = new float[2];
+        /**
+         * 5.6.5, for the owner's clips ({@link PhoenixClips}): how high it is over the ground (blocks; 9 or more: none near), seconds since
+         * it left the ground and since its claws touched down (99: long ago), how hard it turns (-1 to the right, 1 to the left), seconds
+         * since it was hurt and since it took its own shape (negative while it takes it; 99: long ago).
+         */
+        public float height = 9.0F;
+        public float aloft = 99.0F;
+        public float down = 99.0F;
+        public float turn;
+        public float hurt = 99.0F;
+        public float formed = 99.0F;
+        /**
+         * 5.6.5: the move it is making (server/PhoenixMoves.ACT_*, 0 none), seconds into its act, the act's length (seconds), seconds since
+         * it let go (-1 still held); the same for the move before it, still letting go as this one comes in.
+         */
+        public int move;
+        public float moveAge;
+        public float moveLength;
+        public float moveOver = -1.0F;
+        public int lastMove;
+        public float lastAge;
+        public float lastLength;
+        public float lastOver = -1.0F;
     }
 
     /**
@@ -2081,6 +2145,10 @@ public final class PhoenixForm {
                 turn(pose, sh, sh.wing[s][0], -m0 * breath * 10.0F, 0, 1, 0);
             }
         }
+        // 5.6.4: the new phoenix's beak: its jaw bone turned down as the beak opens (the old one's jaw is cut from its bill: skin)
+        if (sh.jawBone >= 0 && mo.beak > 0.001F) {
+            turn(pose, sh, sh.jawBone, JAW_OPEN * clamp(mo.beak), 1, 0, 0);
+        }
         // the tail: swinging late behind the beat, streaming out behind at speed; its three streamers swaying on their own
         turn(pose, sh, sh.tailRoot, 8.0F * flap * (float) Math.sin(beat - 1.7F) - 30.0F * speed - 30.0F * dive, 1, 0, 0);
         for (int k = 0; k < 3; k++) {
@@ -2089,6 +2157,37 @@ public final class PhoenixForm {
                 - 22.0F * speed, 1, 0, 0);
         }
         pose.solve();
+    }
+
+    /**
+     * 5.6.4: where the new phoenix's flame leaves its open beak (model space: {@code out} the point, then the way out, unit), from its jaw's
+     * hinge (the jaw bone's place this frame) toward its beak's tip as skinned ({@code pos}: the beak part's points); false if it has none.
+     */
+    public static boolean mouth(Shape sh, DragonPose pose, float[] beakPos, double[] out) {
+        if (sh.jawBone < 0 || sh.beakPart < 0 || sh.beakTip < 0 || beakPos == null || beakPos.length < sh.beakTip * 3 + 3) {
+            return false;
+        }
+        float[] g = pose.global;
+        double hx = g[sh.jawBone * 12 + 3];
+        double hy = g[sh.jawBone * 12 + 7];
+        double hz = g[sh.jawBone * 12 + 11];
+        double tx = beakPos[sh.beakTip * 3];
+        double ty = beakPos[sh.beakTip * 3 + 1];
+        double tz = beakPos[sh.beakTip * 3 + 2];
+        double wx = tx - hx;
+        double wy = ty - hy;
+        double wz = tz - hz;
+        double l = Math.sqrt(wx * wx + wy * wy + wz * wz);
+        if (l < 1.0E-6) {
+            return false;
+        }
+        out[0] = hx + wx * 0.75;
+        out[1] = hy + wy * 0.75;
+        out[2] = hz + wz * 0.75;
+        out[3] = wx / l;
+        out[4] = wy / l;
+        out[5] = wz / l;
+        return true;
     }
 
     /** 3.7.1: the touchdown's rise and fall, {@code ticks} after the claws touch (0 to 1: up in 3 ticks, gone by 14). */
@@ -2114,6 +2213,21 @@ public final class PhoenixForm {
      * at the origin, facing -Z).
      */
     public static void preview(DragonModel m, Shape shape, DragonPose pose, String state, float seconds, float[] place) {
+        if (state.startsWith("c-")) {
+            // 5.6.5: one of the owner's clips as the file has it (its ground the model's y = 0)
+            pose.rest();
+            pose.clip(m.clips.get(state.substring(2)), seconds, true, 1.0F);
+            pose.solve();
+            float s = PhoenixLook.SCALE;
+            float[] p = {s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0};
+            System.arraycopy(p, 0, place, 0, 12);
+            return;
+        }
+        if (shape.clips) {
+            // 5.6.5: the full bird on the owner's clips (PhoenixClips: its own states and moves)
+            PhoenixClips.preview(m, shape, pose, state, seconds, place);
+            return;
+        }
         Motion mo = new Motion();
         float lift = 1.5F;
         switch (state) {

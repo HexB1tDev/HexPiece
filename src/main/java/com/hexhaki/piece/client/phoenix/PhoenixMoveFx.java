@@ -1,8 +1,10 @@
 package com.hexhaki.piece.client.phoenix;
 
+import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.phoenix.PhoenixBlast;
+import com.hexhaki.piece.phoenix.PhoenixClips;
 import com.hexhaki.piece.phoenix.PhoenixFire;
 import com.hexhaki.piece.phoenix.PhoenixForm;
 import com.hexhaki.piece.phoenix.PhoenixMoveArt;
@@ -62,11 +64,16 @@ final class PhoenixMoveFx {
         double ez;
     }
 
-    /** A phoenix's pose for a move (server/PhoenixMoves.ACT_*), since when, for how long. */
+    /**
+     * A phoenix's pose for a move (server/PhoenixMoves.ACT_*), since when, for how long; 5.6.5: when the server let it go (-1 still held)
+     * and the act before it (still letting go as this one comes in: the owner's clips cross-fade).
+     */
     static final class Act {
         int act;
         long start;
         int ticks;
+        long over = -1;
+        Act before;
     }
 
     /** A human's temporary phoenix wings: since when, how long, their pose. */
@@ -90,13 +97,21 @@ final class PhoenixMoveFx {
         switch (m.kind()) {
             case PhoenixMoves.FLAME -> PhoenixBreath.accept(m.user(), phase == 1); // 3.7.7: the flamethrower
             case PhoenixMoves.ACT -> {
+                Act had = ACTS.get(m.user());
                 if (phase == 0) {
-                    ACTS.remove(m.user());
+                    // 5.6.5: let go: its clip plays out its own follow-through (or eases off a held pose), then it is dropped (act)
+                    if (had != null && had.over < 0) {
+                        had.over = now;
+                    }
                 } else {
                     Act a = new Act();
                     a.act = phase;
                     a.start = now;
                     a.ticks = Math.max(1, m.ticks());
+                    a.before = had;
+                    if (had != null) {
+                        had.before = null;
+                    }
                     ACTS.put(m.user(), a);
                 }
             }
@@ -306,40 +321,53 @@ final class PhoenixMoveFx {
 
 
     /**
-     * A phoenix's move pose into {@code mo} (PhoenixForm.Motion's sweep, ram, reach), {@code t} its clock (ticks, with the partial):
-     * returns the extra turn of its facing (degrees; 3.7.5 always none: the owner, "the phoenix should never do a 360", "the moves should
-     * never make the bird spin a 360") and puts the glide's bank into {@code bank[0]}.
+     * A phoenix's move into {@code mo} (5.6.5: the owner's clips, phoenix/PhoenixClips: the act, seconds into it, its length, seconds
+     * since it was let go; the act before it as it lets go), {@code t} the clock (ticks, with the partial), {@code m} the full bird's
+     * model (its clips' lengths: an act is dropped once its clip has played out). Returns the extra turn of its facing (degrees; 3.7.5
+     * always none: the owner, "the phoenix should never do a 360") and puts a move's bank into {@code bank[0]} (none now: the clips bank).
      */
-    static float act(int user, float t, PhoenixForm.Motion mo, float[] bank) {
-        mo.sweep = 0.0F;
-        mo.ram = 0.0F;
-        mo.reach = 0.0F;
-        mo.spread = 0.0F;
+    static float act(int user, float t, PhoenixForm.Motion mo, float[] bank, DragonModel m) {
+        mo.move = 0;
+        mo.lastMove = 0;
+        mo.moveOver = -1.0F;
+        mo.lastOver = -1.0F;
         bank[0] = 0.0F;
-        Act a = ACTS.get(user);
+        Act a = ACTS.isEmpty() ? null : ACTS.get(user);
         if (a == null) {
             return 0.0F;
         }
-        float age = t - a.start;
-        float f = Math.max(0.0F, Math.min(1.0F, age / a.ticks));
-        float in = Math.min(1.0F, age / 3.0F);
-        float out = Math.min(1.0F, Math.max(0.0F, (a.ticks + 2.0F - age) / 3.0F));
-        float k = Math.min(in, out);
-        switch (a.act) {
-            case PhoenixMoves.ACT_SWEEP -> mo.sweep = k;
-            case PhoenixMoves.ACT_RAM -> mo.ram = k;
-            case PhoenixMoves.ACT_REACH -> mo.reach = k;
-            case PhoenixMoves.ACT_GLIDE -> {
-                mo.glide = Math.max(mo.glide, k);
-                bank[0] = 38.0F * (float) Math.sin(Math.PI * f);
-            }
-            // 3.7.5: the old whirl and spin (a server of 3.7.2 to 3.7.4) are held without turning
-            case PhoenixMoves.ACT_WHIRL -> mo.reach = k;
-            case PhoenixMoves.ACT_SPREAD, PhoenixMoves.ACT_SPIN -> mo.spread = k;
-            default -> {
-            }
+        if (fill(a, t, m, false, mo)) {
+            ACTS.remove(user);
+            return 0.0F;
+        }
+        if (a.before != null && (mo.moveAge > 0.25F || fill(a.before, t, m, true, mo))) {
+            a.before = null;
+            mo.lastMove = 0;
         }
         return 0.0F;
+    }
+
+    /** An act's clip time into {@code mo} (as the move, or as the one before it); true if its clip has played out (drop it). */
+    static boolean fill(Act a, float t, DragonModel m, boolean before, PhoenixForm.Motion mo) {
+        float age = Math.max(0.0F, (t - a.start) / 20.0F);
+        float length = a.ticks / 20.0F;
+        // held past its length without a word from the server: let go then
+        float over = a.over >= 0 ? Math.max(0.0F, (t - a.over) / 20.0F) : age > length + 0.5F ? age - length - 0.5F : -1.0F;
+        if (PhoenixClips.remaining(m, a.act, age, length, over) <= 0.0F) {
+            return true;
+        }
+        if (before) {
+            mo.lastMove = a.act;
+            mo.lastAge = age;
+            mo.lastLength = length;
+            mo.lastOver = over;
+        } else {
+            mo.move = a.act;
+            mo.moveAge = age;
+            mo.moveLength = length;
+            mo.moveOver = over;
+        }
+        return false;
     }
 
     /**

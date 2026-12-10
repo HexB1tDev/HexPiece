@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""5.6.4 (the owner, 2026-12-10: "This is the Tori No Me, the new Phoenix model that we're going to be using. You're going to replace the
+"""5.6.5 (the owner, 2026-12-10: "This is the Tori No Me, the new Phoenix model that we're going to be using. You're going to replace the
 current one and use this one. Give it the same animations, same proper look, keep the same transformation. Do not touch the half
-transformed version. Simply replace a full form with this one."): the owner's new phoenix (input/phoenix/Marco_-_Phoenix_Rebuilt.blend,
-Blender 4.3, zstd-compressed) baked for the full form in the game's model format (dragon/DragonModel: assets/hexhaki/phoenix/marco_full.sry
-and its atlas textures/piece/phoenix/marco_full.png). The half form keeps the old model (marco.sry, tools/phoenix_bake.py) untouched.
+transformed version. Simply replace a full form with this one."; then, with input/phoenix/Marco_-_Phoenix_Animation_Library.blend: "wait
+I got animations done for you, apropriate them to the apropriate moves"): the owner's phoenix and its 19 clips baked for the full form in
+the game's model format (dragon/DragonModel: assets/hexhaki/phoenix/marco_full.sry and its atlas textures/piece/phoenix/marco_full.png).
+The half form keeps the old model (marco.sry, tools/phoenix_bake.py) untouched.
 
 What it keeps of the owner's file: its eight meshes in their own places and colours (each vertex's "Pigment", glowing as the file's
-emission), skinned by their own weights to the file's 20 bones. What it maps for the form's code (phoenix/PhoenixForm, written for the
-old file): the bones under the old names the code drives (root, body, neck, head, tail_root, tail.1-3, wing_inner, wing_outer, wing_tip,
-leg; the old rig's in-between joints neck_reach, wing_elbow and wing_hand as joints at the new bones' ends, turning nothing of their own;
-the new jaw, crest and talons under their own names), the meshes into parts under the old names' kinds (the head and breast "Marco |",
-the bill, the eye line, the chest insignia, each wing "Wing L/R |", the crest's fire "Mane |", the tail's ribbons "Tail |", each leg
-"Leg L/R |", the embers), its size the old bird's (by the wings' span), and the old file's take "Marco | soaring wingbeat" carried onto
-the new bones (each mapped bone turned as its old counterpart turns, in the world: its parent's turn and its own). Decimated for the
-phone like the old one (about 11k faces). Model space as the old bake's: Blender's (x, y, z) to the game's (-x, z, y).
+emission), skinned by their own weights to the file's 28 bones, and every one of its Actions as a clip (CLIPS: the game's names), sampled
+at the file's 24 fps, each looping clip's last key the same as its first (DragonPose.clip loops on that). The bones keep the names the
+form's code finds them by (phoenix/PhoenixForm.Shape: root, body, neck, head, jaw, crest, tail_root, tail.1-3, wing_inner, wing_outer,
+wing_tip, leg, talon, digit.1-4; the old rig's in-between joints neck_reach, wing_elbow and wing_hand as joints at the bones' ends, turning
+nothing of their own); the meshes become parts under the old names' kinds (the head and breast "Marco |", the bill, the eye line, the
+chest insignia, each wing "Wing L/R |", the crest's fire "Mane |", the tail's ribbons "Tail |", each leg "Leg L/R |", the embers); its
+size the old bird's (by the wings' span). Decimated like the old one (about 11k faces). Model space as the old bake's: Blender's (x, y, z)
+to the game's (-x, z, y), so the file's ground (z = 0: "The pose keeps the ground at Z=0") is the game model's y = 0.
 
 Run with Blender's Python module (pip install bpy; zstandard to read the file):  python3 tools/phoenix_full_bake.py
 """
@@ -23,22 +24,28 @@ import struct
 import sys
 from pathlib import Path
 
-import bmesh
-import bpy
-from mathutils import Matrix, Quaternion, Vector
+import bpy  # first: it brings bmesh and mathutils with it
+import bmesh  # noqa: E402
+from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-NEW = ROOT / "input" / "phoenix" / "Marco_-_Phoenix_Rebuilt.blend"
+NEW = ROOT / "input" / "phoenix" / "Marco_-_Phoenix_Animation_Library.blend"
 OLD = ROOT / "input" / "marco_phoenix_v2" / "Marco_Phoenix.blend"
 OUT_MODEL = ROOT / "src/main/resources/assets/hexhaki/phoenix/marco_full.sry"
 OUT_TEXTURE = ROOT / "src/main/resources/assets/hexhaki/textures/piece/phoenix/marco_full.png"
-TAKE = "Marco | soaring wingbeat"
+# the owner's Actions, by the names the game plays them by (phoenix/PhoenixClips)
+CLIPS = {"01 Ground Idle": "idle", "02 Ground Walk": "walk", "03 Takeoff": "takeoff", "04 Hover": "hover", "05 Slow Flight": "fly",
+         "06 Fast Flight": "fly_fast", "07 Glide": "glide", "08 Bank Left": "bank_left", "09 Bank Right": "bank_right",
+         "10 Dive and Pullout": "dive", "11 Landing": "land", "12 Phoenix Kick": "kick", "13 Talon Snatch": "snatch", "14 Air Bite": "bite",
+         "15 Wing Slash": "slash", "16 Beam Charge - Pose Only": "beam", "17 Hit Recoil": "recoil", "18 Phoenix Cry": "cry",
+         "19 Healing Flare - Pose Only": "flare"}
 EXTENT = 128.0
 C = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 C_INV = C.inverted()
 # each part's share of its faces kept (the wings' flame tongues are its look: kept finer)
-RATIO = {"03": 0.32, "05": 0.4, "04": 0.45, "01": 0.55, "02": 0.7, "06": 0.45, "07": 0.6}
+RATIO = {"03": 0.15, "05": 0.3, "04": 0.3, "01": 0.5, "02": 0.6, "06": 0.22, "07": 0.45}
 FLOOR = 24
+JAW_HINGE_Y = -2.0
 
 # the bones written, in order (parents first): (name written, the new file's bone or None for a joint, its parent written, the old
 # file's bone it turns as in the take)
@@ -54,6 +61,7 @@ for side in ("L", "R"):
               (f"wing_tip.{side}", f"Wing.Tip.{side}", f"wing_hand.{side}", f"wing_tip.{side}"),
               (f"leg.{side}", f"Leg.{side}", "body", f"leg.{side}"),
               (f"talon.{side}", f"Talon.{side}", f"leg.{side}", f"leg.{side}")]
+    BONES += [(f"digit.{k}.{side}", f"Digit.{k}.{side}", f"talon.{side}", None) for k in (1, 2, 3, 4)]
 # a joint stands at the end of the new bone its parent maps
 JOINT_AT = {"neck_reach": "Neck", "wing_elbow.L": "Wing.L", "wing_hand.L": "Wing.Mid.L", "wing_elbow.R": "Wing.R",
             "wing_hand.R": "Wing.Mid.R"}
@@ -85,41 +93,22 @@ def quantise(ws):
     return tuple((b, q) for b, q in out if q > 0)
 
 
-def old_take():
-    """The old file's take: per frame, each old bone's turn in the world from its rest (game space), and the root's move (game units)."""
+def old_tip():
+    """The old bird's wings' reach (its file's rest), for the new one's size."""
     open_blend(OLD)
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    W = rig.matrix_world
-    rig.data.pose_position = "REST"
-    bpy.context.view_layer.update()
-    rest = {b.name: C @ W @ b.matrix_local @ C_INV for b in rig.data.bones}
-    tip = max(b.tail_local.x for b in rig.data.bones)
-    rig.data.pose_position = "POSE"
-    action = bpy.data.actions[TAKE]
-    rig.animation_data.action = action
-    scene = bpy.context.scene
-    first, last = int(action.frame_range[0]), int(action.frame_range[1])
-    frames = []
-    for f in range(first, last + 1):
-        scene.frame_set(f)
-        turns = {}
-        for pb in rig.pose.bones:
-            g = C @ W @ pb.matrix @ C_INV
-            r = rest[pb.name]
-            turns[pb.name] = (g.to_quaternion() @ r.to_quaternion().inverted(), g.translation - r.translation)
-        frames.append(turns)
-    return frames, float(scene.render.fps), tip
+    return max(b.tail_local.x for b in rig.data.bones)
 
 
 def main():
-    frames, fps, old_tip = old_take()
+    tip_old = old_tip()
     open_blend(NEW)
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     rig.data.pose_position = "REST"
     bpy.context.view_layer.update()
     W = rig.matrix_world
     new_tip = max(b.tail_local.x for b in rig.data.bones)
-    scale = old_tip / new_tip  # the old bird's size, by the wings' span
+    scale = tip_old / new_tip  # the old bird's size, by the wings' span
 
     def game(m):
         g = C @ W @ m @ C_INV
@@ -127,6 +116,8 @@ def main():
         return g
 
     bones = rig.data.bones
+    global JAW_HINGE_Y
+    JAW_HINGE_Y = (W @ bones["Jaw"].head_local).y
     names = [b[0] for b in BONES]
     index = {n: i for i, n in enumerate(names)}
     rest_global = []
@@ -180,9 +171,13 @@ def main():
             if key == "01":
                 return "Marco | head, neck and breast", 0
             if key == "02":
-                if mat.startswith("Face"):
-                    return ("Insignia | chest mark", 0) if top in ("Torso", "Neck") else ("Eye | eye line", 0)
-                return "Bill | beak", 0
+                # the beak: on the jaw, or ahead of where the jaw hinges (Blender's -y is the head's way); the eye line the rest of the head's
+                ahead = sum((to_world @ v.co).y for v in face.verts) / len(face.verts) < JAW_HINGE_Y
+                if top in ("Torso", "Neck") and not ahead:
+                    return "Insignia | chest mark", 0
+                if top == "Jaw" or weight.get("Jaw", 0.0) > 0.2 or ahead:
+                    return "Bill | beak", 0
+                return "Eye | eye line", 0
             if key == "03":
                 return ("Wing L | flame mantle and wing" if o.name.endswith(".L") else "Wing R | flame mantle and wing"), 2
             if key == "04":
@@ -229,27 +224,38 @@ def main():
             total += len(quads)
             parts.append((name, kind, verts, quads))
 
-    # ---- the take: each bone turned as its old counterpart, in the world; joints with theirs; children carried by their parents
-    take = []
-    for turns in frames:
-        g = []
-        for i, (name, src, parent, old) in enumerate(BONES):
-            rest = rest_global[i]
-            q, move = turns.get(old, (Quaternion(), Vector()))
-            rot = (q @ rest.to_quaternion()).to_matrix().to_4x4()
-            if parent is None:
-                rot.translation = rest.translation + move * 1.0
-            else:
-                pi = index[parent]
-                local_t = rest_global[pi].inverted() @ rest.translation
-                rot.translation = g[pi] @ local_t
-            g.append(rot)
-        locals_ = []
-        for i, (name, src, parent, old) in enumerate(BONES):
-            local = g[i] if parent is None else g[index[parent]].inverted() @ g[i]
-            t, q, _ = local.decompose()
-            locals_.append((t, q))
-        take.append(locals_)
+    # ---- the clips: every Action sampled frame by frame, each bone's turn and place under its parent (joints at their bones' ends)
+    rig.data.pose_position = "POSE"
+    scene = bpy.context.scene
+    fps = float(scene.render.fps)
+    rest_local = []
+    for i, (name, src, parent, _) in enumerate(BONES):
+        pi = index[parent] if parent else -1
+        rest_local.append(rest_global[i] if pi < 0 else rest_global[pi].inverted() @ rest_global[i])
+    clips = []
+    markers = []
+    for action in sorted(bpy.data.actions, key=lambda a: a.name):
+        if action.name not in CLIPS:
+            raise SystemExit("an Action the game has no name for: " + action.name)
+        rig.animation_data.action = action
+        first, last = int(action.frame_range[0]), int(action.frame_range[1])
+        take = []
+        for f in range(first, last + 1):
+            scene.frame_set(f)
+            g = []
+            for i, (name, src, parent, _) in enumerate(BONES):
+                if src is not None:
+                    g.append(game(rig.pose.bones[src].matrix))
+                else:
+                    g.append(g[index[parent]] @ rest_local[i])
+            locals_ = []
+            for i, (name, src, parent, _) in enumerate(BONES):
+                local = g[i] if parent is None else g[index[parent]].inverted() @ g[i]
+                t, q, _ = local.decompose()
+                locals_.append((t, q))
+            take.append(locals_)
+        clips.append((CLIPS[action.name], take))
+        markers += [(CLIPS[action.name], m.name, (m.frame - first) / fps) for m in action.pose_markers]
 
     # ---- write (dragon/DragonModel's format, version 2: each vertex its own colour)
     out = io.BytesIO()
@@ -288,22 +294,33 @@ def main():
             w(struct.pack(">BBB", *col))
         for q in quads:
             w(struct.pack(">4H", *q))
-    w(struct.pack(">i", 1))
-    cn = b"soar"
-    w(struct.pack(">H", len(cn)) + cn)
-    w(struct.pack(">f", fps))
-    w(struct.pack(">i", len(take)))
-    w(struct.pack(">i", len(BONES) * 2))
-    for i in range(len(BONES)):
-        w(struct.pack(">hb", i, 0))
-        for fr in take:
-            q = fr[i][1]
-            for c in (q.x, q.y, q.z, q.w):
-                w(struct.pack(">h", int(round(max(-1.0, min(1.0, c)) * 32767))))
-        w(struct.pack(">hb", i, 1))
-        for fr in take:
-            t = fr[i][0]
-            w(struct.pack(">3f", t.x, t.y, t.z))
+    w(struct.pack(">i", len(clips)))
+    channels_total = 0
+    for clip_name, take in clips:
+        cn = clip_name.encode("utf-8")
+        w(struct.pack(">H", len(cn)) + cn)
+        w(struct.pack(">f", fps))
+        w(struct.pack(">i", len(take)))
+        # a bone's turn or place written only if it leaves its rest in this clip (the rest is what DragonPose.rest gives)
+        channels = []
+        for i in range(len(BONES)):
+            rt, rq, _ = rest_local[i].decompose()
+            if any(min((fr[i][1] - rq).magnitude, (fr[i][1] + rq).magnitude) > 2e-4 for fr in take):
+                channels.append((i, 0))
+            if any((fr[i][0] - rt).length > 2e-4 for fr in take):
+                channels.append((i, 1))
+        channels_total += len(channels)
+        w(struct.pack(">i", len(channels)))
+        for i, kind in channels:
+            w(struct.pack(">hb", i, kind))
+            for fr in take:
+                if kind == 0:
+                    q = fr[i][1]
+                    for c in (q.x, q.y, q.z, q.w):
+                        w(struct.pack(">h", int(round(max(-1.0, min(1.0, c)) * 32767))))
+                else:
+                    t = fr[i][0]
+                    w(struct.pack(">3f", t.x, t.y, t.z))
     OUT_MODEL.parent.mkdir(parents=True, exist_ok=True)
     OUT_MODEL.write_bytes(gzip.compress(out.getvalue(), 9, mtime=0))
     from PIL import Image
@@ -311,7 +328,12 @@ def main():
     buf = io.BytesIO()
     Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(buf, "PNG")
     OUT_TEXTURE.write_bytes(buf.getvalue())
-    print(f"phoenix (full): {len(parts)} parts, {total} faces, {len(BONES)} bones, take {len(take)} frames, scale {scale:.3f}")
+    print(f"phoenix (full): {len(parts)} parts, {total} faces, {len(BONES)} bones, {len(clips)} clips ({channels_total} channels), "
+          f"scale {scale:.3f}, {OUT_MODEL.stat().st_size} bytes")
+    for clip_name, take in clips:
+        print(f"  clip {clip_name}: {len(take)} frames, {(len(take) - 1) / fps:.3f} s")
+    for clip_name, marker, at in markers:
+        print(f"  marker {clip_name} {marker!r} at {at:.4f} s")
     for name, kind, verts, quads in parts:
         print(f"  {name}: {len(verts)} vertices, {len(quads)} faces, kind {kind}")
 

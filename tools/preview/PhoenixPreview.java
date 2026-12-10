@@ -836,7 +836,13 @@ public final class PhoenixPreview {
         OZ = 0.0;
         if (sc != null) {
             grow = sc.bird ? 1.0F : 0.0F;
-            PhoenixForm.pose(model, shape, pose, sc.mo, sc.beat, ticks / 20.0F);
+            if (shape.clips) {
+                // 5.6.5: the new full bird on the owner's clips (the flamethrower's bite and aim, its jaw)
+                com.hexhaki.piece.phoenix.PhoenixClips.pose(model, shape, pose, sc.mo, ticks / 20.0F
+                    * com.hexhaki.piece.phoenix.PhoenixClips.rate(model, sc.mo), ticks / 20.0F);
+            } else {
+                PhoenixForm.pose(model, shape, pose, sc.mo, sc.beat, ticks / 20.0F);
+            }
             float sca = PhoenixLook.SCALE;
             double ry = Math.toRadians(sc.yaw);
             double rz = Math.toRadians(sc.bank);
@@ -846,8 +852,9 @@ public final class PhoenixPreview {
             double sz = Math.sin(rz);
             // Ry * Rz, its chest (in the air) at (bx, by + 0.9, bz) as in game
             double[] r = {cy * cz, -cy * sz, sy, sz, cz, 0, -sy * cz, sy * sz, cy};
-            float anchor = sc.mo.perch > 0.5F ? shape.feetStand : shape.chest;
-            double[] at = {sc.bx, sc.by + (sc.mo.perch > 0.5F ? 0.0 : 0.9), sc.bz};
+            // 5.6.5: the new bird is placed by its feet (its clips' ground), turned about its chest
+            float anchor = shape.clips ? shape.flightChest : sc.mo.perch > 0.5F ? shape.feetStand : shape.chest;
+            double[] at = {sc.bx, sc.by + (shape.clips ? shape.flightChest * sca : sc.mo.perch > 0.5F ? 0.0 : 0.9), sc.bz};
             for (int i = 0; i < 3; i++) {
                 place[i * 4] = (float) (r[i * 3] * sca);
                 place[i * 4 + 1] = (float) (r[i * 3 + 1] * sca);
@@ -886,6 +893,7 @@ public final class PhoenixPreview {
         double[] lo = {1e9, 1e9, 1e9};
         double[] hi = {-1e9, -1e9, -1e9};
         List<float[]> skinned = new ArrayList<>();
+        float[] beakAt = null;
         float[] light = PhoenixLook.LIGHT;
         for (DragonModel.Part part : model.parts) {
             float[] pos = new float[part.vertices() * 3];
@@ -893,7 +901,7 @@ public final class PhoenixPreview {
             // 3.7.1: in the air the tail's streamers laid out straight (PhoenixForm.skin), on the ground as modelled
             boolean ground = change || state.equals("perch") || state.equals("walk") || state.equals("land")
                 || state.equals("landseq") && t >= 0.6;
-            if (state.equals("rest") || state.equals("soar") || state.startsWith("t")) {
+            if (state.equals("rest") || state.equals("soar") || state.startsWith("t") || state.startsWith("c-")) {
                 pose.skin(part, pos, nrm);
             } else {
                 PhoenixForm.skin(shape, pose, skinned.size() / 3, part, pos, nrm, previewMotion(state, ground), (float) t);
@@ -902,6 +910,9 @@ public final class PhoenixPreview {
                 PhoenixForm.flame(shape, model, part, pos, nrm, (float) t);
             }
             int index = skinned.size() / 3;
+            if (index == shape.beakPart) {
+                beakAt = pos.clone();
+            }
             float[] heat = new float[part.vertices()];
             if (shape.fire[index] && !state.equals("rest") && !state.startsWith("t")) {
                 for (int v = 0; v < part.vertices(); v++) {
@@ -931,6 +942,20 @@ public final class PhoenixPreview {
         if (sc != null && sc.beak && shape.bill >= 0) {
             BEAK[6] = PhoenixForm.gape(shape, skinned.get(shape.bill * 3), skinned.get(shape.corners[0] * 3), skinned.get(shape.corners[2] * 3),
                 BEAK) ? 1.0 : 0.0;
+        } else if (sc != null && sc.beak && shape.beakPart >= 0 && beakAt != null) {
+            // 5.6.5: the new bird's own jaw (PhoenixForm.mouth, model space), placed in the world as PhoenixFx does
+            double[] mouth = new double[6];
+            if (PhoenixForm.mouth(shape, pose, beakAt, mouth)) {
+                for (int r = 0; r < 3; r++) {
+                    BEAK[r] = place[r * 4] * mouth[0] + place[r * 4 + 1] * mouth[1] + place[r * 4 + 2] * mouth[2] + place[r * 4 + 3];
+                    BEAK[r + 3] = place[r * 4] * mouth[3] + place[r * 4 + 1] * mouth[4] + place[r * 4 + 2] * mouth[5];
+                }
+                double l = Math.sqrt(BEAK[3] * BEAK[3] + BEAK[4] * BEAK[4] + BEAK[5] * BEAK[5]);
+                for (int r = 3; r < 6; r++) {
+                    BEAK[r] /= Math.max(1.0E-6, l);
+                }
+                BEAK[6] = 1.0;
+            }
         }
         double[] target = {(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
         if (p.length >= 8) {

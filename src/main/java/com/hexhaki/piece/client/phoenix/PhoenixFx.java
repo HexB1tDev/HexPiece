@@ -8,6 +8,7 @@ import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.phoenix.PhoenixFire;
+import com.hexhaki.piece.phoenix.PhoenixClips;
 import com.hexhaki.piece.phoenix.PhoenixForm;
 import com.hexhaki.piece.phoenix.PhoenixLook;
 import com.hexhaki.piece.server.PhoenixServer;
@@ -66,6 +67,15 @@ public final class PhoenixFx {
     private static DragonModel model;
     private static PhoenixForm.Shape shape;
     private static boolean failed;
+    /**
+     * 5.6.4 (the owner: "This is the Tori No Me, the new Phoenix model ... Simply replace a full form with this one ... Do not touch the
+     * half transformed version"): the full bird is the owner's new model (assets/hexhaki/phoenix/marco_full.sry, its own atlas:
+     * tools/phoenix_full_bake.py); the half form's wings on the arms keep the old one ({@link #model}, untouched).
+     */
+    static final ResourceLocation FULL_TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco_full.png");
+    private static DragonModel fullModel;
+    private static PhoenixForm.Shape fullShape;
+    private static boolean fullFailed;
 
     /** One player's phoenix on this client. */
     static final class Entry {
@@ -85,6 +95,10 @@ public final class PhoenixFx {
         float strideO;
         long landed = -100;
         boolean grounded;
+        /** 5.6.5 (the owner's clips): when it last left the ground and was last hurt (the clock), its hurt time last tick. */
+        long lifted = -100;
+        long hurtAt = -100;
+        int hurtLast;
         float yaw;
         float yawO;
         boolean turned;
@@ -134,6 +148,28 @@ public final class PhoenixFx {
             }
         }
         return model;
+    }
+
+    /** 5.6.4: the full bird's model (the owner's new one; the old one if it cannot be read). */
+    static DragonModel fullModel() {
+        if (fullModel == null && !fullFailed) {
+            try (InputStream in = PhoenixFx.class.getResourceAsStream("/assets/hexhaki/phoenix/marco_full.sry")) {
+                if (in == null) {
+                    throw new java.io.IOException("assets/hexhaki/phoenix/marco_full.sry is missing");
+                }
+                fullModel = DragonModel.read(in);
+                fullShape = new PhoenixForm.Shape(fullModel);
+            } catch (java.io.IOException | RuntimeException e) {
+                fullFailed = true;
+                HexPiece.LOGGER.error("HexPiece: the full phoenix's model could not be read (the old one drawn instead)", e);
+            }
+        }
+        return fullModel != null ? fullModel : model();
+    }
+
+    /** The full bird's shape (its model's). */
+    static PhoenixForm.Shape birdShape() {
+        return fullModel() == fullModel && fullShape != null ? fullShape : shape;
     }
 
     /** client/dragon/UoFx hands on the phoenix's messages (server/PhoenixServer: 400 to 419). */
@@ -262,10 +298,22 @@ public final class PhoenixFx {
         float glide = !ground && speed > 0.7F && entry.vy < 0.05 && entry.vy > -0.35 ? 1.0F : 0.0F;
         float perch = ground ? 1.0F : 0.0F;
         float walk = ground ? (float) Math.min(1.0, flat / 0.2) : 0.0F;
-        float flare = !ground && entry.vy < -0.05 && groundBelow(player) < FLARE_HEIGHT ? 1.0F : 0.0F;
+        // 5.6.5: how high over the ground (the owner's landing comes in by it), when it left the ground (their takeoff), when it was hit
+        double below = ground ? 0.0 : groundBelow(player);
+        was.height = mo.height;
+        mo.height = (float) below;
+        float flare = !ground && entry.vy < -0.05 && below < FLARE_HEIGHT ? 1.0F : 0.0F;
         if (ground && !entry.grounded && entry.fell < -0.12) {
             entry.landed = clock;
         }
+        if (!ground && entry.grounded) {
+            entry.lifted = clock;
+        }
+        int hurtTime = player.f_20916_;
+        if (hurtTime > entry.hurtLast) {
+            entry.hurtAt = clock;
+        }
+        entry.hurtLast = hurtTime;
         entry.grounded = ground;
         entry.fell = entry.vy;
         mo.speed += (speed - mo.speed) * 0.15F;
@@ -278,15 +326,18 @@ public final class PhoenixFx {
         mo.land = PhoenixForm.landing(clock - entry.landed);
         entry.strideO = entry.stride;
         if (ground) {
-            entry.stride += (float) (flat / (shape == null ? 1.8F : PhoenixForm.stride(shape)) * 2.0 * Math.PI);
+            PhoenixForm.Shape bird = birdShape();
+            float stride = bird == null ? 1.8F : bird.clips ? PhoenixClips.STRIDE : PhoenixForm.stride(bird);
+            entry.stride += (float) (flat / stride * 2.0 * Math.PI);
             if (entry.stride > 2000.0F * Math.PI) {
                 entry.stride -= (float) (2000.0 * Math.PI);
                 entry.strideO -= (float) (2000.0 * Math.PI);
             }
         }
         entry.beatO = entry.beat;
-        entry.beat += PhoenixForm.beatRate(mo) / 20.0F;
-        if (entry.phase == PhoenixForm.FORMING) {
+        DragonModel full = fullModel();
+        entry.beat += (PhoenixClips.drives(full) ? PhoenixClips.rate(full, mo) : PhoenixForm.beatRate(mo)) / 20.0F;
+        if (entry.phase == PhoenixForm.FORMING && !PhoenixClips.drives(full)) {
             // still as it opens out of the figure of fire, then its first stroke down as it takes its own shape
             float t = clock - entry.start;
             entry.beat = (float) (-Math.PI * 0.5 + Math.max(0.0F, t - PhoenixForm.HUMAN_GONE) / 16.0F * Math.PI);
@@ -442,7 +493,7 @@ public final class PhoenixFx {
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
-        DragonModel m = model();
+        DragonModel m = fullModel();
         if (level == null || m == null) {
             return;
         }
@@ -452,7 +503,7 @@ public final class PhoenixFx {
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         boolean firstPerson = minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
         try {
-            RenderType body = RenderType.m_110458_(TEXTURE);
+            RenderType body = RenderType.m_110458_(m == fullModel ? FULL_TEXTURE : TEXTURE);
             VertexConsumer out = buffers.m_6299_(body);
             for (Map.Entry<Integer, Entry> e : ENTRIES.entrySet()) {
                 Entry entry = e.getValue();
@@ -474,6 +525,7 @@ public final class PhoenixFx {
     }
 
     static void draw(DragonModel m, Entry entry, Player player, PoseStack stack, VertexConsumer out, Vec3 camera, float partial, int id) {
+        PhoenixForm.Shape shape = m == fullModel && fullShape != null ? fullShape : PhoenixFx.shape; // 5.6.4: the full bird's own
         float t = ticks(entry, partial);
         float grow = PhoenixForm.grow(entry.phase, t);
         if (grow < 0.02F) {
@@ -503,13 +555,27 @@ public final class PhoenixFx {
         mo.stride = entry.strideO + (entry.stride - entry.strideO) * partial;
         float shaped = PhoenixForm.shaped(entry.phase, t);
         mo.form = shaped;
+        // 5.6.5 (the owner's clips): its height, its takeoff and touchdown, its turn, its hurt, its change (seconds)
+        float now = clock + partial;
+        mo.height = a.height + (b.height - a.height) * partial;
+        mo.aloft = Math.min(99.0F, (now - entry.lifted) / 20.0F);
+        mo.down = Math.min(99.0F, (now - entry.landed) / 20.0F);
+        mo.turn = (entry.bankO + (entry.bank - entry.bankO) * partial) / 30.0F;
+        mo.hurt = Math.min(99.0F, (now - entry.hurtAt) / 20.0F);
+        int formedAt = (int) PhoenixForm.HUMAN_GONE + 16;
+        mo.formed = entry.phase == PhoenixForm.FORMING ? (t - formedAt) / 20.0F
+            : entry.phase == PhoenixForm.PHOENIX ? Math.min(99.0F, (PhoenixForm.FORM_TICKS - formedAt + t) / 20.0F) : 99.0F;
         // 3.7.2: a move's pose (server/PhoenixMoves' acts): swept, ramming, seizing; the whirl turns it, the glide round banks it
-        float whirl = PhoenixMoveFx.act(id, clock + partial, mo, BANK);
+        float whirl = PhoenixMoveFx.act(id, now, mo, BANK, m);
         // 3.7.7: its flamethrower: the beak open, the head aimed down the look
         PhoenixBreath.pose(id, clock + partial, mo, player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial);
         float seconds = (clock + partial) / 20.0F + (id % 17) * 0.31F;
         float beat = entry.beatO + (entry.beat - entry.beatO) * partial;
-        PhoenixForm.pose(m, shape, entry.pose, mo, beat, seconds);
+        if (shape.clips) {
+            PhoenixClips.pose(m, shape, entry.pose, mo, beat, seconds);
+        } else {
+            PhoenixForm.pose(m, shape, entry.pose, mo, beat, seconds);
+        }
         double x = player.f_19790_ + (player.m_20185_() - player.f_19790_) * partial;
         double y = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partial;
         double z = player.f_19792_ + (player.m_20189_() - player.f_19792_) * partial;
@@ -518,16 +584,28 @@ public final class PhoenixFx {
         float lookPitch = player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial;
         // climbing and dropping tilt it with the look, at speed
         float tilt = -lookPitch * 0.45F * mo.speed * (1.0F - mo.perch);
-        // 4.6.7: it flinches when hurt: rears back and shakes (FormPain; FormHurt set to this player by the caller)
-        float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
-        tilt += com.hexhaki.piece.FormPain.REAR * flinch * com.hexhaki.piece.FormPain.rear(mo.perch);
-        bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
         float s = PhoenixLook.SCALE * grow;
-        // in flight its chest held at the player's middle; standing, its claws on the ground; 3.7.0: shaped as the human (the
-        // change), its wings' roots where the shoulders are, so the wings open out of the arms
-        float anchor = shape.chest + (shape.feetStand - shape.chest) * mo.perch;
-        float rise = 0.9F * (1.0F - mo.perch);
-        anchor = shape.shoulder + (anchor - shape.shoulder) * shaped;
+        float anchor;
+        float rise;
+        if (shape.clips) {
+            // 5.6.5: the owner's clips hold its ground at the model's y = 0, its banks, its recoil and its moves' pitch in themselves:
+            // placed by its feet (turned about its chest), no bank or flinch of the place's own, the look's climb only in free flight
+            bank = 0.0F;
+            tilt *= mo.move > 0 ? 0.0F : 1.0F;
+            anchor = shape.flightChest;
+            rise = shape.flightChest * s;
+            anchor = shape.humanShoulder + (anchor - shape.humanShoulder) * shaped;
+        } else {
+            // 4.6.7: it flinches when hurt: rears back and shakes (FormPain; FormHurt set to this player by the caller)
+            float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
+            tilt += com.hexhaki.piece.FormPain.REAR * flinch * com.hexhaki.piece.FormPain.rear(mo.perch);
+            bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
+            // in flight its chest held at the player's middle; standing, its claws on the ground; 3.7.0: shaped as the human (the
+            // change), its wings' roots where the shoulders are, so the wings open out of the arms
+            anchor = shape.chest + (shape.feetStand - shape.chest) * mo.perch;
+            rise = 0.9F * (1.0F - mo.perch);
+            anchor = shape.shoulder + (anchor - shape.shoulder) * shaped;
+        }
         rise = SHOULDER + (rise - SHOULDER) * shaped;
         tilt *= shaped;
         bank *= shaped;
@@ -556,7 +634,7 @@ public final class PhoenixFx {
         // the glow's points: the chest, the neck, along each wing, the tail's root
         float[] g = entry.pose.global;
         for (int k = 0; k < GLOW_BONES; k++) {
-            int bone = glowBone(k);
+            int bone = glowBone(shape, k);
             float px = bone < 0 ? 0.0F : g[bone * 12 + 3];
             float py = bone < 0 ? 0.0F : g[bone * 12 + 7];
             float pz = bone < 0 ? 0.0F : g[bone * 12 + 11];
@@ -566,8 +644,9 @@ public final class PhoenixFx {
         }
         entry.drawnScale = s;
         // 3.7.7: where its open beak is this frame (camera-relative), for its flame
-        if (mo.beak > 0.0F && shape.bill >= 0 && PhoenixForm.gape(shape, entry.pos[shape.bill], entry.pos[shape.corners[0]],
-            entry.pos[shape.corners[2]], GAPE)) {
+        if (mo.beak > 0.0F && (shape.bill >= 0 && PhoenixForm.gape(shape, entry.pos[shape.bill], entry.pos[shape.corners[0]],
+            entry.pos[shape.corners[2]], GAPE) || shape.bill < 0 && shape.beakPart >= 0
+            && PhoenixForm.mouth(shape, entry.pose, entry.pos[shape.beakPart], GAPE))) { // 5.6.4: the new phoenix's own jaw
             double gx = GAPE[0];
             double gy = GAPE[1];
             double gz = GAPE[2];
@@ -619,12 +698,12 @@ public final class PhoenixFx {
     /** The glow's points (bones): the chest, the neck, the tail's root, each wing's elbow, outer joint and hand. */
     static final int GLOW_BONES = 9;
 
-    static int glowBone(int k) {
+    static int glowBone(PhoenixForm.Shape sh, int k) {
         return switch (k) {
-            case 0 -> shape.body;
-            case 1 -> shape.neck;
-            case 2 -> shape.tailRoot;
-            default -> shape.wing[(k - 3) / 3][1 + (k - 3) % 3];
+            case 0 -> sh.body;
+            case 1 -> sh.neck;
+            case 2 -> sh.tailRoot;
+            default -> sh.wing[(k - 3) / 3][1 + (k - 3) % 3];
         };
     }
 
@@ -1144,9 +1223,10 @@ public final class PhoenixFx {
                 com.hexhaki.piece.client.FormHurt.of(player);
                 float t = ticks(entry, partial);
                 float grow = Math.max(0.0F, PhoenixForm.grow(entry.phase, t));
-                if (entry.shown && grow > 0.05F && shape != null) {
+                PhoenixForm.Shape bird = birdShape();
+                if (entry.shown && grow > 0.05F && bird != null) {
                     // the wind of its own flight streams them back
-                    PhoenixFire.burn(SINK, entry.points, shape.anchorSize, entry.points.length / 3, clock + partial, -entry.vx * 0.5, -entry.vy * 0.3,
+                    PhoenixFire.burn(SINK, entry.points, bird.anchorSize, entry.points.length / 3, clock + partial, -entry.vx * 0.5, -entry.vy * 0.3,
                         -entry.vz * 0.5, Math.min(1.0, grow), e.getKey());
                     PhoenixFire.glow(SINK, entry.glow, GLOW_BONES, GLOW_SIZE * entry.drawnScale, clock + partial);
                 }

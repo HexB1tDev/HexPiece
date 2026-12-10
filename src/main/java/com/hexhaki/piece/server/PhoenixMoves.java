@@ -58,16 +58,28 @@ public final class PhoenixMoves {
     public static final int WINGS_SPREAD = 1;
     /** The human's flight (the owner: "Do the wings and the tail of the phoenix. That's enough."): the wings spread and the tail grown. */
     public static final int WINGS_FLIGHT = 2;
-    /** The phoenix's pose for a move: user; bx the act (ACT_*: 0 none), ticks how long. */
+    /**
+     * The phoenix's pose for a move: user; bx the act (ACT_*: 0 none: the move over), ticks how long. 5.6.5 (the owner's clips: "wait I
+     * got animations done for you, apropriate them to the apropriate moves"): each act one of the owner's clips (phoenix/PhoenixClips),
+     * sent at the very tick its blow lands so the clip's own contact lands with it: X the Fire Tornado's Wing Slash (ticks the wind: its
+     * contact as the tornado rises); C Hawk Rush's Talon Snatch, reaching as it rushes, the claws closing on the grab and letting go at
+     * the throw (ticks the whirl); V the Phoenix Brand's climb (Takeoff), its Phoenix Cry at the top (its peak as the dive starts), the
+     * dive held, Phoenix Kick talons first, its contact at the impact; B the Phoenix Cannon's Beam Charge held as it charges, its beam cue
+     * as it fires.
+     */
     public static final int ACT = 405;
-    public static final int ACT_SWEEP = 1;
-    public static final int ACT_RAM = 2;
-    public static final int ACT_GLIDE = 3;
-    public static final int ACT_REACH = 4;
-    public static final int ACT_WHIRL = 5;
-    /** 3.7.3: spinning in place, wings spread (the whirlpool); held spread and still (Bluebird's charge). */
-    public static final int ACT_SPIN = 6;
-    public static final int ACT_SPREAD = 7;
+    public static final int ACT_SLASH = 1;
+    public static final int ACT_SNATCH = 2;
+    public static final int ACT_SEIZE = 3;
+    public static final int ACT_RISE = 4;
+    public static final int ACT_CRY = 5;
+    public static final int ACT_DIVE = 6;
+    public static final int ACT_KICK = 7;
+    public static final int ACT_IMPACT = 8;
+    public static final int ACT_BEAM = 9;
+    public static final int ACT_FIRE = 10;
+    /** 5.6.5: how many ticks the talons are thrown forward before the Brand's impact (its dive closes 2 to 5 blocks a tick). */
+    public static final int KICK_LEAD = 3;
     /**
      * 3.7.3: Phoenix Inferno: user; bx INFERNO_FORM (x, y, z the chest: the wings and tail forming), INFERNO_KICK (x, y, z the hip, a the
      * way; by 1 the last kick, up), INFERNO_LAND (x, y, z the feet: the burst scattering the wings), VORTEX_ON (x, y, z the ground under
@@ -530,7 +542,6 @@ public final class PhoenixMoves {
             this.reach = bird ? PhoenixMoveArt.FUJI_RAM_REACH : PhoenixMoveArt.FUJI_REACH;
             Vec3 feet = user.m_20182_();
             if (bird) {
-                fx(user, ACT, this.seed, feet, Vec3.f_82478_, ACT_SWEEP, 0, this.wind);
                 sound(user, feet, UoSounds.GUST, 1.2F, 1.1F);
             } else {
                 ItoMoves.animate(user, "phoenix_fuji");
@@ -565,9 +576,6 @@ public final class PhoenixMoves {
                 this.from = this.user.m_20182_();
                 Vec3 to = IronFist.blocked(this.user, this.from, this.way, this.reach);
                 fx(this.user, FUJI, this.seed, this.from, to.m_82546_(this.from), FUJI_DASH, this.bird ? 1 : 0, this.ticks);
-                if (this.bird) {
-                    fx(this.user, ACT, this.seed, this.from, Vec3.f_82478_, ACT_RAM, 0, this.ticks);
-                }
                 sound(this.user, this.from, IronSounds.DASH, 1.2F, this.bird ? 0.8F : 1.0F);
                 sound(this.user, this.from, UoSounds.WHOOSH, 1.2F, this.bird ? 0.75F : 0.95F);
             }
@@ -614,9 +622,6 @@ public final class PhoenixMoves {
             this.over = true;
             Vec3 heart = at.m_82520_(0.0, 1.0, 0.0).m_82549_(this.way.m_82490_(this.bird ? 2.4 : 1.4));
             fx(this.user, FUJI, this.seed, heart, this.way, FUJI_END, this.bird ? 1 : 0, PhoenixMoveArt.FUJI_BURST);
-            if (this.bird) {
-                fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_GLIDE, 0, PhoenixMoveArt.FUJI_GLIDE);
-            }
             drive(this.user, this.way.m_82490_(0.2));
             Vec3 flat = new Vec3(this.way.f_82479_, 0.0, this.way.f_82481_);
             flat = flat.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : flat.m_82541_();
@@ -668,7 +673,7 @@ public final class PhoenixMoves {
             this.level = (ServerLevel) user.m_9236_();
             this.born = now;
             this.big = ConquerorAura.awakened(user) ? 1.4 : 1.0;
-            fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_SWEEP, 0, PhoenixMoveArt.FUJI_WIND);
+            fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_SLASH, 0, PhoenixMoveArt.FUJI_WIND);
             // its flames end as the tornado rises (the charge's life is its ticks and 2)
             fx(user, FUJI, this.seed, user.m_20182_(), Vec3.f_82478_, FUJI_CHARGE, 1, PhoenixMoveArt.FUJI_WIND - 2);
             sound(user, user.m_20182_(), UoSounds.GUST, 1.3F, 0.9F);
@@ -951,7 +956,7 @@ public final class PhoenixMoves {
             this.level = (ServerLevel) user.m_9236_();
             this.born = now;
             fx(user, HAWK, this.seed, ItoMoves.chest(user), Vec3.f_82478_, HAWK_WRAP, 0, PhoenixMoveArt.HAWK_WRAP);
-            fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_SWEEP, 0, PhoenixMoveArt.HAWK_WRAP);
+            fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_SNATCH, 0, PhoenixMoveArt.HAWK_WRAP + PhoenixMoveArt.HAWK_MOST);
             sound(user, user.m_20182_(), UoSounds.GUST, 1.2F, 1.3F);
         }
 
@@ -978,7 +983,6 @@ public final class PhoenixMoves {
             Vec3 look = this.user.m_20154_();
             if (t == wrap) {
                 fx(this.user, HAWK, this.seed, this.user.m_20182_(), look, HAWK_RUSH, 0, PhoenixMoveArt.HAWK_MOST);
-                fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_REACH, 0, PhoenixMoveArt.HAWK_MOST);
                 sound(this.user, this.user.m_20182_(), UoSounds.WHOOSH, 1.4F, 0.8F);
             }
             if (this.seized == null) {
@@ -996,7 +1000,7 @@ public final class PhoenixMoves {
                     this.grabbed = now;
                     hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_, KEY_C, 0);
                     fx(this.user, HAWK, body.m_19879_(), StyleCombat.middle(body), look, HAWK_GRAB, 0, PhoenixMoveArt.HAWK_WHIRL);
-                    fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_REACH, 0, PhoenixMoveArt.HAWK_WHIRL);
+                    fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_SEIZE, 0, PhoenixMoveArt.HAWK_WHIRL);
                     sound(this.user, claws, IronSounds.SLAM, 1.2F, 1.3F);
                     break;
                 }
@@ -1221,6 +1225,7 @@ public final class PhoenixMoves {
             this.born = now;
             this.from = user.m_20182_();
             fx(user, DIVE, this.seed, this.from, Vec3.f_82478_, DIVE_UP, 0, PhoenixStrike.DIVE_RISE);
+            fx(user, ACT, this.seed, this.from, Vec3.f_82478_, ACT_RISE, 0, PhoenixStrike.DIVE_RISE);
             sound(user, this.from, UoSounds.GUST, 1.6F, 0.8F);
             sound(user, this.from, UoSounds.WHOOSH, 1.4F, 0.7F);
         }
@@ -1260,7 +1265,7 @@ public final class PhoenixMoves {
             if (t == rise) {
                 this.apex = this.user.m_20182_();
                 fx(this.user, DIVE, this.seed, ItoMoves.chest(this.user), Vec3.f_82478_, DIVE_TOP, 0, 12);
-                fx(this.user, ACT, this.seed, this.apex, Vec3.f_82478_, ACT_SPREAD, 0, PhoenixStrike.DIVE_HANG + 1);
+                fx(this.user, ACT, this.seed, this.apex, Vec3.f_82478_, ACT_CRY, 0, PhoenixStrike.DIVE_HANG);
                 sound(this.user, this.apex, UoSounds.FLAME_START, 1.6F, 0.85F);
             }
             if (t < top) {
@@ -1273,7 +1278,7 @@ public final class PhoenixMoves {
                 this.apex = at;
                 this.target = aim(at);
                 fx(this.user, DIVE, this.seed, at, this.target.m_82546_(at), DIVE_STRIKE, 0, PhoenixStrike.DIVE_MOST);
-                fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_RAM, 0, PhoenixStrike.DIVE_MOST);
+                fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_DIVE, 0, PhoenixStrike.DIVE_MOST);
                 sound(this.user, at, UoSounds.WHOOSH, 2.0F, 0.6F);
                 sound(this.user, at, IronSounds.DASH, 1.4F, 0.7F);
             }
@@ -1295,9 +1300,10 @@ public final class PhoenixMoves {
                     pin(body, under);
                 }
             }
-            if (!this.reaching && to.m_82553_() < 7.0) {
+            if (!this.reaching && to.m_82553_() < speed * KICK_LEAD) {
+                // talons first at the end: the kick's wind-up for the last ticks of the dive, its contact at the impact (ACT_IMPACT)
                 this.reaching = true;
-                fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_REACH, 0, 6); // talons first at the end
+                fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_KICK, 0, KICK_LEAD);
             }
             boolean landed = d > 1 && (this.user.m_20096_() || this.user.f_19862_ || to.m_82553_() <= 0.6);
             if (!landed && d < PhoenixStrike.DIVE_MOST) {
@@ -1348,7 +1354,7 @@ public final class PhoenixMoves {
             blast(this.user, this.level, heart, new Vec3(0.0, 1.0, 0.0), PhoenixStrike.DIVE_RADIUS, DIVE_HURT, 4, 1.8, KEY_V, DIVE_STUN);
             Impact.quake(this.level, this.ground, 30.0, 0.95F, 14);
             fx(this.user, DIVE, this.seed, this.ground, way, DIVE_BOOM, 0, PhoenixStrike.DIVE_RADIUS, PhoenixStrike.DIVE_PILLAR);
-            fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_SPREAD, 0, PhoenixStrike.DIVE_RECOVER);
+            fx(this.user, ACT, this.seed, at, Vec3.f_82478_, ACT_IMPACT, 0, PhoenixStrike.DIVE_RECOVER);
             sound(this.user, heart, UoSounds.EXPLODE, 2.4F, 0.75F);
         }
 
@@ -1404,9 +1410,7 @@ public final class PhoenixMoves {
             this.level = (ServerLevel) user.m_9236_();
             this.bird = bird;
             this.born = now;
-            if (bird) {
-                fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_SPREAD, 0, PhoenixMoveArt.BLUE_MOST + PhoenixMoveArt.BLUE_GAP);
-            } else {
+            if (!bird) {
                 ItoMoves.animate(user, "phoenix_bluebird");
                 fx(user, WINGS, this.seed, user.m_20182_(), Vec3.f_82478_, 1, WINGS_SPREAD, PhoenixMoveArt.BLUE_MOST + 8);
             }
@@ -1595,6 +1599,7 @@ public final class PhoenixMoves {
             this.level = (ServerLevel) user.m_9236_();
             this.born = now;
             fx(user, CANNON, this.seed, user.m_20182_(), Vec3.f_82478_, CANNON_CHARGE, 0, PhoenixStrike.CANNON_MOST);
+            fx(user, ACT, this.seed, user.m_20182_(), Vec3.f_82478_, ACT_BEAM, 0, PhoenixStrike.CANNON_MOST);
             sound(user, user.m_20182_(), UoSounds.CHARGE, 1.2F, 0.8F);
         }
 
@@ -1632,7 +1637,7 @@ public final class PhoenixMoves {
                 CannonShot shot = new CannonShot(this.user, from, step, charge, ++seeds);
                 LIVE.add(shot);
                 fx(this.user, CANNON, shot.id, from, step, CANNON_FIRE, 0, charge, (int) (PhoenixStrike.CANNON_RANGE / PhoenixStrike.CANNON_SPEED) + 2);
-                fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_SWEEP, 0, 8);
+                fx(this.user, ACT, this.seed, this.user.m_20182_(), Vec3.f_82478_, ACT_FIRE, 0, 8);
                 sound(this.user, from, UoSounds.FIREBALL, 1.6F, 0.7F);
             }
             long f = now - this.fired;
