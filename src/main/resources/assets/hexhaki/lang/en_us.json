@@ -395,5 +395,17 @@
   "key.hexhaki.observation": "Visual Haki",
   "key.hexpiece.armament": "Armament Haki / Ryou",
   "subtitles.hexhaki.piece.conqueror.gust": "Conqueror's gust blows",
-  "subtitles.hexhaki.piece.level_up": "Level gained"
+  "subtitles.hexhaki.piece.level_up": "Level gained",
+  "subtitles.hexhaki.piece.kraken.roar": "The Kraken roars",
+  "subtitles.hexhaki.piece.dragon.roar": "Pyrrhax roars",
+  "subtitles.hexhaki.piece.kraken.slam": "A tentacle slams down",
+  "subtitles.hexhaki.piece.kraken.emerge": "Something rises from the deep",
+  "subtitles.hexhaki.piece.kraken.beak": "The Kraken's beak snaps",
+  "subtitles.hexhaki.piece.dragon.bite": "Pyrrhax bites",
+  "subtitles.hexhaki.piece.dragon.breath": "Pyrrhax breathes fire",
+  "subtitles.hexhaki.piece.dragon.wings": "Great wings beat",
+  "subtitles.hexhaki.piece.boss.intro": "A legend appears",
+  "entity.hexhaki.kraken": "Kraken",
+  "entity.hexhaki.kraken_tentacle": "Kraken's Tentacle",
+  "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant"
 }

@@ -101,6 +101,11 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 8));
         lt("lt_wealth", "Treasure Hoard", "Carry 256 emeralds at once.", Category.PROFESSIONS,
             List.of(Objective.reach(Deed.WEALTH, "", 256, "Emeralds carried")), Reward.of(5000, 0).with("minecraft:diamond", 4));
+        // the owner's legendary bosses (2026-12-10: "a one-time quest"): each beaten once, for good
+        lt("lt_kraken", "Terror of the Deep", "Beat the Kraken: its eight tentacles, then the beast itself.", Category.COMBAT,
+            List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 64).titled("Kraken Slayer"));
+        lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon of the islands.", Category.COMBAT,
+            List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 64).titled("Dragonslayer"));
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 10));
         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",

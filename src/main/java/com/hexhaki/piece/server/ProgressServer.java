@@ -342,6 +342,9 @@ public final class ProgressServer {
         if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
             return "beast:" + beast.kind.name();
         }
+        if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
+            return "boss:" + boss.bossId(); // the owner's legendary bosses (their one-time quests)
+        }
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             // its side and rank ("npc:pirate:captain"): the Haki quests' trials ask for captains
             String[] ranks = {"grunt", "officer", "captain"};

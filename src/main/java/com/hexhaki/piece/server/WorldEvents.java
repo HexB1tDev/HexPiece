@@ -250,7 +250,7 @@ public final class WorldEvents {
         }
     }
 
-    static UUID uuid(String s) {
+    public static UUID uuid(String s) {
         try {
             return s == null || s.isEmpty() ? null : UUID.fromString(s);
         } catch (IllegalArgumentException bad) {

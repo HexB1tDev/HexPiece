@@ -91,6 +91,7 @@ public final class ProgressConfig {
         this.xp.put("treasure", 300.0);
         this.xp.put("robbery", 60.0);
         this.xp.put("kill_cap", 400.0);
+        this.xp.put("legend", 5000.0);
     }
 
     /** The one in use (the server's after it loads; the client's as the server sent it). */

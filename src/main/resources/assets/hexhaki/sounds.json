@@ -3843,5 +3843,97 @@
         "pitch": 1.0
       }
     ]
+  },
+  "piece.kraken.roar": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.roar",
+    "sounds": []
+  },
+  "piece.dragon.roar": {
+    "subtitle": "subtitles.hexhaki.piece.dragon.roar",
+    "sounds": []
+  },
+  "piece.kraken.slam": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 2.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kraken.emerge": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.emerge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.kraken.beak": {
+    "subtitle": "subtitles.hexhaki.piece.kraken.beak",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.dragon.bite": {
+    "subtitle": "subtitles.hexhaki.piece.dragon.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.dragon.breath": {
+    "subtitle": "subtitles.hexhaki.piece.dragon.breath",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.dragon.wings": {
+    "subtitle": "subtitles.hexhaki.piece.dragon.wings",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 3.0,
+        "pitch": 0.8,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.boss.intro": {
+    "subtitle": "subtitles.hexhaki.piece.boss.intro",
+    "sounds": [
+      {
+        "name": "minecraft:ui.toast.challenge_complete",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

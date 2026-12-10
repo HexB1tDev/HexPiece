@@ -131,6 +131,19 @@ public final class PieceCommands {
             return stopped ? 1 : 0;
         }));
         hp.then(events);
+        // the owner's legendary bosses ("it can be triggered with a special command ... /hp kraken"): operators call one up before them
+        hp.then(Commands.m_82127_("kraken").requires(OPERATOR).executes(context -> {
+            ServerPlayer player = context.getSource().m_81375_();
+            boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.kraken(level, player, true) != null;
+            player.m_5661_(Component.m_237113_(up ? "The Kraken rises." : "No deep water before you for it."), false);
+            return up ? 1 : 0;
+        }));
+        hp.then(Commands.m_82127_("dragon").requires(OPERATOR).executes(context -> {
+            ServerPlayer player = context.getSource().m_81375_();
+            boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.dragon(level, player, true) != null;
+            player.m_5661_(Component.m_237113_(up ? "Pyrrhax lands." : "No dry ground before you for it."), false);
+            return up ? 1 : 0;
+        }));
         dispatcher.register(hp);
     }
 

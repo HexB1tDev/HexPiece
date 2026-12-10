@@ -44,8 +44,8 @@ public final class PieceNetwork {
      * C2SGalley, 61). 52 (5.5.5): the crews (S2CCrew, 62; C2SCrew, 63; a ship's outfit carries her owner's crew's name). 53 (5.5.7): the
      * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
      * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. 56 (5.6.1): the timed world
-     * events (S2CEvent, 68). */
-    private static final String PROTOCOL = "56";
+     * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). */
+    private static final String PROTOCOL = "57";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -145,6 +145,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(66, S2CQuests.class, S2CQuests::encode, S2CQuests::decode, S2CQuests::handle);
         CHANNEL.registerMessage(67, C2SQuest.class, C2SQuest::encode, C2SQuest::decode, C2SQuest::handle);
         CHANNEL.registerMessage(68, S2CEvent.class, S2CEvent::encode, S2CEvent::decode, S2CEvent::handle);
+        CHANNEL.registerMessage(69, S2CBossIntro.class, S2CBossIntro::encode, S2CBossIntro::decode, S2CBossIntro::handle);
+        CHANNEL.registerMessage(70, S2CBossShake.class, S2CBossShake::encode, S2CBossShake::decode, S2CBossShake::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

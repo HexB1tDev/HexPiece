@@ -27,7 +27,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.6.1"
+VERSION = "5.6.2"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -493,6 +493,18 @@ FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
 # clips under assets/hexpiece/, packed as they came (beast_assets()); the old Lord of the Coast is gone for good (check_old_lord())
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
+# 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
+# (boss_assets()): {zip: {model: [the clips the game plays]}}; a tentacle and the flame wear their master's texture. The owner's
+# "GeckoLib Rotation Fix" packs (2026-12-10: their first ones did not come out whole in GeckoLib's math; those stay in input/, unused)
+BOSS_PACKS = {
+    ROOT / "input" / "kraken" / "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip": {
+        "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
+        "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
+    ROOT / "input" / "dragon" / "HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip": {
+        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath"],
+        "red_dragon_flame": ["spit"]},
+}
+BOSS_TEXTURES = ("kraken", "red_dragon")
 OLD_LORD = re.compile(rb"LordOfTheCoast|LordServer|LordRules|LordPart|LordRenderer|LordTrail|LordPose|LordAnims|LordModel|LordLook"
                       rb"|hexhaki/lord/|piece/lord/|lord_anims|lordofthecoast/Lord_of_the_Coast")
 EXPECTED_FLEET_SHA256 = "f146dad11bd786fadfaf1a370a6d520708ffe405f77b2473b326717b50826298"
@@ -665,6 +677,28 @@ def beast_assets():
             missing = [c for c in need if f"animation.{beast}.{c}" not in clips]
             if missing:
                 raise RuntimeError(f"The sea beast {beast} lacks the clips {missing}")
+    return out
+
+
+def boss_assets():
+    """5.6.2: {jar entry: bytes} for the owner's legendary bosses (BOSS_PACKS, as they are): each model's geo and clips and the two
+    textures under assets/hexpiece/, every clip the game plays (boss/BossPose) checked there."""
+    out = {}
+    for zip_path, models in BOSS_PACKS.items():
+        with zipfile.ZipFile(zip_path) as pack:
+            names = set(pack.namelist())
+            for model, need in models.items():
+                files = [f"assets/hexpiece/geo/{model}.geo.json", f"assets/hexpiece/animations/{model}.animation.json"]
+                if model in BOSS_TEXTURES:
+                    files.append(f"assets/hexpiece/textures/entity/{model}.png")
+                for name in files:
+                    if name not in names:
+                        raise RuntimeError(f"The boss pack {zip_path.name} lacks {name}")
+                    out[name] = pack.read(name)
+                clips = json.loads(out[files[1]])["animations"]
+                missing = [c for c in need if f"animation.{model}.{c}" not in clips]
+                if missing:
+                    raise RuntimeError(f"The boss {model} lacks the clips {missing}")
     return out
 
 
@@ -1385,6 +1419,10 @@ def assemble():
     for name, data in beast_assets().items():
         if name in entries:
             raise RuntimeError(f"A sea beast asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in boss_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in seafood_assets().items():
         if name in entries:

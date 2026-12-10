@@ -137,6 +137,11 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 5.6.2: the legendary bosses' (boss/BossSounds: the roars the owner's, silent until their files come)
+        for (String[] event : com.hexhaki.piece.boss.BossSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // 5.2.8: the Soru Soru no Mi's (each one of Minecraft's own: soru/SoruSounds)
         for (String[] event : com.hexhaki.piece.soru.SoruSounds.EVENTS) {
             String name = event[0];

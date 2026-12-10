@@ -1175,6 +1175,38 @@ public class UiPreview {
     }
 
     /** 5.5.7: the owner's Progression list: the log's Masteries page (an attribute picked, Fruit's keys, none) and the health bar. */
+    /** 5.6.2: a legendary boss's intro (the letterbox, "LEGENDARY", its name) at three moments, and the bosses' bars, over a stormy sea. */
+    static void bosses(String dir) throws Exception {
+        double len = com.hexhaki.piece.boss.BossRules.INTRO / 20.0;
+        Object[][] intros = {{"intro-kraken-in", "KRAKEN", "Terror of the Deep", 0.35}, {"intro-kraken", "KRAKEN", "Terror of the Deep", 2.5},
+            {"intro-dragon", "PYRRHAX", "the Crimson Tyrant", 2.5}};
+        for (Object[] i : intros) {
+            save(dir, (String) i[0], 427, 240, c -> {
+                c.gradient(0, 0, 427, 240, 0xFF3A4A5E, 0xFF15202C);
+                c.fill(0, 150, 427, 240, 0xFF1C3448);
+                com.hexhaki.piece.ui.BossIntroView.draw(c, 427, 240, (String) i[1], (String) i[2], (Double) i[3], len);
+            });
+        }
+        java.util.List<com.hexhaki.piece.ui.BossBarView.Bar> tentacles = new java.util.ArrayList<>();
+        double[] left = {1.0, 0.7, 0.0, 0.42, 1.0, 0.0, 0.15, 0.9};
+        for (int k = 0; k < 8; k++) {
+            if (left[k] > 0.0) {
+                tentacles.add(new com.hexhaki.piece.ui.BossBarView.Bar("Tentacle", 1700 * left[k], 1700, k));
+            }
+        }
+        Object[][] bars = {{"bars-tentacles", tentacles},
+            {"bars-kraken", java.util.List.of(new com.hexhaki.piece.ui.BossBarView.Bar("KRAKEN", 4213, 6000, -1))},
+            {"bars-dragon", java.util.List.of(new com.hexhaki.piece.ui.BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", 8902, 12000, -1))}};
+        for (Object[] b : bars) {
+            @SuppressWarnings("unchecked")
+            java.util.List<com.hexhaki.piece.ui.BossBarView.Bar> list = (java.util.List<com.hexhaki.piece.ui.BossBarView.Bar>) b[1];
+            save(dir, (String) b[0], 427, 90, c -> {
+                c.gradient(0, 0, 427, 90, 0xFF6A88B0, 0xFF1C3A5A);
+                com.hexhaki.piece.ui.BossBarView.draw(c, 427, 22, list);
+            });
+        }
+    }
+
     static void masteries(String dir) throws Exception {
         new File(dir).mkdirs();
         Object[][] shots = {
@@ -1349,6 +1381,10 @@ public class UiPreview {
 
     public static void main(String[] args) throws Exception {
         String dir = args[0];
+        if (args.length > 1 && args[1].equals("bosses")) {
+            bosses(dir); // 5.6.2: the legendary bosses' intro and health bars
+            return;
+        }
         if (args.length > 1 && args[1].equals("masteries")) {
             masteries(dir); // 5.5.7: the Masteries page and the health bar
             return;

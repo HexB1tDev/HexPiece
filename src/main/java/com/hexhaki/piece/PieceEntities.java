@@ -46,6 +46,20 @@ public final class PieceEntities {
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_LION = beast(com.hexhaki.piece.beast.BeastKind.SEA_LION);
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> SEA_ZEBRA = beast(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA);
 
+    /**
+     * The owner's legendary bosses (2026-12-10; server/BossServer brings them, never the world): the Kraken (its box its mantle's, its
+     * body the owner's model round it), its eight tentacles (each a tall column of the sea), Pyrrhax the Red Dragon.
+     */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Kraken>> KRAKEN = ENTITIES.register("kraken",
+        () -> EntityType.Builder.<com.hexhaki.piece.npc.Kraken>m_20704_(com.hexhaki.piece.npc.Kraken::new, MobCategory.MISC)
+            .m_20699_(9.0F, 6.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("kraken").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.KrakenTentacle>> KRAKEN_TENTACLE = ENTITIES.register("kraken_tentacle",
+        () -> EntityType.Builder.<com.hexhaki.piece.npc.KrakenTentacle>m_20704_(com.hexhaki.piece.npc.KrakenTentacle::new, MobCategory.MISC)
+            .m_20699_(2.6F, 12.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("kraken_tentacle").toString()));
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.RedDragon>> RED_DRAGON = ENTITIES.register("red_dragon",
+        () -> EntityType.Builder.<com.hexhaki.piece.npc.RedDragon>m_20704_(com.hexhaki.piece.npc.RedDragon::new, MobCategory.MISC)
+            .m_20699_(8.0F, 7.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("red_dragon").toString()));
+
     static RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> beast(com.hexhaki.piece.beast.BeastKind kind) {
         return ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.npc.SeaBeast>m_20704_(
             (type, level) -> new com.hexhaki.piece.npc.SeaBeast(type, level, kind), MobCategory.WATER_CREATURE)
@@ -126,6 +140,9 @@ public final class PieceEntities {
             event.put(SEA_COW.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_COW).m_22265_());
             event.put(SEA_LION.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_LION).m_22265_());
             event.put(SEA_ZEBRA.get(), com.hexhaki.piece.npc.SeaBeast.attributes(com.hexhaki.piece.beast.BeastKind.SEA_ZEBRA).m_22265_());
+            event.put(KRAKEN.get(), com.hexhaki.piece.npc.Kraken.attributes().m_22265_());
+            event.put(KRAKEN_TENTACLE.get(), com.hexhaki.piece.npc.KrakenTentacle.attributes().m_22265_());
+            event.put(RED_DRAGON.get(), com.hexhaki.piece.npc.RedDragon.attributes().m_22265_());
         }
     }
 }
