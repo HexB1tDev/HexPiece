@@ -135,6 +135,7 @@ public final class BuriedChest extends Entity {
         String rank = com.hexhaki.piece.FruitRanks.Rank.values()[this.rank()].line();
         finder.m_5661_(Component.m_237113_(rank + " §7").m_7220_(name).m_7220_(Component.m_237113_("§7: the world's one, and yours.")), false);
         com.hexhaki.piece.server.ProgressServer.treasure(finder); // the owner's Progression list: XP for a treasure found
+        com.hexhaki.piece.server.WorldEvents.dug(finder, this.token); // phase 6: the expedition's fruit
         return InteractionResult.m_19078_(false);
     }
 

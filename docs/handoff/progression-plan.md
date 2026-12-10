@@ -46,7 +46,7 @@ code already has for it. Every phase is its own version, built, tested, rendered
    gating each power (Armament off until its quest is done, and so on). The grind the owner wants.
 5. **(DONE 5.6.0: next-ai-5.6.0.md section 1) Faction and island quests and the long-term quests** (every category of the owner's list, titles, the wanted status on the island
    shaping civilians' quests).
-6. **Timed world events** (the eleven of the owner's list: countdowns, requirements, objectives, difficulty by who takes part,
+6. **(DONE 5.6.1: server/WorldEvents, event/EventRules) Timed world events** (the eleven of the owner's list: countdowns, requirements, objectives, difficulty by who takes part,
    rewards by contribution, crews together).
 7. **The one /hp** (the owner: "Then (Last thing)"): /hp and /hexpiece erased, /hp only cheats for operators (level, points,
    attributes, fruit, will, bounty/honor, quests), /hp board kept for everyone (the owner's own 5.4.9 command: question to ask).

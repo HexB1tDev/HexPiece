@@ -140,7 +140,8 @@ public final class GalleyView {
             }
         }
         if (!state.menu.isEmpty()) {
-            boolean book = Galley.COOKBOOK.equals(picked(state));
+            String pickedId = picked(state);
+            boolean book = pickedId != null && Galley.times(pickedId, MANY) == 1; // one at a time (as drawn)
             if (in(layout.button(false, book), x, y)) {
                 return "buy:1";
             }
@@ -185,8 +186,25 @@ public final class GalleyView {
     }
 
     /** A dish's name as the menu writes it. */
+    /** The board's heading: a cook's "Today's Menu", a merchant of the merchant fleet's "Rare Goods" (her wares on it). */
+    static String board(State state) {
+        for (String id : state.menu) {
+            if (Galley.ware(id) != null) {
+                return "Rare Goods";
+            }
+        }
+        return "Today's Menu";
+    }
+
+    /** The item a line of the menu shows (a dish's, the cookbook's, a merchant's ware's). */
+    static String icon(String id) {
+        Galley.Ware ware = Galley.ware(id);
+        return ware != null ? ware.item() : "hexhaki:" + id;
+    }
+
     static String name(String id) {
-        return Galley.COOKBOOK.equals(id) ? "Cookbook" : Seafood.title(id);
+        Galley.Ware ware = Galley.ware(id);
+        return Galley.COOKBOOK.equals(id) ? "Cookbook" : ware != null ? ware.name() : Seafood.title(id);
     }
 
     /** The price as the menu chalks it ("4 for 1 emerald", "3 emeralds"). */
@@ -216,10 +234,10 @@ public final class GalleyView {
         // the header: today's menu and who cooks it
         int mid = (b[0] + b[2]) / 2;
         if (layout.compact()) {
-            c.centered("Today's Menu", mid, b[1] + 6, CHALK, false);
+            c.centered(board(state), mid, b[1] + 6, CHALK, false);
             c.centered(c.fit(state.keeper, b[2] - b[0] - 40), mid, b[1] + 17, FADED, false);
         } else {
-            c.bigCentered("Today's Menu", mid, b[1] + 6, CHALK, false, 1.35F);
+            c.bigCentered(board(state), mid, b[1] + 6, CHALK, false, 1.35F);
             c.centered(c.fit(state.keeper, b[2] - b[0] - 40), mid, b[1] + 23, FADED, false);
         }
         int lineY = b[1] + (layout.compact() ? 27 : 35);
@@ -268,7 +286,7 @@ public final class GalleyView {
                 c.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 0x22FFFFFF);
             }
             String id = state.menu.get(i);
-            c.item("hexhaki:" + id, x + (CELL - ICON) / 2, y + (CELL - ICON) / 2, ICON);
+            c.item(icon(id), x + (CELL - ICON) / 2, y + (CELL - ICON) / 2, ICON);
         }
         if (state.menu.size() > shown) {
             c.centered("+" + (state.menu.size() - shown) + " more", (g[0] + g[2]) / 2, g[3] + 2, FADED, false);
@@ -287,12 +305,13 @@ public final class GalleyView {
         boolean compact = layout.compact();
         int big = compact ? 28 : 48;
         int y = r[1] + 2;
-        c.item("hexhaki:" + id, cx - big / 2, y, big);
+        c.item(icon(id), cx - big / 2, y, big);
         y += big + 4;
         c.centered(c.fit(name(id), width), cx, y, CHALK, false);
         y += 11;
         Seafood.Food food = Seafood.of(id);
-        String about = food == null ? "Every dish, and how it is made" : "Fills " + food.hunger() + " hunger";
+        Galley.Ware ware = Galley.ware(id);
+        String about = ware != null ? ware.about() : food == null ? "Every dish, and how it is made" : "Fills " + food.hunger() + " hunger";
         c.centered(c.fit(about, width), cx, y, FADED, false);
         y += 11;
         if (food != null && !compact) {
@@ -302,7 +321,7 @@ public final class GalleyView {
             y += 11;
         }
         // its price, then the buttons (or why one cannot)
-        boolean book = Galley.COOKBOOK.equals(id);
+        boolean book = Galley.times(id, MANY) == 1; // one at a time: the cookbook, a merchant's map, a fitting, a piece
         int[] one = layout.button(false, book);
         int priceY = Math.max(y + 2, one[1] - (compact ? 22 : 26));
         c.centered(c.fit(price(id), width), cx, priceY, YELLOW, false);

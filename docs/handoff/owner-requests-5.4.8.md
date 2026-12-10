@@ -111,3 +111,46 @@ ship wherever she is. One ship per player stays (it keeps "their ship" one ship;
 17. The Gura Gura fruit's new 2D logo (the owner's zip, kept as input/gura/GuraGura2d.zip): put it in where the old one is shown.
 18. STANDING RULE: at the end of every item of a to-do list that makes something new (a model, an effect, a menu; not a bug fix), send
     the owner a picture of every render that can be made of it (SendUserFile), as well as judging it yourself.
+
+## The owner, 2026-12-10 (verbatim), with the file input/phoenix/Marco_-_Phoenix_Rebuilt.blend
+
+> This is the Tori No Me, the new Phoenix model that we're going to be using. You're going to replace the current one and use this
+> one. Give it the same animations, same proper look, keep the same transformation. Do not touch the half transformed version.
+> Simply replace a full form with this one.
+
+Notes: the full Phoenix form's model (the Tori Tori no Mi, Model: Phoenix) is replaced by this .blend (a zstd-compressed Blender file);
+its animations, look and the transformation into it stay as they are; the half-transformed form is NOT touched. Queued right after
+phase 6 (the timed world events), then the rest of the Progression list.
+
+## The owner, 2026-12-10 (verbatim), with input/kraken/HexPiece_-_Kraken_Runtime_Lite.zip (GeckoLib: kraken and kraken_tentacle geo, animations, texture)
+
+> This is also a C event and a one-time quest. This is a rare creature that is considered legendary. It does not appear like as a sea
+> beast. It's a bit rare, just a little bit. I'm not saying it's impossible to find, but it's rare. Or it can be triggered with a
+> special command. It's going to be like /HP space Kraken, and yeah, obviously it's going to be known as the Kraken. It's going to be a
+> boss fight. It's going to have like a bunch of health bars. But first, like each tentacle is gonna emerge first out of the water, and
+> it's gonna like slap around, and can destroy ships. Although it requires a lot of like slaps, we don't want the ships to be destroyed
+> that easily. But it takes more damage from cannon fire. But the tentacles can be destroyed with devil fruit powers, like explosions,
+> sword slashes, punches. Kicks from the styles. So yeah, each tentacle is gonna have an health bar, and once all 8 tentacles are
+> destroyed, it emerges out of the water in its full form, and it has a final health bar. Upon being killed, this guy drops a legendary
+> box, or sorry, a mythical chest that has like a really good stuff, like really good ores, foods, and a guaranteed mythical scroll,
+> which is gonna, like a mythical fruit scroll that is gonna tell you the location of a random mythical. Again, this boss fight has to
+> be really flashy, but not too heavy on the mod, because we're trying to save space. And since there are gonna be more of them, this
+> is yeah, I'm gonna be sending you more. But this is the first one. We cannot be wasting too much time. I already gave you like 2 days
+> worth of time to complete my updates, and we're already at 67% usage on all models. So we gotta speed things up now. We gotta
+> actually pick shit up.
+
+Notes: "a C event" read as "a sea event"; "/HP space Kraken" is `/hp kraken`. Rare at sea (not a sea beast's spawn), a one-time
+quest, eight tentacles each with its own health bar first (they slap, can break ships only after many slaps, take extra damage from
+cannon fire, and fall to fruit powers, explosions, blades, punches and kicks), then the Kraken rises with a final health bar; it drops a
+mythical chest (great ores and foods, a guaranteed mythical fruit scroll: the location of a random mythical fruit). Flashy, light.
+
+## The owner, 2026-12-10 (verbatim), with input/dragon/HexPiece_-_Red_Dragon_-_Long_Muzzle.zip (GeckoLib: red_dragon and red_dragon_flame)
+
+> And here's another legendary creature that spawns on the islands. Only on islands. It's legendary as well, and it does the same
+> thing as the Kraken. Drops a mythical chest with a guaranteed mythical scroll.
+>
+> Breath of fire / Bite / Flies and breaths fire / Bite / Wing slap / Jumps away if the enemy gets too close
+
+THE OWNER ON SPEED (2026-12-10): "we're already at 67% usage ... we gotta speed things up now." Order: finish phase 6 (events), the
+Kraken and the Red Dragon (legendary bosses, mythical chests and scrolls, /hp kraken and /hp dragon), the Phoenix model, then phases 7
+and 8, then the full review.

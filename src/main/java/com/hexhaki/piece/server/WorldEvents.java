@@ -1,0 +1,1484 @@
+package com.hexhaki.piece.server;
+
+import com.hexhaki.piece.Faction;
+import com.hexhaki.piece.beast.BeastKind;
+import com.hexhaki.piece.event.EventRules;
+import com.hexhaki.piece.event.WorldEvent;
+import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.SeaShips;
+import com.hexhaki.piece.fleet.ShipType;
+import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CEvent;
+import com.hexhaki.piece.npc.Civilian;
+import com.hexhaki.piece.npc.SeaBeast;
+import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.npc.SeaRules;
+import com.hexhaki.piece.progress.ProgressConfig;
+import com.hexhaki.piece.quest.Deed;
+import com.hexhaki.piece.style.FightingStyle;
+import com.hexhaki.piece.ui.EventInfo;
+import com.hexhaki.piece.wanted.WantedRules;
+import com.hexhaki.piece.world.IslandField;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Phase 6 of the owner's Progression list: the timed world events (event/WorldEvent, event/EventRules). One at a time, server-wide:
+ * drawn round an online player at random (a stretch of open sea, an island, the sea off an island's shore, or anywhere), announced
+ * with a countdown, then on for its minutes. Its foes (sea beasts, the sea's own ships, fighters) come up only where a player is near
+ * (the world loaded there), are marked with the event's number ({@link #TAG}) and are never saved: gone with no one about, they come
+ * again when someone returns, the count of those still to beat kept. Every hand's points (hurt done to its foes, foes beaten, ships
+ * sunk, a ship mended, the deeds it asks for: server/Quests.post hands each deed here) make their share of its rewards
+ * (EventRules.reward); a hand offline at its end is paid at their next login. Its state lives in the overworld's saved data.
+ *
+ * <p>The clock is the server's game time (Level.getGameTime: a bed or /time never moves it): events cannot be hurried by sleeping.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class WorldEvents {
+    static final String DATA = "hexpiece_events";
+    /** The event's number on each of its foes and ships (an entity's persistent data, a long). */
+    public static final String TAG = "HexPieceEvent";
+    /** A merchant of the merchant fleet (a civilian's persistent data: the event's number). */
+    public static final String WARES = "HexPieceWares";
+    /** Phases (EventInfo's). */
+    static final int NONE = EventInfo.NONE;
+    static final int COMING = EventInfo.COMING;
+    static final int ON = EventInfo.ON;
+    /** What an event's entity is to it: a foe of its objective, the naval battle's other fleet, its one target, a guard or hunter, a merchant ship. */
+    static final int FOE = 0;
+    static final int FOE_B = 1;
+    static final int TARGET = 2;
+    static final int GUARD = 3;
+    static final int MERCHANT = 4;
+    /** A foe missing this long (ticks: gone with no one near, or unloaded) is counted out, to come again. */
+    static final long MISSING = 200L;
+    /** How often the state goes to every player regardless of change (ticks). */
+    static final long SYNC_EVERY = 100L;
+    /** The expedition's map: a legendary fruit's (treasure/TreasureMapItem's ranks). */
+    static final int MAP_RANK = 3;
+
+    private static long lastSync;
+    private static int synced;
+
+    private WorldEvents() {
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the state
+
+    /** The event's state, saved with the world (its live foes are not: they come again). */
+    static final class State extends SavedData {
+        long serial;
+        int kind = -1;
+        int phase = NONE;
+        long next = -1L;
+        long start;
+        long end;
+        int lastKind = -1;
+        double x;
+        double z;
+        double reach;
+        long island = Long.MIN_VALUE;
+        int target;
+        int done;
+        double difficulty = 1.0;
+        int tier = 1;
+        int players = 1;
+        int leftA;
+        int leftB;
+        double health = -1.0;
+        boolean met;
+        String winner = "";
+        final Map<UUID, Double> points = new LinkedHashMap<>();
+        final Map<UUID, String> names = new HashMap<>();
+        final Set<UUID> once = new HashSet<>();
+        final List<String> dishes = new ArrayList<>();
+        CompoundTag map;
+        boolean mapGiven;
+        String outcome = "";
+        /** Rewards owed to hands offline at an event's end: "xp,emeralds,prize,count". */
+        final Map<UUID, String> owed = new HashMap<>();
+        // live, never saved
+        final Map<UUID, Integer> alive = new HashMap<>();
+        final Map<UUID, Long> missing = new HashMap<>();
+        final Map<UUID, Long> hunted = new HashMap<>();
+
+        WorldEvent event() {
+            return WorldEvent.of(this.kind);
+        }
+
+        static State load(CompoundTag t) {
+            State s = new State();
+            s.serial = t.m_128454_("Serial");
+            s.kind = t.m_128451_("Kind");
+            s.phase = t.m_128451_("Phase");
+            s.next = t.m_128454_("Next");
+            s.start = t.m_128454_("Start");
+            s.end = t.m_128454_("End");
+            s.lastKind = t.m_128451_("Last");
+            s.x = t.m_128459_("X");
+            s.z = t.m_128459_("Z");
+            s.reach = t.m_128459_("Reach");
+            s.island = t.m_128441_("Island") ? t.m_128454_("Island") : Long.MIN_VALUE;
+            s.target = t.m_128451_("Target");
+            s.done = t.m_128451_("Done");
+            s.difficulty = t.m_128459_("Difficulty");
+            s.tier = t.m_128451_("Tier");
+            s.players = t.m_128451_("Players");
+            s.leftA = t.m_128451_("LeftA");
+            s.leftB = t.m_128451_("LeftB");
+            s.health = t.m_128459_("Health");
+            s.met = t.m_128471_("Met");
+            s.winner = t.m_128461_("Winner");
+            unpack(t.m_128461_("Points"), (id, v) -> s.points.put(id, parseDouble(v)));
+            unpack(t.m_128461_("Names"), s.names::put);
+            for (String k : t.m_128461_("Once").split(",")) {
+                UUID id = uuid(k);
+                if (id != null) {
+                    s.once.add(id);
+                }
+            }
+            for (String d : t.m_128461_("Dishes").split(",")) {
+                if (!d.isEmpty()) {
+                    s.dishes.add(d);
+                }
+            }
+            s.map = t.m_128441_("Map") ? t.m_128469_("Map") : null;
+            s.mapGiven = t.m_128471_("MapGiven");
+            s.outcome = t.m_128461_("Outcome");
+            unpack(t.m_128461_("Owed"), s.owed::put);
+            return s;
+        }
+
+        @Override
+        public CompoundTag m_7176_(CompoundTag t) {
+            t.m_128356_("Serial", this.serial);
+            t.m_128405_("Kind", this.kind);
+            t.m_128405_("Phase", this.phase);
+            t.m_128356_("Next", this.next);
+            t.m_128356_("Start", this.start);
+            t.m_128356_("End", this.end);
+            t.m_128405_("Last", this.lastKind);
+            t.m_128347_("X", this.x);
+            t.m_128347_("Z", this.z);
+            t.m_128347_("Reach", this.reach);
+            if (this.island != Long.MIN_VALUE) {
+                t.m_128356_("Island", this.island);
+            }
+            t.m_128405_("Target", this.target);
+            t.m_128405_("Done", this.done);
+            t.m_128347_("Difficulty", this.difficulty);
+            t.m_128405_("Tier", this.tier);
+            t.m_128405_("Players", this.players);
+            t.m_128405_("LeftA", this.leftA);
+            t.m_128405_("LeftB", this.leftB);
+            t.m_128347_("Health", this.health);
+            t.m_128379_("Met", this.met);
+            t.m_128359_("Winner", this.winner);
+            Map<UUID, String> points = new LinkedHashMap<>();
+            this.points.forEach((k, v) -> points.put(k, String.valueOf(v)));
+            t.m_128359_("Points", pack(points));
+            t.m_128359_("Names", pack(this.names));
+            List<String> once = new ArrayList<>();
+            this.once.forEach(id -> once.add(id.toString()));
+            t.m_128359_("Once", String.join(",", once));
+            t.m_128359_("Dishes", String.join(",", this.dishes));
+            if (this.map != null) {
+                t.m_128365_("Map", this.map);
+            }
+            t.m_128379_("MapGiven", this.mapGiven);
+            t.m_128359_("Outcome", this.outcome);
+            t.m_128359_("Owed", pack(this.owed));
+            return t;
+        }
+    }
+
+    /** A map of players' values as one line ("uuid=value;..."; a value never holds ';' or '=': names, numbers, item ids). */
+    static String pack(Map<UUID, String> map) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<UUID, String> e : map.entrySet()) {
+            String v = e.getValue().replace(';', ' ').replace('=', ' ');
+            out.append(out.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(v);
+        }
+        return out.toString();
+    }
+
+    static void unpack(String line, java.util.function.BiConsumer<UUID, String> into) {
+        if (line == null || line.isEmpty()) {
+            return;
+        }
+        for (String part : line.split(";")) {
+            int cut = part.indexOf('=');
+            UUID id = cut > 0 ? uuid(part.substring(0, cut)) : null;
+            if (id != null) {
+                into.accept(id, part.substring(cut + 1));
+            }
+        }
+    }
+
+    static double parseDouble(String s) {
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException bad) {
+            return 0.0;
+        }
+    }
+
+    static UUID uuid(String s) {
+        try {
+            return s == null || s.isEmpty() ? null : UUID.fromString(s);
+        } catch (IllegalArgumentException bad) {
+            return null;
+        }
+    }
+
+    /** The world's event state (the overworld's saved data). */
+    static State state(MinecraftServer server) {
+        return server.m_129783_().m_8895_().m_164861_(State::load, State::new, DATA);
+    }
+
+    /** The event on now (null: none, or only coming). */
+    static WorldEvent on(State s) {
+        return s.phase == ON ? s.event() : null;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the clock
+
+    @SubscribeEvent
+    public static void tick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
+            return;
+        }
+        long now = level.m_46467_();
+        if (now % 20L != 0L) {
+            return;
+        }
+        MinecraftServer server = level.m_7654_();
+        State s = state(server);
+        ProgressConfig c = ProgressConfig.get();
+        boolean changed = false;
+        if (s.phase == NONE) {
+            if (s.next < 0L || s.next - now > EventRules.gap(1.0, c.eventsEveryMin, c.eventsEveryMax) + EventRules.FIRST) {
+                s.next = now + EventRules.FIRST; // a fresh world (or a clock gone back): the first one a while after
+                s.m_77762_();
+            }
+            if (now >= s.next) {
+                changed = announce(level, s, c, now);
+            }
+        } else if (s.phase == COMING) {
+            if (now >= s.start) {
+                changed = begin(level, s, c, now);
+            }
+        } else if (s.phase == ON) {
+            changed = run(level, s, now);
+            if (s.phase == ON && now >= s.end) {
+                finish(level, s, now);
+                changed = true;
+            }
+        }
+        if (changed || now - lastSync >= SYNC_EVERY || now < lastSync) {
+            lastSync = now;
+            sync(server, s, now);
+        }
+    }
+
+    /** Who may take part in {@code e} now: why not ("" they may). */
+    static String blocked(ServerPlayer p, WorldEvent e, State s) {
+        ProgressConfig.EventSetting set = ProgressConfig.get().event(e);
+        if (ProgressServer.level(p) < set.level()) {
+            return "Opens at level " + set.level();
+        }
+        if (e == WorldEvent.FESTIVAL && s.island != Long.MIN_VALUE && WantedServer.stars(p) > 0
+            && WantedRules.island(p.m_20185_(), p.m_20189_()) == s.island) {
+            return "Wanted here: the festival is closed to you";
+        }
+        return "";
+    }
+
+    static boolean player(ServerPlayer p) {
+        return !p.m_5833_() && p.m_9236_().m_46472_() == Level.f_46428_;
+    }
+
+    static String side(ServerPlayer p) {
+        Faction f = ProfileServer.of(p).faction();
+        return f.choice() ? f.name() : "";
+    }
+
+    /** The next event drawn and its place picked round a player: announced, its countdown on. False if none could be (tried again soon). */
+    static boolean announce(ServerLevel level, State s, ProgressConfig c, long now) {
+        RandomSource random = level.m_213780_();
+        List<ServerPlayer> online = new ArrayList<>();
+        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+            if (player(p)) {
+                online.add(p);
+            }
+        }
+        if (online.isEmpty()) {
+            s.next = now + EventRules.MINUTE;
+            return false;
+        }
+        List<WorldEvent> open = new ArrayList<>();
+        for (WorldEvent e : WorldEvent.values()) {
+            ProgressConfig.EventSetting set = c.event(e);
+            boolean someone = false;
+            for (ServerPlayer p : online) {
+                someone |= ProgressServer.level(p) >= set.level();
+            }
+            if (set.on() && someone) {
+                open.add(e);
+            }
+        }
+        WorldEvent e = EventRules.pick(random.m_188500_(), WorldEvent.of(s.lastKind), open);
+        if (e == null) {
+            s.next = now + EventRules.MINUTE;
+            return false;
+        }
+        ServerPlayer anchor = online.get(random.m_188503_(online.size()));
+        if (!place(level, s, e, anchor, random)) {
+            s.next = now + EventRules.MINUTE;
+            return false;
+        }
+        s.serial++;
+        s.kind = e.ordinal();
+        s.phase = COMING;
+        s.start = now + Math.max(0, c.eventsCountdown) * EventRules.SECOND;
+        s.points.clear();
+        s.names.clear();
+        s.once.clear();
+        s.dishes.clear();
+        s.alive.clear();
+        s.missing.clear();
+        s.hunted.clear();
+        s.map = null;
+        s.mapGiven = false;
+        s.met = false;
+        s.winner = "";
+        s.done = 0;
+        s.health = -1.0;
+        s.outcome = "";
+        s.m_77762_();
+        String where = s.reach <= 0 ? "everywhere" : "at " + Math.round(s.x) + ", " + Math.round(s.z);
+        tellAll(level.m_7654_(), "§6⚑ " + e.title + " §7begins in " + EventRules.clock(Math.max(0, c.eventsCountdown)) + ", " + where
+            + ". §f" + e.about);
+        return true;
+    }
+
+    /** Its place: (x, z) and reach, its island if any. */
+    static boolean place(ServerLevel level, State s, WorldEvent e, ServerPlayer anchor, RandomSource random) {
+        long seed = level.m_7328_();
+        s.island = Long.MIN_VALUE;
+        switch (e.where) {
+            case ANYWHERE -> {
+                s.x = 0.0;
+                s.z = 0.0;
+                s.reach = 0.0;
+                return true;
+            }
+            case SEA -> {
+                for (int attempt = 0; attempt < 16; attempt++) {
+                    double a = random.m_188500_() * Math.PI * 2.0;
+                    double d = EventRules.SEA_FROM + random.m_188500_() * EventRules.SEA_FROM_MORE;
+                    double x = anchor.m_20185_() + Math.cos(a) * d;
+                    double z = anchor.m_20189_() + Math.sin(a) * d;
+                    if (clearOfIslands(x, z, seed)) {
+                        s.x = x;
+                        s.z = z;
+                        s.reach = EventRules.SEA_REACH;
+                        return true;
+                    }
+                }
+                return false;
+            }
+            default -> {
+                // the nearest island to the anchor (its own cell and those round it)
+                double best = Double.MAX_VALUE;
+                double[] found = null;
+                long foundId = 0L;
+                int ci = (int) Math.floor(anchor.m_20185_() / IslandField.CELL);
+                int cj = (int) Math.floor(anchor.m_20189_() / IslandField.CELL);
+                for (int di = -1; di <= 1; di++) {
+                    for (int dj = -1; dj <= 1; dj++) {
+                        double[] isl = IslandField.held(ci + di, cj + dj, seed);
+                        if (isl == null) {
+                            continue;
+                        }
+                        double d = Math.hypot(isl[0] - anchor.m_20185_(), isl[1] - anchor.m_20189_());
+                        if (d < best) {
+                            best = d;
+                            found = isl;
+                            foundId = WantedRules.island(isl[0], isl[1]);
+                        }
+                    }
+                }
+                if (found == null) {
+                    return false;
+                }
+                s.island = foundId;
+                if (e.where == WorldEvent.Where.COAST) {
+                    double a = random.m_188500_() * Math.PI * 2.0;
+                    s.x = found[0] + Math.cos(a) * (found[2] + 90.0);
+                    s.z = found[1] + Math.sin(a) * (found[2] + 90.0);
+                    s.reach = EventRules.SEA_REACH;
+                } else {
+                    s.x = found[0];
+                    s.z = found[1];
+                    s.reach = found[2] + EventRules.SHORE_REACH;
+                }
+                return true;
+            }
+        }
+    }
+
+    /** Whether (x, z) is open sea, well clear of every island round it (from the world's seed: nothing loaded). */
+    static boolean clearOfIslands(double x, double z, long seed) {
+        int ci = (int) Math.floor(x / IslandField.CELL);
+        int cj = (int) Math.floor(z / IslandField.CELL);
+        for (int di = -1; di <= 1; di++) {
+            for (int dj = -1; dj <= 1; dj++) {
+                double[] isl = IslandField.held(ci + di, cj + dj, seed);
+                if (isl != null && Math.hypot(isl[0] - x, isl[1] - z) < isl[2] + EventRules.ISLAND_CLEAR) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The countdown over: its difficulty from who may take part, its foes' count, its objective; on. */
+    static boolean begin(ServerLevel level, State s, ProgressConfig c, long now) {
+        WorldEvent e = s.event();
+        if (e == null) {
+            s.phase = NONE;
+            return true;
+        }
+        RandomSource random = level.m_213780_();
+        int able = 0;
+        double levels = 0.0;
+        int pirates = 0;
+        int others = 0;
+        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+            if (player(p) && blocked(p, e, s).isEmpty()) {
+                able++;
+                levels += ProgressServer.level(p);
+                if ("PIRATE".equals(side(p))) {
+                    pirates++;
+                } else {
+                    others++;
+                }
+            }
+        }
+        double average = able == 0 ? 1.0 : levels / able;
+        s.players = Math.max(1, able);
+        s.difficulty = EventRules.difficulty(able, average);
+        s.tier = EventRules.tier(average);
+        int forCount = e == WorldEvent.BLOCKADE ? pirates : e == WorldEvent.RAID ? others : able;
+        s.leftA = EventRules.count(e, forCount);
+        s.leftB = e == WorldEvent.NAVAL_BATTLE ? s.leftA : 0;
+        s.target = e == WorldEvent.NAVAL_BATTLE ? s.leftA : EventRules.target(e, forCount);
+        s.done = 0;
+        if (e == WorldEvent.COOKING) {
+            List<com.hexhaki.piece.cooking.Seafood.Food> pool = new ArrayList<>();
+            for (com.hexhaki.piece.cooking.Seafood.Food f : com.hexhaki.piece.cooking.Seafood.all()) {
+                if (!com.hexhaki.piece.cooking.Seafood.CATCH.equals(f.method()) && !f.poison()) {
+                    pool.add(f);
+                }
+            }
+            for (int k = 0; k < 5 && !pool.isEmpty(); k++) {
+                s.dishes.add("hexhaki:" + pool.remove(random.m_188503_(pool.size())).id());
+            }
+        }
+        if (e == WorldEvent.RESCUE) {
+            s.health = EventRules.RESCUE_START;
+            s.done = (int) Math.round(s.health * 100.0);
+        }
+        if (e == WorldEvent.FRUIT_EXPEDITION) {
+            ItemStack map = TreasureServer.draw(level, s.x, s.z, MAP_RANK, random);
+            if (map == null || map.m_41619_()) {
+                tellAll(level.m_7654_(), "§6⚑ " + e.title + " §7is called off: no devil fruit is left unfound.");
+                close(level, s, now);
+                return true;
+            }
+            s.map = map.m_41739_(new CompoundTag());
+        }
+        s.phase = ON;
+        s.end = now + Math.max(1, c.event(e).minutes()) * EventRules.MINUTE;
+        s.m_77762_();
+        tellAll(level.m_7654_(), "§6⚑ " + e.title + " §fhas begun! §7" + EventRules.clock(Math.max(1, c.event(e).minutes()) * 60L)
+            + " to go. Open your log (P), Quests, for the details.");
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ running it
+
+    /** A second of the event: its foes kept up near the players, its own work; true if the objective changed. */
+    static boolean run(ServerLevel level, State s, long now) {
+        WorldEvent e = s.event();
+        if (e == null) {
+            close(level, s, now);
+            return true;
+        }
+        int before = s.done;
+        boolean wasMet = s.met;
+        count(level, s, now);
+        RandomSource random = level.m_213780_();
+        switch (e) {
+            case SEA_BEASTS -> {
+                if (alive(s, FOE) < Math.min(s.leftA, EventRules.atOnce(e)) && near(level, s.x, s.z) != null) {
+                    spawnBeast(level, s, random);
+                }
+                s.done = s.target - s.leftA;
+                s.met = s.leftA <= 0;
+            }
+            case BLOCKADE -> {
+                blockade(level, s, random, now);
+                s.done = s.target - s.leftA;
+                s.met = s.leftA <= 0;
+            }
+            case RAID -> {
+                raid(level, s, random, now);
+                s.done = s.target - s.leftA;
+                s.met = s.leftA <= 0;
+            }
+            case TREASURE_FLEET -> {
+                if (!s.met && alive(s, TARGET) == 0 && near(level, s.x, s.z) != null) {
+                    boolean pirate = random.m_188501_() < 0.5F;
+                    FleetShip ship = ship(level, s, pirate, Math.max(2, Math.min(3, s.tier + 1)), SeaShips.PASSING, s.x, s.z,
+                        random.m_188500_() * Math.PI * 2.0, random);
+                    if (ship != null) {
+                        track(s, ship, TARGET);
+                    }
+                }
+                s.done = s.met ? 1 : 0;
+            }
+            case FRUIT_EXPEDITION -> expedition(level, s, now);
+            case MANHUNT -> manhunt(level, s, random, now);
+            case RESCUE -> rescue(level, s, random);
+            case NAVAL_BATTLE -> {
+                battle(level, s, random);
+                s.done = (s.target - s.leftA) + (s.target - s.leftB);
+                if (s.leftA <= 0 || s.leftB <= 0) {
+                    s.met = true;
+                    s.winner = s.leftA <= 0 ? "MARINE" : "PIRATE";
+                }
+            }
+            case MERCHANT_FLEET -> merchants(level, s, random);
+            default -> {
+            }
+        }
+        if (s.met && !wasMet) {
+            s.m_77762_();
+            if (e != WorldEvent.MERCHANT_FLEET && e != WorldEvent.TREASURE_FLEET) {
+                finish(level, s, now);
+            } else if (e == WorldEvent.TREASURE_FLEET) {
+                s.end = Math.min(s.end, now + 2L * EventRules.MINUTE); // her crates afloat a little while: reel them in
+                tellAll(level.m_7654_(), "§6⚑ The treasure ship is sunk! §7Her crates are afloat: two minutes to reel them in.");
+            }
+            return true;
+        }
+        if (s.done != before) {
+            s.m_77762_();
+            return true;
+        }
+        return false;
+    }
+
+    /** Its live foes counted: the gone ones (no one near, unloaded) let go a while after, to come again. */
+    static void count(ServerLevel level, State s, long now) {
+        for (Iterator<Map.Entry<UUID, Integer>> it = s.alive.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Integer> a = it.next();
+            Entity body = level.m_8791_(a.getKey());
+            boolean there = body != null && body.m_6084_() && !(body instanceof FleetShip ship && ship.sinking());
+            if (there) {
+                s.missing.remove(a.getKey());
+                continue;
+            }
+            Long since = s.missing.putIfAbsent(a.getKey(), now);
+            if (since != null && now - since >= MISSING) {
+                s.missing.remove(a.getKey());
+                it.remove();
+            }
+        }
+    }
+
+    static int alive(State s, int role) {
+        int n = 0;
+        for (int r : s.alive.values()) {
+            n += r == role ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** A player able to see (x, z) come to life (within EventRules.SPAWN_NEAR), or null. */
+    static ServerPlayer near(ServerLevel level, double x, double z) {
+        for (ServerPlayer p : level.m_6907_()) {
+            if (!p.m_5833_() && Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < EventRules.SPAWN_NEAR) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code p} is in the event's place. */
+    static boolean there(State s, ServerPlayer p) {
+        if (s.reach <= 0.0) {
+            return true;
+        }
+        return p.m_9236_().m_46472_() == Level.f_46428_ && Math.hypot(p.m_20185_() - s.x, p.m_20189_() - s.z) <= s.reach;
+    }
+
+    /** Whether {@code p} stands on the event's island (dry ground within its shape). */
+    static boolean ashore(ServerLevel level, State s, ServerPlayer p) {
+        if (s.island == Long.MIN_VALUE || !p.m_20096_() || p.m_20069_()) {
+            return false;
+        }
+        double[] shape = WantedServer.shape(level, s.island);
+        return shape != null && WantedRules.island(p.m_20185_(), p.m_20189_()) == s.island
+            && WantedRules.on(p.m_20185_(), p.m_20189_(), s.island, shape) && com.hexhaki.piece.fleet.Decks.aboard(p) == null;
+    }
+
+    static void track(State s, Entity body, int role) {
+        body.getPersistentData().m_128356_(TAG, s.serial);
+        s.alive.put(body.m_20148_(), role);
+    }
+
+    /** Whether {@code body} is one of the event on now's. */
+    static boolean ours(State s, Entity body) {
+        return s.phase == ON && body.getPersistentData().m_128441_(TAG) && body.getPersistentData().m_128454_(TAG) == s.serial;
+    }
+
+    static void spawnBeast(ServerLevel level, State s, RandomSource random) {
+        BeastKind[] kinds = BeastKind.values();
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double a = random.m_188500_() * Math.PI * 2.0;
+            double d = random.m_188500_() * 60.0;
+            BeastKind kind = kinds[random.m_188503_(kinds.length)];
+            SeaBeast beast = SeaBeastServer.place(level, kind, s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, 12);
+            if (beast != null) {
+                // the more hands, the tougher (half again at most beyond its own)
+                double tough = Math.min(2.0, 1.0 + 0.15 * Math.max(0, s.players - 1));
+                beast.m_21051_(Attributes.f_22276_).m_22100_(beast.m_21233_() * tough);
+                beast.m_21153_(beast.m_21233_());
+                track(s, beast, FOE);
+                return;
+            }
+        }
+    }
+
+    /** One of the sea's own ships of the event's at (x, z) or the open water nearest it; null where none fits yet. */
+    static FleetShip ship(ServerLevel level, State s, boolean pirate, int tier, int kind, double x, double z, double yaw, RandomSource random) {
+        String id = SeaShipsServer.hull(pirate, tier);
+        for (int t = tier; id == null && t >= 1; t--) {
+            id = SeaShipsServer.hull(pirate, t);
+        }
+        if (id == null) {
+            return null;
+        }
+        ShipType bare = ShipTypes.get(id);
+        for (double r = 0.0; r <= 48.0; r += 16.0) {
+            for (int k = 0; k < (r == 0.0 ? 1 : 6); k++) {
+                double a = k * Math.PI / 3.0 + yaw;
+                double px = x + Math.cos(a) * r;
+                double pz = z + Math.sin(a) * r;
+                if (!SeaShipsServer.open(level, bare, px, pz)) {
+                    continue;
+                }
+                double y = SeaShipsServer.surface(level, px, pz);
+                if (Double.isNaN(y)) {
+                    continue;
+                }
+                FleetShip ship = SeaShipsServer.launch(level, id, px, y, pz, yaw, pirate, kind, random);
+                if (ship != null) {
+                    ship.event = s.serial;
+                    return ship;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The blockade: its Marine ships on a ring round the island, each where a player is near its spot. */
+    static void blockade(ServerLevel level, State s, RandomSource random, long now) {
+        double[] shape = WantedServer.shape(level, s.island);
+        double ring = (shape == null ? 300.0 : shape[2]) + 110.0;
+        int need = s.leftA - alive(s, FOE);
+        for (int k = 0; k < s.target && need > 0; k++) {
+            double a = Math.PI * 2.0 * k / Math.max(1, s.target) + (s.serial % 7);
+            double x = s.x + Math.cos(a) * ring;
+            double z = s.z + Math.sin(a) * ring;
+            if (near(level, x, z) == null || shipNear(s, level, x, z)) {
+                continue;
+            }
+            FleetShip ship = ship(level, s, false, s.tier, SeaShips.HUNTING, x, z, a + Math.PI * 0.5, random);
+            if (ship != null) {
+                track(s, ship, FOE);
+                need--;
+            }
+        }
+        // a pirate who slips ashore past them while the blockade holds
+        for (ServerPlayer p : level.m_6907_()) {
+            if (player(p) && "PIRATE".equals(side(p)) && s.leftA > 0 && blocked(p, s.event(), s).isEmpty() && ashore(level, s, p)
+                && s.once.add(p.m_20148_())) {
+                give(level, s, p, 40.0);
+                p.m_5661_(Component.m_237113_("§6⚑ You slipped past the blockade! §7+40 points"), true);
+            }
+        }
+    }
+
+    /** Whether one of the event's live ships is already within 64 of (x, z). */
+    static boolean shipNear(State s, ServerLevel level, double x, double z) {
+        for (UUID id : s.alive.keySet()) {
+            if (level.m_8791_(id) instanceof FleetShip ship && Math.hypot(ship.m_20185_() - x, ship.m_20189_() - z) < 64.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The raid: raiders come round whoever is on the island, a few at a time, and go for its townsfolk. */
+    static void raid(ServerLevel level, State s, RandomSource random, long now) {
+        int up = Math.min(s.leftA, EventRules.atOnce(WorldEvent.RAID)) - alive(s, FOE);
+        for (ServerPlayer p : level.m_6907_()) {
+            if (up <= 0 || !player(p) || !ashore(level, s, p)) {
+                continue;
+            }
+            for (int attempt = 0; attempt < 6 && up > 0; attempt++) {
+                double a = random.m_188500_() * Math.PI * 2.0;
+                double d = 18.0 + random.m_188500_() * 14.0;
+                int rank = s.leftA - alive(s, FOE) <= 1 ? 2 : random.m_188501_() < 0.25F ? 1 : 0;
+                SeaFighter raider = fighter(level, Faction.PIRATE, p.m_20185_() + Math.cos(a) * d, p.m_20189_() + Math.sin(a) * d, rank, random);
+                if (raider != null) {
+                    track(s, raider, FOE);
+                    up--;
+                }
+            }
+            break;
+        }
+        // each raider without a foe goes for the nearest townsperson
+        if (now % 200L == 0L) {
+            for (UUID id : s.alive.keySet()) {
+                if (level.m_8791_(id) instanceof SeaFighter raider && raider.foeNow() == null) {
+                    List<Civilian> folk = level.m_6443_(Civilian.class, raider.m_20191_().m_82400_(48.0), c -> c.m_6084_());
+                    Civilian nearest = null;
+                    for (Civilian c : folk) {
+                        if (nearest == null || c.m_20280_(raider) < nearest.m_20280_(raider)) {
+                            nearest = c;
+                        }
+                    }
+                    if (nearest != null) {
+                        raider.feud(nearest, now + 2L * EventRules.MINUTE);
+                    }
+                }
+            }
+        }
+    }
+
+    static SeaFighter fighter(ServerLevel level, Faction side, double x, double z, int rank, RandomSource random) {
+        FightingStyle[] styles = SeaRules.styles(side);
+        return SeaSpawner.place(level, side, x, z, SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)], false);
+    }
+
+    /** The expedition: the map to the first able hand ashore. */
+    static void expedition(ServerLevel level, State s, long now) {
+        for (ServerPlayer p : level.m_6907_()) {
+            if (!player(p) || !blocked(p, s.event(), s).isEmpty() || !ashore(level, s, p)) {
+                continue;
+            }
+            if (s.once.add(p.m_20148_())) {
+                give(level, s, p, 20.0); // ashore
+            }
+            if (!s.mapGiven && s.map != null) {
+                ItemStack map = ItemStack.m_41712_(s.map);
+                if (!map.m_41619_()) {
+                    if (!p.m_150109_().m_36054_(map)) {
+                        p.m_36176_(map, false);
+                    }
+                    s.mapGiven = true;
+                    s.m_77762_();
+                    give(level, s, p, 50.0);
+                    tellAll(level.m_7654_(), "§6⚑ " + p.m_36316_().getName() + " §7has found the expedition's map! Its fruit is still to dig up.");
+                }
+            }
+        }
+    }
+
+    /** The manhunt: the wanted man and his guards near a hunter on the island; Marines after the pirates there. */
+    static void manhunt(ServerLevel level, State s, RandomSource random, long now) {
+        if (!s.met && alive(s, TARGET) == 0) {
+            for (ServerPlayer p : level.m_6907_()) {
+                if (!player(p) || !ashore(level, s, p)) {
+                    continue;
+                }
+                double a = random.m_188500_() * Math.PI * 2.0;
+                double d = 26.0 + random.m_188500_() * 12.0;
+                double x = p.m_20185_() + Math.cos(a) * d;
+                double z = p.m_20189_() + Math.sin(a) * d;
+                SeaFighter man = fighter(level, Faction.PIRATE, x, z, 2, random);
+                if (man != null) {
+                    FightingStyle style = man.style();
+                    man.setup(man.look(), style, style.sword() ? SeaRules.katana(2, random.m_188503_(64)) : null, SeaRules.seaRank(2, 0.995));
+                    man.m_21051_(Attributes.f_22276_).m_22100_(man.m_21233_() * Math.min(3.0, 1.5 + 0.25 * s.players));
+                    man.m_21153_(man.m_21233_());
+                    man.m_6593_(Component.m_237113_("§cWanted: §f" + man.title()));
+                    track(s, man, TARGET);
+                    for (int g = 0; g < s.leftA; g++) {
+                        SeaFighter guard = fighter(level, Faction.PIRATE, x + random.m_188500_() * 4.0 - 2.0, z + random.m_188500_() * 4.0 - 2.0, 1, random);
+                        if (guard != null) {
+                            track(s, guard, GUARD);
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        // he runs from whoever comes close while he is still whole enough to
+        for (Map.Entry<UUID, Integer> a : s.alive.entrySet()) {
+            if (a.getValue() == TARGET && level.m_8791_(a.getKey()) instanceof SeaFighter man && man.m_21223_() > man.m_21233_() * 0.5F) {
+                Entity hunter = null;
+                for (ServerPlayer p : level.m_6907_()) {
+                    if (player(p) && p.m_20280_(man) < 144.0) {
+                        hunter = p;
+                    }
+                }
+                if (hunter instanceof LivingEntity h && now % 60L == 0L) {
+                    man.flee(h, now);
+                }
+            }
+        }
+        // the pirates on the island: hunted by Marines, a point for every two seconds they last with one after them
+        for (ServerPlayer p : level.m_6907_()) {
+            if (!player(p) || !"PIRATE".equals(side(p)) || !blocked(p, s.event(), s).isEmpty() || !ashore(level, s, p)) {
+                continue;
+            }
+            Long last = s.hunted.get(p.m_20148_());
+            int after = 0;
+            for (Map.Entry<UUID, Integer> a : s.alive.entrySet()) {
+                if (a.getValue() == GUARD && level.m_8791_(a.getKey()) instanceof SeaFighter m && m.faction() == Faction.MARINE && m.m_20280_(p) < 48.0 * 48.0) {
+                    after++;
+                }
+            }
+            if (after > 0) {
+                give(level, s, p, 0.5);
+            }
+            if (after < 2 && (last == null || now - last >= 30L * EventRules.SECOND)) {
+                s.hunted.put(p.m_20148_(), now);
+                double a = random.m_188500_() * Math.PI * 2.0;
+                SeaFighter marine = fighter(level, Faction.MARINE, p.m_20185_() + Math.cos(a) * 24.0, p.m_20189_() + Math.sin(a) * 24.0,
+                    random.m_188501_() < 0.3F ? 1 : 0, random);
+                if (marine != null) {
+                    marine.feud(p, now + 2L * EventRules.MINUTE);
+                    track(s, marine, GUARD);
+                }
+            }
+        }
+        s.done = s.met ? 1 : 0;
+    }
+
+    /** The sinking ship: held adrift, her hull leaking; mended past EventRules.RESCUE_SAVED, she is saved. */
+    static void rescue(ServerLevel level, State s, RandomSource random) {
+        FleetShip ship = null;
+        for (Map.Entry<UUID, Integer> a : s.alive.entrySet()) {
+            if (a.getValue() == TARGET && level.m_8791_(a.getKey()) instanceof FleetShip f) {
+                ship = f;
+            }
+        }
+        if (ship == null && alive(s, TARGET) == 0 && near(level, s.x, s.z) != null) {
+            ship = ship(level, s, random.m_188501_() < 0.5F, Math.max(1, Math.min(2, s.tier)), SeaShips.CIVILIAN, s.x, s.z,
+                random.m_188500_() * Math.PI * 2.0, random);
+            if (ship != null) {
+                ship.adrift = true;
+                ship.health = (float) (ship.maxHealth * Math.max(0.02, s.health));
+                track(s, ship, TARGET);
+            }
+        }
+        if (ship != null && ship.solid() && !ship.sinking()) {
+            ship.damage((float) (ship.maxHealth * EventRules.RESCUE_LEAK), null, false);
+            s.health = ship.maxHealth <= 0.0F ? 0.0 : ship.health / ship.maxHealth;
+            s.done = (int) Math.floor(s.health * 100.0);
+            if (s.health >= EventRules.RESCUE_SAVED) {
+                ship.adrift = false; // saved: she sails on
+                s.met = true;
+            }
+        }
+    }
+
+    /** The naval battle: two fleets set facing one another, once a player is near. */
+    static void battle(ServerLevel level, State s, RandomSource random) {
+        if (near(level, s.x, s.z) == null) {
+            return;
+        }
+        double heading = (s.serial * 1.7) % (Math.PI * 2.0);
+        int[] left = {s.leftA, s.leftB};
+        int[] roles = {FOE, FOE_B};
+        for (int side = 0; side < 2; side++) {
+            int need = left[side] - alive(s, roles[side]);
+            double off = side == 0 ? -70.0 : 70.0;
+            for (int k = 0; k < left[side] && need > 0; k++) {
+                double along = (k - (left[side] - 1) / 2.0) * 44.0;
+                double x = s.x + Math.cos(heading) * off - Math.sin(heading) * along;
+                double z = s.z + Math.sin(heading) * off + Math.cos(heading) * along;
+                if (shipNear(s, level, x, z)) {
+                    continue;
+                }
+                FleetShip ship = ship(level, s, side == 0, s.tier, SeaShips.HUNTING, x, z, heading + (side == 0 ? 0.0 : Math.PI), random);
+                if (ship != null) {
+                    track(s, ship, roles[side]);
+                    need--;
+                }
+            }
+        }
+    }
+
+    /** The merchant fleet: its ships anchored off the shore, a merchant of each aboard to sell. */
+    static void merchants(ServerLevel level, State s, RandomSource random) {
+        int need = s.leftA - alive(s, MERCHANT);
+        for (int k = 0; k < s.leftA && need > 0; k++) {
+            double a = Math.PI * 2.0 * k / Math.max(1, s.leftA);
+            double x = s.x + Math.cos(a) * 40.0;
+            double z = s.z + Math.sin(a) * 40.0;
+            if (near(level, x, z) == null || shipNear(s, level, x, z)) {
+                continue;
+            }
+            FleetShip ship = ship(level, s, random.m_188501_() < 0.5F, 2, SeaShips.CIVILIAN, x, z, a, random);
+            if (ship != null) {
+                ship.adrift = true;
+                track(s, ship, MERCHANT);
+                need--;
+            }
+        }
+        // a merchant of each ship's passengers, once they are aboard
+        for (Map.Entry<UUID, Integer> a : s.alive.entrySet()) {
+            if (a.getValue() != MERCHANT || !(level.m_8791_(a.getKey()) instanceof FleetShip ship)) {
+                continue;
+            }
+            boolean has = false;
+            Civilian first = null;
+            for (UUID id : ship.crew) {
+                if (level.m_8791_(id) instanceof Civilian c && c.m_6084_()) {
+                    has |= c.getPersistentData().m_128441_(WARES) && c.getPersistentData().m_128454_(WARES) == s.serial;
+                    first = first == null ? c : first;
+                }
+            }
+            if (!has && first != null) {
+                first.getPersistentData().m_128356_(WARES, s.serial);
+                first.m_6593_(Component.m_237113_("§6Merchant §f" + first.title()));
+            }
+            if (first != null && level.m_46467_() % 400L == 0L) {
+                Bubbles.say(first, "Rare goods! Come aboard and see!");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the points
+
+    /** {@code points} to {@code p} (none below zero), their name kept for the table. */
+    static void give(ServerLevel level, State s, ServerPlayer p, double points) {
+        if (points == 0.0 || !blocked(p, s.event(), s).isEmpty()) {
+            return;
+        }
+        s.points.merge(p.m_20148_(), points, (a, b) -> Math.max(0.0, a + b));
+        s.names.put(p.m_20148_(), p.m_36316_().getName());
+        s.m_77762_();
+    }
+
+    /** A deed done (server/Quests.post): its worth to the event on now. */
+    public static void deed(ServerPlayer player, Deed deed, String detail, int count) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || level.m_7654_() == null) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        WorldEvent e = on(s);
+        if (e == null || !player(player)) {
+            return;
+        }
+        boolean there = e == WorldEvent.FESTIVAL ? WantedRules.island(player.m_20185_(), player.m_20189_()) == s.island && there(s, player)
+            : there(s, player);
+        double worth = EventRules.deed(e, deed, detail, count, side(player), there, s.dishes);
+        if (worth == 0.0) {
+            return;
+        }
+        give(level, s, player, worth);
+        if (e == WorldEvent.COOKING && worth > 0.0) {
+            s.done += Math.max(1, Math.min(count, 64));
+            s.met |= s.done >= s.target;
+        } else if (e == WorldEvent.FESTIVAL && worth > 0.0) {
+            s.done += (int) Math.round(worth);
+            s.met |= s.done >= s.target;
+        }
+        if (s.met && (e == WorldEvent.COOKING || e == WorldEvent.FESTIVAL)) {
+            finish(level, s, level.m_46467_());
+        }
+        sync(level.m_7654_(), s, level.m_46467_());
+    }
+
+    /** A blow on one of the event's foes: the hand behind it scores the hurt. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void hurt(LivingHurtEvent event) {
+        LivingEntity body = event.getEntity();
+        if (body.m_9236_().f_46443_ || !(body.m_9236_() instanceof ServerLevel level) || !body.getPersistentData().m_128441_(TAG)
+            || event.isCanceled() || !(event.getSource().m_7639_() instanceof ServerPlayer p)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        WorldEvent e = on(s);
+        if (e == null || !ours(s, body)) {
+            return;
+        }
+        Integer role = s.alive.get(body.m_20148_());
+        if (role == null || role == MERCHANT || role == GUARD && body instanceof SeaFighter f && f.faction() == Faction.MARINE
+            && !"PIRATE".equals(side(p))) {
+            return; // the Marines sent after the pirates are no one else's to farm
+        }
+        double damage = Math.min(event.getAmount(), body.m_21223_());
+        give(level, s, p, EventRules.hurt(damage, body.m_21233_(), role == GUARD ? EventRules.RAIDER : EventRules.worth(e)));
+    }
+
+    /** One of the event's foes beaten: counted off, its killer's points. */
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        LivingEntity body = event.getEntity();
+        if (body.m_9236_().f_46443_ || !(body.m_9236_() instanceof ServerLevel level) || !body.getPersistentData().m_128441_(TAG)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        WorldEvent e = on(s);
+        if (e == null || !ours(s, body)) {
+            return;
+        }
+        Integer role = s.alive.remove(body.m_20148_());
+        if (role == null) {
+            return;
+        }
+        ServerPlayer p = event.getSource().m_7639_() instanceof ServerPlayer killer ? killer : null;
+        if (role == FOE) {
+            s.leftA = Math.max(0, s.leftA - 1);
+        }
+        if (role == TARGET && e == WorldEvent.MANHUNT) {
+            s.met = true;
+        }
+        if (p != null) {
+            double worth = role == TARGET ? EventRules.WANTED_KILL : body instanceof SeaBeast ? EventRules.BEAST_KILL
+                : body instanceof SeaFighter f ? EventRules.fighterKill(Math.max(0, Math.min(2, f.rank()))) : 0.0;
+            if (role == GUARD && body instanceof SeaFighter f && f.faction() == Faction.MARINE && !"PIRATE".equals(side(p))) {
+                worth = 0.0;
+            }
+            give(level, s, p, worth);
+        }
+        s.m_77762_();
+    }
+
+    /** A hit on one of the event's ships ({@code by} the one behind it): points by the hull taken, for the right side's hands. */
+    public static void shipHit(FleetShip ship, Entity by, float amount) {
+        if (ship.event < 0L || !(ship.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        ServerPlayer p = CrewServer.player(by);
+        State s = state(level.m_7654_());
+        WorldEvent e = on(s);
+        if (e == null || p == null || ship.event != s.serial || !scores(s, ship, p)) {
+            return;
+        }
+        double damage = Math.min(amount, ship.health);
+        give(level, s, p, EventRules.hurt(damage, ship.maxHealth, EventRules.worth(e)));
+    }
+
+    /** Whether {@code p} scores on {@code ship}: never on the ship to be rescued or a merchant; in the battle, only on the other fleet. */
+    static boolean scores(State s, FleetShip ship, ServerPlayer p) {
+        Integer role = s.alive.get(ship.m_20148_());
+        if (role == null || role == MERCHANT || s.event() == WorldEvent.RESCUE) {
+            return false;
+        }
+        if (s.event() == WorldEvent.NAVAL_BATTLE) {
+            String mine = side(p);
+            return mine.isEmpty() || mine.equals("PIRATE") == (role == FOE_B);
+        }
+        return true;
+    }
+
+    /** One of the event's ships gone down ({@code by}: who sank her, or null). */
+    public static void shipSunk(FleetShip ship, Entity by) {
+        if (ship.event < 0L || !(ship.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        WorldEvent e = on(s);
+        if (e == null || ship.event != s.serial) {
+            return;
+        }
+        Integer role = s.alive.remove(ship.m_20148_());
+        if (role == null) {
+            return;
+        }
+        ServerPlayer p = CrewServer.player(by);
+        if (role == FOE) {
+            s.leftA = Math.max(0, s.leftA - 1);
+        } else if (role == FOE_B) {
+            s.leftB = Math.max(0, s.leftB - 1);
+        } else if (role == TARGET && e == WorldEvent.TREASURE_FLEET) {
+            s.met = true;
+            s.done = 1;
+            spill(level, ship);
+        } else if (role == TARGET && e == WorldEvent.RESCUE) {
+            s.health = 0.0;
+            s.done = 0;
+            tellAll(level.m_7654_(), "§6⚑ The ship has gone down. §7The rescue failed.");
+            finish(level, s, level.m_46467_());
+            return;
+        }
+        if (p != null && scores(s, ship, p)) {
+            give(level, s, p, e == WorldEvent.TREASURE_FLEET ? EventRules.SHIP_SUNK * 2.0 : EventRules.SHIP_SUNK);
+        }
+        s.m_77762_();
+    }
+
+    /** The treasure ship's extra cargo: four crates of the sea's best, thrown over her sides as she goes. */
+    static void spill(ServerLevel level, FleetShip ship) {
+        RandomSource r = level.m_213780_();
+        String side = ship.type == null ? "pirate" : ship.type.side;
+        for (int k = 0; k < 4; k++) {
+            List<String[]> drawn = com.hexhaki.piece.fleet.CrateLoot.roll(3, side, r::m_188503_);
+            List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(drawn);
+            double a = k * Math.PI * 0.5 + r.m_188500_();
+            com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, ship.m_20185_() + Math.cos(a) * 6.0, ship.m_20186_() + 3.0,
+                ship.m_20189_() + Math.sin(a) * 6.0, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks,
+                Math.max(com.hexhaki.piece.fleet.CrateLoot.SEA_BEST, com.hexhaki.piece.fleet.CrateLoot.rank(drawn)));
+        }
+    }
+
+    /** Whether {@code ship} may be mended by a player though she is one of the sea's own: the rescue's ship. */
+    public static boolean mendable(FleetShip ship) {
+        if (ship.event < 0L || !(ship.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        State s = state(level.m_7654_());
+        return on(s) == WorldEvent.RESCUE && ship.event == s.serial;
+    }
+
+    /** {@code health} of the rescue's hull mended by {@code p}. */
+    public static void mended(ServerPlayer p, FleetShip ship, float health) {
+        if (health <= 0.0F || !mendable(ship) || !(ship.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        give(level, s, p, EventRules.hurt(health, ship.maxHealth, EventRules.MEND));
+    }
+
+    /** A buried chest opened ({@code token}: its map's): the expedition's fruit dug up. */
+    public static void dug(ServerPlayer p, UUID token) {
+        if (token == null || !(p.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        if (on(s) != WorldEvent.FRUIT_EXPEDITION || s.map == null || s.met) {
+            return;
+        }
+        UUID mine = TreasureServer.token(ItemStack.m_41712_(s.map));
+        if (token.equals(mine)) {
+            give(level, s, p, 300.0);
+            s.met = true;
+            s.done = 1;
+            s.m_77762_();
+            finish(level, s, level.m_46467_());
+        }
+    }
+
+    /** Whether {@code c} is a merchant of the merchant fleet on now. */
+    public static boolean merchant(Civilian c) {
+        if (!(c.m_9236_() instanceof ServerLevel level) || !c.getPersistentData().m_128441_(WARES)) {
+            return false;
+        }
+        State s = state(level.m_7654_());
+        return on(s) == WorldEvent.MERCHANT_FLEET && c.getPersistentData().m_128454_(WARES) == s.serial;
+    }
+
+    /** The merchant fleet's wares on now (cooking/Galley.wares: by the event's number). */
+    public static List<String> wares(ServerLevel level) {
+        return com.hexhaki.piece.cooking.Galley.wares(state(level.m_7654_()).serial);
+    }
+
+    /** A purchase from the merchant fleet ({@code emeralds} paid). */
+    public static void bought(ServerPlayer p, int emeralds) {
+        if (!(p.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        if (on(s) != WorldEvent.MERCHANT_FLEET) {
+            return;
+        }
+        give(level, s, p, 10.0 + Math.max(0, emeralds));
+        s.done++;
+        s.met |= s.done >= s.target;
+        s.m_77762_();
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ the end
+
+    /** The event over (its objective met, its time up, or its ship lost): every hand paid by their share, its foes taken away. */
+    static void finish(ServerLevel level, State s, long now) {
+        WorldEvent e = s.event();
+        if (e == null || s.phase != ON) {
+            return;
+        }
+        if (e == WorldEvent.NAVAL_BATTLE && s.winner.isEmpty() && s.leftA != s.leftB) {
+            s.winner = s.leftA < s.leftB ? "MARINE" : "PIRATE"; // time up: the fleet with more ships afloat holds the sea
+        }
+        MinecraftServer server = level.m_7654_();
+        ProgressConfig.EventSetting set = ProgressConfig.get().event(e);
+        Map<UUID, Double> shares = new LinkedHashMap<>();
+        double total = 0.0;
+        for (Map.Entry<UUID, Double> p : s.points.entrySet()) {
+            if (p.getValue() >= EventRules.QUALIFY) {
+                shares.put(p.getKey(), p.getValue());
+                total += p.getValue();
+            }
+        }
+        UUID top = null;
+        for (Map.Entry<UUID, Double> p : shares.entrySet()) {
+            if (top == null || p.getValue() > shares.get(top)) {
+                top = p.getKey();
+            }
+        }
+        CrewStore crews = CrewServer.store(server);
+        for (Map.Entry<UUID, Double> p : shares.entrySet()) {
+            ServerPlayer hand = server.m_6846_().m_11259_(p.getKey());
+            String side = hand != null ? side(hand) : "";
+            int mates = 0;
+            for (UUID other : shares.keySet()) {
+                mates += !other.equals(p.getKey()) && crews.mates(p.getKey(), other) ? 1 : 0;
+            }
+            boolean bonus = EventRules.bonus(e, side, s.met, s.winner);
+            long[] r = EventRules.reward(p.getValue(), total, shares.size(), set.xp(), set.emeralds(), s.difficulty, bonus, mates);
+            boolean prize = p.getKey().equals(top);
+            String owed = r[0] + "," + r[1] + "," + (prize ? e.prize : "") + "," + (prize ? e.prizeCount : 0);
+            if (hand != null) {
+                pay(hand, e, owed);
+            } else {
+                s.owed.put(p.getKey(), owed + "," + e.ordinal());
+            }
+        }
+        // its foes and ships taken away (the merchant fleet's and a saved ship sail off: let the sea take them in time)
+        for (UUID id : new ArrayList<>(s.alive.keySet())) {
+            Entity body = level.m_8791_(id);
+            int role = s.alive.get(id);
+            if (body instanceof FleetShip ship) {
+                ship.event = -1L;
+                ship.adrift = false;
+                if (role != MERCHANT && role != TARGET) {
+                    ship.vanish(level);
+                }
+            } else if (body != null && body.m_6084_()) {
+                if (body instanceof SeaBeast beast) {
+                    SeaBeastServer.gone(beast);
+                }
+                body.m_146870_();
+            }
+        }
+        s.alive.clear();
+        s.outcome = outcome(e, s, shares);
+        tellAll(server, "§6⚑ " + e.title + " §7is over. §f" + s.outcome);
+        s.lastKind = e.ordinal();
+        close(level, s, now);
+    }
+
+    /** The end's words: what happened, then the top hands. */
+    static String outcome(WorldEvent e, State s, Map<UUID, Double> shares) {
+        String what = switch (e.goal) {
+            case PIRATE -> s.met ? "The pirates broke through!" : "The blockade held.";
+            case NOT_PIRATE -> s.met ? "The raiders were driven off!" : "The raid ran its course.";
+            case SIDES -> s.winner.isEmpty() ? "Neither fleet won the day." : ("PIRATE".equals(s.winner) ? "The pirate" : "The Marine") + " fleet won!";
+            default -> s.met ? "Done!" : "Time ran out.";
+        };
+        List<Map.Entry<UUID, Double>> best = new ArrayList<>(shares.entrySet());
+        best.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        StringBuilder top = new StringBuilder();
+        for (int k = 0; k < Math.min(3, best.size()); k++) {
+            top.append(k == 0 ? " Top: " : ", ").append(s.names.getOrDefault(best.get(k).getKey(), "?")).append(' ')
+                .append(Math.round(best.get(k).getValue()));
+        }
+        return what + (best.isEmpty() ? " No one earned a share." : top.toString());
+    }
+
+    /** No event on: the next one's time drawn. */
+    static void close(ServerLevel level, State s, long now) {
+        ProgressConfig c = ProgressConfig.get();
+        s.phase = NONE;
+        s.kind = -1;
+        s.next = now + EventRules.gap(level.m_213780_().m_188500_(), c.eventsEveryMin, c.eventsEveryMax);
+        s.points.clear();
+        s.names.clear();
+        s.once.clear();
+        s.hunted.clear();
+        s.map = null;
+        s.m_77762_();
+    }
+
+    /** {@code hand}'s share paid ("xp,emeralds,prize,count"). */
+    static void pay(ServerPlayer hand, WorldEvent e, String owed) {
+        String[] f = owed.split(",", -1);
+        if (f.length < 4) {
+            return;
+        }
+        long xp = parse(f[0]);
+        long emeralds = parse(f[1]);
+        if (xp > 0) {
+            ProgressServer.award(hand, xp, "the " + e.title);
+        }
+        if (emeralds > 0) {
+            Quests.give(hand, "minecraft:emerald", (int) Math.min(Integer.MAX_VALUE, emeralds));
+        }
+        int count = (int) parse(f[3]);
+        if (!f[2].isEmpty() && count > 0) {
+            Quests.give(hand, f[2], count);
+        }
+        hand.m_5661_(Component.m_237113_("§6⚑ Your share of the " + e.title + ": §f" + xp + " XP, " + emeralds + " emeralds"
+            + (!f[2].isEmpty() && count > 0 ? " §6and the top hand's prize!" : "")), false);
+    }
+
+    static long parse(String s) {
+        try {
+            return Long.parseLong(s.trim());
+        } catch (NumberFormatException bad) {
+            return 0L;
+        }
+    }
+
+    /** A hand back: what an event owed them while they were away. */
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(p.m_9236_() instanceof ServerLevel level) || level.m_7654_() == null) {
+            return;
+        }
+        State s = state(level.m_7654_());
+        String owed = s.owed.remove(p.m_20148_());
+        if (owed != null) {
+            String[] f = owed.split(",", -1);
+            WorldEvent e = WorldEvent.of(f.length >= 5 ? (int) parse(f[4]) : -1);
+            pay(p, e == null ? WorldEvent.COOKING : e, owed);
+            s.m_77762_();
+        }
+        send(p, s, p.m_9236_().m_46467_());
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ telling
+
+    static void tellAll(MinecraftServer server, String text) {
+        for (ServerPlayer p : server.m_6846_().m_11314_()) {
+            p.m_5661_(Component.m_237113_(text), false);
+        }
+    }
+
+    /** The state to every player (each their own points and place). */
+    static void sync(MinecraftServer server, State s, long now) {
+        synced++;
+        for (ServerPlayer p : server.m_6846_().m_11314_()) {
+            send(p, s, now);
+        }
+    }
+
+    static void send(ServerPlayer p, State s, long now) {
+        PieceNetwork.sendTo(p, new S2CEvent(info(s, p, now)));
+    }
+
+    /** The event as {@code p} sees it. */
+    static EventInfo info(State s, ServerPlayer p, long now) {
+        WorldEvent e = s.event();
+        if (e == null || s.phase == NONE) {
+            return new EventInfo(-1, NONE, 0L, 0, 0, 0, 0, 0, 0, 0, 0, "", List.of(), List.of(), s.outcome);
+        }
+        List<Map.Entry<UUID, Double>> best = new ArrayList<>(s.points.entrySet());
+        best.removeIf(b -> b.getValue() <= 0.0);
+        best.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        int place = 0;
+        for (int k = 0; k < best.size(); k++) {
+            if (best.get(k).getKey().equals(p.m_20148_())) {
+                place = k + 1;
+            }
+        }
+        List<String> top = new ArrayList<>();
+        for (int k = 0; k < Math.min(3, best.size()); k++) {
+            top.add(s.names.getOrDefault(best.get(k).getKey(), "?") + " " + Math.round(best.get(k).getValue()));
+        }
+        long left = s.phase == COMING ? s.start - now : s.end - now;
+        int target = s.phase == COMING ? 0 : s.target;
+        return new EventInfo(e.ordinal(), s.phase, Math.max(0L, left), (int) Math.round(s.x), (int) Math.round(s.z), (int) Math.round(s.reach),
+            s.done, target, (int) Math.round(s.points.getOrDefault(p.m_20148_(), 0.0)), place, best.size(), blocked(p, e, s),
+            List.copyOf(s.dishes), top, "");
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------ operators
+
+    /** /hp event start [name]: the next event now (its countdown skipped); false if none could be placed. */
+    public static boolean start(ServerPlayer by, WorldEvent pick) {
+        if (!(by.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
+            return false;
+        }
+        State s = state(level.m_7654_());
+        if (s.phase == ON) {
+            finish(level, s, level.m_46467_());
+        }
+        WorldEvent e = pick != null ? pick : WorldEvent.values()[level.m_213780_().m_188503_(WorldEvent.values().length)];
+        if (!place(level, s, e, by, level.m_213780_())) {
+            return false;
+        }
+        long now = level.m_46467_();
+        s.serial++;
+        s.kind = e.ordinal();
+        s.phase = COMING;
+        s.start = now;
+        s.points.clear();
+        s.names.clear();
+        s.once.clear();
+        s.dishes.clear();
+        s.alive.clear();
+        s.missing.clear();
+        s.hunted.clear();
+        s.outcome = "";
+        s.met = false;
+        s.winner = "";
+        boolean on = begin(level, s, ProgressConfig.get(), now);
+        sync(level.m_7654_(), s, now);
+        return on && s.phase == ON;
+    }
+
+    /** /hp event stop: the event on ended now (paid as it stands). */
+    public static boolean stop(ServerPlayer by) {
+        if (!(by.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        State s = state(level.m_7654_());
+        if (s.phase == ON) {
+            finish(level, s, level.m_46467_());
+        } else if (s.phase == COMING) {
+            close(level, s, level.m_46467_());
+        } else {
+            return false;
+        }
+        sync(level.m_7654_(), s, level.m_46467_());
+        return true;
+    }
+}

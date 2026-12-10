@@ -39,6 +39,10 @@ public final class QuestsView {
         }
     }
 
+    /** Phase 6: the event's row on the list (its id; its detail drawn from EventInfo.latest). */
+    public static final String EVENT = "event";
+    static final Line EVENT_LINE = new Line(EVENT, new int[0], false, true, false);
+
     /** The client's copy, as the server last sent it (network/S2CQuests): the quests, the dailies' ticks left then, when, the level. */
     public static volatile List<Line> latest = List.of();
     public static volatile long dailyLeft;
@@ -127,6 +131,11 @@ public final class QuestsView {
     /** The left list: each kind with quests in the filter (open first, then locked), then the completed. */
     public static List<Row> rows(List<Line> lines, int filter) {
         List<Row> out = new ArrayList<>();
+        // phase 6: the timed world event coming or on, first (under All)
+        if (filter < 0 && EventInfo.latest.live()) {
+            out.add(new Row("EVENTS", null));
+            out.add(new Row("", EVENT_LINE));
+        }
         for (QuestDef.Kind kind : QuestDef.Kind.values()) {
             List<Line> open = new ArrayList<>();
             List<Line> locked = new ArrayList<>();
@@ -204,6 +213,59 @@ public final class QuestsView {
         return new int[] {d[1] - 74, l.bottom() - 16, d[1], l.bottom()};
     }
 
+    /** Phase 6: the event's row: its pennant, name and countdown. */
+    static void eventRow(UiCanvas c, int x0, int x1, int y, EventInfo e, boolean picked, boolean over) {
+        if (picked || over) {
+            c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.BLUE_LIGHT : 0xFFE4ECF6);
+        }
+        EventHudView.pennant(c, x0 + 2, y + 1);
+        String clock = e.countdown(System.currentTimeMillis());
+        int cw = c.width(clock);
+        c.text(c.fit(e.event().title, x1 - x0 - cw - 16), x0 + 10, y + 2, PirateUi.BLUE_INK, false);
+        c.text(clock, x1 - 2 - cw, y + 2, e.phase() == EventInfo.COMING ? 0xFF5A7090 : 0xFFB8322A, false);
+    }
+
+    /** Phase 6: the event's detail: what it is, where, its objective, how one helps, one's own points, the top hands, the rewards. */
+    static void eventDetail(UiCanvas c, LogbookView.Layout l, int[] d, int ty, EventInfo e) {
+        int w = d[1] - d[0];
+        com.hexhaki.piece.event.WorldEvent ev = e.event();
+        c.fill(d[0], ty + 1, d[0] + 4, ty + 12, EventHudView.RED);
+        float big = c.width(ev.title) * 1.5F <= w - 8 ? 1.5F : 1.0F;
+        c.bigText(c.fit(ev.title, w - 8), d[0] + 8, ty, PirateUi.BLUE_INK, false, big);
+        long now = System.currentTimeMillis();
+        c.text(c.fit("Event - " + e.countdown(now) + " - " + e.where(EventInfo.hereX, EventInfo.hereZ), w), d[0], ty + 15, 0xFF5A7090, false);
+        int y2 = c.wrap(ev.about, d[0], ty + 27, w, 0xFF3A5070, 10, 3) + 3;
+        if (e.phase() == EventInfo.ON) {
+            String fraction = e.done() + " / " + e.target();
+            c.text(c.fit(ev.objective(e.target()), w - c.width(fraction) - 6), d[0], y2, PirateUi.BLUE_INK, false);
+            c.text(fraction, d[1] - c.width(fraction), y2, e.done() >= e.target() ? 0xFF3FA34D : PirateUi.BLUE, false);
+            PirateUi.bar(c, d[0], y2 + 10, d[1], y2 + 13, (float) Math.min(1.0, e.done() / (double) Math.max(1, e.target())),
+                EventHudView.RED, 0xFFD6E2F0);
+            y2 += 17;
+        }
+        if (!e.dishes().isEmpty()) {
+            for (int k = 0; k < e.dishes().size(); k++) {
+                c.item(e.dishes().get(k), d[0] + k * 18, y2, 16);
+            }
+            y2 += 19;
+        }
+        y2 = c.wrap(ev.how(side), d[0], y2, w, 0xFF3A5070, 10, 2) + 2;
+        c.text(c.fit(e.mine(), w), d[0], y2, e.blocked().isEmpty() ? PirateUi.BLUE_INK : 0xFFB8322A, false);
+        y2 += 12;
+        if (!e.top().isEmpty() && y2 + 10 <= l.bottom() - 30) {
+            c.text(c.fit("Top: " + String.join(", ", e.top()), w), d[0], y2, 0xFF5A7090, false);
+            y2 += 12;
+        }
+        if (y2 + 20 <= l.bottom() - 18) {
+            c.text("REWARD", d[0], y2 + 2, PirateUi.BLUE, false);
+            c.wrap("XP and emeralds by your share of the points; more if its objective is met; more with crewmates who take part; "
+                + "the top hand's prize too.", d[0], y2 + 12, w, 0xFF8A6410, 10, Math.max(1, (l.bottom() - 18 - y2 - 12) / 10));
+        }
+    }
+
+    /** The side the player sails under ("PIRATE", "MARINE" or ""), for the events' words (client/LogbookScreen keeps it). */
+    public static volatile String side = "";
+
     static Line picked(List<Line> lines, LogbookView.State s) {
         for (Line l : lines) {
             if (l.id().equals(s.questPick)) {
@@ -275,6 +337,8 @@ public final class QuestsView {
                     c.text(reset, x1 - c.width(reset), y + 3, 0xFF5A7090, false);
                 }
                 c.fill(x0, y + 13, x1, y + 14, PirateUi.BLUE_LIGHT);
+            } else if (r.line().id().equals(EVENT)) {
+                eventRow(c, x0, x1, y, EventInfo.latest, EVENT.equals(s.questPick), ("quest:" + EVENT).equals(hover));
             } else {
                 Line ln = r.line();
                 QuestDef q = ln.quest();
@@ -306,6 +370,10 @@ public final class QuestsView {
         int[] d = l.detail();
         int w = d[1] - d[0];
         int ty = top(l);
+        if (EVENT.equals(s.questPick) && EventInfo.latest.live()) {
+            eventDetail(c, l, d, ty, EventInfo.latest);
+            return;
+        }
         if (p == null || p.quest() == null) {
             c.wrap("Pick a quest to read it. Everything you do at sea counts toward them: track up to " + TRACKED
                 + " on your screen.", d[0], ty, w, 0xFF5A7090, 10, 4);

@@ -398,6 +398,7 @@ public final class LogbookView {
         if (state.tab == OVERVIEW) {
             MasteriesView.draw(c, l, data, state, hover, time);
         } else if (state.tab == QUESTS) {
+            QuestsView.side = data.profile().faction().choice() ? data.profile().faction().name() : "";
             QuestsView.draw(c, l, data.quests(), state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());

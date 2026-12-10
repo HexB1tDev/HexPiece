@@ -172,6 +172,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public boolean natural;
     /** 5.5.1: what she is if she is the sea's own (SeaShips.HUNTING, PASSING, CIVILIAN; never saved, as she is not). */
     public int seaKind = SeaShips.HUNTING;
+    /**
+     * Phase 6 (the owner's timed world events, server/WorldEvents): the number of the event she is one of (-1: none), and whether she is
+     * held where she lies (a sinking ship to rescue, a merchant at anchor: her sails in, her anchor down, no course of her own). Never
+     * saved: the sea's own ships never are.
+     */
+    public long event = -1L;
+    public boolean adrift;
     /** 5.3.8: the sea's own ship: her crew still to come aboard (once her walking graph is ready), and her crew aboard (their UUIDs). */
     public int crewWanted;
     public final List<java.util.UUID> crew = new ArrayList<>();
@@ -961,6 +968,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** Her solids count (her decks held, her hold dry, her hull hit): afloat; sinking, she hands everyone over to the sea. */
+    /** Whether she is going down (her hull gone, or her crew all dead). */
+    public boolean sinking() {
+        return this.sinkTicks > 0;
+    }
+
     public boolean solid() {
         return this.hull != null && this.sinkTicks == 0;
     }
@@ -984,6 +996,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (com.hexhaki.piece.server.CrewServer.spares(this, by)) {
             return; // 5.5.5: a crewmate's ball or blow never harms her
         }
+        com.hexhaki.piece.server.WorldEvents.shipHit(this, by, amount); // phase 6: an event's ship, its hand's points
         this.health = Math.max(0.0F, this.health - amount);
         this.hits++;
         this.hitAt = this.m_9236_().m_46467_();
@@ -995,6 +1008,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
             com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the owner's Progression list: XP for a ship sunk
             this.sinkTicks = 1;
+            com.hexhaki.piece.server.WorldEvents.shipSunk(this, by); // phase 6: one of an event's ships gone down
             // a really destructive blow (a dragon's, the Itsumade's, the Gura fruit's): she blows up as she goes
             this.blownUp = amount >= BLOWN_UP;
             this.sinkFromY = this.frame.y;
@@ -1725,6 +1739,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.crewTick(level)) {
                 return false; // 5.4.2: her whole crew dead, she goes down
             }
+            if (this.adrift) {
+                this.motion.sails = 0; // an event's ship held where she lies (server/WorldEvents)
+                this.motion.anchored = true;
+                return false;
+            }
             this.autopilot(level);
         }
         return false;
@@ -1871,6 +1890,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         this.health = 0.0F;
         this.sinkTicks = 1;
+        com.hexhaki.piece.server.WorldEvents.shipSunk(this, null); // phase 6: an event's ship foundered
         this.blownUp = false;
         this.sinkFromY = this.frame.y;
         this.m_20153_();

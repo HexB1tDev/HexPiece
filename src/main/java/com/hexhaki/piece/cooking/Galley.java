@@ -47,18 +47,92 @@ public final class Galley {
         if (COOKBOOK.equals(id)) {
             return new int[] {COOKBOOK_COST, 1};
         }
+        Ware ware = ware(id);
+        if (ware != null) {
+            return new int[] {ware.cost(), ware.lot()};
+        }
         Seafood.Food food = Seafood.of(id);
         return food == null ? null : new int[] {food.cost(), food.lot()};
     }
 
     /** How many lots of {@code id} one buys at a word, asked {@code times}: 1 to {@link #MOST_TIMES}, the cookbook one at a time. */
     public static int times(String id, int times) {
-        return COOKBOOK.equals(id) ? 1 : Math.max(1, Math.min(MOST_TIMES, times));
+        Ware ware = ware(id);
+        boolean one = COOKBOOK.equals(id) || ware != null && ware.lot() == 1;
+        return one ? 1 : Math.max(1, Math.min(MOST_TIMES, times));
     }
 
     /** How many of its {@code lot} one may buy with {@code emeralds} (times: 0 if one cannot pay once). */
     public static int affords(int emeralds, int cost) {
         return cost <= 0 ? 0 : emeralds / cost;
+    }
+
+    /**
+     * Phase 6 (the owner's merchant fleet: "rare goods, ingredients and ship customization items"): a merchant of the fleet's wares,
+     * "ware:&lt;item id&gt;" ({@link #WARES}: ship fittings and stores; two pieces of the dockyard's furniture), the sea's catches and a few
+     * of the cookbook's grandest dishes (plain dish ids, at their own prices), and one devil fruit map ({@link #MAP}).
+     */
+    public static final String WARE = "ware:";
+    public static final String MAP = "ware:map";
+    /** The map's own price and the item it shows as. */
+    public static final int MAP_COST = 64;
+    public static final String MAP_ITEM = "hexhaki:treasure_map_legendary";
+    /** A piece of furniture's price. */
+    public static final int FURNITURE_COST = 6;
+
+    /** A ware: its item, name, what it is for, price in emeralds for {@code lot}. */
+    public record Ware(String item, String name, String about, int cost, int lot) {
+    }
+
+    public static final List<Ware> WARES = List.of(
+        new Ware("hexhaki:deck_cannon_kit", "Deck Cannon Kit", "For a deck gun slot", 9, 1),
+        new Ware("hexhaki:triple_turret_kit", "Triple Turret Kit", "For her great gun slot", 24, 1),
+        new Ware("hexhaki:fleet_cannonball", "Cannonballs", "Shot for her guns", 2, 16),
+        new Ware("minecraft:gunpowder", "Gunpowder", "For fittings and guns", 2, 8),
+        new Ware("minecraft:iron_ingot", "Iron", "For fittings and hulls", 3, 8),
+        new Ware("minecraft:white_wool", "Sailcloth", "Wool for a new rig", 2, 8));
+
+    /** The wares of the merchant fleet of event {@code serial}: the same for every merchant of that fleet. */
+    public static List<String> wares(long serial) {
+        List<String> out = new ArrayList<>();
+        for (Ware w : WARES) {
+            out.add(WARE + w.item());
+        }
+        Random random = new Random(serial * 0x9E3779B97F4A7C15L + 0x5DEECE66DL);
+        List<String> furniture = new ArrayList<>(com.hexhaki.piece.fleet.Dockyard.ids());
+        for (int k = 0; k < 2 && !furniture.isEmpty(); k++) {
+            out.add(WARE + "hexhaki:" + furniture.remove(random.nextInt(furniture.size())));
+        }
+        String[][] chapters = {{"whole_fish", "3"}, {"international_meals", "2"}, {"soups_stews", "1"}};
+        for (String[] c : chapters) {
+            List<Seafood.Food> pool = new ArrayList<>(Seafood.chapter(c[0]));
+            for (int k = 0; k < Integer.parseInt(c[1]) && !pool.isEmpty(); k++) {
+                out.add(pool.remove(random.nextInt(pool.size())).id());
+            }
+        }
+        out.add(MAP);
+        return out;
+    }
+
+    /** A ware's record (furniture's made up from the dockyard's), or null if {@code id} is no ware. */
+    public static Ware ware(String id) {
+        if (MAP.equals(id)) {
+            return new Ware(MAP_ITEM, "Devil Fruit Map", "To a fruit no one has found", MAP_COST, 1);
+        }
+        if (id == null || !id.startsWith(WARE)) {
+            return null;
+        }
+        String item = id.substring(WARE.length());
+        for (Ware w : WARES) {
+            if (w.item().equals(item)) {
+                return w;
+            }
+        }
+        if (item.startsWith("hexhaki:") && com.hexhaki.piece.fleet.Dockyard.piece(item.substring(8)) != null) {
+            return new Ware(item, com.hexhaki.piece.fleet.Dockyard.name(item.substring(8)), "For her decks and cabins",
+                FURNITURE_COST, 1);
+        }
+        return null;
     }
 
     /** The day of a world time (ticks). */
@@ -68,7 +142,8 @@ public final class Galley {
 
     /** The word at the counter after a sale ("2 Salmon Nigiri: 1 emerald"; a creative player's "on the house"). */
     public static String receipt(String id, int lot, int cost) {
-        String name = COOKBOOK.equals(id) ? "Cookbook" : Seafood.title(id);
+        Ware ware = ware(id);
+        String name = COOKBOOK.equals(id) ? "Cookbook" : ware != null ? ware.name() : Seafood.title(id);
         return (lot > 1 ? lot + " " : "") + name + ": " + (cost <= 0 ? "on the house" : cost + (cost == 1 ? " emerald" : " emeralds"));
     }
 }

@@ -1242,6 +1242,33 @@ public class UiPreview {
             save(dir, "masteries-titles-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
         }
         com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of(), "");
+        // 5.6.1: the timed world event on the HUD (coming, on, over) over the tracked quests, and on the Quests tab
+        long when = System.currentTimeMillis();
+        Object[][] cards = {{"event-hud-coming", com.hexhaki.piece.ui.EventInfo.sample(com.hexhaki.piece.ui.EventInfo.COMING)},
+            {"event-hud-on", com.hexhaki.piece.ui.EventInfo.sample(com.hexhaki.piece.ui.EventInfo.ON)},
+            {"event-hud-over", new com.hexhaki.piece.ui.EventInfo(-1, 0, 0L, 0, 0, 0, 0, 0, 0, 0, 0, "", java.util.List.of(), java.util.List.of(),
+                "The raiders were driven off! Top: Nami 240, HexB1t 120, Zoro 85")}};
+        for (Object[] card : cards) {
+            com.hexhaki.piece.ui.EventInfo info = (com.hexhaki.piece.ui.EventInfo) card[1];
+            com.hexhaki.piece.ui.EventInfo.received(info, when);
+            save(dir, (String) card[0], 427, 240, c -> {
+                c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
+                com.hexhaki.piece.ui.QuestHudView.draw(c, 427, 240, com.hexhaki.piece.ui.QuestsView.sample(), info, when, 820.0, -1240.0);
+            });
+        }
+        com.hexhaki.piece.ui.EventInfo.received(com.hexhaki.piece.ui.EventInfo.sample(com.hexhaki.piece.ui.EventInfo.ON), when);
+        com.hexhaki.piece.ui.EventInfo.hereX = 820.0;
+        com.hexhaki.piece.ui.EventInfo.hereZ = -1240.0;
+        {
+            LogbookView.Data data = LogbookView.sample(0, false);
+            LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
+            state.questPick = com.hexhaki.piece.ui.QuestsView.EVENT;
+            LogbookView.Layout layout = LogbookView.Layout.of(640, 360);
+            save(dir, "quests-event", 640, 360, c -> LogbookView.draw(c, layout, data, state, "", 7.2));
+            LogbookView.Layout small = LogbookView.Layout.of(427, 240);
+            save(dir, "quests-event-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
+        }
+        com.hexhaki.piece.ui.EventInfo.received(com.hexhaki.piece.ui.EventInfo.EMPTY, when);
         // 5.5.8: the tracked quests on the HUD, over a dusk sea
         save(dir, "quest-hud", 427, 240, c -> {
             c.gradient(0, 0, 427, 240, 0xFF6A88B0, 0xFF1C3A5A);
@@ -1592,14 +1619,19 @@ public class UiPreview {
             {"galley-poor", 480, 270, 8, 0, "dish:3"},
             {"galley-creative", 480, 270, 12, -1, null},
             {"galley-small", 427, 240, 3, 2, "buy:1"},
-            {"galley-tiny", 320, 200, 15, 6, null}};
+            {"galley-tiny", 320, 200, 15, 6, null},
+            // 5.6.1: a merchant of the merchant fleet (her wares: fittings, stores, furniture, catches, grand dishes, a fruit map)
+            {"galley-merchant", 480, 270, 0, 30, "buy:1"},
+            {"galley-merchant-map", 480, 270, 14, 40, "buy:1"}};
+        java.util.List<String> wares = com.hexhaki.piece.cooking.Galley.wares(5);
         for (Object[] shot : shots) {
+            boolean merchant = ((String) shot[0]).contains("merchant");
             int w = (Integer) shot[1];
             int h = (Integer) shot[2];
             com.hexhaki.piece.ui.GalleyView.Layout layout = com.hexhaki.piece.ui.GalleyView.Layout.of(w, h);
             com.hexhaki.piece.ui.GalleyView.State state = new com.hexhaki.piece.ui.GalleyView.State();
             state.picked = (Integer) shot[3];
-            state.fill("Marta the Cook", menu, (Integer) shot[4]);
+            state.fill(merchant ? "Merchant Abel" : "Marta the Cook", merchant ? wares : menu, (Integer) shot[4]);
             save(dir, (String) shot[0], w, h, c -> {
                 c.fill(0, 0, w, h, 0xFF2A2A30);
                 com.hexhaki.piece.ui.GalleyView.draw(c, layout, state, (String) shot[5], 1.2);

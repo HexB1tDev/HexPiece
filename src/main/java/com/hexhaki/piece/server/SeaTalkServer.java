@@ -79,7 +79,7 @@ public final class SeaTalkServer {
             return;
         }
         if (gift(player, (LivingEntity) target)) {
-            event.setCanceled(true); // 5.5.10: a gift for the player's partner or child, not a talk
+            event.setCanceled(true); // 5.6.0: a gift for the player's partner or child, not a talk
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
         }
@@ -97,8 +97,15 @@ public final class SeaTalkServer {
         if (npc instanceof Child child && !child.parent().equals(player.m_20148_().toString())) {
             return false; // 4.2.0: only its parent talks with a child
         }
+        if (npc instanceof Civilian merchant && WorldEvents.merchant(merchant)) {
+            // phase 6: a merchant of the merchant fleet: their wares open at once (cooking/Galley.wares)
+            Bubbles.say(npc, "Have a look. You won't find these ashore.");
+            merchant.talking(player, player.m_9236_().m_46467_() + GalleyServer.HOLD);
+            GalleyServer.open(player, merchant);
+            return true;
+        }
         if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0) {
-            // 5.5.10 (the owner's Progression list: "Civilian interactions and quest availability should react to the player's wanted
+            // 5.6.0 (the owner's Progression list: "Civilian interactions and quest availability should react to the player's wanted
             // status on the current island"): townsfolk shy from one the Marines hunt here (a partner never does)
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
             return true;
@@ -398,7 +405,7 @@ public final class SeaTalkServer {
         talks(npc).m_128365_(player.m_20148_().toString(), bond);
     }
 
-    /** 5.5.10: what townsfolk say to one wanted on their island (and talk no more). */
+    /** 5.6.0: what townsfolk say to one wanted on their island (and talk no more). */
     static final String[] WANTED_LINES = {"Stay back! The Marines are looking for you!", "I don't want any trouble. Please, go.",
         "You're the one on the posters! Leave me be!", "Not now. Not with the Marines out there.", "Don't drag me into this."};
 
@@ -412,7 +419,7 @@ public final class SeaTalkServer {
     static final int GIFT_REGARD = 6;
 
     /**
-     * 5.5.10 (the owner's Progression list: "Give your partner a gift", "Prepare a meal for your family", "Family Provider", "Romantic
+     * 5.6.0 (the owner's Progression list: "Give your partner a gift", "Prepare a meal for your family", "Family Provider", "Romantic
      * Dinner"): a right-click on one's partner or one's own child with something to give in hand: a meal (anything to eat), flowers or a
      * gem. Once a day each: taken from the hand, their trust up a little, a word of thanks, the family's quests told (FAMILY_GIFT
      * "partner:meal", "child:flowers", ...); true if it was a gift (the talk is not opened then).

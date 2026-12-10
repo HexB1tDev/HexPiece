@@ -345,7 +345,8 @@ public final class FleetServer {
      * to mend.
      */
     static void repair(ServerPlayer p, FleetShip ship) {
-        if (ship == null || !ship.solid() || ship.natural || p.m_20159_() || ship.health >= ship.maxHealth) {
+        if (ship == null || !ship.solid() || ship.natural && !com.hexhaki.piece.server.WorldEvents.mendable(ship) || p.m_20159_()
+            || ship.health >= ship.maxHealth) {
             return;
         }
         DeckState st = Decks.state(p);
@@ -368,6 +369,7 @@ public final class FleetServer {
         float before = ship.health;
         ship.health = Math.min(ship.maxHealth, ship.health + Mending.perPlank(fire) * (float) com.hexhaki.piece.progress.ProgressRules.repairYield(expertise));
         com.hexhaki.piece.server.ProgressServer.repaired(p, ship.health - before); // XP by the hull mended
+        com.hexhaki.piece.server.WorldEvents.mended(p, ship, ship.health - before); // phase 6: the rescue's hull
         if (!p.m_150110_().f_35937_) {
             held.m_41774_(1);
         }

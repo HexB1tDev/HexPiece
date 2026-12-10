@@ -427,7 +427,7 @@ public final class ProgressServer {
         }
     }
 
-    /** 5.5.10: what fishing brings up as treasure (vanilla's fishing treasure table), each a rare catch. */
+    /** 5.6.0: what fishing brings up as treasure (vanilla's fishing treasure table), each a rare catch. */
     static final java.util.Set<String> RARE_CATCHES = java.util.Set.of("minecraft:enchanted_book", "minecraft:nautilus_shell",
         "minecraft:saddle", "minecraft:name_tag", "minecraft:bow", "minecraft:fishing_rod");
 
@@ -465,7 +465,7 @@ public final class ProgressServer {
     public static void fished(net.minecraftforge.event.entity.player.ItemFishedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             award(player, ProgressConfig.get().xp("fish"), "");
-            // 5.5.10: a rare catch (the sea's treasures on the line: a book, a nautilus shell, a saddle, a name tag, a bow or a rod)
+            // 5.6.0: a rare catch (the sea's treasures on the line: a book, a nautilus shell, a saddle, a name tag, a bow or a rod)
             boolean rare = false;
             java.util.List<net.minecraft.world.item.ItemStack> drops = event.getDrops();
             for (net.minecraft.world.item.ItemStack stack : drops) {

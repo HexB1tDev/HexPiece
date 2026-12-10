@@ -34,9 +34,14 @@ public final class GalleyServer {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return;
         }
-        List<String> menu = Galley.menu(npc.seed(), Galley.day(level.m_46467_()));
+        List<String> menu = menu(level, npc);
         int emeralds = player.m_150110_().f_35937_ ? -1 : ShipyardServer.count(player.m_150109_(), Galley.EMERALD);
         PieceNetwork.sendTo(player, new S2CGalley(npc.m_19879_(), npc.title(), menu, emeralds));
+    }
+
+    /** What {@code npc} sells: a cook's menu of the day, or a merchant of the merchant fleet's wares (phase 6). */
+    static List<String> menu(ServerLevel level, Civilian npc) {
+        return WorldEvents.merchant(npc) ? WorldEvents.wares(level) : Galley.menu(npc.seed(), Galley.day(level.m_46467_()));
     }
 
     /** {@code player}'s word at the menu of cook {@code npcId}: {@code action} (Galley.BUY, LEAVE; -1 refresh), the dish's place, how many lots. */
@@ -52,7 +57,7 @@ public final class GalleyServer {
         }
         Civilian npc = cook(player, npcId);
         if (npc == null) {
-            ShipyardServer.tell(player, "Stand by the cook to buy from them");
+            ShipyardServer.tell(player, "Stand by them to buy");
             return;
         }
         npc.talking(player, level.m_46467_() + HOLD);
@@ -64,15 +69,15 @@ public final class GalleyServer {
 
     /** The cook {@code npcId} if {@code player} may buy from them now: a living cook within reach. */
     static Civilian cook(ServerPlayer player, int npcId) {
-        if (player.m_9236_().m_6815_(npcId) instanceof Civilian c && c.m_6084_() && c.trade() == SeaTalk.Trade.COOK
-            && c.m_20280_(player) <= Galley.REACH * Galley.REACH) {
+        if (player.m_9236_().m_6815_(npcId) instanceof Civilian c && c.m_6084_()
+            && (c.trade() == SeaTalk.Trade.COOK || WorldEvents.merchant(c)) && c.m_20280_(player) <= Galley.REACH * Galley.REACH) {
             return c;
         }
         return null;
     }
 
     static void buy(ServerPlayer player, ServerLevel level, Civilian npc, int index, int asked) {
-        List<String> menu = Galley.menu(npc.seed(), Galley.day(level.m_46467_()));
+        List<String> menu = menu(level, npc);
         if (index < 0 || index >= menu.size()) {
             ShipyardServer.tell(player, "That is not on today's menu");
             return;
@@ -87,10 +92,22 @@ public final class GalleyServer {
         int times = Galley.times(id, asked);
         int cost = price[0] * times;
         int count = price[1] * times;
+        ItemStack map = null;
+        if (Galley.MAP.equals(id)) {
+            // the merchant fleet's devil fruit map: drawn as it is sold (a fruit no one has found, its X on an island near)
+            map = TreasureServer.draw(level, player.m_20185_(), player.m_20189_(), WorldEvents.MAP_RANK, level.m_213780_());
+            if (map == null || map.m_41619_()) {
+                ShipyardServer.tell(player, "Sold out: no devil fruit is left unfound");
+                return;
+            }
+        }
         if (!ShipyardServer.pay(player, List.of(new Shipwright.Part(Galley.EMERALD, cost)))) {
             return; // what is missing told by pay
         }
-        ItemStack bought = new ItemStack(item, count);
+        if (WorldEvents.merchant(npc)) {
+            WorldEvents.bought(player, player.m_150110_().f_35937_ ? 0 : cost); // phase 6: the merchant fleet's goods bought
+        }
+        ItemStack bought = map != null ? map : new ItemStack(item, count);
         player.m_150109_().m_36054_(bought);
         if (!bought.m_41619_()) {
             player.m_36176_(bought, false); // what does not fit, at one's feet
@@ -102,6 +119,10 @@ public final class GalleyServer {
 
     /** The item of a dish on the menu (null: none). */
     static Item item(String id) {
+        Galley.Ware ware = Galley.ware(id);
+        if (ware != null) {
+            return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(ware.item()));
+        }
         RegistryObject<Item> item = Galley.COOKBOOK.equals(id) ? PieceItems.COOKBOOK : PieceItems.SEAFOOD.get(id);
         return item == null ? null : item.get();
     }

@@ -119,6 +119,18 @@ public final class PieceCommands {
             .then(Commands.m_82129_("player", net.minecraft.commands.arguments.EntityArgument.m_91466_())
                 .executes(context -> ShipBoard.forget(net.minecraft.commands.arguments.EntityArgument.m_91474_(context, "player"),
                     context.getSource().m_81375_())))));
+        // phase 6 (the owner's timed world events): an operator starts one now (by name, or one at random), or ends the one on
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> events = Commands.m_82127_("event").requires(OPERATOR)
+            .executes(context -> worldEvent(context, null));
+        for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
+            events.then(Commands.m_82127_(e.key()).executes(context -> worldEvent(context, e)));
+        }
+        events.then(Commands.m_82127_("stop").executes(context -> {
+            boolean stopped = WorldEvents.stop(context.getSource().m_81375_());
+            context.getSource().m_81375_().m_5661_(Component.m_237113_(stopped ? "The event is over." : "No event is on."), false);
+            return stopped ? 1 : 0;
+        }));
+        hp.then(events);
         dispatcher.register(hp);
     }
 
@@ -431,6 +443,15 @@ public final class PieceCommands {
         int set = ProfileServer.setMastery(player, style, value);
         player.m_5661_(Component.m_237113_(style.display() + " mastery set to " + set + "."), false);
         return 1;
+    }
+
+    /** /hp event [name]: one started at once round the operator (its countdown skipped). */
+    static int worldEvent(com.mojang.brigadier.context.CommandContext<CommandSourceStack> context,
+        com.hexhaki.piece.event.WorldEvent e) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = context.getSource().m_81375_();
+        boolean on = WorldEvents.start(player, e);
+        player.m_5661_(Component.m_237113_(on ? "The event has begun." : "No place for that event here (try nearer an island, or at sea)."), false);
+        return on ? 1 : 0;
     }
 
     static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

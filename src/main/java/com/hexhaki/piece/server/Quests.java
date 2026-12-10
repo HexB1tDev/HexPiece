@@ -157,6 +157,7 @@ public final class Quests {
         if (player == null || count <= 0 || player.m_213877_()) {
             return;
         }
+        WorldEvents.deed(player, deed, detail, count); // phase 6: what the deed is worth to the event on now
         CompoundTag t = tag(player);
         Set<String> done = list(t, "Done");
         boolean changed = false;

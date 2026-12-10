@@ -39,14 +39,27 @@ public final class QuestHudView {
     }
 
     public static void draw(UiCanvas c, int width, int height, List<QuestsView.Line> lines) {
+        draw(c, width, height, lines, EventInfo.EMPTY, 0L, 0.0, 0.0);
+    }
+
+    /** As above, phase 6's event card on top (ui/EventHudView), where the player stands for its bearing. */
+    public static void draw(UiCanvas c, int width, int height, List<QuestsView.Line> lines, EventInfo event, long now, double hereX,
+        double hereZ) {
         List<QuestsView.Line> tracked = tracked(lines);
-        if (tracked.isEmpty()) {
+        int eh = EventHudView.height(event, now);
+        if (tracked.isEmpty() && eh == 0) {
             return;
         }
         int x1 = width - 4;
         int x0 = x1 - WIDTH;
-        int y = Math.max(24, height / 3 - height(tracked) / 2);
-        int h = height(tracked);
+        int h = tracked.isEmpty() ? 0 : height(tracked);
+        int y = Math.max(24 + (eh > 0 ? eh + 3 : 0), height / 3 - h / 2);
+        if (eh > 0) {
+            EventHudView.draw(c, x0, y - eh - 3, WIDTH, event, now, hereX, hereZ);
+        }
+        if (tracked.isEmpty()) {
+            return;
+        }
         c.fill(x0, y, x1, y + h, 0x70000000);
         c.fill(x0, y, x0 + 1, y + h, 0x90E3B341);
         y += PAD;

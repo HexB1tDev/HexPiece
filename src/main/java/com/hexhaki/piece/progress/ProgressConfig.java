@@ -59,7 +59,26 @@ public final class ProgressConfig {
     /** The XP each deed is worth (server/ProgressServer and, later, the quests). */
     public final Map<String, Double> xp = new LinkedHashMap<>();
 
+    /** Phase 6: the timed world events: how often (real minutes, at random between), their countdown (seconds), each one's settings. */
+    public double eventsEveryMin = 20.0;
+    public double eventsEveryMax = 40.0;
+    public int eventsCountdown = 180;
+    public final Map<String, EventSetting> events = new LinkedHashMap<>();
+
+    /** An event's settings: on at all, its length (real minutes), an average share's XP and emeralds, the least level to take part. */
+    public record EventSetting(boolean on, int minutes, double xp, int emeralds, int level) {
+    }
+
+    /** {@code e}'s settings (its defaults unless the file says otherwise). */
+    public EventSetting event(com.hexhaki.piece.event.WorldEvent e) {
+        EventSetting s = this.events.get(e.key());
+        return s != null ? s : new EventSetting(true, e.minutes, e.xp, e.emeralds, e.level);
+    }
+
     public ProgressConfig() {
+        for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
+            this.events.put(e.key(), new EventSetting(true, e.minutes, e.xp, e.emeralds, e.level));
+        }
         this.xp.put("kill_per_health", 0.5);
         this.xp.put("npc_factor", 2.0);
         this.xp.put("player_factor", 3.0);
@@ -182,6 +201,20 @@ public final class ProgressConfig {
                 }
             }
         }
+        if (m.get("events") instanceof Map<?, ?> ev) {
+            c.eventsEveryMin = num(ev.get("every_least_minutes"), c.eventsEveryMin, 1, 10_000);
+            c.eventsEveryMax = num(ev.get("every_most_minutes"), c.eventsEveryMax, c.eventsEveryMin, 10_000);
+            c.eventsCountdown = (int) num(ev.get("countdown_seconds"), c.eventsCountdown, 0, 3600);
+            for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
+                if (ev.get(e.key()) instanceof Map<?, ?> one) {
+                    EventSetting d = c.events.get(e.key());
+                    boolean on = one.get("on") instanceof Boolean b ? b : d.on();
+                    c.events.put(e.key(), new EventSetting(on, (int) num(one.get("minutes"), d.minutes(), 1, 240),
+                        num(one.get("xp"), d.xp(), 0, 1e7), (int) num(one.get("emeralds"), d.emeralds(), 0, 10_000),
+                        (int) num(one.get("min_level"), d.level(), 1, 100_000)));
+                }
+            }
+        }
         if (m.get("xp") instanceof Map<?, ?> x) {
             for (Map.Entry<?, ?> e : x.entrySet()) {
                 String k = String.valueOf(e.getKey());
@@ -244,6 +277,15 @@ public final class ProgressConfig {
             s.append('}');
         }
         s.append("}},\n");
+        s.append("  \"events\": {\"every_least_minutes\": ").append(n(this.eventsEveryMin)).append(", \"every_most_minutes\": ")
+            .append(n(this.eventsEveryMax)).append(", \"countdown_seconds\": ").append(this.eventsCountdown);
+        for (Map.Entry<String, EventSetting> e : this.events.entrySet()) {
+            EventSetting v = e.getValue();
+            s.append(",\n    \"").append(e.getKey()).append("\": {\"on\": ").append(v.on()).append(", \"minutes\": ").append(v.minutes())
+                .append(", \"xp\": ").append(n(v.xp())).append(", \"emeralds\": ").append(v.emeralds()).append(", \"min_level\": ")
+                .append(v.level()).append('}');
+        }
+        s.append("},\n");
         s.append("  \"xp\": {");
         k = 0;
         for (Map.Entry<String, Double> e : this.xp.entrySet()) {
