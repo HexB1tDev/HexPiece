@@ -96,10 +96,6 @@ public final class ProfileServer {
         PieceNetwork.sendTo(player, new S2COpenCreation(true));
     }
 
-    /** Style mastery for landing blows: nothing (5.7.0, the one power system: a style's mastery is the player's Combat points). */
-    public static void addMastery(ServerPlayer player, FightingStyle style, int amount) {
-    }
-
     /** Renown for beating someone of the other side; a new title or rank is announced. */
     public static void addRenown(ServerPlayer player, long amount) {
         PieceProfile profile = of(player);
@@ -119,9 +115,6 @@ public final class ProfileServer {
         root(player).m_128356_("Renown", after);
         String before = profile.title();
         String now = PieceRules.title(profile.faction(), after);
-        if (profile.faction() == Faction.PIRATE) {
-        } else {
-        }
         if (!now.equals(before)) {
             player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "The world now calls you: " + now : "Promoted to " + now + "!"),
                 false);

@@ -44,7 +44,6 @@ public final class LogbookView {
     public static final int FRUIT = 2;
     /** 5.5.5: the crew ({@link CrewView}). */
     public static final int CREW = 3;
-    static final String[] HAKI = {"Armament", "Observation", "Conqueror's"};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
 
@@ -469,84 +468,6 @@ public final class LogbookView {
 
     static void label(UiCanvas c, String text, int x, int y) {
         c.text(text, x, y, PirateUi.LOG_RED, false);
-    }
-
-    static void overview(UiCanvas c, Layout l, Data data, int top, double time) {
-        PieceProfile p = data.profile();
-        int left = l.x0 + 10;
-        int posterW = 92;
-        int posterX = l.x1 - 10 - posterW;
-        int posterY = top;
-        int posterH = Math.min(118, l.bottom() - top);
-        if (p.faction() == Faction.MARINE) {
-            c.fill(posterX, posterY, posterX + posterW, posterY + posterH, 0xFFEFE2C4);
-            PirateUi.border(c, posterX, posterY, posterX + posterW, posterY + posterH, PirateUi.LOG_RED);
-            c.centered("RANK", posterX + posterW / 2, posterY + 5, PirateUi.LOG_RED, false);
-            PirateUi.gull(c, posterX + posterW / 2F, posterY + 30, 14, PirateUi.LOG_RED);
-            c.face(posterX + posterW / 2 - 14, posterY + 40, 28);
-            c.centered(c.fit(p.title(), posterW - 6), posterX + posterW / 2, posterY + 74, PirateUi.LOG_INK, false);
-            // 4.5.1: a star a rank from Lieutenant up (five for the Fleet Admiral)
-            int stars = Math.max(0, Math.min(5, PieceRules.rank(Faction.MARINE, p.renown()) - 2));
-            for (int i = 0; i < stars; i++) {
-                PirateUi.circle(c, posterX + posterW / 2F - (stars - 1) * 5 + i * 10, posterY + 90, 3, PirateUi.GOLD);
-            }
-            c.centered(c.fit("Honor " + PieceRules.berries(p.renown()), posterW - 6), posterX + posterW / 2, posterY + posterH - 12,
-                PirateUi.LOG_RED, false);
-        } else {
-            c.fill(posterX, posterY, posterX + posterW, posterY + posterH, 0xFFE8D7AE);
-            PirateUi.border(c, posterX, posterY, posterX + posterW, posterY + posterH, 0xFF8A6A3C);
-            c.bigCentered("WANTED", posterX + posterW / 2, posterY + 4, PirateUi.INK, false, 1.5F);
-            c.fill(posterX + 14, posterY + 19, posterX + posterW - 14, posterY + 64, 0xFFBFA77A);
-            c.face(posterX + posterW / 2 - 20, posterY + 21, 40);
-            c.centered("DEAD OR ALIVE", posterX + posterW / 2, posterY + 67, PirateUi.INK, false);
-            c.centered(c.fit(data.name(), posterW - 6), posterX + posterW / 2, posterY + 78, PirateUi.INK, false);
-            c.centered(c.fit(PieceRules.berries(p.renown()), posterW - 6), posterX + posterW / 2, posterY + 92, PirateUi.RED, false);
-            c.centered("berries", posterX + posterW / 2, posterY + 102, PirateUi.INK_SOFT, false);
-        }
-        int y = top;
-        String[][] facts = {
-            {"Name", data.name()}, {"Flag", p.faction().choice() ? p.faction().display() : "None yet"}, {"Title", p.title()},
-            {"Body", p.gender() == Gender.UNSET ? "-" : p.gender().display()}};
-        for (String[] fact : facts) {
-            label(c, fact[0], left, y);
-            c.text(c.fit(fact[1], posterX - left - 60), left + 56, y, PirateUi.LOG_INK, false);
-            y += 11;
-        }
-        label(c, "Fruit", left, y);
-        boolean none = data.fruit() == null || data.fruit().isEmpty();
-        c.text(c.fit(none ? "None" : data.fruit(), posterX - left - 60), left + 56, y, none ? 0xFF7A7A7A : 0xFF6A2A8A, false);
-        y += 15;
-        int barRight = posterX - 10;
-        FightingStyle style = p.style();
-        label(c, style.choice() ? style.display() : "Style", left, y);
-        String sm = p.styleMastery() + "/" + PieceRules.MAX_MASTERY;
-        c.text(sm, barRight - c.width(sm), y, PirateUi.LOG_INK, false);
-        PirateUi.bar(c, left, y + 10, barRight, y + 14, p.styleMastery() / (float) PieceRules.MAX_MASTERY,
-            style.choice() ? style.colour() | 0xFF000000 : PirateUi.LOG_RED, 0xFFEBD9B8);
-        y += 18;
-        for (int i = 0; i < 3; i++) {
-            label(c, HAKI[i], left, y);
-            String rank = data.hakiRanks()[i];
-            c.text(c.fit(rank, 70), barRight - c.width(c.fit(rank, 70)), y, PirateUi.LOG_INK, false);
-            PirateUi.bar(c, left, y + 10, barRight, y + 14, data.haki()[i] / 1000F, i == 2 ? 0xFF8A2030 : 0xFF5A1A12, 0xFFEBD9B8);
-            y += 18;
-        }
-        // 2.4.6 (the owner: "create the bar of good/evil in the mastery menu"): -100 pure evil at the left, 0 neutral in the middle,
-        // 100 pure good at the right
-        if (y + 14 <= l.bottom()) {
-            int a = p.alignment();
-            label(c, "Alignment", left, y);
-            String said = Alignment.label(a) + " " + (a > 0 ? "+" + a : String.valueOf(a));
-            c.text(said, barRight - c.width(said), y, Alignment.evil(a) ? PirateUi.EVIL : Alignment.good(a) ? 0xFF8A6410 : PirateUi.LOG_INK,
-                false);
-            PirateUi.alignment(c, left, y + 10, barRight, y + 14, a);
-            y += 18;
-        }
-        long next = PieceRules.nextTitle(p.faction(), p.renown());
-        if (p.faction().choice() && next > 0 && y + 10 <= l.bottom()) {
-            String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries" : "Next rank at " + PieceRules.berries(next) + " honor";
-            c.text(c.fit(goal, l.x1 - l.x0 - 20), left, y + 2, PirateUi.LOG_RED, false);
-        }
     }
 
     /** A list page: the rows on the left, the picked one on the right, the quick slots under it. */

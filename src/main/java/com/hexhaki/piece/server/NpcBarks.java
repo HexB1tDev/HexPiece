@@ -339,6 +339,12 @@ public final class NpcBarks {
         Bubbles.say(chosen, line);
     }
 
+    /** The full review: a player's last bark let go when they leave. */
+    @SubscribeEvent
+    public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST.remove(event.getEntity().m_20148_());
+    }
+
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
         SEEN.clear();

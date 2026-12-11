@@ -41,12 +41,6 @@ public final class PieceRules {
         return 1.0F + MASTERY_DAMAGE * clampMastery(mastery) / (float) MAX_MASTERY;
     }
 
-    /** Style mastery gained by landing a blow: more for heavier moves, less as the style nears its peak. */
-    public static int masteryGain(int mastery, int weight) {
-        int base = Math.max(1, weight);
-        return mastery >= 800 ? Math.max(1, base / 2) : base;
-    }
-
     /** The title or rank for a side's renown. */
     public static String title(Faction faction, long renown) {
         Object[][] table = faction == Faction.MARINE ? MARINE_RANKS : faction == Faction.PIRATE ? PIRATE_TITLES : null;

@@ -857,7 +857,6 @@ public final class SwordServer {
             way.f_82479_, state.iaiDistance, way.f_82481_, 1));
         if (landed > 0) {
             PieceSounds.play(player, SwordSounds.of(SwordSounds.SHING, state.katana), 1.0F, SwordSounds.pitch(state.katana) * 0.9F);
-            gain(player, Hit.Weight.FINISHER, landed);
         }
     }
 
@@ -1106,9 +1105,6 @@ public final class SwordServer {
                 float damage = cut.damage() * edge(state) * PieceRules.masteryDamage(mastery(player));
                 int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.EXTEND + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
                     cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.of(player));
-                if (landed > 0) {
-                    gain(player, cut.weight(), landed);
-                }
             }
         }
     }
@@ -1159,7 +1155,6 @@ public final class SwordServer {
                     PieceConfig.get(PieceConfig.TERRAIN, true), StyleCombat.of(player), other -> FruitUtil.foe(player, other));
                 // 2.2.9: the wave rushing off the blade, louder (and heard farther) the more it was charged
                 PieceSounds.play(player, SwordSounds.of(SwordSounds.SLASH, state.katana), (float) (0.8 + 0.6 * charge), SwordSounds.pitch(state.katana));
-                gain(player, Hit.Weight.FINISHER, 1);
             }
             return;
         }
@@ -1180,9 +1175,6 @@ public final class SwordServer {
                 * PieceRules.masteryDamage(mastery(player));
             int landed = sweep(player, SwordAnims.name(SwordAnims.RELEASE, state.katana), tick, extend, state.releaseStruck, damage, Hit.Weight.FINISHER, 1.1, 0.25, 16,
                 other -> FruitUtil.foe(player, other), StyleCombat.of(player));
-            if (landed > 0) {
-                gain(player, Hit.Weight.FINISHER, landed);
-            }
         }
     }
 
@@ -1218,9 +1210,6 @@ public final class SwordServer {
             Vec3 to = player.m_20182_();
             float damage = QUICK_DAMAGE * edge(state) * PieceRules.masteryDamage(mastery(player));
             int landed = along(player, from, to, 1.7 + reach(state), state.quickStruck, damage, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
-            if (landed > 0) {
-                gain(player, Hit.Weight.HEAVY, landed);
-            }
         }
         state.quickLast = player.m_20182_();
     }
@@ -1305,11 +1294,6 @@ public final class SwordServer {
 
     static int mastery(ServerPlayer player) {
         return ProfileServer.of(player).mastery(FightingStyle.SWORDSMAN);
-    }
-
-    static void gain(ServerPlayer player, Hit.Weight weight, int landed) {
-        int mastery = mastery(player);
-        ProfileServer.addMastery(player, FightingStyle.SWORDSMAN, PieceRules.masteryGain(mastery, (1 + weight.ordinal()) * Math.min(3, landed)));
     }
 
     // --- cutting -------------------------------------------------------------------------------------------------------------------
@@ -1525,9 +1509,6 @@ public final class SwordServer {
                 3.0F + 1.0F * (float) charge, 1.0F);
             Impact.quake(level, at, 10.0 + 8.0 * charge, 0.45F + 0.3F * (float) charge, 6);
         }
-        if (landed > 0) {
-            gain(player, Hit.Weight.FINISHER, landed);
-        }
     }
 
     /**
@@ -1651,9 +1632,6 @@ public final class SwordServer {
             if (strike(player, body, damage * (float) fall, Hit.Weight.FINISHER, launch, 16, source, StyleCombat.middle(body), out)) {
                 landed++;
             }
-        }
-        if (landed > 0) {
-            gain(player, Hit.Weight.FINISHER, landed);
         }
         if (PieceConfig.get(PieceConfig.TERRAIN, true)) {
             Craters.open(level, player, ground.m_82520_(0.0, -0.4, 0.0), radius);
