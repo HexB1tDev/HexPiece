@@ -1000,41 +1000,103 @@ public final class DragonTests {
             "the Itsumade's form: X Ill Omen Swarm, C Death's Plunge, V Calamity Sweep, B Ill Omen Rebirth (its messages the Itsumade's own)");
     }
 
+    /**
+     * 5.8.4 (the owner: "improve the Beam so its brighter, more detailed and better looking ... instead of explosing in the end it goes
+     * through blocks"; then: "its ONLY FIRE"): the beam (itsumade/ItsuArt.beam) finite and within a phone's budget beside the Itsumade's
+     * own model at every age, width and length it is poured at (the Yokai Blast 0.7 to 1.2 wide and 28 to 40 long, the Yokai Beam 1.6 to
+     * 4 wide and 40 to 100 long), its molten rings included; and where it goes into walls found right
+     * (ItsuArt.crossings): two walls across it each marked where it goes in, the same once the server has bored its tunnel through them,
+     * nothing marked where it starts inside a wall or skims over the ground, never more than CROSSINGS.
+     */
+    static void itsuBeam() {
+        int[] count = {0};
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (double v : xyz) {
+                finite[0] &= Double.isFinite(v);
+            }
+        };
+        double[] w = {0.6, -0.1, 0.79};
+        double l = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        w = new double[] {w[0] / l, w[1] / l, w[2] / l};
+        double[] cross = {8, 14, 20, 26};
+        for (double width : new double[] {0.7, 1.2, 1.6, 4.0}) {
+            for (double reach : new double[] {2.0, 28.0, 64.0, 100.0}) {
+                for (int t = 0; t <= 40; t += 3) {
+                    for (boolean eye : new boolean[] {false, true}) {
+                        count[0] = 0;
+                        com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0, 1, 0, w, reach, width, t > 34 ? (40 - t) / 6.0 : 1.0, t + 0.5, 7, 4.0,
+                            eye, cross);
+                        check(count[0] + ITSU_FACES, ITSU_FACES + 12000, finite[0] && count[0] > 0, "the Itsumade's beam (width " + width
+                            + ", reach " + reach + (eye ? ", from the eye" : "") + ")", t);
+                    }
+                }
+            }
+        }
+        double[] along = {1, 0, 0};
+        // two walls across it: x 10 to 12 and 20 to 21
+        com.hexhaki.piece.itsumade.ItsuArt.Solid walls = (x, y, z) -> (x >= 10 && x < 12) || (x >= 20 && x < 21);
+        double[] found = com.hexhaki.piece.itsumade.ItsuArt.crossings(0.5, 64.5, 0.5, along, 30.0, 1.6, walls);
+        Check.that(found.length == 2 && Math.abs(found[0] - 10.0) <= 0.5 && Math.abs(found[1] - 20.0) <= 0.5,
+            "the beam marks where it goes into each of two walls (" + java.util.Arrays.toString(found) + ")");
+        // the same once the server has bored its tunnel (TUNNEL: half its width round) through them
+        com.hexhaki.piece.itsumade.ItsuArt.Solid bored = (x, y, z) -> walls.at(x, y, z)
+            && (y - 64.5) * (y - 64.5) + (z - 0.5) * (z - 0.5) > 0.8 * 0.8;
+        found = com.hexhaki.piece.itsumade.ItsuArt.crossings(0.5, 64.5, 0.5, along, 30.0, 1.6, bored);
+        Check.that(found.length == 2 && Math.abs(found[0] - 10.0) <= 0.5 && Math.abs(found[1] - 20.0) <= 0.5,
+            "the beam marks the walls it has bored through (" + java.util.Arrays.toString(found) + ")");
+        // poured from inside a wall (x below 3) it marks only the one it meets later; over the ground (below y 64), none
+        found = com.hexhaki.piece.itsumade.ItsuArt.crossings(0.5, 64.5, 0.5, along, 30.0, 1.6, (x, y, z) -> x < 3 || (x >= 20 && x < 21));
+        Check.that(found.length == 1 && Math.abs(found[0] - 20.0) <= 0.5, "a beam poured from inside a wall marks only the next one");
+        found = com.hexhaki.piece.itsumade.ItsuArt.crossings(0.5, 64.5, 0.5, along, 30.0, 1.6, (x, y, z) -> y < 64);
+        Check.that(found.length == 0, "a beam skimming over the ground marks nothing");
+        found = com.hexhaki.piece.itsumade.ItsuArt.crossings(0.5, 64.5, 0.5, along, 64.0, 1.6, (x, y, z) -> ((int) Math.floor(x)) % 4 == 3);
+        Check.that(found.length == com.hexhaki.piece.itsumade.ItsuArt.CROSSINGS, "a beam marks at most CROSSINGS walls");
+    }
+
     static void itsumade(com.hexhaki.piece.dragon.DragonModel m) {
         com.hexhaki.piece.itsumade.ItsuForm.Shape sh = new com.hexhaki.piece.itsumade.ItsuForm.Shape(m);
-        // 4.8.4 (the owner: "a nice ring ... it's misplaced and it's too fucking big", a drawing of it close round the head): standing and
-        // hovering, the ring's points all within reach of the head (none past the wings' roots as the owner's aura bones were), over its
-        // crown at the top, as far out to one side as to the other
-        for (boolean perch : new boolean[] {true, false}) {
-            com.hexhaki.piece.dragon.DragonPose rp = new com.hexhaki.piece.dragon.DragonPose(m);
-            com.hexhaki.piece.itsumade.ItsuForm.Motion rmo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
-            rmo.perch = perch ? 1.0F : 0.0F;
-            com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, rp, rmo, 1.0F);
-            float[] ring = new float[sh.archBones.length * 3];
-            float[] rr = new float[sh.fireBone.length * 3];
-            com.hexhaki.piece.itsumade.ItsuForm.flames(sh, rp, ring, rr, new float[sh.fireBone.length * 3], new float[sh.fireBone.length]);
-            float hx = rp.global[sh.head * 12 + 3];
-            float hy = rp.global[sh.head * 12 + 7];
-            float hz = rp.global[sh.head * 12 + 11];
-            double far = 0.0;
-            double top = -1.0E9;
-            int n = ring.length / 3;
-            for (int i = 0; i < n; i++) {
-                far = Math.max(far, Math.sqrt(Math.pow(ring[i * 3] - hx, 2) + Math.pow(ring[i * 3 + 1] - hy, 2) + Math.pow(ring[i * 3 + 2] - hz, 2)));
-                top = Math.max(top, ring[i * 3 + 1]);
+        // 5.8.4 (the owner: "New Itsumade model, adapt it to our fruit"): their Blockbench Lite rig, whole, with their five clips
+        Check.that(sh.root >= 0 && sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.tail.length == 8 && sh.neck.length == 2
+            && sh.neck[0] >= 0 && sh.neck[1] >= 0 && sh.wing[0][3] >= 0 && sh.wing[1][3] >= 0 && sh.leg[0][3] >= 0 && sh.leg[1][3] >= 0
+            && sh.toes[0][3][1] >= 0 && sh.toes[1][3][1] >= 0 && sh.mane.length == 2 && sh.mane[0] >= 0 && sh.mane[1] >= 0,
+            "the Itsumade's rig is whole (" + m.bones() + " bones, " + sh.tail.length + " tail joints)");
+        Check.that(sh.walk != null && sh.bite != null && sh.slow != null && sh.fast != null && sh.roar != null,
+            "the owner's Walk, Bite, Flight - Slow, Flight - Fast and Bill and throat study clips all in");
+        // the owner's Walk run by the ground walked: a cycle of it as long as its feet's two steps (3 blocks or so at its size)
+        Check.that(sh.strideBlocks > 2.0F && sh.strideBlocks < 4.5F, "the Itsumade's stride its Walk's own (" + sh.strideBlocks + " blocks)");
+        // the Yokai Beam: pouring, the beak aimed down the look, and the server's start where the beak is drawn
+        for (boolean ground : new boolean[] {true, false}) {
+            for (float look : new float[] {-30.0F, 0.0F, 35.0F}) {
+                com.hexhaki.piece.dragon.DragonPose bp = new com.hexhaki.piece.dragon.DragonPose(m);
+                com.hexhaki.piece.itsumade.ItsuForm.Motion bmo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
+                bmo.perch = ground ? 1.0F : 0.0F;
+                bmo.look = look;
+                bmo.pour = 1.0F;
+                com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, bp, bmo, 0.0F);
+                float[] beak = new float[6];
+                com.hexhaki.piece.itsumade.ItsuForm.mouth(sh, bp, beak);
+                double want = -Math.sin(Math.toRadians(look));
+                Check.that(Math.abs(beak[4] - want) < 0.12 && beak[5] < -0.5F, "the beam's beak down the look (" + (ground ? "standing" : "hovering")
+                    + ", look " + look + ": " + beak[3] + ", " + beak[4] + ", " + beak[5] + ")");
             }
-            double left = Math.hypot(ring[0] - hx, ring[2] - hz);
-            double right = Math.hypot(ring[(n - 1) * 3] - hx, ring[(n - 1) * 3 + 2] - hz);
-            Check.that(n >= 5 && far < 3.0 && top > hy + 1.0 && Math.abs(left - right) < 0.05,
-                "the Itsumade's ring close round its head (" + (perch ? "standing" : "hovering") + ": " + far + " out at most, its top "
-                + (top - hy) + " over the head, its ends " + left + " and " + right + " out)");
         }
-        Check.that(sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.halo >= 0 && sh.tail.length == 15 && sh.neck.length == 11
-            && sh.wing[0][7] >= 0 && sh.wing[1][7] >= 0 && sh.camber[0][7] >= 0 && sh.camber[1][7] >= 0 && sh.leg[0][2] >= 0
-            && sh.leg[1][2] >= 0 && sh.toes[0][3][3] >= 0 && sh.toes[1][3][3] >= 0 && sh.mane.length == 6
-            // after 4.8.2: the owner's own sculpted mane (9 swept locks and 9 undercoats a side, each on its pivot) replaced the hanging locks
-            && (sh.locks.length >= 50 || sh.sculpted.length == 36 || sh.remadeMane && sh.locks.length >= 24),
-            "the Itsumade's rig is whole (" + sh.tail.length + " tail joints, " + sh.locks.length + " locks, " + sh.sculpted.length + " sculpted)");
+        // the Enormous Bite: the jaws wide before the server's snap (ItsuMoves.BITE_AT of BITE_TICKS), shut just after it
+        {
+            com.hexhaki.piece.dragon.DragonPose bp = new com.hexhaki.piece.dragon.DragonPose(m);
+            com.hexhaki.piece.itsumade.ItsuForm.Motion bmo = new com.hexhaki.piece.itsumade.ItsuForm.Motion();
+            bmo.perch = 1.0F;
+            bmo.mouth = 0.0F;
+            float snap = (float) com.hexhaki.piece.server.ItsuMoves.BITE_AT / com.hexhaki.piece.server.ItsuMoves.BITE_TICKS;
+            bmo.bite = snap * 0.7F;
+            com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, bp, bmo, 0.0F);
+            float wide = com.hexhaki.piece.itsumade.ItsuForm.gape(sh, bp);
+            bmo.bite = snap + 0.04F;
+            com.hexhaki.piece.itsumade.ItsuForm.pose(m, sh, bp, bmo, 0.0F);
+            float shut = com.hexhaki.piece.itsumade.ItsuForm.gape(sh, bp);
+            Check.that(wide > shut * 1.8F, "the bite's jaws wide before the server's snap, shut after it (" + wide + " then " + shut + ")");
+        }
         int faces = 0;
         for (com.hexhaki.piece.dragon.DragonModel.Part part : m.parts) {
             faces += part.quads.length / 4;
@@ -1156,17 +1218,16 @@ public final class DragonTests {
                             }
                         }
                     }
-                    if (p.name.startsWith("Black cloud")) {
-                        // the arch rigid (4.3.4: the owner's new ribbon, carried whole round the neck by its bones, never bent): every pair
-                        // of its points as far apart as modelled
+                    if (p.name.startsWith("Black flame arch")) {
+                        // the arch rigid (5.8.4: the owner's own, "mine looks good enough", carried whole by the chest, never bent): every
+                        // pair of its points as far apart as modelled
                         int nv = p.vertices();
                         for (int a = 0; a < nv; a += 7) {
                             int b = (a * 31 + 17) % nv;
                             bent = Math.max(bent, Math.abs(len(pos, a, b) - len(p.pos, a, b)));
                         }
                     }
-                    if (ground && !(p.name.contains("digit") || p.name.contains("talon") || p.name.contains("hallux")
-                        || p.name.contains("toe pad") || p.name.contains("scutella"))) {
+                    if (ground && !p.name.contains("talons")) {
                         for (int v = 0; v < p.vertices(); v++) {
                             float d = foot[1] - pos[v * 3 + 1];
                             if (d > sunk) {
@@ -1216,9 +1277,9 @@ public final class DragonTests {
      * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model). 4.3.4: the owner's
      * Blockbench model (140k faces) cut by tools/mesh_reduce.py to about 84k with no visible loss (its feathers' outlines, its painted
      * face and its colours kept: judged in close-ups against the whole model); the bones' pose and the skinning measured at ~4 ms a frame
-     * on a desktop (the old model ~1.7 ms).
+     * on a desktop (the old model ~1.7 ms). 5.8.4: the owner's Blockbench Lite model, 13k faces as they made it.
      */
-    static final int ITSU_FACES = 90000;
+    static final int ITSU_FACES = 20000;
     /** The most anything but its toes may go under the ground it stands on (units: a third of a block at its size). */
     static final float ITSU_SUNK = 0.2F;
 
@@ -1974,6 +2035,7 @@ public final class DragonTests {
             try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/itsumade/itsumade.sry"))) {
                 itsumade(com.hexhaki.piece.dragon.DragonModel.read(in));
                 itsuOmens();
+                itsuBeam();
             }
             {
                 talonLeg(zip);

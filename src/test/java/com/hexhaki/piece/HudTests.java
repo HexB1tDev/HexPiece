@@ -976,6 +976,10 @@ public final class HudTests {
             && com.hexhaki.piece.server.PhoenixServer.REST <= 100, "the Phoenix: Mythical, Z turns it on and off, a short cooldown after");
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.ITO) == com.hexhaki.piece.FruitRanks.Rank.RARE,
             "ranks: the Ito fruit Rare (the owner: \"New Rare Fruit: Ito Ito No Mi (Rare)\")");
+        Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.HIE) == com.hexhaki.piece.FruitRanks.Rank.RARE
+            && com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.MAGU) == com.hexhaki.piece.FruitRanks.Rank.RARE
+            && com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.GURA) == com.hexhaki.piece.FruitRanks.Rank.LEGENDARY,
+            "ranks: the Ice and Magma fruits Rare (the owner: \"Ice and Magma fruit demoted to Rare Rank.\"), the Gura still Legendary");
         // 3.3.7: the owner's Birdcage ("40 blocks, 45 s") and the keys they accepted (M the Awakening, two passives)
         Check.that(com.hexhaki.piece.server.ItoMoves.CAGE_RADIUS == 40.0 && com.hexhaki.piece.server.ItoMoves.CAGE_TICKS == 900,
             "the Birdcage: 40 blocks, 45 seconds");

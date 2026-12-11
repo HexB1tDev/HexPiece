@@ -743,6 +743,14 @@ public final class UoMoves {
         java.util.function.Predicate<ServerPlayer> keep;
         /** 4.0.2 (the owner: "I asked for a big ball of fire at the explosion ... not Kaido's"): the Itsumade's Yokai Beam. */
         boolean itsu;
+        /**
+         * 5.8.4 (the owner: "instead of explosing in the end it goes through blocks (like big mom's sword right click), it can damage ships
+         * and bosses obviously"): the Itsumade's: straight through everything on its line (server/Pierce), no explosion anywhere.
+         */
+        boolean pierce;
+        /** How far along its way now its tunnel is bored, and the way it was bored on (bored again from its start when turned). */
+        double bored;
+        Vec3 boredWay;
 
         Beam(ServerPlayer user, ServerLevel level, boolean dragon, double width, double length, int life, float damage, double knock,
              float charge) {
@@ -773,6 +781,39 @@ public final class UoMoves {
         /** Where it starts now. */
         Vec3 from(ServerPlayer user, boolean dragon) {
             return this.origin != null ? this.origin.apply(user) : dragon ? mouth(user) : humanMouth(user);
+        }
+
+        /**
+         * 5.8.4: one tick of the piercing beam: as far as its front has raced, through everything; its tunnel bored on as the front goes
+         * (all of it again when it is turned); every 4 ticks all it touches along its whole length hurt and every hull on it struck; the
+         * Calamity Sweep's black fire where it first goes into the ground. Never an explosion.
+         */
+        boolean pierced(Vec3 from, Vec3 way, double out) {
+            if (this.boredWay == null || this.boredWay.m_82526_(way) < 0.99995) {
+                this.boredWay = way;
+                this.bored = 0.0;
+            }
+            if (this.age % 2 == 0 || out >= this.length) {
+                Pierce.bore(this.user, this.level, from, way, this.bored, out, this.width * Pierce.TUNNEL, this.life - this.age + Pierce.REPAIR);
+                this.bored = out;
+            }
+            Vec3 to = from.m_82549_(way.m_82490_(out));
+            this.last = to;
+            if (this.sweep > 0.0F && this.age % ItsuMoves.SWEEP_FIRE_EVERY == 0) {
+                BlockHitResult ground = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    this.user));
+                if (ground.m_6662_() == HitResult.Type.BLOCK) {
+                    ItsuMoves.groundFire(this.user, ground.m_82450_()); // after 4.8.2: Calamity Sweep's black fire left where it strikes
+                }
+            }
+            if (this.age % 4 == 0) {
+                Pierce.hurt(this.user, this.level, from, to, this.width * 0.9, this.damage, way, 0.5 * this.knock, 120,
+                    com.hexhaki.piece.style.Hit.Weight.MEDIUM);
+            }
+            if (this.age % 10 == 0) {
+                Impact.quake(this.level, to, this.width * 3.0 + 8.0, (float) Math.min(0.6, 0.2 + this.width / 14.0), 10);
+            }
+            return false;
         }
 
         /** The last explosion, as big as the charge: where the beam last struck (or its end in the air). */
@@ -814,7 +855,7 @@ public final class UoMoves {
             if (gone || this.age > this.life) {
                 if (gone) {
                     PieceNetwork.around(this.user, S2CUoFx.of(S2CUoFx.FIRE_BEAM_OFF, 0, this.user.m_19879_()));
-                } else {
+                } else if (!this.pierce) {
                     this.last();
                 }
                 return true;
@@ -843,6 +884,9 @@ public final class UoMoves {
             }
             Vec3 way = this.aim;
             double out = Math.min(this.length, front);
+            if (this.pierce) {
+                return this.pierced(from, way, out);
+            }
             Vec3 end = from.m_82549_(way.m_82490_(out));
             BlockHitResult wall = this.level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
             boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;

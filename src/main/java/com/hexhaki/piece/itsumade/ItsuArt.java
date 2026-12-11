@@ -88,10 +88,6 @@ public final class ItsuArt {
     }
 
     /**
-     * The Yokai fire gathering (in the jaws, in the hand): its sun growing, black flames licking round it, and (once it is big) the
-     * orange halo of the reference round it facing ({@code wx, wy, wz}) the way it will pour.
-     */
-    /**
      * 4.1.2 (the owner: "the beam is still off too": the ball over the forehead): the charge's ball's size ({@code s} the drawn scale,
      * {@code c} the charge, {@code gape} the beak's gape in blocks, ItsuForm.gape): growing with the charge, its sun (0.55 of it) never
      * wider than 0.85 of the gape, so it sits in the open beak.
@@ -101,6 +97,10 @@ public final class ItsuArt {
         return gape > 0.0 ? Math.min(r, gape * 0.85 / (2.0 * 0.55)) : r;
     }
 
+    /**
+     * The Yokai fire gathering (in the jaws, in the hand): its sun growing and the orange halo of the reference round it facing
+     * ({@code wx, wy, wz}) the way it will pour. Fire only.
+     */
     public static void ball(FireMesh.Sink sink, double x, double y, double z, double radius, double time, int seed) {
         ball(sink, x, y, z, radius, time, seed, 0.0, 0.0, 0.0);
     }
@@ -122,6 +122,49 @@ public final class ItsuArt {
         } finally {
             FireMesh.palette(FireMesh.BAND);
         }
+    }
+
+    /** Whether there is something solid at a point of the world (client/itsumade/ItsuFx asks its level). */
+    public interface Solid {
+        boolean at(double x, double y, double z);
+    }
+
+    /** At most how many puffs of fire roll along a beam. */
+    static final int PUFFS = 28;
+
+    /** At most how many walls a beam marks where it goes in. */
+    public static final int CROSSINGS = 4;
+
+    /**
+     * 5.8.4 (the owner: "instead of explosing in the end it goes through blocks"): where a beam from ({@code x, y, z}) along {@code w}
+     * (unit) goes into what it bores through within {@code reach}, for {@link #beam}'s molten rings: every half block its line is
+     * tested on its axis and at four points round it just outside its fire (0.75 of its {@code width}: the tunnel's own wall once the
+     * server has torn it out, server/Pierce), and each place it passes from open air into something solid is marked (at most
+     * {@link #CROSSINGS}, none in its first block, none where it starts already inside).
+     */
+    public static double[] crossings(double x, double y, double z, double[] w, double reach, double width, Solid solid) {
+        double[] bb = new double[6];
+        FireMesh.basis(w[0], w[1], w[2], bb);
+        double round = 0.75 * width;
+        double[] found = new double[CROSSINGS];
+        int count = 0;
+        boolean inside = true;
+        for (double d = 0.0; d <= reach && count < CROSSINGS; d += 0.5) {
+            double px = x + w[0] * d;
+            double py = y + w[1] * d;
+            double pz = z + w[2] * d;
+            boolean hit = solid.at(px, py, pz);
+            for (int k = 0; k < 4 && !hit; k++) {
+                double c = k == 0 ? 1.0 : k == 2 ? -1.0 : 0.0;
+                double s = k == 1 ? 1.0 : k == 3 ? -1.0 : 0.0;
+                hit = solid.at(px + (bb[0] * c + bb[3] * s) * round, py + (bb[1] * c + bb[4] * s) * round, pz + (bb[2] * c + bb[5] * s) * round);
+            }
+            if (hit && !inside && d >= 1.0) {
+                found[count++] = d;
+            }
+            inside = hit;
+        }
+        return java.util.Arrays.copyOf(found, count);
     }
 
     /** In first person the beam's light starts this many widths out (ItsuArt.beam's fromEye). */
@@ -155,101 +198,169 @@ public final class ItsuArt {
 
     /**
      * A beam of the Yokai fire from ({@code x, y, z}) along {@code w} (unit) for {@code reach} blocks, {@code width} across (thin for its
-     * first {@code flare} blocks), at {@code fade}: the reference's light first: a white-hot core, an orange glow along it, three thin
-     * orange laser lines turning round it, orange fire rolling along it, black flames twisting round in tongues; its sun and its halo
-     * where it leaves.
+     * first {@code flare} blocks), at {@code fade}: see the full form below (no blocks crossed).
      */
     public static void beam(FireMesh.Sink sink, double x, double y, double z, double[] w, double reach, double width, double fade, double age,
                             int seed, double flare) {
-        beam(sink, x, y, z, w, reach, width, fade, age, seed, flare, false);
+        beam(sink, x, y, z, w, reach, width, fade, age, seed, flare, false, null);
+    }
+
+    public static void beam(FireMesh.Sink sink, double x, double y, double z, double[] w, double reach, double width, double fade, double age,
+                            int seed, double flare, boolean fromEye) {
+        beam(sink, x, y, z, w, reach, width, fade, age, seed, flare, fromEye, null);
     }
 
     /**
-     * After 4.8.2: {@code fromEye}: one's own beam in first person, leaving from just under the eye (itsumade/ItsuView): its light along
-     * it only from {@link #EYE_CLEAR} widths out, no sun nor halo where it leaves (they stood before the eye and hid the view and the
-     * crosshair in orange), its core thin where it leaves and full farther out; the rest the same.
+     * 5.8.4 (the owner: "improve the Beam so its brighter, more detailed and better looking (both in transformed and untransformed state)
+     * and instead of exploding in the end it goes through blocks"): the Yokai fire's beam, built in layers as the house builds fire
+     * (dragon/FireMesh): a blinding white core inside a yellow sheath inside a sheath of orange flame, fire rolling along it, a warm light
+     * all down it; rings of heat racing out along it and white-gold streaks shooting past them (the owner: "there should be no black
+     * [shapes] in the beam ... its ONLY FIRE": nothing dark in it); embers flung off it; where it bores through
+     * the ground ({@code crossings}: distances along it, world blocks crossed, or null) a molten ring, a glow and sparks; its sun and its
+     * halo where it leaves. {@code fromEye}: one's own in first person, leaving from just under the eye (itsumade/ItsuView): its light
+     * only from {@link #EYE_CLEAR} widths out, no sun nor halo, its core thin where it leaves.
      */
     public static void beam(FireMesh.Sink sink, double x, double y, double z, double[] w, double reach, double width, double fade, double age,
-                            int seed, double flare, boolean fromEye) {
+                            int seed, double flare, boolean fromEye, double[] crossings) {
+        if (reach < 0.05 || fade < 0.004) {
+            return;
+        }
         try {
             double[] bb = new double[6];
             FireMesh.basis(w[0], w[1], w[2], bb);
-            // the white-hot core (from the eye: thin where it leaves, under the view, full by twice the flare)
-            if (fromEye && reach > flare * 2.0) {
-                double k = flare * 2.0;
-                FireMesh.tube(sink, x, y, z, x + w[0] * k, y + w[1] * k, z + w[2] * k, width * 0.1, width * 0.2, 0xFFFFF6, 0xFFF8D0,
-                    0xFFD25A, 0.4, fade, 0.06, age, seed);
-                FireMesh.tube(sink, x + w[0] * k, y + w[1] * k, z + w[2] * k, x + w[0] * reach, y + w[1] * reach, z + w[2] * reach, width * 0.2,
-                    width * 0.26, 0xFFF8D0, 0xFFF4B0, 0xFFD25A, 0.4, fade, 0.06, age, seed + 1);
-            } else {
-                FireMesh.tube(sink, x, y, z, x + w[0] * reach, y + w[1] * reach, z + w[2] * reach, width * 0.16, width * 0.26, 0xFFFFF6,
-                    0xFFF4B0, 0xFFD25A, 0.4, fade, 0.06, age, seed);
-            }
+            double fl = Math.max(0.5, Math.min(flare, reach));
+            double ex = x + w[0] * reach;
+            double ey = y + w[1] * reach;
+            double ez = z + w[2] * reach;
+            double fx = x + w[0] * fl;
+            double fy = y + w[1] * fl;
+            double fz = z + w[2] * fl;
+            double pulse = 0.92 + 0.08 * Math.sin(age * 2.3);
+            // the white core: thin where it leaves, full past the flare
+            FireMesh.tube(sink, x, y, z, fx, fy, fz, width * (fromEye ? 0.05 : 0.1), width * 0.2 * pulse, 0xFFFFFF, 0xFFFDF0, 0xFFE89A, 0.3,
+                fade, 0.04, age, seed);
+            FireMesh.tube(sink, fx, fy, fz, ex, ey, ez, width * 0.2 * pulse, width * 0.23 * pulse, 0xFFFDF0, 0xFFFFFF, 0xFFE89A, 0.3, fade, 0.05,
+                age, seed + 1);
+            // the yellow sheath, then the orange flame round it
+            double from = fromEye ? Math.min(reach, width * EYE_CLEAR * 0.5) : 0.0;
+            double sx = x + w[0] * from;
+            double sy = y + w[1] * from;
+            double sz = z + w[2] * from;
+            FireMesh.tube(sink, sx, sy, sz, ex, ey, ez, width * 0.24, width * 0.4 * pulse, 0xFFEC9C, 0xFFC848, 0xFF8A2A, 0.55, 0.72 * fade, 0.12,
+                age * 1.3, seed + 2);
+            FireMesh.tube(sink, sx, sy, sz, ex, ey, ez, width * 0.34, width * 0.62, 0xFFA23A, 0xFF6A1C, 0xC8320E, 0.6, 0.36 * fade, 0.22, age * 1.7,
+                seed + 3);
             // its light along it
-            int glows = (int) Math.max(2, Math.min(24, reach / Math.max(1.0, width * 1.5)));
+            int glows = (int) Math.max(2, Math.min(6, reach / Math.max(1.0, width * 1.3)));
             for (int k = 0; k < glows; k++) {
                 double d = reach * (k + 0.5) / glows;
                 if (fromEye && d < width * EYE_CLEAR) {
                     continue;
                 }
-                com.hexhaki.piece.dragon.UoFire.glow(sink, x + w[0] * d, y + w[1] * d, z + w[2] * d, width * 1.5, 0xFF8A2A, 0.22 * fade);
+                com.hexhaki.piece.dragon.UoFire.glow(sink, x + w[0] * d, y + w[1] * d, z + w[2] * d, width * 1.7, 0xFF9A3A, 0.26 * fade);
             }
-            // three thin laser lines turning round it
-            for (int k = 0; k < 3; k++) {
-                double a = age * 0.25 + k * Math.PI * 2.0 / 3.0;
-                double off = width * 0.55;
+            // fire rolling along it, hot enough that it reads white-gold through its middle
+            // (at most PUFFS of them, a long one's spaced out to stay within a phone's budget, each at least big enough to touch the next)
+            double step = Math.max(Math.max(0.35, width * 0.42), reach / PUFFS);
+            int n = (int) Math.min(PUFFS, reach / step);
+            double puff = Math.max(width * 0.5, step * 0.6);
+            FireMesh.palette(FireMesh.BAND);
+            for (int i = 0; i <= n; i++) {
+                double d = i * step;
+                if (fromEye && d < width * EYE_CLEAR * 0.5) {
+                    continue;
+                }
+                double taper = Math.min(1.0, 0.35 + d / fl);
+                double heat = 0.72 + 0.2 * FireMesh.rand(seed * 613 + i, 4);
+                double roll = (FireMesh.rand(seed * 613 + i, 5) - 0.5) * width * 0.25;
+                FireMesh.puff(sink, x + w[0] * d + bb[0] * roll, y + w[1] * d + bb[1] * roll, z + w[2] * d + bb[2] * roll, puff * taper,
+                    w[0] * 0.8, w[1] * 0.8, w[2] * 0.8, 0.9, 0.55, heat, 0.3, false, (i % 2 == 0 ? 0.55 : 0.35) * fade, age + i * 0.29,
+                    seed * 613 + i);
+            }
+            // rings of heat racing out along it
+            double gap = Math.max(2.5, width * 2.2);
+            int rings = (int) Math.min(36, reach / gap) + 1;
+            for (int k = 0; k < rings; k++) {
+                double d = (age * RING_SPEED + k * gap) % (rings * gap);
+                if (d > reach || d < fl * 0.5 || fromEye && d < width * EYE_CLEAR) {
+                    continue;
+                }
+                double life = d / Math.max(1.0, reach);
+                FireMesh.ring(sink, x + w[0] * d, y + w[1] * d, z + w[2] * d, w[0], w[1], w[2], width * (0.5 + 0.22 * life), width * 0.14,
+                    -width * 0.25, 0xFFC860, 0.7 * fade * (1.0 - 0.5 * life));
+            }
+            // white-gold streaks shooting past along it
+            int streaks = (int) Math.min(48, reach / 1.2) + 2;
+            for (int k = 0; k < streaks; k++) {
+                double a = FireMesh.rand(seed + 71, k) * Math.PI * 2.0;
+                double off = width * (0.28 + 0.42 * FireMesh.rand(seed + 72, k));
+                double d = (age * STREAK_SPEED * (0.8 + 0.4 * FireMesh.rand(seed + 73, k)) + FireMesh.rand(seed + 74, k) * reach) % reach;
+                if (fromEye && d < width * EYE_CLEAR) {
+                    continue;
+                }
                 double ox = (bb[0] * Math.cos(a) + bb[3] * Math.sin(a)) * off;
                 double oy = (bb[1] * Math.cos(a) + bb[4] * Math.sin(a)) * off;
                 double oz = (bb[2] * Math.cos(a) + bb[5] * Math.sin(a)) * off;
-                FireMesh.tube(sink, x + ox, y + oy, z + oz, x + w[0] * reach + ox, y + w[1] * reach + oy, z + w[2] * reach + oz, width * 0.03,
-                    width * 0.03, 0xFFE27A, 0xFF8A2A, 0xFF4A1E, 0.3, 0.85 * fade, 0.0, age, seed + 11 + k);
+                FireMesh.streak(sink, x + w[0] * d + ox, y + w[1] * d + oy, z + w[2] * d + oz, w[0], w[1], w[2], width * 1.2 + 1.2,
+                    width * 0.035, k % 3 == 0 ? 0xFFFFF0 : 0xFFD070, 0.85 * fade);
             }
-            double step = Math.max(0.35, width * 0.5);
-            int n = (int) Math.min(200, reach / step);
-            for (int i = 0; i <= n; i++) {
-                double d = i * step;
-                double taper = Math.min(1.0, 0.35 + d / flare);
-                double px = x + w[0] * d;
-                double py = y + w[1] * d;
-                double pz = z + w[2] * d;
-                // the orange fire rolling along it, see-through enough that the core shows
-                if (i % 2 == 0) {
-                    double heat = 0.6 + 0.2 * FireMesh.rand(seed * 613 + i, 4);
-                    FireMesh.palette(FireMesh.BAND);
-                    FireMesh.puff(sink, px, py, pz, width * 0.55 * taper, w[0] * 0.8, w[1] * 0.8, w[2] * 0.8, 0.9, 0.5, heat, 0.3, false,
-                        0.5 * fade, age + i * 0.29, seed * 613 + i);
+            // embers flung off it
+            int embers = (int) Math.min(36, reach / 1.6) + 2;
+            for (int k = 0; k < embers; k++) {
+                double life = 10.0;
+                double t = ((age + FireMesh.rand(seed + 91, k) * life) % life) / life;
+                double d = reach * FireMesh.rand(seed + 92, k);
+                if (fromEye && d < width * EYE_CLEAR) {
+                    continue;
                 }
+                double a = FireMesh.rand(seed + 93, k) * Math.PI * 2.0;
+                double rx = bb[0] * Math.cos(a) + bb[3] * Math.sin(a);
+                double ry = bb[1] * Math.cos(a) + bb[4] * Math.sin(a);
+                double rz = bb[2] * Math.cos(a) + bb[5] * Math.sin(a);
+                double out = width * (0.45 + 2.2 * t);
+                FireMesh.streak(sink, x + w[0] * d + rx * out, y + w[1] * d + ry * out, z + w[2] * d + rz * out, rx + w[0] * 0.6, ry + w[1] * 0.6,
+                    rz + w[2] * 0.6, 0.35 + width * 0.12, 0.05, 0xFFB040, (1.0 - t) * fade);
             }
-            // the black flames: two dark ribbons twisting round it, from thin at the mouth to their full width, flickering along
-            for (int k = 0; k < 2; k++) {
-                double[] prev = null;
-                int pieces = (int) Math.max(6, Math.min(160, reach / Math.max(0.25, width * 0.22)));
-                for (int i = 0; i <= pieces; i++) {
-                    double d = reach * i / pieces;
-                    double taper = Math.min(1.0, 0.3 + d / flare);
-                    double a = age * 0.5 + d / Math.max(0.5, width) * 1.1 + k * Math.PI;
-                    double off = width * 0.6 * taper;
-                    double[] p = {x + w[0] * d + (bb[0] * Math.cos(a) + bb[3] * Math.sin(a)) * off,
-                        y + w[1] * d + (bb[1] * Math.cos(a) + bb[4] * Math.sin(a)) * off,
-                        z + w[2] * d + (bb[2] * Math.cos(a) + bb[5] * Math.sin(a)) * off};
-                    if (prev != null) {
-                        double flick = 0.75 + 0.25 * Math.sin(age * 1.7 + i * 0.9 + k);
-                        FireMesh.tube(sink, prev[0], prev[1], prev[2], p[0], p[1], p[2], width * 0.09 * taper * flick, width * 0.09 * taper * flick,
-                            0x1B0D22, 0x0A050D, 0x431B4A, 0.3, 0.92 * fade, 0.0, age, seed * 31 + i * 2 + k);
+            // where it bores through the ground: a molten ring, a glow and sparks thrown back out of the hole
+            if (crossings != null) {
+                for (int c = 0; c < crossings.length; c++) {
+                    double d = crossings[c];
+                    if (d < 0.0 || d > reach) {
+                        continue;
                     }
-                    prev = p;
+                    double px = x + w[0] * d;
+                    double py = y + w[1] * d;
+                    double pz = z + w[2] * d;
+                    com.hexhaki.piece.dragon.UoFire.glow(sink, px, py, pz, width * 1.3, 0xFFB050, 0.55 * fade);
+                    FireMesh.ring(sink, px, py, pz, w[0], w[1], w[2], width * (0.85 + 0.1 * Math.sin(age * 3.1 + c)), width * 0.3, width * 0.2,
+                        0xFF7A1E, 0.9 * fade);
+                    for (int k = 0; k < 8; k++) {
+                        double life = 8.0;
+                        double t = ((age + FireMesh.rand(seed + 101 + c, k) * life) % life) / life;
+                        double a = FireMesh.rand(seed + 102 + c, k) * Math.PI * 2.0;
+                        double rx = bb[0] * Math.cos(a) + bb[3] * Math.sin(a);
+                        double ry = bb[1] * Math.cos(a) + bb[4] * Math.sin(a);
+                        double rz = bb[2] * Math.cos(a) + bb[5] * Math.sin(a);
+                        double out = width * (0.6 + 2.4 * t);
+                        FireMesh.streak(sink, px + rx * out - w[0] * out * 0.5, py + ry * out - w[1] * out * 0.5, pz + rz * out - w[2] * out * 0.5,
+                            rx - w[0] * 0.5, ry - w[1] * 0.5, rz - w[2] * 0.5, 0.5 + width * 0.2, 0.06, 0xFFD27A, (1.0 - t) * fade);
+                    }
                 }
             }
             // where it leaves: its sun and its halo (from the eye neither: they would stand just before it)
             if (fromEye) {
                 return;
             }
-            sun(sink, x, y, z, width * 0.45, fade, age);
-            halo(sink, x + w[0] * width * 0.6, y + w[1] * width * 0.6, z + w[2] * width * 0.6, w[0], w[1], w[2], width * 1.4, 0.8 * fade, age);
+            sun(sink, x, y, z, width * 0.5, fade, age);
+            halo(sink, x + w[0] * width * 0.6, y + w[1] * width * 0.6, z + w[2] * width * 0.6, w[0], w[1], w[2], width * 1.05, 0.85 * fade, age);
         } finally {
             FireMesh.palette(FireMesh.BAND);
         }
     }
+
+    /** How fast the beam's rings of heat and its streaks race out along it (blocks a tick). */
+    static final double RING_SPEED = 2.4;
+    static final double STREAK_SPEED = 4.5;
 
     /**
      * 4.0.2 (the owner: "I asked for a big ball of fire at the explosion"): the Yokai Beam's end, {@code radius} round, {@code k} 0 the

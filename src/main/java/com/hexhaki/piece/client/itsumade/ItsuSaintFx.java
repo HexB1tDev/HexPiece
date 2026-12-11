@@ -33,9 +33,9 @@ import net.minecraftforge.fml.common.Mod;
  *       pulled in); then a shockwave bursting off it the way it is thrown (rings racing out, its Haki's sparks).</li>
  *   <li>Enormous Presence: its body crackling with the Conqueror's lightning the whole ten seconds, a dark haze rising off it, each wave
  *       of its Haki a ring sweeping out over the ground; its bolts leap from the body onto what they strike.</li>
- *   <li>Yokai Blast: a ball of white-hot fire gathering in the pointed hand, black flames licking round it; let go, the beam (the Yokai
- *       Beam's fire, ItsuFx.beamLine) pours out of the hand along the way it was let go on, embers and smoke where it burns into the
- *       ground.</li>
+ *   <li>Yokai Blast: a ball of white-hot fire gathering in the pointed hand; let go, the beam (the Yokai Beam's fire, ItsuFx.beamLine:
+ *       fire only, straight through whatever is in its way) pours out of the hand along the way it was let go on, embers where it
+ *       first burns into a wall or the ground.</li>
  *   <li>Thy Death: black storm clouds rolling in over the circle, the Conqueror's lightning falling out of them onto the ground, every
  *       bolt bursting in a ball of its Haki's light 3 blocks across.</li>
  * </ul>

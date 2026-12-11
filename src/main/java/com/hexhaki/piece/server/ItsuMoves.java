@@ -623,15 +623,19 @@ public final class ItsuMoves {
         ItoMoves.sound(player, mouth(player), com.hexhaki.piece.dragon.UoSounds.LUNGE, 2.4F, 0.7F);
     }
 
-    /** V let go: the Yokai Beam out of the jaws (the beam the dragon's, longer, hotter, its end a great ball of fire). */
+    /**
+     * V let go: the Yokai Beam out of the jaws (the beam the dragon's, longer, hotter); 5.8.4 (the owner: "instead of explosing in the end
+     * it goes through blocks"): straight through everything on its line, ships and bosses hurt wherever it crosses them (server/Pierce).
+     */
     static void yokaiBeam(ServerPlayer player, float charge) {
         double width = 1.6 + 2.4 * charge;
         double length = 40.0 + 60.0 * charge;
         int life = 30 + (int) (70 * charge);
         UoMoves.Beam beam = UoMoves.beamFrom(player, true, width, length, life, 6.0F + 8.0F * charge, 1.4 + 2.0 * charge, charge, ItsuMoves::mouth,
             ItsuMoves::form);
-        // after 4.8.2: Calamity Sweep: turned after the look (slowly), black fire left where it strikes
+        // after 4.8.2: Calamity Sweep: turned after the look (slowly), black fire left where it strikes; 5.8.4: through everything
         beam.sweep = SWEEP_TURN;
+        beam.pierce = true;
         player.m_20334_(0.0, 0.0, 0.0);
         player.f_19864_ = true;
         ItoMoves.fx(player, BEAM, 0, mouth(player), player.m_20154_(), width, length, charge, life);

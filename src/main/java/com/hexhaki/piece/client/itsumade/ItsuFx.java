@@ -605,8 +605,8 @@ public final class ItsuFx {
 
     /** How high over the ground (blocks) it starts to brake to land when dropping. */
     static final double FLARE_HEIGHT = 7.0;
-    /** Blocks walked a stride (both feet). */
-    static final float STRIDE = 7.0F;
+    /** Blocks walked a stride (both feet) before the model is in: 5.8.4, the owner's Walk's own (ItsuForm.Shape.strideBlocks). */
+    static final float STRIDE = 3.0F;
 
     /**
      * Its motion from how the player moves this tick (each eased): its speed, gliding when fast and level, diving when dropping fast,
@@ -666,7 +666,7 @@ public final class ItsuFx {
         mo.below = ground ? 0.0F : (float) groundBelow(player, BELOW_REACH);
         entry.strideO = entry.stride;
         if (ground) {
-            entry.stride += (float) (flat / STRIDE * 2.0 * Math.PI);
+            entry.stride += (float) (flat / (shape != null ? shape.strideBlocks : STRIDE) * 2.0 * Math.PI);
             if (entry.stride > 2000.0F * Math.PI) {
                 entry.stride -= (float) (2000.0 * Math.PI);
                 entry.strideO -= (float) (2000.0 * Math.PI);
@@ -1109,8 +1109,6 @@ public final class ItsuFx {
      * ribbon unshaded, the fire hotter where its heat runs: toward white-gold), the world's light (the fire and the ribbon full bright),
      * every normal the world's up (the game's own lights shade no side of it again).
      */
-    /** The black flames' colour, scratch (the render thread only). */
-    private static final float[] BLACK = new float[3];
 
     static void emit(VertexConsumer out, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, Vector3f up, int light,
                      float seconds, float alive) {
@@ -1118,6 +1116,7 @@ public final class ItsuFx {
         float[] uv = part.uv;
         float[] col = part.col;
         int kind = shape.kind[index];
+        // 5.8.4: the fire and the owner's black flame arch burn (full bright); the arch shaded in its own colours as they made it
         boolean bright = kind == ItsuForm.FIRE || kind == ItsuForm.RIBBON;
         int lit = bright ? 0xF000F0 : light;
         for (int i = 0; i < q.length; i++) {
@@ -1132,14 +1131,6 @@ public final class ItsuFx {
                 r = Math.min(1.0F, r * 1.1F * lit2 + heat);
                 g = Math.min(1.0F, g * 1.1F * lit2 * lit2 + heat * 0.8F);
                 b = Math.min(1.0F, b * 1.1F * lit2 * lit2 + heat * 0.35F);
-            } else if (kind == ItsuForm.RIBBON) {
-                // 4.0.9: the black fire's glow running along its tongues as the mane's heat runs along its flames
-                // the owner: "The arch is meant to be black flames, not purple" (ItsuForm.ribbonColour)
-                float heat = alive * ItsuForm.heat(shape, index, k, seconds);
-                ItsuForm.ribbonColour(r, g, b, heat, BLACK);
-                r = BLACK[0];
-                g = BLACK[1];
-                b = BLACK[2];
             } else {
                 float d = nrm[k * 3] * LIGHT[0] + nrm[k * 3 + 1] * LIGHT[1] + nrm[k * 3 + 2] * LIGHT[2];
                 float shade = SHADE + (1.0F - SHADE) * Math.max(0.0F, d / 1.035F);
@@ -1224,8 +1215,8 @@ public final class ItsuFx {
     static final Writer SINK = new Writer();
 
     /**
-     * 3.9.7: the moves' fire, after the particles: the Yokai Beam's ball of white-hot fire gathering in the open jaws (black flames
-     * licking round it, bigger the longer the charge), and the beam itself (the owner: "a beam of bright orange/black flames ... the
+     * 3.9.7: the moves' fire, after the particles: the Yokai Beam's ball of white-hot fire gathering in the open jaws (bigger the longer
+     * the charge), and the beam itself (the owner: "a beam of bright orange/black flames ... the
      * flames are super clean, beautiful effects like the dragon's breath but more intense"): a white-hot heart of orange fire along it
      * wrapped in rolling black flames, racing out from the jaws to the first block it meets, thinning away at its end.
      */
@@ -1338,12 +1329,12 @@ public final class ItsuFx {
         }
     }
 
-    /** The ball of fire gathering in the jaws: a white-hot heart, an orange skin, black flames licking out round it (itsumade/ItsuArt). */
+    /** The ball of fire gathering in the jaws: a white-hot sun, the orange halo round it (itsumade/ItsuArt). */
     static void ball(double x, double y, double z, double radius, float time, int seed) {
         com.hexhaki.piece.itsumade.ItsuArt.ball(SINK, x, y, z, radius, time, seed);
     }
 
-    /** The beam out of the jaws along its way, as far as the first block (or its length), its front racing out, thinning at its end. */
+    /** The beam out of the jaws along its way, through whatever is in it as far as its length, its front racing out. */
     static void beam(ClientLevel level, Entry entry, Vec3 camera, double mx, double my, double mz, float age, int seed) {
         // after 4.8.2: one's own in first person leaves from under the eye (firstPersonFx): its start kept clear of the view
         beamLine(level, camera, new Vec3(entry.mouth[0], entry.mouth[1], entry.mouth[2]), entry.beamWay, entry.beamLength, entry.beamWidth,
@@ -1357,10 +1348,11 @@ public final class ItsuFx {
     }
 
     /**
-     * 3.9.8: a beam of the Itsumade's fire from {@code from} (world) along {@code w} (unit), as far as the first block (or
-     * {@code length}), its front racing out at {@code speed} blocks a tick, thin for its first {@code flare} blocks, fading out over 6
-     * ticks after {@code life}: a white-hot heart of orange fire wrapped in rolling black flames. The Yokai Beam's and the Yokai Blast's
-     * (client/itsumade/ItsuSaintFx); returns how far it reaches.
+     * 3.9.8: a beam of the Itsumade's fire from {@code from} (world) along {@code w} (unit), as far as {@code length} (5.8.4: straight
+     * through whatever is in its way), its front racing out at {@code speed} blocks a tick, thin for its first {@code flare} blocks,
+     * fading out over 6 ticks after {@code life}: a white-hot heart in yellow and orange fire (5.8.4, the owner: "its ONLY FIRE"). The
+     * Yokai Beam's and the Yokai Blast's (client/itsumade/ItsuSaintFx); returns where it first goes into a wall or the ground (or its
+     * front, if nowhere).
      */
     static double beamLine(ClientLevel level, Vec3 camera, Vec3 from, double[] w, double length, double widthAt, int life, float age, int seed,
                            double speed, double flare) {
@@ -1369,16 +1361,27 @@ public final class ItsuFx {
 
     static double beamLine(ClientLevel level, Vec3 camera, Vec3 from, double[] w, double length, double widthAt, int life, float age, int seed,
                            double speed, double flare, boolean fromEye) {
-        double front = Math.min(length, age * speed + 1.0);
-        Vec3 to = from.m_82520_(w[0] * front, w[1] * front, w[2] * front);
-        net.minecraft.world.phys.BlockHitResult hit = level.m_45547_(new net.minecraft.world.level.ClipContext(from, to,
-            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, null));
-        double reach = hit.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK ? hit.m_82450_().m_82554_(from) : front;
+        // 5.8.4 (the owner: "instead of explosing in the end it goes through blocks (like big mom's sword right click)"): never cut at
+        // a block (server/Pierce bores the tunnel), drawn to its front, a molten ring wherever it goes into a wall or the ground
+        double reach = Math.min(length, age * speed + 1.0);
         double fade = age > life ? Math.max(0.0, 1.0 - (age - life) / 6.0) : 1.0;
         double width = widthAt * fade * (0.9 + 0.1 * Math.sin(age * 1.7));
+        net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        double[] crossings = com.hexhaki.piece.itsumade.ItsuArt.crossings(from.f_82479_, from.f_82480_, from.f_82481_, w, reach, widthAt,
+            (x, y, z) -> solid(level, pos, x, y, z));
         com.hexhaki.piece.itsumade.ItsuArt.beam(SINK, from.f_82479_ - camera.f_82479_, from.f_82480_ - camera.f_82480_,
-            from.f_82481_ - camera.f_82481_, w, reach, width, fade, age, seed, flare, fromEye);
-        return reach;
+            from.f_82481_ - camera.f_82481_, w, reach, width, fade, age, seed, flare, fromEye, crossings);
+        return crossings.length > 0 ? crossings[0] : reach;
+    }
+
+    /** Whether the block at ({@code x, y, z}) is loaded and stops a body (grass and flowers do not; water does not). */
+    private static boolean solid(ClientLevel level, net.minecraft.core.BlockPos.MutableBlockPos pos, double x, double y, double z) {
+        pos.m_122169_(x, y, z);
+        if (!level.m_46805_(pos)) {
+            return false;
+        }
+        net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+        return !state.m_60795_() && !state.m_60812_(level, pos).m_83281_();
     }
 
     /**

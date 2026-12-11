@@ -80,6 +80,9 @@ public final class FruitRanks {
         if (fruit == Fruit.BANE || fruit == Fruit.BOMU) {
             return Rank.UNCOMMON;
         }
-        return Rank.LEGENDARY; // Gura, Pika, Magu, Hie
+        if (fruit == Fruit.HIE || fruit == Fruit.MAGU) {
+            return Rank.RARE; // 5.8.4 (the owner: "Ice and Magma fruit demoted to Rare Rank.")
+        }
+        return Rank.LEGENDARY; // Gura, Pika
     }
 }

@@ -257,6 +257,16 @@ public final class FxPreview {
                 Double.parseDouble(move[2]), 7);
             case "ibeam" -> com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], new double[] {0, 0, 1},
                 Double.parseDouble(move[2]), Double.parseDouble(move[3]), 1.0, Double.parseDouble(move[1]), 7, 2.0);
+            // 5.8.4: ibeamx:age:reach:width:d1,d2,... the beam boring through the ground at those distances along it
+            case "ibeamx" -> {
+                String[] cs = move[4].split(",");
+                double[] cross = new double[cs.length];
+                for (int i = 0; i < cs.length; i++) {
+                    cross[i] = Double.parseDouble(cs[i]);
+                }
+                com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], new double[] {0, 0, 1},
+                    Double.parseDouble(move[2]), Double.parseDouble(move[3]), 1.0, Double.parseDouble(move[1]), 7, 2.0, false, cross);
+            }
             case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
                 Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
                 Double.parseDouble(move[3]));

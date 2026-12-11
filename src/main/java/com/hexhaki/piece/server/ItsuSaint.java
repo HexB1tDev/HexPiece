@@ -359,8 +359,7 @@ public final class ItsuSaint {
 
     /**
      * The Yokai Blast burning: straight along the way it was let go on (never aimed again), from the hand; its front races out, it burns
-     * what is in its width every 4 ticks, and where it meets the ground it bores on through as many blocks as the charge allows (Craters:
-     * nothing dropped, every block back 30 s later); past that it stops at the wall.
+     * what is in its width every 4 ticks; 5.8.4: through everything on its line, its tunnel grown back after (server/Pierce).
      */
     static final class Blast implements UoMoves.Live {
         final ServerPlayer user;
@@ -372,7 +371,8 @@ public final class ItsuSaint {
         final int life;
         final float damage;
         int age;
-        double wallAt = -1.0;
+        /** How far along its way its tunnel is bored. */
+        double bored;
 
         Blast(ServerPlayer user, ServerLevel level, Vec3 way, double width, double length, double bore, int life, float damage) {
             this.user = user;
@@ -411,40 +411,24 @@ public final class ItsuSaint {
             this.user.f_19864_ = true;
             Vec3 from = hand(this.user);
             double out = Math.min(this.length, this.age * BLAST_SPEED + 1.0);
-            Vec3 end = from.m_82549_(this.way.m_82490_(out));
-            BlockHitResult wall = this.level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
-            boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
-            double reach = hit ? wall.m_82450_().m_82554_(from) : out;
-            if (hit) {
-                if (this.wallAt < 0.0) {
-                    this.wallAt = reach;
-                }
-                // through the ground as deep as the charge allows, a little each other tick
-                if (reach - this.wallAt < this.bore && this.age % 2 == 0) {
-                    Craters.open(this.level, this.user, from.m_82549_(this.way.m_82490_(reach + 0.6)), 1.25 + this.width * 0.3);
-                }
-                if (this.age % 10 == 0) {
-                    ConquerorAura.mixed(this.user, from.m_82549_(this.way.m_82490_(reach)), 2.0, 4, -1.0);
+            // 5.8.4 (the owner: "instead of explosing in the end it goes through blocks (like big mom's sword right click), it can damage
+            // ships and bosses obviously"): through everything on its line (server/Pierce), its tunnel bored on as its front races out
+            if (this.age % 2 == 0 || out >= this.length) {
+                Pierce.bore(this.user, this.level, from, this.way, this.bored, out, Math.max(0.8, this.width * 1.1), this.life - this.age
+                    + Pierce.REPAIR);
+                this.bored = out;
+            }
+            Vec3 to = from.m_82549_(this.way.m_82490_(out));
+            if (this.age % 10 == 0) {
+                BlockHitResult ground = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    this.user));
+                if (ground.m_6662_() == HitResult.Type.BLOCK) {
+                    ConquerorAura.mixed(this.user, ground.m_82450_(), 2.0, 4, -1.0);
                 }
             }
             if (this.age % 4 == 0) {
-                DamageSource source = StyleCombat.of(this.user);
-                ShipStrikes.line(this.user, from, from.m_82549_(this.way.m_82490_(reach)), this.width, this.damage); // 5.4.0: on a hull
-                for (LivingEntity body : this.level.m_6443_(LivingEntity.class, UoMoves.box(from, from.m_82549_(this.way.m_82490_(reach)))
-                    .m_82400_(this.width + 1.0), e -> e != this.user && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(this.user, e))) {
-                    Vec3 rel = StyleCombat.middle(body).m_82546_(from);
-                    double along = rel.m_82526_(this.way);
-                    if (along < 0.0 || along > reach + 1.0
-                        || rel.m_82546_(this.way.m_82490_(along)).m_82553_() > this.width + body.m_20205_() * 0.5) {
-                        continue;
-                    }
-                    body.f_19802_ = 0;
-                    if (body.m_6469_(source, this.damage)) {
-                        body.m_20254_(4);
-                        Impact.hit(this.user, body, StyleCombat.spec(com.hexhaki.piece.style.Hit.Weight.LIGHT,
-                            this.way.m_82490_(0.6).m_82520_(0.0, 0.1, 0.0)));
-                    }
-                }
+                Pierce.hurt(this.user, this.level, from, to, this.width, this.damage, this.way, 0.6, 80,
+                    com.hexhaki.piece.style.Hit.Weight.LIGHT);
             }
             return false;
         }

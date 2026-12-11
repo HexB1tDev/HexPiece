@@ -25,8 +25,9 @@ public final class ItsuKit extends FruitKit {
         "For 10 seconds your body lets out the Conqueror's Haki on its own: waves of it press down whoever is near, and now and then a bolt"
             + " of its lightning leaps out of you, stunning whatever it touches.");
     public static final FruitMove BLAST = new FruitMove("Yokai Blast", "[V] hold", 0, "itsu_blast",
-        "Point your hand and hold to charge; let go and a beam of orange fire wrapped in black flames pours out where you pointed (it"
-            + " cannot be turned): 1 to 5 seconds by the charge, boring through 5 to 15 blocks of ground, which grows back.");
+        "Point your hand and hold to charge; let go and a beam of white-hot fire wrapped in roaring flames pours out where you pointed (it"
+            + " cannot be turned): 1 to 5 seconds by the charge, straight through everything in its way (the ground grows back), ships"
+            + " and bosses burnt wherever it crosses them.");
     public static final FruitMove DEATH = new FruitMove("Thy Death", "[B]", 0, "itsu_death",
         "Raise your hand: for 10 seconds the Conqueror's lightning falls from the clouds all round you (25 blocks), every bolt bursting"
             + " where it strikes the ground, hurting and stunning what it catches.");
@@ -55,9 +56,10 @@ public final class ItsuKit extends FruitKit {
             + " them down into the ground, where they land in an eruption of black fire: bleeding, broken bones. With no one in your sight,"
             + " the jaws snap shut where you look.");
     public static final FruitMove YOKAI_BEAM = new FruitMove("Itsumade: Calamity Sweep", "[V] hold", 0, "itsu_beam",
-        "In its form: hold to gather a ball of white-hot fire in the open jaws, let go and it pours out as a beam of orange fire wrapped in"
-            + " black flames, hotter and longer the longer you held; turn your view and it sweeps slowly after it, carving a line of"
-            + " explosions and black fire over the ground, and it ends in a great ball of fire.");
+        "In its form: hold to gather a ball of white-hot fire in the open jaws, let go and it pours out as a beam of white-hot fire wrapped in"
+            + " roaring flames, hotter and longer the longer you held; turn your view and it sweeps slowly after it, straight through"
+            + " everything in its way (the ground grows back), leaving black fire where it goes in; ships and bosses burnt wherever it"
+            + " crosses them.");
     public static final FruitMove REBIRTH = new FruitMove("Itsumade: Ill Omen Rebirth", "[B]", 0, "itsu_gust",
         "In its form: the great wings rise as its burning skin gathers, then it sheds it in a nova of black fire that throws everyone near"
             + " far back and burns them, and its wounds close: a third of its health back at once and regeneration after.");
