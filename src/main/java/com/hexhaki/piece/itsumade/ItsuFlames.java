@@ -56,6 +56,14 @@ public final class ItsuFlames {
      * it), {@code ticks} the clock.
      */
     public static void arch(FireMesh.Sink sink, double[] points, int count, double scale, double grown, double ticks, int seed) {
+        arch(sink, points, count, scale, grown, ticks, seed, 0.12);
+    }
+
+    /**
+     * The same, its ends drawn on {@code beyond} of its length past its first and last points (0: ending on them; 5.8.5: the eater's
+     * ribbon, itsumade/ItsuSash, whose long strands a share past their ends would carry far off).
+     */
+    public static void arch(FireMesh.Sink sink, double[] points, int count, double scale, double grown, double ticks, int seed, double beyond) {
         if (count < 3 || grown <= 0.01) {
             return;
         }
@@ -69,7 +77,7 @@ public final class ItsuFlames {
             cz += points[i * 3 + 2] / count;
         }
         for (int k = 0; k < SAMPLES; k++) {
-            double u = -0.12 + 1.24 * k / (SAMPLES - 1.0);
+            double u = -beyond + (1.0 + 2.0 * beyond) * k / (SAMPLES - 1.0);
             catmull(points, count, u, CURVE, k);
         }
         // the outward way at each sample (from the arch's middle, square to the curve)

@@ -166,6 +166,11 @@ public final class StanceLayer {
         return player.m_9236_().m_46467_() - playing.since() + partial;
     }
 
+    /** 5.8.5: the player with this entity id is in combat mode (the server's word; client/itsumade/ItsuSashFx). */
+    public static boolean combat(int entity) {
+        return HELD.containsKey(entity);
+    }
+
     /** 2.5.8: {@code player} is a Swordsman in combat mode (their stance is the sword's). */
     public static boolean swordsman(AbstractClientPlayer player) {
         FightingStyle style = HELD.get(player.m_19879_());

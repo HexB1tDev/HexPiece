@@ -1217,8 +1217,9 @@ public final class ItsuFx {
     /**
      * 3.9.7: the moves' fire, after the particles: the Yokai Beam's ball of white-hot fire gathering in the open jaws (bigger the longer
      * the charge), and the beam itself (the owner: "a beam of bright orange/black flames ... the
-     * flames are super clean, beautiful effects like the dragon's breath but more intense"): a white-hot heart of orange fire along it
-     * wrapped in rolling black flames, racing out from the jaws to the first block it meets, thinning away at its end.
+     * flames are super clean, beautiful effects like the dragon's breath but more intense"; 5.8.4: "its ONLY FIRE", and it goes through
+     * blocks): a white-hot heart of orange fire along it wrapped in roaring flames, racing out from the jaws through whatever it meets,
+     * a molten ring where it crosses into a wall, thinning away at its end.
      */
     @SubscribeEvent
     public static void effects(RenderLevelStageEvent event) {
@@ -1464,6 +1465,11 @@ public final class ItsuFx {
         if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON && selfOut()) {
             event.setCanceled(true);
         }
+    }
+
+    /** 5.8.5: whether the player with this entity id is the Itsumade (client/itsumade/ItsuSashFx: the creature wears no ribbon). */
+    static boolean transformed(int id) {
+        return ENTRIES.containsKey(id);
     }
 
     /** Whether one's own player is the Itsumade (from the change to the way back). */

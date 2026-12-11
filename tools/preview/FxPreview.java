@@ -267,6 +267,24 @@ public final class FxPreview {
                 com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], new double[] {0, 0, 1},
                     Double.parseDouble(move[2]), Double.parseDouble(move[3]), 1.0, Double.parseDouble(move[1]), 7, 2.0, false, cross);
             }
+            // 5.8.5: isash:presence:flow[:clip[:tick[:dx:dy:dz[:lean:swim]]]] the Itsumade eater's black flame ribbon in fruit mode
+            // (itsumade/ItsuSash) round a body at the middle facing +z, posed by a clip (as NikaShots' nsmoke poses it)
+            case "isash" -> {
+                float presence = Float.parseFloat(move[1]);
+                float flow = Float.parseFloat(move[2]);
+                String clip = move.length > 3 ? move[3] : "gear5_stance";
+                float tick = move.length > 4 ? Float.parseFloat(move[4]) : 10.0F;
+                double[] drift = move.length > 7 ? new double[] {Double.parseDouble(move[5]), Double.parseDouble(move[6]),
+                    Double.parseDouble(move[7])} : new double[3];
+                float lean = move.length > 8 ? Float.parseFloat(move[8]) : 0.0F;
+                boolean swim = move.length > 9 && move[9].equals("1");
+                if (lean == 0.0F) {
+                    float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(clip, tick);
+                    com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0);
+                    com.hexhaki.piece.horo.AstralArt.left(NikaShots.skin(sink), pose, place);
+                }
+                com.hexhaki.piece.itsumade.ItsuSash.draw(sink, -eye[0], -eye[1], -eye[2], 0.0F, presence, flow, drift, 1.0, lean, swim, false, 3);
+            }
             case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
                 Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
                 Double.parseDouble(move[3]));

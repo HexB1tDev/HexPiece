@@ -1001,6 +1001,82 @@ public final class DragonTests {
     }
 
     /**
+     * 5.8.5 (the owner: "While in fruit mode the player a black flame ribbon appears around the player exactly like gear 5 (nika fruit)
+     * but made of flames and black. it slowly manifests when fruit mode is triggered and vanishes when switching to another mode."): the
+     * ribbon (itsumade/ItsuSash) finite and light (under 7000 quads) at every presence and clock, standing, swimming and gliding; nothing
+     * drawn when it is gone; it comes in over GROW ticks ("slowly") and goes over FADE; it arches over the head and behind it as Gear 5's
+     * does (its highest point over the head, behind the face) but low (the owner: "it has 1 extra ribbon for some reason, and it's too
+     * tall": one strand, its top under 2.45 blocks, the head's top 1.88) and turns with the body; its drift is against the body's move and held.
+     */
+    static void itsuSash() {
+        int[] count = {0};
+        boolean[] finite = {true};
+        double[] top = {0, -1e9, 0};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (int i = 0; i < xyz.length; i++) {
+                finite[0] &= Double.isFinite(xyz[i]);
+                if (i % 3 == 1 && xyz[i] > top[1]) {
+                    top[0] = xyz[i - 1];
+                    top[1] = xyz[i];
+                    top[2] = xyz[i + 1];
+                }
+            }
+        };
+        double[] still = new double[3];
+        for (float presence = 0.05F; presence <= 1.001F; presence += 0.19F) {
+            for (int t = 0; t < 60; t += 7) {
+                for (float pitch : new float[] {0.0F, -90.0F, -130.0F}) {
+                    count[0] = 0;
+                    com.hexhaki.piece.itsumade.ItsuSash.draw(sink, 3, 64, -2, t * 9.0F, presence, t, still, 1.0, pitch, pitch < -100, t % 2 == 0,
+                        5);
+                    Check.that(finite[0] && count[0] > 0 && count[0] < 7000, "the Itsumade eater's ribbon is finite and light (presence "
+                        + presence + ", tick " + t + ", pitch " + pitch + ": " + count[0] + " quads)");
+                }
+            }
+        }
+        count[0] = 0;
+        com.hexhaki.piece.itsumade.ItsuSash.draw(sink, 0, 0, 0, 0.0F, 0.0F, 10, still, 1.0, 0.0F, false, false, 5);
+        Check.that(count[0] == 0, "the ribbon draws nothing once gone");
+        // slowly in, quicker out
+        float p = 0.0F;
+        int in = 0;
+        while (p < 1.0F && in < 1000) {
+            p = com.hexhaki.piece.itsumade.ItsuSash.step(p, true);
+            in++;
+        }
+        int out = 0;
+        while (p > 0.0F && out < 1000) {
+            p = com.hexhaki.piece.itsumade.ItsuSash.step(p, false);
+            out++;
+        }
+        Check.that(in >= 30 && in <= 60 && out >= 8 && out < in, "the ribbon comes in slowly (" + in + " ticks) and goes (" + out + ")");
+        // facing +z (yaw 0): its top over the head (2.0 to 2.45 blocks: the head's top is at 1.88) and behind the face (z under 0.1);
+        // facing +x (yaw -90): behind is -x
+        top[1] = -1e9;
+        com.hexhaki.piece.itsumade.ItsuSash.draw(sink, 0, 0, 0, 0.0F, 1.0F, 10, still, 1.0, 0.0F, false, false, 5);
+        Check.that(top[1] > 2.0 && top[1] < 2.45 && top[2] < 0.1, "the ribbon arches over the head and behind it (top at " + top[0] + ", "
+            + top[1] + ", " + top[2] + ")");
+        double behindZ = top[2];
+        top[1] = -1e9;
+        com.hexhaki.piece.itsumade.ItsuSash.draw(sink, 0, 0, 0, -90.0F, 1.0F, 10, still, 1.0, 0.0F, false, false, 5);
+        Check.that(Math.abs(top[0] - behindZ) < 0.25 && Math.abs(top[2]) < 0.25, "the ribbon turns with the body (top at " + top[0] + ", "
+            + top[2] + ")");
+        // the drift: running ahead (+z facing +z) streams it back (+z of the shape), held within DRIFT_MOST
+        double[] drift = new double[3];
+        for (int i = 0; i < 80; i++) {
+            com.hexhaki.piece.itsumade.ItsuSash.drift(drift, 0.0, 0.0, 0.6, 0.0F);
+        }
+        Check.that(drift[2] > 0.25 && drift[2] <= com.hexhaki.piece.itsumade.ItsuSash.DRIFT_MOST + 1e-9 && Math.abs(drift[0]) < 1e-9,
+            "the ribbon streams back as the body runs (" + java.util.Arrays.toString(drift) + ")");
+        for (int i = 0; i < 80; i++) {
+            com.hexhaki.piece.itsumade.ItsuSash.drift(drift, 0.6, 0.0, 0.0, 0.0F);
+        }
+        Check.that(drift[0] < -0.25 && Math.abs(drift[2]) < 0.01, "the ribbon streams away from a sideways move (" + java.util.Arrays.toString(
+            drift) + ")");
+    }
+
+    /**
      * 5.8.4 (the owner: "improve the Beam so its brighter, more detailed and better looking ... instead of explosing in the end it goes
      * through blocks"; then: "its ONLY FIRE"): the beam (itsumade/ItsuArt.beam) finite and within a phone's budget beside the Itsumade's
      * own model at every age, width and length it is poured at (the Yokai Blast 0.7 to 1.2 wide and 28 to 40 long, the Yokai Beam 1.6 to
@@ -2036,6 +2112,7 @@ public final class DragonTests {
                 itsumade(com.hexhaki.piece.dragon.DragonModel.read(in));
                 itsuOmens();
                 itsuBeam();
+                itsuSash();
             }
             {
                 talonLeg(zip);

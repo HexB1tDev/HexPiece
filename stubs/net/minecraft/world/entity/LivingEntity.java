@@ -17,6 +17,8 @@ public abstract class LivingEntity extends Entity {
     /** yHeadRotO */ public float f_20886_;
     /** walkAnimation */ public final WalkAnimationState f_267362_ = null;
     /** isFallFlying */ public boolean m_21255_() { throw new UnsupportedOperationException(); }
+    /** getFallFlyingTicks (5.8.5: client/itsumade/ItsuSashFx leans the ribbon as the game leans a gliding body) */ public int m_21256_() { throw new UnsupportedOperationException(); }
+    /** getSwimAmount(partial) (5.8.5: the same for a swimming body) */ public float m_20998_(float partial) { throw new UnsupportedOperationException(); }
     /** hasLineOfSight */ public boolean m_142582_(Entity entity) { throw new UnsupportedOperationException(); }
     /** onClimbable */ public boolean m_6147_() { throw new UnsupportedOperationException(); }
     /** isSleeping */ public boolean m_5803_() { throw new UnsupportedOperationException(); }

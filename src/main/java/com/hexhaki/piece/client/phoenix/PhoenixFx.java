@@ -62,7 +62,6 @@ public final class PhoenixFx {
     static final ResourceLocation ARM_TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco_arms.png");
     static long clock;
     private static boolean kitAdded;
-    private static boolean fromFirstPerson;
     private static DragonModel model;
     private static PhoenixForm.Shape shape;
     private static boolean failed;
@@ -178,18 +177,13 @@ public final class PhoenixFx {
             PhoenixMoveFx.accept(m);
             return;
         }
-        Minecraft minecraft = Minecraft.m_91087_();
-        boolean self = minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == m.user();
         int phase = Math.round(m.bx());
         Entry entry = ENTRIES.get(m.user());
         if (phase == PhoenixForm.HUMAN) {
             if (entry != null) {
                 ENTRIES.remove(m.user());
             }
-            if (self) {
-                back(minecraft);
-            }
-            return;
+            return; // 5.8.5: one's own view comes back with client/FormView
         }
         long start = clock - m.ticks();
         if (entry == null) {
@@ -200,25 +194,6 @@ public final class PhoenixFx {
         }
         entry.phase = phase;
         entry.start = start;
-        if (phase == PhoenixForm.FORMING && m.ticks() == 0 && self) {
-            out(minecraft);
-        }
-    }
-
-    /** One's own phoenix came out: third person (if it was first). */
-    static void out(Minecraft minecraft) {
-        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
-            minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
-            fromFirstPerson = true;
-        }
-    }
-
-    /** It went back: first person again if that is where it came from. */
-    static void back(Minecraft minecraft) {
-        if (fromFirstPerson && minecraft.f_91066_.m_92176_() == CameraType.THIRD_PERSON_BACK) {
-            minecraft.f_91066_.m_92157_(CameraType.FIRST_PERSON);
-        }
-        fromFirstPerson = false;
     }
 
     static float ticks(Entry entry, float partial) {
@@ -1291,7 +1266,6 @@ public final class PhoenixFx {
         ENTRIES.clear();
         PhoenixMoveFx.clear();
         WING_POSES.clear();
-        fromFirstPerson = false;
         flameSent = false;
     }
 }

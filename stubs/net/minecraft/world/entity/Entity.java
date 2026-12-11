@@ -69,6 +69,7 @@ public abstract class Entity {
     /** discard */ public void m_146870_() { throw new UnsupportedOperationException(); }
     /** isInWater (the touching-water check vanilla's sprint particles use) */ public boolean m_20069_() { throw new UnsupportedOperationException(); }
     /** isSwimming */ public boolean m_6069_() { throw new UnsupportedOperationException(); }
+    /** isVisuallySwimming (5.8.5: the player's renderer lets a swimming body's model down and back by it) */ public boolean m_6067_() { throw new UnsupportedOperationException(); }
     /** isSprinting */ public boolean m_20142_() { throw new UnsupportedOperationException(); }
     /** isCrouching */ public boolean m_6047_() { throw new UnsupportedOperationException(); }
     /** isPassenger */ public boolean m_20159_() { throw new UnsupportedOperationException(); }
