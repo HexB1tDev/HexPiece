@@ -2,14 +2,10 @@ package com.hexhaki.piece.client;
 
 import com.hexhaki.binds.Binds;
 import com.hexhaki.binds.client.BindsClient;
-import com.hexhaki.client.HakiClientState;
 import com.hexhaki.client.HakiKeyLabels;
 import com.hexhaki.client.HakiKeys;
 import com.hexhaki.client.devilfruit.GearClientState;
-import com.hexhaki.client.screen.HakiMasteryScreen;
-import com.hexhaki.data.HakiRank;
 import com.hexhaki.data.HakiTechnique;
-import com.hexhaki.data.HakiType;
 import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearMastery;
 import com.hexhaki.devilfruit.data.GearUpgrade;
@@ -29,34 +25,19 @@ import net.minecraft.client.player.LocalPlayer;
 
 /**
  * 2.2.4: what the one menu ({@link LogbookScreen}, {@link LogbookView}) shows, read from the original's client state the way its
- * Ability Book, Haki Techniques and Gear mastery screens read it: each Haki path's mastery and techniques ({@code HakiMasteryScreen}'s
- * public helpers), the quick slots ({@code BindsClient}), a kit fruit's moves ({@code ClientKits}), the Nika fruit's techniques and
- * upgrades ({@code GearClientState}).
+ * Ability Book and Gear mastery screens read it: the quick slots ({@code BindsClient}), a kit fruit's moves ({@code ClientKits}), the Nika
+ * fruit's techniques and upgrades ({@code GearClientState}). 5.7.2: the Style & Haki page's Haki sections went with that page (5.7.0).
  */
 final class LogbookData {
-    static final HakiType[] TYPES = {HakiType.ARMAMENT, HakiType.OBSERVATION, HakiType.CONQUEROR};
-    static final int[] COLOURS = {0xFF1D3F66, 0xFF2C6BB5, 0xFF8A2030};
-    static final String[] NAMES = {"Armament Haki", "Observation Haki", "Conqueror's Haki"};
     static final String NIKA = "Hito Hito no Mi, Model Nika";
 
     private LogbookData() {
-    }
-
-    static String pretty(String constant) {
-        String lower = constant.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
-        return lower.isEmpty() ? lower : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
     static LogbookView.Data build() {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         PieceProfile profile = PieceClient.self();
-        int[] haki = new int[3];
-        String[] ranks = new String[3];
-        for (int i = 0; i < 3; i++) {
-            haki[i] = Math.max(0, Math.min(1000, HakiMasteryScreen.mastery(TYPES[i])));
-            ranks[i] = pretty(HakiRank.of(haki[i]).name());
-        }
         String fruit = "";
         int fruitMastery = 0;
         Fruit kit = FruitClient.fruit();
@@ -67,11 +48,6 @@ final class LogbookData {
         } else if (GearClientState.hasFruit) {
             fruit = NIKA;
             fruitMastery = GearClientState.mastery;
-        }
-        List<Section> styleHaki = new ArrayList<>();
-        styleHaki.add(LogbookView.style(profile));
-        for (int i = 0; i < 3; i++) {
-            styleHaki.add(haki(i, haki[i]));
         }
         List<Section> fruitPage = new ArrayList<>();
         int points = -1;
@@ -95,8 +71,8 @@ final class LogbookData {
         // 5.5.5: the crew as the server last sent it (network/S2CCrew); the side always the profile's own
         com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest.withSide(profile.faction().ordinal());
         double crewAge = (System.currentTimeMillis() - com.hexhaki.piece.ui.CrewView.receivedAt) / 1000.0;
-        return new LogbookView.Data(name, profile, haki, ranks, fruit, fruitMastery, styleHaki, fruitPage, slotKeys, slotNames, slotAbilities,
-            points, crew, crewAge, progress(), com.hexhaki.piece.ui.QuestsView.latest);
+        return new LogbookView.Data(name, profile, fruit, fruitPage, slotKeys, slotNames, slotAbilities, points, crew, crewAge, progress(),
+            com.hexhaki.piece.ui.QuestsView.latest);
     }
 
     /** 5.5.7: the player's level, XP and points as the server last sent them (progress/Mine). */
@@ -152,12 +128,6 @@ final class LogbookData {
         return "passive".equals(move.key()) ? "-" : live(move.key()).replace("[", "").replace("]", "");
     }
 
-    /** 3.5.9: WiFi Haki is a Swordsman's alone (the owner). */
-    static boolean swordsman() {
-        com.hexhaki.piece.PieceProfile self = PieceClient.self();
-        return self.chosen() && self.style() != null && self.style().sword();
-    }
-
     /** The Conqueror's (and Armament's) four quick powers, as the original Ability Book numbers them (100 + n). */
     static int quick(HakiTechnique t) {
         if (t == HakiTechnique.CONQ_AWAKENING) {
@@ -170,22 +140,6 @@ final class LogbookData {
             return Binds.HAKI_BASE + 3;
         }
         return -1;
-    }
-
-    /** The techniques on keys of their own (null: passive). 5.5.2: Armament is J for everyone (R the preset); Ryou comes with Armament
-     *  once unlocked (2.1.3). */
-    static String permanent(HakiTechnique t) {
-        String armament = AbilityHud.name(PieceKeys.ARMAMENT);
-        if (t == HakiTechnique.ARM_REINFORCEMENT || t == HakiTechnique.CONQ_ACOC) {
-            return armament;
-        } else if (t == HakiTechnique.OBS_PRESENCE) {
-            return AbilityHud.name(HakiKeys.OBSERVATION);
-        } else if (t == HakiTechnique.ARM_HAKI_LEAP) {
-            return "Shift+Space";
-        } else if (t == HakiTechnique.ARM_BLADE_CUT) {
-            return "Swing";
-        }
-        return null;
     }
 
     static String abilityName(int ability, Fruit kit) {
@@ -217,56 +171,6 @@ final class LogbookData {
         }
         String armament = AbilityHud.name(PieceKeys.ARMAMENT);
         return BindsClient.live(text.replace("[R]", "[" + armament + "]"), false);
-    }
-
-    static Section haki(int i, int mastery) {
-        HakiType type = TYPES[i];
-        HakiRank rank = HakiRank.of(mastery);
-        List<Entry> entries = new ArrayList<>();
-        HakiTechnique next = null;
-        for (HakiTechnique t : HakiTechnique.forType(type)) {
-            if (t == HakiTechnique.ARM_GALAXY_WAVE || t == HakiTechnique.CONQ_DOMINION) {
-                continue; // 3.5.9: the Galaxy Fist and the Haki Grip, removed entirely (the owner)
-            }
-            if (t == HakiTechnique.CONQ_SOVEREIGN && !swordsman()) {
-                continue; // 3.5.9: WiFi Haki, a Swordsman's alone
-            }
-            boolean open = HakiMasteryScreen.unlocked(t, mastery);
-            int quick = quick(t);
-            String own = permanent(t);
-            String key = quick >= 0 ? keyOf(quick) : own != null ? own : "-";
-            String info = quick >= 0 ? (t == HakiTechnique.CONQ_SOVEREIGN ? "hold" : "tap or hold")
-                + " its quick slot" : own != null ? "its own key" : "passive: always on";
-            Entry entry = Entry.of(t.display, key, info, live(t.description), open, "Needs " + HakiMasteryScreen.requirement(t));
-            if (t == HakiTechnique.CONQ_JOYBOY) {
-                // 2.2.5 (the owner: "anyone by default at max charge shall be able to do that"): no switch, no unlock
-                entry = Entry.of(t.display, "Full", "every full-charge release", "Every Conqueror's release at full charge is the JoyBoy one, for"
-                    + " everyone: the supreme release, its storm of black lightning in every direction and the fissures it tears in the ground"
-                    + " (they grow back on their own).", true, "");
-                open = true;
-            }
-            entries.add(quick >= 0 ? entry.bindable(quick) : entry);
-            if (!open && next == null) {
-                next = t;
-            }
-        }
-        List<String> about = new ArrayList<>();
-        about.add("Rank " + pretty(rank.name()) + ", mastery " + mastery + "/1000" + (rank.nextMin() > rank.min ? "; the next rank at " + rank.nextMin()
-            + "." : "."));
-        if (next != null) {
-            about.add("Next: " + next.display + " (" + HakiMasteryScreen.requirement(next) + ").");
-        }
-        about.add(switch (type) {
-            case ARMAMENT -> "Trained by coated hits, guarding, Blade Cuts and the Haki Leap.";
-            case OBSERVATION -> swordsman() ? "Trained by exploring, surviving, reading danger, dodging and holding WiFi Haki locks."
-                : "Trained by exploring, surviving, reading danger and dodging.";
-            default -> swordsman() ? "Trained by releasing the King's pressure and landing WiFi Haki." : "Trained by releasing the King's pressure.";
-        });
-        if (type == HakiType.ARMAMENT) {
-            about.add("Haki energy " + Math.round(HakiClientState.energy) + "/" + Math.round(HakiClientState.maxEnergy) + ".");
-        }
-        float progress = mastery / 1000F;
-        return new Section(NAMES[i], pretty(rank.name()) + " " + mastery + "/1000", COLOURS[i], progress, about, entries);
     }
 
     static Section kit(Fruit fruit, int mastery) {

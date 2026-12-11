@@ -1,13 +1,10 @@
 package com.hexhaki.piece.ui;
 
-import com.hexhaki.piece.Alignment;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.style.FightingStyle;
-import com.hexhaki.piece.style.Slot;
-import com.hexhaki.piece.style.StyleMove;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,9 +83,9 @@ public final class LogbookView {
      * pages; the nine quick slots (their keys, what each holds, its ability id or -1); the Nika fruit's free points ({@code points} -1
      * without it).
      */
-    public record Data(String name, PieceProfile profile, int[] haki, String[] hakiRanks, String fruit, int fruitMastery,
-                       List<Section> styleHaki, List<Section> fruitPage, String[] slotKeys, String[] slotNames, int[] slotAbilities,
-                       int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress, List<QuestsView.Line> quests) {
+    public record Data(String name, PieceProfile profile, String fruit, List<Section> fruitPage, String[] slotKeys, String[] slotNames,
+                       int[] slotAbilities, int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress,
+                       List<QuestsView.Line> quests) {
         public List<Section> page(int tab) {
             return tab == FRUIT ? this.fruitPage : List.of();
         }
@@ -642,73 +639,6 @@ public final class LogbookView {
         }
     }
 
-    // --- the style's page, built from HexPiece's own tables (the Haki and fruit sections come from the original, client side) ---
-
-    /** The fighting style's section: its moves (or the Swordsman's strings), its mastery and damage. */
-    public static Section style(PieceProfile p) {
-        FightingStyle style = p.style();
-        List<Entry> entries = new ArrayList<>();
-        int mastery = p.styleMastery();
-        String damage = "x" + String.format(java.util.Locale.ROOT, "%.2f", PieceRules.masteryDamage(mastery)) + " damage";
-        if (!style.choice()) {
-            return new Section("No fighting style", "", 0xFF8A8A8A, 0, List.of("Choose one when you set sail."), entries);
-        }
-        if (style.sword()) {
-            String[][] rows = {
-                {"M1", "Ground string", "Draw Cut, Kesa, Reverse Kesa, Horizontal, Return, Thrust, Rising, Heaven Splitter: one press, one cut."},
-                {"M1", "Moving string", "Dashing Draw, Advancing Cut, Pivot Cut: a cut thrown on the run."},
-                {"M1", "Aerial string", "Falling Draw, Aerial Cross, Wheel, Plunge: in the air."},
-                {"RMB", "Iai", "Hold: a low stance, the hand on the hilt. Let go: a flash down the line (5 to 15 blocks, the longer held the "
-                    + "farther); everything passed through is cut as the blade clicks home. Recharges in 2.5s."},
-                {"RMB", "Yoru: Charged Slash", "Yoru alone: hold to charge, let go: a heavy cut. With Armament Haki a slash that flies and "
-                    + "splits the ground."},
-                {"Ctrl+M1", "Quick Draw", "Five blocks down the line in a blink, everything on it cut. Recharges in 3s."}};
-            for (String[] row : rows) {
-                entries.add(Entry.of(row[1], row[0], "", row[2], true, ""));
-            }
-        } else if (style == FightingStyle.BRAWLER) {
-            // 3.5.8: Garp's Iron Fist (server/IronFist): its moves open with Haki, not with mastery
-            for (com.hexhaki.piece.ironfist.IronMove move : com.hexhaki.piece.ironfist.IronMove.PANEL) {
-                String info = move.cooldown() > 0 ? String.format(java.util.Locale.ROOT, "recharges in %.1fs", move.cooldown() / 20.0) : "a press each";
-                String need = move.need().text.isEmpty() ? "" : "Needs " + move.need().text + " on";
-                entries.add(Entry.of(move.display(), move.key(), need.isEmpty() ? info : info + "; " + need.toLowerCase(java.util.Locale.ROOT),
-                    move.description(), true, ""));
-            }
-        } else {
-            for (Slot slot : Slot.values()) {
-                StyleMove move = StyleMove.of(style, slot);
-                if (move == null) {
-                    continue;
-                }
-                String key = switch (slot) {
-                    case M1_1 -> "M1 1";
-                    case M1_2 -> "M1 2";
-                    case M1_3 -> "M1 3";
-                    case M1_4 -> "M1 4";
-                    case HEAVY -> "RMB";
-                    case SPECIAL_A -> "Z";
-                    case SPECIAL_B -> "X";
-                    case EXTRA_C -> "C";
-                    case EXTRA_V -> "V";
-                    case EXTRA_B -> "B";
-                };
-                boolean open = mastery >= move.mastery();
-                String info = move.cooldown() > 0 ? String.format(java.util.Locale.ROOT, "recharges in %.1fs", move.cooldown() / 20.0) : "in the string";
-                entries.add(Entry.of(move.display(), key, info, move.description(), open, "Opens at style mastery " + move.mastery()));
-            }
-        }
-        if (entries.isEmpty()) {
-            // 3.5.7 (the owner: "Remove all abilities from Iron Fist, we're making this shit anew"): a style with no moves yet
-            return new Section(style.display(), mastery + "/" + PieceRules.MAX_MASTERY, style.colour(), mastery / (float) PieceRules.MAX_MASTERY,
-                List.of("Being made anew: no moves yet. Until then your hands throw the game's own punch."), entries);
-        }
-        return new Section(style.display(), mastery + "/" + PieceRules.MAX_MASTERY, style.colour(), mastery / (float) PieceRules.MAX_MASTERY,
-            List.of("Mastery " + mastery + "/" + PieceRules.MAX_MASTERY + ": " + damage + ".",
-                "Combat mode (R) puts the style on your hands: M1 the string, the right button the signature, Z and X the specials, C, V "
-                    + "and B the show's own moves.",
-                "Landing blows trains it; heavier moves train it faster."), entries);
-    }
-
     // --- previews ---
 
     /** Data for the previews: a Six Powers pirate (or marine) with Haki, and the Pika fruit or the Nika fruit. */
@@ -717,20 +647,6 @@ public final class LogbookView {
         mastery[FightingStyle.SIX_POWERS.ordinal()] = 240;
         PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.SIX_POWERS, true,
             mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L, tab % 2 == 0 ? -60 : 40);
-        List<Section> styleHaki = new ArrayList<>();
-        styleHaki.add(style(profile));
-        styleHaki.add(new Section("Armament Haki", "Adept 640/1000", 0xFF5A1A12, 0.64F, List.of("Rank Adept. Next: Supreme Armament at 700.",
-            "Coated hits, guarding and Haki techniques train it."), List.of(
-            Entry.of("Physical Conditioning", "-", "passive", "Fight living targets to build the body before coating awakens.", true, ""),
-            Entry.of("Reinforcement", "J", "permanent key", "Armament coating. Coated hits, guarding and Haki techniques train Armament mastery.", true, ""),
-            Entry.of("Haki Blade Cut", "Swing", "permanent key", "With Armament active, sword swings launch Haki crescents.", true, ""),
-            Entry.of("Haki Leap", "Shift+Space", "permanent key", "Charge a forward Haki launch.", true, ""),
-            Entry.of("Ryou", "J", "permanent key", "Late-game multiplier.", false, "Needs Armament 850 and Conqueror's 850"))));
-        styleHaki.add(new Section("Observation Haki", "Novice 310/1000", 0xFF8E1C1C, 0.31F, List.of("Rank Novice."), List.of(
-            Entry.of("Presence", "H", "permanent key", "Sense every presence around you.", true, ""),
-            Entry.of("Precognition", "-", "passive", "See the next blow before it comes.", false, "Needs Observation 500"))));
-        styleHaki.add(new Section("Conqueror's Haki", "Awakened 120/1000", 0xFF8A2030, 0.12F, List.of("Rank Awakened."), List.of(
-            Entry.of("King's Awakening", "G", "tap or hold", "Release the will of a king.", true, "").bindable(100))));
         List<Section> fruitPage = new ArrayList<>();
         int points = -1;
         if (nika) {
@@ -754,8 +670,7 @@ public final class LogbookView {
         String[] names = nika ? new String[] {"King's Awakening", "", "", "", "", "", "", "", ""}
             : new String[] {"Light Beam", "Light Speed Kick", "", "", "King's Awakening", "", "", "", ""};
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};
-        return new Data("HexB1t", profile, new int[] {640, 310, 120}, new String[] {"Adept", "Novice", "Awakened"},
-            nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", 420, styleHaki, fruitPage, keys, names, abilities, points,
+        return new Data("HexB1t", profile, nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", fruitPage, keys, names, abilities, points,
             CrewView.sample(0, true), 0.0, MasteriesView.sample(), QuestsView.sample());
     }
 }

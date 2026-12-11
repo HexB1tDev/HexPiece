@@ -1231,8 +1231,8 @@ public class UiPreview {
                 spent[0] += p.free();
                 p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0, p.locked());
             }
-            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
-                base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
+            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(),
+                base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
                 base.crew(), 0.0, p, base.quests());
             LogbookView.State state = new LogbookView.State(LogbookView.OVERVIEW);
             state.picked = (Integer) shot[1];
@@ -1349,8 +1349,8 @@ public class UiPreview {
             com.hexhaki.piece.ui.CrewView.Data crew = who == 3 ? com.hexhaki.piece.ui.CrewView.sample(0, false)
                 : com.hexhaki.piece.ui.CrewView.sample(who, true);
             LogbookView.Data base = LogbookView.sample(0, false);
-            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.haki(), base.hakiRanks(), base.fruit(),
-                base.fruitMastery(), base.styleHaki(), base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
+            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(),
+                base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
                 crew, 21.0, base.progress(), base.quests());
             LogbookView.State state = new LogbookView.State(LogbookView.CREW);
             state.crewPick = (String) shot[2];

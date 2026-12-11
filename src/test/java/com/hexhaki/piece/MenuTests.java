@@ -96,10 +96,17 @@ public final class MenuTests {
         Check.that(LogbookView.TABS.length == 4 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
             && LogbookView.TABS[LogbookView.FRUIT].equals("Devil Fruit"), "the log's pages: Masteries, Quests, Devil Fruit, Crew");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
-        LogbookView.Section style = LogbookView.style(data.profile());
-        Check.that(style.entries().size() == 10, "Six Powers lists its four string hits, the signature, both specials and its three extras (2.8.4)");
-        Check.that(style.entries().get(7).key().equals("C") && style.entries().get(9).key().equals("B"), "the extras on C, V and B");
-        Check.that(style.entries().get(4).key().equals("RMB") && style.entries().get(5).key().equals("Z"), "with their keys (2.7.1: the specials on Z and X)");
+    }
+
+    /** 5.7.2: a list page of 40 lines, for the scrolling (no real page is that long since the Style & Haki page went in 5.7.0). */
+    static final List<LogbookView.Section> LONG = long40();
+
+    static List<LogbookView.Section> long40() {
+        List<LogbookView.Entry> entries = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            entries.add(LogbookView.Entry.of("Move " + i, "Z", "tap", "A move.", true, ""));
+        }
+        return List.of(new LogbookView.Section("A long page", "", 0xFF8A2030, 0.5F, List.of("Forty moves."), entries));
     }
 
     static void scrolling() {
@@ -107,7 +114,7 @@ public final class MenuTests {
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
             Check.that(l.x0() >= 0 && l.x1() <= size[0] && l.y0() >= 0 && l.y1() <= size[1], "the panel fits a " + size[0] + "x" + size[1] + " screen");
-            List<LogbookView.Row> rows = LogbookView.rows(data.styleHaki());
+            List<LogbookView.Row> rows = LogbookView.rows(LONG); // 5.7.2: a page longer than any screen (the Style & Haki page's gone)
             int max = LogbookView.maxScroll(l, rows);
             Check.that(max >= 0 && max < rows.size(), "scrolling stops with the last rows filling the list");
             LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
@@ -123,19 +130,12 @@ public final class MenuTests {
     static void binding() {
         LogbookView.Data data = LogbookView.sample(0, false);
         LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        // 2.3.7: the Galaxy Fist (the original's Haki Projection, 103) is no longer Armament's; 3.5.7: nor Iron Fist's (its moves are
-        // gone until it is remade): no page offers it
-        for (LogbookView.Section section : data.styleHaki()) {
+        // 2.3.7: the Galaxy Fist (the original's Haki Projection, 103) and the Haki Grip (101): no page offers them
+        for (LogbookView.Section section : data.fruitPage()) {
             for (LogbookView.Entry e : section.entries()) {
                 Check.that(e.ability() != 103 && e.ability() != 101, "no page offers the Galaxy Fist or the Haki Grip (" + section.title() + ")");
             }
         }
-        int[] mastery = new int[com.hexhaki.piece.style.FightingStyle.values().length];
-        com.hexhaki.piece.PieceProfile iron = new com.hexhaki.piece.PieceProfile(Gender.MALE, Faction.PIRATE,
-            com.hexhaki.piece.style.FightingStyle.BRAWLER, true, mastery, 0L, 0);
-        LogbookView.Section ironPage = LogbookView.style(iron);
-        Check.that(ironPage.entries().size() == 8 && "Galaxy Impact".equals(ironPage.entries().get(7).name()),
-            "Iron Fist's page: Garp's eight, Galaxy Impact last (3.5.8)");
         data = LogbookView.sample(2, false);
         state.tab = LogbookView.FRUIT;
         state.picked = 0;
