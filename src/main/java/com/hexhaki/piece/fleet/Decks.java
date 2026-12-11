@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * 4.9.5: the ships' decks in the game, for every entity on both sides (the mixins in com.hexhaki.piece.mixin call in here; nothing here
@@ -17,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * in it, none over the eyes, though the sea's blocks are there); a sneaking player keeps to her edges; a player standing on her is not
  * "flying". Who is aboard her is found here too (fleet/Aboard), and carried by her (FleetShip on the server, client/fleet/FleetClient).
  */
+@Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Decks {
     /** Each side's ships by level (each side's levels are only ever touched by that side's thread). */
     private static final Map<Level, List<FleetShip>> SERVER = new IdentityHashMap<>();
@@ -71,6 +75,18 @@ public final class Decks {
             if (list.isEmpty()) {
                 map.remove(ship.m_9236_());
             }
+        }
+    }
+
+    /**
+     * The full review (5.7.2): a level unloaded (a world left; on the client, every dimension change and every world left) takes its
+     * ships' list with it. A client level's ships need not be told they left it, so the list, and through it the whole old level, could
+     * be held for good.
+     */
+    @SubscribeEvent
+    public static void unloaded(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof Level level) {
+            registry(level).remove(level);
         }
     }
 

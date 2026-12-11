@@ -34,8 +34,8 @@ import net.minecraftforge.fml.common.Mod;
  * five seconds: Minecraft forgets the attacker after 100 ticks), so it is no escape from one; a creative player may at any time.
  *
  * <p>One ship each ({@link #oneShipBlocked}): a second is refused at the shipwright's counter and from a deed while the first is afloat
- * (loaded anywhere, or noted in her berth). Ships doubled in a world from before 5.4.9 are kept; {@code /hp board} takes their owner to the
- * nearest loaded one, else the one noted last. A creative player may have as many as they like.
+ * (loaded anywhere, or noted in her berth). A creative player may have as many as they like: {@code /hp board} takes them to the nearest
+ * loaded one, else the one noted last.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ShipBoard {

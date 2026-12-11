@@ -7,4 +7,8 @@ public class LevelEvent extends net.minecraftforge.eventbus.api.Event {
 
     public static class Load extends LevelEvent {
     }
+
+    /** Posted for a ServerLevel as the server stops and for a ClientLevel as the client leaves it (5.7.2: fleet/Decks). */
+    public static class Unload extends LevelEvent {
+    }
 }
