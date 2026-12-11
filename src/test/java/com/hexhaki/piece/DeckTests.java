@@ -759,6 +759,128 @@ public final class DeckTests {
         }
     }
 
+    /**
+     * 5.8.0: Minecraft's push between two living bodies whose boxes meet (LivingEntity.pushEntities after its own move, Entity.push):
+     * along the larger axis's root, at most 0.05 a tick, each pushed away from the other.
+     */
+    static void push(Body a, Body b) {
+        double dx = b.x - a.x;
+        double dz = b.z - a.z;
+        double d = Math.max(Math.abs(dx), Math.abs(dz));
+        if (d < (double) 0.01F) {
+            return; // one on the other: Minecraft leaves them
+        }
+        d = Math.sqrt(d);
+        dx /= d;
+        dz /= d;
+        double k = Math.min(1.0, 1.0 / d);
+        dx = dx * k * (double) 0.05F;
+        dz = dz * k * (double) 0.05F;
+        a.vx -= dx;
+        a.vz -= dz;
+        b.vx += dx;
+        b.vz += dz;
+    }
+
+    /** Whether two bodies' boxes meet (AABB.intersects: strictly). */
+    static boolean meet(Body a, Body b) {
+        return a.x - a.w < b.x + b.w && a.x + a.w > b.x - b.w && a.z - a.w < b.z + b.w && a.z + a.w > b.z - b.w && a.y < b.y + b.h
+            && a.y + a.h > b.y;
+    }
+
+    /**
+     * 5.8.0: {@link #run} with the bodies pushing one another as Minecraft pushes them: each after its own move pushes every body its
+     * box meets, the bodies taken {@code reversed} or in order; every one aboard her ({@code ship}) all through.
+     */
+    static void crowd(Ship[] ships, Body[] bodies, Input[] inputs, int ticks, boolean shipFirst, boolean reversed, int ship, String what) {
+        int n = bodies.length;
+        for (int t = 0; t < ticks; t++) {
+            if (shipFirst) {
+                shipsTick(ships, bodies);
+            }
+            for (int k = 0; k < n; k++) {
+                int i = reversed ? n - 1 - k : k;
+                double[] in = inputs[i].at(bodies[i].age++, bodies[i]);
+                bodyTick(bodies[i], ships, in[0], in[1], in[2] > 0.5, in[3] > 0.5);
+                sound(bodies[i], ships, what + " body " + i + " tick " + t);
+                for (int j = 0; j < n; j++) {
+                    if (j != i && meet(bodies[i], bodies[j])) {
+                        push(bodies[j], bodies[i]);
+                    }
+                }
+            }
+            if (!shipFirst) {
+                shipsTick(ships, bodies);
+                for (int i = 0; i < n; i++) {
+                    sound(bodies[i], ships, what + " body " + i + " tick " + t + " (carried)", false);
+                }
+            }
+            for (int i = 0; i < n; i++) {
+                Check.that(bodies[i].aboard == ship, what + ": body " + i + " still aboard her at tick " + t + " (pushed over her rail?)");
+            }
+        }
+    }
+
+    /**
+     * 5.8.0 (THE FLEET in multiplayer, its second part: "no glitches"): bodies pushing one another on her deck as Minecraft pushes them,
+     * while she sails and turns, in both orders the game ticks her and them and both orders it ticks them among themselves: four players
+     * and two mobs packed in her waist, one walking through the rest and one running to and fro; three players crushed against her rail,
+     * the others walking into the one at it; two players set down overlapping. Every tick: no one in a wall, none on air, none sunk, none
+     * shoved over her rail or out through her; the two set down overlapping end standing apart, as anywhere in Minecraft.
+     */
+    static void crowded(ShipType type) {
+        for (boolean shipFirst : new boolean[] {true, false}) {
+            for (boolean reversed : new boolean[] {false, true}) {
+                String order = (shipFirst ? " ship first" : " body first") + (reversed ? ", reversed" : "");
+                // four players and two mobs packed in her waist
+                Ship s = new Ship(type, 1, 30.0, 62.9, 80.0, -20.0);
+                s.speed = 0.4;
+                s.turn = 1.3;
+                s.heave = 0.04;
+                double cz = type.deckY > 5.0 ? -2.0 : type.maxZ * 0.15;
+                double[] c = free(type, 0.0, type.deckY, cz, 0.45, 1.95);
+                double[][] packed = {{0, 0}, {0.1, 0.05}, {-0.2, 0.1}, {0.05, -0.25}, {0.3, 0.3}, {-0.35, -0.2}};
+                double[][] sizes = {{0.3, 1.8}, {0.3, 1.8}, {0.3, 1.8}, {0.3, 1.8}, {0.3, 1.95}, {0.45, 1.4}};
+                Body[] bodies = new Body[packed.length];
+                for (int i = 0; i < bodies.length; i++) {
+                    bodies[i] = new Body(sizes[i][0], sizes[i][1], 0.6);
+                    place(bodies[i], s, c[0] + packed[i][0], c[1], c[2] + packed[i][1], i * 60.0);
+                }
+                Input walker = (t, b) -> new double[] {t < 60 ? 1 : 0, 0, 0, 0};
+                Input runner = (t, b) -> new double[] {t % 40 < 20 ? 1 : -1, 0, 0, t % 40 < 20 ? 1 : 0};
+                Input wander = (t, b) -> new double[] {t % 50 < 25 ? 0.7 : 0.0, t % 30 < 10 ? 0.5 : -0.3, 0, 0};
+                Input[] inputs = {STILL, STILL, walker, runner, wander, wander};
+                crowd(new Ship[] {s}, bodies, inputs, 200, shipFirst, reversed, 1, type.id + " packed" + order);
+                // three players crushed against her starboard rail, the one at it pressing out, the others walking into it
+                Ship r = new Ship(type, 1, -50.0, 62.9, 10.0, 140.0);
+                r.speed = 0.4;
+                r.turn = -1.3;
+                r.heave = 0.04;
+                double rz = type.deckY > 5.0 ? 4.0 : type.maxZ * 0.1;
+                double edge = type.halfWidth(rz, type.deckY) - 1.0;
+                double[] at = free(type, edge, type.deckY, rz, 0.3, 1.8);
+                Body[] three = {player(), player(), player()};
+                for (int i = 0; i < 3; i++) {
+                    double[] spot = free(type, at[0] - i * 0.7, type.deckY, at[2], 0.3, 1.8);
+                    place(three[i], r, spot[0], spot[1], spot[2], -90.0); // facing her side (local +X)
+                }
+                Input out = (t, b) -> new double[] {1, 0, 0, t % 50 < 25 ? 1 : 0}; // no jump: one over her low rail is meant (jumping)
+                crowd(new Ship[] {r}, three, new Input[] {out, out, out}, 150, shipFirst, reversed, 1, type.id + " at her rail" + order);
+                // two set down overlapping: pushed apart, as anywhere
+                Ship q = new Ship(type, 1, 0.0, 62.9, 0.0, 75.0);
+                q.speed = 0.3;
+                q.turn = 0.8;
+                double[] d = free(type, 0.0, type.deckY, cz, 0.6, 1.8);
+                Body a = player();
+                Body b = player();
+                place(a, q, d[0], d[1], d[2], 0.0);
+                place(b, q, d[0] + 0.1, d[1], d[2] + 0.05, 0.0);
+                crowd(new Ship[] {q}, new Body[] {a, b}, new Input[] {STILL, STILL}, 100, shipFirst, reversed, 1, type.id + " overlapping" + order);
+                Check.that(!meet(a, b), type.id + " overlapping" + order + ": pushed apart (" + Math.hypot(a.x - b.x, a.z - b.z) + " between)");
+            }
+        }
+    }
+
     /** Logging out on board and in again later: put back at the same place in her frame, standing on her at once. */
     static void relog(ShipType type) {
         Ship s = new Ship(type, 1, 0.0, 62.9, 0.0, 0.0);
@@ -891,6 +1013,7 @@ public final class DeckTests {
                 overboard(t);
                 relog(t);
                 mobs(t);
+                crowded(t);
             }
         }
         // 5.5.4 (the owner's list: "the hull collection"): every hull shape of every ship (and fully fitted in it): she stands, is walked,
@@ -924,6 +1047,7 @@ public final class DeckTests {
                     overboard(t);
                     relog(t);
                     mobs(t);
+                    crowded(t);
                 }
             }
         }

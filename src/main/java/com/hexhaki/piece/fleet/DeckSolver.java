@@ -101,6 +101,7 @@ public final class DeckSolver {
         boolean landed = lift > 0.0 || (dy < 0.0 && ny > dy + 1e-9);
         boolean ceiling = dy > 0.0 && ny < dy - 1e-9;
         double y1 = y0 + ny;
+        double net = ny; // the vertical part from y0
         this.slide(x, y1, z, dx, dz, out);
         double x2 = x + out.dx;
         double z2 = z + out.dz;
@@ -125,8 +126,12 @@ public final class DeckSolver {
                 if (after > before + 1e-12) {
                     x2 = x3;
                     z2 = z3;
-                    y1 = y0 + up + down;
                     landed = (dy - up) < 0.0 && down > (dy - up) + 1e-9;
+                    // 5.8.0: come down by all it rose and its own fall with nothing under it (a step off an edge), its way down is the
+                    // fall as asked, to the last bit: up + (dy - up) is not dy in its last bit, and Minecraft's move reads any fall not
+                    // as asked as one met (on the ground in mid-air for a tick: a jump off nothing)
+                    net = landed || down != dy - up ? up + down : dy;
+                    y1 = y0 + net;
                     stepped = true;
                     out.hits = across.hits;
                     System.arraycopy(across.nx, 0, out.nx, 0, across.hits);
@@ -135,7 +140,7 @@ public final class DeckSolver {
             }
         }
         boolean across = out.hits > 0 || stepped;
-        boolean vertical = lift > 0.0 || ny != dy || stepped;
+        boolean vertical = lift > 0.0 || net != dy;
         out.dx = across ? x2 - x : dx;
         out.dy = vertical ? y1 - y : dy;
         out.dz = across ? z2 - z : dz;

@@ -38,6 +38,11 @@ public final class Boarding {
     public static final int USES = 96;
     /** Over her deck, it stops above its landing within this before it comes straight down (blocks across). */
     public static final double ABOVE = 0.15;
+    /**
+     * 5.8.0: within this of her bounds (blocks; the server takes a word within 3, fleet/FleetServer.said) one on her rope is on her: told
+     * to the server as their place on her and carried with her as anyone aboard ({@link #near}).
+     */
+    public static final double NEAR = 2.5;
     /** The phases of a pull: rising to over her rail, across over her deck to above its landing, down onto it, there. */
     public static final int RISING = 0;
     public static final int IN = 1;
@@ -91,7 +96,9 @@ public final class Boarding {
 
     /**
      * Where one boarding at {@code bit} lands (her frame): her walking graph's floor nearest it across ({@code nav}; null while it is
-     * being built), on her weather deck or any deck raised over it (never her hold, her cabins' floors under their roofs), whose way in is
+     * being built), on her weather deck or any deck raised over it (never her hold, her cabins' floors under their roofs), within her
+     * sides (5.8.0: her graph also holds the lip of her outer planking outside her bulwarks, a couple of hundredths wide: one set down
+     * there stood outside her rail, and a step off it fell into the pocket under it), whose way in is
      * open: nothing of hers ({@code solver}, her own collision) in the column from that floor up to over her rail, nor along the way in
      * across at that height. Else her deck straight in from it.
      */
@@ -103,7 +110,7 @@ public final class Boarding {
             for (int i = 0; i < n; i++) {
                 double dx = nav.nx[i] - bit[0];
                 double dz = nav.nz[i] - bit[2];
-                if (nav.ny[i] >= t.deckY - 0.5 && dx * dx + dz * dz <= REACH * REACH) {
+                if (nav.ny[i] >= t.deckY - 0.5 && dx * dx + dz * dz <= REACH * REACH && t.inside(nav.nx[i], nav.ny[i], nav.nz[i], -DeckNav.W)) {
                     order[m++] = i;
                 }
             }
@@ -202,6 +209,45 @@ public final class Boarding {
         out[1] = (to[1] - at[1]) / d * speed;
         out[2] = (to[2] - at[2]) / d * speed;
         return phase;
+    }
+
+    /**
+     * 5.8.0: one tick of a pull as its thrower's client makes it on a ship under way (client/fleet/BoardingClient, once she has sailed
+     * this tick: {@code before} her frame a tick ago, {@code now} her frame now). The pull is {@link #pull} in her own frame, {@code over}
+     * and {@code land} hers: whether they are over her rail or above their landing yet is measured on her, never in the world, where
+     * those points sail on half a block a tick and more on her (a ship at her fastest, the ends of a long one turning), so a thrower
+     * there was never "arrived" and hung by her rail till let go into the sea. Their feet at (x, y, z): in her frame now if she carried
+     * them this tick ({@code carried}: aboard, or on her rope {@link #near} her), else as she left them, in her frame a tick ago (on her
+     * rope farther off, they are dragged on with her: her own way at them is in the way given). Into {@code out}: this tick's way
+     * (world, out[0..2]) and how far
+     * the waypoint is, on her (out[3], for the snag rule); the phase after ({@link #THERE}: landed, nothing drawn).
+     */
+    public static int follow(Frame before, Frame now, boolean carried, double x, double y, double z, double[] over, double[] land, int phase,
+                             double[] out) {
+        double[] at = new double[3];
+        (carried ? now : before).toLocal(x, y, z, at);
+        int next = pull(at, over, land, phase, out);
+        if (next == THERE) {
+            out[3] = 0.0;
+            return THERE;
+        }
+        out[3] = dist(at, waypoint(at, over, land, next));
+        double[] w = new double[3];
+        now.toWorld(at[0] + out[0], at[1] + out[1], at[2] + out[2], w);
+        out[0] = w[0] - x;
+        out[1] = w[1] - y;
+        out[2] = w[2] - z;
+        return next;
+    }
+
+    /**
+     * 5.8.0: whether one on her rope at (x, y, z) (her frame) is near her ({@link #NEAR}): from there on they are on her word and carried
+     * with her as anyone aboard (client/fleet/BoardingClient.hanging), the pull alone their own way through her solids, the server
+     * taking their moves on her as it takes anyone's aboard (its own view of her is a few ticks ahead of their client's: in the world,
+     * a move up her bow as she sails on to them met her there on the server, and was put back).
+     */
+    public static boolean near(ShipType t, double x, double y, double z) {
+        return x > t.minX - NEAR && x < t.maxX + NEAR && z > t.minZ - NEAR && z < t.maxZ + NEAR && y > t.minY - NEAR && y < t.maxY + NEAR;
     }
 
     /** Where a pull in {@code phase} heads now: over her rail, above the landing (at least as high as over her rail), the landing. */

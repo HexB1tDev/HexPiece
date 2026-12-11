@@ -3,28 +3,26 @@ package com.hexhaki.piece.client.fleet;
 import com.hexhaki.piece.fleet.Boarding;
 import com.hexhaki.piece.fleet.BoardingHook;
 import com.hexhaki.piece.fleet.FleetShip;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
  * 5.4.9: this client's player drawn in on their boarding hook's rope (fleet/BoardingHook biting into a ship): each tick, before they move,
- * their way is set by fleet/Boarding.pull toward over her rail where it bit, then across over her deck to above their landing and down
- * onto it, all as she lies now
- * on this client's view of her (so a ship under way is followed). Drawn here, on their own client, the pull is as smooth as walking and
+ * their way is set by fleet/Boarding toward over her rail where it bit, then across over her deck to above their landing and down onto
+ * it. 5.8.0: run by client/fleet/FleetClient's tick start once the ships have sailed and carried whoever is aboard (so always in that
+ * order), and made on her, in her frame (fleet/Boarding.follow): hanging on her rope they are dragged on with her, and they reach over
+ * her rail as surely on a ship at her fastest and turning hard as at anchor (measured in the world, those points sailed away from
+ * them every tick: they hung there till let go into the sea). Drawn here, on their own client, the pull is as smooth as walking and
  * goes through the same collision as walking (her solids stop them as they stop anyone). It ends on her deck, when they stop getting
  * nearer (something in the way: they are let go, as from a rope that snagged), or after Boarding.PULL_TICKS.
  */
-@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class BoardingClient {
     /** Ticks without getting nearer before a pull is given up. */
     static final int STALLED = 15;
 
     static int hookId = -1;
+    /** 5.8.0: the ship of the pull under way, or -1. */
+    static int shipId = -1;
     static int phase = Boarding.THERE;
     static int ticks;
     static int stall;
@@ -33,16 +31,29 @@ public final class BoardingClient {
     private BoardingClient() {
     }
 
-    @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.START) {
-            return;
+    /**
+     * 5.8.0: the ship this client's player hangs on by their boarding hook's rope (a pull under way), once near her
+     * (fleet/Boarding.near), or null: client/fleet/FleetClient tells the server their place on her and carries them with her as anyone
+     * aboard, so the server takes their moves on her, in her frame.
+     */
+    static FleetShip hanging(LocalPlayer p, ClientLevel level) {
+        if (hookId < 0 || shipId < 0 || phase == Boarding.THERE) {
+            return null;
         }
-        Minecraft mc = Minecraft.m_91087_();
-        LocalPlayer p = mc.f_91074_;
-        ClientLevel level = mc.f_91073_;
-        if (p == null || level == null) {
+        FleetShip ship = com.hexhaki.piece.fleet.Decks.ship(level, shipId);
+        if (ship == null || !ship.solid()) {
+            return null;
+        }
+        double[] l = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
+        return Boarding.near(ship.type, l[0], l[1], l[2]) ? ship : null;
+    }
+
+    /** The tick's start, the ships sailed and this client's player carried if aboard ({@code carried}): their way on the rope set. */
+    static void tick(LocalPlayer p, ClientLevel level, boolean carried) {
+        if (p == null) {
             hookId = -1;
+            shipId = -1;
             return;
         }
         BoardingHook hook = null;
@@ -52,6 +63,7 @@ public final class BoardingClient {
         }
         if (hook == null) {
             hookId = -1;
+            shipId = -1;
             return;
         }
         FleetShip ship = hook.ship();
@@ -65,25 +77,23 @@ public final class BoardingClient {
             stall = 0;
             best = Double.MAX_VALUE;
         }
-        if (phase == Boarding.THERE || ticks++ > Boarding.PULL_TICKS || p.m_20159_()) {
+        shipId = ship.m_19879_();
+        if (phase == Boarding.THERE || p.m_20159_()) {
             return;
         }
-        double[] over = new double[3];
-        double[] land = new double[3];
-        double[] bit = hook.bit();
+        if (ticks++ > Boarding.PULL_TICKS) {
+            phase = Boarding.THERE; // the longest pull: let go
+            return;
+        }
         double[] l = hook.land();
-        double[] o = Boarding.over(ship.type, bit, l);
-        ship.frame.toWorld(o[0], o[1], o[2], over);
-        ship.frame.toWorld(l[0], l[1], l[2], land);
-        double[] at = {p.m_20185_(), p.m_20186_(), p.m_20189_()};
-        double[] v = new double[3];
+        double[] o = Boarding.over(ship.type, hook.bit(), l);
+        double[] v = new double[4];
         int was = phase;
-        phase = Boarding.pull(at, over, land, phase, v);
+        phase = Boarding.follow(ship.before, ship.frame, carried, p.m_20185_(), p.m_20186_(), p.m_20189_(), o, l, phase, v);
         if (phase == Boarding.THERE) {
             return;
         }
-        double[] to = Boarding.waypoint(at, over, land, phase);
-        double d = Math.sqrt((to[0] - at[0]) * (to[0] - at[0]) + (to[1] - at[1]) * (to[1] - at[1]) + (to[2] - at[2]) * (to[2] - at[2]));
+        double d = v[3];
         if (phase != was) {
             best = Double.MAX_VALUE;
             stall = 0;

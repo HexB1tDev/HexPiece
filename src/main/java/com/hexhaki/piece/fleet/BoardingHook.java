@@ -263,7 +263,9 @@ public class BoardingHook extends Entity {
         }
         if (owner != null) {
             owner.f_19789_ = 0.0F; // drawn on a rope is no fall
-            if (this.aboardAt < 0 && Decks.state(owner).saidShip == ship.m_19879_()) {
+            // 5.8.0: aboard her is standing on her by her word; hanging on this rope near her, they are on her word already
+            // (client/fleet/BoardingClient.hanging), and the rope stays till they stand
+            if (this.aboardAt < 0 && Decks.state(owner).saidShip == ship.m_19879_() && owner.m_20096_()) {
                 this.aboardAt = this.age;
             }
         }

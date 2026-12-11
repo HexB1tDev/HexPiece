@@ -156,6 +156,7 @@ public final class FleetClient {
                 }
             }
         }
+        BoardingClient.tick(p, level, p != null && Decks.state(p).carried); // 5.8.0: a boarding hook's pull, the ships sailed and carried
         // the others aboard: where their ships say they are
         for (Entity e : PLACED) {
             Decks.state(e).placedAge++;
@@ -513,6 +514,9 @@ public final class FleetClient {
             st.bedLost = 0;
         }
         FleetShip ship = p.m_20159_() || p.m_5833_() ? null : Decks.aboard(p);
+        if (ship == null && !p.m_20159_() && !p.m_5833_()) {
+            ship = BoardingClient.hanging(p, mc.f_91073_); // 5.8.0: on a boarding hook's rope near her: on her word, carried with her
+        }
         st.aboard = ship == null ? -1 : ship.m_19879_();
         if (ship == null) {
             if (told >= 0) {

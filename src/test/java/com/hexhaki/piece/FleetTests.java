@@ -86,6 +86,7 @@ public final class FleetTests {
         chestRanks();
         upgradeKeepsAll();
         boarding();
+        boardingUnderWay();
         Check.done("FleetTests");
     }
 
@@ -207,6 +208,8 @@ public final class FleetTests {
                 double[] over = com.hexhaki.piece.fleet.Boarding.over(t, bit, land);
                 Check.that(land[1] >= t.deckY - 0.6 && Math.hypot(land[0] - bit[0], land[2] - bit[2]) <= com.hexhaki.piece.fleet.Boarding.REACH,
                     where + ": its thrower lands on her deck or one raised over it, by where it bit (" + land[1] + " by " + t.deckY + ")");
+                Check.that(t.inside(land[0], land[1], land[2], -w), where + ": its thrower lands within her sides, never on her outer planking's lip ("
+                    + land[0] + ", her half width " + t.halfWidth(land[2], land[1]) + ")");
                 double x = from[0];
                 double y = 0.2;
                 double z = from[1];
@@ -260,6 +263,122 @@ public final class FleetTests {
             Check.that(com.hexhaki.piece.fleet.Boarding.hit(t, new double[] {half + 12.0, 1.0, 0.0},
                 new double[] {half + 2.0, 0.5, t.maxZ + 6.0}, 0.2) == null, id + ": a throw at open water misses her");
         }
+    }
+
+    /**
+     * 5.8.0 (THE FLEET in multiplayer, its second part): the boarding hook bitten into a ship under way, faster than she can sail and
+     * turning harder than she can turn (her fastest is a topsail on her fastest hull: 0.36 x root 1.16 x 1.1, about 0.43 blocks a tick;
+     * her hardest turn 1.2 degrees x 1.1 a tick), each way, and slowly astern. Its thrower is drawn in exactly as
+     * client/fleet/BoardingClient draws them, once she has sailed and carried whoever is aboard (client/fleet/FleetClient's tick start):
+     * fleet/Boarding.follow, on her, given up when no nearer for its STALLED ticks (a snag); their way through her own collision
+     * (DeckTests' body, fleet/DeckMover), carried by her once aboard (DeckTests.shipsTick), still or holding ahead (their own input added
+     * as the game adds it). Every throw: never inside her, never into the sea, never snagged, on her deck within Boarding.PULL_TICKS; let
+     * go, standing on her deck and carried with her. (Measured in the world, as before 5.8.0, the point over her rail sailed on more than
+     * Boarding.ARRIVE a tick on a ship at her fastest: never reached, its thrower hung there till let go into the sea.)
+     */
+    static void boardingUnderWay() throws Exception {
+        double[][] motions = {{0.45, 0.0, 0.04}, {0.45, 1.4, 0.04}, {0.45, -1.4, 0.04}, {0.1, 0.4, 0.0}, {-0.07, -0.4, 0.0}};
+        int stalled = 15; // client/fleet/BoardingClient.STALLED
+        int runs = 0;
+        int longest = 0;
+        int hung = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType t = load(id);
+            com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(t);
+            DeckSolver solver = new DeckSolver();
+            double half = t.halfWidth(0.0, t.deckY - 1.0);
+            double quarter = t.maxZ * 0.55;
+            double halfQ = Math.max(0.5, t.halfWidth(quarter, t.deckY - 1.0));
+            // the throws of boarding(): {start x, start z, aim x, aim z}, aimed at her middle line a block under her deck
+            double[][] throwsFrom = {
+                {half + 12.0, 0.0, 0.0, 0.0}, {-half - 12.0, 0.0, 0.0, 0.0}, {halfQ + 10.0, quarter, 0.0, quarter},
+                {0.0, t.maxZ + 12.0, 0.0, t.maxZ - 1.5}, {0.0, t.minZ - 12.0, 0.0, t.minZ + 1.5}};
+            for (double[] from : throwsFrom) {
+                double[] eye = {from[0], 0.2 + 1.62, from[1]};
+                double[] aim = {from[2], t.deckY - 1.0, from[3]};
+                double[] far = {eye[0] + (aim[0] - eye[0]) * 2.0, eye[1] + (aim[1] - eye[1]) * 2.0, eye[2] + (aim[2] - eye[2]) * 2.0};
+                double[] bit = com.hexhaki.piece.fleet.Boarding.hit(t, eye, far, 0.2);
+                double[] land = com.hexhaki.piece.fleet.Boarding.landing(t, nav, solver, bit);
+                double[] overHers = com.hexhaki.piece.fleet.Boarding.over(t, bit, land);
+                for (double[] m : motions) {
+                    for (boolean pressing : new boolean[] {false, true}) {
+                        String where = String.format(java.util.Locale.ROOT, "%s under way (%.2f a tick, turning %.1f) from (%.1f, %.1f)%s", id,
+                            m[0], m[1], from[0], from[1], pressing ? ", holding ahead" : "");
+                        DeckTests.Ship s = new DeckTests.Ship(t, 1, 40.0, 62.9, -25.0, 33.0);
+                        s.speed = m[0];
+                        s.turn = m[1];
+                        s.heave = m[2];
+                        DeckTests.Ship[] ships = {s};
+                        DeckTests.Body b = DeckTests.player();
+                        DeckTests.Body[] bodies = {b};
+                        double[] w = new double[3];
+                        s.now.toWorld(from[0], 0.2, from[1], w);
+                        b.x = w[0];
+                        b.y = w[1];
+                        b.z = w[2];
+                        b.yaw = Math.toDegrees(s.now.yaw) + (from[0] > 0.0 ? 90.0 : from[0] < 0.0 ? -90.0 : from[1] > 0.0 ? 180.0 : 0.0);
+                        double[] v = new double[4];
+                        double[] l = new double[3];
+                        int phase = com.hexhaki.piece.fleet.Boarding.RISING;
+                        double best = Double.MAX_VALUE;
+                        int stall = 0;
+                        double lowest = Double.MAX_VALUE;
+                        int tick = 0;
+                        for (; tick <= com.hexhaki.piece.fleet.Boarding.PULL_TICKS; tick++) {
+                            DeckTests.shipsTick(ships, bodies);
+                            boolean carried = b.aboard == s.id;
+                            s.before.toLocal(b.x, b.y, b.z, l);
+                            if (!carried && com.hexhaki.piece.fleet.Boarding.near(t, l[0], l[1], l[2])) {
+                                // on her rope near her, as their client told it at its tick's end: on her word, carried with her
+                                Frame.carry(s.before, s.now, b.x, b.y, b.z, l, w);
+                                b.x = w[0];
+                                b.y = w[1];
+                                b.z = w[2];
+                                b.yaw += Frame.turnDegrees(s.before, s.now);
+                                carried = true;
+                                hung++;
+                            }
+                            int was = phase;
+                            phase = com.hexhaki.piece.fleet.Boarding.follow(s.before, s.now, carried, b.x, b.y, b.z, overHers, land, phase, v);
+                            if (phase == com.hexhaki.piece.fleet.Boarding.THERE) {
+                                break;
+                            }
+                            if (phase != was) {
+                                best = Double.MAX_VALUE;
+                                stall = 0;
+                            }
+                            if (v[3] < best - 0.05) {
+                                best = v[3];
+                                stall = 0;
+                            } else {
+                                stall++;
+                            }
+                            Check.that(stall <= stalled, where + ": snagged (no nearer for " + stall + " ticks, phase " + phase + ", tick " + tick + ")");
+                            b.vx = v[0];
+                            b.vy = v[1];
+                            b.vz = v[2];
+                            DeckTests.bodyTick(b, ships, pressing ? 1 : 0, 0, false, false);
+                            DeckTests.sound(b, ships, where + " tick " + tick, false);
+                            s.now.toLocal(b.x, b.y, b.z, l);
+                            lowest = Math.min(lowest, l[1]);
+                        }
+                        Check.that(phase == com.hexhaki.piece.fleet.Boarding.THERE, where + ": drawn onto her deck in time (" + tick + " ticks, phase "
+                            + phase + ")");
+                        Check.that(lowest >= 0.0, where + ": never into the sea (lowest " + lowest + " in her frame)");
+                        longest = Math.max(longest, tick);
+                        // let go: her deck takes them, and she carries them
+                        DeckTests.run(ships, bodies, new DeckTests.Input[] {DeckTests.STILL}, 40, true, where + ", let go");
+                        s.now.toLocal(b.x, b.y, b.z, l);
+                        Check.that(b.aboard == 1 && b.onGround && Math.abs(l[1] - land[1]) < 0.35,
+                            where + ": standing on her deck, carried (" + l[1] + ", her floor " + land[1] + ", aboard " + b.aboard + ")");
+                        runs++;
+                    }
+                }
+            }
+        }
+        Check.that(runs == ShipTypes.IDS.length * 5 * motions.length * 2, "every throw at every ship under way: " + runs);
+        Check.that(longest < com.hexhaki.piece.fleet.Boarding.PULL_TICKS, "the longest pull under way: " + longest + " ticks");
+        Check.that(hung > runs, "near her, on her rope, carried with her (" + hung + " ticks of " + runs + " pulls)");
     }
 
     /**

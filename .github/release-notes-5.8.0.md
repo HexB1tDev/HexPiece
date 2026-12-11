@@ -1,0 +1,14 @@
+# HexPiece 5.8.0: the boarding hook on a ship under way, and crowds on deck
+
+**Not tested in game yet.** The build and every test suite pass. Only you can launch it.
+
+- **The boarding hook now works on a ship that is sailing fast or turning.** Before, it judged "have I reached her rail yet?" in the world, while her rail sailed on. On a ship at full sail, or at either end of a long ship turning, the rail moved more than half a block a tick. You never "arrived": you hung by her rail until the rope gave up and dropped you into the sea. Now the pull is worked out on the ship herself, and on the rope you are dragged along with her. You go over her rail as surely at full sail and hard over as at anchor. Proved on all six ships, thrown at both sides, the bow and the stern. The test ship sailed faster than any ship can and turned harder than any can, both ways, and also slowly astern, with you still or holding a key.
+- **The boarding hook no longer sets you down outside the Vermilion Wyrm's rail.** Her walking map included a thin lip of her outer planking, just outside her bulwark. Thrown at her side amidships, the hook chose it for your landing. You stood outside her rail, and one step off it dropped you into the gap below. Your landing is now always inside her sides, checked on every ship.
+- **No more snags on the rope in multiplayer.** Your game draws a ship a few ticks behind the server. On the rope beside her, the server judged your moves against its own copy of her, a little further on. So a climb up her bow as she sailed into you could be put back. Now, once you are close to her on the rope, you count as on her, like anyone aboard. Your game tells the server where you are on her, and the server takes your moves on her. The hook stays until you stand on her deck.
+- **No more standing on thin air for a tick.** Say you walked off the edge of something on a ship (a gun carriage, a step) while brushing against a wall. Her collision tried to step you up and over. With nothing under you, it brought you back down by your own fall, off in the last decimal. Minecraft took that as landing: for one tick you stood in mid-air and could jump off nothing. A step off an edge now falls exactly as it should. The new crowd test found this on the fitted Marine Patrol Brig.
+- **Crowds on deck, proved by a new test.** Players and mobs push each other on her deck exactly as Minecraft pushes them, while she sails and turns. Three scenes:
+  - Four players and two mobs packed in her waist, one walking through them and one running back and forth.
+  - Three players crushed against her rail, sprinting into it.
+  - Two players placed overlapping.
+
+  These run on every ship, fit-out and hull shape, in every order the game can tick them. No one is pushed into a wall, through her or over her rail. The two who started overlapping end up standing apart.
