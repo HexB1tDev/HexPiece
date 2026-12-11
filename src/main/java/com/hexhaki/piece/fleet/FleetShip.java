@@ -326,7 +326,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private final java.util.Random furnitureRandom = new java.util.Random();
 
     /** An installed cargo chest's contents (made empty the first time), or null if that chest is not hers. */
-    public net.minecraft.world.SimpleContainer chest(String socket) {
+    public Locker chest(String socket) {
         ShipType.Slot slot = this.type.bare.slot(socket);
         if (slot == null || !slot.kind().startsWith("cargo") || !this.installed.contains(socket)) {
             return null;
@@ -2605,6 +2605,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.before.set(this.frame);
         double t = this.playback.clock;
         this.playback.frame(t, this.frame);
+        Frame.unwind(this.before, this.frame); // 5.8.1: first seen, her entity's heading (one turn at most) onto the server's: never a spin
         this.m_6034_(this.frame.x, this.frame.y, this.frame.z);
         this.m_146922_(this.yawDegrees());
         FleetPlayback.State st = this.playback.at(t);

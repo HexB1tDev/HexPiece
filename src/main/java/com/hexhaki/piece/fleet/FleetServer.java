@@ -175,7 +175,7 @@ public final class FleetServer {
             return;
         }
         ShipType.Slot slot = ship.type.bare.slots.get(index);
-        net.minecraft.world.SimpleContainer box = ship.chest(slot.socket());
+        Locker box = ship.chest(slot.socket());
         if (box == null) {
             return;
         }
@@ -187,9 +187,30 @@ public final class FleetServer {
         if (dx * dx + dy * dy + dz * dz > (CHEST_REACH + 1.5) * (CHEST_REACH + 1.5)) {
             return;
         }
+        // 5.8.1: kept open while she is afloat, the chest still fitted and hers, and its user near it: a Locker with no rule is never
+        // valid, and Minecraft shut a cargo chest's menu the tick it opened (furniture's lockers set theirs: server/FurnitureServer)
+        box.near = who -> keepChest(who, ship, slot.socket(), box);
         String title = ship.type.name + " - " + Shipwright.slotName(slot.socket()) + " chest";
         p.m_5893_(new net.minecraft.world.SimpleMenuProvider((id, inventory, who) -> net.minecraft.world.inventory.ChestMenu.m_39237_(id, inventory,
             box), net.minecraft.network.chat.Component.m_237113_(title)));
+    }
+
+    /** 5.8.1: how near a ship's cargo chest one keeps its menu open (blocks, the eyes to it: Minecraft's own chests' reach). */
+    static final double CHEST_KEEP = 8.0;
+
+    /** 5.8.1: whether {@code who} may go on using her cargo chest at {@code socket} ({@code box}): its menu stays open while true. */
+    static boolean keepChest(net.minecraft.world.entity.player.Player who, FleetShip ship, String socket, Locker box) {
+        ShipType.Slot slot = ship.type.bare.slot(socket);
+        if (slot == null || !who.m_6084_() || !ship.m_6084_() || !ship.solid() || ship.chests.get(socket) != box
+            || !ship.installed.contains(socket)) {
+            return false;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(slot.anchor()[0], slot.anchor()[1], slot.anchor()[2], w);
+        double dx = who.m_20185_() - w[0];
+        double dy = who.m_20188_() - w[1];
+        double dz = who.m_20189_() - w[2];
+        return dx * dx + dy * dy + dz * dz <= CHEST_KEEP * CHEST_KEEP;
     }
 
     // ---------------------------------------------------------------------------------------------------- stations, guns

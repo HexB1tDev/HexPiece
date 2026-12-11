@@ -46,6 +46,7 @@ public final class FleetTests {
         playback();
         idle();
         crowd();
+        midVoyage();
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
         hullAlerts();
@@ -2755,6 +2756,172 @@ public final class FleetTests {
         Check.that(exact > 1000, "most of it inside what is known, drawn exactly (" + exact + ")");
         Check.that(boarded > 150 && boarded < 220, "the one who boarded was drawn aboard about as long as they were (" + boarded + ")");
         Check.that(worstHeld < 0.13 * 6.0 + 0.3, "in a silence nobody is further from the truth than a few steps (" + worstHeld + ")");
+    }
+
+    /**
+     * 5.8.1, THE FLEET in multiplayer: a ship far into a voyage, under way and turning with people aboard, first seen by a player's game
+     * (they come within range, log in, come through a portal). Her entity comes first, where the server had her a tick before (Minecraft
+     * sends its add packet as it tracks, before her tick; her yaw as a byte), then her states as the network brings them, the first ones
+     * now and then bunched or after a silence. From her first state on: she is drawn there at once, and everyone aboard in their places
+     * (FleetPlayback.rider before the clock reaches her first state is that state's); she holds there no longer than DELAY + 1 ticks;
+     * never a leap (no further in a tick than she sails in the clock's step), the clock never running back; everyone drawn just where the
+     * server had them (at the clock, or at her first state while the clock is before it); and soon two ticks behind, as ever.
+     */
+    static void midVoyage() {
+        Frame f = new Frame();
+        Frame was = new Frame();
+        Frame truthFrame = new Frame();
+        float[] now = new float[7];
+        double[] world = new double[3];
+        double[] truth = new double[3];
+        int starts = 0;
+        int withBoarder = 0;
+        int placedAtOnce = 0;
+        int longestHold = 0;
+        for (int seed = 0; seed < 60; seed++) {
+            java.util.Random random = new java.util.Random(5810L + seed);
+            long first = 1050 + random.nextInt(300); // sometimes with the one who boards at 1100 and steps off at 1300 aboard
+            FleetPlayback p = new FleetPlayback();
+            Check.that(!p.advance() && !p.known(), "nothing known before her first state");
+            // her entity as Minecraft adds it (ClientboundAddEntityPacket): her place a tick before her first state, her yaw a signed byte
+            // (a 256th of a turn, floored, and so within one turn), from which FleetShip.place sets her frame
+            double[] spawn = crowdShip(first - 1);
+            Check.that(spawn[3] > 2.0 * Math.PI, "she has turned more than a whole turn since she was launched");
+            byte packed = (byte) Math.floor(Math.toDegrees(spawn[3]) * 256.0 / 360.0);
+            double yawByte = Math.toRadians(packed * 360.0 / 256.0);
+            f.set(spawn[0], spawn[1], spawn[2], yawByte);
+            // the client ticks a little before the first states come, then they come (one, or a few bunched)
+            int waitTicks = random.nextInt(3);
+            for (int i = 0; i < waitTicks; i++) {
+                Check.that(!p.advance(), "still nothing known: she stays where her entity was added");
+            }
+            java.util.ArrayDeque<FleetPlayback.State> wire = new java.util.ArrayDeque<>();
+            long tick = first;
+            wire.add(crowdState(tick));
+            int bunch = random.nextInt(4); // 0 to 3 more already on their way with it
+            for (int k = 0; k < bunch; k++) {
+                tick++;
+                wire.add(crowdState(tick));
+            }
+            while (!wire.isEmpty()) {
+                p.add(wire.poll());
+            }
+            int silenceAt = random.nextInt(3) == 0 ? 1 + random.nextInt(4) : -1; // now and then a lag spike just after
+            java.util.Map<Integer, double[]> drawn = new java.util.HashMap<>();
+            double last = Double.NaN;
+            int held = 0;
+            double lag = 0.0;
+            int insideTicks = 0;
+            boolean moved = false;
+            boolean firstTick = true;
+            for (int i = 0; i < 160; i++) {
+                if (i > 0) {
+                    tick++;
+                    wire.add(crowdState(tick));
+                    int arrive;
+                    if (silenceAt >= 0 && i >= silenceAt && i < silenceAt + 6) {
+                        arrive = 0;
+                    } else if (silenceAt >= 0 && i == silenceAt + 6) {
+                        arrive = wire.size();
+                    } else {
+                        arrive = random.nextInt(10) == 0 ? 0 : random.nextInt(10) == 0 ? 2 : 1;
+                    }
+                    for (int k = 0; k < arrive && !wire.isEmpty(); k++) {
+                        p.add(wire.poll());
+                    }
+                }
+                was.set(f); // FleetShip.clientTick: her last frame, her new one from the playback, the last unwound onto it
+                Check.that(p.advance() && p.known(), "known from her first state on");
+                double step = Double.isNaN(last) ? 0.0 : p.clock - last;
+                last = p.clock;
+                Check.that(step >= 0.0 && step <= 2.0, "the clock never runs back nor leaps (" + step + ")");
+                if (firstTick) {
+                    Check.near(p.clock, p.newest().tick() - FleetPlayback.DELAY, 1e-9, "her clock starts two ticks behind the newest");
+                }
+                Check.that(p.frame(p.clock, f), "her frame is known");
+                Frame.unwind(was, f);
+                // the truth: the server's frame at the clock, or at her first state while the clock is before it
+                double tau = Math.max(p.clock, first);
+                boolean inside = p.clock <= p.newest().tick();
+                if (inside) {
+                    insideTicks++;
+                    long k = (long) Math.floor(tau);
+                    double u = tau - k;
+                    double[] sa = crowdShip(k);
+                    double[] sb = crowdShip(k + 1);
+                    truthFrame.set(sa[0] + (sb[0] - sa[0]) * u, sa[1], sa[2] + (sb[2] - sa[2]) * u, sa[3] + (sb[3] - sa[3]) * u);
+                    Check.near(f.x, truthFrame.x, 1e-6, "drawn where the server had her (x)");
+                    Check.near(f.z, truthFrame.z, 1e-6, "drawn where the server had her (z)");
+                    Check.near(f.yaw, truthFrame.yaw, 1e-9, "drawn where the server had her (yaw)");
+                }
+                // never a leap: no further than she sails in the clock's step (from her entity's place: the ticks since it, and its byte)
+                double gone = Math.hypot(f.x - was.x, f.z - was.z);
+                double ticks = firstTick ? Math.max(1.0, p.clock - (first - 1)) : Math.max(step, 1.0);
+                Check.that(gone <= CROWD_SPEED * ticks + 1e-6, "never a leap (" + gone + " in " + ticks + " ticks, seed " + seed + ")");
+                double turned = Math.abs(f.yaw - was.yaw);
+                Check.that(turned <= CROWD_TURN * ticks + (firstTick ? Math.toRadians(360.0 / 256.0) : 0.0) + 1e-9,
+                    "nor a lurch round, nor a spin of whole turns (" + turned + ", seed " + seed + ")");
+                Check.that(Math.abs(Frame.turnDegrees(was, f)) <= Math.toDegrees(turned) + 1e-6, "her turn the short way is the one drawn");
+                if (!moved && f.x == was.x && f.z == was.z && f.yaw == was.yaw && !firstTick) {
+                    held++;
+                } else if (!firstTick) {
+                    moved = true;
+                }
+                if (p.clock <= first) {
+                    Check.that(f.x == p.at(p.clock).x() && f.z == p.at(p.clock).z(), "before her first state: drawn at it");
+                }
+                java.util.Set<Integer> seen = new java.util.HashSet<>();
+                for (FleetPlayback.Rider r : p.riders(p.clock)) {
+                    Check.that(p.rider(r.id(), p.clock, now), "who the state holds is placed");
+                    seen.add(r.id());
+                    f.toWorld(now[0], now[1], now[2], world);
+                    if (firstTick) {
+                        placedAtOnce++;
+                        if (r.id() == 13) {
+                            withBoarder++;
+                        }
+                        float[] at = crowdRider(r.id(), first);
+                        if (p.clock <= first && at != null) {
+                            Check.near(now[0], at[0], 1e-6, "aboard from the first frame, in their place (x)");
+                            Check.near(now[2], at[2], 1e-6, "aboard from the first frame, in their place (z)");
+                        }
+                    }
+                    if (r.id() == 12) {
+                        Check.near(now[0], 0.5, 1e-6, "the one at the helm never drifts on her deck (x)");
+                        Check.near(now[2], -4.0, 1e-6, "the one at the helm never drifts on her deck (z)");
+                    }
+                    if (inside && crowdTruth(r.id(), tau, truth)) {
+                        double d = Math.sqrt(Math.pow(world[0] - truth[0], 2) + Math.pow(world[1] - truth[1], 2) + Math.pow(world[2] - truth[2], 2));
+                        Check.that(d < 1e-3, "drawn where the server had them (" + r.id() + ", off " + d + ", seed " + seed + ")");
+                    }
+                    double[] before = drawn.get(r.id());
+                    if (before != null) {
+                        double walked = Math.hypot(world[0] - before[0], world[2] - before[2]);
+                        double allowance = (CROWD_SPEED + CROWD_TURN * 7.0 + 0.13) * Math.max(step, 1.0) + 1e-3
+                            + (silenceAt >= 0 && i >= silenceAt + 6 && i < silenceAt + 10 ? 0.13 * 6.0 : 0.0);
+                        Check.that(walked <= allowance, "never a leap aboard (" + r.id() + " moved " + walked + ", seed " + seed + ")");
+                    }
+                    drawn.put(r.id(), world.clone());
+                }
+                drawn.keySet().retainAll(seen);
+                firstTick = false;
+                if (i >= 100) {
+                    lag += p.newest().tick() - p.clock;
+                }
+            }
+            Check.that(held <= (int) FleetPlayback.DELAY + 1, "she holds at her first state no longer than " + ((int) FleetPlayback.DELAY + 1)
+                + " ticks (" + held + ", seed " + seed + ")");
+            longestHold = Math.max(longestHold, held);
+            // (on a network this rough, a state in ten late, she runs about a tick behind the newest come: inside what is known)
+            Check.that(lag / 60.0 > 0.3 && lag / 60.0 <= FleetPlayback.DELAY + 0.5, "then behind the newest, as ever (on average " + lag / 60.0
+                + ")");
+            Check.that(insideTicks >= 0.7 * 160, "inside what is known most of the while (" + insideTicks + " of 160, seed " + seed + ")");
+            starts++;
+        }
+        Check.that(starts == 60, "every start played (" + starts + ")");
+        Check.that(withBoarder > 5 && withBoarder < starts, "some starts with the one who boards aboard, some without (" + withBoarder + ")");
+        Check.that(placedAtOnce >= starts * 2, "everyone aboard placed from her first frame (" + placedAtOnce + ")");
+        Check.that(longestHold >= 1, "the hold seen (" + longestHold + ")");
     }
 
 

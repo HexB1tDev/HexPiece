@@ -88,4 +88,18 @@ public final class Frame {
         }
         return d;
     }
+
+    /**
+     * 5.8.1: {@code from}'s heading moved by whole turns to the one nearest {@code to}'s (nothing else about it changes: every place in
+     * her frame stays where it was). A ship's heading counts her turns (fleet/ShipMotion), but Minecraft adds her entity to a client with
+     * it to a 256th of one turn: the tick her first state is played, her heading went from that to the server's, and anything drawn
+     * between the two (client/fleet/FleetRenderer, her furniture's aim) spun her round as many whole turns as she had made since she was
+     * launched. FleetShip.clientTick unwinds her last frame onto her new one every tick.
+     */
+    public static void unwind(Frame from, Frame to) {
+        double turns = Math.rint((to.yaw - from.yaw) / (2.0 * Math.PI));
+        if (turns != 0.0) {
+            from.yaw += turns * 2.0 * Math.PI;
+        }
+    }
 }
