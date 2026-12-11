@@ -57,8 +57,17 @@ public final class KatanaRenderer {
     private KatanaRenderer() {
     }
 
+    /** 5.7.8: each blade's texture made once (texture() is asked twice a frame for every blade drawn). */
+    private static final ResourceLocation[] TEXTURES = new ResourceLocation[Katana.values().length];
+
+    static {
+        for (Katana k : Katana.values()) {
+            TEXTURES[k.ordinal()] = ResourceLocation.m_214293_("hexhaki", "textures/katana/" + k.key() + ".png");
+        }
+    }
+
     public static ResourceLocation texture(Katana katana) {
-        return ResourceLocation.m_214293_("hexhaki", "textures/katana/" + katana.key() + ".png");
+        return TEXTURES[katana.ordinal()];
     }
 
     /** The mesh at a level of detail ("" the owner's whole mesh, "_mid", "_far"), read once. */

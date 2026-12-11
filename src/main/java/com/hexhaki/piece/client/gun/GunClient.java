@@ -206,5 +206,6 @@ public final class GunClient {
         MOVED.clear();
         SPUN.clear();
         GunBullets.clear();
+        GunLayer.clear(); // 5.7.8
     }
 }

@@ -120,6 +120,11 @@ public final class HakiDraw {
         }
     }
 
+    /** 5.7.8: let go at logout (SwordClient.loggedOut): one entry a player ever seen drawing with Haki, kept for the whole game before. */
+    static void clear() {
+        HEARD.clear();
+    }
+
     static void crackle(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, float ticks, double from, double to, double mouth,
                         double strength, int color, float partial) {
         long seed = player.m_19879_() * 0x2545F4914F6CDD1DL;

@@ -969,10 +969,20 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         return false;
     }
 
-    /** Any player (not a spectator) within {@code reach} blocks. */
+    /**
+     * Any player (not a spectator) within {@code reach} blocks. 5.7.8: the level's players looked over, as the bosses do (npc/Kraken,
+     * RedDragon), in place of an entity search: lonely() asks it every tick with a reach of 192 blocks, a box of some 600 chunk
+     * columns walked for every beast on every tick (and flee(), 64, every tick it flees). The answer is the same: the search's box held
+     * every player the distance let through.
+     */
     boolean anyone(ServerLevel level, double reach) {
-        return !level.m_6443_(Player.class, this.m_20191_().m_82400_(reach), p -> p.m_6084_() && !p.m_5833_()
-            && p.m_20280_(this) < reach * reach).isEmpty();
+        double r2 = reach * reach;
+        for (net.minecraft.server.level.ServerPlayer p : level.m_6907_()) {
+            if (p.m_6084_() && !p.m_5833_() && p.m_20280_(this) < r2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Alone (no player within LONELY) for LONELY_TICKS: it leaves. True when it is gone. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """3.6.7 (the owner: "Mythical Fruit: Tori Tori no Mi, Model: Phoenix ... I made the model and sent it in the zip, first of all animate it
 so it looks good"): the owner's phoenix (input/marco_phoenix.zip: Marco_Phoenix.blend, Blender 4.3) baked for the game in the dragon's own
-model format (sea/DragonModel: tools/dragon_mesh.py writes the dragon's), read by phoenix/PhoenixForm and client/phoenix/PhoenixRenderer.
+model format (sea/DragonModel: tools/dragon_mesh.py writes the dragon's), read by phoenix/PhoenixForm and client/phoenix/PhoenixFx.
 
 Run it with Blender's own Python module (CI does not need it: its outputs are committed):
     python3 -m venv /tmp/bpy && /tmp/bpy/bin/pip install bpy     (bpy 5.3, Python 3.13)

@@ -182,6 +182,11 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
         GunBullets.muzzleSmoke(at, new double[] {ahead[0] - at[0], ahead[1] - at[1], ahead[2] - at[2]});
     }
 
+    /** 5.7.8: let go at logout (GunClient.loggedOut): one entry a player ever seen firing, kept for the whole game before. */
+    static void clear() {
+        SMOKED.clear();
+    }
+
     /** Is this the first frame of {@code player}'s shot under way to let its smoke out (once a shot; 4.2.1: GunHand's too)? */
     static boolean firstSmoke(AbstractClientPlayer player, Gun gun) {
         int start = (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF) - gun.spec().aim();

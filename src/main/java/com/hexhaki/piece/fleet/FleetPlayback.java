@@ -19,6 +19,12 @@ public final class FleetPlayback {
     /** How far past the newest state she is carried on by her way (ticks). */
     static final double COAST = 4.0;
     static final int KEEP = 64;
+    /**
+     * 5.7.8: how often a ship with no one aboard is told again while her state stays {@link #same} (ticks), in place of every tick: about
+     * as far as the clock runs on past the newest by itself (it settles 1 / {@link #LEAN} ticks ahead of its mark), so it never falls
+     * behind and nothing it shows changes. server/FleetServer.fleetTick.
+     */
+    public static final int IDLE_EVERY = 5;
 
     /** Someone aboard: entity id, place in her frame (blocks), look (degrees: yaw and head in her frame, body likewise; pitch). */
     public record Rider(int id, float x, float y, float z, float yaw, float head, float body, float pitch) {
@@ -48,6 +54,19 @@ public final class FleetPlayback {
         while (this.states.size() > KEEP) {
             this.states.remove(0);
         }
+    }
+
+    /**
+     * 5.7.8: whether two states tell just the same but for their tick: her frame, her way and helm, her stations and guns, no gun fired,
+     * the same ones aboard in the same places, her hull, her sinking, no hit.
+     */
+    public static boolean same(State a, State b) {
+        return a.x() == b.x() && a.y() == b.y() && a.z() == b.z() && a.yaw() == b.yaw() && a.speed() == b.speed() && a.yawRate() == b.yawRate()
+            && a.sails() == b.sails() && a.anchored() == b.anchored() && a.rudder() == b.rudder()
+            && java.util.Arrays.equals(a.stations(), b.stations()) && java.util.Arrays.equals(a.gunYaw(), b.gunYaw())
+            && java.util.Arrays.equals(a.gunPitch(), b.gunPitch()) && a.shots().length == 0 && b.shots().length == 0
+            && java.util.Arrays.equals(a.riders(), b.riders()) && a.hull() == b.hull() && a.sinking() == b.sinking() && a.hits() == 0
+            && b.hits() == 0;
     }
 
     public boolean known() {

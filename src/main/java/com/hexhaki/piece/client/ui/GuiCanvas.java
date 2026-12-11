@@ -86,6 +86,18 @@ public final class GuiCanvas implements UiCanvas {
         this.graphics.m_280168_().m_252781_(com.mojang.math.Axis.f_252403_.m_252977_(degrees));
     }
 
+    /** 5.7.8: each "namespace:path" the views draw made into its location once (they ask by name every frame: the clash's letters). */
+    private static final java.util.Map<String, ResourceLocation> LOCATIONS = new java.util.HashMap<>();
+
+    static ResourceLocation location(String id, int colon) {
+        ResourceLocation known = LOCATIONS.get(id);
+        if (known == null) {
+            known = ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1));
+            LOCATIONS.put(id, known);
+        }
+        return known;
+    }
+
     @Override
     public void tinted(String id, int u, int v, int uw, int vh, int texW, int texH, int argb) {
         int colon = id.indexOf(':');
@@ -97,8 +109,7 @@ public final class GuiCanvas implements UiCanvas {
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor((argb >> 16 & 255) / 255.0F, (argb >> 8 & 255) / 255.0F, (argb & 255) / 255.0F,
             (argb >>> 24 & 255) / 255.0F);
         try {
-            this.graphics.m_280411_(ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1)), 0, 0, uw, vh, u, v, uw, vh,
-                texW, texH);
+            this.graphics.m_280411_(location(id, colon), 0, 0, uw, vh, u, v, uw, vh, texW, texH);
         } finally {
             com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
@@ -108,8 +119,7 @@ public final class GuiCanvas implements UiCanvas {
     public void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
         int colon = id.indexOf(':');
         if (colon > 0) {
-            this.graphics.m_280411_(ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1)), x, y, w, h, u, v, uw, vh,
-                texW, texH);
+            this.graphics.m_280411_(location(id, colon), x, y, w, h, u, v, uw, vh, texW, texH);
         }
     }
 
@@ -120,8 +130,7 @@ public final class GuiCanvas implements UiCanvas {
         if (colon <= 0 || size <= 0) {
             return;
         }
-        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
-            ResourceLocation.m_214293_(id.substring(0, colon), id.substring(colon + 1)));
+        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(location(id, colon));
         if (item == null) {
             return;
         }

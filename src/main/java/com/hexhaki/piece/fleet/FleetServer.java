@@ -521,7 +521,17 @@ public final class FleetServer {
             if (!ship.ready() || ship.m_213877_() || (ship.wreck && now % 20 != 0)) {
                 continue; // a wreck lies still: told now and then
             }
-            PieceNetwork.tracking(ship, new S2CFleet(ship.m_19879_(), state(ship, now)));
+            FleetPlayback.State state = state(ship, now);
+            FleetPlayback.State told = ship.told;
+            if (state.riders().length == 0 && told != null && now - told.tick() >= 0 && now - told.tick() < FleetPlayback.IDLE_EVERY
+                && FleetPlayback.same(told, state)) {
+                // 5.7.8: no one aboard and nothing new (moored, still, untouched): told every IDLE_EVERY ticks, not every tick, which the
+                // client's clock never notices (FleetPlayback.IDLE_EVERY). Anything new is told at once. (Nothing to clear: same()
+                // holds only with no shot and no hit.)
+                continue;
+            }
+            PieceNetwork.tracking(ship, new S2CFleet(ship.m_19879_(), state));
+            ship.told = state;
             ship.shots.clear();
             ship.hits = 0;
         }

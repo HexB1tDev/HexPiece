@@ -270,6 +270,7 @@ public final class SwordClient {
 
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        HakiDraw.clear(); // 5.7.8
         SEEN.clear();
         PLAYING.clear();
         MOVED.clear();

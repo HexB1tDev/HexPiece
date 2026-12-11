@@ -93,6 +93,9 @@ public final class HakiSkin {
     /** 5.4.9: how many of the checks read the skin back (1, 2, 5 and 12 s after the copy is made); later ones compare the texture only. */
     static final int READ_CHECKS = 4;
     private static Object world;
+    /** 5.7.8: when the players gone from the world were last let go ({@link #sweep}), and how often (nanoseconds). */
+    private static long swept;
+    static final long SWEEP_NANOS = 10_000_000_000L;
 
     private HakiSkin() {
     }
@@ -110,6 +113,11 @@ public final class HakiSkin {
             if (world != minecraft.f_91073_) {
                 clear();
                 world = minecraft.f_91073_;
+            }
+            long sweepNow = System.nanoTime();
+            if (sweepNow - swept > SWEEP_NANOS) {
+                swept = sweepNow;
+                sweep(minecraft.f_91073_);
             }
             UUID id = player.m_20148_();
             boolean gear = "hexhaki".equals(skin.m_135827_()) && skin.m_135815_().startsWith("dynamic/");
@@ -329,6 +337,25 @@ public final class HakiSkin {
             entry.base.close();
             Minecraft.m_91087_().m_91097_().m_118513_(entry.location);
         }
+    }
+
+    /**
+     * 5.7.8: every player's copy and clocks let go once they are no longer in the world (their blackened copy is kept while their Haki
+     * is off, so a server's comings and goings left one texture each until this client changed world).
+     */
+    private static void sweep(net.minecraft.client.multiplayer.ClientLevel level) {
+        java.util.Set<UUID> here = new java.util.HashSet<>();
+        for (AbstractClientPlayer p : level.m_6907_()) {
+            here.add(p.m_20148_());
+        }
+        for (UUID id : new java.util.ArrayList<>(CACHE.keySet())) {
+            if (!here.contains(id)) {
+                drop(id);
+            }
+        }
+        RETRY.keySet().retainAll(here);
+        FAILS.keySet().retainAll(here);
+        FADES.keySet().retainAll(here);
     }
 
     private static void clear() {

@@ -209,6 +209,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private float[] spreadPitch = new float[0];
     /** The server: hits her hull took this tick (told with her state, her damage pulse). */
     public int hits;
+    /** 5.7.8, the server: her state as last told (server/FleetServer.fleetTick: one unchanged and empty is told less often). */
+    public FleetPlayback.State told;
     /** 5.4.1: when a blow or a ball last struck her, and when a plank last went into her (game ticks; fleet/Mending: under fire). */
     public long hitAt = Long.MIN_VALUE;
     public long mendAt = Long.MIN_VALUE;

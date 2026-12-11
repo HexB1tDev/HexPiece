@@ -50,7 +50,7 @@ CLASH = "conqueror_clash"
 # 4.2.3 (the owner: "the tap G ... instead of putting your hand forward and sending lightning. I want ... the player to just like lean
 # forward. So don't animate the legs ... look like straight at the target, like a stare, pretty much like Shank[s] did against the Sea
 # Beast ... make it look more threatening, more epic"): everyone's tap of G (server/ConquerorRelease.animate plays it for
-# conqueror_tap_point), the lightning let out at TAP_AT (server/ConquerorStare.AT)
+# conqueror_tap_point), the will let out at TAP_AT (since 5.5.3 as the gust: haki/GustRules.AT, server/ConquerorGust)
 TAP = "conqueror_tap_stare"
 NAMES = (CHARGE, SUPREME, PARTIAL) + GOOD + EVIL + (CLASH, TAP, "conqueror_will_friendly", "conqueror_will_dark",
                                                      "conqueror_clash_overwhelmed")

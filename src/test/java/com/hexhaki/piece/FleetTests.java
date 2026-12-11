@@ -44,6 +44,7 @@ public final class FleetTests {
         workedExample();
         motion();
         playback();
+        idle();
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
         hullAlerts();
@@ -2424,6 +2425,70 @@ public final class FleetTests {
         Frame c = new Frame();
         p.frame(tick + 50, c);
         Check.that(c.z - a.z <= 0.3 * 4.0 + 1e-6, "but only a few ticks");
+    }
+
+    /** A ship with no one aboard at {@code z} (heading 0), at {@code speed} a tick (0: anchored), her one gun at rest. */
+    static FleetPlayback.State empty(long tick, double z, float speed) {
+        return new FleetPlayback.State(tick, 0.0, 62.0, z, 0.0, speed, 0.0F, (byte) 3, speed == 0.0F, 0.0F, new int[] {-1}, new float[] {0.5F},
+            new float[] {0.1F}, new int[0], new FleetPlayback.Rider[0], 1.0F, 0, 0);
+    }
+
+    /**
+     * 5.7.8: FleetPlayback.same, and server/FleetServer's rule (a ship with no one aboard told every IDLE_EVERY ticks while nothing about her
+     * changes): a client so told plays her just where one told every tick does, lying still and then setting off.
+     */
+    static void idle() {
+        FleetPlayback.State a = empty(10, 100.0, 0.0F);
+        Check.that(FleetPlayback.same(a, empty(11, 100.0, 0.0F)), "the same a tick later: the same");
+        Check.that(!FleetPlayback.same(a, empty(11, 100.01, 0.0F)), "moved: not the same");
+        Check.that(!FleetPlayback.same(a, empty(11, 100.0, 0.01F)), "under way: not the same");
+        Check.that(!FleetPlayback.same(a, new FleetPlayback.State(11, 0.0, 62.0, 100.0, 0.0, 0.0F, 0.0F, (byte) 3, true, 0.0F, new int[] {-1},
+            new float[] {0.5F}, new float[] {0.1F}, new int[] {0}, new FleetPlayback.Rider[0], 1.0F, 0, 0)), "a gun fired: not the same");
+        Check.that(!FleetPlayback.same(a, new FleetPlayback.State(11, 0.0, 62.0, 100.0, 0.0, 0.0F, 0.0F, (byte) 3, true, 0.0F, new int[] {-1},
+            new float[] {0.6F}, new float[] {0.1F}, new int[0], new FleetPlayback.Rider[0], 1.0F, 0, 0)), "a gun turned: not the same");
+        Check.that(!FleetPlayback.same(a, new FleetPlayback.State(11, 0.0, 62.0, 100.0, 0.0, 0.0F, 0.0F, (byte) 3, true, 0.0F, new int[] {5},
+            new float[] {0.5F}, new float[] {0.1F}, new int[0], new FleetPlayback.Rider[0], 1.0F, 0, 0)), "a station taken: not the same");
+        Check.that(!FleetPlayback.same(a, new FleetPlayback.State(11, 0.0, 62.0, 100.0, 0.0, 0.0F, 0.0F, (byte) 3, true, 0.0F, new int[] {-1},
+            new float[] {0.5F}, new float[] {0.1F}, new int[0], new FleetPlayback.Rider[0], 0.9F, 0, 1)), "struck: not the same");
+        Check.that(!FleetPlayback.same(a, new FleetPlayback.State(11, 0.0, 62.0, 100.0, 0.0, 0.0F, 0.0F, (byte) 3, true, 0.0F, new int[] {-1},
+            new float[] {0.5F}, new float[] {0.1F}, new int[0], new FleetPlayback.Rider[] {new FleetPlayback.Rider(7, 1.0F, 2.0F, 3.0F, 0.0F, 0.0F,
+            0.0F, 0.0F)}, 1.0F, 0, 0)), "someone aboard: not the same");
+        // the server's rule against two clients, one told every tick: still 300 ticks, then gathering way to 0.3 a tick
+        FleetPlayback every = new FleetPlayback();
+        FleetPlayback sparse = new FleetPlayback();
+        FleetPlayback.State told = null;
+        double z = 100.0;
+        float speed = 0.0F;
+        Frame fe = new Frame();
+        Frame fs = new Frame();
+        double worst = 0.0;
+        double last = Double.NaN;
+        int sent = 0;
+        for (long tick = 1000; tick < 1600; tick++) {
+            if (tick >= 1300) {
+                speed = Math.min(0.3F, speed + 0.01F);
+                z += speed;
+            }
+            FleetPlayback.State s = empty(tick, z, speed);
+            every.add(s);
+            if (told == null || tick - told.tick() >= FleetPlayback.IDLE_EVERY || !FleetPlayback.same(told, s)) {
+                sparse.add(s);
+                told = s;
+                sent++;
+            }
+            every.advance();
+            sparse.advance();
+            if (!Double.isNaN(last)) {
+                Check.that(sparse.clock - last >= 0.0 && sparse.clock - last <= 2.0, "told less often, the clock never runs back nor leaps");
+            }
+            last = sparse.clock;
+            every.frame(every.clock, fe);
+            sparse.frame(sparse.clock, fs);
+            worst = Math.max(worst, Math.abs(fs.z - fe.z));
+        }
+        Check.that(worst < 0.05, "told less often while still, she is where she would be, still and setting off (" + worst + ")");
+        Check.that(sent <= 300 / FleetPlayback.IDLE_EVERY + 300 + 1, "while still, one state in " + FleetPlayback.IDLE_EVERY + " told (" + sent
+            + ")");
     }
 
     /**
