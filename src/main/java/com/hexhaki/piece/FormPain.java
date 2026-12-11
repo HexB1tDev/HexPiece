@@ -28,7 +28,9 @@ public final class FormPain {
     public static final String DRAGON = "piece.form.pain_dragon";
     public static final String PHOENIX = "piece.form.pain_phoenix";
     public static final String ITSUMADE = "piece.form.pain_itsumade";
-    public static final String[] SOUNDS = {DRAGON, PHOENIX, ITSUMADE};
+    /** 5.8.8: the Bakotsu's. */
+    public static final String BAKOTSU = "piece.form.pain_bakotsu";
+    public static final String[] SOUNDS = {DRAGON, PHOENIX, ITSUMADE, BAKOTSU};
 
     private FormPain() {
     }

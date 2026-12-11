@@ -69,6 +69,9 @@ public final class FruitEnergy {
             // 4.0.0: the Itsumade's (a Mythical: its strongest as the dragon's and the Ito fruit's Birdcage)
             {"itsu_gust", "20"}, {"itsu_bite", "25"}, {"itsu_bow", "45"}, {"itsu_beam", "45"}, {"itsu_stare", "25"}, {"itsu_presence", "45"},
             {"itsu_blast", "35"}, {"itsu_death", "60"}, {"itsu_gate", "40"},
+            // 5.8.8: the Bakotsu's (a Mythical, as the Itsumade's; its gates the Itsumade's very own)
+            {"bako_gate", "40"}, {"bako_impact", "20"}, {"bako_rush", "25"}, {"bako_rupture", "35"}, {"bako_pulse", "45"},
+            {"bako_zero", "40"}, {"bako_gallop", "35"}, {"bako_stomp", "45"}, {"bako_underworld", "60"},
             // 5.2.8: the Soru fruit's (its fire pours more out as it is held: FruitEnergy.drain)
             {"soru_beam", "10"}, {"soru_barrage", "25"}, {"soru_pocus", "40"}, {"soru_heavenly", "35"}, {"soru_ride", "8"}, {"soru_ride_storm", "30"}, {"soru_blitz", "40"}, {"soru_napoleon", "0"}, {"soru_ikoku", "30"}, {"soru_maser", "50"},
         };

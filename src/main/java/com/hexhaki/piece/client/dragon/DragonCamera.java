@@ -58,6 +58,11 @@ public final class DragonCamera {
             if (itsu != null) {
                 return itsu;
             }
+            // 5.8.8: the Bakotsu seen whole (client/bakotsu/BakoFx)
+            Vec3 bako = com.hexhaki.piece.client.bakotsu.BakoFx.camera(entity, partial);
+            if (bako != null) {
+                return bako;
+            }
             // 3.5.8: Galaxy Impact's low shot round its user (client/ironfist/IronFx)
             // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx; its cutscene is gone at the owner's word)
             Vec3 mochi = com.hexhaki.piece.client.mochi.MochiFx.camera(entity, partial);

@@ -494,10 +494,8 @@ public final class ItsuPreview {
         }
         if (change) {
             if (!ItsuForm.humanHidden(phase, t * 20.0F)) {
-                // 3.9.5: the human swelling as it convulses (ItsuForm.humanScale), its arms thrown wide before the swap
-                double k = ItsuForm.humanScale(phase, t * 20.0F);
-                double raise = phase == ItsuForm.FORMING ? (t * 20.0F >= 16.0F ? 85.0 : 20.0) : 15.0;
-                ra.humanK(k, raise);
+                // 5.8.8: the human as it stands while the bubble closes over it (or once it has burst), its arms out
+                ra.humanK(1.0, 35.0);
             }
         } else if (!FP && SCROLL == 0.0) {
             ra.figure(lo[0] - 1.5, 0.0, 0.0);
@@ -720,6 +718,24 @@ public final class ItsuPreview {
             double cy = g[shape.chest * 12 + 7] * s + lift;
             double cz = g[shape.chest * 12 + 11] * s;
             omens(ra, state, t, cx, cy, cz, null);
+        }
+        if (change) {
+            // 5.8.8: the change's black bubble over the feet, as client/FormBubbleFx draws it (FormBubble)
+            double[] e = ra.eye;
+            com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+                double[] q = new double[16];
+                for (int k = 0; k < 4; k++) {
+                    q[k * 3] = xyz[k * 3] + e[0];
+                    q[k * 3 + 1] = xyz[k * 3 + 1] + e[1];
+                    q[k * 3 + 2] = xyz[k * 3 + 2] + e[2];
+                    q[12 + k] = argb[k];
+                }
+                ra.blend(q);
+            };
+            boolean forming = phase == ItsuForm.FORMING;
+            double human = com.hexhaki.piece.FormBubble.HUMAN_RADIUS;
+            double r = com.hexhaki.piece.FormBubble.radius(t * 20.0, forming ? human : ItsuForm.BUBBLE, forming ? ItsuForm.BUBBLE : human);
+            com.hexhaki.piece.FormBubble.draw(sink, -e[0], -e[1], -e[2], r, t * 20.0, 7);
         }
         return ra.image(W, H);
     }

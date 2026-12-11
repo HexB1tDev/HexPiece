@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
+import com.hexhaki.piece.FormBubble;
 import com.hexhaki.piece.itsumade.ItsuForm;
 import java.util.HashMap;
 import java.util.Map;
@@ -53,10 +54,13 @@ public final class ItsuServer {
     /** The player data's mark: the flight is the Itsumade's (cleared when it is given back). */
     static final String MARK = "HexPieceItsuFlight";
 
-    /** The change's sounds: the ticks the bones crack (FORMING, UNFORMING), the scream's. */
-    public static final long[] CRACKS = {3, 7, 12, 16, 21, 25, 30, 34, 39, 44};
-    public static final long[] CRACKS_BACK = {2, 8, 13, 19, 24};
-    /** 3.9.6: its bones cracking (Minecraft's bone block breaking, pitched down: tools/vanilla_sounds.py ITSU). */
+    /**
+     * The change's sounds (5.8.8: the black bubble, FormBubble): the ticks the bones crack inside the closed bubble at each of its
+     * heaves, both ways; its fire catching as it bursts.
+     */
+    public static final long[] CRACKS = {FormBubble.GROW, FormBubble.GROW + 4, FormBubble.GROW + 8};
+    public static final long[] CRACKS_BACK = CRACKS;
+    /** 3.9.6: its bones cracking (recorded cracks: tools/itsumade_sounds.py). */
     public static final String CRACK = "piece.itsu.crack";
     /**
      * After 4.8.2 (the owner: "the sounds are a little shitty"; of the dragon's roar: "I don't want that roar anywhere near me again"):
@@ -66,8 +70,8 @@ public final class ItsuServer {
      */
     public static final String IGNITE = "piece.itsu.ignite";
     public static final String DOUSE = "piece.itsu.douse";
-    /** The tick of the change its fire catches (ItsuForm.change lights it from 42). */
-    static final long IGNITE_AT = 41;
+    /** The tick of the change its fire catches (the bubble's burst: ItsuForm.change lights it from there). */
+    static final long IGNITE_AT = FormBubble.BURST;
     /** 3.9.7: the passive's vanishing (server/ItsuPassive). */
     public static final String VANISH = "piece.itsu.vanish";
     /** 3.9.8: Gorosei Stare's glare and its throw (server/ItsuSaint). */
@@ -135,10 +139,10 @@ public final class ItsuServer {
             player.getPersistentData().m_128379_(MARK, true);
             enter(player, fresh, ItsuForm.FORMING, now);
             fly(player);
-            ItoMoves.sound(player, player.m_20182_(), CRACK, 1.4F, 0.7F);
+            ItoMoves.sound(player, player.m_20182_(), BakoServer.BUBBLE, 1.6F, 0.9F);
         } else if (phase == ItsuForm.ITSU) {
             enter(player, state, ItsuForm.UNFORMING, now);
-            ItoMoves.sound(player, player.m_20182_(), CRACK, 1.2F, 0.8F);
+            ItoMoves.sound(player, player.m_20182_(), BakoServer.BUBBLE, 1.8F, 0.75F);
             ItoMoves.sound(player, player.m_20182_(), DOUSE, 1.8F, 0.75F);
         }
     }
@@ -230,8 +234,11 @@ public final class ItsuServer {
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.3F, 0.55F + 0.04F * (ticks % 7));
         } else if (state.phase == ItsuForm.FORMING && ticks == IGNITE_AT) {
             ItoMoves.sound(player, player.m_20182_(), IGNITE, 2.2F, 0.8F);
+            ItoMoves.sound(player, player.m_20182_(), BakoServer.BURST, 2.0F, 0.8F);
         } else if (state.phase == ItsuForm.UNFORMING && contains(CRACKS_BACK, ticks)) {
             ItoMoves.sound(player, player.m_20182_(), CRACK, 1.2F, 0.65F + 0.05F * (ticks % 5));
+        } else if (state.phase == ItsuForm.UNFORMING && ticks == FormBubble.BURST) {
+            ItoMoves.sound(player, player.m_20182_(), BakoServer.BURST, 1.8F, 1.0F);
         }
         if (state.phase == ItsuForm.FORMING && ticks >= ItsuForm.FORM_TICKS) {
             enter(player, state, ItsuForm.ITSU, now);

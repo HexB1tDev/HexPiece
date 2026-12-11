@@ -76,6 +76,9 @@ public final class FormPainSounds {
         if (com.hexhaki.piece.client.itsumade.ItsuFx.inForm(id)) {
             return FormPain.ITSUMADE;
         }
+        if (com.hexhaki.piece.client.bakotsu.BakoFx.inForm(id)) {
+            return FormPain.BAKOTSU;
+        }
         return null;
     }
 }

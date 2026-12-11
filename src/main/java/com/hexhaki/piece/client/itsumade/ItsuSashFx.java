@@ -78,12 +78,15 @@ public final class ItsuSashFx {
     /** Whether {@code player} wears it now (see the class). */
     static boolean wears(AbstractClientPlayer player, Minecraft minecraft) {
         int id = player.m_19879_();
-        if (FruitClient.fruit(id) != Fruit.ITSU || !FruitClient.active(id) || !player.m_6084_() || player.m_5833_() || player.m_5803_()) {
+        Fruit fruit = FruitClient.fruit(id);
+        if (fruit != Fruit.ITSU && fruit != Fruit.BAKO || !FruitClient.active(id) || !player.m_6084_() || player.m_5833_()
+            || player.m_5803_()) {
             return false;
         }
         boolean combat = player == minecraft.f_91074_ ? com.hexhaki.piece.client.CombatMode.on()
             : com.hexhaki.piece.client.StanceLayer.combat(id);
-        return !combat && !ItsuFx.transformed(id);
+        // 5.8.8: the Bakotsu eater wears it too as a human (its form has none)
+        return !combat && !ItsuFx.transformed(id) && !com.hexhaki.piece.client.bakotsu.BakoFx.transformed(id);
     }
 
     @SubscribeEvent

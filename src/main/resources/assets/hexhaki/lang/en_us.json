@@ -416,5 +416,12 @@
   "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant",
   "subtitles.hexhaki.piece.itsu.roar": "The Itsumade roars",
   "subtitles.hexhaki.piece.boss.theme_pyrrhax": "Pyrrhax's theme plays",
-  "subtitles.hexhaki.piece.boss.theme_kraken": "The Kraken's theme plays"
+  "subtitles.hexhaki.piece.boss.theme_kraken": "The Kraken's theme plays",
+  "subtitles.hexhaki.piece.bako.roar": "The Bakotsu roars",
+  "item.hexhaki.bako_bako_no_mi": "§5§lBakotsu",
+  "subtitles.hexhaki.piece.bako.hoof": "Bone hooves strike",
+  "subtitles.hexhaki.piece.bako.bite": "Bone jaws snap",
+  "subtitles.hexhaki.piece.form.bubble": "A black bubble wells up",
+  "subtitles.hexhaki.piece.form.burst": "A black bubble bursts",
+  "subtitles.hexhaki.piece.form.pain_bakotsu": "Bakotsu cries out"
 }

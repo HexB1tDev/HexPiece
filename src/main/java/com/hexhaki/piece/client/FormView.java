@@ -39,7 +39,8 @@ public final class FormView {
     /** Whether one's own form is out now. */
     public static boolean transformed() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
-            || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || GearClientState.hasFruit && GearClientState.gearFive;
+            || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || com.hexhaki.piece.client.bakotsu.BakoFx.selfOut()
+            || GearClientState.hasFruit && GearClientState.gearFive;
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

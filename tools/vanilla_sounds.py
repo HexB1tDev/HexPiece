@@ -212,7 +212,7 @@ KIBBLE = {
 }
 
 ITSU = {
-    "piece.itsu.crack": [("block.bone_block.break", 1.0, 0.6), ("block.bone_block.break", 1.0, 0.5)],
+    # piece.itsu.crack: recorded cracks since (tools/itsumade_sounds.py)
     # 3.9.7: the passive: it vanishes in black smoke and stands again ten blocks away
     "piece.itsu.vanish": [("entity.illusioner.mirror_move", 1.0, 0.6), ("entity.enderman.teleport", 1.0, 0.5)],
     # 3.9.8: Gorosei Stare: the glare fixing on its target (the elder guardian's curse, low), and the target thrown (the warden's boom)
@@ -236,6 +236,16 @@ FORMS = {
     "piece.form.pain_dragon": [("entity.ender_dragon.hurt", 1.0, 0.9)],
     "piece.form.pain_phoenix": [("entity.phantom.hurt", 1.0, 1.1), ("entity.parrot.hurt", 1.0, 0.55)],
     "piece.form.pain_itsumade": [("entity.ravager.hurt", 1.0, 0.8), ("entity.phantom.hurt", 1.0, 0.6)],
+}
+
+# 5.8.8: the Bakotsu (server/BakoServer): its hooves (a skeleton horse's step, heavy and low), its bite (the evoker's fangs), and the
+# change's black bubble (shared with the Itsumade: FormBubble) welling up and bursting; its cry when hurt (FormPain.BAKOTSU)
+BAKO = {
+    "piece.bako.hoof": [("entity.skeleton_horse.step_water", 1.0, 0.6), ("block.bone_block.step", 1.0, 0.5)],
+    "piece.bako.bite": [("entity.evoker_fangs.attack", 1.0, 0.8), ("entity.skeleton_horse.hurt", 0.6, 0.6)],
+    "piece.form.bubble": [("block.honey_block.slide", 1.0, 0.5), ("entity.slime.squish", 1.0, 0.4)],
+    "piece.form.burst": [("block.amethyst_cluster.break", 1.0, 0.5), ("entity.slime.death", 1.0, 0.45)],
+    "piece.form.pain_bakotsu": [("entity.skeleton_horse.hurt", 1.0, 0.6), ("entity.ravager.hurt", 0.7, 0.7)],
 }
 
 
@@ -262,12 +272,12 @@ def main():
         data = json.load(h)
     mine = owned()
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(FORMS.items())):
+                         + list(FORMS.items()) + list(BAKO.items())):
         if name in mine:
             continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
         if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE \
-                and name not in FORMS:
+                and name not in FORMS and name not in BAKO:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -276,7 +286,7 @@ def main():
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
                            distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 32 if name in FORMS else None))
+                                       else 32 if name in FORMS or name in BAKO else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

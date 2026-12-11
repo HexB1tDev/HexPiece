@@ -1114,7 +1114,8 @@ public final class HudTests {
             com.hexhaki.piece.server.HieKit.MOVES, com.hexhaki.piece.server.MaguKit.MOVES, com.hexhaki.piece.server.NoroKit.MOVES,
             com.hexhaki.piece.server.PikaKit.MOVES, com.hexhaki.piece.server.SupaKit.MOVES, com.hexhaki.piece.server.HoroKit.MOVES,
             com.hexhaki.piece.server.ItoKit.MOVES, com.hexhaki.piece.server.MochiKit.ALL,
-            com.hexhaki.piece.server.UoKit.MOVES, com.hexhaki.piece.server.ItsuKit.MOVES, com.hexhaki.piece.server.SoruKit.MOVES)) {
+            com.hexhaki.piece.server.UoKit.MOVES, com.hexhaki.piece.server.ItsuKit.MOVES, com.hexhaki.piece.server.SoruKit.MOVES,
+            com.hexhaki.piece.server.BakoKit.MOVES)) {
             for (com.hexhaki.fruit.FruitMove move : moves) {
                 if (move.cooldown() != null) {
                     Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");

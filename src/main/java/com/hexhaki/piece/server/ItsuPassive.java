@@ -41,8 +41,9 @@ public final class ItsuPassive {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void dying(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || FruitData.fruit(player) != Fruit.ITSU) {
-            return;
+        if (!(event.getEntity() instanceof ServerPlayer player)
+            || FruitData.fruit(player) != Fruit.ITSU && !(FruitData.fruit(player) == Fruit.BAKO && BakoServer.inForm(player))) {
+            return; // 5.8.8: the Bakotsu's form has the same Undying Yokai
         }
         String id = event.getSource().m_19385_();
         if ("outOfWorld".equals(id) || "genericKill".equals(id)) {

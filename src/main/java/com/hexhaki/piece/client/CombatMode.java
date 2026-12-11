@@ -110,7 +110,8 @@ public final class CombatMode {
      */
     static boolean zoan() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
-            || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || GearClientState.gearFive;
+            || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || com.hexhaki.piece.client.bakotsu.BakoFx.selfOut()
+            || GearClientState.gearFive;
     }
 
     /** 3.5.9: is every power off (the original's bit, server/Powers)? */

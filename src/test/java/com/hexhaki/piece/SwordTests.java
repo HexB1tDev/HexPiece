@@ -785,6 +785,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.gun.GunSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.ironfist.IronSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.asList(com.hexhaki.piece.server.ItsuServer.SOUNDS).contains(event.group(1))
+                || java.util.Arrays.asList(com.hexhaki.piece.server.BakoServer.SOUNDS).contains(event.group(1)) // 5.8.8
                 || com.hexhaki.piece.beast.BeastRules.sounds().contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.family.KibbleRules.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.haki.ConquerorMix.CLASH).contains(event.group(1))

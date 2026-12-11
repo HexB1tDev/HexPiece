@@ -42,9 +42,11 @@ public final class ItsuForm {
     public static final int FORMING = 1;
     public static final int ITSU = 2;
     public static final int UNFORMING = 3;
-    public static final int FORM_TICKS = 64;
-    public static final int UNFORM_TICKS = 34;
+    public static final int FORM_TICKS = com.hexhaki.piece.FormBubble.TICKS;
+    public static final int UNFORM_TICKS = com.hexhaki.piece.FormBubble.TICKS;
 
+    /** 5.8.8: the change's bubble's radius round its body (blocks: FormBubble). */
+    public static final double BUBBLE = 5.5;
     /** Blocks a model unit: its wingspan about 31 blocks, its crown about 8 up standing. */
     public static final float SCALE = 1.8F;
 
@@ -57,73 +59,51 @@ public final class ItsuForm {
     // ------------------------------------------------------------------------------------------------------------------ the change
 
     /**
-     * The change (the owner: "Z - Transforms (DIsturbing progressive transformation)"): the human swells in jolts ({@link #humanScale});
-     * at {@link #SWAP} that swollen body IS the Itsumade, upright as the human stood, its wings thrown wide ({@link Motion#spread}); from
-     * there it swells in jolts to its own size while its body bends over into the bird's, the neck stretching, the tail unrolling, the
-     * talons coming, the black arch snapping alight, the fire catching last, the jaws thrown open in a scream. Going back: the fire out,
-     * the arch gone, the whole shrinking in lurches, its body straightening upright, until at {@link #UNSWAP} it is the swollen human.
+     * 5.8.8: the change is the yokai's black bubble (FormBubble), both ways. Forming: the film closes over the human and churns, and at
+     * its burst the Itsumade is there, a little small and swelling to its size in a jolt, its wings thrown wide and its jaws open in a
+     * scream as the shards fly, then settling. Going back: its fire out and its wings folding as the film closes over it (it shrinks
+     * inside the bubble), and when it bursts the human stands there.
      */
-    public static final float SWAP = 24.0F;
-    public static final float UNSWAP = 20.0F;
-    public static final float HUMAN_BIG = 1.7F;
-    public static final float SWAP_SIZE = 0.6F;
-    static final float FULL = 54.0F;
-    public static final float HUMAN_GONE = SWAP;
-    public static final float HUMAN_BACK = UNSWAP;
+    static final float POP = 0.82F;
+    /** How far it shrinks while the film closes over it going back. */
+    static final float FOLD = 0.45F;
 
-    /** Its size (of its own: 0 not drawn, SWAP_SIZE to 1), {@code ticks} into {@code phase}: swelling in jolts. */
+    /** Its size (of its own: 0 not drawn, to 1), {@code ticks} into {@code phase}. */
     public static float size(int phase, float ticks) {
         return switch (phase) {
-            case FORMING -> ticks < SWAP ? 0.0F : SWAP_SIZE + (1.0F - SWAP_SIZE) * lurch((ticks - SWAP) / (FULL - SWAP), 4);
-            case UNFORMING -> ticks >= UNSWAP ? 0.0F : 1.0F - (1.0F - SWAP_SIZE) * lurch(ticks / UNSWAP, 4);
+            case FORMING -> !com.hexhaki.piece.FormBubble.creatureShown(true, ticks) ? 0.0F
+                : POP + (1.0F - POP) * lurch((ticks - com.hexhaki.piece.FormBubble.BURST) / 6.0F, 1);
+            case UNFORMING -> !com.hexhaki.piece.FormBubble.creatureShown(false, ticks) ? 0.0F
+                : 1.0F - FOLD * smooth(ticks / com.hexhaki.piece.FormBubble.HIDE);
             case ITSU -> 1.0F;
             default -> 0.0F;
         };
     }
 
-    /** The human's own size while it is still the human (1 itself): swelling in jolts toward the swap, shrinking back after the unswap. */
-    public static float humanScale(int phase, float ticks) {
-        return switch (phase) {
-            case FORMING -> ticks >= SWAP ? 1.0F : 1.0F + (HUMAN_BIG - 1.0F) * lurch((ticks - 2.0F) / (SWAP - 3.0F), 4);
-            case UNFORMING -> ticks < UNSWAP ? 1.0F : HUMAN_BIG - (HUMAN_BIG - 1.0F) * lurch((ticks - UNSWAP) / 11.0F, 3);
-            default -> 1.0F;
-        };
-    }
-
-    /** Whether the human is hidden (it is the creature now). */
+    /** Whether the human is hidden (inside the closed bubble, or the creature now). */
     public static boolean humanHidden(int phase, float ticks) {
-        return phase == ITSU || phase == FORMING && ticks >= SWAP || phase == UNFORMING && ticks < UNSWAP;
+        return phase == ITSU || phase == FORMING && com.hexhaki.piece.FormBubble.humanHidden(true, ticks)
+            || phase == UNFORMING && com.hexhaki.piece.FormBubble.humanHidden(false, ticks);
     }
 
     /** The change's motion {@code ticks} into {@code phase}: each group's growth, its own shape, its wings, the scream. */
     public static void change(int phase, float ticks, Motion mo) {
+        for (int g = 0; g < 6; g++) {
+            mo.grown[g] = 1.0F;
+        }
+        mo.form = 1.0F;
+        mo.spread = 0.0F;
         if (phase == FORMING) {
-            mo.grown[G_RIBBON] = lurch((ticks - 34.0F) / 10.0F, 2);
-            mo.grown[G_WINGS] = lurch((ticks - SWAP) / 24.0F, 3);
-            mo.grown[G_TAIL] = lurch((ticks - 26.0F) / 24.0F, 3);
-            mo.grown[G_NECK] = lurch((ticks - 28.0F) / 16.0F, 3);
-            mo.grown[G_LEGS] = lurch((ticks - SWAP) / 16.0F, 2);
-            mo.grown[G_FIRE] = smooth((ticks - 42.0F) / 12.0F);
-            mo.form = smooth((ticks - 28.0F) / 24.0F);
-            mo.spread = smooth((ticks - SWAP + 4.0F) / 4.0F) * (1.0F - smooth((ticks - 57.0F) / 7.0F));
-            float scream = smooth((ticks - 48.0F) / 4.0F) * (1.0F - smooth((ticks - 58.0F) / 6.0F));
-            mo.mouth = Math.max(0.05F, scream);
+            float after = ticks - com.hexhaki.piece.FormBubble.BURST;
+            mo.grown[G_FIRE] = smooth(after / 5.0F);
+            mo.spread = smooth(after / 3.0F) * (1.0F - smooth((after - 10.0F) / 6.0F));
+            mo.mouth = Math.max(0.05F, smooth(after / 2.0F) * (1.0F - smooth((after - 9.0F) / 5.0F)));
         } else if (phase == UNFORMING) {
-            mo.grown[G_FIRE] = 1.0F - smooth(ticks / 6.0F);
-            mo.grown[G_RIBBON] = 1.0F - lurch(ticks / 10.0F, 2);
-            mo.grown[G_TAIL] = 1.0F - lurch((ticks - 2.0F) / 15.0F, 3);
-            mo.grown[G_NECK] = 1.0F - lurch((ticks - 4.0F) / 13.0F, 3);
-            mo.grown[G_WINGS] = 1.0F - lurch(ticks / UNSWAP, 3);
-            mo.grown[G_LEGS] = 1.0F - lurch((ticks - 4.0F) / 14.0F, 2);
-            mo.form = 1.0F - smooth((ticks - 2.0F) / 15.0F);
-            mo.spread = 0.0F;
-            mo.mouth = 0.5F * (1.0F - smooth(ticks / 8.0F));
-        } else {
-            for (int g = 0; g < 6; g++) {
-                mo.grown[g] = 1.0F;
-            }
-            mo.form = 1.0F;
-            mo.spread = 0.0F;
+            float closing = ticks / com.hexhaki.piece.FormBubble.HIDE;
+            mo.grown[G_FIRE] = 1.0F - smooth(closing * 2.0F);
+            mo.grown[G_WINGS] = 1.0F - 0.8F * lurch(closing, 2);
+            mo.grown[G_TAIL] = 1.0F - 0.6F * lurch(closing, 2);
+            mo.mouth = 0.4F * (1.0F - smooth(closing * 1.5F));
         }
     }
 

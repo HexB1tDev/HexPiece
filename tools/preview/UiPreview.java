@@ -981,9 +981,7 @@ public class UiPreview {
             {"ITO", "ito_ito_no_mi"}, {"SUPA", "supa_supa_no_mi"}, {"NORO", "noro_noro_no_mi"}, {"HORO", "horo_horo_no_mi"},
             {"KIRO", "kiro_kiro_no_mi"}, {"SUBE", "sube_sube_no_mi"}, {"BANE", "bane_bane_no_mi"}, {"BOMU", "bomu_bomu_no_mi"},
             {"SHARI", "shari_shari_no_mi"}, {"BERI", "beri_beri_no_mi"}, {"KUKU", "kuku_kuku_no_mi"}, {"FUKU", "fuku_fuku_no_mi"},
-            {"SORU", "soru_soru_no_mi"}};
-        String[] ranks = {"LEGENDARY", "LEGENDARY", "LEGENDARY", "LEGENDARY", "MYTHICAL", "MYTHICAL", "MYTHICAL", "MYTHICAL", "LEGENDARY", "RARE",
-            "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON", "UNCOMMON", "UNCOMMON", "COMMON", "COMMON", "COMMON", "COMMON"};
+            {"SORU", "soru_soru_no_mi"}, {"BAKO", "bako_bako_no_mi"}};
         int w = 300;
         int h = 150;
         for (int f = 0; f < fruits.length; f++) {
@@ -992,7 +990,8 @@ public class UiPreview {
             com.hexhaki.piece.FruitLore.Lore lore = com.hexhaki.piece.FruitLore.of(fruits[f][0]);
             java.util.List<String> lines = new java.util.ArrayList<>();
             lines.add(name);
-            lines.add(com.hexhaki.piece.FruitRanks.Rank.valueOf(ranks[f]).line());
+            lines.add((fruits[f][0].equals("NIKA") ? com.hexhaki.piece.FruitRanks.NIKA
+                : com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.valueOf(fruits[f][0]))).line());
             lines.add(com.hexhaki.piece.FruitLore.kindLine(lore));
             for (String l : com.hexhaki.piece.FruitLore.lines(lore)) {
                 lines.add("\u00A77\u00A7o" + l);

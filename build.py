@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.8.7"
+VERSION = "5.8.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -188,6 +188,9 @@ NEW_PREFIXES = (
     # 3.6.8: the owner's phoenix (tools/phoenix_bake.py: input/marco_phoenix.zip baked)
     "assets/hexhaki/phoenix/",
     "assets/hexhaki/itsumade/",
+    # 5.8.8: the Bakotsu (tools/bakotsu_bake.py: input/bakotsu baked; its icon tools/bako_icon.py)
+    "assets/hexhaki/bakotsu/",
+    "assets/hexhaki/models/item/bako_bako_no_mi.json", "assets/hexhaki/textures/item/bako_bako_no_mi.png",
     # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
     # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
     "assets/hexpiece/",

@@ -7,20 +7,16 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.8.7 (the owner, 2026-12-11: "Labeled sounds." and "These 2 sounds are to play in loop whenever the appropriate boss spawns. I labeled
-them as well."): the owner's labelled roars and the bosses' themes (input/sounds/labeled/New_Labeled_Sounds.zip and
-input/boss_themes/Themes_bosses.zip, kept verbatim) cut, faded and levelled into the jar the way tools/owner_sounds.py makes the owner's
-other recordings:
+"""5.8.7: the labelled roars and the bosses' themes (input/sounds/labeled/New_Labeled_Sounds.zip and input/boss_themes/Themes_bosses.zip,
+kept verbatim) cut, faded and levelled into the jar the way tools/owner_sounds.py makes HexPiece's other recordings:
 
-- the roars (sounds/piece/boss, mono 44.1 kHz Ogg Vorbis, heard where the creature is): the Kraken's, Pyrrhax's two, the Itsumade's,
-  each from its first sound to its tail's end, levelled at owner_sounds.BLAST (they are as big as the explosions), into the silent roar
-  events boss/BossSounds kept for them (2026-12-10: "I'm gonna give you the sound for the roars, so don't make them up, or just keep an
-  empty space for them") and the Itsumade's new one (server/ItsuServer.ROAR);
+- the roars (sounds/piece/boss, mono 44.1 kHz Ogg Vorbis, heard where the creature is): the Kraken's, Pyrrhax's two, the Itsumade's and
+  (5.8.8) the Bakotsu's, each from its first sound to its tail's end, levelled at owner_sounds.BLAST (they are as big as the
+  explosions), into the roar events boss/BossSounds keeps for them, the Itsumade's (server/ItsuServer.ROAR) and the Bakotsu's
+  (server/BakoServer.ROAR);
 - the themes (sounds/piece/theme, stereo 44.1 kHz Ogg Vorbis, streamed: music, heard the same everywhere): each from its first sound to
   where its own fade-out dies, that fade laid over its start (equal power), so played round and round it goes on without a seam or a gap;
   levelled to THEME's integrated loudness (music under the fight, never over it), its peaks under the ceiling.
-
-The Bakotsu's roar (Bakotsu#1.mp3) is made when the Bakotsu is (its event with its form).
 
 Usage: python3 tools/boss_sounds.py [--into DIR]   (rewrites sounds/piece/boss and sounds/piece/theme and their events in sounds.json;
 --into writes the clips under DIR instead and leaves sounds.json alone: a dry run to listen to)
@@ -51,14 +47,15 @@ LANG = os.path.join(ASSETS, "lang", "en_us.json")
 # the themes' level: integrated loudness (LUFS) and peak ceiling (dBFS): music under the fight's own sounds
 THEME = (-19.0, -1.5)
 
-# clip -> (the owner's file, start, end, fade in, fade out: seconds)
+# clip -> (the source file, start, end, fade in, fade out: seconds)
 ROARS = {
     "kraken_roar": ("KrakenRoar.mp3", 0.0, 7.3, 0.02, 1.4),
     "pyrrhax_roar_1": ("PyrrhaxRoar#1.mp3", 0.0, 4.6, 0.01, 0.9),
     "pyrrhax_roar_2": ("PyrrhaxRoar#2.mp3", 0.08, 4.7, 0.02, 0.9),
     "itsumade_roar": ("ItsumadeRoar.mp3", 0.06, 2.8, 0.01, 0.7),
+    "bakotsu_roar": ("Bakotsu#1.mp3", 0.5, 4.4, 0.02, 0.9),
 }
-# theme -> the owner's file
+# theme -> the source file
 THEMES = {
     "pyrrhax": "Pyyrhax_theme.mp3",
     "kraken": "Kraken_Theme.mp3",
@@ -68,6 +65,7 @@ EVENTS = {
     "piece.kraken.roar": (["boss/kraken_roar"], 160, "The Kraken roars"),
     "piece.dragon.roar": (["boss/pyrrhax_roar_1", "boss/pyrrhax_roar_2"], 160, "Pyrrhax roars"),
     "piece.itsu.roar": (["boss/itsumade_roar"], 64, "The Itsumade roars"),
+    "piece.bako.roar": (["boss/bakotsu_roar"], 64, "The Bakotsu roars"),
     "piece.boss.theme_pyrrhax": (["theme/pyrrhax"], None, "Pyrrhax's theme plays"),
     "piece.boss.theme_kraken": (["theme/kraken"], None, "The Kraken's theme plays"),
 }
@@ -77,7 +75,7 @@ def unpack(path, digest, tmp):
     with open(path, "rb") as h:
         data = h.read()
     if hashlib.sha256(data).hexdigest() != digest:
-        raise SystemExit(f"{path} is not the owner's file this was made for")
+        raise SystemExit(f"{path} is not the file this was made for")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         z.extractall(tmp)
 

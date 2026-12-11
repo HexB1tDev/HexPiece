@@ -256,6 +256,15 @@ public final class HandMoves {
             case "itsu_blast_end" -> new Move(POINT_END, 0);
             case "itsu_death" -> new Move(RAISED, 0);
             case "itsu_gate" -> new Move(PALM_DOWN, 0.5);
+            // 5.8.8: the Bakotsu's moves as a human (tools/bako_anims.py): the awakening (the arms turned out, held), Frozen Impact (drawn
+            // back and swung through), Phantom Rush (held back through the dash, then swept forward), Glacial Rupture (raised, brought
+            // down), Underworld Pulse (the arms out to the sides, held while it gathers)
+            case "bako_awaken" -> new Move(SIDE, 0.9);
+            case "bako_impact" -> new Move(BIG, 0);
+            case "bako_rush" -> new Move(PUSH, 0.4);
+            case "bako_rush_end" -> new Move(SWEEP, 0);
+            case "bako_rupture" -> new Move(DOWN, 0);
+            case "bako_pulse" -> new Move(SIDE, 1.0);
             // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
             // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
             // left hand (the game draws no left hand in first person: he is drawn held out there)

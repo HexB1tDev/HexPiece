@@ -117,8 +117,6 @@ public final class ItsuFx {
         float drawnScale;
         float alive;
         boolean shown;
-        /** The human's model scaled this frame (RenderPlayerEvent.Pre pushed, Post pops). */
-        boolean scaled;
         /** 3.9.7: its moves (server/ItsuMoves): when the gust and the bite began, the Bow's end, the beam's charge, the beam, the grip. */
         long gustFrom = -1000;
         long biteFrom = -1000;
@@ -310,6 +308,7 @@ public final class ItsuFx {
         Entry entry = ENTRIES.get(m.user());
         if (phase == ItsuForm.HUMAN) {
             ENTRIES.remove(m.user());
+            com.hexhaki.piece.client.FormBubbleFx.stop(m.user());
             if (self) {
                 back(minecraft);
             }
@@ -324,6 +323,10 @@ public final class ItsuFx {
         }
         entry.phase = phase;
         entry.start = start;
+        if (phase == ItsuForm.FORMING || phase == ItsuForm.UNFORMING) {
+            // 5.8.8: the change is the black bubble (FormBubble), closing round the human and bursting round the Itsumade's body
+            com.hexhaki.piece.client.FormBubbleFx.start(m.user(), phase == ItsuForm.FORMING, ItsuForm.BUBBLE, m.ticks());
+        }
         if (phase == ItsuForm.FORMING && m.ticks() == 0 && self) {
             out(minecraft);
         }
@@ -487,107 +490,32 @@ public final class ItsuFx {
     }
 
     /**
-     * 4.0.5 (the owner, of the transformation: "There's no particles on the transformation"): the change seen, beat by beat, as short
-     * bursts (never a cloud left round it): the convulsing human smoking, embers flicking off it; at every crack of its bones (every
-     * lurch) a burst of black smoke off the body; at the swap the creature tearing out of a great eruption of smoke; the black ribbon
-     * smoking as it snaps alight; flames licking up off all its fire as it catches; at the scream a breath of smoke out of the beak; going
-     * back, the fire dying into smoke and the body collapsing in bursts of smoke at each crack. Minecraft's own particles.
+     * 5.8.8: the change's own particles round the bubble (client/FormBubbleFx draws the bubble itself): at its burst, flames licking up
+     * off all its fire as it catches and a breath of smoke out of the beak as it screams; going back, its fire dying into smoke as the
+     * film closes over it. Short bursts, never a cloud left round it; Minecraft's own particles.
      */
     static void changing(ClientLevel level, Entry entry, Player player) {
         if (entry.phase != ItsuForm.FORMING && entry.phase != ItsuForm.UNFORMING) {
             return;
         }
         long t = clock - entry.start;
+        long after = t - com.hexhaki.piece.FormBubble.BURST;
         java.util.Random random = new java.util.Random(clock * 31L + player.m_19879_());
-        double x = player.m_20185_();
-        double y = player.m_20186_();
-        double z = player.m_20189_();
         boolean forming = entry.phase == ItsuForm.FORMING;
-        float human = ItsuForm.humanScale(entry.phase, t);
-        boolean hidden = ItsuForm.humanHidden(entry.phase, t);
-        long[] cracks = forming ? com.hexhaki.piece.server.ItsuServer.CRACKS : com.hexhaki.piece.server.ItsuServer.CRACKS_BACK;
-        boolean crack = false;
-        for (long c : cracks) {
-            crack |= c == t;
-        }
-        // the human convulsing: smoke wisps rising off it, an ember now and then
-        if (!hidden && t % 2 == 0) {
-            double h = 1.8 * human;
-            for (int i = 0; i < 3; i++) {
-                double a = random.nextDouble() * Math.PI * 2.0;
-                double r = 0.3 * human;
-                level.m_7106_(ParticleTypes.f_123762_, x + Math.cos(a) * r, y + random.nextDouble() * h, z + Math.sin(a) * r,
-                    Math.cos(a) * 0.02, 0.05 + random.nextDouble() * 0.04, Math.sin(a) * 0.02);
-            }
-            if (random.nextInt(3) == 0) {
-                level.m_7106_(ParticleTypes.f_175834_, x + (random.nextDouble() - 0.5) * 0.6 * human, y + random.nextDouble() * h,
-                    z + (random.nextDouble() - 0.5) * 0.6 * human, 0.0, 0.04, 0.0);
-            }
-        }
-        // every crack of its bones: a burst of black smoke off the body (the human's, or the creature's skin)
-        if (crack) {
-            burst(level, random, hidden ? entry.skin : null, x, y + 1.0 * human, z, 0.6 * human, 18, 0.12);
-        }
-        // the swap (and the way back's unswap): the creature tears out of a great eruption of smoke
-        if (forming && t == (long) ItsuForm.SWAP || !forming && t == (long) ItsuForm.UNSWAP) {
-            double size = ItsuForm.SCALE * ItsuForm.SWAP_SIZE * 4.0;
-            for (int i = 0; i < 60; i++) {
-                double a = random.nextDouble() * Math.PI * 2.0;
-                double up = random.nextDouble();
-                double sp = 0.15 + random.nextDouble() * 0.25;
-                level.m_7106_(i % 3 == 0 ? ParticleTypes.f_123796_ : ParticleTypes.f_123755_, x + Math.cos(a) * 0.8, y + up * size,
-                    z + Math.sin(a) * 0.8, Math.cos(a) * sp, 0.04 + up * 0.08, Math.sin(a) * sp);
-            }
-        }
-        // the black ribbon smoking as it snaps alight
-        if (forming && t >= 34 && t < 46 && entry.ribbon.length >= 3) {
-            for (int i = 0; i < 4; i++) {
-                int k = random.nextInt(entry.ribbon.length / 3) * 3;
-                level.m_7106_(ParticleTypes.f_123755_, entry.ribbon[k], entry.ribbon[k + 1], entry.ribbon[k + 2],
-                    (random.nextDouble() - 0.5) * 0.04, 0.03 + random.nextDouble() * 0.04, (random.nextDouble() - 0.5) * 0.04);
-            }
-        }
-        // the fire catching: flames licking up off all of it; going back, dying into smoke
-        if (entry.fire.length >= 3 && (forming && t >= 42 && t < 58 || !forming && t < 10)) {
+        if (entry.fire.length >= 3 && (forming && after >= 0 && after < 12 || !forming && t < (long) com.hexhaki.piece.FormBubble.HIDE)) {
             for (int i = 0; i < (forming ? 7 : 5); i++) {
                 int k = random.nextInt(entry.fire.length / 3) * 3;
                 level.m_7106_(forming ? ParticleTypes.f_175834_ : ParticleTypes.f_123762_, entry.fire[k], entry.fire[k + 1],
                     entry.fire[k + 2], (random.nextDouble() - 0.5) * 0.03, 0.05 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.03);
             }
         }
-        // the scream: a breath of smoke out of the beak
-        if (forming && t >= 48 && t < 56 && t % 2 == 0) {
+        if (forming && after >= 1 && after < 9 && after % 2 == 0) {
             for (int i = 0; i < 6; i++) {
                 double sp = 0.25 + random.nextDouble() * 0.3;
                 level.m_7106_(ParticleTypes.f_123755_, entry.mouth[0], entry.mouth[1], entry.mouth[2],
                     entry.mouthWay[0] * sp + (random.nextDouble() - 0.5) * 0.08, entry.mouthWay[1] * sp + (random.nextDouble() - 0.5) * 0.08,
                     entry.mouthWay[2] * sp + (random.nextDouble() - 0.5) * 0.08);
             }
-        }
-    }
-
-    /** A burst of black smoke off points of its skin (or round a point when there are none yet), thrown outward. */
-    static void burst(ClientLevel level, java.util.Random random, double[] skin, double x, double y, double z, double r, int count,
-                      double speed) {
-        for (int i = 0; i < count; i++) {
-            double px;
-            double py;
-            double pz;
-            if (skin != null && skin.length >= 3) {
-                int k = random.nextInt(skin.length / 3) * 3;
-                px = skin[k];
-                py = skin[k + 1];
-                pz = skin[k + 2];
-            } else {
-                double a = random.nextDouble() * Math.PI * 2.0;
-                px = x + Math.cos(a) * r;
-                py = y + (random.nextDouble() - 0.3) * r * 2.0;
-                pz = z + Math.sin(a) * r;
-            }
-            double dx = px - x;
-            double dz = pz - z;
-            double dl = Math.max(0.2, Math.sqrt(dx * dx + dz * dz));
-            level.m_7106_(ParticleTypes.f_123755_, px, py, pz, dx / dl * speed, 0.02 + random.nextDouble() * 0.05, dz / dl * speed);
         }
     }
 
@@ -742,42 +670,6 @@ public final class ItsuFx {
         Entry entry = ENTRIES.get(event.getEntity().m_19879_());
         if (entry != null && ItsuForm.humanHidden(entry.phase, ticks(entry, event.getPartialTick()))) {
             event.setCanceled(true);
-        }
-    }
-
-    /**
-     * 3.9.5 (the owner: "Instead of like the player progressively transforming, no. Just coming out of me"): while it is still the
-     * human, the human's own body swells in jolts (ItsuForm.humanScale: taller more than wider) as it convulses, until it is the
-     * creature; going back, it shrinks back to itself. Last of the listeners (nothing cancels the drawing after it), undone in Post.
-     */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void swell(RenderPlayerEvent.Pre event) {
-        if (ENTRIES.isEmpty()) {
-            return;
-        }
-        Entry entry = ENTRIES.get(event.getEntity().m_19879_());
-        if (entry == null || entry.scaled) {
-            return;
-        }
-        float k = ItsuForm.humanScale(entry.phase, ticks(entry, event.getPartialTick()));
-        if (k > 1.001F) {
-            PoseStack pose = event.getPoseStack();
-            pose.m_85836_();
-            float wide = (float) Math.pow(k, 0.85);
-            pose.m_85841_(wide, k, wide);
-            entry.scaled = true;
-        }
-    }
-
-    @SubscribeEvent
-    public static void swellDone(RenderPlayerEvent.Post event) {
-        if (ENTRIES.isEmpty()) {
-            return;
-        }
-        Entry entry = ENTRIES.get(event.getEntity().m_19879_());
-        if (entry != null && entry.scaled) {
-            event.getPoseStack().m_85849_();
-            entry.scaled = false;
         }
     }
 
@@ -1160,7 +1052,7 @@ public final class ItsuFx {
      * Model space to the camera's: the anchor (model point) lands on (x, y, z), turned to the game's {@code yaw} (the model faces -Z),
      * tilted nose up by {@code tilt}, banked by {@code bank}, scaled by {@code s}.
      */
-    static void placement(double x, double y, double z, float yaw, float tilt, float bank, float s, float[] anchor, float[] out) {
+    public static void placement(double x, double y, double z, float yaw, float tilt, float bank, float s, float[] anchor, float[] out) {
         double ty = Math.toRadians(180.0 - yaw);
         double tx = Math.toRadians(tilt);
         double tz = Math.toRadians(bank);
@@ -1196,7 +1088,7 @@ public final class ItsuFx {
     }
 
     /** a x b, both 3 x 4 affine row-major. */
-    static float[] mul(float[] a, float[] b) {
+    public static float[] mul(float[] a, float[] b) {
         float[] o = new float[12];
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 4; c++) {
