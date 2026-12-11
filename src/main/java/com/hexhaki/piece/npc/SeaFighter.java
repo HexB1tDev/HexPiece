@@ -21,7 +21,6 @@ import com.hexhaki.piece.sword.SwordCombo;
 import com.hexhaki.piece.sword.SwordMove;
 import com.hexhaki.piece.sword.SwordRules;
 import com.hexhaki.piece.sword.SwordSounds;
-import com.hexhaki.fx.Impact;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -185,11 +184,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
 
     public FightingStyle style() {
         return FightingStyle.byOrdinal(this.f_19804_.m_135370_(STYLE));
-    }
-
-    /** 2.3.8: the style move under way (null: none), server side. */
-    public StyleMove currentMove() {
-        return this.move;
     }
 
     /** 2.3.6: MOVE while it recoils from a clash (no move: its recoil, from MOVE_START). */

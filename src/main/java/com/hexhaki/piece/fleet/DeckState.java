@@ -87,7 +87,6 @@ public final class DeckState {
     public double bedX;
     public double bedY;
     public double bedZ;
-    public float bedYaw;
     /** When she last mended a ship's hull (server game time; one plank a few ticks). */
     public long repairAt;
     /** 5.1.8: when she last loaded a ship's gun (a ball a click, not faster than Gunnery.LOAD_TICKS). */

@@ -21,7 +21,6 @@ public final class SupaArt {
     /** The steel, dark to bright: its spine, its flat, its bevel, its shine, the very edge. */
     public static final int DARK = 0x4C5A6C;
     public static final int FLAT = 0x8A98AB;
-    public static final int BEVEL = 0xC6D1DE;
     public static final int SHINE = 0xEEF3F9;
     public static final int EDGE = 0xFFFFFF;
     /** The cutting force (the flying slash, the X): white at its heart, the fruit's pale blue round it. */

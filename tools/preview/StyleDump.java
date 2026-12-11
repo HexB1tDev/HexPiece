@@ -1,4 +1,3 @@
-import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.style.Hit;
 import com.hexhaki.piece.style.StyleMove;
 

@@ -1,6 +1,5 @@
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.ui.ClashCutInView;
-import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;

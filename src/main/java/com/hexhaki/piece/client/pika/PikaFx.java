@@ -252,11 +252,6 @@ public final class PikaFx {
         return until != null && until > clock;
     }
 
-    /** Whether {@code id} is gathering light in the leg. */
-    static boolean kickCharging(int id) {
-        return KICK_CHARGES.containsKey(id);
-    }
-
     // ------------------------------------------------------------------------------------------------------ the clock
 
     @SubscribeEvent

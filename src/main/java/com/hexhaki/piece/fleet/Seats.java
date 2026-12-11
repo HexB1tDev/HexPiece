@@ -19,7 +19,6 @@ public final class Seats {
     public static final double DROP = 0.59;
     /** How far in front of a seat one stands up (blocks), and how far from there the floor may be looked for. */
     public static final double STAND_OUT = 0.75;
-    public static final double STAND_REACH = 1.6;
     /** How far a sitter may look to either side of the seat's facing (degrees), as in a boat. */
     public static final float LOOK = 105.0F;
     /**

@@ -5,7 +5,6 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.haki.QuickSlots;
 import com.hexhaki.piece.sword.Katana;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 

@@ -31,15 +31,12 @@ import com.hexhaki.piece.server.PhoenixMoves;
 public final class PhoenixClips {
     /** The owner's pose markers (seconds into each clip). */
     public static final float TAKEOFF_PUSH = 0.4583F;
-    public static final float DIVE_IN = 0.7083F;
-    public static final float DIVE_OUT = 1.6667F;
     public static final float LAND_FEET = 1.75F;
     public static final float KICK_CONTACT = 0.8333F;
     public static final float SNATCH_CLOSE = 0.9583F;
     public static final float SNATCH_RELEASE = 1.5833F;
     public static final float BITE_SNAP = 0.7083F;
     public static final float SLASH_CONTACT = 0.7917F;
-    public static final float BEAM_CUE = 1.5833F;
     public static final float CRY_PEAK = 0.9583F;
     public static final float FLARE_CUE = 0.9583F;
     /** Where the transformation lets the flare go (seconds into it: its wings spread wide and settling). */

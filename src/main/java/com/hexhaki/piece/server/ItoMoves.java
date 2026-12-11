@@ -127,7 +127,6 @@ public final class ItoMoves {
     public static final int HIT_STRING = 0;
     public static final int HIT_CAGE = 1;
     public static final int HIT_WEB = 2;
-    public static final int HIT_KNIGHT = 3;
 
     // ---- numbers
     /** The N and M keys' ability numbers (client/FruitKeyN), the air step's. */

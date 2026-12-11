@@ -99,14 +99,8 @@ public final class MochiFx {
         }
     }
 
-    /** 3.6.4: the Awakening coming on (where), a trident swing (by whom, which, its feet then), a trident's blow (where, which, the ground). */
+    /** 3.6.4: the Awakening coming on (where). */
     record AwakeBurst(Vec3 at, long born, int seed) {
-    }
-
-    record Swing(int user, int k, Vec3 feet, long born, int seed) {
-    }
-
-    record Struck(Vec3 at, int k, double ground, long born, int seed) {
     }
 
     /** 3.6.6: Power Mochi's donuts out (since when, gone since when: -1 while they last), a punch (whose, which donut, where it lands). */
@@ -308,13 +302,9 @@ public final class MochiFx {
     /** 3.6.4: who is awakened (by entity id: the clock when last told; the server says it again every MochiMoves.AWAKE_RESEND ticks). */
     static final Map<Integer, Long> AWAKE = new HashMap<>();
     private static final List<AwakeBurst> BURSTS = new ArrayList<>();
-    private static final List<Swing> SWINGS = new ArrayList<>();
-    private static final List<Struck> STRUCK = new ArrayList<>();
     /** 3.6.6: Power Mochi's donuts (by user) and their punches. */
     static final Map<Integer, PowerOn> POWERS = new HashMap<>();
     private static final List<PowerHit> POWER_HITS = new ArrayList<>();
-    /** 3.6.7: Mogura's swings (by user): when they began, when the last began, which it was. */
-    static final Map<Integer, long[]> MOGURA = new HashMap<>();
     /** 3.6.6: Grilled Lance. */
     static final Map<Integer, LanceHeld> LANCES_HELD = new HashMap<>();
     static final Map<Integer, LanceFly> LANCES = new HashMap<>();
@@ -439,7 +429,6 @@ public final class MochiFx {
                     AWAKE.put(m.user(), clock);
                 } else {
                     AWAKE.remove(m.user());
-                    MOGURA.remove(m.user());
                 }
             }
             case MochiMoves.POWER -> {
@@ -499,27 +488,6 @@ public final class MochiFx {
                     add(LANCE_HITS, new LanceHit(at, m.by(), clock, m.id()));
                 } else {
                     LANCES_HELD.remove(m.user());
-                }
-            }
-            case MochiMoves.TRIDENT -> {
-                if (phase >= MochiMoves.TRIDENT_STRUCK) {
-                    add(STRUCK, new Struck(at, phase - MochiMoves.TRIDENT_STRUCK, m.by(), clock, m.id()));
-                } else {
-                    ClientLevel world = Minecraft.m_91087_().f_91073_;
-                    Entity user = world == null ? null : world.m_6815_(m.user());
-                    if (user != null) {
-                        AWAKE.put(m.user(), clock);
-                        add(SWINGS, new Swing(m.user(), phase, user.m_20182_(), clock, m.id()));
-                        // 3.6.7: Mogura out while the swings go on (formed out of mochi at the first)
-                        long[] combo = MOGURA.get(m.user());
-                        if (combo == null || clock - combo[1] > com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWING + com.hexhaki.piece.mochi.MochiV2.MOGURA_LINGER
-                            + com.hexhaki.piece.mochi.MochiV2.MOGURA_GONE) {
-                            put(MOGURA, m.user(), new long[] {clock, clock, phase});
-                        } else {
-                            combo[1] = clock;
-                            combo[2] = phase;
-                        }
-                    }
                 }
             }
             default -> {
@@ -788,7 +756,6 @@ public final class MochiFx {
     static final int LEFT = 2;
     static final int RIGHT_LEG = 4;
     /** 3.6.3: Yanagi Mochi's leg is mochi from the clip's lift (tick 3) until it comes back (3 ticks before its end). */
-    static final double LEG_FROM = 3.0;
     static final double LEG_BACK = 3.0;
 
     /**
@@ -966,14 +933,10 @@ public final class MochiFx {
             || clock > e.getValue().until + MochiDraw.ANEMONE_LINGER + 4);
         STRIKES.removeIf(s -> clock - s.born > MochiDraw.ANEMONE_PUNCH + 1);
         BURSTS.removeIf(b -> clock - b.born > com.hexhaki.piece.mochi.MochiV2.AWAKEN_LIFE + 1);
-        SWINGS.removeIf(w -> clock - w.born > com.hexhaki.piece.mochi.MochiV2.TRIDENT_LIFE + 1);
-        STRUCK.removeIf(w -> clock - w.born > com.hexhaki.piece.mochi.MochiV2.TRIDENT_LIFE + 1);
         POWERS.entrySet().removeIf(e -> e.getValue().gone >= 0 && clock - e.getValue().gone > com.hexhaki.piece.mochi.MochiV2.POWER_GONE + 1
             || clock - e.getValue().born > com.hexhaki.piece.mochi.MochiV2.POWER_TICKS + 2 * MochiMoves.AWAKE_RESEND || level.m_6815_(e.getKey()) == null);
         POWER_HITS.removeIf(h -> clock - h.born > com.hexhaki.piece.mochi.MochiV2.POWER_LIFE + 1);
         LANCES_HELD.entrySet().removeIf(e -> clock > e.getValue().until || level.m_6815_(e.getKey()) == null);
-        MOGURA.values().removeIf(c -> clock - c[1] > com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWING + com.hexhaki.piece.mochi.MochiV2.MOGURA_LINGER
-            + com.hexhaki.piece.mochi.MochiV2.MOGURA_GONE + 1);
         LANCES.values().removeIf(f -> clock - f.born > f.flight + 1);
         LANCE_HITS.removeIf(h -> clock - h.born > com.hexhaki.piece.mochi.MochiV2.LANCE_LIFE + 1);
         LASSOS.entrySet().removeIf(e -> clock - e.getValue().born > com.hexhaki.piece.mochi.MochiV2.LASSO_LIFE + com.hexhaki.piece.mochi.MochiV2.LASSO_MOST + 40
@@ -990,8 +953,8 @@ public final class MochiFx {
             && STUCKS.isEmpty() && MUDDLES.isEmpty() && LOTUSES.isEmpty() && COMBOS.isEmpty() && CLAWS.isEmpty() && SLAMS.isEmpty() && RISES.isEmpty()
             && GROUNDS.isEmpty() && CHESTNUTS.isEmpty()
             && SPIKES.isEmpty() && AREAS.isEmpty() && STRIKES.isEmpty() && MARKS.isEmpty() && DUSTS.isEmpty() && carry == null && BURSTS.isEmpty()
-            && SWINGS.isEmpty() && STRUCK.isEmpty() && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
-            && LANCE_HITS.isEmpty() && LASSOS.isEmpty() && PINK_BURSTS.isEmpty() && OBLIVIONS.isEmpty() && STORMS.isEmpty() && MOGURA.isEmpty();
+            && POWERS.isEmpty() && POWER_HITS.isEmpty() && LANCES_HELD.isEmpty() && LANCES.isEmpty()
+            && LANCE_HITS.isEmpty() && LASSOS.isEmpty() && PINK_BURSTS.isEmpty() && OBLIVIONS.isEmpty() && STORMS.isEmpty();
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -1081,19 +1044,6 @@ public final class MochiFx {
         Vec3 right = new Vec3(-Math.cos(y), 0, -Math.sin(y));
         return user.m_20318_(partial).m_82520_(0.0, user.m_20206_() * 0.76, 0.0).m_82549_(right.m_82490_(0.36 * side));
     }
-
-    /**
-     * 3.5.5: where one's own held mochi sits in first person ({@code ahead} blocks along the look, low and to the right): Mochi Tsuki's
-     * coils and drill and Yaki Mochi's swollen forearm, right at the eye, would fill the whole view.
-     */
-    static Vec3 ownHand(Entity user, double ahead, float partial) {
-        Vec3 look = user.m_20252_(partial);
-        Vec3 f = flat(look);
-        Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
-        return user.m_20299_(partial).m_82549_(look.m_82490_(ahead)).m_82549_(right.m_82490_(0.55)).m_82520_(0.0, -0.6, 0.0);
-    }
-
-    static final double OWN_SWELL = 1.4;
 
     /** 4.8.2: one's own right arm's start in first person: below the view's lower right corner (its end never seen). */
     static Vec3 ownCorner(Entity user, float partial) {
@@ -1210,54 +1160,12 @@ public final class MochiFx {
         return 1.0 - (1.0 - t) * (1.0 - t);
     }
 
-    /** 3.6.4: a swing's trail's points (the render thread only). */
-    private static final double[] TRAIL_IN = new double[3 * 32];
-    private static final double[] TRAIL_OUT = new double[3 * 32];
-    private static final double[] TRAIL_P = new double[3];
-    private static final double[] TRAIL_W = new double[3];
-
-    /**
-     * 3.6.4: the Awakening's pieces: its burst as it comes on; each trident swing's trail (Mogura's shaft swept through, from the
-     * very clip the user plays: client/npc/StylePoser and MochiV2.mogura, as client/mochi/MochiClient holds Mogura on the arm), the
-     * spin's ink on the ground, the blows' marks.
-     */
+    /** 3.6.4: the Awakening's pieces: its burst as it comes on; 3.6.6: Power Mochi's donuts and punches, Grilled Lance, Elastic Lasso. */
     static void drawAwake(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial, double now, double cx, double cy, double cz) {
         for (AwakeBurst b : BURSTS) {
             if (!far(b.at, cam)) {
                 com.hexhaki.piece.mochi.MochiV2.awaken(SINK, b.at.f_82479_ - cx, b.at.f_82480_ - cy, b.at.f_82481_ - cz, now - b.born, b.seed);
             }
-        }
-        for (Swing w : SWINGS) {
-            Entity user = level.m_6815_(w.user);
-            double age = now - w.born;
-            if (w.k == 2) {
-                com.hexhaki.piece.mochi.MochiV2.tridentSpin(SINK, w.feet.f_82479_ - cx, w.feet.f_82480_ + 0.02 - cy, w.feet.f_82481_ - cz,
-                    user == null ? 0.0 : Math.toRadians(user.m_146908_() + 90.0), age, w.seed);
-            }
-            if (user == null || far(user.m_20182_(), cam) || ownView(minecraft, user)) {
-                continue;
-            }
-            Vec3 feet = user.m_20318_(partial);
-            com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(feet.f_82479_ - cx, feet.f_82480_ - cy,
-                feet.f_82481_ - cz, yaw(user, partial));
-            double[] sweep = com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWEEP[w.k];
-            String clip = "mochi_trident_" + (w.k + 1);
-            int n = 0;
-            for (double u = sweep[0]; u <= Math.min(age, sweep[1]) + 1.0E-6 && n < 32; u += 0.4) {
-                float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(clip, (float) u);
-                if (pose == null) {
-                    break;
-                }
-                com.hexhaki.piece.mochi.MochiV2.mogura(pose, com.hexhaki.piece.mochi.MochiV2.CROSS * 0.3, 0, TRAIL_P);
-                place.put(TRAIL_P, TRAIL_W);
-                System.arraycopy(TRAIL_W, 0, TRAIL_IN, n * 3, 3);
-                com.hexhaki.piece.mochi.MochiV2.mogura(pose, com.hexhaki.piece.mochi.MochiV2.TIP, 0, TRAIL_P);
-                place.put(TRAIL_P, TRAIL_W);
-                System.arraycopy(TRAIL_W, 0, TRAIL_OUT, n * 3, 3);
-                n++;
-            }
-            double fade = 1.0 - Math.max(0.0, Math.min(1.0, (age - sweep[1]) / (com.hexhaki.piece.mochi.MochiV2.TRIDENT_LIFE - sweep[1])));
-            com.hexhaki.piece.mochi.MochiV2.tridentTrail(SINK, TRAIL_IN, TRAIL_OUT, n, w.k == 2 || w.k == 3, fade);
         }
         for (Map.Entry<Integer, PowerOn> e : POWERS.entrySet()) {
             Entity user = level.m_6815_(e.getKey());
@@ -1292,59 +1200,7 @@ public final class MochiFx {
                 h.at.f_82480_ - cy, h.at.f_82481_ - cz, now - h.born, h.seed);
         }
         drawLance(minecraft, level, cam, partial, now, cx, cy, cz);
-        drawMogura(minecraft, level, cam, partial, now, cx, cy, cz);
         drawLasso(minecraft, level, cam, partial, now, cx, cy, cz);
-        for (Struck k : STRUCK) {
-            if (!far(k.at, cam)) {
-                com.hexhaki.piece.mochi.MochiV2.tridentMark(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, k.k, k.ground - cy,
-                    now - k.born, k.seed);
-            }
-        }
-    }
-
-    /** 3.6.7: how much of Mogura is out in {@code user}'s hand (client/mochi/MochiClient draws it scaled so: 0 none). */
-    static double moguraForm(int user, float partial) {
-        long[] c = MOGURA.isEmpty() ? null : MOGURA.get(user);
-        if (c == null) {
-            return 0.0;
-        }
-        double now = clock + partial;
-        return com.hexhaki.piece.mochi.MochiV2.moguraForm(now - c[0], now - c[1]);
-    }
-
-    private static final double[] MOGURA_BUTT = new double[3];
-    private static final double[] MOGURA_TIP = new double[3];
-    private static final double[] MOGURA_HAND = new double[3];
-
-    /** 3.6.7: the mochi Mogura forms out of and goes back into, over its shaft as the swing's own clip holds it. */
-    static void drawMogura(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial, double now, double cx, double cy, double cz) {
-        for (Map.Entry<Integer, long[]> e : MOGURA.entrySet()) {
-            Entity user = level.m_6815_(e.getKey());
-            if (user == null || far(user.m_20182_(), cam) || ownView(minecraft, user)) {
-                continue;
-            }
-            long[] c = e.getValue();
-            double form = com.hexhaki.piece.mochi.MochiV2.moguraForm(now - c[0], now - c[1]);
-            if (form < 0.02 || form > 0.98 && now - c[0] > com.hexhaki.piece.mochi.MochiV2.MOGURA_FORM + 1) {
-                continue;
-            }
-            float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample("mochi_trident_" + (c[2] + 1), (float) Math.max(0.0, now - c[1]));
-            if (pose == null) {
-                continue;
-            }
-            Vec3 feet = user.m_20318_(partial);
-            com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(feet.f_82479_ - cx, feet.f_82480_ - cy,
-                feet.f_82481_ - cz, yaw(user, partial));
-            double f = Math.min(1.0, form);
-            com.hexhaki.piece.mochi.MochiV2.mogura(pose, -com.hexhaki.piece.mochi.MochiV2.BACK * f, 0, TRAIL_P);
-            place.put(TRAIL_P, MOGURA_BUTT);
-            com.hexhaki.piece.mochi.MochiV2.mogura(pose, com.hexhaki.piece.mochi.MochiV2.TIP * f, 0, TRAIL_P);
-            place.put(TRAIL_P, MOGURA_TIP);
-            com.hexhaki.piece.mochi.MochiV2.mogura(pose, 0, 0, TRAIL_P);
-            place.put(TRAIL_P, MOGURA_HAND);
-            com.hexhaki.piece.mochi.MochiV2.moguraMochi(SINK, MOGURA_BUTT[0], MOGURA_BUTT[1], MOGURA_BUTT[2], MOGURA_TIP[0], MOGURA_TIP[1], MOGURA_TIP[2],
-                MOGURA_HAND[0], MOGURA_HAND[1], MOGURA_HAND[2], form, now, e.getKey());
-        }
     }
 
     /**
@@ -1888,8 +1744,6 @@ public final class MochiFx {
         STRIKES.clear();
         AWAKE.clear();
         BURSTS.clear();
-        SWINGS.clear();
-        STRUCK.clear();
         POWERS.clear();
         POWER_HITS.clear();
         LANCES_HELD.clear();
@@ -1899,7 +1753,6 @@ public final class MochiFx {
         PINK_BURSTS.clear();
         OBLIVIONS.clear();
         STORMS.clear();
-        MOGURA.clear();
         carry = null;
     }
 

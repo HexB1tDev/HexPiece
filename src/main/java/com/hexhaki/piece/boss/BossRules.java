@@ -27,7 +27,6 @@ public final class BossRules {
     public static final double TENTACLE_HEALTH = 1700.0;
     public static final double KRAKEN_HEALTH = 6000.0;
     /** A tentacle's reach from its root to where its slam lands (blocks), the slam's blow, its radius. */
-    public static final double SLAM_REACH = 7.5;
     public static final double SLAM_RADIUS = 4.5;
     public static final float SLAM_DAMAGE = 14.0F;
     /** A slam on a ship: this share of her hull (the owner: "it requires a lot of like slaps"). */

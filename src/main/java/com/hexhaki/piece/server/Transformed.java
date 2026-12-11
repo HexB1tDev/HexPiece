@@ -46,9 +46,6 @@ public final class Transformed {
             || ItsuServer.phase(player) != com.hexhaki.piece.itsumade.ItsuForm.HUMAN;
     }
 
-    /** What the player is told when a switch out of the fruit is refused. */
-    public static final String FRUIT_ONLY = "Transformed: only the fruit's moves until you change back";
-
     /**
      * 3.7.7: the original's mode key (Devil Fruit mode and back: GearServerController.onAction's switchMode, redirected here by the patch)
      * refused in a Zoan form (Gear 5 stays in Devil Fruit mode).

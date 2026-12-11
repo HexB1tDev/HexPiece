@@ -94,11 +94,4 @@ public final class FruitLore {
         return out;
     }
 
-    /**
-     * Its name as the language file writes it: its two words in its colour and bold, "no Mi" in grey, a model after it in its colour:
-     * "§f§lGura Gura §r§7no Mi", "§b§lTori Tori §r§7no Mi§8: §bModel Phoenix".
-     */
-    public static String styledName(String colour, String words, String model) {
-        return colour + "§l" + words + " §r§7no Mi" + (model == null ? "" : "§8: " + colour + "Model " + model);
-    }
 }

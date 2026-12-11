@@ -56,10 +56,6 @@ public class AstralBody extends PathfinderMob {
         return this.owner;
     }
 
-    public int ownerId() {
-        return this.f_19804_.m_135370_(OWNER);
-    }
-
     @Override
     protected void m_8024_() {
         if (this.m_9236_() instanceof ServerLevel) {

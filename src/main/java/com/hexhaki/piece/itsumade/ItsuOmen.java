@@ -21,7 +21,6 @@ public final class ItsuOmen {
     public static final double GROUND_LIFE = 70.0;
     public static final int REBIRTH_GATHER = 12;
     public static final double NOVA_LIFE = 18.0;
-    public static final double NOVA_RADIUS = 14.0;
 
     static final int ORANGE = 0xFF7A22;
     static final int VIOLET = 0x8A2FB8;

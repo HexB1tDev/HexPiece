@@ -15,10 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -168,21 +165,6 @@ public final class MochiMoves {
     public static final double SCORCH_NEAR = 4.0;
 
     /**
-     * 3.6.4: the Awakening (M: the reference's DoughV2 kit) and its left click, Trident Lacerations (kind TRIDENT, bx the swing 0 to 4
-     * as it begins: x, y, z where it aims, a the flat way; bx 10 + the swing where it struck: x, y, z the one struck, by the ground's
-     * height there). The swings follow one another while clicked within {@link #TRIDENT_RESET} ticks; the 5th breaks a raised shield
-     * and throws the one struck straight up.
-     */
-    public static final int TRIDENT = 281;
-    public static final int TRIDENT_STRUCK = 10;
-    static final int TRIDENT_EVERY = 9;
-    static final int TRIDENT_RESET = 30;
-    public static final double TRIDENT_REACH = 4.4;
-    static final double TRIDENT_ARC = 70.0;
-    static final float TRIDENT_HURT = 5.0F;
-    static final float TRIDENT_LAST_HURT = 7.0F;
-    static final double TRIDENT_LAUNCH = 1.45;
-    /**
      * 3.6.6: Power Mochi (awakened V; kind POWER: bx 1 on (ticks), 0 off; kind POWER_PUNCH: bx the donut (0 right, 1 left), x, y, z where
      * its fist strikes, size the reach): two flaming donuts at the shoulders for MochiV2.POWER_TICKS; while they are out the left click
      * is their fists, one then the other, every {@link #POWER_EVERY} ticks, setting whoever they strike on fire.
@@ -263,11 +245,8 @@ public final class MochiMoves {
         int anemoneVolleys;
         Vec3 anemoneAt;
         long busyUntil;
-        /** 3.6.4: the Awakening on; the last trident swing (0 to 4) and when; when the next may come. */
+        /** 3.6.4: the Awakening on. */
         boolean awakened;
-        int trident = -1;
-        long tridentLast;
-        long tridentNext;
         /** 3.6.6: Scorching Buzz Cut's key held (the wheel rolls while it is). */
         boolean scorchHeld;
         /** 3.6.6: Blazing Storm since (-1 not), the point it batters. */
@@ -362,14 +341,13 @@ public final class MochiMoves {
 
     /**
      * M: the Awakening on or off (the owner: "Dough base + V2 awakened"): while it is on the keys are the reference's DoughV2 kit
-     * (MochiKit.AWAKENED) and the left click swings Mogura. A burst of dough and magenta Haki round the user as it comes on.
+     * (MochiKit.AWAKENED) and the left click is the game's own punch. A burst of dough and magenta Haki round the user as it comes on.
      */
     static void awaken(ServerPlayer player, State s, long now) {
         if (!s.awakened && !ItoMoves.ready(player, MochiKit.AWAKEN)) {
             return;
         }
         s.awakened = !s.awakened;
-        s.trident = -1;
         if (!s.awakened) {
             powerEnd(player, s);
             if (s.lanceSince >= 0) {
@@ -418,34 +396,6 @@ public final class MochiMoves {
                 return;
             }
         }
-    }
-
-    /**
-     * LMB awakened: Trident Lacerations (mochi/MochiV2, the reference's frames 15 to 78): the next of five swings of Mogura (a thrust, a
-     * level slash, a spin all round, a rising diagonal, a low sweep up), each striking on MochiV2.TRIDENT_HIT whoever is in front
-     * within {@link #TRIDENT_REACH} (the spin: all round); the 5th breaks a raised shield and throws them straight up.
-     */
-    static void tridentSwing(ServerPlayer player, State s, long now) {
-        if (now < s.tridentNext || now < s.busyUntil || s.yakiSince >= 0 || s.anemoneSince >= 0 || s.lanceSince >= 0 || player.m_20159_()) {
-            return;
-        }
-        int k = s.trident < 0 || now - s.tridentLast > TRIDENT_RESET ? 0 : (s.trident + 1) % MochiV2.TRIDENT_SWINGS;
-        s.trident = k;
-        s.tridentLast = now;
-        s.tridentNext = now + (k == MochiV2.TRIDENT_SWINGS - 1 ? TRIDENT_EVERY + 6 : TRIDENT_EVERY);
-        animate(player, "mochi_trident_" + (k + 1));
-        Vec3 f = ItoMoves.flat(player);
-        LivingEntity aimed = PikaMoves.aimed(player, TRIDENT_REACH, 0.6);
-        Vec3 at = aimed != null ? StyleCombat.middle(aimed) : ItoMoves.chest(player).m_82549_(f.m_82490_(2.6));
-        fx(player, TRIDENT, ++seeds, at, f, k, 0, TRIDENT_REACH, 0);
-        sound(player, ItoMoves.chest(player), k >= 3 ? com.hexhaki.piece.sword.SwordSounds.SWING_HEAVY : com.hexhaki.piece.sword.SwordSounds.SWING,
-            0.9F, 1.05F - k * 0.04F);
-        boolean[] cut = ClashBoard.swing(player, now, now + MochiV2.TRIDENT_HIT, TRIDENT_REACH, 6.0, com.hexhaki.piece.clash.ClashRules.Kind.BLADE); // 3.8.4: on the clash board
-        later(player, MochiV2.TRIDENT_HIT, () -> {
-            if (!ClashBoard.lands(player, cut)) {
-                tridentHit(player, k);
-            }
-        });
     }
 
     /**
@@ -813,52 +763,6 @@ public final class MochiMoves {
             sounds(player, mid, MochiSounds.PUNCH, 0.9F, 0.9F, 1, 2);
             ItoMoves.lightning(player, mid);
         });
-    }
-
-    /** A trident swing's blow: whoever is within reach in front (the spin: all round) is struck. */
-    static void tridentHit(ServerPlayer player, int k) {
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        Vec3 chest = ItoMoves.chest(player);
-        Vec3 f = ItoMoves.flat(player);
-        boolean last = k == MochiV2.TRIDENT_SWINGS - 1;
-        int struck = 0;
-        // 5.4.0: the swing on a hull (the spin all round)
-        if (k == 2) {
-            ShipStrikes.sphere(player, chest, TRIDENT_REACH, last ? TRIDENT_LAST_HURT : TRIDENT_HURT);
-        } else {
-            ShipStrikes.cone(player, chest, f, TRIDENT_REACH, TRIDENT_ARC, last ? TRIDENT_LAST_HURT : TRIDENT_HURT);
-        }
-        for (LivingEntity body : PikaMoves.foes(player, chest, TRIDENT_REACH + 1.0)) {
-            Vec3 d = StyleCombat.middle(body).m_82546_(chest);
-            double flat = Math.hypot(d.f_82479_, d.f_82481_);
-            if (flat > TRIDENT_REACH || Math.abs(d.f_82480_) > 2.5) {
-                continue;
-            }
-            if (k != 2 && flat > 0.6 && (d.f_82479_ * f.f_82479_ + d.f_82481_ * f.f_82481_) / flat < Math.cos(Math.toRadians(TRIDENT_ARC))) {
-                continue;
-            }
-            float damage = last ? TRIDENT_LAST_HURT : TRIDENT_HURT;
-            if (last && body instanceof net.minecraft.world.entity.player.Player guard && guard.m_21254_()) {
-                guard.m_36384_(true); // "the last hit bypassing": the raised shield broken through
-            }
-            if (MaguMoves.hurt(player, body, coated(player) ? damage * 1.25F : damage)) {
-                Vec3 away = flat > 1.0E-6 ? new Vec3(d.f_82479_ / flat, 0, d.f_82481_ / flat) : f;
-                StyleCombat.push(body, last ? new Vec3(away.f_82479_ * 0.1, TRIDENT_LAUNCH, away.f_82481_ * 0.1)
-                    : body.m_20184_().m_82490_(0.3).m_82549_(away.m_82490_(0.25)).m_82520_(0, 0.08, 0));
-            }
-            Vec3 at = StyleCombat.middle(body);
-            fx(player, TRIDENT, ++seeds, at, f, TRIDENT_STRUCK + k, body.m_20186_(), 0, 0);
-            ItoMoves.lightning(player, at);
-            if (++struck >= 6) {
-                break;
-            }
-        }
-        if (struck > 0) {
-            sounds(player, chest.m_82549_(f.m_82490_(2.0)), last ? MochiSounds.SLAM : MochiSounds.PUNCH, last ? 1.0F : 0.8F, last ? 1.3F : 1.1F, 1, 2);
-            if (last) {
-                Impact.quake(level, chest, 6.0, 0.3F, 5);
-            }
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the keys

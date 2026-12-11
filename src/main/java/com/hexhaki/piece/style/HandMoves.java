@@ -79,8 +79,6 @@ public final class HandMoves {
     static final double[][] DOWN = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, 0.28, -0.02, 45, 0, 0}, {4, -0.04, -0.22, -0.26, -34, 0, 0},
         {8, -0.04, -0.2, -0.24, -30, 0, 0}, {16, 0, 0, 0, 0, 0, 0}};
     /** 3.5.5: Kaku Mochi's and the club's: the fist raised overhead from the hand's place, slammed down on 7 to 8, then let down. */
-    static final double[][] SLAM_UP = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, 0.3, -0.02, 45, 0, 0}, {6, 0.04, 0.34, 0.0, 52, 0, 0},
-        {8, -0.04, -0.22, -0.26, -34, 0, 0}, {12, -0.04, -0.2, -0.24, -30, 0, 0}, {18, 0, 0, 0, 0, 0, 0}};
     /** 3.5.5: Amadare Mochi's and Mochi Ginkaku's: the fist raised to the sky, then brought down pointing at the place. */
     static final double[][] UP_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {7, 0.04, 0.32, -0.02, 48, 0, 0},
         {10, -0.12, 0.06, -0.24, 6, 8, 0}, {14, -0.12, 0.06, -0.24, 6, 8, 0}, {18, 0, 0, 0, 0, 0, 0}};
@@ -221,11 +219,6 @@ public final class HandMoves {
             case "mochi_yaki_charge", "mochi_lance_charge" -> new Move(DEEP, 1.2);
             case "mochi_awaken" -> new Move(DOWN, 0);
             case "mochi_donuts" -> new Move(POINT, 0.4);
-            // 3.6.4: the awakened left click, Mogura's five swings (client/mochi/MochiClient holds Mogura on this hand)
-            case "mochi_trident_1" -> new Move(THRUST, 0);
-            case "mochi_trident_2", "mochi_trident_3" -> new Move(SWEEP, 0);
-            case "mochi_trident_4" -> new Move(SWEEP_BACK, 0);
-            case "mochi_trident_5" -> new Move(UP, 0);
             // 3.6.6: Power Mochi: the arms flung out as the donuts burst out; each punch a point of the arm on its side
             case "mochi_power" -> new Move(UP_DOWN, 0);
             case "mochi_lasso" -> new Move(THROW, 0);

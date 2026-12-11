@@ -186,21 +186,6 @@ public final class NapoleonRules {
         p[2] += nz * out * unit;
     }
 
-    /** 5.3.3: how far (px) a point of the worn hat is from the head (negative inside it), as {@link #conform} measures it. */
-    public static double offHead(double[] p) {
-        double unit = wornUnit();
-        double qx = Math.abs(p[0] / unit) - HEAD_HALF;
-        double qy = (p[1] - HAT_FOOT) / unit - WORN_SINK;
-        double qz = Math.abs(p[2] / unit) - HEAD_HALF;
-        if (qx > 0.0 || qy > 0.0 || qz > 0.0) {
-            double ox = Math.max(qx, 0.0);
-            double oy = Math.max(qy, 0.0);
-            double oz = Math.max(qz, 0.0);
-            return Math.sqrt(ox * ox + oy * oy + oz * oz);
-        }
-        return Math.max(qx, Math.max(qy, qz));
-    }
-
     /** 5.3.3: the worn hat's lining, in the hat form's units: its height (just over the head's top) and half its width. */
     public static double liningY() {
         return HAT_FOOT + (WORN_SINK + LINING_OVER) * wornUnit();

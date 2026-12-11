@@ -1226,14 +1226,6 @@ public final class HudTests {
         for (com.hexhaki.fruit.FruitMove move : com.hexhaki.piece.server.MochiKit.ALL) {
             Check.that(move.cooldown() == null || com.hexhaki.piece.server.FruitEnergy.cost(move) > 0, "every Mochi move costs energy: " + move.name());
         }
-        // Trident Lacerations: five swings, each striking inside its clip's sweep; Mogura held out of the fist's front, its tip far past
-        // the hand
-        Check.that(com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWINGS == 5 && com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWEEP.length == 5,
-            "Trident Lacerations: five swings (the reference)");
-        for (double[] w : com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWEEP) {
-            Check.that(w[0] <= com.hexhaki.piece.mochi.MochiV2.TRIDENT_HIT && com.hexhaki.piece.mochi.MochiV2.TRIDENT_HIT <= w[1]
-                && w[1] <= com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWING, "Trident Lacerations: each blow inside its swing's sweep");
-        }
         powerMochi();
         // 3.6.8 (the owner: Scorching Buzz Cut "has a ton of trouble catching people into the full move"): the wheel meets whoever is
         // within its own size and more (they are carried under it until it is let go)
@@ -1306,21 +1298,6 @@ public final class HudTests {
             Check.that(com.hexhaki.piece.mochi.MochiV2.stormOut(i, com.hexhaki.piece.mochi.MochiV2.STORM_LAST + 4) > 0.95,
                 "Blazing Storm: every arm fully out in the last strike");
         }
-        float[][] rest = new float[6][8];
-        double[] fist = com.hexhaki.piece.mochi.MochiV2.mogura(rest, 0, 0, new double[3]);
-        double[] tip = com.hexhaki.piece.mochi.MochiV2.mogura(rest, com.hexhaki.piece.mochi.MochiV2.TIP, 0, new double[3]);
-        double[] butt = com.hexhaki.piece.mochi.MochiV2.mogura(rest, -com.hexhaki.piece.mochi.MochiV2.BACK, 0, new double[3]);
-        // 3.6.7 (the owner: "it should be in the middle of the hand"): gripped at the middle of its shaft, as much of it behind the hand as
-        // ahead of it to the crossbar
-        Check.that(tip[2] - fist[2] > 1.6 && Math.abs(tip[1] - fist[1]) < 0.5 && fist[1] > 0.5 && fist[2] - butt[2] > 1.0
-            && Math.abs(com.hexhaki.piece.mochi.MochiV2.BACK - com.hexhaki.piece.mochi.MochiV2.CROSS) <= 2.0,
-            "Mogura at rest: gripped at the middle of its shaft, pointing ahead (" + (tip[2] - fist[2]) + " ahead, " + (fist[2] - butt[2]) + " behind)");
-        // 3.6.7 (the owner: "should disappear when not using M1s, and manist from a mochi only when using M1s"): none before the swings,
-        // formed by the first swing's blow, gone after the last
-        Check.that(com.hexhaki.piece.mochi.MochiV2.moguraForm(-1, -1) == 0.0
-            && com.hexhaki.piece.mochi.MochiV2.moguraForm(com.hexhaki.piece.mochi.MochiV2.TRIDENT_HIT, com.hexhaki.piece.mochi.MochiV2.TRIDENT_HIT) > 0.95
-            && com.hexhaki.piece.mochi.MochiV2.moguraForm(60, com.hexhaki.piece.mochi.MochiV2.TRIDENT_SWING + com.hexhaki.piece.mochi.MochiV2.MOGURA_LINGER
-            + com.hexhaki.piece.mochi.MochiV2.MOGURA_GONE) < 1.0E-6, "Mogura: out only while its swings go on");
     }
 
     /**

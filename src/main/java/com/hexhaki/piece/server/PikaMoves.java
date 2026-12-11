@@ -129,7 +129,6 @@ public final class PikaMoves {
     static final double VOLLEY_SPEED = 2.2;
     static final int VOLLEY_WINDUP = 6;
     static final double VOLLEY_SPREAD = 8.0;
-    static final int SWORD_TICKS = 400;
     static final int KICK_FULL = 40;
     static final double KICK_RANGE = 45.0;
     static final int CLONE_COUNT = 7;
@@ -1260,9 +1259,7 @@ public final class PikaMoves {
     }
 
     /** 2.9.0: the light kick: how high over his feet the kicking foot goes (blocks), how long he hangs there, the tick it lands. */
-    static final double LIGHT_KICK_FOOT = 1.45;
     static final int LIGHT_KICK_HOLD = 8;
-    static final int LIGHT_KICK_LANDS = 3;
 
     // ------------------------------------------------------------------------------------------------------ B: the clones
 

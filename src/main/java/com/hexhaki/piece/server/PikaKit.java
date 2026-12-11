@@ -1,7 +1,6 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.Fruit;
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;

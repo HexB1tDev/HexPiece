@@ -46,12 +46,9 @@ public final class UoMoves {
     static final int EMBERS_AT = 8;
     // ---- ranges (blocks), the owner's
     public static final double AIR_RANGE = 25.0;
-    public static final double BREATH_RANGE = 35.0;
     public static final double WIND_RANGE = 25.0;
     public static final double EMBER_RANGE = 15.0;
     public static final double FLAME_RANGE = 35.0;
-    public static final double BLAST_MIN = 45.0;
-    public static final double BLAST_MAX = 100.0;
     // ---- cooldowns (ticks)
     static final int AIR_COOL = 60;
     static final int BREATH_COOL = 100;

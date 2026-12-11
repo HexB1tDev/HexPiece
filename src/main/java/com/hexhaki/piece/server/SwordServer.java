@@ -35,7 +35,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -106,7 +105,6 @@ public final class SwordServer {
     /** The quick draw's clip is cut short here (its held finish) and the sheathing begins. */
     static final int IAI_QUICK_END = 13;
     /** How long the marked are held where they stand, at most (the sheathing's click comes before). */
-    static final int IAI_HOLD = 44;
     static final int IAI_STUN = 24;
     /** Beyond this many blocks from the swordsman at the click, one marked is spared. */
     static final double IAI_LEASH = 48.0;

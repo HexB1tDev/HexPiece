@@ -32,11 +32,8 @@ public final class PirateUi {
     public static final int ROPE_DARK = 0xFF7E5A2C;
     // The mastery log's palette: navy, white sailcloth, marine blue.
     public static final int NAVY = 0xFF0D2647;
-    public static final int NAVY_LIGHT = 0xFF173C6B;
     public static final int SAIL = 0xFFF5F8FC;
-    public static final int SAIL_SHADE = 0xFFDCE6F2;
     public static final int BLUE = 0xFF2C6BB5;
-    public static final int BLUE_LIGHT = 0xFFBBD3EE;
     public static final int BLUE_INK = 0xFF10294B;
 
     private PirateUi() {

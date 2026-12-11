@@ -936,15 +936,6 @@ public final class ItsuForm {
             this.phase[index] = ph;
         }
 
-        static int childOf(DragonModel m, int b) {
-            for (int c = b + 1; c < m.bones(); c++) {
-                if (m.parent[c] == b) {
-                    return c;
-                }
-            }
-            return -1;
-        }
-
         float dist(int a, int b) {
             float x = rx(b) - rx(a);
             float y = ry(b) - ry(a);
@@ -1528,8 +1519,6 @@ public final class ItsuForm {
     static final float[] BEAK = norm(0.847F, 0.007F, -0.53F);
     static final float[] MOUTH = {3.05F, 7.47F, -2.25F};
     /** The jaw's hinge (unit, the head's frame) and how far it opens (degrees). */
-    static final float[] JAW_AXIS = norm(0.53F, 0.0F, 0.85F);
-    static float JAW_WIDE = -38.0F;
     /** How far the front toes' fan is turned out (degrees) and spread more than the rest's. */
     static final float TOE_OUT = 8.0F;
     static final float TOE_FAN = 1.15F;
@@ -2005,7 +1994,6 @@ public final class ItsuForm {
     static float FOLD_ELBOW = 150.0F;
     static float FOLD_WRIST = -150.0F;
     static float FOLD_DROP = -78.0F;
-    static float FOLD_TWIST = 0.0F;
 
     /**
      * A wing. In the air: the DOWNSTROKE (the first {@link #DOWN_PART} of a beat) with the wing fully spread, from high over the back to low
@@ -2154,7 +2142,6 @@ public final class ItsuForm {
     /** 4.1.4: how long the talons' strike runs (ticks), when in it they snap shut (share), its lean back (degrees). */
     public static final float GRAB_TICKS = 48.0F;
     static final float GRAB_SNAP = 0.42F;
-    static float GRAB_PITCH = 22.0F;
 
     /** 4.1.4: how much of its pose the strike takes {@code u} through it (in at once, handing back over its last third). */
     static float grabWeight(float u) {
@@ -2187,63 +2174,15 @@ public final class ItsuForm {
         return u < 0.0F ? 0.0F : (float) Math.sin(Math.PI * clamp(u / 0.2F));
     }
 
-    /**
-     * 4.1.4: the take-off's wings {@code u} through it: two great beats (each a fast downstroke from high over the back to low under
-     * the body, the wing fully open and swept forward, then a slower upstroke with the wrist drawn in), the first from wings raised high
-     * in the crouch. Out: elevation, sweep, elbow, wrist, tip (degrees, as wing() takes them).
-     */
-    static void takeoffWings(float u, float[] out) {
-        float beats = u < 0.12F ? 0.0F : (u - 0.12F) / 0.88F * 2.2F;
-        float cyc = beats - (float) Math.floor(beats);
-        float elev;
-        float flex;
-        float sweep;
-        if (u < 0.12F) {
-            // the crouch: raised high over the back, opening
-            float k = smooth(u / 0.12F);
-            elev = lerp(20.0F, 72.0F, k);
-            flex = 0.4F * (1.0F - k);
-            sweep = 6.0F * k;
-        } else if (cyc < 0.42F) {
-            float k = smooth(cyc / 0.42F);
-            elev = lerp(72.0F, -58.0F, k) * (beats < 1.0F ? 1.0F : 0.85F);
-            flex = 0.0F;
-            sweep = 14.0F * (float) Math.sin(Math.PI * k);
-        } else {
-            float k = smooth((cyc - 0.42F) / 0.58F);
-            elev = lerp(-58.0F, 66.0F, k);
-            flex = (float) Math.sin(Math.PI * k);
-            sweep = -10.0F * flex;
-        }
-        out[0] = elev;
-        out[1] = sweep;
-        out[2] = -30.0F * flex;
-        out[3] = 46.0F * flex;
-        out[4] = cyc < 0.42F && u >= 0.12F ? 12.0F * (float) Math.sin(Math.PI * cyc / 0.42F) : 0.0F;
-    }
-
     /** 4.1.3: how much it hovers (in the air, slow, not braking to land, not diving): upright, the wings an M. */
     static float hovering(Motion mo) {
         return (1.0F - mo.perch) * (1.0F - smooth(mo.speed / 0.45F)) * (1.0F - mo.flare) * (1.0F - mo.dive);
     }
 
-    /**
-     * 4.1.3: the hover's wings (degrees): the arm raised in the frontal plane (the sweep, upright), the elbow and the wrist letting the
-     * forearm and the hand down (an M; each joint no more than about 25: past that the flight feathers over the wrist stand out of the
-     * wing as slabs), held a little in front of the body and stroked back and forth about that.
-     */
-    static float HOVER_RAISE = 34.0F;
-    static float HOVER_ELBOW = -20.0F;
-    static float HOVER_WRIST = -20.0F;
-    static float HOVER_BACK = -6.0F;
-    static float HOVER_STROKE = 12.0F;
-
     /** 4.3.4: the folded arm's slope (a share of down, back along it). */
     static float FOLD_SLOPE = -0.06F;
     /** How far the folded arm's segments are set on their ways (1: exactly). */
     static float HAND_SETTLE = 1.0F;
-    /** The folded hand's rise over level back (a share of up): it lies high along the flank, its tip over the rump. */
-    static float HAND_UP = 0.1F;
 
     /**
      * The turn (model space) taking a rest frame onto a wanted one: the way {@code a} onto {@code a2} exactly and the side {@code n} as
@@ -3331,23 +3270,6 @@ public final class ItsuForm {
 
     public static final float GUST_RAISE = 0.35F;
     public static final float GUST_FLAP = 0.5F;
-    static final float GUST_HIGH = 60.0F;
-    /** 4.1.8: hovering, the gust's wings drawn back behind it and raised high, and the clap forward (degrees). */
-    static float GUST_UP_BACK = 45.0F;
-    static float GUST_UP_RAISE = 70.0F;
-    static float GUST_UP_CLAP = -62.0F;
-    static final float GUST_LOW = -70.0F;
-
-    /** The Wind Gust's wing lift (degrees, + up) {@code u} through its run: raised high and spread, one huge flap down, let back. */
-    static float gustLift(float u) {
-        if (u < GUST_RAISE) {
-            return GUST_HIGH * smooth(u / GUST_RAISE);
-        }
-        if (u < GUST_FLAP) {
-            return GUST_HIGH + (GUST_LOW - GUST_HIGH) * outQuad((u - GUST_RAISE) / (GUST_FLAP - GUST_RAISE));
-        }
-        return GUST_LOW * (1.0F - smooth((u - GUST_FLAP - 0.12F) / (1.0F - GUST_FLAP - 0.12F)));
-    }
 
     /** How much of its pose the gust takes {@code u} through it (fading back in at the end). */
     static float gustWeight(float u) {

@@ -1,13 +1,10 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.data.HakiData;
-import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.gameplay.HakiProgression;
 import com.hexhaki.gameplay.HakiServerController;
-import com.hexhaki.piece.haki.RyouPalette;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CRyou;
-import com.hexhaki.registry.ModSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -88,17 +85,10 @@ public final class RyouServer {
         int color = color(player);
         if (root.m_128451_(COLOR) != color) {
             root.m_128405_(COLOR, color);
-            root.m_128473_(OLD_CHOICE);
             tell(player);
         }
         return color;
     }
-
-    /** 3.6.0's saved Haki colour choice (the start menu's), dropped (4.1.1: no more choosing). */
-    static final String OLD_CHOICE = "HakiColour";
-
-    /** 3.6.0: the Ryou colour chosen on the start menu (haki/RyouColour.code; 0: not chosen yet). */
-    static final String AURA = "RyouAura";
 
     /** 3.6.0: {@code player}'s Ryou glow colour (the band of their chosen Ryou colour), or 0 (drawn in their Haki colour). */
     public static int aura(ServerPlayer player) {
@@ -106,19 +96,9 @@ public final class RyouServer {
             return ITSU_AURA; // 3.9.7: the Itsumade's glow
         }
         // 4.4.9: the will's Ryou (the owner: Good "red/yellow ryou", Strength "Pink/purple ryou", King "Gold/Yellow ryou"); before a will,
-        // a colour picked on 3.6.0's start menu; else none (drawn in the Haki colour)
+        // none (drawn in the Haki colour)
         com.hexhaki.piece.haki.RyouColour will = WillServer.stored(player).ryou;
-        if (will != null) {
-            return 0xFF000000 | will.band;
-        }
-        com.hexhaki.piece.haki.RyouColour colour = com.hexhaki.piece.haki.RyouColour.byCode(ProfileServer.root(player).m_128451_(AURA));
-        return colour == null ? 0 : 0xFF000000 | colour.band;
-    }
-
-    /** 3.6.0 (the owner: "also add a menu to pick the Ryou color"): the Ryou colour chosen, kept for good, every client told. */
-    public static void chooseRyou(ServerPlayer player, com.hexhaki.piece.haki.RyouColour colour) {
-        ProfileServer.root(player).m_128405_(AURA, colour.code());
-        PieceNetwork.around(player, new S2CRyou(player.m_19879_(), color(player), aura(player)));
+        return will == null ? 0 : 0xFF000000 | will.band;
     }
 
     /** End of the original's toggleArmament: Armament just came on and Ryou is unlocked, so Ryou comes on with it. */

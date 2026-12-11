@@ -23,7 +23,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -160,7 +159,6 @@ public final class ItsuFx {
      */
     static final java.util.List<double[]> OMENS = new java.util.ArrayList<>();
     /** An ember's size (blocks round). */
-    static final double EMBER_SIZE = 0.32;
     static final int FIREBALL_LIFE = 56;
     static final int HIT_LIFE = 22;
 

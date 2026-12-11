@@ -11,10 +11,6 @@ public record PieceProfile(Gender gender, Faction faction, FightingStyle style, 
     public static final PieceProfile EMPTY = new PieceProfile(Gender.UNSET, Faction.UNSET, FightingStyle.NONE, false,
         new int[FightingStyle.values().length], 0L, 0);
 
-    public int styleMastery() {
-        return this.mastery(this.style);
-    }
-
     public int mastery(FightingStyle of) {
         int index = of.ordinal();
         return index < this.mastery.length ? this.mastery[index] : 0;

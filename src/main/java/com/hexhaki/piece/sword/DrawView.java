@@ -37,7 +37,6 @@ public final class DrawView {
     static final float HOLD_AT = 11.0F;
     static final float CLEAR_AT = 19.5F;
     static final float FREE = 20.0F;
-    static final float ARC_AT = 22.5F;
     static final float DRAW_END = 28.0F;
     /** 2.6.1: how long the empty saya takes to sink out of the view after the draw, or to rise into it before the sheathing (ticks). */
     static final float SINK_TICKS = 5.0F;

@@ -38,15 +38,11 @@ public final class MochiKit extends FruitKit {
             + " slammed into the ground. Five minutes to come back.");
     public static final FruitMove AWAKEN = new FruitMove("Awakening", "[M]", 0, "mochi_awaken",
         "Turns the Mochi Awakening on (M again turns it off): your keys become its moves; your left click is your own fist.");
-    /** 3.6.4: the Awakening's kit (the reference's DoughV2). */
-    public static final FruitMove TRIDENT = new FruitMove("Trident Lacerations", "[LMB]", 0, null,
-        "Five swings of Mogura, one a click: a thrust, a level slash, a spin all round, a rising slash and a low sweep up that breaks"
-            + " through a raised shield and throws them high into the air.");
     /** The owner: "I don't want the M1s. I just want default Minecraft M1s ... I don't want this trident": awakened, the game's own punch. */
     public static final FruitMove FIST = new FruitMove("Fist", "[LMB]", 0, null, "Your own fist, as anyone's: the Awakening's left click is the"
         + " game's own punch (while Power Mochi's donuts are out, their fists).");
     public static final FruitMove LANCE = new FruitMove("Grilled Lance", "[Z] hold", 0, "mochi_lance",
-        "Hold: mochi spins round Mogura and your arm swells into a great ball of burning Haki mochi; let go and it is driven into whoever"
+        "Hold: mochi spins round your fist and your arm swells into a great ball of burning Haki mochi; let go and it is driven into whoever"
             + " is in front of you, burns in them and explodes, then explodes again far bigger.");
     public static final FruitMove LASSO = new FruitMove("Elastic Lasso", "[X]", 0, "mochi_lasso",
         "You whirl a lasso of mochi round you and throw it: whoever it catches is yanked back to you.");
@@ -65,7 +61,7 @@ public final class MochiKit extends FruitKit {
     /** 3.6.4: the awakened set (the reference's DoughV2) in the base kit's places. */
     public static final List<FruitMove> AWAKENED = List.of(FIST, LANCE, LASSO, OBLIVION, POWER, STORM, SCORCH, AWAKEN);
     /** Every move (the energy list, the tests). */
-    public static final List<FruitMove> ALL = List.of(PUNCH, GRILLED, MUDDLE, LOTUS, CHESTNUT, ANEMONE, BUZZ_CUT, AWAKEN, TRIDENT, LANCE, LASSO,
+    public static final List<FruitMove> ALL = List.of(PUNCH, GRILLED, MUDDLE, LOTUS, CHESTNUT, ANEMONE, BUZZ_CUT, AWAKEN, LANCE, LASSO,
         OBLIVION, POWER, STORM, SCORCH);
 
     @Override

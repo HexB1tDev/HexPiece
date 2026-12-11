@@ -1,6 +1,5 @@
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.dragon.UoSounds;
@@ -11,7 +10,6 @@ import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
 import com.hexhaki.piece.sword.KatanaItem;
 import com.hexhaki.piece.sword.NapoleonItem;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;

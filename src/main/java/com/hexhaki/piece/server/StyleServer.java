@@ -21,7 +21,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -74,12 +73,6 @@ public final class StyleServer {
     public static boolean inCombat(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
         return state != null && state.combat;
-    }
-
-    /** 2.3.8: the style move {@code player} is in (null: none). */
-    public static StyleMove moveOf(ServerPlayer player) {
-        State state = STATES.get(player.m_20148_());
-        return state == null ? null : state.move;
     }
 
     /** True while {@code player} is in a style move (the client's M1 does nothing else then). */

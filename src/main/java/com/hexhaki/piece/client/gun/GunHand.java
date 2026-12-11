@@ -6,7 +6,6 @@ import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunAimView;
 import com.hexhaki.piece.gun.GunAnims;
 import com.hexhaki.piece.gun.GunItem;
-import com.hexhaki.piece.gun.GunRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

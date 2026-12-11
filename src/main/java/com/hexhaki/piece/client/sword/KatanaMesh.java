@@ -49,10 +49,6 @@ public final class KatanaMesh {
         return this.nrm;
     }
 
-    public int[] quadIndices() {
-        return this.quads;
-    }
-
     public int quadCount() {
         return this.quads.length / 4;
     }

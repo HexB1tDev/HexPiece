@@ -9,7 +9,6 @@ package com.hexhaki.piece.haki;
  * WiFi Haki is the Swordsman's N in the Style preset (client/StyleInput, server/SwordServer), on no slot.
  */
 public final class QuickSlots {
-    public static final int AWAKENING = 100;
     public static final int GRIP = 101;
     public static final int WIFI = 102;
     public static final int GALAXY = 103;

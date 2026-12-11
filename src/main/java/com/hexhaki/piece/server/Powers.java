@@ -8,7 +8,6 @@ import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.gameplay.HakiServerController;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 

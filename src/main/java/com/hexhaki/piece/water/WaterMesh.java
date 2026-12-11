@@ -19,7 +19,6 @@ public final class WaterMesh {
     public static final int GATHERED = 0xD6F6FF;
     /** How much of it there is to see through: a drop (dense, small), a prison's bubble (a body of water round someone). */
     public static final double DROP = 1.6;
-    public static final double PRISON = 1.15;
     /** Where the sky's light comes from (unit vector, world: up, a little to the side). */
     static final double[] SKY = normalise(new double[] {0.35, 1.0, 0.22});
 

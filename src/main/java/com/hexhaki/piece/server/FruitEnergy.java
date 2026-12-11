@@ -6,7 +6,6 @@ import com.hexhaki.piece.network.S2CEnergy;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;

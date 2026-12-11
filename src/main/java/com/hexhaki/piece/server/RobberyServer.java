@@ -9,7 +9,6 @@ import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.wanted.WantedRules;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

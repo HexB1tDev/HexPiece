@@ -28,8 +28,6 @@ public final class MochiArt {
     public static final int[] HAKI = {0x8FA8FF, 0x3A3B4E, 0x24242F, 0x15151C, 0x4D5FCB};
     /** 3.6.3: Buzz Cut Mochi's crater (the reference's frames 185 to 200: a splatter of pure black): black, a dull grey sheen. */
     public static final int[] INK = {0x2E2E34, 0x101013, 0x0A0A0C, 0x050506, 0x1C1C21};
-    /** Mogura, the trident: dark iron, its edge lit. */
-    public static final int[] IRON = {0xB8B8C4, 0x6E6E7C, 0x464652, 0x2C2C36, 0x82829A};
     /** The light falls from above, a little from the side. */
     static final double LX = 0.32;
     static final double LY = 0.9;
@@ -57,7 +55,7 @@ public final class MochiArt {
     static int shade(double x, double y, double z, double nx, double ny, double nz, int[] bands, double alpha) {
         double el = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
         double facing = Math.abs((nx * x + ny * y + nz * z) / el);
-        if (bands == MOCHI || bands == HAKI || bands == HAKI_CRIMSON || bands == IRON) {
+        if (bands == MOCHI || bands == HAKI || bands == HAKI_CRIMSON) {
             // the side of the surface turned to the eye (a solid's inside seen through its open end lit as its outside)
             double s = (nx * x + ny * y + nz * z) > 0.0 ? -1.0 : 1.0;
             return FireMesh.argb(alpha, lit(nx * s, ny * s, nz * s, -x / el, -y / el, -z / el, bands));
@@ -731,5 +729,4 @@ public final class MochiArt {
 
     /** The cream glow of mochi; Haki's cold blue. */
     public static final int GLOW = 0xFFF2DE;
-    public static final int HAKI_GLOW = 0x6E82F0;
 }

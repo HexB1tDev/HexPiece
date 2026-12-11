@@ -87,7 +87,6 @@ public final class ConquerorClashRules {
         }
         return went;
     }
-    public static final int THROW_TICKS = 20;
     // 4.4.6: what follows the bar reaching a side (the shatter, the winner's cut-in, the bubble's explosion) is haki/ClashFinale's
 
     private ConquerorClashRules() {

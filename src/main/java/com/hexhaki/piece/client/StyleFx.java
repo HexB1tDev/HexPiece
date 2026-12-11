@@ -27,7 +27,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class StyleFx {
     static final int WHITE = 0xC8FFFFFF;
-    static final int WATER_DEEP = 0xE07CC4F0;
     static final int DUST = 0x70D8CFC0;
     static final Random RANDOM = new Random();
 

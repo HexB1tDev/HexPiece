@@ -46,7 +46,6 @@ public final class TreasureMapView {
     static final int PAPER_DARK = 0xFFB89A6A;
     static final int GRID = 0xFFC5AA7D;
     static final int LAND = 0xFF839375;
-    static final int LAND_LIGHT = 0xFF97A685;
     static final int EDGE = 0xFF637362;
     static final int SHALLOWS = 0xFFC9B486;
     static final int ROUTE = 0xFF974E42;

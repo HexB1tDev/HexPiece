@@ -27,7 +27,6 @@ public final class AbilityPanel {
     public static final int STYLE_NAME = 0xFFF4D8D0;
     /** 5.5.2: the Fruit preset's pink (its title and accents), its green, and its moves' names. */
     public static final int FRUIT_PINK = 0xFFF59AC4;
-    public static final int FRUIT_GREEN = 0xFF7AD27B;
     public static final int FRUIT_NAME = 0xFFE2F5DA;
     /** 5.5.2: the Conqueror's Haki on its chip (gold: the will's own colour is drawn by the Haki itself). */
     public static final int CONQUEROR = 0xFFF2C14E;

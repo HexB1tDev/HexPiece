@@ -25,7 +25,6 @@ public final class PhoenixMoveArt {
     public static final int FUJI_WIND = 6;
     public static final int FUJI_RAM = 8;
     public static final double FUJI_RAM_REACH = 16.0;
-    public static final int FUJI_GLIDE = 14;
     /** How long the spray at the end of the dash burns. */
     public static final int FUJI_BURST = 22;
 

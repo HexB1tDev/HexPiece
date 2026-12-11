@@ -89,6 +89,4 @@ public final class Gunnery {
         return "The gun is fully loaded (" + capacity + "/" + capacity + ")";
     }
 
-    public static final String EMPTY_HANDS = "Hold cannonballs to load the gun";
-    public static final String NOT_LOADED = "Not loaded: right-click the gun with cannonballs";
 }

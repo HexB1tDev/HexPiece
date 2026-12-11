@@ -40,10 +40,6 @@ public final class ShipLook {
         0xF9FFFE, 0x9D9D97, 0x474F52, 0x1D1D21, 0x835432, 0xB02E26, 0xF9801D, 0xFED83D,
         0x80C71F, 0x5E7C16, 0x169C9C, 0x3AB3DA, 0x3C44AA, 0x8932B8, 0xC74EBD, 0xF38BAA,
     };
-    public static final String[] PALETTE_NAMES = {
-        "White", "Light grey", "Grey", "Black", "Brown", "Red", "Orange", "Yellow",
-        "Lime", "Green", "Cyan", "Light blue", "Blue", "Purple", "Magenta", "Pink",
-    };
 
     private ShipLook() {
     }
@@ -472,28 +468,6 @@ public final class ShipLook {
         double[] k = new double[FLAG_W * FLAG_H];
         for (int i = 0; i < k.length; i++) {
             k[i] = fold((i % FLAG_W) * FLAG_CELL + FLAG_CELL / 2, FLAG_W * FLAG_CELL);
-        }
-        return k;
-    }
-
-    /** Each flag cell's cloth shading (its pixels' brightness over the ensign's mean), for drawing the canvas as the cloth will show it. */
-    public static double[] clothShade(int[] base, int w, int h) {
-        double[] k = new double[FLAG_W * FLAG_H];
-        if (w < FLAG_X + FLAG_W * FLAG_CELL || h < FLAG_Y + FLAG_H * FLAG_CELL) {
-            java.util.Arrays.fill(k, 1.0);
-            return k;
-        }
-        double mean = Math.max(1.0, luma(0xFF000000 | meanColour(base, w, h, List.of(flagRect()))));
-        for (int cy = 0; cy < FLAG_H; cy++) {
-            for (int cx = 0; cx < FLAG_W; cx++) {
-                double sum = 0;
-                for (int dy = 0; dy < FLAG_CELL; dy++) {
-                    for (int dx = 0; dx < FLAG_CELL; dx++) {
-                        sum += luma(base[(FLAG_Y + cy * FLAG_CELL + dy) * w + FLAG_X + cx * FLAG_CELL + dx]);
-                    }
-                }
-                k[cy * FLAG_W + cx] = 0.5 + 0.5 * sum / (FLAG_CELL * FLAG_CELL) / mean;
-            }
         }
         return k;
     }

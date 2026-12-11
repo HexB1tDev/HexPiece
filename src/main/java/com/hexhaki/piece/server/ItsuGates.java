@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -46,7 +45,6 @@ public final class ItsuGates {
 
     /** The black flames take what stands on it (ticks), and how long the pillars burn. */
     public static final int SWALLOW = 8;
-    public static final int PILLAR_LIFE = 44;
     /**
      * 4.0.2 (the owner: "you should be able to see yourself going into the beam of fire into the sky ... And then falling down from the
      * sky ... Into the other circle ... But no, it's instant"): how long what was taken is carried up the pillar into the sky (ticks), and

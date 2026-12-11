@@ -3,7 +3,6 @@ package com.hexhaki.piece.client.fleet;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.fleet.FleetShip;
-import com.hexhaki.piece.fleet.ShipTypes;
 import com.hexhaki.piece.fleet.Shipyard;
 import com.hexhaki.piece.network.C2SShipwright;
 import com.hexhaki.piece.network.PieceNetwork;
