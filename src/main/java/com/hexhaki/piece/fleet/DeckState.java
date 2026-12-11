@@ -51,6 +51,11 @@ public final class DeckState {
     public float saidYaw;
     /** A mob aboard: its path over her graph (fleet/DeckNav node ids), the node it is to come to next, where it is headed, when planned. */
     public int[] navPath;
+    /**
+     * 5.8.2: the graph its path was planned on: a path is followed only on it (a refit makes her a new graph, and another ship has her
+     * own; node ids of one followed on another walked a mob anywhere, or past the end of the smaller one's nodes: a crash in her tick).
+     */
+    public DeckNav navOf;
     public int navIndex;
     public int navGoal = -1;
     public long navPlanned;

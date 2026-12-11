@@ -615,6 +615,11 @@ public final class FleetServer {
         }
         CompoundTag tag = new CompoundTag();
         tag.m_128362_("ship", ship.m_20148_());
+        if (ship.owner != null && p.m_9236_() instanceof net.minecraft.server.level.ServerLevel level) {
+            // 5.8.2: a player's ship: where she lies noted now (she is struck off if she goes down while they are away: loggedIn)
+            tag.m_128379_("owned", true);
+            com.hexhaki.piece.server.ShipBerths.note(ship, level);
+        }
         tag.m_128347_("x", st.saidX);
         tag.m_128347_("y", st.saidY);
         tag.m_128347_("z", st.saidZ);
@@ -660,6 +665,13 @@ public final class FleetServer {
             y = spot[1];
             z = spot[2];
             yaw = 0.0F;
+        }
+        // 5.8.2: she went down while they were away (a player's ship is struck off as she sinks), or lies a wreck: they wake where they
+        // were, not held still in the air for ten seconds waiting for a ship that will never come (client/fleet/FleetClient.placePending)
+        net.minecraft.world.entity.Entity loaded = p.m_284548_().m_8791_(id);
+        if (loaded instanceof FleetShip ship ? !ship.solid()
+            : tag.m_128471_("owned") && com.hexhaki.piece.server.ShipBerths.where(p.m_284548_().m_7654_(), id) == null) {
+            return;
         }
         broughtBack(p, id, x, y, z);
         PieceNetwork.sendTo(p, new S2CFleetPlace(id, x, y, z, yaw));

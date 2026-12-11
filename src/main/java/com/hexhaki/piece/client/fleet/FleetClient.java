@@ -153,6 +153,7 @@ public final class FleetClient {
                 FleetShip ship = Decks.ship(level, st.aboard);
                 if (ship != null && ship.solid()) {
                     carryLocal(p, st, ship);
+                    settleLocal(p, ship); // 5.8.2: her planks changed under them this tick: set clear on them
                 }
             }
         }
@@ -348,12 +349,54 @@ public final class FleetClient {
     }
 
     /** A place the server gave this client's player on a ship: done once the ship is here and played, held still till then. */
+    /**
+     * 5.8.2, THE FLEET: her planks changed under this client's player this tick (her outfit as the server sent it refitted her: her hull
+     * to another shape, a fitting set or taken off): where they stand in the way of it (fleet/Refit.inTheWay: inside her new planks, where
+     * her collision lifts no one out and lets one leave through them freely, her hold's floor risen into their feet so they fell through
+     * it; or her deck gone from under them), they are set clear on her new planks (Refit.place), here, the tick their game first has
+     * them; FleetClient.playerTick tells the server their new place on her, and it takes their word (FleetServer.said).
+     */
+    static void settleLocal(LocalPlayer p, FleetShip ship) {
+        if (ship.typeBefore == null || ship.typeBefore == ship.type) {
+            return;
+        }
+        double[] l = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
+        com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
+        double half = p.m_20205_() * 0.5;
+        if (!com.hexhaki.piece.fleet.Refit.inTheWay(solver, ship.typeBefore, ship.type, l[0], l[1], l[2], half, p.m_20206_())) {
+            return;
+        }
+        double[] to = new double[3];
+        com.hexhaki.piece.fleet.Refit.place(solver, ship.type, l[0], l[1], l[2], half, p.m_20206_(), to);
+        double[] w = new double[3];
+        ship.frame.toWorld(to[0], to[1], to[2], w);
+        p.m_6034_(w[0], w[1], w[2]);
+        p.f_19854_ = w[0];
+        p.f_19855_ = w[1];
+        p.f_19856_ = w[2];
+        p.f_19790_ = w[0];
+        p.f_19791_ = w[1];
+        p.f_19792_ = w[2];
+        p.m_20334_(0.0, 0.0, 0.0);
+        p.f_19789_ = 0.0F;
+    }
+
     static void placePending(LocalPlayer p, ClientLevel level) {
         FleetShip ship = Decks.ship(level, pending.ship());
         pendingAge++;
         if (ship != null && ship.ready() && ship.playback.known() && !p.m_20159_()) {
             double[] w = new double[3];
-            ship.frame.toWorld(pending.x(), pending.y(), pending.z(), w);
+            double[] at = {pending.x(), pending.y(), pending.z()};
+            boolean bed = pending.bed() || Decks.state(p).bedShip == ship.m_19879_() && p.m_5803_();
+            com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
+            double half = p.m_20205_() * 0.5;
+            if (!bed && com.hexhaki.piece.fleet.Refit.unsafe(solver, ship.type, at[0], at[1], at[2], half, p.m_20206_())) {
+                // 5.8.2: a place kept from before (a logout) her planks have since taken (a crate set there, a fitting, her hull reshaped)
+                // or her deck no longer under: set clear on her as she is now
+                com.hexhaki.piece.fleet.Refit.place(solver, ship.type, at[0], at[1], at[2], half, p.m_20206_(), at);
+            }
+            ship.frame.toWorld(at[0], at[1], at[2], w);
             p.m_6034_(w[0], w[1], w[2]);
             p.f_19854_ = w[0];
             p.f_19855_ = w[1];

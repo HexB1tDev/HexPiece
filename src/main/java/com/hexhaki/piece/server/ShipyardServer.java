@@ -218,6 +218,14 @@ public final class ShipyardServer {
             tell(player, "Someone is asleep aboard her");
             return;
         }
+        // 5.8.2: never set where someone stands (inside it they would sink through her or walk out through her side), as furniture
+        java.util.Set<String> with = new java.util.TreeSet<>(ship.installed);
+        with.add(socket);
+        if (ship.inTheWay(com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, ship.shell), with,
+            ship.furniture)) != null) {
+            tell(player, "Someone is standing there");
+            return;
+        }
         if (!player.m_150110_().f_35937_) {
             held.m_41774_(1);
         }
@@ -299,8 +307,9 @@ public final class ShipyardServer {
 
     /**
      * 5.5.4: why her hull cannot be refitted to {@code id} now, or null: only at a shipwright's dock (stood by its shipwright), her way
-     * off her ({@link Shipwright#SHELL_STILL}), nobody at her helm or guns, room for that hull where she lies, and every piece of her
-     * furniture with room on that hull's own squares (fleet/Dockyard.rooms(ship, shell)).
+     * off her ({@link Shipwright#SHELL_STILL}), nobody at her helm or guns (5.8.2: nor asleep aboard her), room for that hull where she
+     * lies, and every piece of her furniture with room on that hull's own squares (fleet/Dockyard.rooms(ship, shell)). Whoever stands
+     * where her new planks go is set clear on them (fleet/Refit: FleetShip.refit for mobs, client/fleet/FleetClient for players).
      */
     static String shellBlocked(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
         if (!ShipwrightServer.atDock(player, ship)) {
@@ -313,6 +322,9 @@ public final class ShipyardServer {
             if (rider >= 0) {
                 return "Clear her helm and her guns first";
             }
+        }
+        if (ship.sleeping(null)) {
+            return "Someone is asleep aboard her"; // 5.8.2: her planks never changed round a sleeper
         }
         ShipType next = com.hexhaki.piece.fleet.ShipTypes.fitted(com.hexhaki.piece.fleet.ShipTypes.shelled(ship.type, id), ship.installed,
             ship.furniture);

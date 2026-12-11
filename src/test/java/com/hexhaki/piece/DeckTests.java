@@ -1051,9 +1051,174 @@ public final class DeckTests {
                 }
             }
         }
+        refits();
         twoShips(wyrm, breakwater);
         twoShips(fitted(load("pirate_brig")), fitted(load("marine_patrol_brig")));
         twoShips(load("cinderfin_sloop"), fitted(load("tern_patrol_cutter")));
         Check.done("DeckTests");
+    }
+
+    /** 5.8.2: every how many of her walking graph's spots one stands for {@link #refits} (all of those in the way). */
+    static final int REFIT_EVERY = 16;
+    /** The highest fall that does not hurt (blocks: Minecraft's LivingEntity.calculateFallDamage, past 3). */
+    static final double SAFE_FALL = 3.0;
+
+    /**
+     * 5.8.2, THE FLEET: her hull refitted to another shape while people stand aboard her (server/ShipyardServer.shell). Every ship, bare
+     * and fitted, from every shape to every other; one stands on every spot of her walking graph (fleet/DeckNav: inside her sides) in
+     * the way of the change (fleet/Refit.inTheWay), and on every {@link #REFIT_EVERY}th of the rest. Who is not in the way stays where
+     * they are; who is, is set where Refit.place puts them (as client/fleet/FleetClient and FleetShip.refit do). Then 8 ticks of
+     * Minecraft's gravity on her new planks: never inside her, never on air, standing on her at the end, never a fall that hurts (where
+     * her new floor lies lower, a drop as off a ledge: {@link #SAFE_FALL}).
+     * And those in the way, left where they were, are hurt: sunk through a floor, inside her, or over the sea (the danger is real).
+     */
+    static void refits() throws Exception {
+        int stood = 0;
+        int moved = 0;
+        int hurt = 0;
+        int helm = 0;
+        double farthest = 0.0;
+        double[] out = new double[3];
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            for (boolean fit : new boolean[] {false, true}) {
+                for (ShipType.Shell fs : bare.shells) {
+                    ShipType was = fit ? fitted(ShipTypes.shelled(bare, fs.id())) : ShipTypes.shelled(bare, fs.id());
+                    com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(was);
+                    for (ShipType.Shell ts : bare.shells) {
+                        if (ts == fs) {
+                            continue;
+                        }
+                        ShipType now = fit ? fitted(ShipTypes.shelled(bare, ts.id())) : ShipTypes.shelled(bare, ts.id());
+                        String change = id + (fit ? " fitted " : " bare ") + fs.id() + " to " + ts.id();
+                        for (int i = 0; i < nav.size(); i++) {
+                            double x = nav.nx[i];
+                            double y = nav.ny[i];
+                            double z = nav.nz[i];
+                            double under = SOLVER.floorUnder(was, x, y + DeckSolver.FLOOR_EPS, z, 0.3, 0.01);
+                            if (!was.inside(x, y, z, -com.hexhaki.piece.fleet.DeckNav.W) || Double.isNaN(under) || Math.abs(under - y) > 1e-4) {
+                                continue; // (a spot one stands on)
+                            }
+                            boolean way = com.hexhaki.piece.fleet.Refit.inTheWay(SOLVER, was, now, x, y, z, 0.3, 1.8);
+                            if (!way && i % REFIT_EVERY != 0) {
+                                continue;
+                            }
+                            String what = change + String.format(" at (%.2f, %.2f, %.2f)", x, y, z);
+                            double px = x;
+                            double py = y;
+                            double pz = z;
+                            if (way) {
+                                if (hurtLeft(now, x, y, z)) {
+                                    hurt++;
+                                }
+                                if (com.hexhaki.piece.fleet.Refit.settle(SOLVER, now, x, y, z, 0.3, 1.8, out)) {
+                                    farthest = Math.max(farthest, Math.hypot(out[0] - x, out[2] - z));
+                                } else {
+                                    helm++;
+                                }
+                                com.hexhaki.piece.fleet.Refit.place(SOLVER, now, x, y, z, 0.3, 1.8, out);
+                                px = out[0];
+                                py = out[1];
+                                pz = out[2];
+                                moved++;
+                                Check.that(!com.hexhaki.piece.fleet.Refit.inTheWay(SOLVER, now, now, px, py, pz, 0.3, 1.8)
+                                    && SOLVER.penetration(now, px, py, pz, 0.3, 1.8) <= DeckSolver.TOUCH, what + ": set clear of her new planks");
+                            } else {
+                                stood++;
+                            }
+                            Ship s = new Ship(now, 1, 40.0, 62.9, -15.0, 23.0);
+                            Body b = player();
+                            place(b, s, px, py, pz, 0.0);
+                            run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 8, true, what);
+                            double[] l = local(b, s);
+                            double top = SOLVER.floorUnder(now, l[0], l[1] + DeckSolver.FLOOR_EPS, l[2], 0.3, 0.01);
+                            Check.that(b.onGround && !Double.isNaN(top) && Math.abs(top - l[1]) < 1e-4, what + ": standing on her new planks at "
+                                + fmt(l));
+                            Check.that(py - l[1] <= SAFE_FALL, what + ": fell " + (py - l[1]));
+                        }
+                    }
+                }
+            }
+        }
+        // a fitting set where someone stands (server/ShipyardServer.place asks FleetShip.inTheWay): every slot of every ship, one standing
+        // on her floor at the middle of each of its solids is in the way of it (and is refused)
+        int fittings = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            for (ShipType.Slot slot : bare.slots) {
+                ShipType with = ShipTypes.fitted(bare, java.util.List.of(slot.socket()));
+                for (com.hexhaki.piece.fleet.Prism p : slot.solids()) {
+                    double top = SOLVER.floorUnder(bare, p.cx, p.maxY, p.cz, 0.3, p.maxY - p.minY + 2.0);
+                    if (Double.isNaN(top) || top >= p.maxY || top + 1.8 <= p.minY || SOLVER.penetration(bare, p.cx, top, p.cz, 0.3, 1.8)
+                        > DeckSolver.TOUCH) {
+                        continue; // (no clear floor of hers under it to stand on)
+                    }
+                    Check.that(com.hexhaki.piece.fleet.Refit.inTheWay(SOLVER, bare, with, p.cx, top, p.cz, 0.3, 1.8),
+                        id + " " + slot.socket() + ": one standing where it is fitted is in the way");
+                    fittings++;
+                }
+            }
+        }
+        Check.that(fittings > 30, "fittings tried with someone standing there (" + fittings + ")");
+        // logged out on her, back after she was furnished (the showroom set while they were away): a kept place her furniture took is
+        // Refit.unsafe, set clear (client/fleet/FleetClient.placePending) and stood on; the rest stand where they were
+        int kept = 0;
+        int taken = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            ShipType now = furnished(bare, true);
+            com.hexhaki.piece.fleet.DeckNav nav = com.hexhaki.piece.fleet.DeckNav.build(bare);
+            for (int i = 0; i < nav.size(); i += 3) {
+                double x = nav.nx[i];
+                double y = nav.ny[i];
+                double z = nav.nz[i];
+                double under = SOLVER.floorUnder(bare, x, y + DeckSolver.FLOOR_EPS, z, 0.3, 0.01);
+                if (!bare.inside(x, y, z, -com.hexhaki.piece.fleet.DeckNav.W) || Double.isNaN(under) || Math.abs(under - y) > 1e-4) {
+                    continue;
+                }
+                double[] at = {x, y, z};
+                if (com.hexhaki.piece.fleet.Refit.unsafe(SOLVER, now, x, y, z, 0.3, 1.8)) {
+                    com.hexhaki.piece.fleet.Refit.place(SOLVER, now, x, y, z, 0.3, 1.8, at);
+                    taken++;
+                }
+                kept++;
+                String what = id + String.format(" logged out at (%.2f, %.2f, %.2f), back furnished", x, y, z);
+                Ship s = new Ship(now, 1, 40.0, 62.9, -15.0, 23.0);
+                Body b = player();
+                place(b, s, at[0], at[1], at[2], 0.0);
+                run(new Ship[] {s}, new Body[] {b}, new Input[] {STILL}, 8, true, what);
+                double[] l = local(b, s);
+                double top = SOLVER.floorUnder(now, l[0], l[1] + DeckSolver.FLOOR_EPS, l[2], 0.3, 0.01);
+                Check.that(b.onGround && !Double.isNaN(top) && Math.abs(top - l[1]) < 1e-4 && at[1] - l[1] <= SAFE_FALL, what
+                    + ": standing on her at " + fmt(l));
+            }
+        }
+        Check.that(kept > 5000 && taken > 100, "kept places tried: " + kept + ", " + taken + " taken by her furniture and set clear");
+        Check.that(stood > 20000 && moved > 50000, "spots tried: " + stood + " left standing, " + moved + " in the way and moved");
+        Check.that(hurt > moved / 4, "those in the way, left where they were, are hurt (" + hurt + " of " + moved + ")");
+        Check.that(helm <= 4, "by her helm only where nothing nearer is clear (" + helm + ")");
+        Check.that(farthest <= com.hexhaki.piece.fleet.Refit.REACH, "moved no further than " + com.hexhaki.piece.fleet.Refit.REACH + " (" + farthest
+            + ")");
+    }
+
+    /**
+     * Whether one left where they stood when her planks change under them comes to harm in 8 ticks: inside her, a fall that hurts
+     * (through a floor), or not standing on her (the sea).
+     */
+    static boolean hurtLeft(ShipType now, double x, double y, double z) {
+        Ship s = new Ship(now, 1, 40.0, 62.9, -15.0, 23.0);
+        Body b = player();
+        place(b, s, x, y, z, 0.0);
+        for (int t = 0; t < 8; t++) {
+            shipsTick(new Ship[] {s}, new Body[] {b});
+            bodyTick(b, new Ship[] {s}, 0.0, 0.0, false, false);
+            double[] l = local(b, s);
+            if (SOLVER.penetration(now, l[0], l[1], l[2], b.w, b.h) > DeckSolver.TOUCH * 2 || y - l[1] > SAFE_FALL) {
+                return true;
+            }
+        }
+        double[] l = local(b, s);
+        double top = SOLVER.floorUnder(now, l[0], l[1] + DeckSolver.FLOOR_EPS, l[2], 0.3, 0.01);
+        return !b.onGround || Double.isNaN(top) || Math.abs(top - l[1]) > 1e-4;
     }
 }

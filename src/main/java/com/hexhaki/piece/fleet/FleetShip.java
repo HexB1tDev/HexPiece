@@ -855,6 +855,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (this.hull != null) {
                 this.hull = new DeckMover.Hull(this.type, this.frame, this.m_19879_());
             }
+            if (!this.m_9236_().f_46443_) {
+                this.settleAboard(was, now); // 5.8.2: the mobs where her new planks go set clear on them (players: by their own game)
+            }
         }
         // 5.0.4: her rig's handling (the topsail: more sail, a heavier mast, a little slower to turn)
         ShipType.Rig rig = this.type.rig(this.rig);
@@ -864,6 +867,63 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (!this.m_9236_().f_46443_) {
             this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
         }
+    }
+
+    /**
+     * 5.8.2: the mobs aboard her whose place her change from {@code was} to {@code now} takes (fleet/Refit.inTheWay: inside her new planks,
+     * or her deck gone from under them) set clear on her new planks (Refit.place). A player sets themselves, the tick their game draws
+     * her new hull (client/fleet/FleetClient.settleLocal): the server takes their word for their place on her.
+     */
+    void settleAboard(ShipType was, ShipType now) {
+        DeckSolver solver = new DeckSolver();
+        double[] l = new double[3];
+        double[] to = new double[3];
+        double[] w = new double[3];
+        for (Entity e : new ArrayList<>(this.aboard)) {
+            if (e instanceof Player || e.m_20159_() || !e.m_6084_()) {
+                continue;
+            }
+            this.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            double half = e.m_20205_() * 0.5;
+            if (!Refit.inTheWay(solver, was, now, l[0], l[1], l[2], half, e.m_20206_())) {
+                continue;
+            }
+            Refit.place(solver, now, l[0], l[1], l[2], half, e.m_20206_(), to);
+            this.frame.toWorld(to[0], to[1], to[2], w);
+            e.m_6034_(w[0], w[1], w[2]);
+            e.m_20334_(0.0, 0.0, 0.0);
+            e.f_19789_ = 0.0F;
+            Decks.state(e).navPath = null;
+        }
+    }
+
+    /**
+     * 5.8.2: whoever (aboard her, or any player by her) her solids changing to {@code now} would leave inside them or over the sea
+     * (fleet/Refit.inTheWay), or null: a fitting is not set where someone stands (server/ShipyardServer.place), as a piece of furniture
+     * is not (server/FurnitureServer.standing).
+     */
+    public Entity inTheWay(ShipType now) {
+        List<Entity> near = new ArrayList<>(this.aboard);
+        if (this.m_9236_() instanceof ServerLevel level) {
+            AABB about = this.box(this.frame, 1.0);
+            for (ServerPlayer p : level.m_6907_()) {
+                if (!near.contains(p) && p.m_20191_().m_82381_(about)) {
+                    near.add(p);
+                }
+            }
+        }
+        DeckSolver solver = new DeckSolver();
+        double[] l = new double[3];
+        for (Entity e : near) {
+            if (e.m_20159_() || !e.m_6084_()) {
+                continue;
+            }
+            this.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
+            if (Refit.inTheWay(solver, this.type, now, l[0], l[1], l[2], e.m_20205_() * 0.5, e.m_20206_())) {
+                return e;
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------------------ her frame
@@ -2150,6 +2210,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             ? Decks.state(target).saidShip == this.m_19879_() || Decks.aboard(target) == this
             : Decks.aboard(target) == this);
         DeckNav nav = DeckNav.of(this.type);
+        if (st.navPath != null && st.navOf != nav) {
+            st.navPath = null; // 5.8.2: planned on another graph (hers before a refit, or another ship's): planned again on this one
+        }
         double[] l = new double[3];
         this.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
         if (this.natural && this.helmsman != null && this.helmsman.equals(mob.m_20148_())) {
@@ -2273,6 +2336,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     private void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, boolean chasing, long now) {
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
         st.navPath = from < 0 || goal < 0 ? null : nav.path(from, goal);
+        st.navOf = nav;
         st.navIndex = 0;
         st.navGoal = goal;
         st.navPlanned = now;
@@ -2590,7 +2654,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
+    /** 5.8.2: her type before this client tick's (her outfit as the server sent it may refit her): client/fleet/FleetClient.settleLocal. */
+    public ShipType typeBefore;
+
     public void clientTick() {
+        this.typeBefore = this.type;
         // 5.0.4: her outfit as the server last sent it (OUTFIT): her type refitted when it changes
         CompoundTag shown = this.f_19804_.m_135370_(OUTFIT);
         if (shown != this.outfitShown) {

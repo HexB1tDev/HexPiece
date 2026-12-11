@@ -983,6 +983,7 @@ m_82127_ (Ljava/lang/String;)Lcom/mojang/brigadier/builder/LiteralArgumentBuilde
 m_82129_ (Ljava/lang/String;Lcom/mojang/brigadier/arguments/ArgumentType;)Lcom/mojang/brigadier/builder/RequiredArgumentBuilder;
 m_82369_ (Leei;)Leed;
 m_82371_ (Leei;Leei;)Ljava/util/Optional;
+m_82381_ (Leed;)Z
 m_82383_ (Leei;)Leed;
 m_82386_ (DDD)Leed;
 m_82390_ (Leei;)Z

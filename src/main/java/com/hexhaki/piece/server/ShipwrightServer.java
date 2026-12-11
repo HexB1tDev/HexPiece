@@ -159,6 +159,9 @@ public final class ShipwrightServer {
         if (why != null) {
             return why;
         }
+        if (ship.sleeping(null)) {
+            return "Someone is asleep aboard her"; // 5.8.2: never broken up under a sleeper (as a berth is never fitted or taken off)
+        }
         if (Math.abs(ship.motion.speed) > 0.02) {
             return "Bring her to a stop first";
         }
