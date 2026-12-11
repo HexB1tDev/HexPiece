@@ -45,6 +45,7 @@ public final class FleetTests {
         motion();
         playback();
         idle();
+        crowd();
         sailing(load(ShipTypes.IDS[0]));
         rigs(load("cinderfin_sloop"));
         hullAlerts();
@@ -2490,6 +2491,153 @@ public final class FleetTests {
         Check.that(sent <= 300 / FleetPlayback.IDLE_EVERY + 300 + 1, "while still, one state in " + FleetPlayback.IDLE_EVERY + " told (" + sent
             + ")");
     }
+
+    /** 5.7.9: the ship's frame and three riders at server tick {@code k} (truth), in her frame: x, y, z; null when not aboard. */
+    static final double CROWD_SPEED = 0.25;
+    static final double CROWD_TURN = 0.02;
+
+    static double[] crowdShip(long k) {
+        // integrated as FleetPlayback coasts her: each tick along her heading at its middle
+        double x = 0.0;
+        double z = 0.0;
+        double yaw = 0.0;
+        for (long i = 0; i < k; i++) {
+            double mid = yaw + CROWD_TURN * 0.5;
+            x -= Math.sin(mid) * CROWD_SPEED;
+            z += Math.cos(mid) * CROWD_SPEED;
+            yaw += CROWD_TURN;
+        }
+        return new double[] {x, 62.0, z, yaw};
+    }
+
+    static float[] crowdRider(int id, long k) {
+        return switch (id) {
+            case 11 -> {
+                // walks across her deck and back, 0.1 a tick (a walk), turning to face the way
+                long m = k % 120;
+                double x = m < 60 ? -3.0 + m * 0.1 : 3.0 - (m - 60) * 0.1;
+                yield new float[] {(float) x, 1.0F, 2.0F, m < 60 ? 90.0F : -90.0F, 0.0F, 0.0F, 0.0F};
+            }
+            case 12 -> new float[] {0.5F, 1.0F, -4.0F, 180.0F, 170.0F, 180.0F, 10.0F}; // at the helm, still
+            case 13 -> k >= 1100 && k < 1300 ? new float[] {-1.0F, 1.0F, (float) (-5.0 + (k - 1100) * 0.13), 0.0F, 0.0F, 0.0F, 0.0F}
+                : null; // comes aboard at 1100, sprints along her, gone at 1300
+            default -> null;
+        };
+    }
+
+    static FleetPlayback.State crowdState(long k) {
+        double[] s = crowdShip(k);
+        java.util.List<FleetPlayback.Rider> riders = new java.util.ArrayList<>();
+        for (int id = 11; id <= 13; id++) {
+            float[] r = crowdRider(id, k);
+            if (r != null) {
+                riders.add(new FleetPlayback.Rider(id, r[0], r[1], r[2], r[3], r[4], r[5], r[6]));
+            }
+        }
+        return new FleetPlayback.State(k, s[0], s[1], s[2], s[3], (float) CROWD_SPEED, (float) CROWD_TURN, (byte) 3, false, 0.0F,
+            new int[] {-1}, new float[] {0.5F}, new float[] {0.1F}, new int[0], riders.toArray(new FleetPlayback.Rider[0]), 1.0F, 0, 0);
+    }
+
+    /** The truth at fractional {@code t}: the server's frame and the rider's place both taken straight between the ticks round it. */
+    static boolean crowdTruth(int id, double t, double[] world) {
+        long k = (long) Math.floor(t);
+        double u = t - k;
+        float[] a = crowdRider(id, k);
+        float[] b = crowdRider(id, k + 1);
+        if (a == null || b == null) {
+            return false;
+        }
+        double[] sa = crowdShip(k);
+        double[] sb = crowdShip(k + 1);
+        Frame f = new Frame(sa[0] + (sb[0] - sa[0]) * u, sa[1], sa[2] + (sb[2] - sa[2]) * u, sa[3] + (sb[3] - sa[3]) * u);
+        f.toWorld(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, world);
+        return true;
+    }
+
+    /**
+     * 5.7.9, THE FLEET in multiplayer: three players aboard one ship under way and turning, as another player's client draws them
+     * (FleetPlayback.rider in her frame at the clock, client/fleet/FleetClient.placeOther): one walking across her deck and back, one
+     * still at the helm, one who comes aboard, sprints along her and steps off; the states come as the network brings them (late,
+     * bunched, now and then a silence). Each is drawn just where the server had them whenever the clock is inside what is known; never
+     * moved further in a tick than they truly go in the clock's step; the one at the helm never drifts on her deck; after a silence, the
+     * catch-up is no more than they walked meanwhile.
+     */
+    static void crowd() {
+        FleetPlayback p = new FleetPlayback();
+        java.util.Random random = new java.util.Random(580);
+        long tick = 1000;
+        p.add(crowdState(tick));
+        p.advance();
+        Frame f = new Frame();
+        float[] now = new float[7];
+        double[] world = new double[3];
+        double[] truth = new double[3];
+        java.util.Map<Integer, double[]> drawn = new java.util.HashMap<>();
+        double last = p.clock;
+        int exact = 0;
+        int boarded = 0;
+        double worstHeld = 0.0;
+        // a rider's true world speed at most: her way, her turn at their distance from her middle (under 7 blocks), their own pace
+        double most = CROWD_SPEED + CROWD_TURN * 7.0 + 0.13;
+        java.util.ArrayDeque<FleetPlayback.State> wire = new java.util.ArrayDeque<>();
+        for (int i = 0; i < 600; i++) {
+            // the server: a state every tick, onto the wire
+            tick++;
+            wire.add(crowdState(tick));
+            int arrive;
+            if (i >= 400 && i < 406) {
+                arrive = 0; // a silence of six ticks (a lag spike)
+            } else if (i == 406) {
+                arrive = wire.size(); // then all at once
+            } else {
+                arrive = random.nextInt(10) == 0 ? 0 : random.nextInt(10) == 0 ? 2 : 1;
+            }
+            for (int k = 0; k < arrive && !wire.isEmpty(); k++) {
+                p.add(wire.poll());
+            }
+            p.advance();
+            double step = p.clock - last;
+            last = p.clock;
+            Check.that(step >= 0.0 && step <= 2.0, "the clock never runs back nor leaps (" + step + ")");
+            Check.that(p.frame(p.clock, f), "her frame is known");
+            boolean inside = p.clock >= 1000.0 && p.clock <= p.newest().tick();
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (FleetPlayback.Rider r : p.riders(p.clock)) {
+                Check.that(p.rider(r.id(), p.clock, now), "who the state holds is placed");
+                seen.add(r.id());
+                f.toWorld(now[0], now[1], now[2], world);
+                Check.that(Double.isFinite(world[0]) && Double.isFinite(world[1]) && Double.isFinite(world[2]), "a place, not NaN");
+                if (r.id() == 12) {
+                    Check.near(now[0], 0.5, 1e-6, "the one at the helm never drifts on her deck (x)");
+                    Check.near(now[2], -4.0, 1e-6, "the one at the helm never drifts on her deck (z)");
+                    Check.near(now[4], 170.0, 1e-4, "nor turns their head");
+                }
+                if (inside && crowdTruth(r.id(), p.clock, truth)) {
+                    double d = Math.sqrt(Math.pow(world[0] - truth[0], 2) + Math.pow(world[1] - truth[1], 2) + Math.pow(world[2] - truth[2], 2));
+                    Check.that(d < 1e-3, "drawn where the server had them (" + r.id() + ", off " + d + " at " + p.clock + ")");
+                    exact++;
+                } else if (!inside && p.clock >= 1000.0 && crowdTruth(r.id(), p.clock, truth)) {
+                    worstHeld = Math.max(worstHeld, Math.hypot(world[0] - truth[0], world[2] - truth[2]));
+                }
+                double[] before = drawn.get(r.id());
+                if (before != null) {
+                    double moved = Math.hypot(world[0] - before[0], world[2] - before[2]);
+                    // past what is known the ship coasts and they hold on her deck; when the news comes they catch up what they walked
+                    double allowance = most * Math.max(step, 1.0) + (inside ? 1e-3 : 0.0) + 0.13 * 6.0 * (i >= 406 && i < 410 ? 1 : 0);
+                    Check.that(moved <= allowance, "never a leap (" + r.id() + " moved " + moved + " in a step of " + step + ")");
+                }
+                drawn.put(r.id(), world.clone());
+                if (r.id() == 13) {
+                    boarded++;
+                }
+            }
+            drawn.keySet().retainAll(seen);
+        }
+        Check.that(exact > 1000, "most of it inside what is known, drawn exactly (" + exact + ")");
+        Check.that(boarded > 150 && boarded < 220, "the one who boarded was drawn aboard about as long as they were (" + boarded + ")");
+        Check.that(worstHeld < 0.13 * 6.0 + 0.3, "in a silence nobody is further from the truth than a few steps (" + worstHeld + ")");
+    }
+
 
     /**
      * 4.10.0: mobs finding their way about her decks (fleet/DeckNav): her walking graph joins her hold, her decks (and the Breakwater's

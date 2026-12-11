@@ -5,7 +5,6 @@ import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import java.util.List;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -112,12 +111,6 @@ public final class PikaKit extends FruitKit {
     @Override
     public void cancel(ServerPlayer player) {
         PikaMoves.forget(player);
-    }
-
-    /** What the client needs to pose and draw the player: the sword's end, Yata's uses left. */
-    @Override
-    public void view(ServerPlayer player, CompoundTag tag, boolean self) {
-        PikaMoves.view(player, tag);
     }
 
     /** A blow passed through the body of light: a flash where it went through. */

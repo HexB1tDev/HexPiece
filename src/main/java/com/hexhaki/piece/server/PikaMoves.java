@@ -1308,12 +1308,6 @@ public final class PikaMoves {
         sound(player, at, PikaSounds.SPARKLE, 0.5F, 1.5F);
     }
 
-    /** What the client needs to pose and draw the player. */
-    static void view(ServerPlayer player, CompoundTag tag) {
-        State s = STATES.get(player.m_20148_());
-        tag.m_128379_("sword", s != null && s.swordUntil > now(player));
-    }
-
     // ------------------------------------------------------------------------------------------------------ the clock
 
     static void tick(ServerPlayer player) {

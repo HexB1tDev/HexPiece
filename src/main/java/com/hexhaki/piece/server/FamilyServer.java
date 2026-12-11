@@ -113,7 +113,6 @@ public final class FamilyServer {
         CompoundTag mine = family(player);
         mine.m_128359_("Partner", npc.m_20148_().toString());
         mine.m_128359_("PartnerName", name(npc));
-        mine.m_128379_("PartnerFemale", female(npc));
         mine.m_128405_("Stage", stage);
         CompoundTag theirs = couple(npc);
         theirs.m_128359_("Partner", player.m_20148_().toString());
