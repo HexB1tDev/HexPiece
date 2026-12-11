@@ -570,6 +570,7 @@ C net/minecraftforge/fluids/FluidType   # [forge] 1.20.1 src/main/java/net/minec
 F net/minecraftforge/common/ForgeMod EMPTY_TYPE Lnet/minecraftforge/registries/RegistryObject;   # [forge] 1.20.1 common/ForgeMod.java:259 "public static final RegistryObject<FluidType> EMPTY_TYPE" (Entity.updateFluidOnEyes sets forgeFluidTypeOnEyes to it first)
 F net/minecraft/world/entity/MoverType PLAYER Lnet/minecraft/world/entity/MoverType;   # [srg] joined.tsrg bgf (C_531_ MoverType) "b PLAYER" (enum constants keep their names: a SELF, b PLAYER, ...)
 F net/minecraft/world/entity/MoverType SELF Lnet/minecraft/world/entity/MoverType;   # [srg] joined.tsrg bgf "a SELF"
+F net/minecraft/world/entity/MoverType SHULKER_BOX Lnet/minecraft/world/entity/MoverType;   # [srg] joined.tsrg bgf "d SHULKER_BOX" (5.8.3: a ship's hull pushing a body out of her side, fleet/Decks.shove, as a shulker box pushes)
 C net/minecraft/network/protocol/game/ServerboundMovePlayerPacket   # [srg] joined.tsrg zx (yarn PlayerMoveC2SPacket, intermediary class_2828): a player's move to the server
 M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134129_ (D)D   # [srg] getX(fallback): joined.tsrg zx "a (D)D m_134129_"; intermediary METHOD zx (D)D method_12269 (yarn getX)
 M net/minecraft/network/protocol/game/ServerboundMovePlayerPacket m_134140_ (D)D   # [srg] getY(fallback): joined.tsrg zx "b (D)D m_134140_"; intermediary method_12268 (yarn getY)

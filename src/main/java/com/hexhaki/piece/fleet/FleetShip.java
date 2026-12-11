@@ -1403,10 +1403,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             moving = false;
         }
         this.before.set(this.frame);
+        this.shoved.clear();
         this.carry(level, next, moving);
         this.frame.set(next);
         this.m_6034_(next.x, next.y, next.z);
         this.m_146922_(this.yawDegrees());
+        for (Entity e : this.shoved) {
+            Decks.shove(e, this); // 5.8.3: whoever her move ran her side into, not aboard her, pushed out of it
+        }
+        this.shoved.clear();
         // the players aboard by their word, at her new place; the mobs aboard find their way about her decks
         for (Entity e : this.aboard) {
             if (e instanceof ServerPlayer p) {
@@ -2185,10 +2190,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 }
                 if (moving && on == null && this.inHull(e, next)) {
                     this.carryOne(e, next, turn, s, w);
+                } else if (moving && e instanceof LivingEntity) {
+                    this.shoved.add(e); // 5.8.3: out of her solids once she has moved, if her move ran into it (Decks.shove)
                 }
             }
         }
     }
+
+    /** 5.8.3: the bodies near her not aboard her nor carried by her, this tick: pushed out of her solids once she has moved. */
+    private final List<Entity> shoved = new ArrayList<>();
 
     /**
      * A mob aboard her (the server, after her move): Minecraft's own pathfinder sees only the sea under her decks and is kept off it

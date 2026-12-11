@@ -156,6 +156,9 @@ public final class FleetClient {
                     settleLocal(p, ship); // 5.8.2: her planks changed under them this tick: set clear on them
                 }
             }
+            if (!p.m_20159_() && !p.m_5833_() && !p.m_5803_()) {
+                shoveLocal(p, st, ships); // 5.8.3: out of the side of a ship they are not aboard that has sailed into them
+            }
         }
         BoardingClient.tick(p, level, p != null && Decks.state(p).carried); // 5.8.0: a boarding hook's pull, the ships sailed and carried
         // the others aboard: where their ships say they are
@@ -356,6 +359,19 @@ public final class FleetClient {
      * it; or her deck gone from under them), they are set clear on her new planks (Refit.place), here, the tick their game first has
      * them; FleetClient.playerTick tells the server their new place on her, and it takes their word (FleetServer.said).
      */
+    /**
+     * 5.8.3: the player pushed out of the solids of every ship they are not aboard that her move this tick has run into them (pressed
+     * against her tall side as she turns, at another ship's rail as she sweeps in, on a dock as she comes alongside, swimming at her
+     * bow): fleet/Decks.shove, as her server tick does for mobs. Never left inside her side, so never walking on through it.
+     */
+    static void shoveLocal(LocalPlayer p, DeckState st, List<FleetShip> ships) {
+        for (FleetShip ship : ships) {
+            if (ship.m_19879_() != st.aboard && ship.ready()) {
+                Decks.shove(p, ship);
+            }
+        }
+    }
+
     static void settleLocal(LocalPlayer p, FleetShip ship) {
         if (ship.typeBefore == null || ship.typeBefore == ship.type) {
             return;

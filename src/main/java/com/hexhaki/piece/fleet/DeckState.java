@@ -7,6 +7,11 @@ package com.hexhaki.piece.fleet;
 public final class DeckState {
     /** The ship (entity id) whose floor its last move came down on, while on the ground; -1 none. */
     public int standingOn = -1;
+    /**
+     * 5.8.3: the ship (entity id) a push out of her side is from, during that push's Entity.move only (Decks.shove): her solids are left
+     * out of it (its way out was found in them; swept through her, another plank of hers on the way would hold it short), -1 otherwise.
+     */
+    public int shoveFrom = -1;
     /** The ship (entity id) it is aboard and carried by; -1 none. */
     public int aboard = -1;
     /** Its last move met a ship (set in Entity.collide, read once the move is done). */

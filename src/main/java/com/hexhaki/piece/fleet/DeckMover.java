@@ -105,6 +105,55 @@ public final class DeckMover {
     }
 
     /** The solver (for checks in the tests and the hook's recovery). */
+    private final DeckSolver other = new DeckSolver();
+    private final double[] c = new double[3];
+    private final double[] r = new double[3];
+    private double[] depths = new double[8];
+
+    /**
+     * 5.8.3: the push (world, into out[0..2]) out of {@code hulls[index]}'s solids of a body (feet's middle x, y, z, world; half width
+     * w; height h) not aboard her that her own move has run into (DeckSolver.pushOut): never deeper into another of the hulls than it is
+     * now, so one squeezed between two hulls goes out the way they leave it room (else up or down along them where the gap is wider).
+     * False when she is not in it, or nothing gets it clear.
+     */
+    public boolean pushOut(Hull[] hulls, int count, int index, double x, double y, double z, double w, double h, double[] out) {
+        Hull hull = hulls[index];
+        Frame f = hull.frame();
+        f.toLocal(x, y, z, this.a);
+        double lx = this.a[0];
+        double ly = this.a[1];
+        double lz = this.a[2];
+        if (this.solver.penetration(hull.type(), lx, ly, lz, w, h) <= DeckSolver.TOUCH) {
+            return false;
+        }
+        if (this.depths.length < count) {
+            this.depths = new double[count];
+        }
+        for (int j = 0; j < count; j++) {
+            if (j != index) {
+                hulls[j].frame().toLocal(x, y, z, this.b);
+                this.depths[j] = Math.max(DeckSolver.TOUCH, this.other.penetration(hulls[j].type(), this.b[0], this.b[1], this.b[2], w, h));
+            }
+        }
+        DeckSolver.Room room = count < 2 ? null : (px, py, pz) -> {
+            f.toWorld(px, py, pz, this.b);
+            for (int j = 0; j < count; j++) {
+                if (j != index) {
+                    hulls[j].frame().toLocal(this.b[0], this.b[1], this.b[2], this.c);
+                    if (this.other.penetration(hulls[j].type(), this.c[0], this.c[1], this.c[2], w, h) > this.depths[j]) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        };
+        if (!this.solver.pushOut(hull.type(), lx, ly, lz, w, h, room, this.r)) {
+            return false;
+        }
+        f.vecToWorld(this.r[0], this.r[1], this.r[2], out);
+        return true;
+    }
+
     public DeckSolver solver() {
         return this.solver;
     }

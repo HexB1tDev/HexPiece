@@ -125,9 +125,14 @@ public final class Decks {
      * The ships near a box (her bounds widened by {@code reach}) as hulls at their frames now, into the side's scratch; how many.
      */
     static int gather(Side side, List<FleetShip> ships, AABB box, double reach) {
+        return gather(side, ships, box, reach, -1);
+    }
+
+    /** As {@link #gather(Side, List, AABB, double)}, leaving out the ship whose id is {@code except} (5.8.3: a push out of her side). */
+    static int gather(Side side, List<FleetShip> ships, AABB box, double reach, int except) {
         int n = 0;
         for (FleetShip s : ships) {
-            if (!s.solid() || !s.near(box, reach)) {
+            if (!s.solid() || !s.near(box, reach) || s.m_19879_() == except) {
                 continue;
             }
             if (n == side.hulls.length) {
@@ -157,11 +162,11 @@ public final class Decks {
         }
         Side side = side(level);
         AABB box = e.m_20191_();
-        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_));
+        DeckState st = state(e);
+        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_), st.shoveFrom);
         if (n == 0) {
             return move;
         }
-        DeckState st = state(e);
         double w = (box.f_82291_ - box.f_82288_) * 0.5;
         double h = box.f_82292_ - box.f_82289_;
         double x = (box.f_82288_ + box.f_82291_) * 0.5;
@@ -182,6 +187,51 @@ public final class Decks {
             return move;
         }
         return new Vec3(m.mx, m.my, m.mz);
+    }
+
+    /**
+     * 5.8.3: a body not aboard a ship that her own move has run her solids into (a swimmer at her side as she turns, a mob on a dock as
+     * she comes alongside, one at another ship's rail or pressed against her tall side as she sweeps into it) pushed out of them, as a
+     * shulker box pushes: the least way out that keeps it out of her and out of the other ships (DeckMover.pushOut: squeezed between two
+     * hulls, up or down along them to where it has room), by Entity.move (MoverType.SHULKER_BOX: the
+     * world's blocks and the other ships' solids still hold it; never held back at an edge as a sneak's own step is), on the ground and
+     * standing on what it stood on as before (its own next move says). Before 5.8.3 nothing did: her planks were left in it, and a
+     * body deeper in a solid than a touch leaves it freely (DeckSolver.timeOfImpact), so it could walk on into her through her side.
+     * Called by her server tick for mobs (FleetShip.carry) and by the client for its own player (client/fleet/FleetClient.shoveLocal).
+     */
+    public static boolean shove(Entity e, FleetShip ship) {
+        if (skip(e) || !ship.solid()) {
+            return false;
+        }
+        Level level = e.m_9236_();
+        Side side = side(level);
+        AABB box = e.m_20191_();
+        int n = gather(side, ships(level), box, 1.0);
+        int index = -1;
+        for (int i = 0; i < n; i++) {
+            if (side.hulls[i].id() == ship.m_19879_()) {
+                index = i;
+            }
+        }
+        double w = (box.f_82291_ - box.f_82288_) * 0.5;
+        double h = box.f_82292_ - box.f_82289_;
+        if (index < 0 || !side.mover.pushOut(side.hulls, n, index, (box.f_82288_ + box.f_82291_) * 0.5, box.f_82289_,
+            (box.f_82290_ + box.f_82293_) * 0.5, w, h, side.b)) {
+            return false;
+        }
+        Vec3 push = new Vec3(side.b[0], side.b[1], side.b[2]);
+        DeckState st = state(e);
+        boolean ground = e.m_20096_();
+        int standing = st.standingOn;
+        st.shoveFrom = ship.m_19879_();
+        try {
+            e.m_6478_(net.minecraft.world.entity.MoverType.SHULKER_BOX, push);
+        } finally {
+            st.shoveFrom = -1;
+        }
+        e.m_6853_(ground);
+        st.standingOn = standing;
+        return true;
     }
 
     /**

@@ -816,6 +816,7 @@ m_6844_ (Lbfo;)Lcfz;
 m_6846_ ()Lahd;
 m_6846_ ()Lalk;
 m_6849_ (DDDD)V
+m_6853_ (Z)V
 m_6875_ (Lbyo;)Z
 m_6883_ (Lcfz;Lcmm;Lbfj;IZ)V
 m_6885_ ()V

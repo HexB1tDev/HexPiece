@@ -215,6 +215,73 @@ public final class DeckTests {
                 b.aboard = -1;
             }
         }
+        // 5.8.3: whoever is not aboard a ship her own move has run her solids into is pushed out of them (fleet/Decks.shove: her server
+        // tick for mobs, client/fleet/FleetClient.shoveLocal for the player), as Entity.move moves it (the other ships' solids and the
+        // dock hold it), what it stands on kept
+        for (Body b : bodies) {
+            for (int i = 0; i < ships.length; i++) {
+                Ship s = ships[i];
+                if (b.aboard == s.id || !moved(s.before, s.now)) {
+                    continue;
+                }
+                DeckMover.Hull[] hulls = hulls(ships);
+                if (MOVER.pushOut(hulls, hulls.length, i, b.x, b.y, b.z, b.w, b.h, P)) {
+                    shove(b, ships, s.id, P[0], P[1], P[2]);
+                    shoves++;
+                }
+            }
+        }
+    }
+
+    static final double[] P = new double[3];
+    /** 5.8.3: how many pushes out of a hull the ships' ticks have made (the tests' count that the case was met). */
+    static long shoves;
+
+    /** 5.8.3: whether a ship moved over a tick (her place, height or heading: her server tick pushes only when she moved). */
+    static boolean moved(Frame a, Frame b) {
+        return a.x != b.x || a.y != b.y || a.z != b.z || a.yaw != b.yaw;
+    }
+
+    /**
+     * 5.8.3: Entity.move(SHULKER_BOX) of a push out of a hull (fleet/Decks.shove): the other ships' solids (hers, ship id {@code from},
+     * left out: DeckState.shoveFrom) and the dock's, Minecraft's velocity after a held axis and the hook's after a wall of theirs; on the
+     * ground and what it stands on as before the push (restored by the shove).
+     */
+    static void shove(Body b, Ship[] ships, int from, double mx, double my, double mz) {
+        DeckMover.Hull[] all = hulls(ships);
+        DeckMover.Hull[] hulls = new DeckMover.Hull[all.length];
+        int n = 0;
+        for (DeckMover.Hull hull : all) {
+            if (hull.id() != from) {
+                hulls[n++] = hull;
+            }
+        }
+        MOVER.collide(hulls, n, b.x, b.y, b.z, b.w, b.h, mx, my, mz, b.onGround, b.step);
+        double rx = MOVER.mx;
+        double ry = MOVER.my;
+        double rz = MOVER.mz;
+        if (!Double.isNaN(dockTop) && ry < 0 && b.x + b.w > dockX0 && b.x - b.w < dockX1 && b.z + b.w > dockZ0 && b.z - b.w < dockZ1
+            && b.y >= dockTop - 1e-7 && b.y + ry < dockTop) {
+            ry = dockTop - b.y;
+        }
+        b.x += rx;
+        b.y += ry;
+        b.z += rz;
+        if (MOVER.hits > 0) {
+            MOVER.slideVelocity(b.vx, b.vz, A); // (the dock holds only a fall: across, her solids' move is the whole move)
+            b.vx = A[0];
+            b.vz = A[1];
+        } else {
+            if (Math.abs(mx - rx) > 1e-5) {
+                b.vx = 0.0;
+            }
+            if (Math.abs(mz - rz) > 1e-5) {
+                b.vz = 0.0;
+            }
+        }
+        if (my != ry) {
+            b.vy = 0.0;
+        }
     }
 
     /** One tick of a body's own movement (LivingEntity.travel and Entity.move, with the hook). */
@@ -1052,10 +1119,184 @@ public final class DeckTests {
             }
         }
         refits();
+        sweeps();
+        crossings();
         twoShips(wyrm, breakwater);
         twoShips(fitted(load("pirate_brig")), fitted(load("marine_patrol_brig")));
         twoShips(load("cinderfin_sloop"), fitted(load("tern_patrol_cutter")));
         Check.done("DeckTests");
+    }
+
+    /** 5.8.3: the fleet's fastest way (blocks a tick: ShipMotion's under its fastest hull's) and hardest turn (degrees a tick), with room. */
+    static final double SWEEP_SPEED = 0.45;
+    static final double SWEEP_TURN = 1.4;
+
+    /**
+     * 5.8.3, THE FLEET ("no glitches"): a ship's own move into someone not aboard her. Every ship, bare and fitted, sailing at the
+     * fleet's fastest, straight and turning at its hardest either way, through swimmers all about her (along both her sides from bow to
+     * stern a body's width off her planks, and ahead of her bow), held at the sea's face as she sails into them: at her waterline, and a
+     * block and a half under it where her keel goes that deep (both under her bulwarks' foot, where one is aboard her only with one's
+     * middle in her hull). Every tick: none inside her (pushed out of her solids as a shulker box pushes: fleet/DeckMover.pushOut,
+     * Decks.shove), none ever taken into her (her side is no door: a swimmer her bow or her swinging stern sweeps goes along and off her
+     * side, never through it nor dragged along in her space), never a push longer than her reach. And the case met: her sides swept into
+     * them tens of thousands of times. Before 5.8.3 her planks were left in them, and one more than a touch inside her planks walks on
+     * through them.
+     */
+    static void sweeps() throws Exception {
+        long shovesBefore = shoves;
+        int swept = 0;
+        for (String id : ShipTypes.IDS) {
+            ShipType bare = load(id);
+            for (ShipType t : new ShipType[] {bare, fitted(bare)}) {
+                for (double turn : new double[] {0.0, SWEEP_TURN, -SWEEP_TURN}) {
+                    for (double ly : new double[] {-0.9, -2.4}) {
+                        if (ly + 0.9 >= t.deckY - 0.5 || ly < t.minY - 1.0) {
+                            continue;
+                        }
+                        Ship s = new Ship(t, 1, 10.0, 62.9, -30.0, 15.0);
+                        s.speed = SWEEP_SPEED;
+                        s.turn = turn;
+                        java.util.List<Body> list = new java.util.ArrayList<>();
+                        for (double z = t.minZ - 0.5; z <= t.maxZ + 0.5; z += 1.0) {
+                            for (int side = -1; side <= 1; side += 2) {
+                                double[] at = offSide(t, side, ly, z, 0.3, 1.8);
+                                if (at != null) {
+                                    list.add(swimmer(s, at));
+                                }
+                            }
+                        }
+                        for (double x = -1.5; x <= 1.5; x += 0.75) {
+                            double[] at = offBow(t, x, ly, 0.3, 1.8);
+                            if (at != null) {
+                                list.add(swimmer(s, at));
+                            }
+                        }
+                        Body[] bodies = list.toArray(new Body[0]);
+                        double[] held = new double[bodies.length];
+                        for (int i = 0; i < bodies.length; i++) {
+                            held[i] = bodies[i].y;
+                        }
+                        Ship[] ships = {s};
+                        String what = t.id + " sweeping swimmers at " + ly + " turning " + turn;
+                        long before = shoves;
+                        for (int tick = 0; tick < 70; tick++) {
+                            double[][] was = new double[bodies.length][];
+                            for (int i = 0; i < bodies.length; i++) {
+                                was[i] = new double[] {bodies[i].x, bodies[i].y, bodies[i].z};
+                            }
+                            shipsTick(ships, bodies);
+                            for (int i = 0; i < bodies.length; i++) {
+                                Body b = bodies[i];
+                                double moved = Math.hypot(Math.hypot(b.x - was[i][0], b.y - was[i][1]), b.z - was[i][2]);
+                                Check.that(moved <= DeckSolver.PUSH_REACH + 1e-9, what + " tick " + tick + ": swimmer " + i + " pushed " + moved);
+                                Check.that(b.aboard < 0, what + " tick " + tick + ": swimmer " + i + " taken into her at " + fmt(local(b, s)));
+                                sound(b, ships, what + " tick " + tick + " swimmer " + i, false);
+                                // its own tick: held at the sea's face, its way spent (a swimmer's still)
+                                b.vx = 0.0;
+                                b.vy = 0.0;
+                                b.vz = 0.0;
+                                move(b, ships, 0.0, held[i] - b.y, 0.0);
+                                sound(b, ships, what + " tick " + tick + " swimmer " + i + " (its own move)", false);
+                            }
+                        }
+                        Check.that(shoves - before > 20, what + ": her side swept into the swimmers (" + (shoves - before) + ")");
+                        swept++;
+                    }
+                }
+            }
+        }
+        Check.that(swept >= 40 && shoves - shovesBefore > 20000, "sweeps: " + swept + " runs, " + (shoves - shovesBefore) + " pushes out of a hull");
+        System.out.println("DeckTests.sweeps: " + swept + " runs, " + (shoves - shovesBefore) + " pushes out of a hull");
+    }
+
+    /** 5.8.3: a swimmer at a spot of her frame (feet), still. */
+    static Body swimmer(Ship s, double[] at) {
+        Body b = player();
+        s.now.toWorld(at[0], at[1], at[2], A);
+        b.x = A[0];
+        b.y = A[1];
+        b.z = A[2];
+        b.onGround = false;
+        return b;
+    }
+
+    /** 5.8.3: the first spot out from her middle line on one side (sign) at feet height y and length z clear of her, 0.02 off her. */
+    static double[] offSide(ShipType t, int sign, double y, double z, double w, double h) {
+        for (double x = 0.0; x < 30.0; x += 0.02) {
+            double px = sign * x;
+            if (SOLVER.penetration(t, px, y, z, w, h) <= 0.0 && !t.inside(px, y + h * 0.5, z, 0.0)
+                && SOLVER.penetration(t, sign * (x - 0.02), y, z, w, h) > 0.0) {
+                return new double[] {sign * (x + 0.02), y, z};
+            }
+        }
+        return null;
+    }
+
+    /** 5.8.3: the first spot ahead of her bow at across x and feet height y clear of her, 0.02 off her. */
+    static double[] offBow(ShipType t, double x, double y, double w, double h) {
+        for (double z = t.maxZ + 2.0; z > 0.0; z -= 0.02) {
+            if (SOLVER.penetration(t, x, y, z - 0.02, w, h) > 0.0 || t.inside(x, y + h * 0.5, z - 0.02, 0.0)) {
+                return SOLVER.penetration(t, x, y, z, w, h) <= 0.0 && !t.inside(x, y + h * 0.5, z, 0.0) ? new double[] {x, y, z + 0.02} : null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 5.8.3, THE FLEET in multiplayer (two ships side by side in a boarding fight): a player sprint-jumping from one ship's rail to the
+     * other's while both sail and one turns, in both orders the game ticks them, the gap a half to one and a half blocks, at three
+     * places along her side; pairs of every kind (a sloop to a sloop, a brig to a cutter, a brig to a brig, the Wyrm to the Breakwater,
+     * a cutter to the Wyrm, whose side stands over a jump). Every tick no one in a wall, none on air. Each jump ends standing aboard the
+     * other, or, where her side is over a jump, fallen into the sea between them clear of both (pressed against her side as she turns,
+     * pushed out of it, never inside it: before 5.8.3, her planks swept into the jumper and they hung in her side).
+     */
+    static void crossings() throws Exception {
+        String[][] pairs = {{"cinderfin_sloop", "cinderfin_sloop"}, {"pirate_brig", "tern_patrol_cutter"}, {"marine_patrol_brig", "pirate_brig"},
+            {"vermilion_wyrm", "g8_breakwater"}, {"tern_patrol_cutter", "vermilion_wyrm"}};
+        int crossed = 0;
+        int fell = 0;
+        long before = shoves;
+        for (String[] pr : pairs) {
+            ShipType ta = load(pr[0]);
+            ShipType tb = load(pr[1]);
+            for (double gap : new double[] {0.5, 1.0, 1.5}) {
+                for (boolean shipFirst : new boolean[] {true, false}) {
+                    for (double z : new double[] {-3.0, 0.0, 3.0}) {
+                        Ship s1 = new Ship(ta, 1, 0.0, 62.9, 0.0, 0.0);
+                        Ship s2 = new Ship(tb, 2, -(ta.maxX - tb.minX + gap), 62.9, 0.0, 0.0);
+                        s1.speed = 0.3;
+                        s2.speed = 0.3;
+                        s2.turn = 0.02;
+                        Body b = player();
+                        double[] spot = free(ta, ta.maxX - 1.5, ta.deckY, z, b.w, b.h);
+                        place(b, s1, spot[0], spot[1], spot[2], 90.0);
+                        if (SOLVER.penetration(tb, local(b, s2)[0], local(b, s2)[1], local(b, s2)[2], b.w, b.h) > 0.0) {
+                            continue; // her side over the other's deck there (the Wyrm's tumblehome over a cutter's rail): no one stands there
+                        }
+                        Input go = (tick, body) -> new double[] {1, 0, 1, 1};
+                        String what = pr[0] + " to " + pr[1] + " gap " + gap + " at " + z + (shipFirst ? " ship first" : " body first");
+                        int t = 0;
+                        for (; t < 120; t++) {
+                            run(new Ship[] {s1, s2}, new Body[] {b}, new Input[] {go}, 1, shipFirst, what);
+                            if ((b.aboard == 2 && b.onGround) || b.y < 62.9 - 4.0) {
+                                break;
+                            }
+                        }
+                        if (b.aboard == 2 && b.onGround) {
+                            crossed++;
+                        } else {
+                            Check.that(b.aboard < 0 && b.y < 62.9 - 4.0, what + ": neither aboard her nor fallen clear (aboard " + b.aboard + " at "
+                                + fmt(local(b, s2)) + ")");
+                            Check.that(tb.deckY - ta.deckY > 1.0, what + ": fell short of a deck under a jump's height");
+                            fell++;
+                        }
+                    }
+                }
+            }
+        }
+        Check.that(crossed >= 70 && shoves - before > 0, "crossings: " + crossed + " crossed, " + fell + " fell, " + (shoves - before) + " pushes");
+        System.out.println("DeckTests.crossings: " + crossed + " crossed, " + fell + " fell into the sea between, " + (shoves - before)
+            + " pushes out of a hull");
     }
 
     /** 5.8.2: every how many of her walking graph's spots one stands for {@link #refits} (all of those in the way). */
