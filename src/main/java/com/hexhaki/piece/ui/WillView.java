@@ -11,7 +11,7 @@ import com.hexhaki.piece.haki.WillQuiz;
  * tools/preview/UiPreview "will", run by client/WillScreen). The start menu's parchment over a storm-dark sea: an opening page, the
  * sitting's {@link WillQuiz#ASKED} questions (three answers each, in the sitting's order; a click picks one and turns the page; Back goes
  * back to change it) and the will they decide: its name in its colours, its Haki (a sphere in its core, rim and glow), its Ryou (a coated
- * fist in its glow) and what makes it grow. The will is revealed once: from its page there is no going back to the answers.
+ * fist in its glow) and what drives it. The will is revealed once: from its page there is no going back to the answers.
  */
 public final class WillView {
     private WillView() {
@@ -179,7 +179,7 @@ public final class WillView {
         c.bigCentered("Your Conqueror's Haki has awakened.", cx, l.y0() + 12, PirateUi.INK, false, 1.35F);
         c.fill(l.x0() + 40, l.y0() + 30, l.x1() - 40, l.y0() + 31, PirateUi.PARCHMENT_DARK);
         int y = centeredWrap(c, "Only one in millions is born with the will to bend others to their own, and no two such wills are alike. "
-            + "Answer " + WillQuiz.ASKED + " questions honestly: your answers decide yours, its colours and what makes it grow.", cx,
+            + "Answer " + WillQuiz.ASKED + " questions honestly: your answers decide yours, its colours and what drives it.", cx,
             l.y0() + 37, l.x1() - l.x0() - 48, PirateUi.INK_SOFT, 10, 4);
         int top = y + 6;
         int bottom = l.contentBottom() - 2;
@@ -248,8 +248,11 @@ public final class WillView {
 
     /**
      * The will's page: its name in its colours; its Haki (a sphere in its colours) and its Ryou (a coated fist in its glow) side by side
-     * with its words; what makes it grow; one of its lines in a clash.
+     * with its words; what drives it; one of its lines in a clash.
      */
+    /** The word over each panel's colour name: softer than the name. */
+    static final int KIND = 0xFF9C9178;
+
     static void result(UiCanvas c, CreationView.Layout l, ConquerorWill will, double time) {
         int cx = (l.x0() + l.x1()) / 2;
         c.centered("YOUR CONQUEROR'S WILL", cx, l.y0() + 9, PirateUi.INK_SOFT, false);
@@ -272,13 +275,16 @@ public final class WillView {
             c.gradient(x0, top, x1, y1, 0xFF141821, 0xFF262B36);
             PirateUi.border(c, x0, top, x1, y1, 0xFFB59A68);
             int label = y1 - 12;
+            int kind = label - 10; // 5.7.7: "Haki" or "Ryou" over the colour's whole name (on one line it was cut: "Red and Bl...")
             if (i == 0) {
-                sphere(c, mid, (top + label) / 2 + 1, (label - top) * 0.2F, haki, time);
-                c.centered(c.fit("Haki: " + haki.display, panel - 4), mid, label, 0xFFE8DCC0, false);
+                sphere(c, mid, (top + kind) / 2 + 1, (kind - top) * 0.2F, haki, time);
+                c.centered("Haki", mid, kind, KIND, false);
+                c.centered(c.fit(haki.display, panel - 4), mid, label, 0xFFE8DCC0, false);
             } else {
-                float size = (label - top) * 0.135F;
-                CreationView.fist(c, mid, (top + label) / 2 + (int) (size * 0.7F), size, ryou, time);
-                c.centered(c.fit("Ryou: " + ryou.display, panel - 4), mid, label, 0xFFE8DCC0, false);
+                float size = (kind - top) * 0.135F;
+                CreationView.fist(c, mid, (top + kind) / 2 + (int) (size * 0.7F), size, ryou, time);
+                c.centered("Ryou", mid, kind, KIND, false);
+                c.centered(c.fit(ryou.display, panel - 4), mid, label, 0xFFE8DCC0, false);
             }
         }
         int tx = px + panel * 2 + gap + 10;
@@ -289,7 +295,7 @@ public final class WillView {
             c.wrap("\"" + will.lines[0] + "\"", tx, y + 10, tw, titleColour(will, false), 10, 2);
         }
         y = top + row + 7;
-        c.text("Its mastery grows by:", px, y, PirateUi.INK_SOFT, false);
+        c.text("What drives it:", px, y, PirateUi.INK_SOFT, false);
         y += 11;
         int dw = l.x1() - 18 - px - 9;
         for (String deed : will.deeds) {

@@ -21,8 +21,9 @@ import net.minecraftforge.fml.common.Mod;
  * 4.4.9: the Conqueror's will on the server (the owner: "Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki,
  * as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the type of person
  * and the color of Conqueror the player will be"). The will (haki/ConquerorWill) is kept for good in the player's HexPiece data
- * ({@link #WILL}); it decides their Haki's and Ryou's colours (server/RyouServer.color and aura), what earns them Conqueror's mastery
- * (server/WillDeeds) and their lines in a clash (haki/ClashFinale.line).
+ * ({@link #WILL}); it decides their Haki's and Ryou's colours (server/RyouServer.color and aura) and their lines in a clash
+ * (haki/ClashFinale.line). 5.7.7: no longer what earns their Conqueror's mastery (4.4.9's server/WillDeeds, gone): since 5.7.0 that is
+ * their Conqueror's points alone (server/OnePower).
  * <ul>
  *   <li>A player whose Conqueror's Haki has awakened and who has no will is asked the questions ({@link S2COpenWill}: a seed kept in
  *       {@link #SEED} draws the sitting on both sides), as soon as they have set sail; closed unanswered, they are asked again a minute
@@ -136,7 +137,7 @@ public final class WillServer {
         RyouServer.ensure(player);
         RyouServer.retell(player);
         player.m_5661_(Component.m_237113_("Your Conqueror's will: " + will.title + "."), false);
-        player.m_5661_(Component.m_237113_("Its mastery grows by: " + String.join("; ", will.deeds) + "."), false);
+        player.m_5661_(Component.m_237113_("What drives it: " + String.join("; ", will.deeds) + "."), false);
         if (RyouServer.itsumade(player)) {
             player.m_5661_(Component.m_237113_("While the Itsumade is yours, its will rules yours."), false);
         }

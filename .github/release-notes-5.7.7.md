@@ -1,0 +1,11 @@
+# HexPiece 5.7.7: the full review, step 5: what the one power system left behind, and files nothing uses
+
+**Not tested in game yet.** The build and every test suite pass. Only you can launch it.
+
+What you can see: the Conqueror's will page no longer promises mastery for deeds, and its colour names are no longer cut off.
+
+- **The will page tells the truth.** Since 5.7.0, the Conqueror's mastery grows only with the Conqueror points you spend in the P menu. The will's page and the chat line still said "Its mastery grows by:" over the will's deeds (protecting friends, killing strong foes, exploring...), and the first page said your answers decide "what makes it grow". The deeds now sit under "What drives it:", and the first page says your answers decide "what drives it".
+- **The will's colours are named in full.** The two panels read "Haki: Red and Bl…" and "Ryou: Red & Yell…", cut off on every will. Each panel now says "Haki" or "Ryou" softly, with the colour's whole name under it.
+- **The will's deeds stop doing work for nothing.** Since 4.4.9, the mod watched every kill, every blow between players, every trade, every advancement, every block a King placed and every ship's block broken, to give Conqueror's mastery for the will's deeds. Since 5.7.0 that gift does nothing, but the watching went on. A King's travels were the worst: every 2 seconds the mod wrote each new biome and each new 512-block land (up to 2000 of them) into the player's saved data, for nothing. All of it is gone. The trade still counts for the quests that ask for one.
+- **Observation Haki no longer reports training that never happens.** Every tick it was held, and on every dodge, it handed out mastery that the one power system throws away. Those calls are gone; the dodge and its quest are unchanged.
+- **Files nothing used are out of the jar.** Every one of the mod's own animations, textures, models, sounds and names was checked against what reads it. Three thunder recordings from 2.9.4's Conqueror sounds were still shipped, though your own Conqueror recordings replaced them in 5.0.2. A test animation from 2.9.0 was also still there. All four are gone, with the tool that made the thunders. Everything else is used, including the ones whose names the mod builds as it goes (each NPC's skin, each katana's icon, each gun's clips).

@@ -4,7 +4,7 @@ package com.hexhaki.piece.haki;
  * 4.4.9: the Conqueror's will (the owner: "Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki, as soon as you
  * unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the type of person and the color
  * of Conqueror the player will be"). Pure. Each will is its Haki's colours (haki/HakiColour: its lightning's core, rim and glow), its
- * Ryou's (haki/RyouColour), what earns it Conqueror's mastery (server/WillDeeds) and its lines in a clash (haki/ClashFinale). Chosen by
+ * Ryou's (haki/RyouColour), what drives it (its deeds, in words) and its lines in a clash (haki/ClashFinale). Chosen by
  * the questions (haki/WillQuiz), kept for good; the Itsumade's is its fruit's while it is eaten, and with the fruit gone the questions
  * come again.
  */
@@ -68,7 +68,7 @@ public enum ConquerorWill {
     /** Its Ryou's colour (null: none of its own: the Itsumade's teal-green, or none chosen). */
     public final RyouColour ryou;
     public final String blurb;
-    /** What earns it Conqueror's mastery (server/WillDeeds), in words. */
+    /** What drives it, in words (its page and the chat as it is found; 5.7.7: no longer what earns mastery: Conqueror's points do). */
     public final String[] deeds;
     /** Its lines when it wins a clash (haki/ClashFinale.line). */
     public final String[] lines;

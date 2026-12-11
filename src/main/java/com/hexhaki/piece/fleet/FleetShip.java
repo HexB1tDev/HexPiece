@@ -907,7 +907,6 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (loud) {
             FleetSounds.hit(this);
         }
-        com.hexhaki.piece.server.WillDeeds.shipBroken(by, 2); // the Itsumade's "destroying ships"
         if (this.health <= 0.0F) {
             com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
             com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the owner's Progression list: XP for a ship sunk

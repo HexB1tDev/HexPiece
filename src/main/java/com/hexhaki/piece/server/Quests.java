@@ -410,4 +410,12 @@ public final class Quests {
             sync(player);
         }
     }
+
+    /** The owner's Progression list: a trade with a villager (TRADE). 5.7.7: here from server/WillDeeds, gone. */
+    @SubscribeEvent
+    public static void traded(net.minecraftforge.event.entity.player.TradeWithVillagerEvent event) {
+        if (((PlayerEvent) event).getEntity() instanceof ServerPlayer player) {
+            post(player, Deed.TRADE, "villager", 1);
+        }
+    }
 }

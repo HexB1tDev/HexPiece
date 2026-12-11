@@ -4,7 +4,6 @@ import com.hexhaki.binds.Binds;
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.HakiEvents;
-import com.hexhaki.gameplay.HakiProgression;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CPerceive;
@@ -168,7 +167,6 @@ public final class ObservationServer {
                 return;
             }
         }
-        HakiProgression.award(player, HakiType.OBSERVATION, 1, "activate", 200);
         if (player.f_19797_ % SENSE_EVERY == 0) {
             sense(player);
         }
@@ -238,7 +236,6 @@ public final class ObservationServer {
         DODGED.put(player.m_20148_(), now);
         Entity from = direct != null ? direct : by;
         dodge(player, from.m_20182_(), direct instanceof Projectile);
-        HakiProgression.award(player, HakiType.OBSERVATION, 2, "successful_dodge", 18);
         Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1); // the owner's Progression list: a blow dodged
     }
 
@@ -261,7 +258,6 @@ public final class ObservationServer {
         }
         DODGED.put(player.m_20148_(), now);
         dodge(player, from, true);
-        HakiProgression.award(player, HakiType.OBSERVATION, 2, "successful_dodge", 18);
         return true;
     }
 

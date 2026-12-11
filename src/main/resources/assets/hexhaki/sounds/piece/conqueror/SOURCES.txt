@@ -21,5 +21,6 @@ lowered, 2.5 kHz and 5 kHz raised, a firm compressor and a soft clip): about -8.
 2.4.8's and no longer under a rumble. The release roars are unchanged (2.4.8's files; in game 35 % quieter through their sounds.json
 volume, their reach kept).
 
-explosion.ogg (2.6.0's layered mix) is gone: 2.9.4 plays straight CC0 recordings from Freesound.org for the release instead (the
-owner: "Go search around the web. Don't you dare create one"): see web/SOURCES.txt (tools/conqueror_sounds.py).
+explosion.ogg (2.6.0's layered mix) is gone: 2.9.4 played straight CC0 recordings from Freesound.org for the release instead, and
+since 5.0.2 the charge, the release and its booms are the owner's own recordings (sounds/piece/owner, tools/owner_sounds.py). 5.7.7:
+the last of 2.9.4's web clips (thunder1 to 3, played by nothing since 5.0.2) and their credits are gone with them.

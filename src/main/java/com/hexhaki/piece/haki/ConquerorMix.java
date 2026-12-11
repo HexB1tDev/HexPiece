@@ -9,8 +9,8 @@ package com.hexhaki.piece.haki;
  *       awakening's snap and rumble), played through its {@code delayedSound}, at {@link #QUIETER} of their loudness
  *       ({@code server/ConquerorSounds.pos}); the evil roar too (its sounds.json volume, 0.65 of 2.4.8's, its reach kept).</li>
  *   <li>The evil voice line is not lowered: remade far louder and only the voice (tools/evil_conqueror_sounds.py).</li>
- *   <li>The explosion ({@link #EXPLOSION}: 2.9.4 tools/conqueror_sounds.py, CC0 web recordings) the moment G is let go: a full charge's at
- *       full loudness, a partial one's by its charge, a tap's small ({@link #loudness}, {@link #pitch}).</li>
+ *   <li>The explosion ({@link #EXPLOSION}: since 5.0.2 the owner's own recordings, tools/owner_sounds.py) the moment G is let go: a full
+ *       charge's at full loudness, a partial one's by its charge, a tap's small ({@link #loudness}, {@link #pitch}).</li>
  * </ul>
  */
 public final class ConquerorMix {
@@ -18,9 +18,9 @@ public final class ConquerorMix {
     public static final float QUIETER = 0.65F;
     /**
      * The release's boom, by the releaser's path. 2.9.4 (the owner: "Give Conqueror's Haiku release a new proper sound, like even on like
-     * all paths, good, bad, normal ... Go search around the web"): each a CC0 recording from Freesound.org (tools/conqueror_sounds.py,
-     * sounds/piece/conqueror/web): a neutral Conqueror's a deep bass boom, a good one's a dramatic trailer boom, an evil one's a dark
-     * trailer impact. The original's charge, release and full-release events play the same tool's thunder, charge and blast now.
+     * all paths, good, bad, normal ... Go search around the web"): each was a CC0 recording from Freesound.org. Since 5.0.2 all three
+     * play the owner's own four Conqueror's recordings (sounds/piece/owner/conqueror_1 to 4, tools/owner_sounds.py), as the original's
+     * release event does; 5.7.7 removed the last of 2.9.4's web clips, which nothing played.
      */
     public static final String EXPLOSION = "piece.conqueror.explosion";
     public static final String EXPLOSION_GOOD = "piece.conqueror.explosion_good";

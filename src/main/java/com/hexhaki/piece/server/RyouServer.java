@@ -146,7 +146,6 @@ public final class RyouServer {
     public static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.f_19797_ % CHECK_EVERY == 0) {
             WillServer.check(player); // 4.4.9: the Itsumade eaten or lost, the will's questions due
-            WillDeeds.explore(player); // 4.4.9: a King's travels
             ensure(player);
         }
     }
