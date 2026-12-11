@@ -89,7 +89,12 @@ public final class WorldEvents {
     static final int MAP_RANK = 3;
 
     private static long lastSync;
-    private static int synced;
+    /**
+     * 5.7.6: what each player was last told (S2CEvent), so the same is never told again. An ended event's outcome shows for
+     * EventInfo.OUTCOME_SHOWN from when it comes, and the five-second sync, telling it again and again, kept it on the HUD of all who saw
+     * it until the next event. Forgotten at login and logout, so one logging in is always told.
+     */
+    private static final Map<UUID, EventInfo> TOLD = new HashMap<>();
 
     private WorldEvents() {
     }
@@ -1405,6 +1410,7 @@ public final class WorldEvents {
             pay(p, e == null ? WorldEvent.COOKING : e, owed);
             s.m_77762_();
         }
+        TOLD.remove(p.m_20148_()); // told afresh whatever was said before
         send(p, s, p.m_9236_().m_46467_());
     }
 
@@ -1435,14 +1441,21 @@ public final class WorldEvents {
 
     /** The state to every player (each their own points and place). */
     static void sync(MinecraftServer server, State s, long now) {
-        synced++;
         for (ServerPlayer p : server.m_6846_().m_11314_()) {
             send(p, s, now);
         }
     }
 
     static void send(ServerPlayer p, State s, long now) {
-        PieceNetwork.sendTo(p, new S2CEvent(info(s, p, now)));
+        EventInfo info = info(s, p, now);
+        if (!info.equals(TOLD.put(p.m_20148_(), info))) {
+            PieceNetwork.sendTo(p, new S2CEvent(info));
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        TOLD.remove(event.getEntity().m_20148_());
     }
 
     /** The event as {@code p} sees it. */

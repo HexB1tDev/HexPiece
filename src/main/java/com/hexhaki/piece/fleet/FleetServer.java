@@ -67,7 +67,7 @@ public final class FleetServer {
         }
         FleetShip ship = Decks.ship(p.m_9236_(), m.ship());
         if (ship == null || !ship.solid() || !Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())
-            || !Float.isFinite(m.yaw()) || !Float.isFinite(m.pitch())) {
+            || !Float.isFinite(m.yaw())) {
             st.saidShip = -1;
             return;
         }
@@ -94,8 +94,6 @@ public final class FleetServer {
         st.saidY = m.y();
         st.saidZ = m.z();
         st.saidYaw = m.yaw();
-        st.saidPitch = m.pitch();
-        st.saidFresh = true;
     }
 
     /**
@@ -122,7 +120,6 @@ public final class FleetServer {
         st.usedY = w[1];
         st.usedZ = w[2];
         st.usedYaw = st.saidYaw + ship.yawDegrees();
-        st.saidFresh = false;
         return st;
     }
 
@@ -503,7 +500,6 @@ public final class FleetServer {
         st.saidY = at[1];
         st.saidZ = at[2];
         st.saidYaw = p.m_146908_() - ship.yawDegrees();
-        st.saidPitch = p.m_146909_();
         st.usedFor = null;
         // Minecraft's dismount then teleports her there (ServerPlayer.dismountTo): teleported() tells her client where on the ship
     }

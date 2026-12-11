@@ -126,7 +126,6 @@ public final class PhoenixForm {
         public final int root;
         public final int body;
         public final int neck;
-        public final int neckReach;
         public final int head;
         public final int tailRoot;
         public final int[] tail = new int[3];
@@ -404,7 +403,6 @@ public final class PhoenixForm {
             this.root = m.bone("root");
             this.body = m.bone("body");
             this.neck = m.bone("neck");
-            this.neckReach = m.bone("neck_reach");
             this.head = m.bone("head");
             this.tailRoot = m.bone("tail_root");
             for (int i = 0; i < 3; i++) {

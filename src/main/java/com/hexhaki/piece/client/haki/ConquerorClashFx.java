@@ -53,8 +53,6 @@ public final class ConquerorClashFx {
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
-    /** When the local player's last tap landed (client game tick), for the bar's pulse. */
-    static long tappedAt = Long.MIN_VALUE / 4;
     static double tapLight;
 
     private ConquerorClashFx() {
@@ -370,7 +368,6 @@ public final class ConquerorClashFx {
         long now = minecraft.f_91073_ == null ? 0 : minecraft.f_91073_.m_46467_();
         if (e.won == 0 && now - e.started >= ConquerorClashRules.INTRO) {
             PieceNetwork.toServer(new C2SConquerorTap());
-            tappedAt = now;
             tapLight = 1.0;
             // 5.0.3: no old click under the owner's clash as one taps
         }

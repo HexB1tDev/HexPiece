@@ -250,11 +250,9 @@ public final class ItsuForm {
         float[] mouthUp = MOUTH_IN.clone();
         float[] mouthLow = MOUTH_IN.clone();
         /**
-         * 4.0.5: each feather part's fold (null for the rest): {side, row (its camber, 0 to 7), its root vertex (nearest the arm)} and
-         * its rest way (root to tip, unit).
+         * 4.0.5: each feather part's fold (null for the rest): {side, row (its camber, 0 to 7), its root vertex (nearest the arm)}.
          */
         final int[][] feather;
-        final float[][] featherDir;
         final float[] thighLen = new float[2];
         final float[] shankLen = new float[2];
 
@@ -450,7 +448,6 @@ public final class ItsuForm {
                 this.heading[s][3] = new float[] {(float) Math.sin(back), (float) Math.cos(back)};
             }
             this.feather = new int[m.parts.length][];
-            this.featherDir = new float[m.parts.length][];
             chains(m);
             this.kind = new int[m.parts.length];
             this.reach = new float[m.parts.length][];

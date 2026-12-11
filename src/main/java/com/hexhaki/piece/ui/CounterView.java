@@ -47,7 +47,6 @@ public final class CounterView {
         public String shipHull = "";
         public String shipType = "";
         public int condition = 100;
-        public Shipyard.Facts shipFacts;
         /** Her line's next hull (null: none), its facts, price, what the trade-in saves, why it cannot be commissioned ("" when it can). */
         public String next;
         public Shipyard.Facts nextFacts;
@@ -90,7 +89,6 @@ public final class CounterView {
         if (ship == null) {
             s.ship = -1;
             s.shipType = "";
-            s.shipFacts = null;
             s.next = null;
             s.nextFacts = null;
             s.nextCost = List.of();
@@ -103,7 +101,6 @@ public final class CounterView {
         s.shipHull = bare.name;
         s.shipType = bare.id;
         s.shipName = shipName == null || shipName.isEmpty() ? bare.name : shipName;
-        s.shipFacts = Shipyard.facts(bare, rig == null ? "working" : rig);
         ShipType next = bare.upgradeTo == null ? null : ShipTypes.get(bare.upgradeTo);
         s.next = next == null ? null : next.id;
         s.nextFacts = next == null ? null : Shipyard.facts(next, "working");

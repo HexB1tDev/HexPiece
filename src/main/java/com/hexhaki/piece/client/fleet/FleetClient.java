@@ -204,7 +204,6 @@ public final class FleetClient {
         st.carriedFromZ = a[2];
         st.carriedFromYaw = was[3] + shipYawBefore;
         st.carriedFromHead = was[4] + shipYawBefore;
-        st.carriedFromBody = was[5] + shipYawBefore;
         st.carried = true;
         ship.frame.toWorld(was[0], was[1], was[2], b);
         e.m_6034_(b[0], b[1], b[2]);
@@ -517,14 +516,14 @@ public final class FleetClient {
         st.aboard = ship == null ? -1 : ship.m_19879_();
         if (ship == null) {
             if (told >= 0) {
-                PieceNetwork.toServer(new C2SFleetMove(-1, 0.0, 0.0, 0.0, 0.0F, 0.0F));
+                PieceNetwork.toServer(new C2SFleetMove(-1, 0.0, 0.0, 0.0, 0.0F));
                 told = -1;
             }
             return;
         }
         double[] l = new double[3];
         ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
-        PieceNetwork.toServer(new C2SFleetMove(ship.m_19879_(), l[0], l[1], l[2], p.m_146908_() - ship.yawDegrees(), p.m_146909_()));
+        PieceNetwork.toServer(new C2SFleetMove(ship.m_19879_(), l[0], l[1], l[2], p.m_146908_() - ship.yawDegrees()));
         told = ship.m_19879_();
     }
 

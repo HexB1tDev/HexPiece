@@ -10,18 +10,17 @@ import net.minecraftforge.network.NetworkEvent;
  * own move of hers (client/fleet/FleetClient; {@code ship} -1 once she is off). The server takes her move from it in its own frame of
  * that ship (mixin/ServerPacketMixin), so her deck under her is the same on both sides however far behind the client plays the ship.
  */
-public record C2SFleetMove(int ship, double x, double y, double z, float yaw, float pitch) {
+public record C2SFleetMove(int ship, double x, double y, double z, float yaw) {
     public static void encode(C2SFleetMove m, FriendlyByteBuf b) {
         b.writeInt(m.ship);
         b.writeDouble(m.x);
         b.writeDouble(m.y);
         b.writeDouble(m.z);
         b.writeFloat(m.yaw);
-        b.writeFloat(m.pitch);
     }
 
     public static C2SFleetMove decode(FriendlyByteBuf b) {
-        return new C2SFleetMove(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat());
+        return new C2SFleetMove(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat());
     }
 
     public static void handle(C2SFleetMove message, Supplier<NetworkEvent.Context> supplier) {

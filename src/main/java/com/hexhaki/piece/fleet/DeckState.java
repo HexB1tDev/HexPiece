@@ -36,7 +36,6 @@ public final class DeckState {
     public double carriedFromY;
     public double carriedFromZ;
     public float carriedFromYaw;
-    public float carriedFromBody;
     public float carriedFromHead;
     /** The ship's turn this tick (degrees) it was carried by (its body is drawn from before it). */
     public float carriedTurn;
@@ -50,9 +49,6 @@ public final class DeckState {
     public double saidY;
     public double saidZ;
     public float saidYaw;
-    public float saidPitch;
-    /** Her word was not yet used for a move of hers (each move packet takes the word sent just before it). */
-    public boolean saidFresh;
     /** A mob aboard: its path over her graph (fleet/DeckNav node ids), the node it is to come to next, where it is headed, when planned. */
     public int[] navPath;
     public int navIndex;

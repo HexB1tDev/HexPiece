@@ -117,8 +117,7 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, this.masteryA, this.masteryB, (int) this.age(), this.alignA, this.alignB, this.willA,
-                this.willB);
+                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB);
         }
     }
 

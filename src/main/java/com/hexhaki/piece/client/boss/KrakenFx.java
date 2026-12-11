@@ -32,8 +32,8 @@ public final class KrakenFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || BossWatch.none()) {
+            return; // 5.7.6: no search at all with no boss or bubble loaded
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;

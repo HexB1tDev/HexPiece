@@ -129,8 +129,8 @@ public final class BossFx {
         public static void register(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("hexpiece_boss_bars", (gui, graphics, partialTick, width, height) -> {
                 Minecraft mc = Minecraft.m_91087_();
-                if (mc.f_91074_ == null || mc.f_91073_ == null || intro != null) {
-                    return;
+                if (mc.f_91074_ == null || mc.f_91073_ == null || intro != null || BossWatch.none()) {
+                    return; // 5.7.6: no search at all with no boss loaded
                 }
                 List<BossBarView.Bar> bars = bars(mc);
                 if (!bars.isEmpty()) {
