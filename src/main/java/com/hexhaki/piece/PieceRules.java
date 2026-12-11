@@ -125,28 +125,6 @@ public final class PieceRules {
     public static final long HELP_CIVILIAN = 1_000_000L;
 
     /**
-     * 4.5.1: a marine's old merit (4.4.9 and before: 0 to 7,000 over twelve ranks) as honor in the new table, rank for rank: each old
-     * rank's threshold to the new rank of its name (Seaman 10 to 1 million, Petty Officer 40 to 10 million, Lieutenant 220 to 20
-     * million, Captain 700 to 100 million, Vice Admiral 2,500 to 750 million, Admiral 4,000 to 2.5 billion, Fleet Admiral 7,000 to 5
-     * billion), straight between them; the old ranks without a new one (Ensign, Commander, Commodore, Rear Admiral) fall between.
-     */
-    public static long honorFromMerit(long merit) {
-        long[][] anchors = {{0L, 0L}, {10L, 1_000_000L}, {40L, 10_000_000L}, {220L, 20_000_000L}, {700L, 100_000_000L},
-            {2500L, 750_000_000L}, {4000L, 2_500_000_000L}, {7000L, 5_000_000_000L}};
-        if (merit <= 0) {
-            return 0L;
-        }
-        for (int i = 1; i < anchors.length; i++) {
-            if (merit <= anchors[i][0]) {
-                long[] a = anchors[i - 1];
-                long[] b = anchors[i];
-                return a[1] + (long) ((double) (merit - a[0]) / (b[0] - a[0]) * (b[1] - a[1]));
-            }
-        }
-        return 5_000_000_000L + (merit - 7000L) * 714_000L;
-    }
-
-    /**
      * 4.5.1 (the owner: "Titles before the name ... Pirates: (Color Red) (Custom pirate tag before the name)"): what goes before a
      * player's name: a pirate's skull tag and title, a marine's rank; nothing for a drifter.
      */

@@ -157,11 +157,6 @@ public final class StyleTests {
             "the title before the name: a pirate's tag and title, a marine's rank, nothing for a drifter");
         Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Emperor Of The Sea")
             && PieceRules.rankName(Faction.MARINE, PieceRules.LOCKED).equals("Admiral"), "locked from Emperor and Admiral up");
-        // the old merit, rank for rank
-        long[][] merit = {{0, 0}, {10, 1}, {40, 2}, {220, 3}, {700, 4}, {2500, 5}, {4000, 6}, {7000, 7}, {100, 2}, {400, 3}, {1100, 4}, {1700, 4}};
-        for (long[] m : merit) {
-            Check.that(PieceRules.rank(Faction.MARINE, PieceRules.honorFromMerit(m[0])) == m[1], "merit " + m[0] + " keeps its rank as honor");
-        }
         Check.that(PieceRules.top(Faction.UNSET) == 0L, "a drifter has no top");
         Check.that(PieceRules.renownFor(Faction.PIRATE, 2) > PieceRules.renownFor(Faction.PIRATE, 0), "a captain is worth more");
         Check.that(PieceRules.berries(1_234_000L).equals("1,234,000"), "berries print like a poster");

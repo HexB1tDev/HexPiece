@@ -42,7 +42,7 @@ edit(T + 'StyleTests.java', '''        // the old merit, rank for rank
 ''', '')
 
 # 2. per-player tables let go at logout
-edit(B + 'server/BossServer.java', '''    /** One gone with no one near: its kind rests a little (a third of the while). */''', '''    /** The full review (5.6.8): a player's look-out clock let go when they leave. */
+edit(B + 'server/BossServer.java', '''    /** One gone with no one near: its kind rests a little (a third of the while). */''', '''    /** The full review (5.7.1): a player's look-out clock let go when they leave. */
     @SubscribeEvent
     public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LOOKED.remove(event.getEntity().m_20148_());
@@ -51,25 +51,14 @@ edit(B + 'server/BossServer.java', '''    /** One gone with no one near: its kin
     /** One gone with no one near: its kind rests a little (a third of the while). */''')
 print('ok')
 
-edit(B + 'server/HakiGates.java', '''    private HakiGates() {
-    }
-''', '''    private HakiGates() {
-    }
-
-    /** The full review (5.6.8): a player's last refusal forgotten when they leave (server/StyleServer.loggedOut). */
-    static void forget(UUID player) {
-        TOLD.remove(player);
-    }
-''')
 edit(B + 'server/StyleServer.java', '''        State gone = STATES.remove(event.getEntity().m_20148_());''', '''        State gone = STATES.remove(event.getEntity().m_20148_());
-        HELPED.remove(event.getEntity().m_20148_()); // the full review (5.6.8): per-player tables let go at logout
-        HakiGates.forget(event.getEntity().m_20148_());''')
+        HELPED.remove(event.getEntity().m_20148_()); // the full review: per-player tables let go at logout''')
 edit(B + 'server/IslandEventServer.java', '''    private IslandEventServer() {
     }
 ''', '''    private IslandEventServer() {
     }
 
-    /** The full review (5.6.8): a player's last island event let go when they leave. */
+    /** The full review (5.7.1): a player's last island event let go when they leave. */
     @SubscribeEvent
     public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         LAST.remove(event.getEntity().m_20148_());

@@ -36,6 +36,12 @@ public final class IslandEventServer {
     private IslandEventServer() {
     }
 
+    /** The full review (5.7.1): a player's last island event let go when they leave. */
+    @SubscribeEvent
+    public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST.remove(event.getEntity().m_20148_());
+    }
+
     @SubscribeEvent
     public static void islandEvents(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !(player.m_9236_() instanceof ServerLevel level)

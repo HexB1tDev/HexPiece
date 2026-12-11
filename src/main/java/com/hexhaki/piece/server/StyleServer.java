@@ -461,6 +461,7 @@ public final class StyleServer {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         State gone = STATES.remove(event.getEntity().m_20148_());
+        HELPED.remove(event.getEntity().m_20148_()); // the full review: per-player tables let go at logout
         if (gone != null && gone.combat && event.getEntity() instanceof ServerPlayer player) {
             PieceNetwork.around(player, stance(player, null));
         }

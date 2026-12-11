@@ -179,37 +179,9 @@ public final class ProfileServer {
         player.refreshDisplayName(); // 4.5.1: the title before their name (server/NameTitles)
     }
 
-    /**
-     * 4.5.1: the profile from before the new ranks brought over once: a marine's old merit becomes honor rank for rank
-     * (PieceRules.honorFromMerit); a pirate's bounty stays as it was (its titles are read from the new table).
-     */
-    static final String RANKS_V2 = "Ranks451";
-
-    static void migrate(ServerPlayer player) {
-        CompoundTag root = root(player);
-        if (root.m_128471_(RANKS_V2)) {
-            return;
-        }
-        root.m_128379_(RANKS_V2, true);
-        if (Faction.byOrdinal(root.m_128451_("Faction")) == Faction.MARINE && root.m_128454_("Renown") > 0) {
-            long honor = PieceRules.honorFromMerit(root.m_128454_("Renown"));
-            root.m_128356_("Renown", honor);
-            player.m_5661_(Component.m_237113_("The Marines count honor now: " + PieceRules.berries(honor) + ". Your rank: "
-                + PieceRules.title(Faction.MARINE, honor)), false);
-        }
-    }
-
     @SubscribeEvent
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            migrate(player); // 4.5.1: merit to honor, once
-            CompoundTag root = root(player);
-            if (root.m_128471_("Chosen") && !FightingStyle.byCode(root.m_128451_("Style")).choice()) {
-                // 3.5.7: their style is gone (Fishman Karate, the owner: "Remove FIshman karate from the game entirely"): they set
-                // sail again and pick another
-                root.m_128379_("Chosen", false);
-                player.m_5661_(Component.m_237113_("Fishman Karate is no more: choose a new fighting style."), false);
-            }
             sync(player);
             if (!of(player).chosen()) {
                 PieceNetwork.sendTo(player, new S2COpenCreation(false));

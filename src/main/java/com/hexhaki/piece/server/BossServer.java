@@ -228,6 +228,12 @@ public final class BossServer {
         }
     }
 
+    /** The full review (5.7.1): a player's look-out clock let go when they leave. */
+    @SubscribeEvent
+    public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LOOKED.remove(event.getEntity().m_20148_());
+    }
+
     /** One gone with no one near: its kind rests a little (a third of the while). */
     public static void gone(ServerLevel level, LegendBoss boss) {
         LIVE.remove(boss.bossId());
