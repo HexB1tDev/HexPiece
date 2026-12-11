@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.5.1: the real shape of every obfuscated (SRG) member HexPiece's own classes reference, from MCPConfig's joined.tsrg for 1.20.1.
 
 Why (the owner's crash on Ryou, 2.5.0): RyouGlow called RenderTarget.m_83961_(int, int, boolean) for blitToScreen; in 1.20.1 m_83961_

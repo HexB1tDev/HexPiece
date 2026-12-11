@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.9.4: the Itsumade's item icon (the owner sent the fruit's picture: input/itsumade/fruit.webp, kept as sent): the fruit's carved
 husk (its two orange-brown arms), its green leaves and the black-purple flames round it cut out of the parchment behind them (by colour:
 the parchment is pale and grey-brown, the husk and the leaves saturated, the flames dark or purple; only the one connected shape kept,

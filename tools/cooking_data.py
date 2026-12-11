@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.4.7: Cooking in the World Living, the owner's 500 seafood foods (input/food/Hex_Seafood_500_Named_Textures.zip, as they are) made into
 the game's items, catches, recipes and cookbook. The owner (2026-12-07): "Your first task is going to be to simply add these foods all to
 the world. They are different fish that can be gathered from normal Minecraft fishing, and yeah, all the other foods are going to be

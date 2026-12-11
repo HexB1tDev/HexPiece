@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.6.5: Shanks off-game beside a player, to judge his size and build (the owner on 4.6.4: "shanks is a man btw!, and he has muscles,
 hes also a bit shorter, this is an abomination"). Each figure is vanilla's player model as client/npc/SeaFighterRenderer draws it
 (HumanoidMobRenderer: no player 0.9375 scale, so a figure is 2.0 blocks; a player's own 1.875 is drawn for the player beside him), its

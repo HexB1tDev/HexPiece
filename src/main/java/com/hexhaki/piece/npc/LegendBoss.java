@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.PieceSounds;
@@ -135,6 +145,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
     /** Its life for a pose drawn now ({@code partial}: the frame's share of a tick): its age, flinch, stride and mark. */
     void lifeNow(float partial, com.hexhaki.piece.boss.BossMotion.Life life) {
         life.age = (this.f_19797_ + partial) / 20.0;
+        life.look = 1.0;
         double left = this.f_20916_ - partial; // its hurt time: 10 when struck, down to 0
         double s = Math.max(0.0, Math.min(1.0, left / 10.0));
         life.hurt = s <= 0.0 ? 0.0 : Math.min(1.0, Math.sin(Math.PI * Math.pow(1.0 - s, 0.6)) * 1.15);
@@ -188,6 +199,12 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
                 return;
             }
         }
+    }
+
+    /** 5.8.7: {@code clip} played from {@code seconds} into it (Pyrrhax's landing from its legs unfolding). */
+    protected void playFrom(String clip, double seconds) {
+        this.play(clip);
+        this.f_19804_.m_135381_(CLIP_START, this.f_19797_ - (int) Math.round(seconds * 20.0));
     }
 
     /** The clip playing now. */
@@ -273,9 +290,14 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
 
     /** Its intro for everyone near: the letterbox, "LEGENDARY", its name; nothing struck while it plays. */
     protected void intro(String name, String title) {
-        this.introUntil = this.f_19797_ + BossRules.INTRO;
+        this.intro(name, title, BossRules.INTRO);
+    }
+
+    /** 5.8.7: its intro {@code ticks} long (Pyrrhax's entrance: its flight in, its landing and its roar). */
+    protected void intro(String name, String title, int ticks) {
+        this.introUntil = this.f_19797_ + ticks;
         if (this.m_9236_() instanceof ServerLevel level) {
-            com.hexhaki.piece.server.BossServer.intro(level, this, name, title);
+            com.hexhaki.piece.server.BossServer.intro(level, this, name, title, ticks);
         }
     }
 

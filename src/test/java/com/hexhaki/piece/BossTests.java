@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.beast.BeastRig;
@@ -26,13 +36,15 @@ public final class BossTests {
         rules();
         intro();
         wiring();
+        rework();
         Check.done("BossTests");
     }
 
     static final String[][] PLAYED = {
         {"kraken", "dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"},
         {"kraken_tentacle", "emerge", "idle", "slam", "hurt", "repelled"},
-        {"red_dragon", "ground_idle", "walk", "fly", "glide", "bite", "fire_breath"}};
+        {"red_dragon", "ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive", "takeoff", "landing",
+            "look_left", "look_right", "look_up", "look_down"}};
 
     /** Every clip each boss plays is in its pack; every bone it strikes from is in its geo. */
     static void clips() {
@@ -225,16 +237,137 @@ public final class BossTests {
         String build = Files.readString(Path.of("build.py"));
         Check.that(!build.contains("\"red_dragon_flame\": [") && Files.readString(Path.of(src + "client/dragon/UoFx.java")).contains(
             "UoFire.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
-        Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip")
+        Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("HexPiece_-_Pyrrhax_Rework.zip")
+            && !build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip")
             && build.contains("boss_assets()"), "the owner's fixed packs packed");
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         for (String[] e : BossSounds.EVENTS) {
             Check.that(sounds.contains("\"" + e[0] + "\""), "its sound listed: " + e[0]);
         }
-        Check.that(sounds.matches("(?s).*\"piece\\.kraken\\.roar\": \\{\\s*\"subtitle\": \"[^\"]+\",\\s*\"sounds\": \\[\\].*")
-            && sounds.matches("(?s).*\"piece\\.dragon\\.roar\": \\{\\s*\"subtitle\": \"[^\"]+\",\\s*\"sounds\": \\[\\].*"),
-            "the roars silent until the owner's come (never made up)");
+        // 5.8.7 (the owner's labelled sounds and themes): the roars are the owner's own files, levelled, never made up; the themes loop
+        // streamed while their boss lives (client/boss/BossTheme)
+        for (String[] roar : new String[][] {{"piece.kraken.roar", "boss/kraken_roar"}, {"piece.dragon.roar", "boss/pyrrhax_roar_1"},
+            {"piece.dragon.roar", "boss/pyrrhax_roar_2"}, {"piece.itsu.roar", "boss/itsumade_roar"}}) {
+            Check.that(sounds.contains("\"" + roar[0] + "\"") && sounds.contains("\"hexhaki:piece/" + roar[1] + "\""), "the owner's roar: " + roar[1]);
+            Check.that(Files.size(Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + roar[1] + ".ogg")) > 10_000, "its file: " + roar[1]);
+        }
+        for (String theme : new String[] {"pyrrhax", "kraken"}) {
+            Check.that(sounds.matches("(?s).*\"piece\\.boss\\.theme_" + theme + "\": \\{.*?\"name\": \"hexhaki:piece/theme/" + theme
+                + "\",\\s*\"stream\": true.*"), "its theme streamed: " + theme);
+            Check.that(Files.size(Path.of("src/main/resources/assets/hexhaki/sounds/piece/theme/" + theme + ".ogg")) > 200_000, "its theme: " + theme);
+        }
+        Check.that(BossSounds.THEME_PYRRHAX.equals("piece.boss.theme_pyrrhax") && BossSounds.THEME_KRAKEN.equals("piece.boss.theme_kraken"),
+            "the themes' events");
+        String theme = Files.readString(Path.of(src + "client/boss/BossTheme.java"));
+        Check.that(theme.contains("SoundSource.MUSIC") && theme.contains("this.f_119578_ = true") && theme.contains("Attenuation.NONE")
+            && theme.contains("BossSounds.THEME_PYRRHAX") && theme.contains("BossSounds.THEME_KRAKEN"), "each boss's theme looped as music");
+        Check.that(theme.contains("minecraft.m_91397_().m_120186_()"), "the game's own music held off under a theme");
         String pieceSounds = Files.readString(Path.of(src + "PieceSounds.java"));
         Check.that(pieceSounds.contains("com.hexhaki.piece.boss.BossSounds.EVENTS"), "their sounds registered");
+    }
+
+    /**
+     * 5.8.7 (Pyrrhax's rework): its look turns its neck and head toward its mark no further than its own look clips do; its
+     * paw slam, roar and breath from the air are made of its own clips (its slam's forepaws on the ground as they strike, its jaws as
+     * wide as its fire breath opens them); its entrance, flight and fireballs are wired.
+     */
+    static void rework() throws Exception {
+        BossPose d = new BossPose("red_dragon");
+        BeastRig rig = d.rig();
+        for (String clip : com.hexhaki.piece.boss.BossMotion.PYRRHAX_CLIPS) {
+            Check.that(d.has(clip) && d.length(clip) > 0.0, "Pyrrhax: its clip " + clip);
+        }
+        int head = rig.index("head");
+        int mouth = rig.index("fire_socket");
+        // its look: with its mark to one side, above, below, its snout turns toward it, never past its look clips' own turn
+        double[] rest = snout(d, "ground_idle", 1.0, 0.0, 0.0, 0.0, 0.0);
+        for (double[] mark : new double[][] {{-9.0, 4.0, -14.0}, {9.0, 4.0, -14.0}, {0.0, 22.0, -14.0}, {0.0, -1.0, -12.0}}) {
+            double[] looked = snout(d, "ground_idle", 1.0, mark[0], mark[1], mark[2], 1.0);
+            double[] want = {mark[0] - looked[0], mark[1] - looked[1], mark[2] - looked[2]};
+            double[] was = {mark[0] - rest[0], mark[1] - rest[1], mark[2] - rest[2]};
+            Check.that(angle(looked, 3, want) < angle(rest, 3, was) - 0.05, "it looks toward its mark " + java.util.Arrays.toString(mark));
+            // and no bone turned further than the look clips turn it (one across and one up or down at most)
+            BossPose.Look look = d.looks();
+            d.life.markX = mark[0];
+            d.life.markY = mark[1];
+            d.life.markZ = mark[2];
+            d.life.look = 1.0;
+            double[][] p = copy(d.compute("ground_idle", 1.0, null, 0.0, -1.0));
+            d.life.look = 0.0;
+            double[][] q = d.compute("ground_idle", 1.0, null, 0.0, -1.0);
+            for (int i = 0; i < rig.size(); i++) {
+                for (int j = 0; j < 3; j++) {
+                    double most = Math.max(Math.abs(look.turn()[0][i][j]), Math.abs(look.turn()[1][i][j]))
+                        + Math.max(Math.abs(look.turn()[2][i][j]), Math.abs(look.turn()[3][i][j]));
+                    Check.that(Math.abs(p[i][j] - q[i][j]) <= most + 1e-9, rig.names[i] + " turned within its look clips");
+                }
+            }
+        }
+        d.life.look = 0.0;
+        // its paw slam: its forepaws come down to the ground as they strike, from a spring off it
+        double[] paw = at("red_dragon", "paw_slam", com.hexhaki.piece.boss.BossMotion.SLAM_HIT, "foot_front_l");
+        double[] stood = at("red_dragon", "ground_idle", 1.0, "foot_front_l");
+        Check.near(paw[1], stood[1], 0.35, "its forepaws on the ground as they strike");
+        double raised = 0.0;
+        for (double t = com.hexhaki.piece.boss.BossMotion.SLAM_SPRING - 0.2; t < com.hexhaki.piece.boss.BossMotion.SLAM_HIT; t += 0.02) {
+            raised = Math.max(raised, at("red_dragon", "paw_slam", t, "foot_front_l")[1]);
+        }
+        Check.that(raised > stood[1] + 0.4, "its forepaws up before they come down: " + raised);
+        Check.near(d.length("paw_slam"), com.hexhaki.piece.boss.BossMotion.SLAM_SPRING + com.hexhaki.piece.boss.BossMotion.LANDED
+            - com.hexhaki.piece.boss.BossMotion.SLAM_FALL, 1e-9, "its slam's length");
+        // its roar: its head thrown up and its jaws wide, as far as its own clips take them; back to standing at its end
+        int jaw = rig.index("jaw");
+        double[][] roar = copy(d.compute("roar", 1.2, null, 0.0, -1.0));
+        double[][] idle = copy(d.compute("ground_idle", 1.2, null, 0.0, -1.0));
+        Check.near(roar[jaw][0], d.jawWide(), 1e-6, "its jaws as wide as its fire breath opens them");
+        Check.that(roar[rig.index("head")][0] > idle[rig.index("head")][0] + Math.toRadians(5.0), "its head thrown up");
+        Check.that(at("red_dragon", "roar", 1.2, "fire_socket")[1] > at("red_dragon", "ground_idle", 1.2, "fire_socket")[1] + 0.5, "its jaws raised");
+        double[][] end = d.compute("roar", com.hexhaki.piece.boss.BossMotion.ROAR_LENGTH, null, 0.0, -1.0);
+        Check.near(end[jaw][0], d.compute("ground_idle", com.hexhaki.piece.boss.BossMotion.ROAR_LENGTH, null, 0.0, -1.0)[jaw][0], 1e-6,
+            "its roar ends standing");
+        // its breath from the air: its jaws open while its flame pours
+        Check.near(d.compute("hover_breath", com.hexhaki.piece.boss.BossMotion.AIR_BREATH_FROM + 0.5, null, 0.0, -1.0)[jaw][0], d.jawWide(), 1e-6,
+            "its jaws wide as it breathes from the air");
+        Check.that(com.hexhaki.piece.boss.BossMotion.HOVER_BREATH > com.hexhaki.piece.boss.BossMotion.AIR_BREATH_FROM
+            + com.hexhaki.piece.npc.RedDragon.AIR_BREATH / 20.0, "its flame pours within its breath");
+        Check.that(head >= 0 && mouth >= 0, "its head and mouth");
+        // wired: its entrance however it comes, its fireballs drawn, its flight
+        String src = "src/main/java/com/hexhaki/piece/";
+        String server = Files.readString(Path.of(src + "server/BossServer.java"));
+        Check.that(server.contains("dragon.enter(") && !server.contains("y + 8.0, z + 0.5"), "it comes in from the sky, found or called");
+        String fx = Files.readString(Path.of(src + "client/dragon/UoFx.java"));
+        Check.that(fx.contains("case S2CUoFx.PYRE -> UoFire.fireball(") && fx.contains("shot.kind != S2CUoFx.PYRE"), "its fireballs drawn, no line behind");
+        String dragon = Files.readString(Path.of(src + "npc/RedDragon.java"));
+        Check.that(dragon.contains("this.play(\"takeoff\")") && dragon.contains("this.play(\"hover\")") && dragon.contains("this.shoot(level")
+            && dragon.contains("this.play(\"hover_breath\")") && dragon.contains("this.quake(level)") && dragon.contains("this.roarShow()"),
+            "it takes off, hovers, shoots or breathes, slams and roars");
+        Check.that(com.hexhaki.piece.boss.BossRules.FIREBALL_SPEED <= 0.7 && com.hexhaki.piece.boss.BossRules.QUAKE_SHAKE >= 5.0,
+            "its fireballs slow enough to dodge, its quake shaking hard");
+    }
+
+    /** Its snout's tip and way (x, y, z, then the way) in its frame, {@code clip} at {@code t}, its mark at (mx, my, mz), its look {@code look}. */
+    static double[] snout(BossPose d, String clip, double t, double mx, double my, double mz, double look) {
+        d.life.markX = mx;
+        d.life.markY = my;
+        d.life.markZ = mz;
+        d.life.look = look;
+        BeastRig rig = d.rig();
+        double[][] mats = new double[rig.size()][12];
+        rig.solve(d.compute(clip, t, null, 0.0, -1.0), mats);
+        int m = rig.index("fire_socket");
+        int h = rig.index("head");
+        double[] tip = new double[3];
+        double[] back = new double[3];
+        BeastRig.apply(mats[m], rig.pivot[m][0], rig.pivot[m][1], rig.pivot[m][2], tip);
+        BeastRig.apply(mats[h], rig.pivot[h][0], rig.pivot[h][1], rig.pivot[h][2], back);
+        d.life.look = 0.0;
+        return new double[] {tip[0], tip[1], tip[2], tip[0] - back[0], tip[1] - back[1], tip[2] - back[2]};
+    }
+
+    /** The angle between the way held at {@code a[from..from+2]} and {@code b} (radians). */
+    static double angle(double[] a, int from, double[] b) {
+        double la = Math.sqrt(a[from] * a[from] + a[from + 1] * a[from + 1] + a[from + 2] * a[from + 2]);
+        double lb = Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+        return Math.acos(Math.max(-1.0, Math.min(1.0, (a[from] * b[0] + a[from + 1] * b[1] + a[from + 2] * b[2]) / (la * lb))));
     }
 }

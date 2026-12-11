@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.8.4 (the owner: "New Itsumade model, adapt it to our fruit ... The only thing needed from the model is to adapt the animations to each
 move, and improve the black flame ribbon"; then: "forget the ribbon in the transformed state, mine looks good enough"): the owner's Blockbench Lite
 Itsumade (input/itsumade_v5/Itsumade_Blockbench_Lite.bbmodel, read by tools/itsu_lite_view.py) baked to the game's model

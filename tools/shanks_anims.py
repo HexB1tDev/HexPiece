@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.6.5: Shanks's own Conqueror clips (the owner, of the players' clips on him: "How the fuck can you say that shit looks good ... Have
 you seen the fucking body"). The players' clips are made for a body with elbows and two arms; an NPC is drawn without bendy-lib (each
 limb straight at its pitch plus 45% of its bend: client/npc/SeaFighterRenderer), and Shanks has no left arm: on him the players' charge

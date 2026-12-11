@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.client.dragon;
 
 import com.hexhaki.piece.client.fx.PieceFx;
@@ -203,7 +213,7 @@ public final class UoFx {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
         switch (m.kind()) {
-            case S2CUoFx.AIR, S2CUoFx.BOLT, S2CUoFx.BLAST -> {
+            case S2CUoFx.AIR, S2CUoFx.BOLT, S2CUoFx.BLAST, S2CUoFx.PYRE -> {
                 Vec3 offset = null;
                 ClientLevel level = Minecraft.m_91087_().f_91073_;
                 if (m.kind() == S2CUoFx.BLAST && level != null && level.m_6815_(m.user()) instanceof Player user) {
@@ -220,7 +230,7 @@ public final class UoFx {
             case S2CUoFx.BURST -> {
                 Shot shot = SHOTS.remove(m.id());
                 int kind = (int) m.bz();
-                if (shot != null && shot.kind != S2CUoFx.AIR) {
+                if (shot != null && shot.kind != S2CUoFx.AIR && shot.kind != S2CUoFx.PYRE) {
                     double speed = Math.max(1.0E-6, shot.velocity.m_82553_());
                     double end = Math.max(0.0, at.m_82546_(shot.start).m_82526_(shot.velocity) / speed);
                     LINES.add(new Line(m.id(), shot.kind, shot.start, shot.velocity, shot.size, shot.born, end, shot.offset));
@@ -624,7 +634,7 @@ public final class UoFx {
                 continue;
             }
             double travelled = v.m_82553_() * age;
-            if (shot.kind != S2CUoFx.AIR) {
+            if (shot.kind != S2CUoFx.AIR && shot.kind != S2CUoFx.PYRE) {
                 line(shot.kind, shot.start, v, shot.size, clock - shot.born + partial, Double.MAX_VALUE, shot.offset, cam, e.getKey());
             }
             switch (shot.kind) {
@@ -632,6 +642,9 @@ public final class UoFx {
                     e.getKey());
                 case S2CUoFx.BOLT -> UoFire.fireball(SINK, x - cx, y - cy, z - cz, v.f_82479_, v.f_82480_, v.f_82481_, shot.size * 1.25, age, travelled,
                     false, e.getKey());
+                // 5.8.7: Pyrrhax's fireball, big and slow, its flames streaming behind it
+                case S2CUoFx.PYRE -> UoFire.fireball(SINK, x - cx, y - cy, z - cz, v.f_82479_, v.f_82480_, v.f_82481_, shot.size, age,
+                    Math.min(travelled, 8.0), true, e.getKey());
                 default -> UoFire.fireball(SINK, x - cx, y - cy, z - cz, v.f_82479_, v.f_82480_, v.f_82481_, shot.size * 0.55, age, travelled, true,
                     e.getKey());
             }
@@ -694,7 +707,7 @@ public final class UoFx {
                 continue;
             }
             BOSS_AIM.set(dragon, cam, partial, b[2] > 0.0);
-            UoFire.breath(SINK, BOSS_AIM, b[0], b[1], b[2] > 0.0 ? com.hexhaki.piece.boss.BossRules.FLY_HEIGHT + 6.0
+            UoFire.breath(SINK, BOSS_AIM, b[0], b[1], b[2] > 0.0 ? com.hexhaki.piece.boss.BossRules.SKY_BREATH_LENGTH
                 : com.hexhaki.piece.boss.BossRules.BREATH_LENGTH, dragon.m_19879_());
         }
         for (Map.Entry<Integer, Breath> e : BREATHS.entrySet()) {
@@ -871,10 +884,10 @@ public final class UoFx {
             this.now[0] = x + at[0];
             this.now[1] = y + at[1];
             this.now[2] = z + at[2];
-            // 5.6.8: on the ground its flame goes from its fire socket toward its foe (npc/RedDragon's mark: the server burns the same
-            // line); its head stays where the owner's clip holds it
-            double[] aim = air ? new double[] {way[0] * 0.45, -0.9 + Math.min(0.0, way[1]) * 0.3, way[2] * 0.45} : new double[] {way[0], way[1], way[2]};
-            if (!air && dragon.reach() > 0.0) {
+            // 5.6.8: its flame goes from its fire socket toward its foe (npc/RedDragon's mark: the server burns the same line); its head
+            // stays where the owner's clips hold it (5.8.7: from its hover too, a longer cone, no longer poured straight down)
+            double[] aim = {way[0], way[1], way[2]};
+            if (dragon.reach() > 0.0) {
                 net.minecraft.world.phys.Vec3 to = dragon.markWorld(partial);
                 aim = new double[] {to.f_82479_ - this.now[0], to.f_82480_ - this.now[1], to.f_82481_ - this.now[2]};
             }

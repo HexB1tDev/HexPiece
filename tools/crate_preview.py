@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.4.3: a sunk ship's floating chests (fleet/FloatingCrate, client/fleet/CrateRenderer), the chests as items in their ranks
 (client/fleet/ChestItemRenderer) and the crate spear on its line (fleet/CrateHook, client/fleet/CrateHookRenderer) drawn as the game draws
-them, for judging (CLAUDE.md: judge your own renders).
+them, for judging (every render is judged by eye).
 
 The chests and the spear are the game's own quads (fleet/ChestArt, fleet/SpearArt, already lit, dumped by tools/preview/CrateDump.java
 from build/classes). The scene is a ship of the fleet (tools/fleet_view.py: her model, her pose from the built classes) afloat on the

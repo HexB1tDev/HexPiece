@@ -413,5 +413,8 @@
   "entity.hexhaki.kraken": "Kraken",
   "entity.hexhaki.kraken_tentacle": "Kraken's Tentacle",
   "entity.hexhaki.kraken_bubble": "Kraken's Bubble",
-  "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant"
+  "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant",
+  "subtitles.hexhaki.piece.itsu.roar": "The Itsumade roars",
+  "subtitles.hexhaki.piece.boss.theme_pyrrhax": "Pyrrhax's theme plays",
+  "subtitles.hexhaki.piece.boss.theme_kraken": "The Kraken's theme plays"
 }

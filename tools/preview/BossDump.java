@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 import com.hexhaki.piece.beast.BeastRig;
 import com.hexhaki.piece.boss.BossPose;
 
@@ -9,7 +19,8 @@ public final class BossDump {
     public static void main(String[] args) {
         BossPose pose = new BossPose(args[0]);
         double slap = args.length > 4 ? Double.parseDouble(args[4]) : -1.0;
-        // 5.6.7: its life (boss/BossMotion) from BOSS_LIFE="age,markX,markY,markZ,reach,hurt,moving" (its frame, blocks)
+        // 5.6.7: its life (boss/BossMotion) from BOSS_LIFE="age,markX,markY,markZ,reach,hurt,moving[,look]" (its frame, blocks; 5.8.8 its
+        // look, 0 to 1: how far its neck and head turn toward its mark)
         String life = System.getenv("BOSS_LIFE");
         if (life != null && !life.isEmpty()) {
             String[] v = life.split(",");
@@ -20,6 +31,7 @@ public final class BossDump {
             pose.life.reach = Double.parseDouble(v[4]);
             pose.life.hurt = v.length > 5 ? Double.parseDouble(v[5]) : 0.0;
             pose.life.moving = v.length > 6 ? Double.parseDouble(v[6]) : 0.0;
+            pose.life.look = v.length > 7 ? Double.parseDouble(v[7]) : 0.0;
         }
         double[][] bones = pose.compute(args[1], Double.parseDouble(args[2]), null, 0.0, slap);
         BeastRig rig = pose.rig();

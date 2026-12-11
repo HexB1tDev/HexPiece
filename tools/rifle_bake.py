@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.9.4: the owner's Marine Longarm (input/rifle/Marine_Longarm.blend) baked for the game as the flintlock is (tools/gun_bake.py): an
 OBJ under art/gun/ that tools/katana_mesh.py packs into the jar, its materials' toon ramps rows of the guns' one atlas (art/gun/gun.png).
 Blender is not in the cloud sessions (nor its Python module), so the .blend is read by tools/blend_read.py and Blender's own steps are

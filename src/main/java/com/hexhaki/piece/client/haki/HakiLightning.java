@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.client.haki;
 
 import com.hexhaki.piece.haki.Bolt;
@@ -95,7 +105,7 @@ public final class HakiLightning {
             pending.bolts.addAll(ConquerorStorm.strike(a, b, width * 2.0F, 0.35F, rim, start, duration, crawl, seed, false));
         }
         pending.chain.land(a, b, start, duration);
-        // 3.6.3 (the owner: "the conquerors haki is the 3d lightning, yet the AI keeps putting the 2d, over and over and over again ...
+        // 3.6.3 (the owner: "the conquerors haki is the 3d lightning ...
         // make the lightning 3d once it for all, all of it"): the original's flat textured beams are never made any more, not even as a
         // fallback (past a budget, or for a composition played some way that does not ask HakiBolts, they showed as the old flat 2D
         // lightning): the 3D bolts above are the only lightning there is

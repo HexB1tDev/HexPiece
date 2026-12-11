@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.2.9 (the owner: "I want gifs when it's all done"): a looping GIF from a folder of frames, as FxPreview writes them when its output
 ends in "/" (tools/preview/FxPreview: one PNG a shot, in order). Its label strip is covered by the caption.
 Usage: python3 tools/make_gif.py frames_dir/ out.gif [--ms 25] [--last 600] [--caption "text"] [--captions file]

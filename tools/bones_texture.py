@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.4.5 (the owner, with their GIF: "whenever the Gura Gura No Mi hits the ultimate move N, this gif I sent fills the screen (in a way
 that looks good) and plays till the end only once"; asked, "X-ray overlay"): the owner's art/broken-bones.gif (12 frames of 240 ms,
 356 x 358: a pixel X-ray of a player's skeleton cracking, then shattering) laid out as one sheet the game draws a frame of at a time

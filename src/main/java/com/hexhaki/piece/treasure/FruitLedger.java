@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.treasure;
 
 import com.hexhaki.fruit.Fruit;
@@ -20,10 +30,12 @@ import java.util.function.IntUnaryOperator;
  *   <li>{@link #ITEM}: dug up: a fruit item carrying its token is the world's one.</li>
  *   <li>{@link #EATEN}: in its eater; free again when they lose it ({@link #lost}).</li>
  * </ul>
- * A fruit is eaten only if it is the world's one ({@link #mayEat}): its token's, or a free fruit (then it is claimed): every other copy
- * (a duplicate, an old one whose power has passed on, one from the creative tab while the world's one is out there) is refused, on both
- * sides (server/TreasureServer: the server's ledger, and each client's copy of it, {@link #SEEN}, so a refused bite never starts). A token
+ * The rule holds for the fruits the world spawns (each carries its token from its chest): one of those is eaten only if it is the
+ * world's one ({@link #mayEat}): its token's, or a free fruit (then it is claimed); a stale copy (one whose power has passed on, or whose
+ * fruit was spawned again) is refused, on both sides (server/TreasureServer: the server's ledger, and each client's copy of it, {@link #SEEN}, so a refused bite never starts). A token
  * is a random UUID; a fruit lost (its item burned, its chest destroyed) is released with its token, so a stale copy stays refused.
+ * 5.8.7: a fruit with no token (taken from the creative menu or given by a command) is never refused ({@link #SPARE}): only the world's
+ * spawning is limited to one of each. It is claimed when its fruit is free, and otherwise stays outside the ledger.
  */
 public final class FruitLedger {
     public static final int FREE = 0;
@@ -36,6 +48,8 @@ public final class FruitLedger {
     public static final int REFUSE = 0;
     public static final int CLAIM = 1;
     public static final int ONE = 2;
+    /** 5.8.7: a fruit not spawned by the world (no token: the creative menu, a command) while the world's one is out: eaten freely. */
+    public static final int SPARE = 3;
 
     /** One fruit's place in the world. */
     public static final class Entry {
@@ -207,6 +221,9 @@ public final class FruitLedger {
             return ONE; // no fruit of ours: not the ledger's to judge
         }
         Entry e = this.entry(key);
+        if (token == null) {
+            return e.state == FREE ? CLAIM : SPARE; // 5.8.7: the creative menu's and a command's fruits are never refused
+        }
         return switch (e.state) {
             case FREE -> CLAIM;
             case EATEN -> REFUSE;

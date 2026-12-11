@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.client.boss;
 
 import com.hexhaki.piece.npc.KrakenBubble;
@@ -60,5 +70,24 @@ public final class BossWatch {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         LOADED.removeIf(e -> e.m_213877_() || e.m_9236_() != level);
         return LOADED.isEmpty();
+    }
+
+    /**
+     * 5.8.7: the nearest boss alive within {@code range} blocks of {@code from} in its level, or null (BossTheme's: whose theme plays).
+     * Bubbles are not bosses.
+     */
+    static LegendBoss nearest(Entity from, double range) {
+        LegendBoss best = null;
+        double most = range * range;
+        for (Entity e : LOADED) {
+            if (e instanceof LegendBoss boss && e.m_6084_() && !e.m_213877_() && e.m_9236_() == from.m_9236_()) {
+                double d = e.m_20280_(from);
+                if (d <= most) {
+                    most = d;
+                    best = boss;
+                }
+            }
+        }
+        return best;
     }
 }

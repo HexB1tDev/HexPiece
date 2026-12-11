@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.8.9: renders the owner's clothes on the player as client/armor/ClothesModel draws them. 4.8.3: the owner's wardrobe
 (tools/wardrobe_bake.py's art/clothes): each group of faces on its body part (tools/sword_rig.py's chain), the lower body and the legs
 out of the body's bend, the forearms and shins bent with their joints; static (nothing of them moves by itself); a slim wearer in the

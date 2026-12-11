@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.1.4: renders the owner's katanas off-game from the packed meshes (tools/katana_mesh.py) and their own textures: a z-buffered,
 textured rasteriser (numpy) with the lighting the game will use (two directional lights and ambient, as Minecraft lights entities) and
 the blade's moving highlight (client/sword/KatanaRenderer: a band of light reflected off the steel, by the view-space normal).

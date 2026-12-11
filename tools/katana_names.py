@@ -1,3 +1,11 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.1.4: the owner's 25 katanas, in the order of their poster ("Hex / Katana Atelier"): model key, name, hamon (the temper line under
 the name). The game's own list is com.hexhaki.piece.sword.Katana (StyleTests checks the two agree, and that the owner's zip has a
 blade, a saya and a texture for each)."""

@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.server;
 
 import com.hexhaki.devilfruit.data.GearData;
@@ -40,7 +50,8 @@ import net.minecraftforge.fml.common.Mod;
  * <ul>
  *   <li>The world's ledger of its fruits (treasure/FruitLedger) is kept in the overworld's saved data ({@link #DATA}), and sent to every
  *       player as they join and after every change (network/S2CLedger: their client refuses a hollow bite on its side too).</li>
- *   <li>A bite (a fruit's use starting, both sides) of a fruit that is not the world's one is refused, with why; a free fruit is claimed.
+ *   <li>A bite (a fruit's use starting, both sides) of a world-spawned fruit that is not the world's one is refused; a free fruit is
+ *       claimed. 5.8.7: a fruit from the creative menu or a command (no token) is never refused.
  *       A fruit eaten is its eater's; one eaten and not kept (the original tears a second fruit's eater apart) is free again.</li>
  *   <li>The world's one lost (its item burned, despawned, fallen out of the world, its chest broken) is free again; so is a fruit its
  *       eater no longer has (looked at about every two seconds, for those online). A fruit someone ate before this ledger is theirs.</li>
@@ -188,8 +199,6 @@ public final class TreasureServer {
             return;
         }
         event.setCanceled(true);
-        if (player instanceof ServerPlayer eater) {
-        }
     }
 
     /** A fruit eaten (the server): its eater's if they have its power now; else (they were torn apart) it is free again. */
@@ -205,7 +214,9 @@ public final class TreasureServer {
         }
         FruitLedger ledger = ledger(player.m_284548_());
         if (has(player, key)) {
-            if (ledger.state(key) != FruitLedger.EATEN) {
+            // 5.8.7: a fruit from the creative menu or a command (no token) is the ledger's only while the world has none of it out
+            int state = ledger.state(key);
+            if (state != FruitLedger.EATEN && (token(stack) != null || state == FruitLedger.FREE)) {
                 ledger.eaten(key, player.m_20148_());
             }
         } else {

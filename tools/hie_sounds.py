@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.1.9: the Hie Hie no Mi's sounds (3.2.2: only real ice, no pitched sound: see SOUNDS), every one from the web (the owner: "Don't you dare create one ... Go search around the web. Get
 proper sounds in."): CC0 recordings from Freesound.org for Aokiji's ice: an ice spell's freeze and a "Freeze" for a body frozen solid,
 ice growing and frost cracking for ice forming (Ice Age's spread, the road, the spears and the pheasant taking shape), ice cracking

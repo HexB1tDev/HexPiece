@@ -3846,11 +3846,25 @@
   },
   "piece.kraken.roar": {
     "subtitle": "subtitles.hexhaki.piece.kraken.roar",
-    "sounds": []
+    "sounds": [
+      {
+        "name": "hexhaki:piece/boss/kraken_roar",
+        "attenuation_distance": 160
+      }
+    ]
   },
   "piece.dragon.roar": {
     "subtitle": "subtitles.hexhaki.piece.dragon.roar",
-    "sounds": []
+    "sounds": [
+      {
+        "name": "hexhaki:piece/boss/pyrrhax_roar_1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "hexhaki:piece/boss/pyrrhax_roar_2",
+        "attenuation_distance": 160
+      }
+    ]
   },
   "piece.kraken.slam": {
     "subtitle": "subtitles.hexhaki.piece.kraken.slam",
@@ -3993,6 +4007,33 @@
         "volume": 1.0,
         "pitch": 0.6,
         "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.itsu.roar": {
+    "subtitle": "subtitles.hexhaki.piece.itsu.roar",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/boss/itsumade_roar",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "piece.boss.theme_pyrrhax": {
+    "subtitle": "subtitles.hexhaki.piece.boss.theme_pyrrhax",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/theme/pyrrhax",
+        "stream": true
+      }
+    ]
+  },
+  "piece.boss.theme_kraken": {
+    "subtitle": "subtitles.hexhaki.piece.boss.theme_kraken",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/theme/kraken",
+        "stream": true
       }
     ]
   }

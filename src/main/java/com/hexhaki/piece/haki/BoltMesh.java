@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.haki;
 
 import java.util.SplittableRandom;
@@ -407,7 +417,7 @@ public final class BoltMesh {
                 tube3d(p, count, side, half, lift, shade, pixel, dist, sink);
             }
             case Bolt.EDGE -> {
-                // 3.6.3 (the owner: "the conquerors haki is the 3d lightning, yet the AI keeps putting the 2d ... make the lightning 3d
+                // 3.6.3 (the owner: "the conquerors haki is the 3d lightning ... make the lightning 3d
                 // once it for all, all of it"): the storm's bolt is ONE round tube, no more flat bands of colour laid beside a black
                 // line: glossy black down its middle, the Haki colour lighting it round its sides (wrapping its silhouette, brightest at
                 // the very edge), its lit side lifted toward the colour and its shadow side black, a hard glossy highlight that slides

@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.style;
 
 import com.hexhaki.piece.dragon.FireMesh;
@@ -445,7 +455,7 @@ public final class StyleArt {
     /**
      * Armament Haki crackling off a blow at {@code at}: {@code bolts} jagged bolts out every way (a little along {@code dir}), new shapes
      * every tick ({@code tick}), {@code reach} long, thinning by {@code fade}. 3.6.3 (the owner: "the conquerors haki is the 3d
-     * lightning, yet the AI keeps putting the 2d ... make the lightning 3d once it for all, all of it"): each bolt is the one Haki
+     * lightning ... make the lightning 3d once it for all, all of it"): each bolt is the one Haki
      * lightning (the release's crooked strike, haki/ConquerorStorm.strike) drawn as it is everywhere else (haki/BoltMesh: a round black
      * tube lit in the thrower's Haki colour, inked, glowing), no longer two flat crossed strips in a fixed red.
      */

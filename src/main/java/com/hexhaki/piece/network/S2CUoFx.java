@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.network;
 
 import com.hexhaki.piece.client.dragon.UoFx;
@@ -45,6 +55,11 @@ public record S2CUoFx(int kind, int id, int user, double x, double y, double z, 
      * ground it leaves for {@code UoFire.BOMB_LIFE} ticks; size its radius.
      */
     public static final int BOMB = 14;
+    /**
+     * 5.8.7: one of Pyrrhax's fireballs (npc/RedDragon: slow, to be dodged): as AIR (a its velocity, size its size, ticks its life), drawn
+     * as the dragon fruit's fireball with no line of fire behind it; its BURST (bz this kind) the dragon fruit's explosion.
+     */
+    public static final int PYRE = 15;
 
     /** A kind with no place (the user's own dragon). */
     public static S2CUoFx of(int kind, int id, int user) {

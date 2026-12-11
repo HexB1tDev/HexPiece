@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.5.5, rebuilt in 3.6.3 on the reference's moveset (the old moves and their clips are gone): the Mochi Mochi no Mi's own animations
 (Charlotte Katakuri's way: a still, upright fighter whose arms do the work, the mochi stretching out of them): the straight punch from
 the shoulder, one arm then the other; Grilled Mochi's pointed arm swelling, then kicking as the fist flies; Lotus Mochi Combo's fling,

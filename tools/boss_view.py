@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.6.2: a legendary boss drawn as the game draws it: the owner's GeckoLib geo and texture (input/kraken, input/dragon), its bones laid by
 the game's own boss/BossPose (run by tools/preview/BossDump.java), moved by GeckoLib's bone math (tools/beast_view.faces_of). Model
 frame: blocks, +Y up, the head toward -Z, its feet at the origin; the red dot is the mark bone (where a blow lands).
@@ -25,7 +33,7 @@ PACKS = {"kraken": ("kraken", "kraken"), "kraken_tentacle": ("kraken", "kraken")
          "red_dragon_flame": ("dragon", "red_dragon")}
 
 
-ZIPS = {"kraken": "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip", "dragon": "HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip"}
+ZIPS = {"kraken": "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip", "dragon": "HexPiece_-_Pyrrhax_Rework.zip"}
 
 
 def zip_of(model):

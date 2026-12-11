@@ -183,6 +183,11 @@ M net/minecraft/client/resources/sounds/AbstractTickableSoundInstance <init> (Ln
 M net/minecraft/client/resources/sounds/SoundInstance m_235150_ ()Lnet/minecraft/util/RandomSource;   # [srg] createUnseededRandom: joined.tsrg fxy (SoundInstance: a m_7904_, h m_7772_ as HexGhoul's list) t ()Lapf; m_235150_ 235150, static
 C net/minecraft/client/resources/sounds/SoundInstance$Attenuation   # [srg] joined.tsrg fxy$a C_4566_$C_4567_ (a NONE, b LINEAR); HexGhoul's list types AbstractSoundInstance f_119580_ with it
 F net/minecraft/client/resources/sounds/SoundInstance$Attenuation LINEAR Lnet/minecraft/client/resources/sounds/SoundInstance$Attenuation;   # [srg] fxy$a b LINEAR 119843 (enum constants keep their names)
+F net/minecraft/sounds/SoundSource MUSIC Lnet/minecraft/sounds/SoundSource;   # [srg] ami.b MUSIC: joined.tsrg ami "b MUSIC 12659" (enum constants keep their names; PLAYERS, BLOCKS and NEUTRAL proven so above)
+F net/minecraft/client/resources/sounds/SoundInstance$Attenuation NONE Lnet/minecraft/client/resources/sounds/SoundInstance$Attenuation;   # [srg] fxy$a a NONE 119842 (enum constants keep their names; LINEAR proven so above)
+C net/minecraft/client/sounds/MusicManager   # [srg] joined.tsrg fyx C_4598_ (Minecraft r ()Lfyx; m_91397_ getMusicManager): 5.8.7 BossTheme holds the game's music off
+M net/minecraft/client/Minecraft m_91397_ ()Lnet/minecraft/client/sounds/MusicManager;   # [srg] getMusicManager: joined.tsrg enn "r ()Lfyx; m_91397_" (fyx = MusicManager)
+M net/minecraft/client/sounds/MusicManager m_120186_ ()V   # [srg] stopPlaying: joined.tsrg fyx "b ()V m_120186_" (a ()V m_120183_ tick, a (Lame;)V m_120184_ startPlaying, b (Lame;)V m_278151_ stopPlaying(Music))
 
 # --- 2.9.0: Yata no Kagami reflected off what it meets (server/PikaMoves.mirror) ---------------------------------------------------------
 M net/minecraft/world/phys/BlockHitResult m_82434_ ()Lnet/minecraft/core/Direction;   # [srg] getDirection: joined.tsrg eee (BlockHitResult: a ()Lgu; m_82425_ getBlockPos and c m_6662_ getType as the original uses) b ()Lha; m_82434_ 82434

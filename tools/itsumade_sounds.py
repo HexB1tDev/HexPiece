@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """After 4.8.2: the Itsumade's change heard anew (the owner: "Transformation itself is fine. However, the sounds are a little shitty, so I
 would suggest make better ones"; of the old Bow's roar, the dragon's own (UoSounds.ROAR): "The sound is atrocious. I don't want that roar
 anywhere near me again"). Every sound from the web, never made by hand: CC0 recordings on Freesound.org (tools/web_sounds.py fetches

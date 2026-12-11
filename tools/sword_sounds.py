@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.2.9: the Swordsman's sounds, taken from the web, free to use (the owner: "grab sounds from the web for the swords unsheath, swipe,
 etc, all the sounds must come from the web (be free for use)"). Every clip comes from a CC0 (public domain) pack on OpenGameArt.org,
 downloaded here, trimmed, made mono (Minecraft places only mono sounds in the world), peak-normalised, faded out and written as Ogg

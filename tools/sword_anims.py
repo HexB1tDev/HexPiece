@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.1.4: the Swordsman's animations (the owner: "Make Swordsman M1 attacks the most elaborate and polished melee animations in the
 mod ... Ground the handling in iaido's draw-and-cut, follow-up cut and resheathing sequence").
 
@@ -27,6 +35,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sword_rig as rig  # noqa: E402
+from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclaimer notice)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src/main/resources/assets/hexhaki/player_animation")
@@ -2439,7 +2448,7 @@ def java_paths():
            + "\n            default -> null;\n        };\n    }\n\n"
            + "\n".join(lines) + "}\n")
     with open(JAVA, "w", encoding="utf-8") as handle:
-        handle.write(src)
+        handle.write(JAVA_HEADER + src)
     print(f"{JAVA}: {len(names)} blade paths")
 
 
@@ -2475,7 +2484,7 @@ def java_slides():
            "    static float[] of(String key) {\n        return switch (key) {\n" + "\n".join(cases)
            + "\n            default -> null;\n        };\n    }\n\n" + "\n".join(bodies) + "}\n")
     with open(os.path.join(ROOT, "src/main/java/com/hexhaki/piece/sword/SayaSlide.java"), "w", encoding="utf-8") as handle:
-        handle.write(out)
+        handle.write(JAVA_HEADER + out)
 
 
 NPC_PARTS = ("body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg", "rightItem", "leftItem")
@@ -2523,7 +2532,7 @@ def java_npc_poses():
     out.append("}")
     path = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/client/npc/SwordPoses.java")
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write("\n".join(out) + "\n")
+        handle.write(JAVA_HEADER + "\n".join(out) + "\n")
 
 
 def _edge(blade, edge):

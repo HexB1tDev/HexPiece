@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.6.5: the players' own Conqueror clips for an NPC (Shanks: npc/ShanksRules.CLIPS), as tools/style_anims.java_poses packs a style's:
 client/npc/ConquerorPoses.java, read from src/main/resources/assets/hexhaki/player_animation/<clip>.json exactly as the players play them
 (upper body: tools/conqueror_anims.py writes them), with each clip's length and loop (endTick, returnTick) for the renderer.

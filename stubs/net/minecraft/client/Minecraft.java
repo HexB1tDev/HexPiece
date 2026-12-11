@@ -20,6 +20,7 @@ public class Minecraft {
     /** getBlockColors (4.4.5) */ public net.minecraft.client.color.block.BlockColors m_91298_() { throw new UnsupportedOperationException(); }
     /** getBlockRenderer (3.1.6): joined.tsrg enn am ()Lfko; m_91289_ */ public net.minecraft.client.renderer.block.BlockRenderDispatcher m_91289_() { throw new UnsupportedOperationException(); }
     /** getSoundManager */ public net.minecraft.client.sounds.SoundManager m_91106_() { throw new UnsupportedOperationException(); }
+    /** getMusicManager (5.8.7) */ public net.minecraft.client.sounds.MusicManager m_91397_() { throw new UnsupportedOperationException(); }
     /** getTextureManager */ public net.minecraft.client.renderer.texture.TextureManager m_91097_() { throw new UnsupportedOperationException(); }
     /** getItemRenderer */ public net.minecraft.client.renderer.entity.ItemRenderer m_91291_() { throw new UnsupportedOperationException(); }
     /** getInstance */ public static Minecraft m_91087_() { throw new UnsupportedOperationException(); }

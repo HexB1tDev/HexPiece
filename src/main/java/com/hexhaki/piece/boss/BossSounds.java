@@ -1,9 +1,20 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.boss;
 
 /**
- * The legendary bosses' sounds: {name, the Minecraft sound it plays ("" none yet), volume, pitch, subtitle}. The roars are the owner's
- * (2026-12-10: "I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for them"): their events
- * are registered and played, silent until the owner's files are put in (sounds.json: an empty list). The rest are Minecraft's own.
+ * The legendary bosses' sounds: {name, the Minecraft sound it plays ("" the owner's own file), volume, pitch, subtitle}. The roars are the
+ * owner's (2026-12-10: "I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for them"; 5.8.7:
+ * theirs at last, "Labeled sounds.", cut and levelled by tools/boss_sounds.py), and so are the themes (5.8.7: "These 2 sounds are to play
+ * in loop whenever the appropriate boss spawns": client/boss/BossTheme). The rest are Minecraft's own.
  */
 public final class BossSounds {
     public static final String KRAKEN_ROAR = "piece.kraken.roar";
@@ -21,6 +32,9 @@ public final class BossSounds {
     public static final String INK = "piece.kraken.ink";
     public static final String SWEEP = "piece.kraken.sweep";
     public static final String WATER = "piece.dragon.water";
+    /** 5.8.7: the bosses' themes, looped while they live near (client/boss/BossTheme; the owner's music, streamed). */
+    public static final String THEME_PYRRHAX = "piece.boss.theme_pyrrhax";
+    public static final String THEME_KRAKEN = "piece.boss.theme_kraken";
 
     public static final String[][] EVENTS = {
         {KRAKEN_ROAR, "", "4.0", "1.0", "The Kraken roars"},
@@ -37,6 +51,8 @@ public final class BossSounds {
         {INK, "entity.squid.squirt", "4.0", "0.45", "The Kraken spews ink"},
         {SWEEP, "entity.player.attack.sweep", "3.0", "0.4", "A tentacle sweeps"},
         {WATER, "entity.generic.splash", "3.0", "0.5", "Pyrrhax thrashes out of the water"},
+        {THEME_PYRRHAX, "", "1.0", "1.0", "Pyrrhax's theme"},
+        {THEME_KRAKEN, "", "1.0", "1.0", "The Kraken's theme"},
     };
 
     private BossSounds() {

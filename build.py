@@ -1,3 +1,11 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """Patch the original HexHaki 2.1.0 JAR, compile the HexPiece expansion and verify the result.
 
 The original Gradle project was never available and Minecraft cannot be downloaded in the cloud sessions, so (as in HexGhoul) the
@@ -27,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "5.8.6"
+VERSION = "5.8.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -508,8 +516,10 @@ BOSS_PACKS = {
     ROOT / "input" / "kraken" / "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip": {
         "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
         "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
-    ROOT / "input" / "dragon" / "HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip": {
-        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath"]},
+    # 5.8.8: the owner's Pyrrhax rework (2026-12-11: "a more detaild version of Pyrrhax with proper animations") in place of the first
+    ROOT / "input" / "pyrrhax_rework" / "HexPiece_-_Pyrrhax_Rework.zip": {
+        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive", "takeoff", "landing",
+                       "look_left", "look_right", "look_up", "look_down"]},
     # (its flame, red_dragon_flame, was the pack's placeholder: Pyrrhax breathes the dragon fruit's own fire, client/dragon/UoFx)
 }
 BOSS_TEXTURES = ("kraken", "red_dragon")
@@ -1561,6 +1571,17 @@ def check_old_ships():
         raise RuntimeError(f"The old ships are still in the jar ({len(found)}): {found[:20]}")
 
 
+def check_notices():
+    """HexPiece's authorship and disclaimer notice (tools/notice.py): every Java and Python source file of HexPiece starts with it
+    (HexB1tDev's copyright; HexPiece is an unofficial, non-commercial fan work based on ONE PIECE, whose rights belong to Eiichiro
+    Oda, Shueisha and Toei Animation; not an official Minecraft product). `python3 tools/notice.py` adds it to new files."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import notice
+    missing = notice.missing()
+    if missing:
+        raise SystemExit("these source files lack HexPiece's notice (run python3 tools/notice.py): " + ", ".join(missing[:20]))
+
+
 def check_imu():
     found = []
     with zipfile.ZipFile(OUTPUT) as jar:
@@ -1828,6 +1849,7 @@ def check_sword_poses():
 
 def main():
     check_version(VERSION)
+    check_notices()
     actual = hashlib.sha256(INPUT.read_bytes()).hexdigest()
     if actual != EXPECTED_INPUT_SHA256:
         raise RuntimeError(f"Baseline JAR differs from the inspected version: {actual}")

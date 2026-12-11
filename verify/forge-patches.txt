@@ -115,6 +115,7 @@ scanned net/minecraft/client/resources/sounds/AbstractTickableSoundInstance none
 scanned net/minecraft/client/resources/sounds/SimpleSoundInstance none
 scanned net/minecraft/client/resources/sounds/SoundInstance 8a4b08c34103a213eec589aa6db4b1c89a713b57cc80c7cd39827a2b8fe6ad92
 added net/minecraft/client/resources/sounds/SoundInstance getStream java.util.concurrent.CompletableFuture getStream(net.minecraft.client.sounds.SoundBufferLibrary,Sound,boolean)
+scanned net/minecraft/client/sounds/MusicManager none
 scanned net/minecraft/client/sounds/SoundManager none
 scanned net/minecraft/commands/CommandSourceStack c19caeec1d6ee79b6202d4b65587c8787767e5d6295585f95e9904e6d5621482
 scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643cc1f5315bcc6039f35b95814a

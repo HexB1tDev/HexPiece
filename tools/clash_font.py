@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.8.1 (the owner, item 27: "I want like the letters to be more detailed. I didn't want a Minecraft font"): bakes the clash cut-in's
 lettering (ui/ClashCutInView) from a display font into one atlas and its metrics.
 
@@ -16,6 +24,7 @@ import shutil
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclaimer notice)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PNG = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/gui/clash_font.png")
@@ -133,7 +142,7 @@ public final class ClashFont {{
 }}
 '''
     with open(JAVA, "w", encoding="utf-8") as handle:
-        handle.write(java)
+        handle.write(JAVA_HEADER + java)
     print(f"{len(rows)} glyphs, cap {cap}, atlas rows used to y={y + row}")
 
 

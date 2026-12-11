@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """After 4.8.2 (the owner, of the mace with Haki: "M1, way faster M1s but no stun only massive knockbacks"): every mace cut that is
 written MACE_SLOW times longer than a katana's (tools/sword_anims.py slow_clip; sword/SwordAnims.slowed) copied at a katana's pace as
 <name>_haki.json: the same keyframes, every tick (and its end, stop and return) MACE_SLOW times sooner. With Armament Haki the client

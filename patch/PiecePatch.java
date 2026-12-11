@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -2225,9 +2235,17 @@ public final class PiecePatch implements Opcodes {
     static byte[] modsToml(byte[] bytes, String version) {
         String text = new String(bytes, StandardCharsets.UTF_8);
         String patched = replaceOnce(text, "version=\"2.1.0\"", "version=\"" + version + "\"");
-        patched = replaceOnce(patched, "displayName=\"HexHaki\"", "displayName=\"HexPiece\"");
+        // HexPiece's author, credits and disclaimer, shown in the game's Mods list
+        patched = replaceOnce(patched, "displayName=\"HexHaki\"", "displayName=\"HexPiece\"\n"
+            + "authors=\"HexB1tDev\"\n"
+            + "credits=\"Created, designed and maintained by HexB1tDev. Third-party sounds, structures and font: see CREDITS.md.\"\n"
+            + "displayURL=\"https://github.com/HexB1tDev/HexPiece\"");
         patched = replaceOnce(patched, "description='''High-end, multiplayer-visible Armament, Observation and Conqueror's Haki systems.'''",
-            "description='''HexPiece: Haki, Devil Fruits, fighting styles, pirates and marines.'''");
+            "description='''HexPiece by HexB1tDev: Devil Fruits, Haki, fighting styles, ships, pirates and marines.\n\n"
+                + "An unofficial, non-commercial fan mod based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names and characters"
+                + " are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source material and claims"
+                + " no rights to it.\n\n"
+                + "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.'''");
         return patched.getBytes(StandardCharsets.UTF_8);
     }
 

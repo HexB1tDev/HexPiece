@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.1.8 (the owner, of 5.1.7: "some textures in the ship are a little glitchy ... Some of the furniture is not attaching correctly to
 the walls. The bottom floor is pretty glitchy ... There's just like floating blocks everywhere, and like walls that end with holes ... scour
 the mod for any possible gaps and glitches everywhere. Like, there can't be any glitches"): every ship's model as the game draws her

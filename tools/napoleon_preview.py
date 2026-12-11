@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.3.2: Napoleon off-game, as the game draws him: the player (Minecraft's boxes, bent as bendy-lib bends them, posed by a clip at a
 tick) with Napoleon's own meshes (soru/SoruArt, dumped by tools/preview/NapoleonDump.java) through the game's own chains:
 - worn: the head part, CustomHeadLayer's translateToHead, client/sword/NapoleonDraw.worn (the hat perched on the head);

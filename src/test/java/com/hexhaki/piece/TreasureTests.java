@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.fleet.ChestArt;
@@ -69,8 +79,8 @@ public final class TreasureTests {
         UUID t = id(1);
         Check.that(l.map("GURA", t, 100, -40) && l.state("GURA") == FruitLedger.MAPPED, "a free fruit is mapped");
         Check.that(!l.map("GURA", id(2), 0, 0), "never two maps to one fruit");
-        Check.that(l.mayEat("GURA", null) == FruitLedger.REFUSE && l.mayEat("GURA", id(9)) == FruitLedger.REFUSE,
-            "while it lies buried every copy is hollow");
+        Check.that(l.mayEat("GURA", null) == FruitLedger.SPARE && l.mayEat("GURA", id(9)) == FruitLedger.REFUSE,
+            "while it lies buried a stale world copy is hollow; the creative menu's is eaten freely");
         Check.that(l.unplaced().equals(List.of("GURA")), "its chest is waiting to be put in");
         l.placed("GURA");
         Check.that(l.unplaced().isEmpty() && l.entry("GURA").placed() && l.entry("GURA").x() == 100 && l.entry("GURA").z() == -40,
@@ -78,13 +88,13 @@ public final class TreasureTests {
         Check.that(!l.dug("GURA", id(9)), "a chest with another token holds nothing");
         Check.that(l.dug("GURA", t) && l.state("GURA") == FruitLedger.ITEM, "dug up: an item now");
         Check.that(!l.abandon("GURA", t), "dug up, it is no lost map's to free");
-        Check.that(l.mayEat("GURA", t) == FruitLedger.ONE && l.mayEat("GURA", null) == FruitLedger.REFUSE,
-            "the dug fruit is the world's one; a copy is hollow");
+        Check.that(l.mayEat("GURA", t) == FruitLedger.ONE && l.mayEat("GURA", null) == FruitLedger.SPARE,
+            "the dug fruit is the world's one; the creative menu's is eaten freely");
         l.eaten("GURA", id(100));
         Check.that(l.state("GURA") == FruitLedger.EATEN && id(100).equals(l.entry("GURA").eater()) && l.entry("GURA").token() == null,
             "eaten: its eater's, its token spent");
-        Check.that(l.mayEat("GURA", t) == FruitLedger.REFUSE && l.mayEat("GURA", null) == FruitLedger.REFUSE,
-            "once eaten every copy is hollow, the old token's too");
+        Check.that(l.mayEat("GURA", t) == FruitLedger.REFUSE && l.mayEat("GURA", null) == FruitLedger.SPARE,
+            "once eaten the old token's copy is hollow; the creative menu's is eaten freely");
         Check.that(!l.release("GURA", t), "an eaten fruit is no lost item's to free");
         Check.that(!l.lost("GURA", id(101)), "only its eater loses it");
         Check.that(l.lost("GURA", id(100)) && l.state("GURA") == FruitLedger.FREE, "its eater lost it: free again");
@@ -160,6 +170,7 @@ public final class TreasureTests {
         Map<UUID, String> holds = new HashMap<>();
         int eats = 0;
         int refused = 0;
+        int spare = 0;
         for (int step = 0; step < 60000; step++) {
             UUID player = id(r.nextInt(12));
             switch (r.nextInt(8)) {
@@ -204,15 +215,16 @@ public final class TreasureTests {
                 case 3 -> { // a creative copy bitten (no token)
                     String k = keys.get(r.nextInt(keys.size()));
                     int v = l.mayEat(k, null);
-                    if (v != FruitLedger.REFUSE && !holds.containsKey(player)) {
-                        Check.that(v == FruitLedger.CLAIM && !powers.containsKey(k), "a copy is eaten only while its fruit is free");
+                    Check.that(v != FruitLedger.REFUSE, "a creative copy is never refused");
+                    if (v == FruitLedger.SPARE) {
+                        spare++;
+                        Check.that(l.state(k) != FruitLedger.FREE, "a creative copy stays outside the ledger only while its fruit is out");
+                    } else if (!holds.containsKey(player)) {
+                        Check.that(v == FruitLedger.CLAIM && !powers.containsKey(k), "a copy is claimed only while its fruit is free");
                         l.eaten(k, player);
                         powers.put(k, player);
                         holds.put(player, k);
                         eats++;
-                    } else if (v == FruitLedger.REFUSE) {
-                        refused++;
-                        Check.that(l.state(k) != FruitLedger.FREE, "a copy is refused only while its fruit is not free");
                     }
                 }
                 case 4 -> { // a dug fruit burned
@@ -252,7 +264,8 @@ public final class TreasureTests {
         }
         Set<UUID> eaters = new HashSet<>(l.eaters().values());
         Check.that(eaters.size() == l.eaters().size(), "no player holds two fruits by the ledger");
-        Check.that(eats > 100 && refused > 1000, "the world was busy: " + eats + " eaten, " + refused + " hollow bites refused");
+        Check.that(eats > 100 && spare > 100, "the world was busy: " + eats + " eaten, " + refused
+            + " hollow bites refused, " + spare + " creative copies eaten freely");
     }
 
     /** The chances and ranks of a sunk ship's map. */

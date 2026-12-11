@@ -226,6 +226,7 @@ m_118412_ ()F
 m_118495_ (Lacq;Lfug;)V
 m_118506_ (Lacq;)Lfug;
 m_118513_ (Lacq;)V
+m_120186_ ()V
 m_120367_ (Lfxy;)V
 m_120399_ (Lfxy;)V
 m_120403_ (Lfxy;)Z
@@ -1053,6 +1054,7 @@ m_91290_ ()Lfow;
 m_91296_ ()F
 m_91298_ ()Leoo;
 m_91385_ ()Legv;
+m_91397_ ()Lfyx;
 m_91466_ ()Lec;
 m_91474_ (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Laig;
 m_92157_ (Lena;)V

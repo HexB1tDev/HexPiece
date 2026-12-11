@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.1.1: the fighting styles' animations (the owner: "custom movesets, extremely well choreographed").
 
 Writes src/main/resources/assets/hexhaki/player_animation/style_<style>_<move>.json for every StyleMove (and the Shark Skin Counter's
@@ -19,6 +27,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclaimer notice)
 from anim_hand import arms, legs, pose, spine  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -558,7 +567,7 @@ def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="
     path = os.path.join(ROOT, f"src/main/java/com/hexhaki/piece/client/npc/{cls}.java")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write("\n".join(out) + "\n")
+        handle.write(JAVA_HEADER + "\n".join(out) + "\n")
 
 
 # ------------------------------------------------------------------------------------------------------------- 2.8.4: the extras

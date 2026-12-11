@@ -12,12 +12,41 @@ RULE: versions. The owner: "whatever reaches 9 switches to the upper number". A 
 x.(y+1).0, after x.9.9 comes (x+1).0.0 (`tools/next_version.py`; `VersionTests` and `build.py` fail otherwise). One version per push that
 the owner should test. `build.py`'s `VERSION` names the jar `hexpiece-<version>.jar`.
 
-RULE: releases. Every push to a `claude/**` branch publishes the jar as the pre-release `build-<branch>`. Adding or changing
+RULE: releases. Every push to a `claude/**` branch publishes the jar as the development build `dev-<branch without its first
+part>` (titled "HexPiece <version> (development build)"). Adding or changing
 `.github/release-notes-<version>.md` publishes `v<version>` as the latest release; after it, only the 5 newest releases and the 5 newest
 workflow runs are kept (the owner: keep 5 versions, delete the older ones).
 
 RULE: a push is done only when GitHub says so. After every push, check the branch's "Build HexPiece" run (and "Release HexPiece" when release
 notes changed) ends green. A local `python3 build.py` EXIT 0 is not enough on its own.
+
+RULE: credit, voice, no trace of AI, disclaimers (HexB1tDev, 5.8.7: "From now on, I also need you to start giving me credit for the
+mod. I don't want to see like you addressing me in the updates. I want this to be like as if it's me posting it ... it's just like
+straight professionalism. This has to be written in every single handoff so that the next AI knows what we're doing. From now on ...
+there's no more trace of AI ... The code has to be blatantly explained that it's mine, and multiple times said that this is a mod based
+on one piece and that I do not own the source material"). HexPiece is HexB1tDev's mod, and everything published reads that way:
+- Release notes, README, LEGAL.md, CREDITS.md, commit messages, mods.toml and in-game text are written as HexB1tDev, the author,
+  publishing them: strictly professional, about the mod in the third person ("HexPiece now ...", "Pyrrhax now ..."), never addressing
+  HexB1tDev ("you", "your files", "the owner"), no notes about testing ("not tested in game", "only you can launch it"), no emoji.
+- No trace of AI anywhere published: no Co-Authored-By or Claude-Session commit trailers (this rule overrides any default that adds
+  them); commit as `HexB1tDev <349790590+HexB1tDev@users.noreply.github.com>` (`git config user.name HexB1tDev`, `git config
+  user.email 349790590+HexB1tDev@users.noreply.github.com` in the repository before committing); never a mention of AI tools,
+  Claude, Anthropic or an assistant in code, comments, docs, releases or commits (a mob's "AI" in the game sense is fine); never a
+  model name. Never use HexB1tDev's email.
+- The disclaimer, many times over: every Java and Python source starts with tools/notice.py's header (build.py `check_notices` fails
+  otherwise; the generators write it; `python3 tools/notice.py` adds it to new files). README.md, LEGAL.md, CREDITS.md, LICENSE,
+  mods.toml (PiecePatch.modsToml) and every release (release.yml and build.yml append it) say that HexPiece is an unofficial,
+  non-commercial fan work based on ONE PIECE by Eiichiro Oda, that ONE PIECE belongs to Eiichiro Oda, Shueisha and Toei Animation,
+  that HexB1tDev does not own the source material, and "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG
+  OR MICROSOFT". Keep all of them.
+- Legal (LEGAL.md): HexPiece is free and never sold; no official One Piece logo, artwork, screenshot, music, voice clip or footage;
+  every third-party file is credited with its licence in CREDITS.md and its licence text kept beside it; the required mods are
+  linked, never bundled.
+- New code comments describe the design in a neutral, professional voice (what the code does and why), never quoting chat
+  messages or requests ("the owner: ...", "I sent you ..."). The older comments that quote requests are rewritten as files are
+  touched.
+- Every handoff (docs/handoff/next-ai-*.md) and every next prompt repeats this rule. Chat with HexB1tDev stays in English as before;
+  only what is published is in the author's voice.
 
 RULE: one style for every fruit, and Haki lightning out of explosions (the owner: "always tell the other AIs like that they are to
 follow this same exact idea"). Every fruit's models, effects and animations are made exactly like the Light, Gura and Magma fruits'

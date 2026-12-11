@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.7.0 (the owner: "improve it so the players body slowly becomes the phoenix, arms become the wings and etc."): the Tori Tori no
 Mi, Model: Phoenix's change: the arms rising out to the sides as wings while the fire runs up them (phoenix_form: out level by tick 10,
 up a little past level by 15, held while the human is fire and then the phoenix); going, held out while the phoenix closes back into

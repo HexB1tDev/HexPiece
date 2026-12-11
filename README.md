@@ -1,71 +1,185 @@
-# HexPiece
+<p align="center">
+  <img src="docs/showcase/banner.png" alt="HexPiece: a One Piece fan mod for Minecraft, by HexB1tDev" width="100%">
+</p>
 
-Forge 1.20.1 mod (mod id `hexhaki`) built from the supplied `hexhaki-2.1.0.jar` (HexHaki: Armament, Observation and Conqueror's Haki,
-Devil Fruits, gore). The original Gradle project was never available, so this repository contains the **exact input JAR**, a narrow,
-verified bytecode patch (`patch/PiecePatch.java`) and a separately compiled expansion package (`com.hexhaki.piece`), the same way the
-owner's HexGhoul repository is built.
+<p align="center">
+  <b>Devil Fruits · Haki · Fighting Styles · Ships · Pirates & Marines · Legendary Bosses</b><br>
+  A free, fan-made Minecraft mod inspired by <i>One Piece</i>. Created, designed and maintained by <b>HexB1tDev</b>.
+</p>
 
-## Build
+<p align="center">
+  <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-3c8527?style=for-the-badge">
+  <img alt="Forge 47.4.10+" src="https://img.shields.io/badge/Forge-47.4.10%2B-1f2937?style=for-the-badge">
+  <img alt="Author: HexB1tDev" src="https://img.shields.io/badge/Author-HexB1tDev-d63a3a?style=for-the-badge">
+  <img alt="Non-commercial fan project" src="https://img.shields.io/badge/Fan%20project-Non--commercial-e0a526?style=for-the-badge">
+</p>
+
+> [!IMPORTANT]
+> **HexPiece is an unofficial, non-commercial fan project.** It is based on *One Piece* by Eiichiro Oda. *One Piece* and all
+> related names, characters, Devil Fruits, places and other elements are the property of **Eiichiro Oda, Shueisha and Toei
+> Animation**. HexB1tDev does **not** own the source material and claims no rights to it. HexPiece is not affiliated with,
+> sponsored by or endorsed by those rights holders.
+>
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+>
+> HexPiece is free, and it is never sold. See [LEGAL.md](LEGAL.md) and [CREDITS.md](CREDITS.md).
+
+---
+
+## Contents
+
+- [What is HexPiece?](#what-is-hexpiece)
+- [Features](#features)
+- [Gallery](#gallery)
+- [Installation](#installation)
+- [Controls](#controls)
+- [Building from source](#building-from-source)
+- [Credits](#credits)
+- [Legal and disclaimer](#legal-and-disclaimer)
+
+## What is HexPiece?
+
+HexPiece turns Minecraft into a pirate's world. Choose your path as a **Pirate** or a **Marine**, eat a **Devil Fruit**, master
+**Haki** and a **fighting style**, build and sail your own **ship** across an **archipelago** of islands, and fight sea beasts and
+legendary bosses with your friends.
+
+HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and expands it into a complete adventure.
+
+## Features
+
+### Devil Fruits
+
+Every fruit has its own moves, 3D effects, animations and sounds. Each fruit has a rank, shown in its name and tooltip.
+
+| Rank | Fruits |
+| --- | --- |
+| ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix · Itsumade |
+| ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi |
+| ★★★☆☆ **Rare** | Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi |
+| ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi |
+| ★☆☆☆☆ **Common** | Noro Noro no Mi · Horo Horo no Mi · Kiro Kiro no Mi · Sube Sube no Mi · Shari Shari no Mi · Beri Beri no Mi · Kuku Kuku no Mi · Fuku Fuku no Mi |
+
+Zoan transformations (the Azure Dragon, the Phoenix, the Itsumade) put you in full 3D creature form, with a third-person camera
+built for aiming.
+
+### Haki
+
+- **Armament Haki**: coats your fists and blade, with Ryou for advanced users.
+- **Observation Haki**: senses foes and dodges, up to Future Sight.
+- **Conqueror's Haki**: unlocked through quests. When it awakens, a series of questions reveals your **Will**: the Protector
+  (red), Strength (purple) or the King (gold). Your will sets the colour of your Conqueror's lightning, drawn as true 3D bolts.
+  With Conqueror's Haki and Ryou active, every move you make throws your Conqueror's lightning.
+- **Haki clashes**: two Conqueror's Haki users can clash head to head, with cut-ins and impact frames.
+
+### Fighting styles
+
+**Black Leg · Six Powers · Fishman Karate · Iron Fist · Swordsman**. Each style has a full combo string, a signature move and
+specials, with its own mastery. The Swordsman carries 25 katanas with grades and rarities, worn at the hip with their sheaths,
+and comes with draw cuts, aerial strings and charged Haki slashes.
+
+### The fleet
+
+Build your own ship at the shipwright's, choose her hull, livery and fittings, and sail her across the sea with your crew. Ships have
+cannons, turrets, berths, cargo holds, lanterns and figureheads. Ships can duel and board each other with boarding hooks.
+Players walk on deck normally while she sails.
+
+### The world
+
+- An **archipelago** world: the sea dotted with islands, rivers and coasts.
+- **Villages and towns** with townspeople, children, families, taverns and kitchens.
+- **Pirates and Marines** with crews, ranks, gestures and dialogue. **Bounties** and wanted posters follow your deeds.
+- **Treasure maps** and buried chests.
+- **World events**, such as Sea Beast invasions.
+- **Quests**, **levels up to 5000**, attributes and masteries in a pirate-themed menu and Captain's Log.
+
+### Bosses and sea beasts
+
+- **Pyrrhax, the Crimson Tyrant**: a dragon that crash-lands with a roar, breathes fire, rains fireballs and splits the ground.
+- **The Kraken**: a colossal sea monster with tentacles you fight one by one.
+- **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
+- **Shanks**: an Emperor of the Sea, sword in hand.
+- Every boss has its own looping battle theme while it lives.
+
+## Gallery
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/showcase/pyrrhax.png" alt="Pyrrhax, the Crimson Tyrant"><br><sub><b>Pyrrhax, the Crimson Tyrant</b></sub></td>
+    <td width="50%"><img src="docs/showcase/kraken.png" alt="The Kraken"><br><sub><b>The Kraken</b></sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/showcase/itsumade-beam.png" alt="The Itsumade's beam"><br><sub><b>The Itsumade's beam of fire</b></sub></td>
+    <td><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/start-menu-3-style.png" alt="The start menu"><br><sub><b>Set sail: choose your fighting style</b></sub></td>
+    <td><img src="docs/images/will-question-4.4.9.png" alt="The Will questions"><br><sub><b>The questions that reveal your Will</b></sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/haki-lightning-3d.png" alt="Conqueror's Haki lightning"><br><sub><b>Conqueror's Haki, in true 3D</b></sub></td>
+  </tr>
+</table>
+
+<sub>Images are development renders. They may differ slightly from the game.</sub>
+
+## Installation
+
+1. Install **Minecraft 1.20.1** with **Forge 47.4.10** or newer.
+2. Download the latest `hexpiece-<version>.jar` from the [Releases](../../releases) page.
+3. Put it in your `mods` folder together with these required mods:
+
+| Mod | Version | Needed on |
+| --- | --- | --- |
+| [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) | 4.0+ | Client and server |
+| [Pehkui](https://www.curseforge.com/minecraft/mc-mods/pehkui) | 3.8.2+ | Client and server |
+| [Photon](https://www.curseforge.com/minecraft/mc-mods/photon-fx) | 1.1.17+ | Client |
+| [LDLib](https://www.curseforge.com/minecraft/mc-mods/ldlib) | 1.0.42+ | Client |
+| [playerAnimator](https://www.curseforge.com/minecraft/mc-mods/playeranimator) | 1.0.0+ | Client |
+| [Bendy Lib](https://www.curseforge.com/minecraft/mc-mods/bendy-lib) | 4.0.0+ | Client |
+
+HexPiece does not include these mods. Download each one from its own page.
+
+## Controls
+
+The main keys are listed below. Every key, including the Haki keys and the menus, can be viewed and changed in
+**Options → Controls**.
+
+| Key | Action |
+| --- | --- |
+| `R` | Combat mode (with a fruit eaten, switches between your style and your fruit) |
+| `Ctrl` + `R` | The mode's power, such as Armament, Ryou or a fruit's awakening |
+| `Z` `X` `C` `V` `B` `N` | Fruit and style moves |
+| `LMB` / `RMB` | Combo string / signature move |
+
+## Building from source
+
+HexPiece is assembled from the HexHaki 2.1.0 jar (`input/hexhaki-2.1.0.jar`), a verified bytecode patch (`patch/PiecePatch.java`)
+and the expansion source code in `src/main/java/com/hexhaki/piece/`. You need Java 17+ and Python 3 (with Pillow and NumPy for the
+preview and pose tools):
 
 ```bash
 python3 build.py
 ```
 
-Needs Java 17+ and Python 3 with Pillow for the preview tools; no downloads. Output: `build/hexpiece-<version>.jar`.
+The build compiles everything, assembles `build/hexpiece-<version>.jar`, verifies every Minecraft and Forge reference and runs the
+test suites. Version numbers run from x.y.0 to x.y.9; after x.y.9 comes x.(y+1).0 (`tools/next_version.py`).
 
-Previews (judge every animation you change): `python3 tools/anim_preview.py out.png anim.json ... [--turnaround]` (Minecraft's boxes,
-front to back), `python3 tools/ryou_preview.py out.png` (Ryou's hand rim, z-buffered), and the style GIFs: `javac -cp build/classes -d build/preview tools/preview/StyleDump.java`,
-`java -cp build/preview:build/classes StyleDump > build/preview/styles.json`, `python3 tools/style_gif.py`. The Swordsman:
-`python3 tools/sword_anims.py` (re-solves and writes every sword animation, `BladePaths` and the NPC poses; `--only a,b` for some)
-and its contact sheets with the blade and saya drawn (`sword_anims.preview`); the 3D Haki lightning, rasterised from the game's own
-quads: `javac -cp build/classes -d build/preview tools/preview/BoltPreview.java`, `java -cp build/preview:build/classes BoltPreview <dir>`;
-the start menu and the Captain's Log:
-`javac -cp build/classes -d build/preview tools/preview/UiPreview.java`, `java -cp build/preview:build/classes UiPreview <dir>`.
+**Releases.** Every push builds the mod and publishes a development build. Adding `.github/release-notes-<version>.md` publishes
+`v<version>` as the latest release; only the five newest releases are kept.
 
-## Releases
+## Credits
 
-- Every push to a `claude/**` branch publishes the jar as the pre-release `build-<branch>`.
-- Pushing `.github/release-notes-<version>.md` publishes `v<version>`; afterwards only the newest 5 releases and 5 workflow runs are kept.
-- Versions: after x.y.9 comes x.(y+1).0 (`tools/next_version.py`).
+**HexPiece is created, designed and maintained by HexB1tDev.** Every model, texture, animation, sound recording and design that is
+not listed in [CREDITS.md](CREDITS.md) is HexB1tDev's own work.
 
-## What HexPiece adds
+HexPiece also uses openly licensed sounds, structures and a font. They are credited one by one, with their licences, in
+[CREDITS.md](CREDITS.md).
 
-- A start menu (Male/Female as black silhouettes, Pirate/Marine, a fighting style) with a pirate UI; female players drawn with HexGhoul's female body.
-- Five fighting styles (Black Leg, Six Powers, Fishman Karate, Iron Fist, Swordsman), each a choreographed M1 string and a right-click
-  signature (the four unarmed ones also two specials, Y and U), with style mastery. They fight in combat mode (R, as in HexGhoul; with a fruit eaten R swaps the style and the fruit;
-  Ctrl + R is the mode's power: Armament or Ryou, Gear 5), with Photon particles: air cut by every swing, the Air Blade's flying
-  crescent, Fishman Karate's water.
-- The Swordsman (2.1.4): the owner's 25 katanas and their saya as items with grades, rarities and descriptions, worn at the hip;
-  right-handed draw cuts and 12 more cuts in standing, moving and aerial strings, sheathing, a charged cut or Haki slash in the Ryou
-  colour (2.2.4: a torn energy wave rising out of the ground, as the manga draws Mihawk's; 2.2.6: drawn as flowing light, not a solid) that cuts a trench as wide as its body,
-  the Ryou finisher, and Ctrl + M1's quick draw.
-- Gryphon and Yoru (2.2.7, the owner's own models): the two strongest blades, Yoru the strongest. Gryphon a saber worn at the hip in
-  its blue scabbard; Yoru a cross-hilted great sword tied on the back with two ropes, its own draw over the shoulder, a longer reach,
-  never blackened by Haki. Both drawn whenever combat mode is on, put away when it goes off.
-- The owner's One Piece armor (2.3.1, from input/OnePiece_Armor_1.20.1.zip): Marine cap, shirt, trousers and boots, the Admiral's
-  Coat, the Straw Hat and Blackbeard's Coat, drawn by the pack's own models (slim and wide fits), in their own creative tab; Marines
-  spawn in the Marine outfit.
-- Sword sounds (2.2.9), every clip CC0 from OpenGameArt.org and credited in `sounds/piece/sword/SOURCES.txt`: the draw's click,
-  slide and ring, the sheathe, a swing on every cut, the Haki slash's rush; Yoru deeper, Gryphon higher; NPC swordsmen too.
-- The Uo Uo no Mi (2.7.0, the owner's dragon model, input/kaido_dragon_form.zip): Z turns the eater into the Azure Dragon, 14 blocks
-  tall hovering, which bursts out of them, coils over them, flies as creative flight does (uncoiling into a travelling wave, pitching
-  and banking) and dives back into them (dragon/DragonForm, client/dragon, server/DragonServer). Previews: `python3 tools/dragon_gif.py
-  out.gif` and `java -cp build/preview DragonPreview ...` (tools/preview/DragonPreview.java: the game's own posing, rasterised).
-- Pirate and Marine NPC patrols (pirates also with katanas) that fight each other and the players of the other flag with the same moves; bounty and merit ranks.
-- The Captain's Log (2.2.4: the one menu, the original's Ability Book, Haki Techniques and Gear mastery screens gone into it):
-  overview, Style & Haki (moves, techniques, quick slots), Devil Fruit (moves, quick slots, the Nika fruit's upgrades).
-- The Conqueror's full-power release (2.2.5): every full charge is the JoyBoy one; enormous black bolts with a rim of the Ryou colour
-  tear out of a flash in every direction, and where they strike the ground it splits into fissures that grow back on their own
-  (HexGhoul's self-repairing terrain).
-- Haki lightning as real 3D lightning (2.1.5; 2.2.6: lit 3D tubes, every stroke inked, needle-sharp tips, tearing out of a shell round
-  the player, never out of the body): crackled, with a black ink outline, a coloured core white-hot down its middle, black bodies
-  edge-lit in the Ryou colour, and a glow, striking, flickering, dancing and thinning away; Haki lightning off the katana as it is
-  drawn, charged and released.
-- Every animation reworked (and linted so none comes apart); the Imu fruit removed (its assets kept).
-- Ryou (the original's Advanced Haki, renamed): it comes with Armament once unlocked, in the player's own saved glow colour, as black
-  hands with a coloured rim (no fire, no inflated physique). 2.2.4: every player has that colour from their first login, and all
-  their Haki lightning and their Haki slash wear it.
+## Legal and disclaimer
 
-## Changes
+HexPiece is a **free, non-commercial fan work**. *One Piece* © Eiichiro Oda / Shueisha, Toei Animation. Minecraft © Mojang AB /
+Microsoft. All trademarks belong to their respective owners. HexPiece's own code and original assets are © HexB1tDev, all rights
+reserved. See [LICENSE](LICENSE), [LEGAL.md](LEGAL.md) and [CREDITS.md](CREDITS.md).
 
-See `.github/release-notes-*.md` for each version and `docs/handoff/` for the state of the work.
+If you are a rights holder and have a concern about this project, please open an issue on this repository. It will be addressed
+promptly.

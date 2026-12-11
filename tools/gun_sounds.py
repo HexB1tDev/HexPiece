@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.8.8: the guns' sounds (the owner's category Gun), CC0 recordings of real black-powder guns from Freesound.org: the shot (an old
 musket's flint snapping and its charge going off, a hair apart, as a flintlock fires; and a second musket's clean bang), under a Haki
 shot a deeper boom (a third musket's), the lock's hammer drawn back when the reload ends (an old flintlock's own click), the ball

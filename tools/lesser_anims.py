@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.8.6: the common and uncommon fruits' own clips (the owner: "Common fruits and uncommon need some love and improvement, the legs should
 not be animated unless needed"). They used the Light, Gear 5 and Haki clips, five of which key the legs; these key the arms and the upper
 body only (tools/gura_anims.write_parts: never a leg, never the head, of the body only its turn, side tilt and bend at the waist).

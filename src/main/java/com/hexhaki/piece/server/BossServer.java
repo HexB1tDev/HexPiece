@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.PieceEntities;
@@ -126,10 +136,14 @@ public final class BossServer {
         return null;
     }
 
-    /** Pyrrhax landing on dry ground before {@code p}; null if no ground there takes it. */
+    /**
+     * Pyrrhax coming down on dry ground before {@code p}; null if no ground there takes it. 5.8.7 (the owner: "he always spawns flying
+     * and then crash landing on the floor by the player and roar (cutscene) even with the command"): however it comes (found or called),
+     * it comes in from far off and high up beyond where it lands (npc/RedDragon.enter).
+     */
     public static RedDragon dragon(ServerLevel level, ServerPlayer p, boolean ordered) {
         double look = Math.toRadians(p.m_146908_());
-        for (double d = ordered ? 22.0 : 34.0; d <= 60.0; d += 6.0) {
+        for (double d = BossRules.ENTER_NEAR; d <= 45.0; d += 5.0) {
             for (double aside : new double[] {0.0, 35.0, -35.0, 70.0, -70.0}) {
                 double a = look + Math.toRadians(aside);
                 int x = (int) Math.floor(p.m_20185_() - Math.sin(a) * d);
@@ -146,8 +160,19 @@ public final class BossServer {
                 if (dragon == null) {
                     return null;
                 }
-                dragon.m_7678_(x + 0.5, y + 8.0, z + 0.5, (float) Math.toDegrees(a) + 180.0F, 0.0F);
+                // it comes in from beyond where it lands, high up, toward its foe (closer in where the world is not loaded so far)
+                double back = BossRules.ENTER_BACK;
+                double sx = x + 0.5 - Math.sin(a) * back;
+                double sz = z + 0.5 + Math.cos(a) * back;
+                while (back > 16.0 && !level.m_46749_(BlockPos.m_274561_(sx, y, sz))) {
+                    back -= 8.0;
+                    sx = x + 0.5 - Math.sin(a) * back;
+                    sz = z + 0.5 + Math.cos(a) * back;
+                }
+                double sy = Math.min(level.m_151558_() - 8.0, y + BossRules.ENTER_UP * Math.max(0.5, back / BossRules.ENTER_BACK));
+                dragon.m_7678_(sx, sy, sz, (float) Math.toDegrees(a) + 180.0F, 0.0F);
                 dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
+                dragon.enter(new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5));
                 level.m_7967_(dragon);
                 LIVE.put("dragon", dragon.m_20148_());
                 tellNear(level, x, z, "A shadow passes over the island... §7wings like sails, and the smell of smoke.");
@@ -167,10 +192,10 @@ public final class BossServer {
     // ------------------------------------------------------------------------------------------------------------------ the show
 
     /** Its introduction for everyone near it. */
-    public static void intro(ServerLevel level, LegendBoss boss, String name, String title) {
+    public static void intro(ServerLevel level, LegendBoss boss, String name, String title, int ticks) {
         for (ServerPlayer p : level.m_6907_()) {
             if (p.m_20280_(boss) < BossRules.INTRO_REACH * BossRules.INTRO_REACH) {
-                PieceNetwork.sendTo(p, new S2CBossIntro(boss.m_19879_(), name, title, BossRules.INTRO));
+                PieceNetwork.sendTo(p, new S2CBossIntro(boss.m_19879_(), name, title, ticks));
             }
         }
         com.hexhaki.piece.PieceSounds.play(boss, com.hexhaki.piece.boss.BossSounds.INTRO, 4.0F, 0.6F);

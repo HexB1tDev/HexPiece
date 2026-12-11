@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.5.5: the Mochi Mochi no Mi's inventory icon (32 x 32, the original fruits' style as tools/ito_icon.py and tools/horo_icon.py draw
 them: a shaded fruit, a dark outline), after the owner's picture: a cream-white gourd (a big round body over a narrow waist and a smaller
 round bottom) covered in grey swirls, a green T-shaped stem curling into a spiral at its left end, its right end bent down to an open

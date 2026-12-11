@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.2.8 (the owner: "Next fruit: Soru Soru no Mi ... I already give you the models. All you have to do is animate them and make it work",
 with input/soru/Rework.zip: "HexPiece - Big Moms Homies Rev 5.blend" and the fruit's 2D art, next.png): the owner's six forms baked for the
 game, read by soru/HomieModel and drawn by soru/SoruArt (the homies' life is the game's own: their flames lick, their clouds wobble, their

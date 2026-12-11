@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.2.5 (the owner, testing 5.2.2: "these ship lights that you put in the decoration, they shouldn't be added like instantaneously to the
 ship ... They are a thing that also needs to be crafted and placed. And this is not this is a requirement"): her deck lantern as a piece
 of furniture, made of the flagships' own rail lantern (the Vermilion Wyrm's `lantern_0_0` bone in the owner's pack: a post 1.84 x 29.6 x

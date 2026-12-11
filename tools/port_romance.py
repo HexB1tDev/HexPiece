@@ -1,7 +1,16 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """Port HexGhoul's village romance lines (HumanRomance, HumanPersona) into HexPiece's npc/SeaRomance.java (the owner: "It's just copying
 the Romance tab from Hex Ghoul, bro ... copying, adapting it")."""
 import re
 import sys
+from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclaimer notice)
 
 SRC = sys.argv[1]
 OUT = sys.argv[2]
@@ -203,5 +212,5 @@ java += ['''    static String pick(String[] lines, int seed) {
         return out;
     }
 }''']
-open(OUT, "w", encoding="utf-8").write("\n".join(java) + "\n")
+open(OUT, "w", encoding="utf-8").write(JAVA_HEADER + "\n".join(java) + "\n")
 print(OUT, sum(len(r) for rows in tables.values() for r in rows) + len(loves()), "lines")

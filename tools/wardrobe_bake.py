@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """4.8.3: the owner's wardrobe (input/wardrobe/OnePiece_Fitted_Wardrobe.zip, never altered: six pieces, each a Steve and an Alex
 Blockbench mesh model) baked for the game, replacing every clothing piece before it (the owner: "I want you to replace every clothing
 piece in the mod with these. They're static, there's no animations, I don't want any animations in them. I just want them to look

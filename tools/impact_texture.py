@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """3.5.8 (the owner, with their own art/impact-frame.gif: "new impact frames template, this will replace every impact frame in the game
 (but the Quake N ultimate move) ... feel free to edit it to your heart's content, change color, speed or whatever is needed for it to look
 good"): the GIF (107 frames, 1008 x 1008 at 50 a second, its pixel art drawn 4 times over: 252 x 252 underneath) laid out as one sheet

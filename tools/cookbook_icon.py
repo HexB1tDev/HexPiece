@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """5.4.7: the cookbook's icon (textures/item/cookbook.png, 32 x 32, beside the owner's 64 x 64 foods): a leather-bound book, a little
 turned, its cream pages showing along its right and bottom edges; a gold frame pressed into the cover, a gold fish in it and a gold title
 band over the fish; a red ribbon hanging from between the pages; and an enlarged view to judge it by (PREVIEW, if given).

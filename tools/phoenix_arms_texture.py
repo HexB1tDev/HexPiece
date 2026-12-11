@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """After 4.8.2 (the owner: "use these wings for the untransformed states, make the entire kit graceful and beautiful"): the phoenix's atlas
 (textures/piece/phoenix/marco.png, tools/phoenix_bake.py) taken to the fire's blue for the wings the human's arms become
 (client/phoenix/PhoenixFx.armWings): textures/piece/phoenix/marco_arms.png. Was the atlas multiplied by a blue (PhoenixLook.ARM_BLUE):

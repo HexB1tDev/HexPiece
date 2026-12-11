@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.boss;
 
 import java.util.List;
@@ -120,6 +130,50 @@ public final class BossRules {
     /** Its dive: how fast it comes down (blocks a tick), and how long it may take before it lets itself fall. */
     public static final double DIVE_SPEED = 0.95;
     public static final int DIVE_TIME = 90;
+
+    /**
+     * 5.8.7 (the owner, with Pyrrhax's rework: "he always spawns flying and then crash landing on the floor by the player and roar
+     * (cutscene) even with the command ... flies to gain distance and then shoots a bunch of fire balls (slow that can be dodged ...) or a
+     * breath of fire ... slam his front paws on the ground to make an earthquake (shakes the player (s) cameras a ton)").
+     * Its entrance: it comes in from {@link #ENTER_BACK} blocks beyond where it lands and {@link #ENTER_UP} up, at {@link #ENTER_SPEED}
+     * blocks a tick, by {@link #ENTER_NEAR} blocks of its foe; everyone near watches (the intro's letterbox, the view turned on it).
+     */
+    public static final double ENTER_BACK = 56.0;
+    public static final double ENTER_UP = 36.0;
+    public static final double ENTER_SPEED = 1.15;
+    public static final double ENTER_NEAR = 15.0;
+    /** The intro's letterbox while it comes in, lands and roars: as long as its flight, its landing and its roar (ticks, at most). */
+    public static final int ENTER_MOST = 260;
+    /** Its flight off to strike from afar: how far from its foe it hovers, how high over the ground (blocks), how long it may take (ticks). */
+    public static final double SKY_FAR = 26.0;
+    public static final double SKY_HEIGHT = 11.0;
+    public static final int SKY_AWAY_MOST = 160;
+    /** Its fireballs: how many (and one more a foe beyond the first, at most VOLLEY_MOST), one every VOLLEY_EVERY ticks. */
+    public static final int VOLLEY = 5;
+    public static final int VOLLEY_MOST = 9;
+    public static final int VOLLEY_EVERY = 9;
+    /** A fireball: blocks a tick (slow: one sees it come and steps aside), how near it burns a body, its burst's reach, its blows. */
+    public static final double FIREBALL_SPEED = 0.6;
+    public static final double FIREBALL_SIZE = 1.8;
+    public static final double FIREBALL_HIT = 1.6;
+    public static final double FIREBALL_BURST = 3.5;
+    public static final float FIREBALL_DAMAGE = 12.0F;
+    public static final float FIREBALL_SPLASH = 6.0F;
+    public static final int FIREBALL_FIRE = 4;
+    public static final int FIREBALL_LIFE = 100;
+    /** Its breath from the air: as far as it reaches (blocks). */
+    public static final double SKY_BREATH_LENGTH = 32.0;
+    /** Its paw slam: how far its quake reaches along the ground (blocks), its blow (at its paws; less further off), its throw. */
+    public static final double QUAKE_REACH = 15.0;
+    public static final float QUAKE_DAMAGE = 16.0F;
+    public static final double QUAKE_THROW = 0.75;
+    /** How hard the slam shakes the view (S2CBossShake: degrees of roll at its height), how long (ticks), how far. */
+    public static final double QUAKE_SHAKE = 6.0;
+    public static final int QUAKE_SHAKE_TICKS = 55;
+    public static final double QUAKE_SHAKE_REACH = 80.0;
+    /** How high it springs for its slam (blocks) and how often at most (ticks). */
+    public static final double SLAM_HOP = 2.4;
+    public static final int PAW_SLAM_EVERY = 200;
 
     /** How rare (the owner: "a bit rare, just a little bit"): a chance each look, a look every so often (ticks), never two at once. */
     public static final double KRAKEN_CHANCE = 0.012;

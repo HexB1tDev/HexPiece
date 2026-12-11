@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.1.4: renders the Swordsman off-game: the player as Minecraft's boxes (bent as bendy-lib bends them) and the owner's katana and
 saya from their own meshes and textures (tools/katana_mesh.py, the jar's packed meshes), in one depth buffer, from any side. The rig
 (where each piece is) is tools/sword_rig.py's, the game's own chain. Used by tools/sword_anims.py's previews."""

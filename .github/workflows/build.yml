@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      # write: publishes the built JAR as a per-branch pre-release (see the last step)
+      # write: publishes the built JAR as a per-branch development build (see the last step)
       contents: write
     steps:
       - uses: actions/checkout@v4
@@ -45,18 +45,31 @@ jobs:
           path: ${{ steps.build.outputs.jar }}
           if-no-files-found: error
           retention-days: 5
-      # One rolling pre-release per branch (tag build-<branch>), replaced on every push. Release assets
-      # do not count against the Actions artifact quota.
-      - name: Publish JAR as a pre-release
+      # One rolling development build per branch (tag dev-<branch>), replaced on every push. Release assets do not count against
+      # the Actions artifact quota.
+      - name: Publish JAR as a development build
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           JAR: ${{ steps.build.outputs.jar }}
         run: |
-          tag="build-${GITHUB_REF_NAME//\//-}"
+          branch="${GITHUB_REF_NAME#*/}"
+          tag="dev-${branch//\//-}"
+          version="$(basename "$JAR" .jar)"
+          version="${version#hexpiece-}"
           subject=$(git log -1 --format=%s)
+          # the earlier naming of this branch's build (build-<full branch name>) is replaced too
+          gh release delete "build-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag 2>/dev/null || true
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          {
+            echo "Development build of **HexPiece $version** by HexB1tDev (commit ${GITHUB_SHA::7}): $subject"
+            echo
+            echo "---"
+            echo
+            echo "_HexPiece is an unofficial, non-commercial fan mod based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names and"
+            echo "characters are the property of Eiichiro Oda, Shueisha and Toei Animation; HexB1tDev does not own the source material._"
+            echo "_NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT._"
+          } > dev-notes.md
           gh release create "$tag" "$JAR" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "$(basename "$JAR" .jar) ($GITHUB_REF_NAME)" \
-            --notes "Automatic build of \`$GITHUB_REF_NAME\` at ${GITHUB_SHA::7}: $subject"
+            --title "HexPiece $version (development build)" --notes-file dev-notes.md

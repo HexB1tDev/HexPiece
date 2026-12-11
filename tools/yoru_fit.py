@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
 """2.2.7: where Yoru can hang on the back (sword/BackCarry, tools/sword_rig.py BACK_*): every tilt, lean and position tried for the
 blade at a given length; kept: none of its vertices in the head, body, arms or legs (Minecraft boxes, a hair inflated), the lowest point
 above the ground (y 24 from the neck), the grip (model y -2.4) within 8 px of the right shoulder, the pommel above the head; sorted by

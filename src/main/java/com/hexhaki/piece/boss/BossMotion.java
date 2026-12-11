@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.boss;
 
 import com.hexhaki.piece.beast.BeastRig;
@@ -38,8 +48,11 @@ public final class BossMotion {
         /** Its flinch (0 to 1) and how fast it goes (0 standing, 1 its full stride). */
         public double hurt;
         public double moving;
+        /** 5.8.7: how far it may look round at its mark by its look clips (0 none, 1 all the way: boss/BossPose.look; npc/LegendBoss's 1). */
+        public double look;
 
         public void copy(Life o) {
+            this.look = o.look;
             this.age = o.age;
             this.markX = o.markX;
             this.markY = o.markY;
@@ -61,7 +74,34 @@ public final class BossMotion {
         MADE.put("kraken:bubble_volley", new Made("exposed_idle", 2.6));
         MADE.put("kraken:roar", new Made("exposed_idle", 2.8));
         MADE.put("kraken_tentacle:sweep", new Made("idle", 2.1));
+        MADE.put("red_dragon:paw_slam", new Made("takeoff", BossMotion.SLAM_SPRING + BossMotion.LANDED - BossMotion.SLAM_FALL));
+        MADE.put("red_dragon:roar", new Made("ground_idle", BossMotion.ROAR_LENGTH));
+        MADE.put("red_dragon:hover_breath", new Made("hover", BossMotion.HOVER_BREATH));
     }
+
+    /**
+     * 5.8.7: Pyrrhax's breath from the air (boss/BossPose.hoverBreath: its hover, its jaws open as wide as its fire breath opens them):
+     * its flame pours from {@link #AIR_BREATH_FROM} seconds for {@link #AIR_BREATH} ticks; {@link #HOVER_BREATH} seconds in all.
+     */
+    public static final double AIR_BREATH_FROM = 0.3;
+    public static final int AIR_BREATH = 38;
+    public static final double HOVER_BREATH = AIR_BREATH_FROM + AIR_BREATH / 20.0 + 0.7;
+
+    /**
+     * 5.8.7: Pyrrhax's paw slam (boss/BossPose.pawSlam), made of its own takeoff (to {@link #SLAM_SPRING} seconds: it crouches and
+     * springs) and landing (from {@link #SLAM_FALL}: it comes down on its forepaws), the one fading into the other over
+     * {@link #SLAM_BLEND}; its forepaws strike the ground at {@link #SLAM_HIT}. Its landing ends at {@link #LANDED}, its feet down
+     * at {@link #TOUCH}.
+     */
+    public static final double SLAM_SPRING = 0.92;
+    public static final double SLAM_FALL = 0.67;
+    public static final double SLAM_BLEND = 0.15;
+    public static final double LANDED = 1.45;
+    public static final double TOUCH = 1.27;
+    public static final double SLAM_HIT = SLAM_SPRING + TOUCH - SLAM_FALL;
+    /** Its roar (boss/BossPose.roar): how long, and how far its wings lift toward their spread as it lands (0 to 1). */
+    public static final double ROAR_LENGTH = 3.2;
+    public static final double ROAR_WINGS = 0.6;
 
     /** The Kraken's ink beam pours from its open beak from {@link #INK_FROM} to {@link #INK_TO} seconds. */
     public static final double INK_FROM = 0.75;
@@ -188,8 +228,12 @@ public final class BossMotion {
      * The deepest each bone of Pyrrhax's is turned forward and down in any of the owner's clips (GeckoLib degrees about x; its root's
      * height in pixels): its chest and head in its bite, its neck and its body's lean in its flight. Its lunge never goes past them.
      */
+    /** Pyrrhax's clips, in the order its entity numbers them (npc/RedDragon.CLIPS). */
+    public static final String[] PYRRHAX_CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive",
+        "takeoff", "landing", "paw_slam", "roar", "hover_breath"};
+
     static final String[] LUNGE_BONES = {"chest", "neck_01", "neck_02", "neck_03", "head", "root"};
-    static final double[] LUNGE_DEEPEST = {5.8, 12.86, 9.88, 4.25, 0.95, 6.0};
+    static final double[] LUNGE_DEEPEST = {5.8, 8.45, 7.95, 4.25, 0.95, 6.0};
     static final double LUNGE_SINK = -2.84;
     static final String[] LEGS = {"front_l", "front_r", "hind_l", "hind_r"};
 

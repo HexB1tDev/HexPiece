@@ -1,3 +1,13 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.Fruit;
@@ -71,8 +81,10 @@ public final class ItsuServer {
     public static final String GATE_HUM = "piece.itsu.gate_hum";
     public static final String GATE_GO = "piece.itsu.gate_go";
     public static final String GATE_LAND = "piece.itsu.gate_land";
+    /** 5.8.7 (the owner's labelled sounds: "ItsumadeRoar"): its roar as its change ends and it stands as the Itsumade (tools/boss_sounds.py). */
+    public static final String ROAR = "piece.itsu.roar";
     public static final String[] SOUNDS = {CRACK, IGNITE, DOUSE, VANISH, STARE, THROWN, GATE_MENU, GATE_BIND, GATE_CLEAR, GATE_FORM, GATE_HUM, GATE_GO,
-        GATE_LAND};
+        GATE_LAND, ROAR};
     /** 3.9.7: S2CUoFx kinds: black smoke the height bx of a body at the point (the passive's vanishing and its standing again). */
     public static final int SMOKE = 441;
 
@@ -223,6 +235,7 @@ public final class ItsuServer {
         }
         if (state.phase == ItsuForm.FORMING && ticks >= ItsuForm.FORM_TICKS) {
             enter(player, state, ItsuForm.ITSU, now);
+            ItoMoves.sound(player, player.m_20182_(), ROAR, 3.0F, 1.0F);
         } else if (state.phase == ItsuForm.ITSU && FruitServer.inSea(player)) {
             enter(player, state, ItsuForm.UNFORMING, now);
         } else if (state.phase == ItsuForm.UNFORMING && ticks >= ItsuForm.UNFORM_TICKS) {
