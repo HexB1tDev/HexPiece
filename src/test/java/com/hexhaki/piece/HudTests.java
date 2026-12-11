@@ -943,6 +943,96 @@ public final class HudTests {
         }
     }
 
+    /**
+     * 5.8.6 (the owner: "the spring spring fruit is not even turning the legs into springs", "the wheel wheel fruit looks horrible and
+     * needs all moves redone and improved", "the legs should not be animated unless needed"): the spring legs a real spring (squeezed
+     * by a coil, squashed by a landing, bouncing back past rest and settling), the springs and wheels drawn where the limbs are, and no
+     * lesser move plays a clip that keys a leg (but the Slip Slip's kick, which is one).
+     */
+    static void limbs() throws Exception {
+        double[] spring = {com.hexhaki.piece.lesser.Limbs.REST, 0.0};
+        for (int t = 0; t < 30; t++) {
+            com.hexhaki.piece.lesser.Limbs.spring(spring, com.hexhaki.piece.lesser.Limbs.COILED);
+        }
+        Check.near(spring[0], com.hexhaki.piece.lesser.Limbs.COILED, 0.02, "springs: coiled tight as the body winds up");
+        spring[0] = com.hexhaki.piece.lesser.Limbs.REST;
+        spring[1] = 0.0;
+        com.hexhaki.piece.lesser.Limbs.land(spring, 0.8);
+        double low = spring[0];
+        double high = spring[0];
+        for (int t = 0; t < 40; t++) {
+            com.hexhaki.piece.lesser.Limbs.spring(spring, com.hexhaki.piece.lesser.Limbs.REST);
+            low = Math.min(low, spring[0]);
+            if (t > 2) {
+                high = Math.max(high, spring[0]);
+            }
+        }
+        Check.that(low < com.hexhaki.piece.lesser.Limbs.REST - 0.12, "springs: a landing squashes them (" + low + ")");
+        Check.that(high > com.hexhaki.piece.lesser.Limbs.REST + 0.01, "springs: they bounce back past rest (" + high + ")");
+        Check.near(spring[0], com.hexhaki.piece.lesser.Limbs.REST, 0.01, "springs: and settle at rest");
+        Check.near(com.hexhaki.piece.lesser.Limbs.drop(com.hexhaki.piece.lesser.Limbs.REST, true), 0.0, 1e-9, "springs: at rest the body where it is");
+        Check.near(com.hexhaki.piece.lesser.Limbs.drop(com.hexhaki.piece.lesser.Limbs.COILED, true),
+            com.hexhaki.piece.lesser.Limbs.REST - com.hexhaki.piece.lesser.Limbs.COILED, 1e-9, "springs: coiled, the body let down onto them");
+        Check.near(com.hexhaki.piece.lesser.Limbs.drop(com.hexhaki.piece.lesser.Limbs.STRETCHED, false), 0.0, 1e-9,
+            "springs: stretched in the air, the body not raised");
+        Check.near(com.hexhaki.piece.lesser.Limbs.roll(0.0, 2 * Math.PI * 0.3, 0.3), 2 * Math.PI, 1e-9, "wheels: as far round as they rolled");
+        Check.that(com.hexhaki.piece.lesser.Limbs.blur(0.05) == 0.0 && com.hexhaki.piece.lesser.Limbs.blur(2.0) == 1.0,
+            "wheels: still spokes slow, a disc fast");
+        // the art where the limbs are: a spring leg from the hip to the sole, a wheel within its tyre
+        double[] r = {-1, 0, 0};
+        double[] u = {0, 1, 0};
+        double[] f = {0, 0, 1};
+        double[] box = {1e9, -1e9, 1e9, -1e9, 1e9, -1e9};
+        int[] quads = {0};
+        com.hexhaki.piece.dragon.FireMesh.Sink bounds = (xyz, argb) -> {
+            quads[0]++;
+            for (int k = 0; k < 4; k++) {
+                for (int axis = 0; axis < 3; axis++) {
+                    box[axis * 2] = Math.min(box[axis * 2], xyz[k * 3 + axis]);
+                    box[axis * 2 + 1] = Math.max(box[axis * 2 + 1], xyz[k * 3 + axis]);
+                }
+            }
+        };
+        com.hexhaki.piece.lesser.LimbArt.springLeg(bounds, -0.111, com.hexhaki.piece.lesser.Limbs.HIP, 0.0, r, u, f,
+            com.hexhaki.piece.lesser.Limbs.REST);
+        Check.that(quads[0] > 200, "springs: a leg is a real coil (" + quads[0] + " faces)");
+        Check.that(box[2] > -0.02 && box[2] < 0.03 && box[3] < com.hexhaki.piece.lesser.Limbs.HIP + 0.1,
+            "springs: a leg from the hip to the ground (" + box[2] + " to " + box[3] + ")");
+        Check.that(box[0] > -0.111 - 0.15 && box[1] < -0.111 + 0.15 && box[4] > -0.2 && box[5] < 0.25,
+            "springs: a leg as wide as a leg, its boot ahead of it");
+        java.util.Arrays.fill(box, 0, 6, 0.0);
+        box[0] = box[2] = box[4] = 1e9;
+        box[1] = box[3] = box[5] = -1e9;
+        com.hexhaki.piece.lesser.LimbArt.wheel(bounds, 0.0, 0.3, 0.0, r, f, 0.3, 0.15, 0.7, 0.8);
+        Check.that(box[2] > -0.02 && box[3] < 0.62 && Math.abs(box[4]) < 0.33 && box[0] > -0.2 && box[1] < 0.2,
+            "wheels: a wheel within its tyre, on the ground");
+        // the kinds every client hands on, and the clips the lesser moves play
+        int[] kinds = {com.hexhaki.piece.server.BeriKit.SPLIT_FX, com.hexhaki.piece.server.BeriKit.JOIN,
+            com.hexhaki.piece.server.BeriKit.SCATTER_FX, com.hexhaki.piece.server.BeriKit.SPHERES, com.hexhaki.piece.server.ShariKit.WHEELS,
+            com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM};
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int kind : kinds) {
+            Check.that(kind >= 480 && kind < 500 && seen.add(kind), "lesser: kind " + kind + " its own, among those LesserFx is handed");
+        }
+        java.util.regex.Pattern animate = java.util.regex.Pattern.compile("Lesser\\.animate\\(player, \"([a-z0-9_]+)\"\\)");
+        int clips = 0;
+        for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
+            String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + kit + ".java"));
+            java.util.regex.Matcher m = animate.matcher(source);
+            while (m.find()) {
+                String clip = m.group(1);
+                clips++;
+                java.nio.file.Path file = java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json");
+                Check.that(java.nio.file.Files.exists(file), "lesser: " + kit + "'s clip " + clip + " is there");
+                String json = java.nio.file.Files.readString(file);
+                boolean legs = json.contains("\"rightLeg\"") || json.contains("\"leftLeg\"");
+                Check.that(!legs || clip.equals("light_dash_kick"), "lesser: " + kit + "'s " + clip + " keys no leg (the owner: \"the legs should not"
+                    + " be animated unless needed\")");
+            }
+        }
+        Check.that(clips >= 14, "lesser: every move's clip looked at (" + clips + ")");
+    }
+
     static String[] keys(java.util.List<com.hexhaki.fruit.FruitMove> moves) {
         return moves.stream().map(com.hexhaki.fruit.FruitMove::key).toArray(String[]::new);
     }
@@ -993,6 +1083,7 @@ public final class HudTests {
         Check.that(com.hexhaki.piece.server.ItsuSaint.N_SLOT == com.hexhaki.piece.client.FruitKeyN.ABILITY
             && com.hexhaki.piece.server.ItsuKit.TELEPORT.key().equals("[N]"), "the Itsumade: N (Hellish Teleport) reaches its kit");
         lesser(lang);
+        limbs();
         skyRoad();
         birdcage();
         mochi();

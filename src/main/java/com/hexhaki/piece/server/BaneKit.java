@@ -4,6 +4,8 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,10 @@ import net.minecraft.world.phys.Vec3;
  * metallic springs"): Bellamy's fruit. Spring Body (less fall damage), Spring Punch (Z: an arm shot out at a foe several blocks off),
  * Spring Jump (X: legs coiled, then high into the air), Spring Hopper (C: bound along the ground, hitting whoever is in the way), Spring
  * Cannon (V: coiled, then the whole body shot forward into whatever it meets).
+ *
+ * <p>5.8.6 (the owner: "the spring spring fruit is not even turning the legs into springs"): every client draws the legs as springs for
+ * the Jump, the Hopper and the Cannon ({@link #SPRINGS}) and the punching arm as one ({@link #SPRING_ARM}), client/lesser/LesserLimbs; the
+ * clips are the fruit's own (tools/lesser_anims.py: the arms and the upper body only).
  */
 public final class BaneKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Spring Body", "passive", 0, null,
@@ -29,6 +35,14 @@ public final class BaneKit extends FruitKit {
         "Coil your legs, then shoot your whole body forward like a cannonball into whatever it meets.");
     public static final List<FruitMove> MOVES = List.of(BODY, PUNCH, JUMP, HOPPER, CANNON);
 
+    /**
+     * What every client draws (S2CUoFx, handed to client/lesser/LesserLimbs): the legs springs for {@code ticks} (user; bx the ticks they
+     * coil first; by the ticks the body flies head first after, along ax, ay, az; bz 1 when they are legs again once it has landed), or
+     * with {@code ticks} 0 the flight cut short; the right arm a spring shot out along ax, ay, az, size blocks long, for ticks.
+     */
+    public static final int SPRINGS = 485;
+    public static final int SPRING_ARM = 486;
+
     public static final double PUNCH_REACH = 7.0;
     public static final float PUNCH_DAMAGE = 7.0F;
     static final int COIL = 7;
@@ -38,6 +52,19 @@ public final class BaneKit extends FruitKit {
     static final int CANNON_TICKS = 14;
     static final double CANNON_SPEED = 2.0;
     public static final float CANNON_DAMAGE = 10.0F;
+    /** The longest the springs are out after a Spring Jump or a Spring Cannon (they go back to legs once the body lands). */
+    static final int SPRINGS_MOST = 100;
+    static final int PUNCH_TICKS = 9;
+
+    static void springs(ServerPlayer player, int ticks, int coil, int flight, Vec3 way, boolean untilLanded) {
+        PieceNetwork.around(player, new S2CUoFx(SPRINGS, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
+            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, coil, flight, untilLanded ? 1 : 0, 0, ticks));
+    }
+
+    static void springArm(ServerPlayer player, Vec3 way, double length) {
+        PieceNetwork.around(player, new S2CUoFx(SPRING_ARM, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
+            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, 0, 0, 0, (float) length, PUNCH_TICKS));
+    }
 
     @Override
     public Fruit fruit() {
@@ -71,11 +98,11 @@ public final class BaneKit extends FruitKit {
         }
         Lesser.State s = Lesser.state(player);
         s.busyUntil = Lesser.now(player) + 8;
-        Lesser.animate(player, "gear5_pistol");
+        Lesser.animate(player, "bane_punch");
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Lesser.sound(player, eye, LesserSounds.BANE_SPRING, 1.0F, 1.0F);
-        // the spring's coil out to the first foe on the line (or a wall), each turn of it a puff of dust
+        // the spring shot out to the first foe on the line (or a wall)
         Vec3 end = eye.m_82549_(look.m_82490_(PUNCH_REACH));
         Vec3 wall = Lesser.wall(player, eye, end);
         double reach = wall != null ? wall.m_82554_(eye) : PUNCH_REACH;
@@ -90,12 +117,13 @@ public final class BaneKit extends FruitKit {
             }
         }
         double length = struck != null ? StyleCombat.middle(struck).m_82546_(eye).m_82526_(look) : reach;
-        for (double d = 1.0; d < length; d += 0.7) {
-            Lesser.puff(player, ParticleTypes.f_123797_, eye.m_82549_(look.m_82490_(d)).m_82520_(0, -0.25, 0), 1, 0.02, 0.0);
-        }
+        springArm(player, look, Math.max(0.6, length - 0.2));
         if (struck != null) {
             Lesser.hit(player, struck, PUNCH_DAMAGE, look.m_82490_(1.3).m_82520_(0, 0.3, 0), true);
             Lesser.sound(player, StyleCombat.middle(struck), LesserSounds.BANE_HIT, 1.0F, 1.0F);
+            Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(struck), 5, 0.2, 0.06);
+        } else if (wall != null) {
+            Lesser.puff(player, ParticleTypes.f_123797_, wall, 4, 0.12, 0.04);
         }
         Lesser.cool(player, PUNCH, 100);
     }
@@ -109,8 +137,9 @@ public final class BaneKit extends FruitKit {
         s.springAt = now + COIL;
         s.busyUntil = now + COIL + 4;
         s.safeUntil = now + 120;
-        Lesser.animate(player, "haki_leap_charge"); // both legs bent, coiled
+        Lesser.animate(player, "bane_coil"); // bent at the waist, the arms swung back, the springs squeezing
         Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_SPRING, 0.8F, 0.7F);
+        springs(player, COIL + SPRINGS_MOST, COIL, 0, Vec3.f_82478_, true);
         Lesser.cool(player, JUMP, 140);
     }
 
@@ -124,6 +153,7 @@ public final class BaneKit extends FruitKit {
         s.nextHop = now;
         s.hopped.clear();
         s.safeUntil = now + HOPPER_TICKS + 40;
+        springs(player, HOPPER_TICKS + 12, 0, 0, Vec3.f_82478_, false);
         Lesser.cool(player, HOPPER, 260);
     }
 
@@ -136,8 +166,9 @@ public final class BaneKit extends FruitKit {
         s.cannonAt = now + COIL;
         s.busyUntil = now + COIL + CANNON_TICKS;
         s.safeUntil = now + COIL + CANNON_TICKS + 60;
-        Lesser.animate(player, "gear5_rocket"); // leaning forward, arms back
+        Lesser.animate(player, "bane_coil");
         Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_SPRING, 0.9F, 0.6F);
+        springs(player, COIL + SPRINGS_MOST, COIL, CANNON_TICKS, player.m_20154_().m_82541_(), true);
         Lesser.cool(player, CANNON, 300);
     }
 
@@ -145,7 +176,7 @@ public final class BaneKit extends FruitKit {
         if (s.springAt >= 0 && now >= s.springAt) {
             s.springAt = -1;
             Lesser.push(player, Lesser.flat(player).m_82490_(0.45).m_82520_(0, JUMP_UP, 0));
-            Lesser.animate(player, "haki_leap_release");
+            Lesser.animate(player, "bane_launch");
             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 1.0F, 1.0F);
             Lesser.ring(player, player.m_20182_(), 0.8, 10);
         }
@@ -153,7 +184,7 @@ public final class BaneKit extends FruitKit {
             if (now >= s.nextHop && player.m_20096_()) {
                 s.nextHop = now + 6;
                 Lesser.push(player, Lesser.flat(player).m_82490_(0.85).m_82520_(0, 0.55, 0));
-                Lesser.animate(player, "gear5_bounce");
+                Lesser.animate(player, "bane_hop");
                 Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 0.8F, 0.9F + 0.2F * (float) Math.random());
                 Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_(), 4, 0.3, 0.02);
             }
@@ -168,6 +199,7 @@ public final class BaneKit extends FruitKit {
             s.cannonAt = -1;
             s.cannonUntil = now + CANNON_TICKS;
             s.cannonWay = player.m_20154_().m_82541_();
+            Lesser.animate(player, "bane_cannon");
             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_SPRING, 1.2F, 0.8F);
             Lesser.ring(player, player.m_20182_(), 0.8, 10);
         }
@@ -182,11 +214,13 @@ public final class BaneKit extends FruitKit {
                 s.cannonUntil = now;
                 s.busyUntil = now + 4;
                 Lesser.push(player, s.cannonWay.m_82490_(-0.4).m_82520_(0, 0.3, 0)); // bounced back off them
+                springs(player, 0, 0, 0, s.cannonWay, true);
                 break;
             }
             if (player.f_19862_ && now < s.cannonUntil) {
                 s.cannonUntil = now; // a wall stops it
                 Lesser.push(player, s.cannonWay.m_82490_(-0.3));
+                springs(player, 0, 0, 0, s.cannonWay, true);
             }
         }
     }

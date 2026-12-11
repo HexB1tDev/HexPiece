@@ -110,8 +110,10 @@ public final class LesserShots {
             }, "Beri: Sphere Strike's spheres"),
             shot(w, h, () -> {
                 double keep = yaw;
-                LesserArt.wheel(SINK, -0.15, 0.28, 0, 0, 1, 0.3, 0.6);
-                LesserArt.wheel(SINK, 0.15, 0.28, 0, 0, 1, 0.3, 0.9);
+                com.hexhaki.piece.lesser.LimbArt.wheel(SINK, -0.15, 0.3, 0, new double[] {0, 0, 1}, new double[] {1, 0, 0}, 0.3, 0.15,
+                    0.6, 0.0);
+                com.hexhaki.piece.lesser.LimbArt.wheel(SINK, 0.15, 0.3, 0, new double[] {0, 0, 1}, new double[] {1, 0, 0}, 0.3, 0.15,
+                    0.9, 0.0);
                 LesserArt.berry(SINK, 0, 1.1, 0, 0.0, LesserArt.BERRY, 0.0);
             }, "Shari: Wheel Drive (legs), from the side"),
         };

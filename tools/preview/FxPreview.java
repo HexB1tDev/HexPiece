@@ -129,6 +129,20 @@ public final class FxPreview {
         return new double[] {(b[0] - a[0]) / d, (b[1] - a[1]) / d, (b[2] - a[2]) / d};
     }
 
+    /** 5.8.6: {@code skin} without the legs (and pants) or the right arm (and sleeve): faces picked by where they lie on the skin. */
+    static com.hexhaki.piece.horo.AstralArt.Skin without(com.hexhaki.piece.horo.AstralArt.Skin skin, boolean legs, boolean rightArm) {
+        return (xyz, uv, argb, nx, ny, nz) -> {
+            int u = (int) Math.floor(Math.min(uv[0], uv[2]) * 64 + 0.01);
+            int v = (int) Math.floor(Math.min(uv[1], uv[5]) * 64 + 0.01);
+            boolean leg = u < 16 && v >= 16 && v < 64 || u >= 16 && u < 32 && v >= 48;
+            boolean arm = u >= 40 && u < 56 && v >= 16 && v < 48;
+            if (legs && leg || rightArm && arm) {
+                return;
+            }
+            skin.quad(xyz, uv, argb, nx, ny, nz);
+        };
+    }
+
     static double[] along(double[][] corners, double s) {
         for (int c = 0; c + 1 < corners.length; c++) {
             double d = dist(corners[c], corners[c + 1]);
@@ -284,6 +298,70 @@ public final class FxPreview {
                     com.hexhaki.piece.horo.AstralArt.left(NikaShots.skin(sink), pose, place);
                 }
                 com.hexhaki.piece.itsumade.ItsuSash.draw(sink, -eye[0], -eye[1], -eye[2], 0.0F, presence, flow, drift, 1.0, lean, swim, false, 3);
+            }
+            // 5.8.6: the Bane Bane and Shari Shari limbs (lesser/LimbArt) on a body facing +z, its own limbs hidden:
+            // lspring:length[:arm] spring legs hip to sole `length` (the body let down to them), `arm` blocks of spring punch;
+            // lwheel:spin:blur[:arm] wheel legs (the Wheel Drive), `arm` 1 for the Wheel Strike's arm; lwball:spin:blur the Wheel Charge
+            case "lspring", "lwheel", "lwball" -> {
+                double[] rt = {-1, 0, 0};
+                double[] u = {0, 1, 0};
+                double[] f = {0, 0, 1};
+                double x0 = -eye[0];
+                double y0 = -eye[1];
+                double z0 = -eye[2];
+                double hipX = 0.111;
+                double hip = 0.704;
+                float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample("none", 0.0F);
+                if (move[0].equals("lspring")) {
+                    double length = Double.parseDouble(move[1]);
+                    double armLength = move.length > 2 ? Double.parseDouble(move[2]) : 0.0;
+                    double drop = hip - length;
+                    if (armLength > 0) {
+                        pose[2][3] = -90.0F;
+                        pose[2][7] = 1.0F;
+                    }
+                    com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(x0, y0 - drop, z0, 0.0);
+                    com.hexhaki.piece.horo.AstralArt.left(without(NikaShots.skin(sink), true, armLength > 0), pose, place);
+                    for (int side = -1; side <= 1; side += 2) {
+                        com.hexhaki.piece.lesser.LimbArt.springLeg(sink, x0 + rt[0] * hipX * side, y0 + hip - drop, z0, rt, u, f, length);
+                    }
+                    if (armLength > 0) {
+                        double[] w = {0, 0, 1};
+                        com.hexhaki.piece.lesser.LimbArt.springArm(sink, x0 + rt[0] * 0.33, y0 + 1.27 - drop, z0 + 0.05, w, u, armLength, 0.0);
+                    }
+                } else if (move[0].equals("lwheel")) {
+                    double spin = Double.parseDouble(move[1]);
+                    double blur = Double.parseDouble(move[2]);
+                    boolean arm = move.length > 3 && move[3].equals("1");
+                    if (arm) {
+                        pose[2][3] = -80.0F;
+                        pose[2][7] = 1.0F;
+                    }
+                    com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(x0, y0, z0, 0.0);
+                    com.hexhaki.piece.horo.AstralArt.left(without(NikaShots.skin(sink), !arm, arm), pose, place);
+                    if (!arm) {
+                        double radius = com.hexhaki.piece.lesser.Limbs.LEG_WHEEL;
+                        for (int side = -1; side <= 1; side += 2) {
+                            double[] out = {rt[0] * side, 0, 0};
+                            double wx = x0 + rt[0] * com.hexhaki.piece.lesser.Limbs.WHEEL_X * side; // as client/lesser/LesserLimbs puts them
+                            com.hexhaki.piece.lesser.LimbArt.wheel(sink, wx, y0 + radius, z0, rt, f, radius, com.hexhaki.piece.lesser.Limbs.WHEEL_WIDTH,
+                                spin + side * 0.4, blur);
+                            com.hexhaki.piece.lesser.LimbArt.strut(sink, x0 + rt[0] * hipX * side, y0 + hip, z0, wx + out[0] * 0.1, y0 + radius, z0,
+                                out);
+                        }
+                    } else {
+                        double radius = com.hexhaki.piece.lesser.Limbs.ARM_WHEEL;
+                        double cx = x0 + rt[0] * com.hexhaki.piece.lesser.Limbs.SHOULDER_X; // as client/lesser/LesserLimbs puts it
+                        double cy = y0 + com.hexhaki.piece.lesser.Limbs.SHOULDER - 0.12;
+                        com.hexhaki.piece.lesser.LimbArt.strut(sink, cx, y0 + com.hexhaki.piece.lesser.Limbs.SHOULDER, z0, cx, cy, z0 + 0.55, rt);
+                        com.hexhaki.piece.lesser.LimbArt.wheel(sink, cx - rt[0] * 0.08, cy, z0 + 0.55, rt, f, radius, 0.13, spin, blur);
+                    }
+                } else {
+                    double spin = Double.parseDouble(move[1]);
+                    double blur = Double.parseDouble(move[2]);
+                    double radius = com.hexhaki.piece.lesser.Limbs.BALL_WHEEL;
+                    com.hexhaki.piece.lesser.LimbArt.wheel(sink, x0, y0 + radius, z0, rt, f, radius, 0.55, spin, blur);
+                }
             }
             case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
                 Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,

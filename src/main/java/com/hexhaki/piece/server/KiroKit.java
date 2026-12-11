@@ -155,6 +155,8 @@ public final class KiroKit extends FruitKit {
         Lesser.sound(player, at, LesserSounds.KIRO_PRESS, 1.2F, 1.0F);
         Lesser.ring(player, at, 1.5, 12);
         Lesser.ring(player, at, 3.0, 18);
+        Lesser.puff(player, ParticleTypes.f_123755_, at.m_82520_(0, 0.3, 0), 10, 0.7, 0.02); // 5.8.6: the weight's dust hangs heavy
+        Lesser.puff(player, ParticleTypes.f_123797_, at.m_82520_(0, 0.2, 0), 16, 1.2, 0.3);
         Lesser.shake(player, at, 12.0, 0.35F, 8);
         ShipStrikes.sphere(player, at, PRESS_RADIUS, PRESS_DAMAGE); // 5.4.0: the press on a deck
         for (LivingEntity body : PikaMoves.foes(player, at, PRESS_RADIUS)) {

@@ -120,7 +120,7 @@ public final class BomuKit extends FruitKit {
         long now = Lesser.now(player);
         s.busyUntil = now + 10;
         s.safeUntil = now + 100;
-        Lesser.animate(player, "gear5_rocket"); // leaning forward, arms back
+        Lesser.animate(player, "bomu_propel"); // 5.8.6: bent forward, the arms swept back (no leg keyed)
         Vec3 way = Lesser.flat(player);
         Lesser.blast(player, player.m_20182_().m_82546_(way.m_82490_(0.6)).m_82520_(0, 0.3, 0), PROPEL_POWER);
         Lesser.push(player, way.m_82490_(1.7).m_82520_(0, 0.9, 0)); // after the blast's own push
@@ -163,7 +163,8 @@ public final class BomuKit extends FruitKit {
                 continue;
             }
             Lesser.puff(player, ParticleTypes.f_123762_, next, 1, 0.02, 0.0);
-            Lesser.puff(player, ParticleTypes.f_175834_, next, 1, 0.02, 0.0);
+            Lesser.puff(player, ParticleTypes.f_175834_, next, 2, 0.04, 0.01); // 5.8.6: the fuse spitting
+            Lesser.puff(player, ParticleTypes.f_123797_, next, 1, 0.03, 0.05);
             b.at = next;
             b.v = b.v.m_82520_(0, -SHOT_FALL, 0);
         }

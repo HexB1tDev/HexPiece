@@ -17,8 +17,13 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 5.0.8 (the owner's rework file: "Shari Shari no Mi — Wheel-Wheel Fruit. Rarity: Common. Allows the user to transform their limbs into
  * rotating wheels"): Wheel Drive (Z: the legs become wheels, fast along the ground), Wheel Strike (X: an arm a spinning wheel into a foe),
- * Wheel Charge (C: a rolling rush that bowls over whoever it meets). The wheels drawn by every client (client/lesser/LesserFx, kind
+ * Wheel Charge (C: a rolling rush that bowls over whoever it meets). The wheels drawn by every client (client/lesser/LesserLimbs, kind
  * {@link #WHEELS}).
+ *
+ * <p>5.8.6 (the owner: "the wheel wheel fruit looks horrible and needs all moves redone and improved"): the legs become treaded wheels on
+ * struts that roll as far round as the body goes (the Drive), the right arm a whirling wheel ground into the foe (the Strike), the whole
+ * body one great rolling wheel (the Charge), sparks and grit thrown up where they grind; the clips are the fruit's own
+ * (tools/lesser_anims.py: the arms and the upper body only).
  */
 public final class ShariKit extends FruitKit {
     public static final FruitMove DRIVE = new FruitMove("Wheel Drive", "[Z]", 0, "shari_drive",
@@ -29,8 +34,14 @@ public final class ShariKit extends FruitKit {
         "Roll forward at speed and bowl over whoever you meet.");
     public static final List<FruitMove> MOVES = List.of(DRIVE, STRIKE, CHARGE);
 
-    /** What every client draws: the wheels on the legs (user, ticks) or on the arm (user, bx 1, ticks). */
+    /**
+     * What every client draws: the wheels for ticks (user; bx {@link #LEGS}, {@link #ARM} or {@link #BALL}); ticks 0 puts them away at
+     * once.
+     */
     public static final int WHEELS = 484;
+    public static final int LEGS = 0;
+    public static final int ARM = 1;
+    public static final int BALL = 2;
     public static final int DRIVE_TICKS = 160;
     public static final float STRIKE_DAMAGE = 6.0F;
     static final double STRIKE_REACH = 3.2;
@@ -63,9 +74,9 @@ public final class ShariKit extends FruitKit {
         }
     }
 
-    static void wheels(ServerPlayer player, boolean arm, int ticks) {
+    static void wheels(ServerPlayer player, int mode, int ticks) {
         PieceNetwork.around(player, new S2CUoFx(WHEELS, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0, 0,
-            0, arm ? 1 : 0, 0, 0, 0, ticks));
+            0, mode, 0, 0, 0, ticks));
     }
 
     static void drive(ServerPlayer player) {
@@ -75,9 +86,9 @@ public final class ShariKit extends FruitKit {
         Lesser.State s = Lesser.state(player);
         s.driveUntil = Lesser.now(player) + DRIVE_TICKS;
         player.m_7292_(new MobEffectInstance(MobEffects.f_19596_, DRIVE_TICKS, 2, false, false, true));
-        Lesser.animate(player, "pika_lunge"); // leaning forward
+        Lesser.animate(player, "shari_drive"); // leant into the ride
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 1.0F);
-        wheels(player, false, DRIVE_TICKS);
+        wheels(player, LEGS, DRIVE_TICKS);
         Lesser.cool(player, DRIVE, 360);
     }
 
@@ -86,8 +97,8 @@ public final class ShariKit extends FruitKit {
             return;
         }
         Lesser.state(player).busyUntil = Lesser.now(player) + 8;
-        Lesser.animate(player, "magu_punch");
-        wheels(player, true, 10);
+        Lesser.animate(player, "shari_strike");
+        wheels(player, ARM, 11);
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Lesser.sound(player, eye, LesserSounds.SHARI_GRIND, 1.0F, 1.0F);
@@ -98,7 +109,9 @@ public final class ShariKit extends FruitKit {
             double d = rel.m_82553_();
             if (d <= STRIKE_REACH + body.m_20205_() * 0.5 && rel.m_82490_(1.0 / Math.max(d, 1e-3)).m_82526_(look) > 0.75) {
                 Lesser.hit(player, body, STRIKE_DAMAGE, look.m_82490_(0.9).m_82520_(0, 0.3, 0), false);
-                Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(body), 6, 0.2, 0.1);
+                Vec3 at = StyleCombat.middle(body).m_82549_(look.m_82490_(-body.m_20205_() * 0.5));
+                Lesser.puff(player, ParticleTypes.f_123759_, at, 4, 0.15, 0.03); // grit
+                Lesser.puff(player, ParticleTypes.f_123797_, at, 12, 0.15, 0.35); // sparks off the grinding tread
                 if (++n >= 2) {
                     break;
                 }
@@ -115,15 +128,19 @@ public final class ShariKit extends FruitKit {
         long now = Lesser.now(player);
         s.chargeAt = now + CHARGE_WIND;
         s.busyUntil = now + CHARGE_WIND + CHARGE_TICKS;
-        Lesser.animate(player, "pika_lunge");
-        wheels(player, false, CHARGE_WIND + CHARGE_TICKS);
+        Lesser.animate(player, "shari_drive");
+        wheels(player, BALL, CHARGE_WIND + CHARGE_TICKS);
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 0.8F);
         Lesser.cool(player, CHARGE, 200);
     }
 
     static void tick(ServerPlayer player, Lesser.State s, long now) {
         if (now < s.driveUntil && player.m_20096_() && Math.hypot(player.m_20184_().f_82479_, player.m_20184_().f_82481_) > 0.08 && now % 2 == 0) {
-            Lesser.puff(player, ParticleTypes.f_123762_, player.m_20182_().m_82520_(0, 0.1, 0), 1, 0.15, 0.0);
+            // grit thrown up behind each wheel
+            Vec3 back = Lesser.flat(player).m_82490_(-0.3);
+            Vec3 side = new Vec3(-back.f_82481_, 0, back.f_82479_).m_82490_(0.6);
+            Lesser.puff(player, ParticleTypes.f_123762_, player.m_20182_().m_82549_(back).m_82549_(side).m_82520_(0, 0.1, 0), 1, 0.05, 0.0);
+            Lesser.puff(player, ParticleTypes.f_123762_, player.m_20182_().m_82549_(back).m_82546_(side).m_82520_(0, 0.1, 0), 1, 0.05, 0.0);
         }
         if (s.chargeAt >= 0 && now >= s.chargeAt) {
             s.chargeAt = -1;
@@ -140,10 +157,13 @@ public final class ShariKit extends FruitKit {
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.SHARI_GRIND, 1.0F, 0.8F);
                 s.chargeUntil = now;
                 s.busyUntil = now + 4;
+                wheels(player, BALL, 0); // unrolled at the blow
+                Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(body), 14, 0.3, 0.3);
                 break;
             }
             if (player.f_19862_) {
                 s.chargeUntil = now;
+                wheels(player, BALL, 0);
             }
         }
     }

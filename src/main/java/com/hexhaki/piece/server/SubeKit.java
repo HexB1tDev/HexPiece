@@ -112,6 +112,9 @@ public final class SubeKit extends FruitKit {
             Lesser.push(player, new Vec3(s.slideWay.f_82479_ * SLIDE_SPEED, Math.min(v.f_82480_, 0.0), s.slideWay.f_82481_ * SLIDE_SPEED));
             Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_().m_82520_(0, 0.15, 0).m_82546_(s.slideWay.m_82490_(0.6)), 1,
                 0.05, 0.0);
+            // 5.8.6: the slick left behind, splashing and glistening
+            Lesser.puff(player, ParticleTypes.f_123769_, player.m_20182_().m_82520_(0, 0.1, 0).m_82546_(s.slideWay.m_82490_(0.4)), 3, 0.2,
+                0.05);
             if (player.f_19862_) {
                 s.slideUntil = now; // a wall
             }

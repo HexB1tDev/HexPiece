@@ -113,7 +113,7 @@ public final class BeriKit extends FruitKit {
         s.scatterAt = now + SCATTER_TICKS;
         s.scatterTo = to;
         s.busyUntil = now + SCATTER_TICKS + 2;
-        Lesser.animate(player, "observation_dodge_back");
+        Lesser.animate(player, "beri_scatter"); // 5.8.6: the arms flung wide (no leg keyed)
         Lesser.sound(player, from, LesserSounds.BERI_SPLIT, 1.0F, 1.3F);
         fx(player, SCATTER_FX, from, to, 0, SCATTER_TICKS);
         Lesser.cool(player, SCATTER, 120);

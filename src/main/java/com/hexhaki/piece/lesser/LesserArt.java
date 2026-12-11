@@ -5,13 +5,12 @@ import com.hexhaki.piece.dragon.FireMesh;
 /**
  * 5.0.8: what the lesser fruits draw beyond Minecraft's own particles (pure: client/lesser/LesserFx draws it in the world, tools/preview
  * LesserShots on paper): the Beri Beri no Mi's body as a cluster of berry-blue spheres (together as a figure, or apart and floating),
- * a single sphere flying, and the Shari Shari no Mi's spinning wheels. Every ball lit from above and in front, so it reads as solid.
+ * a single sphere flying. Every ball lit from above and in front, so it reads as solid. (5.8.6: the Shari Shari's wheels and the Bane
+ * Bane's springs are lesser/LimbArt's.)
  */
 public final class LesserArt {
-    /** The Beri Beri fruit's blue (its logo's berries) and the Shari Shari's steel. */
+    /** The Beri Beri fruit's blue (its logo's berries). */
     public static final int BERRY = 0x3B5BC4;
-    public static final int STEEL = 0x8A9AA8;
-    public static final int RIM = 0x3A3F45;
 
     /** The body's spheres: x (right), y (up from the feet), z (forward), radius. */
     static final double[][] PARTS = {
@@ -90,58 +89,5 @@ public final class LesserArt {
             double lz = oz + oz / len * out;
             berry(sink, x + rx * lx + fx * lz, y + ly, z + rz * lx + fz * lz, p[3], BERRY, alpha);
         }
-    }
-
-    /**
-     * A spinning wheel at ({@code x}, {@code y}, {@code z}) turning about the flat axis ({@code ax}, {@code az}) (unit): its rim a
-     * thick band, its hub and four spokes, turned {@code angle} radians.
-     */
-    public static void wheel(FireMesh.Sink sink, double x, double y, double z, double ax, double az, double radius, double angle) {
-        // the wheel's plane: up and the way it rolls (square to its axis)
-        double wx = -az;
-        double wz = ax;
-        int n = 14;
-        double half = radius * 0.22;
-        for (int i = 0; i < n; i++) {
-            double a0 = angle + 2 * Math.PI * i / n;
-            double a1 = angle + 2 * Math.PI * (i + 1) / n;
-            for (int side = 0; side < 2; side++) {
-                double r0 = side == 0 ? radius : radius * 0.78;
-                put(0, x, y, z, wx, wz, ax, az, r0, a0, -half);
-                put(1, x, y, z, wx, wz, ax, az, r0, a1, -half);
-                put(2, x, y, z, wx, wz, ax, az, r0, a1, half);
-                put(3, x, y, z, wx, wz, ax, az, r0, a0, half);
-                int c = side == 0 ? STEEL : RIM;
-                double shade = 0.7 + 0.3 * Math.cos(a0 - angle);
-                int sc = 0xFF000000 | (int) ((c >> 16 & 0xFF) * shade) << 16 | (int) ((c >> 8 & 0xFF) * shade) << 8 | (int) ((c & 0xFF) * shade);
-                C[0] = sc;
-                C[1] = sc;
-                C[2] = sc;
-                C[3] = sc;
-                sink.quad(Q, C);
-            }
-        }
-        for (int s = 0; s < 4; s++) {
-            double a0 = angle + Math.PI / 2 * s;
-            put(0, x, y, z, wx, wz, ax, az, radius * 0.12, a0 - 0.25, 0);
-            put(1, x, y, z, wx, wz, ax, az, radius * 0.8, a0 - 0.06, 0);
-            put(2, x, y, z, wx, wz, ax, az, radius * 0.8, a0 + 0.06, 0);
-            put(3, x, y, z, wx, wz, ax, az, radius * 0.12, a0 + 0.25, 0);
-            C[0] = 0xFF000000 | STEEL;
-            C[1] = 0xFF000000 | STEEL;
-            C[2] = 0xFF000000 | STEEL;
-            C[3] = 0xFF000000 | STEEL;
-            sink.quad(Q, C);
-        }
-        berry(sink, x, y, z, radius * 0.16, RIM, 1.0);
-    }
-
-    private static void put(int k, double x, double y, double z, double wx, double wz, double ax, double az, double r, double a,
-        double across) {
-        double c = Math.cos(a) * r;
-        double s = Math.sin(a) * r;
-        Q[k * 3] = x + wx * c + ax * across;
-        Q[k * 3 + 1] = y + s;
-        Q[k * 3 + 2] = z + wz * c + az * across;
     }
 }

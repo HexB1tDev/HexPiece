@@ -255,6 +255,15 @@ public final class HandMoves {
             case "soru_heaven" -> new Move(SORU_HEAVEN, 0); // 5.2.9: Heavenly Fire
             case "soru_blitz" -> new Move(SORU_BLITZ, 0.5); // 5.3.1: Heavenly Feuer Blitz (straining against the storm)
             case "soru_ride" -> new Move(SORU_RIDE, 0); // 5.3.0: Thundercloud Rider (steady: the tremble is a shake, not a sway)
+            // 5.8.6: the common and uncommon fruits' own clips (tools/lesser_anims.py): the springs' punch and wind-up and launch, the
+            // hops, the cannon's dive; the wheels' ride and strike; the berries flung apart; the bomb's push
+            case "bane_punch", "shari_strike" -> new Move(JAB, 0);
+            case "bane_coil" -> new Move(MELT, 0.3);
+            case "bane_launch" -> new Move(UP, 0);
+            case "bane_hop" -> new Move(KICK, 0);
+            case "bane_cannon", "bomu_propel" -> new Move(THRUST, 0);
+            case "shari_drive" -> new Move(COCKED, 0.25);
+            case "beri_scatter" -> new Move(SIDE_QUICK, 0);
             default -> null;
         };
     }

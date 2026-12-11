@@ -4,6 +4,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lesser.LesserArt;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.server.BaneKit;
 import com.hexhaki.piece.server.BeriKit;
 import com.hexhaki.piece.server.ShariKit;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,9 +31,9 @@ import org.joml.Matrix4f;
 /**
  * 5.0.8: what the lesser fruits draw on every client (S2CUoFx kinds 480 to 499, handed here by client/dragon/UoFx): the Beri Beri no
  * Mi's body apart (the player not drawn, their spheres floating in their place), its scatter (the spheres flying from where they were to
- * where they come together) and its Sphere Strike (three spheres out and back), and the Shari Shari no Mi's wheels (on the legs, or
- * spinning on the punching arm). Drawn once a frame after the particles (lesser/LesserArt through the game's debugQuads, as the Noro
- * fruit's are).
+ * where they come together) and its Sphere Strike (three spheres out and back). Drawn once a frame after the particles
+ * (lesser/LesserArt through the game's debugQuads, as the Noro fruit's are). 5.8.6: the Shari Shari's wheels and the Bane Bane's springs
+ * are client/lesser/LesserLimbs' (handed on from here).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LesserFx {
@@ -47,13 +48,9 @@ public final class LesserFx {
     record Spheres(int user, Vec3 way, double reach, long born, int ticks) {
     }
 
-    record Wheels(long born, long until, boolean arm) {
-    }
-
     private static final Map<Integer, Split> SPLITS = new HashMap<>();
     private static final Map<Integer, Scatter> SCATTERS = new HashMap<>();
     private static final List<Spheres> SPHERES = new ArrayList<>();
-    private static final Map<Integer, Wheels> WHEELS = new HashMap<>();
 
     private LesserFx() {
     }
@@ -67,7 +64,7 @@ public final class LesserFx {
             case BeriKit.JOIN -> SPLITS.remove(m.user());
             case BeriKit.SCATTER_FX -> SCATTERS.put(m.user(), new Scatter(at, a, clock, Math.max(1, m.ticks())));
             case BeriKit.SPHERES -> SPHERES.add(new Spheres(m.user(), a, m.size(), clock, Math.max(2, m.ticks())));
-            case ShariKit.WHEELS -> WHEELS.put(m.user(), new Wheels(clock, clock + m.ticks(), m.bx() > 0.5F));
+            case ShariKit.WHEELS, BaneKit.SPRINGS, BaneKit.SPRING_ARM -> LesserLimbs.accept(m);
             default -> {
             }
         }
@@ -99,12 +96,10 @@ public final class LesserFx {
         SPLITS.values().removeIf(s -> clock > s.until + 4);
         SCATTERS.values().removeIf(s -> clock > s.born + s.ticks + 4);
         SPHERES.removeIf(s -> clock > s.born + s.ticks + 1);
-        WHEELS.values().removeIf(w -> clock > w.until);
         if (Minecraft.m_91087_().f_91073_ == null) {
             SPLITS.clear();
             SCATTERS.clear();
             SPHERES.clear();
-            WHEELS.clear();
         }
     }
 
@@ -127,8 +122,7 @@ public final class LesserFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()
-            && WHEELS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -151,7 +145,6 @@ public final class LesserFx {
             SPLITS.clear();
             SCATTERS.clear();
             SPHERES.clear();
-            WHEELS.clear();
         }
         if (SINK.buffer != null) {
             buffers.m_109912_(type);
@@ -213,29 +206,6 @@ public final class LesserFx {
                 double sz = side.f_82481_ / sl * (0.3 * i + 0.08 * i * d);
                 LesserArt.berry(SINK, p[0] + way.f_82479_ * d + sx, p[1] + eyeY + way.f_82480_ * d, p[2] + way.f_82481_ * d + sz, 0.22,
                     LesserArt.BERRY, 1.0);
-            }
-        }
-        for (Map.Entry<Integer, Wheels> e : WHEELS.entrySet()) {
-            Entity body = level.m_6815_(e.getKey());
-            Wheels w = e.getValue();
-            if (body == null || now > w.until) {
-                continue;
-            }
-            double[] p = at(body, partial, cam);
-            double a = Math.toRadians(body.m_146908_());
-            double fx = -Math.sin(a);
-            double fz = Math.cos(a);
-            double rx = -Math.cos(a);
-            double rz = -Math.sin(a);
-            double spin = -(now - w.born) * 0.9;
-            if (w.arm) {
-                // a whirling wheel at the punching (right) fist
-                LesserArt.wheel(SINK, p[0] + rx * 0.35 + fx * 0.6, p[1] + 1.25, p[2] + rz * 0.35 + fz * 0.6, rx, rz, 0.28, spin * 2.0);
-            } else {
-                // a wheel at each foot, rolling the way the body faces
-                for (int side = -1; side <= 1; side += 2) {
-                    LesserArt.wheel(SINK, p[0] + rx * 0.16 * side, p[1] + 0.26, p[2] + rz * 0.16 * side, rx, rz, 0.26, spin);
-                }
             }
         }
     }

@@ -103,6 +103,7 @@ public final class KukuKit extends FruitKit {
         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_COOK, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123762_, NoroMoves.hands(player), 6, 0.15, 0.02);
         Lesser.puff(player, ParticleTypes.f_123748_, NoroMoves.hands(player), 4, 0.2, 0.0);
+        Lesser.puff(player, ParticleTypes.f_175834_, NoroMoves.hands(player), 5, 0.12, 0.01); // 5.8.6: the heat it cooks with
         Lesser.cool(player, CONVERT, 60);
     }
 
