@@ -126,8 +126,8 @@ def referenced(classes):
         out = subprocess.run(["javap", "-c", "-p"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
         for owner, _ in REF.findall(out):
             owners.add(outer(owner))
-        # 5.4.3: a Minecraft class one of ours extends, though no SRG member of it is called (ShipCrateItem overrides BlockItem's
-        # m_6192_ and Forge's removeFromBlockToItemMap): its overrides only work if Forge's patch keeps what they override
+        # a Minecraft class one of ours extends, though no SRG member of it is called: its overrides only work if Forge's patch keeps
+        # what they override
         for sup in EXTENDS.findall(out):
             owners.add(outer(sup.replace(".", "/")))
     for f in files:

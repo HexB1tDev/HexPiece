@@ -3943,9 +3943,10 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.3 (sea exploration: a sunk ship leaves chests of provisions floating, food and ores, nothing too valuable, better the bigger
-     * she was; a spear cast like a fishing rod hauls a crate into the inventory, its stores seen once it is placed): fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots,
-     * the rocking, and the wiring by source.
+     * A sunk ship leaves chests of provisions floating, food and ores, nothing too valuable, better the bigger she was; a spear cast like a
+     * fishing rod hauls a crate into the inventory, and a chest opens from the hand or where it lies, what is not taken falling at its
+     * opener's feet; unclaimed, it is gone after five minutes: fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's
+     * slots, the rocking (afloat only), and the wiring by source.
      */
     static void crates() throws Exception {
         java.util.Random random = new java.util.Random(543);
@@ -4024,9 +4025,41 @@ public final class FleetTests {
             }
             double[] still = com.hexhaki.piece.client.fleet.CrateRenderer.rock(123.0, id, true);
             Check.that(still[0] == 0.0 && still[1] == 0.0 && still[2] == 0.0, "crates: still while reeled in");
+            // on the ground it lies still; half afloat (coming ashore or afloat) it rocks half as much, never more than afloat
+            for (double t = 0.0; t < 600.0; t += 7.25) {
+                double[] ground = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false, 0.0);
+                Check.that(ground[0] == 0.0 && ground[1] == 0.0 && ground[2] == 0.0,
+                    "crates: still on the ground (" + id + " at " + t + ")");
+                double[] sea = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false, 1.0);
+                double[] old = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false);
+                double[] half = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false, 0.5);
+                double[] over = com.hexhaki.piece.client.fleet.CrateRenderer.rock(t, id, false, 3.0);
+                for (int k = 0; k < 3; k++) {
+                    Check.that(sea[k] == old[k] && over[k] == sea[k], "crates: afloat it rocks as it always has, and never more");
+                    Check.near(half[k], sea[k] * 0.5, 1e-12, "crates: half afloat, half the rocking");
+                }
+            }
         }
         Check.that(bob > 0.02 && bob <= 0.05 && roll > 3.0 && roll <= 5.0 && pitch > 2.0 && pitch <= 3.5,
             "crates: it rocks on the swell, gently (bob " + bob + ", roll " + roll + ", pitch " + pitch + ")");
+        // its rocking's share eases in as it comes afloat and out as it comes ashore: smoothly, never past its end, settled within 2 s
+        for (boolean afloat : new boolean[] {true, false}) {
+            float sway = afloat ? 0.0F : 1.0F;
+            float to = afloat ? 1.0F : 0.0F;
+            int ticks = 0;
+            while (sway != to && ticks < 200) {
+                float next = com.hexhaki.piece.fleet.ChestArt.sway(sway, afloat);
+                Check.that(afloat ? next > sway && next <= 1.0F : next < sway && next >= 0.0F,
+                    "crates: its rocking eases toward its state");
+                Check.that(Math.abs(next - sway) <= com.hexhaki.piece.fleet.ChestArt.SWAY_EASE + 1e-6F,
+                    "crates: never a jolt (" + (next - sway) + ")");
+                sway = next;
+                ticks++;
+            }
+            Check.that(sway == to && ticks >= 10 && ticks <= 40, "crates: its rocking settles " + (afloat ? "afloat" : "ashore") + " in "
+                + ticks + " ticks");
+            Check.that(com.hexhaki.piece.fleet.ChestArt.sway(to, afloat) == to, "crates: settled, it stays");
+        }
         // thrown from every hull of the sea's own, fully fitted: it starts clear of her, never lands on her, and falls into the sea outside her
         com.hexhaki.piece.fleet.DeckSolver solver = new com.hexhaki.piece.fleet.DeckSolver();
         com.hexhaki.piece.fleet.DeckMover mover = new com.hexhaki.piece.fleet.DeckMover();
@@ -4086,9 +4119,48 @@ public final class FleetTests {
         }
         // the wiring
         String item = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/ShipCrateItem.java"));
-        Check.that(item.contains("public void m_6192_(Map<Block, Item> blockToItem, Item item) {\n        // never")
-            && item.contains("public void removeFromBlockToItemMap(Map<Block, Item> blockToItem, Item item) {\n        // nor"),
-            "crates: the chest item never takes Minecraft's chest's place as the chest block's item (both no-ops)");
+        Check.that(item.contains("public final class ShipCrateItem extends Item {") && !item.contains("BlockItem")
+            && !item.contains("m_6192_") && !item.contains("removeFromBlockToItemMap"),
+            "crates: the chest item is no block's item: it is never placed, and Minecraft's chest stays the chest block's item");
+        Check.that(item.contains("public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {")
+            && item.contains("CrateBox box = new CrateBox(contents);\n            held.m_41774_(1);")
+            && item.contains("CrateBox.open(opener, box, title);")
+            && item.contains("return InteractionResultHolder.m_19092_(held, level.f_46443_);")
+            && item.contains("Right-click to open it anywhere."),
+            "crates: a right-click opens the chest from the hand, anywhere, spending it (the server)");
+        String box = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/CrateBox.java"));
+        Check.that(box.contains("public final class CrateBox extends SimpleContainer {")
+            && box.contains("public void m_5785_(Player player) {\n        this.spill(player);")
+            && box.contains("if (this.spilled) {\n            return;\n        }\n        this.spilled = true;")
+            && box.contains("this.m_6836_(i, ItemStack.f_41583_);\n            ItemEntity item = ((Entity) player).m_19983_(stack);")
+            && box.contains("item.m_32010_(SETTLE);") && box.contains("if (id.isEmpty()) {\n            box.spill(player);")
+            && box.contains("ChestMenu.m_39237_(window, inventory, box)"),
+            "crates: an opened chest's menu closing drops what is left at its user's feet, once (and at once if no menu opens)");
+        Check.that(com.hexhaki.piece.fleet.CrateBox.SLOTS == 27 && com.hexhaki.piece.fleet.CrateBox.SETTLE == 40,
+            "crates: an opened chest is a chest's 27 slots; what falls out lies as a thrown item");
+        String floating = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
+        Check.that(com.hexhaki.piece.fleet.FloatingCrate.LIFE == 6000, "crates: an unclaimed chest is gone after five minutes");
+        Check.that(floating.contains("if (!level.f_46443_ && ++this.life > LIFE) {") && floating.contains("ParticleTypes.f_123759_")
+            && floating.contains("double wet = this.m_204036_(net.minecraft.tags.FluidTags.f_13131_);\n        this.sway(wet > 0.0);")
+            && floating.contains("this.sway = ChestArt.sway(this.sway, afloat);"),
+            "crates: a chest in the world times out unclaimed, and rocks only afloat");
+        Check.that(floating.contains("if (hand == InteractionHand.MAIN_HAND && player instanceof "
+            + "net.minecraft.server.level.ServerPlayer opener) {\n            this.open(opener);")
+            && floating.contains("Deed.CRATE, \"\", 1);\n        Component title")
+            && floating.contains("this.m_146870_();\n        CrateBox.open(opener, box, title);"),
+            "crates: a click on a chest in the world opens it where it lies (a spear still catches it), claimed as a catch");
+        String render = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/CrateRenderer.java"));
+        Check.that(render.contains("double afloat = crate.swayO + (crate.sway - crate.swayO) * partial;")
+            && render.contains("rock(t, crate.m_19879_(), crate.reeling(), afloat)"), "crates: drawn rocking only as much as it is afloat");
+        String fleetClient = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java"));
+        String furniture = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FurnitureAim.java"));
+        Check.that(fleetClient.contains("net.minecraft.world.InteractionHand chest = event.isUseItem() ? chestHand(p) : null;")
+            && fleetClient.contains("mc.f_91072_.m_233721_(p, chest);")
+            && furniture.contains("if (action < 0 && FleetClient.chestHand(p) != null) {\n            return false;"),
+            "crates: a chest in hand opens aboard, though her hull or her furniture is what is looked at");
         String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
         Check.that(ship.contains("if (this.natural && this.sinkTicks == CRATES_AT) {\n            this.provisions(level);")
             && ship.contains("if (!this.natural) {\n                    this.salvage(level);"),

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -32,16 +33,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.4.3 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in the
- * water ... Depending on the size, the better the rewards ... But you do have to sink the ship to get the rewards"): a sunk ship's chest
- * of provisions (fleet/CrateLoot) afloat. It rides the sea a third under, drifts slowly with the wind and the current, bumps against hulls
- * and shores, and is gone after {@link #LIFE} ticks. It is taken with a crate spear (item 8, fleet/CrateSpearItem: hooked from afar and
- * reeled in, or speared within reach), never by hand (a bare hand's click says how), and lands in its taker's inventory as a chest that,
- * placed, holds its provisions (fleet/ShipCrateItem). Drawn by client/fleet/CrateRenderer (fleet/ChestArt in its rank's colours, bobbing).
+ * A chest of provisions loose in the world: thrown out of a sunk ship (fleet/CrateLoot, the bigger she was the better), dropped by a
+ * fallen boss or a sea event. Afloat, it rides the sea a third under, drifts slowly with the wind and the current and rocks on the swell;
+ * on the ground it lies still. It bumps against hulls and shores, and whoever has not claimed it within {@link #LIFE} ticks has lost it:
+ * it is gone, and what it held with it.
+ * <p>A crate spear (fleet/CrateSpearItem) hooks it from afar and reels it in, or spears it within reach, into its taker's inventory as a
+ * chest that opens from the hand (fleet/ShipCrateItem). A click with anything else within reach opens it where it is, afloat or ashore,
+ * as a chest's menu (fleet/CrateBox): what is not taken out falls at its opener's feet as the menu closes. Drawn by
+ * client/fleet/CrateRenderer (fleet/ChestArt in its rank's colours).
  */
 public class FloatingCrate extends Entity {
-    /** How long it floats before the sea takes it (ticks: ten minutes). */
-    public static final int LIFE = 12000;
+    /** How long it lies unclaimed before it is gone (ticks: five minutes). */
+    public static final int LIFE = 6000;
     /** How deep it rides (blocks under the surface, of its 0.875) and how hard the sea lifts it, how fast it drifts (blocks a tick). */
     static final double FLOAT_DEPTH = 0.32;
     static final double BUOY = 0.07;
@@ -62,6 +65,10 @@ public class FloatingCrate extends Entity {
     private int reeled;
     private double driftX;
     private double driftZ;
+    /** How afloat it is (0 on the ground or in the air, 1 riding the sea; both sides, eased) and the tick before's: its rocking's share. */
+    public float sway;
+    public float swayO;
+    private boolean swaySet;
 
     public FloatingCrate(EntityType<? extends FloatingCrate> type, Level level) {
         super(type, level);
@@ -117,11 +124,13 @@ public class FloatingCrate extends Entity {
             return;
         }
         if (!level.f_46443_ && ++this.life > LIFE) {
-            // the sea takes it, and what it held (5.4.4: a treasure map with it frees its fruit)
+            // unclaimed: gone, and what it held with it (a treasure map with it frees its fruit)
             if (level instanceof ServerLevel server) {
                 for (ItemStack stack : this.provisions()) {
                     com.hexhaki.piece.server.TreasureServer.lost(server, stack);
                 }
+                server.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123759_, this.m_20185_(), this.m_20186_() + 0.45,
+                    this.m_20189_(), 12, 0.3, 0.25, 0.3, 0.02);
             }
             this.m_146870_();
             return;
@@ -131,6 +140,7 @@ public class FloatingCrate extends Entity {
         double vy = v.f_82480_;
         double vz = v.f_82481_;
         double wet = this.m_204036_(net.minecraft.tags.FluidTags.f_13131_);
+        this.sway(wet > 0.0);
         if (wet > 0.0) {
             // afloat: the sea lifts it till it rides a third under, and it drifts
             vy = (vy + (Math.min(wet, 0.875) - FLOAT_DEPTH) * BUOY) * 0.78;
@@ -145,6 +155,19 @@ public class FloatingCrate extends Entity {
         }
         this.m_20334_(vx, vy, vz);
         this.m_6478_(MoverType.SELF, this.m_20184_());
+    }
+
+    /**
+     * Its rocking's share eased toward {@code afloat}'s (ChestArt.sway; both sides). Its first tick takes it at once, so a chest first seen
+     * afloat or ashore is never seen easing into it.
+     */
+    void sway(boolean afloat) {
+        if (!this.swaySet) {
+            this.swaySet = true;
+            this.sway = afloat ? 1.0F : 0.0F;
+        }
+        this.swayO = this.sway;
+        this.sway = ChestArt.sway(this.sway, afloat);
     }
 
     /** Reeled toward {@code by} (both sides: the client follows it the same way): caught at {@link #CATCH} (the server). */
@@ -177,7 +200,7 @@ public class FloatingCrate extends Entity {
      */
     void caught(Player taker, boolean quiet) {
         if (taker instanceof net.minecraft.server.level.ServerPlayer player) {
-            com.hexhaki.piece.server.Quests.post(player, com.hexhaki.piece.quest.Deed.CRATE, "", 1); // the owner's Progression list
+            com.hexhaki.piece.server.Quests.post(player, com.hexhaki.piece.quest.Deed.CRATE, "", 1); // the crate deed's quests
         }
         ItemStack chest = ShipCrateItem.stack(this.loot, this.rank());
         if (!chest.m_41619_() && !taker.m_150109_().m_36054_(chest)) {
@@ -217,8 +240,8 @@ public class FloatingCrate extends Entity {
     }
 
     /**
-     * A click on it: with a crate spear in hand, within reach, it is speared and caught at once (the spear wears a little); by hand it
-     * says how to take it.
+     * A click on it: with a crate spear in hand, within reach, it is speared and caught at once (the spear wears a little); with anything
+     * else, it opens where it is.
      */
     @Override
     public InteractionResult m_6096_(Player player, InteractionHand hand) {
@@ -233,9 +256,23 @@ public class FloatingCrate extends Entity {
             this.caught(player, CrateSpearItem.wear(held, player, hand));
             return InteractionResult.m_19078_(false);
         }
-        if (hand == InteractionHand.MAIN_HAND) {
+        if (hand == InteractionHand.MAIN_HAND && player instanceof net.minecraft.server.level.ServerPlayer opener) {
+            this.open(opener);
         }
         return InteractionResult.m_19078_(false);
+    }
+
+    /**
+     * Opened where it lies by {@code opener} (the server): claimed (the crate deed counts it as a catch), its lid heard, and its provisions
+     * in a chest's menu (fleet/CrateBox); it is gone from the world, and what is not taken falls at its opener's feet as the menu closes.
+     */
+    void open(net.minecraft.server.level.ServerPlayer opener) {
+        com.hexhaki.piece.server.Quests.post(opener, com.hexhaki.piece.quest.Deed.CRATE, "", 1);
+        Component title = ShipCrateItem.stack(this.loot, this.rank()).m_41786_();
+        CrateBox box = new CrateBox(this.loot);
+        ShipCrateItem.opened(this.m_9236_(), this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_());
+        this.m_146870_();
+        CrateBox.open(opener, box, title);
     }
 
     @Override

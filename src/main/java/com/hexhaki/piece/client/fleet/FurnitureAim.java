@@ -35,16 +35,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.1.6, 5.2.4 (the owner: "you're gonna distribute the entire layout of the ship into squares, and each decoration is a square or two
- * or three, depending on their size ... the square should be on the ground, on the actual ground, not floating in the air ... free to
- * place wherever the user pleases ... It should be properly rotated as well. The user should be able to rotate it, like by shift left
- * clicking on things"): a ship's furniture aimed at by this player alone. Holding a piece: the squares of her floor it would stand on
- * (fleet/Dockyard.aimPlace: about the square looked at; a wall's piece over the square before the wall looked at; a small piece on top
- * of the side table or crate looked at) drawn on her floor among her squares about it, green where it fits, red where it does not with
- * the reason over the hotbar, and the piece's ghost where it would stand; a right-click sets it; Shift + left-click turns it. Not holding
- * one: the placed piece looked at named with what a right-click does; a right-click uses it, sneaking with an empty hand takes it up,
- * Shift + left-click turns it in place; 5.1.9: sneaking with what a stores crate takes to climb in hand climbs it. The server checks
- * everything again (server/FurnitureServer).
+ * A ship's furniture aimed at by this player alone. Her whole floor is laid out in squares, each piece taking one, two or three by its
+ * size, set on the floor itself wherever its owner pleases and turned as they please (Shift + left-click). Holding a piece: the
+ * squares of her floor it would stand on (fleet/Dockyard.aimPlace: about the square looked at; a wall's piece over the square before
+ * the wall looked at; a small piece on top of the side table or crate looked at) drawn on her floor among her squares about it, green
+ * where it fits, red where it does not with the reason over the hotbar, and the piece's ghost where it would stand; a right-click sets
+ * it; Shift + left-click turns it. Not holding one: the placed piece looked at named with what a right-click does; a right-click uses
+ * it, sneaking with an empty hand takes it up, Shift + left-click turns it in place; 5.1.9: sneaking with what a stores crate takes to
+ * climb in hand climbs it. The server checks everything again (server/FurnitureServer).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class FurnitureAim {
@@ -289,6 +287,9 @@ public final class FurnitureAim {
             } else if (there != null && p.m_6144_()) {
                 return false; // sneaking with something in hand: the item's own use, as on a block
             }
+        }
+        if (action < 0 && FleetClient.chestHand(p) != null) {
+            return false; // a sunk ship's chest in hand opens from the hand (FleetClient.interact)
         }
         if (action >= 0) {
             PieceNetwork.toServer(new C2SFurniture(s.m_19879_(), action, socket));

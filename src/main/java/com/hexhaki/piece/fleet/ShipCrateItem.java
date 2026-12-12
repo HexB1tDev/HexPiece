@@ -11,36 +11,34 @@
 package com.hexhaki.piece.fleet;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 5.4.3 (the owner's sea exploration list, item 8: "you can grab these crates and they are transferred to your inventory. Upon placing
- * them, they're going to see the items that you have inside"): a sunk ship's chest of provisions as it comes out of the sea
- * (hexhaki:fleet_crate, fleet/FloatingCrate). It is Minecraft's own chest with its provisions in its BlockEntityTag: placed, it is a chest
- * (Minecraft places it, waterlogged, paired or alone as any chest) holding them; broken, a plain chest and its contents. Its tooltip lists
- * them.
- * <p>5.4.3 (the owner: "the chest models, like depending on their rarity, the stuff that is inside, they have a different color. Like
- * make them like legendaries, like look more like appealing, like golden, or like the mythical being like diamond"): it keeps its rank
- * (fleet/ChestArt's, the fruits' own ranks: what it holds) in its tag; its name is in its rank's colour, its tooltip opens with its rank's
- * stars, and it is drawn as fleet/ChestArt in its rank's materials (client/fleet/ChestItemRenderer: oak, copper, sapphire steel, gold,
- * diamond).
- * <p>It never takes the chest's place as the chest block's item: Minecraft's registerBlocks (m_6192_, called by Forge's registry as an item
- * is added) and Forge's removeFromBlockToItemMap are no-ops here, so Blocks.CHEST.asItem() stays Minecraft's chest.
+ * A sunk ship's chest of provisions as it comes out of the sea (hexhaki:fleet_crate, fleet/FloatingCrate), its provisions kept in its tag
+ * as a chest's BlockEntityTag. It is never placed: a right-click opens it wherever its holder is, at sea, aboard or ashore, as a chest's
+ * menu (fleet/CrateBox); the chest is spent as it opens, and whatever is not taken out falls at its holder's feet as the menu closes. Its
+ * tooltip lists what it holds.
+ * <p>It keeps its rank (fleet/ChestArt's, the fruits' own ranks: what it holds) in its tag; its name is in its rank's colour, its tooltip
+ * opens with its rank's stars, and it is drawn as fleet/ChestArt in its rank's materials (client/fleet/ChestItemRenderer: oak, copper,
+ * sapphire steel, gold, diamond).
+ * <p>A chest of an earlier version keeps its tag and opens the same way; one already placed as a block stays a plain chest holding them.
  */
-public final class ShipCrateItem extends BlockItem {
+public final class ShipCrateItem extends Item {
     public static final String ID = "fleet_crate";
     /** Its contents' lines in its tooltip, at most. */
     static final int LINES = 6;
@@ -50,8 +48,7 @@ public final class ShipCrateItem extends BlockItem {
     static final int[] NAME = {0xFFFFFF, 0x55FF55, 0x5555FF, 0xFFAA00, 0xFF55FF};
 
     public ShipCrateItem() {
-        super(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", "chest")),
-            new Item.Properties().m_41487_(1));
+        super(new Item.Properties().m_41487_(1));
     }
 
     @Override
@@ -59,14 +56,30 @@ public final class ShipCrateItem extends BlockItem {
         return "item.hexhaki." + ID;
     }
 
+    /**
+     * A right-click, wherever its holder is: on the server the chest is spent and its provisions open as a chest's menu (fleet/CrateBox),
+     * what is not taken falling at its holder's feet as the menu closes.
+     */
     @Override
-    public void m_6192_(Map<Block, Item> blockToItem, Item item) {
-        // never the chest block's item (Blocks.CHEST.asItem() stays Minecraft's chest)
+    public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
+        ItemStack held = player.m_21120_(hand);
+        if (!level.f_46443_ && player instanceof ServerPlayer opener) {
+            CompoundTag tag = held.m_41783_();
+            CompoundTag contents = tag != null && tag.m_128441_("BlockEntityTag") ? tag.m_128469_("BlockEntityTag") : new CompoundTag();
+            Component title = held.m_41786_();
+            CrateBox box = new CrateBox(contents);
+            held.m_41774_(1);
+            opened(level, opener.m_20185_(), opener.m_20186_() + 0.5, opener.m_20189_());
+            CrateBox.open(opener, box, title);
+        }
+        return InteractionResultHolder.m_19092_(held, level.f_46443_);
     }
 
-    @Override
-    public void removeFromBlockToItemMap(Map<Block, Item> blockToItem, Item item) {
-        // nor taken out of the map in its place
+    /** A chest's lid heard opening at a point (Minecraft's own chest's sound, by its name). */
+    static void opened(Level level, double x, double y, double z) {
+        level.m_6263_(null, x, y, z,
+            net.minecraft.sounds.SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "block.chest.open")),
+            SoundSource.BLOCKS, 0.7F, 0.9F + level.m_213780_().m_188501_() * 0.1F);
     }
 
     /** Its name, in its rank's colour. */
@@ -79,7 +92,7 @@ public final class ShipCrateItem extends BlockItem {
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.m_237113_(com.hexhaki.piece.FruitRanks.Rank.values()[rank(stack)].line()));
-        lines.add(Component.m_237113_("§7A sunk ship's provisions. Place it to open it."));
+        lines.add(Component.m_237113_("§7A sunk ship's provisions. Right-click to open it anywhere."));
         CompoundTag tag = stack.m_41783_();
         if (tag == null || !tag.m_128441_("BlockEntityTag")) {
             return;

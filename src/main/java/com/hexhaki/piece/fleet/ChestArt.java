@@ -13,11 +13,9 @@ package com.hexhaki.piece.fleet;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 5.4.3 (the owner: "make sure that the chest models, like depending on their rarity, the stuff that is inside, they have a different
- * color. Like make them like legendaries, like look more like appealing, like golden, or like the mythical being like diamond"): a chest
- * of provisions or treasure as a 3D mesh (the fruits' meshes' way: FireMesh quads, faceted and lit), in the fruits' own ranks
- * (FruitRanks.Rank: common, uncommon, rare, legendary, mythical), pure. Minecraft's chest's shape (14 pixels across, a 10 pixel body under
- * a 4 pixel lid, its latch in front), in each rank's materials:
+ * A chest of provisions or treasure as a 3D mesh (the fruits' meshes' way: FireMesh quads, faceted and lit), in the fruits' own ranks
+ * (FruitRanks.Rank: common, uncommon, rare, legendary, mythical), its look telling what it holds, pure. Minecraft's chest's shape (14
+ * pixels across, a 10 pixel body under a 4 pixel lid, its latch in front), in each rank's materials:
  * Each rank its own colour at a glance, a sailor's sea chest's way (painted):
  * <ul>
  *   <li>common: plain oak planks bound in dark iron;</li>
@@ -26,10 +24,14 @@ import com.hexhaki.piece.dragon.FireMesh;
  *   <li>legendary: plated in gold, bound in bright gold, gold caps, a ruby on its latch, a glint sweeping over it;</li>
  *   <li>mythical: diamond, cut in facets, bound in white silver, a gem of the rank's own pink on its latch, a brighter glint, quicker.</li>
  * </ul>
- * Drawn by client/fleet/CrateRenderer afloat and client/fleet/ChestItemRenderer as an item, from its middle, turned by a rotation
- * (row-major 3 x 3) and set at a point, shaded by a fixed sun on its faces turned with it, and by the world's light.
+ * Drawn by client/fleet/CrateRenderer in the world and client/fleet/ChestItemRenderer as an item, from its middle, turned by a rotation
+ * (row-major 3 x 3) and set at a point, shaded by a fixed sun on its faces turned with it, and by the world's light. A chest in the world
+ * rocks only afloat: {@link #sway} eases its rocking's share in as it comes afloat and out as it comes ashore.
  */
 public final class ChestArt {
+    /** How fast a chest's rocking eases in as it comes afloat, and out as it comes ashore (of the rest, a tick). */
+    public static final float SWAY_EASE = 0.12F;
+
     /** The ranks (FruitRanks.Rank's order). */
     public static final int COMMON = 0;
     public static final int UNCOMMON = 1;
@@ -364,5 +366,15 @@ public final class ChestArt {
             }
             this.col[k] = FireMesh.argb(1.0, col);
         }
+    }
+
+    /**
+     * One tick of a chest's rocking's share ({@code sway}: 0 still on the ground, 1 riding the sea) eased toward {@code afloat}'s:
+     * {@link #SWAY_EASE} of the rest, settling exactly within a hundredth.
+     */
+    public static float sway(float sway, boolean afloat) {
+        float to = afloat ? 1.0F : 0.0F;
+        float next = sway + (to - sway) * SWAY_EASE;
+        return Math.abs(to - next) < 0.01F ? to : next;
     }
 }

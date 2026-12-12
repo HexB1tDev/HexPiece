@@ -54,7 +54,7 @@ public final class Dailies {
             Reward.of(300, 3), Who::ship);
         add("sink_one", "Raider", "Sink a ship of the sea's.", Category.NAVAL, Objective.of(Deed.SINK, "sea:", 1, "Ships sunk"),
             Reward.of(500, 4), w -> w.ship() && w.level() >= 10);
-        add("crates", "Flotsam", "Reel in three crates from wrecks.", Category.NAVAL, Objective.of(Deed.CRATE, 3, "Crates"),
+        add("crates", "Flotsam", "Claim three crates from wrecks.", Category.NAVAL, Objective.of(Deed.CRATE, 3, "Crates"),
             Reward.of(280, 3), w -> w.level() >= 5);
         add("beast", "Sea Beast Hunt", "Beat a sea beast.", Category.COMBAT, Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"),
             Reward.of(900, 6).with("minecraft:gold_ingot", 3), w -> w.level() >= 30);

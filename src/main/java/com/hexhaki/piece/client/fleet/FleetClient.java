@@ -502,10 +502,10 @@ public final class FleetClient {
     }
 
     /**
-     * 5.2.3 (the owner: "sleeping is still bugged ... glitching in and out of the ship"): one's own view asleep in a ship's bed, as from
-     * Minecraft's own beds: level, toward one's feet along the bed, turning with her. Minecraft turns a sleeper's view by the bed block's
-     * facing; with none under her (Forge's UP) it looked one fixed way of the world whatever her heading, through her side as she swung.
-     * Her body's yaw lies along the bed (fleet/Beds.bodyYaw, 90 less the head's yaw): the feet are the head's yaw turned half round.
+     * One's own view asleep in a ship's bed, held steady as she moves, as from Minecraft's own beds: level, toward one's feet along
+     * the bed, turning with her. Minecraft turns a sleeper's view by the bed block's facing; with none under her (Forge's UP) it
+     * looked one fixed way of the world whatever her heading, through her side as she swung. Her body's yaw lies along the bed
+     * (fleet/Beds.bodyYaw, 90 less the head's yaw): the feet are the head's yaw turned half round.
      */
     @SubscribeEvent
     public static void bedView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
@@ -562,8 +562,7 @@ public final class FleetClient {
             return;
         }
         if (st.bedShip >= 0 && p.m_5803_()) {
-            // 5.2.3 (the owner: "sleeping is still bugged. You're glitching in and out of the ship like continuously. You can't properly
-            // lay in bed without your body moving"): held in her bed again once Minecraft's own tick is done. Held only at the tick's
+            // held in her bed again once Minecraft's own tick is done, so the sleeper lies still as she moves. Held only at the tick's
             // start, her tick then took her old place as where she was (its setOldPosAndRot), let her fall 0.08 onto the mattress and
             // turned her body toward that move: drawn sinking and snapping back twenty times a second, in steps while her ship glides.
             // Now from where her bed was a tick ago to where it is, as her ship herself is drawn, still and lying along it.
@@ -573,9 +572,9 @@ public final class FleetClient {
             st.bedShip = -1; // awake (or never fell asleep)
         }
         if (st.bedShip < 0 && p.m_5803_() && !p.m_20159_()) {
-            // 5.2.4 (the owner, of 5.2.3: "you're not sleeping on top of the bed ... like on the side of it, like on the floor"): asleep
-            // aboard with no bed of hers held, Minecraft's own lying down leaves her at a block's middle beside it: the bed nearest
-            // taken again (a few ticks first: waking, her place on her feet is told before Minecraft's word that she is up)
+            // asleep on top of her bed, never beside it on the floor: asleep aboard with no bed of hers held, Minecraft's own lying
+            // down leaves her at a block's middle beside it: the bed nearest taken again (a few ticks first: waking, her place on her
+            // feet is told before Minecraft's word that she is up)
             if (++st.bedLost >= BED_LOST) {
                 retake(p, st, mc.f_91073_);
             }
@@ -892,6 +891,26 @@ public final class FleetClient {
         if (hit != null && hit.m_6662_() != HitResult.Type.MISS && com.hexhaki.piece.fleet.HullRay.blocks(level, p.m_146892_(), hit.m_82450_())) {
             event.setCanceled(true);
             event.setSwingHand(false);
+            net.minecraft.world.InteractionHand chest = event.isUseItem() ? chestHand(p) : null;
+            if (chest != null && mc.f_91072_ != null) {
+                // a sunk ship's chest in hand still opens (its own use), though nothing reaches the world through her hull
+                mc.f_91072_.m_233721_(p, chest);
+                p.m_6674_(chest);
+            }
         }
+    }
+
+    /**
+     * The hand a right-click would open a sunk ship's chest from (fleet/ShipCrateItem): the main hand holding one, or the off hand
+     * holding one with the main hand empty; null if neither.
+     */
+    static net.minecraft.world.InteractionHand chestHand(LocalPlayer p) {
+        if (p.m_21205_().m_41720_() instanceof com.hexhaki.piece.fleet.ShipCrateItem) {
+            return net.minecraft.world.InteractionHand.MAIN_HAND;
+        }
+        if (p.m_21205_().m_41619_() && p.m_21206_().m_41720_() instanceof com.hexhaki.piece.fleet.ShipCrateItem) {
+            return net.minecraft.world.InteractionHand.OFF_HAND;
+        }
+        return null;
     }
 }

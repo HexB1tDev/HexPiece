@@ -1,7 +1,5 @@
 # tools/forge_patches.py: what Forge's 1.20.1 patches change in the Minecraft classes HexPiece touches (build.py check_forge_patches)
 scanned net/minecraft/ChatFormatting none
-scanned net/minecraft/advancements/Advancement 1f69e61425248bbac5ebaaa0ff4c0f89c210dbe3789d8357b79a9e93142697f0
-added net/minecraft/advancements/Advancement fromJson Advancement.Builder fromJson(JsonObject,DeserializationContext,net.minecraftforge.common.crafting.conditions.ICondition.IContext)
 scanned net/minecraft/client/Camera 3ffacee41b18235ccac659332c40a22393926a84b10db5a288690a810d0ec884
 added net/minecraft/client/Camera getBlockAtCamera net.minecraft.world.level.block.state.BlockState getBlockAtCamera()
 added net/minecraft/client/Camera setAnglesInternal void setAnglesInternal(float,float)
@@ -64,6 +62,7 @@ scanned net/minecraft/client/multiplayer/ClientLevel 6bbe42ca314f67dd28079848b51
 added net/minecraft/client/multiplayer/ClientLevel getModelDataManager net.minecraftforge.client.model.data.ModelDataManager getModelDataManager()
 added net/minecraft/client/multiplayer/ClientLevel getPartEntities java.util.Collection getPartEntities()
 added net/minecraft/client/multiplayer/ClientLevel getShade float getShade(float,float,float,boolean)
+scanned net/minecraft/client/multiplayer/MultiPlayerGameMode 0044f5a65122fe1ab7c1ab7a5632b9169bc8f88a467e4bdfcd197eac326f2cfc
 scanned net/minecraft/client/particle/ParticleEngine 3f1caa457506824dc464306cea80ebbe8ffd2e26db438930c8025612c74e944e
 removed net/minecraft/client/particle/ParticleEngine f_107293_ Int2ObjectMap f_107293_
 added net/minecraft/client/particle/ParticleEngine addBlockHitEffects void addBlockHitEffects(BlockPos,net.minecraft.world.phys.BlockHitResult)
@@ -122,11 +121,6 @@ scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643c
 scanned net/minecraft/commands/arguments/EntityArgument d37e6477e38c55933b6375e53cd0a5901d222e6ba7df88c3a2625a3aba0f94c9
 scanned net/minecraft/core/BlockPos none
 scanned net/minecraft/core/Direction none
-scanned net/minecraft/core/Holder f067f1bda285effa40da5814e8fc82d0b9f845d3c66add8acde1d4e9c9b67ba8
-added net/minecraft/core/Holder containsTag boolean containsTag(TagKey)
-added net/minecraft/core/Holder get T get()
-added net/minecraft/core/Holder getTagKeys Stream getTagKeys()
-added net/minecraft/core/Holder getType Type getType()
 scanned net/minecraft/core/NonNullList none
 scanned net/minecraft/core/Registry none
 scanned net/minecraft/core/RegistryAccess none
@@ -319,10 +313,6 @@ added net/minecraft/world/inventory/Slot setBackground Slot setBackground(Resour
 scanned net/minecraft/world/item/ArmorItem cdb48725fbacf6113c25b6777328e7c54bc53ec5342507a411e4bea692b4bcb8
 scanned net/minecraft/world/item/ArmorMaterial none
 scanned net/minecraft/world/item/ArmorMaterials none
-scanned net/minecraft/world/item/BlockItem 705887b79145cfb6ee9a07293c228b27dc1e82c947e5e22c9ab4fadfcd1539fc
-added net/minecraft/world/item/BlockItem getBlockRaw Block getBlockRaw()
-added net/minecraft/world/item/BlockItem getPlaceSound SoundEvent getPlaceSound(BlockState,Level,BlockPos,Player)
-added net/minecraft/world/item/BlockItem removeFromBlockToItemMap void removeFromBlockToItemMap(Map,Item)
 scanned net/minecraft/world/item/CreativeModeTab 6f035ad9539aa28797d1ef0ecfda1e374184c7c265884f96842a555321dee724
 added net/minecraft/world/item/CreativeModeTab CreativeModeTab protected CreativeModeTab(CreativeModeTab.Builder)
 added net/minecraft/world/item/CreativeModeTab builder CreativeModeTab.Builder builder()
@@ -380,8 +370,6 @@ added net/minecraft/world/level/Level addFreshBlockEntities void addFreshBlockEn
 added net/minecraft/world/level/Level getMaxEntityRadius double getMaxEntityRadius()
 added net/minecraft/world/level/Level increaseMaxEntityRadius double increaseMaxEntityRadius(double)
 added net/minecraft/world/level/Level markAndNotifyBlock void markAndNotifyBlock(BlockPos,LevelChunk,BlockState,BlockState,int,int)
-scanned net/minecraft/world/level/LevelReader dccf83dfc3053a15b3705579ee45d52d4e3be028d17f2e1153808c40dcac4c69
-added net/minecraft/world/level/LevelReader isAreaLoaded boolean isAreaLoaded(BlockPos,int)
 scanned net/minecraft/world/level/block/Block 0ef37770e4d2d95447f01faf9027c0b934377e32dbb3f11a705f8cbf3bf6827c
 added net/minecraft/world/level/block/Block canSustainPlant boolean canSustainPlant(BlockState,BlockGetter,BlockPos,Direction,net.minecraftforge.common.IPlantable)
 added net/minecraft/world/level/block/Block dropResources void dropResources(BlockState,Level,BlockPos,BlockEntity,Entity,ItemStack,boolean)

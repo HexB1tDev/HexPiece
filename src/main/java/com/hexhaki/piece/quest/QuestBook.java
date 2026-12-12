@@ -57,8 +57,8 @@ public final class QuestBook {
             List.of(Objective.of(Deed.SINK, 1, "Ships sunk")), Reward.of(1000, 4));
         lt("lt_sink_100", "Terror of the Seas", "Sink a hundred enemy ships.", Category.NAVAL,
             List.of(Objective.of(Deed.SINK, 100, "Ships sunk")), Reward.of(30000, 64).titled("Terror of the Seas"));
-        lt("lt_crates_250", "Salvager", "Reel in two hundred and fifty crates from wrecks.", Category.NAVAL,
-            List.of(Objective.of(Deed.CRATE, 250, "Crates reeled in")), Reward.of(8000, 24));
+        lt("lt_crates_250", "Salvager", "Claim two hundred and fifty crates from wrecks.", Category.NAVAL,
+            List.of(Objective.of(Deed.CRATE, 250, "Crates claimed")), Reward.of(8000, 24));
         lt("lt_repair_10k", "Shipwright's Hands", "Mend 10,000 of hull.", Category.NAVAL,
             List.of(Objective.of(Deed.REPAIR, 10_000, "Hull mended")), Reward.of(6000, 16));
         lt("lt_fit_out", "Fitted Out", "Install six different fittings on your ships.", Category.NAVAL,
