@@ -39,7 +39,7 @@ import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * 4.9.5 (the owner's fleet, section 30): one ship of the fleet, one entity for her whole life (the Vermilion Wyrm or the G-8 Breakwater,
+ * 4.9.5 (the modular fleet): one ship of the fleet, one entity for her whole life (the Vermilion Wyrm or the G-8 Breakwater,
  * the pack's GeckoLib models, drawn by client/fleet/FleetRenderer). Her solids are her type's (fleet/ShipType), in her own frame
  * ({@link #frame}: her origin amidships at the waterline and her heading); people walk on them with Minecraft's own movement
  * (fleet/Decks, through the mixins), never riding her. The server sails her ({@link ShipMotion}, from whoever is at her helm) and
@@ -65,8 +65,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final int STROLL_LINKS = 28;
     /**
      * Her sinking: the pack's sink clip (12 seconds: her drawing heels and goes 165 pixels down), then she keeps going down (blocks a
-     * tick) until her keel is on the sea floor, and lies there, a wreck (the owner, of the old ships: "Sink to the bottom of the sea
-     * floor (turns into debris at the bottom of the sea)").
+     * tick) until her keel is on the sea floor, and lies there, a wreck (debris on the sea floor, as the old ships went down).
      */
     public static final int SINK_TICKS = 240;
     static final double SINK_DIVE = 0.2;
@@ -78,8 +77,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final int BURST_GAP = 24;
     static final float BURST_POWER = 2.2F;
     /**
-     * 5.4.3 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in
-     * the water"): this many ticks into her going down, a ship of the sea's own throws her chests of provisions up over her sides
+     * 5.4.3 (sea exploration: a sunk ship leaves provisions, chests floating in the water): this many ticks into her going down, a ship of the sea's own throws her chests of provisions up over her sides
      * (fleet/CrateLoot, fleet/FloatingCrate); they splash down beside her and float. (A player's own ship leaves her stores in a chest on
      * the sea floor instead: {@link #salvage}.)
      */
@@ -89,7 +87,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** Her type fitted with what is installed (ShipTypes.fitted; 5.0.4): her collision, beds and guns are what she carries. */
     public ShipType type;
     /**
-     * 5.0.4 (the owner's pack: ships start bare; the shipwright's hammer fits them, client/fleet/ShipyardScreen): her rig (the catalog's),
+     * 5.0.4 (the fleet pack's design: ships start bare; the shipwright's hammer fits them, client/fleet/ShipyardScreen): her rig (the catalog's),
      * the outfit slots installed, her fitting choices (slot to choice: the figurehead, ...), her owner (who launched her; null: anyone),
      * synced to every client as one tag (OUTFIT), saved with her.
      */
@@ -113,7 +111,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public int sails;
     public byte[] previewFlag;
     /**
-     * 5.2.6: her figurehead: one of the owner's carvings (fleet/Figureheads) worn in place of her own ("": her own), saved and synced
+     * 5.2.6: her figurehead: one of the fleet's carvings (fleet/Figureheads) worn in place of her own ("": her own), saved and synced
      * with her outfit, carried to her next hull on a trade-up; and on the client the carving the hammer's menu is trying on her (null:
      * none tried, "" her own tried).
      */
@@ -123,7 +121,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         net.minecraft.network.syncher.SynchedEntityData.m_135353_(FleetShip.class, net.minecraft.network.syncher.EntityDataSerializers.f_135042_);
     private CompoundTag outfitShown;
     /**
-     * 5.2.1 (the owner's list: "the chart table's self-updating journey map"): her journey (fleet/Chart: her track and the land seen
+     * 5.2.1 (the chart table's self-updating journey map): her journey (fleet/Chart: her track and the land seen
      * from her, kept and drawn on the server) and the chart drawn of it, sent to every client (CHART: its inks, Chart.pack) and laid on
      * her chart tables (client/fleet/Furnishing, ChartTextures).
      */
@@ -173,8 +171,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** Her last blow was a really destructive one: she blows up as she goes. */
     public boolean blownUp;
     /**
-     * 5.3.8 (the owner's sea exploration list: "the ships that naturally spawn are not rideable by the player ... No matter what, they
-     * cannot fucking ride it, because they're just gonna steal it"): one of the sea's own ships (server/SeaShipsServer). No player ever
+     * 5.3.8 (sea exploration: the ships that spawn on their own are never a player's to take): one of the sea's own ships
+     * (server/SeaShipsServer). No player ever
      * takes her helm or her guns, opens her chests, sleeps in her beds, mends her or fits her out; she sails herself
      * ({@link #autopilot}); she goes with her crew once no player has been near her a while ({@link #naturalTick}), and is never saved
      * ({@link #m_142391_}: the world letting go of her waters, she is gone). Saved and synced with her outfit.
@@ -183,7 +181,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** 5.5.1: what she is if she is the sea's own (SeaShips.HUNTING, PASSING, CIVILIAN; never saved, as she is not). */
     public int seaKind = SeaShips.HUNTING;
     /**
-     * Phase 6 (the owner's timed world events, server/WorldEvents): the number of the event she is one of (-1: none), and whether she is
+     * Phase 6 (the timed world events, server/WorldEvents): the number of the event she is one of (-1: none), and whether she is
      * held where she lies (a sinking ship to rescue, a merchant at anchor: her sails in, her anchor down, no course of her own). Never
      * saved: the sea's own ships never are.
      */
@@ -261,7 +259,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.maxHealth = this.type.hullStrength;
         this.paint = ShipLook.originalPaint(this.type);
         this.health = this.maxHealth;
-        // 5.2.4 (the owner: "No more auto place ... you have to place every single one of them manually"): she comes with no furniture
+        // 5.2.4 (no furniture is placed for the player: every piece is set by hand): she comes with no furniture
         // set; her joiner's bench and cast iron stove are her buyer's to set (FleetShip.starterFurniture)
         this.refit();
     }
@@ -329,7 +327,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public final java.util.Map<String, Stove> stoves = new java.util.TreeMap<>();
     public final java.util.Map<String, Still> stills = new java.util.TreeMap<>();
     /**
-     * 5.1.5: what her refit to the owner's cabin collection could not set in her rooms (her old berths and cargo chests, their
+     * 5.1.5: what her refit to the fleet's cabin collection could not set in her rooms (her old berths and cargo chests, their
      * contents), given once to her owner as soon as they are aboard her (saved with her until then).
      */
     public final java.util.List<net.minecraft.world.item.ItemStack> recovered = new ArrayList<>();
@@ -355,7 +353,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.2.4: what a new ship's buyer is given to set anywhere aboard her (the owner: "the menu crafts, the player places"): her joiner's
+     * 5.2.4: what a new ship's buyer is given to set anywhere aboard her (the menu crafts, the player places): her joiner's
      * bench (a crafting bench) and cast iron stove (a furnace), into their inventory (what does not fit at their feet).
      */
     public static void starterFurniture(net.minecraft.world.entity.player.Player to) {
@@ -583,7 +581,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     void furnitureTick(ServerLevel level) {
         boolean changed = false;
         if (this.age % 20 == 11) {
-            this.cookSpeed = 1.0; // 5.5.7: her captain's Expertise works her stoves faster (the owner's Progression list)
+            this.cookSpeed = 1.0; // 5.5.7: her captain's Expertise works her stoves faster (the progression system)
             net.minecraft.server.level.ServerPlayer captain = this.owner == null ? null : level.m_7654_().m_6846_().m_11259_(this.owner);
             if (captain != null) {
                 this.cookSpeed = com.hexhaki.piece.progress.ProgressRules.workSpeed(
@@ -676,7 +674,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.1.5: her outfit's furniture as written (1: the owner's cabin collection; 2, 5.1.9: her middle floor made over; 3, 5.2.4: on her
+     * 5.1.5: her outfit's furniture as written (1: the fleet's cabin collection; 2, 5.1.9: her middle floor made over; 3, 5.2.4: on her
      * grid, each piece where it stands). An outfit with none is from before it.
      */
     static final int FURNITURE_VERSION = 3;
@@ -981,7 +979,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         if (this.health <= 0.0F) {
             com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
-            com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the owner's Progression list: XP for a ship sunk
+            com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the progression system: XP for a ship sunk
             this.sinkTicks = 1;
             com.hexhaki.piece.server.Wreck.sunk(this); // 5.6.7: her crew wrecked: no word, no swimming
             com.hexhaki.piece.server.WorldEvents.shipSunk(this, by); // phase 6: one of an event's ships gone down
@@ -997,9 +995,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.4.8 (the owner: "if the player that owns the ship is offline, their ship should be completely permanently immortal until they join
-     * back ... this is going to be like the player's base at all times"): a player's ship whose owner is not on the server takes no harm
-     * of any kind (no ball, blow, beast or foundering), so it is never lost while they are away.
+     * 5.4.8 (a player's ship is their base, kept safe while they are away): a player's ship whose owner is not on the server takes no
+     * harm of any kind (no ball, blow, beast or foundering), so it is never lost while they are away.
      */
     public boolean immortal() {
         if (this.owner == null || !(this.m_9236_() instanceof net.minecraft.server.level.ServerLevel level)) {
@@ -1302,8 +1299,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.1.8 (the owner: "whenever you leave a cannon, you're teleported back to the main helm of the ship ... It should put you back just
-     * where you left ... behind the cannon"): the station each rider last let go of. Minecraft takes a rider off (removePassenger, which
+     * 5.1.8 (one who leaves a gun is set down behind that gun, not at her helm): the station each rider last let go of. Minecraft takes a rider off (removePassenger, which
      * frees the station) before it asks where to set them down (LivingEntity.stopRiding, then getDismountLocationForPassenger): asked
      * then, the rider had no station any more and was set at the helm.
      */
@@ -1548,8 +1544,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * Blown up (the owner, of the old ships: "the ships should blow up in different spots ... takes about 10 seconds for the ship to
-     * fully explode"): bursts along her hull as she goes, quicker and quicker, over her first {@link #BURST_SPAN} ticks of sinking.
+     * Blown up (in different spots along her, over about ten seconds, as the old ships did): bursts along her hull as she goes, quicker and quicker, over her first {@link #BURST_SPAN} ticks of sinking.
      */
     private void chain(ServerLevel level) {
         if (this.sinkTicks > BURST_SPAN || this.wreck) {
@@ -1864,7 +1859,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.4.2: her whole crew dead (fleet/CrewPosts.founders: "if you kill the entire crew, I think the ship should go down"): with no
+     * 5.4.2: her whole crew dead (fleet/CrewPosts.founders: a ship whose whole crew is killed goes down): with no
      * one to work her pumps or sail her, she founders: she sinks as a ship whose hull is gone does.
      */
     void founder() {
@@ -2059,7 +2054,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /**
      * 5.3.8: the sea's own ship is never saved: when the world lets go of her waters (every player far beyond them, or gone from the
-     * game) she goes with them (the owner: "they despawn, but the player's ships, player-owned ships, never despawn").
+     * game) she goes with them (the sea's own ships despawn; players' own ships never do).
      */
     @Override
     public boolean m_142391_() {
@@ -2753,7 +2748,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final double SPRAY_FROM = 0.16;
 
     /**
-     * 5.1.4 (the owner: "water particles from the back of the ship, like it's actually sailing, like bubbles and splashes"): her wake on
+     * 5.1.4 (water astern as she sails: bubbles and splashes): her wake on
      * this client as she makes way: foam on the surface astern across her stern (Minecraft's fishing wake), bubbles just under it and
      * droplets thrown up, more the faster she goes; under way fast, spray off both bows. Her frame's waterline (y 0) is the sea's surface.
      */

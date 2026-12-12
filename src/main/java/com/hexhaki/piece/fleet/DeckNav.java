@@ -637,7 +637,7 @@ public final class DeckNav {
 
     /**
      * Whether a mob's footprint is on her floor (within a step of its feet at y) all along the straight way from (ax, az) to (bx, bz), and
-     * its body has room there: 5.1.6 (the owner's cabin collection's room partitions: the floor runs on under a wall, so a way floored all
+     * its body has room there: 5.1.6 (the cabin collection's room partitions: the floor runs on under a wall, so a way floored all
      * along cut a doorway's corner through its frame and held a mob against it) nothing of hers but a step rises into it on the way.
      */
     boolean floored(double ax, double az, double bx, double bz, double y) {

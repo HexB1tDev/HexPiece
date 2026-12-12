@@ -32,7 +32,7 @@ import java.util.zip.ZipFile;
 
 /**
  * 4.9.5: the fleet beyond its decks (DeckTests): the guns' chain (Coordinates.md's worked example; every gun of both ships laid where it
- * is aimed, its muzzle and bore as fleet/GunAim gives them, the same chain tools/fleet_view.py draws on the owner's model), how a ship
+ * is aimed, its muzzle and bore as fleet/GunAim gives them, the same chain tools/fleet_view.py draws on the fleet's model), how a ship
  * sails and turns (fleet/ShipMotion), her clips sampled as GeckoLib would play them (fleet/ShipClips, ShipPose: every bone they and the
  * guns move is one of her model's), and how a client plays her from the server's states (fleet/FleetPlayback: a steady clock two ticks
  * behind, smooth through late and bunched states, snapped after a long gap, coasting a little past the last).
@@ -199,8 +199,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.9 (the owner's item 9: "a ladder or something to climb into the ship ... if he's a fruit user, like getting into the ship is going
-     * to be really frustrating ... a rope that it serves as the grappling hook only for the ship"): the boarding hook on every hull. Thrown
+     * 5.4.9 (a way up a ship's side for a fruit user, who cannot swim: a rope and grappling hook for ships alone): the boarding hook on
+     * every hull. Thrown
      * from the water's edge (a fruit user on a dock or in a dinghy) 12 blocks off either side amidships, off her quarter and off either
      * end, it bites her (fleet/Boarding.hit); its thrower, drawn tick by tick by Boarding.pull through her own collision (DeckSolver, as
      * one walking is moved), lands on her deck by where it bit within Boarding.PULL_TICKS: never inside her, never below the sea's
@@ -407,8 +407,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely ... losing the ship
-     * means that all their items are going to be lost"): every hull's trade up to her next (fleet/Shipwright.carry, the plan
+     * 5.4.9 (a trade up to the bigger hull loses nothing aboard): every hull's trade up to her next (fleet/Shipwright.carry, the plan
      * server/ShipyardServer.upgrade follows), fitted in every slot she has and furnished as the showroom. Every slot is kept on the new
      * hull (the same kind) or given back, never both nor neither; every piece is moved to a place of its own or given back (two on one
      * place would bury a chest's contents under another's); no piece's place is the name of a kept slot (their chests are kept by name);
@@ -535,9 +534,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.4 (the owner, testing 5.2.2: "you're gonna distribute the entire layout of the ship into squares, and each decoration is a
-     * square or two or three, depending on their size. You can put beds next to each other ... No more determined spots where
-     * everything goes"): every floor of every hull is her squares; every piece at every square it fits on, every turn, is never set in
+     * 5.2.4 (her whole layout in squares, each piece taking one to three by its size, set anywhere, beds side by side; no fixed spots):
+     * every floor of every hull is her squares; every piece at every square it fits on, every turn, is never set in
      * her solids (her walls, strakes, rails, stairs) and stands on her floor; a wall's piece hangs on her walls only, a floor's piece
      * never on a wall; she comes with nothing (her bench and stove to her buyer's hands); two beds side by side; a taken square and a
      * crowded one refused; Shift + left-click turns a piece in place; a place is aimed at from before it and never through a wall;
@@ -694,7 +692,7 @@ public final class FleetTests {
             Check.that(ring != null && ring.startsWith("w"), id + ": a life ring finds a wall of hers: " + ring);
         }
         // never through a wall: the sloop's stove by her aft wall in her galley, from her aft salon behind it (5.2.7: her wall at the
-        // foot of her stairs is gone, as the owner asked; her aft wall's port panel runs from her side to her door, x -2.18 to 0.23)
+        // foot of her stairs is gone; her aft wall's port panel runs from her side to her door, x -2.18 to 0.23)
         com.hexhaki.piece.fleet.Dockyard.Rooms sloop = com.hexhaki.piece.fleet.Dockyard.rooms("cinderfin_sloop");
         ShipType t = load("cinderfin_sloop");
         com.hexhaki.piece.fleet.Dockyard.Socket old = com.hexhaki.piece.fleet.Dockyard.legacy("cinderfin_sloop").socket("galley_oven_1");
@@ -760,8 +758,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.4 (the owner, testing 5.2.3: "the boat wobbles ... The issue is the furniture isn't wobbling with it ... make sure that things
-     * are actually solid once you place them"): her furniture is drawn under her hull bone's own transform as GeckoLib draws the bone
+     * 5.2.4 (her furniture sways with her hull, solid where set, as 5.2.3 did not have it): her furniture is drawn under her hull bone's own transform as GeckoLib draws the bone
      * (its offset, then Z, Y and X turns, then its scale, about her origin), and the aim's squares and ghost go through
      * ShipPose.swayed, that same transform; her hull bone pivots at her origin on every hull and it moves as she rides.
      */
@@ -826,7 +823,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.8/5.1.9 (the owner's list: seats to sit on): every seat of every hull, her own (the starters' thwarts) and every chair's, stool's
+     * 5.1.8/5.1.9 (seats to sit on): every seat of every hull, her own (the starters' thwarts) and every chair's, stool's
      * and bench's at every place that takes one: free (nothing where a sitter's body is), stood up from onto her floor in front of it or
      * beside it (never left on the seat), facing the piece's front; a bench seats two; a sitter's look kept within its reach.
      */
@@ -908,7 +905,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): (5.2.5: no hull's own lanterns any more: her deck
+     * 5.2.0 (lanterns lighting the ship at night, no particles): (5.2.5: no hull's own lanterns any more: her deck
      * lanterns are crafted and set by hand, {@link #deckLanterns}) every lamp of her furniture alight, each stove while it burns (fleet/ShipLight). Each light is as bright as
      * its level beside it; the lanterns light her weather deck, every spot of it as brightly as its way to the nearest lets it; a lamp below decks keeps to her rooms: with her hatches and companionways
      * closed over, nothing of it gets out through her skin, and the flagships' fore cabin lamps light none of the deck over them; a lamp
@@ -926,8 +923,7 @@ public final class FleetTests {
             for (double[] l : bare.lanterns) {
                 above += l[1] > bare.deckY + 0.5 && Math.abs(l[0]) <= bare.maxX + 0.5 && l[2] >= bare.minZ && l[2] <= bare.maxZ ? 1 : 0;
             }
-            // 5.2.5 (the owner: "these ship lights ... they should not all appear at once. They are a thing that also needs to be crafted
-            // and placed ... this is a requirement"): no hull keeps lanterns of her own (the flagships' eight rail lanterns gone)
+            // 5.2.5 (a ship's lights are crafted and placed one by one, never all there at once): no hull keeps lanterns of her own (the flagships' eight rail lanterns gone)
             Check.that(bare.lanterns.isEmpty() && above == 0 && t.bare.optionBones.get("lantern") == null,
                 id + ": no lanterns of her own (" + bare.lanterns.size() + "), no caged lamp to choose");
             com.hexhaki.piece.fleet.Dockyard.Rooms rooms = com.hexhaki.piece.fleet.Dockyard.rooms(id);
@@ -1083,8 +1079,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.9 (the owner: "I want decorations in the middle floor as well, the seats in the middle floor are super pointless, should be
-     * decorations, a room and lots of upgradable storage"): the brigs' and flagships' seat rows gone (the starters' thwarts kept); their
+     * 5.1.9 (the middle floor furnished: decorations, a room and upgradable storage in place of rows of seats): the brigs' and
+     * flagships' seat rows gone (the starters' thwarts kept); their
      * cargo deck takes two-high stacks of stores crates side by side (5.2.4: set by hand on her squares), the flagships' fore cabin behind
      * its own wall; the crates' line (27 to 54 slots), each climbing in place, any of the line bearing a crate on top, a crate on a crate
      * solid.
@@ -1181,8 +1177,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.8 (the owner: "I want the menu more interactive"), 5.2.4 ("No more auto place ... You can craft them from the menu, but you
-     * have to ... place them all manually"): every piece has its materials and says where it goes; the hammer's Furniture tab, on every
+     * 5.1.8 (a more interactive menu), 5.2.4 (the menu crafts each piece, the player places it by hand): every piece has its materials and says where it goes; the hammer's Furniture tab, on every
      * hull at the large and the small screen, offers every kind (the chips, or one line between arrows that wrap), every row it shows has
      * its "Craft" under the mouse (nothing placed from the menu), no row past the menu's foot, and the list scrolls to its end.
      */
@@ -1312,7 +1307,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.4 (the owner's test of the sloop): her berth's sleeper lies on its drawn bedding (the sloop's blanket at 0.25, above the frame's
+     * 5.1.4 (the sloop's fixes): her berth's sleeper lies on its drawn bedding (the sloop's blanket at 0.25, above the frame's
      * -0.08); her furled mainsail lies along its boom (its foot stays where it is) and her jib is stowed away; her triangle sails' faces
      * put the same triangle on both sides (the jib's and topsail's swapped east and west UVs) and every flag of every hull reads the
      * right way from both sides (no mirrored face).
@@ -1334,8 +1329,8 @@ public final class FleetTests {
             "the sloop's sleeper on her bed's bedding: " + sleeper + " (bedding " + bed.sleepY() + " over her floor)");
         Check.that(Math.abs(Math.IEEEremainder(sleeper.facing() - (180.0 - bedAt.yaw()), 360.0)) < 1e-9 && Math.abs(bedAt.yaw() - was.yaw()) < 1e-9,
             "the sleeper faces the bed's head: " + sleeper.facing() + " (the bed turned " + bedAt.yaw() + ")");
-        // 5.2.4 (the owner, testing 5.2.3: "you're not sleeping on top of the bed ... like on the floor"): the sleeper lies on its
-        // middle, within its frame, never off it
+        // 5.2.4 (on the bed, never beside it on the floor, as 5.2.3 had it): the sleeper lies on its middle, within its frame,
+        // never off it
         double[] mid = com.hexhaki.piece.fleet.Dockyard.middle(bedAt, bed);
         Check.that(Math.hypot(sleeper.x() - mid[0], sleeper.z() - mid[2]) < 0.6, "the sleeper lies on the bed, not beside it: " + sleeper + " (its middle "
             + mid[0] + ", " + mid[2] + ")");
@@ -1456,8 +1451,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.0.2 (the owner: "when it starts to travel, the sound gently appears, not just pops out of nowhere ... It has to be really
-     * smooth"): her sailing sound (fleet/Sailing) silent while she is still or sinking; as she gathers way from a standstill (her own
+     * 5.0.2 (her sailing sound comes in gently as she gets under way, never all at once): her sailing sound (fleet/Sailing) silent while she is still or sinking; as she gathers way from a standstill (her own
      * ShipMotion, full sail set) it swells in, never more than a step a tick, taking seconds to come up; as she stops it dies away the
      * same; heard from her keel line's nearest point, inside her length.
      */
@@ -1492,7 +1486,7 @@ public final class FleetTests {
             quiet = level <= 0.0 ? tick : -1;
         }
         Check.that(quiet > 30 && quiet < 200, "anchored it dies away over seconds (" + quiet + " ticks)");
-        // 5.1.5 (the owner: "super low volumes"; "if a sound is playing, none other will play until this one finishes")
+        // 5.1.5 (very low volumes; while one of her sounds plays, no other starts until it finishes)
         Check.that(com.hexhaki.piece.fleet.Sailing.LEAST >= 0.6 && com.hexhaki.piece.fleet.Sailing.VOLUME >= 1.0F,
             "heard well from a crawl, all of it at full sail");
         Check.near(com.hexhaki.piece.fleet.Sailing.heard(1.0, 0.0), 1.0, 1e-12, "beside her: all of it");
@@ -1530,7 +1524,7 @@ public final class FleetTests {
         for (Map.Entry<String, Object> e : ((Map<String, Object>) v.get("available_outfits")).entrySet()) {
             listed.put(e.getKey(), ((Double) e.getValue()).intValue());
         }
-        // 5.1.6: the owner's cabin collection corrects every hull: her berths and chests are furniture in her rooms now (fleet/Dockyard),
+        // 5.1.6: the cabin collection corrects every hull: her berths and chests are furniture in her rooms now (fleet/Dockyard),
         // no longer the pack's berth and chest kits' slots; her guns' slots are as the pack counts them
         listed.remove("berth_kit");
         listed.remove("cargo_chest_kit");
@@ -1578,7 +1572,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.0.5 (the owner: "painting the ship like different colors ... being able to draw the flag yourself"): her paint groups (found
+     * 5.0.5 (a ship painted in colours of the player's choice, her flag drawn by the player): her paint groups (found
      * from her model's swatches, her sails last); her atlas painted keeps every pixel outside the painted parts, every alpha, the grain
      * (a darker pixel stays darker) and comes out near the colour asked; a flag cell drawn red is red on her ensign, shaded by its cloth.
      */
@@ -1657,7 +1651,7 @@ public final class FleetTests {
             }
         }
         Check.that(changed > 0, t.id + ": her ensign has cloth where the flag is drawn");
-        // 5.1.4 (the owner: "the skull is always in the back"): a drawn flag is all of her ensign: every undrawn cell her ensign's own
+        // 5.1.4 (no pack skull left showing behind a drawn flag): a drawn flag is all of her ensign: every undrawn cell her ensign's own
         // plain cloth (one colour, folds only), nothing outside the ensign touched
         int field = com.hexhaki.piece.fleet.ShipLook.field(base, w, h, com.hexhaki.piece.fleet.ShipLook.flagRect());
         int[] er = com.hexhaki.piece.fleet.ShipLook.flagRect();
@@ -1706,8 +1700,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.7 (the owner: "Make sure that they are the same as the flag, and that the flag fills the entire thing. It's like the entire
-     * fucking sail is the flag ... for every single one of them"; "the black ... should be actual black"): every hull has banner sails;
+     * 5.1.7 (every banner sail is the flag, filling the whole sail on every hull; the flag's black is true black): every hull has banner
+     * sails;
      * a drawn flag is ALL of their tile (each pixel its cell's colour stretched over the tile, an undrawn cell her ensign's cloth, only
      * the seams shading it, every alpha kept); her sails' paint never reaches the banner tile while her sails are heraldic, and does
      * with plain cloth; the flag's Black is pure black on her banner sails and her ensign.
@@ -1718,8 +1712,7 @@ public final class FleetTests {
         if (r == null) {
             return;
         }
-        // 5.1.8 (the owner: "There's still a few banners that are not like our color ... Like the sales"): the brigs' and the flagships'
-        // other square sails are her flag too; the starters' jib keeps its cloth
+        // 5.1.8 (every sail of hers in the flag's colours): the brigs' and the flagships' other square sails are her flag too; the starters' jib keeps its cloth
         boolean starter = t.id.equals("cinderfin_sloop") || t.id.equals("tern_patrol_cutter");
         Check.that(t.flagTiles.size() == (starter ? 1 : 2) && java.util.Arrays.equals(t.flagTiles.get(0), r),
             t.id + ": her flag fills " + t.flagTiles.size() + " tiles");
@@ -1770,8 +1763,7 @@ public final class FleetTests {
                 }
             }
             Check.that(painted > 1000, t.id + ": plain cloth has no banner: her paint reaches those sails too (" + painted + " pixels)");
-            // 5.2.3 (the owner, a flagship in plain cloth: "flags are still bugged, I made the banner but the sails are still plain
-            // colors"): a drawn flag fills her banner sails and her other square sails in plain cloth too, her paint never on them
+            // 5.2.3 (a flagship in plain cloth showed a drawn flag on her banner only): a drawn flag fills her banner sails and her other square sails in plain cloth too, her paint never on them
             int[] flagged = com.hexhaki.piece.fleet.ShipLook.compose(base, w, h, t, p, mark, com.hexhaki.piece.fleet.ShipLook.PLAIN, "");
             for (int[] q : t.flagTiles) {
                 int tw = q[2] - q[0];
@@ -1922,7 +1914,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.3.8 (the owner's sea exploration list): the sea's own ships. The biggest the rarest (the tiers' weights fall and sum to one, and
+     * 5.3.8 (sea exploration): the sea's own ships. The biggest the rarest (the tiers' weights fall and sum to one, and
      * rolls land on them in those shares); half pirates, half Marines; each side has a hull of each tier; a bigger hull a bigger crew;
      * her rudder takes the short way round and holds amidships on course; at her helm the autopilot brings her round to a new course and
      * holds it without hunting, the short way across north; her flags are valid canvases for every hull, a pirate's with its skull's
@@ -2218,7 +2210,7 @@ public final class FleetTests {
 
     /** Every gun: aimed anywhere in its arc, laid exactly there; its bore and its muzzles' offsets turn together; recoil runs back. */
     /**
-     * 5.1.8 (the owner's list: craftable cannonballs, loaded by right-clicking a gun, a triple taking three): every gun of every fitted hull
+     * 5.1.8 (craftable cannonballs, loaded by right-clicking a gun, a triple taking three): every gun of every fitted hull
      * holds one ball a barrel (a deck cannon one, a triple turret three); it fires only what is loaded, never more than its barrels, every
      * barrel in creative with nothing spent; a part-loaded triple's middle barrel fires first and every barrel once; each gun's saved key
      * is its own; the gunner's line says what is loaded.
@@ -2438,7 +2430,7 @@ public final class FleetTests {
         Check.near(down[2], Math.toRadians(19.0), 1e-6, t.id + ": heeled 19 degrees");
         double[] held = pose.compute(9.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 30.0).get("visual");
         Check.near(held[4], -165.0, 1e-6, t.id + ": and held there");
-        Check.that(roll > Math.toRadians(0.4), t.id + ": and she still sways as the owner's clips have her (" + Math.toDegrees(roll) + ")");
+        Check.that(roll > Math.toRadians(0.4), t.id + ": and she still sways as the pack's clips have her (" + Math.toDegrees(roll) + ")");
     }
 
     static void clipsSampled(Map<String, ShipClips.Clip> clips) {
@@ -3434,7 +3426,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.1 (the owner's list: "the chart table's self-updating journey map"): her chart lies on the two chart tables' own chart tiles and
+     * 5.2.1 (the chart table's self-updating journey map): her chart lies on the two chart tables' own chart tiles and
      * nowhere else; each face within its table, on its top, the chart's own 3:2; the flagships' showroom has both in the fore cabin,
      * every hull has room for both (5.2.4: set by hand on her squares).
      */
@@ -3480,9 +3472,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.2.6 (the owner's figureheads: "They can be included, bought, purchased, crafted. They are replacements for the ones in the front
-     * that can be like upgradable ... I already added the right measurements and the exact position it goes in"): the catalogue holds
-     * the owner's 46 carvings and 8 colossal ones, each with its materials, each colossal one carved up from a regular one (its upgrade:
+     * 5.2.6 (the fleet's figureheads: crafted, fitted in place of a hull's own, upgradable, each made to measure for its place): the
+     * catalogue holds the fleet's 46 carvings and 8 colossal ones, each with its materials, each colossal one carved up from a regular one (its upgrade:
      * its recipe less that carving); every carving's item, model, icon, recipe and name are in the jar; each is fitted to every hull, one
      * bone `figurehead` on her own atlas, where her own figurehead is (its box meets hers); every hull's model and rig has the
      * `figurehead` bone the game hides, at her origin, unturned (client/fleet/Carving draws the carving there); the menu's press for
@@ -3495,7 +3486,7 @@ public final class FleetTests {
             return; // (no built jar on the path)
         }
         long colossal = all.stream().filter(com.hexhaki.piece.fleet.Figureheads.Carving::colossal).count();
-        Check.that(all.size() == 54 && colossal == 8, "figureheads: the owner's 46 carvings and 8 colossal ones (" + all.size() + ", " + colossal + ")");
+        Check.that(all.size() == 54 && colossal == 8, "figureheads: the fleet's 46 carvings and 8 colossal ones (" + all.size() + ", " + colossal + ")");
         Check.that(new java.util.HashSet<>(com.hexhaki.piece.fleet.Figureheads.ids()).size() == all.size(), "figureheads: every id once");
         Check.that(com.hexhaki.piece.fleet.Shipwright.materialName("hexhaki:figurehead_sea_dragon", 1).equals("1 sea dragon figurehead"),
             "figureheads: a carving named in a cost as it reads");
@@ -3596,7 +3587,7 @@ public final class FleetTests {
                 // icebreaker cheeks low on her stem, so not its height)
                 Check.that(own[2] - 16 <= b[5] && b[5] <= own[5] + 16 && Math.abs(b[0] + b[3]) < 2,
                     id + " " + c.id() + ": on her bow, at her stem, on her middle line (" + b[5] + " in " + own[2] + ".." + own[5] + ")");
-                // (a small carving, the skull or the sun, stands a block shorter than the flagships' own dragon: as the owner fitted it)
+                // (a small carving, the skull or the sun, stands a block shorter than the flagships' own dragon: as it was fitted)
                 Check.that(b[2] < own[5] - 8, id + " " + c.id() + ": stands out before her bow as hers does (" + b[2] + " / " + own[5] + ")");
             }
         }
@@ -3702,16 +3693,14 @@ public final class FleetTests {
             String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + f + ".java"));
             Check.that(src.contains("ShipStrikes."), "sea combat: " + f + " lands its blows on ships");
         }
-        // 5.5.3 (the owner: "G Hold- No longer kills, none of it ... no damage ... this applies for all of it"): the Conqueror's release
-        // no longer strikes ships
+        // 5.5.3 (the Conqueror's held release does no damage at all): the Conqueror's release no longer strikes ships
         Check.that(!java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"))
             .contains("ShipStrikes."), "sea combat: the Conqueror's release no longer strikes ships (5.5.3)");
         String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
         Check.that(strikes.contains("ship.damage(ship.owner == null ? ShipBlows.onSea(this.damage, haki, ship.maxHealth) : ShipBlows.onPlayers(")
             && strikes.contains("ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
-        // 5.6.7 (the owner: "OP end game attacks should 1 shot NPC ships, damage should be proportional to NPC owned ships its only
-        // massively reduced against player owned ships")
+        // 5.6.7 (end-game attacks sink the sea's own ships in one blow; against players' own ships their damage is greatly reduced)
         Check.that(ShipBlows.onSea(ShipBlows.ULTIMATE, false, 720.0F) == 720.0F && ShipBlows.onSea(1000.0F, true, 200.0F) == 200.0F,
             "sea combat: an end-game blow sinks the sea's own ship at once");
         Check.that(ShipBlows.onSea(10.0F, false, 720.0F) == 10.0F * ShipBlows.SEA_SCALE && ShipBlows.onSea(20.0F, false, 720.0F)
@@ -3767,10 +3756,9 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.2 (the owner: "they need someone constantly driving it ... if you kill the driver, the ship should stop ... if you kill the
-     * entire crew, I think the ship should go down"; "if they're gonna use a cannon, they have to physically go to the cannon, mount it,
-     * and use it to shoot and reload"; "they're too fast by default"; "spawning too often ... The more stars you got, the more chance
-     * ... only if you're close to the island"; the starters' "weird sail in between the sails"): fleet/CrewPosts, the sea's own ships'
+     * 5.4.2 (a sea ship needs a helmsman: killed, she stops; her whole crew killed, she goes down; her gunners walk to a gun, man it,
+     * fire and reload; the sea's ships slower and rarer, more likely the more stars and only near an island; the starters' jib gone):
+     * fleet/CrewPosts, the sea's own ships'
      * speeds and odds, and the jib gone.
      */
     static void seaCrews() throws Exception {
@@ -3904,7 +3892,7 @@ public final class FleetTests {
         Check.that(stopped >= 0 && stopped <= 60, "sea crews: her helmsman dead, she drifts to a stop (" + stopped + " ticks)");
         // slower: her cruise a slow walk's way, never every sail in a fight
         double cruise = ShipMotion.SAIL_SPEED[SeaShips.CRUISE - ShipMotion.SAILS_MIN] * 20.0;
-        Check.that(cruise <= 2.5, "sea ships: her cruise " + cruise + " blocks a second (the owner: \"way too fast\")");
+        Check.that(cruise <= 2.5, "sea ships: her cruise " + cruise + " blocks a second (no faster than 2.5)");
         for (double d = 0.0; d <= 200.0; d += 5.0) {
             for (boolean broadside : new boolean[] {true, false}) {
                 int sails = com.hexhaki.piece.fleet.SeaBattle.sails(0.0, 0.3, d, 18.0, broadside);
@@ -3913,8 +3901,7 @@ public final class FleetTests {
             }
         }
         // the odds: a ship now and then near an island, likelier with stars, Marines likelier with stars
-        // 5.5.1 (the owner: "pirate ships should be more common. I'm not saying that there should be one every 5 minutes"): one look a
-        // minute, a ship every four to five minutes by an island with no stars, fewer on the open sea
+        // 5.5.1 (pirate ships more common, still not one every five minutes): one look a minute, a ship every four to five minutes by an island with no stars, fewer on the open sea
         Check.that(SeaShips.TRY_EVERY >= 1200 && SeaShips.chance(0) >= 0.18 && SeaShips.chance(0) <= 0.25 && SeaShips.OPEN_SEA < 1.0,
             "sea ships: more of a thing, not one every minute (" + SeaShips.chance(0) + " a minute)");
         // 5.5.1: what they are: civilians common with no stars and rare when hunted, warships often passing by; passengers by size
@@ -3956,10 +3943,8 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.3 (the owner's sea exploration list, items 7 and 8: "If you manage to sink a ship, they can leave provisions, like chests floating
-     * in the water ... food, ores, like nothing too valuable. Depending on the size, the better the rewards ... you do have to sink the
-     * ship"; "an item that is like a spear ... like a fishing rod ... you can grab these crates and they are transferred to your inventory.
-     * Upon placing them, they're going to see the items"): fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots,
+     * 5.4.3 (sea exploration: a sunk ship leaves chests of provisions floating, food and ores, nothing too valuable, better the bigger
+     * she was; a spear cast like a fishing rod hauls a crate into the inventory, its stores seen once it is placed): fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots,
      * the rocking, and the wiring by source.
      */
     static void crates() throws Exception {
@@ -4131,8 +4116,7 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.3 (the owner: "the chest models, like depending on their rarity, the stuff that is inside, they have a different color ...
-     * legendaries ... golden, or like the mythical being like diamond"): a chest's rank is its best store's, a sunk ship's never past
+     * 5.4.3 (a chest coloured by the rarity of what is in it, a legendary's gold, a mythical's diamond): a chest's rank is its best store's, a sunk ship's never past
      * rare, and the better the ship the better her chests; each rank drawn in its own colour, whole and in its block, the gold and the
      * diamond glinting; the spear's mesh whole along it.
      */
@@ -4265,7 +4249,7 @@ public final class FleetTests {
         Check.that(model.contains("minecraft:item/chest"), "chest ranks: the chest item's model is Minecraft's chest's (its builtin renderer)");
     }
 
-    /** 5.5.2 (the owner: "optimize the ships to make sure they don't lag"): her furniture and her lights' glow only up close. */
+    /** 5.5.2 (ships kept light on the game): her furniture and her lights' glow only up close. */
     static void detail() {
         Check.that(com.hexhaki.piece.fleet.ShipDetail.furniture(0.0) && com.hexhaki.piece.fleet.ShipDetail.lights(0.0),
             "aboard or alongside: everything drawn");

@@ -90,15 +90,14 @@ public final class DeckState {
      */
     public int bedShip = -1;
     /**
-     * 5.1.4 (the owner: "when you're sleeping on the bed and moving, your body stays behind"): whether this client has seen its player
+     * 5.1.4 (a sleeper aboard a ship under way stays in her bed): whether this client has seen its player
      * asleep since its bed was told (the server's word of the bed can come before Minecraft's own word that she sleeps), and the ticks
      * waited for it.
      */
     public boolean bedAsleep;
     public int bedWait;
     /**
-     * 5.2.4 (the owner, of 5.2.3: "you're not sleeping on top of the bed. You're sleeping literally like on the side of it, like on the
-     * floor"): the ticks this client's player has slept aboard with no bed of hers held (Minecraft's own lying down puts her at a
+     * 5.2.4 (a sleeper lies on the bed, never beside it on the floor, as 5.2.3 had it): the ticks this client's player has slept aboard with no bed of hers held (Minecraft's own lying down puts her at a
      * block's middle beside it): past a few, the bed nearest is taken again (client/fleet/FleetClient).
      */
     public int bedLost;
