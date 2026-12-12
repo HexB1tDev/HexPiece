@@ -165,6 +165,10 @@ public final class UoFx {
             com.hexhaki.piece.client.sandworm.WormFx.accept(m); // the SandWorm's (640 to 679)
             return;
         }
+        if (m.kind() >= 680 && m.kind() < 700) {
+            com.hexhaki.piece.client.sixpowers.SixFx.accept(m); // the Six Powers' own (680 to 699)
+            return;
+        }
         if (m.kind() >= 440 && m.kind() < 480) {
             com.hexhaki.piece.client.itsumade.ItsuFx.accept(m); // 3.9.4: the Itsumade's (440 to 479)
             return;

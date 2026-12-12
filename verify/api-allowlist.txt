@@ -703,6 +703,7 @@ M net/minecraft/world/item/ItemStack m_41769_ (I)V   # [srg] grow: joined.tsrg c
 M net/minecraft/world/item/ItemStack m_150930_ (Lnet/minecraft/world/item/Item;)Z   # [srg] is(Item): joined.tsrg cfz "a (Lcfu;)Z m_150930_"; intermediary METHOD cfz (Lcfu;)Z method_31574 (yarn isOf)
 M net/minecraft/world/item/ItemStack hasCraftingRemainingItem ()Z   # [forge] 1.20.1 common/extensions/IForgeItemStack.java:70 "default boolean hasCraftingRemainingItem()" (ItemStack implements IForgeItemStack: patches/minecraft/.../ItemStack.java.patch)
 M net/minecraft/world/item/ItemStack getCraftingRemainingItem ()Lnet/minecraft/world/item/ItemStack;   # [forge] 1.20.1 common/extensions/IForgeItemStack.java:60 "default ItemStack getCraftingRemainingItem()"
+M net/minecraft/world/item/ItemStack canElytraFly (Lnet/minecraft/world/entity/LivingEntity;)Z   # [forge] 1.20.1 common/extensions/IForgeItemStack.java:498 "default boolean canElytraFly(LivingEntity entity)" (ItemStack implements IForgeItemStack)
 C net/minecraft/world/entity/ExperienceOrb   # [srg] joined.tsrg bfp; intermediary net/minecraft/class_1303 (yarn ExperienceOrbEntity)
 M net/minecraft/world/entity/ExperienceOrb m_147082_ (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V   # [srg] award: joined.tsrg bfp "a (Laif;Leei;I)V m_147082_"; intermediary METHOD bfp (Laif;Leei;I)V method_31493 (yarn spawn)
 C net/minecraftforge/common/ForgeHooks   # [forge] 1.20.1 common/ForgeHooks.java

@@ -161,7 +161,9 @@ public final class StyleInput {
         }
         // 3.5.8: Iron Fist's Z is held (Meteor Fist) and N is its ultimate (Galaxy Impact): pressed and let go are sent
         boolean iron = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BRAWLER;
-        boolean zHeld = iron && PieceKeys.SPECIAL_A.m_90857_();
+        // the Six Powers' Z (Storm Leg) is held as well: charged while held, thrown when let go
+        boolean six = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.SIX_POWERS;
+        boolean zHeld = (iron || six) && PieceKeys.SPECIAL_A.m_90857_();
         if (zHeld != ironZ) {
             if (zHeld) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
@@ -188,7 +190,7 @@ public final class StyleInput {
             wifiN = wifiHeld;
         }
         while (PieceKeys.SPECIAL_A.m_90859_()) {
-            if (ready && !iron) {
+            if (ready && !iron && !six) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
             }
         }

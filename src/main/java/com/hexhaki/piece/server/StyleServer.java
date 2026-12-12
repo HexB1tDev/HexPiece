@@ -117,6 +117,7 @@ public final class StyleServer {
         state.combat = on;
         if (!on) {
             IronFist.forget(player); // 3.5.8: a held cannonball let go of, the air given back
+            SixPowers.forget(player);
         }
         if (!on) {
             interrupt(player, state);
@@ -129,7 +130,14 @@ public final class StyleServer {
     /** 3.5.8: an Iron Fist key let go (Meteor Fist's hold) or N (Galaxy Impact): {@code code} as C2SStyleAction carries it. */
     public static void ironInput(ServerPlayer player, int code) {
         PieceProfile profile = ProfileServer.of(player);
-        if (!profile.chosen() || profile.style() != FightingStyle.BRAWLER || !player.m_6084_() || player.m_5833_()) {
+        if (!profile.chosen() || !player.m_6084_() || player.m_5833_()) {
+            return;
+        }
+        if (profile.style() == FightingStyle.SIX_POWERS) {
+            SixPowers.input(player, code); // Moon Walk's steps (in or out of combat mode) and Storm Leg's key let go
+            return;
+        }
+        if (profile.style() != FightingStyle.BRAWLER) {
             return;
         }
         State state = state(player);
@@ -166,6 +174,9 @@ public final class StyleServer {
             IronFist.press(player, slot.ordinal()); // 3.5.8: Garp's Iron Fist is its own (server/IronFist)
             return;
         }
+        if (style == FightingStyle.SIX_POWERS && SixPowers.busy(player)) {
+            return; // breakdancing for Storm Leg, or sweeping the leg: nothing else starts
+        }
         if (slot.string()) {
             if (state.move != null && !state.move.slot().string()) {
                 return;
@@ -195,6 +206,10 @@ public final class StyleServer {
             return;
         }
         if (state.move != null && !(state.move.slot().string() && now >= state.start + state.move.cancel())) {
+            return;
+        }
+        if (move == StyleMove.SP_BLADE) {
+            SixPowers.hold(player); // Storm Leg is charged while its key is held (server/SixPowers)
             return;
         }
         begin(player, state, move, now);

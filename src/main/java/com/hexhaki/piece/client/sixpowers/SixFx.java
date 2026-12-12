@@ -1,0 +1,392 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.client.sixpowers;
+
+import com.hexhaki.client.devilfruit.GearClientState;
+import com.hexhaki.piece.PieceProfile;
+import com.hexhaki.piece.client.FirstPersonLegs;
+import com.hexhaki.piece.client.PieceClient;
+import com.hexhaki.piece.client.PieceHooks;
+import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.network.C2SStyleAction;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.server.SixPowers;
+import com.hexhaki.piece.sixpowers.Geppo;
+import com.hexhaki.piece.sixpowers.Rankyaku;
+import com.hexhaki.piece.sixpowers.SixArt;
+import com.hexhaki.piece.style.FightingStyle;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+/**
+ * The Six Powers' own moves as every client sees them (server/SixPowers sends S2CUoFx kinds 680 to 684; client/dragon/UoFx hands them
+ * here), drawn once a frame after the particles in 3D (sixpowers/SixArt), eye-centred. One's own Moon Walk is made here, the moment jump
+ * is pressed in the air (the body is the client's to move, as every jump is): the kick, its clip, its ring of air, then a word to the
+ * server, which counts the steps, clears the fall and shows the step to everyone else. While one's own Storm Leg is charged the body
+ * holds still on its spot (the breakdance turns it, not the keys).
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+public final class SixFx {
+    record Step(Vec3 at, int step, boolean haki, long born, int seed) {
+    }
+
+    record Charge(long born, boolean haki, int seed) {
+    }
+
+    static final class Blade {
+        final Vec3 from;
+        final Vec3 d;
+        final double[] frame;
+        final double width;
+        final boolean haki;
+        final long born;
+        final int flight;
+        final int seed;
+        long endAt = -1;
+
+        Blade(Vec3 from, Vec3 d, double width, boolean haki, long born, int flight, int seed) {
+            this.from = from;
+            this.d = d;
+            this.frame = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
+            this.width = width;
+            this.haki = haki;
+            this.born = born;
+            this.flight = flight;
+            this.seed = seed;
+        }
+    }
+
+    record Cut(Vec3 at, Vec3 d, double[] frame, boolean haki, long born, int seed) {
+    }
+
+    /** Ticks a blade takes to fade, at its range's end or once spent. */
+    static final double BLADE_FADE = 3.0;
+    static final double CUT_LIFE = 8.0;
+    static final double FAR = 160.0;
+
+    static long clock;
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static final Map<Integer, Charge> CHARGES = new HashMap<>();
+    private static final Map<Integer, Blade> BLADES = new HashMap<>();
+    private static final List<Cut> CUTS = new ArrayList<>();
+    private static int localSeeds;
+
+    /** One's own Moon Walk: the jump key last tick, the kicks used since the ground, the last kick's tick. */
+    private static boolean jumpWas;
+    private static int used;
+    private static long lastKick = Long.MIN_VALUE / 2;
+    /** One's own Storm Leg: charging, and the sweep of the leg held still until this tick. */
+    private static boolean charging;
+    private static long stillUntil;
+
+    private SixFx() {
+    }
+
+    static Vec3 unit(Vec3 v) {
+        double l = v.m_82553_();
+        return l < 1.0E-6 ? new Vec3(0, 0, 1) : v.m_82490_(1.0 / l);
+    }
+
+    static int self() {
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        return self == null ? Integer.MIN_VALUE : self.m_19879_();
+    }
+
+    public static void accept(S2CUoFx m) {
+        Vec3 at = new Vec3(m.x(), m.y(), m.z());
+        boolean haki = m.bz() > 0.5F;
+        int user = m.user();
+        switch (m.kind()) {
+            case SixPowers.GEPPO -> {
+                if (user != self()) { // one's own was drawn and played the moment it was made
+                    int step = Math.max(0, Math.round(m.bx()));
+                    add(STEPS, new Step(at, step, haki, clock, user * 31 + step));
+                    com.hexhaki.client.anim.HakiAnimations.playRemote(user, Geppo.CLIPS[step % 2], 2);
+                }
+            }
+            case SixPowers.CHARGE -> {
+                if (m.bx() > 0.5F) {
+                    CHARGES.put(user, new Charge(clock, haki, user));
+                    if (user == self()) {
+                        charging = true;
+                    }
+                } else {
+                    CHARGES.remove(user);
+                    if (user == self()) {
+                        charging = false;
+                    }
+                }
+            }
+            case SixPowers.BLADE -> {
+                CHARGES.remove(user);
+                if (user == self()) {
+                    charging = false;
+                    stillUntil = clock + Rankyaku.RELEASE - Rankyaku.KICK;
+                }
+                if (BLADES.size() < 32) {
+                    BLADES.put(m.id(), new Blade(at, unit(new Vec3(m.ax(), m.ay(), m.az())), m.size(), haki, clock, Math.max(1, m.ticks()),
+                        m.id()));
+                }
+            }
+            case SixPowers.BLADE_END -> {
+                Blade b = BLADES.get(m.id());
+                if (b != null && b.endAt < 0) {
+                    b.endAt = clock;
+                }
+            }
+            case SixPowers.CUT -> {
+                Vec3 d = unit(new Vec3(m.ax(), m.ay(), m.az()));
+                add(CUTS, new Cut(at, d, Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_), haki, clock, m.id()));
+            }
+            default -> {
+            }
+        }
+    }
+
+    static <T> void add(List<T> list, T value) {
+        if (list.size() < 96) {
+            list.add(value);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ one's own Moon Walk
+
+    /** Whether one's own body may kick off the air now (the style's, and nothing else holding the jump key in the air). */
+    static boolean mayKick(Minecraft minecraft, LocalPlayer self) {
+        PieceProfile profile = PieceClient.self();
+        if (!profile.chosen() || profile.style() != FightingStyle.SIX_POWERS || minecraft.f_91080_ != null) {
+            return false;
+        }
+        if (self.m_20096_() || self.m_20069_() || self.m_20159_() || self.m_6147_() || self.m_21255_()
+            || self.m_150110_().f_35935_ || self.m_5833_() || !self.m_6084_()) {
+            return false;
+        }
+        if (charging || clock < stillUntil) {
+            return false;
+        }
+        // the jump key in the air is already another power's: the Ito fruit's Sky Road, Gear Fifth's bounds, an elytra worn
+        if (PieceHooks.fruitKeysActive() && com.hexhaki.fruit.client.FruitClient.fruit(self.m_19879_()) == com.hexhaki.fruit.Fruit.ITO) {
+            return false;
+        }
+        if (GearClientState.gearFive || com.hexhaki.piece.client.ito.SkyRoad.active(self.m_19879_())) {
+            return false;
+        }
+        return !self.m_6844_(EquipmentSlot.CHEST).canElytraFly(self);
+    }
+
+    /** Every tick, once the keys are read and before the body moves: a fresh press of jump in the air kicks off it. */
+    @SubscribeEvent
+    public static void input(MovementInputUpdateEvent event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        LocalPlayer self = minecraft.f_91074_;
+        if (self == null || event.getEntity() != self) {
+            return;
+        }
+        net.minecraft.client.player.Input input = event.getInput();
+        if (charging || clock < stillUntil) {
+            // the breakdance and the sweep turn the body on its spot: the keys do not walk it away
+            input.f_108566_ = 0.0F;
+            input.f_108567_ = 0.0F;
+            input.f_108572_ = false;
+            input.f_108573_ = false;
+            jumpWas = true;
+            return;
+        }
+        if (self.m_20096_() || self.m_20069_() || self.m_20159_() || self.m_6147_()) {
+            used = 0;
+        }
+        boolean jump = input.f_108572_;
+        boolean fresh = jump && !jumpWas;
+        jumpWas = jump;
+        if (!fresh || !Geppo.ready(self.m_20096_(), used, clock - lastKick) || !mayKick(minecraft, self)) {
+            return;
+        }
+        int step = used;
+        Vec3 v = self.m_20184_();
+        double[] way = Geppo.way(input.f_108567_, input.f_108566_, self.m_146908_());
+        double[] kick = Geppo.kick(v.f_82479_, v.f_82480_, v.f_82481_, way[0], way[1], self.m_20142_(), step);
+        self.m_20334_(kick[0], kick[1], kick[2]);
+        self.f_19789_ = 0.0F;
+        used++;
+        lastKick = clock;
+        String clip = Geppo.CLIPS[step % 2];
+        com.hexhaki.client.anim.HakiAnimations.playRemote(self.m_19879_(), clip, 2);
+        if (minecraft.f_91073_ != null) {
+            FirstPersonLegs.clip(clip, minecraft.f_91073_.m_46467_());
+        }
+        add(STEPS, new Step(self.m_20182_(), step, armament(), clock, ++localSeeds * 7 + step));
+        PieceNetwork.toServer(new C2SStyleAction(SixPowers.GEPPO_KEY + step));
+    }
+
+    static boolean armament() {
+        try {
+            return com.hexhaki.client.HakiClientState.armamentOn;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the drawing
+
+    static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    static final Writer SINK = new Writer();
+
+    static boolean empty() {
+        return STEPS.isEmpty() && CHARGES.isEmpty() && BLADES.isEmpty() && CUTS.isEmpty();
+    }
+
+    @SubscribeEvent
+    public static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || empty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        if (level == null) {
+            return;
+        }
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        SINK.matrix = pose.m_85850_().m_252922_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        Vec3 cam = event.getCamera().m_90583_();
+        float partial = event.getPartialTick();
+        try {
+            SINK.buffer = buffers.m_6299_(type);
+            draw(level, cam, partial);
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Six Powers move could not be drawn", failure);
+            clear();
+        }
+        if (SINK.buffer != null) {
+            buffers.m_109912_(type);
+        }
+        SINK.buffer = null;
+    }
+
+    static boolean far(Vec3 at, Vec3 cam) {
+        return at.m_82557_(cam) > FAR * FAR;
+    }
+
+    static void draw(ClientLevel level, Vec3 cam, float partial) {
+        double cx = cam.f_82479_;
+        double cy = cam.f_82480_;
+        double cz = cam.f_82481_;
+        for (Step s : STEPS) {
+            double age = clock - s.born() + partial;
+            if (age <= Geppo.LIFE && !far(s.at(), cam)) {
+                SixArt.geppo(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, age, s.step(), s.haki(), s.seed());
+            }
+        }
+        for (Map.Entry<Integer, Charge> e : CHARGES.entrySet()) {
+            Entity user = level.m_6815_(e.getKey());
+            if (user == null) {
+                continue;
+            }
+            Vec3 p = user.m_20318_(partial);
+            if (far(p, cam)) {
+                continue;
+            }
+            Charge c = e.getValue();
+            double held = clock - c.born() + partial;
+            SixArt.charge(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, Rankyaku.charge((long) held), held, c.haki(), c.seed());
+        }
+        for (Blade b : BLADES.values()) {
+            double age = clock - b.born + partial;
+            Vec3 at = b.from.m_82549_(b.d.m_82490_(Rankyaku.SPEED * age));
+            double fade = b.endAt >= 0 ? (clock - b.endAt + partial) / BLADE_FADE : (age - (b.flight - BLADE_FADE)) / BLADE_FADE;
+            if (fade >= 1.0 || far(at, cam)) {
+                continue;
+            }
+            double[] f = b.frame;
+            SixArt.blade(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, f[0], f[1], f[2],
+                b.width, age, Math.max(0.0, fade), b.haki, b.seed);
+        }
+        for (Cut c : CUTS) {
+            double age = clock - c.born() + partial;
+            if (age <= CUT_LIFE && !far(c.at(), cam)) {
+                double[] f = c.frame();
+                SixArt.cut(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.d().f_82479_, c.d().f_82480_, c.d().f_82481_,
+                    f[0], f[1], f[2], age, c.haki(), c.seed());
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91073_ == null || minecraft.m_91104_()) {
+            return;
+        }
+        clock++;
+        STEPS.removeIf(s -> clock - s.born() > Geppo.LIFE + 1);
+        CUTS.removeIf(c -> clock - c.born() > CUT_LIFE + 1);
+        BLADES.values().removeIf(b -> b.endAt >= 0 ? clock - b.endAt > BLADE_FADE + 1 : clock - b.born > b.flight + 1);
+        CHARGES.entrySet().removeIf(e -> clock - e.getValue().born() > Rankyaku.MOST + 40 || minecraft.f_91073_.m_6815_(e.getKey()) == null);
+        if (charging && !CHARGES.containsKey(self())) {
+            charging = false;
+        }
+    }
+
+    static void clear() {
+        STEPS.clear();
+        CHARGES.clear();
+        BLADES.clear();
+        CUTS.clear();
+        charging = false;
+        stillUntil = 0;
+        used = 0;
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+}

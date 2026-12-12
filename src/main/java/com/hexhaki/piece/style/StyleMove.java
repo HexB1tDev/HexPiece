@@ -66,12 +66,13 @@ public enum StyleMove {
         0, 0, Motion.lunge(5, 0.4), Effect.NONE, Hit.finisher(7, 3.5, 8.0F).throwing(1.3, 0.25)),
     SP_SHAVE(FightingStyle.SIX_POWERS, Slot.HEAVY, "Shave", "Kick the ground ten times in a blink: gone, and there, with a palm.", 10, 10,
         60, 0, Motion.dash(1, 4, 2.0), Effect.VANISH, Hit.medium(6, 3.0, 6.0F).wide(70).throwing(0.6, 0.15)),
-    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Air Blade", "A high kick that sends a crescent of cut air flying.", 16, 16, 120, 60,
+    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Storm Leg", "Held: a breakdance that grows the blade to come. Let go: one sweep of "
+        + "the leg throws a crescent of cut air that cuts through what it meets.", 16, 16, 120, 60,
         Motion.NONE, Effect.NONE, Hit.line(7, 22.0, 1.2, 10.0F, Weight.HEAVY).throwing(0.6, 0.2)),
     SP_IRON(FightingStyle.SIX_POWERS, Slot.SPECIAL_B, "Iron Body", "Every muscle locked: blows barely land, and those who strike are thrown "
         + "back.", 40, 40, 240, 200, Motion.NONE, Effect.GUARD),
-    SP_MOON(FightingStyle.SIX_POWERS, Slot.EXTRA_C, "Moon Walk", "Kick off the air itself: up into the sky, again and again before you "
-        + "land.", 8, 8, 10, 20, Motion.hop(1, 0.35, 0.95), Effect.AIR_STEP),
+    SP_SPOTTED(FightingStyle.SIX_POWERS, Slot.EXTRA_C, "Spotted Finger Pistol", "A storm of finger pistols too quick to count, and a last "
+        + "one driven in with the whole arm.", 28, 28, 160, 30, Motion.NONE, Effect.NONE, spotted()),
     SP_PAPER(FightingStyle.SIX_POWERS, Slot.EXTRA_V, "Paper Art", "The body goes as limp as paper: for two seconds every blow aimed at you "
         + "flutters past.", 40, 40, 200, 100, Motion.NONE, Effect.DODGE),
     SP_KING(FightingStyle.SIX_POWERS, Slot.EXTRA_B, "Six King Gun", "Both fists pressed against them and the whole body's force let go "
@@ -125,6 +126,16 @@ public enum StyleMove {
         this.motion = motion;
         this.effect = effect;
         this.hits = hits;
+    }
+
+    /** Spotted Finger Pistol: eight finger pistols two ticks apart, hands alternating, and a last one driven in with the whole arm. */
+    private static Hit[] spotted() {
+        List<Hit> hits = new ArrayList<>();
+        for (int tick = 4; tick <= 18; tick += 2) {
+            hits.add(Hit.light(tick, 3.4, 1.7F).wide(35).throwing(0.05, 0.02).stunning(6));
+        }
+        hits.add(Hit.finisher(22, 3.6, 7.0F).wide(40).throwing(1.2, 0.25));
+        return hits.toArray(new Hit[0]);
     }
 
     /** 2.8.4: Premier Hachis: eight blazing kicks two ticks apart once the leg is heated, a roundhouse to end it. */

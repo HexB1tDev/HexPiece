@@ -38,6 +38,7 @@ public final class StyleTests {
         air();
         show();
         hands();
+        sixPowers();
         Check.done("StyleTests");
     }
 
@@ -420,5 +421,71 @@ public final class StyleTests {
             Check.that(seen, "hands: " + clip + " keeps the fist on screen");
             Check.that(smooth, "hands: " + clip + " never jumps the fist");
         }
+    }
+
+    /**
+     * The Six Powers' own rules: Moon Walk a passive of a few kicks, each a fresh press, a little lower than the last, the flat speed
+     * capped; Storm Leg charged on its key, wider and harder the longer and with Haki, its blade a flat crescent flying belly first with
+     * its tips swept back, leaned up off its flight toward the thrower; Spotted Finger Pistol on C where Moon Walk was.
+     */
+    static void sixPowers() throws Exception {
+        Check.that(com.hexhaki.piece.sixpowers.Geppo.STEPS >= 4 && com.hexhaki.piece.sixpowers.Geppo.STEPS <= 8, "Moon Walk: a few kicks");
+        for (int k = 1; k < com.hexhaki.piece.sixpowers.Geppo.STEPS; k++) {
+            Check.that(com.hexhaki.piece.sixpowers.Geppo.up(k) < com.hexhaki.piece.sixpowers.Geppo.up(k - 1)
+                && com.hexhaki.piece.sixpowers.Geppo.up(k) > 0.42, "each kick a little lower than the last, still a real rise");
+        }
+        Check.that(!com.hexhaki.piece.sixpowers.Geppo.ready(true, 0, 99), "no kick off the air on the ground");
+        Check.that(!com.hexhaki.piece.sixpowers.Geppo.ready(false, com.hexhaki.piece.sixpowers.Geppo.STEPS, 99), "no kick past the last");
+        Check.that(!com.hexhaki.piece.sixpowers.Geppo.ready(false, 1, 1) && com.hexhaki.piece.sixpowers.Geppo.ready(false, 1, 9),
+            "a gap between kicks");
+        double[] fast = com.hexhaki.piece.sixpowers.Geppo.kick(3.0, -1.0, 3.0, 0.7071, 0.7071, true, 0);
+        Check.that(Math.hypot(fast[0], fast[2]) <= com.hexhaki.piece.sixpowers.Geppo.FLAT_MOST + 1.0E-9 && fast[1] > 0.5,
+            "a kick rises and never flings the body sideways past the cap");
+        double[] w = com.hexhaki.piece.sixpowers.Geppo.way(1.0, 0.0, 0.0);
+        Check.near(w[1], 1.0, 1.0E-9, "forward at yaw 0 is +z");
+        w = com.hexhaki.piece.sixpowers.Geppo.way(1.0, 0.0, 90.0);
+        Check.near(w[0], -1.0, 1.0E-9, "forward at yaw 90 is -x");
+
+        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.charge(0), 0.0, 1.0E-9, "no charge at once");
+        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.charge(com.hexhaki.piece.sixpowers.Rankyaku.FULL), 1.0, 1.0E-9, "full at FULL");
+        double before = -1.0;
+        for (int held = 0; held <= com.hexhaki.piece.sixpowers.Rankyaku.FULL; held += 5) {
+            double width = com.hexhaki.piece.sixpowers.Rankyaku.width(com.hexhaki.piece.sixpowers.Rankyaku.charge(held), false);
+            Check.that(width > before, "the blade grows wider the longer it is held");
+            before = width;
+        }
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.width(0.5, true) > com.hexhaki.piece.sixpowers.Rankyaku.width(0.5, false)
+            && com.hexhaki.piece.sixpowers.Rankyaku.damage(0.5, true) > com.hexhaki.piece.sixpowers.Rankyaku.damage(0.5, false),
+            "bigger and harder with Armament Haki");
+        for (double[] d : new double[][] {{0, 0, 1}, {1, 0, 0}, {0.6, -0.48, 0.64}, {0, -1, 0}}) {
+            double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(d[0], d[1], d[2]);
+            Check.near(f[0] * f[0] + f[1] * f[1] + f[2] * f[2], 1.0, 1.0E-9, "the span is a unit");
+            Check.near(f[0] * d[0] + f[1] * d[1] + f[2] * d[2], 0.0, 1.0E-9, "the span is square to the flight");
+            Check.near(f[3] * f[3] + f[4] * f[4] + f[5] * f[5], 1.0, 1.0E-9, "the belly's way is a unit");
+            Check.near(f[3] * d[0] + f[4] * d[1] + f[5] * d[2], Math.cos(Math.toRadians(com.hexhaki.piece.sixpowers.Rankyaku.PITCH)), 1.0E-9,
+                "the belly leads along the flight, leaned by PITCH");
+            Check.near(f[0] * f[3] + f[1] * f[4] + f[2] * f[5], 0.0, 1.0E-9, "the belly's way is square to the span");
+        }
+        double[] level = com.hexhaki.piece.sixpowers.Rankyaku.frame(0, 0, 1);
+        Check.that(level[0] < -0.99 && level[4] > 0.0, "thrown level: the span runs across (the thrower's right) and the belly rides up");
+        double width = com.hexhaki.piece.sixpowers.Rankyaku.width(1.0, false);
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.lead(0, width) > 0.0 && com.hexhaki.piece.sixpowers.Rankyaku.lead(1, width) < 0.0
+            && com.hexhaki.piece.sixpowers.Rankyaku.lead(-1, width) == com.hexhaki.piece.sixpowers.Rankyaku.lead(1, width),
+            "the blade flies belly first, its tips swept back alike");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.moon(0, width) > 0.5 && com.hexhaki.piece.sixpowers.Rankyaku.moon(1, width) == 0.0,
+            "a crescent: deep at its middle, nothing at its tips");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.LAUNCH > 0.8 && com.hexhaki.piece.sixpowers.Rankyaku.LAUNCH < 1.5,
+            "the blade leaves at the sweeping foot's height, under the eye");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.body(width, 0.6).size() > width / 0.6, "the blade's body is sampled across");
+        java.nio.file.Path anims = java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation");
+        for (String clip : new String[] {com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, com.hexhaki.piece.sixpowers.Rankyaku.RELEASE_CLIP,
+            com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], com.hexhaki.piece.sixpowers.Geppo.CLIPS[1]}) {
+            Check.that(java.nio.file.Files.exists(anims.resolve(clip + ".json")), clip + " is written");
+        }
+        Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.SPECIAL_A) == StyleMove.SP_BLADE
+            && StyleMove.SP_BLADE.display().equals("Storm Leg"), "Z is the charged Storm Leg");
+        Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.EXTRA_C) == StyleMove.SP_SPOTTED
+            && StyleMove.SP_SPOTTED.hits().length == 9, "C is Spotted Finger Pistol: eight jabs and a last one");
+        Check.that(!java.nio.file.Files.exists(anims.resolve("style_six_powers_moon.json")), "Moon Walk's key clip is gone (it is a passive)");
     }
 }

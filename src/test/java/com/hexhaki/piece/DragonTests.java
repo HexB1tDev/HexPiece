@@ -2006,6 +2006,38 @@ public final class DragonTests {
         }
     }
 
+    /**
+     * The Six Powers' own art: four fighters' Moon Walk kicks, a breakdance at full charge and four blades in flight (Armament Haki on,
+     * the widest) with the bodies they cut, all at once, finite and inside the budget.
+     */
+    static void sixArt() {
+        int[] count = {0};
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (double v : xyz) {
+                finite[0] &= Double.isFinite(v);
+            }
+        };
+        double widest = com.hexhaki.piece.sixpowers.Rankyaku.width(1.0, true);
+        for (int age = 0; age <= 16; age++) {
+            count[0] = 0;
+            for (int k = 0; k < 4; k++) {
+                com.hexhaki.piece.sixpowers.SixArt.geppo(sink, k, 3, 0, (age + k) % 11, k, k % 2 == 0, 5 + k);
+            }
+            com.hexhaki.piece.sixpowers.SixArt.charge(sink, 0, 0, 0, 1.0, age * 3.0, true, 9);
+            for (int k = 0; k < 4; k++) {
+                double dy = -0.3 * k;
+                double l = Math.sqrt(1.0 + dy * dy);
+                double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(0, dy / l, 1.0 / l);
+                com.hexhaki.piece.sixpowers.SixArt.blade(sink, 0, 1.15, age * 2.2, 0, dy / l, 1.0 / l, f[0], f[1], f[2], widest, age + k,
+                    Math.max(0.0, (age - 13) / 3.0), true, 7 + k);
+                com.hexhaki.piece.sixpowers.SixArt.cut(sink, k, 1.1, 8, 0, dy / l, 1.0 / l, f[0], f[1], f[2], age % 9, true, 3 + k);
+            }
+            check(count[0], 6000, finite[0], "the Six Powers' own art", age);
+        }
+    }
+
     static void check(int quads, boolean finite, String what, int age) {
         check(quads, 16000, finite, what, age);
     }
@@ -2175,6 +2207,7 @@ public final class DragonTests {
         itoStrings();
         mochiArt();
         ironArt();
+        sixArt();
         Check.that(model.parts.length == 6 && model.bones() >= 92, "every mesh and bone of the owner's model");
         for (String clip : new String[] {"idle", "form", "unform"}) {
             Check.that(model.clips.get(clip) != null, "the take " + clip);

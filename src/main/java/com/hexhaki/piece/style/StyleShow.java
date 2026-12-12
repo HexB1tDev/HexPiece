@@ -108,7 +108,7 @@ public final class StyleShow {
     public static boolean shown(StyleMove move) {
         return switch (move) {
             case SP_BLADE, SP_IRON, SP_SHAVE -> false;
-            case SP_MOON, SP_PAPER -> true; // 2.8.4: no blows, their own show (special)
+            case SP_PAPER -> true; // 2.8.4: no blows, its own show (special)
             default -> move.style() != FightingStyle.SWORDSMAN && move.style() != FightingStyle.NONE && move.hits().length > 0;
         };
     }
@@ -229,18 +229,11 @@ public final class StyleShow {
     }
 
     /**
-     * 2.8.4: the extras' own: Moon Walk's air stamped down under the feet, Paper Art's sheets drifting round the body, the Six King
-     * Gun's sphere of shock out of both fists.
+     * 2.8.4: the extras' own: Paper Art's sheets drifting round the body, the Six King Gun's sphere of shock out of both fists.
      */
     static void special(FireMesh.Sink sink, StyleMove move, boolean haki, float ticks, Poser poser, Place place, int seed, StyleArt.Look look) {
         double[] at = new double[3];
         switch (move) {
-            case SP_MOON -> {
-                float[][] kick = poser.sample(move.animation(), 1.0F);
-                double[] foot = tip(kick, StyleRig.RIGHT_LEG);
-                place.put(foot, at);
-                StyleArt.step(sink, at, ticks - 1.0, look, seed + 41);
-            }
             case SP_PAPER -> {
                 place.put(new double[] {0.0, 0.0, 0.0}, at);
                 StyleArt.papers(sink, at, ticks, move.duration(), haki, seed);

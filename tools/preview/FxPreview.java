@@ -649,7 +649,9 @@ public final class FxPreview {
                                                 if (!MochiShots.shot(sink, eye, move)) { // 3.5.5: the Mochi fruit's (tools/preview/MochiShots)
                                                     if (!IronShots.shot(sink, eye, move)) { // 3.5.8: Iron Fist's (tools/preview/IronShots)
                                                         if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
-                                                            KrakenShots.shot(sink, eye, move); // 5.6.7: the Kraken's (tools/preview/KrakenShots)
+                                                            if (!SixShots.shot(sink, eye, move)) { // Six Powers' (tools/preview/SixShots)
+                                                                KrakenShots.shot(sink, eye, move); // 5.6.7: the Kraken's (tools/preview/KrakenShots)
+                                                            }
                                                         }
                                                     }
                                                 }

@@ -523,34 +523,6 @@ public final class StyleArt {
         }
     }
 
-    /**
-     * Moon Walk: the air kicked at {@code at} (the foot, eye-relative), {@code age} ticks on: two flat rings of air opening out level
-     * round the foot, one after the other, and streaks shed downward from the kick.
-     */
-    public static void step(FireMesh.Sink sink, double[] at, double age, Look look, int seed) {
-        double[] up = {0.0, 1.0, 0.0};
-        for (int r = 0; r < 2; r++) {
-            double t = (age - r * 1.5) / 6.0;
-            if (t <= 0.0 || t >= 1.0) {
-                continue;
-            }
-            double e = out(t);
-            double fade = 1.0 - smooth((t - 0.3) / 0.7);
-            ring(sink, at[0], at[1] - 0.15 * e, at[2], up, 0.2 + 1.1 * e, 0.3 * (1.0 - 0.5 * t), -0.12, look.band(1),
-                Math.min(1.0, look.alpha[1] * 1.4) * fade);
-            ring(sink, at[0], at[1] - 0.15 * e, at[2], up, (0.2 + 1.1 * e) * 0.98, 0.09, -0.1, look.band(3), look.alpha[3] * fade);
-        }
-        double life = age / 5.0;
-        if (life > 0.0 && life < 1.0) {
-            for (int i = 0; i < 6; i++) {
-                double a = (i + FireMesh.rand(seed, i)) * Math.PI / 3.0;
-                double r = 0.15 + 0.3 * FireMesh.rand(seed, i + 5);
-                FireMesh.streak(sink, at[0] + Math.cos(a) * r, at[1] - 0.2 - life * 0.9, at[2] + Math.sin(a) * r, 0.0, -1.0, 0.0, 0.6, 0.035,
-                    look.band(2), 1.0 - life);
-            }
-        }
-    }
-
     /** How long a ground wave lasts (ticks). */
     public static final double WAVE_LIFE = 12.0;
 

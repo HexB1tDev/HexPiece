@@ -58,7 +58,7 @@ public final class FirstPersonLegs {
     }
 
     /** 2.9.0: the local player began the clip {@code name} on game tick {@code tick} (the Light fruit's kicks: FirstPersonLight). */
-    static void clip(String name, long tick) {
+    public static void clip(String name, long tick) {
         move = kicks(name) ? name : null;
         start = tick;
     }

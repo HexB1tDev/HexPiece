@@ -31,6 +31,7 @@ public final class ItemStack {
     /** isSameItem(a, b) (5.1.6) */ public static boolean m_41656_(ItemStack a, ItemStack b) { throw new UnsupportedOperationException(); }
     /** grow(count) (5.1.6) */ public void m_41769_(int count) { throw new UnsupportedOperationException(); }
     /** is(item) (5.1.6) */ public boolean m_150930_(Item item) { throw new UnsupportedOperationException(); }
+    /** Forge IForgeItemStack: whether this stack, worn on the chest, lets {@code entity} glide (an elytra) */ public boolean canElytraFly(net.minecraft.world.entity.LivingEntity entity) { throw new UnsupportedOperationException(); }
     /** Forge IForgeItemStack (5.1.6): its crafting-remaining item (a lava bucket's empty bucket) */ public boolean hasCraftingRemainingItem() { throw new UnsupportedOperationException(); }
     public ItemStack getCraftingRemainingItem() { throw new UnsupportedOperationException(); }
     /** of(tag) (5.4.3: a chest's stacks read back) */ public static ItemStack m_41712_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }

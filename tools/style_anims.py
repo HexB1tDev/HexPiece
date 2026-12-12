@@ -341,6 +341,31 @@ def six_powers():
         (11, "inoutsine", p(SP, body={"yaw": 12, "y": -0.04}, rightLeg=leg(-40, 10, 70), leftLeg=leg(0, -2, 18))),
         (16, "inoutsine", SP),
     ], "Six Powers: a high kick that sends a crescent of cut air flying.")
+    # Storm Leg charged (sixpowers/Rankyaku): up onto the right hand, upside down and tilted, the left arm out for balance, spun round
+    # on it like a breakdancer, the legs split wide in the air and swept round with every turn, for as long as the key is held (to its
+    # longest, 200); then the release: sprung down out of the spin and one sweep of the right leg from low across the body up to high
+    # on the right, throwing the blade at its height (4).
+    down = p(arms(right=arm(-176, 0, 8, -4), left=arm(-118, 0, -72, -16)), body={"y": 0.46, "pitch": -164, "roll": 12},
+             head={"pitch": 18}, rightLeg=leg(-4, 60, 10), leftLeg=leg(-4, -60, 10))
+    beats = [(0, "linear", SP), (3, "inoutsine", p(SP, body={"y": -0.4, "bend": 34}, rightArm=arm(-60, 0, 10, -40), leftArm=arm(-30, 0, -20, -30),
+                                                   rightLeg=leg(-40, 6, 80), leftLeg=leg(-40, -6, 80), head={"pitch": 24}))]
+    t = 6
+    turn = 0
+    while t <= 204:
+        split = 58 + 6 * ((t // 2) % 2)
+        beats.append((t, "linear", p(down, body={"yaw": turn, "y": 0.46 + 0.03 * ((t // 4) % 2)},
+                                      rightLeg=leg(-4 - 6 * ((t // 2) % 2), split, 6), leftLeg=leg(-4 + 6 * ((t // 2) % 2), -split, 6))))
+        t += 2
+        turn += 90
+    write(s + "rankyaku_charge", 204, beats, "Six Powers: Storm Leg charged, spun low on one hand like a breakdancer, the legs swept round.")
+    write(s + "rankyaku", 16, [
+        (0, "linear", p(down, body={"yaw": 0})),
+        (2, "outsine", p(SP, body={"yaw": -56, "y": -0.12, "bend": 10}, rightLeg=leg(-26, 22, 70), leftLeg=leg(-6, -3, 30))),
+        (4, "outexpo", p(SP, body={"yaw": 44, "roll": -18, "y": 0.0}, rightLeg=leg(-128, 26, 0), leftLeg=leg(4, -3, 8), head={"yaw": -16})),
+        (5, "outback", p(SP, body={"yaw": 50, "roll": -20}, rightLeg=leg(-132, 28, 0), leftLeg=leg(4, -3, 8), head={"yaw": -17})),
+        (9, "inoutsine", p(SP, body={"yaw": 14, "y": -0.04}, rightLeg=leg(-40, 10, 70), leftLeg=leg(0, -2, 18))),
+        (16, "inoutsine", SP),
+    ], "Six Powers: Storm Leg let go, sprung up out of the spin into one sweep of the leg that throws the blade.")
     brace = p(arms(right=arm(-78, -46, 10, -72), left=arm(-74, 46, -10, -72)), legs(36, 17), body={"y": -0.16, "bend": 6},
               head={"pitch": 9})
     write(s + "iron", 40, [(0, "linear", SP), (3, "outexpo", p(brace, body={"y": -0.2, "bend": 8})), (5, "outback", brace)]
@@ -676,14 +701,44 @@ def extras():
     write(s + "hachis", 32, beats, "Black Leg: Diable Jambe Premier Hachis, the leg spun until it burns, then a storm of blazing kicks.")
 
     s = "style_six_powers_"
-    # Moon Walk: the air itself kicked down: one leg stamps down and back, the other knee drawn up, up into the sky
-    write(s + "moon", 8, [
-        (0, "linear", SP),
-        (1, "outexpo", p(SP, body={"y": 0.04, "pitch": -4}, rightLeg=leg(34, 3, 2), leftLeg=leg(-74, -3, 96), head={"pitch": -6})),
-        (3, "outsine", p(SP, body={"y": 0.06, "pitch": -2}, rightLeg=leg(22, 3, 30), leftLeg=leg(-58, -3, 84))),
-        (6, "inoutsine", p(SP, rightLeg=leg(-20, 2, 50), leftLeg=leg(-26, -2, 56))),
-        (8, "inoutsine", SP),
-    ], "Six Powers: Moon Walk, the air itself kicked down to climb the sky.")
+    # Spotted Finger Pistol: square to the foe, knees bent, the hands driven in turn faster than the eye, the body twisting a little
+    # with each, then the right drawn back and driven in with the whole arm behind it
+    def jab(right, deep):
+        turn = 1 if right else -1
+        shot = arm(-90, -4 * turn, 2 * turn, -2)
+        back = arm(10, 0, 8 * turn, -96)
+        if right:
+            hands = {"rightArm": shot, "leftArm": mirror(back)}
+        else:
+            hands = {"leftArm": mirror(arm(-90, -4, 2, -2)), "rightArm": back}
+        return p(SP, **hands, body={"yaw": (10 + deep) * turn, "y": -0.06, "z": -0.04}, rightLeg=leg(4, 2, 16), leftLeg=leg(-18, -2, 24),
+                 head={"yaw": -6 * turn})
+    beats = [(0, "linear", SP), (2, "outsine", p(SP, arms(right=arm(10, 0, 8, -96), left=mirror(arm(10, 0, 8, -96))), body={"y": -0.06},
+                                                  rightLeg=leg(4, 2, 16), leftLeg=leg(-18, -2, 24)))]
+    for k, tick in enumerate(range(4, 19, 2)):
+        beats.append((tick, "outexpo", jab(k % 2 == 0, 0)))
+    beats += [
+        (20, "outsine", p(SP, arms(right=arm(26, 0, 10, -100), left=mirror(arm(-40, 0, 6, -60))), body={"yaw": -24, "y": -0.08},
+                          rightLeg=leg(4, 2, 18), leftLeg=leg(-20, -2, 26), head={"yaw": 14})),
+        (22, "outexpo", p(SP, arms(right=arm(-92, -6, 2, 0), left=mirror(arm(10, 0, 8, -96))), body={"yaw": 28, "z": -0.12, "y": -0.07,
+                          "bend": 6}, rightLeg=leg(8, 2, 12), leftLeg=leg(-26, -2, 26), head={"yaw": -14})),
+        (24, "outback", p(SP, arms(right=arm(-94, -6, 2, 0), left=mirror(arm(10, 0, 8, -96))), body={"yaw": 30, "z": -0.13, "y": -0.07,
+                          "bend": 6}, rightLeg=leg(8, 2, 12), leftLeg=leg(-26, -2, 26), head={"yaw": -15})),
+        (28, "inoutsine", SP),
+    ]
+    write(s + "spotted", 28, beats, "Six Powers: Spotted Finger Pistol, a storm of finger pistols and a last one driven in with the whole arm.")
+    # Moon Walk as a passive (sixpowers/Geppo): the jump pressed again in the air, one leg stamped down and back against the air, the
+    # other knee drawn up, the body tipped a little forward; legs and body only (the arms stay the player's own), alternating legs.
+    for name, flip in (("geppo", False), ("geppo_l", True)):
+        def kick(stamp, tuck, pitch):
+            a = {"rightLeg": stamp, "leftLeg": tuck} if not flip else {"rightLeg": tuck, "leftLeg": stamp}
+            return p(a, body={"pitch": pitch, "y": 0.04})
+        write(s + name, 7, [
+            (0, "linear", kick(leg(-8, 3, 24), leg(-10, -3, 26), 0)),
+            (1, "outexpo", kick(leg(32, 3, 4), leg(-72, -3, 94), -6)),
+            (3, "outsine", kick(leg(20, 3, 26), leg(-52, -3, 80), -3)),
+            (7, "inoutsine", kick(leg(-10, 3, 30), leg(-18, -3, 36), 0)),
+        ], "Six Powers: Moon Walk, a kick off the air itself in mid-flight.")
     # Paper Art: limp as a sheet of paper, the body drifting and folding away from every blow, the arms loose
     limp = p(arms(right=arm(-6, 0, 14, -22), left=arm(-6, 0, -14, -22)), legs(18, 6), body={"y": -0.05})
     sway = [(0, "linear", SP), (3, "outsine", limp)]
