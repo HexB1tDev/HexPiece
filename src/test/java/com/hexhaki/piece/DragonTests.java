@@ -1987,12 +1987,21 @@ public final class DragonTests {
             Check.that(count[0] < 9000, "Galaxy Impact's sky stays well under the budget at " + sky.t + " (" + count[0] + ")");
             count[0] = 0;
             com.hexhaki.piece.ironfist.IronArt.shockSheet(sink, 0, 0, Math.min(40.0, age * 2.0), 0, 1, 20.0, 5.0, 1.0, age, 13);
+            com.hexhaki.piece.ironfist.IronArt.seam(sink, 0, 0, 0, 0, 1, Math.min(40.0, age * 2.0), 2.0, age, 1.0, 13);
             com.hexhaki.piece.ironfist.IronArt.cannonball(sink, 0, 2, age * 4.0, 0.85, age, age, 3);
             com.hexhaki.piece.ironfist.IronArt.trail(sink, 0, 2, age * 4.0, 0, 0, 1, 4.2, 0.85, age, 3);
             com.hexhaki.piece.ironfist.IronArt.afterimages(sink, 0, 1.3, 0, 0, 1, Math.min(1.0, age / 40.0), age, 15);
-            com.hexhaki.piece.ironfist.IronArt.impactLines(sink, 0, 1.5, 3, 0, 0.5, 0.86, 4.5, age % 9, 9.0, 9);
             com.hexhaki.piece.ironfist.IronArt.pressure(sink, 0, 1.5, 3, 0, 0, 1, 2.4, age % 8, 8.0);
             check(count[0], finite[0], "Galaxy Divide, Meteor Fist and the barrage", age);
+            // the punches' chain: a few blows landing at once, coated, from a few players
+            count[0] = 0;
+            for (int k = 0; k < 8; k++) {
+                int step = k % 4;
+                com.hexhaki.piece.ironfist.IronArt.blow(sink, k, 1.5, 3, 0, 0.2, 0.98, step, k % 3 != 2, true,
+                    (age * 0.25 + k) % (com.hexhaki.piece.ironfist.IronArt.BLOW_LIFE[step] + 1), 31 + k);
+            }
+            check(count[0], finite[0], "the punches", age);
+            Check.that(count[0] < 4000, "eight blows of the punches at once stay small at " + age + " (" + count[0] + ")");
         }
     }
 

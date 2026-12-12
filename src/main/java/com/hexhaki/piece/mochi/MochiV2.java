@@ -961,7 +961,7 @@ public final class MochiV2 {
 
     /**
      * A burst of the awakened Haki at (x, y, z), {@code size} across, {@code age} ticks in (Elastic Lasso's throw and its arrival, frames
-     * 21 to 23 and 40 to 44): a soft jagged mass of pink fire, black splinters flung out, white shards of dough, a thin white ring.
+     * 21 to 23 and 40 to 44): a soft jagged mass of pink fire, deep violet splinters flung out, white shards of dough, a thin white ring.
      */
     public static void pinkBurst(FireMesh.Sink sink, double x, double y, double z, double size, double age, int seed) {
         if (age < 0 || age > BURST_LIFE) {
@@ -986,7 +986,7 @@ public final class MochiV2 {
                 double ul = Math.sqrt(1.0 + up * up);
                 double d = size * (0.3 + 0.8 * FireMesh.rand(seed, k + 40)) * grow;
                 FireMesh.streak(sink, x + Math.cos(a) / ul * d, y + up / ul * d, z + Math.sin(a) / ul * d, Math.cos(a), up, Math.sin(a),
-                    size * (0.3 + 0.3 * FireMesh.rand(seed, k + 50)), 0.05, INK, 0.95 * fade);
+                    size * (0.3 + 0.3 * FireMesh.rand(seed, k + 50)), 0.05, DEEP, 0.95 * fade);
             }
         }
         // white shards of dough flung out and falling (frames 44 to 58)
@@ -1202,8 +1202,7 @@ public final class MochiV2 {
                     double up = (FireMesh.rand(seed, k + 1310) - 0.4) * 1.6;
                     double ul = Math.sqrt(1.0 + up * up);
                     double l = (2.6 + 2.8 * FireMesh.rand(seed, k + 1320)) * ease(f * 3.0);
-                    FireMesh.ray(sink, tx, ty + 1.0, tz, Math.cos(a) / ul, up / ul, Math.sin(a) / ul, l, 0.75, 0, 0.0, INK, 0.95 * fade);
-                    FireMesh.ray(sink, tx, ty + 1.0, tz, Math.cos(a + 0.2) / ul, up / ul, Math.sin(a + 0.2) / ul, l * 0.8, 0.35, 0, 0.0,
+                    FireMesh.ray(sink, tx, ty + 1.0, tz, Math.cos(a + 0.2) / ul, up / ul, Math.sin(a + 0.2) / ul, l * 0.8, 0.45, 0, 0.0,
                         k % 2 == 0 ? MAGENTA : PINK_LIGHT, 0.95 * fade);
                 }
             }
@@ -1433,7 +1432,7 @@ public final class MochiV2 {
                 if (k % 2 == 0) {
                     MochiArt.ball(sink, px, py, pz, 0.2 * (1.0 - f), Math.cos(a), up, Math.sin(a), 1.4, 0.4, age, seed + k, MochiArt.MOCHI);
                 } else {
-                    FireMesh.streak(sink, px, py, pz, Math.cos(a), up, Math.sin(a), 0.5, 0.08, INK, 0.95 * fade);
+                    FireMesh.streak(sink, px, py, pz, Math.cos(a), up, Math.sin(a), 0.5, 0.08, DEEP, 0.95 * fade);
                 }
             }
         }

@@ -1355,6 +1355,48 @@ public final class HudTests {
      * whose Z X C V B are its own five techniques, the dodge a three-second window on a double tap of sneak with a 20 s cooldown).
      */
     /** 3.5.8: Iron Fist remade (the owner's seven moves, their keys, needs and beats). */
+    /** Iron Fist's punches: four blows chained by pressing on, the Iron Hammer last, each with its own clip and beat. */
+    static void punchChain() {
+        int combo = com.hexhaki.piece.ironfist.IronMove.COMBO;
+        int[] every = com.hexhaki.piece.ironfist.IronMove.PUNCH_EVERY;
+        int[] hits = com.hexhaki.piece.ironfist.IronMove.PUNCH_HITS;
+        Check.that(combo == 4 && com.hexhaki.piece.ironfist.IronMove.PUNCH_CLIPS.length == combo && every.length == combo
+            && hits.length == combo && com.hexhaki.piece.ironfist.IronMove.PUNCH_REACHES.length == combo
+            && com.hexhaki.piece.ironfist.IronMove.PUNCH_DAMAGE.length == combo && com.hexhaki.piece.ironfist.IronMove.PUNCH_PUSH.length == combo
+            && com.hexhaki.piece.ironfist.IronMove.PUNCH_LIFT.length == combo, "Iron Fist: four blows to the chain, each with its beats");
+        java.util.Set<String> clips = new java.util.HashSet<>();
+        for (int k = 0; k < combo; k++) {
+            Check.that(hits[k] >= 1 && hits[k] < every[k], "Iron Fist: blow " + k + " lands within its length");
+            Check.that(clips.add(com.hexhaki.piece.ironfist.IronMove.PUNCH_CLIPS[k]), "Iron Fist: blow " + k + " has its own clip");
+            Check.that(com.hexhaki.piece.ironfist.IronMove.PUNCH_REACHES[k] >= 3.0, "Iron Fist: blow " + k + " reaches past arm's length");
+            if (k > 0) {
+                Check.that(com.hexhaki.piece.ironfist.IronMove.PUNCH_DAMAGE[k] >= com.hexhaki.piece.ironfist.IronMove.PUNCH_DAMAGE[k - 1]
+                    && com.hexhaki.piece.ironfist.IronMove.PUNCH_PUSH[k] >= com.hexhaki.piece.ironfist.IronMove.PUNCH_PUSH[k - 1],
+                    "Iron Fist: each blow of the chain at least as hard as the last");
+            }
+        }
+        Check.that(every[combo - 1] > every[0] * 2 - 1 && com.hexhaki.piece.ironfist.IronMove.PUNCH_PUSH[combo - 1] >= 1.0
+            && com.hexhaki.piece.ironfist.IronMove.PUNCH_DAMAGE[combo - 1] > com.hexhaki.piece.ironfist.IronMove.PUNCH_DAMAGE[0],
+            "Iron Fist: the Iron Hammer is slower, harder and throws them back");
+        // pressed on, on each beat: jab, straight, hook, hammer, then the jab again
+        int last = -1;
+        int[] seen = new int[8];
+        for (int i = 0; i < 8; i++) {
+            int next = com.hexhaki.piece.ironfist.IronMove.nextPunch(last, last < 0 ? 0 : every[last]);
+            seen[i] = next;
+            last = next;
+        }
+        Check.that(java.util.Arrays.equals(seen, new int[] {0, 1, 2, 3, 0, 1, 2, 3}), "Iron Fist: the chain in order and round again");
+        // a pause longer than the keep starts it again; a press within it carries it
+        int keep = com.hexhaki.piece.ironfist.IronMove.COMBO_KEEP;
+        for (int k = 0; k < combo - 1; k++) {
+            Check.that(com.hexhaki.piece.ironfist.IronMove.nextPunch(k, every[k] + keep) == k + 1
+                && com.hexhaki.piece.ironfist.IronMove.nextPunch(k, every[k] + keep + 1) == 0, "Iron Fist: the chain kept, then dropped, after " + k);
+        }
+        Check.that(com.hexhaki.piece.ironfist.IronMove.nextPunch(-1, 0) == 0 && com.hexhaki.piece.ironfist.IronMove.nextPunch(3, 1) == 0,
+            "Iron Fist: the chain starts at the jab and the hammer ends it");
+    }
+
     static void ironFist() {
         com.hexhaki.piece.ironfist.IronMove[] panel = com.hexhaki.piece.ironfist.IronMove.PANEL;
         String[] keys = {"LMB", "RMB", "Z hold", "X", "C", "V", "B", "N"};
@@ -1376,6 +1418,7 @@ public final class HudTests {
             "Galaxy Impact takes a share of the Haki energy");
         Check.that(com.hexhaki.piece.ironfist.IronMove.DIVIDE_LENGTH == 40.0 && com.hexhaki.piece.ironfist.IronMove.DIVIDE_HEIGHT == 20.0
             && com.hexhaki.piece.ironfist.IronMove.DIVIDE_WIDTH == 5.0, "Galaxy Divide: 40 forward, 20 up, 5 across");
+        punchChain();
         // every throw is the full one, however long Z is held
         for (int held = 0; held <= com.hexhaki.piece.ironfist.IronMove.METEOR_MOST; held++) {
             Check.that(com.hexhaki.piece.ironfist.IronMove.meteorCharge(held) == 1.0, "Meteor Fist: full power at any hold (" + held + ")");

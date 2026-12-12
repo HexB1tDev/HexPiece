@@ -80,8 +80,8 @@ def p(*pieces, **parts):
 # 3.5.7: Fishman Karate's clips are gone with it (the owner: "Remove FIshman karate from the game entirely"), Iron Fist's with its
 # moves (the owner: "Remove all abilities from Iron Fist, we're making this shit anew")
 PUNCHES = ("style_six_powers_finger_r", "style_six_powers_finger_l", "style_six_powers_palm",
-           # 3.5.8: Garp's Iron Fist made anew: the plain punches and the Fist of Love leave the legs to the game
-           "style_brawler_punch_l", "style_brawler_punch_r", "style_brawler_love")
+           # Iron Fist's four-punch combo and the Fist of Love leave the legs to the game
+           "style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_brawler_love")
 # 2.4.4: the Brick Fist eases in like a punch but plants its legs (it is stepped into: the owner, "it doesn't look very strong")
 EASE_IN = set(PUNCHES)
 FREE_LEGS = set(PUNCHES)
@@ -357,15 +357,29 @@ IF = p(arms(right=arm(-62, -22, 12, -112), left=mirror(arm(-70, -18, 12, -104)))
 
 def iron_fist():
     s = "style_brawler_"
-    # LMB: a left, then a right (they land on tick 2)
-    jab_l = p(IF, leftArm=mirror(arm(-90, -6, 4, -2)), rightArm=arm(-58, -26, 12, -116), body={"yaw": -20, "bend": 4})
-    write(s + "punch_l", 6, [(1, "insine", p(IF, leftArm=mirror(arm(-60, -14, 12, -90)))), (2, "outexpo", jab_l),
-                             (4, "outsine", p(jab_l, leftArm={"pitch": -84})), (6, "inoutsine", IF)],
-          "Iron Fist: a plain left punch.")
-    jab_r = p(IF, rightArm=arm(-90, -6, 4, -2), leftArm=mirror(arm(-58, -26, 12, -116)), body={"yaw": 22, "bend": 4})
-    write(s + "punch_r", 6, [(1, "insine", p(IF, rightArm=arm(-58, -14, 14, -92), body={"yaw": -18})), (2, "outexpo", jab_r),
-                             (4, "outsine", p(jab_r, rightArm={"pitch": -84})), (6, "inoutsine", IF)],
-          "Iron Fist: a plain right punch.")
+    HOOK_OUT = (-84, 62, 0, -70)  # the hook drawn out wide to the right (pitch, yaw, roll, bend)
+    HOOK_IN = (-88, -45, -50, -92)  # landed: the upper arm forward, the forearm folded across in front
+    # LMB: the four-punch combo on ironfist/IronMove's beats (PUNCH_HITS): a right jab, a left straight, a right hook swung in from the
+    # side, and the Iron Hammer, a straight right with the whole body turned and leaned into it (body yaw + turns the right shoulder on)
+    jab = p(IF, rightArm=arm(-90, -6, 4, -2), leftArm=mirror(arm(-62, -24, 12, -112)), body={"yaw": 20, "bend": 4})
+    write(s + "m1_jab", 6, [(1, "insine", p(IF, rightArm=arm(-64, -14, 14, -96))), (2, "outexpo", jab),
+                            (4, "outsine", p(jab, rightArm={"pitch": -86})), (6, "inoutsine", IF)],
+          "Iron Fist: the combo's first punch, a right jab.")
+    straight = p(IF, leftArm=mirror(arm(-92, -8, 4, 0)), rightArm=arm(-58, -28, 12, -118), body={"yaw": -28, "bend": 6})
+    write(s + "m1_straight", 7, [(1, "insine", p(IF, leftArm=mirror(arm(-60, -12, 14, -96)), body={"yaw": 8})), (2, "outexpo", straight),
+                                 (4, "outsine", p(straight, leftArm={"pitch": -88})), (7, "inoutsine", IF)],
+          "Iron Fist: the combo's second punch, a left straight.")
+    hook_out = p(IF, rightArm=arm(HOOK_OUT[0], HOOK_OUT[1], HOOK_OUT[2], HOOK_OUT[3]), body={"yaw": -22, "bend": 2})
+    hook = p(IF, rightArm=arm(HOOK_IN[0], HOOK_IN[1], HOOK_IN[2], HOOK_IN[3]), leftArm=mirror(arm(-60, -26, 12, -116)),
+             body={"yaw": 50, "bend": 8})
+    write(s + "m1_hook", 8, [(1, "insine", hook_out), (3, "outexpo", hook), (5, "outsine", p(hook, body={"yaw": 38})),
+                             (8, "inoutsine", IF)],
+          "Iron Fist: the combo's third punch, a right hook swung in from the side.")
+    cocked = p(IF, rightArm=arm(-30, 10, 18, -118), leftArm=mirror(arm(-84, -12, 8, -40)), body={"yaw": -34, "bend": -4, "z": 0.06})
+    hammer = p(IF, rightArm=arm(-93, -4, 2, 0), leftArm=mirror(arm(-24, -10, 30, -96)), body={"yaw": 30, "bend": 16, "z": -0.32})
+    write(s + "m1_hammer", 14, [(3, "inoutsine", cocked), (4, "inoutsine", p(cocked, body={"yaw": -36})), (5, "outexpo", hammer),
+                                (8, "outsine", p(hammer, rightArm={"pitch": -90}, body={"bend": 18})), (14, "inoutsine", IF)],
+          "Iron Fist: the combo's finisher, the Iron Hammer: a straight right with the whole body behind it.")
     # RMB: Fist of Love: the fist up overhead (by the side, never through the face) and straight down on the head, the body bent into it
     up = p(IF, rightArm=arm(-24, 0, 150, -70), body={"yaw": -6, "bend": -4})
     down = p(IF, rightArm=arm(-62, -12, 8, -8), leftArm=mirror(arm(-40, -10, 12, -70)), body={"yaw": 10, "bend": 18})

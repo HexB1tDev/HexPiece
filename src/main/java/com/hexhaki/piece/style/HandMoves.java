@@ -160,6 +160,18 @@ public final class HandMoves {
         {12, -0.24, 0.2, 0.12, 36, 16, -4}, {15, -0.255, 0.215, 0.135, 40, 18, -7}, {18, -0.24, 0.2, 0.12, 37, 16, -4},
         {21, -0.26, 0.22, 0.14, 41, 18, -8}, {26, 0.06, -0.1, 0.1, -14, -6, -8}};
 
+    /**
+     * Iron Fist's punches, on ironfist/IronMove's beats. The left straight: the right hand pulled in to guard the chin while the left
+     * goes out (the game draws only the right). The hook: drawn out wide to the right, then swung across the front to the left on its
+     * tick 3. The Iron Hammer: cocked back and down to tick 3, driven straight out by 5 and held, then back.
+     */
+    static final double[][] GUARD = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, 0.05, 0.1, -2, -8, -10}, {4, 0.04, 0.05, 0.1, -2, -8, -10},
+        {7, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HOOK = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.2, 0.04, 0.02, -2, -28, -16}, {3, -0.24, 0.1, -0.28, 4, 32, 22},
+        {5, -0.22, 0.09, -0.26, 4, 28, 20}, {10, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HAMMER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, -0.03, 0.13, -11, -17, -15},
+        {5, -0.2, 0.1, -0.44, 8, 14, 0}, {8, -0.19, 0.09, -0.42, 7, 12, 0}, {16, 0, 0, 0, 0, 0, 0}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -169,7 +181,11 @@ public final class HandMoves {
             return null;
         }
         return switch (clip) {
-            // Iron Fist: Galaxy Impact's look at the fist; its punch driven down
+            // Iron Fist: the punches' chain; Galaxy Impact's look at the fist; its punch driven down
+            case "style_brawler_m1_jab" -> new Move(JAB, 0);
+            case "style_brawler_m1_straight" -> new Move(GUARD, 0);
+            case "style_brawler_m1_hook" -> new Move(HOOK, 0);
+            case "style_brawler_m1_hammer" -> new Move(HAMMER, 0);
             case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
             case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);
             // the Light fruit

@@ -49,7 +49,8 @@ import org.joml.Matrix4f;
 public final class IronFx {
     static long clock;
 
-    record Pop(Vec3 at, Vec3 way, boolean landed, long born) {
+    /** A blow of the punches' chain ({@code step} 0 the jab .. 3 the Iron Hammer), or -1 a plain puff of pressure (Blue Hole's miss). */
+    record Pop(Vec3 at, Vec3 way, int step, boolean landed, boolean coated, long born) {
     }
 
     record Love(Vec3 at, boolean landed, long born, int seed) {
@@ -155,7 +156,7 @@ public final class IronFx {
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
         int phase = Math.round(m.bx());
         switch (m.kind()) {
-            case IronFist.PUNCH -> add(POPS, new Pop(at, unit(a), m.by() > 0.5F, clock));
+            case IronFist.PUNCH -> add(POPS, new Pop(at, unit(a), Math.max(0, Math.min(3, phase)), m.by() > 0.5F, m.id() == 1, clock));
             case IronFist.LOVE -> add(LOVES, new Love(at, m.by() > 0.5F, clock, m.id()));
             case IronFist.METEOR -> {
                 if (phase == 1) {
@@ -236,7 +237,7 @@ public final class IronFx {
             }
             case 4 -> {
                 DOING.remove(m.user());
-                add(POPS, new Pop(at, new Vec3(0, 1, 0), false, clock));
+                add(POPS, new Pop(at, new Vec3(0, 1, 0), -1, false, false, clock));
                 if (self) {
                     carry = null;
                 }
@@ -275,7 +276,7 @@ public final class IronFx {
         }
         GalaxyFx.ride(minecraft.f_91074_);
         GalaxyFx.tick(minecraft, level);
-        POPS.removeIf(p -> clock - p.born > 8);
+        POPS.removeIf(p -> clock - p.born > (p.step < 0 ? 8 : IronArt.BLOW_LIFE[p.step] + 1));
         LOVES.removeIf(l -> clock - l.born > 14);
         BALLS.values().removeIf(b -> clock - b.born > b.flight + 1);
         BOOMS.removeIf(b -> clock - b.born > GuraArt.QUAKE_LIFE);
@@ -283,7 +284,7 @@ public final class IronFx {
         RINGS.removeIf(r -> clock - r.born > r.life);
         HOLES.removeIf(h -> clock - h.born > GuraArt.QUAKE_LIFE);
         THROWS.removeIf(t -> clock - t.born > t.ticks + 10);
-        DIVIDES.removeIf(d -> clock - d.born > d.run + 60);
+        DIVIDES.removeIf(d -> clock - d.born > d.run + IronArt.SEAM_LIFE + 2);
         BLASTS.removeIf(b -> clock - b.born > 8);
         FINISHES.removeIf(f -> clock - f.born > GuraArt.QUAKE_LIFE);
         DEBRIS.removeIf(d -> clock - d.born > 50);
@@ -440,11 +441,12 @@ public final class IronFx {
         for (Pop p : POPS) {
             if (!far(p.at, cam, FAR)) {
                 double age = now - p.born;
-                IronArt.pressure(SINK, p.at.f_82479_ - cx, p.at.f_82480_ - cy, p.at.f_82481_ - cz, p.way.f_82479_, p.way.f_82480_, p.way.f_82481_,
-                    p.landed ? 0.9 : 0.5, age, 6.0);
-                if (p.landed) {
-                    IronArt.impactLines(SINK, p.at.f_82479_ - cx, p.at.f_82480_ - cy, p.at.f_82481_ - cz, p.way.f_82479_, p.way.f_82480_,
-                        p.way.f_82481_, 1.2, age, 5.0, (int) p.born);
+                if (p.step < 0) {
+                    IronArt.pressure(SINK, p.at.f_82479_ - cx, p.at.f_82480_ - cy, p.at.f_82481_ - cz, p.way.f_82479_, p.way.f_82480_,
+                        p.way.f_82481_, 0.5, age, 6.0);
+                } else {
+                    IronArt.blow(SINK, p.at.f_82479_ - cx, p.at.f_82480_ - cy, p.at.f_82481_ - cz, p.way.f_82479_, p.way.f_82480_,
+                        p.way.f_82481_, p.step, p.landed, p.coated, age, (int) p.born * 7 + p.step);
                 }
             }
         }
@@ -458,7 +460,6 @@ public final class IronFx {
             double z = l.at.f_82481_ - cz;
             IronArt.pressure(SINK, x, y, z, 0, 1, 0, l.landed ? 1.7 : 1.0, age, 10.0);
             if (l.landed) {
-                IronArt.impactLines(SINK, x, y, z, 0, 1, 0, 2.0, age, 8.0, l.seed);
                 if (age < 6.0) {
                     IronArt.sparks(SINK, x, y, z, 0.8, age, l.seed);
                 }
@@ -506,7 +507,6 @@ public final class IronFx {
             double y = c.at.f_82480_ - cy;
             double z = c.at.f_82481_ - cz;
             GuraArt.shock(SINK, x, y, z, c.way.f_82479_, c.way.f_82480_, c.way.f_82481_, 11.0 * c.size, 0.42, 1.0, 3.2, age, c.seed);
-            IronArt.impactLines(SINK, x, y, z, c.way.f_82479_, c.way.f_82480_, c.way.f_82481_, 4.5, age, 9.0, c.seed);
             IronArt.pressure(SINK, x, y, z, c.way.f_82479_, c.way.f_82480_, c.way.f_82481_, 2.4, age, 8.0);
         }
         for (Ring r : RINGS) {
@@ -567,7 +567,6 @@ public final class IronFx {
             double y = f.at.f_82480_ - cy;
             double z = f.at.f_82481_ - cz;
             GuraArt.shock(SINK, x, y, z, f.way.f_82479_, f.way.f_82480_, f.way.f_82481_, 15.0, 0.5, 1.0, 2.8, age, f.seed);
-            IronArt.impactLines(SINK, x, y, z, f.way.f_82479_, f.way.f_82480_, f.way.f_82481_, 5.0, age, 10.0, f.seed);
             if (age < 8.0) {
                 IronArt.fistGlow(SINK, x, y, z, 1.0 - age / 8.0, now, f.seed);
             }
@@ -600,8 +599,7 @@ public final class IronFx {
         Vec3 down = t.ground.m_82546_(t.top);
         double drop = down.m_82553_();
         Vec3 u = unit(down);
-        // the hand's throw at the top: lines bursting and a ring of pressure round the way down
-        IronArt.impactLines(SINK, tx, ty + 0.9, tz, -u.f_82479_, -u.f_82480_, -u.f_82481_, 2.6, age, 7.0, t.seed);
+        // the hand's throw at the top: a ring of pressure round the way down
         IronArt.pressure(SINK, tx, ty + 0.9, tz, u.f_82479_, u.f_82480_, u.f_82481_, 2.2, age, 7.0);
         if (age > t.ticks) {
             return;
@@ -661,20 +659,10 @@ public final class IronFx {
         double fade = age <= d.run ? 1.0 : Math.max(0.0, 1.0 - (age - d.run) / 6.0);
         IronArt.shockSheet(SINK, at.f_82479_ - cx, at.f_82480_ - 0.5 - cy, at.f_82481_ - cz, d.way.f_82479_, d.way.f_82481_, IronMove.DIVIDE_HEIGHT,
             IronMove.DIVIDE_WIDTH, fade, now, d.seed);
-        // the fracture's dust along the line behind the front, rising and thinning
-        FireMesh.palette(FireMesh.SMOKE);
-        for (double s = 2.0; s < front; s += 4.0) {
-            double since = age - s / IronMove.DIVIDE_SPEED;
-            double alpha = 0.5 * Math.max(0.0, 1.0 - since / 50.0);
-            if (alpha < 0.02) {
-                continue;
-            }
-            Vec3 p = d.base.m_82549_(d.way.m_82490_(s));
-            int seed = d.seed + (int) s;
-            FireMesh.puff(SINK, p.f_82479_ - cx, p.f_82480_ + 1.0 + since * 0.05 - cy, p.f_82481_ - cz, 2.2 + since * 0.03, 0, 0.1, 0, 1.1, 0.25,
-                0.7, 0.7, false, alpha, now, seed);
-        }
-        FireMesh.palette(FireMesh.BAND);
+        // the split behind it: a seam of light in the cut, shafts of light out of it as the front passes
+        double seamFade = Math.max(0.0, 1.0 - Math.max(0.0, age - d.run - IronArt.SEAM_LIFE + 10.0) / 10.0);
+        IronArt.seam(SINK, d.base.f_82479_ - cx, d.base.f_82480_ - cy, d.base.f_82481_ - cz, d.way.f_82479_, d.way.f_82481_, front,
+            IronMove.DIVIDE_SPEED, age, seamFade, d.seed);
     }
 
     static void clear() {

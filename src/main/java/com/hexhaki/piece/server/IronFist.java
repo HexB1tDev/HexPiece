@@ -52,6 +52,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class IronFist {
+    /** A blow of the punches' chain: x, y, z the fist, a the look, id 1 coated, bx the blow (0 the jab .. 3 the hammer), by 1 landed. */
     public static final int PUNCH = 320;
     public static final int LOVE = 321;
     /** Meteor Fist held: bx 1 (ticks: the longest hold), 0 let go of with nothing thrown. */
@@ -85,7 +86,9 @@ public final class IronFist {
         final Map<IronMove, Long> ready = new EnumMap<>(IronMove.class);
         long busyUntil;
         long punchNext;
-        boolean left = true;
+        /** The punches: the last blow of the chain thrown (-1 none) and when it began. */
+        int combo = -1;
+        long comboAt;
         long meteorSince = -1;
         long since;
         IronMove doing;
@@ -247,35 +250,69 @@ public final class IronFist {
 
     // ------------------------------------------------------------------------------------------------------ LMB: the punches
 
+    /** A press of LMB: the chain's next blow (IronMove.nextPunch), its clip, and on its beat the blow on what is ahead. The hammer
+     *  that ends the chain throws the body back and up, shakes the ground a little and, with the Conqueror's Haki and Ryou on, throws
+     *  the lightning from where it lands. */
     static void punch(ServerPlayer player, State s, long now) {
         if (now < s.punchNext) {
             return;
         }
-        s.punchNext = now + IronMove.PUNCH_EVERY;
-        s.busyUntil = now + IronMove.PUNCH_HIT + 1;
-        boolean left = s.left;
-        s.left = !left;
-        animate(player, left ? "style_brawler_punch_l" : "style_brawler_punch_r");
-        sound(player, chest(player), IronSounds.SWING, 0.6F, 1.2F + (left ? 0.0F : 0.1F));
-        boolean[] cut = ClashBoard.swing(player, now, now + IronMove.PUNCH_HIT, IronMove.PUNCH_REACH, armament(player) ? 5.0 : 4.0,
-            com.hexhaki.piece.clash.ClashRules.Kind.FIST); // 3.8.4: on the clash board
-        later(player, IronMove.PUNCH_HIT, () -> {
+        int step = IronMove.nextPunch(s.combo, now - s.comboAt);
+        s.combo = step;
+        s.comboAt = now;
+        int beat = IronMove.PUNCH_HITS[step];
+        double reach = IronMove.PUNCH_REACHES[step];
+        boolean coated = armament(player);
+        float damage = IronMove.PUNCH_DAMAGE[step] + (coated ? IronMove.PUNCH_COATED : 0.0F);
+        boolean last = step == IronMove.COMBO - 1;
+        s.punchNext = now + IronMove.PUNCH_EVERY[step];
+        s.busyUntil = now + beat + 1;
+        animate(player, IronMove.PUNCH_CLIPS[step]);
+        sound(player, chest(player), IronSounds.SWING, last ? 0.8F : 0.6F, last ? 0.9F : 1.15F + 0.05F * step);
+        boolean[] cut = ClashBoard.swing(player, now, now + beat, reach, damage, com.hexhaki.piece.clash.ClashRules.Kind.FIST);
+        later(player, beat, () -> {
             if (ClashBoard.lands(player, cut)) {
                 return; // met by a blow coming back: the clash played instead
             }
             Vec3 f = flat(player);
+            Vec3 push = f.m_82490_(IronMove.PUNCH_PUSH[step]).m_82520_(0, IronMove.PUNCH_LIFT[step], 0);
             boolean landed = false;
-            if (armament(player)) {
-                ShipStrikes.ahead(player, IronMove.PUNCH_REACH, 35, 5.0F); // 5.4.0: a coated fist dents a hull, a bare one doesn't
+            Vec3 at = fist(player, last ? 2.0 : 1.6);
+            if (coated) {
+                ShipStrikes.ahead(player, reach, 35, damage); // a coated fist dents a hull, a bare one doesn't
             }
-            for (LivingEntity body : ahead(player, IronMove.PUNCH_REACH, 35)) {
-                landed |= hit(player, body, armament(player) ? 5.0F : 4.0F, f.m_82490_(0.35).m_82520_(0, 0.08, 0), 0);
+            double nearest = Double.MAX_VALUE;
+            for (LivingEntity body : ahead(player, reach, last ? 45 : 35)) {
+                if (hit(player, body, damage, push, last ? 6 : 0)) {
+                    landed = true;
+                    double d = body.m_20280_(player);
+                    if (d < nearest) {
+                        nearest = d;
+                        at = struck(player, body);
+                    }
+                }
             }
-            fx(player, PUNCH, 0, fist(player, 1.6), player.m_20154_(), left ? 0 : 1, landed ? 1 : 0, 0, 0);
+            fx(player, PUNCH, coated ? 1 : 0, at, player.m_20154_(), step, landed ? 1 : 0, 0, 0);
             if (landed) {
-                sound(player, fist(player, 1.6), IronSounds.PUNCH, 0.8F, 1.1F);
+                sound(player, at, IronSounds.PUNCH, last ? 1.0F : 0.8F, last ? 0.8F : 1.1F - 0.04F * step);
+                if (last) {
+                    Impact.quake((ServerLevel) player.m_9236_(), at, 5.0, 0.15F, 3);
+                    ItoMoves.lightning(player, at);
+                }
             }
         });
+    }
+
+    /** Where a punch meets {@code body}: its near side, toward the user, at the height of the user's chest (kept on the body). */
+    static Vec3 struck(ServerPlayer player, LivingEntity body) {
+        Vec3 c = chest(player);
+        Vec3 b = body.m_20182_();
+        double x = b.f_82479_ - c.f_82479_;
+        double z = b.f_82481_ - c.f_82481_;
+        double l = Math.max(1.0E-6, Math.sqrt(x * x + z * z));
+        double in = Math.min(l, body.m_20205_() * 0.5 + 0.1);
+        double y = Math.max(b.f_82480_ + 0.2, Math.min(b.f_82480_ + body.m_20206_() - 0.1, c.f_82480_));
+        return new Vec3(b.f_82479_ - x / l * in, y, b.f_82481_ - z / l * in);
     }
 
     // ------------------------------------------------------------------------------------------------------ RMB: Fist of Love
@@ -783,7 +820,7 @@ public final class IronFist {
                 }
             }
         }
-        dig(level, player, cells, 1.0, Craters.REPAIR + 300);
+        dig(level, player, cells, 1.0, Craters.REPAIR + 300, 3); // the split drawn in light: only a few of the game's crumbs
         Set<Integer> struck = new HashSet<>();
         for (int k = 0; k <= run; k++) {
             int kk = k;
@@ -1169,6 +1206,11 @@ public final class IronFist {
      * within Scars' budgets, every one grown back {@code repair} ticks later (and a little more: the crater heals as a ripple).
      */
     static void dig(ServerLevel level, ServerPlayer owner, List<int[]> cells, double perTick, long repair) {
+        dig(level, owner, cells, perTick, repair, Scars.EFFECTS);
+    }
+
+    /** As above, with at most {@code effects} block-break effects a tick. */
+    static void dig(ServerLevel level, ServerPlayer owner, List<int[]> cells, double perTick, long repair, int effects) {
         if (cells.isEmpty() || !griefing(level)) {
             return;
         }
@@ -1194,7 +1236,7 @@ public final class IronFist {
             Vec3 p = hanging.m_20182_();
             supports.add(new double[] {p.f_82479_, p.f_82480_, p.f_82481_});
         }
-        LIVE.add(new Dig(level, owner, cells, perTick, repair, supports, level.m_46467_()));
+        LIVE.add(new Dig(level, owner, cells, perTick, repair, supports, level.m_46467_(), effects));
     }
 
     static final class Dig implements UoMoves.Live {
@@ -1205,9 +1247,10 @@ public final class IronFist {
         final long repair;
         final List<double[]> supports;
         final long born;
+        final int effects;
         int next;
 
-        Dig(ServerLevel level, ServerPlayer owner, List<int[]> cells, double perTick, long repair, List<double[]> supports, long born) {
+        Dig(ServerLevel level, ServerPlayer owner, List<int[]> cells, double perTick, long repair, List<double[]> supports, long born, int effects) {
             this.level = level;
             this.owner = owner;
             this.cells = cells;
@@ -1215,6 +1258,7 @@ public final class IronFist {
             this.repair = repair;
             this.supports = supports;
             this.born = born;
+            this.effects = effects;
         }
 
         @Override
@@ -1225,6 +1269,9 @@ public final class IronFist {
         @Override
         public boolean tick(long now) {
             Scars scars = Scars.of(this.level);
+            if (this.effects < Scars.EFFECTS) {
+                scars.fewEffects(this.effects);
+            }
             double reached = this.perTick <= 0.0 ? Double.MAX_VALUE : (now - this.born + 1) * this.perTick;
             while (this.next < this.cells.size() && this.cells.get(this.next)[3] <= reached && scars.room()) {
                 int[] c = this.cells.get(this.next++);

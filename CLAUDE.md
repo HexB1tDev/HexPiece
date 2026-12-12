@@ -53,6 +53,9 @@ follow this same exact idea"). Every fruit's models, effects and animations are 
 (3D meshes as FireMesh/GuraArt/MaguArt build them, clips with no leg or head keyed, a first-person hand move per move, CC0 sounds).
 With the Conqueror's Haki and Ryou on, every move of every fruit throws the Conqueror's lightning (visual only, no stun): a move that
 ends in an explosion throws it outward from that explosion, not from its beam ("not optional"). The handoff keeps both as POINT ONE.
+No black manga impact lines on any move, ever (the owner, 5.9.7: "I hate, and I've never been a fan of these lines you keep putting
+like in every move. The black lines, like to demonstrate the impact, look bad"): a hit reads through light, rings of shock, sparks and
+debris, never black rays or ink lines round it (IronArt.impactLines was removed for it).
 
 RULE: the Conqueror's Haki colour is the player's WILL's (the owner, 4.4.9: "Conquerors Haki from now on will be randomized upon unlocking
 Conqueror's Haki, as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the

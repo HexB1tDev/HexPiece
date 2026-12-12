@@ -78,6 +78,8 @@ public final class Scars {
     private int destroyed;
     private int checked;
     private int effects;
+    /** The most block-break effects (the game's crumbs and sound) a tick plays. */
+    static final int EFFECTS = 24;
 
     private Scars(ServerLevel level) {
         this.level = level;
@@ -120,6 +122,13 @@ public final class Scars {
             this.checked = 0;
             this.effects = 0;
         }
+    }
+
+    /** This tick's block-break effects held to at most {@code most} more: a move that tears thousands of blocks draws itself in light
+     *  rather than a cloud of the game's crumbs. */
+    void fewEffects(int most) {
+        this.refreshBudget();
+        this.effects = Math.max(this.effects, EFFECTS - Math.max(0, most));
     }
 
     /** Whether this tick's budgets still allow more tearing. */
@@ -198,7 +207,7 @@ public final class Scars {
         if (!this.ledger.record(key, state, restoreAt)) {
             return LEFT;
         }
-        if (this.effects < 24 && Math.floorMod(key, 7L) == 0L) {
+        if (this.effects < EFFECTS && Math.floorMod(key, 7L) == 0L) {
             this.effects++;
             this.level.m_46796_(BLOCK_BREAK, pos, Block.m_49956_(state));
         }

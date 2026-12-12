@@ -104,10 +104,11 @@ public final class StyleTests {
         // 3.5.7: Fishman Karate's clips gone with it, Iron Fist's old ones with its old moves (3.5.8: Garp's own in their place)
         try (var files = Files.list(ANIMATIONS)) {
             Check.that(files.map(f -> f.getFileName().toString()).noneMatch(n -> n.startsWith("style_fishman_karate_")
-                || n.equals("style_brawler_jab.json") || n.equals("style_brawler_gatling.json") || n.equals("style_brawler_honesty.json")),
-                "no Fishman Karate clip left, nor the old Iron Fist's");
+                || n.equals("style_brawler_jab.json") || n.equals("style_brawler_gatling.json") || n.equals("style_brawler_honesty.json")
+                || n.equals("style_brawler_punch_l.json") || n.equals("style_brawler_punch_r.json")),
+                "no Fishman Karate clip left, nor the old Iron Fist's (the plain punches gone with the chain)");
         }
-        for (String clip : new String[] {"punch_l", "punch_r", "love", "meteor_hold", "meteor_throw", "crusher", "blue_hole", "divide", "infinitum",
+        for (String clip : new String[] {"m1_jab", "m1_straight", "m1_hook", "m1_hammer", "love", "meteor_hold", "meteor_throw", "crusher", "blue_hole", "divide", "infinitum",
             "impact"}) {
             Check.that(Files.exists(ANIMATIONS.resolve("style_brawler_" + clip + ".json")), "Iron Fist's " + clip + " clip");
         }
@@ -380,7 +381,8 @@ public final class StyleTests {
         Check.that(clips.size() >= 20, "hands: the Gura and Magma clips are found (" + clips.size() + ")");
         for (String light : new String[] {"pika_laser", "pika_laser_charge", "pika_laser_fire", "pika_laser_end", "pika_yasakani",
             "pika_yasakani_end", "pika_lunge", "pika_sword_1", "pika_sword_2", "pika_light_kick_charge", "pika_light_kick", "pika_z_kick",
-            "pika_z_slam", "pika_clones", "pika_murakumo", "pika_yata"}) {
+            "pika_z_slam", "pika_clones", "pika_murakumo", "pika_yata", "style_brawler_m1_jab", "style_brawler_m1_straight",
+            "style_brawler_m1_hook", "style_brawler_m1_hammer"}) {
             clips.add(light);
         }
         Check.that(!HandMoves.moves("pika_walk") && !HandMoves.moves("pika_idle") && !HandMoves.moves(null),

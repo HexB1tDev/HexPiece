@@ -16,7 +16,8 @@ package com.hexhaki.piece.ironfist;
  */
 public enum IronMove {
     PUNCH("Punches", "LMB", Need.NONE, 0,
-        "A plain left punch, then the right, and back again."),
+        "A four-blow chain: a right jab, a left straight, a right hook, then the Iron Hammer, the whole body turned into one straight"
+            + " right that throws them back. Keep pressing to carry the chain; stop and it starts again from the jab."),
     LOVE("Fist of Love", "RMB", Need.NONE, 30,
         "The right fist raised overhead and brought straight down on their head with almost no wind-up: stunned and driven down. Cuts"
             + " into an attack, carries on a combo."),
@@ -30,8 +31,8 @@ public enum IronMove {
         "An uppercut. If it lands, they fly up, you leap after them, grab them in the air and throw them down into the ground, hard: a"
             + " hole fifteen blocks deep, stunned at its bottom. A miss ends it there."),
     DIVIDE("Galaxy Divide", "V", Need.RYOU, 400,
-        "A leap up at them, the fist pulled back and loaded with Haki, then a punch into the air: a towering shockwave that splits the"
-            + " world in front of you, forty blocks long."),
+        "A leap up at them, the fist pulled back and loaded with Haki, then a punch into the air: a towering blade of galaxy light that"
+            + " splits the world in front of you, forty blocks long, the cut left glowing behind it."),
     INFINITUM("Infinitum Explosion", "B", Need.RYOU, 500,
         "A barrage of punches faster and faster until the arms blur, advancing and tearing the ground ahead, ended by one devastating"
             + " punch that blows everything away."),
@@ -93,10 +94,32 @@ public enum IronMove {
 
     // --- the beats ------------------------------------------------------------------------------------------------------
 
-    /** Punches: one every so many ticks, landing on this tick of it, so far. */
-    public static final int PUNCH_EVERY = 6;
-    public static final int PUNCH_HIT = 2;
-    public static final double PUNCH_REACH = 3.2;
+    /** The punches: a chain of four blows, a right jab, a left straight, a right hook and the Iron Hammer that ends it. Each press
+     *  within {@link #COMBO_KEEP} ticks of the last blow's end throws the next; a slower press, or one after the hammer, starts again
+     *  from the jab. Per blow: its clip, its length (the next press waits for it), the tick it lands on, its reach, its damage bare
+     *  and its push (forward, then up). The hammer is slower, hits harder and throws the body back. */
+    public static final String[] PUNCH_CLIPS = {"style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook",
+        "style_brawler_m1_hammer"};
+    public static final int[] PUNCH_EVERY = {6, 7, 8, 14};
+    public static final int[] PUNCH_HITS = {2, 2, 3, 5};
+    public static final double[] PUNCH_REACHES = {3.2, 3.2, 3.4, 3.8};
+    public static final float[] PUNCH_DAMAGE = {4.0F, 4.0F, 5.0F, 7.0F};
+    public static final double[] PUNCH_PUSH = {0.2, 0.25, 0.4, 1.2};
+    public static final double[] PUNCH_LIFT = {0.05, 0.05, 0.1, 0.35};
+    /** Armament on the fist: so much more damage a blow. */
+    public static final float PUNCH_COATED = 1.0F;
+    /** Ticks after a blow's end that the next press still chains. */
+    public static final int COMBO_KEEP = 12;
+    public static final int COMBO = 4;
+
+    /** The blow a press throws: the one after {@code last} when it comes within {@link #COMBO_KEEP} ticks of that blow's end, else
+     *  the jab ({@code last} -1 for none, {@code since} the ticks since {@code last} began). */
+    public static int nextPunch(int last, long since) {
+        if (last < 0 || last >= COMBO - 1 || since > PUNCH_EVERY[last] + COMBO_KEEP) {
+            return 0;
+        }
+        return last + 1;
+    }
     /** Fist of Love: its whole length and its blow (almost no wind-up). */
     public static final int LOVE_TICKS = 8;
     public static final int LOVE_HIT = 2;

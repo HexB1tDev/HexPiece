@@ -20,7 +20,7 @@ import com.hexhaki.piece.ironfist.IronMove;
  * shock, {@code |ihup:age} Blue Hole's uppercut, {@code |ithrow:age} its throw down, {@code |ihole:age} its hole, {@code |idivide:age}
  * Galaxy Divide's shock, {@code |iinf:age} the barrage, {@code |iglow:power} Galaxy Impact's fist, {@code |igal:form[:spin]} its galaxy
  * alone, {@code |iscene:t[:release[:hits[:sinceHit]]]} the move in the sky, {@code |ibloom:age} and {@code |idome:age} its blast (age from
- * the force landing).
+ * the force landing), {@code |ipose:tick:clip} a clip alone, {@code |im1:age:step[:c][:m]} a blow of the punches' chain.
  */
 public final class IronShots {
     private IronShots() {
@@ -57,7 +57,6 @@ public final class IronShots {
                 double uy = 0.75;
                 double uz = 0.66;
                 GuraArt.shock(sink, -ex, 1.5 - ey, 1.1 - ez, ux, uy, uz, 11.0, 0.42, 1.0, 3.2, age, 9);
-                IronArt.impactLines(sink, -ex, 1.5 - ey, 1.1 - ez, ux, uy, uz, 4.5, age, 9.0, 9);
                 IronArt.pressure(sink, -ex, 1.5 - ey, 1.1 - ez, ux, uy, uz, 2.4, age, 8.0);
             }
             case "ihup" -> {
@@ -66,7 +65,6 @@ public final class IronShots {
                 HieShots.body(sink, -ex, IronMove.holeRise(age) - ey, 1.4 - ez);
                 double size = 0.6;
                 GuraArt.shock(sink, -0.3 - ex, 1.9 - ey, 0.9 - ez, 0, 1, 0, 11.0 * size, 0.42, 1.0, 3.2, age, 9);
-                IronArt.impactLines(sink, -0.3 - ex, 1.9 - ey, 0.9 - ez, 0, 1, 0, 4.5, age, 9.0, 9);
                 IronArt.pressure(sink, -0.3 - ex, 1.9 - ey, 0.9 - ez, 0, 1, 0, 2.4, age, 8.0);
             }
             case "ithrow" -> {
@@ -76,7 +74,6 @@ public final class IronShots {
                 double e = IronMove.holeThrow(age);
                 double ticks = IronMove.HOLE_FALL;
                 HieShots.body(sink, -ex, top * (1.0 - e) - ey, 1.25 - ez);
-                IronArt.impactLines(sink, -ex, top + 0.9 - ey, 1.25 - ez, 0, 1, 0, 2.6, age, 7.0, 21);
                 IronArt.pressure(sink, -ex, top + 0.9 - ey, 1.25 - ez, 0, -1, 0, 2.2, age, 7.0);
                 if (age <= ticks) {
                     double speed = top / ticks * (0.6 + 1.4 * e);
@@ -92,15 +89,13 @@ public final class IronShots {
                 debris(sink, -ex, -ey, 3.1 - ez, 7.0, 0.8, 16, age, 12);
             }
             case "idivide" -> {
+                // Galaxy Divide's shock from 3 blocks ahead, as client/ironfist/IronFx.divide draws it
                 double front = Math.min(IronMove.DIVIDE_LENGTH, age * IronMove.DIVIDE_SPEED);
-                IronArt.shockSheet(sink, -ex, -0.5 - ey, 3.0 + front - ez, 0, 1, IronMove.DIVIDE_HEIGHT, IronMove.DIVIDE_WIDTH, 1.0, age, 13);
-                FireMesh.palette(FireMesh.SMOKE);
-                for (double s = 2.0; s < front; s += 4.0) {
-                    double since = age - s / IronMove.DIVIDE_SPEED;
-                    FireMesh.puff(sink, -ex, 1.0 + since * 0.05 - ey, 3.0 + s - ez, 2.2 + since * 0.03, 0, 0.1, 0, 1.1, 0.25, 0.7, 0.7, false,
-                        0.5 * Math.max(0.0, 1.0 - since / 50.0), age, 13 + (int) s);
-                }
-                FireMesh.palette(FireMesh.BAND);
+                double run = IronMove.DIVIDE_LENGTH / IronMove.DIVIDE_SPEED;
+                double fade = age <= run ? 1.0 : Math.max(0.0, 1.0 - (age - run) / 6.0);
+                IronArt.shockSheet(sink, -ex, -0.5 - ey, 3.0 + front - ez, 0, 1, IronMove.DIVIDE_HEIGHT, IronMove.DIVIDE_WIDTH, fade, age, 13);
+                double seamFade = Math.max(0.0, 1.0 - Math.max(0.0, age - run - IronArt.SEAM_LIFE + 10.0) / 10.0);
+                IronArt.seam(sink, -ex, -ey, 3.0 - ez, 0, 1, front, IronMove.DIVIDE_SPEED, age, seamFade, 13);
             }
             case "iinf" -> {
                 user(sink, "style_brawler_infinitum", age, ex, ey, ez);
@@ -167,6 +162,21 @@ public final class IronShots {
                 double[] hand = com.hexhaki.piece.style.StyleRig.limb(com.hexhaki.piece.client.npc.StylePoser.sample(move[2], tick),
                     com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
                 IronArt.fistGlow(sink, hand[0] - ex, hand[1] - ey, hand[2] - ez, 0.1, 0.0, 17);
+            }
+            case "im1" -> {
+                // the punches' chain: im1:age:step[:c coated][:m a miss], the clip at its beat plus age, a body ahead, the blow where the
+                // server throws it (ItoMoves.chest + 0.3 right + 1.6 ahead, 2.0 for the hammer)
+                int step = Integer.parseInt(move[2]);
+                boolean coated = java.util.Arrays.asList(move).contains("c");
+                boolean miss = java.util.Arrays.asList(move).contains("m");
+                user(sink, IronMove.PUNCH_CLIPS[step], IronMove.PUNCH_HITS[step] + age, ex, ey, ez);
+                if (!miss) {
+                    HieShots.body(sink, -ex, -ey, 2.6 - ez);
+                }
+                // a landed blow on the body's near side (server/IronFist.struck: the body 0.6 wide), a miss in the air ahead
+                double out = miss ? (step == 3 ? 2.0 : 1.6) : 2.6 - 0.4;
+                double side = miss ? -0.3 : 0.0;
+                IronArt.blow(sink, side - ex, 1.22 - ey, out - ez, 0, 0, 1, step, !miss, coated, age, 31 + step);
             }
             case "ibloom" -> {
                 // where a perfect punch lands, age from the force landing: the galaxy across the ground under the dome
