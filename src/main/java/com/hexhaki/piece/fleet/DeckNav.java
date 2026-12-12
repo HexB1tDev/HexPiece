@@ -54,6 +54,12 @@ public final class DeckNav {
     public final boolean[] firm;
     /** Nodes by column (ix, iz). */
     private final Map<Long, int[]> columns;
+    /**
+     * 5.9.2: each node's walk (her strongly linked parts: two nodes share one when each is walked to from the other), and how many
+     * nodes each walk has.
+     */
+    private final int[] walk;
+    private final int[] walkSize;
     private final double x0;
     private final double z0;
 
@@ -68,6 +74,88 @@ public final class DeckNav {
         this.columns = columns;
         this.x0 = x0;
         this.z0 = z0;
+        this.walk = walks(links);
+        int most = 0;
+        for (int w : this.walk) {
+            most = Math.max(most, w + 1);
+        }
+        this.walkSize = new int[most];
+        for (int w : this.walk) {
+            this.walkSize[w]++;
+        }
+    }
+
+    /**
+     * 5.9.2: her walks (Tarjan's strongly connected components, without recursion: her graph is tens of thousands of nodes deep): a
+     * label a node, shared by the nodes each walked to from the other.
+     */
+    static int[] walks(int[][] links) {
+        int n = links.length;
+        int[] index = new int[n];
+        int[] low = new int[n];
+        int[] label = new int[n];
+        Arrays.fill(index, -1);
+        Arrays.fill(label, -1);
+        boolean[] stacked = new boolean[n];
+        int[] stack = new int[n];
+        int sp = 0;
+        int[] callNode = new int[n];
+        int[] callLink = new int[n];
+        int cp = 0;
+        int counter = 0;
+        int labels = 0;
+        for (int s = 0; s < n; s++) {
+            if (index[s] >= 0) {
+                continue;
+            }
+            index[s] = counter;
+            low[s] = counter++;
+            stack[sp++] = s;
+            stacked[s] = true;
+            callNode[cp] = s;
+            callLink[cp++] = 0;
+            while (cp > 0) {
+                int v = callNode[cp - 1];
+                if (callLink[cp - 1] < links[v].length) {
+                    int w = links[v][callLink[cp - 1]++];
+                    if (index[w] < 0) {
+                        index[w] = counter;
+                        low[w] = counter++;
+                        stack[sp++] = w;
+                        stacked[w] = true;
+                        callNode[cp] = w;
+                        callLink[cp++] = 0;
+                    } else if (stacked[w]) {
+                        low[v] = Math.min(low[v], index[w]);
+                    }
+                    continue;
+                }
+                if (low[v] == index[v]) {
+                    int w;
+                    do {
+                        w = stack[--sp];
+                        stacked[w] = false;
+                        label[w] = labels;
+                    } while (w != v);
+                    labels++;
+                }
+                cp--;
+                if (cp > 0) {
+                    int u = callNode[cp - 1];
+                    low[u] = Math.min(low[u], low[v]);
+                }
+            }
+        }
+        return label;
+    }
+
+    /** 5.9.2: a node's walk ({@link #walks}), and how many nodes it has. */
+    public int walk(int node) {
+        return this.walk[node];
+    }
+
+    public int walkSize(int node) {
+        return this.walkSize[this.walk[node]];
     }
 
     public int size() {
@@ -307,6 +395,120 @@ public final class DeckNav {
             }
         }
         return best;
+    }
+
+    /** 5.9.2: a walk of hers this small is a perch (a gun's carriage, a ledge) one gets down from: {@link #toward} looks past it. */
+    static final int PERCH = 64;
+
+    /**
+     * 5.9.2: the firm node of the walk a mob at {@code from} is on ({@link #walks}: one it walks to and back from) that comes nearest a
+     * point off her decks (her frame, feet: a foe on another ship's deck, on a quay, in the sea): the least of the reach across squared
+     * and, four times over, the height between squared. A mob on a perch ({@link #PERCH}) looks over every firm node it walks to, down
+     * from it too. -1 if {@code from} is none or nothing firm is found.
+     */
+    public int toward(int from, double x, double y, double z) {
+        if (from < 0) {
+            return -1;
+        }
+        int n = this.nx.length;
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        if (this.walkSize(from) >= PERCH) {
+            int own = this.walk[from];
+            for (int i = 0; i < n; i++) {
+                if (this.walk[i] == own && this.firm[i]) {
+                    double d = sq(this.nx[i] - x) + sq(this.nz[i] - z) + 4.0 * sq(this.ny[i] - y);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = i;
+                    }
+                }
+            }
+            return best;
+        }
+        boolean[] seen = new boolean[n];
+        int[] queue = new int[n];
+        int head = 0;
+        int tail = 0;
+        queue[tail++] = from;
+        seen[from] = true;
+        while (head < tail) {
+            int i = queue[head++];
+            if (this.firm[i]) {
+                double d = sq(this.nx[i] - x) + sq(this.nz[i] - z) + 4.0 * sq(this.ny[i] - y);
+                if (d < bestD) {
+                    bestD = d;
+                    best = i;
+                }
+            }
+            for (int j : this.links[i]) {
+                if (!seen[j]) {
+                    seen[j] = true;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** 5.9.2: how far across from someone a body set down beside them on her decks stands (blocks), and how far it may stand. */
+    public static final double BESIDE_NEAR = 1.5;
+    public static final double BESIDE_FAR = 3.5;
+    /**
+     * 5.9.2: how long a walk from someone {@link #beside} takes for one beside them, by her paths' own reckoning (blocks, an edge node's
+     * {@link #EDGE_COST} times over): at most this many times the way across, and this much more. A spot round a wall from them, or
+     * round a hatch only over its edge, is not beside them.
+     */
+    public static final double BESIDE_WINDING = 1.5;
+    public static final double BESIDE_SLACK = 1.0;
+    /** 5.9.2: how many of the spots found {@link #beside} tries for a walk back to them. */
+    static final int BESIDE_TRIES = 6;
+
+    /**
+     * 5.9.2: where a body is set down beside someone standing on her decks (her frame, feet; a pet brought aboard to its owner): a firm
+     * node on their level ({@link #STEP} up or down), {@link #BESIDE_NEAR} to {@link #BESIDE_FAR} across from them, with a short walk
+     * there from their own node as her paths reckon it ({@link #BESIDE_WINDING}, {@link #BESIDE_SLACK}) and a walk back to it, one of
+     * those at random; their own node if there is no such spot; -1 if they stand on no node of hers.
+     */
+    public int beside(double x, double y, double z, java.util.Random random) {
+        int at = this.nearest(x, y, z, 1.5);
+        if (at < 0) {
+            return -1;
+        }
+        double most = BESIDE_FAR * BESIDE_WINDING + BESIDE_SLACK;
+        Map<Integer, Double> cost = new HashMap<>();
+        PriorityQueue<double[]> open = new PriorityQueue<>((p, q) -> Double.compare(p[0], q[0]));
+        cost.put(at, 0.0);
+        open.add(new double[] {0.0, at});
+        List<Integer> spots = new ArrayList<>();
+        java.util.Set<Integer> done = new java.util.HashSet<>();
+        while (!open.isEmpty()) {
+            double[] top = open.poll();
+            int i = (int) top[1];
+            if (!done.add(i)) {
+                continue;
+            }
+            double across = Math.sqrt(sq(this.nx[i] - x) + sq(this.nz[i] - z));
+            if (this.firm[i] && Math.abs(this.ny[i] - this.ny[at]) <= STEP && across >= BESIDE_NEAR && across <= BESIDE_FAR
+                && top[0] <= across * BESIDE_WINDING + BESIDE_SLACK) {
+                spots.add(i);
+            }
+            for (int j : this.links[i]) {
+                double c = top[0] + Math.sqrt(sq(this.nx[j] - this.nx[i]) + sq(this.ny[j] - this.ny[i]) + sq(this.nz[j] - this.nz[i]))
+                    * (this.firm[j] ? 1.0 : EDGE_COST);
+                if (c <= most && c < cost.getOrDefault(j, Double.MAX_VALUE)) {
+                    cost.put(j, c);
+                    open.add(new double[] {c, j});
+                }
+            }
+        }
+        for (int t = 0; t < BESIDE_TRIES && !spots.isEmpty(); t++) {
+            int spot = spots.remove(random.nextInt(spots.size()));
+            if (this.path(spot, at) != null) {
+                return spot;
+            }
+        }
+        return at;
     }
 
     /** The nodes of the shortest walk from one node to another (both included), or null if there is none. */

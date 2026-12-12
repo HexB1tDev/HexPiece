@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.fleet.DeckLead;
+import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.DeckSolver;
 import com.hexhaki.piece.fleet.FleetPlayback;
 import com.hexhaki.piece.fleet.Frame;
@@ -69,6 +71,18 @@ public final class FleetTests {
         for (String id : ShipTypes.IDS) {
             decks(load(id));
             decks(DeckTests.furnished(load(id), true)); // 5.1.6: furnished as the showroom, her mobs still walk every level of her
+        }
+        leadRules();
+        for (String id : ShipTypes.IDS) {
+            for (ShipType t : new ShipType[] {load(id), DeckTests.furnished(load(id), true)}) {
+                besides(t);
+                following(t);
+            }
+        }
+        String[][] alongside = {{"cinderfin_sloop", "pirate_brig"}, {"marine_patrol_brig", "pirate_brig"}, {"vermilion_wyrm", "g8_breakwater"},
+            {"tern_patrol_cutter", "vermilion_wyrm"}, {"g8_breakwater", "cinderfin_sloop"}};
+        for (String[] pair : alongside) {
+            sides(load(pair[0]), load(pair[1]));
         }
         shipyard();
         counter();
@@ -3081,6 +3095,344 @@ public final class FleetTests {
         }
         Check.that(walks == pairs.length, t.id + ": every walk made");
     }
+    // ------------------------------------------------------------------------------------------------- 5.9.2: led about her decks
+
+    /**
+     * 5.9.2: whom a mob aboard makes for when no foe stands aboard her (fleet/DeckLead): a pet sets off after its owner past
+     * FOLLOW_START across or for another of her levels and keeps on until FOLLOW_STOP on their level (no flicker between the two); it is
+     * brought aboard to them from FETCH off (from FETCH_SWIMMING overboard), and set down beside them aboard with no walk to them from
+     * FETCH_STUCK (the game's own teleport); a foe off her decks is heeded within SIDE_REACH; a led walk is planned again at once when there, only now and then when
+     * no walk was found.
+     */
+    static void leadRules() {
+        Check.that(!DeckLead.follows(false, 5.9, 0.0) && DeckLead.follows(false, 6.1, 0.0) && DeckLead.follows(false, 1.0, 2.5)
+            && DeckLead.follows(false, 1.0, -2.5) && !DeckLead.follows(false, 1.0, 1.9), "lead: a pet sets off past six blocks across or for another level");
+        Check.that(DeckLead.follows(true, 2.6, 0.0) && !DeckLead.follows(true, 2.4, 0.0) && DeckLead.follows(true, 2.0, 1.6)
+            && !DeckLead.follows(true, 2.0, -1.4), "lead: following, a pet stops within two and a half blocks on its owner's level");
+        for (double across = 0.0; across < 20.0; across += 0.05) {
+            for (double rise = -4.0; rise <= 4.0; rise += 0.1) {
+                Check.that(!DeckLead.follows(false, across, rise) || DeckLead.follows(true, across, rise),
+                    "lead: a pet once set off keeps on (" + across + ", " + rise + ")");
+                Check.that(DeckLead.follows(true, across, rise) || across <= DeckLead.FOLLOW_STOP, "lead: it stops only by its owner");
+            }
+        }
+        Check.that(!DeckLead.fetched(false, false, false, 9.99) && DeckLead.fetched(false, false, false, DeckLead.FETCH)
+            && DeckLead.fetched(false, true, false, 30.0), "lead: a pet ashore or on another ship is brought aboard from ten blocks off");
+        Check.that(!DeckLead.fetched(false, false, true, 5.99) && DeckLead.fetched(false, false, true, 6.0),
+            "lead: one overboard, from where it would set off after them on her decks");
+        Check.that(!DeckLead.fetched(true, true, false, 100.0) && !DeckLead.fetched(true, false, false, 11.99)
+            && DeckLead.fetched(true, false, false, 12.0) && !DeckLead.fetched(true, true, true, 100.0),
+            "lead: one aboard her walks to them; with no walk, set down beside them from twelve blocks (the game's teleport)");
+        Check.that(DeckLead.FETCH > DeckLead.FOLLOW_START && DeckLead.FETCH_SWIMMING > DeckNav.BESIDE_FAR + 1.0
+            && DeckLead.FETCH_STUCK >= DeckLead.FETCH && DeckLead.FETCH_LOOK > DeckLead.FETCH_STUCK
+            && DeckLead.FOLLOW_STOP < DeckLead.FOLLOW_START && DeckLead.FOLLOW_STOP >= DeckNav.BESIDE_FAR - 1.0,
+            "lead: the distances in order (one set down beside its owner does not set off again at once)");
+        Check.that(DeckLead.toSide(false, 48.0) && !DeckLead.toSide(false, 48.5) && !DeckLead.toSide(true, 3.0),
+            "lead: a foe off her decks within 48 blocks brings a mob to her side");
+        Check.that(DeckLead.replan(false, true, false, true, 0) && DeckLead.replan(true, false, false, true, 0),
+            "lead: newly led, or there, planned at once");
+        Check.that(!DeckLead.replan(true, false, true, true, 9) && DeckLead.replan(true, false, true, true, 10),
+            "lead: no walk found, planned again only ten ticks on");
+        Check.that(!DeckLead.replan(true, true, false, false, 9) && DeckLead.replan(true, true, false, false, 10)
+            && !DeckLead.replan(true, true, false, true, 59) && DeckLead.replan(true, true, false, true, 60),
+            "lead: walking, planned again ten ticks after its goal moved, and every three seconds");
+    }
+
+    /** Her one walk: the firm nodes a mob on her weather deck amidships can walk to and back from. */
+    static java.util.List<Integer> oneWalk(ShipType t, DeckNav nav) {
+        int seed = nav.nearest(0.0, t.deckY, 0.0, 2.0);
+        Check.that(seed >= 0, t.id + ": a node amidships on her weather deck");
+        boolean[] to = reach(nav, seed, false);
+        boolean[] back = reach(nav, seed, true);
+        java.util.List<Integer> main = new java.util.ArrayList<>();
+        int size = 0;
+        for (int i = 0; i < nav.size(); i++) {
+            if (to[i] && back[i] && nav.firm[i]) {
+                main.add(i);
+            }
+            size += to[i] && back[i] ? 1 : 0;
+            // 5.9.2: her walks as DeckNav labels them are the nodes walked to and back from
+            Check.that((nav.walk(i) == nav.walk(seed)) == (to[i] && back[i]), t.id + ": a node in her one walk by its label, as walked");
+        }
+        Check.that(nav.walkSize(seed) == size, t.id + ": her one walk's size by its label");
+        return main;
+    }
+
+    /** A path's length across her decks (blocks). */
+    static double length(DeckNav nav, int[] path) {
+        double length = 0.0;
+        for (int k = 1; k < path.length; k++) {
+            length += Math.hypot(nav.nx[path[k]] - nav.nx[path[k - 1]], nav.nz[path[k]] - nav.nz[path[k - 1]]);
+        }
+        return length;
+    }
+
+    /**
+     * 5.9.2: a pet set down beside its owner on her decks (DeckNav.beside, as FleetShip.besideOwner does) wherever the owner stands on
+     * her one walk: a firm spot on their level, BESIDE_NEAR to BESIDE_FAR across, a short walk from them (never round a wall from them),
+     * not inside her, standing on her floor under Minecraft's gravity; a spot found almost everywhere.
+     */
+    static void besides(ShipType t) {
+        DeckNav nav = DeckNav.build(t);
+        java.util.List<Integer> main = oneWalk(t, nav);
+        java.util.Random random = new java.util.Random(5920);
+        DeckSolver solver = new DeckSolver();
+        DeckSolver.Result r = new DeckSolver.Result();
+        int owners = 0;
+        int spots = 0;
+        for (int k = 0; k < main.size(); k += 23) {
+            int i = main.get(k);
+            double ox = nav.nx[i];
+            double oy = nav.ny[i];
+            double oz = nav.nz[i];
+            int at = nav.nearest(ox, oy, oz, 1.5);
+            int s = nav.beside(ox, oy, oz, random);
+            owners++;
+            Check.that(s >= 0 && at >= 0, t.id + ": someone on her deck has a spot beside them, or their own");
+            if (s == at) {
+                continue;
+            }
+            spots++;
+            String what = t.id + String.format(java.util.Locale.ROOT, ": beside (%.2f %.2f %.2f) at (%.2f %.2f %.2f)", ox, oy, oz, nav.nx[s],
+                nav.ny[s], nav.nz[s]);
+            double across = Math.hypot(nav.nx[s] - ox, nav.nz[s] - oz);
+            Check.that(nav.firm[s] && across >= DeckNav.BESIDE_NEAR - 1e-6 && across <= DeckNav.BESIDE_FAR + 1e-6
+                && Math.abs(nav.ny[s] - nav.ny[at]) <= DeckNav.STEP + 1e-6, what + ": firm, on their level, near them");
+            int[] home = nav.path(s, at);
+            Check.that(home != null && length(nav, home) <= DeckNav.BESIDE_WINDING * across + DeckNav.BESIDE_SLACK + 0.5,
+                what + ": a short walk to them (none round a wall)");
+            double x = nav.nx[s];
+            double y = nav.ny[s] + 0.001;
+            double z = nav.nz[s];
+            Check.that(solver.penetration(t, x, y, z, DeckNav.W, DeckNav.H) < 0.02, what + ": not inside her");
+            double vy = 0.0;
+            boolean ground = false;
+            for (int tick = 0; tick < 6; tick++) {
+                vy = (vy - 0.08) * 0.98;
+                solver.move(t, x, y, z, DeckNav.W, DeckNav.H, 0.0, vy, 0.0, ground, DeckNav.STEP, r);
+                y += r.dy;
+                ground = r.landed;
+                if (r.landed) {
+                    vy = 0.0;
+                }
+            }
+            Check.that(ground && Math.abs(y - nav.ny[s]) < 0.02, what + ": standing on her floor where set down");
+        }
+        Check.that(owners >= 20 && spots >= owners * 0.9, t.id + ": a spot beside her people almost everywhere (" + spots + " of " + owners + ")");
+        System.out.println("FleetTests.besides " + t.id + ": a spot beside " + spots + " of " + owners);
+    }
+
+    /** One body walking its path a tick (DeckNav.follow and aim, at {@code speed}, under her collision): its feet into {@code at}. */
+    static int walkTick(ShipType t, DeckNav nav, DeckSolver solver, DeckSolver.Result r, int[] path, int index, double[] at, double speed) {
+        index = nav.follow(path, index, at[0], at[1], at[2]);
+        int aim = nav.aim(path, index, at[0], at[1], at[2]);
+        double dx = nav.nx[aim] - at[0];
+        double dz = nav.nz[aim] - at[2];
+        double d = Math.hypot(dx, dz);
+        double v = Math.min(speed, d);
+        at[3] = (at[3] - 0.08) * 0.98;
+        solver.move(t, at[0], at[1], at[2], DeckNav.W, DeckNav.H, d < 1e-6 ? 0.0 : dx / d * v, at[3], d < 1e-6 ? 0.0 : dz / d * v, at[4] > 0,
+            DeckNav.STEP, r);
+        at[0] += r.dx;
+        at[1] += r.dy;
+        at[2] += r.dz;
+        at[4] = r.landed ? 1 : 0;
+        if (r.landed || r.ceiling) {
+            at[3] = 0.0;
+        }
+        return index;
+    }
+
+    /** Gravity alone a tick (one standing). */
+    static void standTick(ShipType t, DeckSolver solver, DeckSolver.Result r, double[] at) {
+        at[3] = (at[3] - 0.08) * 0.98;
+        solver.move(t, at[0], at[1], at[2], DeckNav.W, DeckNav.H, 0.0, at[3], 0.0, at[4] > 0, DeckNav.STEP, r);
+        at[1] += r.dy;
+        at[4] = r.landed ? 1 : 0;
+        if (r.landed) {
+            at[3] = 0.0;
+        }
+    }
+
+    /**
+     * 5.9.2: a pet following its owner about her decks (FleetShip.steer's rule: DeckLead.follows, replan, the node nearest them) while
+     * they walk from one end of her one walk to another, at a player's pace, and then stand: never inside her walls, stopping only within
+     * FOLLOW_STOP of them, and by them within a bounded time after they stop, where it stays (no setting off again). Between her levels
+     * too (her hold, her decks).
+     */
+    static void following(ShipType t) {
+        DeckNav nav = DeckNav.build(t);
+        java.util.List<Integer> main = oneWalk(t, nav);
+        java.util.Random random = new java.util.Random(5921);
+        DeckSolver solver = new DeckSolver();
+        DeckSolver.Result r = new DeckSolver.Result();
+        int trials = 0;
+        for (int trial = 0; trial < 40 && trials < 12; trial++) {
+            int petAt = main.get(random.nextInt(main.size()));
+            int from = main.get(random.nextInt(main.size()));
+            int to = main.get(random.nextInt(main.size()));
+            int[] ownerPath = nav.path(from, to);
+            double startAcross = Math.hypot(nav.nx[petAt] - nav.nx[from], nav.nz[petAt] - nav.nz[from]);
+            if (ownerPath == null || !DeckLead.follows(false, startAcross, nav.ny[from] - nav.ny[petAt]) && length(nav, ownerPath) < 8.0) {
+                continue;
+            }
+            trials++;
+            double[] owner = {nav.nx[from], nav.ny[from] + 0.001, nav.nz[from], 0.0, 1.0};
+            double[] pet = {nav.nx[petAt], nav.ny[petAt] + 0.001, nav.nz[petAt], 0.0, 1.0};
+            int ownerIndex = 0;
+            boolean following = false;
+            int[] path = null;
+            int index = 0;
+            int goal = -1;
+            long planned = -1000;
+            boolean failed = false;
+            int stoppedAt = -1;
+            int most = (int) ((length(nav, ownerPath) / 0.2 + 600));
+            String what = t.id + String.format(java.util.Locale.ROOT, ": a pet from (%.1f %.1f %.1f) after its owner (%.1f %.1f %.1f) to (%.1f %.1f %.1f)",
+                pet[0], pet[1], pet[2], owner[0], owner[1], owner[2], nav.nx[to], nav.ny[to], nav.nz[to]);
+            int settled = 0;
+            for (int tick = 0; tick < most; tick++) {
+                // the owner walks at a player's pace, then stands
+                int end = ownerPath[ownerPath.length - 1];
+                boolean ownerThere = ownerIndex >= ownerPath.length - 1
+                    && Math.hypot(nav.nx[end] - owner[0], nav.nz[end] - owner[2]) <= DeckNav.REACHED;
+                if (!ownerThere) {
+                    ownerIndex = walkTick(t, nav, solver, r, ownerPath, ownerIndex, owner, 0.2);
+                } else {
+                    standTick(t, solver, r, owner);
+                    stoppedAt = stoppedAt < 0 ? tick : stoppedAt;
+                }
+                // the pet, by FleetShip.steer's rule
+                double across = Math.hypot(owner[0] - pet[0], owner[2] - pet[2]);
+                boolean wasFollowing = following;
+                following = DeckLead.follows(following, across, owner[1] - pet[1]);
+                if (!following) {
+                    path = null;
+                    standTick(t, solver, r, pet);
+                    if (stoppedAt >= 0) {
+                        Check.that(!wasFollowing || across <= DeckLead.FOLLOW_STOP, what + ": stops only by its owner");
+                        settled++;
+                    }
+                } else {
+                    int g = nav.nearest(owner[0], owner[1], owner[2], 1.5);
+                    if (DeckLead.replan(wasFollowing, path != null, failed, g == goal, tick - planned)) {
+                        int f = nav.nearest(pet[0], pet[1], pet[2], 1.0);
+                        path = f < 0 || g < 0 ? null : nav.path(f, g);
+                        failed = path == null;
+                        index = 0;
+                        goal = g;
+                        planned = tick;
+                    }
+                    if (path != null) {
+                        int last = path[path.length - 1];
+                        index = walkTick(t, nav, solver, r, path, index, pet, 0.12);
+                        if (index >= path.length - 1 && Math.hypot(nav.nx[last] - pet[0], nav.nz[last] - pet[2]) <= DeckNav.REACHED) {
+                            path = null;
+                        }
+                    } else {
+                        standTick(t, solver, r, pet);
+                    }
+                    settled = 0;
+                }
+                Check.that(solver.penetration(t, pet[0], pet[1], pet[2], DeckNav.W, DeckNav.H) < 0.02, what + ": never inside her walls");
+                if (settled >= 40) {
+                    break;
+                }
+            }
+            double across = Math.hypot(owner[0] - pet[0], owner[2] - pet[2]);
+            // by them: within FOLLOW_STOP where it last stopped following (checked as it stopped), and not far enough off to set out
+            // again since (they may have walked past it)
+            Check.that(stoppedAt >= 0 && settled >= 40 && !DeckLead.follows(false, across, owner[1] - pet[1]), what
+                + String.format(java.util.Locale.ROOT, ": by them, and stays (%.2f across, %.2f up, at %.1f %.1f %.1f)", across, owner[1] - pet[1],
+                pet[0], pet[1], pet[2]));
+        }
+        Check.that(trials >= 8, t.id + ": pets follow their owners all about her (" + trials + " walks)");
+    }
+
+    /**
+     * 5.9.2: a mob aboard whose foe stands off her decks comes to her side nearest it (DeckNav.toward, as FleetShip.steer plans it): the
+     * other ship alongside, her beam and a block off; foes along the other's deck, on a quay at her side, in the sea off her far side, her
+     * bow and her stern. From mobs about her one walk: the spot is firm, in that walk (the mob walks there, never inside her walls, and
+     * back: never down onto a perch it cannot leave), and none of her floor in it is nearer the foe. Alongside, where the decks meet, the spot is within a
+     * blade's reach (SeaRules.STRIKE) of the foe at the other's near rail.
+     */
+    static void sides(ShipType a, ShipType b) {
+        DeckNav nav = DeckNav.build(a);
+        DeckNav other = DeckNav.build(b);
+        java.util.List<Integer> main = oneWalk(a, nav);
+        java.util.List<Integer> theirs = oneWalk(b, other);
+        double off = a.maxX - b.minX + 1.0; // the other's frame in hers: alongside her starboard, a block between
+        DeckSolver solver = new DeckSolver();
+        DeckSolver.Result r = new DeckSolver.Result();
+        java.util.Random random = new java.util.Random(5922);
+        java.util.List<double[]> foes = new java.util.ArrayList<>();
+        for (int k = 0; k < 10; k++) {
+            int j = theirs.get(random.nextInt(theirs.size()));
+            foes.add(new double[] {other.nx[j] + off, other.ny[j], other.nz[j]});
+        }
+        // the other's near rail: her firm nodes nearest this ship, along her
+        double nearX = Double.MAX_VALUE;
+        for (int j : theirs) {
+            nearX = Math.abs(other.ny[j] - b.deckY) < 0.05 ? Math.min(nearX, other.nx[j]) : nearX;
+        }
+        java.util.List<double[]> rail = new java.util.ArrayList<>();
+        for (int j : theirs) {
+            if (Math.abs(other.ny[j] - b.deckY) < 0.05 && other.nx[j] <= nearX + 0.3 && other.nz[j] > a.minZ + 2.0 && other.nz[j] < a.maxZ - 2.0
+                && rail.size() < 6 && random.nextInt(4) == 0) {
+                rail.add(new double[] {other.nx[j] + off, other.ny[j], other.nz[j]});
+            }
+        }
+        foes.addAll(rail);
+        foes.add(new double[] {a.maxX + 2.0, a.deckY + 0.5, 0.0}); // a quay at her side
+        foes.add(new double[] {a.minX - 3.0, -1.0, 2.0}); // in the sea off her far side
+        foes.add(new double[] {0.0, -1.0, a.maxZ + 4.0}); // off her bow
+        foes.add(new double[] {0.5, -1.0, a.minZ - 4.0}); // off her stern
+        double worst = 0.0;
+        for (int m = 0; m < 3; m++) {
+            int from = main.get(random.nextInt(main.size()));
+            boolean[] to = reach(nav, from, false);
+            boolean[] back = reach(nav, from, true);
+            for (double[] foe : foes) {
+                String what = a.id + " beside " + b.id + String.format(java.util.Locale.ROOT, ": from (%.1f %.1f %.1f) toward a foe at (%.1f %.1f %.1f)",
+                    nav.nx[from], nav.ny[from], nav.nz[from], foe[0], foe[1], foe[2]);
+                int goal = nav.toward(from, foe[0], foe[1], foe[2]);
+                Check.that(goal >= 0 && nav.firm[goal] && to[goal] && back[goal], what + ": a firm spot of hers it walks to and back from");
+                double best = Double.MAX_VALUE;
+                for (int i = 0; i < nav.size(); i++) {
+                    if (to[i] && back[i] && nav.firm[i]) {
+                        best = Math.min(best, sq(nav.nx[i] - foe[0]) + sq(nav.nz[i] - foe[2]) + 4.0 * sq(nav.ny[i] - foe[1]));
+                    }
+                }
+                double got = sq(nav.nx[goal] - foe[0]) + sq(nav.nz[goal] - foe[2]) + 4.0 * sq(nav.ny[goal] - foe[1]);
+                Check.that(got <= best + 1e-6, what + ": none of her floor it walks to and back from is nearer");
+                int[] path = nav.path(from, goal);
+                Check.that(path != null, what + ": her path there");
+                double[] at = {nav.nx[from], nav.ny[from] + 0.001, nav.nz[from], 0.0, 1.0};
+                int index = 0;
+                boolean there = false;
+                int most = (int) (length(nav, path) / 0.12 * 3.0) + 60;
+                for (int tick = 0; tick < most && !there; tick++) {
+                    index = walkTick(a, nav, solver, r, path, index, at, 0.12);
+                    Check.that(solver.penetration(a, at[0], at[1], at[2], DeckNav.W, DeckNav.H) < 0.02, what + ": never inside her walls");
+                    there = Math.hypot(nav.nx[goal] - at[0], nav.nz[goal] - at[2]) < 0.4 && Math.abs(nav.ny[goal] - at[1]) < 0.3;
+                }
+                Check.that(there, what + ": walks there");
+                if (rail.contains(foe) && Math.abs(b.deckY - a.deckY) < 1.0) {
+                    double reach = Math.sqrt(sq(nav.nx[goal] - foe[0]) + sq(nav.nz[goal] - foe[2]) + sq(nav.ny[goal] - foe[1]));
+                    worst = Math.max(worst, reach);
+                    Check.that(reach <= com.hexhaki.piece.npc.SeaRules.STRIKE + 1.0, what + String.format(java.util.Locale.ROOT,
+                        ": at her side, near the foe across the gap (%.2f)", reach));
+                }
+            }
+        }
+        System.out.println("FleetTests.sides " + a.id + " beside " + b.id + ": " + foes.size() + " foes, nearest across the gap at most "
+            + String.format(java.util.Locale.ROOT, "%.2f", worst));
+    }
+
+    static double sq(double v) {
+        return v * v;
+    }
+
     /**
      * 5.2.1 (the owner's list: "the chart table's self-updating journey map"): her chart lies on the two chart tables' own chart tiles and
      * nowhere else; each face within its table, on its top, the chart's own 3:2; the flagships' showroom has both in the fore cabin,

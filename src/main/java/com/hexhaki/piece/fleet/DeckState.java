@@ -74,7 +74,10 @@ public final class DeckState {
     public int navIndex;
     public int navGoal = -1;
     public long navPlanned;
-    public boolean navChasing;
+    /** 5.9.2: who its path leads it to (fleet/DeckLead: NONE, ABOARD a foe aboard, SIDE her side by a foe off her, OWNER its owner). */
+    public int navLead;
+    /** 5.9.2: whether its last plan found no walk (planned again only now and then: fleet/DeckLead.replan). */
+    public boolean navFailed;
     public double navSpeed = 1.0;
     /** When its next stroll may be, and when and where it last made way (a stuck one plans again). */
     public long strollAt;

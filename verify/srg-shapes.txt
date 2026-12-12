@@ -427,6 +427,7 @@ m_213811_ (Lcmm;Lgu;Ldxe;Lapf;)V
 m_213877_ ()Z
 m_214023_ ()Laou;
 m_214293_ (Ljava/lang/String;Ljava/lang/String;)Lacq;
+m_21523_ ()Z
 m_21525_ ()Z
 m_21552_ ()Lbhf$a;
 m_21557_ (Z)V
@@ -436,6 +437,8 @@ m_21573_ ()Lbpj;
 m_216238_ (Lcom/mojang/serialization/MapCodec;)Laou;
 m_216335_ (J)Lapf;
 m_217043_ ()Lapf;
+m_21805_ ()Ljava/util/UUID;
+m_21824_ ()Z
 m_21827_ ()Z
 m_220360_ ()Lgu;
 m_22100_ (D)V
@@ -555,6 +558,7 @@ m_45547_ (Lclv;)Leee;
 m_45756_ (Lbfj;Leed;)Z
 m_45786_ (Lbfj;)Z
 m_45933_ (Lbfj;Leed;)Ljava/util/List;
+m_45976_ (Ljava/lang/Class;Leed;)Ljava/util/List;
 m_46003_ (Ljava/util/UUID;)Lbyo;
 m_46207_ (Lcmi$e;)Z
 m_46461_ ()Z

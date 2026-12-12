@@ -1430,6 +1430,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.steer(mob, level);
             }
         }
+        if ((this.age + this.m_19879_()) % DeckLead.FETCH_EVERY == 0) {
+            this.fetchPets(level); // 5.9.2
+        }
         this.guns(level);
         this.chartTick(level);
     }
@@ -2213,8 +2216,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /**
      * A mob aboard her (the server, after her move): Minecraft's own pathfinder sees only the sea under her decks and is kept off it
      * (mixin/PathNavigationMixin), so she walks it herself over her own walking graph (fleet/DeckNav): after its target when that is
-     * aboard her too (within reach its own attack goal strikes), else now and then a short stroll about her decks (not a pet told to
-     * sit). While her graph is still being built, straight at its target.
+     * aboard her too (within reach its own attack goal strikes); 5.9.2: to her side nearest its foe when that stands off her decks (on the
+     * next ship's, on a quay, in the sea: a gun or a blade reaches across from there); a pet with its owner aboard her, after them about
+     * her decks, set down beside them where no walk of hers leads there (fleet/DeckLead); else now and then a short stroll about her
+     * decks (not a pet told to sit). While her graph is still being built, straight at its target.
      */
     private void steer(Mob mob, ServerLevel level) {
         if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation) || mob.m_20159_()) {
@@ -2226,7 +2231,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (target == null && mob instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             target = fighter.foeNow(); // 5.4.2: a sea fighter's foe is its own (its brain's), not the target goals keep
         }
-        boolean chasing = target != null && target.m_6084_() && (target instanceof Player
+        if (target != null && !target.m_6084_()) {
+            target = null;
+        }
+        boolean chasing = target != null && (target instanceof Player
             ? Decks.state(target).saidShip == this.m_19879_() || Decks.aboard(target) == this
             : Decks.aboard(target) == this);
         DeckNav nav = DeckNav.of(this.type);
@@ -2237,47 +2245,79 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
         if (this.natural && this.helmsman != null && this.helmsman.equals(mob.m_20148_())) {
             // 5.4.2: her helmsman knocked off her helm makes back for it, whoever is aboard (he never leaves it to fight)
-            st.navChasing = false;
+            st.navLead = DeckLead.NONE;
             if (this.toPost(mob, st, nav, l, 0, now)) {
                 return;
             }
             chasing = false;
             target = null;
         }
-        if (chasing) {
+        Integer post = chasing || !this.natural ? null : this.posts.get(mob.m_20148_());
+        boolean sitting = mob instanceof TamableAnimal pet && pet.m_21827_();
+        boolean side = !chasing && post == null && !sitting && target != null
+            && DeckLead.toSide(false, Math.sqrt(mob.m_20280_(target)));
+        Player owner = chasing || side || post != null || sitting || target != null ? null : this.ownerAboard(mob);
+        double[] o = new double[3];
+        if (owner != null) {
+            this.frame.toLocal(owner.m_20185_(), owner.m_20186_(), owner.m_20189_(), o);
+            if (!DeckLead.follows(st.navLead == DeckLead.OWNER, Math.hypot(o[0] - l[0], o[2] - l[2]), o[1] - l[1])) {
+                owner = null; // by them (or not yet far enough off to set out)
+            }
+        }
+        if (chasing || side) {
             double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
             mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
             if (mob.m_20280_(target) <= reach * reach) {
                 st.navPath = null;
-                return; // its own attack goal strikes
+                return; // its own attack goal strikes (across the gap, from her side)
             }
             if (nav == null) {
-                mob.m_21566_().m_6849_(target.m_20185_(), target.m_20186_(), target.m_20189_(), CHASE_SPEED);
+                if (chasing) {
+                    mob.m_21566_().m_6849_(target.m_20185_(), target.m_20186_(), target.m_20189_(), CHASE_SPEED);
+                }
                 return;
             }
             double[] g = new double[3];
             this.frame.toLocal(target.m_20185_(), target.m_20186_(), target.m_20189_(), g);
-            int goal = nav.nearest(g[0], g[1], g[2], 1.5);
-            if (st.navPath == null || !st.navChasing || (goal != st.navGoal && now - st.navPlanned >= 10) || now - st.navPlanned >= 60) {
-                this.plan(nav, st, mob, l, goal, true, now);
+            if (chasing) {
+                int goal = nav.nearest(g[0], g[1], g[2], 1.5);
+                if (DeckLead.replan(st.navLead == DeckLead.ABOARD, st.navPath != null, st.navFailed, goal == st.navGoal, now - st.navPlanned)) {
+                    this.plan(nav, st, mob, l, goal, DeckLead.ABOARD, now);
+                }
+            } else if (st.navLead != DeckLead.SIDE || now - st.navPlanned >= DeckLead.SIDE_PLAN + (mob.m_19879_() & 7)) {
+                // (a crew that sighted their foe together look again a tick or few apart)
+                int from = nav.nearest(l[0], l[1], l[2], 1.0);
+                this.plan(nav, st, mob, l, nav.toward(from, g[0], g[1], g[2]), DeckLead.SIDE, now);
             }
             st.navSpeed = CHASE_SPEED;
-        } else {
-            if (st.navChasing) {
-                st.navPath = null;
-                st.navChasing = false;
+        } else if (owner != null) {
+            mob.m_21563_().m_24960_(owner, 10.0F, 30.0F);
+            if (nav == null) {
+                return;
             }
-            Integer post = this.natural ? this.posts.get(mob.m_20148_()) : null;
+            int goal = nav.nearest(o[0], o[1], o[2], 1.5);
+            if (DeckLead.replan(st.navLead == DeckLead.OWNER, st.navPath != null, st.navFailed, goal == st.navGoal, now - st.navPlanned)) {
+                this.plan(nav, st, mob, l, goal, DeckLead.OWNER, now);
+                if (st.navPath == null && DeckLead.fetched(true, false, false, Math.sqrt(mob.m_20280_(owner)))) {
+                    this.besideOwner(mob, owner, nav, level); // no walk of hers leads to them: set down beside them, as the game does
+                    return;
+                }
+            }
+            st.navSpeed = DeckLead.FOLLOW_SPEED;
+        } else {
+            if (st.navLead != DeckLead.NONE) {
+                st.navPath = null;
+                st.navLead = DeckLead.NONE;
+            }
             if (post != null && this.toPost(mob, st, nav, l, post, now)) {
                 return; // 5.4.2: at his post, or making straight for it
             }
-            boolean sitting = mob instanceof TamableAnimal pet && pet.m_21827_();
             if (nav != null && st.navPath == null && !sitting && post == null && now >= st.strollAt) {
                 st.strollAt = now + STROLL_LEAST + level.m_213780_().m_188503_(STROLL_MORE);
                 if (level.m_213780_().m_188501_() < STROLL_CHANCE) {
                     int from = nav.nearest(l[0], l[1], l[2], 1.0);
                     int to = nav.stroll(from, STROLL_LINKS, new java.util.Random(level.m_213780_().m_188505_()));
-                    this.plan(nav, st, mob, l, to, false, now);
+                    this.plan(nav, st, mob, l, to, DeckLead.NONE, now);
                     st.navSpeed = STROLL_SPEED;
                 }
             }
@@ -2309,6 +2349,84 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] w = new double[3];
         this.frame.toWorld(nav.nx[aim], nav.ny[aim], nav.nz[aim], w);
         mob.m_21566_().m_6849_(w[0], w[1], w[2], st.navSpeed);
+    }
+
+    /**
+     * 5.9.2: whether a pet keeps by this player (the game's own following of an owner, FollowOwnerGoal, and when it stays put): tame and
+     * theirs, alive, not told to sit, not on a lead, riding nothing, with no foe of its own, and a walker (a flier finds its own way).
+     */
+    static boolean keepsBy(Mob mob, Player owner) {
+        if (!(mob instanceof TamableAnimal pet) || !pet.m_21824_() || pet.m_21827_() || pet.m_21523_() || pet.m_20159_() || !pet.m_6084_()
+            || !(pet.m_21573_() instanceof GroundPathNavigation)) {
+            return false;
+        }
+        LivingEntity foe = pet.m_5448_();
+        if (foe != null && foe.m_6084_()) {
+            return false;
+        }
+        java.util.UUID id = pet.m_21805_();
+        return id != null && id.equals(owner.m_20148_());
+    }
+
+    /** 5.9.2: the player aboard her (by their word) a pet keeps by ({@link #keepsBy}), or null. */
+    private Player ownerAboard(Mob mob) {
+        for (Entity e : this.aboard) {
+            if (e instanceof ServerPlayer p && p.m_6084_() && !p.m_5833_() && keepsBy(mob, p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 5.9.2 (the server, every DeckLead.FETCH_EVERY of her ticks): the pets of the players aboard her that keep by them and are not aboard
+     * her (ashore, on another ship: DeckLead.FETCH off or more; in the sea, overboard: FETCH_SWIMMING), set down beside them on her decks.
+     * The game's own following would walk them only into the sea under her, and its teleport to an owner looks for world blocks, which
+     * her deck is not.
+     */
+    private void fetchPets(ServerLevel level) {
+        DeckNav nav = null;
+        for (Entity e : this.aboard) {
+            if (!(e instanceof ServerPlayer owner) || !owner.m_6084_() || owner.m_5833_()) {
+                continue;
+            }
+            for (TamableAnimal pet : level.m_45976_(TamableAnimal.class, owner.m_20191_().m_82400_(DeckLead.FETCH_LOOK))) {
+                if (!keepsBy(pet, owner) || !DeckLead.fetched(false, false, pet.m_20069_(), Math.sqrt(pet.m_20280_(owner))) || Decks.aboard(pet) == this) {
+                    continue;
+                }
+                if (nav == null) {
+                    nav = DeckNav.of(this.type);
+                    if (nav == null) {
+                        return; // her graph still being built: next time
+                    }
+                }
+                this.besideOwner(pet, owner, nav, level);
+            }
+        }
+    }
+
+    /**
+     * 5.9.2: a pet set down beside its owner on her decks (fleet/DeckNav.beside: on their level, on their side of any wall, with a walk to
+     * them), facing them, still on her deck (aboard her from now: her deck's way is its own, nothing taken off it).
+     */
+    private void besideOwner(Mob pet, Player owner, DeckNav nav, ServerLevel level) {
+        double[] o = new double[3];
+        this.frame.toLocal(owner.m_20185_(), owner.m_20186_(), owner.m_20189_(), o);
+        int spot = nav.beside(o[0], o[1], o[2], new java.util.Random(level.m_213780_().m_188505_()));
+        if (spot < 0) {
+            return; // they stand on no spot of her decks (in the air, on her rail): next time
+        }
+        double[] w = new double[3];
+        this.frame.toWorld(nav.nx[spot], nav.ny[spot] + 0.001, nav.nz[spot], w);
+        float yaw = (float) Math.toDegrees(Math.atan2(-(owner.m_20185_() - w[0]), owner.m_20189_() - w[2]));
+        pet.m_7678_(w[0], w[1], w[2], yaw, 0.0F);
+        pet.m_5616_(yaw);
+        pet.m_20334_(0.0, 0.0, 0.0);
+        pet.m_21573_().m_26573_();
+        DeckState st = Decks.state(pet);
+        st.aboard = this.m_19879_();
+        st.navPath = null;
+        st.navLead = DeckLead.NONE;
     }
 
     /** 5.4.2: how fast her crew make for their posts. */
@@ -2346,21 +2464,22 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return false;
         }
         if (st.navPath == null || st.navGoal != goal || now - st.navPlanned >= 60) {
-            this.plan(nav, st, mob, l, goal, false, now);
+            this.plan(nav, st, mob, l, goal, DeckLead.NONE, now);
             st.navSpeed = POST_SPEED;
         }
         return false;
     }
 
     /** A path over her graph for a mob from where it stands (her frame) to a node, or none. */
-    private void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, boolean chasing, long now) {
+    private void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, int lead, long now) {
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
         st.navPath = from < 0 || goal < 0 ? null : nav.path(from, goal);
+        st.navFailed = st.navPath == null;
         st.navOf = nav;
         st.navIndex = 0;
         st.navGoal = goal;
         st.navPlanned = now;
-        st.navChasing = chasing;
+        st.navLead = lead;
         st.navMovedAt = now;
         st.navLastX = l[0];
         st.navLastZ = l[2];
