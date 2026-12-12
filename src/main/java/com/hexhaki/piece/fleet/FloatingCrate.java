@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -36,11 +35,11 @@ import net.minecraft.world.phys.Vec3;
  * A chest of provisions loose in the world: thrown out of a sunk ship (fleet/CrateLoot, the bigger she was the better), dropped by a
  * fallen boss or a sea event. Afloat, it rides the sea a third under, drifts slowly with the wind and the current and rocks on the swell;
  * on the ground it lies still. It bumps against hulls and shores, and whoever has not claimed it within {@link #LIFE} ticks has lost it:
- * it is gone, and what it held with it.
- * <p>A crate spear (fleet/CrateSpearItem) hooks it from afar and reels it in, or spears it within reach, into its taker's inventory as a
- * chest that opens from the hand (fleet/ShipCrateItem). A click with anything else within reach opens it where it is, afloat or ashore,
- * as a chest's menu (fleet/CrateBox): what is not taken out falls at its opener's feet as the menu closes. Drawn by
- * client/fleet/CrateRenderer (fleet/ChestArt in its rank's colours).
+ * it is gone, and what it held with it. The time it has left floats over it as a countdown (ChestArt.countdown, sent a second at a time).
+ * <p>A crate spear (fleet/CrateSpearItem) hooks it from afar and reels it in, or spears it within reach. A click with anything else
+ * within reach pulls it in the same way, as the spear's line does. Either way it comes into its taker's hand when that hand is empty,
+ * otherwise into the inventory, as a chest that opens only from the hand (fleet/ShipCrateItem), never where it lies. Drawn by
+ * client/fleet/CrateRenderer (fleet/ChestArt in its rank's colours, the countdown over it as Minecraft's name tags are drawn).
  */
 public class FloatingCrate extends Entity {
     /** How long it lies unclaimed before it is gone (ticks: five minutes). */
@@ -58,6 +57,8 @@ public class FloatingCrate extends Entity {
     static final EntityDataAccessor<Integer> REEL = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
     /** Its rank (fleet/ChestArt's: what it holds, how it looks). */
     static final EntityDataAccessor<Integer> RANK = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
+    /** The ticks it has left unclaimed, as the server counts them (sent each whole second). */
+    static final EntityDataAccessor<Integer> LEFT = SynchedEntityData.m_135353_(FloatingCrate.class, EntityDataSerializers.f_135028_);
 
     /** Its provisions (the chest's BlockEntityTag: "Items", each with its "Slot"). */
     private CompoundTag loot = new CompoundTag();
@@ -112,6 +113,7 @@ public class FloatingCrate extends Entity {
     protected void m_8097_() {
         this.f_19804_.m_135372_(REEL, -1);
         this.f_19804_.m_135372_(RANK, ChestArt.COMMON);
+        this.f_19804_.m_135372_(LEFT, LIFE);
     }
 
     @Override
@@ -134,6 +136,9 @@ public class FloatingCrate extends Entity {
             }
             this.m_146870_();
             return;
+        }
+        if (!level.f_46443_ && (LIFE - this.life) % 20 == 0) {
+            this.f_19804_.m_135381_(LEFT, LIFE - this.life); // the countdown over it, a second at a time
         }
         Vec3 v = this.m_20184_();
         double vx = v.f_82479_;
@@ -195,16 +200,20 @@ public class FloatingCrate extends Entity {
     }
 
     /**
-     * Into {@code taker}'s inventory (or at their feet if it is full), as a chest of its provisions; {@code quiet}: no sound of its own
-     * (the spear broke on it: Minecraft's breaking is the moment's one sound).
+     * Into {@code taker}'s hand if it is empty, otherwise the inventory (or at their feet if it is full), as a chest of its provisions to
+     * be opened from the hand; {@code quiet}: no sound of its own (the spear broke on it: Minecraft's breaking is the moment's one sound).
      */
     void caught(Player taker, boolean quiet) {
         if (taker instanceof net.minecraft.server.level.ServerPlayer player) {
             com.hexhaki.piece.server.Quests.post(player, com.hexhaki.piece.quest.Deed.CRATE, "", 1); // the crate deed's quests
         }
         ItemStack chest = ShipCrateItem.stack(this.loot, this.rank());
-        if (!chest.m_41619_() && !taker.m_150109_().m_36054_(chest)) {
-            taker.m_36176_(chest, false);
+        if (!chest.m_41619_()) {
+            if (taker.m_21205_().m_41619_()) {
+                taker.m_21008_(InteractionHand.MAIN_HAND, chest);
+            } else if (!taker.m_150109_().m_36054_(chest)) {
+                taker.m_36176_(chest, false);
+            }
         }
         if (!quiet) {
             FleetSounds.at(this.m_9236_(), taker.m_20185_(), taker.m_20186_(), taker.m_20189_(), FleetSounds.CRATE_CATCH, 0.8F,
@@ -224,6 +233,11 @@ public class FloatingCrate extends Entity {
         return this.f_19804_.m_135370_(REEL) >= 0;
     }
 
+    /** The ticks it has left unclaimed (both sides: the server's count, a whole second at a time). */
+    public int left() {
+        return this.f_19804_.m_135370_(LEFT);
+    }
+
     /** Its rank (fleet/ChestArt's). */
     public int rank() {
         return this.f_19804_.m_135370_(RANK);
@@ -241,7 +255,7 @@ public class FloatingCrate extends Entity {
 
     /**
      * A click on it: with a crate spear in hand, within reach, it is speared and caught at once (the spear wears a little); with anything
-     * else, it opens where it is.
+     * else it is pulled in as the spear's line pulls it, into the hand when that hand is empty. It never opens where it lies.
      */
     @Override
     public InteractionResult m_6096_(Player player, InteractionHand hand) {
@@ -256,23 +270,8 @@ public class FloatingCrate extends Entity {
             this.caught(player, CrateSpearItem.wear(held, player, hand));
             return InteractionResult.m_19078_(false);
         }
-        if (hand == InteractionHand.MAIN_HAND && player instanceof net.minecraft.server.level.ServerPlayer opener) {
-            this.open(opener);
-        }
+        this.reelTo(player);
         return InteractionResult.m_19078_(false);
-    }
-
-    /**
-     * Opened where it lies by {@code opener} (the server): claimed (the crate deed counts it as a catch), its lid heard, and its provisions
-     * in a chest's menu (fleet/CrateBox); it is gone from the world, and what is not taken falls at its opener's feet as the menu closes.
-     */
-    void open(net.minecraft.server.level.ServerPlayer opener) {
-        com.hexhaki.piece.server.Quests.post(opener, com.hexhaki.piece.quest.Deed.CRATE, "", 1);
-        Component title = ShipCrateItem.stack(this.loot, this.rank()).m_41786_();
-        CrateBox box = new CrateBox(this.loot);
-        ShipCrateItem.opened(this.m_9236_(), this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_());
-        this.m_146870_();
-        CrateBox.open(opener, box, title);
     }
 
     @Override
@@ -313,6 +312,7 @@ public class FloatingCrate extends Entity {
     protected void m_7378_(CompoundTag tag) {
         this.loot = tag.m_128469_("fleet_loot");
         this.life = tag.m_128451_("fleet_life");
+        this.f_19804_.m_135381_(LEFT, Math.max(0, LIFE - this.life));
         this.f_19804_.m_135381_(RANK, ShipCrateItem.clampRank(tag.m_128451_("fleet_rank")));
         this.driftX = tag.m_128459_("fleet_drift_x");
         this.driftZ = tag.m_128459_("fleet_drift_z");

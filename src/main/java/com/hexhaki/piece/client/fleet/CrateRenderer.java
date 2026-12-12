@@ -17,13 +17,15 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * A chest of provisions loose in the world (fleet/FloatingCrate) drawn: a chest in its rank's materials (fleet/ChestArt, the fruits'
  * meshes' way: lit quads in Minecraft's debug quads), its lid shut, a gold or diamond one glinting. Afloat it rocks on the swell (a slow
  * bob and a roll and pitch out of step, each chest its own); on the ground it lies still, its rocking easing out as it comes ashore and
- * in as it comes afloat (FloatingCrate's sway).
+ * in as it comes afloat (FloatingCrate's sway). Over it floats the time it has left unclaimed, five minutes down to nothing, as Minecraft
+ * draws a name tag (white, yellow in the last minute, red in the last ten seconds); none while it is pulled in.
  */
 public class CrateRenderer extends EntityRenderer<FloatingCrate> {
     /** Its half height (blocks): its middle over its foot. */
@@ -46,6 +48,10 @@ public class CrateRenderer extends EntityRenderer<FloatingCrate> {
         ChestArt.chest(this.writer, crate.rank(), ChestArt.rotation(-crate.m_146908_(), rock[1], rock[2]), 0.0, rock[0] + MIDDLE, 0.0,
             CrateHookRenderer.brightness(light), t);
         this.writer.buffer = null;
+        if (!crate.reeling()) {
+            int left = crate.left();
+            this.m_7649_(crate, Component.m_237113_(ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);
+        }
     }
 
     /**

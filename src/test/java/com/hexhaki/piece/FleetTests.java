@@ -3944,9 +3944,10 @@ public final class FleetTests {
 
     /**
      * A sunk ship leaves chests of provisions floating, food and ores, nothing too valuable, better the bigger she was; a spear cast like a
-     * fishing rod hauls a crate into the inventory, and a chest opens from the hand or where it lies, what is not taken falling at its
-     * opener's feet; unclaimed, it is gone after five minutes: fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's
-     * slots, the rocking (afloat only), and the wiring by source.
+     * fishing rod hauls a crate in, and a click on one in the world pulls it in the same way, into the empty hand; a chest opens only
+     * from the hand, what is not taken falling at its opener's feet; unclaimed, it is gone after five minutes, its countdown floating
+     * over it: fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots, the rocking (afloat only), the countdown, and
+     * the wiring by source.
      */
     static void crates() throws Exception {
         java.util.Random random = new java.util.Random(543);
@@ -4144,15 +4145,48 @@ public final class FleetTests {
             && floating.contains("double wet = this.m_204036_(net.minecraft.tags.FluidTags.f_13131_);\n        this.sway(wet > 0.0);")
             && floating.contains("this.sway = ChestArt.sway(this.sway, afloat);"),
             "crates: a chest in the world times out unclaimed, and rocks only afloat");
-        Check.that(floating.contains("if (hand == InteractionHand.MAIN_HAND && player instanceof "
-            + "net.minecraft.server.level.ServerPlayer opener) {\n            this.open(opener);")
-            && floating.contains("Deed.CRATE, \"\", 1);\n        Component title")
-            && floating.contains("this.m_146870_();\n        CrateBox.open(opener, box, title);"),
-            "crates: a click on a chest in the world opens it where it lies (a spear still catches it), claimed as a catch");
+        Check.that(floating.contains("            return InteractionResult.m_19078_(false);\n        }\n        this.reelTo(player);\n"
+            + "        return InteractionResult.m_19078_(false);") && !floating.contains("CrateBox.open(") && !floating.contains("void open("),
+            "crates: a click on a chest in the world pulls it in as the spear's line does (a spear still catches it); it never opens there");
+        Check.that(floating.contains("if (taker.m_21205_().m_41619_()) {\n                taker.m_21008_(InteractionHand.MAIN_HAND, chest);\n"
+            + "            } else if (!taker.m_150109_().m_36054_(chest)) {") && floating.contains("Deed.CRATE, \"\", 1); // the crate deed"),
+            "crates: a chest pulled in comes into the empty hand, otherwise the inventory, claimed as a catch");
+        // the countdown over it: minutes and seconds, rounded up, every second from 5:00 to 0:00 as the server sends it
+        Check.that(com.hexhaki.piece.fleet.ChestArt.countdown(6000).equals("5:00")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(5980).equals("4:59")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(5981).equals("5:00")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(1200).equals("1:00")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(200).equals("0:10")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(1).equals("0:01")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(0).equals("0:00")
+            && com.hexhaki.piece.fleet.ChestArt.countdown(-40).equals("0:00"), "crates: the countdown reads m:ss, rounded up");
+        Check.that(com.hexhaki.piece.fleet.ChestArt.countdownColour(6000).equals("\u00a7f")
+            && com.hexhaki.piece.fleet.ChestArt.countdownColour(1201).equals("\u00a7f")
+            && com.hexhaki.piece.fleet.ChestArt.countdownColour(1200).equals("\u00a7e")
+            && com.hexhaki.piece.fleet.ChestArt.countdownColour(201).equals("\u00a7e")
+            && com.hexhaki.piece.fleet.ChestArt.countdownColour(200).equals("\u00a7c")
+            && com.hexhaki.piece.fleet.ChestArt.countdownColour(0).equals("\u00a7c"),
+            "crates: the countdown is white, yellow in its last minute, red in its last ten seconds");
+        java.util.List<String> shown = new java.util.ArrayList<>();
+        for (int life = 0; life <= com.hexhaki.piece.fleet.FloatingCrate.LIFE; life++) {
+            int left = com.hexhaki.piece.fleet.FloatingCrate.LIFE - life;
+            if (left % 20 == 0) {
+                shown.add(com.hexhaki.piece.fleet.ChestArt.countdown(left));
+            }
+        }
+        Check.that(shown.size() == 301 && shown.get(0).equals("5:00") && shown.get(1).equals("4:59") && shown.get(300).equals("0:00")
+            && new java.util.HashSet<>(shown).size() == 301, "crates: the countdown shows every second from 5:00 to 0:00 once");
+        Check.that(floating.contains("if (!level.f_46443_ && (LIFE - this.life) % 20 == 0) {\n            this.f_19804_.m_135381_(LEFT, LIFE - this.life);")
+            && floating.contains("this.f_19804_.m_135372_(LEFT, LIFE);")
+            && floating.contains("this.f_19804_.m_135381_(LEFT, Math.max(0, LIFE - this.life));"),
+            "crates: the server sends the time left each whole second, from the start and after a load");
         String render = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/CrateRenderer.java"));
         Check.that(render.contains("double afloat = crate.swayO + (crate.sway - crate.swayO) * partial;")
             && render.contains("rock(t, crate.m_19879_(), crate.reeling(), afloat)"), "crates: drawn rocking only as much as it is afloat");
+        Check.that(render.contains("if (!crate.reeling()) {\n            int left = crate.left();\n            this.m_7649_(crate, "
+            + "Component.m_237113_(ChestArt.countdownColour(left) + ChestArt.countdown(left)), pose, buffers, light);"),
+            "crates: the countdown floats over it as Minecraft's name tags do, none while it is pulled in");
         String fleetClient = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetClient.java"));
         String furniture = java.nio.file.Files.readString(

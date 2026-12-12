@@ -377,4 +377,20 @@ public final class ChestArt {
         float next = sway + (to - sway) * SWAY_EASE;
         return Math.abs(to - next) < 0.01F ? to : next;
     }
+
+    /** The countdown's colours over a chest in the world: yellow in its last minute, red in its last ten seconds (ticks left). */
+    public static final int LAST_MINUTE = 1200;
+    public static final int LAST_SECONDS = 200;
+
+    /** The countdown over a chest in the world with {@code ticks} left (fleet/FloatingCrate.LIFE at most): m:ss, rounded up. */
+    public static String countdown(int ticks) {
+        int seconds = (Math.max(0, ticks) + 19) / 20;
+        int s = seconds % 60;
+        return seconds / 60 + (s < 10 ? ":0" : ":") + s;
+    }
+
+    /** The countdown's colour code for {@code ticks} left: white, yellow in the last minute, red in the last ten seconds. */
+    public static String countdownColour(int ticks) {
+        return ticks <= LAST_SECONDS ? "\u00a7c" : ticks <= LAST_MINUTE ? "\u00a7e" : "\u00a7f";
+    }
 }

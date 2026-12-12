@@ -23,10 +23,12 @@ sea, a figure at her port rail with the spear, chests afloat off her side. The p
 rail, its thrower drawn up out of the water on its taut rope; the hook close on her rail; thrown, tumbling in flight; the grapnel alone
 from three sides. Its orientation as the renderer has it: in flight along its flight, rolled by its tumble; bitten, its crown away from
 its thrower's hand along the rope and lying 0.3 in over her rail, rolled 90 (two prongs hooked down over her rail toward them, one up).
+--countdown=OUT.png (5.9.6): chests afloat with the time they have left over them, as Minecraft draws a name tag (FloatingCrate's
+countdown: white, yellow in its last minute, red in its last ten seconds).
 --ranks=OUT.png: the five ranks side by side (as a slot shows them, a three-quarter look afloat, the gold's and the diamond's glint as
 it passes, and slot-sized).
 
-Usage: python3 tools/crate_preview.py OUT.png [SHIP] [--icon=OUT_ICON.png] [--ranks=OUT_RANKS.png]   (run python3 build.py first)
+Usage: python3 tools/crate_preview.py OUT.png [SHIP] [--icon=OUT_ICON.png] [--ranks=OUT_RANKS.png] [--countdown=OUT_TAGS.png]   (run python3 build.py first)
 """
 import math
 import os
@@ -246,6 +248,9 @@ def main():
     if "hook" in opts:
         hook_sheet(opts["hook"], faces, deck, ship)
         return
+    if "countdown" in opts:
+        countdown(opts["countdown"])
+        return
 
     # scene A: a figure at her port rail, its spear hooked into a chest 9 blocks off her port bow quarter; two more chests afloat
     me = np.array([-2.0, deck, -1.0])
@@ -321,6 +326,63 @@ def main():
         both.alpha_composite(small, (slot.width + 16, 0))
         both.convert("RGB").save(opts["icon"])
         print(opts["icon"])
+
+
+TAG_PIXEL = 0.025         # EntityRenderer.renderNameTag: a font pixel in blocks
+TAG_OVER = 0.875 + 0.5    # its foot to the tag: the chest's height (0.875) and Minecraft's half block over it
+COLOURS = {"f": (255, 255, 255), "e": (255, 255, 85), "c": (255, 85, 85)}  # Minecraft's white, yellow and red
+
+
+def countdown_text(ticks):
+    """ChestArt.countdown and countdownColour: m:ss rounded up, white, yellow in the last minute, red in the last ten seconds."""
+    seconds = (max(0, ticks) + 19) // 20
+    colour = "c" if ticks <= 200 else "e" if ticks <= 1200 else "f"
+    return f"{seconds // 60}:{seconds % 60:02d}", colour
+
+
+def countdown(out):
+    """--countdown=OUT.png: chests afloat and one ashore, each with the countdown over it as Minecraft draws a name tag (its text 9 font
+    pixels tall at 0.025 a pixel, a quarter-black box a pixel round it), seen from a player's height a few blocks off and close up."""
+    from PIL import ImageFont
+    t = 37.0
+    chests = [((0.0, -FLOAT_DEPTH, 0.0), 6000, 0), ((2.6, -FLOAT_DEPTH, 1.2), 3020, 1), ((-2.4, -FLOAT_DEPTH, 1.8), 1180, 2),
+              ((-0.6, -FLOAT_DEPTH, 3.6), 140, 3)]
+    fv.VIEWS.update({"tags": (-160, 16), "tagclose": (-170, 10)})
+    font = ImageFont.load_default()
+    tiles = []
+    for view, centre, span, label in (("tags", np.array([0.0, 0.6, 1.6]), 9.0, "afloat: 5:00, 2:31, 0:59 (yellow), 0:07 (red)"),
+                                      ("tagclose", np.array([0.0, 0.7, 0.0]), 3.2, "close: a fresh chest's 5:00")):
+        specs = [chest(*at, 20.0 + 50.0 * k, t, 3 + k, False, rank) for k, (at, ticks, rank) in enumerate(chests)]
+        faces = dump(specs)
+        img = fv.render(faces, [], view, size=(900, 520), sea=True, centre=centre, span=span)
+        # the same projection as fv.render with a centre: to place each tag
+        c = fv.project(np.array([centre]), view)[0]
+        lo, hi = c - span / 2, c + span / 2
+        scale = min((900 - 20) / (hi[0] - lo[0]), (520 - 20) / (hi[1] - lo[1]))
+        ox = 900 / 2 - (lo[0] + hi[0]) / 2 * scale
+        oy = 520 / 2 + (lo[1] + hi[1]) / 2 * scale
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for at, ticks, rank in chests:
+            bob, _, _ = rock(t, 0, False)
+            p = fv.project(np.array([[at[0], at[1] + TAG_OVER + bob, at[2]]]), view)[0]
+            sx, sy = ox + p[0] * scale, oy - p[1] * scale
+            text, colour = countdown_text(ticks)
+            px = TAG_PIXEL * scale  # screen pixels a font pixel
+            width = sum(2 if ch == ":" else 6 for ch in text) - 1
+            d.rectangle([sx - (width / 2 + 1) * px, sy - 1 * px, sx + (width / 2 + 1) * px, sy + 8 * px], fill=(0, 0, 0, 64))
+            glyph = Image.new("RGBA", (width + 4, 12), (0, 0, 0, 0))
+            ImageDraw.Draw(glyph).text((0, -1), text, fill=COLOURS[colour] + (255,), font=font)
+            glyph = glyph.resize((max(1, int(glyph.width * px)), max(1, int(glyph.height * px))), Image.NEAREST)
+            layer.alpha_composite(glyph, (int(sx - width / 2 * px), int(sy)))
+        img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+        ImageDraw.Draw(img).text((8, 6), label, fill=(0, 0, 0))
+        tiles.append(img)
+    sheet = Image.new("RGB", (900, 1040), (255, 255, 255))
+    for i, img in enumerate(tiles):
+        sheet.paste(img, (0, i * 520))
+    sheet.save(out)
+    print(out)
 
 
 NAMES = ("common", "uncommon", "rare", "legendary", "mythical")
