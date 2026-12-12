@@ -50,10 +50,13 @@ public final class BakoServer {
     static final UUID SPEED_ID = UUID.fromString("4c8a6f1e-2b7d-4e59-9a31-6d0e5b8f2a17");
     static final UUID STEP_ID = UUID.fromString("9e3b1d52-7a4f-4c86-b0d2-31f8e6a5c940");
     static final UUID HEAVY_ID = UUID.fromString("1f7d2c94-e85b-4a63-8c19-5b2e0d7f6a38");
-    /** +80% of the player's own speed (0.1), a block more to step over (0.6 more: 1.2), 75% of knockback resisted. */
-    static final double SPEED = 0.08;
-    static final double STEP = 0.6;
-    static final double HEAVY = 0.75;
+    /**
+     * 5.9.0, sized to its giant body: +130% of the player's own speed (0.1), stepping over two blocks (1.6 more: 2.2), 90% of knockback
+     * resisted.
+     */
+    static final double SPEED = 0.13;
+    static final double STEP = 1.6;
+    static final double HEAVY = 0.9;
     /** Its roar (tools/boss_sounds.py: "Bakotsu#1"), its hooves, its bite; the bubble's own sounds (both yokai's). */
     public static final String ROAR = "piece.bako.roar";
     public static final String HOOF = "piece.bako.hoof";
@@ -133,7 +136,7 @@ public final class BakoServer {
             ItoMoves.animate(player, "bako_awaken");
             ItoMoves.sound(player, at, ItsuServer.GATE_FORM, 1.4F, 0.8F);
             ItoMoves.sound(player, at, BUBBLE, 1.6F, 0.9F);
-            BakoMoves.circle(player, at, FormBubble.TICKS + 10);
+            BakoMoves.circle(player, at, BakoForm.BUBBLE + 1.5, FormBubble.TICKS + 10);
             hold(player, FormBubble.BURST);
         } else if (phase == BakoForm.UNFORMING) {
             passives(player, false);

@@ -30,12 +30,33 @@ public final class BakoForm {
     public static final int FORM_TICKS = FormBubble.TICKS;
     public static final int UNFORM_TICKS = FormBubble.TICKS;
 
-    /** Blocks a model unit: the creature (8.4 units to its skull's crest) about 5.2 blocks tall, 6.8 long. */
-    public static final float SCALE = 0.62F;
+    /**
+     * Blocks a model unit (5.9.0): the creature (8.4 units to its skull's crest, 11 nose to tail) about 10.5 blocks tall and 13.75
+     * long, a giant of the underworld towering over everything on the field.
+     */
+    public static final float SCALE = 1.25F;
     /** The bubble round it going back, and the one it bursts out of (blocks). */
-    public static final double BUBBLE = 3.7;
+    public static final double BUBBLE = 7.5;
     /** Its height for the effects sized by a body (blocks). */
-    public static final double HEIGHT = 5.2;
+    public static final double HEIGHT = 10.5;
+
+    /**
+     * The aim's eye (5.9.0): {@link #AIM_UP} blocks over the feet (a little over the skull's crest) and {@link #AIM_AHEAD} ahead of them
+     * along the look, flat. The camera sits on the look's line through this point (client/bakotsu/BakoFx.camera: on it in first person,
+     * {@link #CAMERA_BACK} blocks back along it in third), and every aimed move is aimed along the same line (server/BakoMoves.aimed),
+     * so the crosshair is always on what a move strikes, never on a point parallel to it, and the skull never covers it.
+     */
+    public static final double AIM_UP = HEIGHT + 1.4;
+    public static final double AIM_AHEAD = 3.6 * SCALE;
+    public static final double CAMERA_BACK = 22.0;
+
+    /** The aim's eye for feet at ({@code x}, {@code y}, {@code z}) and a look turned {@code yaw} (the game's degrees) into {@code out}. */
+    public static void aimEye(double x, double y, double z, float yaw, double[] out) {
+        double a = Math.toRadians(yaw);
+        out[0] = x - Math.sin(a) * AIM_AHEAD;
+        out[1] = y + AIM_UP;
+        out[2] = z + Math.cos(a) * AIM_AHEAD;
+    }
 
     /** Its clips by the names the bake gives them, in the order of their numbers here. */
     public static final String[] CLIPS = {"idle", "walk", "gallop", "sprint", "transform", "revert", "teleport_out", "teleport_in",
@@ -83,11 +104,14 @@ public final class BakoForm {
     public static final int STOMP_AT = 40;
     public static final int UNDERWORLD_AT = 57;
 
-    /** The gaits' own speeds (blocks a tick at {@link #SCALE}: their hooves' stance speed in its clips) and where each takes over. */
-    static final float[] NATURAL = {0.0F, 0.06F, 0.2F, 0.29F};
-    static final float WALK_FROM = 0.015F;
-    static final float GALLOP_FROM_SPEED = 0.16F;
-    static final float SPRINT_FROM = 0.34F;
+    /**
+     * The gaits' own speeds (blocks a tick: their hooves' stance speed in its clips, 0.097, 0.323 and 0.468 model units a tick, at
+     * {@link #SCALE}) and where each takes over (its +130% speed: about 0.5 a tick walking, 0.65 sprinting).
+     */
+    static final float[] NATURAL = {0.0F, 0.097F * SCALE, 0.323F * SCALE, 0.468F * SCALE};
+    static final float WALK_FROM = 0.03F;
+    static final float GALLOP_FROM_SPEED = 0.3F;
+    static final float SPRINT_FROM = 0.58F;
 
     private BakoForm() {
     }
@@ -130,7 +154,7 @@ public final class BakoForm {
             lower++;
         }
         // a band either side of each edge blends the two gaits
-        float band = lower == 0 ? 0.01F : lower == 1 ? 0.05F : 0.06F;
+        float band = lower == 0 ? 0.02F : lower == 1 ? 0.08F : 0.1F;
         if (lower < 3 && speed > edges[lower] - band) {
             float u = (speed - (edges[lower] - band)) / band;
             out[lower] = 1.0F - u;

@@ -88,10 +88,10 @@ public final class BakoTests {
             && ItsuForm.size(ItsuForm.UNFORMING, FormBubble.TICKS) == 0.0F, "the Itsumade whole once formed, gone once back");
     }
 
-    /** The gaits' weights and pace over every speed it can go. */
+    /** The gaits' weights and pace over every speed it can go (Death's Gallop the fastest). */
     static void gaits() {
         float[] w = new float[4];
-        for (float speed = 0.0F; speed <= 0.8F; speed += 0.0025F) {
+        for (float speed = 0.0F; speed <= 2.0F; speed += 0.0025F) {
             float rate = BakoForm.gait(speed, w);
             float sum = 0.0F;
             for (float x : w) {
@@ -105,6 +105,10 @@ public final class BakoTests {
         Check.that(w[0] == 1.0F, "standing still: its idle");
         BakoForm.gait(0.6F, w);
         Check.that(w[3] == 1.0F, "at full speed: its sprint");
+        double[] eye = new double[3];
+        BakoForm.aimEye(0.0, 0.0, 0.0, 0.0F, eye);
+        Check.that(eye[1] > BakoForm.HEIGHT && eye[2] > 0.0 && Math.abs(eye[0]) < 1.0E-9,
+            "the aim's eye over its skull, ahead along its facing (+z at yaw 0)");
     }
 
     /** The baked model: its clips, their lengths, the strikes inside them, and every pose standing on its hooves. */
@@ -156,7 +160,8 @@ public final class BakoTests {
         }
         // its gaits keep its hooves at the ground (the model's feet at y 0), never sunk under it
         Check.that(lowest > -0.6 && lowest < 1.0, "its hooves at the ground in its gaits: lowest " + lowest);
-        Check.that(highest * BakoForm.SCALE > BakoForm.HEIGHT - 1.6 && highest * BakoForm.SCALE < BakoForm.HEIGHT + 2.0,
-            "its height as the camera and the hitbox assume: " + highest * BakoForm.SCALE + " blocks");
+        // its crest standing at HEIGHT; reared up (its rearing clips) at most a third over it
+        Check.that(highest * BakoForm.SCALE > BakoForm.HEIGHT * 0.85 && highest * BakoForm.SCALE < BakoForm.HEIGHT * 1.33,
+            "its height as the camera and the effects assume: " + highest * BakoForm.SCALE + " blocks");
     }
 }

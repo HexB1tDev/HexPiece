@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.bakotsu;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.HexPiece;
+import com.hexhaki.piece.bakotsu.BakoArt;
 import com.hexhaki.piece.bakotsu.BakoForm;
 import com.hexhaki.piece.client.FormBubbleFx;
 import com.hexhaki.piece.dragon.DragonModel;
@@ -67,8 +68,8 @@ public final class BakoFx {
     static final float SHADE = 0.55F;
     /** Its jaws' tip at rest (model units): carried by its skull's bone as it is posed. */
     static final float[] SNOUT = {0.0F, 5.75F, -4.6F};
-    /** Where its eye is from its feet (model units, standing): between the eye sockets of its skull. */
-    static final float[] EYE = {0.0F, 6.55F, -3.6F};
+    /** How often a galloping Bakotsu leaves a ghost of itself behind (ticks). */
+    static final float GHOST_EVERY = 3.0F;
 
     static final class Entry {
         int phase;
@@ -93,6 +94,8 @@ public final class BakoFx {
         boolean shown;
         /** Its jaws' tip this frame (world), when it was drawn. */
         final double[] mouth = new double[3];
+        /** When it last left a ghost behind (Death's Gallop). */
+        float ghostAt = -100.0F;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -485,6 +488,12 @@ public final class BakoFx {
             entry.mouth[1] = camera.f_82480_ + PLACE[4] * sx + PLACE[5] * sy + PLACE[6] * sz + PLACE[7];
             entry.mouth[2] = camera.f_82481_ + PLACE[8] * sx + PLACE[9] * sy + PLACE[10] * sz + PLACE[11];
         }
+        // Death's Gallop: a ghost of it left behind every few ticks while it runs
+        if (entry.action == BakoForm.DEATHS_GALLOP && mo.actionTicks >= BakoForm.GALLOP_FROM
+            && mo.actionTicks < BakoForm.GALLOP_FROM + BakoForm.GALLOP_TICKS && now - entry.ghostAt >= GHOST_EVERY) {
+            entry.ghostAt = now;
+            BakoMoveFx.ghost(BakoArt.ghostOf(m, entry.pos, entry.nrm, PLACE), camera, now);
+        }
         entry.shown = true;
     }
 
@@ -514,8 +523,11 @@ public final class BakoFx {
     }
 
     /**
-     * One's own camera as the Bakotsu (client/dragon/DragonCamera.position): pulled back and raised to see the creature whole (5.2
-     * blocks tall), easing out over the change; in first person, its own eye between its eye sockets. Null otherwise.
+     * One's own camera as the Bakotsu (client/dragon/DragonCamera.position), 5.9.0: on the aim's line. Its eye
+     * ({@link BakoForm#aimEye}: over the skull's crest, ahead along the look) is where first person looks from, and third person sits
+     * {@link BakoForm#CAMERA_BACK} blocks back along the look from it (in front of it, looking back, for the front view), so the
+     * crosshair lies on the very line every aimed move follows (server/BakoMoves.aimed) and never on the creature's own skull. It eases
+     * out of the player's eye over the change and is kept off any block between them.
      */
     public static Vec3 camera(Entity entity, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
@@ -532,33 +544,27 @@ public final class BakoFx {
             return null;
         }
         Vec3 eye = entity.m_20299_(partial);
-        if (minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
-            float yaw = entry.yawO + wrap(entry.yaw - entry.yawO) * partial;
-            double a = Math.toRadians(180.0 - yaw);
-            double c = Math.cos(a);
-            double s = Math.sin(a);
-            Vec3 feet = entity.m_20318_(partial);
-            double ox = EYE[0] * BakoForm.SCALE;
-            double oz = EYE[2] * BakoForm.SCALE;
-            double tx = feet.f_82479_ + c * ox + s * oz;
-            double ty = feet.f_82480_ + EYE[1] * BakoForm.SCALE;
-            double tz = feet.f_82481_ - s * ox + c * oz;
-            tx = eye.f_82479_ + (tx - eye.f_82479_) * out;
-            ty = eye.f_82480_ + (ty - eye.f_82480_) * out;
-            tz = eye.f_82481_ + (tz - eye.f_82481_) * out;
-            Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, new Vec3(eye.f_82479_, ty, eye.f_82481_));
-            return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, new Vec3(tx, raised.f_82480_, tz));
+        Vec3 feet = entity.m_20318_(partial);
+        float yaw = entity.f_19859_ + wrap(entity.m_146908_() - entity.f_19859_) * partial;
+        BakoForm.aimEye(feet.f_82479_, feet.f_82480_, feet.f_82481_, yaw, AIM);
+        Vec3 aim = new Vec3(eye.f_82479_ + (AIM[0] - eye.f_82479_) * out, eye.f_82480_ + (AIM[1] - eye.f_82480_) * out,
+            eye.f_82481_ + (AIM[2] - eye.f_82481_) * out);
+        Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, new Vec3(eye.f_82479_, aim.f_82480_, eye.f_82481_));
+        Vec3 over = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, new Vec3(aim.f_82479_, raised.f_82480_, aim.f_82481_));
+        CameraType type = minecraft.f_91066_.m_92176_();
+        if (type == CameraType.FIRST_PERSON) {
+            return over;
         }
         Vec3 look = entity.m_20252_(partial);
-        if (minecraft.f_91066_.m_92176_() == CameraType.THIRD_PERSON_FRONT) {
+        if (type == CameraType.THIRD_PERSON_FRONT) {
             look = look.m_82490_(-1.0);
         }
-        double back = 4.0 + 6.0 * out;
-        double up = (BakoForm.HEIGHT * 0.62 - 1.6) * out;
-        Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, eye.m_82520_(0.0, up, 0.0));
-        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
+        double back = 4.0 + (BakoForm.CAMERA_BACK - 4.0) * out;
+        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, over, over.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
             -look.f_82481_ * back));
     }
+
+    static final double[] AIM = new double[3];
 
     /** How far its camera is the creature's (0 to 1): out as the bubble bursts, back in as it closes going back. */
     static float presence(int phase, float t) {
