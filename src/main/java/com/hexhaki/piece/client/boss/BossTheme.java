@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.boss;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossSounds;
 import com.hexhaki.piece.npc.Kraken;
+import com.hexhaki.piece.npc.KrakenTentacle;
 import com.hexhaki.piece.npc.LegendBoss;
 import com.hexhaki.piece.npc.RedDragon;
 import net.minecraft.client.Minecraft;
@@ -28,13 +29,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.8.7 (the owner: "These 2 sounds are to play in loop whenever the appropriate boss spawns"): Pyrrhax's theme while Pyrrhax lives near,
- * the Kraken's while the Kraken does (boss/BossSounds' themes, the owner's own music: tools/boss_sounds.py made each a seamless loop).
+ * 5.8.7: each boss's own theme looped while it lives: Pyrrhax's theme while Pyrrhax lives near, the Kraken's while the Kraken (or one of
+ * its tentacles) does (boss/BossSounds' themes, the owner's own music: tools/boss_sounds.py made each a seamless loop).
  * Music, heard the same everywhere (stereo, unattenuated, under the game's Music volume): it rises over {@link #FADE_IN} ticks as the boss
  * comes (spawned, or come within {@link #RANGE}), goes round for as long as it lives, and dies away over {@link #FADE_OUT} ticks once it
  * is dead, gone or left behind. One theme at a time, the nearest boss's: another boss nearer takes over (the one fading out as the other
  * rises). Each client its own: everyone near a boss hears its theme. Minecraft's own music is held off while it plays (MusicManager's
  * stop each tick: its next song waits its longest gap, as after any song), so the two never play over one another.
+ *
+ * <p>5.8.9: it starts silent (its fade in begins at nothing), which the sound engine refuses for any sound that does not say it may
+ * ({@link #m_7784_}: without it no theme ever played); a theme the engine still drops (no free channel, the engine reloading) is asked
+ * for again after {@link #RETRY} ticks.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class BossTheme extends AbstractTickableSoundInstance {
@@ -45,8 +50,11 @@ public final class BossTheme extends AbstractTickableSoundInstance {
     static final int FADE_OUT = 70;
     /** How loud it is played (the clip is levelled: tools/boss_sounds.THEME). */
     static final float VOLUME = 1.0F;
+    /** Ticks after asking for it by which a theme is playing, or is asked for again. */
+    static final int RETRY = 20;
 
     private static BossTheme playing;
+    private static int asked;
 
     final String event;
     private float level;
@@ -63,12 +71,18 @@ public final class BossTheme extends AbstractTickableSoundInstance {
         this.follow();
     }
 
-    /** The theme a boss plays: Pyrrhax's, the Kraken's, or none. */
+    /** The theme a boss plays: Pyrrhax's, the Kraken's (its tentacles', nearer than its body, are its own), or none. */
     static String theme(LegendBoss boss) {
         if (boss instanceof RedDragon) {
             return BossSounds.THEME_PYRRHAX;
         }
-        return boss instanceof Kraken ? BossSounds.THEME_KRAKEN : null;
+        return boss instanceof Kraken || boss instanceof KrakenTentacle ? BossSounds.THEME_KRAKEN : null;
+    }
+
+    /** It may start silent: it rises from nothing (the sound engine never starts a silent sound that does not say so). */
+    @Override
+    public boolean m_7784_() {
+        return true;
     }
 
     @SubscribeEvent
@@ -83,6 +97,9 @@ public final class BossTheme extends AbstractTickableSoundInstance {
             LegendBoss boss = BossWatch.nearest(player, RANGE);
             wanted = boss == null ? null : theme(boss);
         }
+        if (playing != null && !playing.ending && ++asked > RETRY && !minecraft.m_91106_().m_120403_(playing)) {
+            playing = null; // the engine dropped it: asked for again below
+        }
         if (playing != null && (playing.ending || !playing.event.equals(wanted))) {
             playing.ending = true;
             if (playing.m_7801_()) {
@@ -94,6 +111,7 @@ public final class BossTheme extends AbstractTickableSoundInstance {
             if (sound != null) {
                 // the one fading out goes on fading by itself
                 playing = new BossTheme(sound, wanted);
+                asked = 0;
                 minecraft.m_91106_().m_120367_(playing);
             }
         }

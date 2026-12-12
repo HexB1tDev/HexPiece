@@ -148,6 +148,8 @@ public final class WorldEvents {
         // live, never saved
         final Map<UUID, Integer> alive = new HashMap<>();
         final Map<UUID, Long> missing = new HashMap<>();
+        /** 5.8.9: the ships it has launched (EventRules.mostShips its ceiling). */
+        int launched;
         final Map<UUID, Long> hunted = new HashMap<>();
 
         WorldEvent event() {
@@ -534,6 +536,7 @@ public final class WorldEvents {
         s.leftB = e == WorldEvent.NAVAL_BATTLE ? s.leftA : 0;
         s.target = e == WorldEvent.NAVAL_BATTLE ? s.leftA : EventRules.target(e, forCount);
         s.done = 0;
+        s.launched = 0;
         if (e == WorldEvent.COOKING) {
             List<com.hexhaki.piece.cooking.Seafood.Food> pool = new ArrayList<>();
             for (com.hexhaki.piece.cooking.Seafood.Food f : com.hexhaki.piece.cooking.Seafood.all()) {
@@ -729,6 +732,10 @@ public final class WorldEvents {
 
     /** One of the sea's own ships of the event's at (x, z) or the open water nearest it; null where none fits yet. */
     static FleetShip ship(ServerLevel level, State s, boolean pirate, int tier, int kind, double x, double z, double yaw, RandomSource random) {
+        WorldEvent e = s.event();
+        if (e == null || s.launched >= EventRules.mostShips(e, s.players)) {
+            return null; // 5.8.9: never more than its ceiling, whatever else goes wrong
+        }
         String id = SeaShipsServer.hull(pirate, tier);
         for (int t = tier; id == null && t >= 1; t--) {
             id = SeaShipsServer.hull(pirate, t);
@@ -752,6 +759,7 @@ public final class WorldEvents {
                 FleetShip ship = SeaShipsServer.launch(level, id, px, y, pz, yaw, pirate, kind, random);
                 if (ship != null) {
                     ship.event = s.serial;
+                    s.launched++;
                     return ship;
                 }
             }
@@ -1182,6 +1190,14 @@ public final class WorldEvents {
             s.met = true;
             s.done = 1;
             spill(level, ship);
+        } else if (role == MERCHANT) {
+            // 5.8.9: a merchant ship sunk is lost to the fleet for good, never sent again (before, the next second sent another in her
+            // place, and the next, for as long as they were sunk); the last one gone closes the fleet's market a minute later
+            s.leftA = Math.max(0, s.leftA - 1);
+            if (s.leftA == 0) {
+                s.end = Math.min(s.end, level.m_46467_() + EventRules.MINUTE);
+                tellSeen(level.m_7654_(), s, "The merchant fleet is sunk. §7No goods are left to buy; the market closes in a minute.");
+            }
         } else if (role == TARGET && e == WorldEvent.RESCUE) {
             s.health = 0.0;
             s.done = 0;

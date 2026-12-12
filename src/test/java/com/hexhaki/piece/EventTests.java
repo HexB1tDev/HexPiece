@@ -39,7 +39,40 @@ public final class EventTests {
         wares();
         info();
         wiring();
+        ships();
         Check.done("EventTests");
+    }
+
+    /**
+     * 5.8.9: an event's ships never multiply: each event that sails ships has a ceiling, three times its ships and two more; every
+     * launch counts against it; a merchant ship sunk is taken off the fleet (before, one was sent in her place every second she was
+     * sunk); the count starts again with each event.
+     */
+    static void ships() throws Exception {
+        for (WorldEvent e : WorldEvent.values()) {
+            for (int players = 1; players <= 40; players++) {
+                int most = EventRules.mostShips(e, players);
+                boolean sails = e == WorldEvent.BLOCKADE || e == WorldEvent.MERCHANT_FLEET || e == WorldEvent.NAVAL_BATTLE
+                    || e == WorldEvent.TREASURE_FLEET || e == WorldEvent.RESCUE;
+                Check.that(sails ? most >= 5 && most <= 3 * 8 + 2 : most == 0, e + " with " + players + ": its ceiling of ships (" + most + ")");
+                if (e == WorldEvent.BLOCKADE || e == WorldEvent.MERCHANT_FLEET) {
+                    Check.that(most == 3 * EventRules.count(e, players) + 2, e + ": three times its ships and two");
+                }
+            }
+        }
+        Check.that(EventRules.mostShips(WorldEvent.NAVAL_BATTLE, 1) == 3 * 2 * EventRules.count(WorldEvent.NAVAL_BATTLE, 1) + 2,
+            "the naval battle: both its fleets");
+        String events = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/WorldEvents.java"));
+        String launch = events.substring(events.indexOf("static FleetShip ship(ServerLevel level, State s"));
+        launch = launch.substring(0, launch.indexOf("\n    }\n"));
+        Check.that(launch.contains("s.launched >= EventRules.mostShips(e, s.players)") && launch.contains("return null;")
+            && launch.contains("s.launched++"), "every ship launched counted against its ceiling");
+        String sunk = events.substring(events.indexOf("public static void shipSunk(FleetShip ship, Entity by)"));
+        sunk = sunk.substring(0, sunk.indexOf("\n    }\n"));
+        Check.that(sunk.contains("} else if (role == MERCHANT) {") && sunk.contains("s.leftA = Math.max(0, s.leftA - 1);"),
+            "a merchant ship sunk is lost to the fleet");
+        Check.that(events.contains("int need = s.leftA - alive(s, MERCHANT);"), "the fleet sends only the merchants still to come");
+        Check.that(events.contains("s.done = 0;\n        s.launched = 0;"), "the count starts again with each event");
     }
 
     /** The owner's eleven, each with its words, place, goal and defaults. */

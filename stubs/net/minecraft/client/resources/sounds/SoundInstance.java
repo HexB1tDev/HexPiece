@@ -7,6 +7,7 @@ public interface SoundInstance {
     /** getX (1.2.2) */ default double m_7772_() { throw new UnsupportedOperationException(); }
     /** getY (1.2.2) */ default double m_7780_() { throw new UnsupportedOperationException(); }
     /** getZ (1.2.2) */ default double m_7778_() { throw new UnsupportedOperationException(); }
+    /** canStartSilent (5.8.9) */ default boolean m_7784_() { throw new UnsupportedOperationException(); }
 
     enum Attenuation {
         NONE,

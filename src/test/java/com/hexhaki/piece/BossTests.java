@@ -262,6 +262,12 @@ public final class BossTests {
         Check.that(theme.contains("SoundSource.MUSIC") && theme.contains("this.f_119578_ = true") && theme.contains("Attenuation.NONE")
             && theme.contains("BossSounds.THEME_PYRRHAX") && theme.contains("BossSounds.THEME_KRAKEN"), "each boss's theme looped as music");
         Check.that(theme.contains("minecraft.m_91397_().m_120186_()"), "the game's own music held off under a theme");
+        // 5.8.9: it rises from silence, which the engine allows only a sound that says so (else no theme ever played); the Kraken's
+        // tentacles (bosses too, nearer than its body) play its theme; one the engine drops is asked for again
+        Check.that(theme.contains("public boolean m_7784_() {\n        return true;"), "a theme may start silent (canStartSilent)");
+        Check.that(theme.contains("boss instanceof Kraken || boss instanceof KrakenTentacle ? BossSounds.THEME_KRAKEN"),
+            "the Kraken's tentacles play its theme");
+        Check.that(theme.contains("!minecraft.m_91106_().m_120403_(playing)"), "a dropped theme asked for again");
         String pieceSounds = Files.readString(Path.of(src + "PieceSounds.java"));
         Check.that(pieceSounds.contains("com.hexhaki.piece.boss.BossSounds.EVENTS"), "their sounds registered");
     }

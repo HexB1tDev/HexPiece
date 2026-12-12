@@ -127,6 +127,20 @@ public final class EventRules {
         };
     }
 
+    /**
+     * 5.8.9: the most ships an event may ever launch for {@code players}: each of its ships three times over (one lost from sight when
+     * no one is near is sent again when someone returns), and two more. A ceiling no fault can pass: an event never fills the sea.
+     */
+    public static int mostShips(WorldEvent e, int players) {
+        int ships = switch (e) {
+            case BLOCKADE, MERCHANT_FLEET -> count(e, players);
+            case NAVAL_BATTLE -> 2 * count(e, players);
+            case TREASURE_FLEET, RESCUE -> 1;
+            default -> 0;
+        };
+        return ships == 0 ? 0 : 3 * ships + 2;
+    }
+
     /** How many of its foes stand at once. */
     public static int atOnce(WorldEvent e) {
         return e == WorldEvent.RAID ? 6 : 64;
