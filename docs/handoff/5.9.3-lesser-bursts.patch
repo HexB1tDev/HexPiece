@@ -1,0 +1,2170 @@
+diff --git a/patch/PiecePatch.java b/patch/PiecePatch.java
+index 5353e99..3f2d106 100644
+--- a/patch/PiecePatch.java
++++ b/patch/PiecePatch.java
+@@ -222,8 +222,8 @@ public final class PiecePatch implements Opcodes {
+         "A Paramecia that lets its eater's body come apart into spheres like a cluster of berries: blunt blows sink in and do little,"
+             + " and the spheres fly where they are sent. Very Good's fruit."};
+     static final String[] KUKU = {"kuku", "Kuku Kuku no Mi", "Cook", "6FBF4A",
+-        "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become bread, and a meal is never far."
+-            + " Streusen's fruit."};
++        "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become random dishes, Minecraft's own or"
++            + " HexPiece's seafood, and a meal is never far. Streusen's fruit."};
+     /** 5.0.9: the Fuku Fuku no Mi (the rework file's last), a Paramecia (server/FukuKit, client/lesser/FukuForms). */
+     static final String[] FUKU = {"fuku", "Fuku Fuku no Mi", "Garb", "3E9E5A",
+         "A Paramecia that lets its eater make clothes out of nothing: reinforced garments, plain disguises, and quick changes so complete"
+diff --git a/src/main/java/com/hexhaki/piece/FruitLore.java b/src/main/java/com/hexhaki/piece/FruitLore.java
+index 4fe5bf4..b888e87 100644
+--- a/src/main/java/com/hexhaki/piece/FruitLore.java
++++ b/src/main/java/com/hexhaki/piece/FruitLore.java
+@@ -66,7 +66,8 @@ public final class FruitLore {
+         Map.entry("BERI", new Lore("§9", "Paramecia", "Berry-Berry Fruit",
+             "A body that comes apart into spheres like a cluster of berries: blunt blows sink in, and the spheres fly where you send them.")),
+         Map.entry("KUKU", new Lore("§e", "Paramecia", "Cook-Cook Fruit",
+-            "Cook anything into food: blocks and odds and ends become bread, and a hot meal is never far away.")),
++            "Cook anything into food: blocks and odds and ends become random dishes, Minecraft's own or HexPiece's seafood, and a hot meal"
++                + " is never far away.")),
+         Map.entry("FUKU", new Lore("§2", "Paramecia", "Garb-Garb Fruit",
+             "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
+         Map.entry("SORU", new Lore("§5", "Paramecia", "Soul-Soul Fruit",
+diff --git a/src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java b/src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java
+index be660c8..cf2d5eb 100644
+--- a/src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java
++++ b/src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java
+@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.lesser;
+ import com.hexhaki.piece.client.fx.PieceFx;
+ import com.hexhaki.piece.dragon.FireMesh;
+ import com.hexhaki.piece.lesser.LesserArt;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import com.hexhaki.piece.network.S2CUoFx;
+ import com.hexhaki.piece.server.BaneKit;
+ import com.hexhaki.piece.server.BeriKit;
+@@ -43,7 +44,9 @@ import org.joml.Matrix4f;
+  * Mi's body apart (the player not drawn, their spheres floating in their place), its scatter (the spheres flying from where they were to
+  * where they come together) and its Sphere Strike (three spheres out and back). Drawn once a frame after the particles
+  * (lesser/LesserArt through the game's debugQuads, as the Noro fruit's are). 5.8.6: the Shari Shari's wheels and the Bane Bane's springs
+- * are client/lesser/LesserLimbs' (handed on from here).
++ * are client/lesser/LesserLimbs' (handed on from here). 5.9.3: every lesser fruit's bursts (lesser/LesserBursts: one kind, its style
++ * in the message's id) kept here for their life and drawn with the rest; the user's own bursts in first person lose what would sit
++ * right on the eye.
+  */
+ @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+ public final class LesserFx {
+@@ -62,6 +65,16 @@ public final class LesserFx {
+     private static final Map<Integer, Scatter> SCATTERS = new HashMap<>();
+     private static final List<Spheres> SPHERES = new ArrayList<>();
+ 
++    record Burst(int style, int user, Vec3 at, Vec3 way, double size, int rgb, long born, int life, int seed) {
++    }
++
++    private static final List<Burst> BURSTS = new ArrayList<>();
++    /** The most bursts kept at once (the oldest let go first). */
++    static final int MOST = 160;
++    /** How often (ticks) a wheel leaves dust behind it, and how fast it must be rolling to (blocks a tick). */
++    static final int DUST_EVERY = 2;
++    static final double DUST_SPEED = 0.12;
++
+     private LesserFx() {
+     }
+ 
+@@ -75,11 +88,69 @@ public final class LesserFx {
+             case BeriKit.SCATTER_FX -> SCATTERS.put(m.user(), new Scatter(at, a, clock, Math.max(1, m.ticks())));
+             case BeriKit.SPHERES -> SPHERES.add(new Spheres(m.user(), a, m.size(), clock, Math.max(2, m.ticks())));
+             case ShariKit.WHEELS, BaneKit.SPRINGS, BaneKit.SPRING_ARM -> LesserLimbs.accept(m);
++            case LesserBursts.KIND -> burst(m.id(), m.user(), at, a, m.size(), (int) m.bx(), m.ticks());
+             default -> {
+             }
+         }
+     }
+ 
++    /** A burst of {@code style} by {@code user} (a blast takes the bomb that burst out of the air). */
++    static void burst(int style, int user, Vec3 at, Vec3 way, double size, int rgb, int ticks) {
++        if (style == LesserBursts.BOMU_BLAST) {
++            BURSTS.removeIf(b -> b.style == LesserBursts.BOMU_BOMB && b.user == user && bomb(b, clock).m_82557_(at) < 16.0);
++        }
++        if (BURSTS.size() >= MOST) {
++            BURSTS.remove(0);
++        }
++        int life = ticks > 0 ? ticks : LesserBursts.life(style, size);
++        BURSTS.add(new Burst(style, user, at, way, size, rgb, clock, life, (int) (clock * 31L + user * 17L + style * 7L)));
++    }
++
++    /** Where a Bomb Shot's bomb is at {@code time}. */
++    static Vec3 bomb(Burst b, double time) {
++        double[] p = LesserBursts.bombAt(b.at.f_82479_, b.at.f_82480_, b.at.f_82481_, b.way.f_82479_, b.way.f_82480_, b.way.f_82481_,
++            time - b.born);
++        return new Vec3(p[0], p[1], p[2]);
++    }
++
++    /** Dust behind every wheel rolling fast along the ground. */
++    static void wheelDust(ClientLevel level) {
++        List<Burst> dust = null;
++        for (Burst b : BURSTS) {
++            if (b.style != LesserBursts.SHARI_TRAIL || (clock + b.user) % DUST_EVERY != 0) {
++                continue;
++            }
++            Entity e = level.m_6815_(b.user);
++            if (e == null || !e.m_20096_()) {
++                continue;
++            }
++            double dx = e.m_20185_() - e.f_19790_;
++            double dz = e.m_20189_() - e.f_19792_;
++            double speed = Math.sqrt(dx * dx + dz * dz);
++            if (speed < DUST_SPEED) {
++                continue;
++            }
++            if (dust == null) {
++                dust = new ArrayList<>();
++            }
++            Vec3 way = new Vec3(dx / speed, 0.0, dz / speed);
++            Vec3 side = new Vec3(-way.f_82481_, 0.0, way.f_82479_);
++            for (int k = -1; k <= 1; k += 2) {
++                Vec3 at = e.m_20182_().m_82546_(way.m_82490_(0.35)).m_82549_(side.m_82490_(0.22 * k));
++                dust.add(new Burst(LesserBursts.SHARI_DUST, b.user, at, way, Math.min(1.4, 0.7 + speed), 0, clock,
++                    LesserBursts.life(LesserBursts.SHARI_DUST, 1.0), (int) (clock * 13L + b.user + k)));
++            }
++        }
++        if (dust != null) {
++            for (Burst d : dust) {
++                if (BURSTS.size() >= MOST) {
++                    BURSTS.remove(0);
++                }
++                BURSTS.add(d);
++            }
++        }
++    }
++
+     /** Whether the player {@code id} is apart now (not drawn: only their spheres). */
+     static boolean apart(int id) {
+         Split s = SPLITS.isEmpty() ? null : SPLITS.get(id);
+@@ -106,10 +177,15 @@ public final class LesserFx {
+         SPLITS.values().removeIf(s -> clock > s.until + 4);
+         SCATTERS.values().removeIf(s -> clock > s.born + s.ticks + 4);
+         SPHERES.removeIf(s -> clock > s.born + s.ticks + 1);
+-        if (Minecraft.m_91087_().f_91073_ == null) {
++        BURSTS.removeIf(b -> clock > b.born + b.life + 1);
++        ClientLevel level = Minecraft.m_91087_().f_91073_;
++        if (level == null) {
+             SPLITS.clear();
+             SCATTERS.clear();
+             SPHERES.clear();
++            BURSTS.clear();
++        } else if (!BURSTS.isEmpty()) {
++            wheelDust(level);
+         }
+     }
+ 
+@@ -130,9 +206,32 @@ public final class LesserFx {
+     static final Writer SINK = new Writer();
+     static final double FAR = 96.0;
+ 
++    /**
++     * The user's own bursts in first person: what would sit right on the eye left out (the eye at the origin), {@link #NEAR} round it
++     * ({@link #WRAPPED} for what is drawn round the body).
++     */
++    static final class Clip implements FireMesh.Sink {
++        static final double NEAR = 0.55;
++        static final double WRAPPED = 1.2;
++        double near = NEAR;
++
++        @Override
++        public void quad(double[] xyz, int[] argb) {
++            double mx = (xyz[0] + xyz[3] + xyz[6] + xyz[9]) * 0.25;
++            double my = (xyz[1] + xyz[4] + xyz[7] + xyz[10]) * 0.25;
++            double mz = (xyz[2] + xyz[5] + xyz[8] + xyz[11]) * 0.25;
++            if (mx * mx + my * my + mz * mz >= this.near * this.near) {
++                SINK.quad(xyz, argb);
++            }
++        }
++    }
++
++    static final Clip CLIP = new Clip();
++
+     @SubscribeEvent
+     public static void stage(RenderLevelStageEvent event) {
+-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()) {
++        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()
++            && BURSTS.isEmpty()) {
+             return;
+         }
+         Minecraft minecraft = Minecraft.m_91087_();
+@@ -150,12 +249,15 @@ public final class LesserFx {
+         try {
+             SINK.buffer = buffers.m_6299_(type);
+             draw(level, cam, partial);
++            bursts(minecraft, level, cam, partial);
+         } catch (RuntimeException failure) {
+             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a lesser fruit's move could not be drawn", failure);
+             SPLITS.clear();
+             SCATTERS.clear();
+             SPHERES.clear();
++            BURSTS.clear();
+         }
++        FireMesh.palette(FireMesh.BAND);
+         if (SINK.buffer != null) {
+             buffers.m_109912_(type);
+         }
+@@ -219,4 +321,33 @@ public final class LesserFx {
+             }
+         }
+     }
++
++    static void bursts(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial) {
++        double now = clock + partial;
++        boolean firstPerson = minecraft.f_91066_ != null && minecraft.f_91066_.m_92176_().m_90612_();
++        for (Burst b : BURSTS) {
++            double age = now - b.born;
++            if (age < 0.0 || age > b.life) {
++                continue;
++            }
++            Entity user = level.m_6815_(b.user);
++            double[] u = user != null ? at(user, partial, cam) : null;
++            double x = b.at.f_82479_ - cam.f_82479_;
++            double y = b.at.f_82480_ - cam.f_82480_;
++            double z = b.at.f_82481_ - cam.f_82481_;
++            if (u != null && LesserBursts.follows(b.style)) {
++                x = u[0];
++                y = u[1];
++                z = u[2];
++            }
++            if (x * x + y * y + z * z > FAR * FAR) {
++                continue;
++            }
++            boolean own = firstPerson && user != null && user == minecraft.f_91074_;
++            CLIP.near = LesserBursts.follows(b.style) ? Clip.WRAPPED : Clip.NEAR;
++            FireMesh.Sink sink = own ? CLIP : SINK;
++            LesserBursts.draw(sink, b.style, x, y, z, b.way.f_82479_, b.way.f_82480_, b.way.f_82481_, b.size, b.rgb, age, b.life,
++                u != null ? u[0] : x, u != null ? u[1] : y, u != null ? u[2] : z, b.seed);
++        }
++    }
+ }
+diff --git a/src/main/java/com/hexhaki/piece/lesser/KukuMenu.java b/src/main/java/com/hexhaki/piece/lesser/KukuMenu.java
+new file mode 100644
+index 0000000..f1d93d2
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/lesser/KukuMenu.java
+@@ -0,0 +1,79 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.lesser;
++
++import com.hexhaki.piece.cooking.Seafood;
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++import java.util.Random;
++import java.util.Set;
++
++/**
++ * 5.9.3: what the Kuku Kuku no Mi cooks up (server/KukuKit's Food Conversion and Quick Feast): always a random dish, Minecraft's own or
++ * one of HexPiece's seafood dishes (cooking/Seafood) at even odds, so both kitchens turn up. Only ready food: nothing poisonous, nothing
++ * only caught or cut raw, no golden apple, no devil fruit. Pure: the ids only, the kit makes the items.
++ */
++public final class KukuMenu {
++    private KukuMenu() {
++    }
++
++    /** Minecraft's ready foods (no raw meat, nothing that poisons or teleports, no golden apple). */
++    public static final List<String> MINECRAFT = List.of("minecraft:bread", "minecraft:baked_potato", "minecraft:cooked_beef",
++        "minecraft:cooked_porkchop", "minecraft:cooked_chicken", "minecraft:cooked_mutton", "minecraft:cooked_rabbit", "minecraft:cooked_cod",
++        "minecraft:cooked_salmon", "minecraft:apple", "minecraft:carrot", "minecraft:golden_carrot", "minecraft:melon_slice",
++        "minecraft:sweet_berries", "minecraft:glow_berries", "minecraft:cookie", "minecraft:pumpkin_pie", "minecraft:mushroom_stew",
++        "minecraft:beetroot_soup", "minecraft:rabbit_stew", "minecraft:beetroot", "minecraft:dried_kelp", "minecraft:honey_bottle");
++    /** The cookbook's chapters left out: what is only caught or cut, raw. */
++    public static final Set<String> RAW = Set.of("whole_fish", "raw_cuts");
++
++    private static List<String> ours;
++
++    /** HexPiece's own dishes (hexhaki:&lt;id&gt;): every seafood food that is ready to eat and does not poison. */
++    public static synchronized List<String> ours() {
++        if (ours == null) {
++            List<String> list = new ArrayList<>();
++            for (Seafood.Food f : Seafood.all()) {
++                if (!f.poison() && !RAW.contains(f.chapter())) {
++                    list.add("hexhaki:" + f.id());
++                }
++            }
++            ours = Collections.unmodifiableList(list);
++        }
++        return ours;
++    }
++
++    /** One dish at random: Minecraft's or ours at even odds, then any of that kitchen's. */
++    public static String pick(Random random) {
++        return pick(random, random.nextBoolean());
++    }
++
++    /** One dish at random from Minecraft's kitchen ({@code minecraft}) or ours. */
++    public static String pick(Random random, boolean minecraft) {
++        List<String> side = minecraft ? MINECRAFT : ours();
++        return side.get(random.nextInt(side.size()));
++    }
++
++    /** {@code n} dishes for a feast: the two kitchens by turns (which first at random), so both are always on the table. */
++    public static List<String> spread(Random random, int n) {
++        List<String> out = new ArrayList<>(n);
++        boolean minecraft = random.nextBoolean();
++        for (int i = 0; i < n; i++) {
++            String dish = pick(random, minecraft);
++            for (int tries = 0; tries < 4 && out.contains(dish); tries++) {
++                dish = pick(random, minecraft); // a spread, not the same plate twice
++            }
++            out.add(dish);
++            minecraft = !minecraft;
++        }
++        return out;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/lesser/LesserBursts.java b/src/main/java/com/hexhaki/piece/lesser/LesserBursts.java
+new file mode 100644
+index 0000000..6d07370
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/lesser/LesserBursts.java
+@@ -0,0 +1,1127 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.lesser;
++
++import com.hexhaki.piece.dragon.FireMesh;
++
++/**
++ * 5.9.3: the lesser fruits' moves as real 3D geometry, built the way the big fruits' are (dragon/FireMesh, as magu/MaguArt and
++ * sandworm/WormArt build theirs): banded puffs of fire, smoke, dust and steam, rings and shells of shock, rays and streaks, thrown
++ * rocks, ribbons and coils. One message kind ({@link #KIND}) carries every burst: its style in the message's id, its place, its way,
++ * its size, a tint and its life. Pure: every point relative to the eye (at the origin, as the game's level pass and
++ * tools/preview/FxPreview both have it), every quad into a {@link FireMesh.Sink}; client/lesser/LesserFx keeps the bursts and draws them.
++ */
++public final class LesserBursts {
++    private LesserBursts() {
++    }
++
++    /** The S2CUoFx kind of every lesser burst (the lesser fruits own 480 to 499). */
++    public static final int KIND = 487;
++
++    /** Lightweight: a ring of air under the feet, ribbons of wind spiralling up round the body, feathers drifting up. */
++    public static final int KIRO_LIGHT = 1;
++    /** Heavy Body: bands of weight pressing down over the body, a shock ring, cracks and dust at the feet. */
++    public static final int KIRO_HEAVY = 2;
++    /** 10,000 Kilo Press, the spring up: a ring of wind and rays of air off the ground. */
++    public static final int KIRO_LEAP = 3;
++    /** 10,000 Kilo Press, the landing: a crater, a wall of shock racing out, cracks, thrown rocks and rolling dust. */
++    public static final int KIRO_CRUSH = 4;
++    /** Every Bomu blast: a flash, a fireball burning down to soot, a shock ring and shell, sparks and debris. */
++    public static final int BOMU_BLAST = 5;
++    /** Bomb Shot in flight: a small dark bomb, its fuse spitting sparks, a thread of smoke behind it. */
++    public static final int BOMU_BOMB = 6;
++    /** Slippery Defense: crescents of gloss sliding down the body, glints flashing on the skin. */
++    public static final int SUBE_SHEEN = 7;
++    /** Slipstream and Sliding Kick: a slick of gloss laid along the ground, wisps of wind behind the slider. */
++    public static final int SUBE_SLIDE = 8;
++    /** A blow sliding off the Smooth Skin: a crescent of gloss, glints and streaks flicked away. */
++    public static final int SUBE_GLANCE = 9;
++    /** A blow landing (tinted): a flash, rings of shock along the blow, short rays. */
++    public static final int IMPACT = 10;
++    /** Food Conversion and Emergency Meal: curls of steam, a warm glow, golden sparkles. */
++    public static final int KUKU_STEAM = 11;
++    /** Quick Feast: a golden ring laid on the ground, steam rising off the food, sparkles. */
++    public static final int KUKU_FEAST = 12;
++    /** A spring's launch: a shock ring off the ground, a coil of wind along the launch, rays of air, dust. */
++    public static final int BANE_LAUNCH = 13;
++    /** A wheel grinding: a fan of sparks, a hot glow at the contact, grit. */
++    public static final int SHARI_SPARKS = 14;
++    /** Wheel Drive and Wheel Charge under way (nothing drawn of its own: the client leaves {@link #SHARI_DUST} behind the wheels). */
++    public static final int SHARI_TRAIL = 15;
++    /** Dust kicked up behind the wheels. */
++    public static final int SHARI_DUST = 16;
++    /** The Beri body bursting apart or hitting: berries flying out, a blue ring, glints. */
++    public static final int BERI_POP = 17;
++    /** Protective Clothing and Disguise: ribbons of cloth spiralling in round the body and sewn on. */
++    public static final int FUKU_CLOTH = 18;
++    /** A Fuku change: a poof of smoke with scraps of cloth tumbling out of it. */
++    public static final int FUKU_POOF = 19;
++
++    /** The air's whites. */
++    public static final int AIR_WHITE = 0xF4F8FC;
++    public static final int AIR_BLUE = 0xBFD3E6;
++    /** Stone and its dust, darkest first (FireMesh.puff's palette while a cloud of dust is drawn). */
++    public static final int[] STONE = {0x2F2A26, 0x423B35, 0x564E46, 0x6B6259, 0x81776D, 0x978D82, 0xAEA498, 0xC6BDB1};
++    public static final int ROCK = 0x6A625A;
++    public static final int ROCK_DARK = 0x3E3833;
++    public static final int CRACK = 0x16120F;
++    /** The weight's grey. */
++    public static final int WEIGHT = 0x9A9AA8;
++    /** The Sube gloss: pearl and white. */
++    public static final int PEARL = 0xFFE4F0;
++    /** The kitchen's gold and warmth. */
++    public static final int GOLD = 0xFFD36A;
++    public static final int WARM = 0xFFB347;
++    /** A spark's orange and yellow. */
++    public static final int SPARK = 0xFF8A1A;
++    public static final int SPARK_HOT = 0xFFE070;
++    /** The bomb's shell. */
++    public static final int BOMB = 0x2B2A30;
++    /** The spring's steel. */
++    public static final int STEEL = 0xC9D3DD;
++    /** The cloths a Fuku user sews. */
++    public static final int[] CLOTH = {0xC8303C, 0x2E4FB8, 0xE8B53A, 0x2F9E6B};
++    /** The berry's lighter blue (rings and glints). */
++    public static final int BERRY_LIGHT = 0x8FA8FF;
++
++    /** A thrown rock's fall (blocks a tick, each tick). */
++    static final double GRAVITY = 0.045;
++    /** The bomb's fall each tick (as server/BomuKit throws it). */
++    public static final double BOMB_FALL = 0.035;
++
++    static double clamp(double v) {
++        return Math.max(0.0, Math.min(1.0, v));
++    }
++
++    static double smooth(double t) {
++        double u = clamp(t);
++        return u * u * (3.0 - 2.0 * u);
++    }
++
++    /** Fast out, slow in (0 to 1). */
++    static double ease(double t) {
++        double u = clamp(t);
++        return 1.0 - (1.0 - u) * (1.0 - u);
++    }
++
++    static double r(int seed, int i) {
++        return FireMesh.rand(seed, i);
++    }
++
++    /** How long a burst of {@code style} and {@code size} lasts (ticks), for the styles whose life is their own. */
++    public static int life(int style, double size) {
++        return switch (style) {
++            case KIRO_LIGHT -> 26;
++            case KIRO_HEAVY -> 30;
++            case KIRO_LEAP -> 16;
++            case KIRO_CRUSH -> 46;
++            case BOMU_BLAST -> (int) Math.round(26.0 + 8.0 * size);
++            case SUBE_SHEEN -> 26;
++            case SUBE_GLANCE -> 10;
++            case IMPACT -> 10;
++            case KUKU_STEAM -> 30;
++            case KUKU_FEAST -> 40;
++            case BANE_LAUNCH -> 16;
++            case SHARI_SPARKS -> 12;
++            case SHARI_DUST -> 18;
++            case BERI_POP -> 12;
++            case FUKU_CLOTH -> 28;
++            case FUKU_POOF -> 26;
++            default -> 20;
++        };
++    }
++
++    /** Whether a burst of {@code style} is drawn round its user where they are now (it moves with them). */
++    public static boolean follows(int style) {
++        return style == SUBE_SHEEN || style == FUKU_CLOTH;
++    }
++
++    /**
++     * One burst: {@code style} at ({@code x}, {@code y}, {@code z}) along ({@code wx}, {@code wy}, {@code wz}) (unit, or nothing),
++     * {@code size} its scale (a Bomu blast's power, the Press's radius), {@code rgb} its tint (an {@link #IMPACT}'s), {@code age} ticks
++     * into {@code life}; ({@code ux}, {@code uy}, {@code uz}) its user's feet now (a slide's slick runs from where it began to them).
++     */
++    public static void draw(FireMesh.Sink sink, int style, double x, double y, double z, double wx, double wy, double wz, double size, int rgb,
++                            double age, double life, double ux, double uy, double uz, int seed) {
++        if (age < 0.0 || age > life) {
++            return;
++        }
++        switch (style) {
++            case KIRO_LIGHT -> kiroLight(sink, x, y, z, age, life, seed);
++            case KIRO_HEAVY -> kiroHeavy(sink, x, y, z, age, life, seed);
++            case KIRO_LEAP -> kiroLeap(sink, x, y, z, age, life, seed);
++            case KIRO_CRUSH -> kiroCrush(sink, x, y, z, size, age, life, seed);
++            case BOMU_BLAST -> bomuBlast(sink, x, y, z, wx, wy, wz, size, age, life, seed);
++            case BOMU_BOMB -> bomuBomb(sink, x, y, z, wx, wy, wz, age, seed);
++            case SUBE_SHEEN -> subeSheen(sink, x, y, z, age, life, seed);
++            case SUBE_SLIDE -> subeSlide(sink, x, y, z, wx, wz, age, life, ux, uy, uz, seed);
++            case SUBE_GLANCE -> subeGlance(sink, x, y, z, wx, wy, wz, age, life, seed);
++            case IMPACT -> impact(sink, x, y, z, wx, wy, wz, size, rgb, age, life, seed);
++            case KUKU_STEAM -> kukuSteam(sink, x, y, z, size, age, life, seed);
++            case KUKU_FEAST -> kukuFeast(sink, x, y, z, age, life, seed);
++            case BANE_LAUNCH -> baneLaunch(sink, x, y, z, wx, wy, wz, size, age, life, seed);
++            case SHARI_SPARKS -> shariSparks(sink, x, y, z, wx, wy, wz, size, age, life, seed);
++            case SHARI_DUST -> shariDust(sink, x, y, z, wx, wz, size, age, life, seed);
++            case BERI_POP -> beriPop(sink, x, y, z, size, age, life, seed);
++            case FUKU_CLOTH -> fukuCloth(sink, x, y, z, age, life, seed);
++            case FUKU_POOF -> fukuPoof(sink, x, y, z, age, life, seed);
++            default -> {
++            }
++        }
++    }
++
++    /** Where a Bomb Shot's bomb is {@code age} ticks after it left ({@code x}, {@code y}, {@code z}) at ({@code vx}, {@code vy}, {@code vz}). */
++    public static double[] bombAt(double x, double y, double z, double vx, double vy, double vz, double age) {
++        return new double[] {x + vx * age, y + vy * age - BOMB_FALL * age * (age - 1.0) * 0.5, z + vz * age};
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ pieces
++
++    private static final double[] B = new double[6];
++    private static final double[] G = new double[6];
++
++    /** A cloud of stone dust at ({@code x}, {@code y}, {@code z}), {@code r} round, {@code light} its band (0 dark to 1 pale). */
++    static void dust(FireMesh.Sink sink, double x, double y, double z, double r, double light, double alpha, double time, int seed) {
++        if (alpha < 0.004 || r < 0.03) {
++            return;
++        }
++        FireMesh.palette(STONE);
++        FireMesh.puff(sink, x, y, z, r, 0.0, 1.0, 0.0, 0.25, 0.14, 0.15 + 0.7 * clamp(light), 0.2, false, alpha, time, seed);
++        FireMesh.palette(FireMesh.BAND);
++    }
++
++    /** A puff of smoke ({@link FireMesh#SMOKE}: {@code light} 0 soot to 1 ash) or of steam ({@link FireMesh#AIR}) when {@code steam}. */
++    static void smoke(FireMesh.Sink sink, double x, double y, double z, double r, double light, boolean steam, double alpha, double time,
++                      int seed) {
++        if (alpha < 0.004 || r < 0.03) {
++            return;
++        }
++        FireMesh.palette(steam ? FireMesh.AIR : FireMesh.SMOKE);
++        FireMesh.puff(sink, x, y, z, r, 0.0, 1.0, 0.0, 0.3, 0.16, clamp(light), 0.15, false, alpha, time, seed);
++        FireMesh.palette(FireMesh.BAND);
++    }
++
++    /** A rock thrown from ({@code x}, {@code y}, {@code z}) at ({@code vx}, {@code vy}, {@code vz}) a tick, {@code age} ticks into its flight. */
++    static void rock(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double size, double age, int seed,
++                     int rgb, double alpha) {
++        double py = y + vy * age - 0.5 * GRAVITY * age * age;
++        if (py < y - 0.5) {
++            return; // back on the ground
++        }
++        FireMesh.shard(sink, x + vx * age, py, z + vz * age, size, age * 0.3 + seed % 7, seed, rgb, alpha);
++    }
++
++    /** A flat disc on the ground at ({@code x}, {@code y}, {@code z}), {@code r} round, {@code centre} alpha in its middle, {@code edge} at its rim. */
++    static void disc(FireMesh.Sink sink, double x, double y, double z, double r, int rgb, double centre, double edge) {
++        if (Math.max(centre, edge) < 0.004 || r < 0.02) {
++            return;
++        }
++        int n = 18;
++        int cc = FireMesh.argb(centre, rgb);
++        int ce = FireMesh.argb(edge, rgb);
++        for (int i = 0; i < n; i++) {
++            double a0 = Math.PI * 2.0 * i / n;
++            double a1 = Math.PI * 2.0 * (i + 1) / n;
++            FireMesh.quad(sink, x, y, z, cc, x + Math.cos(a0) * r, y, z + Math.sin(a0) * r, ce, x + Math.cos(a1) * r, y, z + Math.sin(a1) * r, ce,
++                x, y, z, cc);
++        }
++    }
++
++    /**
++     * A crack in the ground from ({@code x}, {@code y}, {@code z}) out along {@code angle} (radians round the up axis), {@code length}
++     * long and {@code width} wide at its root, tapering to nothing, its turns jagged; {@code open} 0 to 1 how far it has run.
++     */
++    static void crack(FireMesh.Sink sink, double x, double y, double z, double angle, double length, double width, double open, double alpha,
++                      int seed) {
++        if (alpha < 0.004 || open <= 0.0) {
++            return;
++        }
++        int n = 5;
++        double px = x;
++        double pz = z;
++        double a = angle;
++        double step = length * open / n;
++        int dark = FireMesh.argb(alpha * 0.9, CRACK);
++        int fade = FireMesh.argb(alpha * 0.25, CRACK);
++        for (int i = 0; i < n; i++) {
++            a = angle + (r(seed, i) - 0.5) * 0.9;
++            double nx = px + Math.cos(a) * step;
++            double nz = pz + Math.sin(a) * step;
++            double w0 = width * (1.0 - (double) i / n) * 0.5;
++            double w1 = width * (1.0 - (double) (i + 1) / n) * 0.5;
++            double sx = -Math.sin(a);
++            double sz = Math.cos(a);
++            FireMesh.quad(sink, px + sx * w0, y, pz + sz * w0, dark, nx + sx * w1, y, nz + sz * w1, i == n - 1 ? fade : dark, nx - sx * w1, y,
++                nz - sz * w1, i == n - 1 ? fade : dark, px - sx * w0, y, pz - sz * w0, dark);
++            px = nx;
++            pz = nz;
++        }
++    }
++
++    /**
++     * A coil (a spring of ribbon) round the axis ({@code ax}, {@code ay}, {@code az}) (unit) from ({@code x}, {@code y}, {@code z}),
++     * {@code length} along it, its radius {@code r0} at its start to {@code r1} at its end, {@code turns} turns from {@code start}
++     * radians, its band {@code width} wide along the axis; drawn from {@code from} to {@code to} of its length (0 to 1), clear at both
++     * ends of what is drawn.
++     */
++    static void coil(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double length, double r0, double r1,
++                     double turns, double start, double width, double from, double to, int rgb, double alpha) {
++        if (alpha < 0.004 || to <= from) {
++            return;
++        }
++        FireMesh.basis(ax, ay, az, G);
++        int n = Math.max(6, (int) Math.ceil(turns * 18 * (to - from) * Math.max(0.5, FireMesh.quality)));
++        double hw = width * 0.5;
++        double px = 0;
++        double py = 0;
++        double pz = 0;
++        int pc = 0;
++        for (int i = 0; i <= n; i++) {
++            double t = from + (to - from) * i / n;
++            double a = start + turns * Math.PI * 2.0 * t;
++            double rr = r0 + (r1 - r0) * t;
++            double cx = x + ax * length * t + (G[0] * Math.cos(a) + G[3] * Math.sin(a)) * rr;
++            double cy = y + ay * length * t + (G[1] * Math.cos(a) + G[4] * Math.sin(a)) * rr;
++            double cz = z + az * length * t + (G[2] * Math.cos(a) + G[5] * Math.sin(a)) * rr;
++            double k = (double) i / n;
++            // lit as a ribbon turning: brighter where it faces up
++            double lit = 0.82 + 0.18 * (G[1] * Math.cos(a) + G[4] * Math.sin(a));
++            int c = FireMesh.argb(alpha * Math.sin(Math.PI * k), FireMesh.mix(0x000000, rgb, Math.min(1.0, lit)));
++            if (i > 0) {
++                FireMesh.quad(sink, px - ax * hw, py - ay * hw, pz - az * hw, pc, cx - ax * hw, cy - ay * hw, cz - az * hw, c, cx + ax * hw,
++                    cy + ay * hw, cz + az * hw, c, px + ax * hw, py + ay * hw, pz + az * hw, pc);
++            }
++            px = cx;
++            py = cy;
++            pz = cz;
++            pc = c;
++        }
++    }
++
++    /** A four-pointed glint at ({@code x}, {@code y}, {@code z}) facing the eye, {@code size} from its middle to a point. */
++    static void glint(FireMesh.Sink sink, double x, double y, double z, double size, int rgb, double alpha) {
++        if (alpha < 0.004 || size < 0.01) {
++            return;
++        }
++        double l = Math.sqrt(x * x + y * y + z * z);
++        if (l < 1.0E-6) {
++            return;
++        }
++        FireMesh.basis(x / l, y / l, z / l, B);
++        int tip = FireMesh.argb(0.0, rgb);
++        int mid = FireMesh.argb(alpha, FireMesh.mix(rgb, 0xFFFFFF, 0.6));
++        for (int k = 0; k < 2; k++) {
++            int e = k == 0 ? 0 : 3;
++            int f = k == 0 ? 3 : 0;
++            double t = size * 0.13;
++            FireMesh.quad(sink, x + B[e] * size, y + B[e + 1] * size, z + B[e + 2] * size, tip, x + B[f] * t, y + B[f + 1] * t, z + B[f + 2] * t,
++                mid, x - B[e] * size, y - B[e + 1] * size, z - B[e + 2] * size, tip, x - B[f] * t, y - B[f + 1] * t, z - B[f + 2] * t, mid);
++        }
++        FireMesh.shell(sink, x, y, z, size * 0.22, 0xFFFFFF, alpha * 0.9, alpha * 0.2);
++    }
++
++    /**
++     * A feather at ({@code x}, {@code y}, {@code z}), {@code size} long, lying along {@code yaw} (radians round the up axis), tipped by
++     * {@code pitch} and rolled by {@code roll}: a curved vane, white at its tip, grey-blue at its root, its shaft a thin dark line.
++     */
++    static void feather(FireMesh.Sink sink, double x, double y, double z, double size, double yaw, double pitch, double roll, double alpha) {
++        if (alpha < 0.004) {
++            return;
++        }
++        double dx = Math.cos(yaw) * Math.cos(pitch);
++        double dy = Math.sin(pitch);
++        double dz = Math.sin(yaw) * Math.cos(pitch);
++        double wx = -Math.sin(yaw) * Math.cos(roll);
++        double wy = Math.sin(roll);
++        double wz = Math.cos(yaw) * Math.cos(roll);
++        double h = size * 0.5;
++        double bx = x - dx * h;
++        double by = y - dy * h;
++        double bz = z - dz * h;
++        int root = FireMesh.argb(alpha * 0.85, AIR_BLUE);
++        int body = FireMesh.argb(alpha, 0xEEF3F8);
++        int tip = FireMesh.argb(alpha * 0.9, 0xFFFFFF);
++        // the shaft from root to tip, bent a little to one side; the vane's two halves round it (the wider to the left), rounded by
++        // their edge points at a third and two thirds of the way
++        double bend = size * 0.05;
++        double[] t = {0.0, 0.3, 0.68, 1.0};
++        double[] left = {0.0, 0.17, 0.14, 0.0};
++        double[] right = {0.0, 0.11, 0.09, 0.0};
++        double[] sx = new double[4];
++        double[] sy = new double[4];
++        double[] sz = new double[4];
++        for (int i = 0; i < 4; i++) {
++            double b = Math.sin(Math.PI * t[i]) * bend;
++            sx[i] = bx + dx * size * t[i] + wx * b;
++            sy[i] = by + dy * size * t[i] + wy * b;
++            sz[i] = bz + dz * size * t[i] + wz * b;
++        }
++        for (int side = -1; side <= 1; side += 2) {
++            double[] wide = side < 0 ? left : right;
++            for (int i = 0; i < 3; i++) {
++                double w0 = wide[i] * size * -side;
++                double w1 = wide[i + 1] * size * -side;
++                int c0 = i == 0 ? root : body;
++                int c1 = i == 2 ? tip : body;
++                FireMesh.quad(sink, sx[i], sy[i], sz[i], c0, sx[i] + wx * w0, sy[i] + wy * w0, sz[i] + wz * w0, c0, sx[i + 1] + wx * w1,
++                    sy[i + 1] + wy * w1, sz[i + 1] + wz * w1, c1, sx[i + 1], sy[i + 1], sz[i + 1], c1);
++            }
++        }
++        int shaft = FireMesh.argb(alpha * 0.7, 0x8A95A3);
++        double s = size * 0.012;
++        FireMesh.quad(sink, bx - dx * h * 0.25 + wx * s, by - dy * h * 0.25 + wy * s, bz - dz * h * 0.25 + wz * s, shaft, sx[3] + wx * s,
++            sy[3] + wy * s, sz[3] + wz * s, shaft, sx[3] - wx * s, sy[3] - wy * s, sz[3] - wz * s, shaft, bx - dx * h * 0.25 - wx * s,
++            by - dy * h * 0.25 - wy * s, bz - dz * h * 0.25 - wz * s, shaft);
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Kiro Kiro no Mi
++
++    static void kiroLight(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double fade = clamp((life - age) / 9.0);
++        // the ground ring of air the body lifts off
++        if (age < 10.0) {
++            double u = age / 10.0;
++            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.4 + 1.5 * ease(u), 0.35, 0.14, AIR_WHITE, 0.55 * (1.0 - u));
++            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.3 + 0.9 * ease(u), 0.2, 0.08, AIR_BLUE, 0.4 * (1.0 - u));
++        }
++        // three ribbons of wind spiralling up round the body, rising and narrowing
++        for (int k = 0; k < 3; k++) {
++            double rise = age * 0.11 - k * 0.25;
++            double from = clamp(rise - 0.95);
++            double to = clamp(rise);
++            coil(sink, x, y + 0.05, z, 0, 1, 0, 2.3, 0.8, 0.44, 1.25, k * 2.094 + age * 0.22, 0.17, from, to, AIR_WHITE,
++                0.75 * fade);
++            coil(sink, x, y + 0.05, z, 0, 1, 0, 2.3, 0.86, 0.5, 1.25, k * 2.094 + age * 0.22 + 0.2, 0.05, from, to, AIR_BLUE,
++                0.6 * fade);
++        }
++        // feathers drifting up and fluttering
++        int n = (int) Math.max(6, 11 * FireMesh.quality);
++        for (int i = 0; i < n; i++) {
++            int s = seed * 31 + i;
++            double a = r(s, 1) * 6.283 + age * (0.03 + 0.03 * r(s, 2));
++            double rad = 0.45 + 0.55 * r(s, 3) + age * 0.012;
++            double h = 0.25 + r(s, 4) * 1.3 + age * (0.025 + 0.03 * r(s, 5));
++            double sway = Math.sin(age * 0.22 + i * 1.7) * 0.14;
++            double px = x + Math.cos(a) * rad + Math.cos(a + 1.57) * sway;
++            double pz = z + Math.sin(a) * rad + Math.sin(a + 1.57) * sway;
++            double flutter = Math.sin(age * 0.31 + i * 1.3) * 0.55;
++            double appear = clamp((age - r(s, 6) * 4.0) / 3.0);
++            feather(sink, px, y + h, pz, 0.34 + 0.14 * r(s, 7), a + 1.2 + r(s, 8), flutter * 0.6, flutter, 0.95 * fade * appear);
++        }
++    }
++
++    static void kiroHeavy(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double fade = clamp((life - age) / 10.0);
++        // two bands of weight pressing down over the body to the ground
++        for (int k = 0; k < 2; k++) {
++            double t = age - k * 2.5;
++            double u = clamp(t / 6.0);
++            if (t >= 0.0 && u < 1.0) {
++                double h = 2.25 * (1.0 - u * u);
++                FireMesh.ring(sink, x, y + h + 0.05, z, 0, 1, 0, 0.72 - 0.1 * k + 0.12 * u, 0.32, -0.22, k == 0 ? AIR_WHITE : WEIGHT,
++                    0.8 * (1.0 - 0.35 * u));
++            }
++        }
++        // lines of weight bearing down round the body
++        if (age < 8.0) {
++            double u = age / 8.0;
++            for (int k = 0; k < 8; k++) {
++                double a = k * 0.785 + r(seed, 200 + k) * 0.4;
++                double rad = 0.55 + 0.15 * r(seed, 210 + k);
++                FireMesh.ray(sink, x + Math.cos(a) * rad, y + 2.6 - 1.4 * ease(u), z + Math.sin(a) * rad, 0, -1, 0, 1.2 + 0.6 * r(seed, 220 + k),
++                    0.06, 0, 0.0, k % 2 == 0 ? AIR_WHITE : WEIGHT, 0.7 * (1.0 - u));
++            }
++        }
++        double hit = age - 6.0;
++        if (hit < 0.0) {
++            return;
++        }
++        double v = clamp(hit / 11.0);
++        // the shock off the ground, the ground cracking under the feet, the dust pushed out
++        FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.6 + 2.0 * ease(v), 0.42, 0.12, AIR_WHITE, 0.55 * (1.0 - v));
++        disc(sink, x, y + 0.025, z, 0.75, CRACK, 0.32 * fade, 0.0);
++        for (int k = 0; k < 6; k++) {
++            double a = k * 1.047 + r(seed, 10 + k) * 0.6;
++            crack(sink, x + Math.cos(a) * 0.25, y + 0.03, z + Math.sin(a) * 0.25, a, 0.8 + 0.7 * r(seed, 20 + k), 0.13, smooth(hit / 3.0), fade,
++                seed + k * 7);
++        }
++        int puffs = (int) Math.max(5, 9 * FireMesh.quality);
++        for (int k = 0; k < puffs; k++) {
++            double a = Math.PI * 2.0 * (k + r(seed, 30 + k) * 0.6) / puffs;
++            double out = 0.5 + 1.5 * ease(v);
++            dust(sink, x + Math.cos(a) * out, y + 0.18 + 0.25 * v, z + Math.sin(a) * out, 0.22 + 0.28 * v, 0.55, 0.5 * fade * (1.0 - 0.5 * v),
++                age, seed + 40 + k);
++        }
++        for (int k = 0; k < 5; k++) {
++            double a = r(seed, 60 + k) * 6.283;
++            double sp = 0.05 + 0.05 * r(seed, 70 + k);
++            rock(sink, x + Math.cos(a) * 0.4, y + 0.1, z + Math.sin(a) * 0.4, Math.cos(a) * sp, 0.16 + 0.1 * r(seed, 80 + k), Math.sin(a) * sp,
++                0.07 + 0.06 * r(seed, 90 + k), hit, seed + 100 + k, k % 2 == 0 ? ROCK : ROCK_DARK, fade);
++        }
++    }
++
++    static void kiroLeap(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double u = age / life;
++        double v = clamp(age / 8.0);
++        FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.3 + 2.0 * ease(v), 0.4, 0.2, AIR_WHITE, 0.65 * (1.0 - v));
++        if (age >= 2.0) {
++            double w = clamp((age - 2.0) / 8.0);
++            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.25 + 1.2 * ease(w), 0.25, 0.1, AIR_BLUE, 0.5 * (1.0 - w));
++        }
++        // rays of air thrown up off the ground round the body
++        for (int k = 0; k < 8; k++) {
++            double a = k * 0.785 + r(seed, k) * 0.5;
++            double ox = Math.cos(a);
++            double oz = Math.sin(a);
++            double rad = 0.45 + 0.4 * ease(v);
++            double dx = ox * 0.3;
++            double dy = 1.0;
++            double dz = oz * 0.3;
++            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
++            FireMesh.ray(sink, x + ox * rad, y + 0.1 + 0.9 * ease(v), z + oz * rad, dx / dl, dy / dl, dz / dl, 1.6 * (1.0 - u) + 0.3, 0.07, 0,
++                0.0, AIR_WHITE, 0.6 * (1.0 - u));
++        }
++        int puffs = (int) Math.max(4, 7 * FireMesh.quality);
++        for (int k = 0; k < puffs; k++) {
++            double a = Math.PI * 2.0 * (k + r(seed, 20 + k)) / puffs;
++            double out = 0.4 + 1.1 * ease(v);
++            dust(sink, x + Math.cos(a) * out, y + 0.15, z + Math.sin(a) * out, 0.2 + 0.22 * v, 0.7, 0.55 * (1.0 - u), age, seed + 30 + k);
++        }
++    }
++
++    static void kiroCrush(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed) {
++        double rr = Math.max(1.5, radius);
++        double u = age / life;
++        double fade = clamp((life - age) / 14.0);
++        if (age < 5.0) {
++            double f = 1.0 - age / 5.0;
++            FireMesh.shell(sink, x, y + 0.6, z, 0.8 + age * 0.55, 0xFFFFFF, 0.7 * f, 0.0);
++        }
++        // the dome of shock and the wall of it racing out along the ground
++        if (age < 10.0) {
++            double f = age / 10.0;
++            FireMesh.shell(sink, x, y, z, 0.5 + rr * 1.25 * ease(f), AIR_WHITE, 0.0, 0.42 * (1.0 - f));
++        }
++        for (int k = 0; k < 2; k++) {
++            double a = age - k * 3.0;
++            if (a >= 0.0 && a < 14.0) {
++                double v = a / 14.0;
++                FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.6 + rr * 1.55 * ease(v), 0.45 + 0.12 * rr * (1.0 - v), 0.95 * (1.0 - v) + 0.2,
++                    k == 0 ? AIR_WHITE : STONE[6], 0.72 * (1.0 - v));
++            }
++        }
++        // the crater and the cracks running out of it
++        disc(sink, x, y + 0.025, z, rr * 0.6, CRACK, 0.6 * fade, 0.0);
++        disc(sink, x, y + 0.03, z, rr * 0.3, 0x000000, 0.35 * fade, 0.0);
++        int cracks = 9;
++        for (int k = 0; k < cracks; k++) {
++            double a = Math.PI * 2.0 * (k + r(seed, 10 + k) * 0.7) / cracks;
++            crack(sink, x + Math.cos(a) * rr * 0.2, y + 0.035, z + Math.sin(a) * rr * 0.2, a, rr * (0.75 + 0.55 * r(seed, 20 + k)), 0.22,
++                smooth(age / 3.0), fade, seed + k * 13);
++        }
++        // rocks hurled up and falling back
++        int rocks = (int) Math.max(6, 12 * FireMesh.quality);
++        for (int k = 0; k < rocks; k++) {
++            double a = r(seed, 40 + k) * 6.283;
++            double sp = 0.08 + 0.14 * r(seed, 50 + k);
++            rock(sink, x + Math.cos(a) * rr * 0.3, y + 0.15, z + Math.sin(a) * rr * 0.3, Math.cos(a) * sp, 0.28 + 0.2 * r(seed, 60 + k),
++                Math.sin(a) * sp, 0.12 + 0.2 * r(seed, 70 + k), age, seed + 80 + k, k % 3 == 0 ? ROCK_DARK : ROCK, fade);
++        }
++        // dust rolling out and rising
++        int clouds = (int) Math.max(6, 11 * FireMesh.quality);
++        for (int k = 0; k < clouds; k++) {
++            double a = Math.PI * 2.0 * (k + r(seed, 90 + k) * 0.8) / clouds;
++            double out = rr * (0.35 + 0.85 * ease(age / 16.0)) * (0.85 + 0.3 * r(seed, 100 + k));
++            double rise = 0.25 + 1.1 * u * (0.6 + 0.6 * r(seed, 110 + k));
++            double size = rr * 0.22 * (0.55 + 0.85 * ease(age / 14.0)) * (0.8 + 0.4 * r(seed, 120 + k));
++            dust(sink, x + Math.cos(a) * out, y + rise, z + Math.sin(a) * out, Math.min(size, 1.6), 0.35 + 0.4 * r(seed, 130 + k),
++                0.62 * (1.0 - u * u), age, seed + 140 + k);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Bomu Bomu no Mi
++
++    static void bomuBlast(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double power, double age,
++                          double life, int seed) {
++        double rr = 0.9 + 0.85 * Math.max(0.5, power);
++        double u = age / life;
++        double bx = wx * rr * 0.28;
++        double by = wy * rr * 0.28;
++        double bz = wz * rr * 0.28;
++        if (age < 4.0) {
++            FireMesh.shell(sink, x, y, z, rr * (0.45 + 0.3 * age), 0xFFF6D8, 0.85 * (1.0 - age / 4.0), 0.0);
++        }
++        // the shock: a ring along the ground and a shell
++        if (age < 8.0) {
++            double f = age / 8.0;
++            FireMesh.ring(sink, x, y - rr * 0.25, z, 0, 1, 0, rr * (0.6 + 1.5 * ease(f)), 0.35 + 0.1 * rr, rr * 0.16, AIR_WHITE, 0.62 * (1.0 - f));
++            FireMesh.shell(sink, x, y, z, rr * (0.55 + 1.15 * ease(f)), AIR_WHITE, 0.0, 0.38 * (1.0 - f));
++        }
++        // the fireball: tongues of fire thrown out of the middle, burning down
++        if (age < 13.0) {
++            int n = (int) Math.max(5, 8 * FireMesh.quality);
++            for (int i = 0; i < n; i++) {
++                int s = seed * 17 + i;
++                double a = r(s, 1) * 6.283;
++                double e = (r(s, 2) - 0.3) * 1.4;
++                double dx = Math.cos(a) * Math.cos(e);
++                double dy = Math.sin(e);
++                double dz = Math.sin(a) * Math.cos(e);
++                double out = rr * (0.25 + 0.35 * r(s, 3)) * ease(age / 6.0);
++                double size = rr * (0.32 + 0.16 * r(s, 4)) * (0.7 + 0.5 * ease(age / 5.0)) * (1.0 - 0.55 * clamp((age - 6.0) / 7.0));
++                double heat = Math.max(0.2, 0.97 - 0.065 * age - 0.1 * r(s, 5));
++                double alpha = 1.0 - clamp((age - 8.0) / 5.0);
++                FireMesh.puff(sink, x + bx * ease(age / 6.0) + dx * out, y + by * ease(age / 6.0) + dy * out + age * 0.03,
++                    z + bz * ease(age / 6.0) + dz * out, size, dx, dy + 0.3, dz, 0.25, 0.28, heat, 0.35, true, alpha, age * 2.0, s);
++            }
++            FireMesh.puff(sink, x, y + age * 0.03, z, rr * 0.5 * (1.0 - 0.5 * clamp(age / 13.0)), 0, 1, 0, 0.1, 0.2,
++                Math.max(0.3, 1.0 - 0.06 * age), 0.3, false, 1.0 - clamp((age - 7.0) / 6.0), age * 2.0, seed);
++        }
++        // sparks flung out and falling
++        if (age < 13.0) {
++            int n = (int) Math.max(6, 12 * FireMesh.quality);
++            for (int i = 0; i < n; i++) {
++                int s = seed * 29 + i;
++                double a = r(s, 1) * 6.283;
++                double e = (r(s, 2) - 0.25) * 1.6;
++                double dx = Math.cos(a) * Math.cos(e) + wx * 0.4;
++                double dy = Math.sin(e) + wy * 0.4;
++                double dz = Math.sin(a) * Math.cos(e) + wz * 0.4;
++                double sp = rr * (0.18 + 0.16 * r(s, 3));
++                double t = age;
++                double px = x + dx * sp * t;
++                double py = y + dy * sp * t - 0.02 * t * t;
++                double pz = z + dz * sp * t;
++                FireMesh.streak(sink, px, py, pz, dx * sp, dy * sp - 0.04 * t, dz * sp, 0.3 + sp, 0.035, r(s, 4) < 0.5 ? SPARK : SPARK_HOT,
++                    1.0 - age / 13.0);
++            }
++        }
++        // the soot billowing up and spreading
++        int clouds = (int) Math.max(4, 7 * FireMesh.quality);
++        for (int i = 0; i < clouds; i++) {
++            int s = seed * 7 + i;
++            double a = Math.PI * 2.0 * (i + r(s, 1)) / clouds;
++            double e = r(s, 2) * 0.9;
++            double out = rr * (0.3 + 0.5 * ease((age - 2.0) / 14.0));
++            double px = x + bx + Math.cos(a) * Math.cos(e) * out;
++            double py = y + by + Math.sin(e) * out * 0.7 + rr * 0.15 + age * 0.045;
++            double pz = z + bz + Math.sin(a) * Math.cos(e) * out;
++            double size = rr * (0.3 + 0.12 * r(s, 3)) * (0.55 + 0.75 * ease((age - 2.0) / 16.0));
++            double alpha = 0.78 * clamp((age - 2.5) / 3.0) * Math.pow(1.0 - u, 1.3);
++            smoke(sink, px, py, pz, Math.min(size, 2.4), 0.12 + 0.3 * r(s, 4) + 0.2 * u, false, alpha, age, s);
++        }
++        // debris
++        for (int i = 0; i < 5; i++) {
++            int s = seed * 41 + i;
++            double a = r(s, 1) * 6.283;
++            double sp = 0.1 + 0.12 * r(s, 2);
++            rock(sink, x, y, z, Math.cos(a) * sp + wx * 0.1, 0.2 + 0.18 * r(s, 3), Math.sin(a) * sp + wz * 0.1, 0.06 + 0.07 * r(s, 4), age, s,
++                ROCK_DARK, clamp((life - age) / 8.0));
++        }
++    }
++
++    static void bomuBomb(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double age, int seed) {
++        double[] p = bombAt(x, y, z, vx, vy, vz, age);
++        double dvy = vy - BOMB_FALL * (age - 0.5);
++        // a thread of smoke behind it
++        for (int k = 1; k <= 6; k++) {
++            double t = age - k * 0.9;
++            if (t < 0.0) {
++                break;
++            }
++            double[] q = bombAt(x, y, z, vx, vy, vz, t);
++            smoke(sink, q[0], q[1] + k * 0.03, q[2], 0.07 + 0.035 * k, 0.45 + 0.05 * k, false, 0.5 * (1.0 - k / 7.0), age + k, seed + k);
++        }
++        LesserArt.berry(sink, p[0], p[1], p[2], 0.15, BOMB, 1.0);
++        // its cap and fuse, the fuse spitting sparks
++        double sl = Math.max(1.0E-6, Math.sqrt(vx * vx + dvy * dvy + vz * vz));
++        double fx = p[0] - vx / sl * 0.05;
++        double fy = p[1] + 0.17;
++        double fz = p[2] - vz / sl * 0.05;
++        FireMesh.tube(sink, p[0], p[1] + 0.12, p[2], fx, fy + 0.07, fz, 0.035, 0.012, 0x5A4630, 0x8A6A40, 0x3A2A18, 0.3, 1.0, 0.0, age, seed);
++        double flick = 0.75 + 0.25 * Math.sin(age * 3.1 + seed);
++        FireMesh.shell(sink, fx, fy + 0.08, fz, 0.09 * flick, SPARK_HOT, 0.9, 0.3);
++        FireMesh.shell(sink, fx, fy + 0.08, fz, 0.2 * flick, SPARK, 0.35, 0.0);
++        for (int k = 0; k < 4; k++) {
++            int s = seed * 5 + k + (int) age * 4;
++            double a = r(s, 1) * 6.283;
++            double dx = Math.cos(a) * 0.6;
++            double dz = Math.sin(a) * 0.6;
++            double dy = 0.5 + 0.5 * r(s, 2);
++            double t = (age * 3.0 + k * 0.7) % 2.0;
++            FireMesh.streak(sink, fx + dx * 0.08 * t, fy + 0.08 + dy * 0.08 * t, fz + dz * 0.08 * t, dx, dy, dz, 0.12, 0.015, SPARK_HOT,
++                1.0 - t / 2.0);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Sube Sube no Mi
++
++    static void subeSheen(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double fade = clamp((life - age) / 8.0);
++        double in = clamp(age / 3.0);
++        // crescents of gloss sliding down the body
++        for (int k = 0; k < 6; k++) {
++            double t = (age * 0.06 + k / 6.0) % 1.0;
++            double h = 2.0 - 1.85 * t;
++            double rad = 0.42 + 0.14 * Math.sin(Math.PI * clamp(h / 1.9));
++            FireMesh.arc(sink, x, y + h, z, 0, 1, 0, rad, 0.16, k * 2.4 + age * 0.16, 2.6, -0.16, FireMesh.mix(PEARL, 0xFFFFFF, 0.35),
++                0.85 * fade * in * Math.sin(Math.PI * t));
++        }
++        // runs of slick down the body
++        for (int k = 0; k < 5; k++) {
++            int s = seed * 7 + k;
++            double a = r(s, 1) * 6.283;
++            double t = (age * 0.09 + r(s, 2)) % 1.0;
++            double rad = 0.4;
++            FireMesh.ray(sink, x + Math.cos(a) * rad, y + 1.9 - 1.3 * t, z + Math.sin(a) * rad, 0, -1, 0, 0.6, 0.05, 0, 0.0, 0xFFFFFF,
++                0.7 * fade * in * Math.sin(Math.PI * t));
++        }
++        // a shell of shine round the whole body, brightest at its edge
++        FireMesh.shell(sink, x, y + 1.0, z, 0.95 + 0.1 * Math.sin(age * 0.3), PEARL, 0.0, 0.2 * fade * in);
++        // glints flashing on the skin
++        for (int k = 0; k < 7; k++) {
++            int s = seed * 11 + k;
++            double g = age * 0.21 + r(s, 1) * 6.283;
++            double flash = Math.pow(Math.max(0.0, Math.sin(g)), 6);
++            double a = r(s, 2) * 6.283 + age * 0.02;
++            double h = 0.25 + 1.6 * r(s, 3);
++            double rad = 0.3 + 0.08 * Math.sin(Math.PI * h / 1.9);
++            glint(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, 0.3 * flash, PEARL, fade * flash);
++        }
++    }
++
++    static void subeSlide(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double age, double life, double ux, double uy,
++                          double uz, int seed) {
++        double wl = Math.sqrt(wx * wx + wz * wz);
++        if (wl < 1.0E-6) {
++            return;
++        }
++        double fx = wx / wl;
++        double fz = wz / wl;
++        double sx = -fz;
++        double sz = fx;
++        double fade = clamp((life - age) / 12.0);
++        double along = (ux - x) * fx + (uz - z) * fz;
++        double length = Math.max(0.0, Math.min(14.0, along));
++        if (length < 0.1) {
++            return;
++        }
++        // the slick laid along the ground: a sheen fading toward where it began, a bright streak of shine down its middle
++        int n = Math.max(2, (int) Math.ceil(length * 2.0));
++        double gy = y + 0.03;
++        for (int i = 0; i < n; i++) {
++            double t0 = (double) i / n;
++            double t1 = (double) (i + 1) / n;
++            double a0 = fade * (0.25 + 0.75 * t0);
++            double a1 = fade * (0.25 + 0.75 * t1);
++            double d0 = length * t0;
++            double d1 = length * t1;
++            double half = 0.34;
++            int c0 = FireMesh.argb(0.55 * a0, FireMesh.mix(PEARL, 0xFFFFFF, 0.4));
++            int c1 = FireMesh.argb(0.55 * a1, FireMesh.mix(PEARL, 0xFFFFFF, 0.4));
++            int e0 = FireMesh.argb(0.0, PEARL);
++            FireMesh.quad(sink, x + fx * d0 + sx * half, gy, z + fz * d0 + sz * half, e0, x + fx * d1 + sx * half, gy, z + fz * d1 + sz * half, e0,
++                x + fx * d1, gy, z + fz * d1, c1, x + fx * d0, gy, z + fz * d0, c0);
++            FireMesh.quad(sink, x + fx * d0, gy, z + fz * d0, c0, x + fx * d1, gy, z + fz * d1, c1, x + fx * d1 - sx * half, gy,
++                z + fz * d1 - sz * half, e0, x + fx * d0 - sx * half, gy, z + fz * d0 - sz * half, e0);
++            // the streak of shine, broken where the light catches it
++            double shine = 0.5 + 0.5 * Math.sin(d0 * 2.3 - age * 0.9);
++            int h0 = FireMesh.argb(0.75 * a0 * shine, 0xFFFFFF);
++            int h1 = FireMesh.argb(0.75 * a1 * shine, 0xFFFFFF);
++            double w = 0.05;
++            FireMesh.quad(sink, x + fx * d0 + sx * w, gy + 0.005, z + fz * d0 + sz * w, h0, x + fx * d1 + sx * w, gy + 0.005, z + fz * d1 + sz * w,
++                h1, x + fx * d1 - sx * w, gy + 0.005, z + fz * d1 - sz * w, h1, x + fx * d0 - sx * w, gy + 0.005, z + fz * d0 - sz * w, h0);
++        }
++        // glints sparkling on the slick
++        for (int k = 0; k < 8; k++) {
++            int s = seed * 13 + k;
++            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.35 + r(s, 1) * 6.283)), 5);
++            double d = length * r(s, 2);
++            double side = (r(s, 3) - 0.5) * 0.5;
++            glint(sink, x + fx * d + sx * side, gy + 0.08, z + fz * d + sz * side, 0.26 * flash, PEARL, fade * flash);
++        }
++        // wisps of wind behind the slider
++        double wisp = clamp((life - 12.0 - age) / 4.0 + 1.0) * fade;
++        for (int k = 0; k < 3; k++) {
++            double h = 0.35 + 0.45 * k + 0.08 * Math.sin(age * 0.5 + k);
++            double off = (k - 1) * 0.28;
++            FireMesh.ray(sink, ux - fx * 0.4 + sx * off, uy + h, uz - fz * 0.4 + sz * off, -fx, 0.0, -fz, Math.min(length, 2.6), 0.06, 3,
++                age * 0.12 + k * 0.3, AIR_WHITE, 0.55 * wisp);
++        }
++    }
++
++    static void subeGlance(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double age, double life, int seed) {
++        double u = age / life;
++        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
++        double fx = wl < 1.0E-6 ? 0.0 : wx / wl;
++        double fy = wl < 1.0E-6 ? 0.0 : wy / wl;
++        double fz = wl < 1.0E-6 ? 1.0 : wz / wl;
++        // the side the blow slid off along
++        double sx = -fz;
++        double sz = fx;
++        double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
++        sx /= sl;
++        sz /= sl;
++        FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 0.45 + 0.35 * ease(u), 0.14, Math.atan2(fy, 1.0) - 1.2 + u * 0.8, 1.9, 0.15,
++            FireMesh.mix(PEARL, 0xFFFFFF, 0.6), 0.85 * (1.0 - u));
++        FireMesh.arc(sink, x, y, z, 0, 1, 0, 0.5 + 0.3 * ease(u), 0.08, Math.atan2(fz, fx) - 1.0 + u, 2.0, -0.1, PEARL, 0.55 * (1.0 - u));
++        for (int k = 0; k < 4; k++) {
++            int s = seed * 3 + k;
++            double a = r(s, 1) * 6.283;
++            double rad = 0.25 + 0.35 * ease(u);
++            glint(sink, x + Math.cos(a) * rad, y + (r(s, 2) - 0.5) * 0.8, z + Math.sin(a) * rad, 0.22 * (1.0 - u) * (0.6 + 0.4 * r(s, 3)), PEARL,
++                1.0 - u);
++        }
++        for (int k = 0; k < 3; k++) {
++            double side = k - 1.0;
++            double dx = fx * 0.2 + sx * side * 0.9;
++            double dy = 0.7;
++            double dz = fz * 0.2 + sz * side * 0.9;
++            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
++            double d = 0.2 + 0.9 * ease(u);
++            FireMesh.streak(sink, x + dx / dl * d, y + dy / dl * d, z + dz / dl * d, dx, dy, dz, 0.35, 0.025, PEARL, 0.9 * (1.0 - u));
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ a blow landing
++
++    static void impact(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double size, int rgb, double age,
++                       double life, int seed) {
++        double s = Math.max(0.4, size);
++        double u = age / life;
++        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
++        double fx = wl < 1.0E-6 ? 0.0 : wx / wl;
++        double fy = wl < 1.0E-6 ? 1.0 : wy / wl;
++        double fz = wl < 1.0E-6 ? 0.0 : wz / wl;
++        if (age < 3.0) {
++            FireMesh.shell(sink, x, y, z, 0.25 + 0.3 * age * s, 0xFFFFFF, 0.75 * (1.0 - age / 3.0), 0.0);
++        }
++        int light = FireMesh.mix(rgb, 0xFFFFFF, 0.55);
++        FireMesh.ring(sink, x, y, z, fx, fy, fz, (0.3 + 1.1 * ease(u)) * s, 0.2 * s, 0.3 * s, light, 0.8 * (1.0 - u));
++        if (age >= 1.5) {
++            double v = clamp((age - 1.5) / (life - 1.5));
++            FireMesh.ring(sink, x + fx * 0.3 * s * v, y + fy * 0.3 * s * v, z + fz * 0.3 * s * v, fx, fy, fz, (0.2 + 0.7 * ease(v)) * s, 0.13 * s,
++                0.2 * s, 0xFFFFFF, 0.6 * (1.0 - v));
++        }
++        FireMesh.basis(fx, fy, fz, B);
++        for (int k = 0; k < 8; k++) {
++            double a = k * 0.785 + r(seed, k) * 0.5;
++            double dx = fx * 0.55 + (B[0] * Math.cos(a) + B[3] * Math.sin(a)) * 0.85;
++            double dy = fy * 0.55 + (B[1] * Math.cos(a) + B[4] * Math.sin(a)) * 0.85;
++            double dz = fz * 0.55 + (B[2] * Math.cos(a) + B[5] * Math.sin(a)) * 0.85;
++            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
++            double from = s * (0.2 + 0.5 * ease(u));
++            FireMesh.ray(sink, x + dx / dl * from, y + dy / dl * from, z + dz / dl * from, dx / dl, dy / dl, dz / dl,
++                s * (0.45 + 0.5 * r(seed, 10 + k)) * (1.0 - u), 0.05 * s, 0, 0.0, k % 2 == 0 ? rgb : light, 0.85 * (1.0 - u));
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Kuku Kuku no Mi
++
++    static void kukuSteam(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
++        double s = Math.max(0.4, size);
++        double u = age / life;
++        double fade = clamp((life - age) / 10.0);
++        if (age < 8.0) {
++            FireMesh.shell(sink, x, y, z, 0.28 * s, WARM, 0.4 * (1.0 - age / 8.0), 0.1 * (1.0 - age / 8.0));
++        }
++        // curls of steam rising
++        for (int k = 0; k < 6; k++) {
++            int sd = seed * 19 + k;
++            double t = age - k * 2.5;
++            if (t < 0.0) {
++                continue;
++            }
++            double h = t * 0.045 * s;
++            double sway = Math.sin(t * 0.25 + k * 1.9) * 0.12 * s * (0.5 + h);
++            double a = r(sd, 1) * 6.283;
++            double px = x + Math.cos(a) * 0.12 * s + sway;
++            double pz = z + Math.sin(a) * 0.12 * s;
++            double rr = (0.08 + 0.09 * h / s + 0.03 * r(sd, 2)) * s;
++            smoke(sink, px, y + h, pz, rr, 0.75 + 0.2 * r(sd, 3), true, 0.5 * fade * clamp(t / 3.0) * (1.0 - clamp(h / (1.3 * s))), age, sd);
++        }
++        coil(sink, x, y, z, 0, 1, 0, 0.9 * s, 0.1 * s, 0.26 * s, 1.5, age * 0.25, 0.05 * s, clamp(age / 10.0 - 0.6), clamp(age / 10.0),
++            0xFFFFFF, 0.45 * fade);
++        // warm sparkles twinkling round it
++        for (int k = 0; k < 6; k++) {
++            int sd = seed * 23 + k;
++            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.4 + r(sd, 1) * 6.283)), 4);
++            double a = r(sd, 2) * 6.283 + age * 0.05;
++            double rad = (0.2 + 0.3 * r(sd, 3)) * s;
++            glint(sink, x + Math.cos(a) * rad, y + (r(sd, 4) - 0.2) * 0.6 * s + u * 0.3, z + Math.sin(a) * rad, 0.13 * s * flash, GOLD,
++                fade * flash);
++        }
++    }
++
++    static void kukuFeast(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double fade = clamp((life - age) / 12.0);
++        double open = ease(age / 7.0);
++        // the golden ring the feast is laid out in, and its warm glow
++        FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.35 + 0.9 * open, 0.16, 0.06, GOLD, 0.7 * fade);
++        if (age < 9.0) {
++            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.5 + 2.0 * ease(age / 9.0), 0.3, 0.1, 0xFFFFFF, 0.5 * (1.0 - age / 9.0));
++        }
++        disc(sink, x, y + 0.03, z, 1.3 * open, WARM, 0.22 * fade, 0.0);
++        // steam rising off the food in three columns
++        for (int c = 0; c < 3; c++) {
++            double a = c * 2.094 + 0.4;
++            double cx = x + Math.cos(a) * 0.5;
++            double cz = z + Math.sin(a) * 0.5;
++            for (int k = 0; k < 4; k++) {
++                int sd = seed * 37 + c * 5 + k;
++                double t = age - 3.0 - k * 3.0;
++                if (t < 0.0) {
++                    continue;
++                }
++                double h = 0.3 + t * 0.05;
++                double sway = Math.sin(t * 0.22 + c * 2.0 + k) * 0.1 * h;
++                smoke(sink, cx + sway, y + h, cz, 0.12 + 0.07 * h, 0.8, true, 0.5 * fade * clamp(t / 3.0) * (1.0 - clamp(h / 2.0)), age, sd);
++            }
++        }
++        // sparkles popping over it
++        for (int k = 0; k < 10; k++) {
++            int sd = seed * 43 + k;
++            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.33 + r(sd, 1) * 6.283)), 4);
++            double a = r(sd, 2) * 6.283;
++            double rad = 0.3 + 1.0 * r(sd, 3);
++            glint(sink, x + Math.cos(a) * rad, y + 0.3 + 1.2 * r(sd, 4) + age * 0.01, z + Math.sin(a) * rad, 0.15 * flash, GOLD, fade * flash);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Bane Bane no Mi
++
++    static void baneLaunch(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double size, double age,
++                           double life, int seed) {
++        double s = Math.max(0.4, size);
++        double u = age / life;
++        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
++        double fx = wl < 1.0E-6 ? 0.0 : wx / wl;
++        double fy = wl < 1.0E-6 ? 1.0 : wy / wl;
++        double fz = wl < 1.0E-6 ? 0.0 : wz / wl;
++        double v = clamp(age / 7.0);
++        FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, (0.3 + 1.6 * ease(v)) * s, 0.3 * s, 0.15 * s, AIR_WHITE, 0.62 * (1.0 - v));
++        // a coil of wind left along the launch, unwinding as it fades
++        double drawn = clamp(age / 3.0);
++        coil(sink, x, y + 0.25, z, fx, fy, fz, 2.6 * s, 0.32 * s * (1.0 + 0.6 * u), 0.22 * s * (1.0 + 0.9 * u), 3.0, age * 0.3, 0.11 * s, 0.0,
++            drawn, STEEL, 0.9 * (1.0 - u));
++        coil(sink, x, y + 0.25, z, fx, fy, fz, 2.6 * s, 0.4 * s * (1.0 + 0.8 * u), 0.3 * s * (1.0 + 1.0 * u), 3.0, age * 0.3 + Math.PI, 0.05 * s,
++            0.0, drawn, AIR_WHITE, 0.45 * (1.0 - u));
++        // rays of air off the ground
++        for (int k = 0; k < 6; k++) {
++            double a = k * 1.047 + r(seed, k) * 0.5;
++            double dx = Math.cos(a) * 0.95 - fx * 0.3;
++            double dz = Math.sin(a) * 0.95 - fz * 0.3;
++            double dl = Math.sqrt(dx * dx + 0.01 + dz * dz);
++            FireMesh.ray(sink, x + dx / dl * 0.3 * s, y + 0.08, z + dz / dl * 0.3 * s, dx / dl, 0.1 / dl, dz / dl, 1.3 * s * ease(v + 0.2) * (1.0 - u),
++                0.06 * s, 0, 0.0, AIR_WHITE, 0.6 * (1.0 - u));
++        }
++        int puffs = (int) Math.max(3, 6 * FireMesh.quality);
++        for (int k = 0; k < puffs; k++) {
++            double a = Math.PI * 2.0 * (k + r(seed, 20 + k)) / puffs;
++            double out = (0.35 + 0.9 * ease(v)) * s;
++            dust(sink, x + Math.cos(a) * out, y + 0.15, z + Math.sin(a) * out, (0.15 + 0.15 * v) * s, 0.65, 0.4 * (1.0 - u), age, seed + 30 + k);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Shari Shari no Mi
++
++    static void shariSparks(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double size, double age,
++                            double life, int seed) {
++        double s = Math.max(0.5, size);
++        double u = age / life;
++        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
++        double fx = wl < 1.0E-6 ? 0.0 : wx / wl;
++        double fz = wl < 1.0E-6 ? 1.0 : wz / wl;
++        double sx = -fz;
++        double sz = fx;
++        if (age < 5.0) {
++            FireMesh.shell(sink, x, y, z, 0.32 * s, SPARK, 0.6 * (1.0 - age / 5.0), 0.15);
++            FireMesh.shell(sink, x, y, z, 0.14 * s, SPARK_HOT, 0.9 * (1.0 - age / 5.0), 0.3);
++        }
++        // the fan of sparks thrown off the grinding tread: back off the blow, up and out to both sides
++        int n = (int) Math.max(8, 16 * FireMesh.quality);
++        for (int i = 0; i < n; i++) {
++            int sd = seed * 31 + i;
++            double side = r(sd, 1) * 2.0 - 1.0;
++            double dx = -fx * 0.5 + sx * side * 0.95;
++            double dy = 0.2 + 0.8 * r(sd, 2);
++            double dz = -fz * 0.5 + sz * side * 0.95;
++            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
++            double sp = (0.22 + 0.22 * r(sd, 3)) * s;
++            double t = age;
++            double vx = dx / dl * sp;
++            double vy = dy / dl * sp;
++            double vz = dz / dl * sp;
++            FireMesh.streak(sink, x + vx * t, y + vy * t - 0.015 * t * t, z + vz * t, vx, vy - 0.03 * t, vz, 0.25 + sp * 1.3, 0.025,
++                r(sd, 4) < 0.5 ? SPARK : SPARK_HOT, 1.0 - u);
++        }
++        for (int k = 0; k < 4; k++) {
++            int sd = seed * 7 + k;
++            double a = r(sd, 1) * 6.283;
++            rock(sink, x, y, z, Math.cos(a) * 0.08 - fx * 0.05, 0.15 + 0.1 * r(sd, 2), Math.sin(a) * 0.08 - fz * 0.05, 0.04 + 0.04 * r(sd, 3), age,
++                sd, ROCK_DARK, 1.0 - u);
++        }
++    }
++
++    static void shariDust(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double size, double age, double life,
++                          int seed) {
++        double u = age / life;
++        double s = Math.max(0.3, size);
++        dust(sink, x - wx * 0.6 * ease(u), y + 0.15 + 0.35 * u, z - wz * 0.6 * ease(u), (0.18 + 0.32 * ease(u)) * s, 0.62,
++            0.45 * Math.min(1.0, age / 2.0) * (1.0 - u), age, seed);
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Beri Beri no Mi
++
++    static void beriPop(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
++        double s = Math.max(0.4, size);
++        double u = age / life;
++        if (age < 3.0) {
++            FireMesh.shell(sink, x, y, z, 0.35 * s, BERRY_LIGHT, 0.55 * (1.0 - age / 3.0), 0.0);
++        }
++        FireMesh.ring(sink, x, y, z, 0, 1, 0, (0.3 + 1.1 * ease(u)) * s, 0.14 * s, 0.1 * s, BERRY_LIGHT, 0.7 * (1.0 - u));
++        // little berries popping out and shrinking away
++        int n = 8;
++        for (int k = 0; k < n; k++) {
++            int sd = seed * 13 + k;
++            double a = Math.PI * 2.0 * (k + r(sd, 1) * 0.5) / n;
++            double e = (r(sd, 2) - 0.4) * 1.2;
++            double d = (0.25 + 0.9 * ease(u)) * s;
++            LesserArt.berry(sink, x + Math.cos(a) * Math.cos(e) * d, y + Math.sin(e) * d, z + Math.sin(a) * Math.cos(e) * d,
++                0.09 * s * (1.0 - u * u), LesserArt.BERRY, 1.0);
++        }
++        for (int k = 0; k < 4; k++) {
++            int sd = seed * 17 + k;
++            double a = r(sd, 1) * 6.283;
++            double d = (0.2 + 0.6 * ease(u)) * s;
++            glint(sink, x + Math.cos(a) * d, y + (r(sd, 2) - 0.5) * 0.6 * s, z + Math.sin(a) * d, 0.18 * s * (1.0 - u), BERRY_LIGHT, 1.0 - u);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------------ Fuku Fuku no Mi
++
++    static void fukuCloth(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double u = age / life;
++        double fade = clamp((life - age) / 6.0);
++        // three ribbons of cloth spiralling in round the body and drawn tight onto it
++        for (int k = 0; k < 3; k++) {
++            int rgb = CLOTH[(seed + k) & 3];
++            double head = clamp(age / (life * 0.6) - k * 0.12);
++            double tight = smooth((age - life * 0.55) / (life * 0.45));
++            double r0 = 1.05 - 0.6 * tight;
++            double r1 = 0.75 - 0.35 * tight;
++            ribbon(sink, x, y, z, k * 2.094 + age * 0.35, r0, r1, 0.1, 1.95, head, 0.2, rgb, fade, age, seed + k);
++        }
++        // a few glints of new thread
++        for (int k = 0; k < 4; k++) {
++            int sd = seed * 29 + k;
++            double flash = Math.pow(Math.max(0.0, Math.sin(age * 0.5 + r(sd, 1) * 6.283)), 6);
++            double a = r(sd, 2) * 6.283;
++            glint(sink, x + Math.cos(a) * 0.4, y + 0.4 + 1.3 * r(sd, 3), z + Math.sin(a) * 0.4, 0.16 * flash, 0xFFFFFF, fade * flash * (1.0 - u));
++        }
++    }
++
++    /**
++     * A ribbon of cloth wound round the up axis through ({@code x}, {@code z}) from {@code y0} to {@code y1} over the feet ({@code y}), its
++     * radius {@code r0} to {@code r1}, 1.3 turns from {@code start}; drawn up to {@code head} (0 to 1) of its length, {@code width} wide,
++     * twisting as it goes (lit by how it faces up and out), a dashed seam of white thread down its middle.
++     */
++    static void ribbon(FireMesh.Sink sink, double x, double y, double z, double start, double r0, double r1, double y0, double y1, double head,
++                       double width, int rgb, double alpha, double time, int seed) {
++        if (alpha < 0.004 || head <= 0.0) {
++            return;
++        }
++        int n = Math.max(8, (int) (34 * head * Math.max(0.5, FireMesh.quality)));
++        double turns = 1.3;
++        double tail = Math.max(0.0, head - 0.75);
++        double[] prev = new double[9];
++        int[] pc = new int[2];
++        for (int i = 0; i <= n; i++) {
++            double t = tail + (head - tail) * i / n;
++            double a = start + turns * Math.PI * 2.0 * t;
++            double rr = r0 + (r1 - r0) * t;
++            double cx = x + Math.cos(a) * rr;
++            double cy = y + y0 + (y1 - y0) * t;
++            double cz = z + Math.sin(a) * rr;
++            // the band's width: mostly up the body, twisting round the tangent as it winds
++            double twist = Math.sin(t * 9.0 + time * 0.3 + seed) * 0.9;
++            double ox = Math.cos(a);
++            double oz = Math.sin(a);
++            double wx = ox * Math.sin(twist);
++            double wy = Math.cos(twist);
++            double wz = oz * Math.sin(twist);
++            double k = (double) i / n;
++            double h = width * 0.5 * (0.55 + 0.45 * Math.sin(Math.PI * k));
++            double lit = 0.62 + 0.38 * Math.abs(Math.cos(twist));
++            double end = Math.min(1.0, Math.min(k * 4.0, (1.0 - k) * 6.0 + 0.25));
++            int c = FireMesh.argb(alpha * end, FireMesh.mix(0x000000, rgb, lit));
++            int seam = FireMesh.argb(alpha * end * ((i / 2) % 2 == 0 ? 0.95 : 0.0), 0xFFFFFF);
++            double ax = cx + wx * h;
++            double ay = cy + wy * h;
++            double az = cz + wz * h;
++            double bx = cx - wx * h;
++            double by = cy - wy * h;
++            double bz = cz - wz * h;
++            if (i > 0) {
++                FireMesh.quad(sink, prev[0], prev[1], prev[2], pc[0], ax, ay, az, c, bx, by, bz, c, prev[3], prev[4], prev[5], pc[0]);
++                // the seam just off the cloth's outer face
++                double sx = ox * 0.012;
++                double sz = oz * 0.012;
++                double sw = 0.012;
++                FireMesh.quad(sink, prev[6] + sx, prev[7] + sw, prev[8] + sz, pc[1], cx + sx, cy + sw, cz + sz, seam, cx + sx, cy - sw, cz + sz,
++                    seam, prev[6] + sx, prev[7] - sw, prev[8] + sz, pc[1]);
++            }
++            prev[0] = ax;
++            prev[1] = ay;
++            prev[2] = az;
++            prev[3] = bx;
++            prev[4] = by;
++            prev[5] = bz;
++            prev[6] = cx;
++            prev[7] = cy;
++            prev[8] = cz;
++            pc[0] = c;
++            pc[1] = seam;
++        }
++    }
++
++    static void fukuPoof(FireMesh.Sink sink, double x, double y, double z, double age, double life, int seed) {
++        double u = age / life;
++        int n = (int) Math.max(5, 8 * FireMesh.quality);
++        for (int k = 0; k < n; k++) {
++            int sd = seed * 7 + k;
++            double a = Math.PI * 2.0 * (k + r(sd, 1) * 0.6) / n;
++            double e = (r(sd, 2) - 0.35) * 1.3;
++            double d = 0.2 + 0.75 * ease(age / 8.0);
++            double rr = (0.32 + 0.14 * r(sd, 3)) * (0.6 + 0.6 * ease(age / 6.0));
++            smoke(sink, x + Math.cos(a) * Math.cos(e) * d, y + Math.sin(e) * d * 0.8 + u * 0.4, z + Math.sin(a) * Math.cos(e) * d, rr,
++                0.7 + 0.25 * r(sd, 4), false, 0.8 * Math.pow(1.0 - u, 1.2), age, sd);
++        }
++        // scraps of cloth tumbling out of it
++        for (int k = 0; k < 6; k++) {
++            int sd = seed * 11 + k;
++            double a = r(sd, 1) * 6.283;
++            double sp = 0.07 + 0.05 * r(sd, 2);
++            double t = age;
++            double px = x + Math.cos(a) * sp * t;
++            double py = y + (0.12 + 0.06 * r(sd, 3)) * t - 0.012 * t * t;
++            double pz = z + Math.sin(a) * sp * t;
++            double spin = t * 0.4 + k;
++            double sz = 0.11;
++            int c = FireMesh.argb(1.0 - u, CLOTH[k & 3]);
++            int c2 = FireMesh.argb(1.0 - u, FireMesh.mix(0x000000, CLOTH[k & 3], 0.7));
++            double cx = Math.cos(spin) * sz;
++            double cs = Math.sin(spin) * sz;
++            FireMesh.quad(sink, px - cx, py - sz * 0.6, pz - cs, c, px + cs, py + sz * 0.3, pz - cx, c, px + cx, py + sz * 0.6, pz + cs, c2,
++                px - cs, py - sz * 0.3, pz + cx, c2);
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/BaneKit.java b/src/main/java/com/hexhaki/piece/server/BaneKit.java
+index f167310..af1d4e6 100644
+--- a/src/main/java/com/hexhaki/piece/server/BaneKit.java
++++ b/src/main/java/com/hexhaki/piece/server/BaneKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import com.hexhaki.piece.network.PieceNetwork;
+ import com.hexhaki.piece.network.S2CUoFx;
+ import java.util.List;
+@@ -132,6 +133,7 @@ public final class BaneKit extends FruitKit {
+             Lesser.hit(player, struck, PUNCH_DAMAGE, look.m_82490_(1.3).m_82520_(0, 0.3, 0), true);
+             Lesser.sound(player, StyleCombat.middle(struck), LesserSounds.BANE_HIT, 1.0F, 1.0F);
+             Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(struck), 5, 0.2, 0.06);
++            Lesser.impact(player, struck, look, 1.0, LesserBursts.STEEL);
+         } else if (wall != null) {
+             Lesser.puff(player, ParticleTypes.f_123797_, wall, 4, 0.12, 0.04);
+         }
+@@ -189,6 +191,7 @@ public final class BaneKit extends FruitKit {
+             Lesser.animate(player, "bane_launch");
+             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 1.0F, 1.0F);
+             Lesser.ring(player, player.m_20182_(), 0.8, 10);
++            Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), Lesser.flat(player).m_82490_(0.25).m_82520_(0, 1, 0).m_82541_(), 1.0);
+         }
+         if (now < s.hopUntil) {
+             if (now >= s.nextHop && player.m_20096_()) {
+@@ -197,11 +200,14 @@ public final class BaneKit extends FruitKit {
+                 Lesser.animate(player, "bane_hop");
+                 Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 0.8F, 0.9F + 0.2F * (float) Math.random());
+                 Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_(), 4, 0.3, 0.02);
++                Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), Lesser.flat(player).m_82490_(0.85).m_82520_(0, 0.55, 0).m_82541_(),
++                    0.55);
+             }
+             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player), 1.6)) {
+                 if (s.hopped.add(body.m_19879_())) {
+                     Lesser.hit(player, body, HOP_DAMAGE, Lesser.flat(player).m_82490_(0.7).m_82520_(0, 0.4, 0), false);
+                     Lesser.sound(player, StyleCombat.middle(body), LesserSounds.BANE_HIT, 0.8F, 1.2F);
++                    Lesser.impact(player, body, Lesser.flat(player), 0.7, LesserBursts.STEEL);
+                 }
+             }
+         }
+@@ -212,6 +218,7 @@ public final class BaneKit extends FruitKit {
+             Lesser.animate(player, "bane_cannon");
+             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_SPRING, 1.2F, 0.8F);
+             Lesser.ring(player, player.m_20182_(), 0.8, 10);
++            Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), s.cannonWay, 1.2);
+         }
+         if (now < s.cannonUntil) {
+             Lesser.push(player, s.cannonWay.m_82490_(CANNON_SPEED));
+@@ -221,6 +228,7 @@ public final class BaneKit extends FruitKit {
+                 Lesser.hit(player, body, CANNON_DAMAGE, s.cannonWay.m_82490_(1.6).m_82520_(0, 0.5, 0), true);
+                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.BANE_HIT, 1.2F, 0.7F);
+                 Lesser.shake(player, StyleCombat.middle(body), 10.0, 0.3F, 6);
++                Lesser.impact(player, body, s.cannonWay, 1.5, LesserBursts.STEEL);
+                 s.cannonUntil = now;
+                 s.busyUntil = now + 4;
+                 Lesser.push(player, s.cannonWay.m_82490_(-0.4).m_82520_(0, 0.3, 0)); // bounced back off them
+diff --git a/src/main/java/com/hexhaki/piece/server/BeriKit.java b/src/main/java/com/hexhaki/piece/server/BeriKit.java
+index c9a53ef..d46dbb2 100644
+--- a/src/main/java/com/hexhaki/piece/server/BeriKit.java
++++ b/src/main/java/com/hexhaki/piece/server/BeriKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import com.hexhaki.piece.network.PieceNetwork;
+ import com.hexhaki.piece.network.S2CUoFx;
+ import java.util.List;
+@@ -99,6 +100,7 @@ public final class BeriKit extends FruitKit {
+         Lesser.animate(player, "hie_partisan_launch"); // arms out, then apart
+         Lesser.sound(player, player.m_20182_(), LesserSounds.BERI_SPLIT, 1.0F, 1.0F);
+         fx(player, SPLIT_FX, player.m_20182_(), Vec3.f_82478_, 0, SPLIT_TICKS);
++        Lesser.burst(player, LesserBursts.BERI_POP, StyleCombat.middle(player), Vec3.f_82478_, 1.2);
+         Lesser.cool(player, SPLIT, 400);
+     }
+ 
+@@ -126,6 +128,7 @@ public final class BeriKit extends FruitKit {
+         Lesser.animate(player, "beri_scatter"); // 5.8.6: the arms flung wide (no leg keyed)
+         Lesser.sound(player, from, LesserSounds.BERI_SPLIT, 1.0F, 1.3F);
+         fx(player, SCATTER_FX, from, to, 0, SCATTER_TICKS);
++        Lesser.burst(player, LesserBursts.BERI_POP, StyleCombat.middle(player), Vec3.f_82478_, 1.0);
+         Lesser.cool(player, SCATTER, 120);
+     }
+ 
+@@ -161,6 +164,7 @@ public final class BeriKit extends FruitKit {
+             Vec3 to = s.scatterTo;
+             player.m_6021_(to.f_82479_, to.f_82480_, to.f_82481_);
+             Lesser.sound(player, to, LesserSounds.BERI_SPLIT, 0.8F, 0.9F);
++            Lesser.burst(player, LesserBursts.BERI_POP, to.m_82520_(0, 0.9, 0), Vec3.f_82478_, 0.9);
+         }
+         if (s.spheres.isEmpty()) {
+             return;
+@@ -177,6 +181,7 @@ public final class BeriKit extends FruitKit {
+                 if (sp.struck.add(body.m_19879_())) {
+                     Lesser.hit(player, body, STRIKE_DAMAGE, sp.way.m_82490_(0.6).m_82520_(0, 0.25, 0), false);
+                     Lesser.sound(player, at, LesserSounds.BERI_HIT, 0.9F, 1.0F);
++                    Lesser.burst(player, LesserBursts.BERI_POP, at, sp.way, 0.6);
+                 }
+             }
+             if (sp.age >= STRIKE_TICKS) {
+diff --git a/src/main/java/com/hexhaki/piece/server/BomuKit.java b/src/main/java/com/hexhaki/piece/server/BomuKit.java
+index e8b22aa..9b0789e 100644
+--- a/src/main/java/com/hexhaki/piece/server/BomuKit.java
++++ b/src/main/java/com/hexhaki/piece/server/BomuKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import java.util.List;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.server.level.ServerPlayer;
+@@ -49,7 +50,7 @@ public final class BomuKit extends FruitKit {
+     public static final float DETONATION_POWER = 2.4F;
+     static final double PUNCH_REACH = 3.5;
+     static final double SHOT_SPEED = 1.5;
+-    static final double SHOT_FALL = 0.035;
++    public static final double SHOT_FALL = 0.035;
+     static final int SHOT_LIFE = 60;
+ 
+     @Override
+@@ -104,7 +105,7 @@ public final class BomuKit extends FruitKit {
+         if (struck != null) {
+             Lesser.hit(player, struck, 3.0F, look.m_82490_(0.8).m_82520_(0, 0.3, 0), true);
+         }
+-        Lesser.blast(player, at, PUNCH_POWER);
++        Lesser.blast(player, at, look, PUNCH_POWER);
+         Lesser.cool(player, PUNCH, 120);
+     }
+ 
+@@ -116,7 +117,9 @@ public final class BomuKit extends FruitKit {
+         s.busyUntil = Lesser.now(player) + 8;
+         Lesser.animate(player, "light_laser"); // one arm out in front
+         Vec3 from = NoroMoves.hands(player);
+-        s.bombs.add(new Lesser.Bomb(from, player.m_20154_().m_82490_(SHOT_SPEED).m_82520_(0, 0.12, 0)));
++        Vec3 v = player.m_20154_().m_82490_(SHOT_SPEED).m_82520_(0, 0.12, 0);
++        s.bombs.add(new Lesser.Bomb(from, v));
++        Lesser.burst(player, LesserBursts.BOMU_BOMB, from, v, 1.0, 0, SHOT_LIFE + 1); // the bomb in flight, drawn on every client
+         Lesser.sound(player, from, LesserSounds.BOMU_THROW, 1.0F, 1.0F);
+         Lesser.sound(player, from, LesserSounds.BOMU_FUSE, 0.6F, 1.0F);
+         Lesser.cool(player, SHOT, 140);
+@@ -132,7 +135,7 @@ public final class BomuKit extends FruitKit {
+         s.safeUntil = now + 100;
+         Lesser.animate(player, "bomu_propel"); // 5.8.6: bent forward, the arms swept back (no leg keyed)
+         Vec3 way = Lesser.flat(player);
+-        Lesser.blast(player, player.m_20182_().m_82546_(way.m_82490_(0.6)).m_82520_(0, 0.3, 0), PROPEL_POWER);
++        Lesser.blast(player, player.m_20182_().m_82546_(way.m_82490_(0.6)).m_82520_(0, 0.3, 0), way.m_82490_(-1.0), PROPEL_POWER);
+         Lesser.push(player, way.m_82490_(1.7).m_82520_(0, 0.9, 0)); // after the blast's own push
+         Lesser.cool(player, PROPULSION, 160);
+     }
+@@ -143,7 +146,7 @@ public final class BomuKit extends FruitKit {
+         }
+         Lesser.state(player).busyUntil = Lesser.now(player) + 14;
+         Lesser.animate(player, "hie_partisan_launch"); // both arms flung out
+-        Lesser.blast(player, StyleCombat.middle(player), DETONATION_POWER);
++        Lesser.blast(player, StyleCombat.middle(player), new Vec3(0, 1, 0), DETONATION_POWER);
+         Lesser.shake(player, player.m_20182_(), 14.0, 0.4F, 10);
+         Lesser.cool(player, DETONATION, 400);
+     }
+@@ -168,7 +171,7 @@ public final class BomuKit extends FruitKit {
+             }
+             b.age++;
+             if (hit != null || b.age >= SHOT_LIFE) {
+-                Lesser.blast(player, hit != null ? hit : next, SHOT_POWER);
++                Lesser.blast(player, hit != null ? hit : next, b.v.m_82541_(), SHOT_POWER);
+                 it.remove();
+                 continue;
+             }
+diff --git a/src/main/java/com/hexhaki/piece/server/FukuKit.java b/src/main/java/com/hexhaki/piece/server/FukuKit.java
+index 9dfa240..ec8c304 100644
+--- a/src/main/java/com/hexhaki/piece/server/FukuKit.java
++++ b/src/main/java/com/hexhaki/piece/server/FukuKit.java
+@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitData;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import com.hexhaki.piece.network.PieceNetwork;
+ import com.hexhaki.piece.network.S2CFukuForm;
+ import java.util.List;
+@@ -87,6 +88,12 @@ public final class FukuKit extends FruitKit {
+     static void smoke(ServerPlayer player) {
+         Lesser.puff(player, ParticleTypes.f_123796_, StyleCombat.middle(player), 18, 0.5, 0.03);
+         Lesser.puff(player, ParticleTypes.f_123759_, StyleCombat.middle(player), 10, 0.4, 0.02);
++        Lesser.burst(player, LesserBursts.FUKU_POOF, StyleCombat.middle(player), Vec3.f_82478_, 1.0);
++    }
++
++    /** New clothes sewn on: ribbons of cloth wound in round the body. */
++    static void sew(ServerPlayer player) {
++        Lesser.burst(player, LesserBursts.FUKU_CLOTH, player.m_20182_(), Vec3.f_82478_, 1.0);
+     }
+ 
+     static void protect(ServerPlayer player) {
+@@ -97,6 +104,7 @@ public final class FukuKit extends FruitKit {
+         Lesser.animate(player, "hie_partisan_launch"); // arms out
+         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.0F);
+         smoke(player);
++        sew(player);
+         Lesser.cool(player, PROTECT, 600);
+     }
+ 
+@@ -108,6 +116,7 @@ public final class FukuKit extends FruitKit {
+         Lesser.animate(player, "hie_partisan_raise"); // one arm raised
+         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.3F);
+         smoke(player);
++        sew(player);
+         Lesser.cool(player, DISGUISE, 900);
+     }
+ 
+diff --git a/src/main/java/com/hexhaki/piece/server/KiroKit.java b/src/main/java/com/hexhaki/piece/server/KiroKit.java
+index 49731b8..41a454c 100644
+--- a/src/main/java/com/hexhaki/piece/server/KiroKit.java
++++ b/src/main/java/com/hexhaki/piece/server/KiroKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import java.util.List;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.server.level.ServerPlayer;
+@@ -92,6 +93,7 @@ public final class KiroKit extends FruitKit {
+         Lesser.animate(player, "magu_erupt"); // both arms up, briefly
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_LIGHT, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_().m_82520_(0, 0.2, 0), 12, 0.5, 0.03);
++        Lesser.burst(player, LesserBursts.KIRO_LIGHT, player.m_20182_(), Vec3.f_82478_, 1.0);
+         Lesser.cool(player, LIGHT, 400);
+     }
+ 
+@@ -113,6 +115,7 @@ public final class KiroKit extends FruitKit {
+         Lesser.animate(player, "haki_leap_charge"); // both legs bent under the weight
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_HEAVY, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_().m_82520_(0, 0.1, 0), 14, 0.6, 0.02);
++        Lesser.burst(player, LesserBursts.KIRO_HEAVY, player.m_20182_(), Vec3.f_82478_, 1.0);
+         Lesser.cool(player, HEAVY, 500);
+     }
+ 
+@@ -130,6 +133,7 @@ public final class KiroKit extends FruitKit {
+         Lesser.animate(player, "gura_leap");
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_LEAP, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_(), 10, 0.4, 0.05);
++        Lesser.burst(player, LesserBursts.KIRO_LEAP, player.m_20182_(), new Vec3(0, 1, 0), 1.0);
+         Lesser.cool(player, PRESS, 240);
+     }
+ 
+@@ -168,6 +172,7 @@ public final class KiroKit extends FruitKit {
+         Lesser.puff(player, ParticleTypes.f_123755_, at.m_82520_(0, 0.3, 0), 10, 0.7, 0.02); // 5.8.6: the weight's dust hangs heavy
+         Lesser.puff(player, ParticleTypes.f_123797_, at.m_82520_(0, 0.2, 0), 16, 1.2, 0.3);
+         Lesser.shake(player, at, 12.0, 0.35F, 8);
++        Lesser.burst(player, LesserBursts.KIRO_CRUSH, at, new Vec3(0, 1, 0), PRESS_RADIUS);
+         ShipStrikes.sphere(player, at, PRESS_RADIUS, PRESS_DAMAGE); // 5.4.0: the press on a deck
+         for (LivingEntity body : PikaMoves.foes(player, at, PRESS_RADIUS)) {
+             Vec3 away = StyleCombat.middle(body).m_82546_(at);
+diff --git a/src/main/java/com/hexhaki/piece/server/KukuKit.java b/src/main/java/com/hexhaki/piece/server/KukuKit.java
+index 2a9fd8b..bc602ab 100644
+--- a/src/main/java/com/hexhaki/piece/server/KukuKit.java
++++ b/src/main/java/com/hexhaki/piece/server/KukuKit.java
+@@ -14,12 +14,15 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.KukuMenu;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import java.util.List;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.item.BlockItem;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.phys.Vec3;
+ 
+ /**
+  * 5.0.8 (the owner's rework file: "Kuku Kuku no Mi — Cook-Cook Fruit. Rarity: Common. Allows the user to transform objects into edible
+@@ -29,11 +32,13 @@ import net.minecraft.world.item.ItemStack;
+  */
+ public final class KukuKit extends FruitKit {
+     public static final FruitMove CONVERT = new FruitMove("Food Conversion", "[Z]", 0, "kuku_convert",
+-        "Turn what you hold into food: up to 4 blocks or plain materials (sticks, string, bones, paper, leather, feathers) become bread.");
++        "Turn what you hold into food: up to 4 blocks or plain materials (sticks, string, bones, paper, leather, feathers) become random"
++            + " dishes, Minecraft's own or HexPiece's seafood.");
+     public static final FruitMove MEAL = new FruitMove("Emergency Meal", "[X]", 0, "kuku_meal",
+         "Cook up a quick meal and eat it on the spot: your hunger and saturation come back.");
+     public static final FruitMove FEAST = new FruitMove("Quick Feast", "[C]", 0, "kuku_feast",
+-        "Lay out a small feast in front of you for you and those near you: bread, baked potatoes and cooked meat.");
++        "Lay out a small feast in front of you for you and those near you: a random spread of Minecraft's foods and HexPiece's seafood"
++            + " dishes.");
+     public static final List<FruitMove> MOVES = List.of(CONVERT, MEAL, FEAST);
+ 
+     /** Food Conversion: the most turned at once, and the plain materials (besides any block) it takes. */
+@@ -43,8 +48,9 @@ public final class KukuKit extends FruitKit {
+     /** Emergency Meal: what it gives back (a steak's). */
+     public static final int MEAL_FOOD = 8;
+     public static final float MEAL_SATURATION = 0.8F;
+-    /** Quick Feast: what it lays out (id, how many). */
+-    public static final String[][] FEAST_FOOD = {{"minecraft:bread", "3"}, {"minecraft:baked_potato", "3"}, {"minecraft:cooked_beef", "2"}};
++    /** Quick Feast: how many dishes it lays out (lesser/KukuMenu.spread: the two kitchens by turns) and the most of each. */
++    public static final int FEAST_DISHES = 6;
++    public static final int FEAST_EACH = 2;
+ 
+     @Override
+     public Fruit fruit() {
+@@ -91,6 +97,21 @@ public final class KukuKit extends FruitKit {
+         return false;
+     }
+ 
++    /** {@code count} of the dish {@code id} into the player's inventory (dropped if it is full); bread if the dish is not there. */
++    static void give(ServerPlayer player, String id, int count) {
++        Item item = item(id);
++        if (item == null || new ItemStack(item, 1).m_41619_()) {
++            item = item("minecraft:bread");
++            if (item == null) {
++                return;
++            }
++        }
++        ItemStack food = new ItemStack(item, count);
++        if (!player.m_150109_().m_36054_(food)) {
++            player.m_36176_(food, false);
++        }
++    }
++
+     static void convert(ServerPlayer player) {
+         if (!Lesser.ready(player, CONVERT)) {
+             return;
+@@ -99,21 +120,18 @@ public final class KukuKit extends FruitKit {
+         if (!convertible(held)) {
+             return;
+         }
+-        Item bread = item("minecraft:bread");
+-        if (bread == null) {
+-            return;
+-        }
+         int n = Math.min(CONVERT_MOST, held.m_41613_());
+         held.m_41774_(n);
+-        ItemStack food = new ItemStack(bread, n);
+-        if (!player.m_150109_().m_36054_(food)) {
+-            player.m_36176_(food, false);
++        java.util.Random random = java.util.concurrent.ThreadLocalRandom.current();
++        for (int i = 0; i < n; i++) {
++            give(player, KukuMenu.pick(random), 1); // each one its own random dish
+         }
+         Lesser.animate(player, "hie_partisan_raise"); // one arm raised
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_COOK, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123762_, NoroMoves.hands(player), 6, 0.15, 0.02);
+         Lesser.puff(player, ParticleTypes.f_123748_, NoroMoves.hands(player), 4, 0.2, 0.0);
+         Lesser.puff(player, ParticleTypes.f_175834_, NoroMoves.hands(player), 5, 0.12, 0.01); // 5.8.6: the heat it cooks with
++        Lesser.burst(player, LesserBursts.KUKU_STEAM, NoroMoves.hands(player), Vec3.f_82478_, 0.8);
+         Lesser.cool(player, CONVERT, 60);
+     }
+ 
+@@ -126,6 +144,7 @@ public final class KukuKit extends FruitKit {
+         Lesser.animate(player, "hie_partisan_raise"); // the meal raised to the mouth
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_EAT, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123748_, player.m_146892_(), 6, 0.25, 0.0);
++        Lesser.burst(player, LesserBursts.KUKU_STEAM, NoroMoves.hands(player), Vec3.f_82478_, 0.7);
+         Lesser.cool(player, MEAL, 600);
+     }
+ 
+@@ -133,10 +152,11 @@ public final class KukuKit extends FruitKit {
+         if (!Lesser.ready(player, FEAST)) {
+             return;
+         }
+-        for (String[] food : FEAST_FOOD) {
+-            Item item = item(food[0]);
+-            if (item != null) {
+-                player.m_36176_(new ItemStack(item, Integer.parseInt(food[1])), false);
++        java.util.Random random = java.util.concurrent.ThreadLocalRandom.current();
++        for (String dish : KukuMenu.spread(random, FEAST_DISHES)) {
++            Item item = item(dish);
++            if (item != null && !new ItemStack(item, 1).m_41619_()) {
++                player.m_36176_(new ItemStack(item, 1 + random.nextInt(FEAST_EACH)), false);
+             }
+         }
+         Lesser.state(player).busyUntil = Lesser.now(player) + 12;
+@@ -144,6 +164,7 @@ public final class KukuKit extends FruitKit {
+         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_COOK, 1.0F, 0.85F);
+         Lesser.puff(player, ParticleTypes.f_123748_, player.m_20182_().m_82549_(Lesser.flat(player).m_82490_(1.2)).m_82520_(0, 0.6, 0), 10,
+             0.5, 0.0);
++        Lesser.burst(player, LesserBursts.KUKU_FEAST, player.m_20182_().m_82549_(Lesser.flat(player).m_82490_(1.2)), Vec3.f_82478_, 1.0);
+         Lesser.cool(player, FEAST, 900);
+     }
+ 
+diff --git a/src/main/java/com/hexhaki/piece/server/Lesser.java b/src/main/java/com/hexhaki/piece/server/Lesser.java
+index c98dde0..d84ddbe 100644
+--- a/src/main/java/com/hexhaki/piece/server/Lesser.java
++++ b/src/main/java/com/hexhaki/piece/server/Lesser.java
+@@ -16,6 +16,9 @@ import com.hexhaki.gameplay.HakiServerController;
+ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.fx.Impact;
++import com.hexhaki.piece.lesser.LesserBursts;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CUoFx;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.HashSet;
+@@ -166,6 +169,25 @@ public final class Lesser {
+         }
+     }
+ 
++    /**
++     * 5.9.3: one of the lesser fruits' 3D bursts (lesser/LesserBursts) for everyone near: its style, place, way, size, tint (exact in
++     * the message's float) and life.
++     */
++    static void burst(ServerPlayer player, int style, Vec3 at, Vec3 way, double size, int rgb, int ticks) {
++        PieceNetwork.around(player, new S2CUoFx(LesserBursts.KIND, style, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
++            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, (float) (rgb & 0xFFFFFF), 0.0F, 0.0F, (float) size, ticks));
++    }
++
++    /** A burst that lasts its own life. */
++    static void burst(ServerPlayer player, int style, Vec3 at, Vec3 way, double size) {
++        burst(player, style, at, way, size, 0, LesserBursts.life(style, size));
++    }
++
++    /** A blow landing on {@code body}, tinted {@code rgb}, along {@code way}. */
++    static void impact(ServerPlayer player, LivingEntity body, Vec3 way, double size, int rgb) {
++        burst(player, LesserBursts.IMPACT, StyleCombat.middle(body), way, size, rgb, LesserBursts.life(LesserBursts.IMPACT, size));
++    }
++
+     /** Minecraft's own particles, seen by everyone near. */
+     static void puff(ServerPlayer player, ParticleOptions type, Vec3 at, int count, double spread, double speed) {
+         ((ServerLevel) player.m_9236_()).m_8767_(type, at.f_82479_, at.f_82480_, at.f_82481_, count, spread, spread * 0.5, spread, speed);
+@@ -207,8 +229,9 @@ public final class Lesser {
+      * A blast of the Bomu Bomu no Mi's (Minecraft's own explosion and its sound; blocks untouched): {@code power} as a creeper's 3; its
+      * user is never hurt by it (their passive) and the Conqueror's lightning blows out of it.
+      */
+-    static void blast(ServerPlayer player, Vec3 at, float power) {
++    static void blast(ServerPlayer player, Vec3 at, Vec3 way, float power) {
+         ServerLevel level = (ServerLevel) player.m_9236_();
++        burst(player, LesserBursts.BOMU_BLAST, at, way, power);
+         level.m_254849_(player, at.f_82479_, at.f_82480_, at.f_82481_, power, Level.ExplosionInteraction.NONE);
+         ConquerorAura.exploded(player, level, at, power * 2.0);
+     }
+diff --git a/src/main/java/com/hexhaki/piece/server/ShariKit.java b/src/main/java/com/hexhaki/piece/server/ShariKit.java
+index 8940e82..0a38437 100644
+--- a/src/main/java/com/hexhaki/piece/server/ShariKit.java
++++ b/src/main/java/com/hexhaki/piece/server/ShariKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import com.hexhaki.piece.network.PieceNetwork;
+ import com.hexhaki.piece.network.S2CUoFx;
+ import java.util.List;
+@@ -99,6 +100,7 @@ public final class ShariKit extends FruitKit {
+         Lesser.animate(player, "shari_drive"); // leant into the ride
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 1.0F);
+         wheels(player, LEGS, DRIVE_TICKS);
++        Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, DRIVE_TICKS); // dust behind the wheels
+         Lesser.cool(player, DRIVE, 360);
+     }
+ 
+@@ -122,6 +124,7 @@ public final class ShariKit extends FruitKit {
+                 Vec3 at = StyleCombat.middle(body).m_82549_(look.m_82490_(-body.m_20205_() * 0.5));
+                 Lesser.puff(player, ParticleTypes.f_123759_, at, 4, 0.15, 0.03); // grit
+                 Lesser.puff(player, ParticleTypes.f_123797_, at, 12, 0.15, 0.35); // sparks off the grinding tread
++                Lesser.burst(player, LesserBursts.SHARI_SPARKS, at, look, 1.0);
+                 if (++n >= 2) {
+                     break;
+                 }
+@@ -140,6 +143,7 @@ public final class ShariKit extends FruitKit {
+         s.busyUntil = now + CHARGE_WIND + CHARGE_TICKS;
+         Lesser.animate(player, "shari_drive");
+         wheels(player, BALL, CHARGE_WIND + CHARGE_TICKS);
++        Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, CHARGE_WIND + CHARGE_TICKS);
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 0.8F);
+         Lesser.cool(player, CHARGE, 200);
+     }
+@@ -169,6 +173,9 @@ public final class ShariKit extends FruitKit {
+                 s.busyUntil = now + 4;
+                 wheels(player, BALL, 0); // unrolled at the blow
+                 Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(body), 14, 0.3, 0.3);
++                Lesser.burst(player, LesserBursts.SHARI_SPARKS, StyleCombat.middle(body).m_82546_(s.chargeWay.m_82490_(body.m_20205_() * 0.5)),
++                    s.chargeWay, 1.3);
++                Lesser.impact(player, body, s.chargeWay, 1.2, LesserBursts.SPARK);
+                 break;
+             }
+             if (player.f_19862_) {
+diff --git a/src/main/java/com/hexhaki/piece/server/SubeKit.java b/src/main/java/com/hexhaki/piece/server/SubeKit.java
+index 1fcadbe..efda533 100644
+--- a/src/main/java/com/hexhaki/piece/server/SubeKit.java
++++ b/src/main/java/com/hexhaki/piece/server/SubeKit.java
+@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
+ import com.hexhaki.fruit.FruitKit;
+ import com.hexhaki.fruit.FruitMove;
+ import com.hexhaki.piece.LesserSounds;
++import com.hexhaki.piece.lesser.LesserBursts;
+ import java.util.List;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.server.level.ServerPlayer;
+@@ -81,6 +82,7 @@ public final class SubeKit extends FruitKit {
+         s.busyUntil = now + SLIDE_TICKS;
+         Lesser.animate(player, "hie_road_slide"); // leaning back, one leg out in front
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_SLIDE, 1.0F, 1.0F);
++        Lesser.burst(player, LesserBursts.SUBE_SLIDE, player.m_20182_(), s.slideWay, 1.0, 0, SLIDE_TICKS + 14);
+         Lesser.cool(player, SLIPSTREAM, 120);
+     }
+ 
+@@ -93,6 +95,7 @@ public final class SubeKit extends FruitKit {
+         Lesser.animate(player, "magu_erupt"); // both arms up, briefly
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_DEFENSE, 1.0F, 1.0F);
+         Lesser.puff(player, ParticleTypes.f_123769_, StyleCombat.middle(player), 16, 0.4, 0.05);
++        Lesser.burst(player, LesserBursts.SUBE_SHEEN, player.m_20182_(), Vec3.f_82478_, 1.0);
+         Lesser.cool(player, DEFENSE, 400);
+     }
+ 
+@@ -107,6 +110,7 @@ public final class SubeKit extends FruitKit {
+         s.busyUntil = now + KICK_TICKS;
+         Lesser.animate(player, "light_dash_kick");
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_SLIDE, 1.0F, 1.2F);
++        Lesser.burst(player, LesserBursts.SUBE_SLIDE, player.m_20182_(), s.kickWay, 1.0, 0, KICK_TICKS + 14);
+         Lesser.cool(player, KICK, 160);
+     }
+ 
+@@ -114,6 +118,7 @@ public final class SubeKit extends FruitKit {
+     static void glanced(ServerPlayer player, boolean defending) {
+         Lesser.puff(player, ParticleTypes.f_123769_, StyleCombat.middle(player), defending ? 8 : 4, 0.3, 0.05);
+         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_GLANCE, defending ? 0.9F : 0.5F, 1.0F);
++        Lesser.burst(player, LesserBursts.SUBE_GLANCE, StyleCombat.middle(player), Lesser.flat(player), 1.0);
+     }
+ 
+     static void tick(ServerPlayer player, Lesser.State s, long now) {
+@@ -137,6 +142,7 @@ public final class SubeKit extends FruitKit {
+             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player).m_82549_(s.kickWay.m_82490_(0.8)), 1.3)) {
+                 Lesser.hit(player, body, KICK_DAMAGE, s.kickWay.m_82490_(1.2).m_82520_(0, 0.45, 0), true);
+                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.SUBE_KICK, 1.0F, 1.0F);
++                Lesser.impact(player, body, s.kickWay, 1.0, LesserBursts.PEARL);
+                 s.kickUntil = now; // one kick
+                 s.busyUntil = now + 4;
+                 Lesser.push(player, s.kickWay.m_82490_(-0.2));
+diff --git a/src/test/java/com/hexhaki/piece/HudTests.java b/src/test/java/com/hexhaki/piece/HudTests.java
+index 84d83c5..af697eb 100644
+--- a/src/test/java/com/hexhaki/piece/HudTests.java
++++ b/src/test/java/com/hexhaki/piece/HudTests.java
+@@ -889,6 +889,126 @@ public final class HudTests {
+      * Minecraft appropriate sounds, none custom"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: their ranks, keys, passives
+      * and sounds.
+      */
++    /**
++     * 5.9.3: the lesser fruits' 3D bursts (lesser/LesserBursts): every style lasts a while, draws something through its life and
++     * nothing after it, every corner a real number near where it burst; every lesser fruit sends them, the client keeps them, and a
++     * Bomu blast is one burst with the Conqueror's lightning thrown out of it.
++     */
++    static void bursts() throws Exception {
++        double[] box = new double[2];
++        int[] quads = new int[1];
++        com.hexhaki.piece.dragon.FireMesh.Sink count = (xyz, argb) -> {
++            quads[0]++;
++            for (int k = 0; k < 12; k++) {
++                if (!Double.isFinite(xyz[k])) {
++                    box[0] = Double.NaN;
++                }
++            }
++            for (int k = 0; k < 4; k++) {
++                double d = Math.sqrt(xyz[k * 3] * xyz[k * 3] + xyz[k * 3 + 1] * xyz[k * 3 + 1] + xyz[k * 3 + 2] * xyz[k * 3 + 2]);
++                box[1] = Math.max(box[1], d);
++            }
++        };
++        int styles = 0;
++        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.FUKU_POOF; style++) {
++            if (style == com.hexhaki.piece.lesser.LesserBursts.SHARI_TRAIL) {
++                continue; // nothing of its own: the client leaves dust behind the wheels
++            }
++            double size = style == com.hexhaki.piece.lesser.LesserBursts.KIRO_CRUSH ? com.hexhaki.piece.server.KiroKit.PRESS_RADIUS
++                : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST ? com.hexhaki.piece.server.BomuKit.DETONATION_POWER : 1.0;
++            int life = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 61 : style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE
++                ? 28 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
++            Check.that(life >= 8 && life <= 70, "bursts: style " + style + " lasts a while (" + life + " ticks)");
++            int drawn = 0;
++            box[0] = 0.0;
++            box[1] = 0.0;
++            for (double age = 0.5; age < life; age += 1.5) {
++                quads[0] = 0;
++                // 6 ahead of the eye on the ground; its slider 4 along its way
++                com.hexhaki.piece.lesser.LesserBursts.draw(count, style, 0.0, -1.6, 6.0, 0.0, 0.12, 0.99, size, 0xC9D3DD, age, life, 0.0, -1.6, 10.0,
++                    11);
++                drawn += quads[0] > 0 ? 1 : 0;
++            }
++            Check.that(drawn >= 3, "bursts: style " + style + " drawn through its life (" + drawn + " frames)");
++            Check.that(!Double.isNaN(box[0]), "bursts: style " + style + " every corner a real number");
++            // (a bomb flies its whole arc: a block a tick for 60 ticks here, falling as it goes)
++            double reach = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 6.0 + 120.0 : 6.0 + 16.0;
++            Check.that(box[1] < reach, "bursts: style " + style + " near where it burst (" + box[1] + ")");
++            quads[0] = 0;
++            com.hexhaki.piece.lesser.LesserBursts.draw(count, style, 0.0, -1.6, 6.0, 0.0, 0.0, 1.0, size, 0, life + 1.0, life, 0.0, -1.6, 6.0, 11);
++            Check.that(quads[0] == 0, "bursts: style " + style + " gone after its life");
++            styles++;
++        }
++        Check.that(styles == 18, "bursts: every style looked at (" + styles + ")");
++        // the bomb flies as server/BomuKit throws it
++        double[] p = {0, 0, 0};
++        double[] v = {0.3, 0.4, 1.2};
++        for (int t = 1; t <= 30; t++) {
++            p[0] += v[0];
++            p[1] += v[1];
++            p[2] += v[2];
++            v[1] -= com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL;
++            double[] q = com.hexhaki.piece.lesser.LesserBursts.bombAt(0, 0, 0, 0.3, 0.4, 1.2, t);
++            Check.near(q[1], p[1], 1e-9, "bursts: the bomb drawn where the server has it, tick " + t);
++            Check.near(q[2], p[2], 1e-9, "bursts: the bomb drawn where the server has it, tick " + t);
++        }
++        Check.near(com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL, com.hexhaki.piece.server.BomuKit.SHOT_FALL, 1e-12,
++            "bursts: the bomb falls as the server's");
++        for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
++            String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + kit + ".java"));
++            Check.that(source.contains("LesserBursts.") && (source.contains("Lesser.burst(") || source.contains("Lesser.blast(")),
++                "bursts: " + kit + "'s moves send their bursts");
++        }
++        String lesser = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/Lesser.java"));
++        int blast = lesser.indexOf("static void blast(");
++        String body = lesser.substring(blast, lesser.indexOf("\n    }", blast));
++        Check.that(body.contains("LesserBursts.BOMU_BLAST") && body.contains("ConquerorAura.exploded("),
++            "bursts: a Bomu blast drawn, its lightning thrown out of the explosion");
++        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java"));
++        Check.that(fx.contains("case LesserBursts.KIND -> burst(") && fx.contains("LesserBursts.draw("), "bursts: kept and drawn on every client");
++    }
++
++    /**
++     * 5.9.3: the Kuku Kuku no Mi's dishes (lesser/KukuMenu): always random, Minecraft's own and HexPiece's seafood at even odds, a feast
++     * always with both kitchens on it; only ready food (nothing poisonous, nothing raw, no golden apple, no devil fruit).
++     */
++    static void kukuMenu() throws Exception {
++        java.util.Set<String> never = java.util.Set.of("minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:chorus_fruit",
++            "minecraft:rotten_flesh", "minecraft:spider_eye", "minecraft:poisonous_potato", "minecraft:pufferfish", "minecraft:suspicious_stew",
++            "minecraft:beef", "minecraft:porkchop", "minecraft:chicken", "minecraft:mutton", "minecraft:rabbit", "minecraft:cod",
++            "minecraft:salmon", "minecraft:tropical_fish");
++        for (String id : com.hexhaki.piece.lesser.KukuMenu.MINECRAFT) {
++            Check.that(id.startsWith("minecraft:") && !never.contains(id), "kuku: " + id + " a ready Minecraft food");
++        }
++        java.util.List<String> ours = com.hexhaki.piece.lesser.KukuMenu.ours();
++        Check.that(ours.size() > 100, "kuku: HexPiece's own dishes on the menu (" + ours.size() + ")");
++        for (String id : ours) {
++            com.hexhaki.piece.cooking.Seafood.Food f = com.hexhaki.piece.cooking.Seafood.of(id);
++            Check.that(id.startsWith("hexhaki:") && f != null && !f.poison() && !com.hexhaki.piece.lesser.KukuMenu.RAW.contains(f.chapter()),
++                "kuku: " + id + " one of HexPiece's ready dishes");
++        }
++        java.util.Random random = new java.util.Random(593);
++        int minecraft = 0;
++        java.util.Set<String> seen = new java.util.HashSet<>();
++        int rolls = 4000;
++        for (int i = 0; i < rolls; i++) {
++            String dish = com.hexhaki.piece.lesser.KukuMenu.pick(random);
++            minecraft += dish.startsWith("minecraft:") ? 1 : 0;
++            seen.add(dish);
++        }
++        Check.that(minecraft > rolls * 0.42 && minecraft < rolls * 0.58, "kuku: both kitchens at even odds (" + minecraft + " of " + rolls + ")");
++        Check.that(seen.containsAll(com.hexhaki.piece.lesser.KukuMenu.MINECRAFT), "kuku: every Minecraft dish turns up");
++        Check.that(seen.size() > com.hexhaki.piece.lesser.KukuMenu.MINECRAFT.size() + ours.size() / 2, "kuku: random, not a few dishes again and again");
++        for (int i = 0; i < 500; i++) {
++            java.util.List<String> feast = com.hexhaki.piece.lesser.KukuMenu.spread(random, com.hexhaki.piece.server.KukuKit.FEAST_DISHES);
++            boolean mc = feast.stream().anyMatch(d -> d.startsWith("minecraft:"));
++            boolean hp = feast.stream().anyMatch(d -> d.startsWith("hexhaki:"));
++            Check.that(feast.size() == com.hexhaki.piece.server.KukuKit.FEAST_DISHES && mc && hp, "kuku: a feast with both kitchens on it");
++        }
++        String kit = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/KukuKit.java"));
++        Check.that(kit.contains("KukuMenu.pick(") && kit.contains("KukuMenu.spread("), "kuku: conversion and feast cook from the random menu");
++    }
++
+     static void lesser(String lang) throws Exception {
+         com.hexhaki.fruit.Fruit kiro = com.hexhaki.fruit.Fruit.KIRO;
+         com.hexhaki.fruit.Fruit sube = com.hexhaki.fruit.Fruit.SUBE;
+@@ -1019,11 +1139,13 @@ public final class HudTests {
+         // the kinds every client hands on, and the clips the lesser moves play
+         int[] kinds = {com.hexhaki.piece.server.BeriKit.SPLIT_FX, com.hexhaki.piece.server.BeriKit.JOIN,
+             com.hexhaki.piece.server.BeriKit.SCATTER_FX, com.hexhaki.piece.server.BeriKit.SPHERES, com.hexhaki.piece.server.ShariKit.WHEELS,
+-            com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM};
++            com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM, com.hexhaki.piece.lesser.LesserBursts.KIND};
+         java.util.Set<Integer> seen = new java.util.HashSet<>();
+         for (int kind : kinds) {
+             Check.that(kind >= 480 && kind < 500 && seen.add(kind), "lesser: kind " + kind + " its own, among those LesserFx is handed");
+         }
++        bursts();
++        kukuMenu();
+         java.util.regex.Pattern animate = java.util.regex.Pattern.compile("Lesser\\.animate\\(player, \"([a-z0-9_]+)\"\\)");
+         int clips = 0;
+         for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
+diff --git a/tools/preview/FxPreview.java b/tools/preview/FxPreview.java
+index 03c71d9..ac6f02e 100644
+--- a/tools/preview/FxPreview.java
++++ b/tools/preview/FxPreview.java
+@@ -373,6 +373,28 @@ public final class FxPreview {
+                     com.hexhaki.piece.lesser.LimbArt.wheel(sink, x0, y0 + radius, z0, rt, f, radius, 0.55, spin, blur);
+                 }
+             }
++            // 5.9.3: lb:style:age[:size[:y[:wx:wy:wz[:walked]]]] one of the lesser fruits' bursts (lesser/LesserBursts) at the origin, `y`
++            // over the ground, its way (wx, wy, wz) (+z by default), a figure standing at the origin for scale (a slide's slider
++            // `walked` blocks along its way)
++            case "lb" -> {
++                int style = Integer.parseInt(move[1]);
++                double age = Double.parseDouble(move[2]);
++                double size = move.length > 3 ? Double.parseDouble(move[3]) : 1.0;
++                double by = move.length > 4 ? Double.parseDouble(move[4]) : 0.0;
++                double[] w = move.length > 7 ? new double[] {Double.parseDouble(move[5]), Double.parseDouble(move[6]), Double.parseDouble(move[7])}
++                    : new double[] {0, 0, 1};
++                double walked = move.length > 8 ? Double.parseDouble(move[8]) : 0.0;
++                r.ground(0);
++                if (style != com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE) {
++                    r.figure(0, 0, 0);
++                } else {
++                    r.figure(w[0] * walked, 0, w[2] * walked);
++                }
++                double life = style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE ? 26 : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB
++                    ? 60 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
++                com.hexhaki.piece.lesser.LesserBursts.draw(sink, style, -eye[0], by - eye[1], -eye[2], w[0], w[1], w[2], size, 0xC9D3DD, age, life,
++                    w[0] * walked - eye[0], -eye[1], w[2] * walked - eye[2], 7);
++            }
+             case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
+                 Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
+                 Double.parseDouble(move[3]));
