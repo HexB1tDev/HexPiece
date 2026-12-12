@@ -1986,8 +1986,9 @@ public final class DragonTests {
             check(count[0], finite[0], "Galaxy Impact's sky", age);
             Check.that(count[0] < 9000, "Galaxy Impact's sky stays well under the budget at " + sky.t + " (" + count[0] + ")");
             count[0] = 0;
-            com.hexhaki.piece.ironfist.IronArt.shockSheet(sink, 0, 0, Math.min(40.0, age * 2.0), 0, 1, 20.0, 5.0, 1.0, age, 13);
-            com.hexhaki.piece.ironfist.IronArt.seam(sink, 0, 0, 0, 0, 1, Math.min(40.0, age * 2.0), 2.0, age, 1.0, 13);
+            double flown = Math.min(1.0, age / 5.0);
+            com.hexhaki.piece.ironfist.IronArt.divideBeam(sink, 0, 2, 1, 0, 2, 40, flown, Math.max(0.0, age - 5.0) / 10.0, age, 13);
+            com.hexhaki.piece.ironfist.IronArt.divideSplit(sink, 0, 2, 40, 0, 1, 20.0, age % (com.hexhaki.piece.ironfist.IronMove.DIVIDE_SPLIT + 1), age, 13);
             com.hexhaki.piece.ironfist.IronArt.cannonball(sink, 0, 2, age * 4.0, 0.85, age, age, 3);
             com.hexhaki.piece.ironfist.IronArt.trail(sink, 0, 2, age * 4.0, 0, 0, 1, 4.2, 0.85, age, 3);
             com.hexhaki.piece.ironfist.IronArt.afterimages(sink, 0, 1.3, 0, 0, 1, Math.min(1.0, age / 40.0), age, 15);

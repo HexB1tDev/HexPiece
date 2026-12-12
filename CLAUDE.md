@@ -56,6 +56,11 @@ ends in an explosion throws it outward from that explosion, not from its beam ("
 No black manga impact lines on any move, ever (the owner, 5.9.7: "I hate, and I've never been a fan of these lines you keep putting
 like in every move. The black lines, like to demonstrate the impact, look bad"): a hit reads through light, rings of shock, sparks and
 debris, never black rays or ink lines round it (IronArt.impactLines was removed for it).
+No ground tracers (the owner, 5.9.7: "I don't want any ground tracers. Anything that like goes along the floor like a trail ... the
+moves are usually sometimes going to be fired in midair"): no move draws a trail, seam or row of effects along the floor. A beam or a
+blow lives in the air on its own line, and what it hits reacts where it is hit (Galaxy Divide is a beam punched forward that splits
+what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person (the
+Galaxy Impact opening was moved to a third-person close-up for it).
 
 RULE: the Conqueror's Haki colour is the player's WILL's (the owner, 4.4.9: "Conquerors Haki from now on will be randomized upon unlocking
 Conqueror's Haki, as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the

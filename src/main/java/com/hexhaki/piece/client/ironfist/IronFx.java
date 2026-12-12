@@ -75,7 +75,12 @@ public final class IronFx {
     record Throw(Vec3 top, Vec3 ground, long born, int ticks, int seed) {
     }
 
-    record Divide(Vec3 base, Vec3 way, double length, long born, int run, int seed) {
+    /** Galaxy Divide's beam: from the fist to where it lands, flying {@code travel} ticks. */
+    record Beam(Vec3 from, Vec3 to, long born, int travel, int seed) {
+    }
+
+    /** Galaxy Divide's cut where the beam landed, along {@code way} (flat). */
+    record Split(Vec3 at, Vec3 way, double height, long born, int seed) {
     }
 
     record Blast(Vec3 at, Vec3 way, int k, long born) {
@@ -123,7 +128,8 @@ public final class IronFx {
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final List<Hole> HOLES = new ArrayList<>();
     private static final List<Throw> THROWS = new ArrayList<>();
-    private static final List<Divide> DIVIDES = new ArrayList<>();
+    private static final List<Beam> BEAMS = new ArrayList<>();
+    private static final List<Split> SPLITS = new ArrayList<>();
     private static final List<Blast> BLASTS = new ArrayList<>();
     private static final List<Finish> FINISHES = new ArrayList<>();
     private static final List<Debris> DEBRIS = new ArrayList<>();
@@ -190,10 +196,12 @@ public final class IronFx {
                         carry.holdUntil = clock + m.ticks() + (IronMove.DIVIDE_PUNCH - IronMove.DIVIDE_CROUCH - IronMove.DIVIDE_LEAP);
                     }
                 } else if (phase == 2) {
-                    add(DIVIDES, new Divide(at, unit(a), m.size(), clock, m.ticks(), m.id()));
+                    add(BEAMS, new Beam(at, a, clock, Math.max(1, m.ticks()), m.id()));
                     if (self(m.user())) {
                         carry = null;
                     }
+                } else if (phase == 3) {
+                    add(SPLITS, new Split(at, unit(new Vec3(a.f_82479_, 0, a.f_82481_)), m.size(), clock, m.id()));
                 }
             }
             case IronFist.INF -> {
@@ -284,7 +292,8 @@ public final class IronFx {
         RINGS.removeIf(r -> clock - r.born > r.life);
         HOLES.removeIf(h -> clock - h.born > GuraArt.QUAKE_LIFE);
         THROWS.removeIf(t -> clock - t.born > t.ticks + 10);
-        DIVIDES.removeIf(d -> clock - d.born > d.run + IronArt.SEAM_LIFE + 2);
+        BEAMS.removeIf(b -> clock - b.born > b.travel + IronMove.DIVIDE_BEAM_FADE + 1);
+        SPLITS.removeIf(c -> clock - c.born > IronMove.DIVIDE_SPLIT + 1);
         BLASTS.removeIf(b -> clock - b.born > 8);
         FINISHES.removeIf(f -> clock - f.born > GuraArt.QUAKE_LIFE);
         DEBRIS.removeIf(d -> clock - d.born > 50);
@@ -372,7 +381,7 @@ public final class IronFx {
 
     static boolean empty() {
         return POPS.isEmpty() && LOVES.isEmpty() && BALLS.isEmpty() && BOOMS.isEmpty() && CRUSHES.isEmpty() && RINGS.isEmpty() && HOLES.isEmpty() && THROWS.isEmpty()
-            && DIVIDES.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty() && GalaxyFx.empty();
+            && BEAMS.isEmpty() && SPLITS.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty() && GalaxyFx.empty();
     }
 
     @SubscribeEvent
@@ -539,8 +548,18 @@ public final class IronFx {
                 thrown(t, now - t.born, cx, cy, cz);
             }
         }
-        for (Divide d : DIVIDES) {
-            divide(d, now, cam, cx, cy, cz);
+        for (Beam b : BEAMS) {
+            if (!far(b.from, cam, FAR * 1.5) || !far(b.to, cam, FAR * 1.5)) {
+                double age = now - b.born;
+                IronArt.divideBeam(SINK, b.from.f_82479_ - cx, b.from.f_82480_ - cy, b.from.f_82481_ - cz, b.to.f_82479_ - cx, b.to.f_82480_ - cy,
+                    b.to.f_82481_ - cz, age / b.travel, (age - b.travel) / IronMove.DIVIDE_BEAM_FADE, now, b.seed);
+            }
+        }
+        for (Split c : SPLITS) {
+            if (!far(c.at, cam, FAR * 1.5)) {
+                IronArt.divideSplit(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.way.f_82479_, c.way.f_82481_, c.height,
+                    now - c.born, now, c.seed);
+            }
         }
         for (Blast b : BLASTS) {
             if (far(b.at, cam, FAR)) {
@@ -649,22 +668,6 @@ public final class IronFx {
         }
     }
 
-    static void divide(Divide d, double now, Vec3 cam, double cx, double cy, double cz) {
-        double age = now - d.born;
-        double front = Math.min(d.length, age * IronMove.DIVIDE_SPEED);
-        Vec3 at = d.base.m_82549_(d.way.m_82490_(front));
-        if (far(at, cam, FAR * 1.5)) {
-            return;
-        }
-        double fade = age <= d.run ? 1.0 : Math.max(0.0, 1.0 - (age - d.run) / 6.0);
-        IronArt.shockSheet(SINK, at.f_82479_ - cx, at.f_82480_ - 0.5 - cy, at.f_82481_ - cz, d.way.f_82479_, d.way.f_82481_, IronMove.DIVIDE_HEIGHT,
-            IronMove.DIVIDE_WIDTH, fade, now, d.seed);
-        // the split behind it: a seam of light in the cut, shafts of light out of it as the front passes
-        double seamFade = Math.max(0.0, 1.0 - Math.max(0.0, age - d.run - IronArt.SEAM_LIFE + 10.0) / 10.0);
-        IronArt.seam(SINK, d.base.f_82479_ - cx, d.base.f_82480_ - cy, d.base.f_82481_ - cz, d.way.f_82479_, d.way.f_82481_, front,
-            IronMove.DIVIDE_SPEED, age, seamFade, d.seed);
-    }
-
     static void clear() {
         POPS.clear();
         LOVES.clear();
@@ -674,7 +677,8 @@ public final class IronFx {
         RINGS.clear();
         HOLES.clear();
         THROWS.clear();
-        DIVIDES.clear();
+        BEAMS.clear();
+        SPLITS.clear();
         BLASTS.clear();
         FINISHES.clear();
         DEBRIS.clear();

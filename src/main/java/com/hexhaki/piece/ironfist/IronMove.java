@@ -31,8 +31,8 @@ public enum IronMove {
         "An uppercut. If it lands, they fly up, you leap after them, grab them in the air and throw them down into the ground, hard: a"
             + " hole fifteen blocks deep, stunned at its bottom. A miss ends it there."),
     DIVIDE("Galaxy Divide", "V", Need.RYOU, 400,
-        "A leap up at them, the fist pulled back and loaded with Haki, then a punch into the air: a towering blade of galaxy light that"
-            + " splits the world in front of you, forty blocks long, the cut left glowing behind it."),
+        "A leap up at them, the fist pulled back and loaded with Haki, then a straight punch that fires a beam of galaxy light, forty"
+            + " blocks at most. Where it lands, everything is divided down the middle, twenty blocks tall, and thrown apart."),
     INFINITUM("Infinitum Explosion", "B", Need.RYOU, 500,
         "A barrage of punches faster and faster until the arms blur, advancing and tearing the ground ahead, ended by one devastating"
             + " punch that blows everything away."),
@@ -188,14 +188,36 @@ public enum IronMove {
         double u = Math.max(0.0, Math.min(1.0, t / HOLE_FALL));
         return u * u;
     }
-    /** Galaxy Divide: the crouch, the leap, the punch, the shock's speed, length, height and width. */
+    /**
+     * Galaxy Divide: the crouch, the leap, and the punch that fires the beam. The beam flies {@link #DIVIDE_SPEED} blocks a tick to the
+     * first block or body in its way, {@link #DIVIDE_LENGTH} at most; where it lands, what it hit is divided down the middle: a cut
+     * {@link #DIVIDE_GAP} wide, {@link #DIVIDE_HEIGHT} tall (centred on the impact) and {@link #DIVIDE_DEPTH} on along the beam, the
+     * bodies within {@link #DIVIDE_WIDTH} of it either side thrown apart. The cut's light lasts {@link #DIVIDE_SPLIT} ticks, the beam
+     * {@link #DIVIDE_BEAM_FADE} after it lands.
+     */
     public static final int DIVIDE_CROUCH = 6;
     public static final int DIVIDE_LEAP = 10;
     public static final int DIVIDE_PUNCH = 20;
-    public static final double DIVIDE_SPEED = 2.0;
+    public static final double DIVIDE_SPEED = 8.0;
     public static final double DIVIDE_LENGTH = 40.0;
     public static final double DIVIDE_HEIGHT = 20.0;
+    public static final double DIVIDE_DEPTH = 10.0;
+    public static final double DIVIDE_GAP = 2.0;
     public static final double DIVIDE_WIDTH = 5.0;
+    public static final float DIVIDE_DAMAGE = 26.0F;
+    public static final int DIVIDE_SPLIT = 30;
+    public static final int DIVIDE_BEAM_FADE = 10;
+
+    /** Ticks the beam takes to fly {@code distance} blocks (at least one). */
+    public static int divideTravel(double distance) {
+        return Math.max(1, (int) Math.ceil(Math.max(0.0, distance) / DIVIDE_SPEED));
+    }
+
+    /** How open the cut is {@code age} ticks after the beam lands (0 shut, 1 fully apart): it tears open fast and stays. */
+    public static double divideOpen(double age) {
+        double u = Math.max(0.0, Math.min(1.0, age / 5.0));
+        return 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u);
+    }
     /** Infinitum Explosion: the stance, the barrage, the finishing punch's wind-up and blow, its whole length. */
     public static final int INF_STANCE = 10;
     public static final int INF_END = 70;

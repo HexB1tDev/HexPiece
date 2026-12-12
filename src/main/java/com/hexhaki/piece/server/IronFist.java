@@ -785,68 +785,103 @@ public final class IronFist {
             for (int k = 2; k < IronMove.DIVIDE_PUNCH - IronMove.DIVIDE_CROUCH; k += 3) {
                 later(player, k, () -> ConquerorAura.bolts(player, fist(player, 0.3).m_82520_(0, 0.4, 0), 3.5, 5, -3.0, 1.2));
             }
-            Vec3 way = f;
-            later(player, IronMove.DIVIDE_PUNCH - IronMove.DIVIDE_CROUCH, () -> divideShock(player, s, way));
+            later(player, IronMove.DIVIDE_PUNCH - IronMove.DIVIDE_CROUCH, () -> divideBeam(player, s, aimed));
         });
     }
 
-    static void divideShock(ServerPlayer player, State s, Vec3 f) {
+    /**
+     * The punch: a beam from the fist along the look (at the body aimed at when the move began, if it is still there), to the first
+     * block or body in its way. Where it lands, {@link #divideSplit} divides what it hit.
+     */
+    static void divideBeam(ServerPlayer player, State s, LivingEntity aimed) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         fly(player, s, false);
-        Vec3 base = ground(level, player.m_20182_().m_82549_(f.m_82490_(2.0)), 2.0, 14.0);
-        int run = (int) Math.ceil(IronMove.DIVIDE_LENGTH / IronMove.DIVIDE_SPEED);
-        fx(player, DIVIDE, ++seeds, base, f, 2, 0, IronMove.DIVIDE_LENGTH, run);
-        sound(player, base, IronSounds.SMASH, 1.6F, 0.7F);
-        sound(player, base, IronSounds.RUMBLE, 1.4F, 0.8F);
-        // the world split along its line, a slice at a time as the front passes
+        Vec3 from = fist(player, 0.9);
+        Vec3 look = player.m_20154_();
+        if (aimed != null && aimed.m_6084_()) {
+            Vec3 d = StyleCombat.middle(aimed).m_82546_(from);
+            if (d.m_82556_() > 1.0E-3 && d.m_82553_() <= IronMove.DIVIDE_LENGTH) {
+                look = d.m_82541_();
+            }
+        }
+        Vec3 end = from.m_82549_(look.m_82490_(IronMove.DIVIDE_LENGTH));
+        BlockHitResult wall = level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : IronMove.DIVIDE_LENGTH;
+        boolean landed = wall.m_6662_() == HitResult.Type.BLOCK;
+        // the first body on the beam's line before the wall
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(from, from.m_82549_(look.m_82490_(reach))).m_82400_(2.0),
+            e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
+            Vec3 rel = StyleCombat.middle(body).m_82546_(from);
+            double along = rel.m_82526_(look);
+            if (along < 0.0 || along > reach) {
+                continue;
+            }
+            if (rel.m_82546_(look.m_82490_(along)).m_82553_() <= body.m_20205_() * 0.5 + 0.9) {
+                reach = along;
+                landed = true;
+            }
+        }
+        Vec3 at = from.m_82549_(look.m_82490_(reach));
+        int travel = IronMove.divideTravel(reach);
+        int seed = ++seeds;
+        fx(player, DIVIDE, seed, from, at, 2, landed ? 1 : 0, reach, travel);
+        sound(player, from, IronSounds.SMASH, 1.4F, 1.1F);
+        if (!landed) {
+            return; // into the open sky: the beam fades out at its end
+        }
+        Vec3 way = look;
+        later(player, travel, () -> divideSplit(player, at, way, seed));
+    }
+
+    /**
+     * Where the beam lands, at {@code at} going along {@code way}: what it hit divided down the middle. The cut ({@link
+     * IronMove#DIVIDE_GAP} wide, {@link IronMove#DIVIDE_HEIGHT} tall round the impact, {@link IronMove#DIVIDE_DEPTH} on along the beam,
+     * upright whatever the beam's slope) is torn from the impact outward; the bodies beside it are struck and thrown apart, each to its
+     * own side; the Conqueror's lightning bursts from the impact.
+     */
+    static void divideSplit(ServerPlayer player, Vec3 at, Vec3 way, int seed) {
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 flat = new Vec3(way.f_82479_, 0, way.f_82481_);
+        Vec3 f = flat.m_82556_() < 1.0E-4 ? MaguMoves.flat(player) : flat.m_82541_();
         Vec3 side = new Vec3(-f.f_82481_, 0, f.f_82479_);
+        fx(player, DIVIDE, seed, at, f, 3, 0, IronMove.DIVIDE_HEIGHT, IronMove.DIVIDE_SPLIT);
+        sound(player, at, IronSounds.SMASH, 1.8F, 0.65F);
+        sound(player, at, IronSounds.RUMBLE, 1.4F, 0.8F);
+        double half = IronMove.DIVIDE_HEIGHT * 0.5;
         List<int[]> cells = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
-        for (double along = 0.0; along <= IronMove.DIVIDE_LENGTH; along += 0.5) {
-            int order = (int) (along / IronMove.DIVIDE_SPEED);
-            for (double sd = -IronMove.DIVIDE_WIDTH * 0.5; sd <= IronMove.DIVIDE_WIDTH * 0.5; sd += 0.5) {
-                double px = base.f_82479_ + f.f_82479_ * along + side.f_82479_ * sd;
-                double pz = base.f_82481_ + f.f_82481_ * along + side.f_82481_ * sd;
+        for (double along = -1.0; along <= IronMove.DIVIDE_DEPTH; along += 0.5) {
+            for (double sd = -IronMove.DIVIDE_GAP * 0.5; sd <= IronMove.DIVIDE_GAP * 0.5; sd += 0.5) {
+                double px = at.f_82479_ + f.f_82479_ * along + side.f_82479_ * sd;
+                double pz = at.f_82481_ + f.f_82481_ * along + side.f_82481_ * sd;
                 int x = (int) Math.floor(px);
                 int z = (int) Math.floor(pz);
-                double jag = Math.abs(sd) / (IronMove.DIVIDE_WIDTH * 0.5);
-                int bottom = (int) Math.floor(base.f_82480_) - 3 - (int) (4 * (1.0 - jag) * (0.6 + 0.4 * Craters.noise(x, 0, z)));
-                int top = (int) Math.floor(base.f_82480_) + (int) (IronMove.DIVIDE_HEIGHT * (0.75 + 0.25 * Craters.noise(x, 7, z)));
-                for (int y = bottom; y <= top; y++) {
+                for (int y = (int) Math.floor(at.f_82480_ - half); y <= (int) Math.floor(at.f_82480_ + half); y++) {
                     long key = ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
                     if (seen.add(key)) {
-                        cells.add(new int[] {x, y, z, order});
+                        double d = Math.sqrt(along * along + (y + 0.5 - at.f_82480_) * (y + 0.5 - at.f_82480_));
+                        cells.add(new int[] {x, y, z, (int) (d / 3.0)});
                     }
                 }
             }
         }
-        dig(level, player, cells, 1.0, Craters.REPAIR + 300, 3); // the split drawn in light: only a few of the game's crumbs
-        Set<Integer> struck = new HashSet<>();
-        for (int k = 0; k <= run; k++) {
-            int kk = k;
-            later(player, k, () -> {
-                double front = kk * IronMove.DIVIDE_SPEED;
-                Vec3 at = base.m_82549_(f.m_82490_(front));
-                // 5.4.0: Galaxy Divide's front through a hull (as wide as it cuts, as tall as it stands)
-                ShipStrikes.wall(player, at.m_82549_(side.m_82490_(-IronMove.DIVIDE_WIDTH * 0.5)), at.m_82549_(side.m_82490_(IronMove.DIVIDE_WIDTH * 0.5)),
-                    at.f_82480_ - 3.0, at.f_82480_ + IronMove.DIVIDE_HEIGHT, 2.0, 26.0F, null);
-                for (LivingEntity body : ItoMoves.foes(player, at.m_82520_(0, 6.0, 0), 12.0)) {
-                    Vec3 d = body.m_20182_().m_82546_(base);
-                    double along = d.m_82526_(f);
-                    double sd = d.m_82526_(side);
-                    if (along > front - 3.0 && along < front + 1.0 && Math.abs(sd) < IronMove.DIVIDE_WIDTH * 0.5 + 1.2
-                        && d.f_82480_ > -3.0 && d.f_82480_ < IronMove.DIVIDE_HEIGHT && struck.add(body.m_19879_())) {
-                        Vec3 out = side.m_82490_(sd >= 0 ? 1.0 : -1.0).m_82490_(1.6).m_82549_(f.m_82490_(1.0)).m_82520_(0, 0.8, 0);
-                        hit(player, body, 26.0F, out, 30);
-                    }
-                }
-                if (kk % 3 == 0) {
-                    ConquerorAura.bolts(player, at.m_82520_(0, 4.0 + 6.0 * FireMesh.rand(kk, 3), 0), 6.0, 6, -4.0, 1.5);
-                    debris(player, at, 6.0, 0.7, 6);
-                }
-            });
+        dig(level, player, cells, 1.0, Craters.REPAIR + 300, 4); // the cut drawn in light: only a few of the game's crumbs
+        // a hull in its way is cut along the same plane
+        ShipStrikes.wall(player, at.m_82549_(f.m_82490_(-1.0)), at.m_82549_(f.m_82490_(IronMove.DIVIDE_DEPTH)), at.f_82480_ - half,
+            at.f_82480_ + half, IronMove.DIVIDE_GAP, IronMove.DIVIDE_DAMAGE, null);
+        for (LivingEntity body : ItoMoves.foes(player, at.m_82549_(f.m_82490_(IronMove.DIVIDE_DEPTH * 0.5)), IronMove.DIVIDE_DEPTH + 4.0)) {
+            Vec3 d = StyleCombat.middle(body).m_82546_(at);
+            double along = d.m_82526_(f);
+            double sd = d.m_82526_(side);
+            if (along < -2.0 || along > IronMove.DIVIDE_DEPTH + 1.0 || Math.abs(sd) > IronMove.DIVIDE_WIDTH || Math.abs(d.f_82480_) > half + 1.0) {
+                continue;
+            }
+            Vec3 apart = side.m_82490_(sd >= 0 ? 1.8 : -1.8).m_82520_(0, 0.6, 0);
+            hit(player, body, IronMove.DIVIDE_DAMAGE, apart, 30);
         }
-        Impact.quake(level, base.m_82549_(f.m_82490_(IronMove.DIVIDE_LENGTH * 0.5)), 40.0, 0.7F, 20);
+        ConquerorAura.bolts(player, at, 7.0, 10, -1.0, 1.5);
+        debris(player, at, 6.0, 0.8, 12);
+        Impact.quake(level, at, 30.0, 0.45F, 10);
     }
 
     // ------------------------------------------------------------------------------------------------------ B: Infinitum Explosion

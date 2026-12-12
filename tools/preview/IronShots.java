@@ -89,13 +89,25 @@ public final class IronShots {
                 debris(sink, -ex, -ey, 3.1 - ez, 7.0, 0.8, 16, age, 12);
             }
             case "idivide" -> {
-                // Galaxy Divide's shock from 3 blocks ahead, as client/ironfist/IronFx.divide draws it
-                double front = Math.min(IronMove.DIVIDE_LENGTH, age * IronMove.DIVIDE_SPEED);
-                double run = IronMove.DIVIDE_LENGTH / IronMove.DIVIDE_SPEED;
-                double fade = age <= run ? 1.0 : Math.max(0.0, 1.0 - (age - run) / 6.0);
-                IronArt.shockSheet(sink, -ex, -0.5 - ey, 3.0 + front - ez, 0, 1, IronMove.DIVIDE_HEIGHT, IronMove.DIVIDE_WIDTH, fade, age, 13);
-                double seamFade = Math.max(0.0, 1.0 - Math.max(0.0, age - run - IronArt.SEAM_LIFE + 10.0) / 10.0);
-                IronArt.seam(sink, -ex, -ey, 3.0 - ez, 0, 1, front, IronMove.DIVIDE_SPEED, age, seamFade, 13);
+                // Galaxy Divide, age from the punch: idivide:age[:far] the user in the air (the clip at its punch), the beam from the fist
+                // to a body (or 30 blocks to a cliff face with far), the cut where it lands; as client/ironfist/IronFx draws them
+                boolean far = move.length > 2 && move[2].equals("far");
+                double top = 5.0;
+                user(sink, "style_brawler_divide", IronMove.DIVIDE_PUNCH + Math.min(age, 9.0), ex, ey - top, ez);
+                double fx0 = -0.35;
+                double fy0 = top + 1.35;
+                double fz0 = 0.9;
+                double tx = 0.0;
+                double ty = far ? 3.0 : 1.0;
+                double tz = far ? 30.0 : 14.0;
+                if (!far) {
+                    HieShots.body(sink, -ex, -ey, tz - ez);
+                }
+                double len = Math.sqrt((tx - fx0) * (tx - fx0) + (ty - fy0) * (ty - fy0) + (tz - fz0) * (tz - fz0));
+                int travel = IronMove.divideTravel(len);
+                IronArt.divideBeam(sink, fx0 - ex, fy0 - ey, fz0 - ez, tx - ex, ty - ey, tz - ez, age / travel, (age - travel) / IronMove.DIVIDE_BEAM_FADE,
+                    age, 13);
+                IronArt.divideSplit(sink, tx - ex, ty - ey, tz - ez, 0, 1, IronMove.DIVIDE_HEIGHT, age - travel, age, 13);
             }
             case "iinf" -> {
                 user(sink, "style_brawler_infinitum", age, ex, ey, ez);
@@ -154,6 +166,20 @@ public final class IronShots {
                         t, 17);
                 }
                 GalaxyArt.scene(sink, b, -ex, top - ey, -ez, fx - ex, fy + top - ey, fz - ez, top + fy, t, 23);
+            }
+            case "iopen" -> {
+                // Galaxy Impact's look at the fist t ticks in, as GalaxyFx.run draws it: iopen:t
+                double t = age;
+                float tick = (float) t;
+                user(sink, "style_brawler_impact", tick, ex, ey, ez);
+                double[] hand = com.hexhaki.piece.style.StyleRig.limb(com.hexhaki.piece.client.npc.StylePoser.sample("style_brawler_impact", tick),
+                    com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+                double u = Math.min(1.0, t / IronMove.IMPACT_LOOK);
+                double glow = u * u * (3.0 - 2.0 * u);
+                IronArt.fistGlow(sink, hand[0] - ex, hand[1] - ey, hand[2] - ez, 0.15 + 0.35 * glow, t, 17);
+                if (t > 6.0) {
+                    IronArt.sparks(sink, hand[0] - ex, hand[1] - ey, hand[2] - ez, 0.35 + 0.3 * glow, t, 17);
+                }
             }
             case "ipose" -> {
                 // a clip alone on the ground at a tick, a small glow where the fist is found: ipose:tick:clip

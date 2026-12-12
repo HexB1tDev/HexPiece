@@ -2,7 +2,7 @@
  "version": 3,
  "name": "style_brawler_divide",
  "author": "HexPiece 2.1.1",
- "description": "Iron Fist: Galaxy Divide, a leap with the fist loaded behind the shoulder, then a punch into the air.",
+ "description": "Iron Fist: Galaxy Divide, a leap with the fist loaded behind the shoulder, then a straight punch that fires the beam.",
  "emote": {
   "beginTick": 0,
   "endTick": 30,

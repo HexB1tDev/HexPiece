@@ -41,8 +41,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Galaxy Impact as every client sees it, and its cutscene on the user's own screen (server/IronFist sends its phases as S2CUoFx kind
  * IronFist.IMPACT; client/ironfist/IronFx hands them here and draws through {@link #draw}).
- * <p>The cutscene: the user looks at the fist in the first person while it starts to glow; then in the third person, a low shot in
- * front of the crouch, the leap filmed from the ground as the body shoots fist first {@link IronMove#IMPACT_HEIGHT} blocks into the sky,
+ * <p>The cutscene, all in the third person: a close-up in front of the face as the user raises the fist before it and looks at it while it
+ * starts to glow, slowly pushed in; then, pulled back and down with the body, a low shot in front of the crouch, the leap filmed from the ground as the body shoots fist first {@link IronMove#IMPACT_HEIGHT} blocks into the sky,
  * the galaxy opening overhead seen from below the raised fist, then a shot from below and behind, the galaxy filling the sky over the
  * body, while the keys run ({@link GalaxyKeys}, drawn by {@link GalaxyKeysView}): ten arrows, the arrow keys or W, A, S and D, each to be
  * pressed in time. Every hit pours the galaxy into the fist; the faster the keys, the sooner the punch. A perfect run plays the whole
@@ -297,6 +297,15 @@ public final class GalaxyFx {
     static final Shot GATHER = new Shot(Math.toRadians(55.0), 5.2, 0.0, 1.6);
     /** How long the blends from the galaxy's opening to the keys, and from a broken run back to the player's camera, last (ticks). */
     static final double BLEND_KEYS = 12.0;
+    /** The look at the fist: a close-up turned this far toward the body's left from straight in front, pushed in from OPEN_OUT to
+     *  OPEN_OUT - OPEN_PUSH, looking at a point between the raised fist and the face (OPEN_AIM up, OPEN_SIDE to the right). */
+    static final double OPEN_TURN = Math.toRadians(16.0);
+    static final double OPEN_OUT = 1.9;
+    static final double OPEN_PUSH = 0.5;
+    static final double OPEN_AIM = 1.45;
+    static final double OPEN_SIDE = 0.14;
+    /** The pull back from the close-up into the crouch's shot as the body drops (ticks). */
+    static final double OPEN_BLEND = 5.0;
     /** How far out the crane swings on its way round under the body from the opening shot to the keys'. */
     static final double SWING = 3.0;
     static final double BLEND_BACK = 12.0;
@@ -306,17 +315,13 @@ public final class GalaxyFx {
     static final double WIDE_UP = 26.0;
     static final double WIDE_TICKS = 22.0;
 
-    /** Whether one's own cutscene is on (third person, the camera filmed), and whether in its first-person opening. */
+    /** Whether one's own cutscene is on (third person, the camera filmed). */
     static boolean filming(Minecraft minecraft) {
         Run own = own();
         return own != null && clock() < own.over() + 1;
     }
 
-    static boolean opening(Run own, double t) {
-        return t < IronMove.IMPACT_LOOK;
-    }
-
-    /** The first person for the look at the fist, the third person after it, the player's own camera type back at the end. */
+    /** The third person through the whole cutscene, the player's own camera type back at the end. */
     static void cinema(Minecraft minecraft) {
         Run own = own();
         boolean on = filming(minecraft);
@@ -324,9 +329,8 @@ public final class GalaxyFx {
             if (saved == null) {
                 saved = minecraft.f_91066_.m_92176_();
             }
-            CameraType want = opening(own, clock() - own.born) ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK;
-            if (minecraft.f_91066_.m_92176_() != want) {
-                minecraft.f_91066_.m_92157_(want);
+            if (minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
+                minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
             }
         } else if (saved != null) {
             minecraft.f_91066_.m_92157_(saved);
@@ -364,6 +368,16 @@ public final class GalaxyFx {
         return new Vec3[] {cam, body.m_82520_(0, look, 0)};
     }
 
+    /** The look at the fist, {@code t} ticks in: the close-up in front of the face and the raised fist, pushed in slowly. */
+    static Vec3[] look(Run r, Vec3 body, double t) {
+        Vec3 f = r.facing;
+        Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
+        double out = OPEN_OUT - OPEN_PUSH * smooth(t / IronMove.IMPACT_LOOK);
+        Vec3 aim = body.m_82549_(right.m_82490_(OPEN_SIDE)).m_82549_(f.m_82490_(0.15)).m_82520_(0, OPEN_AIM, 0);
+        Vec3 way = f.m_82490_(Math.cos(OPEN_TURN)).m_82549_(right.m_82490_(-Math.sin(OPEN_TURN)));
+        return new Vec3[] {aim.m_82549_(way.m_82490_(out)).m_82520_(0, -0.08, 0), aim};
+    }
+
     /** The player's own third-person camera (4 blocks behind the eye along the look). */
     static Vec3[] plain(Entity self, float partial) {
         Vec3 eye = self.m_20299_(partial);
@@ -381,14 +395,20 @@ public final class GalaxyFx {
         Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
         double now = clock() + partial;
         if (t < IronMove.IMPACT_LOOK) {
-            return null;
+            return look(r, body, Math.max(0.0, t));
         }
         if (t < IronMove.IMPACT_JUMP) {
-            // the crouch: low in front and to the left, pushing in a little on the coiled body
+            // the crouch: low in front and to the left, pushing in a little on the coiled body, pulled back into from the close-up
             double u = (t - IronMove.IMPACT_LOOK) / (IronMove.IMPACT_JUMP - IronMove.IMPACT_LOOK);
             double out = 4.0 - 0.6 * smooth(u);
             Vec3 cam = r.feet.m_82549_(f.m_82490_(out)).m_82549_(right.m_82490_(-1.5)).m_82520_(0, 0.45, 0);
-            return new Vec3[] {cam, body.m_82520_(0, 0.9, 0)};
+            Vec3 at = body.m_82520_(0, 0.9, 0);
+            double back = smooth((t - IronMove.IMPACT_LOOK) / OPEN_BLEND);
+            if (back < 1.0) {
+                Vec3[] close = look(r, body, IronMove.IMPACT_LOOK);
+                return new Vec3[] {lerp(close[0], cam, back), lerp(close[1], at, back)};
+            }
+            return new Vec3[] {cam, at};
         }
         if (t < IronMove.IMPACT_TOP) {
             // the leap, filmed from the ground: the camera left there, rising a little after the body as it shoots up
@@ -508,9 +528,6 @@ public final class GalaxyFx {
         }
         double t = clock() - own.born + event.getPartialTick();
         double kick = 0.0;
-        if (t < IronMove.IMPACT_LOOK) {
-            kick = -9.0 * smooth(t / 6.0) * (1.0 - smooth((t - (IronMove.IMPACT_LOOK - 4)) / 4.0)); // the look at the fist, drawn in
-        }
         if (t > IronMove.IMPACT_JUMP && t < IronMove.IMPACT_TOP + 10) {
             double u = (t - IronMove.IMPACT_JUMP) / (IronMove.IMPACT_TOP + 10 - IronMove.IMPACT_JUMP);
             kick = 14.0 * Math.sin(Math.PI * u) * (1.0 - u * 0.5);
@@ -656,17 +673,12 @@ public final class GalaxyFx {
         double fy = fist.f_82480_ - cy;
         double fz = fist.f_82481_ - cz;
         boolean punched = r.punch >= 0;
-        // the look at the fist and the crouch: the fist starts to glow, the ground trembles and cracks under the feet
+        // the look at the fist and the crouch: the fist starts to glow and spark (the ground left alone: nothing at the feet in the close-up)
         if (t < IronMove.IMPACT_JUMP) {
             double glow = smooth(t / IronMove.IMPACT_LOOK);
             IronArt.fistGlow(sink, fx, fy, fz, 0.15 + 0.35 * glow, now, r.seed);
             if (t > 6.0) {
                 IronArt.sparks(sink, fx, fy, fz, 0.35 + 0.3 * glow, t, r.seed);
-            }
-            if (t > IronMove.IMPACT_LOOK - 4) {
-                double c = (t - (IronMove.IMPACT_LOOK - 4)) / (IronMove.IMPACT_JUMP - IronMove.IMPACT_LOOK + 4);
-                GuraArt.tremor(sink, x, y, z, 2.5 + 2.0 * c, t, r.seed);
-                IronArt.dustWall(sink, x, y, z, 1.2 + 1.2 * c, 0.6 + 0.9 * c, 0.35 * c, now, r.seed);
             }
         } else if (t < IronMove.IMPACT_JUMP + 24) {
             // the leap: the ground blown out under the feet

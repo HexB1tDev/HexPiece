@@ -434,7 +434,8 @@ def iron_fist():
                                 (26, "inoutsine", drop), (29, "outexpo", landed), (31, "outsine", p(landed, body={"bend": 30, "y": -0.44})),
                                 (34, "inoutsine", look), (35, "linear", look)],
           "Iron Fist: Blue Hole, an uppercut; if it lands, a leap after them, a grab in the air and a throw straight down into the ground.")
-    # V: Galaxy Divide: knees bent, launched up at them, the fist pulled back behind the shoulder in the air; the punch into the air
+    # V: Galaxy Divide: knees bent, launched up at them, the fist pulled back behind the shoulder in the air; a straight punch that
+    # fires the beam (ironfist/IronMove.DIVIDE_PUNCH, tick 20)
     low = p(IF, legs(80, 12), body={"y": -0.5, "bend": 22})
     air = p(rightArm=arm(40, 0, 64, -112), leftArm=mirror(arm(-88, -22, 10, -12)), rightLeg=leg(-62, 6, 86), leftLeg=leg(-24, -6, 96),
             body={"yaw": -36, "bend": -6})
@@ -445,7 +446,7 @@ def iron_fist():
         beats.append((t, "inoutsine", p(air, rightArm={"pitch": 40 + 2 * sgn}, body={"yaw": -36 - 1.5 * sgn})))
     beats += [(19, "insine", p(air, body={"yaw": -40})), (20, "outexpo", punch), (24, "outsine", p(punch, rightArm={"pitch": -92})),
               (30, "inoutsine", IF)]
-    write(s + "divide", 30, beats, "Iron Fist: Galaxy Divide, a leap with the fist loaded behind the shoulder, then a punch into the air.")
+    write(s + "divide", 30, beats, "Iron Fist: Galaxy Divide, a leap with the fist loaded behind the shoulder, then a straight punch that fires the beam.")
     # B: Infinitum Explosion: a wide stance, both fists up; left and right faster and faster on the barrage's own beats; the right
     # pulled all the way back and one devastating punch to finish
     wide = p(legs(40, 16), arms(right=arm(-70, -20, 14, -100), left=mirror(arm(-70, -20, 14, -100))), body={"y": -0.24, "yaw": 0, "bend": 8})
@@ -478,8 +479,8 @@ def iron_fist():
     # the reach leans the body away from the raised arm (roll): the right shoulder lifted, the head clear of the fist
     REACH = -170.0  # the right arm's pitch thrust up into the galaxy
     DIVE = -68.0  # its pitch in the punch down, the body pitched forward over it
-    look = p(IF, rightArm=arm(-88, -34, 8, -128), leftArm=mirror(arm(-30, -8, 14, -40)), body={"yaw": -14, "bend": 2},
-             head={"pitch": 8, "yaw": -10})
+    look = p(IF, rightArm=arm(-85, -15, 0, -70), leftArm=mirror(arm(-8, 0, 12, -18)), body={"yaw": -6, "bend": 2},
+             head={"pitch": 8, "yaw": -30})
     gather = p(legs(96, 16), rightArm=arm(28, 0, 14, -104), leftArm=mirror(arm(-36, 0, 44, -10)), body={"y": -0.56, "bend": 30})
     leap = p(legs(4, 6), rightArm=arm(-176, 2, -6, -2), leftArm=mirror(arm(16, 0, 22, -14)), body={"bend": -6},
              head={"pitch": -24})
@@ -489,7 +490,7 @@ def iron_fist():
              body={"pitch": -48, "yaw": 8, "bend": 14}, head={"pitch": 6})
     beats = [(0, "linear", IF), (6, "outback", look)]
     for t, k in ((9, 1), (12, 0), (15, 1), (18, 0), (21, 1)):
-        beats.append((t, "inoutsine", p(look, rightArm={"bend": -128 - 6 * k, "pitch": -88 - 2 * k})))
+        beats.append((t, "inoutsine", p(look, rightArm={"bend": -70 - 6 * k, "pitch": -85 - 2 * k})))
     beats += [(26, "inoutsine", gather), (29, "inoutsine", p(gather, body={"y": -0.6, "bend": 32})), (30, "outexpo", leap),
               (46, "inoutsine", p(leap, legs(34, 8))), (58, "inoutsine", pose)]
     sign = 1

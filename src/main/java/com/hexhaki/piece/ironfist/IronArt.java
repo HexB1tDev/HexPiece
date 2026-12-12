@@ -32,8 +32,6 @@ public final class IronArt {
     public static final int EMBER = 0xFF7A6A;
     public static final int[] ROCKS = {0x6E6258, 0x5B5048, 0x7A6A55, 0x4E463F, 0x6B4F33};
     static final double[] B = new double[6];
-    static final double[] SHEET = new double[9 * 11 * 3];
-    static final int[] SHEET_C = new int[9 * 11];
     static final double[] DOME = new double[10 * 27 * 3];
     static final int[] DOME_C = new int[10 * 27];
 
@@ -254,145 +252,120 @@ public final class IronArt {
 
     // ------------------------------------------------------------------------------------------------------ Galaxy Divide
 
+    /** Galaxy Divide's beam: how wide it is across. */
+    public static final double BEAM_WIDTH = 1.1;
+
     /**
-     * Galaxy Divide's shock at its front (x, y, z) (on the ground) rushing along (fx, fz) (flat, unit), {@code height} tall and
-     * {@code width} wide: a towering blade bowed forward by the pressure in it, the galaxy's violet faint through its middle with a few
-     * stars in it, its outline a hard white-gold rim up both sides and arched over the top, a handful of white flares thrown back off
-     * its face. All of it 3D quads: no particles.
+     * Galaxy Divide's beam from the fist (ax, ay, az) toward where it lands (bx, by, bz), {@code head} of the way there (0 to 1: it
+     * flies), {@code gone} 0 to 1 how far it has faded since it landed, {@code time} in ticks: a white-hot core in a golden sheath, the
+     * galaxy's stars drifting along it, rings of light racing to its head, a flare at the fist and a bright spearhead while it flies.
      */
-    public static void shockSheet(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double height, double width,
-                                  double fade, double time, int seed) {
-        if (fade < 0.02) {
+    public static void divideBeam(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double head, double gone,
+                                  double time, int seed) {
+        double live = 1.0 - clamp(gone);
+        if (live < 0.02 || head <= 0.0) {
             return;
         }
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        double len = Math.max(1.0E-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double ux = dx / len;
+        double uy = dy / len;
+        double uz = dz / len;
+        double run = len * clamp(head);
+        double hx = ax + ux * run;
+        double hy = ay + uy * run;
+        double hz = az + uz * run;
+        double w = BEAM_WIDTH * (0.35 + 0.65 * live);
+        // narrow at the fist and widening on its way (so the user's own view down it is never filled), full width from 6 blocks out
+        double grow = Math.min(1.0, run / 6.0);
+        FireMesh.tube(sink, ax, ay, az, hx, hy, hz, w * 0.12, w * (0.12 + 0.24 * grow), GalaxyArt.CORE, 0xFFFFFF, GalaxyArt.GOLDEN, 0.3, live, 0.1,
+            time, seed);
+        FireMesh.tube(sink, ax, ay, az, hx, hy, hz, w * 0.25, w * (0.25 + 0.75 * grow), GalaxyArt.GOLDEN, GalaxyArt.VIOLET, GalaxyArt.ROSE, 0.0,
+            0.38 * live, 0.16, time, seed + 1);
+        // the galaxy's stars drifting along it, round the sheath
+        FireMesh.basis(ux, uy, uz, B);
+        for (int k = 0; k < 12; k++) {
+            double along = (FireMesh.rand(seed, k + 500) * len + time * 1.5) % len;
+            if (along > run) {
+                continue;
+            }
+            double a = 2 * Math.PI * FireMesh.rand(seed, k + 510) + time * 0.15;
+            double r = w * (0.9 + 0.6 * FireMesh.rand(seed, k + 520)) * Math.min(1.0, 0.3 + along / 6.0);
+            double ox = B[0] * Math.cos(a) + B[3] * Math.sin(a);
+            double oy = B[1] * Math.cos(a) + B[4] * Math.sin(a);
+            double oz = B[2] * Math.cos(a) + B[5] * Math.sin(a);
+            double tw = 0.6 + 0.4 * Math.sin(time * 0.9 + k * 1.7);
+            GalaxyArt.star(sink, ax + ux * along + ox * r, ay + uy * along + oy * r, az + uz * along + oz * r, 0.5 + 0.4 * FireMesh.rand(seed, k + 530),
+                k % 3 == 0 ? GalaxyArt.GOLDEN : GalaxyArt.CORE, 0.95 * tw * live);
+        }
+        // rings of light racing out to the head
+        for (int k = 0; k < 5; k++) {
+            double along = (time * 6.0 + k * run / 5.0) % Math.max(1.0, run);
+            double f = live * Math.sin(Math.PI * along / Math.max(1.0, run));
+            double wide = Math.min(1.0, 0.3 + along / 6.0);
+            FireMesh.ring(sink, ax + ux * along, ay + uy * along, az + uz * along, ux, uy, uz, w * (1.1 + 0.4 * FireMesh.rand(seed, k + 540)) * wide,
+                w * 0.28 * wide, -w * 0.5 * wide, k % 2 == 0 ? WHITE : GalaxyArt.GOLDEN, 0.7 * f);
+        }
+        // the flare at the fist, a shock ring off it
+        GalaxyArt.star(sink, ax, ay, az, 0.7 * live, GalaxyArt.CORE, 0.9 * live);
+        FireMesh.ring(sink, ax + ux * 0.6, ay + uy * 0.6, az + uz * 0.6, ux, uy, uz, w * 0.7, w * 0.25, -w * 0.4, WHITE, 0.6 * live);
+        // the spearhead while it flies
+        if (head < 1.0) {
+            FireMesh.shell(sink, hx, hy, hz, w * 0.7, GalaxyArt.CORE, 0.9, 0.5);
+            GalaxyArt.star(sink, hx, hy, hz, 1.5, GalaxyArt.CORE, 0.95);
+        }
+    }
+
+    /**
+     * Where Galaxy Divide's beam landed (x, y, z), going along (fx, fz) (flat, unit), {@code age} ticks after: a blinding flash, then
+     * the split through what was hit, upright, {@code height} tall round the impact: its two white edges part to either side as it
+     * tears open ({@link IronMove#divideOpen}), golden light between them, stars of the galaxy flung out of the gap, a ring of shock
+     * square to the beam. One split at the impact, in the air: nothing laid or repeated along the ground.
+     */
+    public static void divideSplit(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double height, double age, double time,
+                                   int seed) {
+        double life = IronMove.DIVIDE_SPLIT;
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double fade = 1.0 - smooth(Math.max(0.0, age - life * 0.4) / (life * 0.6));
+        double open = IronMove.divideOpen(age);
         double px = -fz;
         double pz = fx;
-        int cols = 8;
-        int rows = 10;
-        double[] g = SHEET;
-        int[] c = SHEET_C;
-        for (int j = 0; j <= rows; j++) {
-            double v = j / (double) rows;
-            for (int i = 0; i <= cols; i++) {
-                double s = i / (double) cols * 2.0 - 1.0;
-                double bow = 1.6 * (1.0 - s * s) * Math.sin(Math.PI * v) + 0.25 * Math.sin(time * 0.9 + v * 7.0 + s * 3.0);
-                double half = width * 0.5 * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1.0, v * 1.15)));
-                int k = j * (cols + 1) + i;
-                g[k * 3] = x + px * s * half + fx * bow;
-                g[k * 3 + 1] = y + height * v;
-                g[k * 3 + 2] = z + pz * s * half + fz * bow;
-                // the middle a faint galaxy violet, deepening to indigo up the blade; the edges and the crown hot white-gold
-                double edge = Math.max(s * s * s * s, v * v * v * v);
-                int middle = FireMesh.mix(GalaxyArt.VIOLET, GalaxyArt.INDIGO, v);
-                c[k] = FireMesh.argb(fade * (0.16 + 0.5 * edge), FireMesh.mix(middle, GalaxyArt.GOLDEN, edge));
+        // the flash
+        double flash = 1.0 - smooth(age / 4.0);
+        if (flash > 0.0) {
+            FireMesh.shell(sink, x, y, z, 1.0 + 1.6 * smooth(age / 4.0), GalaxyArt.CORE, 0.85 * flash, 0.5 * flash);
+            FireMesh.shell(sink, x, y, z, 2.4 + 3.0 * smooth(age / 4.0), GalaxyArt.GOLDEN, 0.0, 0.35 * flash);
+        }
+        // the split: its two edges and the light between, up and down from the impact's height
+        double half = height * 0.5 * (0.35 + 0.65 * smooth(age / 3.0));
+        double gap = IronMove.DIVIDE_GAP * 0.5 * open;
+        for (int up = -1; up <= 1; up += 2) {
+            FireMesh.ray(sink, x, y, z, 0, up, 0, half, 0.6 + 2.2 * gap, 0, 0.0, GalaxyArt.GOLDEN, 0.5 * fade);
+            for (int side = -1; side <= 1; side += 2) {
+                // an edge: a white-hot line tapering to the split's tips, as bright at its ends as at the impact
+                double o = side * (0.08 + gap);
+                FireMesh.tube(sink, x + px * o, y, z + pz * o, x + px * o * 0.6, y + up * half, z + pz * o * 0.6, 0.16, 0.015, WHITE, GalaxyArt.CORE,
+                    GalaxyArt.GOLDEN, 0.3, 0.95 * fade, 0.0, time, seed + side);
             }
         }
-        for (int j = 0; j < rows; j++) {
-            for (int i = 0; i < cols; i++) {
-                int a = j * (cols + 1) + i;
-                int b = a + 1;
-                int d = a + cols + 1;
-                int e = d + 1;
-                FireMesh.quad(sink, g[a * 3], g[a * 3 + 1], g[a * 3 + 2], c[a], g[b * 3], g[b * 3 + 1], g[b * 3 + 2], c[b], g[e * 3], g[e * 3 + 1],
-                    g[e * 3 + 2], c[e], g[d * 3], g[d * 3 + 1], g[d * 3 + 2], c[d]);
-            }
-        }
-        // the rim: a soft gold glow under a hard white line, up both edges and over the crown
-        for (int side = -1; side <= 1; side += 2) {
-            for (int j = 0; j < rows; j++) {
-                int a = j * (cols + 1) + (side < 0 ? 0 : cols);
-                rim(sink, g, a, a + cols + 1, fade);
-            }
-        }
-        for (int i = 0; i < cols; i++) {
-            int a = rows * (cols + 1) + i;
-            rim(sink, g, a, a + 1, fade);
-        }
-        // the galaxy seen through the cut: a few stars in the blade, twinkling
-        for (int k = 0; k < 7; k++) {
-            double v = 0.15 + 0.7 * FireMesh.rand(seed, k + 300);
-            double sx = (FireMesh.rand(seed, k + 310) - 0.5) * width * 0.6;
-            double bow = 1.6 * (1.0 - Math.pow(2.0 * sx / width, 2)) * Math.sin(Math.PI * v);
-            double tw = 0.6 + 0.4 * Math.sin(time * 0.8 + k * 2.1);
-            GalaxyArt.star(sink, x + px * sx + fx * bow, y + height * v, z + pz * sx + fz * bow, 0.9 + 0.8 * FireMesh.rand(seed, k + 320),
+        // stars of the galaxy flung out of the gap, to either side
+        for (int k = 0; k < 10; k++) {
+            int side = k % 2 == 0 ? 1 : -1;
+            double l = (FireMesh.rand(seed, k + 600) - 0.5) * 1.5;
+            double h = (FireMesh.rand(seed, k + 610) - 0.5) * height * 0.7;
+            double out = side * (gap + 0.4 + age * (0.25 + 0.25 * FireMesh.rand(seed, k + 630)));
+            double tw = 0.6 + 0.4 * Math.sin(time * 0.8 + k * 2.3);
+            GalaxyArt.star(sink, x + fx * l + px * out, y + h, z + fz * l + pz * out, (0.7 + 0.7 * FireMesh.rand(seed, k + 620)) * open,
                 k % 3 == 0 ? GalaxyArt.GOLDEN : GalaxyArt.CORE, 0.9 * tw * fade);
         }
-        // white flares thrown back off the blade's face
-        for (int k = 0; k < 5; k++) {
-            int s = seed + k * 13 + (int) Math.floor(time * 0.5);
-            double v = 0.1 + 0.8 * FireMesh.rand(s, 1);
-            double sx = (FireMesh.rand(s, 2) - 0.5) * width * 0.7;
-            double hx = x + px * sx + fx * 1.2;
-            double hy = y + height * v;
-            double hz = z + pz * sx + fz * 1.2;
-            FireMesh.ray(sink, hx, hy, hz, -fx, 0.12, -fz, 4.0 + 4.0 * FireMesh.rand(s, 4), 0.22, 0, 0.0, k % 2 == 0 ? WHITE : GOLD, 0.7 * fade);
-        }
-    }
-
-    /** One stretch of the blade's rim, from grid point a to b: a wide soft gold glow, a thin white line on it. */
-    static void rim(FireMesh.Sink sink, double[] g, int a, int b, double fade) {
-        double lx = g[b * 3] - g[a * 3];
-        double ly = g[b * 3 + 1] - g[a * 3 + 1];
-        double lz = g[b * 3 + 2] - g[a * 3 + 2];
-        double ll = Math.max(1.0E-6, Math.sqrt(lx * lx + ly * ly + lz * lz));
-        FireMesh.ray(sink, g[a * 3], g[a * 3 + 1], g[a * 3 + 2], lx / ll, ly / ll, lz / ll, ll * 1.08, 1.0, 0, 0.0, GalaxyArt.GOLDEN, 0.4 * fade);
-        FireMesh.ray(sink, g[a * 3], g[a * 3 + 1], g[a * 3 + 2], lx / ll, ly / ll, lz / ll, ll * 1.05, 0.32, 0, 0.0, WHITE, 0.95 * fade);
-    }
-
-    /** How long the seam behind Galaxy Divide's front glows (ticks after the front passes), and how long its rays of light stand. */
-    public static final double SEAM_LIFE = 50.0;
-    public static final double SEAM_RAY_LIFE = 14.0;
-
-    /**
-     * The split Galaxy Divide leaves on the ground from (x, y, z) along (fx, fz) (flat, unit) up to {@code front} blocks, moving at
-     * {@code speed} blocks a tick, {@code age} ticks in: a jagged seam of white-gold light lying flat in the cut, brightest just behind
-     * the front and dimming as it ages, and every few blocks a shaft of light standing up out of it for a moment as the front passes.
-     */
-    public static void seam(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double front, double speed, double age,
-                            double fade, int seed) {
-        if (fade < 0.02 || front <= 0.0) {
-            return;
-        }
-        double px = -fz;
-        double pz = fx;
-        double step = 1.5;
-        int n = (int) Math.ceil(front / step);
-        double prevS = 0.0;
-        double prevJ = 0.0;
-        for (int k = 1; k <= n; k++) {
-            double s = Math.min(front, k * step);
-            double jag = (FireMesh.rand(seed, k + 400) - 0.5) * 0.7;
-            double since = age - s / speed;
-            double glow = fade * Math.max(0.0, 1.0 - since / SEAM_LIFE);
-            double hot = since < 6.0 ? 1.0 - since / 6.0 : 0.0;
-            if (glow > 0.02) {
-                for (int layer = 0; layer < 2; layer++) {
-                    double w = layer == 0 ? 1.4 + 0.9 * hot : 0.45;
-                    int rgb = layer == 0 ? GalaxyArt.GOLDEN : GalaxyArt.CORE;
-                    double a = layer == 0 ? 0.55 * glow : 0.95 * glow;
-                    double ax = x + fx * prevS + px * prevJ;
-                    double az = z + fz * prevS + pz * prevJ;
-                    double bx = x + fx * s + px * jag;
-                    double bz = z + fz * s + pz * jag;
-                    double yy = y + 0.04 + 0.01 * layer;
-                    int c = FireMesh.argb(a, rgb);
-                    int clear = FireMesh.argb(0.0, rgb);
-                    FireMesh.quad(sink, ax - px * w, yy, az - pz * w, clear, ax, yy, az, c, bx, yy, bz, c, bx - px * w, yy, bz - pz * w, clear);
-                    FireMesh.quad(sink, ax, yy, az, c, ax + px * w, yy, az + pz * w, clear, bx + px * w, yy, bz + pz * w, clear, bx, yy, bz, c);
-                }
-            }
-            // a shaft of light out of the seam every few blocks, for a moment
-            if (k % 3 == 0 && since >= 0.0 && since < SEAM_RAY_LIFE) {
-                double u = since / SEAM_RAY_LIFE;
-                double tall = 6.0 + 8.0 * FireMesh.rand(seed, k + 420);
-                double rise = tall * (1.0 - (1.0 - Math.min(1.0, u * 3.0)) * (1.0 - Math.min(1.0, u * 3.0)));
-                double bx = x + fx * s + px * jag;
-                double bz = z + fz * s + pz * jag;
-                FireMesh.ray(sink, bx, y, bz, 0, 1, 0, rise, 1.1 * (1.0 - u), 0, 0.0, GalaxyArt.GOLDEN, 0.55 * fade * (1.0 - u));
-                FireMesh.ray(sink, bx, y, bz, 0, 1, 0, rise * 0.9, 0.32 * (1.0 - u), 0, 0.0, WHITE, 0.95 * fade * (1.0 - u));
-            }
-            prevS = s;
-            prevJ = jag;
+        // a ring of shock round the beam's line, square to it
+        double r = smooth(age / 10.0);
+        if (r < 1.0) {
+            FireMesh.ring(sink, x, y, z, fx, 0, fz, 1.5 + 9.0 * r, 1.2 * (1.0 - r), -0.8 * r, WHITE, 0.7 * (1.0 - r));
         }
     }
 
