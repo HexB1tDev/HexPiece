@@ -173,6 +173,24 @@ public final class SixFx {
         }
     }
 
+    /** The charge a blade thrown through the shared path is drawn at (a marine's Storm Leg: StyleMove.SP_BLADE's line). */
+    static final double THROWN_CHARGE = 0.45;
+
+    /**
+     * client/StyleFx: Storm Leg thrown through the styles' shared path (the marines who fight with Six Powers), from the eye {@code eye} to
+     * where its line ends {@code to}: the same blade, at a middling charge, from the sweeping foot's height.
+     */
+    public static void thrown(Vec3 eye, Vec3 to) {
+        Vec3 path = to.m_82546_(eye);
+        double distance = Math.max(1.0, path.m_82553_());
+        Vec3 d = unit(path);
+        Vec3 from = eye.m_82520_(0, Rankyaku.LAUNCH - 1.62, 0).m_82549_(d.m_82490_(1.0));
+        if (BLADES.size() < 32) {
+            int id = -(++localSeeds);
+            BLADES.put(id, new Blade(from, d, Rankyaku.width(THROWN_CHARGE, false), false, clock, Rankyaku.flight(distance), id));
+        }
+    }
+
     static <T> void add(List<T> list, T value) {
         if (list.size() < 96) {
             list.add(value);

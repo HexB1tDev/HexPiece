@@ -200,6 +200,10 @@ public final class StyleFx {
 
     /** A shot along {@code from} to {@code to}: the Air Blade's crescent, or a streak of cut air. */
     static void shot(StyleMove move, Vec3 from, Vec3 to) {
+        if (move == StyleMove.SP_BLADE) {
+            com.hexhaki.piece.client.sixpowers.SixFx.thrown(from, to); // Storm Leg's blade, as the players' (client/sixpowers/SixFx)
+            return;
+        }
         if (move.style() == FightingStyle.SIX_POWERS) {
             com.hexhaki.piece.client.fx.AirFx.blade(from, to); // 2.4.1: the Air Blade, a crescent of air in 3D, twice as fast
             return;
