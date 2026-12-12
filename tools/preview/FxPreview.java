@@ -373,6 +373,33 @@ public final class FxPreview {
                     com.hexhaki.piece.lesser.LimbArt.wheel(sink, x0, y0 + radius, z0, rt, f, radius, 0.55, spin, blur);
                 }
             }
+            // 5.9.3: lb:style:age[:size[:y[:wx:wy:wz[:walked[:ahead]]]]] one of the lesser fruits' bursts (lesser/LesserBursts) at the
+            // origin, `y` over the ground and `ahead` along +z, its way (wx, wy, wz) (+z by default), a figure standing at the origin for
+            // scale (a slide's slider `walked` blocks along its way); after an fp camera, the user's own view, clipped as LesserFx clips it
+            case "lb" -> {
+                int style = Integer.parseInt(move[1]);
+                double age = Double.parseDouble(move[2]);
+                double size = move.length > 3 ? Double.parseDouble(move[3]) : 1.0;
+                double by = move.length > 4 ? Double.parseDouble(move[4]) : 0.0;
+                double[] w = move.length > 7 ? new double[] {Double.parseDouble(move[5]), Double.parseDouble(move[6]), Double.parseDouble(move[7])}
+                    : new double[] {0, 0, 1};
+                double walked = move.length > 8 ? Double.parseDouble(move[8]) : 0.0;
+                double ahead = move.length > 9 ? Double.parseDouble(move[9]) : 0.0;
+                r.ground(0);
+                FireMesh.Sink out = sink;
+                if (fp) {
+                    // the user's own burst from its eye: no body drawn, thinned toward the eye as client/lesser/LesserFx draws it
+                    out = new com.hexhaki.piece.lesser.LesserBursts.EyeClip(sink).of(style);
+                } else if (style != com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE) {
+                    r.figure(0, 0, 0);
+                } else {
+                    r.figure(w[0] * walked, 0, w[2] * walked);
+                }
+                double life = style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE ? 26 : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB
+                    ? 60 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
+                com.hexhaki.piece.lesser.LesserBursts.draw(out, style, -eye[0], by - eye[1], ahead - eye[2], w[0], w[1], w[2], size, 0xC9D3DD, age, life,
+                    w[0] * walked - eye[0], -eye[1], w[2] * walked - eye[2], 7);
+            }
             case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
                 Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
                 Double.parseDouble(move[3]));

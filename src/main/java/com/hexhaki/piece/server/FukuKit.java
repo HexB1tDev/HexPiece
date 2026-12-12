@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CFukuForm;
 import java.util.List;
@@ -32,11 +33,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.9 (the owner's rework file: "Fuku Fuku no Mi — Garb-Garb Fruit. Rarity: Common. Allows the user to create clothing and
- * disguises"): Protective Clothing (Z: reinforced clothes, more damage resistance for a while), Disguise (X: civilian clothes; ordinary
- * pirates and Marines take no notice of the user for a while: npc/SeaFighter.foe), Quick Change ("Transform into any mob/player/entity/
- * block they're looking at, clicking the key again untransforms": C; every client near draws the looked-at creature, person or block
- * in the user's place, client/lesser/FukuForms, told by S2CFukuForm and again every 2 seconds while it lasts).
+ * 5.0.9: the Fuku Fuku no Mi (Garb-Garb Fruit, Common), clothing and disguises made out of nothing. Protective Clothing (Z: reinforced
+ * clothes, more damage resistance for a while), Disguise (X: civilian clothes; ordinary pirates and Marines take no notice of the user
+ * for a while: npc/SeaFighter.foe), Quick Change ("Transform into any mob/player/entity/ block they're looking at, clicking the key again
+ * untransforms": C; every client near draws the looked-at creature, person or block in the user's place, client/lesser/FukuForms, told by
+ * S2CFukuForm and again every 2 seconds while it lasts).
  */
 public final class FukuKit extends FruitKit {
     public static final FruitMove PROTECT = new FruitMove("Protective Clothing", "[Z]", 0, "fuku_protect",
@@ -87,6 +88,12 @@ public final class FukuKit extends FruitKit {
     static void smoke(ServerPlayer player) {
         Lesser.puff(player, ParticleTypes.f_123796_, StyleCombat.middle(player), 18, 0.5, 0.03);
         Lesser.puff(player, ParticleTypes.f_123759_, StyleCombat.middle(player), 10, 0.4, 0.02);
+        Lesser.burst(player, LesserBursts.FUKU_POOF, StyleCombat.middle(player), Vec3.f_82478_, 1.0);
+    }
+
+    /** New clothes sewn on: ribbons of cloth wound in round the body. */
+    static void sew(ServerPlayer player) {
+        Lesser.burst(player, LesserBursts.FUKU_CLOTH, player.m_20182_(), Vec3.f_82478_, 1.0);
     }
 
     static void protect(ServerPlayer player) {
@@ -97,6 +104,7 @@ public final class FukuKit extends FruitKit {
         Lesser.animate(player, "hie_partisan_launch"); // arms out
         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.0F);
         smoke(player);
+        sew(player);
         Lesser.cool(player, PROTECT, 600);
     }
 
@@ -108,6 +116,7 @@ public final class FukuKit extends FruitKit {
         Lesser.animate(player, "hie_partisan_raise"); // one arm raised
         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.3F);
         smoke(player);
+        sew(player);
         Lesser.cool(player, DISGUISE, 900);
     }
 

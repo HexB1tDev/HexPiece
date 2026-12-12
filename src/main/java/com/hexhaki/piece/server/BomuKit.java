@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,11 +22,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.7 (the owner's rework file: "Bomu Bomu no Mi — Bomb-Bomb Fruit. Rarity: Uncommon. Allows the user to generate explosions from their
- * body"): Mr. 5's fruit. Explosive Body (their own blasts never hurt them, others' less), Explosive Punch (Z: a blow that blows up on what
- * it hits), Bomb Shot (X: a small bomb flicked off the hand that blows up where it lands), Explosive Propulsion (C: a blast at their back
- * throws them forward and up), Full Body Detonation (V: the whole body goes off). Every blast is Minecraft's own explosion (its own
- * sound), breaking no blocks; with Ryou the Conqueror's lightning blows out of it.
+ * 5.0.7: the Bomu Bomu no Mi (Bomb-Bomb Fruit, Uncommon), explosions out of any part of the body. Mr. 5's fruit. Explosive Body (their
+ * own blasts never hurt them, others' less), Explosive Punch (Z: a blow that blows up on what it hits), Bomb Shot (X: a small bomb
+ * flicked off the hand that blows up where it lands), Explosive Propulsion (C: a blast at their back throws them forward and up), Full
+ * Body Detonation (V: the whole body goes off). Every blast is Minecraft's own explosion (its own sound), breaking no blocks; with Ryou
+ * the Conqueror's lightning blows out of it.
  */
 public final class BomuKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Explosive Body", "passive", 0, null,
@@ -49,7 +50,7 @@ public final class BomuKit extends FruitKit {
     public static final float DETONATION_POWER = 2.4F;
     static final double PUNCH_REACH = 3.5;
     static final double SHOT_SPEED = 1.5;
-    static final double SHOT_FALL = 0.035;
+    public static final double SHOT_FALL = 0.035;
     static final int SHOT_LIFE = 60;
 
     @Override
@@ -104,7 +105,7 @@ public final class BomuKit extends FruitKit {
         if (struck != null) {
             Lesser.hit(player, struck, 3.0F, look.m_82490_(0.8).m_82520_(0, 0.3, 0), true);
         }
-        Lesser.blast(player, at, PUNCH_POWER);
+        Lesser.blast(player, at, look, PUNCH_POWER);
         Lesser.cool(player, PUNCH, 120);
     }
 
@@ -116,7 +117,9 @@ public final class BomuKit extends FruitKit {
         s.busyUntil = Lesser.now(player) + 8;
         Lesser.animate(player, "light_laser"); // one arm out in front
         Vec3 from = NoroMoves.hands(player);
-        s.bombs.add(new Lesser.Bomb(from, player.m_20154_().m_82490_(SHOT_SPEED).m_82520_(0, 0.12, 0)));
+        Vec3 v = player.m_20154_().m_82490_(SHOT_SPEED).m_82520_(0, 0.12, 0);
+        s.bombs.add(new Lesser.Bomb(from, v));
+        Lesser.burst(player, LesserBursts.BOMU_BOMB, from, v, 1.0, 0, SHOT_LIFE + 1); // the bomb in flight, drawn on every client
         Lesser.sound(player, from, LesserSounds.BOMU_THROW, 1.0F, 1.0F);
         Lesser.sound(player, from, LesserSounds.BOMU_FUSE, 0.6F, 1.0F);
         Lesser.cool(player, SHOT, 140);
@@ -132,7 +135,7 @@ public final class BomuKit extends FruitKit {
         s.safeUntil = now + 100;
         Lesser.animate(player, "bomu_propel"); // 5.8.6: bent forward, the arms swept back (no leg keyed)
         Vec3 way = Lesser.flat(player);
-        Lesser.blast(player, player.m_20182_().m_82546_(way.m_82490_(0.6)).m_82520_(0, 0.3, 0), PROPEL_POWER);
+        Lesser.blast(player, player.m_20182_().m_82546_(way.m_82490_(0.6)).m_82520_(0, 0.3, 0), way.m_82490_(-1.0), PROPEL_POWER);
         Lesser.push(player, way.m_82490_(1.7).m_82520_(0, 0.9, 0)); // after the blast's own push
         Lesser.cool(player, PROPULSION, 160);
     }
@@ -143,7 +146,7 @@ public final class BomuKit extends FruitKit {
         }
         Lesser.state(player).busyUntil = Lesser.now(player) + 14;
         Lesser.animate(player, "hie_partisan_launch"); // both arms flung out
-        Lesser.blast(player, StyleCombat.middle(player), DETONATION_POWER);
+        Lesser.blast(player, StyleCombat.middle(player), new Vec3(0, 1, 0), DETONATION_POWER);
         Lesser.shake(player, player.m_20182_(), 14.0, 0.4F, 10);
         Lesser.cool(player, DETONATION, 400);
     }
@@ -168,7 +171,7 @@ public final class BomuKit extends FruitKit {
             }
             b.age++;
             if (hit != null || b.age >= SHOT_LIFE) {
-                Lesser.blast(player, hit != null ? hit : next, SHOT_POWER);
+                Lesser.blast(player, hit != null ? hit : next, b.v.m_82541_(), SHOT_POWER);
                 it.remove();
                 continue;
             }

@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.List;
@@ -23,14 +24,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.7 (the owner's rework file: "Bane Bane no Mi — Spring-Spring Fruit. Rarity: Uncommon. Allows the user to transform their limbs into
- * metallic springs"): Bellamy's fruit. Spring Body (less fall damage), Spring Punch (Z: an arm shot out at a foe several blocks off),
- * Spring Jump (X: legs coiled, then high into the air), Spring Hopper (C: bound along the ground, hitting whoever is in the way), Spring
- * Cannon (V: coiled, then the whole body shot forward into whatever it meets).
+ * 5.0.7: the Bane Bane no Mi (Spring-Spring Fruit, Uncommon), the limbs turned into metal springs. Bellamy's fruit. Spring Body (less
+ * fall damage), Spring Punch (Z: an arm shot out at a foe several blocks off), Spring Jump (X: legs coiled, then high into the air),
+ * Spring Hopper (C: bound along the ground, hitting whoever is in the way), Spring Cannon (V: coiled, then the whole body shot forward
+ * into whatever it meets).
  *
- * <p>5.8.6 (the owner: "the spring spring fruit is not even turning the legs into springs"): every client draws the legs as springs for
- * the Jump, the Hopper and the Cannon ({@link #SPRINGS}) and the punching arm as one ({@link #SPRING_ARM}), client/lesser/LesserLimbs; the
- * clips are the fruit's own (tools/lesser_anims.py: the arms and the upper body only).
+ * <p>5.8.6: the springs drawn as springs. Every client draws the legs as springs for the Jump, the Hopper and the Cannon
+ * ({@link #SPRINGS}) and the punching arm as one ({@link #SPRING_ARM}), client/lesser/LesserLimbs; the clips are the fruit's own
+ * (tools/lesser_anims.py: the arms and the upper body only).
  */
 public final class BaneKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Spring Body", "passive", 0, null,
@@ -132,6 +133,7 @@ public final class BaneKit extends FruitKit {
             Lesser.hit(player, struck, PUNCH_DAMAGE, look.m_82490_(1.3).m_82520_(0, 0.3, 0), true);
             Lesser.sound(player, StyleCombat.middle(struck), LesserSounds.BANE_HIT, 1.0F, 1.0F);
             Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(struck), 5, 0.2, 0.06);
+            Lesser.impact(player, struck, look, 1.0, LesserBursts.STEEL);
         } else if (wall != null) {
             Lesser.puff(player, ParticleTypes.f_123797_, wall, 4, 0.12, 0.04);
         }
@@ -189,6 +191,7 @@ public final class BaneKit extends FruitKit {
             Lesser.animate(player, "bane_launch");
             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 1.0F, 1.0F);
             Lesser.ring(player, player.m_20182_(), 0.8, 10);
+            Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), Lesser.flat(player).m_82490_(0.25).m_82520_(0, 1, 0).m_82541_(), 1.0);
         }
         if (now < s.hopUntil) {
             if (now >= s.nextHop && player.m_20096_()) {
@@ -197,11 +200,14 @@ public final class BaneKit extends FruitKit {
                 Lesser.animate(player, "bane_hop");
                 Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_BOING, 0.8F, 0.9F + 0.2F * (float) Math.random());
                 Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_(), 4, 0.3, 0.02);
+                Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), Lesser.flat(player).m_82490_(0.85).m_82520_(0, 0.55, 0).m_82541_(),
+                    0.55);
             }
             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player), 1.6)) {
                 if (s.hopped.add(body.m_19879_())) {
                     Lesser.hit(player, body, HOP_DAMAGE, Lesser.flat(player).m_82490_(0.7).m_82520_(0, 0.4, 0), false);
                     Lesser.sound(player, StyleCombat.middle(body), LesserSounds.BANE_HIT, 0.8F, 1.2F);
+                    Lesser.impact(player, body, Lesser.flat(player), 0.7, LesserBursts.STEEL);
                 }
             }
         }
@@ -212,6 +218,7 @@ public final class BaneKit extends FruitKit {
             Lesser.animate(player, "bane_cannon");
             Lesser.sound(player, player.m_20182_(), LesserSounds.BANE_SPRING, 1.2F, 0.8F);
             Lesser.ring(player, player.m_20182_(), 0.8, 10);
+            Lesser.burst(player, LesserBursts.BANE_LAUNCH, player.m_20182_(), s.cannonWay, 1.2);
         }
         if (now < s.cannonUntil) {
             Lesser.push(player, s.cannonWay.m_82490_(CANNON_SPEED));
@@ -221,6 +228,7 @@ public final class BaneKit extends FruitKit {
                 Lesser.hit(player, body, CANNON_DAMAGE, s.cannonWay.m_82490_(1.6).m_82520_(0, 0.5, 0), true);
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.BANE_HIT, 1.2F, 0.7F);
                 Lesser.shake(player, StyleCombat.middle(body), 10.0, 0.3F, 6);
+                Lesser.impact(player, body, s.cannonWay, 1.5, LesserBursts.STEEL);
                 s.cannonUntil = now;
                 s.busyUntil = now + 4;
                 Lesser.push(player, s.cannonWay.m_82490_(-0.4).m_82520_(0, 0.3, 0)); // bounced back off them

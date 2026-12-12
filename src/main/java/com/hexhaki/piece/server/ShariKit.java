@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.List;
@@ -25,15 +26,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.8 (the owner's rework file: "Shari Shari no Mi — Wheel-Wheel Fruit. Rarity: Common. Allows the user to transform their limbs into
- * rotating wheels"): Wheel Drive (Z: the legs become wheels, fast along the ground), Wheel Strike (X: an arm a spinning wheel into a foe),
- * Wheel Charge (C: a rolling rush that bowls over whoever it meets). The wheels drawn by every client (client/lesser/LesserLimbs, kind
- * {@link #WHEELS}).
+ * 5.0.8: the Shari Shari no Mi (Wheel-Wheel Fruit, Common), the limbs turned into rotating wheels. Wheel Drive (Z: the legs become
+ * wheels, fast along the ground), Wheel Strike (X: an arm a spinning wheel into a foe), Wheel Charge (C: a rolling rush that bowls over
+ * whoever it meets). The wheels drawn by every client (client/lesser/LesserLimbs, kind {@link #WHEELS}).
  *
- * <p>5.8.6 (the owner: "the wheel wheel fruit looks horrible and needs all moves redone and improved"): the legs become treaded wheels on
- * struts that roll as far round as the body goes (the Drive), the right arm a whirling wheel ground into the foe (the Strike), the whole
- * body one great rolling wheel (the Charge), sparks and grit thrown up where they grind; the clips are the fruit's own
- * (tools/lesser_anims.py: the arms and the upper body only).
+ * <p>5.8.6: every move redone around real wheels. The legs become treaded wheels on struts that roll as far round as the body goes (the
+ * Drive), the right arm a whirling wheel ground into the foe (the Strike), the whole body one great rolling wheel (the Charge), sparks
+ * and grit thrown up where they grind; the clips are the fruit's own (tools/lesser_anims.py: the arms and the upper body only).
  */
 public final class ShariKit extends FruitKit {
     public static final FruitMove DRIVE = new FruitMove("Wheel Drive", "[Z]", 0, "shari_drive",
@@ -99,6 +98,7 @@ public final class ShariKit extends FruitKit {
         Lesser.animate(player, "shari_drive"); // leant into the ride
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 1.0F);
         wheels(player, LEGS, DRIVE_TICKS);
+        Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, DRIVE_TICKS); // dust behind the wheels
         Lesser.cool(player, DRIVE, 360);
     }
 
@@ -122,6 +122,7 @@ public final class ShariKit extends FruitKit {
                 Vec3 at = StyleCombat.middle(body).m_82549_(look.m_82490_(-body.m_20205_() * 0.5));
                 Lesser.puff(player, ParticleTypes.f_123759_, at, 4, 0.15, 0.03); // grit
                 Lesser.puff(player, ParticleTypes.f_123797_, at, 12, 0.15, 0.35); // sparks off the grinding tread
+                Lesser.burst(player, LesserBursts.SHARI_SPARKS, at, look, 1.0);
                 if (++n >= 2) {
                     break;
                 }
@@ -140,6 +141,7 @@ public final class ShariKit extends FruitKit {
         s.busyUntil = now + CHARGE_WIND + CHARGE_TICKS;
         Lesser.animate(player, "shari_drive");
         wheels(player, BALL, CHARGE_WIND + CHARGE_TICKS);
+        Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, CHARGE_WIND + CHARGE_TICKS);
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 0.8F);
         Lesser.cool(player, CHARGE, 200);
     }
@@ -169,6 +171,9 @@ public final class ShariKit extends FruitKit {
                 s.busyUntil = now + 4;
                 wheels(player, BALL, 0); // unrolled at the blow
                 Lesser.puff(player, ParticleTypes.f_123797_, StyleCombat.middle(body), 14, 0.3, 0.3);
+                Lesser.burst(player, LesserBursts.SHARI_SPARKS, StyleCombat.middle(body).m_82546_(s.chargeWay.m_82490_(body.m_20205_() * 0.5)),
+                    s.chargeWay, 1.3);
+                Lesser.impact(player, body, s.chargeWay, 1.2, LesserBursts.SPARK);
                 break;
             }
             if (player.f_19862_) {

@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.List;
@@ -25,11 +26,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.8 (the owner's rework file: "Beri Beri no Mi — Berry-Berry Fruit. Rarity: Common. Allows the user's body to separate into multiple
- * spherical body parts"): Spherical Body (blunt blows hurt less; blades, points and Haki do not), Body Separation (Z: the body comes
- * apart into floating spheres for a while, blunt blows hurting even less), Scatter Dodge (X: apart and back together a few blocks away),
- * Sphere Strike (C: spheres of the body shot forward into foes, then back). Every client draws the spheres in the body's place
- * (client/lesser/LesserFx, kinds {@link #SPLIT} to {@link #SPHERES}; lesser/BeriArt).
+ * 5.0.8: the Beri Beri no Mi (Berry-Berry Fruit, Common), the body able to come apart into spheres. Spherical Body (blunt blows hurt
+ * less; blades, points and Haki do not), Body Separation (Z: the body comes apart into floating spheres for a while, blunt blows hurting
+ * even less), Scatter Dodge (X: apart and back together a few blocks away), Sphere Strike (C: spheres of the body shot forward into foes,
+ * then back). Every client draws the spheres in the body's place (client/lesser/LesserFx, kinds {@link #SPLIT} to {@link #SPHERES};
+ * lesser/BeriArt).
  */
 public final class BeriKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Spherical Body", "passive", 0, null,
@@ -99,6 +100,7 @@ public final class BeriKit extends FruitKit {
         Lesser.animate(player, "hie_partisan_launch"); // arms out, then apart
         Lesser.sound(player, player.m_20182_(), LesserSounds.BERI_SPLIT, 1.0F, 1.0F);
         fx(player, SPLIT_FX, player.m_20182_(), Vec3.f_82478_, 0, SPLIT_TICKS);
+        Lesser.burst(player, LesserBursts.BERI_POP, StyleCombat.middle(player), Vec3.f_82478_, 1.2);
         Lesser.cool(player, SPLIT, 400);
     }
 
@@ -126,6 +128,7 @@ public final class BeriKit extends FruitKit {
         Lesser.animate(player, "beri_scatter"); // 5.8.6: the arms flung wide (no leg keyed)
         Lesser.sound(player, from, LesserSounds.BERI_SPLIT, 1.0F, 1.3F);
         fx(player, SCATTER_FX, from, to, 0, SCATTER_TICKS);
+        Lesser.burst(player, LesserBursts.BERI_POP, StyleCombat.middle(player), Vec3.f_82478_, 1.0);
         Lesser.cool(player, SCATTER, 120);
     }
 
@@ -161,6 +164,7 @@ public final class BeriKit extends FruitKit {
             Vec3 to = s.scatterTo;
             player.m_6021_(to.f_82479_, to.f_82480_, to.f_82481_);
             Lesser.sound(player, to, LesserSounds.BERI_SPLIT, 0.8F, 0.9F);
+            Lesser.burst(player, LesserBursts.BERI_POP, to.m_82520_(0, 0.9, 0), Vec3.f_82478_, 0.9);
         }
         if (s.spheres.isEmpty()) {
             return;
@@ -177,6 +181,7 @@ public final class BeriKit extends FruitKit {
                 if (sp.struck.add(body.m_19879_())) {
                     Lesser.hit(player, body, STRIKE_DAMAGE, sp.way.m_82490_(0.6).m_82520_(0, 0.25, 0), false);
                     Lesser.sound(player, at, LesserSounds.BERI_HIT, 0.9F, 1.0F);
+                    Lesser.burst(player, LesserBursts.BERI_POP, at, sp.way, 0.6);
                 }
             }
             if (sp.age >= STRIKE_TICKS) {

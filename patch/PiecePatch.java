@@ -222,8 +222,8 @@ public final class PiecePatch implements Opcodes {
         "A Paramecia that lets its eater's body come apart into spheres like a cluster of berries: blunt blows sink in and do little,"
             + " and the spheres fly where they are sent. Very Good's fruit."};
     static final String[] KUKU = {"kuku", "Kuku Kuku no Mi", "Cook", "6FBF4A",
-        "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become bread, and a meal is never far."
-            + " Streusen's fruit."};
+        "A Paramecia that lets its eater cook anything into food: blocks and odds and ends become random dishes, Minecraft's own or"
+            + " HexPiece's seafood, and a meal is never far. Streusen's fruit."};
     /** 5.0.9: the Fuku Fuku no Mi (the rework file's last), a Paramecia (server/FukuKit, client/lesser/FukuForms). */
     static final String[] FUKU = {"fuku", "Fuku Fuku no Mi", "Garb", "3E9E5A",
         "A Paramecia that lets its eater make clothes out of nothing: reinforced garments, plain disguises, and quick changes so complete"

@@ -16,6 +16,9 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fx.Impact;
+import com.hexhaki.piece.lesser.LesserBursts;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,13 +47,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.0.7 (the owner's rework file: "Keep these fruits relatively simple, with satisfying abilities that are considerably weaker than
- * legendary fruits ... Reuse existing animations, sounds and effects whenever possible ... Use Minecraft appropriate sounds, none
- * custom"): what the lesser fruits' kits share (server/KiroKit, SubeKit, BaneKit, BomuKit): each user's moves under way (ticked by
- * their kit), their passives (on Forge's hurt and knockback events), their bombs in flight, and the helpers (Minecraft's own particles
- * and sounds, the existing clips, hits through PikaMoves.hit so every blow lands as the others do). With the Conqueror's Haki and Ryou
- * on, every move sparks its lightning (HakiServerController.animate does it, ConquerorAura.moved) and every blast and blow throws it
- * out of where it lands (ConquerorAura.exploded / mixed).
+ * 5.0.7: the lesser fruits are kept simple, their abilities satisfying but well below the legendary fruits', on the existing clips and
+ * Minecraft's own sounds. What the lesser fruits' kits share (server/KiroKit, SubeKit, BaneKit, BomuKit): each user's moves under way
+ * (ticked by their kit), their passives (on Forge's hurt and knockback events), their bombs in flight, and the helpers (Minecraft's own
+ * particles and sounds, the existing clips, hits through PikaMoves.hit so every blow lands as the others do). With the Conqueror's Haki
+ * and Ryou on, every move sparks its lightning (HakiServerController.animate does it, ConquerorAura.moved) and every blast and blow
+ * throws it out of where it lands (ConquerorAura.exploded / mixed).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Lesser {
@@ -166,6 +168,25 @@ public final class Lesser {
         }
     }
 
+    /**
+     * 5.9.3: one of the lesser fruits' 3D bursts (lesser/LesserBursts) for everyone near: its style, place, way, size, tint (exact in
+     * the message's float) and life.
+     */
+    static void burst(ServerPlayer player, int style, Vec3 at, Vec3 way, double size, int rgb, int ticks) {
+        PieceNetwork.around(player, new S2CUoFx(LesserBursts.KIND, style, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
+            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, (float) (rgb & 0xFFFFFF), 0.0F, 0.0F, (float) size, ticks));
+    }
+
+    /** A burst that lasts its own life. */
+    static void burst(ServerPlayer player, int style, Vec3 at, Vec3 way, double size) {
+        burst(player, style, at, way, size, 0, LesserBursts.life(style, size));
+    }
+
+    /** A blow landing on {@code body}, tinted {@code rgb}, along {@code way}. */
+    static void impact(ServerPlayer player, LivingEntity body, Vec3 way, double size, int rgb) {
+        burst(player, LesserBursts.IMPACT, StyleCombat.middle(body), way, size, rgb, LesserBursts.life(LesserBursts.IMPACT, size));
+    }
+
     /** Minecraft's own particles, seen by everyone near. */
     static void puff(ServerPlayer player, ParticleOptions type, Vec3 at, int count, double spread, double speed) {
         ((ServerLevel) player.m_9236_()).m_8767_(type, at.f_82479_, at.f_82480_, at.f_82481_, count, spread, spread * 0.5, spread, speed);
@@ -207,8 +228,9 @@ public final class Lesser {
      * A blast of the Bomu Bomu no Mi's (Minecraft's own explosion and its sound; blocks untouched): {@code power} as a creeper's 3; its
      * user is never hurt by it (their passive) and the Conqueror's lightning blows out of it.
      */
-    static void blast(ServerPlayer player, Vec3 at, float power) {
+    static void blast(ServerPlayer player, Vec3 at, Vec3 way, float power) {
         ServerLevel level = (ServerLevel) player.m_9236_();
+        burst(player, LesserBursts.BOMU_BLAST, at, way, power);
         level.m_254849_(player, at.f_82479_, at.f_82480_, at.f_82481_, power, Level.ExplosionInteraction.NONE);
         ConquerorAura.exploded(player, level, at, power * 2.0);
     }

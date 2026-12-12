@@ -2,36 +2,26 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-5.9.2.md; then read next-ai-5.8.6.md and the
-  handoffs it lists (next-ai-5.7.2.md is the full one).
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-5.9.3.md; then read next-ai-5.9.2.md,
+  next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
 
 Where things stand:
-- 5.8.7 to 5.9.2 are pushed, each with its release notes; their Build and Release runs are green. They brought:
-  - Pyrrhax reworked, the labelled boss roars and looping boss themes, credits and legal pages;
-  - the Bakotsu and the yokai's black bubble, then the Bakotsu reworked;
-  - event ships and boss themes fixed;
-  - the SandWorm;
-  - pets and crews at home on the fleet's decks (fleet/DeckLead, DeckNav walks/toward/beside, FleetShip steer and fetchPets).
-- The comment rewrite commit 85d8a30 went out with the handoff. Check that its Build run is green.
+- 5.8.7 to 5.9.2 are pushed, each with its release notes; their Build and Release runs are green.
+- 5.9.3 is pushed with its release notes and the 5.9.3 handoff. Check that its Build and Release runs ended green; if not, fix that
+  first. It brought:
+  - lesser/LesserBursts: every lesser fruit's moves as 3D FireMesh geometry in the big fruits' style (19 styles, S2CUoFx kind 487);
+  - lesser/KukuMenu: the Kuku fruit's dishes drawn at random from Minecraft's foods and HexPiece's seafood, at even odds; a feast
+    always has both;
+  - lesser/LesserBursts.EyeClip: the user's own bursts in first person thin away toward the eye (no slabs across the view); their own
+    Bomu blast rolls out as a ring of fire along the ground; the Kilo Press's flash is a disc on the ground from its user's eye;
+  - HudTests.bursts, eyeClip and kukuMenu; FxPreview's lb shot (an fp: camera draws the user's own view through the EyeClip).
 
-FIRST TASK: 5.9.3. It is PARKED, not pushed, in docs/handoff/5.9.3-lesser-bursts.patch (git apply it; it applies cleanly).
-- What it adds:
-  - lesser/LesserBursts: every lesser fruit's moves as 3D FireMesh geometry in the big fruits' style. 19 styles in one S2CUoFx kind,
-    487, with the style in the message's id. Kiro, Bomu, Sube, Kuku, Bane, Shari, Beri and Fuku are all wired.
-  - client/lesser/LesserFx keeps and draws the bursts. The user's own bursts in first person are clipped near the eye.
-  - lesser/KukuMenu: HexB1tDev's newest request, verbatim: "Make sure also that the food devil fruit always gives random foods from
-    both minecraft and our own mod". Food Conversion and Quick Feast give random dishes, Minecraft's or HexPiece's seafood at even
-    odds; a feast always has both.
-  - HudTests.bursts and HudTests.kukuMenu (HudTests passes with the patch: 102,544 checks).
-  - FxPreview's |lb shot.
-- To finish it (next-ai-5.9.2.md section 2):
-  1. Render Kiro's crush at the real radius 4.5 and every first-person view, judge them, and tune.
-  2. Run the full python3 build.py.
-  3. Set VERSION 5.9.3 and write .github/release-notes-5.9.3.md.
-  4. Commit, fetch, push, and see Build and Release end green.
-- Then section 3 of the handoff: the questions waiting on HexB1tDev, the request-quoting comments left in the fleet files, and the
-  fleet.
+NEXT (next-ai-5.9.3.md section 2):
+1. The questions still waiting on HexB1tDev (listed there; ask them in chat if HexB1tDev has not answered).
+2. Rewrite the request-quoting comments in the fleet files (Beds, Decks, Dockyard, FleetServer, SeaShips, ShipDetail, ShipLook) and
+   lesser/LimbArt as neutral design notes.
+3. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)

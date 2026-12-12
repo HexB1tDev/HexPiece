@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,9 +22,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.7 (the owner's rework file: "Sube Sube no Mi — Smooth-Smooth Fruit. Rarity: Common. Makes the user's body extremely slippery"):
- * Alvida's fruit. Smooth Skin (ordinary blows hurt less; Haki goes through), Slipstream (Z: a fast slide along the ground with a wisp of
- * wind behind), Slippery Defense (X: for a while blows slide off, hurting far less), Sliding Kick (C: slide into a foe and kick them away).
+ * 5.0.7: the Sube Sube no Mi (Smooth-Smooth Fruit, Common), the body made extremely slippery. Alvida's fruit. Smooth Skin (ordinary blows
+ * hurt less; Haki goes through), Slipstream (Z: a fast slide along the ground with a wisp of wind behind), Slippery Defense (X: for a
+ * while blows slide off, hurting far less), Sliding Kick (C: slide into a foe and kick them away).
  */
 public final class SubeKit extends FruitKit {
     public static final FruitMove SKIN = new FruitMove("Smooth Skin", "passive", 0, null,
@@ -81,6 +82,7 @@ public final class SubeKit extends FruitKit {
         s.busyUntil = now + SLIDE_TICKS;
         Lesser.animate(player, "hie_road_slide"); // leaning back, one leg out in front
         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_SLIDE, 1.0F, 1.0F);
+        Lesser.burst(player, LesserBursts.SUBE_SLIDE, player.m_20182_(), s.slideWay, 1.0, 0, SLIDE_TICKS + 14);
         Lesser.cool(player, SLIPSTREAM, 120);
     }
 
@@ -93,6 +95,7 @@ public final class SubeKit extends FruitKit {
         Lesser.animate(player, "magu_erupt"); // both arms up, briefly
         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_DEFENSE, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123769_, StyleCombat.middle(player), 16, 0.4, 0.05);
+        Lesser.burst(player, LesserBursts.SUBE_SHEEN, player.m_20182_(), Vec3.f_82478_, 1.0);
         Lesser.cool(player, DEFENSE, 400);
     }
 
@@ -107,6 +110,7 @@ public final class SubeKit extends FruitKit {
         s.busyUntil = now + KICK_TICKS;
         Lesser.animate(player, "light_dash_kick");
         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_SLIDE, 1.0F, 1.2F);
+        Lesser.burst(player, LesserBursts.SUBE_SLIDE, player.m_20182_(), s.kickWay, 1.0, 0, KICK_TICKS + 14);
         Lesser.cool(player, KICK, 160);
     }
 
@@ -114,6 +118,7 @@ public final class SubeKit extends FruitKit {
     static void glanced(ServerPlayer player, boolean defending) {
         Lesser.puff(player, ParticleTypes.f_123769_, StyleCombat.middle(player), defending ? 8 : 4, 0.3, 0.05);
         Lesser.sound(player, player.m_20182_(), LesserSounds.SUBE_GLANCE, defending ? 0.9F : 0.5F, 1.0F);
+        Lesser.burst(player, LesserBursts.SUBE_GLANCE, StyleCombat.middle(player), Lesser.flat(player), 1.0);
     }
 
     static void tick(ServerPlayer player, Lesser.State s, long now) {
@@ -137,6 +142,7 @@ public final class SubeKit extends FruitKit {
             for (LivingEntity body : PikaMoves.foes(player, StyleCombat.middle(player).m_82549_(s.kickWay.m_82490_(0.8)), 1.3)) {
                 Lesser.hit(player, body, KICK_DAMAGE, s.kickWay.m_82490_(1.2).m_82520_(0, 0.45, 0), true);
                 Lesser.sound(player, StyleCombat.middle(body), LesserSounds.SUBE_KICK, 1.0F, 1.0F);
+                Lesser.impact(player, body, s.kickWay, 1.0, LesserBursts.PEARL);
                 s.kickUntil = now; // one kick
                 s.busyUntil = now + 4;
                 Lesser.push(player, s.kickWay.m_82490_(-0.2));

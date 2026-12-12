@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.lesser;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lesser.LesserArt;
+import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.BaneKit;
 import com.hexhaki.piece.server.BeriKit;
@@ -43,7 +44,9 @@ import org.joml.Matrix4f;
  * Mi's body apart (the player not drawn, their spheres floating in their place), its scatter (the spheres flying from where they were to
  * where they come together) and its Sphere Strike (three spheres out and back). Drawn once a frame after the particles
  * (lesser/LesserArt through the game's debugQuads, as the Noro fruit's are). 5.8.6: the Shari Shari's wheels and the Bane Bane's springs
- * are client/lesser/LesserLimbs' (handed on from here).
+ * are client/lesser/LesserLimbs' (handed on from here). 5.9.3: every lesser fruit's bursts (lesser/LesserBursts: one kind, its style
+ * in the message's id) kept here for their life and drawn with the rest; the user's own bursts in first person thin away toward
+ * the eye (LesserBursts.EyeClip).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LesserFx {
@@ -62,6 +65,16 @@ public final class LesserFx {
     private static final Map<Integer, Scatter> SCATTERS = new HashMap<>();
     private static final List<Spheres> SPHERES = new ArrayList<>();
 
+    record Burst(int style, int user, Vec3 at, Vec3 way, double size, int rgb, long born, int life, int seed) {
+    }
+
+    private static final List<Burst> BURSTS = new ArrayList<>();
+    /** The most bursts kept at once (the oldest let go first). */
+    static final int MOST = 160;
+    /** How often (ticks) a wheel leaves dust behind it, and how fast it must be rolling to (blocks a tick). */
+    static final int DUST_EVERY = 2;
+    static final double DUST_SPEED = 0.12;
+
     private LesserFx() {
     }
 
@@ -75,7 +88,65 @@ public final class LesserFx {
             case BeriKit.SCATTER_FX -> SCATTERS.put(m.user(), new Scatter(at, a, clock, Math.max(1, m.ticks())));
             case BeriKit.SPHERES -> SPHERES.add(new Spheres(m.user(), a, m.size(), clock, Math.max(2, m.ticks())));
             case ShariKit.WHEELS, BaneKit.SPRINGS, BaneKit.SPRING_ARM -> LesserLimbs.accept(m);
+            case LesserBursts.KIND -> burst(m.id(), m.user(), at, a, m.size(), (int) m.bx(), m.ticks());
             default -> {
+            }
+        }
+    }
+
+    /** A burst of {@code style} by {@code user} (a blast takes the bomb that burst out of the air). */
+    static void burst(int style, int user, Vec3 at, Vec3 way, double size, int rgb, int ticks) {
+        if (style == LesserBursts.BOMU_BLAST) {
+            BURSTS.removeIf(b -> b.style == LesserBursts.BOMU_BOMB && b.user == user && bomb(b, clock).m_82557_(at) < 16.0);
+        }
+        if (BURSTS.size() >= MOST) {
+            BURSTS.remove(0);
+        }
+        int life = ticks > 0 ? ticks : LesserBursts.life(style, size);
+        BURSTS.add(new Burst(style, user, at, way, size, rgb, clock, life, (int) (clock * 31L + user * 17L + style * 7L)));
+    }
+
+    /** Where a Bomb Shot's bomb is at {@code time}. */
+    static Vec3 bomb(Burst b, double time) {
+        double[] p = LesserBursts.bombAt(b.at.f_82479_, b.at.f_82480_, b.at.f_82481_, b.way.f_82479_, b.way.f_82480_, b.way.f_82481_,
+            time - b.born);
+        return new Vec3(p[0], p[1], p[2]);
+    }
+
+    /** Dust behind every wheel rolling fast along the ground. */
+    static void wheelDust(ClientLevel level) {
+        List<Burst> dust = null;
+        for (Burst b : BURSTS) {
+            if (b.style != LesserBursts.SHARI_TRAIL || (clock + b.user) % DUST_EVERY != 0) {
+                continue;
+            }
+            Entity e = level.m_6815_(b.user);
+            if (e == null || !e.m_20096_()) {
+                continue;
+            }
+            double dx = e.m_20185_() - e.f_19790_;
+            double dz = e.m_20189_() - e.f_19792_;
+            double speed = Math.sqrt(dx * dx + dz * dz);
+            if (speed < DUST_SPEED) {
+                continue;
+            }
+            if (dust == null) {
+                dust = new ArrayList<>();
+            }
+            Vec3 way = new Vec3(dx / speed, 0.0, dz / speed);
+            Vec3 side = new Vec3(-way.f_82481_, 0.0, way.f_82479_);
+            for (int k = -1; k <= 1; k += 2) {
+                Vec3 at = e.m_20182_().m_82546_(way.m_82490_(0.35)).m_82549_(side.m_82490_(0.22 * k));
+                dust.add(new Burst(LesserBursts.SHARI_DUST, b.user, at, way, Math.min(1.4, 0.7 + speed), 0, clock,
+                    LesserBursts.life(LesserBursts.SHARI_DUST, 1.0), (int) (clock * 13L + b.user + k)));
+            }
+        }
+        if (dust != null) {
+            for (Burst d : dust) {
+                if (BURSTS.size() >= MOST) {
+                    BURSTS.remove(0);
+                }
+                BURSTS.add(d);
             }
         }
     }
@@ -106,10 +177,15 @@ public final class LesserFx {
         SPLITS.values().removeIf(s -> clock > s.until + 4);
         SCATTERS.values().removeIf(s -> clock > s.born + s.ticks + 4);
         SPHERES.removeIf(s -> clock > s.born + s.ticks + 1);
-        if (Minecraft.m_91087_().f_91073_ == null) {
+        BURSTS.removeIf(b -> clock > b.born + b.life + 1);
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level == null) {
             SPLITS.clear();
             SCATTERS.clear();
             SPHERES.clear();
+            BURSTS.clear();
+        } else if (!BURSTS.isEmpty()) {
+            wheelDust(level);
         }
     }
 
@@ -130,9 +206,13 @@ public final class LesserFx {
     static final Writer SINK = new Writer();
     static final double FAR = 96.0;
 
+    /** The user's own bursts in first person, thinned away toward the eye (lesser/LesserBursts.EyeClip). */
+    static final LesserBursts.EyeClip CLIP = new LesserBursts.EyeClip(SINK);
+
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPLITS.isEmpty() && SCATTERS.isEmpty() && SPHERES.isEmpty()
+            && BURSTS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -150,12 +230,15 @@ public final class LesserFx {
         try {
             SINK.buffer = buffers.m_6299_(type);
             draw(level, cam, partial);
+            bursts(minecraft, level, cam, partial);
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a lesser fruit's move could not be drawn", failure);
             SPLITS.clear();
             SCATTERS.clear();
             SPHERES.clear();
+            BURSTS.clear();
         }
+        FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {
             buffers.m_109912_(type);
         }
@@ -217,6 +300,34 @@ public final class LesserFx {
                 LesserArt.berry(SINK, p[0] + way.f_82479_ * d + sx, p[1] + eyeY + way.f_82480_ * d, p[2] + way.f_82481_ * d + sz, 0.22,
                     LesserArt.BERRY, 1.0);
             }
+        }
+    }
+
+    static void bursts(Minecraft minecraft, ClientLevel level, Vec3 cam, float partial) {
+        double now = clock + partial;
+        boolean firstPerson = minecraft.f_91066_ != null && minecraft.f_91066_.m_92176_().m_90612_();
+        for (Burst b : BURSTS) {
+            double age = now - b.born;
+            if (age < 0.0 || age > b.life) {
+                continue;
+            }
+            Entity user = level.m_6815_(b.user);
+            double[] u = user != null ? at(user, partial, cam) : null;
+            double x = b.at.f_82479_ - cam.f_82479_;
+            double y = b.at.f_82480_ - cam.f_82480_;
+            double z = b.at.f_82481_ - cam.f_82481_;
+            if (u != null && LesserBursts.follows(b.style)) {
+                x = u[0];
+                y = u[1];
+                z = u[2];
+            }
+            if (x * x + y * y + z * z > FAR * FAR) {
+                continue;
+            }
+            boolean own = firstPerson && user != null && user == minecraft.f_91074_;
+            FireMesh.Sink sink = own ? CLIP.of(b.style) : SINK;
+            LesserBursts.draw(sink, b.style, x, y, z, b.way.f_82479_, b.way.f_82480_, b.way.f_82481_, b.size, b.rgb, age, b.life,
+                u != null ? u[0] : x, u != null ? u[1] : y, u != null ? u[2] : z, b.seed);
         }
     }
 }

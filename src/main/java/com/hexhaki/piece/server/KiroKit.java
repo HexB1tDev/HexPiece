@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.LesserSounds;
+import com.hexhaki.piece.lesser.LesserBursts;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,10 +24,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.0.7 (the owner's rework file: "Kiro Kiro no Mi — Kilo-Kilo Fruit. Rarity: Common. Allows the user to manipulate their body
- * weight"): Miss Valentine's fruit. Weight Control (less fall damage), Lightweight (Z: faster, higher jumps, a slow fall), Heavy Body (X:
- * blows hurt less and do not move them, at the cost of speed), 10,000 Kilo Press (C: up into the air, then down like a falling weight on
- * everyone round the landing). Each one's clip one of the existing ones; its sounds Minecraft's own (LesserSounds).
+ * 5.0.7: the Kiro Kiro no Mi (Kilo-Kilo Fruit, Common), the body's weight at will. Miss Valentine's fruit. Weight Control (less fall
+ * damage), Lightweight (Z: faster, higher jumps, a slow fall), Heavy Body (X: blows hurt less and do not move them, at the cost of
+ * speed), 10,000 Kilo Press (C: up into the air, then down like a falling weight on everyone round the landing). Each one's clip one of
+ * the existing ones; its sounds Minecraft's own (LesserSounds).
  */
 public final class KiroKit extends FruitKit {
     public static final FruitMove WEIGHT = new FruitMove("Weight Control", "passive", 0, null,
@@ -92,6 +93,7 @@ public final class KiroKit extends FruitKit {
         Lesser.animate(player, "magu_erupt"); // both arms up, briefly
         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_LIGHT, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_().m_82520_(0, 0.2, 0), 12, 0.5, 0.03);
+        Lesser.burst(player, LesserBursts.KIRO_LIGHT, player.m_20182_(), Vec3.f_82478_, 1.0);
         Lesser.cool(player, LIGHT, 400);
     }
 
@@ -113,6 +115,7 @@ public final class KiroKit extends FruitKit {
         Lesser.animate(player, "haki_leap_charge"); // both legs bent under the weight
         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_HEAVY, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_().m_82520_(0, 0.1, 0), 14, 0.6, 0.02);
+        Lesser.burst(player, LesserBursts.KIRO_HEAVY, player.m_20182_(), Vec3.f_82478_, 1.0);
         Lesser.cool(player, HEAVY, 500);
     }
 
@@ -130,6 +133,7 @@ public final class KiroKit extends FruitKit {
         Lesser.animate(player, "gura_leap");
         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_LEAP, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123796_, player.m_20182_(), 10, 0.4, 0.05);
+        Lesser.burst(player, LesserBursts.KIRO_LEAP, player.m_20182_(), new Vec3(0, 1, 0), 1.0);
         Lesser.cool(player, PRESS, 240);
     }
 
@@ -168,6 +172,7 @@ public final class KiroKit extends FruitKit {
         Lesser.puff(player, ParticleTypes.f_123755_, at.m_82520_(0, 0.3, 0), 10, 0.7, 0.02); // 5.8.6: the weight's dust hangs heavy
         Lesser.puff(player, ParticleTypes.f_123797_, at.m_82520_(0, 0.2, 0), 16, 1.2, 0.3);
         Lesser.shake(player, at, 12.0, 0.35F, 8);
+        Lesser.burst(player, LesserBursts.KIRO_CRUSH, at, new Vec3(0, 1, 0), PRESS_RADIUS);
         ShipStrikes.sphere(player, at, PRESS_RADIUS, PRESS_DAMAGE); // 5.4.0: the press on a deck
         for (LivingEntity body : PikaMoves.foes(player, at, PRESS_RADIUS)) {
             Vec3 away = StyleCombat.middle(body).m_82546_(at);

@@ -889,6 +889,228 @@ public final class HudTests {
      * Minecraft appropriate sounds, none custom"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: their ranks, keys, passives
      * and sounds.
      */
+    /**
+     * 5.9.3: the lesser fruits' 3D bursts (lesser/LesserBursts): every style lasts a while, draws something through its life and
+     * nothing after it, every corner a real number near where it burst; every lesser fruit sends them, the client keeps them, and a
+     * Bomu blast is one burst with the Conqueror's lightning thrown out of it.
+     */
+    static void bursts() throws Exception {
+        double[] box = new double[2];
+        int[] quads = new int[1];
+        com.hexhaki.piece.dragon.FireMesh.Sink count = (xyz, argb) -> {
+            quads[0]++;
+            for (int k = 0; k < 12; k++) {
+                if (!Double.isFinite(xyz[k])) {
+                    box[0] = Double.NaN;
+                }
+            }
+            for (int k = 0; k < 4; k++) {
+                double d = Math.sqrt(xyz[k * 3] * xyz[k * 3] + xyz[k * 3 + 1] * xyz[k * 3 + 1] + xyz[k * 3 + 2] * xyz[k * 3 + 2]);
+                box[1] = Math.max(box[1], d);
+            }
+        };
+        int styles = 0;
+        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.FUKU_POOF; style++) {
+            if (style == com.hexhaki.piece.lesser.LesserBursts.SHARI_TRAIL) {
+                continue; // nothing of its own: the client leaves dust behind the wheels
+            }
+            double size = style == com.hexhaki.piece.lesser.LesserBursts.KIRO_CRUSH ? com.hexhaki.piece.server.KiroKit.PRESS_RADIUS
+                : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST ? com.hexhaki.piece.server.BomuKit.DETONATION_POWER : 1.0;
+            int life = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 61 : style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE
+                ? 28 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
+            Check.that(life >= 8 && life <= 70, "bursts: style " + style + " lasts a while (" + life + " ticks)");
+            int drawn = 0;
+            box[0] = 0.0;
+            box[1] = 0.0;
+            for (double age = 0.5; age < life; age += 1.5) {
+                quads[0] = 0;
+                // 6 ahead of the eye on the ground; its slider 4 along its way
+                com.hexhaki.piece.lesser.LesserBursts.draw(count, style, 0.0, -1.6, 6.0, 0.0, 0.12, 0.99, size, 0xC9D3DD, age, life, 0.0, -1.6, 10.0,
+                    11);
+                drawn += quads[0] > 0 ? 1 : 0;
+            }
+            Check.that(drawn >= 3, "bursts: style " + style + " drawn through its life (" + drawn + " frames)");
+            Check.that(!Double.isNaN(box[0]), "bursts: style " + style + " every corner a real number");
+            // (a bomb flies its whole arc: a block a tick for 60 ticks here, falling as it goes)
+            double reach = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 6.0 + 120.0 : 6.0 + 16.0;
+            Check.that(box[1] < reach, "bursts: style " + style + " near where it burst (" + box[1] + ")");
+            quads[0] = 0;
+            com.hexhaki.piece.lesser.LesserBursts.draw(count, style, 0.0, -1.6, 6.0, 0.0, 0.0, 1.0, size, 0, life + 1.0, life, 0.0, -1.6, 6.0, 11);
+            Check.that(quads[0] == 0, "bursts: style " + style + " gone after its life");
+            styles++;
+        }
+        Check.that(styles == 18, "bursts: every style looked at (" + styles + ")");
+        // the bomb flies as server/BomuKit throws it
+        double[] p = {0, 0, 0};
+        double[] v = {0.3, 0.4, 1.2};
+        for (int t = 1; t <= 30; t++) {
+            p[0] += v[0];
+            p[1] += v[1];
+            p[2] += v[2];
+            v[1] -= com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL;
+            double[] q = com.hexhaki.piece.lesser.LesserBursts.bombAt(0, 0, 0, 0.3, 0.4, 1.2, t);
+            Check.near(q[1], p[1], 1e-9, "bursts: the bomb drawn where the server has it, tick " + t);
+            Check.near(q[2], p[2], 1e-9, "bursts: the bomb drawn where the server has it, tick " + t);
+        }
+        Check.near(com.hexhaki.piece.lesser.LesserBursts.BOMB_FALL, com.hexhaki.piece.server.BomuKit.SHOT_FALL, 1e-12,
+            "bursts: the bomb falls as the server's");
+        for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {
+            String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + kit + ".java"));
+            Check.that(source.contains("LesserBursts.") && (source.contains("Lesser.burst(") || source.contains("Lesser.blast(")),
+                "bursts: " + kit + "'s moves send their bursts");
+        }
+        String lesser = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/Lesser.java"));
+        int blast = lesser.indexOf("static void blast(");
+        String body = lesser.substring(blast, lesser.indexOf("\n    }", blast));
+        Check.that(body.contains("LesserBursts.BOMU_BLAST") && body.contains("ConquerorAura.exploded("),
+            "bursts: a Bomu blast drawn, its lightning thrown out of the explosion");
+        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/lesser/LesserFx.java"));
+        Check.that(fx.contains("case LesserBursts.KIND -> burst(") && fx.contains("LesserBursts.draw("), "bursts: kept and drawn on every client");
+        Check.that(fx.contains("CLIP.of(b.style)") && fx.contains("new LesserBursts.EyeClip(SINK)"),
+            "bursts: the user's own bursts in first person drawn through the eye clip");
+        eyeClip();
+    }
+
+    /**
+     * 5.9.3: the user's own bursts from their own eye (lesser/LesserBursts.EyeClip): nothing within the clip's reach, every corner
+     * thinned toward the eye and whole past the band, and a blast round the body still shows its fire (rolling out along the ground).
+     */
+    static void eyeClip() {
+        java.util.List<int[]> got = new java.util.ArrayList<>();
+        java.util.List<double[]> at = new java.util.ArrayList<>();
+        com.hexhaki.piece.dragon.FireMesh.Sink keep = (xyz, argb) -> {
+            got.add(argb.clone());
+            at.add(xyz.clone());
+        };
+        com.hexhaki.piece.lesser.LesserBursts.EyeClip clip = new com.hexhaki.piece.lesser.LesserBursts.EyeClip(keep);
+        double near = com.hexhaki.piece.lesser.LesserBursts.EyeClip.NEAR;
+        double band = com.hexhaki.piece.lesser.LesserBursts.EyeClip.BAND;
+        int white = 0xFFFFFFFF;
+        // a small quad at a distance d straight ahead
+        for (double d = 0.1; d < 3.0; d += 0.05) {
+            got.clear();
+            clip.of(com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT).quad(new double[] {-0.01, -0.01, d, 0.01, -0.01, d, 0.01, 0.01, d, -0.01, 0.01, d},
+                new int[] {white, white, white, white});
+            if (d < near - 0.01) {
+                Check.that(got.isEmpty(), "eye clip: nothing drawn " + d + " from the eye");
+            } else if (d > near + band + 0.01) {
+                Check.that(got.size() == 1 && (got.get(0)[0] >>> 24) == 255, "eye clip: whole " + d + " from the eye");
+            } else if (!got.isEmpty()) {
+                int a = got.get(0)[0] >>> 24;
+                Check.that(a <= 255 && (got.get(0)[0] & 0xFFFFFF) == 0xFFFFFF, "eye clip: only thinned, never recoloured, " + d + " from the eye");
+            }
+        }
+        double last = -1.0;
+        for (double d = near; d <= near + band; d += 0.02) {
+            double k = com.hexhaki.piece.lesser.LesserBursts.EyeClip.keep(d, near);
+            Check.that(k >= last - 1e-12 && k >= 0.0 && k <= 1.0, "eye clip: thinner the nearer to the eye (" + d + ")");
+            last = k;
+        }
+        Check.near(com.hexhaki.piece.lesser.LesserBursts.EyeClip.keep(near, near), 0.0, 1e-12, "eye clip: nothing at its edge");
+        Check.near(com.hexhaki.piece.lesser.LesserBursts.EyeClip.keep(near + band, near), 1.0, 1e-12, "eye clip: whole past its band");
+        Check.near(clip.of(com.hexhaki.piece.lesser.LesserBursts.SUBE_SHEEN).near, com.hexhaki.piece.lesser.LesserBursts.EyeClip.WRAPPED, 1e-12,
+            "eye clip: wider round what wraps the body");
+        Check.near(clip.of(com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST).near, near, 1e-12, "eye clip: a blast clipped at NEAR");
+        // every style from the user's own eye: no corner of a drawn quad within the clip, every alpha a real byte
+        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.FUKU_POOF; style++) {
+            double size = style == com.hexhaki.piece.lesser.LesserBursts.KIRO_CRUSH ? com.hexhaki.piece.server.KiroKit.PRESS_RADIUS
+                : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST ? com.hexhaki.piece.server.BomuKit.DETONATION_POWER : 1.0;
+            int life = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 61 : style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE
+                ? 28 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
+            clip.of(style);
+            for (double age = 0.5; age < life; age += 2.0) {
+                got.clear();
+                at.clear();
+                // at the user's feet, the eye 1.62 over them
+                com.hexhaki.piece.lesser.LesserBursts.draw(clip, style, 0.0, -1.62, 0.0, 0.0, 0.12, 0.99, size, 0xC9D3DD, age, life, 0.0, -1.62, 0.0,
+                    5);
+                for (double[] q : at) {
+                    for (double c : q) {
+                        Check.that(Double.isFinite(c), "eye clip: style " + style + " every corner a real number");
+                    }
+                    double mx = (q[0] + q[3] + q[6] + q[9]) * 0.25;
+                    double my = (q[1] + q[4] + q[7] + q[10]) * 0.25;
+                    double mz = (q[2] + q[5] + q[8] + q[11]) * 0.25;
+                    Check.that(Math.sqrt(mx * mx + my * my + mz * mz) >= clip.near - 1e-9, "eye clip: style " + style + " nothing on the eye");
+                }
+            }
+        }
+        // a glance straight up (a blow from under the user) still has a side to slide off along
+        at.clear();
+        com.hexhaki.piece.lesser.LesserBursts.draw(keep, com.hexhaki.piece.lesser.LesserBursts.SUBE_GLANCE, 0.0, 0.0, 3.0, 0.0, 1.0, 0.0, 1.0, 0, 3.0,
+            10, 0.0, 0.0, 3.0, 5);
+        Check.that(!at.isEmpty() && at.stream().allMatch(q -> java.util.Arrays.stream(q).allMatch(Double::isFinite)),
+            "eye clip: a glance straight up drawn with real corners");
+        // Bomu's Detonation round the body: from outside a fireball, from the user's own eye a ring of fire along the ground
+        int[] fire = new int[2];
+        com.hexhaki.piece.dragon.FireMesh.Sink hot = (xyz, argb) -> {
+            for (int c : argb) {
+                int r = (c >>> 16) & 255;
+                int g = (c >>> 8) & 255;
+                int b = c & 255;
+                if ((c >>> 24) > 20 && r > 180 && b < 120 && r > g) {
+                    fire[0]++;
+                    double my = (xyz[1] + xyz[4] + xyz[7] + xyz[10]) * 0.25;
+                    fire[1] += my < -0.6 ? 1 : 0;
+                    return;
+                }
+            }
+        };
+        com.hexhaki.piece.lesser.LesserBursts.EyeClip own = new com.hexhaki.piece.lesser.LesserBursts.EyeClip(hot)
+            .of(com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST);
+        double power = com.hexhaki.piece.server.BomuKit.DETONATION_POWER;
+        int blastLife = com.hexhaki.piece.lesser.LesserBursts.life(com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST, power);
+        for (double age = 2.0; age <= 10.0; age += 2.0) {
+            fire[0] = 0;
+            fire[1] = 0;
+            com.hexhaki.piece.lesser.LesserBursts.draw(own, com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST, 0.0, 0.9 - 1.62, 0.0, 0.0, 1.0, 0.0,
+                power, 0, age, blastLife, 0.0, -1.62, 0.0, 9);
+            Check.that(fire[0] > 40 && fire[1] > fire[0] / 3, "eye clip: the user's own Detonation shows its fire round their feet at " + age
+                + " (" + fire[0] + " quads, " + fire[1] + " low)");
+        }
+    }
+
+    /**
+     * 5.9.3: the Kuku Kuku no Mi's dishes (lesser/KukuMenu): always random, Minecraft's own and HexPiece's seafood at even odds, a feast
+     * always with both kitchens on it; only ready food (nothing poisonous, nothing raw, no golden apple, no devil fruit).
+     */
+    static void kukuMenu() throws Exception {
+        java.util.Set<String> never = java.util.Set.of("minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:chorus_fruit",
+            "minecraft:rotten_flesh", "minecraft:spider_eye", "minecraft:poisonous_potato", "minecraft:pufferfish", "minecraft:suspicious_stew",
+            "minecraft:beef", "minecraft:porkchop", "minecraft:chicken", "minecraft:mutton", "minecraft:rabbit", "minecraft:cod",
+            "minecraft:salmon", "minecraft:tropical_fish");
+        for (String id : com.hexhaki.piece.lesser.KukuMenu.MINECRAFT) {
+            Check.that(id.startsWith("minecraft:") && !never.contains(id), "kuku: " + id + " a ready Minecraft food");
+        }
+        java.util.List<String> ours = com.hexhaki.piece.lesser.KukuMenu.ours();
+        Check.that(ours.size() > 100, "kuku: HexPiece's own dishes on the menu (" + ours.size() + ")");
+        for (String id : ours) {
+            com.hexhaki.piece.cooking.Seafood.Food f = com.hexhaki.piece.cooking.Seafood.of(id);
+            Check.that(id.startsWith("hexhaki:") && f != null && !f.poison() && !com.hexhaki.piece.lesser.KukuMenu.RAW.contains(f.chapter()),
+                "kuku: " + id + " one of HexPiece's ready dishes");
+        }
+        java.util.Random random = new java.util.Random(593);
+        int minecraft = 0;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int rolls = 4000;
+        for (int i = 0; i < rolls; i++) {
+            String dish = com.hexhaki.piece.lesser.KukuMenu.pick(random);
+            minecraft += dish.startsWith("minecraft:") ? 1 : 0;
+            seen.add(dish);
+        }
+        Check.that(minecraft > rolls * 0.42 && minecraft < rolls * 0.58, "kuku: both kitchens at even odds (" + minecraft + " of " + rolls + ")");
+        Check.that(seen.containsAll(com.hexhaki.piece.lesser.KukuMenu.MINECRAFT), "kuku: every Minecraft dish turns up");
+        Check.that(seen.size() > com.hexhaki.piece.lesser.KukuMenu.MINECRAFT.size() + ours.size() / 2, "kuku: random, not a few dishes again and again");
+        for (int i = 0; i < 500; i++) {
+            java.util.List<String> feast = com.hexhaki.piece.lesser.KukuMenu.spread(random, com.hexhaki.piece.server.KukuKit.FEAST_DISHES);
+            boolean mc = feast.stream().anyMatch(d -> d.startsWith("minecraft:"));
+            boolean hp = feast.stream().anyMatch(d -> d.startsWith("hexhaki:"));
+            Check.that(feast.size() == com.hexhaki.piece.server.KukuKit.FEAST_DISHES && mc && hp, "kuku: a feast with both kitchens on it");
+        }
+        String kit = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/KukuKit.java"));
+        Check.that(kit.contains("KukuMenu.pick(") && kit.contains("KukuMenu.spread("), "kuku: conversion and feast cook from the random menu");
+    }
+
     static void lesser(String lang) throws Exception {
         com.hexhaki.fruit.Fruit kiro = com.hexhaki.fruit.Fruit.KIRO;
         com.hexhaki.fruit.Fruit sube = com.hexhaki.fruit.Fruit.SUBE;
@@ -1019,11 +1241,13 @@ public final class HudTests {
         // the kinds every client hands on, and the clips the lesser moves play
         int[] kinds = {com.hexhaki.piece.server.BeriKit.SPLIT_FX, com.hexhaki.piece.server.BeriKit.JOIN,
             com.hexhaki.piece.server.BeriKit.SCATTER_FX, com.hexhaki.piece.server.BeriKit.SPHERES, com.hexhaki.piece.server.ShariKit.WHEELS,
-            com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM};
+            com.hexhaki.piece.server.BaneKit.SPRINGS, com.hexhaki.piece.server.BaneKit.SPRING_ARM, com.hexhaki.piece.lesser.LesserBursts.KIND};
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (int kind : kinds) {
             Check.that(kind >= 480 && kind < 500 && seen.add(kind), "lesser: kind " + kind + " its own, among those LesserFx is handed");
         }
+        bursts();
+        kukuMenu();
         java.util.regex.Pattern animate = java.util.regex.Pattern.compile("Lesser\\.animate\\(player, \"([a-z0-9_]+)\"\\)");
         int clips = 0;
         for (String kit : new String[] {"BaneKit", "BeriKit", "BomuKit", "FukuKit", "KiroKit", "KukuKit", "ShariKit", "SubeKit"}) {

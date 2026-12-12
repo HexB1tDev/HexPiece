@@ -14,10 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 5.0.6 (the owner's rework file: "Improve their names (colors and style etc), their description as well to look super beautiful organized
- * and appealing to read"): every fruit's name as written (its own colour, bold, "no Mi" in grey; the language file's names, kept in step
- * by FleetTests' lore check), its kind and English name, and a few words on what it gives (client/FruitTooltip draws them under its
- * rank). Keyed by the fruit's enum name ("GURA", ...; "NIKA" for the original's Nika fruit). Pure.
+ * 5.0.6: every fruit's name as written (its own colour, bold, "no Mi" in grey; the language file's names, kept in step by FleetTests'
+ * lore check), its kind and English name, and a few words on what it gives (client/FruitTooltip draws them under its rank). Keyed by the
+ * fruit's enum name ("GURA", ...; "NIKA" for the original's Nika fruit). Pure.
  */
 public final class FruitLore {
     /** A fruit's words: its colour code, its kind (Paramecia, Logia, Zoan ...), its English name, its description. */
@@ -52,7 +51,7 @@ public final class FruitLore {
             "Become the phoenix: wings of blue flame that mend every wound and never tire of the sky.")),
         Map.entry("ITSU", new Lore("§3", "Mythical Zoan", "Itsumade",
             "The bird of ill omen from the old tales: take its form, spread its spectral wings and fill the sky with its cry.")),
-        // 5.0.7: the lesser fruits of the owner's rework file
+        // 5.0.7: the lesser fruits
         Map.entry("KIRO", new Lore("§6", "Paramecia", "Kilo-Kilo Fruit",
             "Change your weight at will: drift light as a feather, or drop as ten thousand kilos on whoever is below.")),
         Map.entry("SUBE", new Lore("§d", "Paramecia", "Smooth-Smooth Fruit",
@@ -66,7 +65,8 @@ public final class FruitLore {
         Map.entry("BERI", new Lore("§9", "Paramecia", "Berry-Berry Fruit",
             "A body that comes apart into spheres like a cluster of berries: blunt blows sink in, and the spheres fly where you send them.")),
         Map.entry("KUKU", new Lore("§e", "Paramecia", "Cook-Cook Fruit",
-            "Cook anything into food: blocks and odds and ends become bread, and a hot meal is never far away.")),
+            "Cook anything into food: blocks and odds and ends become random dishes, Minecraft's own or HexPiece's seafood, and a hot meal"
+                + " is never far away.")),
         Map.entry("FUKU", new Lore("§2", "Paramecia", "Garb-Garb Fruit",
             "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
         Map.entry("SORU", new Lore("§5", "Paramecia", "Soul-Soul Fruit",
