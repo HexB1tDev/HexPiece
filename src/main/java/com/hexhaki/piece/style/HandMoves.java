@@ -172,6 +172,42 @@ public final class HandMoves {
     static final double[][] HAMMER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, -0.03, 0.13, -11, -17, -15},
         {5, -0.2, 0.1, -0.44, 8, 14, 0}, {8, -0.19, 0.09, -0.42, 7, 12, 0}, {16, 0, 0, 0, 0, 0, 0}};
 
+    // the Six Powers: the left finger pistol pulls the right hand back to the chest; the palms and the Six King Gun drawn back and driven
+    // out; Storm Leg's kicks swing the arm for balance; Iron Body braced; Paper Art hanging limp; the breakdance's hand braced low
+    static final double[][] TUCK = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.01, 0.07, -4, -8, -6}, {4, 0.06, -0.01, 0.07, -4, -8, -6},
+        {8, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PALM = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {7, -0.2, 0.1, -0.42, 8, 14, 0},
+        {10, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SHAVE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.08, 0.02, 0.06, -4, -10, -8}, {6, -0.18, 0.08, -0.38, 7, 12, 0},
+        {10, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KING = {{0, 0, 0, 0, 0, 0, 0}, {8, 0.12, 0.03, 0.1, -6, -14, -12}, {14, -0.2, 0.1, -0.44, 8, 14, 0},
+        {18, -0.19, 0.09, -0.42, 7, 12, 0}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BALANCE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.12, 0.0, 0.04, -2, -16, -14}, {7, -0.04, 0.02, -0.06, 0, 8, 6},
+        {12, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SWEEP_LEG = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.1, 0.02, 0.04, -4, -14, -12}, {6, -0.06, 0.03, -0.1, 2, 6, 4},
+        {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BRACE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, 0.05, 0.1, -2, -8, -10}, {36, 0.04, 0.05, 0.1, -2, -8, -10},
+        {40, 0, 0, 0, 0, 0, 0}};
+    static final double[][] LIMP = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, -0.04, 0.04, -5, -6, -8}, {20, 0.02, -0.05, 0.06, -6, 6, 6},
+        {34, 0.08, -0.04, 0.04, -5, -6, -8}, {40, 0, 0, 0, 0, 0, 0}};
+    static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
+    /** Spotted Finger Pistol: the right hand's jabs (its every other one, at 4, 8, 12 and 16) and the last one with the whole arm at 22. */
+    static final double[][] SPOTTED = spotted();
+
+    static double[][] spotted() {
+        java.util.List<double[]> rows = new java.util.ArrayList<>();
+        rows.add(new double[] {0, 0, 0, 0, 0, 0, 0});
+        for (int t = 4; t <= 16; t += 4) {
+            rows.add(new double[] {t - 1, 0.06, -0.02, 0.06, -4, -6, -4});
+            rows.add(new double[] {t, -0.15, 0.07, -0.27, 5, 9, 0});
+        }
+        rows.add(new double[] {20, 0.12, 0.03, 0.1, -6, -14, -12});
+        rows.add(new double[] {22, -0.2, 0.1, -0.42, 8, 14, 0});
+        rows.add(new double[] {24, -0.19, 0.09, -0.4, 7, 12, 0});
+        rows.add(new double[] {28, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -188,6 +224,18 @@ public final class HandMoves {
             case "style_brawler_m1_hammer" -> new Move(HAMMER, 0);
             case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
             case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);
+            // the Six Powers
+            case "style_six_powers_finger_r" -> new Move(JAB, 0);
+            case "style_six_powers_finger_l" -> new Move(TUCK, 0);
+            case "style_six_powers_storm" -> new Move(BALANCE, 0);
+            case "style_six_powers_palm" -> new Move(PALM, 0);
+            case "style_six_powers_shave" -> new Move(SHAVE, 0);
+            case "style_six_powers_iron" -> new Move(BRACE, 0.3);
+            case "style_six_powers_paper" -> new Move(LIMP, 0);
+            case "style_six_powers_king" -> new Move(KING, 0);
+            case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
+            case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
+            case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

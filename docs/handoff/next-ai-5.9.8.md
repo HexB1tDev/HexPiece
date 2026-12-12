@@ -59,6 +59,10 @@ CLOSE), next-ai-5.7.2.md and CLAUDE.md stands. **THE CREDIT RULE (section 5 belo
   hands alternating, and a finisher at 22 with the whole arm; cooldown 160, mastery 30; clip style_six_powers_spotted (28 ticks). The
   old style_six_powers_moon clip, StyleShow's Moon Walk case and StyleArt.step are gone.
 - **Storm Leg's name**: SP_BLADE is shown as "Storm Leg" (it was "Air Blade").
+- **First-person hand moves for every Six Powers move (style/HandMoves)**: finger_r JAB, finger_l TUCK (the right hand drawn to the
+  chest), storm BALANCE, palm PALM, shave SHAVE, iron BRACE (trembling), paper LIMP, king KING, spotted SPOTTED (the right hand's jabs at
+  4, 8, 12, 16 and the last at 22), rankyaku_charge LOW (braced low), rankyaku SWEEP_LEG (the arm swung for balance). StyleTests.hands
+  holds them on screen and smooth; rendered with tools/preview/HandPreview.
 - **Tests**: StyleTests.sixPowers (Geppo's numbers, the charge, the width, the frame square and leaning by PITCH, the belly first and
   tips swept back, the clips written, C and Z), DragonTests.sixArt (four kicks, a breakdance and four of the widest blades with their
   cuts at once under 6000 quads).
@@ -70,8 +74,7 @@ CLOSE), next-ai-5.7.2.md and CLAUDE.md stands. **THE CREDIT RULE (section 5 belo
 ## 3. NEXT
 
 1. **Six Powers, still open**: the M1s (Finger Pistol, Storm Leg Slice, Iron Palm) and the other moves' effects in 3D FireMesh (client/fx
-   AirFx still draws particles in places); the marines' Storm Leg in the new blade; a first-person hand move for Spotted Finger Pistol
-   and the charge (style/HandMoves).
+   AirFx still draws particles in places); the marines' Storm Leg in the new blade.
 2. **Black Leg**: a fire toggle key that turns the moves into fire moves; far better leg fire; fluent combos (the full request is in
    next-ai-5.9.4.md section 2).
 3. **The camera**: moves (the fruits' too) keep the camera easy to control.

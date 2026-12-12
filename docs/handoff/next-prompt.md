@@ -21,8 +21,7 @@ floor as a trail: moves are often thrown in midair); cutscenes stay in the third
 (next-ai-5.9.8.md section 1): judge any change to it through the game's third-person camera behind the player.
 
 NEXT (next-ai-5.9.8.md section 3):
-1. Six Powers, still open: the M1s and the other moves' effects in 3D, the marines' Storm Leg in the new blade, first-person hand moves
-   for Spotted Finger Pistol and the charge.
+1. Six Powers, still open: the M1s and the other moves' effects in 3D, the marines' Storm Leg in the new blade.
 2. Black Leg: a fire toggle key that turns the moves into fire moves, far better leg fire, fluent combos. Then the camera: moves keep
    it easy to control. The styles come before the fruits: be careful with every camera and effect, and render every pose from several
    sides and every shot through the game's own camera numbers.

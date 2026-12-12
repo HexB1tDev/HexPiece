@@ -26,3 +26,9 @@ wider and harder. With the Conqueror's Haki and Ryou on, the Conqueror's lightni
 
 Moon Walk's key (C) is now Spotted Finger Pistol: a storm of finger pistols too quick to count, the hands driven in turn eight times,
 then a last one driven in with the whole arm behind it that throws the target back.
+
+## In the first person
+
+Every Six Powers move now moves the hand in the first person: the finger pistols jab toward the crosshair, the palms and the Six King
+Gun are drawn back and driven out, Iron Body braces, Paper Art hangs loose, Storm Leg's kicks swing the arm for balance and the
+breakdance braces the hand low.
