@@ -1935,7 +1935,10 @@ public final class DragonTests {
         Check.that(found == 3, "phoenix_talon keys its right leg at the leap, the raised leg and the slam (" + found + ")");
     }
 
-    /** 3.5.8: Iron Fist's heaviest frames (Galaxy Impact's dome with its quake, rings, dust and rocks; Galaxy Divide; the cannonball). */
+    /**
+     * Iron Fist's heaviest frames: Galaxy Impact's blast (the dome with its quake, rings, dust and rocks, the force, the galaxy across
+     * the ground) and its sky (the galaxy, its streams and the fist at their busiest), Galaxy Divide, the cannonball.
+     */
     static void ironArt() {
         int[] count = {0};
         boolean[] finite = {true};
@@ -1957,16 +1960,31 @@ public final class DragonTests {
             for (double reach : new double[] {dome * 1.05, 90.0, 140.0}) {
                 com.hexhaki.piece.ironfist.IronArt.groundRing(sink, 0, 0, 0, reach * grow, 0.8);
             }
-            // the game's wall of dust (IronFx.strike; 3.5.9: one, it was three) and the force still falling, all at once
+            // the game's wall of dust (client/ironfist/GalaxyFx.strike), the force still falling and the galaxy across the ground, all at once
             com.hexhaki.piece.ironfist.IronArt.dustWall(sink, 0, 0, 0, dome * grow * 0.96, 6.0 + 8.0 * grow, 0.75, age, 19);
-            com.hexhaki.piece.gura.GuraArt.shock(sink, 0, 35, 0, 0, -1, 0, 37.0, 0.4, 1.0, com.hexhaki.piece.ironfist.IronMove.IMPACT_FALL, age, 3);
-            // 3.5.9: the rocks in the air at once: the jump's 18 gone by then, three throws of at most 10 (debris caps a throw at 24)
+            // (ages from the force landing: the punch was thrown 70 / IMPACT_FALL ticks before)
+            double punched = age + 70.0 / com.hexhaki.piece.ironfist.IronMove.IMPACT_FALL;
+            com.hexhaki.piece.ironfist.GalaxyArt.force(sink, 0, 70, 0, 70.0, punched, com.hexhaki.piece.ironfist.IronMove.IMPACT_FALL, 1.0, age, 3);
+            com.hexhaki.piece.ironfist.GalaxyArt.burst(sink, 0, 70, 0, punched, 1.0);
+            com.hexhaki.piece.ironfist.GalaxyArt.bloom(sink, 0, 0, 0, age, age, 23);
+            // the rocks in the air at once: the jump's 18 gone by then, three throws of at most 10 (debris caps a throw at 24)
             for (int k = 0; k < 30; k++) {
                 com.hexhaki.piece.ironfist.IronArt.thrown(k, 5, 30.0, 12.0, age, t);
                 com.hexhaki.piece.ironfist.IronArt.chunk(sink, t[0], t[1], t[2], 0.6, t[3], 5 + k, 1.0);
             }
             check(count[0], finite[0], "Galaxy Impact", age);
-            Check.that(count[0] < 9000, "Galaxy Impact stays well under the budget (3.5.9, the owner: too laggy) at " + age + " (" + count[0] + ")");
+            Check.that(count[0] < 9000, "Galaxy Impact's blast stays well under the budget at " + age + " (" + count[0] + ")");
+            count[0] = 0;
+            com.hexhaki.piece.ironfist.GalaxyArt.Beat sky = new com.hexhaki.piece.ironfist.GalaxyArt.Beat();
+            sky.t = com.hexhaki.piece.ironfist.IronMove.IMPACT_TOP + age * 2.5;
+            sky.release = 150.0;
+            sky.punch = sky.t >= 162.0 ? 162.0 : Double.NaN;
+            sky.charge = 0.7;
+            sky.sinceHit = 2.0;
+            com.hexhaki.piece.ironfist.GalaxyArt.scene(sink, sky, 0, 70, 0, -0.45, 72, -0.2, 72.0, age, 23);
+            com.hexhaki.piece.ironfist.IronArt.fistGlow(sink, -0.45, 72, -0.2, 1.0, age, 17);
+            check(count[0], finite[0], "Galaxy Impact's sky", age);
+            Check.that(count[0] < 9000, "Galaxy Impact's sky stays well under the budget at " + sky.t + " (" + count[0] + ")");
             count[0] = 0;
             com.hexhaki.piece.ironfist.IronArt.shockSheet(sink, 0, 0, Math.min(40.0, age * 2.0), 0, 1, 20.0, 5.0, 1.0, age, 13);
             com.hexhaki.piece.ironfist.IronArt.cannonball(sink, 0, 2, age * 4.0, 0.85, age, age, 3);

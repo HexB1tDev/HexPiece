@@ -350,7 +350,7 @@ def six_powers():
 
 
 # ------------------------------------------------------------------------------------------------------------- Iron Fist (3.5.8)
-# The owner's remake (docs/handoff 8zzs): Garp's boxing. A guard with both fists up; every big blow thrown with the whole body (the
+# Garp's boxing. A guard with both fists up; every big blow thrown with the whole body (the
 # legs planted and driven, the hips and shoulders turned through it). Beats as ironfist/IronMove has them.
 IF = p(arms(right=arm(-62, -22, 12, -112), left=mirror(arm(-70, -18, 12, -104))), legs(12, 6), body={"y": -0.04, "yaw": -12})
 
@@ -397,8 +397,7 @@ def iron_fist():
               (13, "outexpo", upper),
               (17, "outsine", p(upper, rightArm={"pitch": -112}, body={"bend": -10})), (24, "inoutsine", IF)]
     write(s + "crusher", 24, beats, "Iron Fist: Mountain Crusher, a devastating uppercut stepped into from low and wide.")
-    # C: Blue Hole (3.5.9, the owner: "Uppercut / Did it hit someone? No? Ends here. If Yes: the entity goes flying then the user catches
-    # up (jumps to the entity) grabs them and throws them down to the floor, hard"): a quick low coil, the uppercut on tick 6 (IronMove
+    # C: Blue Hole: an uppercut that, when it lands, is followed into the air and ends in a throw into the ground. A quick low coil, the uppercut on tick 6 (IronMove
     # HOLE_HIT), the leap after them from tick 8 (legs tucked, the right arm reaching up), the face grabbed at the top on 14, wound back
     # over the head by the side (never through the face) by 17, thrown straight down on 18 with the whole body bent into it, the fall,
     # landing low on 29 at the hole's edge, then leaning over it looking down. A miss clears the clip right after the uppercut.
@@ -454,26 +453,51 @@ def iron_fist():
     beats += [(72, "inoutsine", wide), (78, "outsine", cocked), (79, "inoutsine", p(cocked, body={"yaw": -48})), (80, "outexpo", finish),
               (86, "outsine", p(finish, rightArm={"pitch": -90})), (94, "inoutsine", IF)]
     write(s + "infinitum", 94, beats, "Iron Fist: Infinitum Explosion, a barrage too fast to follow, ended by one devastating punch.")
-    # N: Galaxy Impact: crouched deep, the fist drawn to the waist; the leap; in the sky the pose: diagonal to the ground, the chest
-    # pushed out, the upper body wrenched back, the fist cocked beside and behind the head, the left arm out and down, a knee up and the
-    # other leg back; then everything turned into one punch at the world below, held, and down to land
+    # N: Galaxy Impact (ironfist/IronMove's beats): the right fist raised before the face and looked at, clenched tighter three times
+    # (6 to 21); crouched deep, the fist drawn to the waist (26 to 29); the leap fist first (30), the legs drawn up on the way (46); in
+    # the sky the reach (58): the right arm thrust straight up into the galaxy overhead, the fist at its heart, the back arched, the head
+    # thrown back to the fist, the left arm out and down, a knee up and the other leg hanging; held, trembling with the strain, while
+    # the keys run (to its longest, 400). The punch is a clip of its own from the moment the run ends: a perfect run's (the fist drawn
+    # back over the head as the galaxy is poured into it, then the whole body turned over into one punch straight down at the world
+    # below, held through the dome, down to land) or a broken run's (thrown at once, held a shorter while, down).
+    # body pitch leans the whole body back about the hips when positive (StyleRig.place), forward when negative
+    # the reach leans the body away from the raised arm (roll): the right shoulder lifted, the head clear of the fist
+    REACH = -170.0  # the right arm's pitch thrust up into the galaxy
+    DIVE = -68.0  # its pitch in the punch down, the body pitched forward over it
+    look = p(IF, rightArm=arm(-88, -34, 8, -128), leftArm=mirror(arm(-30, -8, 14, -40)), body={"yaw": -14, "bend": 2},
+             head={"pitch": 8, "yaw": -10})
     gather = p(legs(96, 16), rightArm=arm(28, 0, 14, -104), leftArm=mirror(arm(-36, 0, 44, -10)), body={"y": -0.56, "bend": 30})
-    leap = p(legs(4, 6), rightArm=arm(30, 0, 30, -60), leftArm=mirror(arm(20, 0, 30, -20)), body={"bend": -6})
-    pose = p(rightArm=arm(-20, 0, 132, -128), leftArm=mirror(arm(-58, -26, 16, -6)), rightLeg=leg(-92, 6, 104), leftLeg=leg(44, -4, 22),
-             body={"pitch": 38, "yaw": -44, "bend": -14}, head={"pitch": 10, "yaw": 34})
-    blow = p(rightArm=arm(-74, -10, 6, 0), leftArm=mirror(arm(40, 0, 34, -30)), rightLeg=leg(-36, 6, 14), leftLeg=leg(34, -4, 6),
-             body={"pitch": 52, "yaw": 34, "bend": 14}, head={"pitch": 24})
-    beats = [(0, "linear", IF), (12, "inoutsine", gather), (28, "inoutsine", p(gather, body={"y": -0.6, "bend": 32})), (30, "outexpo", leap),
-             (46, "inoutsine", p(leap, legs(30, 8))), (58, "inoutsine", pose)]
+    leap = p(legs(4, 6), rightArm=arm(-176, 2, -6, -2), leftArm=mirror(arm(16, 0, 22, -14)), body={"bend": -6},
+             head={"pitch": -24})
+    pose = p(rightArm=arm(REACH, 4, -26, -2), leftArm=mirror(arm(-12, -10, 30, -18)), rightLeg=leg(-72, 4, 92), leftLeg=leg(16, -12, 18),
+             body={"pitch": 2, "yaw": -10, "roll": 13, "bend": -10}, head={"pitch": -42, "yaw": 8})
+    blow = p(rightArm=arm(DIVE, 0, 6, 0), leftArm=mirror(arm(36, 0, 40, -24)), rightLeg=leg(24, 6, 46), leftLeg=leg(4, -4, 14),
+             body={"pitch": -48, "yaw": 8, "bend": 14}, head={"pitch": 6})
+    beats = [(0, "linear", IF), (6, "outback", look)]
+    for t, k in ((9, 1), (12, 0), (15, 1), (18, 0), (21, 1)):
+        beats.append((t, "inoutsine", p(look, rightArm={"bend": -128 - 6 * k, "pitch": -88 - 2 * k})))
+    beats += [(26, "inoutsine", gather), (29, "inoutsine", p(gather, body={"y": -0.6, "bend": 32})), (30, "outexpo", leap),
+              (46, "inoutsine", p(leap, legs(34, 8))), (58, "inoutsine", pose)]
     sign = 1
-    for t in range(62, 101, 4):
-        beats.append((t, "inoutsine", p(pose, rightArm={"pitch": -20 + 1.5 * sign}, body={"yaw": -44 - 1.5 * sign, "pitch": 38 + sign})))
+    for t in range(62, 401, 4):
+        beats.append((t, "inoutsine", p(pose, rightArm={"pitch": REACH + 1.5 * sign}, body={"yaw": -10 - 1.5 * sign, "pitch": 2 + sign})))
         sign = -sign
-    beats += [(103, "insine", p(pose, body={"yaw": -48, "pitch": 36})), (104, "outexpo", blow), (108, "outsine", p(blow, body={"pitch": 50})),
-              (150, "inoutsine", p(blow, body={"pitch": 44})),
-              (172, "inoutsine", p(IF, legs(30, 10), rightArm=arm(-30, -10, 10, -20), body={"bend": 4})),
-              (176, "outsine", p(IF, legs(60, 12), body={"y": -0.3, "bend": 14})), (180, "inoutsine", IF)]
-    write(s + "impact", 180, beats, "Iron Fist: Galaxy Impact, a leap into the sky, the pose, and one punch at the world below.")
+    write(s + "impact", 400, beats, "Iron Fist: Galaxy Impact, the fist looked at, a leap into the sky and the fist raised into the galaxy.")
+    land = [(0, "inoutsine", p(IF, legs(30, 10), rightArm=arm(-30, -10, 10, -20), body={"bend": 4})),
+            (4, "outsine", p(IF, legs(60, 12), body={"y": -0.3, "bend": 14})), (8, "inoutsine", IF)]
+
+    def after(t0, rows):
+        return [(t0 + t, e, q) for t, e, q in rows]
+    wound = p(pose, rightArm=arm(REACH - 12, 6, -18, -30), body={"pitch": 14, "yaw": -14, "bend": -18}, head={"pitch": -44, "yaw": 6})
+    beats = [(0, "linear", pose), (4, "inoutsine", p(pose, rightArm={"bend": -20}, body={"bend": -16})), (10, "inoutsine", wound),
+             (11, "inoutsine", p(wound, body={"bend": -20})), (12, "outexpo", blow), (16, "outsine", p(blow, body={"pitch": -46})),
+             (58, "inoutsine", p(blow, body={"pitch": -40}))]
+    beats += after(80, land)
+    write(s + "impact_punch", 88, beats, "Iron Fist: Galaxy Impact, perfect: the galaxy gathered into the fist and one punch at the world below.")
+    beats = [(0, "linear", pose), (3, "outexpo", p(blow, body={"pitch": -46})), (7, "outsine", p(blow, body={"pitch": -42})),
+             (27, "inoutsine", p(blow, body={"pitch": -36}))]
+    beats += after(49, land)
+    write(s + "impact_snap", 57, beats, "Iron Fist: Galaxy Impact, broken: the punch thrown at once, far weaker.")
 
 
 # ------------------------------------------------------------------------------------------------------------- clash recoils

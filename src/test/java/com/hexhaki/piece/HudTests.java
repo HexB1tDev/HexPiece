@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.ironfist.GalaxyKeys;
+import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.ui.AbilityHudView;
 import com.hexhaki.piece.ui.AbilityPanel;
 import com.hexhaki.piece.ui.EnergyBarView;
@@ -1358,7 +1360,7 @@ public final class HudTests {
         String[] keys = {"LMB", "RMB", "Z hold", "X", "C", "V", "B", "N"};
         Check.that(panel.length == keys.length, "Iron Fist: the punches and the seven moves");
         for (int i = 0; i < keys.length; i++) {
-            Check.that(panel[i].key().equals(keys[i]), "Iron Fist: " + panel[i].display() + " on " + keys[i] + " (as the owner chose)");
+            Check.that(panel[i].key().equals(keys[i]), "Iron Fist: " + panel[i].display() + " on " + keys[i]);
         }
         com.hexhaki.piece.ironfist.IronMove.Need none = com.hexhaki.piece.ironfist.IronMove.Need.NONE;
         com.hexhaki.piece.ironfist.IronMove.Need ryou = com.hexhaki.piece.ironfist.IronMove.Need.RYOU;
@@ -1373,14 +1375,14 @@ public final class HudTests {
         Check.that(com.hexhaki.piece.ironfist.IronMove.IMPACT_ENERGY > 0.0 && com.hexhaki.piece.ironfist.IronMove.IMPACT_ENERGY <= 1.0,
             "Galaxy Impact takes a share of the Haki energy");
         Check.that(com.hexhaki.piece.ironfist.IronMove.DIVIDE_LENGTH == 40.0 && com.hexhaki.piece.ironfist.IronMove.DIVIDE_HEIGHT == 20.0
-            && com.hexhaki.piece.ironfist.IronMove.DIVIDE_WIDTH == 5.0, "Galaxy Divide: 40 forward, 20 up, 5 across (the owner's numbers)");
-        // 3.6.1 (the owner: speed and blast "Fixed too", "Full power always"): every throw is the full one, however long Z is held
+            && com.hexhaki.piece.ironfist.IronMove.DIVIDE_WIDTH == 5.0, "Galaxy Divide: 40 forward, 20 up, 5 across");
+        // every throw is the full one, however long Z is held
         for (int held = 0; held <= com.hexhaki.piece.ironfist.IronMove.METEOR_MOST; held++) {
             Check.that(com.hexhaki.piece.ironfist.IronMove.meteorCharge(held) == 1.0, "Meteor Fist: full power at any hold (" + held + ")");
         }
         Check.that(com.hexhaki.piece.ironfist.IronMove.meteorSpeed(1.0) == 4.2 && com.hexhaki.piece.ironfist.IronMove.meteorBlast(1.0) == 6.0,
             "Meteor Fist: the full hold's speed and 6-block blast");
-        // 3.5.9: Meteor Fist's cannonball one size (the owner: "should not fucking increase size")
+        // Meteor Fist's cannonball: one size
         Check.that(com.hexhaki.piece.ironfist.IronMove.METEOR_RADIUS > 0.3 && com.hexhaki.piece.ironfist.IronMove.METEOR_RADIUS < 1.0,
             "Meteor Fist: one cannonball size");
         // 3.5.9 Blue Hole: an uppercut at arm's reach; a hit flies up and slows to the top, the user leaps after it and grabs it there,
@@ -1413,23 +1415,95 @@ public final class HudTests {
         }
         Check.that(com.hexhaki.piece.ironfist.IronMove.INF_END < com.hexhaki.piece.ironfist.IronMove.INF_FINISH
             && com.hexhaki.piece.ironfist.IronMove.INF_FINISH < com.hexhaki.piece.ironfist.IronMove.INF_TICKS, "the barrage, then the last punch");
-        double top = com.hexhaki.piece.ironfist.IronMove.IMPACT_HEIGHT;
-        Check.that(com.hexhaki.piece.ironfist.IronMove.impactRise(0) == 0.0
-            && com.hexhaki.piece.ironfist.IronMove.impactRise(com.hexhaki.piece.ironfist.IronMove.IMPACT_TOP) == top
-            && com.hexhaki.piece.ironfist.IronMove.impactRise(com.hexhaki.piece.ironfist.IronMove.IMPACT_PUNCH) == top
-            && com.hexhaki.piece.ironfist.IronMove.impactRise(com.hexhaki.piece.ironfist.IronMove.IMPACT_TICKS) == 0.0,
-            "Galaxy Impact: up, held in the sky through the punch, back down");
+        galaxyImpact();
+    }
+
+    /**
+     * Galaxy Impact: up seventy blocks and eased out, never faster in a tick than the server lets a body move; held in the sky while the
+     * keys run; down after the punch, the force landing before the body comes down. The keys: ten arrows at random, a perfect run, a
+     * wrong key, a slow one; the power, the dome and the windup of a perfect run and a broken one; the codes the client sends fit a byte.
+     */
+    static void galaxyImpact() {
+        double top = IronMove.IMPACT_HEIGHT;
+        Check.that(top >= 60.0, "Galaxy Impact leaps high into the sky (" + top + " blocks)");
+        Check.that(IronMove.impactRise(0) == 0.0 && IronMove.impactRise(IronMove.IMPACT_JUMP) == 0.0
+            && IronMove.impactRise(IronMove.IMPACT_TOP) == top && IronMove.impactRise(IronMove.IMPACT_KEYS_MOST) == top,
+            "Galaxy Impact: still through the look and the crouch, up at the top, held there while the keys run");
         double last = 0.0;
-        for (int t = 0; t <= com.hexhaki.piece.ironfist.IronMove.IMPACT_TICKS; t++) {
-            double h = com.hexhaki.piece.ironfist.IronMove.impactRise(t);
-            Check.that(h >= 0.0 && h <= top && Math.abs(h - last) < 6.0, "Galaxy Impact's flight is smooth at " + t);
+        for (int t = 0; t <= IronMove.IMPACT_KEYS_MOST; t++) {
+            double h = IronMove.impactRise(t);
+            Check.that(h >= 0.0 && h <= top && Math.abs(h - last) < 9.0, "Galaxy Impact's leap is smooth and within a tick's reach at " + t);
             last = h;
         }
-        Check.that(com.hexhaki.piece.ironfist.IronMove.impactCharge(com.hexhaki.piece.ironfist.IronMove.IMPACT_TOP) == 0.0
-            && com.hexhaki.piece.ironfist.IronMove.impactCharge(com.hexhaki.piece.ironfist.IronMove.IMPACT_SILENCE) == 1.0,
-            "Galaxy Impact's fist fills while it hangs");
-        Check.that(com.hexhaki.piece.ironfist.IronMove.impactLanding(top) < com.hexhaki.piece.ironfist.IronMove.IMPACT_DESCEND,
-            "Galaxy Impact's force lands before the body comes down");
+        for (int hits = 0; hits <= IronMove.IMPACT_KEYS; hits++) {
+            double power = IronMove.impactPower(hits);
+            int hang = IronMove.impactHang(power);
+            Check.that(IronMove.impactDescent(0, power) == top && IronMove.impactDescent(hang + IronMove.IMPACT_DOWN, power) == 0.0,
+                "Galaxy Impact: held up after the punch, then all the way down (" + hits + " keys)");
+            last = top;
+            for (int a = 0; a <= hang + IronMove.IMPACT_DOWN; a++) {
+                double h = IronMove.impactDescent(a, power);
+                Check.that(h <= last && last - h < 9.0, "Galaxy Impact's way down is smooth at " + a + " (" + hits + " keys)");
+                last = h;
+            }
+            Check.that(IronMove.impactLanding(top) + 4 < hang, "Galaxy Impact's force lands before the body comes down (" + hits + " keys)");
+            Check.that(IronMove.impactAfter(power) == IronMove.impactWindup(power) + hang + IronMove.IMPACT_DOWN,
+                "Galaxy Impact: the windup, the hang and the way down make the rest of the move");
+            if (hits < IronMove.IMPACT_KEYS) {
+                Check.that(power >= 0.3 && power < 0.6 && power > IronMove.impactPower(hits - 1) - 1.0E-9,
+                    "a broken run's punch is far weaker, a little stronger for more keys (" + hits + ": " + power + ")");
+                Check.that(IronMove.impactDome(power) < IronMove.IMPACT_DOME * 0.5 && IronMove.impactDomeTicks(power) < IronMove.IMPACT_DOME_TICKS
+                    && IronMove.impactWindup(power) < IronMove.impactWindup(1.0), "a broken run's dome is smaller and its punch comes at once");
+            }
+        }
+        Check.that(IronMove.impactPower(IronMove.IMPACT_KEYS) == 1.0 && IronMove.impactDome(1.0) == IronMove.IMPACT_DOME
+            && IronMove.impactDomeTicks(1.0) == IronMove.IMPACT_DOME_TICKS, "a perfect run's punch is the whole one");
+        Check.that(IronMove.impactDamage(1.0) > 50.0 && IronMove.impactDamage(0.0) >= 10.0, "a perfect punch is among the strongest blows");
+        Check.that(IronMove.impactCharge(IronMove.IMPACT_TOP, 0) == 0.0 && IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, IronMove.IMPACT_KEYS) == 1.0,
+            "the fist is full when every key is hit");
+        for (int hits = 1; hits <= IronMove.IMPACT_KEYS; hits++) {
+            Check.that(IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, hits) > IronMove.impactCharge(IronMove.IMPACT_KEYS_FROM, hits - 1),
+                "every key hit fills the fist more (" + hits + ")");
+        }
+        Check.that(IronMove.IMPACT_KEYS == 10 && IronMove.IMPACT_KEYS_FROM > IronMove.IMPACT_TOP
+            && IronMove.IMPACT_KEYS_MOST >= IronMove.IMPACT_KEYS_FROM + IronMove.IMPACT_KEYS * IronMove.IMPACT_KEY_WINDOW,
+            "ten keys, up once the body is at the top, with time for every one before the server throws the punch by itself");
+        // the keys
+        int[] seq = GalaxyKeys.sequence(7);
+        Check.that(seq.length == IronMove.IMPACT_KEYS && java.util.Arrays.equals(seq, GalaxyKeys.sequence(7)), "ten keys, the same for a seed");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int seed = 0; seed < 200; seed++) {
+            int[] keys = GalaxyKeys.sequence(seed);
+            seen.add(java.util.Arrays.toString(keys));
+            for (int k = 0; k < keys.length; k++) {
+                Check.that(keys[k] >= 0 && keys[k] <= 3, "an arrow is one of four");
+                Check.that(k < 2 || !(keys[k] == keys[k - 1] && keys[k] == keys[k - 2]), "never three alike in a row (" + seed + ")");
+            }
+        }
+        Check.that(seen.size() > 190, "the keys come at random (" + seen.size() + " runs of 200 differ)");
+        GalaxyKeys run = new GalaxyKeys(7, 0.0);
+        for (int k = 0; k < seq.length; k++) {
+            Check.that(run.press(seq[k], 5.0 * k) == GalaxyKeys.HIT, "a right key is a hit (" + k + ")");
+        }
+        Check.that(run.ended() && run.perfect() && run.hits() == 10 && run.press(seq[0], 60.0) == GalaxyKeys.NONE,
+            "all ten hit: a perfect run, over");
+        GalaxyKeys wrong = new GalaxyKeys(7, 0.0);
+        Check.that(wrong.press(seq[0], 1.0) == GalaxyKeys.HIT && wrong.press((seq[1] + 1) & 3, 2.0) == GalaxyKeys.MISS && wrong.ended()
+            && !wrong.perfect() && wrong.hits() == 1 && wrong.missed() == 1, "a wrong key breaks the run there");
+        GalaxyKeys slow = new GalaxyKeys(7, 0.0);
+        Check.that(!slow.tick(IronMove.IMPACT_KEY_WINDOW) && slow.tick(IronMove.IMPACT_KEY_WINDOW + 1) && slow.ended() && slow.hits() == 0,
+            "a key left too long breaks the run");
+        GalaxyKeys timely = new GalaxyKeys(7, 0.0);
+        timely.press(seq[0], IronMove.IMPACT_KEY_WINDOW - 1);
+        Check.that(!timely.tick(2 * IronMove.IMPACT_KEY_WINDOW - 2) && !timely.ended(), "each key has its own time");
+        int[][] arrows = {{265, GalaxyKeys.UP}, {87, GalaxyKeys.UP}, {262, GalaxyKeys.RIGHT}, {68, GalaxyKeys.RIGHT}, {264, GalaxyKeys.DOWN},
+            {83, GalaxyKeys.DOWN}, {263, GalaxyKeys.LEFT}, {65, GalaxyKeys.LEFT}, {32, -1}, {69, -1}};
+        for (int[] a : arrows) {
+            Check.that(GalaxyKeys.arrow(a[0]) == a[1], "key " + a[0] + " is arrow " + a[1]);
+        }
+        Check.that(com.hexhaki.piece.server.IronFist.GALAXY > com.hexhaki.piece.server.IronFist.N_KEY
+            && com.hexhaki.piece.server.IronFist.GALAXY + IronMove.IMPACT_KEYS < com.hexhaki.piece.server.IronFist.GALAXY_HIT
+            && com.hexhaki.piece.server.IronFist.GALAXY_HIT + IronMove.IMPACT_KEYS < 128, "the keys' codes apart, each in a byte");
     }
 
     /** 3.5.8: the owner's impact frame: plays once, its veil falls with the white flash and lifts, it fits the screen. */

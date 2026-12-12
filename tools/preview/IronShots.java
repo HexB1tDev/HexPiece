@@ -11,13 +11,16 @@
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gura.GuraArt;
 import com.hexhaki.piece.ironfist.IronArt;
+import com.hexhaki.piece.ironfist.GalaxyArt;
 import com.hexhaki.piece.ironfist.IronMove;
 
 /**
- * 3.5.8: Iron Fist's previews (ironfist/IronArt and gura/GuraArt, the very quads client/ironfist/IronFx draws), in FxPreview:
- * {@code |iball:age} the cannonball flying, {@code |iboom:age[:c]} its blast, {@code |icrush:age} Mountain Crusher's shock,
- * {@code |ihup:age} Blue Hole's uppercut, {@code |ithrow:age} its throw down, {@code |ihole:age} its hole, {@code |idivide:age} Galaxy Divide's shock, {@code |iinf:age} the barrage, {@code |iglow:power}
- * Galaxy Impact's fist, {@code |idome:age} its blast (age from the force landing).
+ * Iron Fist's previews (ironfist/IronArt, ironfist/GalaxyArt and gura/GuraArt, the very quads client/ironfist/IronFx and GalaxyFx
+ * draw), in FxPreview: {@code |iball:age} the cannonball flying, {@code |iboom:age[:c]} its blast, {@code |icrush:age} Mountain Crusher's
+ * shock, {@code |ihup:age} Blue Hole's uppercut, {@code |ithrow:age} its throw down, {@code |ihole:age} its hole, {@code |idivide:age}
+ * Galaxy Divide's shock, {@code |iinf:age} the barrage, {@code |iglow:power} Galaxy Impact's fist, {@code |igal:form[:spin]} its galaxy
+ * alone, {@code |iscene:t[:release[:hits[:sinceHit]]]} the move in the sky, {@code |ibloom:age} and {@code |idome:age} its blast (age from
+ * the force landing).
  */
 public final class IronShots {
     private IronShots() {
@@ -117,6 +120,62 @@ public final class IronShots {
                 double power = age;
                 IronArt.fistGlow(sink, -0.45 - ex, 2.0 - ey, -0.2 - ez, power, 3.0, 17);
                 IronArt.gather(sink, -0.45 - ex, 2.0 - ey, -0.2 - ez, 3.0 + 6.0 * power, Math.min(1.0, 0.4 + power), 3.0, 17);
+            }
+            case "igal" -> {
+                // a galaxy on its own about the y axis, 42 over the preview's ground: igal:form[:spin]
+                double spin = move.length > 2 ? Double.parseDouble(move[2]) : 0.0;
+                GalaxyArt.galaxy(sink, -ex, 42.0 - ey, -ez, 0, 1, 0, GalaxyArt.RADIUS, age, spin, 1.0, 40.0, 23);
+            }
+            case "iscene" -> {
+                // Galaxy Impact t ticks into the move, the user at its top over the ground: iscene:t[:release[:hits[:sinceHit]]], the
+                // keys' run ended at release (ticks into the move) with so many hits (ten: perfect), the last hit sinceHit ago
+                double t = age;
+                double release = move.length > 2 ? Double.parseDouble(move[2]) : 1.0E9;
+                int hits = move.length > 3 ? Integer.parseInt(move[3]) : IronMove.IMPACT_KEYS;
+                double top = IronMove.IMPACT_HEIGHT;
+                GalaxyArt.Beat b = new GalaxyArt.Beat();
+                b.t = t;
+                boolean released = t >= release;
+                b.power = released ? IronMove.impactPower(hits) : 1.0;
+                b.release = released ? release : Double.NaN;
+                b.windup = IronMove.impactWindup(b.power);
+                double punch = release + b.windup;
+                b.punch = t >= punch ? punch : Double.NaN;
+                int sofar = released ? hits : Math.min(hits, (int) Math.max(0.0, (t - IronMove.IMPACT_KEYS_FROM) / 6.0));
+                b.charge = IronMove.impactCharge(t, sofar);
+                b.sinceHit = move.length > 4 ? Double.parseDouble(move[4]) : 1.0E9;
+                String clip = !released ? "style_brawler_impact" : b.perfect() ? "style_brawler_impact_punch" : "style_brawler_impact_snap";
+                float tick = (float) Math.max(0.0, released ? t - release : t);
+                user(sink, clip, tick, ex, ey - top, ez);
+                // the fist where the clip has it (as client/FirstPersonLight.fist finds it in the third person)
+                double[] hand = com.hexhaki.piece.style.StyleRig.limb(com.hexhaki.piece.client.npc.StylePoser.sample(clip, tick),
+                    com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+                double fx = hand[0];
+                double fy = hand[1];
+                double fz = hand[2];
+                if (Double.isNaN(b.punch) || t < b.punch + 3) {
+                    double pulse = b.sinceHit < GalaxyArt.PULSE ? 0.35 * (1.0 - b.sinceHit / GalaxyArt.PULSE) : 0.0;
+                    IronArt.fistGlow(sink, fx - ex, fy + top - ey, fz - ez, Math.min(1.0, 0.3 + 0.6 * b.charge + pulse + 0.4 * GalaxyArt.collapse(b)),
+                        t, 17);
+                }
+                GalaxyArt.scene(sink, b, -ex, top - ey, -ez, fx - ex, fy + top - ey, fz - ez, top + fy, t, 23);
+            }
+            case "ipose" -> {
+                // a clip alone on the ground at a tick, a small glow where the fist is found: ipose:tick:clip
+                float tick = Float.parseFloat(move[1]);
+                user(sink, move[2], tick, ex, ey, ez);
+                double[] hand = com.hexhaki.piece.style.StyleRig.limb(com.hexhaki.piece.client.npc.StylePoser.sample(move[2], tick),
+                    com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+                IronArt.fistGlow(sink, hand[0] - ex, hand[1] - ey, hand[2] - ez, 0.1, 0.0, 17);
+            }
+            case "ibloom" -> {
+                // where a perfect punch lands, age from the force landing: the galaxy across the ground under the dome
+                GalaxyArt.bloom(sink, -ex, -ey, -ez, age, age, 23);
+                double b = age - 4.0;
+                if (b >= 0.0) {
+                    double u = Math.min(1.0, b / IronMove.IMPACT_DOME_TICKS);
+                    IronArt.dome(sink, -ex, -ey, -ez, IronMove.IMPACT_DOME * (1.0 - (1.0 - u) * (1.0 - u)), 1.0, age, 19);
+                }
             }
             case "idome" -> {
                 double b = age - 4.0;

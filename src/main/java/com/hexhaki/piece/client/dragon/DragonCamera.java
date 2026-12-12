@@ -68,12 +68,12 @@ public final class DragonCamera {
             if (worm != null) {
                 return worm;
             }
-            // 3.5.8: Galaxy Impact's low shot round its user (client/ironfist/IronFx)
-            // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx; its cutscene is gone at the owner's word)
+            // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx)
             Vec3 mochi = com.hexhaki.piece.client.mochi.MochiFx.camera(entity, partial);
             if (mochi != null) {
                 return mochi;
             }
+            // Galaxy Impact's cutscene (client/ironfist/GalaxyFx, through IronFx)
             Vec3 iron = com.hexhaki.piece.client.ironfist.IronFx.camera(entity, partial);
             if (iron != null) {
                 return iron;

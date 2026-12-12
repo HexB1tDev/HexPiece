@@ -34,22 +34,20 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 3.5.8: Garp's Iron Fist as every client sees it (server/IronFist sends S2CUoFx kinds 320 to 339; client/dragon/UoFx hands them here),
- * drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested), eye-centred
- * (ironfist/IronArt, gura/GuraArt), on the beats of ironfist/IronMove. One's own body is carried here (Blue Hole's dash, Galaxy Divide's
- * leap, Galaxy Impact's ascent, hang and descent: the server lets the player hang in the air meanwhile); Galaxy Impact's hang is filmed
- * from a low angle round the body, the world darkens under its charge and lights up white when it lands, seen from far off.
+ * Garp's Iron Fist as every client sees it (server/IronFist sends S2CUoFx kinds 320 to 339; client/dragon/UoFx hands them here), drawn
+ * once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested), eye-centred (ironfist/IronArt,
+ * gura/GuraArt), on the beats of ironfist/IronMove. One's own body is carried here (Blue Hole's dash and Galaxy Divide's leap: the
+ * server lets the player hang in the air meanwhile). Galaxy Impact, its cutscene, its keys and its camera are {@link GalaxyFx}'s.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class IronFx {
-    private static long clock;
+    static long clock;
 
     record Pop(Vec3 at, Vec3 way, boolean landed, long born) {
     }
@@ -85,9 +83,6 @@ public final class IronFx {
     record Finish(Vec3 at, Vec3 way, long born, int seed) {
     }
 
-    record Strike(Vec3 at, Vec3 down, double drop, long born, int seed) {
-    }
-
     record Debris(Vec3 at, double reach, double lift, int count, long born, int seed) {
     }
 
@@ -95,25 +90,23 @@ public final class IronFx {
     record Doing(int kind, long born, int ticks, int seed, Vec3 at) {
     }
 
-    /** One's own body carried: from, to, over so many ticks (an arc's height), or Galaxy Impact's ride from its feet. */
+    /** One's own body carried: from, to, over so many ticks (an arc's height). Galaxy Impact carries its own (GalaxyFx.ride). */
     static final class Carry {
         final Vec3 from;
         final Vec3 to;
         final long born;
         final int ticks;
         final double arc;
-        final boolean impact;
         long holdUntil;
         /** Eased in (slow, then faster and faster: a fall) rather than out (a leap slowing to its top). */
         boolean fall;
 
-        Carry(Vec3 from, Vec3 to, long born, int ticks, double arc, boolean impact) {
+        Carry(Vec3 from, Vec3 to, long born, int ticks, double arc) {
             this.from = from;
             this.to = to;
             this.born = born;
             this.ticks = ticks;
             this.arc = arc;
-            this.impact = impact;
         }
     }
 
@@ -132,12 +125,10 @@ public final class IronFx {
     private static final List<Divide> DIVIDES = new ArrayList<>();
     private static final List<Blast> BLASTS = new ArrayList<>();
     private static final List<Finish> FINISHES = new ArrayList<>();
-    private static final List<Strike> STRIKES = new ArrayList<>();
     private static final List<Debris> DEBRIS = new ArrayList<>();
-    /** What each user is doing (Meteor held, Crusher's coil, the grab, the barrage, Galaxy Impact). */
+    /** What each user is doing (Meteor held, Crusher's coil, the grab, the barrage). */
     static final Map<Integer, Doing> DOING = new HashMap<>();
     static Carry carry;
-    private static CameraType savedCamera;
 
     private IronFx() {
     }
@@ -194,7 +185,7 @@ public final class IronFx {
                 if (phase == 1) {
                     add(RINGS, new Ring(a, 6.0, clock, 12, m.id()));
                     if (self(m.user())) {
-                        carry = new Carry(a, at, clock, m.ticks(), 2.5, false);
+                        carry = new Carry(a, at, clock, m.ticks(), 2.5);
                         carry.holdUntil = clock + m.ticks() + (IronMove.DIVIDE_PUNCH - IronMove.DIVIDE_CROUCH - IronMove.DIVIDE_LEAP);
                     }
                 } else if (phase == 2) {
@@ -215,20 +206,7 @@ public final class IronFx {
                     DOING.remove(m.user());
                 }
             }
-            case IronFist.IMPACT -> {
-                if (phase == 1) {
-                    DOING.put(m.user(), new Doing(IronFist.IMPACT, clock, m.ticks(), m.id(), at));
-                    if (self(m.user())) {
-                        carry = new Carry(at, at, clock, m.ticks(), 0.0, true);
-                        com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.ironfist.IronSounds.RUMBLE, Minecraft.m_91087_().f_91074_, 0.8F,
-                            0.6F, true, true, 1.0, () -> impacting(m.user()) < IronMove.IMPACT_SILENCE);
-                    }
-                } else if (phase == 2) {
-                    add(STRIKES, new Strike(at, unit(a), m.by(), clock, m.id()));
-                } else {
-                    DOING.remove(m.user());
-                }
-            }
+            case IronFist.IMPACT -> GalaxyFx.accept(m, phase, at, a);
             case IronFist.DEBRIS -> add(DEBRIS, new Debris(at, m.size(), m.by(), Math.min(24, m.ticks()), clock, m.id()));
             default -> {
             }
@@ -252,7 +230,7 @@ public final class IronFx {
             case 2 -> {
                 add(RINGS, new Ring(a, 4.0, clock, 12, m.id()));
                 if (self) {
-                    carry = new Carry(Minecraft.m_91087_().f_91074_.m_20182_(), at, clock, m.ticks(), 0.6, false);
+                    carry = new Carry(Minecraft.m_91087_().f_91074_.m_20182_(), at, clock, m.ticks(), 0.6);
                     carry.holdUntil = clock + m.ticks() + IronMove.HOLE_HANG + 1;
                 }
             }
@@ -269,7 +247,7 @@ public final class IronFx {
             }
             case 6 -> {
                 if (self) {
-                    carry = new Carry(Minecraft.m_91087_().f_91074_.m_20182_(), at, clock, Math.max(1, m.ticks()), 0.0, false);
+                    carry = new Carry(Minecraft.m_91087_().f_91074_.m_20182_(), at, clock, Math.max(1, m.ticks()), 0.0);
                     carry.fall = true;
                 }
             }
@@ -277,12 +255,6 @@ public final class IronFx {
             default -> {
             }
         }
-    }
-
-    /** How far into Galaxy Impact {@code user} is (ticks), or a large number when not in it. */
-    static double impacting(int user) {
-        Doing d = DOING.get(user);
-        return d == null || d.kind != IronFist.IMPACT ? 1.0E9 : clock - d.born;
     }
 
     // ------------------------------------------------------------------------------------------------------ the clock
@@ -301,7 +273,8 @@ public final class IronFx {
         if (carry != null) {
             ride(minecraft.f_91074_);
         }
-        cinema(minecraft);
+        GalaxyFx.ride(minecraft.f_91074_);
+        GalaxyFx.tick(minecraft, level);
         POPS.removeIf(p -> clock - p.born > 8);
         LOVES.removeIf(l -> clock - l.born > 14);
         BALLS.values().removeIf(b -> clock - b.born > b.flight + 1);
@@ -313,7 +286,6 @@ public final class IronFx {
         DIVIDES.removeIf(d -> clock - d.born > d.run + 60);
         BLASTS.removeIf(b -> clock - b.born > 8);
         FINISHES.removeIf(f -> clock - f.born > GuraArt.QUAKE_LIFE);
-        STRIKES.removeIf(s -> clock - s.born > 200);
         DEBRIS.removeIf(d -> clock - d.born > 50);
         DOING.entrySet().removeIf(e -> clock - e.getValue().born > e.getValue().ticks + 2 || level.m_6815_(e.getKey()) == null);
     }
@@ -328,13 +300,7 @@ public final class IronFx {
         double t = clock - c.born;
         Vec3 pos = self.m_20182_();
         Vec3 want;
-        if (c.impact) {
-            if (t >= IronMove.IMPACT_TICKS - 2) {
-                carry = null;
-                return;
-            }
-            want = c.from.m_82520_(0, IronMove.impactRise(t + 1), 0);
-        } else if (t < c.ticks) {
+        if (t < c.ticks) {
             double u = Math.min(1.0, (t + 1) / c.ticks);
             double e = c.fall ? u * u : 1.0 - (1.0 - u) * (1.0 - u);
             want = c.from.m_82549_(c.to.m_82546_(c.from).m_82490_(e)).m_82520_(0, c.arc * 4.0 * e * (1.0 - e), 0);
@@ -352,7 +318,7 @@ public final class IronFx {
     @SubscribeEvent
     public static void steady(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (carry == null || event.getEntity() != minecraft.f_91074_) {
+        if (carry == null && !GalaxyFx.riding() || event.getEntity() != minecraft.f_91074_) {
             return;
         }
         net.minecraft.client.player.Input input = event.getInput();
@@ -362,106 +328,15 @@ public final class IronFx {
         input.f_108573_ = false;
     }
 
-    // ------------------------------------------------------------------------------------------------------ Galaxy Impact's camera
+    // ------------------------------------------------------------------------------------------------------ Galaxy Impact's camera and screen
 
-    static final int CAMERA_FROM = IronMove.IMPACT_TOP + 2;
-    static final int CAMERA_TO = IronMove.IMPACT_DESCEND;
-
-    static boolean filming(Minecraft minecraft) {
-        if (minecraft.f_91074_ == null) {
-            return false;
-        }
-        double t = impacting(minecraft.f_91074_.m_19879_());
-        return t >= CAMERA_FROM && t < CAMERA_TO;
-    }
-
-    /** Into the third person for the shot, and back to what it was after. */
-    static void cinema(Minecraft minecraft) {
-        boolean on = filming(minecraft);
-        if (on && savedCamera == null) {
-            savedCamera = minecraft.f_91066_.m_92176_();
-            minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
-        } else if (!on && savedCamera != null) {
-            minecraft.f_91066_.m_92157_(savedCamera);
-            savedCamera = null;
-        }
-    }
-
-    /**
-     * client/dragon/DragonCamera: the camera's place during Galaxy Impact's hang: low under the body and off to its side, looking up at
-     * it, slowly going round it; null otherwise.
-     */
+    /** client/dragon/DragonCamera: one's own camera through Galaxy Impact's cutscene (GalaxyFx), or null. */
     public static Vec3 camera(Entity entity, float partial) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        if (entity != minecraft.f_91074_ || !filming(minecraft)) {
-            return null;
-        }
-        double t = impacting(entity.m_19879_()) + partial;
-        Vec3 body = entity.m_20318_(partial).m_82520_(0, 1.0, 0);
-        double a = Math.toRadians(entity.m_146908_()) + 1.1 + (t - CAMERA_FROM) * 0.011;
-        double near = Math.min(1.0, (t - CAMERA_FROM) / 10.0);
-        double dist = 5.0 + 5.0 * near;
-        return body.m_82520_(-Math.sin(a) * dist, -3.8 * near - 0.5, Math.cos(a) * dist);
-    }
-
-    @SubscribeEvent
-    public static void filmAngles(ViewportEvent.ComputeCameraAngles event) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        if (!filming(minecraft)) {
-            return;
-        }
-        float partial = (float) event.getPartialTick();
-        Vec3 cam = camera(minecraft.f_91074_, partial);
-        if (cam == null) {
-            return;
-        }
-        Vec3 to = minecraft.f_91074_.m_20318_(partial).m_82520_(0, 1.2, 0).m_82546_(cam);
-        double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
-        event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
-        event.setPitch((float) -Math.toDegrees(Math.atan2(to.f_82480_, flat)));
-    }
-
-    // ------------------------------------------------------------------------------------------------------ the screen: dark, then white
-
-    /** How dark the world goes round a Galaxy Impact charging near, and how white its blast lights it (0 to 1 each). */
-    static double[] screen(Minecraft minecraft, float partial) {
-        double dark = 0.0;
-        double white = 0.0;
-        if (minecraft.f_91074_ == null || minecraft.f_91073_ == null) {
-            return new double[] {0, 0};
-        }
-        Vec3 eye = minecraft.f_91074_.m_20299_(partial);
-        for (Map.Entry<Integer, Doing> e : DOING.entrySet()) {
-            Doing d = e.getValue();
-            if (d.kind != IronFist.IMPACT || d.at.m_82554_(eye) > 200.0) {
-                continue;
-            }
-            double t = clock - d.born + partial;
-            if (t > IronMove.IMPACT_TOP && t < IronMove.IMPACT_PUNCH + 2) {
-                dark = Math.max(dark, 0.42 * IronMove.impactCharge(t));
-            }
-        }
-        for (Strike s : STRIKES) {
-            double a = clock - s.born + partial - (s.drop / IronMove.IMPACT_FALL + 4.0);
-            double d = s.at.m_82554_(eye);
-            if (a >= 0.0 && a < 14.0 && d < FAR_IMPACT) {
-                white = Math.max(white, 0.9 * (1.0 - a / 14.0) * Math.max(0.2, 1.0 - d / FAR_IMPACT));
-            }
-        }
-        return new double[] {dark, white};
+        return GalaxyFx.camera(entity, partial);
     }
 
     static void overlay(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, float partial) {
-        if (DOING.isEmpty() && STRIKES.isEmpty()) {
-            return;
-        }
-        double[] s = screen(Minecraft.m_91087_(), partial);
-        if (s[0] > 0.01) {
-            graphics.m_280509_(0, 0, width, height, (int) (s[0] * 255) << 24 | 0x0A0204);
-        }
-        if (s[1] > 0.01) {
-            graphics.m_280509_(0, 0, width, height, (int) (s[1] * 255) << 24 | 0xFFF6DC);
-        }
+        GalaxyFx.overlay(graphics, width, height, partial);
     }
 
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -496,7 +371,7 @@ public final class IronFx {
 
     static boolean empty() {
         return POPS.isEmpty() && LOVES.isEmpty() && BALLS.isEmpty() && BOOMS.isEmpty() && CRUSHES.isEmpty() && RINGS.isEmpty() && HOLES.isEmpty() && THROWS.isEmpty()
-            && DIVIDES.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && STRIKES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty();
+            && DIVIDES.isEmpty() && BLASTS.isEmpty() && FINISHES.isEmpty() && DEBRIS.isEmpty() && DOING.isEmpty() && GalaxyFx.empty();
     }
 
     @SubscribeEvent
@@ -699,9 +574,7 @@ public final class IronFx {
             Vec3 g = f.at.m_82549_(f.way.m_82490_(4.5)).m_82520_(0, -1.2, 0);
             GuraArt.quake(SINK, g.f_82479_ - cx, g.f_82480_ - cy, g.f_82481_ - cz, 9.0, 1.0, age, f.seed + 3);
         }
-        for (Strike s : STRIKES) {
-            strike(s, now, cam, cx, cy, cz);
-        }
+        GalaxyFx.draw(SINK, minecraft, level, cam, partial);
         for (Debris d : DEBRIS) {
             if (far(d.at, cam, FAR_IMPACT)) {
                 continue;
@@ -773,52 +646,7 @@ public final class IronFx {
                     IronArt.gather(SINK, fx, fy, fz, 2.4, 1.0, now, d.seed);
                 }
             }
-            case IronFist.IMPACT -> impact(minecraft, user, d, age, now, partial, fx, fy, fz, cx, cy, cz);
             default -> {
-            }
-        }
-    }
-
-    /** Galaxy Impact on its user: the crouch on the cracking ground, the leap, the trails up, the hang with the fist charging. */
-    static void impact(Minecraft minecraft, Entity user, Doing d, double t, double now, float partial, double fx, double fy, double fz, double cx,
-                       double cy, double cz) {
-        double x = d.at.f_82479_ - cx;
-        double y = d.at.f_82480_ - cy;
-        double z = d.at.f_82481_ - cz;
-        if (t < IronMove.IMPACT_JUMP) {
-            GuraArt.tremor(SINK, x, y, z, 2.5 + t * 0.05, t, d.seed);
-            IronArt.dustWall(SINK, x, y, z, 1.2 + t * 0.04, 0.6 + t * 0.03, 0.35, now, d.seed);
-            for (int k = 0; k < 8; k++) {
-                double a = 2 * Math.PI * k / 8 + FireMesh.rand(d.seed, k);
-                double r = 1.5 + 2.5 * FireMesh.rand(d.seed, k + 9);
-                double jitter = 0.05 * Math.sin(now * 3.0 + k) * t / IronMove.IMPACT_JUMP;
-                IronArt.chunk(SINK, x + Math.cos(a) * r + jitter, y + 0.15 + Math.abs(jitter) * 2.0, z + Math.sin(a) * r, 0.18, now * 0.1, d.seed + k, 1.0);
-            }
-        } else if (t < IronMove.IMPACT_JUMP + 24) {
-            double a = t - IronMove.IMPACT_JUMP;
-            double u = Math.min(1.0, a / 18.0);
-            IronArt.groundRing(SINK, x, y, z, 1.0 + 30.0 * (1.0 - (1.0 - u) * (1.0 - u)), 0.85 * (1.0 - u));
-            IronArt.dustWall(SINK, x, y, z, 2.0 + 18.0 * u, 3.0, 0.6 * (1.0 - u), now, d.seed);
-            GuraArt.quake(SINK, x, y, z, 9.0, 1.0, a, d.seed);
-        }
-        if (t >= IronMove.IMPACT_JUMP && t < IronMove.IMPACT_TOP + 4) {
-            Vec3 body = user.m_20318_(partial).m_82520_(0, 1.0, 0);
-            double speed = Math.max(0.3, IronMove.impactRise(t + 1) - IronMove.impactRise(t));
-            IronArt.trail(SINK, body.f_82479_ - cx, body.f_82480_ - cy, body.f_82481_ - cz, 0, 1, 0, speed, 0.55, t, d.seed);
-        }
-        if (t >= IronMove.IMPACT_TOP && t < IronMove.IMPACT_PUNCH + 2) {
-            double power = IronMove.impactCharge(t);
-            IronArt.fistGlow(SINK, fx, fy, fz, power, now, d.seed);
-            IronArt.gather(SINK, fx, fy, fz, 3.0 + 6.0 * power, Math.min(1.0, 0.4 + power), now, d.seed);
-            // below: dust rising off the ground, small rocks lifting and trembling
-            double rise = Math.min(1.0, (t - IronMove.IMPACT_TOP) / 30.0);
-            IronArt.dustWall(SINK, x, y, z, 6.0 + 10.0 * rise, 1.0 + 2.5 * rise, 0.3 * rise, now, d.seed + 1);
-            for (int k = 0; k < 14; k++) {
-                double a = 2 * Math.PI * FireMesh.rand(d.seed, k + 30);
-                double r = 3.0 + 16.0 * FireMesh.rand(d.seed, k + 60);
-                double lift = rise * (0.6 + 1.6 * FireMesh.rand(d.seed, k + 90)) + 0.08 * Math.sin(now * 2.7 + k);
-                IronArt.chunk(SINK, x + Math.cos(a) * r, y + 0.3 + lift, z + Math.sin(a) * r, 0.25 + 0.25 * FireMesh.rand(d.seed, k), now * 0.05 + k,
-                    d.seed + k, 1.0);
             }
         }
     }
@@ -849,60 +677,6 @@ public final class IronFx {
         FireMesh.palette(FireMesh.BAND);
     }
 
-    /** Galaxy Impact's punch: the force driven down from the fist, the point where it lands, the fractures, the dome, the rings, the dust. */
-    static void strike(Strike s, double now, Vec3 cam, double cx, double cy, double cz) {
-        if (far(s.at, cam, FAR_IMPACT + IronMove.IMPACT_DOME)) {
-            return;
-        }
-        double age = now - s.born;
-        double land = s.drop / IronMove.IMPACT_FALL;
-        double x = s.at.f_82479_ - cx;
-        double y = s.at.f_82480_ - cy;
-        double z = s.at.f_82481_ - cz;
-        Vec3 fist = s.at.m_82546_(s.down.m_82490_(s.drop));
-        if (age < land + 6.0) {
-            GuraArt.shock(SINK, fist.f_82479_ - cx, fist.f_82480_ - cy, fist.f_82481_ - cz, s.down.f_82479_, s.down.f_82480_, s.down.f_82481_, s.drop + 2.0,
-                0.4, 1.0, IronMove.IMPACT_FALL, age, s.seed);
-            double head = Math.min(s.drop, age * IronMove.IMPACT_FALL);
-            Vec3 p = fist.m_82549_(s.down.m_82490_(head));
-            FireMesh.palette(FireMesh.LIGHT);
-            FireMesh.puff(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, 2.2, s.down.f_82479_, s.down.f_82480_, s.down.f_82481_, 1.6, 0.3,
-                0.95, 0.6, false, 0.8, now, s.seed);
-            FireMesh.palette(FireMesh.BAND);
-        }
-        double a = age - land;
-        if (a >= 0.0 && a < 8.0) {
-            IronArt.point(SINK, x, y + 0.5, z, 1.2 + a * 0.3, 1.0 - Math.max(0.0, a - 4.0) / 4.0, now, s.seed);
-            // the ground drawn in toward the point for a moment
-            double pull = Math.min(1.0, a / 4.0);
-            IronArt.groundRing(SINK, x, y, z, 10.0 * (1.0 - pull) + 0.5, 0.6 * (1.0 - pull));
-        }
-        if (a >= 0.0) {
-            GuraArt.quake(SINK, x, y, z, IronMove.IMPACT_DOME, 1.0, a * 0.8, s.seed);
-        }
-        double b = a - 4.0;
-        if (b < 0.0) {
-            return;
-        }
-        double u = Math.min(1.0, b / IronMove.IMPACT_DOME_TICKS);
-        double grow = 1.0 - (1.0 - u) * (1.0 - u);
-        double domeFade = b <= IronMove.IMPACT_DOME_TICKS ? 1.0 : Math.max(0.0, 1.0 - (b - IronMove.IMPACT_DOME_TICKS) / 18.0);
-        IronArt.dome(SINK, x, y, z, IronMove.IMPACT_DOME * grow, domeFade, now, s.seed);
-        // the rings over the ground at their own speeds, the fastest far beyond the dome
-        double[] reach = {IronMove.IMPACT_DOME * 1.05, 90.0, 140.0};
-        double[] ticks = {IronMove.IMPACT_DOME_TICKS, 26.0, 22.0};
-        for (int k = 0; k < 3; k++) {
-            double v = b / ticks[k];
-            if (v < 1.0) {
-                IronArt.groundRing(SINK, x, y, z, reach[k] * (1.0 - (1.0 - v) * (1.0 - v)), 0.8 * (1.0 - v));
-            }
-        }
-        // the wall of dust following the dome out, then lingering over the battlefield
-        double dustAlpha = Math.min(0.75, b / 6.0) * Math.max(0.0, 1.0 - (b - 60.0) / 90.0);
-        // 3.5.9 (the owner: "galaxy impact is too laggy"): one wall of dust (it was three at once)
-        IronArt.dustWall(SINK, x, y, z, IronMove.IMPACT_DOME * grow * 0.96, 6.0 + 8.0 * grow, dustAlpha, now, s.seed);
-    }
-
     static void clear() {
         POPS.clear();
         LOVES.clear();
@@ -915,18 +689,14 @@ public final class IronFx {
         DIVIDES.clear();
         BLASTS.clear();
         FINISHES.clear();
-        STRIKES.clear();
         DEBRIS.clear();
         DOING.clear();
         carry = null;
+        GalaxyFx.clear();
     }
 
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        if (savedCamera != null) {
-            Minecraft.m_91087_().f_91066_.m_92157_(savedCamera);
-            savedCamera = null;
-        }
         clear();
     }
 }

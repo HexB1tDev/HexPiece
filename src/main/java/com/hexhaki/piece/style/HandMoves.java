@@ -11,13 +11,12 @@
 package com.hexhaki.piece.style;
 
 /**
- * 3.1.4 (the owner: "We need to give them better first-person simple animations. Like, just make them simple for every move of the two
- * fruits we made. Quick. Better light. And better quake"; asked which fruits: "All three"): every move of the Light, Gura and Magma
- * fruits moves the game's own first-person right hand, simply and quickly: a jab out toward the crosshair, a fist pulled back trembling
- * while it gathers, a big punch out of it, the arm thrown out to the side, raised overhead, brought down, swept across. Pure: for a clip's
- * name and its age, how far the hand is moved (blocks: x right, y up, z toward the eye, the hand's view space) and turned (degrees, about
- * the hand: pitch, yaw, roll); client/FirstPersonHand applies it to the hand the game draws (never a hand of its own: the owner's device
- * did not show one in 3.0.5), and the fist's effects (the bubble, the swelling magma, the laser's fingertip) follow it ({@link #apply}).
+ * The first-person right hand's simple, quick moves, one per move of the fruits and styles that have them: a jab out toward the
+ * crosshair, a fist pulled back trembling while it gathers, a big punch out of it, the arm thrown out to the side, raised overhead,
+ * brought down, swept across. Pure: for a clip's name and its age, how far the hand is moved (blocks: x right, y up, z toward the eye,
+ * the hand's view space) and turned (degrees, about the hand: pitch, yaw, roll); client/FirstPersonHand applies it to the hand the game
+ * draws (never a hand of its own), and the fist's effects (the bubble, the swelling magma, the laser's fingertip) follow it
+ * ({@link #apply}).
  */
 public final class HandMoves {
     private HandMoves() {
@@ -127,8 +126,7 @@ public final class HandMoves {
     static final double[][] SORU_RIDE = {{0, 0, 0, 0, 0, 0, 0}, {8, 0.07, -0.07, 0.03, -5, 0, -9}};
     static final double[][] SORU_PULL = {{0, -0.15, 0.05, -0.4, 8, 10, 0}, {4, -0.08, 0.02, -0.26, -6, 8, 0}};
     /**
-     * After 4.8.2 (the owner: "double check first person"), the Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn
-     * back with the arms as it coils (4) and through the dash, flung forward and up after the one thrown (13), let down; Talon Slam's
+     * The Phoenix's re-timed moves (tools/phoenix_anims.py): Fujiazami's hand drawn back with the arms as it coils (4) and through the dash, flung forward and up after the one thrown (13), let down; Talon Slam's
      * dipped with the crouch (3), up with the leap (6) held through the raised leg, slammed down with it (21), let down; Phoenix Inferno's
      * braced out to the side through the kicks (4 to 33), up with the backflip, down as it lands (45).
      */
@@ -154,6 +152,14 @@ public final class HandMoves {
     static final double[][] MELT = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, -0.01, 0.01, -8, 0, 0}};
     static final double[][] RISE = {{0, 0.04, -0.01, 0.01, -8, 0, 0}, {3, 0.1, 0.22, -0.08, 36, 0, -16}, {14, 0, 0, 0, 0, 0, 0}};
 
+    /**
+     * Iron Fist's Galaxy Impact, its opening: the fist raised before the eyes and turned to them, clenched tighter three times as it
+     * starts to glow, then pulled down to the hip for the crouch (the cutscene goes to the third person there).
+     */
+    static final double[][] GALAXY_LOOK = {{0, 0, 0, 0, 0, 0, 0}, {6, -0.24, 0.2, 0.12, 36, 16, -4}, {9, -0.25, 0.21, 0.13, 39, 17, -6},
+        {12, -0.24, 0.2, 0.12, 36, 16, -4}, {15, -0.255, 0.215, 0.135, 40, 18, -7}, {18, -0.24, 0.2, 0.12, 37, 16, -4},
+        {21, -0.26, 0.22, 0.14, 41, 18, -8}, {26, 0.06, -0.1, 0.1, -14, -6, -8}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -163,6 +169,9 @@ public final class HandMoves {
             return null;
         }
         return switch (clip) {
+            // Iron Fist: Galaxy Impact's look at the fist; its punch driven down
+            case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
+            case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

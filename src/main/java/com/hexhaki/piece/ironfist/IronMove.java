@@ -11,9 +11,8 @@
 package com.hexhaki.piece.ironfist;
 
 /**
- * 3.5.8 (the owner's Iron Fist remake, verbatim in docs/handoff 8zzs: Garp's fighting style, seven moves, the keys they accepted): the
- * moves as the panel, the logbook and both sides know them, with their beats (ticks, 20 a second). Pure: server/IronFist throws them,
- * client/ironfist/IronFx draws them on these very beats.
+ * Iron Fist, Garp's fighting style: its moves as the panel, the logbook and both sides know them, with their beats (ticks, 20 a
+ * second). Pure: server/IronFist throws them, client/ironfist/IronFx draws them on these very beats.
  */
 public enum IronMove {
     PUNCH("Punches", "LMB", Need.NONE, 0,
@@ -37,8 +36,9 @@ public enum IronMove {
         "A barrage of punches faster and faster until the arms blur, advancing and tearing the ground ahead, ended by one devastating"
             + " punch that blows everything away."),
     IMPACT("Galaxy Impact", "N", Need.CONQUEROR_RYOU, 3600,
-        "The ultimate: a leap thirty-five blocks into the sky, the fist charged until it blinds, then one punch at the world below: a"
-            + " dome of golden light fifty blocks wide, a crater torn out of the ground. Uses most of your Haki.");
+        "The ultimate: a leap seventy blocks into the sky, the fist raised into a galaxy opened overhead. Press the ten arrows as they"
+            + " come, quickly: each pours the galaxy into the fist. All ten and the punch is perfect, a dome of golden light fifty blocks"
+            + " wide and a crater torn out of the ground; a wrong key or a slow one throws it at once, far weaker. Uses most of your Haki.");
 
     /** What a move needs on to be thrown. */
     public enum Need {
@@ -107,7 +107,7 @@ public enum IronMove {
     public static final int METEOR_THROW = 3;
     public static final int METEOR_FLIGHT = 40;
 
-    /** The cannonball's radius: one size however long the hold (the owner after 3.5.8: "should not fucking increase size"). */
+    /** The cannonball's radius: one size however long the hold. */
     public static final double METEOR_RADIUS = 0.55;
 
     public static double meteorSpeed(double charge) {
@@ -119,9 +119,8 @@ public enum IronMove {
     }
 
     /**
-     * How full Meteor Fist is after {@code held} ticks: always full. 3.6.1 (the owner, asked whether the speed and blast should still grow
-     * with the hold: "Fixed too", at "Full power always"): every throw is the old full hold's (the fastest ball, the 6-block blast, its
-     * damage); holding Z only aims. (It was a third at a tap, full after {@link #METEOR_FULL} ticks.)
+     * How full Meteor Fist is after {@code held} ticks: always full. Every throw is at full power (the fastest ball, the 6-block blast,
+     * its damage); holding Z only aims.
      */
     public static double meteorCharge(double held) {
         return 1.0;
@@ -134,8 +133,8 @@ public enum IronMove {
     public static final double CRUSHER_REACH = 3.8;
     public static final int CRUSHER_TEAR = 14;
     /**
-     * Blue Hole (the owner after 3.5.8: "Uppercut / Did it hit someone? No? Ends here. If Yes: the entity goes flying then the user
-     * catches up (jumps to the entity) grabs them and throws them down to the floor, hard"): the uppercut lands at HOLE_HIT; from there
+     * Blue Hole: an uppercut; a miss ends it there, a hit sends the body flying, the user leaps after it, grabs it and throws it down
+     * into the ground, hard. The uppercut lands at HOLE_HIT; from there
      * the body flies up HOLE_HEIGHT blocks over HOLE_RISE ticks, the user leaps after it at HOLE_JUMP for HOLE_LEAP ticks and grabs it at
      * the top (HOLE_RISE), holds it HOLE_HANG ticks, throws it down (HOLE_FALL ticks to the ground: the hole, HOLE_DEPTH deep, stunned at
      * its bottom HOLE_STUN ticks) and comes down after it to the hole's edge (HOLE_DROP ticks).
@@ -198,19 +197,75 @@ public enum IronMove {
         return k;
     }
 
-    /** Galaxy Impact: the crouch, the leap and how high, the top, the silence, the punch, the force's speed down, the dome, the descent. */
+    /**
+     * Galaxy Impact, a cutscene with a mini-game. The user looks at the fist (first person, to {@link #IMPACT_LOOK}), crouches, leaps
+     * at {@link #IMPACT_JUMP} and reaches the top {@link #IMPACT_HEIGHT} blocks up at {@link #IMPACT_TOP}; the galaxy opens over them
+     * and at {@link #IMPACT_KEYS_FROM} the keys come up: {@link #IMPACT_KEYS} arrows, each to be pressed within
+     * {@link #IMPACT_KEY_WINDOW} ticks (ironfist/GalaxyKeys). The moment the run ends the punch is on its way: a perfect run gathers the
+     * galaxy into the fist for {@link #IMPACT_GATHER} ticks, a broken one throws it after {@link #IMPACT_SNAP}. The force goes down at
+     * {@link #IMPACT_FALL} blocks a tick; the user hangs {@link #IMPACT_HANG} ticks after the punch (after a broken run's,
+     * {@link #IMPACT_HANG_BROKEN}) and comes down over {@link #IMPACT_DOWN}. The server throws the punch by itself at {@link
+     * #IMPACT_KEYS_MOST} if no run has ended by then.
+     */
+    public static final int IMPACT_LOOK = 22;
     public static final int IMPACT_JUMP = 30;
     public static final int IMPACT_TOP = 50;
-    public static final double IMPACT_HEIGHT = 35.0;
-    public static final int IMPACT_SILENCE = 100;
-    public static final int IMPACT_PUNCH = 104;
-    public static final double IMPACT_FALL = 5.0;
+    public static final double IMPACT_HEIGHT = 70.0;
+    /** How the rise eases out: its first tick's climb is this times the height over the rise's ticks (kept under 9 blocks a tick). */
+    public static final double IMPACT_EASE = 2.2;
+    public static final int IMPACT_KEYS_FROM = 66;
+    public static final int IMPACT_KEYS = 10;
+    public static final int IMPACT_KEY_WINDOW = 30;
+    public static final int IMPACT_KEYS_MOST = IMPACT_KEYS_FROM + IMPACT_KEYS * IMPACT_KEY_WINDOW + 20;
+    public static final int IMPACT_GATHER = 12;
+    public static final int IMPACT_SNAP = 3;
+    public static final double IMPACT_FALL = 6.0;
+    public static final int IMPACT_HANG = 46;
+    /** A broken run's hang after its punch: there is less to watch. */
+    public static final int IMPACT_HANG_BROKEN = 24;
+    public static final int IMPACT_DOWN = 26;
     public static final double IMPACT_DOME = 50.0;
     public static final int IMPACT_DOME_TICKS = 30;
+
+    /** The punch's power after a run that hit {@code hits} keys: 1 for all of them, otherwise far weaker (0.3, up to 0.57 at nine). */
+    public static double impactPower(int hits) {
+        return hits >= IMPACT_KEYS ? 1.0 : 0.3 + 0.3 * Math.max(0, hits) / IMPACT_KEYS;
+    }
+
+    /** How wide its dome is at {@code power}: fifty blocks for a perfect run, a third to two fifths of that otherwise. */
+    public static double impactDome(double power) {
+        return power >= 1.0 ? IMPACT_DOME : IMPACT_DOME * (0.2 + 0.4 * power);
+    }
+
+    /** Ticks from the end of the run to the punch: the galaxy gathered into the fist when perfect, thrown at once when not. */
+    public static int impactWindup(double power) {
+        return power >= 1.0 ? IMPACT_GATHER : IMPACT_SNAP;
+    }
+
+    /** How long the user hangs in the sky after the punch at {@code power}. */
+    public static int impactHang(double power) {
+        return power >= 1.0 ? IMPACT_HANG : IMPACT_HANG_BROKEN;
+    }
+
+    /** Ticks from the end of the run to the move's end (the punch, the hang, the way down). */
+    public static int impactAfter(double power) {
+        return impactWindup(power) + impactHang(power) + IMPACT_DOWN;
+    }
+
+    /** How long its dome takes to grow (ticks): thirty for a perfect run's, less for a smaller one. */
+    public static int impactDomeTicks(double power) {
+        return (int) Math.round(IMPACT_DOME_TICKS * Math.max(0.45, impactDome(power) / IMPACT_DOME));
+    }
+
+    /** A perfect punch's damage on a body {@code fall} of the way in from the dome's edge (1 at its middle). */
+    public static double impactDamage(double fall) {
+        return 10.0 + 50.0 * fall * fall;
+    }
+
     /**
-     * 3.5.9 (the owner: "galaxy impact is too laggy"): the crater 13 across its middle and 5 to 8 deep (was 15 and 8 to 12, about four
-     * times the blocks), the ground beyond broken in 600 places (was 2600); the lightning every 10 ticks in the crouch (was 5) and every
-     * 8 in the sky (was 3), a few bolts at a time; the blast's foes looked for every 4 ticks, its lightning and rocks every 12.
+     * Kept light on a server: the crater 13 across its middle and 5 to 8 deep at full power, the ground beyond broken in 600 places;
+     * the lightning every 10 ticks in the crouch and every 8 in the sky, a few bolts at a time; the blast's foes looked for every 4
+     * ticks, its lightning and rocks every 12.
      */
     public static final double IMPACT_CRATER = 13.0;
     public static final double IMPACT_DEPTH = 6.5;
@@ -222,36 +277,40 @@ public enum IronMove {
     public static int impactBolts(double power) {
         return 2 + (int) Math.round(3 * Math.max(0.0, Math.min(1.0, power)));
     }
-    public static final int IMPACT_DESCEND = 150;
-    public static final int IMPACT_TICKS = 180;
+
     /** The share of the Haki reserves it takes. */
     public static final double IMPACT_ENERGY = 0.6;
 
-    /** How high over its start the body is {@code t} ticks into Galaxy Impact (blocks): it shoots up and slows, hangs, comes down. */
+    /** How high over its start the body is {@code t} ticks into Galaxy Impact before the punch (blocks): it shoots up, slows, hangs. */
     public static double impactRise(double t) {
         if (t <= IMPACT_JUMP) {
             return 0.0;
         }
         if (t < IMPACT_TOP) {
             double u = (t - IMPACT_JUMP) / (IMPACT_TOP - IMPACT_JUMP);
-            return IMPACT_HEIGHT * (1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u));
+            return IMPACT_HEIGHT * (1.0 - Math.pow(1.0 - u, IMPACT_EASE));
         }
-        if (t < IMPACT_DESCEND) {
+        return IMPACT_HEIGHT;
+    }
+
+    /** How high it is {@code a} ticks after a punch at {@code power}: held up there, then down, slow at both ends. */
+    public static double impactDescent(double a, double power) {
+        int hang = impactHang(power);
+        if (a < hang) {
             return IMPACT_HEIGHT;
         }
-        double u = Math.min(1.0, (t - IMPACT_DESCEND) / (IMPACT_TICKS - 4 - IMPACT_DESCEND));
+        double u = Math.min(1.0, (a - hang) / IMPACT_DOWN);
         return IMPACT_HEIGHT * (1.0 - u * u * (3.0 - 2.0 * u));
     }
 
-    /** The fist's charge 0 to 1 while it hangs in the sky (it pulses three times at the end). */
-    public static double impactCharge(double t) {
-        double u = Math.max(0.0, Math.min(1.0, (t - IMPACT_TOP) / (IMPACT_SILENCE - IMPACT_TOP)));
-        double pulse = t > IMPACT_SILENCE - 15 && t < IMPACT_SILENCE ? 0.12 * Math.abs(Math.sin((t - (IMPACT_SILENCE - 15)) * Math.PI / 5.0)) : 0.0;
-        return Math.min(1.0, u * u + pulse);
+    /** How full the fist is as it hangs, {@code t} ticks into the move with {@code hits} keys hit (0 to 1). */
+    public static double impactCharge(double t, int hits) {
+        double up = Math.max(0.0, Math.min(1.0, (t - IMPACT_TOP) / (IMPACT_KEYS_FROM - IMPACT_TOP)));
+        return Math.min(1.0, 0.15 * up + 0.85 * Math.max(0, hits) / IMPACT_KEYS);
     }
 
-    /** When the force reaches the ground {@code drop} blocks under the fist. */
+    /** Ticks after the punch the force reaches the ground {@code drop} blocks under the fist. */
     public static double impactLanding(double drop) {
-        return IMPACT_PUNCH + Math.max(1.0, drop / IMPACT_FALL);
+        return Math.max(1.0, drop / IMPACT_FALL);
     }
 }
