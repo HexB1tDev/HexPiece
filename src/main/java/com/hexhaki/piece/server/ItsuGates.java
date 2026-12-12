@@ -153,7 +153,8 @@ public final class ItsuGates {
     /** A click in the menu (C2SGate). */
     public static void act(ServerPlayer player, int action, int slot, String text) {
         Fruit fruit = FruitData.fruit(player);
-        if (fruit != Fruit.ITSU && fruit != Fruit.BAKO || slot < 0 || slot >= S2CGates.SLOTS) { // 5.8.8: the Bakotsu's X is the same
+        // 5.8.8: the Bakotsu's X is the same; the SandWorm's V as a human
+        if (fruit != Fruit.ITSU && fruit != Fruit.BAKO && fruit != Fruit.WORM || slot < 0 || slot >= S2CGates.SLOTS) {
             return;
         }
         Gate[] gates = gates(player);

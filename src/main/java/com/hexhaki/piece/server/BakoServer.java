@@ -54,7 +54,7 @@ public final class BakoServer {
      * 5.9.0, sized to its giant body: +130% of the player's own speed (0.1), stepping over two blocks (1.6 more: 2.2), 90% of knockback
      * resisted.
      */
-    static final double SPEED = 0.13;
+    public static final double SPEED = 0.13;
     static final double STEP = 1.6;
     static final double HEAVY = 0.9;
     /** Its roar (tools/boss_sounds.py: "Bakotsu#1"), its hooves, its bite; the bubble's own sounds (both yokai's). */

@@ -63,6 +63,11 @@ public final class DragonCamera {
             if (bako != null) {
                 return bako;
             }
+            // the SandWorm, on its aim's line (client/sandworm/WormFx)
+            Vec3 worm = com.hexhaki.piece.client.sandworm.WormFx.camera(entity, partial);
+            if (worm != null) {
+                return worm;
+            }
             // 3.5.8: Galaxy Impact's low shot round its user (client/ironfist/IronFx)
             // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx; its cutscene is gone at the owner's word)
             Vec3 mochi = com.hexhaki.piece.client.mochi.MochiFx.camera(entity, partial);

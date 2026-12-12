@@ -72,6 +72,9 @@ public final class FruitEnergy {
             // 5.8.8: the Bakotsu's (a Mythical, as the Itsumade's; its gates the Itsumade's very own)
             {"bako_gate", "40"}, {"bako_impact", "20"}, {"bako_rush", "25"}, {"bako_rupture", "35"}, {"bako_pulse", "45"},
             {"bako_zero", "40"}, {"bako_gallop", "35"}, {"bako_stomp", "45"}, {"bako_underworld", "60"},
+            // the SandWorm's (a Mythical; its gates the Itsumade's very own)
+            {"worm_attract", "30"}, {"worm_rupture", "35"}, {"worm_gate", "40"}, {"worm_devourer", "50"}, {"worm_horror", "45"},
+            {"worm_slam", "60"},
             // 5.2.8: the Soru fruit's (its fire pours more out as it is held: FruitEnergy.drain)
             {"soru_beam", "10"}, {"soru_barrage", "25"}, {"soru_pocus", "40"}, {"soru_heavenly", "35"}, {"soru_ride", "8"}, {"soru_ride_storm", "30"}, {"soru_blitz", "40"}, {"soru_napoleon", "0"}, {"soru_ikoku", "30"}, {"soru_maser", "50"},
         };

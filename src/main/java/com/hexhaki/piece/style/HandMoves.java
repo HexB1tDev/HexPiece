@@ -265,6 +265,10 @@ public final class HandMoves {
             case "bako_rush_end" -> new Move(SWEEP, 0);
             case "bako_rupture" -> new Move(DOWN, 0);
             case "bako_pulse" -> new Move(SIDE, 1.0);
+            // the SandWorm's moves as a human (tools/worm_anims.py): Abyssal Attraction (the right arm held out through the charge and
+            // the pull, then thrust), Subterranean Rupture (raised through the charge, then struck down)
+            case "worm_attract" -> new Move(PUSH, 1.0);
+            case "worm_rupture" -> new Move(DOWN, 0.6);
             // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
             // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
             // left hand (the game draws no left hand in first person: he is drawn held out there)

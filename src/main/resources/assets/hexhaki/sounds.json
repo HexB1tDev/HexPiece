@@ -4140,5 +4140,195 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "piece.worm.roar": {
+    "subtitle": "subtitles.hexhaki.piece.worm.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.roar",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.dig": {
+    "subtitle": "subtitles.hexhaki.piece.worm.dig",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.emerge": {
+    "subtitle": "subtitles.hexhaki.piece.worm.emerge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.55,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.bite": {
+    "subtitle": "subtitles.hexhaki.piece.worm.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.suck": {
+    "subtitle": "subtitles.hexhaki.piece.worm.suck",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_charge",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block.sand.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.boom": {
+    "subtitle": "subtitles.hexhaki.piece.worm.boom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.slither": {
+    "subtitle": "subtitles.hexhaki.piece.worm.slither",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.silverfish.step",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.4,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.lash": {
+    "subtitle": "subtitles.hexhaki.piece.worm.lash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block.sand.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.worm.crack": {
+    "subtitle": "subtitles.hexhaki.piece.worm.crack",
+    "sounds": [
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.form.pain_sandworm": {
+    "subtitle": "subtitles.hexhaki.piece.form.pain_sandworm",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:entity.silverfish.hurt",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.4,
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

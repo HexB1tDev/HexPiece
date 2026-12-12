@@ -236,6 +236,10 @@ public final class PiecePatch implements Opcodes {
     static final String[] BAKO = {"bako", "Bakotsu", "Bakotsu", "8A3FD8",
         "A Mythical Zoan that makes its eater the Bakotsu: a skeletal horse of the frozen underworld, wreathed in black spirit-smoke,"
             + " its hooves leaving frost and its breath the cold of the grave. Saint Ethanbaron V. Nusjuro's fruit."};
+    /** The SandWorm, a Mythical Zoan (server/WormKit, sandworm/WormForm, client/sandworm/WormFx). */
+    static final String[] WORM = {"worm", "SandWorm", "SandWorm", "C8963E",
+        "A Mythical Zoan that makes its eater the SandWorm: a colossal worm of the abyss that swims through the ground as through water,"
+            + " its maw a vortex that swallows all in front of it and its coming up out of the earth a cataclysm."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -1078,13 +1082,14 @@ public final class PiecePatch implements Opcodes {
         // saved Leopard was read by its id, "neko", which no fruit has now)
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
-        // 5.0.9: the Fuku Fuku no Mi (ordinal 20); 5.2.8: the Soru Soru no Mi (ordinal 21); 5.8.8: the Bakotsu (ordinal 22)
+        // 5.0.9: the Fuku Fuku no Mi (ordinal 20); 5.2.8: the Soru Soru no Mi (ordinal 21); 5.8.8: the Bakotsu (ordinal 22); the
+        // SandWorm (ordinal 23)
         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU,
-            BAKO};
+            BAKO, WORM};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU", "SHARI",
-            "BERI", "KUKU", "FUKU", "SORU", "BAKO"};
+            "BERI", "KUKU", "FUKU", "SORU", "BAKO", "WORM"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false};
+            false, false, false, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

@@ -30,7 +30,9 @@ public final class FormPain {
     public static final String ITSUMADE = "piece.form.pain_itsumade";
     /** 5.8.8: the Bakotsu's. */
     public static final String BAKOTSU = "piece.form.pain_bakotsu";
-    public static final String[] SOUNDS = {DRAGON, PHOENIX, ITSUMADE, BAKOTSU};
+    /** The SandWorm's. */
+    public static final String SANDWORM = "piece.form.pain_sandworm";
+    public static final String[] SOUNDS = {DRAGON, PHOENIX, ITSUMADE, BAKOTSU, SANDWORM};
 
     private FormPain() {
     }

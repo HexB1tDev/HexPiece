@@ -40,7 +40,7 @@ public final class FormView {
     public static boolean transformed() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
             || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || com.hexhaki.piece.client.bakotsu.BakoFx.selfOut()
-            || GearClientState.hasFruit && GearClientState.gearFive;
+            || com.hexhaki.piece.client.sandworm.WormFx.selfOut() || GearClientState.hasFruit && GearClientState.gearFive;
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

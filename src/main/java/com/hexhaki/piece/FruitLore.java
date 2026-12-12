@@ -73,6 +73,8 @@ public final class FruitLore {
             "Tear the souls out of others and give souls to things: Prometheus the sun and Zeus the thundercloud float at your side.")),
         Map.entry("BAKO", new Lore("§5", "Mythical Zoan", "Bakotsu",
             "A skeletal horse of the frozen underworld: black spirit-smoke, frost under every hoof and the cold of the grave on its breath.")),
+        Map.entry("WORM", new Lore("§6", "Mythical Zoan", "SandWorm",
+            "A colossal worm of the abyss: it swims through the ground as through water, and its maw is a vortex that swallows all.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 

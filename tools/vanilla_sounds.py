@@ -248,6 +248,21 @@ BAKO = {
     "piece.form.pain_bakotsu": [("entity.skeleton_horse.hurt", 1.0, 0.6), ("entity.ravager.hurt", 0.7, 0.7)],
 }
 
+# The SandWorm (server/WormServer): the Warden's own roar, digging, emerging and sonic boom, deep and slow for a colossal worm; sand
+# and gravel for its slither, its ruptures and its tail; its cry when hurt (FormPain.SANDWORM)
+WORM = {
+    "piece.worm.roar": [("entity.warden.roar", 1.0, 0.6), ("entity.ravager.roar", 0.8, 0.5)],
+    "piece.worm.dig": [("entity.warden.dig", 1.0, 0.7), ("block.gravel.break", 1.0, 0.5)],
+    "piece.worm.emerge": [("entity.warden.emerge", 1.0, 0.7), ("entity.generic.explode", 0.8, 0.55)],
+    "piece.worm.bite": [("entity.evoker_fangs.attack", 1.0, 0.55), ("entity.ravager.attack", 1.0, 0.6)],
+    "piece.worm.suck": [("entity.warden.sonic_charge", 1.0, 0.6), ("block.sand.fall", 1.0, 0.5)],
+    "piece.worm.boom": [("entity.warden.sonic_boom", 1.0, 0.6), ("entity.generic.explode", 0.8, 0.6)],
+    "piece.worm.slither": [("block.sand.step", 1.0, 0.5), ("entity.silverfish.step", 0.8, 0.4)],
+    "piece.worm.lash": [("entity.player.attack.sweep", 1.0, 0.5), ("block.sand.break", 1.0, 0.6)],
+    "piece.worm.crack": [("block.basalt.break", 1.0, 0.6), ("block.gravel.break", 1.0, 0.5)],
+    "piece.form.pain_sandworm": [("entity.warden.hurt", 1.0, 0.7), ("entity.silverfish.hurt", 0.6, 0.4)],
+}
+
 
 def entry(sounds, subtitle, distance):
     out = []
@@ -272,12 +287,12 @@ def main():
         data = json.load(h)
     mine = owned()
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(FORMS.items()) + list(BAKO.items())):
+                         + list(FORMS.items()) + list(BAKO.items()) + list(WORM.items())):
         if name in mine:
             continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
         if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE \
-                and name not in FORMS and name not in BAKO:
+                and name not in FORMS and name not in BAKO and name not in WORM:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -286,7 +301,7 @@ def main():
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
                            distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 32 if name in FORMS or name in BAKO else None))
+                                       else 32 if name in FORMS or name in BAKO else 48 if name in WORM else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

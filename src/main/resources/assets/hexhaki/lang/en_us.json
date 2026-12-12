@@ -423,5 +423,16 @@
   "subtitles.hexhaki.piece.bako.bite": "Bone jaws snap",
   "subtitles.hexhaki.piece.form.bubble": "A black bubble wells up",
   "subtitles.hexhaki.piece.form.burst": "A black bubble bursts",
-  "subtitles.hexhaki.piece.form.pain_bakotsu": "Bakotsu cries out"
+  "subtitles.hexhaki.piece.form.pain_bakotsu": "Bakotsu cries out",
+  "item.hexhaki.worm_worm_no_mi": "§6§lSandWorm",
+  "subtitles.hexhaki.piece.worm.roar": "The SandWorm roars",
+  "subtitles.hexhaki.piece.worm.dig": "The ground churns",
+  "subtitles.hexhaki.piece.worm.emerge": "Something bursts out of the ground",
+  "subtitles.hexhaki.piece.worm.bite": "A great maw slams shut",
+  "subtitles.hexhaki.piece.worm.suck": "Air rushes into a vortex",
+  "subtitles.hexhaki.piece.worm.boom": "A shockwave booms",
+  "subtitles.hexhaki.piece.worm.slither": "A colossal body slithers",
+  "subtitles.hexhaki.piece.worm.lash": "A tail sweeps the ground",
+  "subtitles.hexhaki.piece.worm.crack": "The ground cracks open",
+  "subtitles.hexhaki.piece.form.pain_sandworm": "SandWorm cries out"
 }

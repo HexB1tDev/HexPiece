@@ -76,6 +76,9 @@ public final class FruitRanks {
         if (fruit == Fruit.BAKO) {
             return Rank.MYTHICAL; // 5.8.8: the Bakotsu, a Mythical Zoan
         }
+        if (fruit == Fruit.WORM) {
+            return Rank.MYTHICAL; // the SandWorm, a Mythical Zoan
+        }
         if (fruit == Fruit.SORU) {
             return Rank.LEGENDARY; // 5.2.8 (the owner's input/soru: "Paramecia, Legendary")
         }
