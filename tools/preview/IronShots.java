@@ -199,10 +199,15 @@ public final class IronShots {
                 if (!miss) {
                     HieShots.body(sink, -ex, -ey, 2.6 - ez);
                 }
-                // a landed blow on the body's near side (server/IronFist.struck: the body 0.6 wide), a miss in the air ahead
+                // a landed blow on the body's near side, a quarter of its width toward the striking fist (server/IronFist.struck: the
+                // body 0.6 wide), a miss in the air ahead of that fist; both at chin height (IronMove.PUNCH_UP); x+ is the user's left
+                double hand = IronMove.PUNCH_SIDE[step];
                 double out = miss ? (step == 3 ? 2.0 : 1.6) : 2.6 - 0.4;
-                double side = miss ? -0.3 : 0.0;
-                IronArt.blow(sink, side - ex, 1.22 - ey, out - ez, 0, 0, 1, step, !miss, coated, age, 31 + step);
+                double side = -hand * (miss ? 0.3 : 0.15);
+                double dy = step == 3 ? -IronMove.HAMMER_DOWN : 0.0;
+                double dl = Math.sqrt(1.0 + dy * dy);
+                IronArt.blow(sink, side - ex, 1.22 + IronMove.PUNCH_UP - ey, out - ez, 0, dy / dl, 1 / dl, step, !miss, coated, age,
+                    31 + step);
             }
             case "ilove" -> {
                 // Fist of Love: ilove:tick, the user in the clip, a body ahead, the breath onto the fist (the mouth as client/ironfist/

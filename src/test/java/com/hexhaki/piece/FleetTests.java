@@ -4199,6 +4199,10 @@ public final class FleetTests {
         Check.that(ship.contains("if (this.natural && this.sinkTicks == CRATES_AT) {\n            this.provisions(level);")
             && ship.contains("if (!this.natural) {\n                    this.salvage(level);"),
             "crates: only a sunk ship of the sea's own throws her chests; a player's own leaves her salvage chest");
+        String salvage = ship.substring(ship.indexOf("private void salvage(ServerLevel level) {"));
+        salvage = salvage.substring(0, salvage.indexOf("\n    }\n"));
+        Check.that(salvage.contains("FloatingCrate.throwUp(") && !salvage.contains("m_7731_") && !salvage.contains("\"chest\""),
+            "crates: a player's own sunk ship's salvage rises in a floating chest on the same five-minute countdown, never a chest block");
         String crate = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FloatingCrate.java"));
         String hook = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/CrateHook.java"));
         Check.that(crate.contains("crate.m_20225_(true)") && hook.contains("public boolean m_142391_() {\n        return false;")

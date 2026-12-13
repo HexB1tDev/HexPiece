@@ -156,10 +156,15 @@ public final class IronFist {
 
     /** The right fist, roughly (the server's guess: clients draw it where the clip puts it). */
     static Vec3 fist(ServerPlayer player, double out) {
+        return fist(player, out, 1.0);
+    }
+
+    /** A fist, roughly: {@code side} 1 the right, -1 the left. */
+    static Vec3 fist(ServerPlayer player, double out, double side) {
         Vec3 look = player.m_20154_();
         Vec3 f = flat(player);
         Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
-        return chest(player).m_82549_(right.m_82490_(0.3)).m_82549_(look.m_82490_(out));
+        return chest(player).m_82549_(right.m_82490_(0.3 * side)).m_82549_(look.m_82490_(out));
     }
 
     static Vec3 ground(ServerLevel level, Vec3 at, double up, double down) {
@@ -277,7 +282,11 @@ public final class IronFist {
             Vec3 f = flat(player);
             Vec3 push = f.m_82490_(IronMove.PUNCH_PUSH[step]).m_82520_(0, IronMove.PUNCH_LIFT[step], 0);
             boolean landed = false;
-            Vec3 at = fist(player, last ? 2.0 : 1.6);
+            // the jab and the hook are the left hand's, the cross and the hammer the right's: a blow lands on its own fist's side, at
+            // chin height (IronMove.PUNCH_SIDE, PUNCH_UP); the overhand hammer drives its shock down through what it hits
+            double side = IronMove.PUNCH_SIDE[step];
+            Vec3 at = fist(player, last ? 2.0 : 1.6, side).m_82520_(0, IronMove.PUNCH_UP, 0);
+            Vec3 way = last ? player.m_20154_().m_82520_(0, -IronMove.HAMMER_DOWN, 0).m_82541_() : player.m_20154_();
             if (coated) {
                 ShipStrikes.ahead(player, reach, 35, damage); // a coated fist dents a hull, a bare one doesn't
             }
@@ -288,11 +297,11 @@ public final class IronFist {
                     double d = body.m_20280_(player);
                     if (d < nearest) {
                         nearest = d;
-                        at = struck(player, body);
+                        at = struck(player, body, IronMove.PUNCH_UP, side);
                     }
                 }
             }
-            fx(player, PUNCH, coated ? 1 : 0, at, player.m_20154_(), step, landed ? 1 : 0, 0, 0);
+            fx(player, PUNCH, coated ? 1 : 0, at, way, step, landed ? 1 : 0, 0, 0);
             if (landed) {
                 sound(player, at, IronSounds.PUNCH, last ? 1.0F : 0.8F, last ? 0.8F : 1.1F - 0.04F * step);
                 if (last) {
@@ -303,16 +312,19 @@ public final class IronFist {
         });
     }
 
-    /** Where a punch meets {@code body}: its near side, toward the user, at the height of the user's chest (kept on the body). */
-    static Vec3 struck(ServerPlayer player, LivingEntity body) {
+    /** Where a punch meets {@code body}: its near side, toward the user, {@code up} over the user's chest, {@code side} toward the
+     *  striking fist's side (1 the user's right, -1 the left: a quarter of the body's width), kept on the body. */
+    static Vec3 struck(ServerPlayer player, LivingEntity body, double up, double side) {
         Vec3 c = chest(player);
         Vec3 b = body.m_20182_();
         double x = b.f_82479_ - c.f_82479_;
         double z = b.f_82481_ - c.f_82481_;
         double l = Math.max(1.0E-6, Math.sqrt(x * x + z * z));
         double in = Math.min(l, body.m_20205_() * 0.5 + 0.1);
-        double y = Math.max(b.f_82480_ + 0.2, Math.min(b.f_82480_ + body.m_20206_() - 0.1, c.f_82480_));
-        return new Vec3(b.f_82479_ - x / l * in, y, b.f_82481_ - z / l * in);
+        double y = Math.max(b.f_82480_ + 0.2, Math.min(b.f_82480_ + body.m_20206_() - 0.1, c.f_82480_ + up));
+        double across = body.m_20205_() * 0.25 * side;
+        // the user's right, across the line from the user to the body: (-z, x) of the way (x, z)
+        return new Vec3(b.f_82479_ - x / l * in - z / l * across, y, b.f_82481_ - z / l * in + x / l * across);
     }
 
     // ------------------------------------------------------------------------------------------------------ RMB: Fist of Love

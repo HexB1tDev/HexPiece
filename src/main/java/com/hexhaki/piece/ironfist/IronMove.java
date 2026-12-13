@@ -109,6 +109,12 @@ public enum IronMove {
     public static final float[] PUNCH_DAMAGE = {4.0F, 4.0F, 5.0F, 7.0F};
     public static final double[] PUNCH_PUSH = {0.2, 0.25, 0.4, 1.2};
     public static final double[] PUNCH_LIFT = {0.05, 0.05, 0.1, 0.35};
+    /** The fist each blow is thrown with (1 the right, -1 the left): the jab and the hook the left's, the cross and the hammer the right's. */
+    public static final double[] PUNCH_SIDE = {-1.0, 1.0, -1.0, 1.0};
+    /** How far over the user's chest the blows land: the chain is thrown at chin height. */
+    public static final double PUNCH_UP = 0.25;
+    /** How far down the overhand hammer's shock is driven through what it hits (added to the look, then made a unit). */
+    public static final double HAMMER_DOWN = 0.45;
     /** Armament on the fist: so much more damage a blow. */
     public static final float PUNCH_COATED = 1.0F;
     /** Ticks after a blow's end that the next press still chains. */

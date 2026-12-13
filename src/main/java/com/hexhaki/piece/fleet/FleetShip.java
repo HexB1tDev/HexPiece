@@ -78,8 +78,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     static final float BURST_POWER = 2.2F;
     /**
      * 5.4.3 (sea exploration: a sunk ship leaves provisions, chests floating in the water): this many ticks into her going down, a ship of the sea's own throws her chests of provisions up over her sides
-     * (fleet/CrateLoot, fleet/FloatingCrate); they splash down beside her and float. (A player's own ship leaves her stores in a chest on
-     * the sea floor instead: {@link #salvage}.)
+     * (fleet/CrateLoot, fleet/FloatingCrate); they splash down beside her and float. (A player's own ship sends her stores up in a floating
+     * chest once she lies on the sea floor instead: {@link #salvage}.)
      */
     static final int CRATES_AT = 30;
 
@@ -1599,56 +1599,34 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * She has come to rest on the sea floor: what is left of her stores in a chest beside her keel (planks, iron, powder, rope, gold), for
-     * whoever dives for it.
+     * She has come to rest on the sea floor: what is left of her stores (planks, iron, powder, rope, gold) rises from beside her keel in
+     * a floating chest (fleet/FloatingCrate), on the same five-minute countdown as every dropped chest ({@link FloatingCrate#LIFE}):
+     * claimed by then, or gone with what it holds. It starts at the first open block above the sea floor at her side and floats up.
      */
     private void salvage(ServerLevel level) {
         double[] w = new double[3];
-        this.frame.toWorld(this.type.maxX + 1.5, this.type.minY, 0.0, w);
+        this.frame.toWorld(this.type.maxX + 1.5, this.type.minY + 0.5, 0.0, w);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         pos.m_122169_(w[0], w[1], w[2]);
         for (int i = 0; i < 48 && level.m_46749_(pos); i++) {
-            BlockState below = level.m_8055_(pos);
-            if (!below.m_60795_() && !below.m_60812_(level, pos).m_83281_()) {
+            BlockState here = level.m_8055_(pos);
+            if (here.m_60795_() || here.m_60812_(level, pos).m_83281_()) {
                 break;
             }
-            pos.m_122178_(pos.m_123341_(), pos.m_123342_() - 1, pos.m_123343_());
-        }
-        BlockPos at = new BlockPos(pos.m_123341_(), pos.m_123342_() + 1, pos.m_123343_());
-        BlockState there = level.m_8055_(at);
-        boolean wet = level.m_6425_(at).m_205070_(net.minecraft.tags.FluidTags.f_13131_);
-        if (!there.m_60795_() && !wet) {
-            return; // something stands there: no chest
-        }
-        net.minecraft.world.level.block.Block chest = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(
-            new net.minecraft.resources.ResourceLocation("minecraft", "chest"));
-        if (chest == null) {
-            return;
-        }
-        BlockState state = chest.m_49966_();
-        if (state.m_61138_(net.minecraft.world.level.block.state.properties.BlockStateProperties.f_61362_)) {
-            state = state.m_61124_(net.minecraft.world.level.block.state.properties.BlockStateProperties.f_61362_, wet);
-        }
-        level.m_7731_(at, state, 3);
-        if (!(level.m_7702_(at) instanceof net.minecraft.world.Container box)) {
-            return;
+            pos.m_122178_(pos.m_123341_(), pos.m_123342_() + 1, pos.m_123343_());
         }
         net.minecraft.util.RandomSource r = level.m_213780_();
         boolean marine = "marine".equals(this.type.side);
         String[][] stores = {{"oak_planks", "12", "28"}, {"iron_ingot", marine ? "6" : "3", marine ? "14" : "9"}, {"gunpowder", "4", "12"},
             {"string", "3", "9"}, {"gold_nugget", marine ? "2" : "6", marine ? "8" : "18"}};
-        int slot = 0;
+        List<String[]> drawn = new ArrayList<>();
         for (String[] store : stores) {
-            net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
-                new net.minecraft.resources.ResourceLocation("minecraft", store[0]));
-            if (item == null) {
-                continue;
-            }
             int least = Integer.parseInt(store[1]);
             int count = least + r.m_188503_(Integer.parseInt(store[2]) - least + 1);
-            box.m_6836_(slot, new net.minecraft.world.item.ItemStack(item, count));
-            slot += 1 + r.m_188503_(3);
+            drawn.add(new String[] {"minecraft:" + store[0], Integer.toString(count)});
         }
+        FloatingCrate.throwUp(level, pos.m_123341_() + 0.5, pos.m_123342_() + 0.1, pos.m_123343_() + 0.5, 0.0, 0.05, 0.0,
+            FloatingCrate.stacks(drawn), ChestArt.COMMON);
     }
 
     /** The helm: sails a step a press of ahead or astern (W, S), the anchor is the client's (network/C2SFleet), the rudder below. */

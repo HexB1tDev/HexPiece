@@ -129,9 +129,51 @@ public final class StyleVfx {
         if (LANDED.size() >= MOST) {
             LANDED.remove(0);
         }
+        at = contact(entity, move, at, facing);
         double size = StyleShow.size(StyleShow.weight(move));
         LANDED.add(new Landed(entity, move, at, new double[] {facing.f_82479_, facing.f_82480_, facing.f_82481_}, size, now(),
             (int) (at.f_82479_ * 31 + at.f_82481_ * 17 + now())));
+    }
+
+    /** How far the impact is drawn off the struck body's middle, at most: up or down to where the limb met it, and back to its near side. */
+    static final double CONTACT_REACH = 0.75;
+    static final double CONTACT_NEAR = 0.3;
+
+    /**
+     * Where a landed blow is drawn: the server reports the struck body's middle ({@code at}); the impact is moved to the height the
+     * striking foot or hand is at on the move's clip at that blow's tick (AirFx.tip: a neck kick at the neck, a sweep low), kept within
+     * {@link #CONTACT_REACH} of the middle, and to the body's near side. The blow is the last of the move's whose tick has come since the
+     * user's move began; with no such start or clip the middle is kept.
+     */
+    static Vec3 contact(int entity, StyleMove move, Vec3 at, Vec3 facing) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        Entity user = level == null ? null : level.m_6815_(entity);
+        if (user == null || move.hits().length == 0) {
+            return at;
+        }
+        long elapsed = -1;
+        for (Active a : ACTIVE) {
+            if (a.entity == entity && a.move == move) {
+                elapsed = now() - a.start;
+            }
+        }
+        int blow = 0;
+        for (int i = 0; i < move.hits().length; i++) {
+            if (elapsed >= 0 && move.hits()[i].tick() <= elapsed + 1) {
+                blow = i;
+            }
+        }
+        Vec3 tip;
+        try {
+            tip = AirFx.tip(move, blow, user.m_20182_(), facing);
+        } catch (RuntimeException failure) {
+            tip = null; // a clip missing on this side: the middle is kept
+        }
+        double flat = Math.sqrt(facing.f_82479_ * facing.f_82479_ + facing.f_82481_ * facing.f_82481_);
+        double fx = flat > 1.0E-6 ? facing.f_82479_ / flat : 0.0;
+        double fz = flat > 1.0E-6 ? facing.f_82481_ / flat : 0.0;
+        double y = tip == null ? at.f_82480_ : Math.max(at.f_82480_ - CONTACT_REACH, Math.min(at.f_82480_ + CONTACT_REACH, tip.f_82480_));
+        return new Vec3(at.f_82479_ - fx * CONTACT_NEAR, y, at.f_82481_ - fz * CONTACT_NEAR);
     }
 
     static boolean haki(int entity) {

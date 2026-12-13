@@ -182,15 +182,25 @@ public final class IronArt {
         if (coated) {
             sparks(sink, x, y, z, size * 0.9 * fade, age, seed);
         }
+        if (k == 1) {
+            // the cross, thrown straight through: one ring driven on out the far side of what it hit, opening as it goes
+            double u = clamp(age / (life - 1.0));
+            if (u > 0.0 && u < 1.0) {
+                double run = 0.3 + 1.8 * smooth(u);
+                FireMesh.ring(sink, x + ux * run, y + uy * run, z + uz * run, ux, uy, uz, 0.35 + 0.8 * smooth(u), 0.25 * (1.0 - u), -0.4 * u,
+                    WHITE, 0.6 * (1.0 - u));
+            }
+        }
         if (k == 2) {
-            // the hook's path: a crescent swept round the body to where it landed, from the right side across to the front
+            // the left hook's path: a crescent swept round the body to where it landed, from the user's left side across to the front
             double cx = x - ux * 0.9;
             double cy = y;
             double cz = z - uz * 0.9;
             // FireMesh.basis round the vertical puts angle a at (-sin a, 0, -cos a): the blow's own way is at atan2(-ux, -uz), the
-            // user's right a quarter turn before it
+            // user's right a quarter turn before it and the left a quarter turn after; the arc runs from just past the front round to
+            // the left
             double end = Math.atan2(-ux, -uz);
-            FireMesh.arc(sink, cx, cy, cz, 0, 1, 0, 0.9, 0.32 * fade, end - 1.7, 1.9, 0.0, WHITE, 0.6 * fade);
+            FireMesh.arc(sink, cx, cy, cz, 0, 1, 0, 0.9, 0.32 * fade, end - 0.2, 1.9, 0.0, WHITE, 0.6 * fade);
         }
         if (k == 3) {
             // the Iron Hammer: shock driven on through what it hit (two rings running out ahead and opening) and a wider gold flash
