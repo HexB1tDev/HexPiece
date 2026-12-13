@@ -303,7 +303,9 @@ public final class IronFist {
             }
             fx(player, PUNCH, coated ? 1 : 0, at, way, step, landed ? 1 : 0, 0, 0);
             if (landed) {
-                sound(player, at, IronSounds.PUNCH, last ? 1.0F : 0.8F, last ? 0.8F : 1.1F - 0.04F * step);
+                // the coated fist's clang, the Iron Hammer's full weight, the jabs' crack (pitched down a little blow by blow)
+                sound(player, at, coated ? IronSounds.HAKI : last ? IronSounds.HEAVY : IronSounds.PUNCH, last ? 1.0F : 0.8F,
+                    last ? 0.9F : 1.1F - 0.04F * step);
                 if (last) {
                     Impact.quake((ServerLevel) player.m_9236_(), at, 5.0, 0.15F, 3);
                     ItoMoves.lightning(player, at);
@@ -612,7 +614,7 @@ public final class IronFist {
                 return;
             }
             fx(player, HOLE, target.m_19879_(), apex, way, 3, 0, 0, IronMove.HOLE_HANG);
-            sound(player, apex, IronSounds.PUNCH, 1.0F, 0.7F);
+            sound(player, apex, IronSounds.HEAVY, 1.0F, 0.85F);
             ConquerorAura.bolts(player, apex.m_82520_(0, target.m_20206_() * 0.6, 0), 3.0, 4, -1.5, 1.0);
         });
         int top = IronMove.HOLE_RISE + IronMove.HOLE_HANG;
@@ -1122,7 +1124,7 @@ public final class IronFist {
         double drop = fist.m_82554_(struck);
         double dome = IronMove.impactDome(power);
         fx(player, IMPACT, s.impactSeed, struck, down, 2, drop, dome, (int) Math.round(power * 100.0));
-        sound(player, fist, IronSounds.PUNCH, 2.0F, power >= 1.0 ? 0.45F : 0.7F);
+        sound(player, fist, IronSounds.HEAVY, 2.0F, power >= 1.0 ? 0.6F : 0.8F);
         int landing = (int) Math.round(IronMove.impactLanding(drop));
         later(player, landing, () -> {
             sound(player, struck, IronSounds.SMASH, (float) (1.0 + power), 0.5F);

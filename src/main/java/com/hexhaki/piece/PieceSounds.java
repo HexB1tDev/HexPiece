@@ -133,8 +133,13 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
-        // 3.5.8: Iron Fist's (the mod's own CC0 clips, ironfist/IronSounds)
+        // 3.5.8: Iron Fist's (ironfist/IronSounds)
         for (String[] event : com.hexhaki.piece.ironfist.IronSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
+        // 6.0.5: the fighting styles' own (style/FightSounds)
+        for (String[] event : com.hexhaki.piece.style.FightSounds.EVENTS) {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }

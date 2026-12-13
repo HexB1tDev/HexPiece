@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.PieceProfile;
+import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.FightingStyle;
 import java.util.HashMap;
 import java.util.Map;
@@ -100,8 +101,7 @@ public final class BlackLeg {
             s.beat = now;
             Vec3 at = player.m_20182_();
             ItoMoves.fx(player, LEG, player.m_19879_(), at, Vec3.f_82478_, 1, s.blue ? 1 : 0, 0, 0);
-            ItoMoves.sound(player, at, "piece.itsu.ignite", 0.9F, s.blue ? 1.25F : 1.0F);
-            ItoMoves.sound(player, at, "piece.uo.flame_start", 0.6F, 1.2F);
+            ItoMoves.sound(player, at, FightSounds.FLAME_IGNITE, 1.0F, s.blue ? 1.15F : 1.0F);
             // the Conqueror's lightning off the leg as it catches (Conqueror's Haki and Ryou on)
             ItoMoves.lightning(player, at.m_82520_(0.0, 0.6, 0.0));
             if (!StyleServer.busy(player)) {
@@ -115,7 +115,7 @@ public final class BlackLeg {
         s.since = now;
         Vec3 at = player.m_20182_();
         ItoMoves.fx(player, LEG, player.m_19879_(), at, Vec3.f_82478_, 0, s.blue ? 1 : 0, 0, 0);
-        ItoMoves.sound(player, at, "piece.magu.sizzle", 0.7F, 1.3F);
+        ItoMoves.sound(player, at, FightSounds.FLAME_OUT, 0.8F, 1.0F);
     }
 
     /** The leg put out at once (combat mode off, the powers taken away). */
@@ -135,8 +135,7 @@ public final class BlackLeg {
             return;
         }
         target.m_20254_(BURN);
-        ItoMoves.fx(player, SCORCH, player.m_19879_(), at, look, 0, blue(player) ? 1 : 0, 0, 0);
-        ItoMoves.sound(player, at, "piece.magu.sizzle", 0.6F, 1.1F);
+        ItoMoves.fx(player, SCORCH, player.m_19879_(), at, look, 0, blue(player) ? 1 : 0, 0, 0); // (its roar: the blow's, StyleCombat)
         ItoMoves.lightning(player, at);
     }
 
@@ -156,7 +155,7 @@ public final class BlackLeg {
             return;
         }
         if ((now - s.since) % CRACKLE == 0) {
-            ItoMoves.sound(player, player.m_20182_(), "piece.uo.flame_loop", 0.3F, s.blue ? 1.3F : 1.05F); // the leg crackles as it burns
+            ItoMoves.sound(player, player.m_20182_(), FightSounds.FLAME_CRACKLE, 0.5F, s.blue ? 1.15F : 1.0F); // the leg crackles as it burns
         }
         boolean blue = IronFist.armament(player);
         if (blue != s.blue || now - s.beat >= BEAT) {

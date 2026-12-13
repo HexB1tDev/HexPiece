@@ -191,8 +191,6 @@ EVENTS = {
     "conqueror_supreme_blast": ([owner(f"conqueror_{i}", 0.5) for i in range(1, 5)], 64, None, False),
     "conqueror_supreme_rumble": ([], 64, None, False),
     "conqueror_supreme_snap": ([], 64, None, False),
-    "piece.sword.swing": ([owner("blade_swing"), owner("blade_swing", 1.0, 1.08), owner("blade_swing", 1.0, 0.94)], 16, None, False),
-    "piece.sword.swing_heavy": ([owner("blade_swing", 1.0, 0.85), owner("blade_swing", 1.0, 0.8)], 20, None, False),
     "piece.mace.swing": ([owner("mace_swing"), owner("mace_swing", 1.0, 1.06)], 16, None, False),
     "piece.mace.swing_heavy": ([owner("mace_swing", 1.0, 0.88)], 20, None, False),
     "piece.pika.explode": ([owner("glint_explosion")], 80, None, False),
@@ -247,8 +245,7 @@ EVENTS = {
     "piece.uo.form": ([owner("explosion", 1.0, 0.85)], 64, None, False),
     "piece.horo.boom": ([owner("explosion", 1.0, 1.15)], 64, None, False),
     "piece.mochi.boom": ([owner("explosion", 1.0, 1.2)], 48, None, False),
-    # the blades' and the mace's own beats on theirs, Armament put away on its
-    "piece.sword.slash": ([owner("blade_swing", 1.0, 0.72), owner("blade_swing", 1.0, 0.66)], 24, None, False),
+    # the mace's own beats on its (the blades' swings and slash: tools/fight_sounds.py), Armament put away on its
     "piece.mace.slam": ([owner("mace_hit", 1.0, 0.85)], 32, None, False),
     "piece.mace.iron": ([owner("mace_hit", 0.6, 1.2)], 24, None, False),
     "armament_off": ([owner("armament_on", 0.7, 0.8)], 16, None, False),

@@ -2,52 +2,64 @@
   "piece.sword.draw": {
     "subtitle": "subtitles.hexhaki.piece.sword.draw",
     "sounds": [
-      "hexhaki:piece/sword/draw_slide1",
-      "hexhaki:piece/sword/draw_slide2",
-      "hexhaki:piece/sword/draw_slide3"
+      {
+        "name": "hexhaki:piece/blade/draw1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/blade/draw2",
+        "attenuation_distance": 16
+      }
     ]
   },
   "piece.sword.draw_ring": {
     "subtitle": "subtitles.hexhaki.piece.sword.draw_ring",
     "sounds": [
-      "hexhaki:piece/sword/draw_ring1",
-      "hexhaki:piece/sword/draw_ring2",
-      "hexhaki:piece/sword/draw_ring3",
-      "hexhaki:piece/sword/draw_ring4",
-      "hexhaki:piece/sword/draw_ring5"
+      {
+        "name": "hexhaki:piece/blade/draw_ring1",
+        "attenuation_distance": 16
+      }
     ]
   },
   "piece.sword.guard_click": {
     "subtitle": "subtitles.hexhaki.piece.sword.guard_click",
     "sounds": [
-      "hexhaki:piece/sword/guard_click1",
-      "hexhaki:piece/sword/guard_click2",
-      "hexhaki:piece/sword/guard_click3",
-      "hexhaki:piece/sword/guard_click4"
+      {
+        "name": "hexhaki:piece/blade/click1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/blade/click2",
+        "attenuation_distance": 12
+      }
     ]
   },
   "piece.sword.sheathe": {
     "subtitle": "subtitles.hexhaki.piece.sword.sheathe",
     "sounds": [
-      "hexhaki:piece/sword/sheathe_slide1",
-      "hexhaki:piece/sword/sheathe_slide2"
+      {
+        "name": "hexhaki:piece/blade/sheathe1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/blade/sheathe2",
+        "attenuation_distance": 12
+      }
     ]
   },
   "piece.sword.swing": {
     "subtitle": "subtitles.hexhaki.piece.sword.swing",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/blade_swing",
+        "name": "hexhaki:piece/blade/swing1",
         "attenuation_distance": 16
       },
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 1.08,
+        "name": "hexhaki:piece/blade/swing2",
         "attenuation_distance": 16
       },
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 0.94,
+        "name": "hexhaki:piece/blade/swing3",
         "attenuation_distance": 16
       }
     ]
@@ -56,13 +68,15 @@
     "subtitle": "subtitles.hexhaki.piece.sword.swing_heavy",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 0.85,
+        "name": "hexhaki:piece/blade/swing_heavy1",
         "attenuation_distance": 20
       },
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 0.8,
+        "name": "hexhaki:piece/blade/swing_heavy2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/blade/swing_heavy3",
         "attenuation_distance": 20
       }
     ]
@@ -70,11 +84,14 @@
   "piece.sword.shing": {
     "subtitle": "subtitles.hexhaki.piece.sword.shing",
     "sounds": [
-      "hexhaki:piece/sword/shing1",
-      "hexhaki:piece/sword/shing2",
-      "hexhaki:piece/sword/shing3",
-      "hexhaki:piece/sword/shing4",
-      "hexhaki:piece/sword/shing5"
+      {
+        "name": "hexhaki:piece/blade/shing1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/blade/shing2",
+        "attenuation_distance": 24
+      }
     ]
   },
   "piece.clash": {
@@ -89,25 +106,30 @@
   "piece.sword.clash": {
     "subtitle": "subtitles.hexhaki.piece.sword.clash",
     "sounds": [
-      "hexhaki:piece/sword/clash1",
-      "hexhaki:piece/sword/clash2",
-      "hexhaki:piece/sword/clash3",
-      "hexhaki:piece/sword/clash4",
-      "hexhaki:piece/sword/clash5"
+      {
+        "name": "hexhaki:piece/blade/clash1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/blade/clash2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/blade/clash3",
+        "attenuation_distance": 32
+      }
     ]
   },
   "piece.sword.slash": {
     "subtitle": "subtitles.hexhaki.piece.sword.slash",
     "sounds": [
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 0.72,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/fight/air_blade1",
+        "attenuation_distance": 32
       },
       {
-        "name": "hexhaki:piece/owner/blade_swing",
-        "pitch": 0.66,
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/fight/air_blade2",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1807,12 +1829,20 @@
     "subtitle": "subtitles.hexhaki.piece.iron.swing",
     "sounds": [
       {
-        "name": "hexhaki:piece/sword/whoosh1",
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/fight/whoosh1",
+        "attenuation_distance": 16
       },
       {
-        "name": "hexhaki:piece/sword/whoosh2",
-        "attenuation_distance": 24
+        "name": "hexhaki:piece/fight/whoosh2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh4",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1820,15 +1850,19 @@
     "subtitle": "subtitles.hexhaki.piece.iron.punch",
     "sounds": [
       {
-        "name": "hexhaki:piece/clash/impact1",
+        "name": "hexhaki:piece/fight/punch1",
         "attenuation_distance": 24
       },
       {
-        "name": "hexhaki:piece/clash/impact2",
+        "name": "hexhaki:piece/fight/punch2",
         "attenuation_distance": 24
       },
       {
-        "name": "hexhaki:piece/clash/impact3",
+        "name": "hexhaki:piece/fight/punch3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/fight/punch4",
         "attenuation_distance": 24
       }
     ]
@@ -1837,7 +1871,7 @@
     "subtitle": "subtitles.hexhaki.piece.iron.iron",
     "sounds": [
       {
-        "name": "hexhaki:piece/sword/guard_click1",
+        "name": "hexhaki:piece/fight/catch1",
         "attenuation_distance": 24
       }
     ]
@@ -1846,7 +1880,11 @@
     "subtitle": "subtitles.hexhaki.piece.iron.throw",
     "sounds": [
       {
-        "name": "hexhaki:piece/nika/throw1",
+        "name": "hexhaki:piece/fight/throw1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/fight/throw2",
         "attenuation_distance": 24
       }
     ]
@@ -1855,11 +1893,11 @@
     "subtitle": "subtitles.hexhaki.piece.iron.boom",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/boom1",
+        "name": "hexhaki:piece/fight/boom1",
         "attenuation_distance": 96
       },
       {
-        "name": "hexhaki:piece/gura/boom2",
+        "name": "hexhaki:piece/fight/boom2",
         "attenuation_distance": 96
       }
     ]
@@ -1868,7 +1906,7 @@
     "subtitle": "subtitles.hexhaki.piece.iron.charge",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/charge",
+        "name": "hexhaki:piece/fight/charge1",
         "attenuation_distance": 24
       }
     ]
@@ -1877,11 +1915,11 @@
     "subtitle": "subtitles.hexhaki.piece.iron.smash",
     "sounds": [
       {
-        "name": "hexhaki:piece/nika/slam1",
+        "name": "hexhaki:piece/fight/smash1",
         "attenuation_distance": 64
       },
       {
-        "name": "hexhaki:piece/clash/impact4",
+        "name": "hexhaki:piece/fight/smash2",
         "attenuation_distance": 64
       }
     ]
@@ -1890,7 +1928,7 @@
     "subtitle": "subtitles.hexhaki.piece.iron.dash",
     "sounds": [
       {
-        "name": "hexhaki:piece/nika/rocket1",
+        "name": "hexhaki:piece/fight/dash1",
         "attenuation_distance": 24
       }
     ]
@@ -1899,7 +1937,11 @@
     "subtitle": "subtitles.hexhaki.piece.iron.slam",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/quake1",
+        "name": "hexhaki:piece/fight/slam1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "hexhaki:piece/fight/slam2",
         "attenuation_distance": 64
       }
     ]
@@ -1908,7 +1950,7 @@
     "subtitle": "subtitles.hexhaki.piece.iron.rumble",
     "sounds": [
       {
-        "name": "hexhaki:piece/gura/rumble",
+        "name": "hexhaki:piece/fight/rumble1",
         "attenuation_distance": 96
       }
     ]
@@ -4328,6 +4370,309 @@
         "volume": 0.6,
         "pitch": 0.4,
         "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.fight.punch": {
+    "subtitle": "subtitles.hexhaki.piece.fight.punch",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/punch1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/fight/punch2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/fight/punch3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/fight/punch4",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "piece.fight.punch_heavy": {
+    "subtitle": "subtitles.hexhaki.piece.fight.punch_heavy",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/punch_heavy1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/punch_heavy2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/punch_heavy3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.fight.kick": {
+    "subtitle": "subtitles.hexhaki.piece.fight.kick",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/kick1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/fight/kick2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "hexhaki:piece/fight/kick3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "piece.fight.kick_heavy": {
+    "subtitle": "subtitles.hexhaki.piece.fight.kick_heavy",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/kick_heavy1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/kick_heavy2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/kick_heavy3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.fight.haki_hit": {
+    "subtitle": "subtitles.hexhaki.piece.fight.haki_hit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/haki_hit1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/haki_hit2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/haki_hit3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.fight.whoosh": {
+    "subtitle": "subtitles.hexhaki.piece.fight.whoosh",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/whoosh1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "piece.fight.whoosh_heavy": {
+    "subtitle": "subtitles.hexhaki.piece.fight.whoosh_heavy",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/whoosh_heavy1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh_heavy2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/whoosh_heavy3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fight.flame_ignite": {
+    "subtitle": "subtitles.hexhaki.piece.fight.flame_ignite",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/flame_ignite1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_ignite2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fight.flame_kick": {
+    "subtitle": "subtitles.hexhaki.piece.fight.flame_kick",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/flame_kick1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_kick2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_kick3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.fight.flame_whoosh": {
+    "subtitle": "subtitles.hexhaki.piece.fight.flame_whoosh",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/flame_whoosh1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_whoosh2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_whoosh3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fight.flame_out": {
+    "subtitle": "subtitles.hexhaki.piece.fight.flame_out",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/flame_out1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_out2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "piece.fight.flame_crackle": {
+    "subtitle": "subtitles.hexhaki.piece.fight.flame_crackle",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/flame_crackle1",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "hexhaki:piece/fight/flame_crackle2",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "piece.fight.air_shot": {
+    "subtitle": "subtitles.hexhaki.piece.fight.air_shot",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/air_shot1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/fight/air_shot2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.fight.air_blade": {
+    "subtitle": "subtitles.hexhaki.piece.fight.air_blade",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/air_blade1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/fight/air_blade2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.fight.air_step": {
+    "subtitle": "subtitles.hexhaki.piece.fight.air_step",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/air_step1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/air_step2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.fight.shave": {
+    "subtitle": "subtitles.hexhaki.piece.fight.shave",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/shave1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/fight/shave2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.iron.heavy": {
+    "subtitle": "subtitles.hexhaki.piece.iron.heavy",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/punch_heavy1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/fight/punch_heavy2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/fight/punch_heavy3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.iron.haki": {
+    "subtitle": "subtitles.hexhaki.piece.iron.haki",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/fight/haki_hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/fight/haki_hit2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/fight/haki_hit3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.sword.cut": {
+    "subtitle": "subtitles.hexhaki.piece.sword.cut",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/blade/cut1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/blade/cut2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "hexhaki:piece/blade/cut3",
+        "attenuation_distance": 16
       }
     ]
   }

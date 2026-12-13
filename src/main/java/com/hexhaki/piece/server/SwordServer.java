@@ -1541,9 +1541,9 @@ public final class SwordServer {
         if (state.releaseHaki) {
             ConquerorAura.bolts(player, at, 2.0 + 1.5 * charge, 4 + (int) (5 * charge), -1.0, 1.1);
         }
-        // one sound: the owner's own heavy cut landing (5.0.2's), louder with the hold
-        com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.OwnerSounds.SWORD_HIT,
-            1.6F + 0.8F * (float) charge, 0.8F);
+        // one sound: the great blade's cut landing (6.0.5: the blades' own, SwordSounds.CUT), louder with the hold
+        com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, SwordSounds.CUT, 1.6F + 0.8F * (float) charge,
+            0.8F);
         Impact.quake(level, at, 8.0 + 6.0 * charge, 0.3F + 0.25F * (float) charge, 5);
     }
 
@@ -1694,10 +1694,10 @@ public final class SwordServer {
             PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
                 dir.f_82481_, 0));
         }
-        // 5.0.2 (the owner's own recordings, OwnerSounds): a blade's cut landing, or a mace's blow
+        // a blade's cut landing (6.0.5: the blades' own, SwordSounds.CUT), or a mace's blow (the recorded one, OwnerSounds)
         boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();
-        PieceSounds.play(user, mace(maceState) ? com.hexhaki.piece.OwnerSounds.MACE_HIT : com.hexhaki.piece.OwnerSounds.SWORD_HIT,
-            heavy ? 1.0F : 0.85F, heavy ? 0.92F : 1.0F);
+        PieceSounds.play(user, mace(maceState) ? com.hexhaki.piece.OwnerSounds.MACE_HIT : SwordSounds.CUT, heavy ? 1.0F : 0.85F,
+            heavy ? 0.92F : 1.0F);
         return true;
     }
 

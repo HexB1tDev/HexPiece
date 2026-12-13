@@ -260,7 +260,10 @@ public final class StyleServer {
             Impact.combo(player, move.display());
         }
         switch (move.effect()) {
-            case VANISH -> player.m_7292_(new MobEffectInstance(MobEffects.f_19609_, 6, 0, false, false, false));
+            case VANISH -> {
+                player.m_7292_(new MobEffectInstance(MobEffects.f_19609_, 6, 0, false, false, false));
+                com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.style.FightSounds.SHAVE, 1.0F, 1.0F);
+            }
             case GUARD -> player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, move.duration(), 1, false, false, false));
             default -> {
             }
@@ -432,7 +435,7 @@ public final class StyleServer {
             Vec3 away = attacker.m_20182_().m_82546_(player.m_20182_());
             double length = Math.max(0.01, Math.sqrt(away.f_82479_ * away.f_82479_ + away.f_82481_ * away.f_82481_));
             Impact.hit(player, attacker, Impact.Spec.medium(new Vec3(away.f_82479_ / length * 0.9, 0.25, away.f_82481_ / length * 0.9)));
-            StyleCombat.sound(player, "fx.parry", 0.9F);
+            com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.style.FightSounds.HAKI_HIT, 0.8F, 1.1F); // a blow off iron
         }
     }
 
@@ -461,7 +464,7 @@ public final class StyleServer {
         // aside, a little away: as paper drifts off the air a hand pushes ahead of it
         double side = (player.m_217043_().m_188499_() ? 1.0 : -1.0) * 0.32;
         StyleCombat.push(player, new Vec3(-az * side + ax * 0.12, 0.04, ax * side + az * 0.12));
-        StyleCombat.sound(player, "fx.whoosh_light", 0.6F);
+        com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.style.FightSounds.WHOOSH, 0.6F, 1.2F);
     }
 
     /**

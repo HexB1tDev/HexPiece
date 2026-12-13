@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.style.HandMoves;
 import com.hexhaki.piece.style.Hit;
@@ -41,7 +42,54 @@ public final class StyleTests {
         sixPowers();
         blackLeg();
         viewCalm();
+        fightSounds();
         Check.done("StyleTests");
+    }
+
+    /**
+     * 6.0.5: the sound of a style's blow (style/FightSounds): Black Leg kicks, its burning leg roaring over all; a finger pistol cracks
+     * the air whether or not it lands; Armament Haki's clang on what lands; the heavy blows heavier; Iron Fist and the Swordsman keep
+     * theirs.
+     */
+    static void fightSounds() {
+        for (StyleMove move : StyleMove.values()) {
+            if (move.style() == FightingStyle.BLACK_LEG) {
+                Check.that(FightSounds.limb(move) == FightSounds.Limb.LEG, move + ": a kick");
+            }
+        }
+        Check.that(FightSounds.limb(StyleMove.SP_STORM) == FightSounds.Limb.LEG && FightSounds.limb(StyleMove.SP_BLADE) == FightSounds.Limb.LEG,
+            "Storm Leg: a kick");
+        Check.that(FightSounds.limb(StyleMove.SP_FINGER_R) == FightSounds.Limb.FINGER && FightSounds.limb(StyleMove.SP_BACHI) == FightSounds.Limb.FINGER
+            && FightSounds.limb(StyleMove.SP_SPOTTED) == FightSounds.Limb.FINGER, "finger pistols: a finger");
+        Check.that(FightSounds.limb(StyleMove.SP_KING) == FightSounds.Limb.FIST, "Six King Gun: the fists");
+        Check.that(FightSounds.plays(FightingStyle.BLACK_LEG) && FightSounds.plays(FightingStyle.SIX_POWERS)
+            && !FightSounds.plays(FightingStyle.BRAWLER) && !FightSounds.plays(FightingStyle.SWORDSMAN) && !FightSounds.plays(FightingStyle.NONE),
+            "Black Leg's and Six Powers' blows sound with these; Iron Fist, the Swordsman and bare hands keep theirs");
+        FightSounds.Limb leg = FightSounds.Limb.LEG;
+        FightSounds.Limb finger = FightSounds.Limb.FINGER;
+        FightSounds.Limb fist = FightSounds.Limb.FIST;
+        Check.that(FightSounds.blow(true, leg, false, false, false).equals(FightSounds.KICK)
+            && FightSounds.blow(true, leg, true, false, false).equals(FightSounds.KICK_HEAVY), "a kick lands, heavier when heavy");
+        Check.that(FightSounds.blow(true, leg, false, true, true).equals(FightSounds.FLAME_KICK)
+            && FightSounds.blow(false, leg, true, false, true).equals(FightSounds.FLAME_WHOOSH), "a burning leg roars, landed or not, Haki or not");
+        Check.that(FightSounds.blow(true, leg, false, true, false).equals(FightSounds.HAKI_HIT)
+            && FightSounds.blow(true, fist, true, true, false).equals(FightSounds.HAKI_HIT), "a coated blow clangs");
+        Check.that(FightSounds.blow(false, finger, false, false, false).equals(FightSounds.AIR_SHOT)
+            && FightSounds.blow(false, finger, false, false, true).equals(FightSounds.AIR_SHOT)
+            && FightSounds.blow(true, finger, false, false, false).equals(FightSounds.PUNCH), "a finger pistol cracks the air, lands as a punch");
+        Check.that(FightSounds.blow(false, leg, false, false, false).equals(FightSounds.WHOOSH)
+            && FightSounds.blow(false, fist, true, false, false).equals(FightSounds.WHOOSH_HEAVY)
+            && FightSounds.blow(true, fist, true, false, false).equals(FightSounds.PUNCH_HEAVY), "misses swing, heavy fists land heavy");
+        java.util.Set<String> events = new java.util.HashSet<>();
+        for (String[] event : FightSounds.EVENTS) {
+            Check.that(event.length >= 3 && events.add(event[0]), event[0] + ": two clips or more, once");
+        }
+        for (String name : new String[] {FightSounds.PUNCH, FightSounds.PUNCH_HEAVY, FightSounds.KICK, FightSounds.KICK_HEAVY,
+            FightSounds.HAKI_HIT, FightSounds.WHOOSH, FightSounds.WHOOSH_HEAVY, FightSounds.FLAME_IGNITE, FightSounds.FLAME_KICK,
+            FightSounds.FLAME_WHOOSH, FightSounds.FLAME_OUT, FightSounds.FLAME_CRACKLE, FightSounds.AIR_SHOT, FightSounds.AIR_BLADE,
+            FightSounds.AIR_STEP, FightSounds.SHAVE}) {
+            Check.that(events.contains(name), name + ": has its clips");
+        }
     }
 
     static void movesets() {

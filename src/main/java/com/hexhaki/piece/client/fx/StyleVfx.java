@@ -35,8 +35,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 2.8.3: the fighting styles' blows in 3D in the game (the owner: "better VFX on the M1s (m1 vfx on water kungfu suck ass), add
- * variatations with the haki on/off"): style/StyleShow's smears, pushes, water and Haki on every user of a move (from the server's
+ * 2.8.3: the fighting styles' blows in 3D in the game, every string blow with its own effect and a variation with Haki on and off:
+ * style/StyleShow's smears, pushes, water and Haki on every user of a move (from the server's
  * S2CStyleFx: stage 0 its start; for a user whose start never came, as an NPC's, its first blow thrown), and its landed blows' bursts
  * (stage 1), each frame after the particles, through the game's own position-colour quads, eye-centred. Armament Haki (or Ryou) on the
  * user, as every client sees it (the original's RemoteHakiStates), turns them black and red.

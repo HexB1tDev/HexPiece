@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.blackleg.SkyWalk;
 import com.hexhaki.piece.sixpowers.Geppo;
 import com.hexhaki.piece.sixpowers.Rankyaku;
+import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.Slot;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -139,7 +140,7 @@ public final class SixPowers {
         s.busyUntil = now + Rankyaku.RELEASE;
         s.ready = now + Rankyaku.cooldown(charge);
         FruitUtil.animate(player, Rankyaku.RELEASE_CLIP, 2);
-        ItoMoves.sound(player, player.m_20182_(), "piece.uo.whoosh", 0.8F, 1.1F);
+        ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH_HEAVY, 0.9F, 1.0F);
         ServerLevel level = (ServerLevel) player.m_9236_();
         LIVE.add(new UoMoves.Later(level, now + Rankyaku.KICK, () -> {
             if (player.m_6084_() && !player.m_213877_()) {
@@ -156,8 +157,7 @@ public final class SixPowers {
         int flight = Rankyaku.flight(Rankyaku.RANGE);
         int seed = ++seeds;
         ItoMoves.fx(player, BLADE, seed, from, look, charge, 0, width, flight);
-        ItoMoves.sound(player, from, "piece.sword.slash", 1.0F, 0.75F + 0.1F * (float) (1.0 - charge));
-        ItoMoves.sound(player, from, "piece.uo.gust", 0.7F + 0.4F * (float) charge, 1.0F);
+        ItoMoves.sound(player, from, FightSounds.AIR_BLADE, 0.9F + 0.5F * (float) charge, 1.05F - 0.15F * (float) charge);
         ItoMoves.lightning(player, from); // the Conqueror's lightning off the sweeping leg (Conqueror's Haki and Ryou on)
         int cuts = (int) Math.round(CUTS_LEAST + CUTS_MORE * charge);
         LIVE.add(new Blade(level, player, from, look, width, Rankyaku.damage(charge, haki), flight, cuts, seed, now(player)));
@@ -197,9 +197,9 @@ public final class SixPowers {
         boolean fire = sky && BlackLeg.burning(player);
         ItoMoves.fx(player, GEPPO, 0, feet, sky ? new Vec3(1.0, 0.0, 0.0) : Vec3.f_82478_, Math.max(0, Math.min(most, step)), fire ? 1 : 0, 0,
             Geppo.LIFE);
-        ItoMoves.sound(player, feet, "piece.uo.air", 0.8F, (sky ? 0.95F : 1.05F) + 0.06F * s.steps);
+        ItoMoves.sound(player, feet, FightSounds.AIR_STEP, 0.9F, (sky ? 0.95F : 1.05F) + 0.04F * s.steps);
         if (fire) {
-            ItoMoves.sound(player, feet, "piece.uo.flame_start", 0.45F, 1.2F + 0.05F * s.steps);
+            ItoMoves.sound(player, feet, FightSounds.FLAME_WHOOSH, 0.5F, 1.1F + 0.04F * s.steps);
         }
         ItoMoves.lightning(player, feet); // the Conqueror's lightning off the kicked air (Conqueror's Haki and Ryou on)
     }

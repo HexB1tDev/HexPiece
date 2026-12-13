@@ -2,82 +2,49 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.0.4.md; then next-ai-6.0.3.md (its sections
-  5 and 6 hold THE CREDIT RULE and POINT ONE in full), next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md, next-ai-5.9.9.md,
-  next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md, next-ai-5.9.2.md,
-  next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.0.5.md (its sections 5 and 6 hold THE
+  CREDIT RULE and POINT ONE in full); then next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+  next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
+  next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
 
 Where things stand:
-- 5.8.7 to 6.0.3 are pushed, each with its release notes; check that 6.0.3's Build and Release runs ended green. 6.0.1 to 6.0.3
-  rebuilt Black Leg, the Six Powers (with Moon Walk and Sky Walk as real kicks off the air) and Iron Fist from ONE PIECE references.
-- 6.0.4 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  6.0.4 placed every blow's hit where it is thrown (Iron Fist's on the striking fist's side at chin height, each punch with its own
-  shock; Black Leg's and the Six Powers' impacts at the height the foot or finger meets the target) and put a player's own sunk
-  ship's salvage in a floating chest on the five-minute countdown.
-- The version after 6.0.4 is 6.0.5.
+- 5.8.7 to 6.0.4 are pushed, each with its release notes, their Build and Release runs green. 6.0.1 to 6.0.3 rebuilt Black Leg, the
+  Six Powers (with Moon Walk and Sky Walk as real kicks off the air) and Iron Fist from ONE PIECE references; 6.0.4 placed every
+  blow's hit where it is thrown and put a sunk ship's salvage in a floating chest on the five-minute countdown.
+- 6.0.5 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
+  6.0.5 gave the three fighting styles and the Swordsman's blades new sounds of HexPiece's own, made with the online sound-effect
+  generator HexB1tDev asked for and mixed with a bass boost on the blows and a short room reverb (next-ai-6.0.5.md sections 1 and 2).
+- The version after 6.0.5 is 6.0.6.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
-done with care. Black Leg, Six Powers and Iron Fist are done. HexB1tDev's next job: polish those three styles (hit effects, Haki
-versions, combos); 6.0.4 was the first pass (next-ai-6.0.4.md sections 2 and 3). The Swordsman is NOT part of it and is not to be touched (HexB1tDev: "The
-sword is fine ... It was just all the other styles, not the swords"). For any later move work: use WebSearch for references (the fandom wiki is blocked by the network allowlist; never get round a blocked site). Solve
-every blow onto its target with the rig (an arm solver over tools/style_rig.py, next-ai-6.0.3.md section 4), rest every pose that
-touches the floor on it with tools/style_rig.py (grounded, or style_anims' GROUNDED and rest), render from several sides with
-anim_preview and with StylePreview and FxPreview, judge, then ship one version per push. Diable Jambe's fire mode stays as it is. A
-breakdance or any floor move: several real moves, never one spin, and the head never on the floor. Any move done in the air is a
-whole-body effort: key the arms (every clip keys every part, so an unkeyed arm is held flat at the side), and never let the body drop
-back into a standing pose in mid-air. Every first-person hand track must stay on screen and smooth (StyleTests.hands).
+done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
+moves and animations are NOT part of it and are not to be touched (HexB1tDev: "The sword is fine ... It was just all the other
+styles, not the swords"); its sounds were remade in 6.0.5 at HexB1tDev's request.
+
+Sounds: the generator's host and HexB1tDev's key are saved on the "HexPiece" cloud environment (a network secret); never ask for the
+key in chat. Make a new sound as next-ai-6.0.5.md section 3 says (several takes, tools/sound_mix.py, judge the sheets,
+tools/fight_sounds.py). Never name the service in anything published; the sounds are credited as HexPiece's own, created for HexPiece
+by HexB1tDev. Only the swords' and the styles' sounds were asked for: no fruit's or monster's sound changes unless HexB1tDev asks.
+
+For any later move work: use WebSearch for references (the fandom wiki is blocked by the network allowlist; never get round a blocked
+site). Solve every blow onto its target with the rig (an arm solver over tools/style_rig.py, next-ai-6.0.3.md section 4), rest every
+pose that touches the floor on it, render from several sides with anim_preview and with StylePreview and FxPreview, judge, then ship
+one version per push. Diable Jambe's fire mode stays as it is. A breakdance or any floor move: several real moves, never one spin, and
+the head never on the floor. Any move done in the air is a whole-body effort: key the arms, and never let the body drop back into a
+standing pose in mid-air. Every first-person hand track must stay on screen and smooth (StyleTests.hands).
 
 HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on any move; no ground tracers (nothing drawn along the
 floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first
-(next-ai-5.9.8.md section 1): judge any change to it through the game's third-person camera behind the player. The camera must stay easy
-to control.
+(next-ai-5.9.8.md section 1). The camera must stay easy to control.
 
-NEXT (next-ai-6.0.4.md section 3):
-1. More polish on Black Leg, Six Powers and Iron Fist: combos, hit-stop and sound per blow, the Haki versions up close. Render and judge
-   every change; one version per push.
-2. The Swordsman stays as it is; touch nothing under sword/ unless HexB1tDev asks.
-3. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3; the salvage chest's is answered and done), and the
-   sound generator question (next-ai-5.9.7.md).
+NEXT (next-ai-6.0.5.md section 3):
+1. Whatever HexB1tDev says of the new sounds.
+2. More polish on Black Leg, Six Powers and Iron Fist: combos, hit effects, the Haki versions up close. Render and judge every change;
+   one version per push.
+3. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
 4. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
 5. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
-
-THE CREDIT RULE and POINT ONE in full), next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md, next-ai-5.9.9.md,
-  next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md, next-ai-5.9.2.md,
-  next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
-- Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
-
-Where things stand:
-- 5.8.7 to 6.0.3 are pushed, each with its release notes; check that 6.0.3's Build and Release runs ended green. 6.0.1 to 6.0.3
-  rebuilt Black Leg, the Six Powers (with Moon Walk and Sky Walk as real kicks off the air) and Iron Fist from ONE PIECE references.
-- 6.0.4 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  6.0.4 placed every blow's hit where it is thrown (Iron Fist's on the striking fist's side at chin height, each punch with its own
-  shock; Black Leg's and the Six Powers' impacts at the height the foot or finger meets the target) and put a player's own sunk
-  ship's salvage in a floating chest on the five-minute countdown.
-- The version after 6.0.4 is 6.0.5.
-
-HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
-done with care. Black Leg, Six Powers and Iron Fist are done. HexB1tDev's next job: polish those three styles (hit effects, Haki
-versions, combos); 6.0.4 was the first pass (next-ai-6.0.4.md sections 2 and 3). The Swordsman is NOT part of it and is not to be touched (HexB1tDev: "The
-sword is fine ... It was just all the other styles, not the swords"). For any later move work: use WebSearch for references (the fandom wiki is blocked by the network allowlist; never get round a blocked site). Solve
-every blow onto its target with the rig (an arm solver over tools/style_rig.py, next-ai-6.0.3.md section 4), rest every pose that
-touches the floor on it with tools/style_rig.py (grounded, or style_anims' GROUNDED and rest), render from several sides with
-anim_preview and with StylePreview and FxPreview, judge, then ship one version per push. Diable Jambe's fire mode stays as it is. A
-breakdance or any floor move: several real moves, never one spin, and the head never on the floor. Any move done in the air is a
-whole-body effort: key the arms (every clip keys every part, so an unkeyed arm is held flat at the side), and never let the body drop
-back into a standing pose in mid-air. Every first-person hand track must stay on screen and smooth (StyleTests.hands).
-
-HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on any move; no ground tracers (nothing drawn along the
-floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first
-(next-ai-5.9.8.md section 1): judge any change to it through the game's third-person camera behind the player. The camera must stay easy
-to control.
-
-NEXT (next-ai-6.0.3.md section 3):
-1. The Swordsman stays as it is; touch nothing under sword/ unless HexB1tDev asks.
-2. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2.3, the salvage chest's timer first), and the sound generator
-   question (next-ai-5.9.7.md section 3.6).
-3. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
-4. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)

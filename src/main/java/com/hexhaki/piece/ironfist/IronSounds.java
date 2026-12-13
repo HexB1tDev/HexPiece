@@ -11,10 +11,10 @@
 package com.hexhaki.piece.ironfist;
 
 /**
- * 3.5.8: Iron Fist's sound events ({@code hexhaki:piece.iron.*}, the merged sounds.json). Every clip is one of the mod's own CC0
- * recordings from Freesound.org already (their folders' SOURCES.txt credit them): heavy punches, a swing, a pitcher's throw, explosions,
- * the ground cracking and rumbling, a charge, a rush of air. Broadband, never a pitched line. Pure: names only (PieceSounds registers
- * them).
+ * 3.5.8: Iron Fist's sound events ({@code hexhaki:piece.iron.*}, the merged sounds.json). 6.0.5: every clip is HexPiece's own sound
+ * effect, created for the mod by HexB1tDev (sounds/piece/fight, tools/fight_sounds.py): punches light and heavy with their bass boosted,
+ * the Armament fist's iron-hard clang, a swing, the cannonball caught and hurled, explosions, the ground smashed, a body slammed down,
+ * the rumble after, a charge of Haki, a leap. Pure: names only (PieceSounds registers them).
  */
 public final class IronSounds {
     private IronSounds() {
@@ -24,6 +24,10 @@ public final class IronSounds {
     public static final String SWING = "piece.iron.swing";
     /** A fist landing hard. */
     public static final String PUNCH = "piece.iron.punch";
+    /** A fist landing with everything behind it: the string's last, Meteor Fist's, Galaxy Impact's. */
+    public static final String HEAVY = "piece.iron.heavy";
+    /** A fist coated with Armament Haki landing. */
+    public static final String HAKI = "piece.iron.haki";
     /** The iron cannonball taken in the hand. */
     public static final String IRON = "piece.iron.iron";
     /** The cannonball hurled. */
@@ -43,8 +47,11 @@ public final class IronSounds {
 
     /** Every event and its clips (assets/hexhaki/sounds/piece/{clip}.ogg: a folder and a name). */
     public static final String[][] EVENTS = {
-        {SWING, "sword/whoosh1", "sword/whoosh2"}, {PUNCH, "clash/impact1", "clash/impact2", "clash/impact3"}, {IRON, "sword/guard_click1"},
-        {THROW, "nika/throw1"}, {BOOM, "gura/boom1", "gura/boom2"}, {CHARGE, "gura/charge"}, {SMASH, "nika/slam1", "clash/impact4"},
-        {DASH, "nika/rocket1"}, {SLAM, "gura/quake1"}, {RUMBLE, "gura/rumble"},
+        {SWING, "fight/whoosh1", "fight/whoosh2", "fight/whoosh3", "fight/whoosh4"},
+        {PUNCH, "fight/punch1", "fight/punch2", "fight/punch3", "fight/punch4"},
+        {HEAVY, "fight/punch_heavy1", "fight/punch_heavy2", "fight/punch_heavy3"},
+        {HAKI, "fight/haki_hit1", "fight/haki_hit2", "fight/haki_hit3"},
+        {IRON, "fight/catch1"}, {THROW, "fight/throw1", "fight/throw2"}, {BOOM, "fight/boom1", "fight/boom2"}, {CHARGE, "fight/charge1"},
+        {SMASH, "fight/smash1", "fight/smash2"}, {DASH, "fight/dash1"}, {SLAM, "fight/slam1", "fight/slam2"}, {RUMBLE, "fight/rumble1"},
     };
 }

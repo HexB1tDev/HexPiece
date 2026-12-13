@@ -24,8 +24,11 @@ import com.hexhaki.piece.sword.SwordRules;
 import com.hexhaki.piece.sword.SwordSounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -751,11 +754,9 @@ public final class SwordTests {
         }
         Check.that(first > 0 && first == again, "drawn again: heard again");
 
-        // the files: every event in sounds.json with its subtitle, every clip there, mono Ogg Vorbis, credited as free to use
-        Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/sword");
+        // the files: every event in sounds.json with its subtitle, every clip there, mono Ogg Vorbis, credited
         String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        String sources = Files.readString(dir.resolve("SOURCES.txt"));
         for (String name : SwordSounds.ALL) {
             Check.that(json.contains("\"" + name + "\": {"), name + ": defined in sounds.json");
             Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
@@ -784,6 +785,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.mochi.MochiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.gun.GunSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
                 || java.util.Arrays.stream(com.hexhaki.piece.ironfist.IronSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
+                || java.util.Arrays.stream(com.hexhaki.piece.style.FightSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 6.0.5
                 || java.util.Arrays.asList(com.hexhaki.piece.server.ItsuServer.SOUNDS).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.server.BakoServer.SOUNDS).contains(event.group(1)) // 5.8.8
                 || java.util.Arrays.asList(com.hexhaki.piece.server.WormServer.SOUNDS).contains(event.group(1))
@@ -800,36 +802,29 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))), // 5.6.2
                 event.group(1) + ": registered");
         }
-        Set<String> used = new HashSet<>();
-        Matcher clip = Pattern.compile("\"hexhaki:piece/sword/([a-z0-9_]+)\"").matcher(json);
-        while (clip.find()) {
-            used.add(clip.group(1));
-            Check.that(Files.exists(dir.resolve(clip.group(1) + ".ogg")), clip.group(1) + ".ogg exists");
-        }
-        int files = 0;
-        try (java.util.stream.Stream<Path> list = Files.list(dir)) {
-            for (Path file : (Iterable<Path>) list::iterator) {
-                String name = file.getFileName().toString();
-                if (!name.endsWith(".ogg")) {
-                    continue;
-                }
-                files++;
-                String base = name.substring(0, name.length() - 4);
-                Check.that(used.contains(base), name + ": played by some sound event");
-                Matcher credit = Pattern.compile("(?m)^" + Pattern.quote(name) + ": .* by .+, CC0 1\\.0, https://opengameart\\.org/\\S+$")
-                    .matcher(sources);
-                Check.that(credit.find(), name + ": credited in SOURCES.txt (its pack, author, CC0 licence and page)");
-                byte[] data = Files.readAllBytes(file);
-                int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
-                Check.that(data.length > 4 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0,
-                    name + ": Ogg Vorbis");
-                Check.that(data[at + 11] == 1, name + ": mono (the game places only mono sounds in the world)");
-                int rate = (data[at + 12] & 0xFF) | (data[at + 13] & 0xFF) << 8 | (data[at + 14] & 0xFF) << 16 | (data[at + 15] & 0xFF) << 24;
-                Check.that(rate == 44100, name + ": 44.1 kHz");
+        // 6.0.5: the blades' and the fighting styles' own sound effects (tools/fight_sounds.py): the old sword folder is gone
+        Check.that(!Files.exists(Path.of("src/main/resources/assets/hexhaki/sounds/piece/sword")) && !json.contains("\"hexhaki:piece/sword/"),
+            "the old sword clips are gone, none played");
+        ownSounds("blade", json, 20);
+        ownSounds("fight", json, 50);
+        List<String[]> own = new ArrayList<>(Arrays.asList(com.hexhaki.piece.style.FightSounds.EVENTS));
+        own.addAll(Arrays.asList(com.hexhaki.piece.ironfist.IronSounds.EVENTS));
+        for (String[] mine : own) {
+            Check.that(json.contains("\"" + mine[0] + "\": {") && lang.contains("\"subtitles.hexhaki." + mine[0] + "\""),
+                mine[0] + ": defined, subtitled");
+            List<String> played = new ArrayList<>();
+            Matcher each = Pattern.compile("\"name\": \"hexhaki:piece/([a-z0-9_/]+)\"")
+                .matcher(json.substring(json.indexOf("\"" + mine[0] + "\": {")).split("\n  }")[0]);
+            while (each.find()) {
+                played.add(each.group(1));
             }
+            Check.that(played.equals(Arrays.asList(mine).subList(1, mine.length)), mine[0] + ": plays exactly its clips " + played);
         }
-        // 5.0.2: the swings the owner's own recording now (owner/blade_swing): the 13 swings and 2 rushes no event plays went
-        Check.that(files == used.size() && files >= 20, "every clip is played (" + files + " clips)");
+        for (String name : new String[] {SwordSounds.DRAW, SwordSounds.DRAW_RING, SwordSounds.GUARD_CLICK, SwordSounds.SHEATHE,
+            SwordSounds.SWING, SwordSounds.SWING_HEAVY, SwordSounds.SHING, SwordSounds.CLASH, SwordSounds.CUT}) {
+            Check.that(json.substring(json.indexOf("\"" + name + "\": {")).split("\n  }")[0].contains("\"hexhaki:piece/blade/"),
+                name + ": the blades' own sound");
+        }
         ownerSounds();
         // 2.4.6: the evil Conqueror's sounds (the owner's own clip): defined, subtitled, each a mono 44.1 kHz Ogg Vorbis file, credited
         Path conqueror = Path.of("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
@@ -844,6 +839,43 @@ public final class SwordTests {
                 file + ".ogg: mono Ogg Vorbis");
             Check.that(credits.contains(file + ".ogg: "), file + ".ogg: credited in SOURCES.txt (the owner's own clip)");
         }
+    }
+
+    /**
+     * 6.0.5: a folder of HexPiece's own sound effects ({@code sounds/piece/<folder>}): every clip an event names there exists; every clip
+     * there is played by an event, credited in its SOURCES.txt as HexPiece's own, and a mono 44.1 kHz Ogg Vorbis file; at least
+     * {@code least} of them.
+     */
+    static void ownSounds(String folder, String json, int least) throws Exception {
+        Path dir = Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + folder);
+        String sources = Files.readString(dir.resolve("SOURCES.txt"));
+        Set<String> used = new HashSet<>();
+        Matcher clip = Pattern.compile("\"hexhaki:piece/" + folder + "/([a-z0-9_]+)\"").matcher(json);
+        while (clip.find()) {
+            used.add(clip.group(1));
+            Check.that(Files.exists(dir.resolve(clip.group(1) + ".ogg")), folder + "/" + clip.group(1) + ".ogg exists");
+        }
+        int files = 0;
+        try (java.util.stream.Stream<Path> list = Files.list(dir)) {
+            for (Path file : (Iterable<Path>) list::iterator) {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".ogg")) {
+                    continue;
+                }
+                files++;
+                Check.that(used.contains(name.substring(0, name.length() - 4)), folder + "/" + name + ": played by some sound event");
+                Check.that(Pattern.compile("(?m)^" + Pattern.quote(name) + ": HexPiece's own sound effect, created for HexPiece by HexB1tDev$")
+                    .matcher(sources).find(), folder + "/" + name + ": credited in SOURCES.txt as HexPiece's own");
+                byte[] data = Files.readAllBytes(file);
+                int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+                Check.that(data.length > 4 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0,
+                    folder + "/" + name + ": Ogg Vorbis");
+                Check.that(data[at + 11] == 1, folder + "/" + name + ": mono (the game places only mono sounds in the world)");
+                int rate = (data[at + 12] & 0xFF) | (data[at + 13] & 0xFF) << 8 | (data[at + 14] & 0xFF) << 16 | (data[at + 15] & 0xFF) << 24;
+                Check.that(rate == 44100, folder + "/" + name + ": 44.1 kHz");
+            }
+        }
+        Check.that(files == used.size() && files >= least, folder + ": every clip is played (" + files + " clips)");
     }
 
     /**

@@ -17,9 +17,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 2.2.9: when the Swordsman's sounds play (pure). The owner: "grab sounds from the web for the swords unsheath, swipe, etc, all the
- * sounds must come from the web (be free for use)": every clip is from a CC0 pack on OpenGameArt.org (tools/sword_sounds.py,
- * {@code assets/hexhaki/sounds/piece/sword/SOURCES.txt}); the sound events are {@code hexhaki:piece.sword.*} ({@code PieceSounds}).
+ * 2.2.9: when the Swordsman's sounds play (pure). 6.0.5: every blade's clip is HexPiece's own sound effect, created for the mod by
+ * HexB1tDev ({@code assets/hexhaki/sounds/piece/blade}, tools/fight_sounds.py writes the events): the draw, the ring of steel, the guard
+ * click, the sheathing, the light and heavy swings, the cut landing, the clash and the shing; the flying Haki slash hisses away as a
+ * blade of air. The sound events are {@code hexhaki:piece.sword.*} ({@code PieceSounds}).
  *
  * <p>Each animation has its beats, timed to what the blade does in it (BladePaths' noto beats, Yoru's hand-off on the back): the thumb
  * breaking the saya's seal, the blade sliding out, ringing free as it clears the mouth; the chiburi flick, the slide home, the guard
@@ -39,6 +40,8 @@ public final class SwordSounds {
     public static final String SHING = "piece.sword.shing";
     public static final String CLASH = "piece.sword.clash";
     public static final String SLASH = "piece.sword.slash";
+    /** 6.0.5: a blade's cut landing on a body. */
+    public static final String CUT = "piece.sword.cut";
     /** Every sound event, in the order they are registered. */
     /** 3.9.6 (the owner: the mace "has sword sounds"): a heavy iron club's own (Minecraft's sounds, tools/vanilla_sounds.py MACE). */
     public static final String MACE_SWING = "piece.mace.swing";
@@ -46,7 +49,7 @@ public final class SwordSounds {
     public static final String MACE_IRON = "piece.mace.iron";
     public static final String MACE_DRAW = "piece.mace.draw";
     public static final String MACE_SLAM = "piece.mace.slam";
-    public static final String[] ALL = {DRAW, DRAW_RING, GUARD_CLICK, SHEATHE, SWING, SWING_HEAVY, SHING, CLASH, SLASH, MACE_SWING,
+    public static final String[] ALL = {DRAW, DRAW_RING, GUARD_CLICK, SHEATHE, SWING, SWING_HEAVY, SHING, CLASH, SLASH, CUT, MACE_SWING,
         MACE_SWING_HEAVY, MACE_IRON, MACE_DRAW, MACE_SLAM};
 
     /** 3.9.6: what {@code sound} is for {@code katana}: a mace's own for a blade's (no ring of steel, no saya). */

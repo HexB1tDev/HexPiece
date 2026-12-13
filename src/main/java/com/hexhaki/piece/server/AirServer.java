@@ -99,7 +99,8 @@ public final class AirServer {
         FLYING.add(bullet);
         PieceNetwork.around(user, new S2CWater(S2CWater.AIR_SHOT, bullet.id, user.m_19879_(), plain ? 1 : 0, -1, from.f_82479_, from.f_82480_,
             from.f_82481_, (float) velocity.f_82479_, (float) velocity.f_82480_, (float) velocity.f_82481_));
-        StyleCombat.sound(user, "fx.whoosh_light", 0.9F);
+        // the crack of air off the finger (a fan's side bullets under its middle one: one shot heard, not three)
+        com.hexhaki.piece.PieceSounds.play(user, com.hexhaki.piece.style.FightSounds.AIR_SHOT, turn == 0.0 ? 0.7F : 0.3F, 1.0F);
     }
 
     @SubscribeEvent
@@ -178,6 +179,7 @@ public final class AirServer {
     static void hit(Bullet bullet, Vec3 at, Vec3 dir) {
         PieceNetwork.around(bullet.user, new S2CWater(S2CWater.AIR_HIT, bullet.id, bullet.user.m_19879_(), 0, -1, at.f_82479_, at.f_82480_,
             at.f_82481_, (float) dir.f_82479_, (float) dir.f_82480_, (float) dir.f_82481_));
-        StyleCombat.sound(bullet.user, "fx.impact_light", 0.8F);
+        com.hexhaki.piece.PieceSounds.playAt(bullet.user, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.style.FightSounds.PUNCH,
+            0.6F, 1.25F);
     }
 }

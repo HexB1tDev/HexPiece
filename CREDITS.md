@@ -26,7 +26,7 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 - **Freesound.org (CC0 1.0, public domain).** About 220 recordings. Each sound file is credited with its author, its link and
   how it was cut in the `SOURCES.txt` beside it (`assets/hexhaki/sounds/piece/<group>/SOURCES.txt`). With thanks to:
   13FPanska_Marval_Lukas, AdminMP, ALLANZ10D, AslakHostaker, bassimat, Bertsz, Blankened, bruno.auzet, brunoboselli,
-  bspiller5, choomaque-crispydinner, chungkury, crunchymaniac, Daleonfire, danielmcadams, davilca, DJT4NN3R, Dreeme,
+  bspiller5, choomaque-crispydinner, chungkury, Daleonfire, danielmcadams, davilca, DJT4NN3R, Dreeme,
   Electroviolence, emptysound, Eneasz, ericnorcross81, Euphrosyyn, FALL-E, fennelliott, Filmscore, Firestorm002,
   florianreichelt, foxgirl, Funky_Audio, GrayEpic, greenlinker, hello_flowers, Henrythetrain, hnhnh, Hugofski, hz37,
   ihitokage, InMotionAudio, insanity54, ironcross32, JackMenhorn, Jim-Bretherick, JoelAudio, jriches1, julianmateo_,
@@ -34,12 +34,13 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   martian, michael_grinnell, mickdow, misosound, mju90, mlsulli, modusmogulus, Mooe, mywhats, N3pomuk, NeoSpica, newagesoup,
   northern87, npeng, oMzig, PEDBRA, peridactyloptrix, peterbullmusic, PhilllChabbb, Planman, qubodup, Qvantor, Raclure,
   ReadeOnly, reg7783, rsellick, rubberduck9999, Sadiquecat, SamsterBirdies, se2001, Sheyvan, ShlockFest, Sojan,
-  SoundBiterSFX, soundmast123, ssierra1202, StavSounds, SukritSen, SypherZent, The_Elementus, tiagusilva37, TRP, uagadugu,
-  unfa, V-ktor, velcronator, Vrymaa, wubitog, wwstudioswastaken, xkeril, Za-Games, zapsplat.com and zazz.sound.design.
-- **OpenGameArt.org (CC0 1.0, public domain).** The sword sounds come from packs by StarNinjas, Jan Schupke (Vehicle),
-  artisticdude and pyranostudios (`assets/hexhaki/sounds/piece/sword/SOURCES.txt`).
+  SoundBiterSFX, soundmast123, ssierra1202, StavSounds, SukritSen, SypherZent, The_Elementus, tiagusilva37, TRP,
+  unfa, V-ktor, velcronator, Vrymaa, wubitog, wwstudioswastaken, xkeril, Za-Games and zapsplat.com.
 - **Minecraft's own sounds.** Some moves play Minecraft's built-in sound events. They are played by reference from the game
   and are not included in the mod.
+- **HexPiece's own sound effects.** The fighting styles' sounds and the Swordsman's blade sounds (`assets/hexhaki/sounds/piece/fight`
+  and `assets/hexhaki/sounds/piece/blade`) were created for HexPiece by HexB1tDev and are HexB1tDev's own work, not third-party
+  content.
 
 ### Structures
 
