@@ -19,6 +19,12 @@ on, the Conqueror's lightning bursts from every burning blow that lands.
 The panel names the fire moves while the leg burns (Flanchet Shoot, Épaule Shoot, Jarret Sweep, Mouton Shot, Collier Strike, Flambage
 Shot, Bœuf Burst, Poêle à Frire: Spectre, Venaison Shoot) and shows N's line for Diable Jambe.
 
+## In the first person
+
+Every Black Leg move now moves the hand in the first person: the arm swings for balance with the front kick, the hooks, the sweep, the
+axe kick and the whirlwinds, and drops to the ground for the kicks thrown off the hands. A burning leg is drawn in the first person
+whenever the kicking leg is.
+
 ## Smoother strings
 
 In every fighting style, the heavy blow or a special pressed while a blow of the string is landing is now kept and thrown the moment
