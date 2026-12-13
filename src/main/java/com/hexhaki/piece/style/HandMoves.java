@@ -191,6 +191,9 @@ public final class HandMoves {
     static final double[][] LIMP = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, -0.04, 0.04, -5, -6, -8}, {20, 0.02, -0.05, 0.06, -6, 6, 6},
         {34, 0.08, -0.04, 0.04, -5, -6, -8}, {40, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
+    /** Black Leg's kicks off the hands (Party Table, Anti-Manner): the hand dropped to the ground, held there, and back. */
+    static final double[][] HANDS = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.06, -0.05, 0.03, -9, -4, -6}, {11, 0.06, -0.05, 0.03, -9, -4, -6},
+        {16, 0, 0, 0, 0, 0, 0}};
     /** Spotted Finger Pistol: the right hand's jabs (its every other one, at 4, 8, 12 and 16) and the last one with the whole arm at 22. */
     static final double[][] SPOTTED = spotted();
 
@@ -236,6 +239,12 @@ public final class HandMoves {
             case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
             case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
             case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
+            // Black Leg: the hands stay out of the fight; the arm swings for balance with the kicks, or drops to the ground for those
+            // kicked off the hands
+            case "style_black_leg_snap", "style_black_leg_sky" -> new Move(KICK, 0);
+            case "style_black_leg_hook", "style_black_leg_neck" -> new Move(SWEEP_LEG, 0);
+            case "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_flame", "style_black_leg_hachis" -> new Move(BALANCE, 0);
+            case "style_black_leg_party", "style_black_leg_anti" -> new Move(HANDS, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

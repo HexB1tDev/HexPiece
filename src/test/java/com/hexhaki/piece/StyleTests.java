@@ -392,7 +392,9 @@ public final class StyleTests {
             "pika_z_slam", "pika_clones", "pika_murakumo", "pika_yata", "style_brawler_m1_jab", "style_brawler_m1_straight",
             "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_six_powers_finger_r", "style_six_powers_finger_l",
             "style_six_powers_storm", "style_six_powers_palm", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
-            "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku"}) {
+            "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku",
+            "style_black_leg_snap", "style_black_leg_hook", "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_neck",
+            "style_black_leg_flame", "style_black_leg_sky", "style_black_leg_party", "style_black_leg_anti", "style_black_leg_hachis"}) {
             clips.add(light);
         }
         Check.that(!HandMoves.moves("pika_walk") && !HandMoves.moves("pika_idle") && !HandMoves.moves(null),
