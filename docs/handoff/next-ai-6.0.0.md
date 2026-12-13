@@ -68,7 +68,9 @@ The version after 6.0.0 is 6.0.1.
    FirstPersonLegs, StyleFx, AirFx, Powers, StyleCombat, StyleTests, tools/style_anims.py, tools/preview/UiPreview). About 2,900 such
    lines remain over some 750 files (`grep -rn -i "the owner" src patch tools build.py`): the other fleet files, patch/PiecePatch,
    build.py, src/test HudTests and DragonTests among them. Keep rewriting them as files are touched.
-5. **The fleet**: keep testing crews and pets on every hull.
+5. **The fleet**: keep testing crews and pets on every hull. Also check Moon Walk and Sky Walk on a ship's deck: a step is taken only
+   when the body is not on the ground (`m_20096_`), so a deck must count as ground there (the deck solver's landing goes through the
+   game's own move) or a jump on deck would spend a step.
 
 ## 4. The tools
 
