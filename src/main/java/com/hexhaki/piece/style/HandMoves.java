@@ -175,7 +175,7 @@ public final class HandMoves {
     /**
      * Six Powers, on the beats of each clip (tools/style_anims.py six_powers): Finger Pistol: drawn back to the ribs (1), driven out at the
      * crosshair (3), held in (4) and pulled out as fast (5). The left one: the right hand drawn back a little to the hip (2 to 5). Storm Leg: out to
-     * the right for balance as the leg sweeps across (5 to 7). Flying Finger Pistol: Plectrum: raised up by the left shoulder (3 to 5),
+     * the right for balance as the leg sweeps across (5 to 7). Flying Finger Pistol: Plectrum: drawn across to the left of the chest (3 to 5),
      * strummed down and out across the view (7). Shave: drawn back through the dash (1 to 5), the finger pistol at 6. Iron Body: the fist
      * clenched low, tensed on each flex (9, 17, 25, 33). Paper Art: low, swaying with the body (7 to 32). Six King Gun: drawn back to the hip (4 to 7), brought
      * forward with the other (10 to 13), the force let go (14). The breakdance: braced low; its release: out for balance with the sweep.
@@ -186,7 +186,7 @@ public final class HandMoves {
         {8, 0, 0, 0, 0, 0, 0}};
     static final double[][] STORM = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.1, 0.0, 0.04, -2, -14, -12}, {5, 0.2, 0.06, 0.02, 0, -26, -20},
         {7, 0.2, 0.06, 0.02, 0, -26, -20}, {12, 0, 0, 0, 0, 0, 0}};
-    static final double[][] BACHI = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.16, 0.16, 0.02, 24, 24, 16}, {5, -0.17, 0.17, 0.03, 26, 26, 18},
+    static final double[][] BACHI = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.16, 0.06, 0.02, 12, 24, 16}, {5, -0.17, 0.07, 0.03, 14, 26, 18},
         {7, 0.04, -0.02, -0.32, 0, -10, -8}, {8, 0.05, -0.03, -0.31, -1, -12, -9}, {11, 0.02, 0.0, -0.1, 0, -4, -2},
         {14, 0, 0, 0, 0, 0, 0}};
     static final double[][] SHAVE = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, -0.04, 0.1, -8, -6, -6}, {5, 0.06, -0.04, 0.1, -8, -6, -6},
@@ -208,6 +208,17 @@ public final class HandMoves {
     static final double[][] BALANCE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.12, 0.0, 0.04, -2, -16, -14}, {7, -0.04, 0.02, -0.06, 0, 8, 6},
         {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
+    /**
+     * The air steps (tools/style_anims.py air_step): Moon Walk's arms swung down (1) then thrown up overhead with the stamp (3), held
+     * through it and brought down into the float (14); Sky Walk's right arm driven forward with the right leg's stamp (3) or back with
+     * the left's, then carried with the run.
+     */
+    static final double[][] MOON = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.02, -0.05, 0.04, -6, 0, 0}, {3, 0.04, 0.26, -0.02, 42, 0, 0},
+        {6, 0.04, 0.28, -0.02, 44, 0, 0}, {14, 0.06, -0.02, 0.04, -4, -8, -6}};
+    static final double[][] SKY = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.03, -0.05, 0.05, -6, 0, 0}, {3, -0.06, 0.1, -0.22, 14, 6, 0},
+        {6, -0.06, 0.09, -0.2, 12, 6, 0}, {14, -0.03, 0.04, -0.1, 6, 3, 0}};
+    static final double[][] SKY_L = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.14, 10, 4, 0}, {3, 0.04, -0.07, 0.05, -8, 0, 0},
+        {6, 0.04, -0.065, 0.045, -7.5, 0, 0}, {14, 0.02, -0.03, 0.02, -4, 0, 0}};
     /**
      * Black Leg, on the beats of each clip (tools/style_anims.py black_leg): the hands stay out of the fight, so the right hand only
      * answers the body. Poitrine: drawn in against the body as the sole goes out (4). Epaule: out to the right on the wind (2), raised with
@@ -300,6 +311,9 @@ public final class HandMoves {
             case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
             case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
             case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
+            case "style_six_powers_geppo", "style_six_powers_geppo_l" -> new Move(MOON, 0);
+            case "style_black_leg_skywalk" -> new Move(SKY, 0);
+            case "style_black_leg_skywalk_l" -> new Move(SKY_L, 0);
             // Black Leg (its tracks above)
             case "style_black_leg_poitrine" -> new Move(POITRINE, 0);
             case "style_black_leg_epaule" -> new Move(EPAULE, 0);

@@ -50,7 +50,7 @@ blow it aside; Rokuogan is both fists pressed against the target and the force r
 | B | Six King Gun | 24 | 14: finisher, quake | fists gathered at the hips, brought together in front at about 1.08, let go at 14 |
 
 The NPCs' Storm Leg (SP_BLADE, clip `style_six_powers_blade`) is the release's sweep thrown from standing, its blade at 7. Moon Walk
-stays the passive it was (clips `geppo`, `geppo_l`: the legs only, so it plays over anything).
+is rebuilt with Black Leg's Sky Walk (section 2.3).
 
 - **First-person hand moves (style/HandMoves)**: SHIGAN, BEHIND (a small draw back to the hip), STORM, BACHI, SHAVE, IRON (flexing with the
   clip), PAPER (swaying with the clip), KING, SWEEP_LEG; LOW for the charge. Every track stays on screen (StyleTests.hands).
@@ -85,6 +85,34 @@ stays the passive it was (clips `geppo`, `geppo_l`: the legs only, so it plays o
   along the floor.
 - **Checks**: every tick from 5 rests on the floor (limbs no lower than -0.02, the head at least 0.06 above the floor); StyleTests
   holds the clip to the floor and to half a turn.
+
+### 2.3 Moon Walk and Sky Walk rebuilt (both styles' air steps)
+
+HexB1tDev, on the in-game result (two screenshots of a player in mid-air from behind, arms hanging, legs straight): "the hands keep
+behind the backs ... all of a sudden when you start jumping, they just go flat on the sides, and the upwards jump is just so small ...
+It should feel like you're actually kicking the air ... It just feels like a double jump, a poorly made double jump ... a flying stick".
+Why it looked so: write() keys every part of a clip, so the old 7-tick clips (legs and body only) held the arms at 0, flat at the
+sides; before a kick the combat stance (hands behind the back) showed in the air; after 7 ticks the body dropped back into standing.
+
+- **Physics**: Geppo.UP 0.86 (about 4.5 blocks; it was 0.64, 2.7), FADE 0.03; SkyWalk.UP 0.74 (about 3.6), FADE 0.03, PUSH 0.5,
+  PUSH_SPRINT 0.7, KEEP 0.65, FLAT_MOST 1.2. Sky Walk still rises less and drives harder than Moon Walk (StyleTests).
+- **Clips** (tools/style_anims.py `air_step`, used by black_leg and six_powers): gathered at 0, the stamp at 2 (outexpo), its
+  follow-through at 4, settled into the float at 9 (Geppo.KICK), then the float breathing between two poses every 10 ticks to 100
+  (Geppo.FLOAT, AIR_HOLD). Moon Walk: knee up and arms swung down and back, then the leg straight down, the other knee up and both arms
+  thrown up in a V over the head; the float has the arms spread. Sky Walk: a sprinter's stride, the arm on the stamping side driven
+  forward to chin height (kept off the face), the other back; the float carries the run. `_l` is the whole pose mirrored.
+- **The float ends on landing** (client/sixpowers/SixFx `played`, `land`, FLOATING): client/PieceHooks.played tells SixFx of every
+  clip any player is told to play. While a player's last clip is an air step's, SixFx ends it with `HakiAnimations.playRemote(id,
+  "__clear__", 3)` the tick they are on the ground, in water, riding or on a ladder (3 ticks after the kick at the earliest). Any other
+  clip (a move thrown in mid-air) replaces the air clip and is never cut. The same for one's own body and for everyone else in view.
+- **First person**: FirstPersonLegs.clip(name, tick, longest): the legs are drawn through the whole float and ended with it
+  (FirstPersonLegs.ended). HandMoves MOON, SKY, SKY_L: the right hand swung with the arms, kept on screen.
+- **The fall** (server/SixPowers.tick): after the air steps the fall distance is reduced by up to Geppo.CUSHION (5 blocks, what the
+  first kick lifts) since the last kick, so no kick hurts on its way down; a longer fall still does. Done on the existing fallDistance
+  field, no new Forge API.
+- **Checks** (StyleTests.airSteps): the lifts (over 4 and over 3.2 blocks), the cushion, the clips' length, both arms over 1.8 at
+  Moon Walk's stamp with one foot well under the other, Sky Walk's arms opposite and the stamping foot back, the float's arms out.
+  Renders: anim_preview of both clips (front, three-quarter, side) and FxPreview `sgeppo` (the user now shown in the whole clip).
 
 ## 3. NEXT
 

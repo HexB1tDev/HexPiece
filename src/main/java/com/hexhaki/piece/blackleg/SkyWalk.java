@@ -26,13 +26,13 @@ public final class SkyWalk {
     /** Strides up the air before landing. */
     public static final int STEPS = 5;
     /** The rise a stride gives, a little less with each later one. */
-    public static final double UP = 0.56;
-    public static final double FADE = 0.02;
+    public static final double UP = 0.74;
+    public static final double FADE = 0.03;
     /** The push along the keys' way (sprinting, harder), the share of the flat speed kept, and the flat speed's ceiling. */
-    public static final double PUSH = 0.4;
-    public static final double PUSH_SPRINT = 0.58;
-    public static final double KEEP = 0.62;
-    public static final double FLAT_MOST = 1.1;
+    public static final double PUSH = 0.5;
+    public static final double PUSH_SPRINT = 0.7;
+    public static final double KEEP = 0.65;
+    public static final double FLAT_MOST = 1.2;
     /** The stride clips, alternating legs. */
     public static final String[] CLIPS = {"style_black_leg_skywalk", "style_black_leg_skywalk_l"};
 

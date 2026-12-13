@@ -45,6 +45,8 @@ public final class FirstPersonLegs {
     /** The kicking clip the local player is in (2.9.0: a style move's or the Light fruit's), or null. */
     private static String move;
     private static long start;
+    /** How long the clip's legs are drawn at most (ticks): a kick's 40, an air step's whole float. */
+    private static float most = 40.0F;
     private static final float[] M = new float[12];
     private static final float[] N = new float[9];
 
@@ -58,8 +60,21 @@ public final class FirstPersonLegs {
 
     /** 2.9.0: the local player began the clip {@code name} on game tick {@code tick} (the Light fruit's kicks: FirstPersonLight). */
     public static void clip(String name, long tick) {
+        clip(name, tick, 40.0F);
+    }
+
+    /** The local player began the clip {@code name} on game tick {@code tick}, its legs drawn for {@code longest} ticks at most. */
+    public static void clip(String name, long tick, float longest) {
         move = kicks(name) ? name : null;
         start = tick;
+        most = longest;
+    }
+
+    /** The clip {@code name} was ended early (an air step's float, on landing): its legs go with it. */
+    public static void ended(String name) {
+        if (name != null && name.equals(move)) {
+            move = null;
+        }
     }
 
     /**
@@ -72,7 +87,7 @@ public final class FirstPersonLegs {
             return null;
         }
         float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial;
-        return ticks > 40.0F ? null : StylePoser.sample(move, ticks);
+        return ticks > most ? null : StylePoser.sample(move, ticks);
     }
 
     /** Whether a move's animation kicks: a leg raised or swung well away from standing at some moment of it. */
@@ -109,7 +124,7 @@ public final class FirstPersonLegs {
         }
         float partial = event.getPartialTick();
         float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial;
-        if (ticks > 40.0F) {
+        if (ticks > most) {
             move = null;
             return;
         }

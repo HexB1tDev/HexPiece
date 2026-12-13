@@ -43,6 +43,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -57,7 +58,8 @@ import org.joml.Matrix4f;
  * The Six Powers' own moves as every client sees them (server/SixPowers sends S2CUoFx kinds 680 to 684; client/dragon/UoFx hands them
  * here), drawn once a frame after the particles in 3D (sixpowers/SixArt), eye-centred. One's own Moon Walk is made here, the moment jump
  * is pressed in the air (the body is the client's to move, as every jump is): the kick, its clip, its ring of air, then a word to the
- * server, which counts the steps, clears the fall and shows the step to everyone else. While one's own Storm Leg is charged the body
+ * server, which counts the steps, clears the fall and shows the step to everyone else. The float after an air step is held until that
+ * player's feet land, then ended ({@link #land}), for every player in view. While one's own Storm Leg is charged the body
  * holds still on its spot (the breakdance turns it, not the keys).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -66,6 +68,10 @@ public final class SixFx {
     }
 
     record Charge(long born, boolean haki, int seed) {
+    }
+
+    /** An air step's clip a player is in: its float is held until the feet land. */
+    record Floating(String clip, long began) {
     }
 
     static final class Blade {
@@ -104,6 +110,8 @@ public final class SixFx {
     private static final Map<Integer, Charge> CHARGES = new HashMap<>();
     private static final Map<Integer, Blade> BLADES = new HashMap<>();
     private static final List<Cut> CUTS = new ArrayList<>();
+    /** Entity id -> the air step's clip that player last began, while it is still the last clip they were told to play. */
+    private static final Map<Integer, Floating> FLOATING = new HashMap<>();
     private static int localSeeds;
 
     /** One's own Moon Walk: the jump key last tick, the kicks used since the ground, the last kick's tick. */
@@ -286,10 +294,58 @@ public final class SixFx {
         String clip = (sky ? SkyWalk.CLIPS : Geppo.CLIPS)[step % 2];
         com.hexhaki.client.anim.HakiAnimations.playRemote(self.m_19879_(), clip, 2);
         if (minecraft.f_91073_ != null) {
-            FirstPersonLegs.clip(clip, minecraft.f_91073_.m_46467_());
+            FirstPersonLegs.clip(clip, minecraft.f_91073_.m_46467_(), Geppo.FLOAT); // the legs seen through the float, gone on landing
         }
         add(STEPS, new Step(self.m_20182_(), step, armament(), clock, ++localSeeds * 7 + step, sky && LegFx.burning()));
         PieceNetwork.toServer(new C2SStyleAction(SixPowers.GEPPO_KEY + step));
+    }
+
+    /**
+     * A player ({@code id}) was told to play the clip {@code name} (client/PieceHooks.played, for every clip): an air step's clip is
+     * followed until the feet land; any other clip (a move thrown in mid-air) takes over from it and is never cut off.
+     */
+    public static void played(int id, String name) {
+        if (airClip(name)) {
+            FLOATING.put(id, new Floating(name, clock));
+        } else {
+            FLOATING.remove(id);
+        }
+    }
+
+    static boolean airClip(String name) {
+        return name != null && (name.equals(Geppo.CLIPS[0]) || name.equals(Geppo.CLIPS[1]) || name.equals(SkyWalk.CLIPS[0])
+            || name.equals(SkyWalk.CLIPS[1]));
+    }
+
+    /** Whether a body has come down out of its float: on the ground, in water, riding or on a ladder. */
+    static boolean landed(Entity body) {
+        return body.m_20096_() || body.m_20069_() || body.m_20159_() || body instanceof LivingEntity living && living.m_6147_();
+    }
+
+    /** Every tick: the floats of those who have landed are ended (a short fade into what the body does next). */
+    static void land(ClientLevel level) {
+        if (FLOATING.isEmpty()) {
+            return;
+        }
+        List<Integer> down = new ArrayList<>();
+        java.util.Iterator<Map.Entry<Integer, Floating>> it = FLOATING.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, Floating> e = it.next();
+            Entity body = level.m_6815_(e.getKey());
+            long held = clock - e.getValue().began();
+            if (body == null || held > Geppo.FLOAT) {
+                it.remove(); // gone from view, or the clip has ended on its own
+            } else if (held >= 3 && landed(body)) {
+                down.add(e.getKey());
+            }
+        }
+        for (int id : down) {
+            Floating f = FLOATING.remove(id);
+            if (id == self() && f != null) {
+                FirstPersonLegs.ended(f.clip());
+            }
+            com.hexhaki.client.anim.HakiAnimations.playRemote(id, "__clear__", 3);
+        }
     }
 
     /** The styles that kick off the air: Six Powers (Moon Walk) and Black Leg (Sky Walk). */
@@ -425,6 +481,7 @@ public final class SixFx {
         }
         clock++;
         STEPS.removeIf(s -> clock - s.born() > Geppo.LIFE + 1);
+        land(minecraft.f_91073_);
         CUTS.removeIf(c -> clock - c.born() > CUT_LIFE + 1);
         BLADES.values().removeIf(b -> b.endAt >= 0 ? clock - b.endAt > BLADE_FADE + 1 : clock - b.born > b.flight + 1);
         CHARGES.entrySet().removeIf(e -> clock - e.getValue().born() > Rankyaku.MOST + 40 || minecraft.f_91073_.m_6815_(e.getKey()) == null);
@@ -438,6 +495,7 @@ public final class SixFx {
         CHARGES.clear();
         BLADES.clear();
         CUTS.clear();
+        FLOATING.clear();
         charging = false;
         stillUntil = 0;
         used = 0;

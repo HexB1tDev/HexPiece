@@ -14,7 +14,8 @@ Where things stand:
   6.0.2 rebuilt every Six Powers move on the Rokushiki (Finger Pistol right and left with the other hand behind the back, a close Storm
   Leg, Flying Finger Pistol: Plectrum firing a fan of air bullets, Shave, Iron Body, Spotted Finger Pistol, Paper Art, Six King Gun),
   and made Storm Leg's charge a breaker's routine on the floor (footwork, flares, backspin, hand glide), every tick rested on the
-  ground with tools/style_rig.py (next-ai-6.0.2.md section 2).
+  ground with tools/style_rig.py (next-ai-6.0.2.md section 2). It also rebuilt Moon Walk and Sky Walk (section 2.3): a real lift, the
+  arms driven with every kick, a float held until the feet land and ended on landing, the fall after a kick forgiven.
 - The version after 6.0.2 is 6.0.3.
 
 HexB1tDev's standing request: ALL abilities redone, M1s and M2s rethought, from web references of ONE PIECE, never invented, done with
@@ -24,7 +25,8 @@ animations and effects from references of Garp's fighting with WebSearch (the fa
 get round a blocked site). Solve every blow onto its target with tools/preview/rig (LimbSolve, RigCheck), rest every pose that touches
 the floor on it with tools/style_rig.py (grounded), render from several sides with anim_preview and with StylePreview and FxPreview,
 judge, then ship one version per push. Diable Jambe's fire mode stays as it is. A breakdance or any floor move: several real moves,
-never one spin, and the head never on the floor.
+never one spin, and the head never on the floor. Any move done in the air is a whole-body effort: key the arms (every clip keys every
+part, so an unkeyed arm is held flat at the side), and never let the body drop back into a standing pose in mid-air.
 
 HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on any move; no ground tracers (nothing drawn along the
 floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first

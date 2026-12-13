@@ -190,6 +190,27 @@ BL = p(BL_HANDS, rightLeg=leg(4, 2, 8), leftLeg=leg(-6, -2, 12), body={"y": -0.0
 BL_STANCE = p(BL_HANDS)
 
 
+# The air steps, Six Powers' Moon Walk (sixpowers/Geppo) and Black Leg's Sky Walk (blackleg/SkyWalk): a kick off the air is a whole-body
+# effort, the arms driven as hard as the legs, never the legs alone. After the kick the body holds its float until the feet land
+# (client/sixpowers/SixFx ends the clip then), so it never drops back into a standing pose in mid-air.
+AIR_HOLD = 100
+AIR_SETTLED = 9
+
+
+def air_step(name, flip, gather, stamp, follow, floats, description):
+    """An air step's clip: gathered (tick 0), the stamp (2), its follow-through (4), settled into the float (9), then the float
+    breathing between its two poses every 10 ticks to the clip's end; flip gives the other leg's (the whole pose mirrored)."""
+    side = mirror_pose if flip else (lambda q: q)
+    beats = [(0, "linear", side(gather)), (2, "outexpo", side(stamp)), (4, "outsine", side(follow)),
+             (AIR_SETTLED, "inoutsine", side(floats[0]))]
+    tick, i = AIR_SETTLED, 1
+    while tick + 10 < AIR_HOLD:
+        tick += 10
+        beats.append((tick, "inoutsine", side(floats[i % 2])))
+        i += 1
+    write(name, AIR_HOLD, beats, description)
+
+
 def black_leg():
     s = "style_black_leg_"
     # 6.0.1: the string after the show's kick course (Collier, Epaule, Cotelette, Selle, Poitrine, Gigot, Mouton Shot), every blow aimed at
@@ -410,18 +431,23 @@ def black_leg():
         (12, "inoutsine", p(BL, body={"y": -0.04, "pitch": 4}, rightLeg=leg(-52, 6, 80), leftLeg=leg(-2, -3, 14), head={"pitch": 12})),
         (16, "inoutsine", BL),
     ], "Black Leg: Diable Jambe, a quick turn on the standing foot that sets the leg alight, the burning leg drawn up to show it.")
-    # Sky Walk as a passive (blackleg/SkyWalk): the jump pressed again in the air, a running stride up the air itself, the stamping leg
-    # driven down and far back, the other knee driven high, the body leaning into the run; legs and body only, alternating legs
+    # Sky Walk as a passive (blackleg/SkyWalk): the jump pressed again in the air, a sprinter's stride up the air itself. Gathered with
+    # the knee up and the other arm forward, then the stamping leg driven down and far back while the other knee is driven high and the
+    # arms switch hard (the arm on the stamping side punched forward to the face, the other driven back), the body leaning into the
+    # run; then the run held in the air until the feet land. Alternating legs.
+    sw_gather = p(rightArm=arm(42, 0, 8, -34), leftArm=mirror(arm(-56, 0, 14, -70)), rightLeg=leg(-70, 3, 96), leftLeg=leg(30, -3, 34),
+                  body={"pitch": -14, "y": 0.02}, head={"pitch": -10})
+    sw_stamp = p(rightArm=arm(-68, 0, 14, -72), leftArm=mirror(arm(56, 0, 8, -40)), rightLeg=leg(24, 3, 6), leftLeg=leg(-94, -3, 110),
+                 body={"pitch": -22, "y": 0.06}, head={"pitch": -16})
+    sw_follow = p(rightArm=arm(-74, 0, 14, -70), leftArm=mirror(arm(62, 0, 8, -36)), rightLeg=leg(32, 3, 22), leftLeg=leg(-86, -3, 104),
+                  body={"pitch": -20, "y": 0.06}, head={"pitch": -15})
+    sw_float = [p(rightArm=arm(-50, 0, 12, -66), leftArm=mirror(arm(30, 0, 8, -48)), rightLeg=leg(24, 3, 48), leftLeg=leg(-58, -3, 84),
+                  body={"pitch": -14, "y": 0.04}, head={"pitch": -10}),
+                p(rightArm=arm(-42, 0, 12, -62), leftArm=mirror(arm(22, 0, 8, -44)), rightLeg=leg(30, 3, 56), leftLeg=leg(-48, -3, 76),
+                  body={"pitch": -12, "y": 0.04}, head={"pitch": -9})]
     for name, flip in (("skywalk", False), ("skywalk_l", True)):
-        def stride(stamp, drive, pitch):
-            a = {"rightLeg": stamp, "leftLeg": drive} if not flip else {"rightLeg": drive, "leftLeg": stamp}
-            return p(a, body={"pitch": pitch, "y": 0.04})
-        write(s + name, 7, [
-            (0, "linear", stride(leg(-8, 3, 24), leg(-10, -3, 26), 0)),
-            (1, "outexpo", stride(leg(44, 3, 8), leg(-84, -3, 100), -12)),
-            (3, "outsine", stride(leg(30, 3, 30), leg(-62, -3, 86), -9)),
-            (7, "inoutsine", stride(leg(-6, 3, 32), leg(-20, -3, 40), -3)),
-        ], "Black Leg: Sky Walk, a running stride up the air itself.")
+        air_step(s + name, flip, sw_gather, sw_stamp, sw_follow, sw_float,
+                 "Black Leg: Sky Walk, a sprinter's stride up the air itself, the arms driving the run.")
 
 
 # ------------------------------------------------------------------------------------------------------------- Six Powers
@@ -553,12 +579,12 @@ def six_powers():
         (12, "inoutsine", SP),
     ], "Six Powers: Storm Leg, a kick whipped across at head height so fast it cuts the air.")
 
-    # Flying Finger Pistol: Plectrum: the right hand raised by the left shoulder like a hand on a plectrum, then strummed down and out
+    # Flying Finger Pistol: Plectrum: the right hand drawn across to the left of the chest like a hand on a plectrum, then strummed out
     # across the body, the fingers flicked: bullets of air fly from them
     write(s + "bachi", 14, [
         (0, "linear", SP),
-        (3, "outsine", p(SP, rightArm=arm(-84, 0, 56, -96), body={"yaw": 20, "bend": -2}, head={"yaw": -14})),
-        (5, "insine", p(SP, rightArm=arm(-88, 0, 62, -100), body={"yaw": 24, "bend": -3}, head={"yaw": -16})),
+        (3, "outsine", p(SP, rightArm=arm(-58, 0, 52, -104), body={"yaw": 20, "bend": -2}, head={"yaw": -14})),
+        (5, "insine", p(SP, rightArm=arm(-62, 0, 56, -108), body={"yaw": 24, "bend": -3}, head={"yaw": -16})),
         (7, "outexpo", p(SP, rightArm=arm(-78, -12, -8, -8), body={"yaw": -16, "bend": 4}, head={"yaw": 10})),
         (8, "outback", p(SP, rightArm=arm(-76, -16, -10, -6), body={"yaw": -19, "bend": 5}, head={"yaw": 12})),
         (11, "inoutsine", p(SP, rightArm=arm(-40, -6, 6, -50), body={"yaw": -6, "bend": 2})),
@@ -1002,18 +1028,27 @@ def extras():
     ]
     write(s + "spotted", 28, beats, "Six Powers: Spotted Finger Pistol, finger pistols with both hands faster than the eye, each at another "
           "spot, and a last one driven in with the whole arm.")
-    # Moon Walk as a passive (sixpowers/Geppo): the jump pressed again in the air, one leg stamped down and back against the air, the
-    # other knee drawn up, the body tipped a little forward; legs and body only (the arms stay the player's own), alternating legs.
+    # Moon Walk as a passive (sixpowers/Geppo): the jump pressed again in the air, a stamp straight down against the air itself. Gathered
+    # with the stamping knee drawn up and both arms swung down and back, then the leg driven straight down while the other knee is driven
+    # up and both arms are swung up overhead for the lift, the chin up; then a balanced float, the arms out to the sides, held until the
+    # feet land. Alternating legs.
+    up_arm = arm(-172, 0, -26, 8)
+    low_arm = arm(40, 0, 12, -18)
+    mw_gather = p(arms(right=low_arm, left=mirror(low_arm)), rightLeg=leg(-70, 3, 100), leftLeg=leg(-20, -3, 40),
+                  body={"pitch": -10, "y": 0.02}, head={"pitch": 8})
+    mw_stamp = p(arms(right=up_arm, left=mirror(up_arm)), rightLeg=leg(6, 3, 0), leftLeg=leg(-92, -3, 110), body={"pitch": 6, "y": 0.1},
+                 head={"pitch": -12})
+    top_arm = arm(-178, 0, -22, 6)
+    mw_follow = p(arms(right=top_arm, left=mirror(top_arm)), rightLeg=leg(12, 3, 10), leftLeg=leg(-84, -3, 106), body={"pitch": 4, "y": 0.08},
+                  head={"pitch": -10})
+    out_a = arm(-30, 0, 48, -20)
+    out_b = arm(-22, 0, 54, -16)
+    mw_float = [p(arms(right=out_a, left=mirror(out_a)), rightLeg=leg(14, 3, 34), leftLeg=leg(-50, -3, 76), body={"pitch": -4, "y": 0.04},
+                  head={"pitch": 2}),
+                p(arms(right=out_b, left=mirror(out_b)), rightLeg=leg(20, 3, 40), leftLeg=leg(-40, -3, 66), body={"pitch": -2, "y": 0.04})]
     for name, flip in (("geppo", False), ("geppo_l", True)):
-        def kick(stamp, tuck, pitch):
-            a = {"rightLeg": stamp, "leftLeg": tuck} if not flip else {"rightLeg": tuck, "leftLeg": stamp}
-            return p(a, body={"pitch": pitch, "y": 0.04})
-        write(s + name, 7, [
-            (0, "linear", kick(leg(-8, 3, 24), leg(-10, -3, 26), 0)),
-            (1, "outexpo", kick(leg(32, 3, 4), leg(-72, -3, 94), -6)),
-            (3, "outsine", kick(leg(20, 3, 26), leg(-52, -3, 80), -3)),
-            (7, "inoutsine", kick(leg(-10, 3, 30), leg(-18, -3, 36), 0)),
-        ], "Six Powers: Moon Walk, a kick off the air itself in mid-flight.")
+        air_step(s + name, flip, mw_gather, mw_stamp, mw_follow, mw_float,
+                 "Six Powers: Moon Walk, a stamp off the air itself in mid-flight, both arms swung up for the lift.")
     # Paper Art (Kami-e): the body as light as a sheet of paper, carried away by the very wind of each blow: both hands kept behind the
     # back, it sways to one side, arches back, sways to the other, folds forward, every time the feet staying where they are (a sway is
     # the body rolled over the legs rolled back, so the feet stay flat)

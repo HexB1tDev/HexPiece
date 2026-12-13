@@ -34,7 +34,7 @@ public final class SixShots {
             case "sgeppo" -> {
                 int step = move.length > 2 && !move[2].equals("h") ? Integer.parseInt(move[2]) : 0;
                 double up = 2.0;
-                IronShots.user(sink, Geppo.CLIPS[step % 2], Math.min(age, 7.0), ex, ey - up, ez);
+                IronShots.user(sink, Geppo.CLIPS[step % 2], age, ex, ey - up, ez);
                 SixArt.geppo(sink, -ex, up - ey, -ez, age, step, haki, 11 + step);
             }
             case "scharge" -> {

@@ -68,6 +68,8 @@ public final class SixPowers {
         long ready;
         int steps;
         long stepAt = Long.MIN_VALUE / 2;
+        /** How much of the fall since the last kick has been forgiven ({@link Geppo#CUSHION} at most). */
+        float forgiven;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -190,6 +192,7 @@ public final class SixPowers {
         s.steps++;
         s.stepAt = now;
         player.f_19789_ = 0.0F;
+        s.forgiven = 0.0F;
         Vec3 feet = player.m_20182_();
         boolean fire = sky && BlackLeg.burning(player);
         ItoMoves.fx(player, GEPPO, 0, feet, sky ? new Vec3(1.0, 0.0, 0.0) : Vec3.f_82478_, Math.max(0, Math.min(most, step)), fire ? 1 : 0, 0,
@@ -330,6 +333,14 @@ public final class SixPowers {
         }
         if (player.m_20096_() || player.m_20069_() || player.m_20159_()) {
             s.steps = 0;
+        } else if (s.steps > 0) {
+            // the fall after the air steps is forgiven by as much as a kick lifts (a kick is a landing on the air itself); a longer
+            // fall hurts as any other
+            float off = Math.min(player.f_19789_, Geppo.CUSHION - s.forgiven);
+            if (off > 0.0F) {
+                player.f_19789_ -= off;
+                s.forgiven += off;
+            }
         }
         if (s.chargeSince < 0) {
             return;

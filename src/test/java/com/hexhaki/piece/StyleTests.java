@@ -393,6 +393,7 @@ public final class StyleTests {
             "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_six_powers_finger_r", "style_six_powers_finger_l",
             "style_six_powers_storm", "style_six_powers_bachi", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
             "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku",
+            "style_six_powers_geppo", "style_six_powers_geppo_l", "style_black_leg_skywalk", "style_black_leg_skywalk_l",
             "style_black_leg_poitrine", "style_black_leg_epaule", "style_black_leg_cotelette", "style_black_leg_mouton",
             "style_black_leg_collier", "style_black_leg_gigot", "style_black_leg_concasse", "style_black_leg_party", "style_black_leg_anti",
             "style_black_leg_hachis", "style_black_leg_ignite"}) {
@@ -454,7 +455,7 @@ public final class StyleTests {
         Check.that(com.hexhaki.piece.ViewCalm.modifier(1.4F, 0.0, false) == 1.0F, "with FOV Effects off the view never widens");
     }
 
-    static void blackLeg() {
+    static void blackLeg() throws Exception {
         Check.that(com.hexhaki.piece.server.BlackLeg.LEG >= 700 && com.hexhaki.piece.server.BlackLeg.LEG < 720
             && com.hexhaki.piece.server.BlackLeg.SCORCH >= 700 && com.hexhaki.piece.server.BlackLeg.SCORCH < 720
             && com.hexhaki.piece.server.BlackLeg.LEG != com.hexhaki.piece.server.BlackLeg.SCORCH, "Diable Jambe's messages in 700 to 719");
@@ -537,6 +538,57 @@ public final class StyleTests {
         Check.that(old[0] == general[0] && old[1] == general[1] && old[2] == general[2], "Moon Walk kicks as it always did");
         for (String clip : com.hexhaki.piece.blackleg.SkyWalk.CLIPS) {
             Check.that(Files.exists(ANIMATIONS.resolve(clip + ".json")), "Sky Walk's stride clip " + clip + " is written");
+        }
+        airSteps();
+    }
+
+    /**
+     * The air steps (Moon Walk, Sky Walk): a real lift (a kick raises the body well over a plain jump, its fall forgiven), a whole-body
+     * kick (the arms driven as hard as the legs), the float held as long as the clip and ended on landing (client/sixpowers/SixFx).
+     */
+    static void airSteps() throws Exception {
+        double[] tops = new double[2];
+        double[] ups = {com.hexhaki.piece.sixpowers.Geppo.up(0), com.hexhaki.piece.blackleg.SkyWalk.up(0)};
+        for (int i = 0; i < 2; i++) {
+            double vy = ups[i];
+            double y = 0.0;
+            while (vy > 0.0) {
+                y += vy;
+                vy = (vy - 0.08) * 0.98;
+                tops[i] = Math.max(tops[i], y);
+            }
+        }
+        Check.that(tops[0] > 4.0 && tops[1] > 3.2 && tops[1] < tops[0], "air steps: a kick lifts the body over four blocks (Moon Walk)"
+            + " and over three (Sky Walk): " + tops[0] + ", " + tops[1]);
+        Check.that(com.hexhaki.piece.sixpowers.Geppo.CUSHION >= tops[0] && com.hexhaki.piece.sixpowers.Geppo.CUSHION < tops[0] + 1.5,
+            "air steps: the fall from a kick is forgiven, a longer one is not");
+        String[] clips = {com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], com.hexhaki.piece.sixpowers.Geppo.CLIPS[1],
+            com.hexhaki.piece.blackleg.SkyWalk.CLIPS[0], com.hexhaki.piece.blackleg.SkyWalk.CLIPS[1]};
+        for (String clip : clips) {
+            String text = Files.readString(ANIMATIONS.resolve(clip + ".json"));
+            Check.that(text.contains("\"endTick\": " + com.hexhaki.piece.sixpowers.Geppo.FLOAT + ","), clip + ": the float lasts the clip");
+        }
+        for (int side = 0; side < 2; side++) {
+            int stamping = side == 0 ? com.hexhaki.piece.style.StyleRig.RIGHT_LEG : com.hexhaki.piece.style.StyleRig.LEFT_LEG;
+            int driving = side == 0 ? com.hexhaki.piece.style.StyleRig.LEFT_LEG : com.hexhaki.piece.style.StyleRig.RIGHT_LEG;
+            float[][] moon = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Geppo.CLIPS[side], 3.0F);
+            double[] r = com.hexhaki.piece.style.StyleRig.limb(moon, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+            double[] l = com.hexhaki.piece.style.StyleRig.limb(moon, com.hexhaki.piece.style.StyleRig.LEFT_ARM, 0.0, 1.0, 0.0);
+            Check.that(r[1] > 1.8 && l[1] > 1.8, "Moon Walk: both arms thrown up over the head with the stamp (" + r[1] + ", " + l[1] + ")");
+            double stamp = com.hexhaki.piece.style.StyleRig.limb(moon, stamping, 0.0, 1.0, 0.0)[1];
+            double drive = com.hexhaki.piece.style.StyleRig.limb(moon, driving, 0.0, 1.0, 0.0)[1];
+            Check.that(drive - stamp > 0.25, "Moon Walk: one foot stamped down, the other knee drawn up (" + stamp + ", " + drive + ")");
+            float[][] sky = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.blackleg.SkyWalk.CLIPS[side], 3.0F);
+            double[] fore = com.hexhaki.piece.style.StyleRig.limb(sky, side == 0 ? com.hexhaki.piece.style.StyleRig.RIGHT_ARM
+                : com.hexhaki.piece.style.StyleRig.LEFT_ARM, 0.0, 1.0, 0.0);
+            double[] back = com.hexhaki.piece.style.StyleRig.limb(sky, side == 0 ? com.hexhaki.piece.style.StyleRig.LEFT_ARM
+                : com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+            double[] foot = com.hexhaki.piece.style.StyleRig.limb(sky, stamping, 0.0, 1.0, 0.0);
+            Check.that(fore[2] > 0.4 && back[2] < -0.1 && foot[2] < -0.35, "Sky Walk: a sprinter's stride, the arm on the stamping side "
+                + "driven forward, the other back, the stamping foot driven back (" + fore[2] + ", " + back[2] + ", " + foot[2] + ")");
+            float[][] settled = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Geppo.CLIPS[side], 50.0F);
+            double[] spread = com.hexhaki.piece.style.StyleRig.limb(settled, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+            Check.that(spread[0] < -0.55 && spread[1] > 0.8, "Moon Walk: the float keeps the arms out for balance, never hanging flat");
         }
     }
 

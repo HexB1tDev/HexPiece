@@ -16,8 +16,10 @@ package com.hexhaki.piece.sixpowers;
  * at once (the game then moves it with its collisions, as the spider movement is moved), server/SixPowers checks the count, keeps the
  * fall from hurting, and shows the kick to everyone near.
  *
- * <p>Velocities in blocks a tick. A kick sets the rise to at least {@link #up} (a plain jump's is 0.42), keeps part of the flat speed
- * and adds a push along the movement keys' way, so the body can be steered from kick to kick.
+ * <p>Velocities in blocks a tick. A kick sets the rise to at least {@link #up} (a plain jump's is 0.42; the first kick's lifts the body
+ * about four and a half blocks), keeps part of the flat speed and adds a push along the movement keys' way, so the body can be steered
+ * from kick to kick. Each kick is a whole-body stamp, the arms thrown up for the lift, and the body floats in balance after it until the
+ * feet land.
  */
 public final class Geppo {
     private Geppo() {
@@ -26,15 +28,21 @@ public final class Geppo {
     /** Kicks off the air before landing. */
     public static final int STEPS = 6;
     /** The rise a kick gives, a little less with each later kick, never under the last one's. */
-    public static final double UP = 0.64;
-    public static final double FADE = 0.025;
+    public static final double UP = 0.86;
+    public static final double FADE = 0.03;
     /** The push along the keys' way (sprinting, harder), the share of the flat speed kept, and the flat speed's ceiling. */
-    public static final double PUSH = 0.3;
-    public static final double PUSH_SPRINT = 0.46;
+    public static final double PUSH = 0.32;
+    public static final double PUSH_SPRINT = 0.48;
     public static final double KEEP = 0.55;
     public static final double FLAT_MOST = 0.95;
     /** Ticks between two kicks at least (a fresh press each time: holding the key does nothing more). */
     public static final int GAP = 4;
+    /** The fall forgiven after the air steps (blocks): about what the first kick lifts, so a kick never hurts on the way down. */
+    public static final float CUSHION = 5.0F;
+    /** Ticks the float after a kick is held at most (the clips' length); it ends the moment the feet land (client/sixpowers/SixFx). */
+    public static final int FLOAT = 100;
+    /** Ticks the kick itself takes in its clip, before the float: the legs drawn in the first person this long. */
+    public static final int KICK = 9;
     /** How long a kick's ring of air lasts (ticks). */
     public static final int LIFE = 10;
     /** The kick clips, alternating legs. */
