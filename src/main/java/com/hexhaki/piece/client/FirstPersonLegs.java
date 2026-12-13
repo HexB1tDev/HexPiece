@@ -86,7 +86,8 @@ public final class FirstPersonLegs {
         if (move == null || minecraft.f_91073_ == null) {
             return null;
         }
-        float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial;
+        float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial
+            - (float) ClipPace.lag(minecraft.f_91074_, partial); // 6.0.6: held with the clip on contact
         return ticks > most ? null : StylePoser.sample(move, ticks);
     }
 
@@ -123,7 +124,7 @@ public final class FirstPersonLegs {
             return;
         }
         float partial = event.getPartialTick();
-        float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial;
+        float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial - (float) ClipPace.lag(player, partial);
         if (ticks > most) {
             move = null;
             return;

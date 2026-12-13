@@ -136,6 +136,8 @@ public final class IronArt {
     /** The punches' sizes (blocks) and lives (ticks), by the combo's step: the jab, the straight, the hook, the Iron Hammer. */
     public static final double[] BLOW_SIZE = {0.75, 0.85, 0.95, 1.3};
     public static final double[] BLOW_LIFE = {6.0, 7.0, 7.0, 12.0};
+    /** 6.0.6: the size of the shock under each punch (style/StyleArt.impact: 0.8 a jab to 1.6 a finisher). */
+    public static final double[] BLOW_IMPACT = {0.85, 1.0, 1.05, 1.6};
 
     /**
      * One of the punches landing at (x, y, z), thrown along (ux, uy, uz) (unit), {@code step} of the combo (0 the jab to 3 the Iron
@@ -158,16 +160,15 @@ public final class IronArt {
         if (!landed) {
             return;
         }
-        // the flash at the knuckles: gone in its first few ticks
-        double flash = 1.0 - smooth(age / 2.5);
-        if (flash > 0.0) {
-            // a hot white core, small, and a thin gold rim opening round it: a spark of light, never a ball over the target
-            FireMesh.shell(sink, x, y, z, size * (0.16 + 0.1 * smooth(age / 2.5)), WHITE, 0.7 * flash, 0.35 * flash);
-            FireMesh.shell(sink, x, y, z, size * (0.32 + 0.4 * smooth(age / 2.5)), GOLD, 0.0, 0.3 * flash);
-        }
-        // spikes of light thrown forward off the blow in a cone
+        // 6.0.6: under it the styles' one impact (the flash, the shock through the body, the burst behind, sparks, grit), its size the
+        // punch's weight, in shocked air and dust or Armament's red
+        com.hexhaki.piece.style.StyleArt.impact(sink, new double[] {x, y, z}, new double[] {ux, uy, uz}, age, BLOW_IMPACT[k],
+            coated ? com.hexhaki.piece.style.StyleArt.haki(com.hexhaki.piece.style.StyleArt.SHOCK) : com.hexhaki.piece.style.StyleArt.SHOCK,
+            seed + 101);
+        // the flash at the knuckles is the impact's (6.0.6); a few spikes of gold and white light thrown forward off the blow in a
+        // cone over its own streaks
         FireMesh.basis(ux, uy, uz, B);
-        int n = k == 3 ? 10 : 7;
+        int n = k == 3 ? 6 : 4;
         for (int i = 0; i < n; i++) {
             double a = 2 * Math.PI * (i + 0.6 * FireMesh.rand(seed, i)) / n;
             double cone = 0.85 + 0.25 * FireMesh.rand(seed, i + 30);
@@ -179,9 +180,7 @@ public final class IronArt {
             FireMesh.ray(sink, x + sx * from, y + sy * from, z + sz * from, sx, sy, sz, len, size * 0.07, 0, 0.0, i % 3 == 0 ? GOLD : WHITE,
                 0.9 * fade);
         }
-        if (coated) {
-            sparks(sink, x, y, z, size * 0.9 * fade, age, seed);
-        }
+        // a coated punch's sparks are the impact's, in Armament's red (6.0.6)
         if (k == 1) {
             // the cross, thrown straight through: one ring driven on out the far side of what it hit, opening as it goes
             double u = clamp(age / (life - 1.0));

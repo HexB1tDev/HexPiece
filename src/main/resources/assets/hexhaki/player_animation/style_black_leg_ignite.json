@@ -100,7 +100,7 @@
     "tick": 0,
     "easing": "linear",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {
@@ -310,7 +310,7 @@
     "tick": 3,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 28.0
     }
    },
    {
@@ -520,7 +520,7 @@
     "tick": 5,
     "easing": "insine",
     "head": {
-     "yaw": 0.0
+     "yaw": -0.0
     }
    },
    {
@@ -1150,7 +1150,7 @@
     "tick": 10,
     "easing": "constant",
     "head": {
-     "yaw": 0.0
+     "yaw": -0.0
     }
    },
    {
@@ -1360,7 +1360,7 @@
     "tick": 12,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {
@@ -1570,7 +1570,7 @@
     "tick": 16,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {

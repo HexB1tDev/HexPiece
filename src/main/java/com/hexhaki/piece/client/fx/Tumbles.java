@@ -38,7 +38,7 @@ import org.joml.Quaternionf;
  * 2.3.9: bodies knocked off their feet, drawn as rag dolls ({@link Tumble}; HexGhoul 6.2.0's {@code PaleReactions}, the owner's): the
  * head snapped round the way it was driven (its own head turn, so every model's head goes), the whole body twisted about its own length
  * and tipped over the way it flies, about its middle in the air and, lying, so that it lies on the ground; down from the tick it
- * touches the ground (as the server finds it) and done once it is up again. Water still runs off it while it flies.
+ * touches the ground (as the server finds it) and done once it is up again; 6.0.6: it lands in a burst of dust ({@link #thud}).
  * <p>2.4.4: and every body a Haki stun knocks down ({@link #fall}, {@link StunFall}; any model, players, mobs, modded ones: the whole of
  * it is turned): tipped over from its feet the way it falls, slid back a little, lifted by half its width as it lies so it lies on the
  * ground and not in it, its head lolled; up again when the stun is over.
@@ -89,6 +89,11 @@ public final class Tumbles {
             return;
         }
         KNOCKED.put(id, new Knocked(launch.f_82479_ / length, launch.f_82481_ / length, level.m_46467_()));
+    }
+
+    /** 6.0.6: true while the body {@code id} is drawn knocked off its feet or down from a stun (client/fx/BlowFx leaves it to this). */
+    public static boolean tumbling(int id) {
+        return KNOCKED.containsKey(id) || FALLEN.containsKey(id);
     }
 
     /** 2.4.4: a Haki stun knocked a body down (or keeps one down longer: its fall is not started over). */
@@ -296,15 +301,27 @@ public final class Tumbles {
             double since = now - knocked.at;
             if (Double.isNaN(knocked.landed) && ((since >= 3.0 && living.m_20096_()) || since >= Tumble.AIRBORNE_MAX)) {
                 knocked.landed = now;
-                WaterFx.spray(living.m_20182_().m_82520_(0.0, 0.2, 0.0), Vec3.f_82478_, 10, 0.4);
-            }
-            if (Double.isNaN(knocked.landed) && since < 14.0 && since > 1.0) {
-                // the water it was struck with running off it as it flies
-                WaterFx.spray(living.m_20182_().m_82520_(0.0, living.m_20206_() * 0.5, 0.0), new Vec3(-knocked.x * 0.05, -0.02, -knocked.z * 0.05),
-                    2, living.m_20205_() * 0.5);
+                thud(living, knocked);
             }
             return Tumble.over(since, Double.isNaN(knocked.landed) ? Double.NaN : knocked.landed - knocked.at);
         });
+    }
+
+    /** 6.0.6: a body thrown down hits the ground: a burst of dust out from under it, mostly the way it was flying. */
+    static void thud(LivingEntity body, Knocked knocked) {
+        Vec3 feet = body.m_20182_();
+        java.util.Random random = new java.util.Random(body.m_19879_() * 31L + (long) knocked.at);
+        int n = PieceFx.count(14);
+        for (int i = 0; i < n; i++) {
+            double a = random.nextDouble() * Math.PI * 2.0;
+            double ox = Math.cos(a) + knocked.x * 0.8;
+            double oz = Math.sin(a) + knocked.z * 0.8;
+            double l = Math.max(1.0E-4, Math.sqrt(ox * ox + oz * oz));
+            Vec3 out = new Vec3(ox / l, 0.0, oz / l);
+            PieceFx.at(PieceFx.PUFF, false, 14 + random.nextInt(10), feet.m_82549_(out.m_82490_(0.4)).m_82520_(0.0, 0.15, 0.0))
+                .velocity(out.m_82490_(0.16 + random.nextDouble() * 0.14).m_82520_(0.0, 0.04 + random.nextDouble() * 0.04, 0.0))
+                .colors(0x78D8CFC0, 0x00D8CFC0).size(0.4, 1.3).drag(0.86).spawn();
+        }
     }
 
     @SubscribeEvent

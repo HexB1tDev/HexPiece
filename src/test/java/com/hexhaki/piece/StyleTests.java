@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.style.BlowFeel;
 import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.style.HandMoves;
@@ -43,7 +44,80 @@ public final class StyleTests {
         blackLeg();
         viewCalm();
         fightSounds();
+        blowFeel();
         Check.done("StyleTests");
+    }
+
+    /**
+     * 6.0.6: how a blow is felt (style/BlowFeel): a heavier blow holds the striker's clip as long or longer and throws the body further
+     * back; the clip's pace holds it, makes the time up and never runs back or falls more than LAG_MOST behind; a blow is stepped
+     * into only when the limb would fall short, over exactly the gap; the struck body snaps back on the first tick, trembles while held
+     * and is upright again at the end; only a finisher knocks it down.
+     */
+    static void blowFeel() {
+        Hit.Weight[] weights = Hit.Weight.values();
+        for (int i = 1; i < weights.length; i++) {
+            Check.that(BlowFeel.pause(weights[i]) >= BlowFeel.pause(weights[i - 1]), weights[i] + ": held as long as a lighter blow");
+            Check.that(BlowFeel.lean(weights[i]) > BlowFeel.lean(weights[i - 1]), weights[i] + ": thrown further back");
+            Check.that(BlowFeel.hold(weights[i]) > BlowFeel.hold(weights[i - 1]), weights[i] + ": held longer by the impact");
+        }
+        for (Hit.Weight w : weights) {
+            Check.that(BlowFeel.knocksDown(w) == (w == Hit.Weight.FINISHER), w + ": knocks down only as a finisher");
+            Check.that(BlowFeel.pause(w) >= 1 && BlowFeel.pause(w) <= BlowFeel.LAG_MOST, w + ": a hold the clip can make up");
+        }
+        // the pace: a fresh clip on time; held, then made up at 1 + CATCH_UP, on time again
+        BlowFeel.Pace pace = new BlowFeel.Pace();
+        Check.that(pace.lag(0.0) == 0.0 && pace.lag(12.0) == 0.0 && pace.settled(12.0), "a fresh clip plays on time");
+        pace.hold(5.3, 2);
+        Check.near(pace.lag(5.3), 0.0, 1.0E-9, "held from the frame it landed on");
+        Check.near(pace.lag(6.3), 1.0, 1.0E-9, "held a tick");
+        Check.near(pace.lag(7.3), 2.0, 1.0E-9, "held two ticks");
+        Check.near(pace.lag(9.3), 1.0, 1.0E-9, "made up half a tick a tick");
+        Check.that(pace.lag(11.3) == 0.0 && pace.settled(11.4), "on time again");
+        double last = -1.0;
+        boolean forward = true;
+        for (double t = 5.0; t < 13.0; t += 0.05) {
+            double shown = pace.shown(0.0, t);
+            forward &= shown >= last - 1.0E-9;
+            last = shown;
+        }
+        Check.that(forward, "the clip never runs back");
+        BlowFeel.Pace busy = new BlowFeel.Pace();
+        double most = 0.0;
+        for (int t = 0; t < 30; t++) {
+            busy.hold(t, 4); // a blow landing every tick
+            most = Math.max(most, busy.lag(t + 0.5));
+        }
+        Check.that(most <= BlowFeel.LAG_MOST + 1.0E-9, "never more than LAG_MOST behind (" + most + ")");
+        Check.that(busy.lag(30.0 + BlowFeel.LAG_MOST * 3.0) == 0.0, "made up once the blows stop");
+        // stepping in
+        Check.that(BlowFeel.closing(1.0, 1.1, 3, true) == 0.0 && BlowFeel.closing(1.25, 1.1, 3, true) == 0.0, "a limb that reaches: no step");
+        double v = BlowFeel.closing(3.0, 1.1, 3, true);
+        Check.near(v * (1.0 + 0.546 + 0.546 * 0.546), 1.9, 1.0E-9, "the gap closed on the ground in three ticks");
+        double air = BlowFeel.closing(3.0, 1.1, 2, false);
+        Check.near(air * (1.0 + 0.91), 1.9, 1.0E-9, "and in the air in two");
+        Check.near(BlowFeel.closing(9.0, 1.1, 1, true), BlowFeel.CLOSE_MOST, 1.0E-9, "never more than CLOSE_MOST");
+        Check.that(BlowFeel.contact(FightSounds.Limb.LEG, 0.3) > BlowFeel.contact(FightSounds.Limb.FIST, 0.3), "a leg reaches further than an arm");
+        // the flinch
+        for (Hit.Weight w : weights) {
+            Check.that(BlowFeel.flinch(-0.5, w).equals(BlowFeel.Flinch.NONE) && BlowFeel.flinch(BlowFeel.flinchLife(w), w).equals(BlowFeel.Flinch.NONE),
+                w + ": nothing before the blow or after the flinch");
+            Check.near(BlowFeel.flinch(1.0, w).lean(), BlowFeel.lean(w), 1.0E-9, w + ": thrown back fully within a tick");
+            Check.that(Math.abs(BlowFeel.flinch(BlowFeel.flinchLife(w) - 0.05, w).lean()) < 1.5, w + ": upright again at the end");
+            double was = 0.0;
+            boolean smooth = true;
+            for (double t = 0.0; t < BlowFeel.flinchLife(w); t += 0.05) {
+                double lean = BlowFeel.flinch(t, w).lean();
+                smooth &= Math.abs(lean - was) < BlowFeel.lean(w) * 0.2;
+                was = lean;
+            }
+            Check.that(smooth, w + ": no jump in the lean");
+            boolean shakes = false;
+            for (double t = 1.0; t < BlowFeel.hold(w); t += 0.05) {
+                shakes |= Math.abs(BlowFeel.flinch(t, w).shake()) > 0.01;
+            }
+            Check.that(shakes, w + ": trembles while held");
+        }
     }
 
     /**

@@ -100,7 +100,7 @@
     "tick": 0,
     "easing": "linear",
     "head": {
-     "yaw": 0.0
+     "yaw": -0.0
     }
    },
    {
@@ -303,14 +303,14 @@
     "tick": 1,
     "easing": "outsine",
     "head": {
-     "pitch": 0.0
+     "pitch": -30.0
     }
    },
    {
     "tick": 1,
     "easing": "outsine",
     "head": {
-     "yaw": 0.0
+     "yaw": -14.0
     }
    },
    {
@@ -1570,7 +1570,7 @@
     "tick": 9,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 7.0
     }
    },
    {
@@ -1780,7 +1780,7 @@
     "tick": 16,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 4.2
     }
    },
    {

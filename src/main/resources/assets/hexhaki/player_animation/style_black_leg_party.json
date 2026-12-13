@@ -100,7 +100,7 @@
     "tick": 0,
     "easing": "linear",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {
@@ -310,7 +310,7 @@
     "tick": 2,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {
@@ -2830,7 +2830,7 @@
     "tick": 28,
     "easing": "constant",
     "head": {
-     "yaw": 0.0
+     "yaw": 5.6
     }
    },
    {

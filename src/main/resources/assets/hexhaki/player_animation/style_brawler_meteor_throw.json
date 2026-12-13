@@ -513,7 +513,7 @@
     "tick": 3,
     "easing": "outexpo",
     "head": {
-     "pitch": 0.0
+     "pitch": -14.4
     }
    },
    {
@@ -723,7 +723,7 @@
     "tick": 6,
     "easing": "outsine",
     "head": {
-     "pitch": 0.0
+     "pitch": -16.8
     }
    },
    {
@@ -940,7 +940,7 @@
     "tick": 12,
     "easing": "inoutsine",
     "head": {
-     "yaw": 0.0
+     "yaw": 8.4
     }
    },
    {

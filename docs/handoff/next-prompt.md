@@ -2,20 +2,25 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.0.5.md (its sections 5 and 6 hold THE
-  CREDIT RULE and POINT ONE in full); then next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.0.6.md (its sections 5 and 6 hold THE
+  CREDIT RULE and POINT ONE in full); then next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
 
 Where things stand:
-- 5.8.7 to 6.0.4 are pushed, each with its release notes, their Build and Release runs green. 6.0.1 to 6.0.3 rebuilt Black Leg, the
+- 5.8.7 to 6.0.5 are pushed, each with its release notes, their Build and Release runs green. 6.0.1 to 6.0.3 rebuilt Black Leg, the
   Six Powers (with Moon Walk and Sky Walk as real kicks off the air) and Iron Fist from ONE PIECE references; 6.0.4 placed every
   blow's hit where it is thrown and put a sunk ship's salvage in a floating chest on the five-minute countdown.
-- 6.0.5 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  6.0.5 gave the three fighting styles and the Swordsman's blades new sounds of HexPiece's own, made with the online sound-effect
-  generator HexB1tDev asked for and mixed with a bass boost on the blows and a short room reverb (next-ai-6.0.5.md sections 1 and 2).
-- The version after 6.0.5 is 6.0.6.
+- 6.0.5 gave the three fighting styles and the Swordsman's blades new sounds of HexPiece's own, made with the online sound-effect
+  generator HexB1tDev asked for (next-ai-6.0.5.md sections 1 and 2).
+- 6.0.6 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
+  HexB1tDev was not happy with the three styles ("the animations look bad, no weight on hits, effects look cheap"; the sounds are
+  fine). 6.0.6 added hit weight (blows stepped into, the striker's clip caught on contact, the struck body flinching, finishers
+  knocking down), a new layered impact for every blow (Iron Fist's punches included), longer limb trails that never touch the floor,
+  and reworked animations (the head kept on the target, Epaule as an axe kick, the Iron Hammer's lunge, punches leant into)
+  (next-ai-6.0.6.md sections 1 and 2).
+- The version after 6.0.6 is 6.0.7.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -38,10 +43,10 @@ HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on a
 floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first
 (next-ai-5.9.8.md section 1). The camera must stay easy to control.
 
-NEXT (next-ai-6.0.5.md section 3):
-1. Whatever HexB1tDev says of the new sounds.
-2. More polish on Black Leg, Six Powers and Iron Fist: combos, hit effects, the Haki versions up close. Render and judge every change;
-   one version per push.
+NEXT (next-ai-6.0.6.md section 3):
+1. Whatever HexB1tDev says of 6.0.6's weight, impacts and animations. The sounds are fine: do not change them unless asked.
+2. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
+   hit tick. Render and judge every change; one version per push.
 3. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
 4. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
 5. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.

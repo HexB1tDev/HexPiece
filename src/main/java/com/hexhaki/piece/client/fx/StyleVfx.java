@@ -215,8 +215,9 @@ public final class StyleVfx {
         long t = now();
         for (Iterator<Active> it = ACTIVE.iterator(); it.hasNext(); ) {
             Active a = it.next();
-            double ticks = t - a.start + partial;
             Entity user = level.m_6815_(a.entity);
+            // 6.0.6: drawn on the clip's own time, held with it on contact (client/ClipPace)
+            double ticks = t - a.start + partial - (user == null ? 0.0 : com.hexhaki.piece.client.ClipPace.lag(user, partial));
             if (user == null || user.m_213877_() || ticks > a.move.duration() + 20) {
                 it.remove();
                 continue;

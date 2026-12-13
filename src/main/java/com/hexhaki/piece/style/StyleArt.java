@@ -71,6 +71,11 @@ public final class StyleArt {
         return haki ? haki(look) : look;
     }
 
+    /** How bright a colour is (0 black to 1 white). */
+    static double luminance(int rgb) {
+        return (0.2126 * ((rgb >> 16) & 0xFF) + 0.7152 * ((rgb >> 8) & 0xFF) + 0.0722 * (rgb & 0xFF)) / 255.0;
+    }
+
     static double clamp(double v) {
         return Math.max(0.0, Math.min(1.0, v));
     }
@@ -245,11 +250,20 @@ public final class StyleArt {
     // ------------------------------------------------------------------------------------------------------------------ the impact
 
     /** How long a landed blow's burst lasts (ticks). */
-    public static final double IMPACT_LIFE = 7.0;
+    public static final double IMPACT_LIFE = 10.0;
 
     /**
-     * Where a blow lands, {@code at}, struck along {@code dir} (unit), {@code age} ticks on: the impact star (spikes thrown out across
-     * the blow and a little on along it, grown in two ticks, thinning as they go), a ring blown open, a flash at the heart.
+     * 6.0.6: where a blow lands, {@code at} (eye-relative), struck along {@code dir} (unit), {@code age} ticks on, {@code size} its weight
+     * (0.8 a jab to 1.6 a finisher). A hit reads through light and shock, never lines drawn round it:
+     * <ol>
+     *   <li>a white-hot heart that pops on the first tick inside a glow of the style's colour, gone by the third;</li>
+     *   <li>a ring of shock blown open across the blow, flared forward, its heart white;</li>
+     *   <li>from a medium blow on, a second ring driven out of the body's far side along the blow: the force going through;</li>
+     *   <li>that force bursting out behind it, a cone of streaks round the blow;</li>
+     *   <li>sparks flung out across the blow, arcing down;</li>
+     *   <li>from a heavy blow on, grit and chips torn loose, tumbling down.</li>
+     * </ol>
+     * Right by the eye (one's own blow in the first person) the rings are drawn smaller, so the view is never filled with one.
      */
     public static void impact(FireMesh.Sink sink, double[] at, double[] dir, double age, double size, Look look, int seed) {
         double life = age / IMPACT_LIFE;
@@ -258,36 +272,105 @@ public final class StyleArt {
         }
         double[] b = new double[6];
         FireMesh.basis(dir[0], dir[1], dir[2], b);
-        double grow = smooth(age / 2.0);
-        double fade = 1.0 - smooth((life - 0.25) / 0.75);
-        int spikes = 9;
-        for (int i = 0; i < spikes; i++) {
-            double angle = (i + 0.7 * FireMesh.rand(seed, i)) * Math.PI * 2.0 / spikes;
-            double tilt = 0.15 + 0.45 * FireMesh.rand(seed, i + 13);
-            double ux = b[0] * Math.cos(angle) + b[3] * Math.sin(angle) + dir[0] * tilt;
-            double uy = b[1] * Math.cos(angle) + b[4] * Math.sin(angle) + dir[1] * tilt;
-            double uz = b[2] * Math.cos(angle) + b[5] * Math.sin(angle) + dir[2] * tilt;
-            double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
-            ux /= ul;
-            uy /= ul;
-            uz /= ul;
-            double length = size * (0.8 + 0.9 * FireMesh.rand(seed, i + 29)) * (i % 3 == 0 ? 1.4 : 1.0) * (0.6 + 0.4 * grow + 0.3 * life);
-            double start = size * 0.12 * life * 2.0;
-            double sx = at[0] + ux * start;
-            double sy = at[1] + uy * start;
-            double sz = at[2] + uz * start;
-            double width = size * 0.12 * (1.0 - 0.7 * life);
-            FireMesh.ray(sink, sx, sy, sz, ux, uy, uz, length * grow, width * 1.9, 0, 0, look.band(1), Math.min(1.0, look.alpha[1] * 1.3) * fade);
-            FireMesh.ray(sink, sx, sy, sz, ux, uy, uz, length * grow * 0.85, width, 0, 0, look.band(3), look.alpha[3] * fade);
+        double heavy = clamp((size - 0.8) / 0.8);
+        double dist = Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]);
+        double near = Math.max(0.35, Math.min(1.0, dist / 3.0));
+        // Armament's look is black at heart: its flash keeps the black, every ring, streak and spark is drawn in its red (no black line)
+        boolean dark = luminance(look.band(3)) < 0.25;
+        int glow = dark ? look.band(0) : look.band(1);
+        int edge = dark ? look.band(0) : look.band(1);
+        int heart = dark ? 0xFF8A96 : look.band(3);
+        int burst = dark ? look.band(0) : look.band(2);
+        double edgeAlpha = dark ? look.alpha[0] : look.alpha[1];
+        // 1. the flash, and the air round it blown out in a ball (a shell lit at its rim)
+        if (age < 3.5) {
+            double f = 1.0 - age / 3.5;
+            double pop = smooth(age / 0.6);
+            FireMesh.shell(sink, at[0], at[1], at[2], size * near * (0.55 + 0.35 * pop) * (0.6 + 0.4 * f), glow, 0.38 * f, 0.0);
+            FireMesh.shell(sink, at[0], at[1], at[2], size * near * (0.22 + 0.16 * pop) * f, look.band(3), 1.0 * f, 0.0);
         }
-        double e = out(life);
-        ring(sink, at[0], at[1], at[2], dir, size * (0.18 + 0.72 * e), size * 0.32 * (1.0 - life), size * 0.18,
-            look.band(1), Math.min(1.0, look.alpha[1] * 1.2) * (1.0 - life));
-        ring(sink, at[0], at[1], at[2], dir, size * (0.18 + 0.72 * e), size * 0.1 * (1.0 - life), size * 0.18,
-            look.band(3), look.alpha[3] * (1.0 - life));
-        if (age < 3.0) {
-            double flash = 1.0 - age / 3.0;
-            FireMesh.shell(sink, at[0], at[1], at[2], size * (0.22 + 0.2 * grow) * flash, look.band(3), 0.95 * flash, 0.0);
+        double tb = age / 4.0;
+        if (tb < 1.0) {
+            double e = out(tb);
+            FireMesh.shell(sink, at[0], at[1], at[2], size * near * (0.3 + 0.5 * e), burst, 0.0, Math.min(0.75, look.alpha[2]) * (1.0 - smooth(tb)));
+        }
+        // 2. the shock across the blow
+        double t1 = age / 6.0;
+        if (t1 < 1.0) {
+            double e = out(t1);
+            double fade = 1.0 - smooth((t1 - 0.2) / 0.8);
+            double push = size * 0.14 * e;
+            double cx = at[0] + dir[0] * push;
+            double cy = at[1] + dir[1] * push;
+            double cz = at[2] + dir[2] * push;
+            double radius = size * near * (0.2 + 1.0 * e);
+            ring(sink, cx, cy, cz, dir, radius, size * near * 0.3 * (1.0 - 0.75 * t1), -size * near * 0.24 * e, edge,
+                Math.min(1.0, edgeAlpha * 1.25) * fade);
+            ring(sink, cx, cy, cz, dir, radius, size * near * 0.1 * (1.0 - 0.6 * t1), -size * near * 0.24 * e, heart, look.alpha[3] * fade);
+        }
+        // 3. through the body
+        if (size >= 0.95) {
+            double t2 = (age - 0.8) / 7.0;
+            if (t2 > 0.0 && t2 < 1.0) {
+                double e = out(t2);
+                double d = size * (0.25 + 1.3 * e);
+                ring(sink, at[0] + dir[0] * d, at[1] + dir[1] * d, at[2] + dir[2] * d, dir, size * near * (0.3 + 0.55 * e),
+                    size * near * 0.16 * (1.0 - 0.7 * t2), -size * near * 0.1, burst, look.alpha[2] * 0.85 * (1.0 - smooth(t2)));
+            }
+        }
+        // 4. the force bursting out behind
+        double t3 = age / 5.0;
+        if (t3 < 1.0) {
+            double e = out(t3);
+            double fade = 1.0 - smooth((t3 - 0.3) / 0.7);
+            int rays = 7 + (int) Math.round(5.0 * heavy);
+            for (int i = 0; i < rays; i++) {
+                double angle = (i + 0.6 * FireMesh.rand(seed, i)) * Math.PI * 2.0 / rays;
+                double spread = 0.35 + 0.55 * FireMesh.rand(seed, i + 40);
+                double ux = dir[0] + (b[0] * Math.cos(angle) + b[3] * Math.sin(angle)) * spread;
+                double uy = dir[1] + (b[1] * Math.cos(angle) + b[4] * Math.sin(angle)) * spread;
+                double uz = dir[2] + (b[2] * Math.cos(angle) + b[5] * Math.sin(angle)) * spread;
+                double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+                ux /= ul;
+                uy /= ul;
+                uz /= ul;
+                double reach = size * (0.25 + (1.5 + 0.9 * FireMesh.rand(seed, i + 60)) * e);
+                FireMesh.streak(sink, at[0] + ux * reach, at[1] + uy * reach, at[2] + uz * reach, ux, uy, uz,
+                    size * (0.8 + 0.6 * FireMesh.rand(seed, i + 80)) * (1.0 - 0.5 * t3), size * 0.06 * (1.0 - 0.5 * t3), edge,
+                    Math.min(1.0, edgeAlpha * 1.3) * fade);
+            }
+        }
+        // 5. sparks
+        double t4 = age / 9.0;
+        if (t4 < 1.0) {
+            double fade = 1.0 - smooth((t4 - 0.45) / 0.55);
+            int sparks = 8 + (int) Math.round(7.0 * heavy);
+            for (int i = 0; i < sparks; i++) {
+                double angle = FireMesh.rand(seed, i + 100) * Math.PI * 2.0;
+                double speed = size * (0.12 + 0.17 * FireMesh.rand(seed, i + 120));
+                double vx = (b[0] * Math.cos(angle) + b[3] * Math.sin(angle)) * speed + dir[0] * size * 0.07;
+                double vy = (b[1] * Math.cos(angle) + b[4] * Math.sin(angle)) * speed + dir[1] * size * 0.07 + 0.05 * size;
+                double vz = (b[2] * Math.cos(angle) + b[5] * Math.sin(angle)) * speed + dir[2] * size * 0.07;
+                double drag = 1.0 - Math.exp(-0.25 * age);
+                double travel = drag / 0.25;
+                double fall = 0.02 * age * age;
+                FireMesh.streak(sink, at[0] + vx * travel, at[1] + vy * travel - fall, at[2] + vz * travel, vx * (1.0 - drag),
+                    vy * (1.0 - drag) - 0.04 * age, vz * (1.0 - drag), size * 0.34 * (1.0 - 0.5 * t4), size * 0.03, edge, fade);
+            }
+        }
+        // 6. grit and chips
+        if (heavy > 0.3) {
+            double fade = 1.0 - smooth((life - 0.6) / 0.4);
+            int chips = 4 + (int) Math.round(5.0 * heavy);
+            for (int i = 0; i < chips; i++) {
+                double angle = FireMesh.rand(seed, i + 140) * Math.PI * 2.0;
+                double speed = size * (0.07 + 0.09 * FireMesh.rand(seed, i + 160));
+                double vx = (b[0] * Math.cos(angle) + b[3] * Math.sin(angle)) * speed + dir[0] * size * 0.05;
+                double vy = (b[1] * Math.cos(angle) + b[4] * Math.sin(angle)) * speed + 0.1 * size;
+                double vz = (b[2] * Math.cos(angle) + b[5] * Math.sin(angle)) * speed + dir[2] * size * 0.05;
+                FireMesh.shard(sink, at[0] + vx * age, at[1] + vy * age - 0.022 * age * age, at[2] + vz * age,
+                    size * 0.075 * (0.6 + 0.8 * FireMesh.rand(seed, i + 180)), age * 0.55 + i, seed + i * 7, 0x7A6E60, fade);
+            }
         }
     }
 

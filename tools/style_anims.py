@@ -83,7 +83,9 @@ PUNCHES = ("style_six_powers_finger_r", "style_six_powers_finger_l", "style_six_
            "style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_brawler_love")
 # 2.4.4: the Brick Fist eases in like a punch but plants its legs (it is stepped into, so it reads as strong)
 EASE_IN = set(PUNCHES)
-FREE_LEGS = set(PUNCHES)
+# 6.0.6: the Iron Hammer, the chain's finisher, plants its legs in a lunge (stepped into like the Brick Fist, so it reads as the
+# heaviest blow of the four)
+FREE_LEGS = set(PUNCHES) - {"style_brawler_m1_hammer"}
 
 
 # Clips that stand on the ground: every beat outside the given airborne tick ranges is moved up or down so its lowest point rests on
@@ -92,6 +94,7 @@ GROUNDED = {
     "style_brawler_meteor_hold": (), "style_brawler_meteor_throw": (), "style_brawler_crusher": (),
     "style_brawler_blue_hole": ((9, 26),), "style_brawler_divide": ((8, 24),), "style_brawler_infinitum": (),
     "style_brawler_impact": ((30, 400),), "style_brawler_impact_punch": ((0, 79),), "style_brawler_impact_snap": ((0, 48),),
+    "style_brawler_m1_hammer": (),
 }
 FLOOR = -0.03
 
@@ -101,6 +104,32 @@ def rest(q, floor=FLOOR):
     out = {k: dict(v) for k, v in q.items()}
     body = out.setdefault("body", {})
     body["y"] = body.get("y", 0.0) + floor - style_rig.lowest(out)
+    return out
+
+
+# 6.0.6: the eyes stay on the target. In the three styles' blows the head is turned back against the body's turn, and tipped back
+# against its lean where a beat leaves the head level, so a turned or leaning body still looks at what it strikes; a beat that turns
+# the head itself, a whole spin (more than 100 degrees) and a body upside down keep their own.
+ON_TARGET = ("style_black_leg_", "style_six_powers_", "style_brawler_")
+HEAD_TURN = 0.7
+HEAD_TIP = 0.6
+
+
+def on_target(q):
+    """A beat whose head turns back against the body's turn and lean (ON_TARGET)."""
+    out = {k: dict(v) for k, v in q.items()}
+    body = out.get("body", {})
+    head = out.setdefault("head", {})
+    yaw = body.get("yaw", 0.0)
+    pitch = body.get("pitch", 0.0)
+    if abs(pitch) > 60:
+        return out
+    if "yaw" not in head and abs(yaw) <= 100:
+        head["yaw"] = -HEAD_TURN * yaw
+    # the face tipped up by a lean back (body pitch +) or down by a hunch (body bend +): head pitch + looks down
+    tip = pitch - body.get("bend", 0.0)
+    if abs(head.get("pitch", 0.0)) <= 3 and 8 <= abs(tip) <= 60:
+        head["pitch"] = head.get("pitch", 0.0) + HEAD_TIP * tip
     return out
 
 
@@ -114,6 +143,8 @@ def write(name, duration, beats, description, stop_extra=3):
         # a fourth item gives some channels their own easing ({(part, channel): easing}): a spin's turn unwound by a constant beat
         # while the rest of the body moves on
         own = beat[3] if len(beat) > 3 else {}
+        if name.startswith(ON_TARGET):
+            q = on_target(q)
         q = spine(q)
         if name in GROUNDED and not any(a <= tick <= b for a, b in GROUNDED[name]):
             q = rest(q)
@@ -247,13 +278,16 @@ def black_leg():
         (7, "inoutsine", p(BL, body={"y": 0.0, "z": -0.08, "pitch": 8, "yaw": -6}, rightLeg=leg(-96, 8, 104), leftLeg=leg(2, -2, 20))),
         (9, "inoutsine", BL),
     ], "Black Leg: Poitrine, the knee drawn up and the sole stabbed straight into the chest.")
-    # Epaule: the leg swung up and round from the right, high over their shoulder, then chopped down onto it as the body leans in
+    # Epaule: an axe kick. The leg swung up and round from the right to its height, the foot held a moment level with the face
+    # (1.52 blocks up, up on the toes of the standing foot, 5), then chopped straight down through the shoulder (1.21 at the blow,
+    # 6) and on down nearly to the floor in front (0.44, 7) as the body leans in after it
     write(s + "epaule", 11, [
         (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.04, "yaw": -24, "pitch": 4}, rightLeg=leg(-38, 76, 30), leftLeg=leg(-4, -2, 26))),
-        (4, "insine", p(BL, body={"y": 0.14, "yaw": -16, "pitch": 18}, rightLeg=leg(-130, -12, 8), leftLeg=leg(6, -2, 10))),
-        (6, "outexpo", p(BL, body={"y": 0.06, "z": -0.08, "yaw": 6, "pitch": -4}, rightLeg=leg(-138, 4, 4), leftLeg=leg(2, -2, 18))),
-        (7, "outback", p(BL, body={"y": -0.08, "z": -0.1, "yaw": 10, "pitch": -12}, rightLeg=leg(-104, 4, 10, -6), leftLeg=leg(-2, -2, 32))),
+        (2, "inoutsine", p(BL, body={"y": -0.06, "yaw": -24, "pitch": 4}, rightLeg=leg(-38, 76, 30), leftLeg=leg(-4, -2, 30))),
+        (4, "outsine", p(BL, body={"y": 0.12, "yaw": -18, "pitch": 12}, rightLeg=leg(-138, 18, 6), leftLeg=leg(6, -2, 10))),
+        (5, "insine", p(BL, body={"y": 0.16, "yaw": -14, "pitch": 10}, rightLeg=leg(-150, -4, 2), leftLeg=leg(8, -2, 8))),
+        (6, "outexpo", p(BL, body={"y": 0.06, "z": -0.14, "yaw": 6, "pitch": -6}, rightLeg=leg(-136, 4, 2), leftLeg=leg(2, -2, 20))),
+        (7, "outback", p(BL, body={"y": -0.06, "z": -0.14, "yaw": 10, "pitch": -14}, rightLeg=leg(-92, 4, 10, -6), leftLeg=leg(-2, -2, 34))),
         (9, "inoutsine", p(BL, body={"y": -0.06, "z": -0.06, "yaw": 2, "pitch": -4}, rightLeg=leg(-26, 2, 18), leftLeg=leg(2, -2, 22))),
         (11, "inoutsine", BL),
     ], "Black Leg: Epaule, the leg swung high over the shoulder and chopped down onto it.")
@@ -574,10 +608,11 @@ def six_powers():
             # the hand drawn back beside the ribs, the shoulder turned away: a finger cocked like a hammer
             (1, "outsine", beat(arm(34, 0, 12, -104), {"yaw": -18, "bend": 2}, {"yaw": 12})),
             # driven straight in at the chest, the shoulder and hip turned through it
-            (3, "outexpo", beat(arm(-92, 6, 4, 0), {"yaw": 30, "bend": 3}, {"yaw": -16})),
-            (4, "linear", beat(arm(-94, 6, 4, 0), {"yaw": 33, "bend": 4}, {"yaw": -17})),
+            # 6.0.6: the upper body thrown in behind the finger (bend 12), the eyes kept on the target
+            (3, "outexpo", beat(arm(-92, 6, 4, 0), {"yaw": 30, "bend": 12}, {"yaw": -16})),
+            (4, "linear", beat(arm(-94, 6, 4, 0), {"yaw": 33, "bend": 13}, {"yaw": -17})),
             # pulled out as fast as it went in
-            (5, "outexpo", beat(arm(-36, 0, 10, -86), {"yaw": 8, "bend": 3}, {"yaw": -4})),
+            (5, "outexpo", beat(arm(-36, 0, 10, -86), {"yaw": 8, "bend": 6}, {"yaw": -4})),
             (8, "inoutsine", SP),
         ], "Six Powers: Finger Pistol, a finger driven into them like a bullet and pulled out as fast.")
 
@@ -621,8 +656,8 @@ def six_powers():
         (3, "linear", p(run, rightLeg=leg(36, 3, 20), leftLeg=leg(-60, -3, 96))),
         (4, "linear", p(run, rightLeg=leg(-60, 3, 96), leftLeg=leg(36, -3, 20))),
         (5, "outsine", p(SP, squat(0.08, 6, 4), rightArm=arm(34, 0, 12, -104), body={"y": -0.08, "yaw": -18, "bend": 4}, head={"yaw": 12})),
-        (6, "outexpo", p(SP, squat(0.07, 6, 4), rightArm=arm(-90, 6, 2, 0), body={"y": -0.07, "yaw": 26, "bend": 8}, head={"yaw": -14})),
-        (7, "linear", p(SP, squat(0.07, 6, 4), rightArm=arm(-92, 6, 2, 0), body={"y": -0.07, "yaw": 29, "bend": 9}, head={"yaw": -15})),
+        (6, "outexpo", p(SP, squat(0.07, 6, 4), rightArm=arm(-90, 6, 2, 0), body={"y": -0.07, "yaw": 26, "bend": 14}, head={"yaw": -14})),
+        (7, "linear", p(SP, squat(0.07, 6, 4), rightArm=arm(-92, 6, 2, 0), body={"y": -0.07, "yaw": 29, "bend": 15}, head={"yaw": -15})),
         (8, "outexpo", p(SP, squat(0.04, 5, 2), rightArm=arm(-36, 0, 10, -86), body={"y": -0.04, "yaw": 8, "bend": 3})),
         (10, "inoutsine", SP),
     ], "Six Powers: Shave, the ground kicked ten times in a blink: gone, and there, with a Finger Pistol.")
@@ -749,23 +784,30 @@ def iron_fist():
     # left hook, loaded with a small turn to the left, the fist out wide, then swung across at chin height as the whole body turns
     # right; 4, the Iron Hammer, an overhand right: the fist cocked high beside the head, then brought over and down through the target
     # with the body leaning in. The free hand keeps the chin covered through every blow. Body yaw + turns the right shoulder forward.
-    jab = p(IF, leftArm=arm(-106, 6, 13, -1), rightArm=arm(-72, -45, 5, -86), body={"yaw": -22, "bend": 4})
+    # 6.0.6: every blow of the chain leant into (the bend), the head kept on the target (on_target)
+    jab = p(IF, leftArm=arm(-106, 6, 13, -1), rightArm=arm(-72, -45, 5, -86), body={"yaw": -22, "bend": 9})
     write(s + "m1_jab", 6, [(1, "insine", p(IF, leftArm=arm(-80, 12, 10, -64), body={"yaw": -16})), (2, "outexpo", jab),
                             (4, "outsine", p(jab, leftArm={"pitch": -98, "bend": -26})), (6, "inoutsine", IF)],
           "Iron Fist: the chain's first blow, the left jab snapped out from the lead shoulder.")
-    cross = p(IF, rightArm=arm(-104, 7, 14, -3), leftArm=arm(-68, 45, 0, -85), body={"yaw": 28, "bend": 8})
+    cross = p(IF, rightArm=arm(-104, 7, 14, -3), leftArm=arm(-68, 45, 0, -85), body={"yaw": 30, "bend": 15})
     write(s + "m1_straight", 7, [(1, "insine", p(IF, rightArm=arm(-66, -30, 14, -100), body={"yaw": -18})), (2, "outexpo", cross),
                                  (4, "outsine", p(cross, rightArm={"pitch": -96, "bend": -22})), (7, "inoutsine", IF)],
           "Iron Fist: the chain's second blow, the right cross driven straight through with the hips and shoulders.")
     hook_load = p(IF, leftArm=arm(-78, 9, 41, -75), rightArm=arm(-59, -9, 13, -125), body={"yaw": 18, "bend": 2})
-    hook = p(IF, leftArm=arm(-78, 9, -1, -75), rightArm=arm(-83, -45, 23, -85), body={"yaw": -40, "bend": 6})
+    hook = p(IF, leftArm=arm(-78, 9, -1, -75), rightArm=arm(-83, -45, 23, -85), body={"yaw": -42, "bend": 11})
     write(s + "m1_hook", 8, [(1, "insine", hook_load), (3, "outexpo", hook), (5, "outsine", p(hook, body={"yaw": -46})),
                              (8, "inoutsine", IF)],
           "Iron Fist: the chain's third blow, the left hook swung across at chin height with the whole body turning.")
-    cocked = p(IF, rightArm=arm(-124, 0, -7, -55), leftArm=arm(-84, 20, 8, -40), body={"yaw": -30, "bend": -4})
-    hammer = p(IF, rightArm=arm(-95, 10, 16, -12), leftArm=arm(-45, 45, 0, -112), body={"yaw": 30, "bend": 22})
+    # 6.0.6: the legs planted (FREE_LEGS leaves this one out, GROUNDED rests every beat on the floor): the weight rocked back onto the
+    # rear leg as the fist is cocked, then the lead foot stepped in and the body dropped into a lunge under the blow, the rear leg
+    # driven out straight behind it
+    cocked = p(IF, rightArm=arm(-124, 0, -7, -55), leftArm=arm(-84, 20, 8, -40), body={"yaw": -30, "bend": -4},
+               rightLeg=leg(10, 6, 34), leftLeg=leg(-18, -6, 12))
+    hammer = p(IF, rightArm=arm(-95, 10, 16, -12), leftArm=arm(-45, 45, 0, -112), body={"yaw": 30, "bend": 22, "z": -0.16},
+               rightLeg=leg(26, 6, 6), leftLeg=leg(-34, -6, 44))
     write(s + "m1_hammer", 14, [(3, "inoutsine", cocked), (4, "inoutsine", p(cocked, body={"yaw": -33, "bend": -6})), (5, "outexpo", hammer),
-                                (8, "outsine", p(hammer, rightArm=arm(-72, 3, -9, -30), body={"yaw": 34, "bend": 26})),
+                                (8, "outsine", p(hammer, rightArm=arm(-72, 3, -9, -30), body={"yaw": 34, "bend": 26, "z": -0.2},
+                                                 rightLeg=leg(30, 6, 4), leftLeg=leg(-38, -6, 50))),
                                 (14, "inoutsine", IF)],
           "Iron Fist: the chain's finisher, the Iron Hammer: an overhand right brought over and down with the whole body behind it.")
     # RMB: Fist of Love, the fist a grandfather brings down on a grandson's head: the right fist brought up before the mouth and

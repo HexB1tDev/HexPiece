@@ -65,11 +65,14 @@ public final class StyleShow {
     private static final Map<StyleMove, Strike[]> STRIKES = new EnumMap<>(StyleMove.class);
 
     /** How far behind the limb a smear reaches (ticks) and how finely it is cut (moments a tick). */
-    static final double TRAIL = 2.6;
+    static final double TRAIL = 3.4;
     static final int STEPS = 4;
     /** A limb's end slower than this (blocks a tick) leaves no smear; this much faster, its full smear. */
     static final double SLOW = 0.1;
     static final double FAST = 0.18;
+    /** 6.0.6: a limb's end below this height (blocks from the feet) leaves no smear, its smear fading in over the next {@link #LOW_FADE}. */
+    static final double LOW_FLOOR = 0.3;
+    static final double LOW_FADE = 0.25;
 
     /** Within this of the eye (blocks) an effect fades out, gone at {@link #NEAR}: one's own blows never fill the first-person view. */
     static final double NEAR = 0.35;
@@ -314,7 +317,7 @@ public final class StyleShow {
             double[] tip = tip(pose, limb);
             place.put(StyleRig.limb(pose, limb, 0.0, innerAlong, 0.0), f);
             System.arraycopy(f, 0, inner, k * 3, 3);
-            place.put(StyleRig.limb(pose, limb, 0.0, 1.12, 0.0), f);
+            place.put(StyleRig.limb(pose, limb, 0.0, 1.2, 0.0), f);
             System.arraycopy(f, 0, outer, k * 3, 3);
             double speed = 0.0;
             if (prevTip != null) {
@@ -324,6 +327,9 @@ public final class StyleShow {
                 speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * STEPS;
             }
             strength[k] = t < 0.0F ? 0.0 : StyleArt.smooth((speed - SLOW) / (FAST - SLOW));
+            // 6.0.6: a foot swept low (a wind-up drawn back along the ground, a leg brought down after its blow) leaves no smear near
+            // the floor: nothing a move draws runs along the ground
+            strength[k] *= StyleArt.smooth((tip[1] - LOW_FLOOR) / LOW_FADE);
             if (k == 1) {
                 strength[0] = strength[1];
             }

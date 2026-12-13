@@ -11,4 +11,12 @@ public interface IAnimation {
         dev.kosmx.playerAnim.core.util.Vec3f value0);
 
     void setupAnim(float tickDelta);
+
+    default dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode getFirstPersonMode(float tickDelta) {
+        throw new UnsupportedOperationException();
+    }
+
+    default dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration getFirstPersonConfiguration(float tickDelta) {
+        throw new UnsupportedOperationException();
+    }
 }

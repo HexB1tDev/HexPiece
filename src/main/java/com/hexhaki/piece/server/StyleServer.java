@@ -67,6 +67,8 @@ public final class StyleServer {
         boolean combat;
         final Map<StyleMove, Long> ready = new EnumMap<>(StyleMove.class);
         final Set<Integer> struck = new HashSet<>();
+        /** 6.0.6: the tick of the blow the user is stepping into (server/Blows.close), stopped as it lands; -1 none. */
+        int closing = -1;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -245,6 +247,7 @@ public final class StyleServer {
         state.queuedAt = -1;
         state.queuedMove = null;
         state.struck.clear();
+        state.closing = -1;
         if (move.slot().string()) {
             state.lastString = move;
             state.lastStringStart = now;
@@ -303,9 +306,20 @@ public final class StyleServer {
             return;
         }
         StyleCombat.carry(player, move, tick);
+        for (Hit hit : move.hits()) {
+            // 6.0.6: a blow is stepped into, so the limb meets the body it is thrown at (server/Blows)
+            int lead = Math.max(1, Math.min(com.hexhaki.piece.style.BlowFeel.CLOSE_LEAD, hit.tick() - 1));
+            if (hit.tick() - lead == tick && Blows.close(player, move, hit, other -> FruitUtil.foe(player, other))) {
+                state.closing = hit.tick();
+            }
+        }
         PieceProfile profile = null;
         for (Hit hit : move.hits()) {
             if (hit.tick() == tick) {
+                if (state.closing == tick) {
+                    Blows.stop(player);
+                    state.closing = -1;
+                }
                 if (Clashes.landing(player, now, other -> FruitUtil.foe(player, other))) {
                     return; // 2.3.6: it met a blow coming back at it (or a blade came through it): nothing lands
                 }

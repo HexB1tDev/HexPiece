@@ -189,6 +189,7 @@ public final class StyleCombat {
             count++;
             Vec3 launch = new Vec3(look.f_82479_ * hit.back(), hit.up(), look.f_82481_ * hit.back());
             Impact.hit(user, target, spec(hit, launch));
+            Blows.felt(user, target, hit.weight(), look, launch); // 6.0.6: the clip held on contact, the body thrown back, a finisher's knock-down
             if (hit.stun() > 0) {
                 target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, hit.stun(), 3, false, false, false));
             }

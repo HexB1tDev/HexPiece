@@ -29,6 +29,8 @@ import javax.imageio.ImageIO;
  */
 public final class StylePreview {
     static final StyleShow.Poser POSER = StylePoser::sample;
+    /** 6.0.6: the dummy stood where a blow stepped into meets it (style/BlowFeel.contact), not 2.4 blocks off. */
+    static boolean close;
 
     public static void main(String[] args) throws Exception {
         File out = new File(args[0]);
@@ -39,6 +41,8 @@ public final class StylePreview {
         double from = -1;
         double to = -1;
         List<StyleMove> moves = new ArrayList<>();
+        int cw = 360;
+        int ch = 250;
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--haki" -> haki = true;
@@ -47,11 +51,15 @@ public final class StylePreview {
                 case "--view" -> view = Double.parseDouble(args[++i]);
                 case "--from" -> from = Double.parseDouble(args[++i]);
                 case "--to" -> to = Double.parseDouble(args[++i]);
+                case "--close" -> close = true;
+                case "--cell" -> {
+                    String[] wh = args[++i].split("x");
+                    cw = Integer.parseInt(wh[0]);
+                    ch = Integer.parseInt(wh[1]);
+                }
                 default -> moves.add(StyleMove.valueOf(args[i]));
             }
         }
-        int cw = 360;
-        int ch = 250;
         BufferedImage sheet = new BufferedImage(cw * frames + 4, (ch + 16) * moves.size() + 4, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         g.setColor(new Color(0x202020));
@@ -98,7 +106,8 @@ public final class StylePreview {
         DragonPreview.fov = fp ? 70 : 48;
         DragonPreview.Raster raster = new DragonPreview.Raster(w, h, eye, target);
         raster.ground(0);
-        raster.figure(0, 0, 2.4);
+        double dz = close ? com.hexhaki.piece.style.BlowFeel.contact(com.hexhaki.piece.style.FightSounds.limb(move), 0.3) : 2.4;
+        dummy(raster, move, t, dz);
         float[][] pose = StylePoser.sample(move.animation(), Math.max(0, t));
         double lift = fp ? 0.0 : lift(move.motion(), t);
         body(raster, pose, fp, lift);
@@ -116,7 +125,7 @@ public final class StylePreview {
         for (int i = 0; i < strikes.length; i++) {
             double age = t - strikes[i].tick();
             if (age >= 0 && age < StyleShow.landedLife(move)) {
-                double[] at = {0 - eye[0], 1.0 - eye[1], 2.15 - eye[2]};
+                double[] at = {0 - eye[0], 1.0 - eye[1], dz - 0.25 - eye[2]};
                 StyleShow.landed(sink, move, haki, age, at, new double[] {0, 0, 1}, strikes[i].size(), 11 + i);
             }
         }
@@ -151,6 +160,42 @@ public final class StylePreview {
         g.drawString(list.size() + " quads", 8, h - 8);
         g.dispose();
         return img;
+    }
+
+    /**
+     * 6.0.6: the target dummy {@code dz} ahead, thrown back by the move's last blow as every client draws a struck body
+     * (style/BlowFeel.flinch, client/fx/BlowFx): tipped over from its feet the way it was driven (+z), pushed back, trembling.
+     */
+    static void dummy(DragonPreview.Raster raster, StyleMove move, double t, double dz) {
+        com.hexhaki.piece.style.BlowFeel.Flinch f = com.hexhaki.piece.style.BlowFeel.Flinch.NONE;
+        for (com.hexhaki.piece.style.Hit hit : move.hits()) {
+            if (t >= hit.tick()) {
+                f = com.hexhaki.piece.style.BlowFeel.flinch(t - hit.tick(), hit.weight());
+            }
+        }
+        double lean = Math.toRadians(f.lean());
+        double z0 = dz + f.back();
+        double x0 = f.shake();
+        double[][] parts = {{-0.3, 0, -0.15, 0.3, 0.75, 0.15, 0x3A4A7A}, {-0.3, 0.75, -0.15, 0.3, 1.4, 0.15, 0x3D8BC4},
+            {-0.25, 1.4, -0.25, 0.25, 1.9, 0.25, 0xD9A77E}};
+        int[][] faces = {{0, 1, 2, 3}, {5, 4, 7, 6}, {4, 0, 3, 7}, {1, 5, 6, 2}, {3, 2, 6, 7}, {4, 5, 1, 0}};
+        float[] shade = {0.8F, 0.8F, 0.6F, 0.6F, 1.0F, 0.5F};
+        for (double[] b : parts) {
+            double[][] c = {{b[0], b[1], b[2]}, {b[3], b[1], b[2]}, {b[3], b[4], b[2]}, {b[0], b[4], b[2]}, {b[0], b[1], b[5]},
+                {b[3], b[1], b[5]}, {b[3], b[4], b[5]}, {b[0], b[4], b[5]}};
+            for (double[] q : c) {
+                double y = q[1];
+                double z = q[2];
+                q[0] = q[0] + x0;
+                q[1] = y * Math.cos(lean) - z * Math.sin(lean);
+                q[2] = z0 + z * Math.cos(lean) + y * Math.sin(lean);
+            }
+            for (int k = 0; k < 6; k++) {
+                int col = DragonPreview.scale((int) b[6], shade[k]);
+                raster.tri(c[faces[k][0]], c[faces[k][1]], c[faces[k][2]], null, null, null, col);
+                raster.tri(c[faces[k][0]], c[faces[k][2]], c[faces[k][3]], null, null, null, col);
+            }
+        }
     }
 
     static final int[][] FACES = {{0, 2, 6, 4}, {1, 3, 7, 5}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 5, 7, 6}};

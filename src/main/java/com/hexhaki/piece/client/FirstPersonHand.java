@@ -68,7 +68,7 @@ public final class FirstPersonHand {
             clip = name;
             start = began;
         }
-        double ticks = FirstPersonLight.now() - began + partial;
+        double ticks = FirstPersonLight.now() - began + partial - ClipPace.lag(player, partial); // 6.0.6: held with the clip on contact
         HandMoves.at(name, ticks, TARGET);
         HandMoves.blend(FROM, TARGET, ticks / BLEND, NOW);
         return true;

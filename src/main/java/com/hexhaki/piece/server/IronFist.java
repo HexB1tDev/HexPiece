@@ -174,10 +174,24 @@ public final class IronFist {
 
     /** A blow on {@code body}: damage, a push, the stagger; true if it landed. */
     static boolean hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push, int stun) {
+        return hit(player, body, damage, push, stun, null);
+    }
+
+    /**
+     * 6.0.6: a blow of {@code weight} (null: a pull or a nudge, pushed at once): it lands through the original's impact (the body held
+     * for the weight's hit-stop, the camera shaken, then thrown along {@code push}) and is felt (server/Blows: the clip held on contact,
+     * the body thrown back, a finisher's knock-down).
+     */
+    static boolean hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push, int stun, com.hexhaki.piece.style.Hit.Weight weight) {
         if (!MaguMoves.hurt(player, body, damage)) {
             return false;
         }
-        StyleCombat.push(body, body.m_20184_().m_82490_(0.2).m_82549_(push));
+        if (weight == null) {
+            StyleCombat.push(body, body.m_20184_().m_82490_(0.2).m_82549_(push));
+        } else {
+            Impact.hit(player, body, StyleCombat.spec(weight, push));
+            Blows.felt(player, body, weight, flat(player), push);
+        }
         if (stun > 0) {
             body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, stun, 3, false, false, false));
         }
@@ -274,8 +288,14 @@ public final class IronFist {
         s.busyUntil = now + beat + 1;
         animate(player, IronMove.PUNCH_CLIPS[step]);
         sound(player, chest(player), IronSounds.SWING, last ? 0.8F : 0.6F, last ? 0.9F : 1.15F + 0.05F * step);
+        // 6.0.6: the punch is stepped into, so the fist meets the body it is thrown at (server/Blows)
+        boolean closing = Blows.close(player, reach, last ? 45 : 35, other -> FruitUtil.foe(player, other),
+            com.hexhaki.piece.style.FightSounds.Limb.FIST, Math.max(1, beat));
         boolean[] cut = ClashBoard.swing(player, now, now + beat, reach, damage, com.hexhaki.piece.clash.ClashRules.Kind.FIST);
         later(player, beat, () -> {
+            if (closing) {
+                Blows.stop(player);
+            }
             if (ClashBoard.lands(player, cut)) {
                 return; // met by a blow coming back: the clash played instead
             }
@@ -292,7 +312,7 @@ public final class IronFist {
             }
             double nearest = Double.MAX_VALUE;
             for (LivingEntity body : ahead(player, reach, last ? 45 : 35)) {
-                if (hit(player, body, damage, push, last ? 6 : 0)) {
+                if (hit(player, body, damage, push, last ? 6 : 0, IronMove.PUNCH_WEIGHTS[step])) {
                     landed = true;
                     double d = body.m_20280_(player);
                     if (d < nearest) {
@@ -347,7 +367,8 @@ public final class IronFist {
             }
             Vec3 at = body != null ? body.m_20182_().m_82520_(0, body.m_20206_() + 0.1, 0) : fist(player, 2.2).m_82520_(0, 0.6, 0);
             ShipStrikes.ahead(player, IronMove.LOVE_REACH, 40, armament(player) ? 8.0F : 6.5F); // 5.4.0: the Fist of Love on a hull
-            boolean landed = body != null && hit(player, body, armament(player) ? 8.0F : 6.5F, new Vec3(0, -0.7, 0), 16);
+            boolean landed = body != null && hit(player, body, armament(player) ? 8.0F : 6.5F, new Vec3(0, -0.7, 0), 16,
+                com.hexhaki.piece.style.Hit.Weight.HEAVY);
             fx(player, LOVE, ++seeds, at, player.m_20154_(), 0, landed ? 1 : 0, 1.0, 0);
             sound(player, at, landed ? IronSounds.PUNCH : IronSounds.SWING, 1.0F, landed ? 0.85F : 1.1F);
             if (landed) {
@@ -455,7 +476,7 @@ public final class IronFist {
                 double d = away.m_82553_();
                 double fall = Math.max(0.35, 1.0 - d / (blast + 1.0));
                 Vec3 push = (d < 1.0E-3 ? this.step.m_82541_() : away.m_82490_(1.0 / d)).m_82490_(1.4 + 1.0 * this.charge).m_82520_(0, 0.45, 0);
-                hit(player, body, damage * (float) fall, push.m_82490_(fall), 0);
+                hit(player, body, damage * (float) fall, push.m_82490_(fall), 0, com.hexhaki.piece.style.Hit.Weight.HEAVY);
             }
             Craters.open(this.level, player, where, 1.8 + 2.4 * this.charge);
             debris(player, where, blast * 1.6, 0.55 + 0.3 * this.charge, (int) (8 + 10 * this.charge));
@@ -498,7 +519,7 @@ public final class IronFist {
             if (target instanceof Player body && body.m_21254_()) {
                 body.m_36384_(true);
             }
-            if (hit(player, target, ryou ? 26.0F : 20.0F, launch, 0)) {
+            if (hit(player, target, ryou ? 26.0F : 20.0F, launch, 0, com.hexhaki.piece.style.Hit.Weight.FINISHER)) {
                 Impact.quake((ServerLevel) player.m_9236_(), at, 16.0, 0.6F, 8);
                 LIVE.add(new Tunnel((ServerLevel) player.m_9236_(), player, target, now(player) + IronMove.CRUSHER_TEAR));
             }
@@ -575,7 +596,7 @@ public final class IronFist {
             aimed = near.isEmpty() ? null : near.get(0);
         }
         boolean ryou = ConquerorAura.ryou(player);
-        if (aimed == null || !hit(player, aimed, ryou ? 12.0F : 9.0F, Vec3.f_82478_, 0)) {
+        if (aimed == null || !hit(player, aimed, ryou ? 12.0F : 9.0F, Vec3.f_82478_, 0, com.hexhaki.piece.style.Hit.Weight.HEAVY)) {
             // no one there: the swing cuts the air and the move ends here (the clip let go of after the uppercut's follow-through)
             fx(player, HOLE, ++seeds, at, new Vec3(0, 1, 0), 4, 0, 0, 0);
             later(player, 1, () -> FruitUtil.animate(player, "__clear__", 4));
@@ -751,7 +772,8 @@ public final class IronFist {
         if (!target.m_6084_()) {
             return;
         }
-        hit(player, target, ConquerorAura.ryou(player) ? 24.0F : 20.0F, new Vec3(0, -1.2, 0), IronMove.HOLE_STUN);
+        hit(player, target, ConquerorAura.ryou(player) ? 24.0F : 20.0F, new Vec3(0, -1.2, 0), IronMove.HOLE_STUN,
+            com.hexhaki.piece.style.Hit.Weight.HEAVY);
         later(player, 2, () -> {
             if (!target.m_6084_()) {
                 return;
@@ -891,7 +913,7 @@ public final class IronFist {
                 continue;
             }
             Vec3 apart = side.m_82490_(sd >= 0 ? 1.8 : -1.8).m_82520_(0, 0.6, 0);
-            hit(player, body, IronMove.DIVIDE_DAMAGE, apart, 30);
+            hit(player, body, IronMove.DIVIDE_DAMAGE, apart, 30, com.hexhaki.piece.style.Hit.Weight.FINISHER);
         }
         ConquerorAura.bolts(player, at, 7.0, 10, -1.0, 1.5);
         debris(player, at, 6.0, 0.8, 12);
@@ -948,7 +970,7 @@ public final class IronFist {
             fx(player, INF, ++seeds, at, f, 3, 0, 0, 0);
             ShipStrikes.ahead(player, 10.0, 45, 20.0F); // 5.4.0: the last blow on a hull
             for (LivingEntity body : ahead(player, 10.0, 45)) {
-                hit(player, body, 20.0F, f.m_82490_(2.8).m_82520_(0, 0.6, 0), 30);
+                hit(player, body, 20.0F, f.m_82490_(2.8).m_82520_(0, 0.6, 0), 30, com.hexhaki.piece.style.Hit.Weight.HEAVY);
                 HakiFalls.knockDown(level, body, 40, false);
             }
             Vec3 g = ground(level, at.m_82549_(f.m_82490_(4.5)), 2.0, 5.0);
@@ -1200,7 +1222,8 @@ public final class IronFist {
                     double fall = Math.max(0.0, 1.0 - d / dome);
                     Vec3 out = (d < 1.0E-3 ? new Vec3(0, 1, 0) : away.m_82490_(1.0 / d)).m_82490_((1.5 + 2.5 * fall) * (0.5 + 0.5 * power))
                         .m_82520_(0, (0.8 + 0.8 * fall) * (0.5 + 0.5 * power), 0);
-                    hit(player, body, (float) (IronMove.impactDamage(fall) * (perfect ? 1.0 : power)), out, perfect ? 60 : 20);
+                    hit(player, body, (float) (IronMove.impactDamage(fall) * (perfect ? 1.0 : power)), out, perfect ? 60 : 20,
+                        com.hexhaki.piece.style.Hit.Weight.HEAVY);
                     HakiFalls.knockDown(level, body, (int) ((40 + 60 * fall) * (perfect ? 1.0 : 0.5)), false);
                 }
                 if (tt % 12 == 0) {

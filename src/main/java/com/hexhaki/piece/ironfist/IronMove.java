@@ -108,6 +108,9 @@ public enum IronMove {
     public static final double[] PUNCH_REACHES = {3.2, 3.2, 3.4, 3.8};
     public static final float[] PUNCH_DAMAGE = {4.0F, 4.0F, 5.0F, 7.0F};
     public static final double[] PUNCH_PUSH = {0.2, 0.25, 0.4, 1.2};
+    /** 6.0.6: how heavy each blow lands (style/BlowFeel): the jab light, the cross and the hook medium, the Iron Hammer a finisher. */
+    public static final com.hexhaki.piece.style.Hit.Weight[] PUNCH_WEIGHTS = {com.hexhaki.piece.style.Hit.Weight.LIGHT,
+        com.hexhaki.piece.style.Hit.Weight.MEDIUM, com.hexhaki.piece.style.Hit.Weight.MEDIUM, com.hexhaki.piece.style.Hit.Weight.FINISHER};
     public static final double[] PUNCH_LIFT = {0.05, 0.05, 0.1, 0.35};
     /** The fist each blow is thrown with (1 the right, -1 the left): the jab and the hook the left's, the cross and the hammer the right's. */
     public static final double[] PUNCH_SIDE = {-1.0, 1.0, -1.0, 1.0};

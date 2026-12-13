@@ -38,11 +38,15 @@ public final class Knockdowns {
     private static final class Down {
         final ServerLevel level;
         final long at;
+        final Vec3 launch;
         long landed = Long.MIN_VALUE;
+        /** Every client told (a knock-down that waits out a blow's hit-stop is told when it begins). */
+        boolean told;
 
-        Down(ServerLevel level, long at) {
+        Down(ServerLevel level, long at, Vec3 launch) {
             this.level = level;
             this.at = at;
+            this.launch = launch;
         }
     }
 
@@ -53,12 +57,29 @@ public final class Knockdowns {
 
     /** {@code body} knocked off its feet now, sent along {@code launch} (the throw itself is the caller's): every client near sees it. */
     public static void knocked(LivingEntity body, Vec3 launch) {
+        knocked(body, launch, 0);
+    }
+
+    /**
+     * 6.0.6: {@code body} knocked off its feet {@code delay} ticks from now (a fighting style's finisher: once the blow's hit-stop has
+     * held it and it is thrown). It is staggered from now; the clients are told when it goes.
+     */
+    public static void knocked(LivingEntity body, Vec3 launch, int delay) {
         if (!(body.m_9236_() instanceof ServerLevel level)) {
             return;
         }
         long now = level.m_46467_();
-        DOWN.put(body.m_19879_(), new Down(level, now));
-        Clashes.stagger(body, now, (int) Tumble.AIRBORNE_MAX);
+        Down down = new Down(level, now + Math.max(0, delay), launch);
+        DOWN.put(body.m_19879_(), down);
+        Clashes.stagger(body, now, (int) Tumble.AIRBORNE_MAX + Math.max(0, delay));
+        if (delay <= 0) {
+            tell(body, down);
+        }
+    }
+
+    static void tell(LivingEntity body, Down down) {
+        down.told = true;
+        Vec3 launch = down.launch;
         PieceNetwork.around(body, new S2CWater(S2CWater.KNOCKED, 0, body.m_19879_(), 0, body.m_19879_(), body.m_20185_(), body.m_20186_(),
             body.m_20189_(), (float) launch.f_82479_, (float) launch.f_82480_, (float) launch.f_82481_));
     }
@@ -81,9 +102,15 @@ public final class Knockdowns {
                 continue;
             }
             Entity entity = level.m_6815_(entry.getKey());
-            if (!(entity instanceof LivingEntity body) || !body.m_6084_() || now < down.at) {
+            if (!(entity instanceof LivingEntity body) || !body.m_6084_() || now < down.at - 40) {
                 it.remove();
                 continue;
+            }
+            if (now < down.at) {
+                continue; // still held by the blow's hit-stop
+            }
+            if (!down.told) {
+                tell(body, down);
             }
             long since = now - down.at;
             if (down.landed == Long.MIN_VALUE) {

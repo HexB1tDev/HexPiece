@@ -158,7 +158,9 @@ public final class AirServer {
             Vec3 at = from.m_82549_(to.m_82546_(from).m_82490_(first));
             struck.f_19802_ = 0;
             if (struck.m_6469_(bullet.source, bullet.damage)) {
-                Impact.hit(bullet.user, struck, StyleCombat.spec(Hit.Weight.LIGHT, new Vec3(dir.f_82479_ * 0.3, 0.06, dir.f_82481_ * 0.3)));
+                Vec3 launch = new Vec3(dir.f_82479_ * 0.3, 0.06, dir.f_82481_ * 0.3);
+                Impact.hit(bullet.user, struck, StyleCombat.spec(Hit.Weight.LIGHT, launch));
+                Blows.felt(bullet.user, struck, Hit.Weight.LIGHT, dir, launch); // 6.0.6: the body flinches from the shot
             }
             hit(bullet, at, dir);
             return true;
