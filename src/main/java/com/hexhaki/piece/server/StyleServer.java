@@ -108,8 +108,7 @@ public final class StyleServer {
         if (on && (!profile.chosen() || !profile.style().choice() || !profile.style().armed())) {
             return;
         }
-        // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit"): not while
-        // transformed (server/Transformed.zoan)
+        // 3.7.7: a Zoan transformation keeps its user in fruit mode: no style while transformed (server/Transformed.zoan)
         if (on && Transformed.zoan(player)) {
             return;
         }
@@ -310,7 +309,7 @@ public final class StyleServer {
                 int landed = StyleCombat.land(player, move, hit, mastery, other -> FruitUtil.foe(player, other), state.struck,
                     StyleCombat.of(player));
                 if ((move == StyleMove.SP_FINGER_R || move == StyleMove.SP_FINGER_L) && armed(player)) {
-                    // 2.4.1 (the owner: "finger pistol with haki shoots projectiles"): a bullet of hardened air off the finger
+                    // 2.4.1: with Armament Haki the finger pistol shoots a bullet of hardened air off the finger
                     AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
                 }
             }
@@ -370,8 +369,7 @@ public final class StyleServer {
     }
 
     /**
-     * 2.1.3: what cuts a style move short (the owner: "Interrupted attacks, switching styles, item use, swimming, climbing, mounting
-     * and death must release their animation overrides correctly, without leaving either arm stuck"): death, something taken into the
+     * 2.1.3: what cuts a style move short, its animation released cleanly so no arm is left stuck: death, something taken into the
      * main hand, an item in use, swimming, a ladder or vine, a mount.
      */
     static boolean interrupted(ServerPlayer player) {
@@ -456,8 +454,8 @@ public final class StyleServer {
     }
 
     /**
-     * A pirate who beats a marine (or the reverse) earns renown. 4.5.1 (the owner: "Defeat Marines of all the different ranks (the
-     * greater the Rank the more the honor gained, help civilians, do quests.)"): a player by their own rank (PieceRules.renownForRank),
+     * A pirate who beats a marine (or the reverse) earns renown. 4.5.1: the higher the rank beaten, the more renown: a player by their
+     * own rank (PieceRules.renownForRank),
      * an NPC by its; and felling what was attacking a townsperson earns some too (at most once every {@link #HELP_EVERY} ticks).
      */
     @SubscribeEvent

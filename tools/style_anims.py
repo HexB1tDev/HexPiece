@@ -7,7 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""2.1.1: the fighting styles' animations (the owner: "custom movesets, extremely well choreographed").
+"""2.1.1: the fighting styles' animations: custom movesets, choreographed move by move.
 
 Writes src/main/resources/assets/hexhaki/player_animation/style_<style>_<move>.json for every StyleMove (and the Shark Skin Counter's
 answering palm). Every move's strike lands on the very tick the server lands its blow (StyleMove's hits; StyleTests checks the
@@ -68,21 +68,19 @@ def p(*pieces, **parts):
     return out
 
 
-# 2.1.3 (the owner: "Fix the Fishman and Iron Fist stances so the player's arms remain naturally lowered when idle, walking or
-# sprinting. Selecting a combat style must not permanently activate an attacking pose. Raise the arms only during an attack's
-# anticipation, strike and recovery, then blend smoothly back into normal movement. Preserve natural leg movement during attacks that
-# allow movement."):
+# 2.1.3: the arms stay naturally lowered when idle, walking or sprinting, and choosing a style never locks an attacking pose. The arms
+# rise only through a blow's wind-up, strike and recovery, then blend back into normal movement, and a blow that allows movement keeps
+# the legs' own:
 # EASE_IN: no keyframe on tick 0, so every animated part eases out of whatever the player was doing (arms swinging as they walk, a
 #   stance below, the blow before) into the wind-up, and back to it after the recovery (stopTick 5 ticks on).
 # FREE_LEGS: the legs are left out of the file, so the game keeps walking, sprinting or standing them; the body is never raised or
 #   lowered (it would lift or sink the walking feet), its turn, lean and the arms carry the blow. Kicks, the knee, the ground punch
 #   and the shoulder charge keep their legs.
-# 3.5.7: Fishman Karate's clips are gone with it (the owner: "Remove FIshman karate from the game entirely"), Iron Fist's with its
-# moves (the owner: "Remove all abilities from Iron Fist, we're making this shit anew")
+# 3.5.7: Fishman Karate's clips were removed with the style, and Iron Fist's old ones with its old moves (it was remade from 3.5.8 on)
 PUNCHES = ("style_six_powers_finger_r", "style_six_powers_finger_l", "style_six_powers_palm",
            # Iron Fist's four-punch combo and the Fist of Love leave the legs to the game
            "style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_brawler_love")
-# 2.4.4: the Brick Fist eases in like a punch but plants its legs (it is stepped into: the owner, "it doesn't look very strong")
+# 2.4.4: the Brick Fist eases in like a punch but plants its legs (it is stepped into, so it reads as strong)
 EASE_IN = set(PUNCHES)
 FREE_LEGS = set(PUNCHES)
 
@@ -566,7 +564,7 @@ def iron_fist():
 
 
 # ------------------------------------------------------------------------------------------------------------- clash recoils
-# 2.3.6 (the owner: "every move is clashable ... I want a impact frame whenever a clash happens"): a blow met by another's (server/
+# 2.3.6: every move can clash, and a clash has its own impact frame: a blow met by another's (server/
 # Clashes) stops dead and the fighter is knocked back from it: the arms (or Black Leg's kicking leg) flung up and back by the shock,
 # the head snapped back, the body leaning away and the feet stepping back to catch it, then the stance found again. ClashRules.RECOIL
 # ticks (the stagger); the first beat is the instant after the blows met, the peak two ticks on.
@@ -660,8 +658,7 @@ def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="
 
 
 # ------------------------------------------------------------------------------------------------------------- 2.8.4: the extras
-# The owner: "add more custom perfect moves (with first person) ... give each their show accurate moves if they lack it". Three more
-# per style on C, V and B in combat mode, each a move of the show's.
+# Three more moves per style on C, V and B in combat mode, each a move of the show's, with its first-person view.
 
 
 def extras():

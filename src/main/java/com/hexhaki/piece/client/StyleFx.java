@@ -22,8 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2.1.2 (the owner: "since we use photon, add water particles to fish man, air particles for swings of moves and air blade"): what a
- * fighting-style move looks like besides its animation and the original's impact (hit-stop, shake, flash), all on Photon
+ * 2.1.2: air for the swings of the moves and the air blades, on Photon. What a fighting-style move looks like besides its animation and the original's impact (hit-stop, shake, flash), all on Photon
  * ({@link PieceFx}), no vanilla particles:
  * <ul>
  *   <li>every blow thrown cuts the air where it goes, hit or miss: a crescent, streaks flying on along the blow, a ring of air and the

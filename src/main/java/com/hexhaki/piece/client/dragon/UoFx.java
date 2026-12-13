@@ -43,12 +43,10 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 2.7.2: the Uo Uo no Mi's moves as every client sees them (server/UoMoves sends {@link S2CUoFx}). 2.7.6 (the owner: "the attacks
- * have to be more aggressive more violent, perhaps time to switch over to Photon, go crazy with it ... sparks, explosions, GO CRAZY
- * all of it must be 3d", "the fire has to be beautiful I mean look at the reference", "make sure it's bright and glowy, and it's
- * coming from inside the mouth not from anywhere else"): every move is real 3D geometry now (dragon/UoFire, dragon/FireMesh: the
+ * 2.7.2: the Uo Uo no Mi's moves as every client sees them (server/UoMoves sends {@link S2CUoFx}). 2.7.6: violent, bright
+ * and glowing, all of it 3D and leaving from inside the mouth: every move is real 3D geometry now (dragon/UoFire, dragon/FireMesh: the
  * anime's flat cel bands), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, no culling,
- * sorted far to near: the owner's device), eye-centred; Photon (client/fx/PieceFx) adds glowing embers and sparks with bloom. Where a
+ * sorted far to near: phones and integrated graphics included), eye-centred; Photon (client/fx/PieceFx) adds glowing embers and sparks with bloom. Where a
  * shot is, where the tornado is, each ember's arc are worked out from what the server sent, so nothing costs traffic while it flies.
  * The dragon's fire leaves the inside of its open mouth (DragonForm.mouth, as DragonRenderer last drew it), its breath sweeps after
  * the aim as a stream does (the last ticks' aims are kept), and stops at a wall.
@@ -270,7 +268,7 @@ public final class UoFx {
             }
             case S2CUoFx.CHARGE_ON -> {
                 CHARGES.put(m.user(), clock);
-                // 2.9.0 (the owner: "the sound while it's charging ends all of a sudden"): the build-up, then (CHARGE_HOLD_AT) its
+                // 2.9.0: the charging sound never ends abruptly: the build-up, then (CHARGE_HOLD_AT) its
                 // height held round and round until the key comes up, each fading out then, never cut off
                 ClientLevel world = Minecraft.m_91087_().f_91073_;
                 Entity user = world == null ? null : world.m_6815_(m.user());
@@ -511,8 +509,8 @@ public final class UoFx {
     static final double FIRST_UNDER = 1.5;
 
     /**
-     * The inside of a dragon's mouth and the mouth's way out (6 numbers). 2.7.7 (the owner: "in first person the height does not match
-     * the head height, means the fire and projectiles are coming from above"): the player's own dragon seen in first person is not
+     * The inside of a dragon's mouth and the mouth's way out (6 numbers). 2.7.7: in the first person the fire and
+     * the shots leave at the eye's height, not above it: the player's own dragon seen in first person is not
      * drawn (the eye is inside it), so its fire leaves from just under the middle of the view, held to the eye as it moves.
      */
     static double[] mouthWay(Player player, float partial) {
@@ -584,7 +582,7 @@ public final class UoFx {
             && LINES.isEmpty() && BEAMS.isEmpty()
             && EMBERS.isEmpty() && BREATHS.isEmpty() && CHARGES.isEmpty() && BITES.isEmpty()
             && System.currentTimeMillis() - com.hexhaki.piece.npc.RedDragon.clientBreathAt > 400L) {
-            return; // 5.6.7 (the owner: "I cannot see his fire breath"): Pyrrhax's fire is drawn here too, whatever the players do
+            return; // 5.6.7: Pyrrhax's fire breath is always drawn here, whatever the players do
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
@@ -714,7 +712,7 @@ public final class UoFx {
             UoFire.fireball(SINK, now.f_82479_ - cx, now.f_82480_ - cy, now.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, 0.55, age,
                 Math.min(age * 1.2, 5.0), false, (int) e.born + e.delay);
         }
-        // 5.6.3 (the owner: "we're using our own (from the dragon fruit)"): Pyrrhax the Red Dragon breathes this same fire, from its
+        // 5.6.3: Pyrrhax the Red Dragon breathes the dragon fruit's own fire, from its
         // fire socket: ahead of it on the ground, poured down from the air
         for (com.hexhaki.piece.npc.RedDragon dragon : level.m_6443_(com.hexhaki.piece.npc.RedDragon.class,
             new net.minecraft.world.phys.AABB(cx - FAR, cy - FAR, cz - FAR, cx + FAR, cy + FAR, cz + FAR), d -> d.m_6084_())) {
@@ -901,7 +899,7 @@ public final class UoFx {
             this.now[1] = y + at[1];
             this.now[2] = z + at[2];
             // 5.6.8: its flame goes from its fire socket toward its foe (npc/RedDragon's mark: the server burns the same line); its head
-            // stays where the owner's clips hold it (5.8.7: from its hover too, a longer cone, no longer poured straight down)
+            // stays where its own clips hold it (5.8.7: from its hover too, a longer cone, no longer poured straight down)
             double[] aim = {way[0], way[1], way[2]};
             if (dragon.reach() > 0.0) {
                 net.minecraft.world.phys.Vec3 to = dragon.markWorld(partial);

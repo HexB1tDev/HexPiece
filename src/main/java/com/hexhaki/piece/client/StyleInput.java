@@ -51,8 +51,8 @@ public final class StyleInput {
             return false;
         }
         PieceProfile self = PieceClient.self();
-        // 4.2.2 (the owner: "having swordsman on and not having the sword in your hand, then it shouldn't do anything ... just normal
-        // Minecraft default"): a Swordsman's moves only with the katana selected; the other styles' with the hand empty
+        // 4.2.2: a Swordsman's moves only with the katana selected (without it the game's own defaults apply); the other styles' with
+        // the hand empty
         boolean hand = self.style().sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
         return hand && CombatMode.on() && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
     }
@@ -62,8 +62,7 @@ public final class StyleInput {
     }
 
     /**
-     * 2.3.3 (the owner: "just because you're a swordsman, it doesn't mean you're required a fucking sword. You can use normal
-     * Minecraft hits when you don't have a sword on"): a Swordsman with no katana anywhere in the inventory (as the server last said:
+     * 2.3.3: a Swordsman is never bound to a sword: a Swordsman with no katana anywhere in the inventory (as the server last said:
      * {@link com.hexhaki.piece.client.sword.SwordClient#katana}) fights with the game's own punch; only the other styles' M1s are
      * always their own.
      */
@@ -72,7 +71,7 @@ public final class StyleInput {
     }
 
     /**
-     * 3.9.3 (the owner: "you do not need to be a swords man to use the mace or pistol"): a mace in the main hand, whoever holds it and
+     * 3.9.3: the mace and the pistol belong to no style: a mace in the main hand, whoever holds it and
      * whether or not combat mode is on (outside Devil Fruit mode): its swings and its slam are sent as a Swordsman's are.
      */
     static boolean maceInHand(Minecraft minecraft) {
@@ -81,8 +80,7 @@ public final class StyleInput {
             return false;
         }
         com.hexhaki.piece.sword.Katana held = KatanaItem.of(player.m_21205_());
-        // 5.3.2 (the owner's spec: "When Napoleon is actively held in weapon form, his M1 and M2 attacks take priority over Prometheus
-        // and Zeus"): Napoleon's blade swings in Devil Fruit mode too; any other mace there leaves the buttons to the fruit
+        // 5.3.2: Napoleon held in weapon form takes the M1 and M2 before Prometheus and Zeus: Napoleon's blade swings in Devil Fruit mode too; any other mace there leaves the buttons to the fruit
         if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
             return false;
         }
@@ -180,7 +178,7 @@ public final class StyleInput {
         }
         ironN = nHeld;
         // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
-        // and H keys are gone (the owner: "All keys for the options menu ONLY these")
+        // and H keys are gone (the options menu keeps only its own keys)
         boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && CombatMode.on()
             && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
         if (wifiHeld != wifiN) {

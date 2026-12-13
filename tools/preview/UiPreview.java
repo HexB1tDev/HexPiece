@@ -347,7 +347,7 @@ public class UiPreview {
                 new com.hexhaki.piece.Standing(Faction.MARINE, 7000), "topic", 4},
             {"talk-marine-admiral", "marine_4", com.hexhaki.piece.npc.SeaTalk.Speaker.MARINE, com.hexhaki.piece.npc.SeaTalk.Temper.EASY,
                 new com.hexhaki.piece.Standing(Faction.MARINE, 4500), "open", -1},
-            // 4.3.3: the page of other things (the owner: "more interactions"), its longest answer, the first page at its fullest
+            // 4.3.3: the page of other things (more interactions), its longest answer, the first page at its fullest
             {"talk-social", "civilian_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
                 new com.hexhaki.piece.Standing(Faction.PIRATE, 3_000_000_000L), "social", -1},
             {"talk-social-pirate", "pirate_6", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.ROWDY,
@@ -742,14 +742,13 @@ public class UiPreview {
             img.setRGB(0, 0, ATLAS_W, ATLAS_H, painted, 0, ATLAS_W);
             javax.imageio.ImageIO.write(img, "png", new File(dir, shot[0] + "-atlas.png"));
         }
-        // 5.1.7 (the owner's screenshot: her sails painted black, a black flag with a red emblem): every hull's atlas so, her banner sails
+        // 5.1.7 (sails painted black, a black flag with a red emblem): every hull's atlas so, her banner sails
         // her flag; and the flagships with plain cloth (no banner: every sail painted)
         for (String id : com.hexhaki.piece.fleet.ShipTypes.IDS) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get(id).bare;
             int[] atlas = atlas(id);
             int[] paint = com.hexhaki.piece.fleet.ShipLook.originalPaint(bare);
-            // 5.1.8 (the owner, of the Wyrm: "the flag works for the small ship, it's just the big one that is glitching ... There's still
-            // a few banners that are not like our color ... Like the sales"): her sails left in their own colour, so a sail that does not
+            // 5.1.8 (the Wyrm: every sail takes the flag's colour, the big hull's too): her sails left in their own colour, so a sail that does not
             // take the flag shows as her plain cloth
             byte[] flag = sampleFlag();
             for (int i = 0; i < flag.length; i++) {
@@ -792,8 +791,7 @@ public class UiPreview {
         }
     }
 
-    /** 5.1.8 (the owner: "there should be like a part of the menu ... a button like craft and auto attach. It's instantly put where it
-     * should go"): the Furniture tab, every hull's rooms empty, a bag of wood, wool and logs, a sea chest carried. */
+    /** 5.1.8 (furniture crafted and attached in one press, put at once where it belongs): the Furniture tab, every hull's rooms empty, a bag of wood, wool and logs, a sea chest carried. */
     static void furnitureShots(String dir) throws Exception {
         java.util.Map<String, Integer> bag = new java.util.HashMap<>();
         bag.put(com.hexhaki.piece.fleet.Shipwright.PLANKS, 40);
@@ -973,7 +971,7 @@ public class UiPreview {
         return at - x;
     }
 
-    /** 5.0.6: every fruit's tooltip (FruitLore under its rank, its name as the language file writes it) beside the owner's logo. */
+    /** 5.0.6: every fruit's tooltip (FruitLore under its rank, its name as the language file writes it) beside HexPiece's logo. */
     static void tooltips(String dir) throws Exception {
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         String[][] fruits = {{"GURA", "gura_gura_no_mi"}, {"PIKA", "pika_pika_no_mi"}, {"MAGU", "magu_magu_no_mi"}, {"HIE", "hie_hie_no_mi"},
@@ -1060,7 +1058,7 @@ public class UiPreview {
     /** 2.2.2: the one abilities panel on the left (HexGhoul's), in each preset, at the game's scale over a scene and a chat. */
     static void huds(String dir) throws Exception {
         // 2.2.2: the one abilities panel on the left (HexGhoul's), in each mode, at the game's scale over a scene and a chat
-        // 5.5.2: the owner's keys (Z X C V B N M; G, H, J; R; P)
+        // 5.5.2: the default keys (Z X C V B N M; G, H, J; R; P)
         java.util.Map<String, String> keys = java.util.Map.ofEntries(java.util.Map.entry("attack", "LMB"), java.util.Map.entry("use", "RMB"),
             java.util.Map.entry("special_a", "Z"), java.util.Map.entry("special_b", "X"), java.util.Map.entry("extra_c", "C"),
             java.util.Map.entry("extra_v", "V"), java.util.Map.entry("extra_b", "B"), java.util.Map.entry("extra_n", "N"),
@@ -1203,7 +1201,7 @@ public class UiPreview {
         }
     }
 
-    /** 5.5.7: the owner's Progression list: the log's Masteries page (an attribute picked, Fruit's keys, none) and the health bar. */
+    /** 5.5.7: the Progression rules: the log's Masteries page (an attribute picked, Fruit's keys, none) and the health bar. */
     /** 5.6.2: a legendary boss's intro (the letterbox, "LEGENDARY", its name) at three moments, and the bosses' bars, over a stormy sea. */
     static void bosses(String dir) throws Exception {
         double len = com.hexhaki.piece.boss.BossRules.INTRO / 20.0;
@@ -1568,7 +1566,7 @@ public class UiPreview {
         }
         huds(dir);
         // 3.2.0: the fruit energy bar over the food bar (ui/EnergyBarView), at GUI scale 3, in four states
-        // 3.2.1: one colour whatever the fruit (the owner: "the energy bars should be universal")
+        // 3.2.1: one colour whatever the fruit (the energy bars are universal)
         int one = com.hexhaki.piece.ui.EnergyBarView.COLOUR;
         Object[][] bars = {{"full", 1.0, 1.0, one, 0.0, 30.0}, {"a move just spent", 0.55, 0.8, one, 0.0, 30.0},
             {"low (blinking)", 0.18, 0.18, one, 0.0, 36.0}, {"refused", 0.06, 0.06, one, 1.0, 30.0}};
@@ -1706,7 +1704,7 @@ public class UiPreview {
             {"treasure-near", 640, 360, 3, x[0] + 30.0, x[1] - 18.0, 120F},
             {"treasure-on", 640, 360, 3, x[0] + 0.5, x[1] + 0.5, 0F},
             {"treasure-small", 427, 240, 3, island[0] - 2400.0, island[1] + 900.0, 210F},
-            // 5.4.8: the owner's own case (their screenshot): the X 2,738 blocks east, the reader facing west; and one past FARTHEST
+            // 5.4.8: a far map: the X 2,738 blocks east, the reader facing west; and one past FARTHEST
             {"treasure-owner", 640, 360, 3, x[0] - 2738.0, (double) x[1], 90F},
             {"treasure-owner-small", 427, 240, 3, x[0] - 2738.0, (double) x[1], 90F},
             {"treasure-farthest", 640, 360, 3, island[0] + 6000.0, island[1] + 2500.0, 180F}};

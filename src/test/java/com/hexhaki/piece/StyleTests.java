@@ -157,7 +157,7 @@ public final class StyleTests {
     static void rules() {
         Check.near(PieceRules.masteryDamage(0), 1.0, 1e-6, "no mastery, plain damage");
         Check.near(PieceRules.masteryDamage(1000), 1.6, 1e-6, "full mastery, 1.6x");
-        // 4.5.1: the owner's tables, exactly
+        // 4.5.1: the rank tables, exactly as designed
         String[] pirates = {"Grunt", "Novice", "Rookie", "Dangerous", "Super-Nova", "Warlord", "Emperor Of The Sea", "King Of The Pirates"};
         String[] marines = {"Recruit", "Seaman", "Petty Officer", "Lieutenant", "Captain", "Vice Admiral", "Admiral", "Fleet Admiral"};
         long[] from = {0L, 1_000_000L, 10_000_000L, 20_000_000L, 100_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L};
@@ -184,11 +184,11 @@ public final class StyleTests {
     }
 
     /**
-     * 3.5.9 (the owner: "HOLDING R will now fully disable all powers and abilities (but fruit passives)"): R held switches every power;
+     * 3.5.9: holding R turns every power off (the fruit's passives excepted), or back on: R held switches every power;
      * the original's switch comes here too and no longer removes the kit (its passives); every message that starts a power asks first.
      */
     /**
-     * 3.6.2 (the owner: "All new fruits and every style have to obey /hp op on/off"): every cooldown, energy cost and mastery lock
+     * 3.6.2: every fruit and every style obeys /hp op on|off: every cooldown, energy cost and mastery lock
      * HexPiece keeps itself asks the original's op switch (OpMode, HakiData.op); the fruits' cooldowns are the original's own (FruitData).
      */
     static void opMode() throws Exception {
@@ -233,8 +233,8 @@ public final class StyleTests {
     }
 
     /**
-     * 3.5.9 (the owner: "Galaxy Fist  Removed entirely.", "Haki Grip  Removed entirely as well", "Wifi haki becomes a Sword's man
-     * ability only (switch the key to a free quickslot not L)"): the original's starts and ends of both go nowhere; WiFi Haki's through
+     * 3.5.9: Galaxy Fist and Haki Grip were removed, and WiFi Haki became the Swordsman's alone, on a free quick slot other than L:
+     * the original's starts and ends of both go nowhere; WiFi Haki's through
      * HexPiece; every layout loses both and keeps WiFi Haki for a Swordsman alone, never on L.
      */
     static void galaxy() throws Exception {
@@ -264,7 +264,7 @@ public final class StyleTests {
     }
 
     /**
-     * 3.5.7 (the owner: "Remove FIshman karate from the game entirely"): no Fishman Karate left: not a style, no move of it, old saves'
+     * 3.5.7: Fishman Karate was removed: no Fishman Karate left: not a style, no move of it, old saves'
      * code for it read as no style (and no other style takes its number); styles keep their save codes.
      */
     static void removed() {
@@ -375,8 +375,7 @@ public final class StyleTests {
     }
 
     /**
-     * 3.1.4 (the owner: "We need to give them better first-person simple animations. Like, just make them simple for every move of the
-     * two fruits we made. Quick. Better light. And better quake."): every Gura and Magma clip, and every Light fruit move, moves the
+     * 3.1.4: simple, quick first-person moves for every move of the Gura and Magma fruits: every Gura and Magma clip, and every Light fruit move, moves the
      * first-person hand; the fist stays on screen through the whole move and never jumps.
      */
     static void hands() throws Exception {

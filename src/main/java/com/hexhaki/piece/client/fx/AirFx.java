@@ -36,8 +36,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 2.4.1: Six Powers' air in 3D (the owner: "Improve air particles, speed them up and make them 3d. (finger pistol with haki shoots
- * projectiles)"). Cut air is a body ({@link AirMesh}: a crescent, clear, its rim bright), a blow's shock a ring of air
+ * 2.4.1: Six Powers' air in 3D, faster than particles (and the finger pistol's hardened-air bullet with Armament Haki). Cut air is a body ({@link AirMesh}: a crescent, clear, its rim bright), a blow's shock a ring of air
  * ({@link WaterMesh#ring} in {@link WaterMesh#AIR}), alpha blended and laid back to front like the water, never additive:
  * <ul>
  *   <li>the Storm Leg: a crescent of air cut off the kick, tilted the way the leg swept, flying out fast and gone at its reach;</li>

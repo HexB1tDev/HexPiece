@@ -45,9 +45,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.2.2 (the owner: "all the abilities, everything has to be in the same menu, like HUD on the left. Like, I don't care about mastery
- * in the bottom. I want you to copy the one from Hex Ghoul and put it here, basically in our way"): HexGhoul's abilities panel, on the
- * left above the chat ({@link AbilityPanel}, drawn by {@link AbilityHudView}): the style's moves in combat mode (the Swordsman's draw,
+ * 2.2.2: every ability in one panel, as HexGhoul's abilities panel (no mastery bars at the bottom), on the left above the chat ({@link AbilityPanel}, drawn by {@link AbilityHudView}): the style's moves in combat mode (the Swordsman's draw,
  * string, charge and quick draw), the fruit's or Gear 5's in fruit mode, every Haki power with the quick slots the player bound, the
  * swap key and the Captain's Log, with the keys bound in Controls. It replaces the original's three HUDs (Haki with its mastery bars,
  * the fruit's, Gear 5's: {@link #replaces}, which the patch asks first) and our old combat badge; a fruit's own gauge (its kit's HUD)
@@ -83,7 +81,7 @@ public final class AbilityHud {
             return;
         }
         if (CombatMode.powersOff()) {
-            return; // 3.6.3 (the owner: "when powers are turned off, the hud on the screen is to dissappear until the power is once again activated")
+            return; // 3.6.3: with the powers off the panel is hidden until they are back on
         }
         long now = System.nanoTime();
         if (now - keysAt > KEY_NANOS || keysAt == Long.MIN_VALUE) {
@@ -109,7 +107,7 @@ public final class AbilityHud {
         int chatTop = height - 40 - (int)Math.ceil(chat.m_93814_() * chat.m_93815_());
         int bottom = chatTop - 4;
         AbilityHudView.draw(canvas, layout, 2, bottom, SCALE);
-        // 5.5.2 (the owner: "sometimes a hud appears with nothing on it but a bit of text"): the kits' own gauges are no longer drawn
+        // 5.5.2: no near-empty gauge beside the panel: the kits' own gauges are no longer drawn
         // beside the panel. The only one was the original Light fruit's (LightClient.hud): the word YATA over three empty pips, its Yata
         // charges, which the rebuilt Light fruit (server/PikaKit: Yata no Kagami on a recharge, on the panel like every move) never
         // sets, so it stood there empty whenever the Light fruit's preset was on.
@@ -119,7 +117,7 @@ public final class AbilityHud {
     static AbilityPanel.Input input(LocalPlayer player) {
         FightingStyle style = PieceClient.self().style();
         boolean combat = CombatMode.on();
-        // 5.7.0 (the owner: "when I press R to switch ... the fruit menu stays until I hold a sword"): the preset is R's alone; the
+        // 5.7.0: R alone switches the panel between the Fruit and Style cards; the
         // katana not selected only dims the Style card's lines, it never keeps the Fruit card up
         boolean stylePreset = combat;
         List<String> moves = new ArrayList<>();
@@ -162,7 +160,7 @@ public final class AbilityHud {
         List<AbilityPanel.Move> fruitMoves = new ArrayList<>();
         if (GearClientState.hasFruit) {
             fruit = GearClientState.gearFive ? "Gear 5" : "Gomu Gomu";
-            // 3.2.3 (the owner: "We need to change the color of the HUD to be white instead of yellow"): white, transformed or not
+            // 3.2.3: the Nika fruit's panel is white, transformed or not
             fruitColour = NIKA_WHITE;
             fruitMode = GearClientState.devilFruitMode();
             if (fruitMode) {
@@ -209,8 +207,8 @@ public final class AbilityHud {
         int points = com.hexhaki.piece.progress.Mine.points(com.hexhaki.piece.progress.Attribute.FRUIT);
         for (int i = 0; i < moves.size(); i++) {
             FruitMove move = moves.get(i);
-            int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move); // the owner's Progression list: by Fruit points
-            // 2.7.5 (the owner: "the keys HUD a ton of them say No slot"): a move's ability is its default slot, not its place in the
+            int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move); // the Progression rules: by Fruit points
+            // 2.7.5: no move shows "No slot" for want of a key: a move's ability is its default slot, not its place in the
             // list (BindsClient.keyFor(i) asked for ability i: the Uo moves, out of slot order, were all "no slot")
             String key = LogbookData.moveKey(move);
             if (move.key() != null && (move.key().startsWith("[N]") || move.key().startsWith("[M]"))) {
@@ -226,13 +224,12 @@ public final class AbilityHud {
         }
     }
 
-    /** 3.2.3: the Nika fruit's colour on the panel (the owner: "white instead of yellow"). */
+    /** 3.2.3: the Nika fruit's colour on the panel (white, not yellow). */
     static final int NIKA_WHITE = 0xFFF2F0E6;
 
     /**
-     * The Nika fruit's moves in Devil Fruit mode, on its keys (client/gear/NikaKeys: Z X C V B N M since 3.2.3). 3.2.3 (the owner: "the
-     * moves change name whenever you activate Haki, because currently they don't ... The HUD should like rename them as soon as Haki is
-     * activated"): with Haki on in Gear 5 ({@code NikaKeys.haki}, as the server's dawn) each row shows its Haki version (Dawn Pistol,
+     * The Nika fruit's moves in Devil Fruit mode, on its keys (client/gear/NikaKeys: Z X C V B N M since 3.2.3). 3.2.3: the
+     * moves are renamed the moment Haki comes on: with Haki on in Gear 5 ({@code NikaKeys.haki}, as the server's dawn) each row shows its Haki version (Dawn Pistol,
      * Star Gun on X, Dawn Whip, the Bajrang Gun, the lightning lance); out of Gear 5 the moves only Gear 5 has say so.
      */
     static void gear(List<AbilityPanel.Move> out) {
@@ -255,12 +252,12 @@ public final class AbilityHud {
             haki ? new Object[] {GearAbility.STAR_GUN, name(HakiKeys.MODE), GearAbility.STAR_GUN.display, true}
                 : new Object[] {GearAbility.ROCKET, name(HakiKeys.MODE) + " hold", GearAbility.ROCKET.display, false},
             // 3.4.4: in Gear 5 C is Goof Ball (held), with Haki Dawn Whip; untransformed the plain whip
-            // 3.4.6: Goof Ball and Giant only in Gear 5 (the owner's word): dimmed with "Gear 5" untransformed
+            // 3.4.6: Goof Ball and Giant only in Gear 5: dimmed with "Gear 5" untransformed
             {GearAbility.WHIP, name(HakiKeys.SLOT_7) + (haki ? "" : " hold"), haki ? "Dawn Whip" : "Goof Ball", true},
             {GearAbility.GATLING, name(HakiKeys.SLOT_8) + " hold", GearAbility.GATLING.display, false},
             {GearAbility.GIANT, name(HakiKeys.STAR_GUN) + " hold", haki ? "Bajrang Gun" : GearAbility.GIANT.display, true},
             {GearAbility.COIL, name(PieceKeys.FRUIT_N) + " hold", haki ? "Lightning Lance" : GearAbility.COIL.display, false},
-            // 3.3.2: Sky Bounce (Shift + Space) is gone (the owner: "shift + space ability is removed"): Gear 5's own jump bounces now
+            // 3.3.2: Sky Bounce (Shift + Space) was removed: Gear 5's own jump bounces now
             {GearAbility.RUBBER_WORLD, name(PieceKeys.FRUIT_M) + " hold", GearAbility.RUBBER_WORLD.display, true}};
     }
 
@@ -276,7 +273,7 @@ public final class AbilityHud {
         out.put("extra_b", name(PieceKeys.EXTRA_B));
         out.put("extra_n", name(PieceKeys.FRUIT_N));
         out.put("toggle", name(HakiKeys.ARMAMENT));
-        // 5.5.2 (the owner: "g- Conqueror h- Visual j- Armement / Ryou")
+        // 5.5.2: G the Conqueror's Haki, H Observation, J Armament and Ryou
         out.put("armament", name(PieceKeys.ARMAMENT));
         out.put("observation", name(HakiKeys.OBSERVATION));
         out.put("conqueror", name(HakiKeys.CONQUEROR));

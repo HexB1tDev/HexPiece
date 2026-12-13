@@ -22,7 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 3.5.9 (the owner: "HOLDING R will now fully disable all powers and abilities (but fruit passives)"): every power off, or back on.
+ * 3.5.9: holding R turns every power and ability off (the fruit's passives excepted), or back on.
  * It is the original's own "powers off" bit (com.hexhaki.binds.Binds.off, synced to the client, BindsClient.off), which already holds
  * back every fruit ability (FruitData.active) and the fruit keys; HexPiece makes it hold back Haki too (RyouServer.hakiOff, the Haki
  * keys: PieceHooks.hakiKeysOff), the Gomu fruit (its actions: the patch's guard at the head of GearServerController.onAction), the

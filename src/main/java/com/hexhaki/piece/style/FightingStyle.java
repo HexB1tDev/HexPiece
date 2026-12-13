@@ -13,12 +13,10 @@ package com.hexhaki.piece.style;
 import com.hexhaki.piece.Faction;
 
 /**
- * 2.1.1 (the owner: "Custom fighting styles like HexGhoul with custom movesets, extremely well choreographed. (also picked at the
- * start)"): the bare-handed styles a player picks on the start menu. Each has a four-blow M1 string, a right-click signature and two
+ * 2.1.1: the fighting styles, each with its own choreographed moveset: the bare-handed styles a player picks on the start menu. Each has a four-blow M1 string, a right-click signature and two
  * specials that open with mastery ({@link StyleMove}). Any side may learn any style; {@link #leaning} only says who it is known for.
  * Sent by ordinal (both sides run the same version), saved by {@link #code} (fixed for good: a style removed never shifts the others'
- * saves). 3.5.7 (the owner: "Remove FIshman karate from the game entirely"): Fishman Karate is gone (its save code 3 reads as no style);
- * (the owner: "Remove all abilities from Iron Fist, we're making this shit anew"): Iron Fist has no moves until it is remade.
+ * saves). 3.5.7: Fishman Karate was removed (its save code 3 reads as no style). Iron Fist was emptied then and remade from 3.5.8 on.
  */
 public enum FightingStyle {
     NONE(0, "none", "Bare Hands", Faction.UNSET, 0xFFB0B0B0, "No style yet: the game's own punch."),
@@ -31,7 +29,7 @@ public enum FightingStyle {
     BRAWLER(4, "brawler", "Iron Fist", Faction.UNSET, 0xFFD94848,
         "Garp's fists: a Fist of Love, a cannonball hurled, Mountain Crusher, Blue Hole, Galaxy Divide, a barrage of Infinitum and, with "
             + "the Conqueror's Haki, Galaxy Impact."),
-    /** 2.1.4: the sword, one-handed (the owner: "the entire moveset is now right handed only"); its moves are {@code sword/SwordMove}. */
+    /** 2.1.4: the sword, one-handed (the whole moveset is right-handed); its moves are {@code sword/SwordMove}. */
     SWORDSMAN(5, "swordsman", "Swordsman", Faction.UNSET, 0xFF6F8BAE,
         "One katana, the right hand: a draw that cuts before the eye sees it, a string of heavy cuts on the ground, on the run and in "
             + "the air, and the iai: a stance held, a flash down the line, and the cut as the blade clicks home (Yoru's: a slash "
@@ -95,7 +93,7 @@ public enum FightingStyle {
     /**
      * 2.1.2: the stance it holds in combat mode (R): an arms-only loop, {@code tools/style_anims.py}. 2.1.3: only the relaxed ones
      * (Black Leg's and Six Powers' hands behind the back); Iron Fist holds none (null), its arms hang and swing as
-     * the game's do until a blow raises them (the owner: "Selecting a combat style must not permanently activate an attacking pose").
+     * the game's do until a blow raises them (choosing a style never locks the body into an attacking pose).
      */
     public String stance() {
         return this == BLACK_LEG || this == SIX_POWERS || this == SWORDSMAN ? "style_" + this.id + "_stance" : null;

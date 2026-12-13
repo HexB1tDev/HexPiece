@@ -238,7 +238,7 @@ public final class StyleCombat {
     }
 
     /**
-     * 5.0.2 (the owner's own recordings, OwnerSounds): a fighting style's blow, as it lands (a punch's or a kick's; with Armament Haki
+     * 5.0.2 (the mod's own recorded sounds, OwnerSounds): a fighting style's blow, as it lands (a punch's or a kick's; with Armament Haki
      * on, the Haki punch's) or misses; the heavy ones a little deeper.
      */
     static void blow(LivingEntity user, boolean landed, Hit.Weight weight) {
