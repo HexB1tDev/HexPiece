@@ -14,6 +14,7 @@ import com.hexhaki.piece.blackleg.LegFire;
 import com.hexhaki.piece.client.FirstPersonLegs;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.haki.ArmBend;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.BlackLeg;
 import com.hexhaki.piece.style.FightingStyle;
@@ -21,6 +22,9 @@ import com.hexhaki.piece.style.StyleMove;
 import com.hexhaki.piece.style.StyleRig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.kosmx.playerAnim.core.util.Pair;
+import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
+import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -189,7 +193,8 @@ public final class LegFx {
                 model.f_102813_.m_104299_(pose);
                 Matrix4f m = pose.m_85850_().m_252922_();
                 Vector3f knee = m.transformPosition(new Vector3f(0.0F, KNEE, 0.0F));
-                Vector3f foot = m.transformPosition(new Vector3f(0.0F, FOOT, 0.0F));
+                float[] f = foot(player);
+                Vector3f foot = m.transformPosition(new Vector3f(f[0], f[1], f[2]));
                 pose.m_85849_();
                 b.view[0] = knee.x;
                 b.view[1] = knee.y;
@@ -202,6 +207,23 @@ public final class LegFx {
                 // a leg never stops the player from being drawn
             }
         }
+    }
+
+    /**
+     * The foot in the leg's own frame (blocks from the hip), where the animation's knee bend puts it: bendy-lib bends the leg's box about
+     * its middle, so the shin's fire follows a chambered or bent kick instead of a straight leg.
+     */
+    static float[] foot(AbstractClientPlayer player) {
+        if (player instanceof IAnimatedPlayer animated) {
+            AnimationApplier animation = animated.playerAnimator_getAnimation();
+            if (animation != null && animation.isActive()) {
+                Pair<Float, Float> bend = animation.getBend("rightLeg");
+                if (bend != null) {
+                    return ArmBend.bent(bend.getLeft(), bend.getRight(), -2.0F, 2.0F, 0.0F, 0.0F, FOOT, 0.0F);
+                }
+            }
+        }
+        return new float[] {0.0F, FOOT, 0.0F};
     }
 
     /** The layer on both player renderers (wide and slim arms) and any other player skin, as they are built. */

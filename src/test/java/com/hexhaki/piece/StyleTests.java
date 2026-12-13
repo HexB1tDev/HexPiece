@@ -465,6 +465,31 @@ public final class StyleTests {
             "a burning blow sets alight; every client hears it still burns at least every three seconds");
         Check.that(com.hexhaki.piece.blackleg.LegFire.CATCH <= 8.0, "the leg catches in well under half a second");
         Check.that(Files.exists(ANIMATIONS.resolve(com.hexhaki.piece.server.BlackLeg.IGNITE_CLIP + ".json")), "Diable Jambe's clip is written");
+        // the burning shin follows the knee's bend as bendy-lib draws it, the same way the first-person legs bend
+        float px = 1.0F / 16.0F;
+        float[] straight = com.hexhaki.piece.haki.ArmBend.bent(0.0F, 0.0F, -2, 2, 0.0F, 0.0F, 0.72F, 0.0F);
+        Check.near(straight[1], 0.72, 1.0E-6, "a straight leg keeps its foot");
+        float[] chambered = com.hexhaki.piece.haki.ArmBend.bent(0.0F, (float) (Math.PI / 2), -2, 2, 0.0F, 0.0F, 0.72F, 0.0F);
+        Check.near(chambered[1], 6 * px, 1.0E-4, "a knee bent square lifts the foot to the knee's height");
+        Check.near(chambered[2], 0.72 - 6 * px, 1.0E-4, "and sends it behind the knee, as a bent shin");
+        float[] knee = com.hexhaki.piece.haki.ArmBend.bent(0.0F, (float) (Math.PI / 2), -2, 2, 0.0F, 0.0F, 6 * px, 0.0F);
+        Check.near(knee[1], 6 * px, 1.0E-5, "the knee stays where it is");
+        float[] arm = com.hexhaki.piece.haki.ArmBend.bent(0.4F, -1.1F, -3, 1, -0.05F, 0.5F, 0.1F);
+        float[] same = com.hexhaki.piece.haki.ArmBend.bent(0.4F, -1.1F, -3, 1, -2.0F, -0.05F, 0.5F, 0.1F);
+        Check.that(arm[0] == same[0] && arm[1] == same[1] && arm[2] == same[2], "an arm bends as it always did");
+        float[][] pose = new float[6][8];
+        for (float[] part : pose) {
+            part[7] = 1.0F;
+        }
+        pose[com.hexhaki.piece.style.StyleRig.RIGHT_LEG][6] = 60.0F;
+        int leg = com.hexhaki.piece.style.StyleRig.RIGHT_LEG;
+        double[] bentFoot = com.hexhaki.piece.style.StyleRig.limb(pose, leg, 0.0, 0.96, 0.0);
+        double[] hip = com.hexhaki.piece.style.StyleRig.limb(pose, leg, 0.0, 0.0, 0.0);
+        pose[leg][6] = 0.0F;
+        double[] flatFoot = com.hexhaki.piece.style.StyleRig.limb(pose, leg, 0.0, 0.96, 0.0);
+        float[] thirdPerson = com.hexhaki.piece.haki.ArmBend.bent(0.0F, (float) Math.toRadians(60.0), -2, 2, 0.0F, 0.0F, 0.72F, 0.0F);
+        Check.near((0.72 - thirdPerson[1]) / 0.72, (bentFoot[1] - flatFoot[1]) / (hip[1] - flatFoot[1]), 1.0E-4,
+            "the third-person fire lifts the foot by the knee's bend exactly as the first-person legs do");
         java.util.Set<String> names = new java.util.HashSet<>();
         for (StyleMove move : StyleMove.values()) {
             if (move.style() != FightingStyle.BLACK_LEG) {

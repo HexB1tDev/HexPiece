@@ -15,7 +15,8 @@ package com.hexhaki.piece.haki;
  * verified {@code BodyFrame.bend} ports it. Arm space is the arm's own frame after {@code ModelPart.translateAndRotate} (blocks; y down
  * from the shoulder pivot): the box is x {@code minX..maxX} pixels, y -2..10, z -2..2, bent about its middle (y 4). The half nearer the
  * hand is sheared and turned about the box's centre by {@code amount} about the axis (cos a, 0, sin a); the upper half is only sheared,
- * so the seam stays closed. A negative amount flexes the forearm forward (to -z), as the animations write elbows.
+ * so the seam stays closed. A negative amount flexes the forearm forward (to -z), as the animations write elbows. A leg is the same
+ * box hung from the hip (y 0..12, bent about y 6): {@link #bent(float, float, float, float, float, float, float, float)} with top 0.
  */
 public final class ArmBend {
     static final float PX = 1.0F / 16.0F;
@@ -25,6 +26,11 @@ public final class ArmBend {
 
     /** The point (x, y, z blocks, arm space) of an arm whose box spans {@code minX..maxX} pixels, bent by (axis, amount) radians. */
     public static float[] bent(float axis, float amount, float minX, float maxX, float x, float y, float z) {
+        return bent(axis, amount, minX, maxX, -2.0F, x, y, z);
+    }
+
+    /** The same for any limb whose 12-pixel box starts {@code top} pixels below its pivot (-2 an arm, 0 a leg). */
+    public static float[] bent(float axis, float amount, float minX, float maxX, float top, float x, float y, float z) {
         if (Math.abs(amount) < 1.0E-4) {
             return new float[] {x, y, z};
         }
@@ -34,9 +40,9 @@ public final class ArmBend {
         double ax = Math.cos(axis);
         double az = Math.sin(axis);
         double cx = (minX + maxX) / 2.0;
-        double cy = 4.0;
-        double distA = qy - 10.0;
-        double distB = qy + 2.0;
+        double cy = top + 6.0;
+        double distA = qy - (top + 12.0);
+        double distB = qy - top;
         double halfSize = 6.0;
         // normal = (0, 1, 0) x axis = (az, 0, -ax)
         double fromBend = -(az * (qx - cx) - ax * qz);
