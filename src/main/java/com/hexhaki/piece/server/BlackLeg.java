@@ -102,6 +102,8 @@ public final class BlackLeg {
             ItoMoves.fx(player, LEG, player.m_19879_(), at, Vec3.f_82478_, 1, s.blue ? 1 : 0, 0, 0);
             ItoMoves.sound(player, at, "piece.itsu.ignite", 0.9F, s.blue ? 1.25F : 1.0F);
             ItoMoves.sound(player, at, "piece.uo.flame_start", 0.6F, 1.2F);
+            // the Conqueror's lightning off the leg as it catches (Conqueror's Haki and Ryou on)
+            ItoMoves.lightning(player, at.m_82520_(0.0, 0.6, 0.0));
             if (!StyleServer.busy(player)) {
                 FruitUtil.animate(player, IGNITE_CLIP, 2); // a quick turn on the standing foot, the leg drawn up alight
             }

@@ -12,6 +12,7 @@ the view (Sky Road, Galaxy Impact, a clash of Conqueror's Haki) still plays on t
 
 Lighting the leg (N, Black Leg) now plays its own move: one quick turn on the standing foot with the right leg swung out wide through
 it, then the burning leg drawn up before the body, and back into the stance. In the first person the arm swings for balance with it.
+With the Conqueror's Haki and Ryou on, the leg throws the Conqueror's lightning as it catches.
 
 The fire on the leg now follows the knee: when a kick chambers or the leg is drawn up bent, the flames run down the bent shin to the
 foot, where they used to follow a straight line from the knee.
