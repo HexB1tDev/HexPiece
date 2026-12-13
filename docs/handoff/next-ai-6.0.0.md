@@ -63,8 +63,11 @@ The version after 6.0.0 is 6.0.1.
 2. **The camera**: watch for any other camera complaint now that the zoom is held.
 3. **Questions still waiting on HexB1tDev** (next-ai-5.9.4.md section 2.3; the salvage chest's timer first) and the sound generator
    (next-ai-5.9.7.md section 3.6).
-4. **Request-quoting comments**: the fleet files (Beds, Decks, Dockyard, FleetServer, SeaShips, ShipDetail, ShipLook),
-   lesser/LimbArt, patch/PiecePatch and src/test HudTests still quote requests; rewrite them as files are touched.
+4. **Request-quoting comments**: 6.0.0 rewrote them as neutral design notes in Beds, Decks, Dockyard, FleetServer, SeaShips,
+   ShipDetail, ShipLook, lesser/LimbArt, and every file this round touched (AbilityHud, UoFx, StyleInput, StyleServer, FightingStyle,
+   FirstPersonLegs, StyleFx, AirFx, Powers, StyleCombat, StyleTests, tools/style_anims.py, tools/preview/UiPreview). About 2,900 such
+   lines remain over some 750 files (`grep -rn -i "the owner" src patch tools build.py`): the other fleet files, patch/PiecePatch,
+   build.py, src/test HudTests and DragonTests among them. Keep rewriting them as files are touched.
 5. **The fleet**: keep testing crews and pets on every hull.
 
 ## 4. The tools
