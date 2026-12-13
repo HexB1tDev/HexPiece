@@ -32,7 +32,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.4.9 (the owner's item 9: "a rope that it serves as the grappling hook only for the ship"): the boarding hook thrown on its rope
+ * 5.4.9 (a grappling hook on a rope, for ships alone): the boarding hook thrown on its rope
  * (fleet/BoardingHookItem), as the crate spear is (fleet/CrateHook). It flies crown first, tumbling and falling as it goes; it bites only
  * into a ship ({@link Boarding#hit}: her side, or her deck within her rails' band; not the ship its thrower stands on), and once it bites
  * it holds where it bit in her own frame, riding her as she sails and turns, while its thrower's client draws them up over her rail onto

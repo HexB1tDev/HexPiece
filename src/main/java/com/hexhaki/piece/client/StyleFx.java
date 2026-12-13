@@ -93,12 +93,13 @@ public final class StyleFx {
     /** How high a move's blows travel (blocks above the feet): kicks low or high, punches at the chest, ground strikes at the ground. */
     static double height(StyleMove move) {
         return switch (move) {
-            case BL_SWEEP -> 0.35;
-            case BL_SKY -> 0.15;
-            case BL_FLAME -> 0.6;
-            case BL_SNAP -> 1.0;
-            case BL_HOOK, BL_MUTTON -> 1.2;
-            case BL_NECK, SP_STORM, SP_BLADE -> 1.55;
+            case BL_GIGOT -> 0.4;
+            case BL_CONCASSE -> 0.15;
+            case BL_COTELETTE -> 1.05;
+            case BL_POITRINE -> 1.15;
+            case BL_EPAULE -> 1.25;
+            case BL_MOUTON -> 1.45;
+            case BL_COLLIER, SP_STORM, SP_BLADE -> 1.55;
             default -> 1.35;
         };
     }

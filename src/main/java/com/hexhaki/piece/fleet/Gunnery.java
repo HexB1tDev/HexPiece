@@ -11,7 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.1.8 (the owner's list: craftable cannonballs, loaded by right-clicking a gun, a triple turret taking three): a ship's gun fires only
+ * 5.1.8: craftable cannonballs, loaded by right-clicking a gun, a triple turret taking three: a ship's gun fires only
  * the balls loaded into it, one ball a barrel. A deck cannon holds one, a triple turret three (a gun holds as many as it has muzzles). Each
  * right-click with cannonballs in hand loads one, by its gunner at the gun or by anyone on deck beside it. A shot spends what is loaded
  * (a part-loaded triple fires its middle barrel first). In creative, a gun fires every barrel with nothing loaded, as a bow shoots.

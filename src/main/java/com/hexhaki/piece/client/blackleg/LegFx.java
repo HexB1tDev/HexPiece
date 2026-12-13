@@ -104,6 +104,8 @@ public final class LegFx {
     static final Map<Integer, Burn> BURNS = new HashMap<>();
     static final List<Scorch> SCORCHES = new ArrayList<>();
     static final List<Swipe> SWIPES = new ArrayList<>();
+    /** Per user: the move of its last burning swing, which blow that was and when (the next swing of the same move is the next blow). */
+    static final Map<Integer, long[]> BLOWS = new HashMap<>();
     static long clock;
     static long frame;
     /** True from the sky to the particles of a frame: while the world's entities are drawn (not a shadow pass, not a menu). */
@@ -158,8 +160,16 @@ public final class LegFx {
         }
         boolean round = code / 10 % 2 == 1;
         int seed = (int) (clock * 131 + user * 7 + SWIPES.size());
-        double[] arc = LegFire.arc(move, round, seed);
-        SWIPES.add(new Swipe(feet.m_82520_(0.0, arc[4], 0.0), facing.f_82479_, facing.f_82481_, arc, b.blue, clock, seed));
+        // which blow of the move this is: the server sends one swing a blow, in order
+        long[] last = BLOWS.get(user);
+        int blow = last != null && last[0] == move.ordinal() && clock - last[2] <= move.duration() ? (int) last[1] + 1 : 0;
+        BLOWS.put(user, new long[] {move.ordinal(), blow, clock});
+        double[] arc = LegFire.arc(move, round, blow, com.hexhaki.piece.client.npc.StylePoser::sample);
+        // the hip the foot swung round, from the player's frame (x to their left, z ahead) into the world
+        double fx = facing.f_82479_;
+        double fz = facing.f_82481_;
+        Vec3 at = feet.m_82520_(arc[5] * fz + arc[6] * fx, arc[4], arc[6] * fz - arc[5] * fx);
+        SWIPES.add(new Swipe(at, fx, fz, arc, b.blue, clock, seed));
     }
 
     /** How far alight {@code b} is now: 0 to 1. */
@@ -434,6 +444,7 @@ public final class LegFx {
         BURNS.clear();
         SCORCHES.clear();
         SWIPES.clear();
+        BLOWS.clear();
     }
 
     @SubscribeEvent

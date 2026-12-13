@@ -11,8 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 4.9.5: walking on a ship, in her own frame (the owner: "No glitches, no mobs flying on top of the ship ... normal walking on top of
- * the ship at all times"). Minecraft can only stand an entity on blocks; a ship here is one model, so her decks, stairs and walls are
+ * 4.9.5: walking on a ship, in her own frame (no glitches, no mob floating over her, normal walking on deck at all times). Minecraft can only stand an entity on blocks; a ship here is one model, so her decks, stairs and walls are
  * given to every entity's own move by this (fleet/Decks from the Entity.collide hook): the move, turned into her frame, is clipped
  * against her solids exactly as Minecraft clips a move against blocks, and turned back.
  *

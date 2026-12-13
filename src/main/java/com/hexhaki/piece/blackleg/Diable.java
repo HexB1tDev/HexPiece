@@ -13,8 +13,9 @@ package com.hexhaki.piece.blackleg;
 import com.hexhaki.piece.style.StyleMove;
 
 /**
- * Black Leg's Diable Jambe in words: N's line on the panel, and every Black Leg move's name while the leg burns (the fire moves, named
- * for cuts of meat as the style's kicks are). Pure.
+ * Black Leg's Diable Jambe in words: N's line on the panel, and a move's name while the leg burns. A move keeps its own name alight (the
+ * show calls them "Diable Jambe: Concassé", "Diable Jambe: Party Table Kick Course"; the panel's N line already says Diable Jambe), but
+ * for the moves the show gives a fire form of their own: Collier Shoot burns as Collier Strike. Pure.
  */
 public final class Diable {
     /** N's line while the leg is cold. */
@@ -33,15 +34,7 @@ public final class Diable {
             return move.display();
         }
         return switch (move) {
-            case BL_SNAP -> "Flanchet Shoot";
-            case BL_HOOK -> "Épaule Shoot";
-            case BL_SWEEP -> "Jarret Sweep";
-            case BL_MUTTON -> "Mouton Shot";
-            case BL_NECK -> "Collier Strike";
-            case BL_FLAME -> "Flambage Shot";
-            case BL_SKY -> "Bœuf Burst";
-            case BL_PARTY -> "Poêle à Frire: Spectre";
-            case BL_ANTI -> "Venaison Shoot";
+            case BL_COLLIER -> "Collier Strike";
             default -> move.display();
         };
     }

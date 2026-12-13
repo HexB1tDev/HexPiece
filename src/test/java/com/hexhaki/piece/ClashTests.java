@@ -162,9 +162,9 @@ public final class ClashTests {
             }
         }
         Check.that(ClashBlows.style(StyleMove.SP_IRON, 5) == null, "Iron Body throws no blow to clash");
-        Check.that(ClashBlows.kind(StyleMove.BL_SNAP) == Kind.KICK && ClashBlows.kind(StyleMove.SP_FINGER_R) == Kind.FIST, "kicks and fists");
-        ClashBlows.Window hachis = ClashBlows.style(StyleMove.BL_HACHIS, 11);
-        Check.that(hachis.began() == 10 && hachis.lands() == 11, "each kick of Premier Hachis sets out after the one before");
+        Check.that(ClashBlows.kind(StyleMove.BL_POITRINE) == Kind.KICK && ClashBlows.kind(StyleMove.SP_FINGER_R) == Kind.FIST, "kicks and fists");
+        ClashBlows.Window hachis = ClashBlows.style(StyleMove.BL_HACHIS, 15 + ClashRules.LATE);
+        Check.that(hachis.began() == 15 && hachis.lands() == 15, "each kick of Premier Hachis sets out after the one before");
         for (SwordMove move : SwordMove.values()) {
             SwordMove.Cut[] cuts = move.cuts();
             for (int tick = 0; tick < move.duration(); tick++) {

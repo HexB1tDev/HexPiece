@@ -16,9 +16,8 @@ import java.util.Map;
 import java.util.function.IntUnaryOperator;
 
 /**
- * 5.4.3 (the owner's sea exploration list, item 7: "If you manage to sink a ship, they can leave provisions, like chests floating in the
- * water ... they can have food, ores, like nothing too valuable. Depending on the size, the better the rewards, obviously. But you do have
- * to sink the ship to get the rewards"): what a sunk ship of the sea's own leaves floating, pure.
+ * 5.4.3 (the sea exploration plan, item 7: a ship sunk leaves floating chests of provisions, food and ores, nothing too valuable, the
+ * bigger the ship the better, and only for sinking her): what a sunk ship of the sea's own leaves floating, pure.
  * <ul>
  *   <li>Her crates ({@link #crates}): a starter (tier 1) 2, a medium hull 3, a flagship 4 or 5.</li>
  *   <li>Each crate's stacks ({@link #roll}): drawn from her side's stores (food, ores and metal, her ship's own stores), more stacks and
@@ -63,7 +62,7 @@ public final class CrateLoot {
         new Store("minecraft:paper", 3, 4, 3, 9, 1));
 
     /**
-     * 5.4.3 (the owner: "the chest models, like depending on their rarity, the stuff that is inside, they have a different color"): each
+     * 5.4.3: a chest's colour tells the rarity of what it holds: each
      * store's grade (fleet/ChestArt's ranks; not named: common). A chest's rank is its best store's ({@link #rank}): plain provisions a
      * common oak chest, iron, a little gold, redstone, lapis or the ship's shot an uncommon copper-bound one, gold ingots or an emerald a
      * rare one. A sunk ship's chests are never more ("nothing too valuable"); the legendary gold and the mythical diamond are for treasure.

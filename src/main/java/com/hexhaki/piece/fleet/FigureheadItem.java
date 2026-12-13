@@ -18,7 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.2.6: one of the owner's carvings as a thing one carries (hexhaki:figurehead_&lt;carving&gt;, fleet/Figureheads; carved at a crafting
+ * 5.2.6: one of HexB1tDev's carvings as a thing one carries (hexhaki:figurehead_&lt;carving&gt;, fleet/Figureheads; carved at a crafting
  * table, data/hexhaki/recipes/figurehead, or from the shipwright's hammer's Figurehead tab): fitted to her bow from that tab ("Fit"),
  * and given back when another takes its place or it is taken off.
  */

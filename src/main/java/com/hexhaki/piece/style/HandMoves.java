@@ -191,9 +191,53 @@ public final class HandMoves {
     static final double[][] LIMP = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, -0.04, 0.04, -5, -6, -8}, {20, 0.02, -0.05, 0.06, -6, 6, 6},
         {34, 0.08, -0.04, 0.04, -5, -6, -8}, {40, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
-    /** Black Leg's kicks off the hands (Party Table, Anti-Manner): the hand dropped to the ground, held there, and back. */
-    static final double[][] HANDS = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.06, -0.05, 0.03, -9, -4, -6}, {11, 0.06, -0.05, 0.03, -9, -4, -6},
+    /**
+     * Black Leg, on the beats of each clip (tools/style_anims.py black_leg): the hands stay out of the fight, so the right hand only
+     * answers the body. Poitrine: drawn in against the body as the sole goes out (4). Epaule: out to the right on the wind (2), raised with
+     * the leg (4), chopped down with it (6). Cotelette and Selle: dropped low to the ground for the handstand (3 to 12). Mouton Shot: swung
+     * across with the turn (5) and back the other way with the kick (9). Collier Shoot: down for the crouch, up with the jump, out on the
+     * wind (6) and swung across with the roundhouse (8), down again for the landing (13). Gigot: pumping with the run (2, 4), out wide
+     * as the body drops (7), across with the sweep (9). Concasse: down, flung up with the leap (4), tucked through the flips, raised with
+     * the leg at the top (16 to 18), thrown down with the heel (20). Party Table: down to the ground for the handstand (3 to 25).
+     * Anti-Manner: down for the gathering (3 to 6), up as the body leans back under the kick (9). Premier Hachis: swung with the turns
+     * (2 to 8), down for the push off (10), up for balance through the kicks in the air (11 to 19), down for the landing (22).
+     */
+    static final double[][] POITRINE = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.02, 0.06, -4, -6, -6}, {4, 0.1, 0.0, 0.08, -6, -12, -10},
+        {9, 0, 0, 0, 0, 0, 0}};
+    static final double[][] EPAULE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.04, -0.04, 2, 10, 6}, {4, 0.06, 0.06, 0.04, 8, -8, -6},
+        {6, 0.08, -0.06, 0.06, -10, -12, -10}, {11, 0, 0, 0, 0, 0, 0}};
+    static final double[][] COTELETTE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.06, -0.08, -0.06, -12, -4, -6}, {12, 0.06, -0.08, -0.06, -12, -4, -6},
         {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] MOUTON = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.1, 0.0, 0.04, -2, -16, -14}, {5, -0.12, 0.04, -0.08, 0, 16, 10},
+        {9, 0.12, -0.04, 0.08, -6, -14, -12}, {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] COLLIER = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, -0.06, 0.06, -8, 0, 0}, {4, 0.06, 0.06, 0.02, 10, -4, -4},
+        {6, 0.12, 0.02, 0.04, -2, -16, -14}, {8, -0.1, 0.04, -0.08, 2, 18, 12}, {13, 0.04, -0.06, 0.06, -8, 0, 0}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] GIGOT = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.04, 0.04, -0.08, 6, 6, 0}, {4, 0.06, -0.02, 0.06, -6, -6, 0},
+        {7, 0.12, -0.06, 0.04, -8, -16, -14}, {9, -0.1, -0.04, -0.08, -4, 18, 12}, {12, -0.08, -0.04, -0.06, -4, 14, 10},
+        {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] CONCASSE = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, -0.08, 0.06, -10, 0, 0}, {4, 0.04, 0.12, -0.02, 20, 0, 0},
+        {6, 0.06, -0.04, 0.06, -8, -6, -8}, {13, 0.06, -0.04, 0.06, -8, -6, -8}, {16, 0.04, 0.16, 0.0, 24, -4, -6},
+        {18, 0.04, 0.18, 0.02, 28, -4, -6}, {20, 0.04, -0.12, -0.16, -18, 0, 0}, {23, 0.04, -0.1, -0.12, -14, 0, 0},
+        {28, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PARTY = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.12, -0.16, -18, 0, 0}, {25, 0.04, -0.12, -0.16, -18, 0, 0},
+        {28, 0, 0, 0, 0, 0, 0}};
+    static final double[][] ANTI = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.06, 0.06, -10, -4, -6}, {6, 0.06, -0.06, 0.04, -9, -6, -8},
+        {9, 0.06, 0.08, 0.06, 14, -8, -8}, {12, 0.05, 0.06, 0.05, 12, -6, -6}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] HACHIS = hachis();
+
+    static double[][] hachis() {
+        java.util.List<double[]> rows = new java.util.ArrayList<>(java.util.List.of(new double[] {0, 0, 0, 0, 0, 0, 0},
+            new double[] {2, 0.1, 0, 0.04, -2, -16, -14}, new double[] {5, -0.1, 0.04, -0.08, 0, 14, 10},
+            new double[] {8, 0.1, 0, 0.04, -2, -16, -14}, new double[] {10, 0.04, -0.06, 0.06, -8, 0, 0},
+            new double[] {11, 0.06, 0.06, 0.06, 10, -6, -6}));
+        for (int tick = 12; tick <= 18; tick++) {
+            rows.add(tick % 2 == 0 ? new double[] {tick, 0.06, 0.07, 0.06, 12, -8, -6} : new double[] {tick, 0.05, 0.05, 0.05, 8, -4, -4});
+        }
+        rows.add(new double[] {19, 0.06, 0.1, 0.08, 16, -8, -8});
+        rows.add(new double[] {22, 0.04, -0.08, 0.06, -10, 0, 0});
+        rows.add(new double[] {28, 0, 0, 0, 0, 0, 0});
+        return rows.toArray(new double[0][]);
+    }
     /** Spotted Finger Pistol: the right hand's jabs (its every other one, at 4, 8, 12 and 16) and the last one with the whole arm at 22. */
     static final double[][] SPOTTED = spotted();
 
@@ -239,13 +283,18 @@ public final class HandMoves {
             case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
             case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
             case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
-            // Black Leg: the hands stay out of the fight; the arm swings for balance with the kicks, or drops to the ground for those
-            // kicked off the hands
-            case "style_black_leg_snap", "style_black_leg_sky" -> new Move(KICK, 0);
-            case "style_black_leg_hook", "style_black_leg_neck" -> new Move(SWEEP_LEG, 0);
-            case "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_flame", "style_black_leg_hachis",
-                 "style_black_leg_ignite" -> new Move(BALANCE, 0);
-            case "style_black_leg_party", "style_black_leg_anti" -> new Move(HANDS, 0);
+            // Black Leg (its tracks above)
+            case "style_black_leg_poitrine" -> new Move(POITRINE, 0);
+            case "style_black_leg_epaule" -> new Move(EPAULE, 0);
+            case "style_black_leg_cotelette" -> new Move(COTELETTE, 0);
+            case "style_black_leg_mouton" -> new Move(MOUTON, 0);
+            case "style_black_leg_collier" -> new Move(COLLIER, 0);
+            case "style_black_leg_gigot" -> new Move(GIGOT, 0);
+            case "style_black_leg_concasse" -> new Move(CONCASSE, 0);
+            case "style_black_leg_party" -> new Move(PARTY, 0);
+            case "style_black_leg_anti" -> new Move(ANTI, 0);
+            case "style_black_leg_hachis" -> new Move(HACHIS, 0);
+            case "style_black_leg_ignite" -> new Move(BALANCE, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

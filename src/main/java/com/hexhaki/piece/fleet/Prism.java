@@ -37,7 +37,7 @@ public final class Prism {
     public final double maxZ;
     /**
      * 5.0.1: a rail (the definition's {@code rail_bones}, her {@code railings} unless it names others): never stepped up onto (DeckSolver).
-     * Walking into her rail stops at it, as at a wall; a jump still gets onto it or over her side. The owner's 5.0.1 models' rail caps
+     * Walking into her rail stops at it, as at a wall; a jump still gets onto it or over her side. The 5.0.1 fleet models' rail caps
      * are half a block over her deck, under a step: walking into one went over her side.
      */
     public final boolean rail;

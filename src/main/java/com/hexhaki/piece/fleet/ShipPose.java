@@ -18,14 +18,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 4.9.5: a ship's bones from her state (client/fleet/FleetModel lays them on the owner's GeckoLib model each frame; tools/fleet_view.py
+ * 4.9.5: a ship's bones from her state (client/fleet/FleetModel lays them on HexB1tDev's GeckoLib model each frame; tools/fleet_view.py
  * draws the same): her own clips (fleet/ShipClips) sampled by hand, no GeckoLib controller. Her hull's sway blended by her way
  * (idle_float, slow_sailing, full_sailing); her sails drawn out as they are set (deploy_sails) and filled by the wind (wind); her
  * ensigns (ensigns); her anchor let go or home (lower_anchor); her helm and rudder put over (turn_port, turn_starboard); each gun trained
  * about her up by its yaw bone, laid about its own lateral axis by its pitch bone (the definitions' chain, fleet/GunAim), and run back
  * by its shot (the gun's _fire, then its _reload).
  *
- * Her sway is the owner's clips' unless it would move a walker's deck more than a pixel off her frame ({@link #swayScale}).
+ * Her sway is her own clips' unless it would move a walker's deck more than a pixel off her frame ({@link #swayScale}).
  *
  * Each bone: rotation x, y, z (radians, as GeckoLib's GeoBone.setRot takes them: a clip's (x, y, z) degrees are (-x, -y, z), GeckoLib's
  * own keyframe baking), position x, y, z and scale x, y, z (as the clips give them). Every bone any of this touches is in the map, from
@@ -37,7 +37,7 @@ public final class ShipPose {
     private final Map<String, double[]> pose = new LinkedHashMap<>();
     private final double[] v = new double[3];
     /**
-     * Her sway's share drawn: the owner's clips as they are, unless their widest roll would lift or drop her rail more than a pixel off
+     * Her sway's share drawn: her own clips as they are, unless their widest roll would lift or drop her rail more than a pixel off
      * the frame people walk in (the Breakwater's full sail by a tenth of a pixel more): then just less, so a walker's feet are on her
      * drawn planks within a pixel everywhere on her deck, at all times.
      */
@@ -51,8 +51,7 @@ public final class ShipPose {
      */
     public static final String HULL = "visual";
     /**
-     * 5.4.2 (the owner, of the smallest ships: "they have a weird fucking sail, like, in between the sails. I don't understand, like, we
-     * already have the models completely done. Why is this here?", the jib crossed out on a Marine cutter): bones never drawn (hidden,
+     * 5.4.2 (the smallest ships showed a stray jib between their square sails, not part of their finished look): bones never drawn (hidden,
      * with all under them: client/fleet/FleetModel): the starters' jib, the Tern Patrol Cutter's and the Cinderfin Sloop's, in every
      * rig; their square sails alone.
      */
@@ -101,8 +100,7 @@ public final class ShipPose {
     }
 
     /**
-     * 5.2.4 (the owner: "the entire boat like wobbles ... The issue is the furniture isn't wobbling with it. It's not sticking to the
-     * ground properly"): a point of her frame where her hull's bone ({@link #HULL}, its pose {@code bone} as {@link #compute} gives it)
+     * 5.2.4: her furniture sways with her hull, fixed to her planks: a point of her frame where her hull's bone ({@link #HULL}, its pose {@code bone} as {@link #compute} gives it)
      * takes it, exactly as GeckoLib moves her model's (RenderUtils.prepMatrixForBone about her origin: scaled, turned about x, then y,
      * then z, then moved, its x the other way round).
      */
@@ -216,11 +214,11 @@ public final class ShipPose {
     static final double FURLED = 0.06;
 
     /**
-     * 5.1.4 (the owner, testing the sloop: the sails "don't close properly"; the pack's clip shrinks every sail toward its own pivot, the
+     * 5.1.4 (the sloop's sails must furl properly; the pack's clip shrinks every sail toward its own pivot, the
      * starters' jib into a plank at the masthead and the mainsail into a wedge under its yard): her fore-and-aft sails (sheets thin across
      * her: the starters') furled as a sloop's are: the jib rolled into its tack at the bow, a low sail with a boom lowered onto the boom
      * along its whole length, a high sail (the topsail) in against the mast. Her square sails keep the pack's clip (brailed up to their
-     * yards, as the owner had them).
+     * yards, as the pack has them).
      */
     public static List<Furl> furls(ShipType type) {
         List<Furl> out = new ArrayList<>();

@@ -11,8 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.0.2 (the owner: "Whenever ... the ship is traveling, just make sure, like, when it starts to travel, the sound gently appears, not
- * just pops out of nowhere ... It has to be really smooth"): how loud her sailing sound is (pure; client/fleet/SailingSound plays it,
+ * 5.0.2: a ship's sailing sound swells in smoothly as she gets under way, never popping in: how loud her sailing sound is (pure; client/fleet/SailingSound plays it,
  * FleetTests). Its loudness wants her way: none at a standstill, {@link #LEAST} as soon as she moves, all of it at full sail; and it
  * only ever eases toward that, {@link #RISE} a tick up (from nothing to all of it in {@link #RISE_TICKS} ticks) and {@link #FALL} a tick
  * down, so it swells in as she gathers way and dies away as she loses it, never a jump.
@@ -22,7 +21,7 @@ public final class Sailing {
     public static final double STILL = 0.004;
     public static final double FULL = 0.36;
     /**
-     * Its loudness once she moves at all, of all of it. 5.1.5 (the owner: "super low volumes, which is currently happening still"):
+     * Its loudness once she moves at all, of all of it. 5.1.5: loud enough at a crawl:
      * 0.6 (was 0.35: a third of an already quiet loop at a crawl), the loop itself evened and raised (tools/owner_sounds.py SEA).
      */
     public static final double LEAST = 0.6;
@@ -65,7 +64,7 @@ public final class Sailing {
     }
 
     /**
-     * 5.1.5 (the owner: "if a sound is playing, none other will play until this one finishes"): ONE ship's sound at a time on a
+     * 5.1.5: no ship's sound over another's: ONE ship's sound at a time on a
      * client, however many sail about it. Of the ships each heard {@code heard[i]} (0: still or out of hearing): the one this client is
      * aboard ({@code aboard}, -1 none) while she is heard; else the one already heard ({@code current}, -1 none) while she still is (it
      * never hops between two ships under way); else the loudest; -1 for none. client/fleet/SailingSound follows it, dying away from one

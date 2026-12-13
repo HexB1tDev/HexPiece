@@ -24,7 +24,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 5.0.4 (the owner: "make at least like a hammer to change the upgrades like with a custom menu"): the shipwright's hammer. Used on or
+ * 5.0.4: a hammer and its own menu for a ship's upgrades: the shipwright's hammer. Used on or
  * near one's ship it opens her shipwright's menu (client/fleet/ShipyardScreen): her fittings, her hull and rig, her look. Everything it
  * asks is checked by the server (server/ShipyardServer).
  */

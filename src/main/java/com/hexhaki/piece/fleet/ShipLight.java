@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): her lights laid through her as Minecraft's own block
+ * 5.2.0: lanterns light the ship at night, with no particles: her lights laid through her as Minecraft's own block
  * light lays a lantern's, in her frame. A grid of cells half a block wide over her hull (and a few blocks about it), each one open or
  * shut: shut where one of her bare hull's solids is (her strakes, decks, walls, partitions, masts; never her rails, which Minecraft's
  * fences would let light through, nor her furniture and fittings); a solid thinner than a cell shut across a whole cell, so no light

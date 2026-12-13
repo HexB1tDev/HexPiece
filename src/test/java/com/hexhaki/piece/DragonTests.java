@@ -20,8 +20,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * 2.7.0: the Uo Uo no Mi's dragon, as the built jar carries it (the owner's model, tools/dragon_mesh.py) and dragon/DragonForm poses and
- * places it: the owner's "at least 6 times bigger than the player", the claws never under the player's feet in the hover, and no jump
+ * 2.7.0: the Uo Uo no Mi's dragon, as the built jar carries it (HexB1tDev's model, tools/dragon_mesh.py) and dragon/DragonForm poses and
+ * places it: at least six times the player's size, the claws never under the player's feet in the hover, and no jump
  * anywhere (the transformation into the hover, the hover's loop, the flight blend, the hover into the way back), the dragon growing
  * out of the player's chest and shrinking back into it, and facing Minecraft's way.
  */
@@ -30,7 +30,7 @@ public final class DragonTests {
     static DragonForm.Shape shape;
 
     /**
-     * 2.7.5 (the owner: "the keys HUD a ton of them say No slot"): the panel and the log ask for a move's key by its ability, which is
+     * 2.7.5 (no move shows "No slot" for want of a key): the panel and the log ask for a move's key by its ability, which is
      * its default slot ({@code FruitMove.slot}, as the original's FruitHud reads it), never its place in the list. Every Uo move with a
      * quick slot sits on it in the original's default layout (in each form), the form's moves on slots of their own; M1 has none.
      */
@@ -222,17 +222,17 @@ public final class DragonTests {
             }
             blastMost = Math.max(blastMost, bq[0]);
         }
-        // 3.6.0 (the owner: "more croocked"): a kink every three blocks or so costs a quarter more than the old long runs (was < 1600)
+        // 3.6.0 (more crooked): a kink every three blocks or so costs a quarter more than the old long runs (was < 1600)
         Check.that(blastMost < 2200, "the biggest blast's lightning fits (" + blastMost + " quads)");
-        // 3.2.5 (the owner: "The lightning is to be exactly the same as the one in Conqueror's Haki release"): a release bolt cut short:
+        // 3.2.5 (the lightning exactly the Conqueror's Haki release's): a release bolt cut short:
         // as thin where it leaves the blast as the release's leaves the player (WIDEST x 0.12 x 1.35), never wider than the release's
-        // widest (WIDEST x 1.35), and it swells as it goes (to over a quarter of WIDEST); 3.6.0 (the owner: "JESUS WHY IS THE LIGHTNING SO
-        // THICK"): WIDEST 0.9 blocks (was 3.6), the release's and every blast's together
+        // widest (WIDEST x 1.35), and it swells as it goes (to over a quarter of WIDEST); 3.6.0 (far thinner bolts):
+        // WIDEST 0.9 blocks (was 3.6), the release's and every blast's together
         double most = com.hexhaki.piece.haki.ConquerorStorm.WIDEST;
         Check.that(most <= 1.0, "the one Haki lightning is never the fat ribbons again (" + most + " blocks at its widest)");
         Check.that(leaving < most * 0.12 * 1.35 * 1.3, "a blast's bolts leave it as thin as the release's leave the player (" + leaving + " blocks)");
         Check.that(widest > most * 0.28 && widest <= most * 1.35 + 0.01, "a blast's bolts swell as the release's do (" + widest + " blocks)");
-        // 3.1.8: the ground bent (Heave.bend); 3.2.2: in the cone (the owner: "in a cone ... you made a sphere, like a circle"): a trench
+        // 3.1.8: the ground bent (Heave.bend); 3.2.2: in a cone, not a sphere: a trench
         // deepening forward with heaved sides, squares lifted and sunk, nothing behind the feet or out past the cone's sides
         for (double length : new double[] {com.hexhaki.piece.gura.Heave.REACH, com.hexhaki.piece.gura.Heave.BEND_MOST}) {
             int deepest = 0;
@@ -456,8 +456,8 @@ public final class DragonTests {
     /**
      * 3.3.7: the Ito fruit's strings at their busiest stay within a phone's budget: everything one user can have on screen at once (the
      * Birdcage round them, a burst of bullets, a lash, Overheat, Parasite, the web, hits, a sky step, stitches, the knight's light, and
-     * the Awakening: 3.5.0 the string ground and spikes bare or the tentacles coated, one key), coated and not; every vertex finite; the cage closes from the owner's 40 to 10 over 45 seconds; a
-     * string ends in a point (the owner: "sharper in the end too not just square ends").
+     * the Awakening: 3.5.0 the string ground and spikes bare or the tentacles coated, one key), coated and not; every vertex finite; the cage closes from 40 to 10 over 45 seconds; a
+     * string ends in a sharp point, never a square end.
      */
     static void itoStrings() {
         int[] count = {0};
@@ -531,8 +531,7 @@ public final class DragonTests {
                 check(count[0], finite[0], "Ito strings" + (c ? " (coated)" : ""), age);
             }
         }
-        // 3.4.2 (the owner: "the longer you hold it the bigger it gets (max is the current size), when recasting it, the bird cage
-        // slowly closes"): the hold sizes it up to 40, the recast shuts it, slowly at first
+        // 3.4.2 (held longer, bigger, up to its size; cast again, the Birdcage slowly closes): the hold sizes it up to 40, the recast shuts it, slowly at first
         Check.that(com.hexhaki.piece.server.ItoMoves.cageSize(0) == com.hexhaki.piece.server.ItoMoves.CAGE_LEAST
             && com.hexhaki.piece.server.ItoMoves.cageSize(1000) == 40.0 && com.hexhaki.piece.server.ItoMoves.cageSize(40) > 20.0
             && com.hexhaki.piece.server.ItoMoves.cageSize(40) < 30.0, "the Birdcage grows with the hold, at most 40");
@@ -600,7 +599,7 @@ public final class DragonTests {
         com.hexhaki.piece.supa.SupaBlades.Shape arm = com.hexhaki.piece.supa.SupaBlades.ARM;
         Check.that(Math.abs(arm.x(1.0F, 5.0F, 1.0F, -0.5F, 40.0F) - arm.curve()) < 1.0E-5F, "the steel's spine stays on its (eased) curve");
         Check.that(arm.x(-0.5F, 5.0F, 1.0F, -0.5F, 40.0F) < -0.5F * arm.widen() + 1.0F * arm.curve() + 0.5F, "the edge widened out past the katana's");
-        // 3.4.2 (the owner: "the blades have to be dramaticly sharper with a pointy tip. all of them"): every blade narrows to a needle
+        // 3.4.2 (every blade far sharper, to a pointed tip): every blade narrows to a needle
         for (com.hexhaki.piece.supa.SupaBlades.Shape shape : new com.hexhaki.piece.supa.SupaBlades.Shape[] {arm,
             com.hexhaki.piece.supa.SupaBlades.CLAW, com.hexhaki.piece.supa.SupaBlades.DRILL, com.hexhaki.piece.supa.SupaBlades.SKATE}) {
             Check.that(shape.taper(40.0F, 40.0F) == 0.0F && shape.taper(10.0F, 40.0F) == 1.0F && shape.point() >= 0.3F,
@@ -693,8 +692,8 @@ public final class DragonTests {
     /**
      * 3.5.5: the Mochi fruit at its busiest stays within a phone's budget (one user: the Awakening's ground with the dome, the rain, the
      * donuts' fists, the wave and the walls at once; or the base moves: the Anemone punching, a punch, Tsuki's drill, the club, a blast,
-     * splats, a glob and a body stuck), coated and not, every vertex finite. The owner's rule: "The black fist is only with haki on,
-     * without haki on its fully white, and with haki on the entire fist and arm (thing connecting to the fist) as well are black".
+     * splats, a glob and a body stuck), coated and not, every vertex finite. The rule: the fist is black only with Haki on;
+     * without Haki it is fully white, and with Haki the whole fist and the arm that carries it are black.
      */
     static void mochiArt() {
         int[] count = {0};
@@ -892,7 +891,7 @@ public final class DragonTests {
                 check(count[0], finite[0], "Grilled Lance's strike and blasts", age);
             }
         }
-        // 3.5.6 (the owner: "the arms are like squares. They're like basically rectangles that with the fist at the very edge"): the
+        // 3.5.6 (square arms, rectangles with the fist at the very end): the
         // arm's section at the shoulder is a square (its corners stand out from its middle as a square's do, a round tube's would not),
         // one flat face up, the same width all the way, and the fist is its very end
         java.util.List<double[]> near = new java.util.ArrayList<>();
@@ -921,7 +920,7 @@ public final class DragonTests {
             "the mochi arm is a square bar, one flat face up (" + most / least + ")");
         Check.that(far[0] > 6.0 && far[0] < 6.0 + com.hexhaki.piece.mochi.MochiDraw.PUNCH_FIST,
             "the fist is the arm's very end (" + far[0] + ")");
-        // the owner's rule: a punch's arm and fist all white without Haki, all black with it (no white left on it, no black without)
+        // the rule: a punch's arm and fist all white without Haki, all black with it (no white left on it, no black without)
         for (int coat = 0; coat < 2; coat++) {
             boolean c = coat == 1;
             int[] light = {0};
@@ -950,20 +949,20 @@ public final class DragonTests {
     }
 
     /**
-     * 3.6.9: the owner's phoenix: every one of its 213 parts kept, its 21 bones and its take; light enough for the phone (the dragon is
+     * 3.6.9: HexB1tDev's phoenix: every one of its 213 parts kept, its 21 bones and its take; light enough for the phone (the dragon is
      * about 10k faces); every flight state posed and skinned finite; its fire (the tongues off every fire point, the forming burst) under
      * the effect budget beside the model; 3.7.0: it opens out of the human turned to fire, grows slowly to its size, and closes back into it.
      */
     /**
      * 3.9.4: the Itsumade: its rig found whole; its faces within the budget; every pose of every state, at many moments, finite and torn
-     * nowhere (the owner, of the black ribbon: "HOW DOES THIS PASS": no edge longer than at rest by more than STRETCH units in any of
-     * them); the change grows from nothing to its full size never shrinking, and goes back down to nothing. 4.0.5 (the owner's rigged
+     * nowhere (the black ribbon included: no edge longer than at rest by more than STRETCH units in any of
+     * them); the change grows from nothing to its full size never shrinking, and goes back down to nothing. 4.0.5 (HexB1tDev's rigged
      * model): its own bones (the 15-joint tail, the eleven-joint neck, the mane's locks, the wings' cambers); the black ribbon's arch
-     * keeps its exact shape in every pose (the owner: "The Ribbon should have ALWAYS A PERFECT SHAPE"); nothing but its toes goes under
+     * keeps its exact shape in every pose (the ribbon always a perfect shape); nothing but its toes goes under
      * the ground it stands on; its mouth is at its beak and the beak looks ahead.
      */
     /**
-     * After 4.8.2 (the owner, of the Itsumade's form: "create ability replacements like you did to Phoenix"): its new moves' fire
+     * After 4.8.2 (the Itsumade's form given its own moves, as the Phoenix's was): its new moves' fire
      * (itsumade/ItsuOmen) finite and within a phone's budget beside its own model (ITSU_FACES), every tick of each: the swarm's wisps
      * (forty at once) and their bursts and leaps, the swept beam's black fire on the ground (twenty patches), the eruption, the gathering
      * and the nova; and the moves on their keys in its form (B the rebirth, new).
@@ -1011,12 +1010,10 @@ public final class DragonTests {
     }
 
     /**
-     * 5.8.5 (the owner: "While in fruit mode the player a black flame ribbon appears around the player exactly like gear 5 (nika fruit)
-     * but made of flames and black. it slowly manifests when fruit mode is triggered and vanishes when switching to another mode."): the
-     * ribbon (itsumade/ItsuSash) finite and light (under 7000 quads) at every presence and clock, standing, swimming and gliding; nothing
-     * drawn when it is gone; it comes in over GROW ticks ("slowly") and goes over FADE; it arches over the head and behind it as Gear 5's
-     * does (its highest point over the head, behind the face) but low (the owner: "it has 1 extra ribbon for some reason, and it's too
-     * tall": one strand, its top under 2.45 blocks, the head's top 1.88) and turns with the body; its drift is against the body's move and held.
+     * 5.8.5 (in fruit mode a ribbon of black flame round the player as Gear 5's, slowly coming in with fruit mode and gone in any other
+     * mode): the ribbon (itsumade/ItsuSash) finite and light (under 7000 quads) at every presence and clock, standing, swimming and gliding; nothing
+     * drawn when it is gone; it comes in over GROW ticks (slowly) and goes over FADE; it arches over the head and behind it as Gear 5's
+     * does (its highest point over the head, behind the face) but low (one strand, not two, and not too tall: its top under 2.45 blocks, the head's top 1.88) and turns with the body; its drift is against the body's move and held.
      */
     static void itsuSash() {
         int[] count = {0};
@@ -1087,8 +1084,7 @@ public final class DragonTests {
     }
 
     /**
-     * 5.8.4 (the owner: "improve the Beam so its brighter, more detailed and better looking ... instead of explosing in the end it goes
-     * through blocks"; then: "its ONLY FIRE"): the beam (itsumade/ItsuArt.beam) finite and within a phone's budget beside the Itsumade's
+     * 5.8.4 (the Beam brighter and more detailed, boring through blocks instead of exploding at its end, and nothing but fire): the beam (itsumade/ItsuArt.beam) finite and within a phone's budget beside the Itsumade's
      * own model at every age, width and length it is poured at (the Yokai Blast 0.7 to 1.2 wide and 28 to 40 long, the Yokai Beam 1.6 to
      * 4 wide and 40 to 100 long), its molten rings included; and where it goes into walls found right
      * (ItsuArt.crossings): two walls across it each marked where it goes in, the same once the server has bored its tunnel through them,
@@ -1143,14 +1139,14 @@ public final class DragonTests {
 
     static void itsumade(com.hexhaki.piece.dragon.DragonModel m) {
         com.hexhaki.piece.itsumade.ItsuForm.Shape sh = new com.hexhaki.piece.itsumade.ItsuForm.Shape(m);
-        // 5.8.4 (the owner: "New Itsumade model, adapt it to our fruit"): their Blockbench Lite rig, whole, with their five clips
+        // 5.8.4 (the new Itsumade model, fitted to the fruit): HexB1tDev's Blockbench Lite rig, whole, with its five clips
         Check.that(sh.root >= 0 && sh.chest >= 0 && sh.head >= 0 && sh.jaw >= 0 && sh.tail.length == 8 && sh.neck.length == 2
             && sh.neck[0] >= 0 && sh.neck[1] >= 0 && sh.wing[0][3] >= 0 && sh.wing[1][3] >= 0 && sh.leg[0][3] >= 0 && sh.leg[1][3] >= 0
             && sh.toes[0][3][1] >= 0 && sh.toes[1][3][1] >= 0 && sh.mane.length == 2 && sh.mane[0] >= 0 && sh.mane[1] >= 0,
             "the Itsumade's rig is whole (" + m.bones() + " bones, " + sh.tail.length + " tail joints)");
         Check.that(sh.walk != null && sh.bite != null && sh.slow != null && sh.fast != null && sh.roar != null,
-            "the owner's Walk, Bite, Flight - Slow, Flight - Fast and Bill and throat study clips all in");
-        // the owner's Walk run by the ground walked: a cycle of it as long as its feet's two steps (3 blocks or so at its size)
+            "the model's Walk, Bite, Flight - Slow, Flight - Fast and Bill and throat study clips all in");
+        // the model's Walk run by the ground walked: a cycle of it as long as its feet's two steps (3 blocks or so at its size)
         Check.that(sh.strideBlocks > 2.0F && sh.strideBlocks < 4.5F, "the Itsumade's stride its Walk's own (" + sh.strideBlocks + " blocks)");
         // the Yokai Beam: pouring, the beak aimed down the look, and the server's start where the beak is drawn
         for (boolean ground : new boolean[] {true, false}) {
@@ -1305,7 +1301,7 @@ public final class DragonTests {
                         }
                     }
                     if (p.name.startsWith("Black flame arch")) {
-                        // the arch rigid (5.8.4: the owner's own, "mine looks good enough", carried whole by the chest, never bent): every
+                        // the arch rigid (5.8.4: the model's own, kept as made, carried whole by the chest, never bent): every
                         // pair of its points as far apart as modelled
                         int nv = p.vertices();
                         for (int a = 0; a < nv; a += 7) {
@@ -1358,12 +1354,12 @@ public final class DragonTests {
     }
 
     /**
-     * 4.0.5: the Itsumade's faces (true quads now: each tube of the owner's resampled on its own grid, tools/itsumade_rig_bake.py): the
-     * dragon is about 10k; the owner's rigged model keeps its head whole (its painted eyes) and its ribbon's outline (its perfect arch),
-     * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model). 4.3.4: the owner's
+     * 4.0.5: the Itsumade's faces (true quads now: each tube of the model's resampled on its own grid, tools/itsumade_rig_bake.py): the
+     * dragon is about 10k; HexB1tDev's rigged model keeps its head whole (its painted eyes) and its ribbon's outline (its perfect arch),
+     * about 30k corner-quads (the CPU draws four corners a face: ~120k a frame, a quarter more than 3.9.4's model). 4.3.4: HexB1tDev's
      * Blockbench model (140k faces) cut by tools/mesh_reduce.py to about 84k with no visible loss (its feathers' outlines, its painted
      * face and its colours kept: judged in close-ups against the whole model); the bones' pose and the skinning measured at ~4 ms a frame
-     * on a desktop (the old model ~1.7 ms). 5.8.4: the owner's Blockbench Lite model, 13k faces as they made it.
+     * on a desktop (the old model ~1.7 ms). 5.8.4: HexB1tDev's Blockbench Lite model, 13k faces as made.
      */
     static final int ITSU_FACES = 20000;
     /** The most anything but its toes may go under the ground it stands on (units: a third of a block at its size). */
@@ -1387,7 +1383,7 @@ public final class DragonTests {
     static final int PHOENIX_BUDGET = 16000 + PHOENIX_FACES - 11551;
 
     static void phoenix(com.hexhaki.piece.dragon.DragonModel m) {
-        // after 4.8.2: the owner's new file (Marco_Phoenix.blend: its flight feathers, articulated raptor's feet and new body; 311 parts,
+        // after 4.8.2: HexB1tDev's new file (Marco_Phoenix.blend: its flight feathers, articulated raptor's feet and new body; 311 parts,
         // 53 bones); was 213 parts on 21 bones
         Check.that(m.parts.length == 311 && m.bones() == 53 && m.clips.containsKey("soar"), "the phoenix: every part, its rig and its take ("
             + m.parts.length + " parts, " + m.bones() + " bones)");
@@ -1401,12 +1397,12 @@ public final class DragonTests {
         // Itsumade, drawn the same way, is 84k (DragonTests.ITSU_FACES)
         Check.that(faces < PHOENIX_FACES && painted, "the phoenix is light enough for the phone (" + faces + " faces), its feathers painted");
         com.hexhaki.piece.phoenix.PhoenixForm.Shape shape = new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m);
-        // 3.7.0 (the owner: "less particles, more skin moving itself like it's made of fire"): 24 fire points, was 64
+        // 3.7.0 (fewer particles, the skin itself moving as if made of fire): 24 fire points, was 64
         Check.that(shape.anchors.length / 2 >= 20 && shape.anchors.length / 2 <= com.hexhaki.piece.phoenix.PhoenixForm.TONGUES
             && shape.feet > shape.floor - 1.0E-3 && shape.chest > shape.feet && shape.shoulder > shape.chest - 2.0F,
             "the phoenix's fire points (fewer), its claws, its chest and its wings' roots");
         com.hexhaki.piece.dragon.DragonPose pose = new com.hexhaki.piece.dragon.DragonPose(m);
-        // 3.7.7 (the owner: "Transformed M1, shall make the bird open it's beak and act as a flamethrower"): the bill split along its mouth
+        // 3.7.7 (transformed, M1 opens the bird's beak as a flamethrower): the bill split along its mouth
         // line into two jaws (no face lost, a few vertices copied, the split stable when done again), the hinge at the mouth's corners
         // behind the tips; opened, the lower jaw's tip drops under the shut one and the upper bill stays; the gape found between them
         int faces2 = 0;
@@ -1420,7 +1416,7 @@ public final class DragonTests {
         com.hexhaki.piece.dragon.DragonModel.Part bill = shape.bill < 0 ? null : m.parts[shape.bill];
         int billVertices = bill == null ? 0 : bill.vertices();
         com.hexhaki.piece.phoenix.PhoenixForm.Shape again = new com.hexhaki.piece.phoenix.PhoenixForm.Shape(m);
-        // 4.8.4 (the owner, of the tails: "be, like, better circles"): every tail link round in its own plane (a second Shape leaves it
+        // 4.8.4 (the tails' links truer circles): every tail link round in its own plane (a second Shape leaves it
         // as it is), and the wrist curls known (the arms' wings leave them out)
         int links = 0;
         int curls = 0;
@@ -1499,7 +1495,7 @@ public final class DragonTests {
             && gape[1] < p1[bt + 1] + 0.3 && gape[1] > p1[jt + 1] - 0.3, "the phoenix's beak opens (the lower jaw " + (p0[jt + 1] - p1[jt + 1])
             + " down), the flame's gape between the jaws, facing ahead");
         String[] states = {"hover", "fly", "fast", "glide", "dive", "perch", "human", "walk", "flare", "land", "landseq"};
-        // 3.7.1 (the owner: "when flying the tails should go straight"): every one of the three streamers' flames has its straight line
+        // 3.7.1 (in flight the tails stream straight): every one of the three streamers' flames has its straight line
         // in the air and lying on the ground, ordered root to tip
         int laid = 0;
         for (int i = 0; i < m.parts.length; i++) {
@@ -1510,7 +1506,7 @@ public final class DragonTests {
             }
         }
         Check.that(laid == 98, "the three tail streamers' 98 flames laid straight (" + laid + ")");
-        // 3.7.4 (the owner: "I dont like the walk animations and the feet of the bird"): both feet found (each with its shank, palm, three
+        // 3.7.4 (the bird's walk and feet redone): both feet found (each with its shank, palm, three
         // forward toes laid flat by lifting their tips, the rear toe by letting its tip down), standing on flat feet higher than on
         // the curled claws, legs long enough to walk on, a stride the feet can keep up with
         int feet = 0;
@@ -1589,7 +1585,7 @@ public final class DragonTests {
                 check(count[0] + faces, PHOENIX_BUDGET, finite[0], "the phoenix with its fire (phase " + phase + ")", t);
             }
         }
-        // 3.7.0 (the owner: "the players body slowly becomes the phoenix, arms become the wings"): nothing of it until the human is fire,
+        // 3.7.0 (the player's body slowly becomes the phoenix, the arms its wings): nothing of it until the human is fire,
         // then it grows from the arms' width, never shrinking, to its size; the human hidden only once the fire has taken all of them,
         // shown again inside the figure of fire going; the arms out level as wings while the phoenix takes their place
         int forming = com.hexhaki.piece.phoenix.PhoenixForm.FORMING;
@@ -1620,7 +1616,7 @@ public final class DragonTests {
             && !com.hexhaki.piece.phoenix.PhoenixForm.humanHidden(going, com.hexhaki.piece.phoenix.PhoenixForm.HUMAN_BACK)
             && com.hexhaki.piece.phoenix.PhoenixForm.grow(going, com.hexhaki.piece.phoenix.PhoenixForm.HUMAN_BACK) > 0.0F,
             "the phoenix shaped as the human where it takes the human's place, the arms out as wings, let down as it goes");
-        // 3.7.6 (the owner: "the arms of the player SHOULD become the wings"): each wing laid along its arm, a true turn (no mirror), the
+        // 3.7.6 (the player's arms become the wings): each wing laid along its arm, a true turn (no mirror), the
         // wing's parts on both sides, its root on the shoulder and its length down the arm past the hand
         com.hexhaki.piece.dragon.DragonPose armPose = new com.hexhaki.piece.dragon.DragonPose(m);
         com.hexhaki.piece.phoenix.PhoenixForm.Motion armMo = new com.hexhaki.piece.phoenix.PhoenixForm.Motion();
@@ -1647,7 +1643,7 @@ public final class DragonTests {
                     "wing " + side + " laid along its arm, turned not mirrored, its tip down the arm past the hand (" + det + ", " + down + ")");
             }
         }
-        // 3.7.6 (the owner: "burn and shape into the wings like the full transformation, not just shrink into being"): the arms catch fire,
+        // 3.7.6 (the arms burn and take the wings' shape as in the full transformation, never just shrinking into being): the arms catch fire,
         // go into it, the wing takes shape from the shoulder; it burns away from the tip, the arms come back burning, the fire dies off
         float held = 24.0F;
         float armLast = held + com.hexhaki.piece.phoenix.PhoenixForm.ARM_LAST;
@@ -1675,8 +1671,8 @@ public final class DragonTests {
      * wind and blast), finite; the forms' lists in the panel.
      */
     /**
-     * 5.7.0 (the owner: "the Phoenix eyes have to be redone. And I asked it to just change the model's eyes, and it just decided to paint
-     * over them"): the full phoenix's own eyes reworked on its model (phoenix/PhoenixEye): every piece of the owner's eye found (its
+     * 5.7.0 (the Phoenix's eyes redone on the model itself, not painted over): the full phoenix's own eyes reworked on its model
+     * (phoenix/PhoenixEye): every piece of the model's eye found (its
      * inner corners in the bill's part too) and recoloured (no pale white, no teal iris left), the eye cut into a scowl toward the beak
      * (its back as tall as before), shut by its blink into a line, and the painted overlay of 5.6.7 gone.
      */
@@ -1711,7 +1707,7 @@ public final class DragonTests {
             line[side] = thickness(eye, shut, side);
             was[side] = thickness(eye, eye.pos, side);
         }
-        Check.that(tall[0] > 0.8F * was[0] && tall[1] > 0.8F * was[1], "open, its eye as big as the owner's");
+        Check.that(tall[0] > 0.8F * was[0] && tall[1] > 0.8F * was[1], "open, its eye as big as modelled");
         Check.that(line[0] < 0.35F * was[0] && line[1] < 0.35F * was[1], "shut, a line: " + line[0] + " of " + was[0]);
         Check.near(tall[0], tall[1], 0.02, "both eyes alike");
         Check.that(com.hexhaki.piece.phoenix.PhoenixEye.blink(0.0, 7) >= 0.0F && com.hexhaki.piece.phoenix.PhoenixEye.blink(100.0, 7) <= 1.0F, "its blink");
@@ -1849,7 +1845,7 @@ public final class DragonTests {
             com.hexhaki.piece.phoenix.PhoenixMoveArt.blueBoom(sink, 0, 0, 12, t, 5.7, 5);
             check(count[0], finite[0], "the human's Phoenix Inferno and Bluebird", t);
         }
-        // after 4.8.2 (the owner, of the phoenix's V and B: "lame very lame, in every way"): the Phoenix Brand's climb, flare, mark, meteor
+        // after 4.8.2 (the phoenix's V and B remade from the ground up): the Phoenix Brand's climb, flare, mark, meteor
         // and trail, its impact and pillar, with the phoenix's own model; the Phoenix Cannon's charge, flash, shot and beam
         for (int t = 0; t <= com.hexhaki.piece.phoenix.PhoenixStrike.DIVE_PILLAR; t++) {
             count[0] = 0;
@@ -2058,7 +2054,8 @@ public final class DragonTests {
                 com.hexhaki.piece.blackleg.LegFire.leg(sink, 0.2 * k, -0.9, 1.2, 0.2 * k + 0.1, -1.25, 1.5, swing, 0.1, swing, 1.0, age * 1.3, k == 1,
                     3 + k);
                 com.hexhaki.piece.blackleg.LegFire.scorch(sink, k, 0.0, 2.0, 0.0, 0.0, 1.0, age * 0.7, k == 1, 9 + k);
-                double[] a = com.hexhaki.piece.blackleg.LegFire.arc(com.hexhaki.piece.style.StyleMove.BL_NECK, k == 1, k);
+                double[] a = com.hexhaki.piece.blackleg.LegFire.arc(com.hexhaki.piece.style.StyleMove.BL_COLLIER, k == 1, k,
+                    com.hexhaki.piece.client.npc.StylePoser::sample);
                 com.hexhaki.piece.blackleg.LegFire.swipe(sink, 0.0, a[4] - 1.62, 0.5 * k, 0.0, 1.0, a[0], a[1], a[2], a[3], age * 0.6, k == 1,
                     13 + k);
             }
@@ -2094,7 +2091,7 @@ public final class DragonTests {
     }
 
     /**
-     * 4.6.7 (the owner, item 18: the full forms "don't really demonstrate pain"): the flinch sharp at the blow and gone by the end of the
+     * 4.6.7 (the full forms show pain when hurt): the flinch sharp at the blow and gone by the end of the
      * hurt time; rearing in the air, cowering standing (a tail on the ground never sunk into it); a person's grunt told from other
      * sounds; the forms' cries are registered events of Minecraft's sounds.
      */
@@ -2129,8 +2126,7 @@ public final class DragonTests {
     }
 
     /**
-     * 4.9.2 (the owner: "Tori Tori No mi's wings in untransformed state still feel like paper sheets with horrible animation the flapping
-     * is attrocious"): the arms' wings fold on the upstroke only, the outer wing past the wrist turned toward the body's tail (the root
+     * 4.9.2 (the Tori Tori no Mi's untransformed wings solid and flapping well, never like sheets of paper): the arms' wings fold on the upstroke only, the outer wing past the wrist turned toward the body's tail (the root
      * untouched); laid onto the arm's line (its own rise all but taken out); folding back and a little down upright, down the body leaning
      * into the flight; shaded as a solid thing (the lit face brighter, the face turned away darker, never under the glow kept).
      */
@@ -2196,10 +2192,10 @@ public final class DragonTests {
             Check.that(zip.getEntry("assets/hexhaki/textures/item/horo_horo_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/horo_horo_no_mi.json") != null, "the Horo fruit's icon and model");
             Check.that(zip.getEntry("assets/hexhaki/textures/mob_effect/gloom.png") != null, "Gloom's icon");
-            // 3.4.5: Broken Bones' icon and the owner's X-ray sheet (tools/bones_texture.py: 12 frames, 4 across, 3 down, 356 x 358 each)
+            // 3.4.5: Broken Bones' icon and its X-ray sheet (tools/bones_texture.py: 12 frames, 4 across, 3 down, 356 x 358 each)
             Check.that(zip.getEntry("assets/hexhaki/textures/mob_effect/broken_bones.png") != null, "Broken Bones' icon");
             ZipEntry bones = zip.getEntry("assets/hexhaki/textures/gui/broken_bones.png");
-            Check.that(bones != null, "the owner's bone-fracture X-ray in the jar");
+            Check.that(bones != null, "the bone-fracture X-ray in the jar");
             try (InputStream in = zip.getInputStream(bones)) {
                 java.awt.image.BufferedImage sheet = javax.imageio.ImageIO.read(in);
                 Check.that(sheet.getWidth() == 356 * 4 && sheet.getHeight() == 358 * 3 && sheet.getColorModel().hasAlpha(),
@@ -2208,7 +2204,7 @@ public final class DragonTests {
             }
             Check.that(zip.getEntry("assets/hexhaki/textures/item/ito_ito_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/ito_ito_no_mi.json") != null, "the Ito fruit's icon and model");
-            // 3.6.9: the owner's phoenix (tools/phoenix_bake.py), its icon and model
+            // 3.6.9: HexB1tDev's phoenix (tools/phoenix_bake.py), its icon and model
             Check.that(zip.getEntry("assets/hexhaki/textures/item/tori_tori_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/tori_tori_no_mi.json") != null
                 && zip.getEntry("assets/hexhaki/textures/piece/phoenix/marco.png") != null, "the Phoenix fruit's icon, model and atlas");
@@ -2218,7 +2214,7 @@ public final class DragonTests {
             try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/phoenix/marco_full.sry"))) {
                 phoenixEyes(com.hexhaki.piece.dragon.DragonModel.read(in));
             }
-            // 3.9.4: the owner's Itsumade (tools/itsumade_bake.py), its icon and model
+            // 3.9.4: HexB1tDev's Itsumade (tools/itsumade_bake.py), its icon and model
             Check.that(zip.getEntry("assets/hexhaki/textures/item/itsu_itsu_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/itsu_itsu_no_mi.json") != null
                 && zip.getEntry("assets/hexhaki/textures/piece/itsumade/itsumade.png") != null
@@ -2255,7 +2251,7 @@ public final class DragonTests {
         ironArt();
         sixArt();
         legFire();
-        Check.that(model.parts.length == 6 && model.bones() >= 92, "every mesh and bone of the owner's model");
+        Check.that(model.parts.length == 6 && model.bones() >= 92, "every mesh and bone of the model");
         for (String clip : new String[] {"idle", "form", "unform"}) {
             Check.that(model.clips.get(clip) != null, "the take " + clip);
         }
@@ -2320,7 +2316,7 @@ public final class DragonTests {
             before = now;
         }
 
-        // 2.7.0 (the owner: "careful with the cape, the body cant clip through"): in flight the mantle never enters the body's tube
+        // 2.7.0 (the body never clips through the cape): in flight the mantle never enters the body's tube
         // (its radius the body mesh's half height about the straight bind's spine), at any moment of the wave, blended in or full
         int coat = -1;
         int bodyPart = -1;
@@ -2397,7 +2393,7 @@ public final class DragonTests {
     }
 
     /**
-     * 2.7.6 (the owner: the fire "coming from inside the mouth not from anywhere else", "bright and glowy", "all of it must be 3d"):
+     * 2.7.6 (the fire from inside the mouth alone, bright and glowing, all of it 3D):
      * the roar opens the jaw wide and the inside of the gape lies between the jaws behind the closed mouth's tip; the breath's first
      * fire is born there, small enough for the gape, and its far end is out along the aim; every move's quads are finite, the same
      * each time for the same moment, and within a budget a phone can draw; the bands are hot to cold in order.
@@ -2482,7 +2478,7 @@ public final class DragonTests {
                 Check.that(count[0] < 16000, move + " fits a phone's budget at " + age + " (" + count[0] + " quads)");
             }
         }
-        // 2.7.7 (the owner: Blast Breath "a longer line of fire, like wayyyy longer"): as it bursts 35 blocks out, its whole way burns
+        // 2.7.7 (Blast Breath a far longer line of fire): as it bursts 35 blocks out, its whole way burns
         java.util.Arrays.fill(box, 0, 3, 1e9);
         java.util.Arrays.fill(box, 3, 6, -1e9);
         count[0] = 0;
@@ -2586,8 +2582,7 @@ public final class DragonTests {
     }
 
     /**
-     * 2.8.5 (the owner: "make them higher ... up and down more, like more angular", "I don't mean like increase the amount of
-     * wobbles"): the flight wave rises and falls about twice as far as 2.8.4's (2.5 + 4 degrees a segment, the neck 1.5), sharper than a
+     * 2.8.5 (the flight wave higher and more angular, with no more turns than before): the flight wave rises and falls about twice as far as 2.8.4's (2.5 + 4 degrees a segment, the neck 1.5), sharper than a
      * sine (straighter runs, sharper turns), its period and length unchanged.
      */
     static void wave() {

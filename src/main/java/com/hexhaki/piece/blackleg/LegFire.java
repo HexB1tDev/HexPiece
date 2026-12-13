@@ -11,6 +11,10 @@
 package com.hexhaki.piece.blackleg;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.style.Hit;
+import com.hexhaki.piece.style.StyleMove;
+import com.hexhaki.piece.style.StyleRig;
+import com.hexhaki.piece.style.StyleShow;
 
 /**
  * Black Leg's Diable Jambe: the leg set alight, drawn in 3D as the fruits' fire is (dragon/FireMesh's banded puffs, flat sharp bands
@@ -316,27 +320,111 @@ public final class LegFire {
     }
 
     /**
-     * Where a Black Leg move's burning swing runs: {radius, tilt, from, to, hip height} (blocks, degrees), as its clip swings the leg; a
-     * blow thrown all round ({@code round}) burns a whole flat circle.
+     * Where a Black Leg move's burning swing runs: {radius, tilt, from, to, height, x, z} (blocks, degrees; height, x and z the kicking
+     * hip's place in the player's frame, x to their left, z ahead), fitted to the kicking foot's own path through blow {@code blow} on the
+     * rig (the move's clip as {@code poser} samples it), so the fire lies where the foot went whatever the kick. The plane the path turns
+     * in gives the tilt (0 flat to the right, 90 upright); each moment's angle round the hip, unwound, gives from and to. A blow
+     * thrown all round ({@code round}) burns a whole flat circle round the hip.
      */
-    public static double[] arc(com.hexhaki.piece.style.StyleMove move, boolean round, int blow) {
-        if (round) {
-            return new double[] {1.5, 0.0, 180.0, -180.0, 0.8};
+    public static double[] arc(StyleMove move, boolean round, int blow, StyleShow.Poser poser) {
+        Hit[] hits = move.hits();
+        if (hits.length == 0) {
+            return new double[] {1.2, 90.0, -40.0, 20.0, 1.0, 0.0, 0.0};
         }
-        return switch (move) {
-            case BL_SNAP -> new double[] {1.05, 90.0, -42.0, 14.0, 0.95}; // brought up into the front kick
-            case BL_HOOK -> new double[] {1.3, 18.0, 110.0, -80.0, 1.0}; // the heel hooked round from the right
-            case BL_SWEEP -> new double[] {1.4, 0.0, 115.0, -90.0, 0.6}; // low and flat (in the air, never along the floor)
-            case BL_MUTTON -> new double[] {1.25, 90.0, 110.0, -40.0, 1.0}; // the axe kick brought down from overhead
-            case BL_NECK -> new double[] {1.4, 28.0, 105.0, -70.0, 1.25}; // the roundhouse rising to the neck
-            case BL_SKY -> new double[] {1.2, 90.0, 95.0, -38.0, 1.0}; // the heel dropped (stopping short of the floor)
-            case BL_ANTI -> new double[] {1.15, 90.0, -30.0, 70.0, 0.85}; // driven up off the hands
-            case BL_PARTY -> new double[] {1.3, 12.0, 180.0, -180.0, 1.2}; // spun on the hands, the legs high
-            case BL_FLAME -> new double[] {1.5, 0.0, 180.0, -180.0, 0.75};
-            default -> { // a storm of kicks: each its own short slash, turned a different way
-                double tilt = 25.0 + 130.0 * rnd(blow, 7);
-                yield new double[] {1.3, tilt, 55.0, -45.0, 1.1};
+        int h = Math.max(0, Math.min(hits.length - 1, blow));
+        int limb = StyleShow.strikes(move, poser)[h].limb();
+        if (limb != StyleRig.RIGHT_LEG && limb != StyleRig.LEFT_LEG) {
+            limb = StyleRig.RIGHT_LEG;
+        }
+        int tick = hits[h].tick();
+        double[] hip = StyleRig.limb(poser.sample(move.animation(), tick), limb, 0.0, 0.0, 0.0);
+        if (round) {
+            return new double[] {1.5, 0.0, 180.0, -180.0, hip[1], hip[0], hip[2]};
+        }
+        int n = PATH;
+        double[][] d = new double[n][];
+        double pr = 0.0;
+        double pu = 0.0;
+        double reach = 0.0;
+        for (int i = 0; i < n; i++) {
+            float t = (float) Math.max(0.0, tick - BEFORE + (BEFORE + AFTER) * i / (n - 1.0));
+            double[] f = StyleRig.limb(poser.sample(move.animation(), t), limb, 0.0, 1.0, 0.0);
+            d[i] = new double[] {f[0] - hip[0], f[1] - hip[1], f[2] - hip[2]};
+            // the player's right is -x
+            pr += -d[i][0];
+            pu += d[i][1];
+            reach += Math.sqrt(d[i][0] * d[i][0] + d[i][1] * d[i][1] + d[i][2] * d[i][2]);
+        }
+        // the plane the foot swung in: the turn of its path round the hip (the sum of each step's cross product) is the plane's normal,
+        // and the swing is laid in the plane through the facing that is nearest it (0 flat, 90 upright); a path that hardly turns
+        // (a kick driven straight out) leans the way it lies off the facing on average
+        double nx = 0.0;
+        double ny = 0.0;
+        for (int i = 0; i + 1 < n; i++) {
+            nx += d[i][1] * d[i + 1][2] - d[i][2] * d[i + 1][1];
+            ny += d[i][2] * d[i + 1][0] - d[i][0] * d[i + 1][2];
+        }
+        double tilt;
+        if (Math.sqrt(nx * nx + ny * ny) > 0.05) {
+            tilt = Math.toDegrees(Math.atan2(-nx, -ny));
+        } else {
+            tilt = Math.abs(pr) + Math.abs(pu) < 1.0E-6 ? 90.0 : Math.toDegrees(Math.atan2(pu, pr));
+        }
+        if (tilt > 90.0) {
+            tilt -= 180.0;
+        } else if (tilt < -90.0) {
+            tilt += 180.0;
+        }
+        double tc = Math.cos(Math.toRadians(tilt));
+        double ts = Math.sin(Math.toRadians(tilt));
+        double from = 0.0;
+        double to = 0.0;
+        double last = 0.0;
+        for (int i = 0; i < n; i++) {
+            double a = Math.toDegrees(Math.atan2(-d[i][0] * tc + d[i][1] * ts, d[i][2]));
+            if (i > 0) {
+                while (a - last > 180.0) {
+                    a -= 360.0;
+                }
+                while (a - last < -180.0) {
+                    a += 360.0;
+                }
             }
-        };
+            last = a;
+            if (i == 0) {
+                from = a;
+            }
+            to = a;
+        }
+        if (Math.abs(to - from) < MIN_SWEEP) {
+            // a kick driven straight: a short flare round where it struck
+            double mid = (from + to) * 0.5;
+            double way = to >= from ? 1.0 : -1.0;
+            from = mid - MIN_SWEEP * 0.5 * way;
+            to = mid + MIN_SWEEP * 0.5 * way;
+        }
+        double radius = Math.max(0.75, Math.min(1.7, reach / n * RING + 0.1));
+        // a swing that ends low (a heel brought down, a sweep along the shins) keeps its fire off the floor: the ring drawn in towards
+        // the hip first, then lifted as far as it still dips
+        double dip = 0.0;
+        for (int i = 0; i <= 32; i++) {
+            dip = Math.min(dip, ts * Math.sin(Math.toRadians(from + (to - from) * i / 32.0)));
+        }
+        double height = hip[1];
+        if (height + radius * dip < FLOOR) {
+            radius = Math.max(0.75, Math.min(radius, (height - FLOOR) / -dip));
+            height = Math.max(height, FLOOR - radius * dip);
+        }
+        return new double[] {radius, tilt, from, to, height, hip[0], hip[2]};
     }
+
+    /** The moments of the foot's path fitted (ticks before and after the blow), how many, and the ring's size to the foot's reach. */
+    static final double BEFORE = 2.5;
+    static final double AFTER = 0.5;
+    static final int PATH = 7;
+    static final double RING = 1.45;
+    /** How near the feet a burning swing may come (blocks). */
+    static final double FLOOR = 0.2;
+    /** The least sweep of a fire swing (degrees): a straight kick still flares round where it struck. */
+    static final double MIN_SWEEP = 50.0;
 }

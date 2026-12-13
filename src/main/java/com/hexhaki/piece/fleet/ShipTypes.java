@@ -19,17 +19,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 4.9.5: the owner's two ships (input/fleet/HexPiece_Modular_Fleet.zip, packed by build.py into data/hexpiece/ships) read and checked
+ * 4.9.5: HexB1tDev's two ships (input/fleet/HexPiece_Modular_Fleet.zip, packed by build.py into data/hexpiece/ships) read and checked
  * once, the same on every side (the jar's own copy: a client and its server always agree on her shape). A definition that fails a check
  * is refused whole with the reason (never half a ship).
  */
 public final class ShipTypes {
     /**
-     * The fleet, in the order the deeds list them: every ship of the owner's pack (build.py writes data/hexpiece/ships/index.json from
+     * The fleet, in the order the deeds list them: every ship of HexB1tDev's fleet pack (build.py writes data/hexpiece/ships/index.json from
      * it: a new ship, or a new size of one, is in the game with her files alone); the first two when the index is not there (the tests).
      */
     public static final String[] IDS = index();
-    /** Her defaults where her definitions say nothing (the owner's first two ships). */
+    /** Her defaults where her definitions say nothing (the fleet's first two ships). */
     static final Map<String, String[]> DEFAULTS = Map.of(
         "vermilion_wyrm", new String[] {"Vermilion Wyrm", "pirate", "480"},
         "g8_breakwater", new String[] {"G-8 Breakwater", "marine", "720"});
@@ -381,7 +381,7 @@ public final class ShipTypes {
             if (Math.abs(fl - 1.0) > 1e-3 || Math.abs(ll - 1.0) > 1e-3 || Math.abs(f[0] * lat[0] + f[1] * lat[1] + f[2] * lat[2]) > 1e-3) {
                 throw new IllegalArgumentException(gid + ": forward and lateral are not orthogonal unit vectors");
             }
-            // 5.0.1: made exactly unit and square (the owner's 5.0.1 chasers, turned 12 degrees out, are written to four places)
+            // 5.0.1: made exactly unit and square (the 5.0.1 models' chasers, turned 12 degrees out, are written to four places)
             for (int k = 0; k < 3; k++) {
                 f[k] /= fl;
             }

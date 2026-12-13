@@ -21,9 +21,8 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
 /**
- * 5.2.4 (the owner, testing 5.2.2: "all the ships in every layer of each ship, it's gonna be fully customizable ... you're gonna
- * distribute the entire layout of the ship into squares, and each decoration is a square or two or three, depending on their size. You
- * can put beds next to each other ... No more determined spots where everything goes"): a ship's floors as squares (pure).
+ * 5.2.4: every deck of every ship fully customizable: her whole layout cut into squares, each piece taking one, two or three by its
+ * size, set side by side anywhere (beds next to each other), no fixed spots: a ship's floors as squares (pure).
  *
  * <p>Her floors are read off her built model at build time (tools/deck_grid.py: data/hexpiece/dockyard/grid/&lt;ship&gt;.json): each
  * floor's top and the clear height over it every {@code 1/res} of a block, and her walls seen from each square's middle. A piece stands

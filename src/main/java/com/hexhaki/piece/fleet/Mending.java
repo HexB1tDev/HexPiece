@@ -13,7 +13,7 @@ package com.hexhaki.piece.fleet;
 import java.util.List;
 
 /**
- * 5.4.1 (the owner's sea exploration list, item 6: "A way to repair our ship"): how a ship's hull is mended, pure.
+ * 5.4.1 (the sea exploration plan, item 6: a way to repair a ship): how a ship's hull is mended, pure.
  * <ul>
  *   <li><b>By hand</b> (server/FleetServer.repair): sneaking aboard her with planks in hand and using them, a plank mends
  *       {@link #PER_PLANK} every {@link #HAND_TICKS} ticks, each carpenter at their own pace.</li>
@@ -59,7 +59,7 @@ public final class Mending {
     }
 
     /**
-     * The same for a hand {@code speed} times as quick (the owner's Progression list: Expertise's "ship repair speed",
+     * The same for a hand {@code speed} times as quick (the Progression rules: Expertise's ship repair speed,
      * progress/ProgressRules.workSpeed): the gap between planks shortened by it, never under a tick.
      */
     public static boolean ready(long mine, long hers, long now, boolean underFire, double speed) {

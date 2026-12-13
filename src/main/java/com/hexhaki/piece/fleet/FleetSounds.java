@@ -33,7 +33,7 @@ public final class FleetSounds {
     public static final String SINK = "piece.fleet.sink";
     public static final String REPAIR = "piece.fleet.repair";
     /** Every one of them (PieceSounds registers them). */
-    /** 5.0.2: her way through the sea (the owner's two sailing recordings, one into the other, round: client/fleet/SailingSound). */
+    /** 5.0.2: her way through the sea (the mod's two sailing recordings, one into the other, round: client/fleet/SailingSound). */
     public static final String SAILING = "piece.fleet.sailing";
     /** 5.1.5: the washstand fills a bottle or a bucket (Minecraft's own fills). */
     public static final String FILL_BOTTLE = "piece.fleet.fill_bottle";

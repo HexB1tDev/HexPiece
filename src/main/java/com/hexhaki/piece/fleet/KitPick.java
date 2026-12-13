@@ -13,9 +13,9 @@ package com.hexhaki.piece.fleet;
 import java.util.Set;
 
 /**
- * 5.1.1 (the owner's pack prompt: "While an authorized player holds a kit ... raycast eye-to-reticle in ship-local space. Draw a thin
- * green outline and translucent preview on the closest compatible, empty, visible socket within reach ... Give occupied, incompatible
- * and locked locations distinct feedback and a reason"): which of her slots a held kit is pointed at (pure: client/fleet/KitAim shows
+ * 5.1.1 (the fleet pack's notes: while a player allowed to fit her holds a kit, the eye's ray in her frame picks the closest
+ * compatible, empty, visible slot within reach, outlined green with a preview; taken, wrong and locked slots each say why): which of
+ * her slots a held kit is pointed at (pure: client/fleet/KitAim shows
  * and fits it; FleetTests).
  */
 public final class KitPick {

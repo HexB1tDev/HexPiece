@@ -18,8 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.1.5 (the owner: "We also need the item to be like furnaces to be placeable and craftable as well"): a piece of the owner's cabin
- * collection as a thing one carries (hexhaki:&lt;piece&gt;, crafted at a crafting table: data/hexhaki/recipes/furniture). Held aboard
+ * 5.1.5: every piece of furniture craftable and placeable as an item: a piece of HexB1tDev's cabin collection as a thing one carries (hexhaki:&lt;piece&gt;, crafted at a crafting table: data/hexhaki/recipes/furniture). Held aboard
  * one's ship, the empty place it fits that one looks at glows green (client/fleet/FurnitureAim) and a right-click sets it there
  * (server/FurnitureServer); taken up again (sneaking, an empty hand), it comes back as this item, with what it held.
  */

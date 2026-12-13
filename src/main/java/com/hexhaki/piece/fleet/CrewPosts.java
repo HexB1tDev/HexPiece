@@ -11,10 +11,8 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.4.2 (the owner, on the sea's own ships: "they need someone constantly driving it ... if you kill the driver, the ship should stop.
- * And honestly ... if you kill the entire crew, I think the ship should go down"; and "Same for the pirate ships ... Same for the
- * cannons. Like if they're gonna use a cannon, they have to physically go to the cannon, mount it, and use it to shoot and reload. They
- * shouldn't be firing by themselves"): the posts of a sea ship's crew, pure (FleetShip keeps them, server/SeaShipsServer musters them).
+ * 5.4.2: a sea ship, pirate or Marine, needs a helmsman at her wheel (killed, she stops) and gunners who walk to her guns, man them,
+ * fire and reload them (no gun fires by itself); her whole crew killed, she goes down: the posts of a sea ship's crew, pure (FleetShip keeps them, server/SeaShipsServer musters them).
  * <ul>
  *   <li>Her first sailor is her <b>helmsman</b>: he stands at her helm from the start, and she sails only while he lives and stands
  *       there. Knocked off it, he walks back to it; killed, her sails come in, her rudder goes amidships and she drifts to a stop, and

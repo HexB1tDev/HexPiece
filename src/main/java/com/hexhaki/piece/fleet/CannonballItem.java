@@ -18,7 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.1.8 (the owner's list: craftable cannonballs, loaded by right-clicking a gun): an iron ball with its powder charge (hexhaki:fleet_cannonball,
+ * 5.1.8: craftable cannonballs, loaded by right-clicking a gun: an iron ball with its powder charge (hexhaki:fleet_cannonball,
  * crafted from an iron ingot and gunpowder: four). Held, a right-click on a ship's gun loads one into it (fleet/Gunnery,
  * client/fleet/FleetClient, FleetServer.load); the gun's next shot spends it.
  */

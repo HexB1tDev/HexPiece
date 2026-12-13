@@ -11,8 +11,8 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.3.9, the sea's own ships at war (the owner's sea exploration list, item 4: "if two ships spawn, like pirates usually fight marines,
- * just like they do"), pure: when a ship of the sea's takes another for her foe, how she closes and lays her broadside on her, and how her
+ * 5.3.9, the sea's own ships at war (the sea exploration plan, item 4: two ships of the sea meeting fight, pirates against Marines),
+ * pure: when a ship of the sea's takes another for her foe, how she closes and lays her broadside on her, and how her
  * gunners lay their guns (the ball's own flight, fleet/FleetShot: its speed, drag and fall) and lead her. The ship's half is
  * FleetShip.battle; the foes are chosen by server/SeaShipsServer.foe.
  */
@@ -32,7 +32,7 @@ public final class SeaBattle {
      */
     public static final double CLOSE = 26.0;
     /**
-     * 5.4.2 (the owner: "they're too fast by default"): her sails closing on her foe ({@link #CLOSING_SAILS}: two, never every sail
+     * 5.4.2: the sea's ships are not too fast: her sails closing on her foe ({@link #CLOSING_SAILS}: two, never every sail
      * as before: a player's ship under every sail outruns her) and fighting near ({@link #FIGHT_SAILS}: two, as before: on one a bow
      * gun's runs no longer keep her bow on a broadside ship that circles her, FleetTests' two ships meeting).
      */

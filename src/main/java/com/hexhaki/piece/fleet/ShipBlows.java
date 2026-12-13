@@ -11,9 +11,8 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.4.0 (the owner's sea exploration list: "proper sea combat using Haki as well, and devil fruits, as in counting devil fruits, and
- * sword moves like that cut and shit should deal damage to the ship, but obviously reduced. Conqueror's Haki should also deal some
- * damage to the ship"): what a fruit's, a blade's or the Haki's blow takes off a ship's hull, and how often one user's blows count on one
+ * 5.4.0 (the sea exploration plan: sea combat with Haki, Devil Fruits and sword cuts all hurting a ship, reduced, the Conqueror's
+ * Haki included): what a fruit's, a blade's or the Haki's blow takes off a ship's hull, and how often one user's blows count on one
  * ship (server/ShipStrikes lands them). Pure.
  *
  * <p>A ship's hull is 480 (the Wyrm) to 720 (the Breakwater) and a cannonball takes 40 of it: a blow takes half its damage on a body,
@@ -23,7 +22,7 @@ package com.hexhaki.piece.fleet;
 public final class ShipBlows {
     /** A ship's share of a blow's damage on a body. */
     public static final float SHARE = 0.5F;
-    /** Armament Haki coating the blow (the owner: "using Haki as well"). */
+    /** Armament Haki coating the blow. */
     public static final float HAKI = 1.5F;
     /** The most one blow takes (a cannonball's, FleetShot.HULL_DAMAGE). */
     public static final float MOST = 40.0F;
@@ -53,8 +52,8 @@ public final class ShipBlows {
     }
 
     /**
-     * 5.6.7 (the owner: "OP end game attacks should 1 shot NPC ships, damage should be proportional to NPC owned ships its only massively
-     * reduced against player owned ships"): the sea's own ship (no one's) takes a blow in proportion to it, {@link #SEA_SCALE} times its
+     * 5.6.7: an end-game blow sinks the sea's own ships at once and their damage is proportional; only a player's ship takes it much
+     * reduced: the sea's own ship (no one's) takes a blow in proportion to it, {@link #SEA_SCALE} times its
      * damage on a body (half again with Haki), no cap; an end-game blow ({@link #ULTIMATE} or more on a body) sinks her at once. A
      * player's ship takes the capped share ({@link #share}, {@link #onHull}) cut to {@link #PLAYER_SHARE} of it.
      */

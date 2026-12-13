@@ -17,11 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 5.2.6 (the owner, with input/fleet/HexPiece_Figureheads.zip and HexPiece_Colossal_Figureheads.zip: "These are figureheads for the
- * ships. They can be included, bought, purchased, crafted. They are replacements for the ones in the front that can be like upgradable
- * and just make sure it looks good and like placed properly. I already added the right measurements and the exact position it goes
- * in. So you just have to pretty much drop it there and that's it."): the owner's 46 carvings and 8 colossal ones, each fitted to every
- * hull by the owner (their packs' Fitted/&lt;ship&gt;/&lt;carving&gt;.geo.json, as they are: tools/figureheads.py).
+ * 5.2.6 (input/fleet/HexPiece_Figureheads.zip and HexPiece_Colossal_Figureheads.zip): figureheads bought or crafted in place of a
+ * ship's own, and upgraded: HexB1tDev's 46 carvings and 8 colossal ones, each already fitted to every hull in the packs (their
+ * Fitted/&lt;ship&gt;/&lt;carving&gt;.geo.json, used as they are: tools/figureheads.py).
  *
  * <p>Its catalogue (data/hexpiece/figureheads.json): each carving's id, name, group, whether it is colossal, what carving it takes its
  * materials (fleet/Shipwright.Part, as the shipwright's menu pays them), the regular carving a colossal one is carved up from and what
@@ -77,7 +75,7 @@ public final class Figureheads {
         return out;
     }
 
-    /** Its model fitted to a hull (the owner's fitting for that hull: its cubes where her own figurehead's were). */
+    /** Its model fitted to a hull (the pack's fitting for that hull: its cubes where her own figurehead's were). */
     public static String geo(String ship, String id) {
         return "hexpiece:geo/figureheads/" + ship + "/" + id + ".geo.json";
     }

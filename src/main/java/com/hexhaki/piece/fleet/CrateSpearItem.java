@@ -22,8 +22,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.4.3 (the owner's sea exploration list, item 8: "an item that is like a spear ... that acts like a fishing rod, sort of. But like you
- * can grab these crates and they are transferred to your inventory"): the crate spear (hexhaki:fleet_crate_spear), cast and reeled like a
+ * 5.4.3 (the sea exploration plan, item 8: a spear used like a fishing rod that brings floating crates into the inventory): the crate
+ * spear (hexhaki:fleet_crate_spear), cast and reeled like a
  * fishing rod. A right-click throws it on its line (fleet/CrateHook); it bites into a floating chest it strikes or lands beside
  * ({@link CrateHook#SNAG}); a right-click then reels the chest in to its thrower's inventory (fleet/FloatingCrate), or, with nothing
  * hooked, draws the spear back. Within reach a chest is speared at once. Each chest caught wears it by one ({@link #USES} in all).

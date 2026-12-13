@@ -162,7 +162,7 @@ public class FleetShot extends Entity {
             this.hitShip.damage(HULL_DAMAGE, gunner);
             this.hitShip.provoke(level.m_6815_(this.fromShip)); // 5.3.9: the sea's own ship fights back
         }
-        // 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses/entities"): a boss by the burst takes the ball
+        // 5.7.0: cannonballs hurt the kraken and the other bosses and creatures too: a boss by the burst takes the ball
         // by its own rule (three fell a tentacle; the body less, still felt), wherever on its body; a sea beast hit, a share of its own
         double reach = com.hexhaki.piece.boss.BossRules.CANNON_REACH;
         for (com.hexhaki.piece.npc.LegendBoss boss : level.m_6443_(com.hexhaki.piece.npc.LegendBoss.class,

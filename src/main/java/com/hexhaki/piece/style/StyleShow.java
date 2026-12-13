@@ -115,7 +115,7 @@ public final class StyleShow {
 
     /** A move's look (the Flame Leg's fire is its own). */
     public static StyleArt.Look look(StyleMove move, boolean haki) {
-        if ((move == StyleMove.BL_FLAME || move == StyleMove.BL_HACHIS) && !haki) {
+        if (move == StyleMove.BL_HACHIS && !haki) {
             return StyleArt.FIRE;
         }
         return StyleArt.of(move.style(), haki);
@@ -137,22 +137,21 @@ public final class StyleShow {
         for (int h = 0; h < hits.length; h++) {
             int tick = hits[h].tick();
             float[][] now = poser.sample(move.animation(), tick);
+            // the limb that strikes: the one whose end comes fastest over the two ticks before, a limb reaching out (its end going away
+            // from the shoulder or hip) counted above one drawn back; where nothing moved over two ticks (blows thrown every tick, limbs
+            // in turn, so each pose comes back two ticks on) the tick before alone
             float[][] before = poser.sample(move.animation(), Math.max(0, tick - 2));
-            int best = StyleRig.RIGHT_ARM;
-            double fastest = -1;
-            double[] way = {0, 0, 1};
-            for (int limb = StyleRig.RIGHT_ARM; limb <= StyleRig.LEFT_LEG; limb++) {
-                double[] a = tip(before, limb);
-                double[] b = tip(now, limb);
-                double[] v = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
-                double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-                if (speed > fastest) {
-                    fastest = speed;
-                    best = limb;
-                    way = speed > 1.0e-6 ? new double[] {v[0] / speed, v[1] / speed, v[2] / speed} : new double[] {0, 0, 1};
-                }
+            double[] pick = pick(now, before);
+            if (pick[1] < 0.05 && tick >= 1) {
+                before = poser.sample(move.animation(), tick - 1);
+                pick = pick(now, before);
             }
-            // straight: the end driven along the limb (from the joint to the end)
+            int best = (int) pick[0];
+            double fastest = pick[1];
+            double[] way = fastest > 1.0e-6 ? new double[] {pick[3] / fastest, pick[4] / fastest, pick[5] / fastest} : new double[] {0, 0, 1};
+            // straight: the end driven along the limb (from the joint to the end); a leg must reach out as it goes (one swung round the
+            // hip at full length, a heel brought down or a leg swung straight up, is a swing whichever way its foot ends up going),
+            // while an arm may be driven straight by the body behind it
             double[] j = StyleRig.limb(now, best, 0.0, 0.5, 0.0);
             double[] e = tip(now, best);
             double[] axis = {e[0] - j[0], e[1] - j[1], e[2] - j[2]};
@@ -160,12 +159,38 @@ public final class StyleShow {
             double along = al < 1.0e-6 ? 0.0 : (axis[0] * way[0] + axis[1] * way[1] + axis[2] * way[2]) / al;
             // and not flung round by the body's own turn (a spinning kick sweeps, whatever its leg does)
             double spin = Math.abs(now[StyleRig.BODY][4] * now[StyleRig.BODY][7] - before[StyleRig.BODY][4] * before[StyleRig.BODY][7]);
-            boolean straight = along > 0.6 && spin < 30.0;
+            boolean straight = along > 0.6 && spin < 30.0 && (best < StyleRig.RIGHT_LEG || pick[2] > 0.3 * fastest);
             double[] dir = straight ? new double[] {axis[0] / al, axis[1] / al, axis[2] / al} : way;
             out[h] = new Strike(tick, best, straight, dir, size(hits[h].weight()), 1.0);
         }
         STRIKES.put(move, out);
         return out;
+    }
+
+    /** {limb, its end's travel, how much further from its root the end got, the travel x, y, z} of the limb that strikes. */
+    static double[] pick(float[][] now, float[][] before) {
+        double[] best = {StyleRig.RIGHT_ARM, 0.0, 0.0, 0.0, 0.0, 1.0};
+        double top = -1.0;
+        for (int limb = StyleRig.RIGHT_ARM; limb <= StyleRig.LEFT_LEG; limb++) {
+            double[] a = tip(before, limb);
+            double[] b = tip(now, limb);
+            double[] v = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+            double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            double reach = far(now, limb, b) - far(before, limb, a);
+            double score = speed + Math.max(-speed, Math.min(speed, reach));
+            if (score > top) {
+                top = score;
+                best = new double[] {limb, speed, reach, v[0], v[1], v[2]};
+            }
+        }
+        return best;
+    }
+
+    /** How far a limb's end is from its root (the shoulder or the hip). */
+    static double far(float[][] pose, int limb, double[] end) {
+        double[] root = StyleRig.limb(pose, limb, 0.0, 0.0, 0.0);
+        return Math.sqrt((end[0] - root[0]) * (end[0] - root[0]) + (end[1] - root[1]) * (end[1] - root[1])
+            + (end[2] - root[2]) * (end[2] - root[2]));
     }
 
     /** The limbs a move strikes with (a bit each). */

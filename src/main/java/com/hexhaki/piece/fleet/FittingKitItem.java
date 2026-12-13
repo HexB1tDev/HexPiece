@@ -19,8 +19,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.1.1 (the owner's pack prompt: "They purchase a cannon as an inventory item, walk it to an empty mount, preview it and right-click to
- * install it"): a fitting as a thing one carries: a deck cannon, a triple turret, a berth or a cargo chest. Made at the shipwright's
+ * 5.1.1 (the fleet pack's notes: a cannon bought as an item, carried to an empty mount, previewed there and fitted with a right-click):
+ * a fitting as a thing one carries: a deck cannon, a triple turret, a berth or a cargo chest. Made at the shipwright's
  * hammer (server/ShipyardServer.install); held aboard, the empty slot of its kind one looks at glows green (client/fleet/KitAim) and a
  * right-click fits it (ShipyardServer.place); taken off, it comes back as the kit.
  */

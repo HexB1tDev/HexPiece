@@ -22,9 +22,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.4.9 (the owner's item 9: "a ladder or something to climb into the ship ... if he's a fruit user, like getting into the ship is going
- * to be really frustrating ... a rope that it serves as the grappling hook only for the ship ... like the harpoon for the catching
- * crates"): the boarding hook (hexhaki:fleet_boarding_hook), a forged iron grapnel on a hemp rope. A right-click throws it at a ship
+ * 5.4.9 (the sea exploration plan, item 9: a way aboard from the water that a fruit user can use, a grappling hook on a rope for ships
+ * alone, as the crate spear is for crates): the boarding hook (hexhaki:fleet_boarding_hook), a forged iron grapnel on a hemp rope. A right-click throws it at a ship
  * (fleet/BoardingHook); biting into her, it draws its thrower up over her rail onto her deck (fleet/Boarding); a right-click with it out
  * draws it back. Only ships hold it. Each boarding wears it by one ({@link Boarding#USES} in all). Crafted from four iron ingots and a
  * string (data/hexhaki/recipes/fleet_boarding_hook.json).

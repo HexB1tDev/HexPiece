@@ -11,9 +11,8 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.4.9 (the owner: "a ladder or something to climb into the ship. Because the player is, if he's a fruit user, like getting into the ship
- * is going to be really frustrating ... a rope that it serves as the grappling hook only for the ship ... pretty much like the harpoon for
- * the catching crates, but ... just to get into the ship"): the boarding hook's rules, pure. fleet/BoardingHook flies and bites,
+ * 5.4.9: a way aboard from the water that a fruit user can use, a grappling hook on a rope for ships alone (as the crate spear is
+ * for crates): the boarding hook's rules, pure. fleet/BoardingHook flies and bites,
  * client/fleet/BoardingClient draws its thrower in; FleetTests.boarding runs a body through her own collision with these very steps.
  *
  * <p>Thrown on its rope ({@link #SPEED}, falling as it goes), it takes only on a ship ({@link #hit}: her hull's side, or her deck within

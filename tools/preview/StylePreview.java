@@ -100,7 +100,8 @@ public final class StylePreview {
         raster.ground(0);
         raster.figure(0, 0, 2.4);
         float[][] pose = StylePoser.sample(move.animation(), Math.max(0, t));
-        body(raster, pose, fp);
+        double lift = fp ? 0.0 : lift(move.motion(), t);
+        body(raster, pose, fp, lift);
         List<Quad> list = new ArrayList<>();
         FireMesh.Sink sink = (xyz, argb) -> {
             double[] q = xyz.clone();
@@ -109,7 +110,7 @@ public final class StylePreview {
             double mz = (q[2] + q[5] + q[8] + q[11]) / 4.0;
             list.add(new Quad(q, argb.clone(), mx * mx + my * my + mz * mz));
         };
-        StyleShow.Place place = new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0);
+        StyleShow.Place place = new StyleShow.Place(-eye[0], lift - eye[1], -eye[2], 0.0);
         StyleShow.attached(sink, move, haki, t, POSER, place, 7, fp);
         StyleShow.Strike[] strikes = StyleShow.strikes(move, POSER);
         for (int i = 0; i < strikes.length; i++) {
@@ -155,7 +156,30 @@ public final class StylePreview {
     static final int[][] FACES = {{0, 2, 6, 4}, {1, 3, 7, 5}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 1, 3, 2}, {4, 5, 7, 6}};
     static final double[] SHADE = {0.7, 0.7, 1.0, 0.55, 0.85, 0.8};
 
-    static void body(DragonPreview.Raster r, float[][] pose, boolean fp) {
+    /**
+     * How high the move's carry has lifted the player {@code t} ticks in (blocks): a hop or a leap's push up on its tick, a leap driven
+     * down on its last, the game's fall between (each tick the height gains the speed, then the speed loses 0.08 and keeps 98%),
+     * stopped by the ground.
+     */
+    static double lift(com.hexhaki.piece.style.Motion motion, double t) {
+        double y = 0.0;
+        double v = 0.0;
+        double last = 0.0;
+        for (int tick = 0; tick <= (int) Math.ceil(t); tick++) {
+            last = y;
+            if (motion.kind() != com.hexhaki.piece.style.Motion.Kind.DASH && tick == motion.tick() && motion.up() > 0) {
+                v = motion.up();
+            } else if (motion.kind() == com.hexhaki.piece.style.Motion.Kind.LEAP && tick == motion.until()) {
+                v = -1.7;
+            }
+            y = Math.max(0.0, y + v);
+            v = y <= 0.0 ? 0.0 : (v - 0.08) * 0.98;
+        }
+        double frac = t - Math.floor(t);
+        return t <= 0 ? 0.0 : (Math.ceil(t) == t ? y : last + (y - last) * frac);
+    }
+
+    static void body(DragonPreview.Raster r, float[][] pose, boolean fp, double lift) {
         if (!fp) {
             double[] head = new double[24];
             double[] torso = new double[24];
@@ -166,14 +190,22 @@ public final class StylePreview {
                 System.arraycopy(hp, 0, head, k * 3, 3);
                 System.arraycopy(tp, 0, torso, k * 3, 3);
             }
-            box(r, head, 0xD9A77E);
-            box(r, torso, 0x3D8BC4);
+            box(r, up(head, lift), 0xD9A77E);
+            box(r, up(torso, lift), 0x3D8BC4);
         }
         int[] colors = {0, 0, 0xCD5C46, 0xF0A05A, 0x3C468C, 0x5F6EBE};
         for (int part = 2; part <= 5; part++) {
-            box(r, StyleRig.half(pose, part, false, 0), colors[part]);
-            box(r, StyleRig.half(pose, part, true, 0), colors[part]);
+            box(r, up(StyleRig.half(pose, part, false, 0), lift), colors[part]);
+            box(r, up(StyleRig.half(pose, part, true, 0), lift), colors[part]);
         }
+    }
+
+    static double[] up(double[] corners, double lift) {
+        double[] c = corners.clone();
+        for (int k = 1; k < c.length; k += 3) {
+            c[k] += lift;
+        }
+        return c;
     }
 
     static void box(DragonPreview.Raster r, double[] c, int color) {

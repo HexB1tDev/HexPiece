@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 5.1.8 (the owner's list: seats to sit on): where one sits aboard a ship, pure. Her own seats (the pack's seat points, kind "seat": the
+ * 5.1.8 (seats to sit on): where one sits aboard a ship, pure. Her own seats (the pack's seat points, kind "seat": the
  * starters' thwarts, the brigs' locker seats in the hold, the flagships' sea-chest seats) and the seats of her furniture (the cabin
  * collection's chairs, stools and benches, behaviour "seat": a bench seats two). A player sits by right-clicking one (a station of hers
  * after her guns, FleetShip), drawn sitting (FleetShip.shouldRiderSit for that rider alone), facing the way the seat faces (her own seats

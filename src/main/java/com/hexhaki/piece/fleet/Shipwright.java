@@ -15,8 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 5.0.4 (the owner: "make at least like a hammer to change the upgrades like with a custom menu ... The entire ship should be entirely
- * customizable"; the pack's catalog: every ship starts bare, guns, berths and chests fitted into her outfit slots; a starter can be
+ * 5.0.4 (a hammer and its own menu for a ship's upgrades, every ship fully customizable; the pack's catalog: every ship starts bare, guns, berths and chests fitted into her outfit slots; a starter can be
  * refitted with a topsail; a captain trades up to the next hull): what the shipwright's hammer does, and what it costs (pure; the server
  * checks and pays it, server/ShipyardServer; the menu shows it, client/fleet/ShipyardScreen; FleetTests).
  *
@@ -57,8 +56,7 @@ public final class Shipwright {
     public static final int LIVERY = 6;
     /**
      * 5.1.8: the menu's Furniture tab. FURNISH a b: the catalogue's piece {@code a} (fleet/Dockyard.pieces) made from its materials
-     * ({@code b} {@link #CRAFT}); 5.2.4 (the owner: "No more auto place ... You can craft them from the menu, but you have to ... place
-     * them all manually"): into one's inventory, set by hand.
+     * ({@code b} {@link #CRAFT}); 5.2.4 (crafted from the menu, never placed by itself): into one's inventory, set by hand.
      */
     public static final int FURNISH = 7;
     public static final int CRAFT = 0;
@@ -71,7 +69,7 @@ public final class Shipwright {
     /** 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): the Hull tab's Mend: her whole hull mended at once (fleet/Mending). */
     public static final int MEND = 9;
     /**
-     * 5.5.4 (the owner's list: "the hull collection"): SHELL a: her hull refitted to her {@code a}-th shape (ShipType.shells), paid in
+     * 5.5.4 (the hull collection): SHELL a: her hull refitted to her {@code a}-th shape (ShipType.shells), paid in
      * materials ({@link #shell}), only at a shipwright's dock, her way off her, nobody at her helm or guns, room for that hull where she
      * lies and for her furniture on its squares (server/ShipyardServer.shellBlocked).
      */
@@ -83,8 +81,7 @@ public final class Shipwright {
     }
 
     /**
-     * 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely ... losing the ship
-     * means that all their items are going to be lost ... We need to be very careful"): what goes where when she trades up to her next
+     * 5.4.9: a ship traded up to the bigger hull loses nothing aboard her: what goes where when she trades up to her next
      * hull (pure: server/ShipyardServer.upgrade does exactly this, FleetTests.upgradeKeepsAll proves nothing is lost on every line).
      * {@code kept}: her installed slots the new hull has by the same name and kind (their chests and loaded balls go across);
      * {@code returned}: the rest (their kit, contents and balls given back); {@code moves}: each piece of her furniture to its place on
@@ -119,7 +116,7 @@ public final class Shipwright {
         return new Carry(kept, returned, moves, into, back);
     }
 
-    /** 5.4.9 (the owner: "the player will be capped at one ship per player"): why a captain may have no other ship now. */
+    /** 5.4.9 (one ship per player): why a captain may have no other ship now. */
     public static String oneShip(String hers) {
         return "One ship per captain: your " + hers + " is still afloat";
     }
@@ -127,7 +124,7 @@ public final class Shipwright {
     /** 5.1.1: the kit item of a slot kind (its registry name: hexhaki:&lt;kind&gt;), and the kinds there are. */
     public static final java.util.List<String> KITS = java.util.List.of("deck_cannon_kit", "triple_turret_kit", "berth_kit", "cargo_chest_kit");
     /**
-     * 5.1.5: the kits the owner's cabin collection replaced (its corrected hulls have no berth or chest slots: beds and chests are
+     * 5.1.5: the kits HexB1tDev's cabin collection replaced (its corrected hulls have no berth or chest slots: beds and chests are
      * furniture): still known, so none in an inventory is lost, each turned into its piece (FittingKitItem).
      */
     public static final java.util.Map<String, String> OLD_KITS = java.util.Map.of("berth_kit", "captains_single_bed", "cargo_chest_kit", "cedar_sea_chest");

@@ -45,7 +45,8 @@ public final class LegShots {
             return true;
         }
         if (move[0].equals("bswipe")) {
-            // a burning kick: bswipe:tick:MOVE[:h] (the user in its clip, the leg alight, and the fire of its first blow's swing)
+            // a burning kick: bswipe:tick:MOVE[:blow][:h] (the user in its clip, the leg alight, and the fire of that blow's swing, the
+            // first unless named)
             com.hexhaki.piece.style.StyleMove m = com.hexhaki.piece.style.StyleMove.valueOf(move[2]);
             double tick = Double.parseDouble(move[1]);
             boolean blue = move[move.length - 1].equals("h");
@@ -56,9 +57,10 @@ public final class LegShots {
             double[] was = leg(clip, tick - 1.0, 0.95);
             LegFire.leg(sink, knee[0] - eye[0], knee[1] - eye[1], knee[2] - eye[2], foot[0] - eye[0], foot[1] - eye[1], foot[2] - eye[2],
                 foot[0] - was[0], foot[1] - was[1], foot[2] - was[2], 1.0, tick, blue, 5);
-            int hit = m.hits()[0].tick();
-            double[] a = LegFire.arc(m, false, 3);
-            LegFire.swipe(sink, -eye[0], a[4] - eye[1], -eye[2], 0.0, 1.0, a[0], a[1], a[2], a[3], tick - hit + LegFire.SWEEP, blue, 7);
+            int blow = move.length > 3 && move[3].matches("\\d+") ? Integer.parseInt(move[3]) : 0;
+            int hit = m.hits()[Math.min(blow, m.hits().length - 1)].tick();
+            double[] a = LegFire.arc(m, false, blow, StylePoser::sample);
+            LegFire.swipe(sink, a[5] - eye[0], a[4] - eye[1], a[6] - eye[2], 0.0, 1.0, a[0], a[1], a[2], a[3], tick - hit + LegFire.SWEEP, blue, 7);
             return true;
         }
         if (!move[0].equals("bleg")) {

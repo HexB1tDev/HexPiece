@@ -137,7 +137,7 @@ public final class Shipyard {
                 mounts++;
             }
         }
-        // 5.2.4: her floors and their squares, every one hers to furnish by hand (the owner's grid)
+        // 5.2.4: her floors and their squares, every one hers to furnish by hand (fleet/DeckGrid)
         Dockyard.Rooms rooms = Dockyard.rooms(bare.id);
         int floors = 0;
         int squares = 0;

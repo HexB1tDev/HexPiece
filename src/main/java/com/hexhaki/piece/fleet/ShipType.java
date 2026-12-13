@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 4.9.5: one ship type of the owner's fleet as the game plays it (pure, immutable once built): its solids as the deck solver's prisms,
+ * 4.9.5: one ship type of HexB1tDev's fleet as the game plays it (pure, immutable once built): its solids as the deck solver's prisms,
  * bucketed in its frame for quick lookup, the hull's outline (who is aboard, whose hold is dry), its points (seats, stations, the helm,
  * muzzles) and its guns, read from the pack's definitions (data/hexpiece/ships/&lt;id&gt;.json, schema 1; docs/Coordinates.md: +X
  * starboard, +Y up, -Z bow, blocks, from the origin amidships at the waterline).
@@ -40,7 +40,7 @@ public final class ShipType {
     }
 
     /**
-     * 5.0.4 (the owner's fleet pack: "All ships start with zero guns, zero installed berths and zero shared cargo slots"): an outfit slot,
+     * 5.0.4 (the fleet pack: every ship starts with no guns, no installed berths and no shared cargo slots): an outfit slot,
      * where a module may be installed: its socket (stable id), its kind (deck_cannon_kit, triple_turret_kit, berth_kit, cargo_chest_kit),
      * its anchor (her frame), the items it takes, its own collision (solid only when installed) and its bones in her model
      * (tools/fleet_merge.py: shown only when installed).
@@ -60,7 +60,7 @@ public final class ShipType {
     }
 
     /**
-     * 5.2.3 (the owner's list: "the hull collection", input/fleet/addon/HexPiece_Hull_Collection.zip): a hull shell she may wear (her
+     * 5.2.3 (the hull collection, input/fleet/addon/HexPiece_Hull_Collection.zip): a hull shell she may wear (her
      * definition's "shells", tools/hull_shells.py): its id ("standard", "deep_v", "round_bilge", "icebreaker", "twin_keel"), its name
      * (the collection's label), the bones of her model it shows (every other shell bone hidden: client/fleet/FleetModel), the solids it
      * takes away (ids of her standard ones) and adds (ShipTypes.shelled), how she sails in it (speed and turn as factors of her rig's,
@@ -86,7 +86,7 @@ public final class ShipType {
     /**
      * 5.0.1: what the definitions may add (each optional, the game's own defaults else): her name (her deed's and her entity's), her
      * side ("pirate" or "marine": her stores), her hull's strength, and her line, her tier in it and the type she is refitted to
-     * (her sizes: the owner's list will say how she grows).
+     * (her sizes: how she grows is set by the fleet's own line).
      */
     public String name;
     public String side = "pirate";
@@ -123,7 +123,7 @@ public final class ShipType {
     /** 5.1.4: her sails' heraldic tile (x0, y0, x1, y1 in her atlas: her drawn flag goes there in place of the emblem), or null. */
     public int[] emblemTile;
     /**
-     * 5.1.8 (the owner: "There's still a few banners that are not like our color ... Like the sales"): the tiles of her atlas her drawn
+     * 5.1.8: every sail that carries the banner takes the flag: the tiles of her atlas her drawn
      * flag fills (x0, y0, x1, y1 each): her heraldic tile, and her plain cloth's where only square sails sample it (the brigs' topsails,
      * the flagships' other sails); empty without a heraldic tile.
      */

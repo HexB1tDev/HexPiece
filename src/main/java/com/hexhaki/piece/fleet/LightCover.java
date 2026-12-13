@@ -11,7 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.5.6 (the owner: "optimize the ships to make sure they don't lag"; the parked 5.2.8 work, finished): a lit face's squares drawn in
+ * 5.5.6 (the ships drawn without lag; the parked 5.2.8 work, finished): a lit face's squares drawn in
  * as few stretches as show its light. client/fleet/LitGeo cuts a face where her lanterns reach into squares about a block wide and
  * reads her light at each corner; a card draws a quad as two triangles, (v0, v1, v2) and (v2, v3, v0), and blends the light given at
  * their corners across them ({@link #shown}). Her light falls off a level a block, so most of a lit face is a few plain slopes: where a

@@ -26,33 +26,38 @@ import java.util.List;
  */
 public enum StyleMove {
     // --- Black Leg: kicks only, hands kept behind the back ---------------------------------------------------------------------
-    BL_SNAP(FightingStyle.BLACK_LEG, Slot.M1_1, "Snap Kick", "A front kick snapped out from the knee.", 9, 6, 0, 0,
-        Motion.lunge(2, 0.22), Effect.NONE, Hit.light(4, 3.3, 4.5F).throwing(0.35, 0.05)),
-    BL_HOOK(FightingStyle.BLACK_LEG, Slot.M1_2, "Spinning Hook", "A full turn on the standing foot into a hooking heel.", 11, 8, 0, 0,
-        Motion.lunge(1, 0.18), Effect.NONE, Hit.medium(6, 3.4, 5.0F).wide(70)),
-    BL_SWEEP(FightingStyle.BLACK_LEG, Slot.M1_3, "Low Sweep", "Dropped low, the leg scythes their feet away.", 11, 8, 0, 0,
-        Motion.NONE, Effect.NONE, Hit.medium(5, 3.2, 4.5F).wide(80).throwing(0.1, 0.35).stunning(16)),
-    BL_MUTTON(FightingStyle.BLACK_LEG, Slot.M1_4, "Mutton Crush", "A hop and an axe kick brought down from overhead.", 16, 14, 0, 0,
-        Motion.hop(2, 0.35, 0.42), Effect.QUAKE, Hit.finisher(10, 3.6, 8.0F).wide(60).throwing(0.9, 0.15)),
-    BL_NECK(FightingStyle.BLACK_LEG, Slot.HEAVY, "Neck Shot", "A lunging roundhouse to the neck that launches them skyward.", 16, 16, 70, 0,
-        Motion.lunge(3, 0.7), Effect.NONE, Hit.finisher(7, 3.8, 9.0F).wide(45).throwing(0.3, 1.0)),
-    BL_FLAME(FightingStyle.BLACK_LEG, Slot.SPECIAL_A, "Flame Leg Whirlwind", "Spin on one leg until it burns, then three blazing sweeps "
-        + "all round.", 22, 22, 180, 60, Motion.NONE, Effect.FIRE,
-        Hit.medium(8, 3.6, 4.0F).wide(180).throwing(0.5, 0.15), Hit.medium(12, 3.6, 4.0F).wide(180).throwing(0.5, 0.15),
-        Hit.heavy(16, 3.8, 5.0F).wide(180).throwing(0.8, 0.3)),
-    BL_SKY(FightingStyle.BLACK_LEG, Slot.SPECIAL_B, "Sky Walk Drop", "Kick off the air itself, high, then drop a heel into the ground.", 26,
-        26, 220, 200, Motion.leap(2, 15, 0.5, 1.05), Effect.QUAKE, Hit.finisher(19, 4.5, 12.0F).wide(180).throwing(1.0, 0.6)),
-    // 2.8.4: the show's own (C, V, B in combat mode)
-    BL_PARTY(FightingStyle.BLACK_LEG, Slot.EXTRA_C, "Party Table Kick Course", "Down onto your hands, the legs split and spun like a "
-        + "propeller: everything round you kicked again and again.", 24, 24, 120, 20, Motion.NONE, Effect.NONE,
-        Hit.medium(7, 3.4, 3.5F).wide(180).throwing(0.4, 0.15), Hit.medium(10, 3.4, 3.5F).wide(180).throwing(0.4, 0.15),
-        Hit.medium(13, 3.4, 3.5F).wide(180).throwing(0.4, 0.15), Hit.medium(16, 3.4, 3.5F).wide(180).throwing(0.4, 0.15),
-        Hit.heavy(18, 3.6, 5.0F).wide(180).throwing(0.9, 0.35)),
-    BL_ANTI(FightingStyle.BLACK_LEG, Slot.EXTRA_V, "Anti-Manner Kick Course", "Dropped onto your hands under their guard, both legs driven "
-        + "up into them: kicked into the sky.", 18, 18, 160, 100, Motion.lunge(2, 0.25), Effect.NONE,
-        Hit.finisher(9, 3.2, 9.0F).wide(50).throwing(0.15, 1.35)),
-    BL_HACHIS(FightingStyle.BLACK_LEG, Slot.EXTRA_B, "Diable Jambe: Premier Hachis", "The leg spun until it burns, then a storm of blazing "
-        + "kicks into them, the last sending them flying.", 32, 32, 260, 250, Motion.NONE, Effect.FIRE, hachis()),
+    // 6.0.1: the moves of the show, each named for the cut of meat it strikes. The string follows the kick course (Collier, Epaule,
+    // Cotelette, Selle, Poitrine, Gigot, Mouton Shot): the chest, the shoulder, the ribs and the back from a one-handed handstand, then
+    // the spinning Mouton Shot into the face.
+    BL_POITRINE(FightingStyle.BLACK_LEG, Slot.M1_1, "Poitrine", "The knee drawn up and the sole stabbed straight into the chest.", 9, 6, 0,
+        0, Motion.lunge(2, 0.25), Effect.NONE, Hit.light(4, 3.3, 4.5F).wide(40).throwing(0.4, 0.05)),
+    BL_EPAULE(FightingStyle.BLACK_LEG, Slot.M1_2, "Épaule", "The leg swung high over the shoulder and chopped down onto it.", 11, 8, 0, 0,
+        Motion.lunge(3, 0.2), Effect.NONE, Hit.medium(6, 3.4, 5.0F).wide(60).throwing(0.2, 0.0).stunning(8)),
+    BL_COTELETTE(FightingStyle.BLACK_LEG, Slot.M1_3, "Côtelette and Selle", "Upside down on one hand, the leg whipped into the ribs, then the "
+        + "spin turned back and the leg driven into the small of the back.", 16, 13, 0, 0, Motion.NONE, Effect.NONE,
+        Hit.medium(7, 3.5, 4.0F).wide(110).throwing(0.25, 0.08), Hit.medium(11, 3.5, 4.5F).wide(110).throwing(0.5, 0.12)),
+    BL_MOUTON(FightingStyle.BLACK_LEG, Slot.M1_4, "Mouton Shot", "A spin that turns the back to them, then the whole body's strength driven "
+        + "through one leg into the face.", 16, 14, 0, 0, Motion.hop(3, 0.3, 0.22), Effect.NONE,
+        Hit.finisher(9, 3.7, 8.0F).wide(50).throwing(1.35, 0.3)),
+    BL_COLLIER(FightingStyle.BLACK_LEG, Slot.HEAVY, "Collier Shoot", "A jump, and a roundhouse whipped into the neck that sends them skyward.",
+        18, 18, 70, 0, Motion.hop(3, 0.35, 0.32), Effect.NONE, Hit.finisher(8, 3.8, 9.0F).wide(50).throwing(0.3, 1.0)),
+    BL_GIGOT(FightingStyle.BLACK_LEG, Slot.SPECIAL_A, "Gigot", "A running sweep at the kneecaps: the legs kicked out from under them and the "
+        + "body slammed down.", 16, 16, 160, 60, Motion.dash(2, 6, 0.55), Effect.NONE,
+        Hit.heavy(9, 3.4, 7.0F).wide(90).throwing(0.45, 0.5).stunning(26)),
+    BL_CONCASSE(FightingStyle.BLACK_LEG, Slot.SPECIAL_B, "Concassé", "A leap high into the air, flipping over and over to gather speed, then the "
+        + "heel brought down on their head.", 28, 28, 220, 200, Motion.leap(3, 18, 0.45, 0.85), Effect.QUAKE,
+        Hit.finisher(20, 4.5, 12.0F).wide(180).throwing(0.7, 0.2).stunning(30)),
+    BL_PARTY(FightingStyle.BLACK_LEG, Slot.EXTRA_C, "Party Table Kick Course", "A dive onto the hands, the legs split and spun like a "
+        + "propeller: everything round kicked again and again.", 28, 28, 120, 20, Motion.hop(2, 0.22, 0.1), Effect.NONE,
+        Hit.medium(9, 3.4, 3.5F).wide(180).throwing(0.4, 0.15), Hit.medium(12, 3.4, 3.5F).wide(180).throwing(0.4, 0.15),
+        Hit.medium(15, 3.4, 3.5F).wide(180).throwing(0.4, 0.15), Hit.medium(18, 3.4, 3.5F).wide(180).throwing(0.4, 0.15),
+        Hit.heavy(21, 3.6, 5.0F).wide(180).throwing(0.9, 0.35)),
+    BL_ANTI(FightingStyle.BLACK_LEG, Slot.EXTRA_V, "Anti-Manner Kick Course", "The power gathered low, then one leg swung a full 180 degrees "
+        + "straight up through them: kicked into the sky.", 20, 20, 160, 100, Motion.lunge(3, 0.25), Effect.NONE,
+        Hit.finisher(9, 3.3, 9.0F).wide(50).throwing(0.15, 1.45)),
+    BL_HACHIS(FightingStyle.BLACK_LEG, Slot.EXTRA_B, "Diable Jambe: Premier Hachis", "Spun on one foot until the leg burns, a running jump, "
+        + "then a storm of blazing kicks with both legs into the stomach, the last sending them flying.", 28, 28, 260, 250,
+        Motion.hop(10, 0.45, 0.36), Effect.FIRE, hachis()),
 
 
     // --- Six Powers: finger pistols, air blades, the vanishing step, the iron body ----------------------------------------------
@@ -138,13 +143,16 @@ public enum StyleMove {
         return hits.toArray(new Hit[0]);
     }
 
-    /** 2.8.4: Premier Hachis: eight blazing kicks two ticks apart once the leg is heated, a roundhouse to end it. */
+    /**
+     * Premier Hachis: once the leg is alight and the jump taken, a kick every tick from 12 to 18 in the air, the legs in turn (the right on
+     * the even ticks), then both legs together on 19.
+     */
     private static Hit[] hachis() {
         List<Hit> hits = new ArrayList<>();
-        for (int tick = 9; tick <= 23; tick += 2) {
-            hits.add(Hit.light(tick, 3.3, 1.8F).wide(45).throwing(0.08, 0.03).stunning(6));
+        for (int tick = 12; tick <= 18; tick++) {
+            hits.add(Hit.light(tick, 3.3, 1.8F).wide(45).throwing(0.08, 0.04).stunning(6));
         }
-        hits.add(Hit.finisher(28, 3.6, 7.0F).wide(70).throwing(1.4, 0.3));
+        hits.add(Hit.finisher(19, 3.6, 7.0F).wide(60).throwing(1.5, 0.35));
         return hits.toArray(new Hit[0]);
     }
 

@@ -17,7 +17,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.1.5 (the owner: "We also need the item to be like furnaces to be placeable and craftable as well"): a stove of a ship's furniture
+ * 5.1.5 (furniture that works as its blocks do, the furnaces placeable and craftable): a stove of a ship's furniture
  * (fleet/Dockyard: the cast iron stove and the bread oven a furnace, the galley range a smoker, the brass foundry a blast furnace),
  * cooking as Minecraft's own furnaces do (AbstractFurnaceBlockEntity.serverTick, 1.20.1 Forge): its input, fuel and result (slots 0, 1,
  * 2), its fire and its work, ticked by her (FleetShip), saved with her; Minecraft's furnace menu shows it (server/FurnitureServer). The
@@ -31,7 +31,7 @@ public final class Stove {
     public int litDuration;
     public int cookingProgress;
     /**
-     * 5.5.7 (the owner's Progression list: Expertise's "Cooking"): how many times as fast it cooks (her captain's Expertise, set by
+     * 5.5.7 (the Progression rules: Expertise's Cooking): how many times as fast it cooks (her captain's Expertise, set by
      * FleetShip each second while they are on the server; 1 otherwise), and the part of a tick's work carried over. Never saved.
      */
     public double speed = 1.0;

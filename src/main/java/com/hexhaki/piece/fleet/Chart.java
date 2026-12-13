@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
- * 5.2.1 (the owner's list: "the chart table's self-updating journey map"; they will build on this map later): her journey, drawn on
+ * 5.2.1: the chart table's self-updating journey map (a base for more to come): her journey, drawn on
  * the chart of her chart tables (the Navigation Table's and the Mapmaker's Desk's chart: the pack's chart tile (320,192)-(416,256), 96 x
  * 64) in the tile's own style: parchment, its grid every 8 px, the land she has sailed by in its sage green with a darker edge, her
  * track in its red-brown line, where she set out a ring of it, and where she is the tile's plum cross. Pure: the server keeps one a ship

@@ -11,9 +11,9 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.1.0 (the owner's pack prompt: "Send short title/subtitle alerts only to the current onboard audience. Trigger on transitions:
- * 'Repairs needed' ..., 'Taking on water' ..., and 'Ship sinking' when sinking begins. Prioritize sinking over lesser warnings. Use
- * severity, hysteresis, deduplication ... A new boarder may receive the active critical alert once"): a ship's hull as the HUD warns of
+ * 5.1.0 (the fleet pack's notes: short alerts to those aboard only, on a change of state, "Repairs needed", "Taking on water" and
+ * "Ship sinking", sinking first, with severity, hysteresis and no repeats; one who boards later hears a critical alert once): a ship's
+ * hull as the HUD warns of
  * it (pure: client/fleet/HullBar shows it; FleetTests).
  */
 public final class HullAlerts {

@@ -11,7 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.3.8 (the owner's sea exploration list: "enemy pirate crews with randomized ships, different randomized flags"): the flags the sea's
+ * 5.3.8 (the sea exploration plan: enemy crews on randomized ships under randomized flags): the flags the sea's
  * own ships fly, drawn on the flag canvas (fleet/ShipLook: 32 x 16 cells, a cell's value a dye 1..16, 0 the cloth). Pure, from a seed:
  * every pirate crew its own Jolly Roger (a skull of one of several shapes, with or without a hat, a bandana, horns or an eye patch, over
  * crossed bones, crossed swords or a single bone, white or bone-yellow on black, red or another dark field), every marine ship the

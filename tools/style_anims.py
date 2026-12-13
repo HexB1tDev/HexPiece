@@ -186,73 +186,211 @@ BL_STANCE = p(BL_HANDS)
 
 def black_leg():
     s = "style_black_leg_"
-    write(s + "snap", 9, [
+    # 6.0.1: the string after the show's kick course (Collier, Epaule, Cotelette, Selle, Poitrine, Gigot, Mouton Shot), every blow aimed at
+    # the cut it is named for on a standing foe (chest 1.15, shoulder 1.3, ribs 1.05, back 0.95, face 1.5, knees 0.45 blocks up), the
+    # foot solved onto it on the rig (style/StyleRig); the hands stay in the pockets behind the back, the right leg kicks (it is the one
+    # Diable Jambe lights). A turn is unwound with a constant beat where it is a whole turn, so no clip spins back as it ends.
+
+    # Poitrine: the knee drawn up high, then the sole stabbed straight into the chest, the body leaning back over the standing leg
+    write(s + "poitrine", 9, [
         (0, "linear", BL),
-        (2, "inoutsine", p(BL, rightLeg=leg(-76, 4, 104), leftLeg=leg(2, -2, 18), body={"y": -0.05, "yaw": -4, "pitch": 6})),
-        (4, "outexpo", p(BL, rightLeg=leg(-92, 2, 2), leftLeg=leg(4, -2, 14), body={"y": -0.02, "z": -0.06, "pitch": 12, "yaw": -2})),
-        (5, "outback", p(BL, rightLeg=leg(-96, 2, 0), leftLeg=leg(4, -2, 14), body={"y": -0.02, "z": -0.07, "pitch": 13, "yaw": -2})),
-        (7, "inoutsine", p(BL, rightLeg=leg(-58, 4, 84), body={"y": -0.04, "pitch": 6, "yaw": -6})),
+        (2, "inoutsine", p(BL, body={"y": 0.0, "z": -0.04, "pitch": 8, "yaw": -6}, rightLeg=leg(-124, 8, 118), leftLeg=leg(2, -2, 22))),
+        (4, "outexpo", p(BL, body={"y": 0.04, "z": -0.14, "pitch": 18, "yaw": -4}, rightLeg=leg(-108, 18, 0), leftLeg=leg(6, -2, 14))),
+        (5, "outback", p(BL, body={"y": 0.04, "z": -0.15, "pitch": 19, "yaw": -4}, rightLeg=leg(-110, 18, 0), leftLeg=leg(6, -2, 14))),
+        (7, "inoutsine", p(BL, body={"y": 0.0, "z": -0.08, "pitch": 8, "yaw": -6}, rightLeg=leg(-96, 8, 104), leftLeg=leg(2, -2, 20))),
         (9, "inoutsine", BL),
-    ], "Black Leg: a front kick snapped out from the knee, the hands behind the back.")
-    # the spinning hook: a full turn on the standing foot, the heel hooking through at three quarters of it
-    write(s + "hook", 11, [
+    ], "Black Leg: Poitrine, the knee drawn up and the sole stabbed straight into the chest.")
+    # Epaule: the leg swung up and round from the right, high over their shoulder, then chopped down onto it as the body leans in
+    write(s + "epaule", 11, [
         (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"yaw": -55, "y": -0.06}, leftLeg=leg(-4, -3, 22), rightLeg=leg(10, 6, 30))),
-        (4, "insine", p(BL, body={"yaw": 110, "y": -0.04, "roll": -6}, rightLeg=leg(-30, 40, 70), leftLeg=leg(0, -3, 18))),
-        (6, "outexpo", p(BL, body={"yaw": 250, "y": -0.02, "roll": -14}, rightLeg=leg(-42, 74, 6), leftLeg=leg(2, -4, 12))),
-        (7, "outsine", p(BL, body={"yaw": 330, "y": -0.03, "roll": -8}, rightLeg=leg(-26, 46, 50), leftLeg=leg(0, -3, 16))),
-        (8, "constant", p(BL, body={"yaw": 0, "y": -0.03, "roll": -4}, rightLeg=leg(-10, 18, 40), leftLeg=leg(-4, -3, 16))),
+        (2, "inoutsine", p(BL, body={"y": -0.04, "yaw": -24, "pitch": 4}, rightLeg=leg(-38, 76, 30), leftLeg=leg(-4, -2, 26))),
+        (4, "insine", p(BL, body={"y": 0.14, "yaw": -16, "pitch": 18}, rightLeg=leg(-130, -12, 8), leftLeg=leg(6, -2, 10))),
+        (6, "outexpo", p(BL, body={"y": 0.06, "z": -0.08, "yaw": 6, "pitch": -4}, rightLeg=leg(-138, 4, 4), leftLeg=leg(2, -2, 18))),
+        (7, "outback", p(BL, body={"y": -0.08, "z": -0.1, "yaw": 10, "pitch": -12}, rightLeg=leg(-104, 4, 10, -6), leftLeg=leg(-2, -2, 32))),
+        (9, "inoutsine", p(BL, body={"y": -0.06, "z": -0.06, "yaw": 2, "pitch": -4}, rightLeg=leg(-26, 2, 18), leftLeg=leg(2, -2, 22))),
         (11, "inoutsine", BL),
-    ], "Black Leg: a full turn on the standing foot into a hooking heel.")
-    write(s + "sweep", 11, [
+    ], "Black Leg: Epaule, the leg swung high over the shoulder and chopped down onto it.")
+    # Cotelette and Selle: dropped onto one hand (the left, planted where the feet stood, the arm upright under the shoulder and the body
+    # tipped a little off it so the head stays clear of the ground), upside down, the right leg whipped round into the ribs; then the
+    # spin turned back the other way, the leg driven into the small of the back. The body is moved round the planted hand as it spins
+    # (each beat's x and z keep the hand still), as a body spinning on one hand turns about it.
+    plant = {"leftArm": arm(-160, 0, 0, 0)}
+    spun = {-20: (0.26, 0.31), 46: (0.39, -0.11), 90: (0.20, -0.35), 112: (0.05, -0.40), 124: (-0.03, -0.40), 76: (0.28, -0.29),
+            58: (0.36, -0.19)}
+
+    def inverted(yaw, right, left=leg(0, -24, 30)):
+        x, z = spun[yaw]
+        return p(BL, plant, body={"x": x, "z": z, "y": 0.44, "pitch": -160, "yaw": yaw}, rightLeg=right, leftLeg=left, head={"pitch": 24})
+    write(s + "cotelette", 16, [
         (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.42, "yaw": 70, "bend": 18}, leftLeg=leg(-48, -6, 110), rightLeg=leg(-6, 58, 8),
+        (2, "inoutsine", p(BL, body={"y": -0.16, "pitch": -56, "yaw": -30, "x": 0.12, "z": 0.12}, leftArm=arm(-96, 0, 10, 0),
+                           rightLeg=leg(34, 4, 40), leftLeg=leg(-40, -2, 70), head={"pitch": 24})),
+        (4, "outsine", inverted(-20, leg(-4, 96, 96))),
+        (6, "insine", inverted(46, leg(-4, 96, 44))),
+        (7, "outexpo", inverted(90, leg(-4, 96, 4))),
+        (8, "outback", inverted(112, leg(-4, 94, 4))),
+        (9, "inoutsine", inverted(124, leg(-4, 90, 78))),
+        (11, "outexpo", inverted(76, leg(-4, 106, 4))),
+        (12, "outback", inverted(58, leg(-4, 104, 6))),
+        (14, "inoutsine", p(BL, body={"y": -0.14, "pitch": -30, "yaw": 20, "x": 0.16, "z": -0.06}, leftArm=arm(-50, 0, 18, 0),
+                            rightLeg=leg(-26, 8, 50), leftLeg=leg(-30, -2, 60), head={"pitch": 12})),
+        (16, "inoutsine", BL),
+    ], "Black Leg: Cotelette and Selle, upside down on one hand, the leg whipped into the ribs, then back the other way into the back.")
+    # Mouton Shot: the weight loaded, a hop and a turn that puts the back to them, the knee tucked to the chest, then the whole body's
+    # strength driven back through the right leg into the face, the body bowed away over the standing leg; the turn carried on round to
+    # face them again (a whole turn, unwound at its end by a constant beat)
+    write(s + "mouton", 16, [
+        (0, "linear", BL),
+        (2, "inoutsine", p(BL, body={"y": -0.12, "yaw": -40}, rightLeg=leg(-10, 4, 46), leftLeg=leg(-20, -2, 52))),
+        (5, "insine", p(BL, body={"y": 0.06, "yaw": 110, "pitch": -16}, rightLeg=leg(-56, 4, 118), leftLeg=leg(-8, -2, 30),
+                        head={"yaw": 40})),
+        (7, "insine", p(BL, body={"y": 0.06, "z": -0.06, "yaw": 176, "pitch": -40}, rightLeg=leg(-40, 4, 126), leftLeg=leg(-40, 6, 22),
+                        head={"yaw": 62, "pitch": -12})),
+        (9, "outexpo", p(BL, body={"y": 0.06, "z": -0.12, "yaw": 180, "pitch": -52}, rightLeg=leg(80, -4, 4, 6), leftLeg=leg(-50, 8, 16),
+                         head={"yaw": 70, "pitch": -24})),
+        (10, "outback", p(BL, body={"y": 0.05, "z": -0.12, "yaw": 180, "pitch": -54}, rightLeg=leg(84, -4, 2, 6), leftLeg=leg(-52, 8, 16),
+                          head={"yaw": 70, "pitch": -24})),
+        (12, "inoutsine", p(BL, body={"y": -0.04, "z": -0.06, "yaw": 210, "pitch": -20}, rightLeg=leg(30, 4, 30), leftLeg=leg(-22, 4, 30),
+                            head={"yaw": 40})),
+        (15, "inoutsine", p(BL, body={"y": -0.03, "yaw": 352}, head={"pitch": -2})),
+        (16, "constant", BL),
+    ], "Black Leg: Mouton Shot, a turn that puts the back to them and the whole body's strength driven back through one leg into the face.")
+    # Collier Shoot (the heavy blow): a crouch and a jump, both knees tucked as the body rises, the right knee carried out to the side,
+    # then at the top of the jump the hips turned through and the leg whipped round flat into the neck (the jump lifts the body some
+    # 0.77 blocks by the hit, so the foot at hip height meets a standing neck), the turn carried on past them and the body brought
+    # down into a crouch where it lands
+    write(s + "collier", 18, [
+        (0, "linear", BL),
+        (2, "inoutsine", p(BL, body={"y": -0.14, "yaw": -20, "pitch": 4}, rightLeg=leg(-16, 4, 50), leftLeg=leg(-26, -2, 56))),
+        (4, "outsine", p(BL, body={"y": 0.02, "yaw": -30}, rightLeg=leg(-70, 30, 116), leftLeg=leg(-64, -2, 110), head={"pitch": 4})),
+        (6, "insine", p(BL, body={"y": 0.04, "yaw": 10, "pitch": -4}, rightLeg=leg(-38, 74, 96), leftLeg=leg(-60, -2, 100),
+                        head={"yaw": -10})),
+        (8, "outexpo", p(BL, body={"y": 0.04, "yaw": 70, "pitch": -6}, rightLeg=leg(-26, 90, 4), leftLeg=leg(-50, -4, 96),
+                         head={"yaw": -60})),
+        (9, "outback", p(BL, body={"y": 0.04, "yaw": 104, "pitch": -6}, rightLeg=leg(-28, 88, 6), leftLeg=leg(-50, -4, 96),
+                         head={"yaw": -86})),
+        (11, "insine", p(BL, body={"y": 0.0, "yaw": 60, "pitch": 2}, rightLeg=leg(-40, 20, 70), leftLeg=leg(-40, -2, 70),
+                         head={"yaw": -50})),
+        (13, "outsine", p(BL, body={"y": -0.16, "yaw": 10, "pitch": 6}, rightLeg=leg(-20, 4, 56), leftLeg=leg(-30, -2, 60))),
+        (18, "inoutsine", BL),
+    ], "Black Leg: Collier Shoot, a jump and a roundhouse whipped into the neck that sends them skyward.")
+    # Gigot: a running start (the dash carries the body in), two strides leaning into the run, then the body dropped low over a deeply
+    # bent left leg and the right leg swept round flat at the height of the kneecaps, from out on the right through the front and on
+    # past them, the legs kicked out from under them; up again out of the crouch
+    write(s + "gigot", 16, [
+        (0, "linear", BL),
+        (2, "inoutsine", p(BL, body={"y": -0.04, "pitch": -14}, rightLeg=leg(36, 3, 24), leftLeg=leg(-54, -3, 80), head={"pitch": -10})),
+        (4, "inoutsine", p(BL, body={"y": -0.02, "pitch": -16}, rightLeg=leg(-56, 3, 84), leftLeg=leg(34, -3, 22), head={"pitch": -12})),
+        (7, "insine", p(BL, body={"y": -0.24, "pitch": -10, "yaw": -30}, rightLeg=leg(-62, 84, 30), leftLeg=leg(-52, -4, 90),
+                        head={"yaw": 30, "pitch": -6})),
+        (9, "outexpo", p(BL, body={"y": -0.28, "pitch": -10, "yaw": 60}, rightLeg=leg(-36, 96, 4), leftLeg=leg(-78, 12, 100),
+                         head={"yaw": -56, "pitch": -4})),
+        (10, "outback", p(BL, body={"y": -0.28, "pitch": -10, "yaw": 90}, rightLeg=leg(-48, 88, 4, 6), leftLeg=leg(-78, 12, 100),
+                          head={"yaw": -84, "pitch": -4})),
+        (12, "inoutsine", p(BL, body={"y": -0.18, "pitch": -4, "yaw": 60}, rightLeg=leg(-30, 30, 50), leftLeg=leg(-50, 4, 80),
+                            head={"yaw": -40})),
+        (14, "inoutsine", p(BL, body={"y": -0.08, "yaw": 10}, rightLeg=leg(-10, 4, 30), leftLeg=leg(-20, -2, 40))),
+        (16, "inoutsine", BL),
+    ], "Black Leg: Gigot, a running sweep at the kneecaps that kicks the legs out from under them.")
+    # Concasse: a deep crouch and a leap straight up (the leap lifts the body some four blocks and drives it down from tick 18), the body
+    # tucked tight and flipped forward twice to gather speed (two whole turns, unwound at the top of the leap by a constant beat in the
+    # same tucked pose), then opened out at the top, the right leg raised straight up overhead, and the heel brought down with the fall
+    # onto the head below; it lands in a crouch over the leg that struck
+    tuck = {"rightLeg": leg(-120, 4, 130), "leftLeg": leg(-120, -4, 130), "head": {"pitch": 20}}
+    write(s + "concasse", 28, [
+        (0, "linear", BL),
+        (2, "inoutsine", p(BL, body={"y": -0.2, "pitch": -10}, rightLeg=leg(-34, 4, 70), leftLeg=leg(-40, -2, 76), head={"pitch": -8})),
+        (4, "outexpo", p(BL, body={"y": 0.04, "pitch": 6}, rightLeg=leg(10, 2, 6), leftLeg=leg(8, -2, 8), head={"pitch": -14})),
+        (6, "insine", p(BL, tuck, body={"pitch": -90})),
+        (8, "linear", p(BL, tuck, body={"pitch": -300})),
+        (10, "linear", p(BL, tuck, body={"pitch": -510})),
+        (12, "outsine", p(BL, tuck, body={"pitch": -720})),
+        (13, "constant", p(BL, tuck, body={"pitch": 0})),
+        (15, "outsine", p(BL, body={"pitch": 14}, rightLeg=leg(-140, 6, 0), leftLeg=leg(10, -2, 24), head={"pitch": -10})),
+        (18, "insine", p(BL, body={"pitch": 22}, rightLeg=leg(-148, 6, 0), leftLeg=leg(12, -2, 20), head={"pitch": -4})),
+        (20, "outexpo", p(BL, body={"y": -0.1, "pitch": -20, "z": -0.08}, rightLeg=leg(-44, 6, 10), leftLeg=leg(-26, -4, 70),
+                          head={"pitch": 16})),
+        (21, "outback", p(BL, body={"y": -0.14, "pitch": -18, "z": -0.08}, rightLeg=leg(-50, 6, 30), leftLeg=leg(-26, -4, 76),
+                          head={"pitch": 14})),
+        (23, "outsine", p(BL, body={"y": -0.26, "pitch": -10, "z": -0.04}, rightLeg=leg(-80, 4, 80), leftLeg=leg(-28, -4, 90),
+                          head={"pitch": 6})),
+        (25, "inoutsine", p(BL, body={"y": -0.08}, rightLeg=leg(-10, 4, 24), leftLeg=leg(-6, -2, 26))),
+        (28, "inoutsine", BL),
+    ], "Black Leg: Concasse, a leap high into the air, two flips to gather speed, then the heel brought down on their head.")
+    # Party Table Kick Course: a short dive forward onto both hands (straight arms, the hands on the ground, the body upright on them),
+    # the legs split wide like the blades of a propeller and the body spun round on the hands, a leg crossing the front every half turn
+    # (on the beats the blows land: yaw 90 puts the right leg in front, 270 the left), the last kick the hardest; three whole turns,
+    # unwound by a constant beat, then the body walked over forward onto its feet (a whole turn of pitch, unwound the same way)
+    hands = {"rightArm": arm(-180, 0, 0, 0), "leftArm": arm(-180, 0, 0, 0)}
+    split = {"rightLeg": leg(0, 72, 0), "leftLeg": leg(0, -72, 0)}
+
+    def table(yaw, ease):
+        return ease, p(BL, hands, split, body={"y": 0.48, "pitch": -180, "yaw": yaw})
+    write(s + "party", 28, [
+        (0, "linear", BL),
+        (2, "inoutsine", p(BL, body={"y": -0.14, "pitch": -20}, rightArm=arm(-60, 0, 0, 0), leftArm=arm(-60, 0, 0, 0),
+                           rightLeg=leg(-26, 4, 50), leftLeg=leg(-30, -2, 56), head={"pitch": -10})),
+        (4, "insine", p(BL, hands, body={"y": 0.24, "pitch": -110}, rightLeg=leg(0, 6, 20), leftLeg=leg(0, -6, 20))),
+        (6, "outsine", p(BL, hands, split, body={"y": 0.48, "pitch": -180, "yaw": 0})),
+        (9,) + table(90, "insine"),
+        (12,) + table(270, "linear"),
+        (15,) + table(450, "linear"),
+        (18,) + table(630, "linear"),
+        (21,) + table(810, "linear"),
+        (24,) + table(1080, "outsine"),
+        (25,) + table(0, "constant"),
+        (26, "insine", p(BL, hands, body={"y": 0.24, "pitch": -290}, rightLeg=leg(-10, 6, 30), leftLeg=leg(-10, -6, 30))),
+        (27, "outsine", p(BL, body={"y": -0.12, "pitch": -360}, rightLeg=leg(-24, 4, 44), leftLeg=leg(-28, -2, 50))),
+        (28, "constant", p(BL, body={"y": -0.12, "pitch": 0}, rightLeg=leg(-24, 4, 44), leftLeg=leg(-28, -2, 50))),
+    ], "Black Leg: Party Table Kick Course, onto the hands with the legs split and spun round, everything round kicked again and again.")
+    # Anti-Manner Kick Course: the power gathered low, the body sunk over a bent front leg with the right leg drawn back behind it, then
+    # the right leg swung up from behind through a full half circle, straight up past the chin, the body leaning back under it, the
+    # sole driving up through them and sending them into the sky; the leg lowered and the body back into the stance
+    write(s + "anti", 20, [
+        (0, "linear", BL),
+        (3, "inoutsine", p(BL, body={"y": -0.22, "pitch": -14, "yaw": -10}, rightLeg=leg(4, 8, 40), leftLeg=leg(-72, -8, 80),
                            head={"pitch": -10})),
-        (5, "outexpo", p(BL, body={"y": -0.46, "yaw": -12, "bend": 20}, leftLeg=leg(-50, -6, 116), rightLeg=leg(-10, 66, 4),
-                         head={"pitch": -12})),
-        (6, "outback", p(BL, body={"y": -0.46, "yaw": -40, "bend": 20}, leftLeg=leg(-50, -6, 116), rightLeg=leg(-8, 60, 6),
-                         head={"pitch": -12})),
-        (8, "inoutsine", p(BL, body={"y": -0.2, "yaw": -20, "bend": 10}, leftLeg=leg(-24, -4, 60), rightLeg=leg(-2, 20, 30))),
-        (11, "inoutsine", BL),
-    ], "Black Leg: dropped low, the leg scythes their feet away.")
-    write(s + "mutton", 16, [
+        (6, "insine", p(BL, body={"y": -0.26, "pitch": -20, "yaw": -10}, rightLeg=leg(0, 8, 50), leftLeg=leg(-84, -8, 90),
+                        head={"pitch": -14})),
+        (8, "linear", p(BL, body={"y": -0.08, "pitch": 10, "yaw": -4}, rightLeg=leg(-90, 4, 10), leftLeg=leg(-6, 0, 30),
+                        head={"pitch": -10})),
+        (9, "outexpo", p(BL, body={"y": 0.0, "pitch": 30}, rightLeg=leg(-146, 2, 0), leftLeg=leg(24, 0, 20), head={"pitch": 6})),
+        (10, "outback", p(BL, body={"y": -0.02, "pitch": 32}, rightLeg=leg(-150, 2, 0), leftLeg=leg(26, 0, 20), head={"pitch": 6})),
+        (13, "inoutsine", p(BL, body={"y": -0.04, "pitch": 10}, rightLeg=leg(-60, 4, 40), leftLeg=leg(-6, 0, 30))),
+        (16, "inoutsine", p(BL, body={"y": -0.06}, rightLeg=leg(-10, 4, 30), leftLeg=leg(-8, -2, 26))),
+        (20, "inoutsine", BL),
+    ], "Black Leg: Anti-Manner Kick Course, the power gathered low, then one leg swung a full half circle straight up through them.")
+    # Diable Jambe: Premier Hachis: spun round twice on the standing foot with the right leg held out wide (the friction sets it alight;
+    # two whole turns, unwound by a constant beat as it stops with the leg burning), a push off into a running jump (the jump lifts the
+    # body near a block), the body laid back in the air and both legs driven in turn into the stomach, a kick every tick, then both
+    # legs together in a last drive that sends them flying; it lands in a crouch
+    hot = p(BL, rightLeg=leg(-8, 84, 6), leftLeg=leg(-4, -4, 26), body={"y": -0.08})
+    tucked_r, tucked_l = leg(-100, 2, 110), leg(-100, -2, 110)
+    beats = [
         (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.12}, rightLeg=leg(-10, 2, 40), leftLeg=leg(-8, -2, 40))),
-        # 2.8.2: the leg overhead stays a good way in front of the face (it went up through the head: in first person the whole view)
-        (5, "outsine", p(BL, body={"y": 0.18, "pitch": 8}, rightLeg=leg(-124, 6, 10), leftLeg=leg(8, -2, 20), head={"pitch": -14})),
-        (8, "inoutsine", p(BL, body={"y": 0.22, "pitch": 10}, rightLeg=leg(-136, 4, 0), leftLeg=leg(10, -2, 24), head={"pitch": -16})),
-        (10, "outexpo", p(BL, body={"y": -0.04, "pitch": -6, "bend": 10}, rightLeg=leg(-38, 4, 0), leftLeg=leg(6, -2, 30),
-                          head={"pitch": 8})),
-        (11, "outback", p(BL, body={"y": -0.12, "pitch": -8, "bend": 14}, rightLeg=leg(-30, 4, 4), leftLeg=leg(6, -2, 44),
-                          head={"pitch": 10})),
-        (13, "inoutsine", p(BL, body={"y": -0.08, "bend": 6}, rightLeg=leg(-14, 2, 30), leftLeg=leg(0, -2, 30))),
-        (16, "inoutsine", BL),
-    ], "Black Leg: a hop and an axe kick brought down from overhead.")
-    write(s + "neck", 16, [
-        (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"z": -0.12, "y": -0.06}, leftLeg=leg(-22, -3, 24), rightLeg=leg(12, 3, 20))),
-        (4, "insine", p(BL, body={"z": -0.2, "y": -0.04, "yaw": 38, "roll": -10}, rightLeg=leg(-66, 40, 108), leftLeg=leg(-4, -3, 20))),
-        (7, "outexpo", p(BL, body={"z": -0.24, "y": 0.0, "yaw": 78, "roll": -24}, rightLeg=leg(-104, 62, 8), leftLeg=leg(2, -4, 10),
-                         head={"yaw": -30})),
-        (8, "outback", p(BL, body={"z": -0.24, "y": 0.0, "yaw": 84, "roll": -26}, rightLeg=leg(-110, 64, 4), leftLeg=leg(2, -4, 10),
-                         head={"yaw": -32})),
-        (11, "inoutsine", p(BL, body={"z": -0.1, "y": -0.04, "yaw": 30, "roll": -8}, rightLeg=leg(-40, 24, 70), leftLeg=leg(0, -3, 18))),
-        (16, "inoutsine", BL),
-    ], "Black Leg: a lunging roundhouse to the neck that launches them skyward.")
-    out = p(BL, rightLeg=leg(-8, 84, 6), leftLeg=leg(-4, -4, 26), body={"y": -0.08})
-    write(s + "flame", 22, [
-        (0, "linear", BL),
-        (4, "inoutsine", p(BL, body={"y": -0.14, "yaw": -45}, rightLeg=leg(-10, 30, 50), leftLeg=leg(-6, -3, 40))),
-        (6, "insine", p(out, body={"y": -0.08, "yaw": 0})),
-        (8, "linear", p(out, body={"y": -0.08, "yaw": 180})),
-        (10, "linear", p(out, body={"y": -0.08, "yaw": 360})),
-        (12, "linear", p(out, body={"y": -0.08, "yaw": 540})),
-        (14, "linear", p(out, body={"y": -0.08, "yaw": 720})),
-        (16, "linear", p(out, body={"y": -0.06, "yaw": 900})),
-        (18, "outsine", p(out, body={"y": -0.06, "yaw": 1080})),
-        (19, "constant", p(BL, body={"y": -0.06, "yaw": 0}, rightLeg=leg(-20, 40, 40))),
-        (22, "inoutsine", BL),
-    ], "Black Leg: the Flame Leg, a spin on one leg until it burns, three blazing sweeps all round.")
+        (2, "inoutsine", p(BL, body={"y": -0.12, "yaw": -40}, rightLeg=leg(-10, 30, 50), leftLeg=leg(-6, -3, 40))),
+        (3, "insine", p(hot, body={"y": -0.08, "yaw": 0})),
+        (5, "linear", p(hot, body={"y": -0.08, "yaw": 290})),
+        (7, "linear", p(hot, body={"y": -0.08, "yaw": 580})),
+        (8, "outsine", p(hot, body={"y": -0.08, "yaw": 712})),
+        (9, "constant", p(hot, body={"y": -0.08, "yaw": -8})),
+        (10, "inoutsine", p(BL, body={"y": -0.14, "pitch": -16}, rightLeg=leg(-30, 4, 60), leftLeg=leg(-40, -2, 70), head={"pitch": -10})),
+        (11, "outsine", p(BL, body={"pitch": 40}, rightLeg=tucked_r, leftLeg=tucked_l, head={"pitch": 30})),
+    ]
+    for tick in range(12, 19):
+        right = tick % 2 == 0
+        beats.append((tick, "outexpo", p(BL, body={"pitch": 40 + (2 if right else -2), "yaw": -6 if right else 6},
+                                         rightLeg=leg(-28, 0, 0) if right else tucked_r, leftLeg=tucked_l if right else leg(-28, 0, 0),
+                                         head={"pitch": 30})))
+    beats += [
+        (19, "outexpo", p(BL, body={"pitch": 58}, rightLeg=leg(-12, -2, 0), leftLeg=leg(-12, 2, 0), head={"pitch": 44})),
+        (20, "outback", p(BL, body={"pitch": 60}, rightLeg=leg(-10, -2, 0), leftLeg=leg(-10, 2, 0), head={"pitch": 46})),
+        (22, "outsine", p(BL, body={"y": -0.2, "pitch": -6}, rightLeg=leg(-40, 4, 70), leftLeg=leg(-44, -2, 74), head={"pitch": 4})),
+        (25, "inoutsine", p(BL, body={"y": -0.06}, rightLeg=leg(-8, 4, 24), leftLeg=leg(-10, -2, 28))),
+        (28, "inoutsine", BL),
+    ]
+    write(s + "hachis", 28, beats, "Black Leg: Diable Jambe Premier Hachis, a spin that sets the leg alight, a running jump and a storm of "
+                                   "kicks with both legs into the stomach.")
     # Diable Jambe lit (N): one quick turn on the standing foot, the right leg swung out wide through it as the friction sets it
     # alight, then drawn up bent before the body to show it burning, and back into the stance
     lit = p(BL, rightLeg=leg(-12, 70, 10), leftLeg=leg(-4, -4, 24), body={"y": -0.08})
@@ -266,21 +404,6 @@ def black_leg():
         (12, "inoutsine", p(BL, body={"y": -0.04, "pitch": 4}, rightLeg=leg(-52, 6, 80), leftLeg=leg(-2, -3, 14), head={"pitch": 12})),
         (16, "inoutsine", BL),
     ], "Black Leg: Diable Jambe, a quick turn on the standing foot that sets the leg alight, the burning leg drawn up to show it.")
-    write(s + "sky", 26, [
-        (0, "linear", BL),
-        (1, "inoutsine", p(BL, body={"y": -0.16, "bend": 10}, rightLeg=leg(-20, 2, 60), leftLeg=leg(-20, -2, 60))),
-        (3, "outexpo", p(BL, body={"y": 0.05, "pitch": -6}, rightLeg=leg(14, 2, 6), leftLeg=leg(18, -2, 10))),
-        (6, "outsine", p(BL, body={"pitch": -4}, rightLeg=leg(-46, 4, 70), leftLeg=leg(22, -2, 20))),
-        (9, "outsine", p(BL, body={"pitch": -4}, rightLeg=leg(20, 2, 20), leftLeg=leg(-46, -4, 70))),
-        (12, "inoutsine", p(BL, body={"pitch": 10, "bend": 10}, rightLeg=leg(-70, 4, 100), leftLeg=leg(-66, -4, 104), head={"pitch": 8})),
-        (15, "inoutsine", p(BL, body={"pitch": 10}, rightLeg=leg(-138, 4, 0), leftLeg=leg(8, -2, 30), head={"pitch": -12})),
-        (19, "outexpo", p(BL, body={"pitch": -10, "bend": 16, "y": -0.12}, rightLeg=leg(-34, 4, 0), leftLeg=leg(6, -2, 60),
-                          head={"pitch": 12})),
-        (20, "outback", p(BL, body={"pitch": -12, "bend": 20, "y": -0.2}, rightLeg=leg(-26, 4, 6), leftLeg=leg(4, -2, 80),
-                          head={"pitch": 12})),
-        (23, "inoutsine", p(BL, body={"y": -0.08, "bend": 6}, rightLeg=leg(-10, 2, 30), leftLeg=leg(0, -2, 30))),
-        (26, "inoutsine", BL),
-    ], "Black Leg: kicking off the air itself, high, then a heel dropped into the ground.")
     # Sky Walk as a passive (blackleg/SkyWalk): the jump pressed again in the air, a running stride up the air itself, the stamping leg
     # driven down and far back, the other knee driven high, the body leaning into the run; legs and body only, alternating legs
     for name, flip in (("skywalk", False), ("skywalk_l", True)):
@@ -662,66 +785,6 @@ def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="
 
 
 def extras():
-    s = "style_black_leg_"
-    # Party Table Kick Course: down onto the hands (the body flipped over the hips, lifted so the hands meet the ground), the legs split
-    # wide and spun like a propeller, then back up onto the feet
-    hands_down = arms(right=arm(-176, 0, 12, -6), left=arm(-176, 0, -12, -6))
-    split = {"rightLeg": leg(-4, 78, 0), "leftLeg": leg(-4, -78, 0)}
-    stand = {"y": 0.66, "pitch": -180}
-    write(s + "party", 24, [
-        (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.2, "bend": 30}, rightLeg=leg(-30, 4, 70), leftLeg=leg(-30, -4, 70), head={"pitch": 20})),
-        (4, "outsine", p(hands_down, split, body=dict(stand, yaw=-8))),
-        (7, "linear", p(hands_down, split, body=dict(stand, yaw=200))),
-        (10, "linear", p(hands_down, split, body=dict(stand, yaw=420))),
-        (13, "linear", p(hands_down, split, body=dict(stand, yaw=640))),
-        (16, "linear", p(hands_down, split, body=dict(stand, yaw=860))),
-        (18, "outsine", p(hands_down, {"rightLeg": leg(-4, 70, 4), "leftLeg": leg(-4, -70, 4)}, body=dict(stand, yaw=1072))),
-        (21, "inoutsine", p(BL, body={"y": -0.16, "bend": 24, "yaw": 1072 + 8}, rightLeg=leg(-26, 4, 60), leftLeg=leg(-26, -4, 60),
-                            head={"pitch": 14})),
-        (24, "inoutsine", p(BL, body={"yaw": 1080 - 8, "y": -0.03})),
-    ], "Black Leg: Party Table Kick Course, down onto the hands, the legs split and spun like a propeller through everything round.")
-    # Anti-Manner Kick Course: dropped onto the hands under their guard, the knees tucked, then both legs driven straight up into them
-    write(s + "anti", 18, [
-        (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.24, "bend": 34}, rightLeg=leg(-34, 4, 80), leftLeg=leg(-34, -4, 80), head={"pitch": 22})),
-        (5, "outsine", p(arms(right=arm(-176, 0, 10, -14), left=arm(-176, 0, -10, -14)), body={"y": 0.5, "pitch": -168, "z": -0.1},
-                         rightLeg=leg(-118, 6, 128), leftLeg=leg(-118, -6, 128))),
-        (8, "inoutsine", p(arms(right=arm(-176, 0, 10, -20), left=arm(-176, 0, -10, -20)), body={"y": 0.46, "pitch": -160, "z": -0.14},
-                           rightLeg=leg(-128, 6, 136), leftLeg=leg(-128, -6, 136))),
-        (9, "outexpo", p(arms(right=arm(-176, 0, 10, -4), left=arm(-176, 0, -10, -4)), body={"y": 0.68, "pitch": -196, "z": -0.2},
-                         rightLeg=leg(-14, 5, 0), leftLeg=leg(-14, -5, 0))),
-        (11, "outback", p(arms(right=arm(-178, 0, 10, -2), left=arm(-178, 0, -10, -2)), body={"y": 0.68, "pitch": -198, "z": -0.2},
-                          rightLeg=leg(-10, 5, 0), leftLeg=leg(-10, -5, 0))),
-        (15, "inoutsine", p(BL, body={"y": -0.2, "bend": 28}, rightLeg=leg(-30, 4, 64), leftLeg=leg(-30, -4, 64), head={"pitch": 16})),
-        (18, "inoutsine", BL),
-    ], "Black Leg: Anti-Manner Kick Course, dropped onto the hands under their guard, both legs driven straight up into them.")
-    # Diable Jambe: Premier Hachis: the leg spun until it burns, a storm of blazing kicks into them, the last a roundhouse
-    hot = p(BL, rightLeg=leg(-8, 84, 6), leftLeg=leg(-4, -4, 26), body={"y": -0.08})
-    beats = [
-        (0, "linear", BL),
-        (2, "inoutsine", p(BL, body={"y": -0.12, "yaw": -40}, rightLeg=leg(-10, 30, 50), leftLeg=leg(-6, -3, 40))),
-        (4, "insine", p(hot, body={"y": -0.08, "yaw": 0})),
-        (6, "linear", p(hot, body={"y": -0.08, "yaw": 180})),
-        (8, "outsine", p(hot, body={"y": -0.08, "yaw": 352})),
-    ]
-    high = p(BL, rightLeg=leg(-98, 3, 0), leftLeg=leg(4, -2, 16), body={"pitch": 10, "y": -0.02, "z": -0.04, "yaw": 352})
-    low = p(BL, rightLeg=leg(-70, 6, 4), leftLeg=leg(4, -2, 16), body={"pitch": 8, "y": -0.03, "z": -0.04, "yaw": 352 - 10})
-    back = p(BL, rightLeg=leg(-46, 4, 88), leftLeg=leg(2, -2, 18), body={"pitch": 6, "y": -0.03, "yaw": 352 - 4})
-    t = 9
-    for i in range(8):
-        beats.append((t, "outexpo", high if i % 2 == 0 else low))
-        beats.append((t + 1, "inoutsine", back))
-        t += 2
-    beats += [
-        (25, "inoutsine", p(BL, body={"y": -0.06, "yaw": 352 - 40}, rightLeg=leg(-40, 30, 90), leftLeg=leg(-4, -3, 22))),
-        (28, "outexpo", p(BL, body={"yaw": 352 + 40, "roll": -18, "y": 0.0}, rightLeg=leg(-104, 66, 4), leftLeg=leg(2, -4, 10),
-                          head={"yaw": -30})),
-        (29, "outback", p(BL, body={"yaw": 352 + 46, "roll": -20}, rightLeg=leg(-108, 68, 2), leftLeg=leg(2, -4, 10), head={"yaw": -32})),
-        (32, "inoutsine", p(BL, body={"yaw": 352})),
-    ]
-    write(s + "hachis", 32, beats, "Black Leg: Diable Jambe Premier Hachis, the leg spun until it burns, then a storm of blazing kicks.")
-
     s = "style_six_powers_"
     # Spotted Finger Pistol: square to the foe, knees bent, the hands driven in turn faster than the eye, the body twisting a little
     # with each, then the right drawn back and driven in with the whole arm behind it

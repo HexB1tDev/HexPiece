@@ -21,8 +21,8 @@ import com.hexhaki.piece.Faction;
 public enum FightingStyle {
     NONE(0, "none", "Bare Hands", Faction.UNSET, 0xFFB0B0B0, "No style yet: the game's own punch."),
     BLACK_LEG(1, "black_leg", "Black Leg", Faction.PIRATE, 0xFFE8743A,
-        "A cook's kicking art: the hands never touch the fight. Snapping kicks, a spinning string, a neck shot that launches, strides "
-            + "up the air itself and legs that catch fire."),
+        "A cook's kicking art: the hands never touch the fight. A kick course aimed at the cuts of meat, Concassé from the sky, Party "
+            + "Table on the hands, strides up the air itself and legs that catch fire."),
     SIX_POWERS(2, "six_powers", "Six Powers", Faction.MARINE, 0xFF7CC4FF,
         "The marines' superhuman art: finger pistols, legs that cut the air, a step so fast it vanishes and a body hard as iron."),
     // code 3 was Fishman Karate (removed in 3.5.7): never give it to another style

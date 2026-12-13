@@ -11,7 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.8.2, THE FLEET (the owner: "No glitches ... normal walking on top of the ship at all times"): a body aboard her when her solids
+ * 5.8.2, THE FLEET (no glitches: normal walking on deck at all times): a body aboard her when her solids
  * change under it (pure). Her hull refitted to another shape (server/ShipyardServer.shell) changes her planks where people stand: her hold's
  * floor rises up to 0.4 blocks in some shapes, a side comes in, a wider deck's edge goes. Her collision (DeckSolver) lifts feet sunk
  * in a floor by no more than {@link DeckSolver#RECOVER}, and a box deeper inside a solid leaves it freely: so one standing where her hold's
