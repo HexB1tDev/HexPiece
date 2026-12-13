@@ -172,7 +172,9 @@ public final class StyleInput {
             }
             ironZ = zHeld;
         }
-        boolean nHeld = iron && PieceKeys.FRUIT_N.m_90857_();
+        // Black Leg's N lights the leg (Diable Jambe) and puts it out again
+        boolean leg = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG;
+        boolean nHeld = (iron || leg) && PieceKeys.FRUIT_N.m_90857_();
         if (nHeld && !ironN) {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }

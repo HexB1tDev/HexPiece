@@ -118,6 +118,7 @@ public final class StyleServer {
         if (!on) {
             IronFist.forget(player); // 3.5.8: a held cannonball let go of, the air given back
             SixPowers.forget(player);
+            BlackLeg.forget(player);
         }
         if (!on) {
             interrupt(player, state);
@@ -135,6 +136,12 @@ public final class StyleServer {
         }
         if (profile.style() == FightingStyle.SIX_POWERS) {
             SixPowers.input(player, code); // Moon Walk's steps (in or out of combat mode) and Storm Leg's key let go
+            return;
+        }
+        if (profile.style() == FightingStyle.BLACK_LEG) {
+            if (code == IronFist.N_KEY && inCombat(player)) {
+                BlackLeg.toggle(player); // Diable Jambe: the leg set alight, or put out
+            }
             return;
         }
         if (profile.style() != FightingStyle.BRAWLER) {

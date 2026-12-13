@@ -39,6 +39,7 @@ public final class StyleTests {
         show();
         hands();
         sixPowers();
+        blackLeg();
         Check.done("StyleTests");
     }
 
@@ -430,6 +431,43 @@ public final class StyleTests {
      * capped; Storm Leg charged on its key, wider and harder the longer and with Haki, its blade a flat crescent flying belly first with
      * its tips swept back, leaned up off its flight toward the thrower; Spotted Finger Pistol on C where Moon Walk was.
      */
+    /**
+     * Black Leg's Diable Jambe: its messages in Black Leg's own range, a burning blow harder, the fire catching quickly; every move a fire
+     * move's name while the leg burns (its own name while cold); every burning swing's fire in the air, never down along the floor.
+     */
+    static void blackLeg() {
+        Check.that(com.hexhaki.piece.server.BlackLeg.LEG >= 700 && com.hexhaki.piece.server.BlackLeg.LEG < 720
+            && com.hexhaki.piece.server.BlackLeg.SCORCH >= 700 && com.hexhaki.piece.server.BlackLeg.SCORCH < 720
+            && com.hexhaki.piece.server.BlackLeg.LEG != com.hexhaki.piece.server.BlackLeg.SCORCH, "Diable Jambe's messages in 700 to 719");
+        Check.that(com.hexhaki.piece.server.BlackLeg.DAMAGE > 1.0F && com.hexhaki.piece.server.BlackLeg.DAMAGE <= 1.5F,
+            "a burning blow hurts harder, within reason");
+        Check.that(com.hexhaki.piece.server.BlackLeg.BURN >= 2 && com.hexhaki.piece.server.BlackLeg.BEAT <= 60,
+            "a burning blow sets alight; every client hears it still burns at least every three seconds");
+        Check.that(com.hexhaki.piece.blackleg.LegFire.CATCH <= 8.0, "the leg catches in well under half a second");
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (StyleMove move : StyleMove.values()) {
+            if (move.style() != FightingStyle.BLACK_LEG) {
+                continue;
+            }
+            String hot = com.hexhaki.piece.blackleg.Diable.name(move, true);
+            Check.that(com.hexhaki.piece.blackleg.Diable.name(move, false).equals(move.display()), move + ": its own name while cold");
+            Check.that(!hot.isEmpty() && names.add(hot), move + ": a fire move's name of its own while the leg burns (" + hot + ")");
+            for (boolean round : new boolean[] {false, true}) {
+                for (int blow = 0; blow < 40; blow++) {
+                    double[] a = com.hexhaki.piece.blackleg.LegFire.arc(move, round, blow);
+                    double low = Double.MAX_VALUE;
+                    for (int i = 0; i <= 64; i++) {
+                        double angle = Math.toRadians(a[2] + (a[3] - a[2]) * i / 64.0);
+                        low = Math.min(low, a[4] + Math.sin(Math.toRadians(a[1])) * Math.sin(angle) * a[0]);
+                    }
+                    Check.that(low >= 0.15, move + ": its burning swing stays off the floor (" + low + ")");
+                }
+            }
+        }
+        Check.that(com.hexhaki.piece.blackleg.Diable.name(StyleMove.BL_HACHIS, true).startsWith("Diable Jambe"),
+            "Premier Hachis keeps its own name: it is a fire move already");
+    }
+
     static void sixPowers() throws Exception {
         Check.that(com.hexhaki.piece.sixpowers.Geppo.STEPS >= 4 && com.hexhaki.piece.sixpowers.Geppo.STEPS <= 8, "Moon Walk: a few kicks");
         for (int k = 1; k < com.hexhaki.piece.sixpowers.Geppo.STEPS; k++) {

@@ -90,6 +90,7 @@ public final class Powers {
             SwordServer.stop(player);
             IronFist.forget(player);
             SixPowers.forget(player);
+            BlackLeg.forget(player);
             FruitUtil.animate(player, "__clear__", 4);
         }
         HakiServerController.sync(player);

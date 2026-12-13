@@ -163,6 +163,11 @@ public final class StyleCombat {
                 from.f_82479_, from.f_82480_, from.f_82481_));
         }
         float damage = hit.damage() * PieceRules.masteryDamage(mastery);
+        // Diable Jambe: a Black Leg blow of a burning leg hurts harder and sets what it strikes alight (server/BlackLeg)
+        boolean burning = move.style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG && BlackLeg.burning(user);
+        if (burning) {
+            damage *= BlackLeg.DAMAGE;
+        }
         Vec3 look = facing(user);
         if (user instanceof net.minecraft.server.level.ServerPlayer player && com.hexhaki.data.HakiData.flag(player, "armamentOn")) {
             // 5.4.0: a fighting style's blow coated with Armament Haki hurts the ships it meets (bare fists don't dent a hull)
@@ -191,6 +196,9 @@ public final class StyleCombat {
                 target.m_20254_(4);
             }
             Vec3 at = middle(target);
+            if (burning) {
+                BlackLeg.scorch(user, target, at, look);
+            }
             PieceNetwork.around(target, new S2CStyleFx(move.ordinal(), 1, user.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
                 look.f_82479_, 0.0, look.f_82481_));
         }

@@ -1043,6 +1043,20 @@ public class UiPreview {
         }
     }
 
+    /** Black Leg's panel lines as client/AbilityHud makes them, the leg {@code burning} or not. */
+    static java.util.List<String> blackLeg(boolean burning) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (com.hexhaki.piece.style.Slot slot : new com.hexhaki.piece.style.Slot[] {com.hexhaki.piece.style.Slot.M1_1,
+            com.hexhaki.piece.style.Slot.HEAVY, com.hexhaki.piece.style.Slot.SPECIAL_A, com.hexhaki.piece.style.Slot.SPECIAL_B,
+            com.hexhaki.piece.style.Slot.EXTRA_C, com.hexhaki.piece.style.Slot.EXTRA_V, com.hexhaki.piece.style.Slot.EXTRA_B}) {
+            com.hexhaki.piece.style.StyleMove move = com.hexhaki.piece.style.StyleMove.of(FightingStyle.BLACK_LEG, slot);
+            out.add(slot == com.hexhaki.piece.style.Slot.M1_1 ? (burning ? com.hexhaki.piece.blackleg.Diable.COMBO : "Combo")
+                : com.hexhaki.piece.blackleg.Diable.name(move, burning));
+        }
+        out.add(burning ? com.hexhaki.piece.blackleg.Diable.PUT_OUT : com.hexhaki.piece.blackleg.Diable.LIGHT);
+        return out;
+    }
+
     /** 2.2.2: the one abilities panel on the left (HexGhoul's), in each preset, at the game's scale over a scene and a chat. */
     static void huds(String dir) throws Exception {
         // 2.2.2: the one abilities panel on the left (HexGhoul's), in each mode, at the game's scale over a scene and a chat
@@ -1074,6 +1088,11 @@ public class UiPreview {
             {"Black Leg", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
                 java.util.List.of("Combo", "Collier Shoot", "Diable Jambe", "Sky Walk", "Party Table Kick", "Mouton Shot", "Concasse"), null,
                 "Pika Pika no Mi", 0xFFFFE070, false, java.util.List.of(), true, false, true, false, haki, 100, 100)},
+            // Black Leg with the leg alight (N, Diable Jambe): every move its fire move, N's line to put it out
+            {"Black Leg, Diable Jambe lit", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
+                blackLeg(true), null, null, 0, false, java.util.List.of(), true, true, false, false, haki, 100, 100)},
+            {"Black Leg, the leg cold", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Black Leg", FightingStyle.BLACK_LEG.colour(), true,
+                blackLeg(false), null, null, 0, false, java.util.List.of(), true, false, false, false, haki, 100, 100)},
             // 5.5.2: Future Sight lights the Visual key (the original's letterbox gone)
             {"Six Powers, Future Sight", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Six Powers", FightingStyle.SIX_POWERS.colour(), true,
                 java.util.List.of("Combo", "Shigan", "Rankyaku", "Soru", "Tekkai"), null, null, 0, false, java.util.List.of(), true, true, false,

@@ -2038,6 +2038,43 @@ public final class DragonTests {
         }
     }
 
+    /**
+     * Black Leg's Diable Jambe: two burning legs close up (swung and still, red and blue), their swings' fire and their blows' bursts stay
+     * finite and within a phone's budget at every age, and the fire dies to nothing as it is put out.
+     */
+    static void legFire() {
+        int[] count = {0};
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (double v : xyz) {
+                finite[0] &= Double.isFinite(v);
+            }
+        };
+        for (int age = 0; age <= 16; age++) {
+            count[0] = 0;
+            for (int k = 0; k < 2; k++) { // two burning fighters at each other, close
+                double swing = k * 0.6;
+                com.hexhaki.piece.blackleg.LegFire.leg(sink, 0.2 * k, -0.9, 1.2, 0.2 * k + 0.1, -1.25, 1.5, swing, 0.1, swing, 1.0, age * 1.3, k == 1,
+                    3 + k);
+                com.hexhaki.piece.blackleg.LegFire.scorch(sink, k, 0.0, 2.0, 0.0, 0.0, 1.0, age * 0.7, k == 1, 9 + k);
+                double[] a = com.hexhaki.piece.blackleg.LegFire.arc(com.hexhaki.piece.style.StyleMove.BL_NECK, k == 1, k);
+                com.hexhaki.piece.blackleg.LegFire.swipe(sink, 0.0, a[4] - 1.62, 0.5 * k, 0.0, 1.0, a[0], a[1], a[2], a[3], age * 0.6, k == 1,
+                    13 + k);
+            }
+            check(count[0], 16000, finite[0], "Diable Jambe's fire", age);
+        }
+        Check.that(com.hexhaki.piece.blackleg.LegFire.power(com.hexhaki.piece.blackleg.LegFire.CATCH, false) > 0.99,
+            "the leg is fully alight once it has caught");
+        Check.that(com.hexhaki.piece.blackleg.LegFire.power(com.hexhaki.piece.blackleg.LegFire.CATCH, true) < 0.01,
+            "the leg's fire is gone once it has died");
+        count[0] = 0;
+        com.hexhaki.piece.blackleg.LegFire.leg(sink, 0, -0.9, 1.2, 0, -1.25, 1.5, 0, 0, 0, 0.0, 5, false, 1);
+        com.hexhaki.piece.blackleg.LegFire.scorch(sink, 0, 0, 2, 0, 0, 1, com.hexhaki.piece.blackleg.LegFire.SCORCH_LIFE, false, 1);
+        com.hexhaki.piece.blackleg.LegFire.swipe(sink, 0, 0, 2, 0, 1, 1.3, 0, 90, -90, com.hexhaki.piece.blackleg.LegFire.SWIPE_LIFE, false, 1);
+        Check.that(count[0] == 0, "a leg put out, a spent burst and a spent swing draw nothing");
+    }
+
     static void check(int quads, boolean finite, String what, int age) {
         check(quads, 16000, finite, what, age);
     }
@@ -2208,6 +2245,7 @@ public final class DragonTests {
         mochiArt();
         ironArt();
         sixArt();
+        legFire();
         Check.that(model.parts.length == 6 && model.bones() >= 92, "every mesh and bone of the owner's model");
         for (String clip : new String[] {"idle", "form", "unform"}) {
             Check.that(model.clips.get(clip) != null, "the take " + clip);

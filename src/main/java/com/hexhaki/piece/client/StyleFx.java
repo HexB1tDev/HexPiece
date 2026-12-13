@@ -73,6 +73,8 @@ public final class StyleFx {
             }
             case 3 -> {
                 com.hexhaki.piece.client.fx.StyleVfx.thrown(message.entity(), move);
+                com.hexhaki.piece.client.blackleg.LegFx.swing(message.entity(), move, new Vec3(message.x(), message.y(), message.z()),
+                    flat(message.dx(), message.dz()), (int) Math.round(message.dy())); // Diable Jambe: fire along the kick
                 swing(move, new Vec3(message.x(), message.y(), message.z()), flat(message.dx(), message.dz()), (int) Math.round(message.dy()));
             }
             default -> {

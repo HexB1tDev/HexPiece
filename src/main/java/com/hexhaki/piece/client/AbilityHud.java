@@ -128,9 +128,16 @@ public final class AbilityHud {
                 moves.add(move.display()); // 3.5.8: Garp's Iron Fist, N its ultimate
             }
         } else {
+            // Black Leg: while the leg burns (Diable Jambe, N) every move is its fire move
+            boolean leg = style == FightingStyle.BLACK_LEG;
+            boolean burning = leg && com.hexhaki.piece.client.blackleg.LegFx.burning();
             for (Slot slot : new Slot[] {Slot.M1_1, Slot.HEAVY, Slot.SPECIAL_A, Slot.SPECIAL_B, Slot.EXTRA_C, Slot.EXTRA_V, Slot.EXTRA_B}) {
                 StyleMove move = StyleMove.of(style, slot);
-                moves.add(move == null ? "" : slot == Slot.M1_1 ? "Combo" : move.display());
+                moves.add(move == null ? "" : slot == Slot.M1_1 ? (burning ? com.hexhaki.piece.blackleg.Diable.COMBO : "Combo")
+                    : com.hexhaki.piece.blackleg.Diable.name(move, burning));
+            }
+            if (leg) {
+                moves.add(burning ? com.hexhaki.piece.blackleg.Diable.PUT_OUT : com.hexhaki.piece.blackleg.Diable.LIGHT);
             }
         }
         String sword = null;

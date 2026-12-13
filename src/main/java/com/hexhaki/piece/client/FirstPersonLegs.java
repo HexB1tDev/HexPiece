@@ -63,6 +63,19 @@ public final class FirstPersonLegs {
         start = tick;
     }
 
+    /**
+     * The pose of the kicking clip the local player is in, drawn in the first person now ({@code partial} into the tick), or null: where
+     * client/blackleg/LegFx sets the burning leg alight in the first person.
+     */
+    public static float[][] kicking(float partial) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (move == null || minecraft.f_91073_ == null) {
+            return null;
+        }
+        float ticks = (float) (minecraft.f_91073_.m_46467_() - start) + partial;
+        return ticks > 40.0F ? null : StylePoser.sample(move, ticks);
+    }
+
     /** Whether a move's animation kicks: a leg raised or swung well away from standing at some moment of it. */
     static boolean kicks(StyleMove m) {
         return kicks(m.animation());
