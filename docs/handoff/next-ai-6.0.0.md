@@ -60,7 +60,11 @@ The version after 6.0.0 is 6.0.1.
 ## 3. NEXT
 
 1. **Black Leg, still open**: better moves overall (the request in next-ai-5.9.4.md section 2).
-2. **The camera**: watch for any other camera complaint now that the zoom is held.
+2. **The camera**: watch for any other camera complaint now that the zoom is held. Audited for 6.0.0: the moves' own FOV kicks are
+   mild (Sky Road at most 10% wider with speed, Galaxy Impact's leap +14 degrees and its punch +5/+10 for a moment); the original
+   jar's camera (com/hexhaki/mixin/CameraMixin, CinematicController) moves the camera only in its named cinematics: galaxy_charge and
+   galaxy_impact (the original Galaxy Fist) and the thragg_* ones (Haki Grip) went with those moves in 3.5.9, the King's Grip position is
+   redirected to client/dragon/DragonCamera (PiecePatch), and supreme_conqueror is a short close-up (-14 degrees at most).
 3. **Questions still waiting on HexB1tDev** (next-ai-5.9.4.md section 2.3; the salvage chest's timer first) and the sound generator
    (next-ai-5.9.7.md section 3.6).
 4. **Request-quoting comments**: 6.0.0 rewrote them as neutral design notes in Beds, Decks, Dockyard, FleetServer, SeaShips,
