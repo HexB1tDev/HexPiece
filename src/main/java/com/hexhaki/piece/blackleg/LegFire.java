@@ -175,6 +175,53 @@ public final class LegFire {
                 0.95 * (1.0 - smooth((u - 0.3) / 0.7)));
         }
     }
+    /** Ticks a burning stride's fire under the sole lasts. */
+    public static final double STRIDE_LIFE = 10.0;
+
+    /**
+     * Sky Walk's stride of a burning leg at the feet (x, y, z), eye-relative, {@code age} ticks after it: the air under the sole struck
+     * into a ring of fire punched out and down, a flash at the sole, and flames thrown down and out that rise and cool as they slow.
+     * {@code step} turns the flames so no two strides look alike. Blue with {@code ifrit}.
+     */
+    public static void stride(FireMesh.Sink sink, double x, double y, double z, double age, int step, boolean ifrit, int seed) {
+        double u = age / STRIDE_LIFE;
+        if (u < 0.0 || u >= 1.0) {
+            return;
+        }
+        double out = 1.0 - (1.0 - u) * (1.0 - u);
+        double fade = 1.0 - smooth((u - 0.3) / 0.7);
+        double sole = y - 0.05;
+        int edge = ifrit ? 0xA8E2FF : 0xFFC46A;
+        int body = ifrit ? 0x45A8FF : 0xFF7A1E;
+        // the ring of fire punched out under the sole: a low cone opening downward, read from the side as well as from above
+        FireMesh.ring(sink, x, sole, z, 0, 1, 0, 0.3 + 1.3 * out, 0.36 - 0.18 * u, -0.2, edge, 0.8 * fade);
+        FireMesh.ring(sink, x, sole - 0.04, z, 0, 1, 0, 0.26 + 1.45 * out, 0.7 - 0.3 * u, -0.28, body, 0.38 * fade);
+        if (ifrit) {
+            FireMesh.palette(IFRIT);
+        }
+        try {
+            // the flash at the sole, for a moment
+            if (u < 0.3) {
+                FireMesh.puff(sink, x, sole, z, 0.2 + 0.12 * smooth(u / 0.15), 0, 1, 0, 1.0, 0.9, 0.9 - 0.6 * u, 0.35, true,
+                    1.0 - smooth(u / 0.3), age, seed);
+            }
+            // flames thrown down and out, rising as they slow and cool
+            double turn = step * 0.9 + rnd(seed, 1) * Math.PI;
+            for (int k = 0; k < 7; k++) {
+                double a = turn + k * Math.PI * 2.0 / 7.0 + (rnd(seed, k + 3) - 0.5) * 0.5;
+                double reach = (0.2 + 0.72 * smooth(u / 0.5)) * (0.8 + 0.4 * rnd(seed, k + 20));
+                double px = x + Math.cos(a) * reach;
+                double py = sole - 0.3 * smooth(u / 0.4) + 0.45 * u * u;
+                double pz = z + Math.sin(a) * reach;
+                double radius = (0.12 + 0.06 * rnd(seed, k + 40)) * (0.7 + 0.5 * smooth(u / 0.3)) * (1.0 - 0.55 * u);
+                FireMesh.puff(sink, px, py, pz, radius, Math.cos(a), 0.25 - 0.5 * u, Math.sin(a), 2.1, 0.8, 0.72 - 0.4 * u, 0.35, true,
+                    fade * (0.85 + 0.15 * rnd(seed, k + 60)), age, seed + k * 7);
+            }
+        } finally {
+            FireMesh.palette(FireMesh.BAND);
+        }
+    }
+
     /** Ticks the fire a burning kick leaves along its swing lasts. */
     public static final double SWIPE_LIFE = 9.0;
     /** Ticks the leg takes to sweep through its arc. */

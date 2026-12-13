@@ -512,6 +512,33 @@ public final class StyleTests {
         }
         Check.that(com.hexhaki.piece.blackleg.Diable.name(StyleMove.BL_HACHIS, true).startsWith("Diable Jambe"),
             "Premier Hachis keeps its own name: it is a fire move already");
+        // Sky Walk: a few strides up the air that drive the body on harder and lift it less than Moon Walk's kicks
+        Check.that(com.hexhaki.piece.blackleg.SkyWalk.STEPS >= 3 && com.hexhaki.piece.blackleg.SkyWalk.STEPS
+            <= com.hexhaki.piece.sixpowers.Geppo.STEPS, "Sky Walk: a few strides, never more than Moon Walk's kicks");
+        for (int k = 1; k < com.hexhaki.piece.blackleg.SkyWalk.STEPS; k++) {
+            Check.that(com.hexhaki.piece.blackleg.SkyWalk.up(k) < com.hexhaki.piece.blackleg.SkyWalk.up(k - 1)
+                && com.hexhaki.piece.blackleg.SkyWalk.up(k) > 0.42, "each stride a little lower than the last, still a real rise");
+        }
+        Check.that(com.hexhaki.piece.blackleg.SkyWalk.UP < com.hexhaki.piece.sixpowers.Geppo.UP
+            && com.hexhaki.piece.blackleg.SkyWalk.PUSH > com.hexhaki.piece.sixpowers.Geppo.PUSH
+            && com.hexhaki.piece.blackleg.SkyWalk.PUSH_SPRINT > com.hexhaki.piece.sixpowers.Geppo.PUSH_SPRINT,
+            "Sky Walk runs on through the air where Moon Walk kicks up");
+        Check.that(!com.hexhaki.piece.blackleg.SkyWalk.ready(true, 0, 99)
+            && !com.hexhaki.piece.blackleg.SkyWalk.ready(false, com.hexhaki.piece.blackleg.SkyWalk.STEPS, 99)
+            && !com.hexhaki.piece.blackleg.SkyWalk.ready(false, 1, 1) && com.hexhaki.piece.blackleg.SkyWalk.ready(false, 1, 9),
+            "Sky Walk: in the air only, the strides counted, a gap between them");
+        double[] run = com.hexhaki.piece.blackleg.SkyWalk.kick(3.0, -1.0, 3.0, 0.7071, 0.7071, true, 0);
+        Check.that(Math.hypot(run[0], run[2]) <= com.hexhaki.piece.blackleg.SkyWalk.FLAT_MOST + 1.0E-9 && run[1] > 0.5,
+            "a stride rises and never flings the body past the cap");
+        double[] still = com.hexhaki.piece.blackleg.SkyWalk.kick(0.0, -0.3, 0.0, 0.0, 1.0, false, 0);
+        Check.near(still[2], com.hexhaki.piece.blackleg.SkyWalk.PUSH, 1.0E-9, "a stride from a standstill drives on along the keys");
+        double[] old = com.hexhaki.piece.sixpowers.Geppo.kick(0.4, -0.2, -0.1, 0.0, 1.0, true, 2);
+        double[] general = com.hexhaki.piece.sixpowers.Geppo.kick(0.4, -0.2, -0.1, 0.0, 1.0, com.hexhaki.piece.sixpowers.Geppo.PUSH_SPRINT,
+            com.hexhaki.piece.sixpowers.Geppo.KEEP, com.hexhaki.piece.sixpowers.Geppo.FLAT_MOST, com.hexhaki.piece.sixpowers.Geppo.up(2));
+        Check.that(old[0] == general[0] && old[1] == general[1] && old[2] == general[2], "Moon Walk kicks as it always did");
+        for (String clip : com.hexhaki.piece.blackleg.SkyWalk.CLIPS) {
+            Check.that(Files.exists(ANIMATIONS.resolve(clip + ".json")), "Sky Walk's stride clip " + clip + " is written");
+        }
     }
 
     static void sixPowers() throws Exception {

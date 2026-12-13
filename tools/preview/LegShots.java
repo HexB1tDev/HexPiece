@@ -16,7 +16,8 @@ import com.hexhaki.piece.style.StyleRig;
 
 /**
  * Black Leg's previews for FxPreview: {@code |bleg:tick:clip[:power][:h]} the user in a clip at a tick, the right leg alight
- * (sixpowers' preview's camera numbers apply; {@code h}: Ifrit Jambe, the blue fire of Armament Haki).
+ * (sixpowers' preview's camera numbers apply; {@code h}: Ifrit Jambe, the blue fire of Armament Haki); {@code |bstride:age[:h]} Sky
+ * Walk's stride of a burning leg.
  */
 public final class LegShots {
     private LegShots() {
@@ -32,6 +33,15 @@ public final class LegShots {
             double age = Double.parseDouble(move[1]);
             boolean blue = move[move.length - 1].equals("h");
             LegFire.scorch(sink, -eye[0], 1.2 - eye[1], 1.6 - eye[2], 0.0, 0.0, 1.0, age, blue, 11);
+            return true;
+        }
+        if (move[0].equals("bstride")) {
+            // Sky Walk's stride of a burning leg: bstride:age[:h] (the user in the stride clip, the fire under the sole at the feet)
+            double age = Double.parseDouble(move[1]);
+            boolean blue = move[move.length - 1].equals("h");
+            double lift = 2.0; // in midair, as it is thrown
+            IronShots.user(sink, com.hexhaki.piece.blackleg.SkyWalk.CLIPS[0], age, eye[0], eye[1] - lift, eye[2]);
+            LegFire.stride(sink, -eye[0], lift - eye[1], -eye[2], age, 1, blue, 13);
             return true;
         }
         if (move[0].equals("bswipe")) {

@@ -142,7 +142,9 @@ public final class StyleServer {
             return;
         }
         if (profile.style() == FightingStyle.BLACK_LEG) {
-            if (code == IronFist.N_KEY && inCombat(player)) {
+            if (code >= SixPowers.GEPPO_KEY) {
+                SixPowers.stride(player, code - SixPowers.GEPPO_KEY); // Sky Walk's strides up the air (in or out of combat mode)
+            } else if (code == IronFist.N_KEY && inCombat(player)) {
                 BlackLeg.toggle(player); // Diable Jambe: the leg set alight, or put out
             }
             return;

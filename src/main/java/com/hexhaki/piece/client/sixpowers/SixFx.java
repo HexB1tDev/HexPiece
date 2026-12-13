@@ -12,9 +12,12 @@ package com.hexhaki.piece.client.sixpowers;
 
 import com.hexhaki.client.devilfruit.GearClientState;
 import com.hexhaki.piece.PieceProfile;
+import com.hexhaki.piece.blackleg.LegFire;
+import com.hexhaki.piece.blackleg.SkyWalk;
 import com.hexhaki.piece.client.FirstPersonLegs;
 import com.hexhaki.piece.client.PieceClient;
 import com.hexhaki.piece.client.PieceHooks;
+import com.hexhaki.piece.client.blackleg.LegFx;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.C2SStyleAction;
@@ -57,7 +60,7 @@ import org.joml.Matrix4f;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SixFx {
-    record Step(Vec3 at, int step, boolean haki, long born, int seed) {
+    record Step(Vec3 at, int step, boolean haki, long born, int seed, boolean fire) {
     }
 
     record Charge(long born, boolean haki, int seed) {
@@ -130,8 +133,9 @@ public final class SixFx {
             case SixPowers.GEPPO -> {
                 if (user != self()) { // one's own was drawn and played the moment it was made
                     int step = Math.max(0, Math.round(m.bx()));
-                    add(STEPS, new Step(at, step, haki, clock, user * 31 + step));
-                    com.hexhaki.client.anim.HakiAnimations.playRemote(user, Geppo.CLIPS[step % 2], 2);
+                    boolean sky = m.ax() > 0.5F; // Black Leg's Sky Walk
+                    add(STEPS, new Step(at, step, haki, clock, user * 31 + step, sky && m.by() > 0.5F));
+                    com.hexhaki.client.anim.HakiAnimations.playRemote(user, (sky ? SkyWalk.CLIPS : Geppo.CLIPS)[step % 2], 2);
                 }
             }
             case SixPowers.CHARGE -> {
@@ -199,10 +203,13 @@ public final class SixFx {
 
     // ------------------------------------------------------------------------------------------------------ one's own Moon Walk
 
-    /** Whether one's own body may kick off the air now (the style's, and nothing else holding the jump key in the air). */
+    /**
+     * Whether one's own body may kick off the air now (Six Powers' Moon Walk or Black Leg's Sky Walk, and nothing else holding the jump
+     * key in the air).
+     */
     static boolean mayKick(Minecraft minecraft, LocalPlayer self) {
         PieceProfile profile = PieceClient.self();
-        if (!profile.chosen() || profile.style() != FightingStyle.SIX_POWERS || minecraft.f_91080_ != null) {
+        if (!profile.chosen() || !airStyle(profile.style()) || minecraft.f_91080_ != null) {
             return false;
         }
         if (self.m_20096_() || self.m_20069_() || self.m_20159_() || self.m_6147_() || self.m_21255_()
@@ -246,24 +253,35 @@ public final class SixFx {
         boolean jump = input.f_108572_;
         boolean fresh = jump && !jumpWas;
         jumpWas = jump;
-        if (!fresh || !Geppo.ready(self.m_20096_(), used, clock - lastKick) || !mayKick(minecraft, self)) {
+        if (!fresh) {
+            return;
+        }
+        boolean sky = PieceClient.self().style() == FightingStyle.BLACK_LEG;
+        boolean ready = sky ? SkyWalk.ready(self.m_20096_(), used, clock - lastKick) : Geppo.ready(self.m_20096_(), used, clock - lastKick);
+        if (!ready || !mayKick(minecraft, self)) {
             return;
         }
         int step = used;
         Vec3 v = self.m_20184_();
         double[] way = Geppo.way(input.f_108567_, input.f_108566_, self.m_146908_());
-        double[] kick = Geppo.kick(v.f_82479_, v.f_82480_, v.f_82481_, way[0], way[1], self.m_20142_(), step);
+        double[] kick = sky ? SkyWalk.kick(v.f_82479_, v.f_82480_, v.f_82481_, way[0], way[1], self.m_20142_(), step)
+            : Geppo.kick(v.f_82479_, v.f_82480_, v.f_82481_, way[0], way[1], self.m_20142_(), step);
         self.m_20334_(kick[0], kick[1], kick[2]);
         self.f_19789_ = 0.0F;
         used++;
         lastKick = clock;
-        String clip = Geppo.CLIPS[step % 2];
+        String clip = (sky ? SkyWalk.CLIPS : Geppo.CLIPS)[step % 2];
         com.hexhaki.client.anim.HakiAnimations.playRemote(self.m_19879_(), clip, 2);
         if (minecraft.f_91073_ != null) {
             FirstPersonLegs.clip(clip, minecraft.f_91073_.m_46467_());
         }
-        add(STEPS, new Step(self.m_20182_(), step, armament(), clock, ++localSeeds * 7 + step));
+        add(STEPS, new Step(self.m_20182_(), step, armament(), clock, ++localSeeds * 7 + step, sky && LegFx.burning()));
         PieceNetwork.toServer(new C2SStyleAction(SixPowers.GEPPO_KEY + step));
+    }
+
+    /** The styles that kick off the air: Six Powers (Moon Walk) and Black Leg (Sky Walk). */
+    static boolean airStyle(FightingStyle style) {
+        return style == FightingStyle.SIX_POWERS || style == FightingStyle.BLACK_LEG;
     }
 
     static boolean armament() {
@@ -337,7 +355,11 @@ public final class SixFx {
         for (Step s : STEPS) {
             double age = clock - s.born() + partial;
             if (age <= Geppo.LIFE && !far(s.at(), cam)) {
-                SixArt.geppo(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, age, s.step(), s.haki(), s.seed());
+                if (s.fire()) {
+                    LegFire.stride(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, age, s.step(), s.haki(), s.seed());
+                } else {
+                    SixArt.geppo(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, age, s.step(), s.haki(), s.seed());
+                }
             }
         }
         for (Map.Entry<Integer, Charge> e : CHARGES.entrySet()) {

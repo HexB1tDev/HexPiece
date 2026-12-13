@@ -283,6 +283,18 @@ def black_leg():
         (23, "inoutsine", p(BL, body={"y": -0.08, "bend": 6}, rightLeg=leg(-10, 2, 30), leftLeg=leg(0, -2, 30))),
         (26, "inoutsine", BL),
     ], "Black Leg: kicking off the air itself, high, then a heel dropped into the ground.")
+    # Sky Walk as a passive (blackleg/SkyWalk): the jump pressed again in the air, a running stride up the air itself, the stamping leg
+    # driven down and far back, the other knee driven high, the body leaning into the run; legs and body only, alternating legs
+    for name, flip in (("skywalk", False), ("skywalk_l", True)):
+        def stride(stamp, drive, pitch):
+            a = {"rightLeg": stamp, "leftLeg": drive} if not flip else {"rightLeg": drive, "leftLeg": stamp}
+            return p(a, body={"pitch": pitch, "y": 0.04})
+        write(s + name, 7, [
+            (0, "linear", stride(leg(-8, 3, 24), leg(-10, -3, 26), 0)),
+            (1, "outexpo", stride(leg(44, 3, 8), leg(-84, -3, 100), -12)),
+            (3, "outsine", stride(leg(30, 3, 30), leg(-62, -3, 86), -9)),
+            (7, "inoutsine", stride(leg(-6, 3, 32), leg(-20, -3, 40), -3)),
+        ], "Black Leg: Sky Walk, a running stride up the air itself.")
 
 
 # ------------------------------------------------------------------------------------------------------------- Six Powers

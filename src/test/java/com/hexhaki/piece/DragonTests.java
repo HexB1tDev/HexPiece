@@ -2064,6 +2064,14 @@ public final class DragonTests {
             }
             check(count[0], 16000, finite[0], "Diable Jambe's fire", age);
         }
+        for (int age = 0; age <= 11; age++) {
+            count[0] = 0;
+            for (int k = 0; k < 3; k++) { // Sky Walk: three burning strides up the air in a row, each a few ticks after the last
+                com.hexhaki.piece.blackleg.LegFire.leg(sink, 0.1, -0.9 + 0.6 * k, 1.2, 0.1, -1.25 + 0.6 * k, 1.5, 0.0, -0.2, 0.0, 1.0, age, false, 3);
+                com.hexhaki.piece.blackleg.LegFire.stride(sink, 0.0, -1.6 + 0.6 * k, 1.0 + 0.8 * k, age - 4.0 * k, k, k == 2, 20 + k);
+            }
+            check(count[0], 16000, finite[0], "Sky Walk's burning strides", age);
+        }
         Check.that(com.hexhaki.piece.blackleg.LegFire.power(com.hexhaki.piece.blackleg.LegFire.CATCH, false) > 0.99,
             "the leg is fully alight once it has caught");
         Check.that(com.hexhaki.piece.blackleg.LegFire.power(com.hexhaki.piece.blackleg.LegFire.CATCH, true) < 0.01,
@@ -2072,7 +2080,8 @@ public final class DragonTests {
         com.hexhaki.piece.blackleg.LegFire.leg(sink, 0, -0.9, 1.2, 0, -1.25, 1.5, 0, 0, 0, 0.0, 5, false, 1);
         com.hexhaki.piece.blackleg.LegFire.scorch(sink, 0, 0, 2, 0, 0, 1, com.hexhaki.piece.blackleg.LegFire.SCORCH_LIFE, false, 1);
         com.hexhaki.piece.blackleg.LegFire.swipe(sink, 0, 0, 2, 0, 1, 1.3, 0, 90, -90, com.hexhaki.piece.blackleg.LegFire.SWIPE_LIFE, false, 1);
-        Check.that(count[0] == 0, "a leg put out, a spent burst and a spent swing draw nothing");
+        com.hexhaki.piece.blackleg.LegFire.stride(sink, 0, -1.6, 1, com.hexhaki.piece.blackleg.LegFire.STRIDE_LIFE, 0, false, 1);
+        Check.that(count[0] == 0, "a leg put out, a spent burst, a spent swing and a spent stride draw nothing");
     }
 
     static void check(int quads, boolean finite, String what, int age) {

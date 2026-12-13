@@ -56,15 +56,22 @@ public final class Geppo {
      * {@code wz}: unit, or both 0 for none) and whether sprinting.
      */
     public static double[] kick(double vx, double vy, double vz, double wx, double wz, boolean sprint, int step) {
-        double push = sprint ? PUSH_SPRINT : PUSH;
-        double fx = vx * KEEP + wx * push;
-        double fz = vz * KEEP + wz * push;
+        return kick(vx, vy, vz, wx, wz, sprint ? PUSH_SPRINT : PUSH, KEEP, FLAT_MOST, up(step));
+    }
+
+    /**
+     * Any kick off the air (Moon Walk's, Black Leg's Sky Walk): the flat speed kept by {@code keep}, pushed by {@code push} along the
+     * keys' way and held under {@code most}; the rise at least {@code up}.
+     */
+    public static double[] kick(double vx, double vy, double vz, double wx, double wz, double push, double keep, double most, double up) {
+        double fx = vx * keep + wx * push;
+        double fz = vz * keep + wz * push;
         double flat = Math.sqrt(fx * fx + fz * fz);
-        if (flat > FLAT_MOST) {
-            fx *= FLAT_MOST / flat;
-            fz *= FLAT_MOST / flat;
+        if (flat > most) {
+            fx *= most / flat;
+            fz *= most / flat;
         }
-        return new double[] {fx, Math.max(vy, up(step)), fz};
+        return new double[] {fx, Math.max(vy, up), fz};
     }
 
     /**

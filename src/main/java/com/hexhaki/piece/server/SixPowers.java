@@ -11,6 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.blackleg.SkyWalk;
 import com.hexhaki.piece.sixpowers.Geppo;
 import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.style.Slot;
@@ -163,21 +164,40 @@ public final class SixPowers {
     // ------------------------------------------------------------------------------------------------------ Moon Walk
 
     static void geppo(ServerPlayer player, int step) {
+        geppo(player, step, false);
+    }
+
+    /** Black Leg's Sky Walk: a stride up the air, counted, shown and its fall forgiven as Moon Walk's kicks are (server/StyleServer). */
+    public static void stride(ServerPlayer player, int step) {
+        geppo(player, step, true);
+    }
+
+    /**
+     * A kick off the air ({@code sky}: Black Leg's Sky Walk stride). The message's a.x says which (1 Sky Walk), b.y whether the burning
+     * leg kicked it (fire under the sole instead of air).
+     */
+    static void geppo(ServerPlayer player, int step, boolean sky) {
         if (player.m_20159_() || player.m_20069_() || player.m_21255_() || player.m_20096_()) {
             return;
         }
         State s = state(player);
         long now = now(player);
+        int most = sky ? SkyWalk.STEPS : Geppo.STEPS;
         // two ticks short of the client's own gap: the two clocks need not agree to the tick, and packets can arrive bunched
-        if (s.steps >= Geppo.STEPS || now - s.stepAt < Geppo.GAP - 2) {
+        if (s.steps >= most || now - s.stepAt < Geppo.GAP - 2) {
             return;
         }
         s.steps++;
         s.stepAt = now;
         player.f_19789_ = 0.0F;
         Vec3 feet = player.m_20182_();
-        ItoMoves.fx(player, GEPPO, 0, feet, Vec3.f_82478_, Math.max(0, Math.min(Geppo.STEPS, step)), 0, 0, Geppo.LIFE);
-        ItoMoves.sound(player, feet, "piece.uo.air", 0.8F, 1.05F + 0.06F * s.steps);
+        boolean fire = sky && BlackLeg.burning(player);
+        ItoMoves.fx(player, GEPPO, 0, feet, sky ? new Vec3(1.0, 0.0, 0.0) : Vec3.f_82478_, Math.max(0, Math.min(most, step)), fire ? 1 : 0, 0,
+            Geppo.LIFE);
+        ItoMoves.sound(player, feet, "piece.uo.air", 0.8F, (sky ? 0.95F : 1.05F) + 0.06F * s.steps);
+        if (fire) {
+            ItoMoves.sound(player, feet, "piece.uo.flame_start", 0.45F, 1.2F + 0.05F * s.steps);
+        }
         ItoMoves.lightning(player, feet); // the Conqueror's lightning off the kicked air (Conqueror's Haki and Ryou on)
     }
 
