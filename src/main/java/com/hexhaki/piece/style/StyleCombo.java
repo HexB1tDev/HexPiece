@@ -11,9 +11,11 @@
 package com.hexhaki.piece.style;
 
 /**
- * 2.1.1: how M1 presses chain into a style's four-blow string (pure, tested). A press during a blow's recovery (from its {@code cancel}
- * tick, or {@link #BUFFER} ticks before it, held until then) throws the next blow as soon as it may; a press within {@link #WINDOW} ticks
- * after a blow ends continues the string; later, it starts over. After the finisher the string rests {@link #REST} ticks.
+ * 2.1.1: how M1 presses chain into a style's four-blow string (pure, tested). A press once a blow has landed (its first hit, or
+ * {@link #BUFFER} ticks before its {@code cancel} tick if that is sooner) is kept until the cancel tick and throws the next blow then, so a
+ * rhythm of presses carries the string without a press lost; a press within {@link #WINDOW} ticks after a blow ends continues the string;
+ * later, it starts over. After the finisher the string rests {@link #REST} ticks. The heavy blow and the specials pressed while a string
+ * blow lands are kept the same way ({@link #keepFrom}), so the string flows into them.
  */
 public final class StyleCombo {
     public static final int BUFFER = 3;
@@ -38,7 +40,14 @@ public final class StyleCombo {
         if (now >= cancelAt) {
             return now;
         }
-        return now >= cancelAt - BUFFER ? cancelAt : -1;
+        long from = last.slot() == Slot.M1_4 ? cancelAt - BUFFER : keepFrom(last, started);
+        return now >= from ? cancelAt : -1;
+    }
+
+    /** From when a press during {@code blow} (started at {@code started}) is kept for its cancel tick: once its first blow has landed. */
+    public static long keepFrom(StyleMove blow, long started) {
+        int hit = blow.hits().length > 0 ? blow.hits()[0].tick() : blow.cancel();
+        return started + Math.min(hit, blow.cancel() - BUFFER);
     }
 
     /** The slot the next string blow comes from. */

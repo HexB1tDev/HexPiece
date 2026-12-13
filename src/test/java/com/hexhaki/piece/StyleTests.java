@@ -140,6 +140,12 @@ public final class StyleTests {
         Check.that(StyleCombo.startFor(first, 100, cancel - StyleCombo.BUFFER) == cancel, "a quick blow's press is buffered to its cancel tick");
         Check.that(StyleCombo.startFor(first, 100, cancel - 2) == cancel, "a press just before the cancel tick waits for it (buffered)");
         Check.that(StyleCombo.startFor(first, 100, cancel + 1) == cancel + 1, "a press after the cancel tick starts at once");
+        StyleMove sweep = StyleMove.of(FightingStyle.BLACK_LEG, Slot.M1_3);
+        long landed = 100 + sweep.hits()[0].tick();
+        Check.that(StyleCombo.startFor(sweep, 100, landed) == 100 + sweep.cancel(), "a press once the blow has landed is kept for the next");
+        Check.that(StyleCombo.startFor(sweep, 100, landed - 1) == -1 || landed - 1 >= 100 + sweep.cancel() - StyleCombo.BUFFER,
+            "a press before the blow lands is not kept");
+        Check.that(StyleCombo.keepFrom(sweep, 100) == landed, "the heavy and the specials are kept from the same moment");
         Check.that(StyleCombo.next(first, 100, cancel) == Slot.M1_2, "the string goes on");
         Check.that(StyleCombo.next(first, 100, 100 + first.duration() + StyleCombo.WINDOW + 1) == Slot.M1_1, "too late: it starts over");
         StyleMove finisher = StyleMove.of(FightingStyle.SIX_POWERS, Slot.M1_4);

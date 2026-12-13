@@ -60,6 +60,9 @@ public final class StyleServer {
         StyleMove lastString;
         long lastStringStart;
         long queuedAt = -1;
+        /** The heavy blow or a special pressed while a string blow landed, thrown at {@link #queuedMoveAt} (its cancel tick). */
+        StyleMove queuedMove;
+        long queuedMoveAt = -1;
         /** 2.1.2: combat mode (R): the style's moves only come out while it is on; its stance is held meanwhile. */
         boolean combat;
         final Map<StyleMove, Long> ready = new EnumMap<>(StyleMove.class);
@@ -213,6 +216,12 @@ public final class StyleServer {
             return;
         }
         if (state.move != null && !(state.move.slot().string() && now >= state.start + state.move.cancel())) {
+            // pressed while a string blow lands: kept for its cancel tick, so the string flows into it (a held move is not kept)
+            if (state.move.slot().string() && move != StyleMove.SP_BLADE && now >= StyleCombo.keepFrom(state.move, state.start)) {
+                state.queuedMove = move;
+                state.queuedMoveAt = state.start + state.move.cancel();
+                state.queuedAt = -1;
+            }
             return;
         }
         if (move == StyleMove.SP_BLADE) {
@@ -229,6 +238,7 @@ public final class StyleServer {
         state.move = move;
         state.start = now;
         state.queuedAt = -1;
+        state.queuedMove = null;
         state.struck.clear();
         if (move.slot().string()) {
             state.lastString = move;
@@ -254,6 +264,16 @@ public final class StyleServer {
 
     static void tick(ServerPlayer player, State state) {
         long now = now(player);
+        if (state.queuedMove != null && now >= state.queuedMoveAt) {
+            StyleMove queued = state.queuedMove;
+            state.queuedMove = null;
+            PieceProfile profile = ProfileServer.of(player);
+            Long ready = state.ready.get(queued);
+            if (state.combat && profile.style() == queued.style() && !interrupted(player) && !Clashes.staggered(player, now)
+                && (ready == null || now >= ready || OpMode.on(player))) {
+                begin(player, state, queued, now);
+            }
+        }
         if (state.queuedAt >= 0 && now >= state.queuedAt) {
             state.queuedAt = -1;
             PieceProfile profile = ProfileServer.of(player);
@@ -364,6 +384,7 @@ public final class StyleServer {
         }
         state.move = null;
         state.queuedAt = -1;
+        state.queuedMove = null;
         FruitUtil.animate(player, "__clear__", 3);
     }
 
