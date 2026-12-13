@@ -11,8 +11,8 @@ Where things stand:
 - 5.8.7 to 5.9.7 are pushed, each with its release notes; their Build and Release runs are green.
 - 5.9.8, 5.9.9 and 6.0.0 are pushed, each with its release notes and handoff. Check that their Build and Release runs ended green; if
   not, fix that first. 5.9.8 reworked Six Powers; 5.9.9 reworked Black Leg (Diable Jambe on N, fire moves, kicks leaving fire, smoother
-  strings); 6.0.0 held the view steady (the moves' slowness and speed no longer zoom it), lit Diable Jambe with a turn, set the leg's fire on the bent knee and drew the
-  air's streaks in 3D (next-ai-6.0.0.md section 2).
+  strings); 6.0.0 held the view steady (the moves' slowness and speed no longer zoom it), gave Black Leg Sky Walk (strides up the air), lit
+  Diable Jambe with a turn, set the leg's fire on the bent knee and drew the air's streaks in 3D (next-ai-6.0.0.md section 2).
 - The version after 6.0.0 is 6.0.1.
 
 HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on any move; no ground tracers (nothing drawn along the
