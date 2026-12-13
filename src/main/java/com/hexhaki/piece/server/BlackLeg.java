@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.style.FightingStyle;
 import java.util.HashMap;
@@ -42,6 +43,8 @@ public final class BlackLeg {
     public static final int BURN = 4;
     /** Ticks between the reminders to every client that the leg still burns. */
     public static final int BEAT = 40;
+    /** The clip played as the leg is lit. */
+    public static final String IGNITE_CLIP = "style_black_leg_ignite";
     /** Ticks between two crackles of the burning leg. */
     public static final int CRACKLE = 20;
     /** Ticks between two presses of N that count. */
@@ -99,6 +102,9 @@ public final class BlackLeg {
             ItoMoves.fx(player, LEG, player.m_19879_(), at, Vec3.f_82478_, 1, s.blue ? 1 : 0, 0, 0);
             ItoMoves.sound(player, at, "piece.itsu.ignite", 0.9F, s.blue ? 1.25F : 1.0F);
             ItoMoves.sound(player, at, "piece.uo.flame_start", 0.6F, 1.2F);
+            if (!StyleServer.busy(player)) {
+                FruitUtil.animate(player, IGNITE_CLIP, 2); // a quick turn on the standing foot, the leg drawn up alight
+            }
         }
     }
 

@@ -46,7 +46,7 @@ import org.joml.Matrix4f;
  *   <li>the finger pistol with Armament Haki: a black, glossy bullet of hardened air shot from the finger
  *   ({@link S2CWater#AIR_SHOT}, {@link S2CWater#AIR_HIT}), a ring of air off the finger.</li>
  * </ul>
- * The air's streaks fly faster than before ({@link #STREAK_SPEED}).
+ * The air's streaks fly faster than before ({@link #STREAK_SPEED}), drawn as 3D ribbons in the same pass ({@link Streak}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class AirFx {
@@ -57,6 +57,13 @@ public final class AirFx {
     private static final List<Cut> CUTS = new ArrayList<>();
     private static final List<Burst> RINGS = new ArrayList<>();
     private static final Map<Integer, Shot> SHOTS = new HashMap<>();
+    private static final List<Streak> STREAKS = new ArrayList<>();
+    /** How much of its speed a streak of air keeps each tick. */
+    static final double DRAG = 0.8;
+
+    /** A streak of air torn off a blow, drawn in 3D: where it started, its speed (blocks a tick), when, how long, its length and width. */
+    record Streak(Vec3 from, Vec3 velocity, long start, double life, double length, double width) {
+    }
 
     /** A crescent flying: from, the way, its tips' line, radius, speed, how long it lasts, when (game ticks), how strong. */
     record Cut(Vec3 from, Vec3 dir, double[] across, double radius, double speed, double life, long start, double strength) {
@@ -108,9 +115,16 @@ public final class AirFx {
         for (int i = 0; i < n; i++) {
             Vec3 velocity = facing.m_82490_((0.5 + RANDOM.nextDouble() * 0.45) * STREAK_SPEED).m_82549_(sideways.m_82490_(r(0.2)))
                 .m_82520_(0, r(0.12) + 0.02, 0);
-            PieceFx.at(PieceFx.STREAK, false, 3 + RANDOM.nextInt(2), point.m_82520_(r(0.3), r(0.3), r(0.3))).velocity(velocity)
-                .colors(0xC0FFFFFF, 0x00FFFFFF).size(0.42, 0.05).drag(0.8).bloom(0).spawn();
+            streak(point.m_82520_(r(0.3), r(0.3), r(0.3)), velocity, 3 + RANDOM.nextInt(2), 0.42, 0.05);
         }
+    }
+
+    /** A streak of air from {@code at} at {@code velocity}, {@code life} ticks (at most 96 at once, the oldest given way). */
+    static void streak(Vec3 at, Vec3 velocity, int life, double length, double width) {
+        if (STREAKS.size() >= 96) {
+            STREAKS.remove(0);
+        }
+        STREAKS.add(new Streak(at, velocity, now(), life, length, width));
     }
 
     /** The Air Blade fired from {@code from} to {@code to}: a big crescent racing out, two fainter after it; at its end, a ring and dust. */
@@ -149,8 +163,7 @@ public final class AirFx {
             RINGS.add(new Burst(at, unit, 0.1, 0.9, 5.0, now()));
             int n = PieceFx.count(6);
             for (int i = 0; i < n; i++) {
-                PieceFx.at(PieceFx.STREAK, false, 4, at).velocity(new Vec3(r(1), r(1), r(1)).m_82541_().m_82490_(0.4))
-                    .colors(0xC0FFFFFF, 0x00FFFFFF).size(0.3, 0.04).drag(0.8).bloom(0).spawn();
+                streak(at, new Vec3(r(1), r(1), r(1)).m_82541_().m_82490_(0.4), 4, 0.3, 0.04);
             }
         }
     }
@@ -163,6 +176,7 @@ public final class AirFx {
         long now = now();
         CUTS.removeIf(cut -> now - cut.start() > cut.life() + 1);
         RINGS.removeIf(ring -> now - ring.start() > ring.life());
+        STREAKS.removeIf(streak -> now - streak.start() > streak.life());
         for (Iterator<Shot> it = SHOTS.values().iterator(); it.hasNext(); ) {
             Shot shot = it.next();
             shot.age++;
@@ -177,7 +191,8 @@ public final class AirFx {
 
     @SubscribeEvent
     public static void airStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || CUTS.isEmpty() && RINGS.isEmpty() && SHOTS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || CUTS.isEmpty() && RINGS.isEmpty() && SHOTS.isEmpty()
+            && STREAKS.isEmpty()) {
             return;
         }
         ClientLevel level = Minecraft.m_91087_().f_91073_;
@@ -231,6 +246,28 @@ public final class AirFx {
                 cut.dir().f_82481_}, cut.across(), cut.radius() * grow, Math.toRadians(70), 0.11 * cut.radius() / 1.6, 0.3 * cut.radius() / 1.6,
                 cut.strength() * fade), 24, 8, sink);
         }
+        // the streaks of air, 3D ribbons that slow as they fly and fade
+        com.hexhaki.piece.dragon.FireMesh.Sink lines = (xyz, argb) -> {
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                buffer.m_252986_(matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F * light, ((c >>> 8) & 255) / 255.0F * light, (c & 255) / 255.0F * light,
+                        ((c >>> 24) & 255) / 255.0F)
+                    .m_5752_();
+            }
+        };
+        for (Streak streak : STREAKS) {
+            double age = now - streak.start();
+            if (age < 0 || age > streak.life()) {
+                continue;
+            }
+            double gone = (1.0 - Math.pow(DRAG, age)) / (1.0 - DRAG);
+            double keep = Math.pow(DRAG, age);
+            Vec3 v = streak.velocity();
+            Vec3 at = streak.from().m_82549_(v.m_82490_(gone)).m_82546_(cam);
+            com.hexhaki.piece.dragon.FireMesh.streak(lines, at.f_82479_, at.f_82480_, at.f_82481_, v.f_82479_ * keep, v.f_82480_ * keep,
+                v.f_82481_ * keep, streak.length(), streak.width(), 0xFFFFFF, 0.75 * (1.0 - age / streak.life()));
+        }
         for (Shot shot : SHOTS.values()) {
             Vec3 at = shot.last.m_82549_(shot.at.m_82546_(shot.last).m_82490_(partial)).m_82546_(cam);
             WaterMesh.body(new WaterMesh.Body(at.f_82479_, at.f_82480_, at.f_82481_, 0.09, new double[] {shot.velocity.f_82479_,
@@ -243,6 +280,7 @@ public final class AirFx {
         CUTS.clear();
         RINGS.clear();
         SHOTS.clear();
+        STREAKS.clear();
     }
 
     @SubscribeEvent

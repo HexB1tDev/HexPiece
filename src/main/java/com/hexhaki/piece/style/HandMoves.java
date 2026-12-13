@@ -243,7 +243,8 @@ public final class HandMoves {
             // kicked off the hands
             case "style_black_leg_snap", "style_black_leg_sky" -> new Move(KICK, 0);
             case "style_black_leg_hook", "style_black_leg_neck" -> new Move(SWEEP_LEG, 0);
-            case "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_flame", "style_black_leg_hachis" -> new Move(BALANCE, 0);
+            case "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_flame", "style_black_leg_hachis",
+                 "style_black_leg_ignite" -> new Move(BALANCE, 0);
             case "style_black_leg_party", "style_black_leg_anti" -> new Move(HANDS, 0);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);

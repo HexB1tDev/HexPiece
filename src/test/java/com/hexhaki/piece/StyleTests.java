@@ -40,6 +40,7 @@ public final class StyleTests {
         hands();
         sixPowers();
         blackLeg();
+        viewCalm();
         Check.done("StyleTests");
     }
 
@@ -394,7 +395,8 @@ public final class StyleTests {
             "style_six_powers_storm", "style_six_powers_palm", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
             "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku",
             "style_black_leg_snap", "style_black_leg_hook", "style_black_leg_sweep", "style_black_leg_mutton", "style_black_leg_neck",
-            "style_black_leg_flame", "style_black_leg_sky", "style_black_leg_party", "style_black_leg_anti", "style_black_leg_hachis"}) {
+            "style_black_leg_flame", "style_black_leg_sky", "style_black_leg_party", "style_black_leg_anti", "style_black_leg_hachis",
+            "style_black_leg_ignite"}) {
             clips.add(light);
         }
         Check.that(!HandMoves.moves("pika_walk") && !HandMoves.moves("pika_idle") && !HandMoves.moves(null),
@@ -443,6 +445,16 @@ public final class StyleTests {
      * Black Leg's Diable Jambe: its messages in Black Leg's own range, a burning blow harder, the fire catching quickly; every move a fire
      * move's name while the leg burns (its own name while cold); every burning swing's fire in the air, never down along the floor.
      */
+    /** The moves' slowness and speed no longer zoom the view: held between standing and the game's sprint, a drawn bow's zoom kept. */
+    static void viewCalm() {
+        Check.that(com.hexhaki.piece.ViewCalm.modifier(0.625F, 1.0, false) == 1.0F, "a stun's slowness no longer zooms the view in");
+        Check.that(Math.abs(com.hexhaki.piece.ViewCalm.modifier(1.4F, 1.0, false) - 1.15F) < 1.0E-6F,
+            "a burst of speed opens the view no wider than a sprint");
+        Check.that(Math.abs(com.hexhaki.piece.ViewCalm.modifier(1.15F, 1.0, false) - 1.15F) < 1.0E-6F, "the game's own sprint is kept");
+        Check.that(com.hexhaki.piece.ViewCalm.modifier(0.85F, 1.0, true) == 0.85F, "a drawn bow's zoom is the player's own");
+        Check.that(com.hexhaki.piece.ViewCalm.modifier(1.4F, 0.0, false) == 1.0F, "with FOV Effects off the view never widens");
+    }
+
     static void blackLeg() {
         Check.that(com.hexhaki.piece.server.BlackLeg.LEG >= 700 && com.hexhaki.piece.server.BlackLeg.LEG < 720
             && com.hexhaki.piece.server.BlackLeg.SCORCH >= 700 && com.hexhaki.piece.server.BlackLeg.SCORCH < 720
@@ -452,6 +464,7 @@ public final class StyleTests {
         Check.that(com.hexhaki.piece.server.BlackLeg.BURN >= 2 && com.hexhaki.piece.server.BlackLeg.BEAT <= 60,
             "a burning blow sets alight; every client hears it still burns at least every three seconds");
         Check.that(com.hexhaki.piece.blackleg.LegFire.CATCH <= 8.0, "the leg catches in well under half a second");
+        Check.that(Files.exists(ANIMATIONS.resolve(com.hexhaki.piece.server.BlackLeg.IGNITE_CLIP + ".json")), "Diable Jambe's clip is written");
         java.util.Set<String> names = new java.util.HashSet<>();
         for (StyleMove move : StyleMove.values()) {
             if (move.style() != FightingStyle.BLACK_LEG) {

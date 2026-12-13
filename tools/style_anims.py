@@ -255,6 +255,19 @@ def black_leg():
         (19, "constant", p(BL, body={"y": -0.06, "yaw": 0}, rightLeg=leg(-20, 40, 40))),
         (22, "inoutsine", BL),
     ], "Black Leg: the Flame Leg, a spin on one leg until it burns, three blazing sweeps all round.")
+    # Diable Jambe lit (N): one quick turn on the standing foot, the right leg swung out wide through it as the friction sets it
+    # alight, then drawn up bent before the body to show it burning, and back into the stance
+    lit = p(BL, rightLeg=leg(-12, 70, 10), leftLeg=leg(-4, -4, 24), body={"y": -0.08})
+    write(s + "ignite", 16, [
+        (0, "linear", BL),
+        (3, "inoutsine", p(BL, body={"y": -0.12, "yaw": -40}, rightLeg=leg(-8, 26, 46), leftLeg=leg(-6, -3, 36))),
+        (5, "insine", p(lit, body={"y": -0.08, "yaw": 0})),
+        (7, "linear", p(lit, body={"y": -0.08, "yaw": 180})),
+        (9, "outsine", p(lit, body={"y": -0.06, "yaw": 360})),
+        (10, "constant", p(BL, body={"y": -0.06, "yaw": 0}, rightLeg=leg(-44, 8, 70), leftLeg=leg(-2, -3, 16))),
+        (12, "inoutsine", p(BL, body={"y": -0.04, "pitch": 4}, rightLeg=leg(-52, 6, 80), leftLeg=leg(-2, -3, 14), head={"pitch": 12})),
+        (16, "inoutsine", BL),
+    ], "Black Leg: Diable Jambe, a quick turn on the standing foot that sets the leg alight, the burning leg drawn up to show it.")
     write(s + "sky", 26, [
         (0, "linear", BL),
         (1, "inoutsine", p(BL, body={"y": -0.16, "bend": 10}, rightLeg=leg(-20, 2, 60), leftLeg=leg(-20, -2, 60))),
