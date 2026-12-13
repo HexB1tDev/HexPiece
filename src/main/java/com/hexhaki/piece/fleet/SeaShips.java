@@ -11,10 +11,9 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.3.8, the sea's own ships (the owner's sea exploration list: "enemy pirate crews with randomized ships, different randomized flags
- * and whatsoever. Like the ships that naturally spawn are not rideable by the player, and if the player moves too far away from them,
- * they despawn ... but the player's ships, player-owned ships, never despawn ... Marine ships, the biggest ones, are the rarest. Same for
- * the pirate"), pure: where and how often they come, which hull, how fitted, painted and flagged, how many aboard, how they sail, and
+ * 5.3.8, the sea's own ships (the sea exploration plan: enemy crews on randomized ships under randomized flags; a ship the sea brings
+ * is never the player's to sail and goes when the player leaves her far behind, while a player's own ship never goes; the biggest
+ * Marine and pirate ships are the rarest), pure: where and how often they come, which hull, how fitted, painted and flagged, how many aboard, how they sail, and
  * when they go. The server's half is server/SeaShipsServer; the ship's own half is FleetShip.natural (never a player's: no helm, no gun,
  * no chest, no bed, no hammer for a player aboard her).
  */
@@ -25,8 +24,7 @@ public final class SeaShips {
     // ------------------------------------------------------------------------------------------------------------ where and how often
 
     /**
-     * 5.4.2 (the owner: "they're spawning too often. Like, this is not what I meant. It's way too often ... The more stars you got, the
-     * more chance it is to spawning. But that's only if you're close to the island. Like, to an island"): each player at sea is looked
+     * 5.4.2: ships come rarely, likelier the more stars a player has, and only near an island: each player at sea is looked
      * round for a new ship once a minute, and only near an island (land within {@link #ISLAND_NEAR} of them, at least {@link #LAND_SEEN}
      * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the stars they have there (wanted/the
      * stars), Marines the likelier the more they have ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
@@ -35,10 +33,10 @@ public final class SeaShips {
     public static final double ISLAND_NEAR = 160.0;
     public static final int LAND_SEEN = 3;
     /**
-     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. 5.5.1 (the owner: "pirate
-     * ships should be more common. I'm not saying that there should be one every 5 minutes, just there should be more of a thing"): one
+     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. 5.5.1: pirate ships a
+     * little more common: one
      * every four or five minutes by an island with no stars (it was one in ten minutes), and out on the open sea too, at
-     * {@link #OPEN_SEA} of it (there were none: "I've been traveling for a while and I don't see any ships").
+     * {@link #OPEN_SEA} of it (there were none, so a long crossing met no ship at all).
      */
     public static final double BASE_CHANCE = 0.22;
     public static final double STAR_CHANCE = 0.12;
@@ -47,9 +45,8 @@ public final class SeaShips {
     public static final double OPEN_SEA = 0.6;
 
     /**
-     * 5.5.1 (the owner: "They should, like, not always target the player, but they could just be passing by or whatever, like, or just a
-     * passenger ship with, like, normal people in it, like civilians, and you could just, like, rob them and shit, or sink the ship"): what
-     * a ship of the sea's is. HUNTING: she takes the players her side hunts for foes (as before); PASSING: a warship on her way, who fights
+     * 5.5.1: not every ship hunts the player: some pass by on their way, and passenger ships carry townsfolk who can be robbed or sunk.
+     * What a ship of the sea's is. HUNTING: she takes the players her side hunts for foes (as before); PASSING: a warship on her way, who fights
      * only a ship that fires on her (and her side's own war with the other's ships); CIVILIAN: a passenger ship, unarmed, townsfolk aboard
      * (robbed as any townsperson is: npc/Robbery), no one's foe, who sails on with no helmsman of the sea's crews.
      */
@@ -115,7 +112,7 @@ public final class SeaShips {
 
     // ------------------------------------------------------------------------------------------------------------ which ship
 
-    /** The three sizes (the line's tier): the smallest most often, the biggest the rarest (the owner's). */
+    /** The three sizes (the line's tier): the smallest most often, the biggest the rarest. */
     public static final double[] TIER_WEIGHT = {0.62, 0.30, 0.08};
 
     /** The tier (1 to 3) a roll (0 to 1) gives. */
@@ -132,7 +129,7 @@ public final class SeaShips {
 
     /** Whether the side is the pirates' (a roll 0 to 1): half and half. */
     /**
-     * 5.4.9 (the owner: "As a marine ... you should be able to gain ... ores by sinking pirate ships"): what the Navy pays a Marine for a
+     * 5.4.9: a Marine earns ores for sinking pirate ships: what the Navy pays a Marine for a
      * pirate ship of the sea's they sank, by her size (her hull's tier: 1 the starters' size, 2 a brig, 3 and over a flagship): {iron
      * ingots, gold ingots, diamonds}; {@code roll} gives 0 to n-1 (server/NavyPay pays it).
      */
@@ -171,8 +168,7 @@ public final class SeaShips {
     // ------------------------------------------------------------------------------------------------------------ how she sails
 
     /**
-     * Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). 5.4.2 (the owner: "they're too fast by default ... seriously, they
-     * are way too fast"): one sail (2.4 blocks a second, a slow walk's way), not two; in a fight SeaBattle's.
+     * Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). 5.4.2: the sea's ships cruise slowly: one sail (2.4 blocks a second, a slow walk's way), not two; in a fight SeaBattle's.
      */
     public static final int CRUISE = 1;
     /** She keeps her heading this long (ticks) before she picks a new one, within {@link #VEER} degrees of it. */

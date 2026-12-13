@@ -377,7 +377,7 @@ public final class FleetServer {
         }
         long now = p.m_9236_().m_46467_();
         boolean fire = Mending.underFire(ship.hitAt, now);
-        // the owner's Progression list: Expertise's points quicken a hand and stretch its planks (progress/ProgressRules)
+        // the Progression rules: Expertise's points quicken a hand and stretch its planks (progress/ProgressRules)
         int expertise = com.hexhaki.piece.server.ProgressServer.points(p, com.hexhaki.piece.progress.Attribute.EXPERTISE);
         if (!Mending.ready(st.repairAt, ship.mendAt, now, fire, com.hexhaki.piece.progress.ProgressRules.workSpeed(expertise))) {
             return;
@@ -399,7 +399,7 @@ public final class FleetServer {
     }
 
     /**
-     * 5.0.1 (the owner: "the beds are currently not sleepable. Like you should be able to sleep on them"): she lies down in a bed of
+     * 5.0.1: a ship's beds can be slept in: she lies down in a bed of
      * hers, as in Minecraft's own (at night or in a thunderstorm, no monster about, the bed not taken), and lies there as the ship sails
      * and turns; the night passes when everyone sleeps, as anywhere. She wakes beside it (her walking graph's nearest floor).
      */
@@ -709,8 +709,7 @@ public final class FleetServer {
     static final double HELM_REACH = 4.0;
 
     /**
-     * 5.4.8 (the owner: "if the player disconnects on the ship and leaves the server, when he comes back, even if the ship was moved, that
-     * the ship does not disappear or the player spawns on it"): logging back in where their ship no longer is, the player is brought to
+     * 5.4.8: a player who logs out aboard comes back aboard, even if the ship was moved meanwhile: logging back in where their ship no longer is, the player is brought to
      * her place on deck as she lies now (loaded: her frame; else where she was last noted, server/ShipBerths), so her chunk loads round
      * them and their client sets them on deck (client/fleet/FleetClient.place). A ship that sank is not followed: they wake where they were.
      */

@@ -32,7 +32,7 @@ public final class Beds {
     static final double FLAT = 0.5;
 
     /**
-     * 5.0.4: the bed of an installed berth (the owner's pack marks berths as outfit slots, its shapes and an anchor): the mattress is
+     * 5.0.4: the bed of an installed berth (HexB1tDev's fleet pack marks berths as outfit slots, its shapes and an anchor): the mattress is
      * its highest flat shape (the frame's if none is flat), the bed point that shape's top in its middle; its head toward the anchor's
      * end along its long side (the pack sets the anchor at the head). Named as the slot. Null if the berth has no shapes.
      */
@@ -41,7 +41,7 @@ public final class Beds {
     }
 
     /**
-     * 5.1.4 (the owner: "The beds make you kind of sleep on the floor instead of above them"): the same, the bed point raised to the top
+     * 5.1.4: a sleeper lies on the bed, never on the floor under it: the same, the bed point raised to the top
      * of the berth's drawn bedding at its middle ({@code bare}'s fitting cubes: the sloop's mattress and blanket rise a third of a block
      * over the frame its shape is), so a sleeper lies on the blanket, not in it.
      */

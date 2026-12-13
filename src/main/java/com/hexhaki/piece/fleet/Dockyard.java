@@ -20,13 +20,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 5.1.5 (the owner: "I want a lot of the things in the ships to be usable ... The crafting table ... should also be usable as a crafting
- * bench. We also need the item to be like furnaces to be placeable and craftable as well ... for every single one of them"; their cabin
- * collection, input/fleet/addon/HexPiece_Cabin_Collection.zip): the furniture one places in a ship's rooms (pure).
+ * 5.1.5: a ship's furniture works as its blocks do (a crafting table crafts, a stove cooks), every piece craftable and placeable
+ * (HexB1tDev's cabin collection, input/fleet/addon/HexPiece_Cabin_Collection.zip): the furniture one places in a ship's rooms (pure).
  *
  * <p>Its catalogue (data/hexpiece/dockyard/items.json, as tools/dockyard_assets.py writes it from the collection's): each piece's
  * model, its bounds about its floor-centre pivot (blocks; its front toward -z, as the collection's models face), and what it does
- * (its behaviour). 5.2.4 (the owner: "No more determined spots where everything goes ... Just give the player complete freedom"): each
+ * (its behaviour). 5.2.4: no fixed spots, complete freedom of placement: each
  * ship's floors as squares ({@link Rooms}, fleet/DeckGrid): a piece stands wherever its squares fit, by hand.
  */
 public final class Dockyard {
@@ -53,8 +52,7 @@ public final class Dockyard {
     /** 5.2.5: the cabin collection's atlas, every piece's texture but those the catalogue gives one of their own. */
     public static final String TEXTURE = "hexpiece:textures/dockyard.png";
     /**
-     * 5.2.5 (the owner: "these ship lights ... should not all appear at once. They are a thing that also needs to be crafted and
-     * placed"): the flagships' rail lantern as a piece (tools/deck_lantern.py), a lamp set on her squares like every other.
+     * 5.2.5: a ship's lights are crafted and placed one by one, never all there at once: the flagships' rail lantern as a piece (tools/deck_lantern.py), a lamp set on her squares like every other.
      */
     public static final String DECK_LANTERN = "deck_lantern";
 
@@ -736,7 +734,7 @@ public final class Dockyard {
     }
 
     /**
-     * 5.2.4 (the owner: "The user should be able to rotate it, like by shift left clicking on things"): where the piece at {@code id}
+     * 5.2.4: a piece is turned by shift and left click: where the piece at {@code id}
      * stands turned a quarter in place, the next turn that fits (a floor's piece about its squares' middle, a wall's to her next wall
      * about its square, a piece on top of another on it), or null if none does.
      */
@@ -777,7 +775,7 @@ public final class Dockyard {
     }
 
     /**
-     * 5.2.4 (the owner: "No more auto place ... you have to place every single one of them manually"): a ship comes with no furniture;
+     * 5.2.4: nothing is placed by itself, every piece is placed by hand: a ship comes with no furniture;
      * her joiner's bench and cast iron stove come to her buyer's hands, to set anywhere aboard her.
      */
     public static final String BENCH = "joiners_bench";

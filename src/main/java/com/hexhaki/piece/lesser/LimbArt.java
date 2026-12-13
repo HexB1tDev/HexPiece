@@ -13,8 +13,7 @@ package com.hexhaki.piece.lesser;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 5.8.6 (the owner: "the wheel wheel fruit looks horrible and needs all moves redone and improved, the spring spring fruit is not even
- * turning the legs into springs"): the limbs the Bane Bane and Shari Shari fruits turn into, as solid 3D steel and rubber (pure: points
+ * 5.8.6: the Shari Shari fruit's moves redone and the Bane Bane fruit's legs truly turned into springs: the limbs the Bane Bane and Shari Shari fruits turn into, as solid 3D steel and rubber (pure: points
  * in, quads out; client/lesser/LesserLimbs draws them in place of the hidden limbs, tools/preview/FxPreview {@code |lspring},
  * {@code |lwheel} the same):
  * <ul>

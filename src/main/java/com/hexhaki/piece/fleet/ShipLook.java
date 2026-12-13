@@ -13,8 +13,7 @@ package com.hexhaki.piece.fleet;
 import java.util.List;
 
 /**
- * 5.0.5 (the owner: "painting the ship like different colors, the changing the flag, like being able to draw the flag yourself ... The
- * entire ship should be entirely customizable"; the pack's prompt: any 24-bit colour for her parts, a pixel banner drawn from scratch,
+ * 5.0.5: every ship fully customizable, painted in any colours, her flag drawn by her captain (the fleet pack's notes: any 24-bit colour for her parts, a pixel banner drawn from scratch,
  * the cloth's shading and the wood's grain kept): how a ship looks beyond her model (pure: the game paints her texture with it,
  * client/fleet/ShipTextures; the hammer's menu edits it, ui/ShipyardView; the server checks it, server/ShipyardServer; FleetTests).
  *
@@ -37,8 +36,7 @@ public final class ShipLook {
     public static final int ORIGINAL = -1;
 
     /**
-     * The flag's colours (Minecraft's sixteen dyes; a cell's value 1..16), 0xRRGGBB. 5.1.7 (the owner: "the black that you pick from the
-     * color of like the flag, it should be actual black. Like it's kind of grayish instead of pure black"): its Black is pure black (the
+     * The flag's colours (Minecraft's sixteen dyes; a cell's value 1..16), 0xRRGGBB. 5.1.7: the flag's Black is pure black, not grey: its Black is pure black (the
      * dye's own 0x1D1D21 is grey on cloth).
      */
     public static final int[] PALETTE = {
@@ -201,8 +199,7 @@ public final class ShipLook {
 
     /**
      * 5.1.7: the same with her banner sails' tile ({@code banner}: {@link #banner}; null: none) left out of her paint: those sails are
-     * her flag (the owner: "you shouldn't like pick the color of the sails ... At least not the ones that have like the banner, because
-     * like they should be the same color as the banner that you picked").
+     * her flag, so they always wear the flag's own colours, never a paint of their own.
      */
     public static int[] apply(int[] base, int w, int h, List<ShipType.PaintGroup> groups, int[] paint, byte[] flag, int[] banner) {
         int[] out = base.clone();
@@ -228,7 +225,7 @@ public final class ShipLook {
             }
         }
         if (drawn(flag) && w >= FLAG_X + FLAG_W * FLAG_CELL && h >= FLAG_Y + FLAG_H * FLAG_CELL) {
-            // 5.1.4 (the owner: "no matter what color you paint it, the skull is always in the back"): a drawn flag is all of her
+            // 5.1.4: no emblem shows through a drawn flag, whatever its colours: a drawn flag is all of her
             // ensign: each cell its colour, every undrawn one the ensign's own plain cloth (its field), no emblem showing through;
             // folds kept gently (fold)
             int field = field(base, w, h, flagRect());
@@ -306,11 +303,10 @@ public final class ShipLook {
     /**
      * 5.1.4: her whole look composed from her (pure; client/fleet/ShipTextures makes her texture of it): her livery's atlas {@code base},
      * plain canvas on her sails if chosen, her paint, her drawn flag on her ensign and over the whole of her banner sails, and her name
-     * on her stern's plate (the owner: "the name on the back should also self-update"). A new array.
+     * on her stern's plate (renamed, the plate follows at once). A new array.
      *
-     * <p>5.1.7 (the owner, with a screenshot of a sail painted black and their flag a small grey patch in its middle: "Make sure that
-     * they are the same as the flag, and that the flag fills the entire thing. It's like the entire fucking sail is the flag ... for
-     * every single one of them"): every hull's banner sails (each sail drawn from her heraldic tile: the starters' mainsails and
+     * <p>5.1.7: a banner sail is the flag, filled edge to edge, on every hull (it was a small grey patch in a painted sail): every hull's
+     * banner sails (each sail drawn from her heraldic tile: the starters' mainsails and
      * topsails, the brigs' courses, the flagships' banner sails) take her drawn flag over all of that tile, stretched to it; they are
      * never painted (her other sails are); with no flag drawn they keep her own banner as built; plain cloth (the flagships' choice)
      * with no flag drawn has no banner, and paints like her other sails (5.2.3: a flag drawn fills them in plain cloth too).
@@ -320,7 +316,7 @@ public final class ShipLook {
         int[] banner = banner(bare, sails, flag);
         int[] out = apply(cloth, w, h, bare.paintGroups, paint, flag, banner);
         if (banner != null && drawn(flag)) {
-            // 5.1.8 (the owner, testing the Wyrm: "There's still a few banners that are not like our color ... Like the sales"): every
+            // 5.1.8: on the Wyrm too, every sail that carries the banner takes the flag: every
             // tile her flag fills (ShipType.flagTiles): her banner sails' and, on the brigs and the flagships, her other square sails'
             int field = field(base, w, h, flagRect());
             for (int[] tile : bare.flagTiles) {
@@ -334,9 +330,8 @@ public final class ShipLook {
     }
 
     /**
-     * 5.1.7: her banner sails' tile in her atlas (every hull's (0,256)-(256,512)), else null. 5.2.3 (the owner, testing 5.2.2 on a
-     * flagship in plain cloth, every sail teal and her pennants flying the flag: "flags are still bugged, I made the banner but the sails
-     * are still plain colors"): a drawn flag fills her banner sails whatever her cloth; plain cloth has no banner only while no flag is
+     * 5.1.7: her banner sails' tile in her atlas (every hull's (0,256)-(256,512)), else null. 5.2.3: a flagship in plain cloth
+     * once flew the flag only on her pennants, her sails left plain: a drawn flag fills her banner sails whatever her cloth; plain cloth has no banner only while no flag is
      * drawn (its sails then plain canvas, painted as her others).
      */
     public static int[] banner(ShipType bare, int sails, byte[] flag) {
