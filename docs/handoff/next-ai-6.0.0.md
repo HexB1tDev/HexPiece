@@ -15,7 +15,7 @@ The version after 6.0.0 is 6.0.1.
 |---|---|---|
 | 5.9.8 | Six Powers: Moon Walk as a passive, Storm Leg charged by a breakdance, Spotted Finger Pistol, hand moves | Release green, Build: check (`530b399`) |
 | 5.9.9 | Black Leg: Diable Jambe on N, fire moves, kicks leaving fire, smoother strings, hand moves | pushed `9446fe4`: check Build and Release |
-| 6.0.0 | the view kept steady (no zoom from the moves' slowness and speed), Diable Jambe lit with a turn, the air's streaks in 3D | pushed with this handoff: check Build and Release |
+| 6.0.0 | the view kept steady (no zoom from the moves' slowness and speed), Diable Jambe lit with a turn, the fire on the bent knee, the air's streaks in 3D | pushed with this handoff: check Build and Release |
 
 ## 1. HexB1tDev's corrections carried over
 
@@ -35,6 +35,11 @@ The version after 6.0.0 is 6.0.1.
 - **Diable Jambe lit with a turn**: BlackLeg.toggle plays IGNITE_CLIP style_black_leg_ignite (16 ticks: a turn on the standing foot with
   the right leg swung out wide, then the burning leg drawn up bent before the body) unless a move is running; written by
   tools/style_anims.py (43 clips now), hand move BALANCE, StyleTests checks the file and the hand.
+- **The fire follows the bent knee (client/blackleg/LegFx.foot)**: bendy-lib (a required client mod) bends a limb's box about its middle
+  in its own renderer, so the ModelPart's matrix alone gives a straight leg. The layer reads the right leg's bend from playerAnimator
+  (`AnimationApplier.getBend("rightLeg")`, as client/haki/RyouHands reads the arms') and places the foot with ArmBend.bent, now general
+  for any limb (`top` 0 for a leg's 0..12 box, -2 for an arm's). StyleTests checks the knee stays put, a square bend lifts the foot to
+  the knee's height, and the lift equals StyleRig.limb's own bend (the first-person path), so both views agree.
 - **The air's streaks in 3D (client/fx/AirFx)**: the streaks off the Six Powers' blows and off the hardened-air bullet's hit are
   AirFx.Streak records drawn in AirFx's own pass with FireMesh.streak (DRAG 0.8 a tick, at most 96), where they were PieceFx particles.
   The Six Powers' M1s were already 3D (StyleVfx, AirFx rings); the Air Blade's end puffs and the heavy blows' ground dust stay particles
@@ -45,8 +50,7 @@ The version after 6.0.0 is 6.0.1.
 
 ## 3. NEXT
 
-1. **Black Leg, still open**: the bent knee followed by the fire (bendy-lib's bend is not in the ModelPart); better moves overall (the
-   request in next-ai-5.9.4.md section 2).
+1. **Black Leg, still open**: better moves overall (the request in next-ai-5.9.4.md section 2).
 2. **The camera**: watch for any other camera complaint now that the zoom is held.
 3. **Questions still waiting on HexB1tDev** (next-ai-5.9.4.md section 2.3; the salvage chest's timer first) and the sound generator
    (next-ai-5.9.7.md section 3.6).

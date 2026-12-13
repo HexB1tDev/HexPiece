@@ -11,7 +11,7 @@ Where things stand:
 - 5.8.7 to 5.9.7 are pushed, each with its release notes; their Build and Release runs are green.
 - 5.9.8, 5.9.9 and 6.0.0 are pushed, each with its release notes and handoff. Check that their Build and Release runs ended green; if
   not, fix that first. 5.9.8 reworked Six Powers; 5.9.9 reworked Black Leg (Diable Jambe on N, fire moves, kicks leaving fire, smoother
-  strings); 6.0.0 held the view steady (the moves' slowness and speed no longer zoom it), lit Diable Jambe with a turn, and drew the
+  strings); 6.0.0 held the view steady (the moves' slowness and speed no longer zoom it), lit Diable Jambe with a turn, set the leg's fire on the bent knee and drew the
   air's streaks in 3D (next-ai-6.0.0.md section 2).
 - The version after 6.0.0 is 6.0.1.
 
@@ -20,7 +20,7 @@ floor as a trail: moves are often thrown in midair); cutscenes stay in the third
 (next-ai-5.9.8.md section 1): judge any change to it through the game's third-person camera behind the player.
 
 NEXT (next-ai-6.0.0.md section 3):
-1. Black Leg, still open: the bent knee followed by the fire, better moves overall. The styles come before the fruits: be careful with
+1. Black Leg, still open: better moves overall. The styles come before the fruits: be careful with
    every camera and effect, and render every pose from several sides and every shot through the game's own camera numbers.
 2. The camera: watch for any other camera complaint now that the zoom is held.
 3. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2.3, the salvage chest's timer first), and the sound generator
