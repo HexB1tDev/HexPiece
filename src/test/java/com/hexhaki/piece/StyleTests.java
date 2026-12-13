@@ -390,7 +390,7 @@ public final class StyleTests {
         for (String light : new String[] {"pika_laser", "pika_laser_charge", "pika_laser_fire", "pika_laser_end", "pika_yasakani",
             "pika_yasakani_end", "pika_lunge", "pika_sword_1", "pika_sword_2", "pika_light_kick_charge", "pika_light_kick", "pika_z_kick",
             "pika_z_slam", "pika_clones", "pika_murakumo", "pika_yata", "style_brawler_m1_jab", "style_brawler_m1_straight",
-            "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_six_powers_finger_r", "style_six_powers_finger_l",
+            "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_brawler_love", "style_six_powers_finger_r", "style_six_powers_finger_l",
             "style_six_powers_storm", "style_six_powers_bachi", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
             "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku",
             "style_six_powers_geppo", "style_six_powers_geppo_l", "style_black_leg_skywalk", "style_black_leg_skywalk_l",

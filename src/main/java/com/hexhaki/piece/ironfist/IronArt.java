@@ -78,6 +78,48 @@ public final class IronArt {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------ Fist of Love
+
+    /** How long the breath on the fist lasts (ticks from the clip's start). */
+    public static final double BREATH_END = 6.0;
+
+    /**
+     * The breath blown onto the fist before the Fist of Love, {@code age} ticks into the clip: small puffs of warm breath carried from
+     * the mouth (mx, my, mz) to the fist (fx, fy, fz), then a thin cloud of it round the knuckles, gone by {@link #BREATH_END}.
+     * {@code mouth} false (one's own first person, the mouth at the eye) draws the cloud only.
+     */
+    public static void breath(FireMesh.Sink sink, double mx, double my, double mz, double fx, double fy, double fz, boolean mouth,
+                              double age, int seed) {
+        if (age < 1.0 || age > BREATH_END) {
+            return;
+        }
+        if (mouth) {
+            for (int i = 0; i < 4; i++) {
+                double t = (age - 1.2 - i * 0.45) / 1.2; // each puff crosses in 1.2 ticks, one every 0.45
+                if (t < 0.0 || t > 1.0) {
+                    continue;
+                }
+                double drift = (FireMesh.rand(seed, i) - 0.5) * 0.06;
+                double x = mx + (fx - mx) * t + drift;
+                double y = my + (fy - my) * t + 0.03 * Math.sin(t * Math.PI);
+                double z = mz + (fz - mz) * t - drift;
+                FireMesh.shell(sink, x, y, z, 0.05 + 0.06 * t, WHITE, 0.34 * (1.0 - 0.4 * t), 0.6 * (1.0 - 0.4 * t));
+            }
+        }
+        // the cloud on the knuckles: gathered while the breath arrives, thinning as the fist goes up
+        double gather = smooth((age - 1.8) / 1.2);
+        double thin = 1.0 - smooth((age - 3.6) / (BREATH_END - 3.6));
+        double a = gather * thin;
+        if (a > 0.01) {
+            for (int i = 0; i < 3; i++) {
+                double ox = (FireMesh.rand(seed, 10 + i) - 0.5) * 0.12;
+                double oy = (FireMesh.rand(seed, 20 + i) - 0.5) * 0.1 + 0.02 * age;
+                double oz = (FireMesh.rand(seed, 30 + i) - 0.5) * 0.12;
+                FireMesh.shell(sink, fx + ox, fy + oy, fz + oz, 0.08 + 0.025 * i + 0.008 * age, WHITE, 0.26 * a, 0.5 * a);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ blows
 
     /** A ring of pressure at (x, y, z) round (ux, uy, uz) opening to {@code radius} over {@code life} ticks, {@code age} in. */

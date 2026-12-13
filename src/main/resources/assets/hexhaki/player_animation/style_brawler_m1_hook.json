@@ -2,7 +2,7 @@
  "version": 3,
  "name": "style_brawler_m1_hook",
  "author": "HexPiece 2.1.3",
- "description": "Iron Fist: the combo's third punch, a right hook swung in from the side.",
+ "description": "Iron Fist: the chain's third blow, the left hook swung across at chin height with the whole body turning.",
  "emote": {
   "beginTick": 0,
   "endTick": 8,
@@ -44,7 +44,7 @@
     "tick": 1,
     "easing": "insine",
     "body": {
-     "yaw": -22.0
+     "yaw": 18.0
     }
    },
    {
@@ -114,56 +114,56 @@
     "tick": 1,
     "easing": "insine",
     "rightArm": {
-     "pitch": -84.0
+     "pitch": -59.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "rightArm": {
-     "yaw": 62.0
+     "yaw": -9.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "rightArm": {
-     "roll": 0.0
+     "roll": 13.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "rightArm": {
-     "bend": -70.0
+     "bend": -125.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "leftArm": {
-     "pitch": -70.0
+     "pitch": -78.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "leftArm": {
-     "yaw": 18.0
+     "yaw": 9.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "leftArm": {
-     "roll": -12.0
+     "roll": 41.0
     }
    },
    {
     "tick": 1,
     "easing": "insine",
     "leftArm": {
-     "bend": -104.0
+     "bend": -75.0
     }
    },
    {
@@ -198,7 +198,7 @@
     "tick": 3,
     "easing": "outexpo",
     "body": {
-     "yaw": 50.0
+     "yaw": -40.0
     }
    },
    {
@@ -212,7 +212,7 @@
     "tick": 3,
     "easing": "outexpo",
     "body": {
-     "bend": 8.0
+     "bend": 6.0
     }
    },
    {
@@ -268,7 +268,7 @@
     "tick": 3,
     "easing": "outexpo",
     "rightArm": {
-     "pitch": -88.0
+     "pitch": -83.0
     }
    },
    {
@@ -282,42 +282,42 @@
     "tick": 3,
     "easing": "outexpo",
     "rightArm": {
-     "roll": -50.0
+     "roll": 23.0
     }
    },
    {
     "tick": 3,
     "easing": "outexpo",
     "rightArm": {
-     "bend": -92.0
+     "bend": -85.0
     }
    },
    {
     "tick": 3,
     "easing": "outexpo",
     "leftArm": {
-     "pitch": -60.0
+     "pitch": -78.0
     }
    },
    {
     "tick": 3,
     "easing": "outexpo",
     "leftArm": {
-     "yaw": 26.0
+     "yaw": 9.0
     }
    },
    {
     "tick": 3,
     "easing": "outexpo",
     "leftArm": {
-     "roll": -12.0
+     "roll": -1.0
     }
    },
    {
     "tick": 3,
     "easing": "outexpo",
     "leftArm": {
-     "bend": -116.0
+     "bend": -75.0
     }
    },
    {
@@ -352,7 +352,7 @@
     "tick": 5,
     "easing": "outsine",
     "body": {
-     "yaw": 38.0
+     "yaw": -46.0
     }
    },
    {
@@ -366,7 +366,7 @@
     "tick": 5,
     "easing": "outsine",
     "body": {
-     "bend": 8.0
+     "bend": 6.0
     }
    },
    {
@@ -422,7 +422,7 @@
     "tick": 5,
     "easing": "outsine",
     "rightArm": {
-     "pitch": -88.0
+     "pitch": -83.0
     }
    },
    {
@@ -436,42 +436,42 @@
     "tick": 5,
     "easing": "outsine",
     "rightArm": {
-     "roll": -50.0
+     "roll": 23.0
     }
    },
    {
     "tick": 5,
     "easing": "outsine",
     "rightArm": {
-     "bend": -92.0
+     "bend": -85.0
     }
    },
    {
     "tick": 5,
     "easing": "outsine",
     "leftArm": {
-     "pitch": -60.0
+     "pitch": -78.0
     }
    },
    {
     "tick": 5,
     "easing": "outsine",
     "leftArm": {
-     "yaw": 26.0
+     "yaw": 9.0
     }
    },
    {
     "tick": 5,
     "easing": "outsine",
     "leftArm": {
-     "roll": -12.0
+     "roll": -1.0
     }
    },
    {
     "tick": 5,
     "easing": "outsine",
     "leftArm": {
-     "bend": -116.0
+     "bend": -75.0
     }
    },
    {

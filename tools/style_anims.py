@@ -86,6 +86,24 @@ EASE_IN = set(PUNCHES)
 FREE_LEGS = set(PUNCHES)
 
 
+# Clips that stand on the ground: every beat outside the given airborne tick ranges is moved up or down so its lowest point rests on
+# the floor (rest()), so no crouch, lunge or landing sinks the legs into the ground.
+GROUNDED = {
+    "style_brawler_meteor_hold": (), "style_brawler_meteor_throw": (), "style_brawler_crusher": (),
+    "style_brawler_blue_hole": ((9, 26),), "style_brawler_divide": ((8, 24),), "style_brawler_infinitum": (),
+    "style_brawler_impact": ((30, 400),), "style_brawler_impact_punch": ((0, 79),), "style_brawler_impact_snap": ((0, 48),),
+}
+FLOOR = -0.03
+
+
+def rest(q, floor=FLOOR):
+    """A pose standing on the ground: its height moved so its lowest point (any box of it, tools/style_rig.py) is on the floor."""
+    out = {k: dict(v) for k, v in q.items()}
+    body = out.setdefault("body", {})
+    body["y"] = body.get("y", 0.0) + floor - style_rig.lowest(out)
+    return out
+
+
 def write(name, duration, beats, description, stop_extra=3):
     moves = []
     if name in EASE_IN:
@@ -97,6 +115,8 @@ def write(name, duration, beats, description, stop_extra=3):
         # while the rest of the body moves on
         own = beat[3] if len(beat) > 3 else {}
         q = spine(q)
+        if name in GROUNDED and not any(a <= tick <= b for a, b in GROUNDED[name]):
+            q = rest(q)
         if name in FREE_LEGS:
             # the legs walk on their own, so nothing may tip the whole body over them: its height, pitch and roll would sink, lift or
             # skate the feet; a lean back or forward goes into the bend (which carries the head and arms and leaves the legs)
@@ -723,59 +743,74 @@ IF = p(arms(right=arm(-62, -22, 12, -112), left=mirror(arm(-70, -18, 12, -104)))
 
 def iron_fist():
     s = "style_brawler_"
-    HOOK_OUT = (-84, 62, 0, -70)  # the hook drawn out wide to the right (pitch, yaw, roll, bend)
-    HOOK_IN = (-88, -45, -50, -92)  # landed: the upper arm forward, the forearm folded across in front
-    # LMB: the four-punch combo on ironfist/IronMove's beats (PUNCH_HITS): a right jab, a left straight, a right hook swung in from the
-    # side, and the Iron Hammer, a straight right with the whole body turned and leaned into it (body yaw + turns the right shoulder on)
-    jab = p(IF, rightArm=arm(-90, -6, 4, -2), leftArm=mirror(arm(-62, -24, 12, -112)), body={"yaw": 20, "bend": 4})
-    write(s + "m1_jab", 6, [(1, "insine", p(IF, rightArm=arm(-64, -14, 14, -96))), (2, "outexpo", jab),
-                            (4, "outsine", p(jab, rightArm={"pitch": -86})), (6, "inoutsine", IF)],
-          "Iron Fist: the combo's first punch, a right jab.")
-    straight = p(IF, leftArm=mirror(arm(-92, -8, 4, 0)), rightArm=arm(-58, -28, 12, -118), body={"yaw": -28, "bend": 6})
-    write(s + "m1_straight", 7, [(1, "insine", p(IF, leftArm=mirror(arm(-60, -12, 14, -96)), body={"yaw": 8})), (2, "outexpo", straight),
-                                 (4, "outsine", p(straight, leftArm={"pitch": -88})), (7, "inoutsine", IF)],
-          "Iron Fist: the combo's second punch, a left straight.")
-    hook_out = p(IF, rightArm=arm(HOOK_OUT[0], HOOK_OUT[1], HOOK_OUT[2], HOOK_OUT[3]), body={"yaw": -22, "bend": 2})
-    hook = p(IF, rightArm=arm(HOOK_IN[0], HOOK_IN[1], HOOK_IN[2], HOOK_IN[3]), leftArm=mirror(arm(-60, -26, 12, -116)),
-             body={"yaw": 50, "bend": 8})
-    write(s + "m1_hook", 8, [(1, "insine", hook_out), (3, "outexpo", hook), (5, "outsine", p(hook, body={"yaw": 38})),
+    # LMB: a boxer's four-blow chain from the orthodox stance (IF: the left side forward, both fists up), on ironfist/IronMove's beats
+    # (PUNCH_HITS). Every fist is solved onto its target with the rig (tools/style_rig.py): 1, the left jab snapped straight out from
+    # the lead shoulder at chin height; 2, the right cross, the hips and shoulders turned to drive the rear hand straight through; 3, the
+    # left hook, loaded with a small turn to the left, the fist out wide, then swung across at chin height as the whole body turns
+    # right; 4, the Iron Hammer, an overhand right: the fist cocked high beside the head, then brought over and down through the target
+    # with the body leaning in. The free hand keeps the chin covered through every blow. Body yaw + turns the right shoulder forward.
+    jab = p(IF, leftArm=arm(-106, 6, 13, -1), rightArm=arm(-72, -45, 5, -86), body={"yaw": -22, "bend": 4})
+    write(s + "m1_jab", 6, [(1, "insine", p(IF, leftArm=arm(-80, 12, 10, -64), body={"yaw": -16})), (2, "outexpo", jab),
+                            (4, "outsine", p(jab, leftArm={"pitch": -98, "bend": -26})), (6, "inoutsine", IF)],
+          "Iron Fist: the chain's first blow, the left jab snapped out from the lead shoulder.")
+    cross = p(IF, rightArm=arm(-104, 7, 14, -3), leftArm=arm(-68, 45, 0, -85), body={"yaw": 28, "bend": 8})
+    write(s + "m1_straight", 7, [(1, "insine", p(IF, rightArm=arm(-66, -30, 14, -100), body={"yaw": -18})), (2, "outexpo", cross),
+                                 (4, "outsine", p(cross, rightArm={"pitch": -96, "bend": -22})), (7, "inoutsine", IF)],
+          "Iron Fist: the chain's second blow, the right cross driven straight through with the hips and shoulders.")
+    hook_load = p(IF, leftArm=arm(-78, 9, 41, -75), rightArm=arm(-59, -9, 13, -125), body={"yaw": 18, "bend": 2})
+    hook = p(IF, leftArm=arm(-78, 9, -1, -75), rightArm=arm(-83, -45, 23, -85), body={"yaw": -40, "bend": 6})
+    write(s + "m1_hook", 8, [(1, "insine", hook_load), (3, "outexpo", hook), (5, "outsine", p(hook, body={"yaw": -46})),
                              (8, "inoutsine", IF)],
-          "Iron Fist: the combo's third punch, a right hook swung in from the side.")
-    cocked = p(IF, rightArm=arm(-30, 10, 18, -118), leftArm=mirror(arm(-84, -12, 8, -40)), body={"yaw": -34, "bend": -4, "z": 0.06})
-    hammer = p(IF, rightArm=arm(-93, -4, 2, 0), leftArm=mirror(arm(-24, -10, 30, -96)), body={"yaw": 30, "bend": 16, "z": -0.32})
-    write(s + "m1_hammer", 14, [(3, "inoutsine", cocked), (4, "inoutsine", p(cocked, body={"yaw": -36})), (5, "outexpo", hammer),
-                                (8, "outsine", p(hammer, rightArm={"pitch": -90}, body={"bend": 18})), (14, "inoutsine", IF)],
-          "Iron Fist: the combo's finisher, the Iron Hammer: a straight right with the whole body behind it.")
-    # RMB: Fist of Love: the fist up overhead (by the side, never through the face) and straight down on the head, the body bent into it
-    up = p(IF, rightArm=arm(-24, 0, 150, -70), body={"yaw": -6, "bend": -4})
-    down = p(IF, rightArm=arm(-62, -12, 8, -8), leftArm=mirror(arm(-40, -10, 12, -70)), body={"yaw": 10, "bend": 18})
-    write(s + "love", 8, [(1, "insine", up), (2, "outexpo", down), (4, "outsine", p(down, body={"bend": 20})), (8, "inoutsine", IF)],
-          "Iron Fist: Fist of Love, the fist raised overhead and brought straight down on their head.")
-    # Z held: Meteor Fist's wind-up, a pitcher's: the left leg forward, the upper body turned back, the cannonball behind the head
-    windup = p(rightArm=arm(18, 0, 118, -104), leftArm=mirror(arm(-84, -28, 12, -8)), rightLeg=leg(18, 4, 24), leftLeg=leg(-38, -4, 30),
-               body={"yaw": -42, "bend": -6, "y": -0.06}, head={"yaw": 30})
+          "Iron Fist: the chain's third blow, the left hook swung across at chin height with the whole body turning.")
+    cocked = p(IF, rightArm=arm(-124, 0, -7, -55), leftArm=arm(-84, 20, 8, -40), body={"yaw": -30, "bend": -4})
+    hammer = p(IF, rightArm=arm(-95, 10, 16, -12), leftArm=arm(-45, 45, 0, -112), body={"yaw": 30, "bend": 22})
+    write(s + "m1_hammer", 14, [(3, "inoutsine", cocked), (4, "inoutsine", p(cocked, body={"yaw": -33, "bend": -6})), (5, "outexpo", hammer),
+                                (8, "outsine", p(hammer, rightArm=arm(-72, 3, -9, -30), body={"yaw": 34, "bend": 26})),
+                                (14, "inoutsine", IF)],
+          "Iron Fist: the chain's finisher, the Iron Hammer: an overhand right brought over and down with the whole body behind it.")
+    # RMB: Fist of Love, the fist a grandfather brings down on a grandson's head: the right fist brought up before the mouth and
+    # breathed on (2 to 3: client/ironfist/IronFx blows the breath onto it), raised straight up beside the head while the left hand
+    # reaches out to the target (5), then brought straight down on the head in front with the body bent into it (6: IronMove.LOVE_HIT).
+    # The fists solved onto their targets with the rig: before the mouth (-0.06, 1.52, 0.3), overhead (-0.33, 1.87, 0), the blow on
+    # the head in front (-0.09, 1.6, 0.58) and driven on down through it (-0.02, 1.11, 0.7).
+    breathe = p(IF, rightArm=arm(-78, -50, 7, -82), leftArm=arm(-40, 32, -10, -126), body={"yaw": -6, "bend": 4}, head={"pitch": 10})
+    raised = p(IF, rightArm=arm(-164, -14, -1, -4), leftArm=arm(-76, 9, -19, -25), body={"yaw": -10, "bend": -8}, head={"pitch": -6})
+    down = p(IF, rightArm=arm(-138, -12, 8, 0), leftArm=arm(-40, 43, -10, -130), body={"yaw": 12, "bend": 14}, head={"pitch": 6})
+    driven = p(down, rightArm=arm(-88, -8, 21, -30), body={"yaw": 16, "bend": 30}, head={"pitch": 12})
+    write(s + "love", 12, [(2, "outsine", breathe), (3, "inoutsine", p(breathe, rightArm={"pitch": -80}, head={"pitch": 12})),
+                           (5, "outback", raised), (6, "outexpo", down), (8, "outsine", driven), (12, "inoutsine", IF)],
+          "Iron Fist: Fist of Love, the fist breathed on, raised straight up and brought down on the target's head.")
+    # Z held: Meteor Fist, the cannonball thrown by hand like a fastball (Garp hurls cannonballs by hand, more precise than a cannon).
+    # The wind-up is a pitcher's cocking: the left leg striding forward, the body turned so the left shoulder points at the target and
+    # leant back a little, the glove arm pointed straight at it (the hand at (0.2, 1.4, 0.75)), the throwing elbow up at the shoulder
+    # and the cannonball held behind and above the head (the hand at (-0.45, 1.7, -0.28)), the eyes on the target.
+    windup = p(rightArm=arm(-127, 0, -18, -45), leftArm=arm(-88, -41, 4, -30), rightLeg=leg(18, 4, 24), leftLeg=leg(-38, -4, 30),
+               body={"yaw": -50, "bend": -6, "y": -0.06}, head={"yaw": 38})
     beats = [(0, "linear", IF), (6, "outsine", windup)]
     sign = 1
     for t in range(10, 81, 6):
-        beats.append((t, "inoutsine", p(windup, rightArm={"pitch": 18 + 2 * sign}, body={"yaw": -42 - sign})))
+        beats.append((t, "inoutsine", p(windup, rightArm={"pitch": -127 + 2 * sign}, body={"yaw": -50 - sign})))
         sign = -sign
-    write(s + "meteor_hold", 80, beats, "Iron Fist: Meteor Fist held, a pitcher's wind-up, the iron cannonball behind the head.")
+    write(s + "meteor_hold", 80, beats, "Iron Fist: Meteor Fist held, a pitcher's cocking, the iron cannonball behind the head and "
+          "the other arm pointed at the target.")
     thrown = p(rightArm=arm(-72, -14, 10, -4), leftArm=mirror(arm(22, 0, 20, -40)), rightLeg=leg(46, 6, 30), leftLeg=leg(-30, -4, 40),
                body={"yaw": 40, "bend": 24, "y": -0.12, "z": -0.18}, head={"yaw": -16})
-    write(s + "meteor_throw", 12, [(0, "constant", windup), (2, "insine", p(windup, rightArm=arm(-30, 0, 140, -60), body={"yaw": -10})),
+    write(s + "meteor_throw", 12, [(0, "constant", windup), (2, "insine", p(windup, rightArm=arm(-168, 0, -12, -30), body={"yaw": -14})),
                                    (3, "outexpo", thrown), (6, "outsine", p(thrown, rightArm={"pitch": -56}, body={"bend": 28})),
                                    (12, "inoutsine", IF)],
           "Iron Fist: Meteor Fist, the cannonball hurled like a fastball, the whole body following through.")
     # X: Mountain Crusher: low and wide, the fist clenched at the waist; one huge step, the hips and shoulders turned into an uppercut
     coil = p(legs(70, 18), rightArm=arm(24, 0, 16, -104), leftArm=mirror(arm(-70, -20, 10, -60)), body={"y": -0.42, "yaw": -30, "bend": 14})
-    upper = p(rightArm=arm(-108, -4, 42, -58), leftArm=mirror(arm(16, 0, 18, -50)), rightLeg=leg(24, 6, 20), leftLeg=leg(-46, -6, 36),
-              body={"y": -0.08, "yaw": 34, "bend": -6, "z": -0.32})
+    # the uppercut driven all the way up past the face, the arm straight at the top (the fist at about (-0.15, 1.82, 0.36)), the body
+    # rising out of the crouch and leaning back into it
+    upper = p(rightArm=arm(-147, 4, 6, -4), leftArm=mirror(arm(16, 0, 18, -50)), rightLeg=leg(24, 6, 20), leftLeg=leg(-46, -6, 36),
+              body={"y": -0.08, "yaw": 34, "bend": -8, "z": -0.32})
     beats = [(0, "linear", IF), (4, "outsine", coil)]
     for t, sgn in ((6, 1), (8, -1), (10, 1)):
         beats.append((t, "inoutsine", p(coil, rightArm={"pitch": 24 + 2 * sgn}, body={"yaw": -30 - sgn})))
     beats += [(12, "insine", p(coil, rightArm=arm(-10, 0, 40, -100), body={"z": -0.2, "y": -0.36}, leftLeg=leg(-40, -6, 60))),
               (13, "outexpo", upper),
-              (17, "outsine", p(upper, rightArm={"pitch": -112}, body={"bend": -10})), (24, "inoutsine", IF)]
+              (17, "outsine", p(upper, rightArm={"pitch": -156}, body={"bend": -11})), (24, "inoutsine", IF)]
     write(s + "crusher", 24, beats, "Iron Fist: Mountain Crusher, a devastating uppercut stepped into from low and wide.")
     # C: Blue Hole: an uppercut that, when it lands, is followed into the air and ends in a throw into the ground. A quick low coil, the uppercut on tick 6 (IronMove
     # HOLE_HIT), the leap after them from tick 8 (legs tucked, the right arm reaching up), the face grabbed at the top on 14, wound back
@@ -794,7 +829,7 @@ def iron_fist():
     look = p(IF, legs(22, 10), body={"bend": 24, "y": -0.08}, head={"pitch": 30})
     write(s + "blue_hole", 35, [(0, "linear", IF), (3, "outsine", crouch),
                                 (5, "insine", p(crouch, rightArm=arm(-12, 0, 40, -100), body={"z": -0.16, "y": -0.3}, leftLeg=leg(-40, -6, 58))),
-                                (6, "outexpo", upper), (9, "outsine", p(upper, rightArm={"pitch": -124, "roll": 8}, body={"bend": -12, "y": 0.0})),
+                                (6, "outexpo", upper), (9, "outsine", p(upper, rightArm={"pitch": -156, "roll": 8}, body={"bend": -12, "y": 0.0})),
                                 (11, "outsine", jump), (13, "inoutsine", p(jump, rightArm={"pitch": -158})), (14, "outback", grab),
                                 (17, "inoutsine", wound), (18, "outexpo", throw), (21, "outsine", p(throw, body={"bend": 44})),
                                 (26, "inoutsine", drop), (29, "outexpo", landed), (31, "outsine", p(landed, body={"bend": 30, "y": -0.44})),
@@ -837,8 +872,8 @@ def iron_fist():
     # N: Galaxy Impact (ironfist/IronMove's beats): the right fist raised before the face and looked at, clenched tighter three times
     # (6 to 21); crouched deep, the fist drawn to the waist (26 to 29); the leap fist first (30), the legs drawn up on the way (46); in
     # the sky the reach (58): the right arm thrust straight up into the galaxy overhead, the fist at its heart, the back arched, the head
-    # thrown back to the fist, the left arm out and down, a knee up and the other leg hanging; held, trembling with the strain, while
-    # the keys run (to its longest, 400). The punch is a clip of its own from the moment the run ends: a perfect run's (the fist drawn
+    # thrown back to the fist, the left fist clenched and drawn hard into the ribs, a knee up and the other leg hanging; held, trembling
+    # with the strain, while the keys run (to its longest, 400). The punch is a clip of its own from the moment the run ends: a perfect run's (the fist drawn
     # back over the head as the galaxy is poured into it, then the whole body turned over into one punch straight down at the world
     # below, held through the dome, down to land) or a broken run's (thrown at once, held a shorter while, down).
     # body pitch leans the whole body back about the hips when positive (StyleRig.place), forward when negative
@@ -850,7 +885,7 @@ def iron_fist():
     gather = p(legs(96, 16), rightArm=arm(28, 0, 14, -104), leftArm=mirror(arm(-36, 0, 44, -10)), body={"y": -0.56, "bend": 30})
     leap = p(legs(4, 6), rightArm=arm(-176, 2, -6, -2), leftArm=mirror(arm(16, 0, 22, -14)), body={"bend": -6},
              head={"pitch": -24})
-    pose = p(rightArm=arm(REACH, 4, -26, -2), leftArm=mirror(arm(-12, -10, 30, -18)), rightLeg=leg(-72, 4, 92), leftLeg=leg(16, -12, 18),
+    pose = p(rightArm=arm(REACH, 4, -26, -2), leftArm=mirror(arm(34, 0, 34, -112)), rightLeg=leg(-72, 4, 92), leftLeg=leg(16, -12, 18),
              body={"pitch": 2, "yaw": -10, "roll": 13, "bend": -10}, head={"pitch": -42, "yaw": 8})
     blow = p(rightArm=arm(DIVE, 0, 6, 0), leftArm=mirror(arm(36, 0, 40, -24)), rightLeg=leg(24, 6, 46), leftLeg=leg(4, -4, 14),
              body={"pitch": -48, "yaw": 8, "bend": 14}, head={"pitch": 6})

@@ -16,20 +16,22 @@ package com.hexhaki.piece.ironfist;
  */
 public enum IronMove {
     PUNCH("Punches", "LMB", Need.NONE, 0,
-        "A four-blow chain: a right jab, a left straight, a right hook, then the Iron Hammer, the whole body turned into one straight"
-            + " right that throws them back. Keep pressing to carry the chain; stop and it starts again from the jab."),
+        "A boxer's four-blow chain: a left jab, a right cross, a left hook, then the Iron Hammer, an overhand right brought down with"
+            + " the whole body behind it that throws the target back. Pressed again in time, the chain carries on; after a pause it starts"
+            + " again from the jab."),
     LOVE("Fist of Love", "RMB", Need.NONE, 30,
-        "The right fist raised overhead and brought straight down on their head with almost no wind-up: stunned and driven down. Cuts"
-            + " into an attack, carries on a combo."),
+        "The right fist breathed on, raised straight up and brought down on the target's head: stunned and driven down. Cuts into an"
+            + " attack and carries on a combo."),
     METEOR("Meteor Fist", "Z hold", Need.NONE, 100,
-        "Hold: a black iron cannonball in the right hand, pulled back behind the head like a pitcher's wind-up; let go to hurl it, faster"
-            + " than any shot, exploding on what it meets. Every throw is at full power however long you hold."),
+        "Held: a black iron cannonball in the right hand, drawn back behind the head in a pitcher's wind-up, the other arm pointed at"
+            + " the target. Released, it is hurled faster than any cannon shot and explodes on what it meets, at full power however long"
+            + " the wind-up is held."),
     CRUSHER("Mountain Crusher", "X", Need.ARMAMENT, 160,
         "Low and wide, the coated fist clenched at the waist, then one tremendous step into an uppercut: launched up and away through"
             + " the blocks in their path. Breaks any guard."),
     BLUE_HOLE("Blue Hole", "C", Need.RYOU, 300,
-        "An uppercut. If it lands, they fly up, you leap after them, grab them in the air and throw them down into the ground, hard: a"
-            + " hole fifteen blocks deep, stunned at its bottom. A miss ends it there."),
+        "An uppercut. If it lands, the target flies up, the user leaps after it, seizes it in the air and throws it down into the"
+            + " ground, hard: a hole fifteen blocks deep, the target stunned at its bottom. A miss ends it there."),
     DIVIDE("Galaxy Divide", "V", Need.RYOU, 400,
         "A leap up at them, the fist pulled back and loaded with Haki, then a straight punch that fires a beam of galaxy light, forty"
             + " blocks at most. Where it lands, everything is divided down the middle, twenty blocks tall, and thrown apart."),
@@ -37,9 +39,10 @@ public enum IronMove {
         "A barrage of punches faster and faster until the arms blur, advancing and tearing the ground ahead, ended by one devastating"
             + " punch that blows everything away."),
     IMPACT("Galaxy Impact", "N", Need.CONQUEROR_RYOU, 3600,
-        "The ultimate: a leap seventy blocks into the sky, the fist raised into a galaxy opened overhead. Press the ten arrows as they"
-            + " come, quickly: each pours the galaxy into the fist. All ten and the punch is perfect, a dome of golden light fifty blocks"
-            + " wide and a crater torn out of the ground; a wrong key or a slow one throws it at once, far weaker. Uses most of your Haki.");
+        "The ultimate: a leap seventy blocks into the sky, the fist raised into a galaxy opened overhead. Ten arrows come one after"
+            + " another, each to be pressed quickly: each one pours the galaxy into the fist. All ten and the punch is perfect, a dome of"
+            + " golden light fifty blocks wide and a crater torn out of the ground; a wrong key or a slow one throws it at once, far"
+            + " weaker. Uses most of the user's Haki.");
 
     /** What a move needs on to be thrown. */
     public enum Need {
@@ -94,10 +97,10 @@ public enum IronMove {
 
     // --- the beats ------------------------------------------------------------------------------------------------------
 
-    /** The punches: a chain of four blows, a right jab, a left straight, a right hook and the Iron Hammer that ends it. Each press
-     *  within {@link #COMBO_KEEP} ticks of the last blow's end throws the next; a slower press, or one after the hammer, starts again
-     *  from the jab. Per blow: its clip, its length (the next press waits for it), the tick it lands on, its reach, its damage bare
-     *  and its push (forward, then up). The hammer is slower, hits harder and throws the body back. */
+    /** The punches: a boxer's chain of four blows, a left jab, a right cross, a left hook and the Iron Hammer (an overhand right)
+     *  that ends it. Each press within {@link #COMBO_KEEP} ticks of the last blow's end throws the next; a slower press, or one
+     *  after the hammer, starts again from the jab. Per blow: its clip, its length (the next press waits for it), the tick it
+     *  lands on, its reach, its damage bare and its push (forward, then up). The hammer is slower, hits harder and throws the body back. */
     public static final String[] PUNCH_CLIPS = {"style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook",
         "style_brawler_m1_hammer"};
     public static final int[] PUNCH_EVERY = {6, 7, 8, 14};
@@ -120,9 +123,10 @@ public enum IronMove {
         }
         return last + 1;
     }
-    /** Fist of Love: its whole length and its blow (almost no wind-up). */
-    public static final int LOVE_TICKS = 8;
-    public static final int LOVE_HIT = 2;
+    /** Fist of Love: its clip, its whole length and its blow (the fist breathed on, raised, brought down). */
+    public static final String LOVE_CLIP = "style_brawler_love";
+    public static final int LOVE_TICKS = 12;
+    public static final int LOVE_HIT = 6;
     public static final double LOVE_REACH = 3.4;
     /** Meteor Fist: a full hold (before 3.6.1, when the hold still mattered), the longest; the throw lets go on this tick of its clip. */
     public static final int METEOR_FULL = 40;

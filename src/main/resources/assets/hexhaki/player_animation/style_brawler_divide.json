@@ -23,7 +23,7 @@
     "tick": 0,
     "easing": "linear",
     "body": {
-     "y": -0.04
+     "y": -0.005
     }
    },
    {
@@ -233,7 +233,7 @@
     "tick": 5,
     "easing": "outsine",
     "body": {
-     "y": -0.5
+     "y": -0.182
     }
    },
    {
@@ -1913,7 +1913,7 @@
     "tick": 30,
     "easing": "inoutsine",
     "body": {
-     "y": -0.04
+     "y": -0.005
     }
    },
    {

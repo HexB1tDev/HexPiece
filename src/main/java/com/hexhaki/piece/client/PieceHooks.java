@@ -47,6 +47,7 @@ public final class PieceHooks {
         }
         try {
             com.hexhaki.piece.client.sixpowers.SixFx.played(id, name); // an air step's float, held until the feet land
+            com.hexhaki.piece.client.ironfist.IronFx.played(id, name); // the breath on the Fist of Love
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a clip could not be followed", failure);
         }

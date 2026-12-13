@@ -142,28 +142,28 @@
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "pitch": -12.0
+     "pitch": 34.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "yaw": 10.0
+     "yaw": 0.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "roll": -30.0
+     "roll": -34.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "bend": -18.0
+     "bend": -112.0
     }
    },
    {
@@ -352,28 +352,28 @@
     "tick": 4,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -12.0
+     "pitch": 34.0
     }
    },
    {
     "tick": 4,
     "easing": "inoutsine",
     "leftArm": {
-     "yaw": 10.0
+     "yaw": 0.0
     }
    },
    {
     "tick": 4,
     "easing": "inoutsine",
     "leftArm": {
-     "roll": -30.0
+     "roll": -34.0
     }
    },
    {
     "tick": 4,
     "easing": "inoutsine",
     "leftArm": {
-     "bend": -18.0
+     "bend": -112.0
     }
    },
    {
@@ -562,28 +562,28 @@
     "tick": 10,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -12.0
+     "pitch": 34.0
     }
    },
    {
     "tick": 10,
     "easing": "inoutsine",
     "leftArm": {
-     "yaw": 10.0
+     "yaw": 0.0
     }
    },
    {
     "tick": 10,
     "easing": "inoutsine",
     "leftArm": {
-     "roll": -30.0
+     "roll": -34.0
     }
    },
    {
     "tick": 10,
     "easing": "inoutsine",
     "leftArm": {
-     "bend": -18.0
+     "bend": -112.0
     }
    },
    {
@@ -772,28 +772,28 @@
     "tick": 11,
     "easing": "inoutsine",
     "leftArm": {
-     "pitch": -12.0
+     "pitch": 34.0
     }
    },
    {
     "tick": 11,
     "easing": "inoutsine",
     "leftArm": {
-     "yaw": 10.0
+     "yaw": 0.0
     }
    },
    {
     "tick": 11,
     "easing": "inoutsine",
     "leftArm": {
-     "roll": -30.0
+     "roll": -34.0
     }
    },
    {
     "tick": 11,
     "easing": "inoutsine",
     "leftArm": {
-     "bend": -18.0
+     "bend": -112.0
     }
    },
    {
@@ -1493,7 +1493,7 @@
     "tick": 80,
     "easing": "inoutsine",
     "body": {
-     "y": -0.04
+     "y": -0.008
     }
    },
    {
@@ -1703,7 +1703,7 @@
     "tick": 84,
     "easing": "outsine",
     "body": {
-     "y": -0.3
+     "y": -0.087
     }
    },
    {
@@ -1913,7 +1913,7 @@
     "tick": 88,
     "easing": "inoutsine",
     "body": {
-     "y": -0.04
+     "y": -0.005
     }
    },
    {

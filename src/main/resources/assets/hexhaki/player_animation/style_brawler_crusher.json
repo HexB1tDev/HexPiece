@@ -23,7 +23,7 @@
     "tick": 0,
     "easing": "linear",
     "body": {
-     "y": -0.04
+     "y": -0.005
     }
    },
    {
@@ -233,7 +233,7 @@
     "tick": 4,
     "easing": "outsine",
     "body": {
-     "y": -0.42
+     "y": -0.135
     }
    },
    {
@@ -443,7 +443,7 @@
     "tick": 6,
     "easing": "inoutsine",
     "body": {
-     "y": -0.42
+     "y": -0.135
     }
    },
    {
@@ -653,7 +653,7 @@
     "tick": 8,
     "easing": "inoutsine",
     "body": {
-     "y": -0.42
+     "y": -0.135
     }
    },
    {
@@ -863,7 +863,7 @@
     "tick": 10,
     "easing": "inoutsine",
     "body": {
-     "y": -0.42
+     "y": -0.135
     }
    },
    {
@@ -1073,7 +1073,7 @@
     "tick": 12,
     "easing": "insine",
     "body": {
-     "y": -0.36
+     "y": -0.086
     }
    },
    {
@@ -1283,7 +1283,7 @@
     "tick": 13,
     "easing": "outexpo",
     "body": {
-     "y": -0.08
+     "y": -0.07
     }
    },
    {
@@ -1318,7 +1318,7 @@
     "tick": 13,
     "easing": "outexpo",
     "body": {
-     "bend": -6.0
+     "bend": -8.0
     }
    },
    {
@@ -1374,28 +1374,28 @@
     "tick": 13,
     "easing": "outexpo",
     "rightArm": {
-     "pitch": -108.0
+     "pitch": -147.0
     }
    },
    {
     "tick": 13,
     "easing": "outexpo",
     "rightArm": {
-     "yaw": -4.0
+     "yaw": 4.0
     }
    },
    {
     "tick": 13,
     "easing": "outexpo",
     "rightArm": {
-     "roll": 42.0
+     "roll": 6.0
     }
    },
    {
     "tick": 13,
     "easing": "outexpo",
     "rightArm": {
-     "bend": -58.0
+     "bend": -4.0
     }
    },
    {
@@ -1493,7 +1493,7 @@
     "tick": 17,
     "easing": "outsine",
     "body": {
-     "y": -0.08
+     "y": -0.07
     }
    },
    {
@@ -1528,7 +1528,7 @@
     "tick": 17,
     "easing": "outsine",
     "body": {
-     "bend": -10.0
+     "bend": -11.0
     }
    },
    {
@@ -1584,28 +1584,28 @@
     "tick": 17,
     "easing": "outsine",
     "rightArm": {
-     "pitch": -112.0
+     "pitch": -156.0
     }
    },
    {
     "tick": 17,
     "easing": "outsine",
     "rightArm": {
-     "yaw": -4.0
+     "yaw": 4.0
     }
    },
    {
     "tick": 17,
     "easing": "outsine",
     "rightArm": {
-     "roll": 42.0
+     "roll": 6.0
     }
    },
    {
     "tick": 17,
     "easing": "outsine",
     "rightArm": {
-     "bend": -58.0
+     "bend": -4.0
     }
    },
    {
@@ -1703,7 +1703,7 @@
     "tick": 24,
     "easing": "inoutsine",
     "body": {
-     "y": -0.04
+     "y": -0.005
     }
    },
    {

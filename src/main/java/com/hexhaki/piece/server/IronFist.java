@@ -324,7 +324,7 @@ public final class IronFist {
         cool(s, IronMove.LOVE, now, IronMove.LOVE.cooldown());
         s.busyUntil = now + IronMove.LOVE_TICKS - 2;
         s.punchNext = now + IronMove.LOVE_TICKS - 2;
-        animate(player, "style_brawler_love");
+        animate(player, IronMove.LOVE_CLIP);
         later(player, IronMove.LOVE_HIT, () -> {
             LivingEntity body = PikaMoves.aimed(player, IronMove.LOVE_REACH, 0.6);
             if (body == null) {

@@ -204,6 +204,15 @@ public final class IronShots {
                 double side = miss ? -0.3 : 0.0;
                 IronArt.blow(sink, side - ex, 1.22 - ey, out - ez, 0, 0, 1, step, !miss, coated, age, 31 + step);
             }
+            case "ilove" -> {
+                // Fist of Love: ilove:tick, the user in the clip, a body ahead, the breath onto the fist (the mouth as client/ironfist/
+                // IronFx finds it: 0.3 ahead of the eye at 1.62, 0.14 under it)
+                user(sink, IronMove.LOVE_CLIP, age, ex, ey, ez);
+                HieShots.body(sink, -ex, -ey, 1.6 - ez);
+                double[] hand = com.hexhaki.piece.style.StyleRig.limb(com.hexhaki.piece.client.npc.StylePoser.sample(IronMove.LOVE_CLIP,
+                    (float) age), com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0);
+                IronArt.breath(sink, -ex, 1.62 - 0.14 - ey, 0.3 - ez, hand[0] - ex, hand[1] - ey, hand[2] - ez, true, age, 5);
+            }
             case "ibloom" -> {
                 // where a perfect punch lands, age from the force landing: the galaxy across the ground under the dome
                 GalaxyArt.bloom(sink, -ex, -ey, -ez, age, age, 23);

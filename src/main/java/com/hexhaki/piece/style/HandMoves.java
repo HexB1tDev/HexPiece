@@ -167,10 +167,12 @@ public final class HandMoves {
      */
     static final double[][] GUARD = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, 0.05, 0.1, -2, -8, -10}, {4, 0.04, 0.05, 0.1, -2, -8, -10},
         {7, 0, 0, 0, 0, 0, 0}};
-    static final double[][] HOOK = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.2, 0.04, 0.02, -2, -28, -16}, {3, -0.24, 0.1, -0.28, 4, 32, 22},
-        {5, -0.22, 0.09, -0.26, 4, 28, 20}, {10, 0, 0, 0, 0, 0, 0}};
-    static final double[][] HAMMER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, -0.03, 0.13, -11, -17, -15},
-        {5, -0.2, 0.1, -0.44, 8, 14, 0}, {8, -0.19, 0.09, -0.42, 7, 12, 0}, {16, 0, 0, 0, 0, 0, 0}};
+    /** Fist of Love: brought up before the mouth (2, 3), raised straight up (4.5), brought down on the head (6, 8). */
+    static final double[][] LOVE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.14, 0.1, 0.04, 14, 18, 6}, {3, -0.14, 0.11, 0.04, 15, 18, 6},
+        {4.5, 0.04, 0.28, -0.04, 42, 0, 0}, {6, -0.08, -0.02, -0.32, -20, 6, 0}, {8, -0.06, -0.08, -0.28, -24, 4, 0},
+        {12, 0, 0, 0, 0, 0, 0}};
+    /** The Iron Hammer, an overhand right: cocked up beside the head (3), brought over and down through the target (5, 8). */
+    static final double[][] HAMMER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.1, 0.17, 0.1, 24, -10, -12}, {5, -0.18, 0.02, -0.42, -8, 12, 0}, {8, -0.16, -0.04, -0.38, -12, 10, 0}, {16, 0, 0, 0, 0, 0, 0}};
 
     /**
      * Six Powers, on the beats of each clip (tools/style_anims.py six_powers): Finger Pistol: drawn back to the ribs (1), driven out at the
@@ -292,10 +294,11 @@ public final class HandMoves {
             return null;
         }
         return switch (clip) {
-            // Iron Fist: the punches' chain; Galaxy Impact's look at the fist; its punch driven down
-            case "style_brawler_m1_jab" -> new Move(JAB, 0);
-            case "style_brawler_m1_straight" -> new Move(GUARD, 0);
-            case "style_brawler_m1_hook" -> new Move(HOOK, 0);
+            // Iron Fist: the punches' chain (a left jab, a right cross, a left hook, an overhand right); Galaxy Impact's look at
+            // the fist; its punch driven down
+            case "style_brawler_m1_jab", "style_brawler_m1_hook" -> new Move(GUARD, 0); // the left's blows: the right kept up
+            case "style_brawler_m1_straight" -> new Move(JAB, 0); // the right cross
+            case "style_brawler_love" -> new Move(LOVE, 0);
             case "style_brawler_m1_hammer" -> new Move(HAMMER, 0);
             case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
             case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);

@@ -122,6 +122,8 @@ public final class IronFx {
     static final double FAR_IMPACT = 600.0;
     private static final List<Pop> POPS = new ArrayList<>();
     private static final List<Love> LOVES = new ArrayList<>();
+    /** Entity id -> the tick that player began the Fist of Love's clip: the breath blown onto the fist. */
+    private static final Map<Integer, Long> BREATHS = new HashMap<>();
     static final Map<Integer, Ball> BALLS = new HashMap<>();
     private static final List<Boom> BOOMS = new ArrayList<>();
     private static final List<Crush> CRUSHES = new ArrayList<>();
@@ -286,6 +288,7 @@ public final class IronFx {
         GalaxyFx.tick(minecraft, level);
         POPS.removeIf(p -> clock - p.born > (p.step < 0 ? 8 : IronArt.BLOW_LIFE[p.step] + 1));
         LOVES.removeIf(l -> clock - l.born > 14);
+        BREATHS.values().removeIf(born -> clock - born > IronArt.BREATH_END + 1);
         BALLS.values().removeIf(b -> clock - b.born > b.flight + 1);
         BOOMS.removeIf(b -> clock - b.born > GuraArt.QUAKE_LIFE);
         CRUSHES.removeIf(c -> clock - c.born > 20);
@@ -422,6 +425,18 @@ public final class IronFx {
         return user == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
     }
 
+    /**
+     * A player ({@code id}) was told to play the clip {@code name} (client/PieceHooks.played): the Fist of Love's clip blows the breath
+     * onto the fist from its start.
+     */
+    public static void played(int id, String name) {
+        if (IronMove.LOVE_CLIP.equals(name)) {
+            BREATHS.put(id, clock);
+        } else {
+            BREATHS.remove(id);
+        }
+    }
+
     /** Where {@code user}'s right fist is this frame (the clip's own posed fist; in one's own first person low and right of the view). */
     static Vec3 fist(Minecraft minecraft, Entity user, float partial) {
         if (user instanceof net.minecraft.world.entity.player.Player player) {
@@ -458,6 +473,17 @@ public final class IronFx {
                         p.way.f_82481_, p.step, p.landed, p.coated, age, (int) p.born * 7 + p.step);
                 }
             }
+        }
+        for (Map.Entry<Integer, Long> e : BREATHS.entrySet()) {
+            Entity user = level.m_6815_(e.getKey());
+            if (user == null || far(user.m_20182_(), cam, FAR)) {
+                continue;
+            }
+            Vec3 hand = fist(minecraft, user, partial);
+            Vec3 look = user.m_20252_(partial);
+            Vec3 mouth = user.m_20299_(partial).m_82549_(look.m_82490_(0.3)).m_82520_(0, -0.14, 0);
+            IronArt.breath(SINK, mouth.f_82479_ - cx, mouth.f_82480_ - cy, mouth.f_82481_ - cz, hand.f_82479_ - cx, hand.f_82480_ - cy,
+                hand.f_82481_ - cz, !ownView(minecraft, user), now - e.getValue(), e.getKey());
         }
         for (Love l : LOVES) {
             if (far(l.at, cam, FAR)) {
@@ -669,6 +695,7 @@ public final class IronFx {
     }
 
     static void clear() {
+        BREATHS.clear();
         POPS.clear();
         LOVES.clear();
         BALLS.clear();
