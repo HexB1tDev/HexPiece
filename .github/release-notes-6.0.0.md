@@ -15,5 +15,5 @@ it, then the burning leg drawn up before the body, and back into the stance. In 
 
 ## Six Powers: the air's streaks in 3D
 
-The streaks of air torn off the Six Powers' blows and the finger pistol's hardened-air bullet are now drawn as 3D ribbons with the rest
-of the air, slowing as they fly and fading, where they were flat particles.
+The streaks of air torn off the Six Powers' blows, and those thrown out where the finger pistol's hardened-air bullet strikes, are now
+drawn as 3D ribbons with the rest of the air, slowing as they fly and fading, where they were flat particles.
