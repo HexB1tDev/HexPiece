@@ -97,6 +97,7 @@ M net/minecraft/world/entity/LivingEntity m_6117_ ()Z                           
 M net/minecraft/world/entity/WalkAnimationState m_267711_ (F)F                      # [srg] speed(partialTick) (yarn LimbAnimator.getSpeed)
 M net/minecraft/client/Minecraft m_91104_ ()Z                                        # [srg] isPaused
 M net/minecraft/client/Options m_231924_ ()Lnet/minecraft/client/OptionInstance;      # [srg] screenEffectScale (yarn getDistortionEffectScale)
+M net/minecraft/client/Options m_231925_ ()Lnet/minecraft/client/OptionInstance;      # [srg] fovEffectScale, enr.af (intermediary method_42454, yarn getFovEffectScale)
 C net/minecraft/client/OptionInstance                                                # [forge] Options.java.patch references OptionInstance
 M net/minecraft/client/OptionInstance m_231551_ ()Ljava/lang/Object;                 # [srg] get (yarn SimpleOption.getValue); GameRenderer.java.patch uses it
 C net/minecraft/client/player/Input                                                  # [forge] MovementInputUpdateEvent imports net.minecraft.client.player.Input
